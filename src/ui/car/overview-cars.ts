@@ -2,7 +2,7 @@
 // its systems has a real model and a sourced record. Ids are those of src/data/cars/. A pure module: the routes' tests
 // read it without three.js.
 
-export const OVERVIEW_CARS: readonly string[] = ['civic-type-r-fk8', 'porsche-911-carrera-t-992'];
+export const OVERVIEW_CARS: readonly string[] = ['civic-type-r-fk8', 'porsche-911-carrera-t-992', 'bmw-m3-e30'];
 
 /** What `#/car` and an address with a car the overview does not show open. */
 export const DEFAULT_CAR = OVERVIEW_CARS[0]!;

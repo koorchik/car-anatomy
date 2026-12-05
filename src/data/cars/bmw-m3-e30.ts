@@ -56,7 +56,7 @@ export const CAR: CarRecord = {
     crankFront: [0.17, 0, 0.38],
     bay: { min: [-0.55, -0.5, 0.15], max: [0.55, 0.5, 0.725] },
     exhaustExit: { at: [-3.5, -0.4, 0.25], side: 'right' },
-    fuelTank: [-2.05, 0, 0.35],
+    fuelTank: [-2.05, 0, 0.4],
     radiator: { at: [0.62, 0, 0.45], side: 'centre' },
     intercooler: null,
   },

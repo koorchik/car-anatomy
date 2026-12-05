@@ -222,27 +222,43 @@ export class IntercoolerModel extends ExchangerModel {
 /** Room between the exhaust pipe and the tank's tunnel over it, m. */
 const TUNNEL_GAP_M = 0.02;
 
+/** Something running under the tank along the car: its centre across the car, its half width and its top, m. */
+export interface TankTunnel {
+  y: number;
+  halfWidth: number;
+  top: number;
+}
+
 /**
  * The fuel tank: a flat box under the rear seat, or in the nose of a rear-engined car (`part` names its card), at the
- * record's point. Where the exhaust runs under it (`tunnel`: the
- * pipe's centre y, its top's height), the tank is a saddle with a tunnel over the pipe, as real tanks over a centre
- * tunnel are; a flat bottom would sit on the pipe.
+ * record's point. Where something runs under it (`tunnels`: the exhaust pipe or its muffler, a propshaft), the tank is
+ * a saddle with a tunnel over each, as real tanks over a centre tunnel are, and one at its edge is a step; a flat
+ * bottom would sit on them.
  */
 export class FuelTankModel extends SimpleModel {
-  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnel: { y: number; halfWidth: number; top: number } | null = null, part = 'car.fuel-tank') {
+  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnels: readonly TankTunnel[] = [], part = 'car.fuel-tank') {
     super(highlight);
     const { width, height, depth } = ANCILLARY.fuelTank;
     const w = width / 2;
     const h = height / 2;
-    // The cross-section across the car, relative to the tank's centre: scene x is the car's y, scene y its z.
-    const shape = new THREE.Shape().moveTo(-w * 10, -h * 10);
-    const ty = tunnel ? tunnel.y - at[1] : 0;
-    const tw = tunnel ? tunnel.halfWidth + TUNNEL_GAP_M : 0;
-    const tz = tunnel ? tunnel.top + TUNNEL_GAP_M - at[2] : -h;
-    if (tunnel && tz > -h && tz < h && Math.abs(ty) + tw < w) {
-      shape.lineTo((ty - tw) * 10, -h * 10).lineTo((ty - tw) * 10, tz * 10).lineTo((ty + tw) * 10, tz * 10).lineTo((ty + tw) * 10, -h * 10);
+    // The bottom from the left side to the right, relative to the tank's centre, notched over each tunnel that reaches
+    // up into the tank. Scene x is the car's y, scene y its z.
+    const notches = tunnels
+      .map((t) => ({ lo: Math.max(-w, t.y - at[1] - t.halfWidth - TUNNEL_GAP_M), hi: Math.min(w, t.y - at[1] + t.halfWidth + TUNNEL_GAP_M), z: t.top + TUNNEL_GAP_M - at[2] }))
+      .filter((n) => n.lo < n.hi && n.z > -h && n.z < h)
+      .sort((a, b) => a.lo - b.lo);
+    const bottom: Array<[number, number]> = [];
+    let y = -w;
+    for (const n of notches) {
+      if (n.lo > y) bottom.push([y, -h], [n.lo, -h]);
+      bottom.push([Math.max(n.lo, y), n.z], [n.hi, n.z]);
+      y = Math.max(y, n.hi);
     }
-    shape.lineTo(w * 10, -h * 10).lineTo(w * 10, h * 10).lineTo(-w * 10, h * 10).closePath();
+    if (y < w) bottom.push([y, -h], [w, -h]);
+    const outline = [...bottom, [w, h], [-w, h]].filter((p, i, all) => i === 0 || p[0] !== all[i - 1]![0] || p[1] !== all[i - 1]![1]);
+    const shape = new THREE.Shape().moveTo(outline[0]![0] * 10, outline[0]![1] * 10);
+    for (const [py, pz] of outline.slice(1)) shape.lineTo(py * 10, pz * 10);
+    shape.closePath();
     const g = new THREE.ExtrudeGeometry(shape, { depth: depth * 10, bevelEnabled: false });
     g.translate(0, 0, (-depth / 2) * 10);
     g.translate(...toScene(at).toArray());

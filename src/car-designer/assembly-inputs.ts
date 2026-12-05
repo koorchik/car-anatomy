@@ -50,10 +50,11 @@ export function assemblyInputs(p: CarPerformance): CarInputs | null {
   const own = drive.driveline.diffOutputs;
   const axle = own.front ? 'front' : 'rear';
   // The halfshafts start where this gearbox behind this engine puts its differential's stubs: another engine or box
-  // moves them, as a real swap would. The donor's own engine and box keep its record's joints.
+  // moves them, as a real swap would. The donor's own engine and box keep its record's joints, and so does a box
+  // without a final drive (the E30's): its rear axle stays put and the propshaft reaches the moved gearbox.
   const asMade = p.engine.catalogueId === donor.engine && !p.build.lubrication && ownBox(p);
   const car = lowered(p);
-  const joint = asMade ? own[axle]! : transaxleDiffOutput(car, p.engine.engine, gearbox.spec);
+  const joint = asMade || !gearbox.spec.finalDrive ? own[axle]! : transaxleDiffOutput(car, p.engine.engine, gearbox.spec);
   return {
     car,
     engine: p.engine.engine,

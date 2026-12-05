@@ -18,11 +18,20 @@
 //
 // Detail (stage C1c, detail.ts). In the overview the gearbox and the axles leave out their small inner parts, and only
 // big bodies cast shadows; a model comes back whole while a system with parts in it is in focus.
+//
+// Propshaft (stage C8a). A car whose gearbox has no final drive (the M3 E30's layshaft box behind a front engine) gets
+// the gearbox page's GearboxModel and the differential page's rear axle (AxleModel in its car mode): the propshaft
+// starts at the gearbox model's own output flange and runs on the gearbox's axis to the centre bearing, then to the
+// pinion flange of DriveCar.driveline.propshaft; the halfshafts and the wheels are the chassis's. Its final drive is
+// the 'final-drive' system, the propshaft goes with the halfshafts (the plan's one chip «Піввісі (або кардан)»), and it
+// turns by the gearbox output's angle and the rear wheels' spin, so the lift needs nothing of its own for it.
 
 import * as THREE from 'three';
 import { carById } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
+import type { DiffDevice, RigAngles, WheelGround } from '../../drivetrain/diff-rig.ts';
+import type { DriveCar } from '../../drivetrain/drive-car.ts';
 import { engineById } from '../../data/engines.ts';
 import { gearboxById } from '../../data/gearboxes.ts';
 import { gearboxSpec } from '../../drivetrain/catalogue.ts';
@@ -35,7 +44,8 @@ import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { transaxleStubs } from '../../vehicle/gearbox-place.ts';
 import { mountMatrix } from '../../vehicle/mount.ts';
 import { bayOverflow, crankFrontZMm, engineBoxInCar, flywheelRadiusMm, radiatorFarFromEngine, tankAhead, wheelCentre, type BayOverflow } from '../../vehicle/packaging.ts';
-import type { GearboxFrame } from '../gearbox/gearbox-model.ts';
+import { AxleModel, type AxleFrame } from '../gearbox/axle-model.ts';
+import { GearboxModel, type GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
 import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
 import { HIGHLIGHT, POWER } from '../palette.ts';
@@ -47,11 +57,11 @@ import { coolantPlan } from '../systems/routes-coolant.ts';
 import { fuelPlan } from '../systems/routes-fuel.ts';
 import type { PistonAnchors } from '../systems/anchors.ts';
 import type { LayerPlan } from '../systems/route.ts';
-import { IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd } from './ancillaries.ts';
+import { ANCILLARY, IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
 import { CarDetail, drawn } from './detail.ts';
-import { EXHAUST, ExhaustModel, exhaustRoute } from './exhaust.ts';
+import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
 import { FuelSystemModel, fuelInlet, fuelLineRoute } from './fuel-line.ts';
 import { HighlightOverlay } from './highlight-overlay.ts';
 import { SYSTEM_CARDS, type CarSystem } from './parts.ts';
@@ -65,6 +75,8 @@ export type { CarSystem } from './parts.ts';
  */
 export function partSystem(key: string, root: CarSystem, drive: CarRecord['drive']): CarSystem {
   if (root === 'engine') return key === 'sump' ? 'oil' : root;
+  // A rear axle with its propshaft (AxleModel): the propshaft goes with the halfshafts.
+  if (root === 'final-drive') return PROPSHAFT_PARTS.has(key) ? 'halfshafts' : root;
   if (root === 'gearbox') {
     if (key === 'gbx-final-drive' || key === 'gbx-diff-case') return 'final-drive';
     if (key === 'gbx-halfshaft' || key === 'gbx-cv-joint') return 'halfshafts';
@@ -81,6 +93,12 @@ export function partSystem(key: string, root: CarSystem, drive: CarRecord['drive
   if (driven && (part === 'halfshaft' || part === 'cv-inner' || part === 'cv-outer' || part === 'cv-boot')) return 'halfshafts';
   return root;
 }
+
+/** How far the propshaft's yokes and crosses reach out from its axis, m (axle-model.ts: a cross 76 mm across). */
+const PROPSHAFT_REACH_M = 0.04;
+
+/** The parts of a rear axle's propshaft (axle-model.ts), from the gearbox's flange to the pinion's. */
+const PROPSHAFT_PARTS: ReadonlySet<string> = new Set(['gbx-axle-flex-disc', 'gbx-axle-prop-front', 'gbx-axle-centre-bearing', 'gbx-axle-ujoint', 'gbx-axle-prop-rear']);
 
 /** Systems whose models tint themselves (setHighlight): each is a whole model. The others are tinted part by part. */
 const MODEL_TINTED: readonly CarSystem[] = ['engine', 'exhaust', 'cooling', 'air', 'fuel', 'body'];
@@ -128,6 +146,15 @@ export interface CarInputs {
   joint: Vec3;
 }
 
+/** The device of the differential page's axle that stands for a car's own differential. */
+const deviceOf = (drive: DriveCar): DiffDevice => {
+  const kind = drive.differential.kind;
+  return kind === 'plate' || kind === 'locked' ? kind : kind === 'helical' || kind === 'torsen' ? 'helical' : 'open';
+};
+
+/** A car whose gearbox leaves its final drive to a separate axle behind a propshaft (stage C8a). */
+export const hasPropshaft = (gearbox: Gearbox): boolean => !gearbox.spec.finalDrive;
+
 /** Why a car cannot be assembled yet: a missing piece of data. Null when it can. */
 export function missingForAssembly(car: CarRecord): string | null {
   if (!car.dimensions || !car.packaging) return 'dimensions and packaging';
@@ -138,8 +165,10 @@ export function missingForAssembly(car: CarRecord): string | null {
   const spec = engineById(car.engine);
   if (!spec) return 'its engine';
   if (spec.layout.kind === 'wankel') return 'a piston engine';
-  const record = gearboxById(car.gearbox)!;
-  if (!gearboxSpec(record).finalDrive) return 'a transaxle (a gearbox with its final drive)';
+  const box = gearboxSpec(gearboxById(car.gearbox)!);
+  if (!box.finalDrive && !(box.kind === 'layshaft' && drive.driveline.propshaft && drive.driveline.diffOutputs.rear)) {
+    return 'a transaxle, or a layshaft gearbox with a propshaft to a rear axle';
+  }
   return null;
 }
 
@@ -170,7 +199,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
   readonly car: CarRecord;
   readonly engine: Engine;
   readonly engineModel: PistonEngineModel;
-  readonly gearboxModel: TransaxleModel;
+  readonly gearboxModel: TransaxleModel | GearboxModel;
+  /** The rear axle with its propshaft, for a gearbox without a final drive; null for a transaxle. */
+  readonly axleModel: AxleModel | null;
+  /** The gearbox output's member: it turns the propshaft. */
+  private readonly outputIndex: number;
+  private readonly axleFrame: AxleFrame | null;
   readonly chassisModel: ChassisModel;
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
@@ -210,9 +244,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
 
     // ---- Engine and gearbox, in the engine's kinematics frame ----
     this.engineModel = new PistonEngineModel(engine);
-    const stubs = transaxleStubs(car, engine, gearbox.spec, joint);
     // The gearbox is a hand's width across in a car several metres long: its teeth are cut at the low detail.
-    this.gearboxModel = new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs, quality: 'low' });
+    const propshaft = hasPropshaft(gearbox);
+    this.gearboxModel = propshaft
+      ? new GearboxModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), quality: 'low' })
+      : new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs: transaxleStubs(car, engine, gearbox.spec, joint), quality: 'low' });
+    this.outputIndex = gearbox.members.indexOf(gearbox.spec.output);
     const toMetres = new THREE.Matrix4().makeScale(0.1, 0.1, 0.1);
     const mount = new THREE.Matrix4().fromArray(mountMatrix(car.mount, packaging, crankFrontZMm(engine) / 1000));
     this.powertrain.matrixAutoUpdate = false;
@@ -225,6 +262,23 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.powertrain.add(inner);
     this.group.add(this.powertrain);
     this.group.updateMatrixWorld(true);
+
+    // ---- The rear axle behind its propshaft, from the gearbox's flange ----
+    const drive = DRIVE_CARS[car.id];
+    if (propshaft && drive) {
+      const axle = new AxleModel(car, drive, { quality: 'low', inCar: { points: this.propshaftPoints(drive), device: deviceOf(drive) } });
+      // The axle's frame is the car's turned half round (its x is the car's right, its z backward) about the rear axle.
+      axle.group.rotation.y = Math.PI;
+      axle.group.position.copy(toScene([drive.driveline.diffOutputs.rear![0], 0, 0]));
+      this.group.add(axle.group);
+      this.axleModel = axle;
+      const grounds: [WheelGround, WheelGround] = ['dry', 'dry'];
+      const angles: RigAngles = { propFront: 0, pinion: 0, diffCase: 0, sides: [0, 0], wheels: [0, 0], roads: [0, 0] };
+      this.axleFrame = { angles, device: deviceOf(drive), grounds, glow: [0, 0] };
+    } else {
+      this.axleModel = null;
+      this.axleFrame = null;
+    }
 
     // ---- Chassis and body, with the lid open where the engine comes through ----
     this.overflow = bayOverflow(car, engine);
@@ -260,9 +314,10 @@ export class CarAssembly implements SceneModel<CarFrame> {
       bulkheadX: car.mount.axis === 'transverse' ? (car.mount.position === 'front' ? packaging.bay.min[0] : packaging.bay.max[0]) : null,
       axle: underfloor.axle,
       coolantY: radiatorFarFromEngine(car) ? underfloorCoolantY(engineBox) : null,
+      exhaust: { points: this.exhaust.route.curve.getSpacedPoints(400).map((p) => fromScene(p)), radius: EXHAUST.pipeR },
     };
     this.fuelTank = packaging.fuelTank
-      ? new FuelSystemModel(packaging.fuelTank, ancillary, { y: tunnel.y, halfWidth: EXHAUST.pipeR, top: tunnel.z + EXHAUST.pipeR }, tankPart, fuelLineRoute(packaging.fuelTank, ends.fuel, fuelSpace))
+      ? new FuelSystemModel(packaging.fuelTank, ancillary, this.tankTunnels(packaging.fuelTank), tankPart, fuelLineRoute(packaging.fuelTank, ends.fuel, fuelSpace))
       : null;
     for (const m of [this.radiator, this.intercooler, this.fuelTank]) if (m) this.group.add(m.group);
 
@@ -275,6 +330,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
     };
     add('engine', this.engineModel, this.engineModel.group, CAR_BANDS.engine);
     add('gearbox', this.gearboxModel, this.gearboxModel.group, CAR_BANDS.gearbox);
+    // The axle is the gearbox section's and far from the gearbox's glass, so it shares the gearbox's band.
+    if (this.axleModel) add('final-drive', this.axleModel, this.axleModel.group, CAR_BANDS.gearbox);
     add('front-suspension', this.chassisModel.front, this.chassisModel.front.group, CAR_BANDS.chassis);
     add('rear-suspension', this.chassisModel.rear, this.chassisModel.rear.group, CAR_BANDS.chassis);
     if (this.chassisModel.shell) {
@@ -298,6 +355,51 @@ export class CarAssembly implements SceneModel<CarFrame> {
     for (const [key, system] of this.partSystems) this.parts[key] ??= SYSTEM_CARDS[system];
     this.setView('xray');
     this.update(carFrame());
+  }
+
+  /**
+   * What runs under the tank: the exhaust's pipe in its tunnel, or its muffler where that lies under the tank, and the
+   * propshaft, whose tunnel the tank straddles as a saddle (the E30's does).
+   */
+  private tankTunnels(tank: Vec3): TankTunnel[] {
+    const route = this.exhaust.route;
+    const { depth } = ANCILLARY.fuelTank;
+    const under = (x0: number, x1: number): boolean => Math.min(x0, x1) < tank[0] + depth / 2 && Math.max(x0, x1) > tank[0] - depth / 2;
+    const m = route.muffler.at;
+    const half = EXHAUST.mufflerLength / 2;
+    const tunnels: TankTunnel[] = [
+      !route.muffler.across && under(m[0] - half, m[0] + half)
+        ? { y: m[1], halfWidth: EXHAUST.mufflerHalfWidth, top: mufflerTopZ(route) }
+        : { y: route.tunnel.y, halfWidth: EXHAUST.pipeR, top: route.tunnel.z + EXHAUST.pipeR },
+    ];
+    const L = this.axleModel?.layout;
+    if (L) {
+      // Its highest point over the tank's length, with the yokes' and the crosses' reach round the tube.
+      const line = [L.flange, L.bearing, L.centreJoint, L.rearJoint, L.pinionFlange];
+      let top = -Infinity;
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1]!, line[i]!];
+        if (under(a[0], b[0])) top = Math.max(top, a[2], b[2]);
+      }
+      if (top > -Infinity) tunnels.push({ y: L.flange[1], halfWidth: PROPSHAFT_REACH_M, top: top + PROPSHAFT_REACH_M });
+    }
+    return tunnels;
+  }
+
+  /**
+   * The propshaft's points in the front-axle frame: the gearbox model's output flange as the car holds it, the centre
+   * bearing on the gearbox's axis where the record has it along the car (the flex disc keeps the front tube on that
+   * axis), and the record's pinion flange.
+   */
+  private propshaftPoints(drive: DriveCar): Vec3[] {
+    const points = drive.driveline.propshaft!.points;
+    const box = this.gearboxModel.anchors();
+    const flange = fromScene(this.gearboxModel.group.localToWorld(box.output!.clone()));
+    const front = fromScene(this.gearboxModel.group.localToWorld(box.input!.clone()));
+    const axis = [flange[0] - front[0], flange[1] - front[1], flange[2] - front[2]];
+    const k = (points[1]![0] - flange[0]) / axis[0]!;
+    const bearing: Vec3 = [flange[0] + k * axis[0]!, flange[1] + k * axis[1]!, flange[2] + k * axis[2]!];
+    return [flange, bearing, points[points.length - 1]!];
   }
 
   /**
@@ -332,11 +434,23 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.engineModel.update(frame.engine);
     this.gearboxModel.update(frame.gearbox);
     this.chassisModel.update(frame.chassis);
+    const axle = this.axleFrame;
+    if (this.axleModel && axle) {
+      // The propshaft and the pinion by the gearbox output, the side gears with the rear wheels, the case between them.
+      const a = axle.angles;
+      a.propFront = a.pinion = frame.gearbox.angles[this.outputIndex] ?? 0;
+      const [l, r] = frame.chassis.rear.spin;
+      a.sides[0] = a.wheels[0] = l;
+      a.sides[1] = a.wheels[1] = r;
+      a.diffCase = (l + r) / 2;
+      this.axleModel.update(axle);
+    }
   }
 
   setView(view: ViewMode): void {
     this.engineModel.setView(view);
     this.gearboxModel.setView(view);
+    this.axleModel?.setView(view);
     this.chassisModel.setView(view);
     for (const m of [this.exhaust, this.radiator, this.intercooler, this.fuelTank]) m?.setView(view);
     // The models cast shadows by their views; only the big bodies keep theirs.
@@ -349,6 +463,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
   setExplode(amount: number): void {
     this.engineModel.setExplode(amount);
     this.gearboxModel.setExplode(amount);
+    this.axleModel?.setExplode(amount);
     this.chassisModel.setExplode(amount);
   }
 
@@ -521,6 +636,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
   setRenderBand(base: number): void {
     this.engineModel.setRenderBand(base + CAR_BANDS.engine);
     this.gearboxModel.setRenderBand(base + CAR_BANDS.gearbox);
+    this.axleModel?.setRenderBand(base + CAR_BANDS.gearbox);
     this.chassisModel.setRenderBand(base + CAR_BANDS.chassis);
     for (const m of [this.exhaust, this.radiator, this.intercooler, this.fuelTank]) m?.setRenderBand(base + CAR_BANDS.ancillary);
   }
@@ -549,6 +665,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.powerGlow?.dispose();
     this.engineModel.dispose();
     this.gearboxModel.dispose();
+    this.axleModel?.dispose();
     this.chassisModel.dispose();
     for (const m of [this.exhaust, this.radiator, this.intercooler, this.fuelTank]) m?.dispose();
   }

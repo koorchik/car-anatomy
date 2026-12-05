@@ -1,0 +1,335 @@
+{
+  "car": {
+    "id": "bmw-m3-e30",
+    "name": "BMW M3 (E30)",
+    "engine": "i4/bmw-m3-e30-s14",
+    "gearbox": "manual-rwd",
+    "suspension": {
+      "front": "macpherson",
+      "rear": "semi-trailing"
+    },
+    "mount": {
+      "axis": "longitudinal",
+      "front": "forward",
+      "position": "front"
+    },
+    "drive": "rwd"
+  },
+  "massKg": 1200,
+  "drivingMassKg": 1275,
+  "body": {
+    "frontShare": 0.533,
+    "cgHeightM": 0.533,
+    "wheelbaseM": 2.562,
+    "trackFrontM": 1.412,
+    "trackRearM": 1.424,
+    "inertia": {
+      "ixx": 381,
+      "iyy": 2011,
+      "izz": 2027,
+      "source": "nhtsa"
+    },
+    "seat": null
+  },
+  "tyreRadiiM": {
+    "front": 0.2953,
+    "rear": 0.2953
+  },
+  "dimensions": {
+    "lengthM": 4.345,
+    "widthM": 1.68,
+    "heightM": 1.37,
+    "frontOverhangM": 0.8,
+    "rearOverhangM": 0.983,
+    "groundClearanceM": 0.12,
+    "shape": "sedan",
+    "profile": {
+      "bonnetFront": [
+        0.72,
+        0.7
+      ],
+      "cowl": [
+        -0.6,
+        0.93
+      ],
+      "roofX": [
+        -1.15,
+        -2
+      ]
+    }
+  },
+  "packaging": {
+    "crankFront": [
+      0.17,
+      0,
+      0.38
+    ],
+    "bay": {
+      "min": [
+        -0.55,
+        -0.5,
+        0.15
+      ],
+      "max": [
+        0.55,
+        0.5,
+        0.725
+      ]
+    },
+    "exhaustExit": {
+      "at": [
+        -3.5,
+        -0.4,
+        0.25
+      ],
+      "side": "right"
+    },
+    "fuelTank": [
+      -2.05,
+      0,
+      0.4
+    ],
+    "radiator": {
+      "at": [
+        0.62,
+        0,
+        0.45
+      ],
+      "side": "centre"
+    },
+    "intercooler": null
+  },
+  "engineBox": {
+    "min": [
+      -0.3969,
+      -0.1352,
+      0.2101
+    ],
+    "max": [
+      0.17,
+      0.1352,
+      0.7177
+    ]
+  },
+  "overflow": {
+    "fits": true,
+    "past": {
+      "front": 0,
+      "rear": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "bottom": 0
+    },
+    "throughLid": null
+  },
+  "anchors": {
+    "bellhousing": [
+      -0.3736,
+      0,
+      0.38
+    ],
+    "cg": [
+      -1.1965,
+      0,
+      0
+    ],
+    "crankFront": [
+      0.17,
+      0,
+      0.38
+    ],
+    "exhaustEnd": [
+      -3.5,
+      -0.4,
+      0.25
+    ],
+    "flywheel": [
+      -0.3736,
+      0,
+      0.38
+    ],
+    "front.left.contact": [
+      0,
+      0.706,
+      0
+    ],
+    "front.left.rackEnd": [
+      0.077,
+      0.256,
+      0.3433
+    ],
+    "front.left.strutTop": [
+      -0.057,
+      0.536,
+      0.7653
+    ],
+    "front.left.wheelCentre": [
+      0,
+      0.706,
+      0.2953
+    ],
+    "front.right.contact": [
+      0,
+      -0.706,
+      0
+    ],
+    "front.right.rackEnd": [
+      0.077,
+      -0.256,
+      0.3433
+    ],
+    "front.right.strutTop": [
+      -0.057,
+      -0.536,
+      0.7653
+    ],
+    "front.right.wheelCentre": [
+      0,
+      -0.706,
+      0.2953
+    ],
+    "rear.left.contact": [
+      -2.562,
+      0.712,
+      0
+    ],
+    "rear.left.damperTop": [
+      -2.4484,
+      0.5316,
+      0.5953
+    ],
+    "rear.left.diffOutput": [
+      -2.562,
+      0.16,
+      0.3
+    ],
+    "rear.left.wheelCentre": [
+      -2.562,
+      0.712,
+      0.2953
+    ],
+    "rear.right.contact": [
+      -2.562,
+      -0.712,
+      0
+    ],
+    "rear.right.damperTop": [
+      -2.4484,
+      -0.5316,
+      0.5953
+    ],
+    "rear.right.diffOutput": [
+      -2.562,
+      -0.16,
+      0.3
+    ],
+    "rear.right.wheelCentre": [
+      -2.562,
+      -0.712,
+      0.2953
+    ]
+  },
+  "exhaust": {
+    "points": [
+      [
+        -0.4866,
+        0.1354,
+        0.3475
+      ],
+      [
+        -0.5466,
+        0.1354,
+        0.2275
+      ],
+      [
+        -0.8866,
+        -0.1323,
+        0.17
+      ],
+      [
+        -1.2866,
+        -0.4,
+        0.17
+      ],
+      [
+        -2.812,
+        -0.4,
+        0.17
+      ],
+      [
+        -3.3,
+        -0.4,
+        0.21
+      ],
+      [
+        -3.5,
+        -0.4,
+        0.25
+      ]
+    ],
+    "lengthM": 3.2875,
+    "catalyst": {
+      "s": 0.35,
+      "at": [
+        -0.7095,
+        0.0106,
+        0.1811
+      ]
+    },
+    "muffler": {
+      "s": 1.86,
+      "at": [
+        -2.0794,
+        -0.4362,
+        0.1641
+      ],
+      "alongPipe": true
+    }
+  },
+  "propshaft": {
+    "points": [
+      [
+        -0.9756,
+        0,
+        0.38
+      ],
+      [
+        -1.42,
+        0,
+        0.38
+      ],
+      [
+        -1.5,
+        0,
+        0.38
+      ],
+      [
+        -2.31,
+        0,
+        0.3
+      ],
+      [
+        -2.36,
+        0,
+        0.3
+      ]
+    ],
+    "anglesDeg": [
+      5.6405,
+      5.6405
+    ]
+  },
+  "systems": [
+    "body",
+    "cooling",
+    "engine",
+    "exhaust",
+    "final-drive",
+    "front-suspension",
+    "fuel",
+    "gearbox",
+    "rear-suspension"
+  ],
+  "trackLengthM": 2167.627
+}

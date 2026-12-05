@@ -28,7 +28,6 @@ describe('the car builder in 3D', () => {
     const p = evaluateBuild(build);
     const inputs = assemblyInputs(p);
     if (!inputs) {
-      // The E30 has no chassis for the overview yet.
       expect(assemblyGap(p)).toBe('donor');
       return;
     }
@@ -40,6 +39,14 @@ describe('the car builder in 3D', () => {
     const own = DRIVE_CARS[p.donor.id]!.driveline.diffOutputs;
     const recorded = (own.front ?? own.rear)!;
     if (p.engine.catalogueId === p.donor.engine && p.gearboxKind === 'donor' && build.finalDrive === null && !build.lubrication) expect(inputs.joint).toEqual(recorded);
+    // Behind a propshaft (the E30) the rear axle stays put, and the shaft starts at the moved gearbox's own flange.
+    if (model.axleModel) {
+      expect(inputs.joint).toEqual(recorded);
+      model.group.updateMatrixWorld(true);
+      const flange = model.gearboxModel.group.localToWorld(model.gearboxModel.anchors().output!.clone());
+      const f = model.axleModel.layout.flange;
+      expect(Math.hypot(flange.z / 10 - f[0], flange.x / 10 - f[1], flange.y / 10 - f[2])).toBeLessThan(1e-6);
+    }
   });
 
   it('draws an engine with a shallower pan as much lower as the figures put it, its gearbox with it', () => {

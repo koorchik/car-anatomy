@@ -4,10 +4,16 @@
 // sport's test and m3-klassik.de (secondary). BMW's parts catalogue (ETK, as bmwfans.info mirrors it, read at stage
 // K6b) confirms both for the European M3 S14: "Exch. final drive with differential, I=39:12=3,25", type 188, and the
 // limited-slip unit "25%". So the teeth are 12 on the pinion and 39 on the crown wheel; that BMW rear axles are hypoid
-// is not in the catalogue. The coast locking value is taken equal to the drive one, and the driveline points are
-// estimates until the car's packaging (engine position and the gearbox length) is filled in: wheelbase 2562 mm
-// (Wikipedia), the differential's outputs on the rear axle line about 0.16 m off the centre line at wheel-centre
-// height, the gearbox output flange behind a 0.55 m engine and a 0.65 m gearbox, one centre bearing.
+// is not in the catalogue. The coast locking value is taken equal to the drive one. The differential's outputs sit on
+// the rear axle line (wheelbase 2562 mm, Wikipedia) about 0.16 m off the centre line at wheel-centre height, an
+// estimate. Since stage C8a the propshaft starts where the overview's car puts the gearbox's output flange (the
+// engine at the record's crankFront, the Getrag 265 model bolted to it: 0.976 m behind the front axle, 0.38 m up),
+// runs on the gearbox's axis to the centre bearing (0.44 m behind the flange, an estimate) and ends at the pinion
+// flange 0.2 m ahead of the axle at wheel-centre height (an estimate); tests/car-assembly.test.ts holds these points
+// to the drawn ones. With the pinion parallel to the gearbox output, both joints bend about 5.6°: the crank stands
+// 8 cm above the pinion and the model's engine is not tilted (a real installation usually tilts the engine and the
+// axle a few degrees to keep the angles smaller; BMW publishes neither). The bearing sits that far forward because a
+// longer rear tube is what keeps the angles to a few degrees.
 //
 // The propshaft's make-up is the catalogue's (group 26, "Drive shaft, univ. joint/center mounting"): a rubber flex
 // disc at the gearbox output (LK = 96 mm, six M12 bolts), the front tube with a slip spline and a centre bearing (a
@@ -31,8 +37,8 @@ export const BMW_M3_E30: DriveCar = {
     diffOutputs: { rear: [-2.562, 0.16, 0.3] },
     propshaft: {
       points: [
-        [-1.05, 0, 0.33],
-        [-1.75, 0, 0.3],
+        [-0.976, 0, 0.38],
+        [-1.42, 0, 0.38],
         [-2.36, 0, 0.3],
       ],
     },

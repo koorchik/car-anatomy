@@ -162,6 +162,13 @@ function overTailRoute(car: CarRecord, start: Vec3, end: Vec3, others: Vec3[], e
   };
 }
 
+/** The top of the muffler as the line draws it, raised off the floor as `along` raises it, m. */
+export function mufflerTopZ(route: ExhaustRoute): number {
+  const h = EXHAUST.mufflerHalfHeight;
+  const z = route.muffler.at[2];
+  return (route.muffler.across ? z : Math.max(z, route.floorM + FLOOR_GAP_M + h)) + h;
+}
+
 /**
  * A body of revolution or an oval box lying along the curve at `s`, raised where it would hang under the car's ground
  * clearance: a can is fatter than its pipe, and it tucks up into the floor instead of hanging below the car.
