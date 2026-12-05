@@ -237,8 +237,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'зчеплення замикається': 'clutch engages',
   'момент угору': 'torque up',
   'Водій: {a}→{b} на {rpm} об/хв': 'The driver: {a}→{b} at {rpm} rpm',
-  'Помічник SMG II вимкнено, перемикає водій: скидає газ, автозчеплення розмикає диск, важіль виводить муфту другої й вводить третю, синхронізатор вирівнює оберти, і зчеплення замикається. Поки диск розімкнений, авто котиться без тяги. На графіку прискорення авто за моделлю, перемикання починається на {before} мс.':
-    'SMG II is off and the driver shifts: lifts off the gas, the auto clutch disengages the disc, the lever takes the sleeve out of second and into third, the synchronizer matches the speeds, and the clutch engages. While the disc is disengaged the car coasts with no drive. The chart shows the car\'s acceleration from the model; the shift starts at {before} ms.',
+  '{name} вимкнено, перемикає водій: скидає газ, автозчеплення розмикає диск, важіль виводить муфту другої й вводить третю, синхронізатор вирівнює оберти, і зчеплення замикається. Поки диск розімкнений, авто котиться без тяги. На графіку прискорення авто за моделлю, перемикання починається на {before} мс.':
+    '{name} is off and the driver shifts: lifts off the gas, the auto clutch disengages the disc, the lever takes the sleeve out of second and into third, the synchronizer matches the speeds, and the clutch engages. While the disc is disengaged the car coasts with no drive. The chart shows the car\'s acceleration from the model; the shift starts at {before} ms.',
   'Тяги немає {gap} мс, зчеплення знову тримає через {lock} мс після того, як водій скинув газ.':
     'No drive for {gap} ms; the clutch holds again {lock} ms after the driver lifted off the gas.',
   'водій': 'driver',

@@ -74,7 +74,13 @@ export function smgDemo(cd: CarDrive): CarDemo {
   const wheelR = cd.radius[cd.driven[0]]!;
   const speedAt = (rpm: number, ratio: number): number => ((rpm * Math.PI) / 30 / (ratio * cd.axle.ratio)) * wheelR;
   // In first the foot stays at most half way down: a floored M3 only spins its tyres there.
-  const gentle = (c: DemoControls): DemoControls => ({ ...c, gas: (value) => c.gas(Math.min(FIRST_GAS, value)) });
+  // Made once per set of controls, not every frame.
+  const gentled = new WeakMap<DemoControls, DemoControls>();
+  const gentle = (c: DemoControls): DemoControls => {
+    let g = gentled.get(c);
+    if (!g) gentled.set(c, (g = { ...c, gas: (value) => c.gas(Math.min(FIRST_GAS, value)) }));
+    return g;
+  };
   const drive = (useAmt: boolean): ((view: DemoView, c: DemoControls, dt: number) => boolean) => {
     const foot = gripFoot();
     const phases: Phase[] = [
@@ -104,8 +110,8 @@ export function smgDemo(cd: CarDrive): CarDemo {
   const manual: CarDemoStep = {
     title: t('Водій: {a}→{b} на {rpm} об/хв', { a: FROM, b: to, rpm: num(shiftRpm) }),
     text: t(
-      'Помічник SMG II вимкнено, перемикає водій: скидає газ, автозчеплення розмикає диск, важіль виводить муфту другої й вводить третю, синхронізатор вирівнює оберти, і зчеплення замикається. Поки диск розімкнений, авто котиться без тяги. На графіку прискорення авто за моделлю, перемикання починається на {before} мс.',
-      { before: ms(BEFORE_S) },
+      '{name} вимкнено, перемикає водій: скидає газ, автозчеплення розмикає диск, важіль виводить муфту другої й вводить третю, синхронізатор вирівнює оберти, і зчеплення замикається. Поки диск розімкнений, авто котиться без тяги. На графіку прискорення авто за моделлю, перемикання починається на {before} мс.',
+      { name: amt.name, before: ms(BEFORE_S) },
     ),
     frame: drive(false),
     result: () => {

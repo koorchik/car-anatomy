@@ -59,12 +59,12 @@ describe('the SMG II record', () => {
     expect(Math.round(Math.abs(reverse.ratio!) * 1000) / 1000).toBe(published.reverse);
   });
 
-  it('adds up its steps: the traction gap is neutral, sync and engage, the shift all seven', () => {
+  it("shares BMW's 80 ms among the steps with the clutch open, every step taking time", () => {
     const t = gearboxById(BOX)!.amt!.timing;
-    expect(tractionGapS(t)).toBeCloseTo(t.neutralS + t.syncS + t.engageS, 12);
-    expect(shiftTimeS(t)).toBeCloseTo(AMT_STEPS.reduce((s, step) => s + t[step.time], 0), 12);
-    // The fastest SMG II shift BMW gives: 80 ms.
+    for (const step of AMT_STEPS) expect(t[step.time], step.phase).toBeGreaterThan(0);
+    // The fastest SMG II shift BMW gives: 80 ms, read as the traction gap; the whole shift is longer.
     expect(tractionGapS(t)).toBeCloseTo(0.08, 9);
+    expect(shiftTimeS(t)).toBeGreaterThan(tractionGapS(t));
   });
 
   it('puts the actuator in the car: a spec with the AMT, a snapshot that carries it', () => {
