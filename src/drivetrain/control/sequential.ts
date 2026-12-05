@@ -29,7 +29,7 @@ export interface SequentialDetent {
   ratio: number;
 }
 
-/** Plain data, built on the main thread from the derived gearbox and the bike (bike-load.ts). */
+/** Plain data, built on the main thread from the derived gearbox and the bike (sequentialSpec in bike-runs.ts). */
 export interface SequentialSpec {
   kind: 'sequential';
   /** The clutch, an element index. */

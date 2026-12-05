@@ -6,7 +6,7 @@
 //   4. the rear wheel, carrying the bike and rider at its rolling radius (no slip), takes the cush rubbers' torque
 //      against the road load and the brake;
 //   5. the torque the primary spring passed to the crank goes back with its slope.
-// Everything comes in as plain data (BikeLoadSpec, built on the main thread by bike-load-spec.ts). No DOM, no text.
+// Everything comes in as plain data (BikeLoadSpec, built by bikeLoadSpec in src/drivetrain/bike-runs.ts). No DOM, no text.
 
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { SequentialControl, type SeqPhase, type SequentialSpec } from '../drivetrain/control/sequential.ts';
