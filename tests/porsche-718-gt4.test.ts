@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
 import { chassisCarById } from '../src/data/chassis.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
+import { gearboxById } from '../src/data/gearboxes.ts';
 import { sumpCarFor, SUMP_CARS } from '../src/data/sump-cars.ts';
 import { suspensionCarLink } from '../src/data/suspension-links.ts';
 import { pageCar, suspensionPage } from '../src/data/suspensions.ts';
@@ -20,6 +21,7 @@ import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 
 const ID = 'porsche-718-cayman-gt4';
 const ENGINE = 'b6/porsche-718-gt4-4-0';
+const PDK = 'dct/porsche-718-cayman-gt4';
 const car = carById(ID)!;
 const IN = 0.0254;
 
@@ -49,9 +51,12 @@ describe('the 718 Cayman GT4 record', () => {
     expect(roadLoadRule(car)).toBe('brochure');
   });
 
-  it('keeps its gearbox unlinked until the dual-clutch page has the PDK', () => {
-    // K13 builds the seven-speed PDK as a variant of the dct page and links this record to it.
-    expect(car.gearbox).toBeNull();
+  it('links the dual-clutch page\'s PDK as soon as that page has it, and only then', () => {
+    // K13 builds the seven-speed PDK as the variant dct/porsche-718-cayman-gt4. Whichever of K13 and C8c reaches next
+    // second links both ways here, then adds the GT4 to the overview (OVERVIEW_CARS) with its DriveCar.
+    const pdk = gearboxById(PDK);
+    expect(car.gearbox).toBe(pdk ? PDK : null);
+    if (pdk) expect(pdk.car).toBe(ID);
   });
 
   it('puts the engine between the cabin and the rear axle, its flywheel end ahead of the axle', () => {
