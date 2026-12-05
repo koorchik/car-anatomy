@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf, type DriveBuild } from '../src/car-designer/drive.ts';
+import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
 import type { CrankInput } from '../src/engine/load.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
@@ -97,6 +98,23 @@ describe('the lap driver', () => {
     expect(lap.ownGears).toBe(true);
     for (let t = 0; t < 4; t += DT) sim.step(DT);
     expect(lap.phase).toBe('drive');
+  });
+
+  it('holds the wheels short of a lock under a full brake in gear, the engine dragging the driven ones', () => {
+    // A V12 in the Civic: its drag and inertia through the halfshafts on top of a brake held at the tyres' limit locked
+    // the front wheels, and a locked tyre slides at less than its peak, so the car went on into the hairpin.
+    const swap = driveOf(resolveBuild({ ...factoryBuild('civic-type-r-fk8'), engine: { catalogue: 'v12' } }));
+    const { sim, load, road } = onLap(swap);
+    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    expect(road.v).toBeGreaterThan(25);
+    load.command({ kind: 'vehicle', action: 'brake', value: 1 });
+    const bus = road.bus;
+    let worst = 0;
+    for (let t = 0; t < 1.5; t += DT) {
+      sim.step(DT);
+      for (let i = 0; i < 4; i++) if (bus.vx[i]! > 3) worst = Math.min(worst, (bus.omega[i]! * bus.rEff[i]!) / bus.vx[i]! - 1);
+    }
+    expect(worst).toBeGreaterThan(-0.3);
   });
 
   it('a snapshot taken mid-lap goes on bit for bit, the driver and its clock with it', () => {

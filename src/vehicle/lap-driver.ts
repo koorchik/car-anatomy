@@ -19,7 +19,10 @@
 //   once it no longer does: a human driver feels the car push and lifts.
 // - Grip: the throttle gives no more torque than the driven tyres have left after their side force (a driver who feels
 //   the rear go light), and the brakes hold each wheel at BRAKE_GRIP of what its tyre has left: the ideal limit of an
-//   ABS, which the model has instead of one (the plan's honest limits), on the visitor's brake too.
+//   ABS, which the model has instead of one (the plan's honest limits), on the visitor's brake too. The driver does not
+//   declutch to brake, so on a driven wheel the engine's drag and inertia pull through the halfshaft on top of the
+//   brake: the limit counts that torque, and a wheel past ABS_SLIP of slip has its brake let go for a step, as an ABS
+//   does, since a locked tyre slides at less than its peak and would stay locked (a V12 in the Civic locked its fronts).
 // - Gears: up at the quasi-static model's shift speed, down when the gear below would turn the engine at most
 //   DOWN_SHARE of its own shift speed. The auto clutch shifts; the driver lifts for an upshift and the rev matching blips
 //   a downshift.
@@ -79,6 +82,9 @@ const SPEED_INTEGRAL = 0.6;
 const INTEGRAL_LIMIT = 2;
 const GRIP = 0.95;
 const BRAKE_GRIP = 0.95;
+/** Braking slip past which the ideal ABS lets the wheel go for a step [our choice: past a road tyre's peak, about
+ *  0.1–0.15, short of a lock]. */
+const ABS_SLIP = 0.2;
 const DOWN_SHARE = 0.8;
 /** Below this asked deceleration the engine's own drag does the job, m/s²: no brake. */
 const COAST = 0.6;
@@ -320,7 +326,12 @@ export class LapDriver {
     this.grip = (force * radius) / (control.spec.gears[g.index]!.ratio * sp.axleRatio * g.efficiency);
     for (let i = 0; i < WHEELS; i++) {
       const cap = tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
-      this.brakeCap[i] = BRAKE_GRIP * Math.sqrt(Math.max(0, cap * cap - bus.fy[i]! * bus.fy[i]!)) * bus.rEff[i]!;
+      const r = bus.rEff[i]!;
+      const vx = bus.vx[i]!;
+      const locking = vx > 1 && bus.omega[i]! * r < (1 - ABS_SLIP) * vx;
+      // The halfshaft's torque on the hub, negative while the engine drags the wheel, comes off what the brake may add.
+      const tyreNm = BRAKE_GRIP * Math.sqrt(Math.max(0, cap * cap - bus.fy[i]! * bus.fy[i]!)) * r;
+      this.brakeCap[i] = locking ? 0 : Math.max(0, tyreNm + Math.min(0, bus.driveNm[i]!));
     }
   }
 
