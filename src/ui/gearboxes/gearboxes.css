@@ -1348,9 +1348,9 @@ body.gbx-car .gbx-demo p {
 
 @media (max-width: 860px) {
   /* On a phone the card stands under the title, at the top of the stage, so the close-up has the rest of it. The
-   * TitleBlock keeps only its way back and the name meanwhile: with its rows of buttons the card would cover the
-   * close-up from the title down to the tool row. ← → and D still work, and the card has its own «Close». */
-  body:has(#gbx-lab:not([hidden]):not([data-gbx-page-away]):not([data-section-away])) #title-shared :is([data-region='sub'], [data-region='item-nav'], [data-region='variants'], [data-region='modes'], [data-region='actions']) {
+   * TitleBlock keeps only its way back, the name and the neighbours meanwhile: with all its rows the card would cover
+   * the close-up from the title down to the tool row. D still works, and the card has its own «Close». */
+  body:has(#gbx-lab:not([hidden]):not([data-gbx-page-away]):not([data-section-away])) #title-shared :is([data-region='sub'], [data-region='variants'], [data-region='modes'], [data-region='actions']) {
     display: none;
   }
 
