@@ -14,12 +14,15 @@ const finite = (text: string | undefined): number | null => {
   return Number.isFinite(x) ? x : null;
 };
 
+/** The distance from the start an address carries (ls=), m, or null without a number there. */
+export const lapDistanceOf = (query: Readonly<Record<string, string | undefined>>): number | null => finite(query.ls);
+
 /**
  * The time on this trace a page opens at from its address: ls= (metres from the start, from another page) first, lt=
  * (seconds into this page's own lap) after, wrapped into the lap; null without either.
  */
 export function lapMomentTime(trace: LapTrace, query: Readonly<Record<string, string | undefined>>): number | null {
-  const s = finite(query.ls);
+  const s = lapDistanceOf(query);
   if (s !== null) return timeAtDistance(trace, s);
   const t = finite(query.lt);
   if (t === null) return null;

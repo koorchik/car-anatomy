@@ -19,7 +19,7 @@ import { engineFacts } from '../src/data/engines.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../src/vehicle/lap.ts';
-import { lapDistanceParam, lapMomentTime } from '../src/vehicle/lap-moment.ts';
+import { lapDistanceOf, lapDistanceParam, lapMomentTime } from '../src/vehicle/lap-moment.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const DEFAULT_ENGINE = 'v8-cross';
@@ -403,6 +403,10 @@ describe('the moment of the lap between pages (ls=)', () => {
     expect(apart(oil, distanceAt(oil, lapMomentTime(oil, { ls: '500' })!), 500)).toBeLessThan(1e-6);
     expect(lapMomentTime(oil, {})).toBeNull();
     expect(lapMomentTime(oil, { ls: 'x' })).toBeNull();
+    // The lap scene reads ls= the same way: an empty or broken value is no distance, not the start.
+    expect(lapDistanceOf({ ls: '' })).toBeNull();
+    expect(lapDistanceOf({ ls: 'x' })).toBeNull();
+    expect(lapDistanceOf({ ls: '1200' })).toBe(1200);
   });
 
   it('offers the suspension only for a car the suspension pages show', () => {

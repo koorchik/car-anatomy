@@ -22,7 +22,7 @@ import { newWheelGrip, OVERFULL, wheelGrip, type WheelGrip, type WheelSplit } fr
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
-import { lapDistanceParam } from '../../vehicle/lap-moment.ts';
+import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../../vehicle/track.ts';
 import { TYRE_IDS, TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 import { LapGg, LapMap } from './lap-gauges.ts';
@@ -170,8 +170,8 @@ export class LapScene {
   open(pageCar: string | null, query: Record<string, string>): void {
     const tyre = (TYRE_IDS as readonly string[]).includes(query.t ?? '') ? (query.t as TyreId) : undefined;
     const car = pageCar && isLapCar(pageCar) ? pageCar : undefined;
-    const s = Number(query.ls);
-    if (query.ls !== undefined && Number.isFinite(s)) this.pendingS = s;
+    const s = lapDistanceOf(query);
+    if (s !== null) this.pendingS = s;
     this.choose({ car, tyre }, false);
   }
 
