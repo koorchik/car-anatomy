@@ -767,7 +767,10 @@ export class SuspensionSection implements Section {
   /** Puts the roll scene's model on the stage in place of whatever roll model was there. */
   private showRollModel(model: RollModel, keep: boolean): void {
     if (!this.shown || this.onStage !== 'roll') return;
-    this.ctx.stage.setModel(model, { home: ROLL_HOME[model.view], keepCamera: keep, keepScale: keep });
+    // An axle view frames the ground slab and the instant centres' lines; a twist beam (a beam page's rear axle) has no
+    // instant centres, so on a phone it would stand closer than a corner page's axle and lose its wheels at the edges.
+    const frameScale = this.isBeam && model.view === 'rear' ? this.beamFrame : 1;
+    this.ctx.stage.setModel(model, { home: ROLL_HOME[model.view], keepCamera: keep, keepScale: keep, frameScale });
     model.setView(this.ctx.view.mode);
   }
 
