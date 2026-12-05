@@ -248,7 +248,7 @@ export class DrivePanel {
     for (const button of this.el('gbx-control-pick').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String((button.dataset.control === 'amt') === !!amt));
     const name = this.cd?.gearbox.amt?.name ?? '';
     this.el('gbx-control-note').textContent = amt
-      ? t('{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання.', { name, gap: fmt(tractionGapS(amt.timing) * 1000) })
+      ? t('{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання. Нижчу передачу, на якій оберти вийшли б за відсічку, привід не вмикає. У справжньому авто важіль послідовний (на себе — вгору, від себе — вниз) і є пелюстки на кермі; тут передачу вибирають тією самою кулісою.', { name, gap: fmt(tractionGapS(amt.timing) * 1000) })
       : t('Та сама коробка, але зчеплення й важіль ваші; автозчеплення допомагає. Перемкніть на {name}, щоб перемикав привід.', { name });
     this.el<HTMLInputElement>('gbx-rev-match').checked = s.revMatch;
     this.el<HTMLInputElement>('gbx-hints').checked = s.hints;

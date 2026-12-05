@@ -120,6 +120,51 @@ describe('the actuator across threads', () => {
   }, 60_000);
 });
 
+describe('a downshift asked of the actuator', () => {
+  it('is refused past the rev limit and runs, blipped, below it', () => {
+    const cd = buildCarDrive(CAR);
+    const spec = vehicleLoadSpec(cd);
+    const load = new VehicleLoad(spec);
+    const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(CAR)!.engine)!)).sim);
+    sim.attach(new LoadedCrank(cd.map, load));
+    load.command({ kind: 'vehicle', action: 'amt', on: true });
+    const story = new DriveStory(cd, load, sim, { ...defaultStory(cd), idleS: 0.3, keepFoot: true });
+    const dt = 1 / 2000;
+    const m = load.control;
+    const third = m.gearIndex('3')!;
+    while (!(m.sleeve === third && !load.amt!.active && sim.rpm > 6000) && story.time < 30) {
+      story.drive(dt);
+      sim.step(dt);
+    }
+    expect(sim.rpm).toBeGreaterThan(6000);
+    // First or second from third at 6000 rpm would turn the engine far past its 8000 rpm limit.
+    for (const gear of ['1', '2']) {
+      load.command({ kind: 'vehicle', action: 'gear', gear });
+      for (let i = 0; i < 20; i++) sim.step(dt);
+      expect(load.amt!.active, gear).toBe(false);
+      expect(m.target, gear).toBe(third);
+      expect(m.gearIn(load.vehicle.solver), gear).toBe('3');
+    }
+    // Off the gas and on the brake down to 4500 rpm, where second needs about 6800.
+    sim.pedal = 0;
+    load.command({ kind: 'vehicle', action: 'brake', value: 0.3 });
+    for (let i = 0; i < 20_000 && sim.rpm > 4500; i++) sim.step(dt);
+    load.command({ kind: 'vehicle', action: 'brake', value: 0 });
+    load.command({ kind: 'vehicle', action: 'gear', gear: '2' });
+    sim.step(dt);
+    expect(load.amt!.active).toBe(true);
+    let peak = 0;
+    for (let i = 0; i < 4000 && load.amt!.active; i++) {
+      sim.step(dt);
+      peak = Math.max(peak, sim.rpm);
+    }
+    expect(m.gearIn(load.vehicle.solver)).toBe('2');
+    expect(peak).toBeLessThan(cd.map.limitRpm);
+    // The blip brought the engine up toward second's speed: more than 6000 rpm by the end of the shift.
+    expect(sim.rpm).toBeGreaterThan(6000);
+  }, 60_000);
+});
+
 describe('a 2→3 at full throttle', () => {
   it('runs the seven steps in order, each for its time, the cone and the clutch as long as they need', () => {
     const { amt } = comparison();

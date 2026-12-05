@@ -258,8 +258,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   // The drive panel's control switch and the article of a box with two controls (stage K17b).
   'Керування': 'Control',
   'Педаль і важіль': 'Pedal and lever',
-  '{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання.':
-    '{name}: there is no clutch pedal. The actuator takes the engine\'s torque away, disengages the clutch, shifts and engages it again, and the foot stays on the gas. No drive for {gap} ms per shift.',
+  '{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання. Нижчу передачу, на якій оберти вийшли б за відсічку, привід не вмикає. У справжньому авто важіль послідовний (на себе — вгору, від себе — вниз) і є пелюстки на кермі; тут передачу вибирають тією самою кулісою.':
+    '{name}: there is no clutch pedal. The actuator takes the engine\'s torque away, disengages the clutch, shifts and engages it again, and the foot stays on the gas. No drive for {gap} ms per shift. The actuator refuses a lower gear that would take the revs past the rev limiter. In the real car the lever is sequential (pull for up, push for down) and there are paddles on the steering wheel; here the gear is picked on the same gate.',
   'Та сама коробка, але зчеплення й важіль ваші; автозчеплення допомагає. Перемкніть на {name}, щоб перемикав привід.':
     'The same transmission, but the clutch and the lever are yours; the auto clutch helps. Switch to {name} to let the actuator shift.',
   'Два керування': 'Two controls',

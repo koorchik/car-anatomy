@@ -15,6 +15,9 @@
 // tractionGapS(), the actuator's neutral, sync and engage. BMW gives the fastest SMG II shift of the M3 E46 as 80 ms;
 // that we read it as this gap and how the steps share it is ours.
 //
+// A downshift that would take the engine past its rev limit is refused, and the lever's request drops back to the gear
+// in (BMW ST041: the SMG II control unit prevents impermissible downshift requests).
+//
 // Everything else (the pull-away, the stop, a gear from neutral) is the manual control's auto clutch: AmtControl
 // drives a ManualControl and only takes over for a shift. Plain numbers, no allocation, no text: it steps on the audio
 // thread inside VehicleLoad.
@@ -44,10 +47,12 @@ export interface AmtDesc {
   maxSleeveN: number;
 }
 
-/** What the audio thread gets (car-load.ts): the record's AmtDesc and the engine's peak torque. */
+/** What the audio thread gets (car-load.ts): the record's AmtDesc and the engine's peak torque and limit. */
 export interface AmtSpec extends AmtDesc {
   /** The engine's peak torque, N·m: the ceiling torque-up ramps back to. */
   peakNm: number;
+  /** The engine's rev limit, rpm: the actuator refuses a downshift that would take the engine past it. */
+  limitRpm: number;
 }
 
 export const AMT_PHASES = ['idle', 'torque-down', 'clutch-open', 'neutral', 'sync', 'engage', 'clutch-close', 'torque-up'] as const;
@@ -79,6 +84,7 @@ const BLIP_BAND = 0.03;
 const BLIP_LEAD_S = 0.03;
 
 const SIZE = 9;
+const RAD = Math.PI / 30;
 
 export class AmtControl {
   readonly spec: AmtSpec;
@@ -124,6 +130,7 @@ export class AmtControl {
     }
     const gears = m.spec.gears;
     if (this.phase === 'idle') {
+      this.refuseOverRev(m, s);
       const startable =
         m.sleeve >= 0 && m.target >= 0 && m.target !== m.sleeve && m.phase === 'engaged' && m.clamp >= 1 &&
         s.state[gears[m.sleeve]!.element] === LOCKED && s.state[m.spec.clutch] === LOCKED && input.state === 'running' &&
@@ -149,6 +156,16 @@ export class AmtControl {
     this.plan(m, s, input.omega, dt);
     for (let i = 0; i < WHEELS; i++) bus.brakeNm[i] = m.brake * m.spec.brakeNm[i]!;
     this.lastOmega = input.omega;
+  }
+
+  /** A downshift on the move whose gear would turn the engine past its limit stays a request the actuator refuses. */
+  private refuseOverRev(m: ManualControl, s: DrivetrainSolver): void {
+    const out = m.spec.output;
+    if (out === undefined || m.sleeve < 0 || m.target < 0 || m.target === m.sleeve) return;
+    const now = m.spec.gears[m.sleeve]!.ratio;
+    const next = m.spec.gears[m.target]!.ratio;
+    if (Math.sign(now) !== Math.sign(next) || Math.abs(next) <= Math.abs(now)) return;
+    if (Math.abs(s.memberSpeed(out) * next) > this.spec.limitRpm * RAD) m.target = m.sleeve;
   }
 
   private enter(phase: AmtPhase): void {

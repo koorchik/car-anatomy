@@ -52,7 +52,7 @@ export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
     sleeveN: RUN.sleeveN,
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
-    ...(cd.gearbox.amt ? { amt: { ...cd.gearbox.amt, peakNm: peakTorque(cd.map).nm } } : {}),
+    ...(cd.gearbox.amt ? { amt: { ...cd.gearbox.amt, peakNm: peakTorque(cd.map).nm, limitRpm: cd.map.limitRpm } } : {}),
   };
 }
 
