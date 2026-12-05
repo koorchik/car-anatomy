@@ -70,6 +70,7 @@ export class SumpMode {
       volume: {
         get: () => s.dash.volume,
         set: (value) => s.dash.setVolume(value),
+        unmute: () => s.dash.unmute(),
       },
       // The lap drives the engine under load (lap-trace-load.ts), not through drive.lock: the locked path has no boost.
       sound: (lap) => {

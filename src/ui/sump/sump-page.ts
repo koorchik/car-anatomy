@@ -65,7 +65,7 @@ export interface SumpHost {
   /** The live card over the stage: the oil now. `more` holds the card's further lines, put under its title and line. */
   status(content: StatusCardContent, more: HTMLElement): void;
   /** The engine pages' one volume, which the action column's slider shares with the catalogue's dash. */
-  volume: { get(): number; set(value: number): void };
+  volume: { get(): number; set(value: number): void; unmute(): void };
   /**
    * Starts the engine's sound on the first call; then the lap drives the engine under load (lap-trace-load.ts), so a
    * turbo engine keeps its boost. 'idle' lets it idle with the pedal up, null stops it.
@@ -432,6 +432,8 @@ export class SumpPage {
       this.soundOn = false;
       this.host.sound(null);
     }
+    // The lap starts silent when the page is shown again: the sound button says so.
+    this.action.setMuted(true);
     this.host.showFailure(null);
     this.host.oilSupply(1);
   }
@@ -707,6 +709,8 @@ export class SumpPage {
 
   private setSound(on: boolean): void {
     this.soundOn = on;
+    // The button is the page's sound: on, it is heard, whatever mute the catalogue's dash was left with.
+    if (on) this.host.volume.unmute();
     if (!this.soundOn) this.host.sound(null);
     this.lastSound = 0;
     this.idling = false;

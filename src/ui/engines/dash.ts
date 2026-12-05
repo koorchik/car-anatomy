@@ -70,6 +70,16 @@ export class EngineDash {
     this.syncSound();
   }
 
+  /**
+   * Lets the sound through again: the oil page's sound button is its sound on and off, so switching it on must not
+   * stay silent under a mute the visitor left on in the catalogue.
+   */
+  unmute(): void {
+    if (!this.muted) return;
+    this.muted = false;
+    this.syncSound();
+  }
+
   /** The dial for a new engine: drawn to its rev limit. */
   configure(redlineRpm: number): void {
     this.tacho.configure(redlineRpm);
