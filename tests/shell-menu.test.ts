@@ -43,7 +43,8 @@ describe('menu', () => {
     const car = menuItems(SECTIONS, parseRoute('#/car/civic-type-r-fk8?focus=engine')).find((item) => item.id === 'car');
     expect(car).toMatchObject({ label: 'Авто', href: '#/car/civic-type-r-fk8', current: true });
     expect(menuItems(SECTIONS, parseRoute('#/engines/i4')).find((item) => item.id === 'car')!.current).toBe(false);
-    expect(routeEntry(parseRoute(''), SECTIONS)!.id).toBe('engines');
+    // The empty address is the home page, outside every section (src/home/).
+    expect(routeEntry(parseRoute(''), SECTIONS)).toBeNull();
   });
 
   it('lets the router put the visitor context on every link', () => {
@@ -69,6 +70,6 @@ describe('menu', () => {
     expect(routeEntry(parseRoute('#/no-such-section/x'), [SECTIONS[0]!])).toBeNull();
     expect(routeEntry(parseRoute('#/gearboxes/manual-rwd'), [SECTIONS[0]!])).toBeNull();
     expect(routeEntry(parseRoute('#/car/civic-type-r-fk8'), [SECTIONS[0]!])).toBeNull();
-    for (const hash of ['', '#/', '#/engines/i4', '#/designer', '#/sump/i4']) expect(routeEntry(parseRoute(hash), SECTIONS)?.id, hash).toBe('engines');
+    for (const hash of ['#/engines/i4', '#/designer', '#/sump/i4']) expect(routeEntry(parseRoute(hash), SECTIONS)?.id, hash).toBe('engines');
   });
 });

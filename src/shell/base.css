@@ -62,3 +62,8 @@ input {
   inset: 0;
   overflow: hidden;
 }
+
+/* Under the home page (src/home/) the shell's page is left and not drawn: nothing of it needs painting. */
+body[data-section='home'] #app {
+  visibility: hidden;
+}

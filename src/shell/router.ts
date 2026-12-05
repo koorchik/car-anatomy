@@ -71,13 +71,14 @@ export class Router {
   /**
    * A link of a page (`#/…` in its markup) as the router would write it: the visitor's context added where the link
    * does not say. The same text when there is no context to add, so that a link without it opens as it is written,
-   * and for a link to the car's own pages: the context is the way back there, and those pages do not carry it.
+   * for a link to the car's own pages (the context is the way back there, and those pages do not carry it) and for
+   * the home page, where a visit starts afresh.
    */
   link(hash: string): string {
     const query = this.current.query;
     if (!CONTEXT_KEYS.some((key) => query[key] !== undefined)) return hash;
     const target = parseRoute(hash);
-    if (target.section === 'car') return hash;
+    if (target.section === 'car' || target.section === 'home') return hash;
     const href = this.href(target);
     return formatRoute(target) === href ? hash : href;
   }

@@ -43,6 +43,8 @@ interface PagePath {
   modules: string[];
   /** The page's limit, kB gzip. */
   limit: number;
+  /** False for a page that shows before the shell comes: the home page. */
+  shell?: boolean;
   limitText: string;
 }
 
@@ -55,6 +57,9 @@ const LAYERS = 'src/scene/systems/index.ts';
 // A page needs what it asks for as it opens: an engine with variable valve gear shows the valve gear's labels at once,
 // and the oil on track switches the oil layer on.
 const PAGES: PagePath[] = [
+  // The empty address: the loader with what it imports (registry, t() with UI_EN: about 30 kB) and the home page's chunk
+  // (about 10 kB), without the shell and Three.js (src/main.ts).
+  { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: 50, limitText: '50', shell: false },
   { id: 'catalogue', label: 'каталог двигуна', exists: ENGINES, modules: [ENGINES, VALVES], limit: 0.8 * P_D6, limitText: '0,8 · P_Д6' },
   { id: 'designer', label: 'конструктор', exists: ENGINES, modules: [ENGINES, 'src/ui/engines/designer-host.ts'], limit: P_D6, limitText: 'P_Д6' },
   { id: 'dyno', label: 'стенд', exists: ENGINES, modules: [ENGINES, 'src/ui/dyno/dyno-panel.ts'], limit: P_D6, limitText: 'P_Д6' },
@@ -194,7 +199,7 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   const dictionaries = dictionariesOf(root);
   const pages = PAGES.map((page) => {
     if (!existsSync(join(root, page.exists))) return { ...page, built: false, uk: 0, en: 0 };
-    const keys = [entry, shellKey, ...page.modules.filter((m) => manifest[m])];
+    const keys = [entry, ...(page.shell === false ? [] : [shellKey]), ...page.modules.filter((m) => manifest[m])];
     const english = page.modules.flatMap((m) => dictionaries.get(m) ?? []).filter((m) => manifest[m]);
     const uk = closure(keys);
     const en = closure([...keys, ...english]);
@@ -235,7 +240,7 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   console.log(`Loader (main.ts): ${kb(loader).toFixed(2)} kB, limit ${LIMITS.loader}`);
   console.log(`Main chunk (shell, Stage, Three.js, UI_EN): ${kb(mainSize).toFixed(2)} kB, limit ${LIMITS.main}`);
   console.log('');
-  console.log('Paths (loader + main + section + feature):');
+  console.log('Paths (loader + main + section + feature; the home page without main):');
   for (const p of pages) {
     if (!p.built) {
       console.log(`  ${p.label.padEnd(16)} not built yet (no ${p.exists})`);
