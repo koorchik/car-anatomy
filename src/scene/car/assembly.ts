@@ -259,8 +259,9 @@ export class CarAssembly implements SceneModel<CarFrame> {
   /** A four-wheel-drive car's centre unit, propshaft and rear axle (stage C8b); null for one driven axle. */
   readonly awdModel: AwdModel | null;
   private readonly awdFrame: AwdFrame | null;
-  /** The ratio of each final drive of a four-wheel-drive car: the propshaft turns this much faster than the front case. */
-  private readonly awdRatio: number;
+  /** A four-wheel-drive car's final drives: the propshaft turns `front` times as fast as the front case, `rear` times
+   *  as fast as the rear one. */
+  private readonly awdRatios: { front: number; rear: number };
   readonly chassisModel: ChassisModel;
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
@@ -348,7 +349,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
       model.group.position.copy(toScene([midX, 0, 0]));
       this.group.add(model.group);
       this.awdModel = model;
-      this.awdRatio = awd.front.finalDrive.ratio;
+      this.awdRatios = { front: awd.front.finalDrive.ratio, rear: awd.rear.finalDrive.ratio };
       this.awdFrame = {
         angles: newAwdAngles(),
         mode: 'open',
@@ -363,7 +364,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     } else {
       this.awdModel = null;
       this.awdFrame = null;
-      this.awdRatio = 1;
+      this.awdRatios = { front: 1, rear: 1 };
     }
 
     // ---- Chassis and body, with the lid open where the engine comes through ----
@@ -561,13 +562,14 @@ export class CarAssembly implements SceneModel<CarFrame> {
     const awd = this.awdFrame;
     if (this.awdModel && awd) {
       // The transaxle's output is the front differential's case; the centre unit and the propshaft turn as many times
-      // faster as the final drives' ratio, and the rear case and side gears follow as on the separate axle above.
+      // faster as the front final drive's ratio, the rear case as many times slower as the rear one's, and the side
+      // gears follow as on the separate axle above.
       const a = awd.angles;
-      const prop = (frame.gearbox.angles[this.outputIndex] ?? 0) * this.awdRatio;
+      const prop = (frame.gearbox.angles[this.outputIndex] ?? 0) * this.awdRatios.front;
       a.output = a.centreCase = a.centreFront = a.centreRear = prop;
       const rear = a.axles[1]!;
       rear.prop = rear.pinion = prop;
-      rear.diffCase = prop / this.awdRatio;
+      rear.diffCase = prop / this.awdRatios.rear;
       const spin = frame.chassis.rear.spin;
       const half = (spin[0] - spin[1]) / 2;
       rear.sides[0] = rear.diffCase + half;
