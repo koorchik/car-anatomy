@@ -42,7 +42,7 @@ import { overviewFrameScale } from './frame.ts';
 import { carLapTarget, hasCarLap, LAP_HOME } from './lap-cars.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine, titleHtml } from './markup.ts';
-import { OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
+import { hasLift, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import './car.css';
 
 /** From the front left and a little above: the nose, the side and the engine under the bonnet. */
@@ -297,7 +297,7 @@ export class CarSection implements Section {
     // the sound back on the way from the lap to the lift.
     const lap = route.query.m === 'lap' && hasCarLap(carId);
     if (!lap) this.closeLap();
-    this.setLift(route.query.m === 'lift');
+    this.setLift(route.query.m === 'lift' && hasLift(carId));
     if (lap) this.openLap(route);
   }
 
@@ -373,6 +373,8 @@ export class CarSection implements Section {
   private drawLiftLink(): void {
     const link = this.$<HTMLAnchorElement>('car-lift-toggle');
     if (!this.car) return;
+    // A car whose drive the lift does not model has no button to it.
+    link.hidden = !hasLift(this.car.id);
     const on = this.liftWanted;
     link.href = formatRoute({ section: 'car', page: 'overview', path: [this.car.id], query: on ? {} : { m: 'lift' } });
     link.textContent = on ? t('Зняти з підйомника') : t('На підйомник');

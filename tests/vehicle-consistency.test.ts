@@ -29,6 +29,7 @@ import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
 import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import { carLapData } from '../src/ui/car/lap-job.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { hasCarLap } from '../src/ui/car/lap-cars.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
@@ -184,7 +185,7 @@ describe('the canonical lap (L2) across the pages', () => {
     }
   });
 
-  it.each(OVERVIEW_CARS)('%s: one lap time on the car\'s lap, the oil page and the lap scene', (id) => {
+  it.each(OVERVIEW_CARS.filter((id) => hasCarLap(id)))('%s: one lap time on the car\'s lap, the oil page and the lap scene', (id) => {
     const car = carLapData(id);
     const c = SUMP_CARS.find((x) => x.car === id)!;
     const oil = lapFor(designOf(c.engineId), hpOf(c.engineId), c.vehicle, car.tyre);

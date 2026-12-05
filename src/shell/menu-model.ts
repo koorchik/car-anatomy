@@ -2,6 +2,7 @@
 // still say 'coming soon', the tabs of each and the way back to the car the visitor came from. Built from the sections'
 // registry (registry.ts), so a section that registers a page gets its item without touching the menu.
 
+import { AWD_CARS } from '../data/awd-cars.ts';
 import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
@@ -121,6 +122,8 @@ export function onCar(route: Route): { href: string; name: string } | null {
   const path = route.path.join('/');
   const cars = OVERVIEW_CARS.map((id) => carById(id)!).filter((car) => {
     if (route.section === 'engines') return route.page === 'catalogue' && path === car.engine;
+    // The awd page shows its first car (AWD_CARS[0], the WRX STI) without an id in its address.
+    if (route.section === 'gearboxes' && route.path[0] === 'awd') return route.page === 'catalogue' && car.drive === 'awd' && (route.path[1] ?? AWD_CARS[0]!.car) === car.id;
     if (route.section === 'gearboxes') return route.page === 'catalogue' && !!car.gearbox && path === car.gearbox;
     if (route.section === 'suspensions') return route.path[1] === car.id;
     return false;

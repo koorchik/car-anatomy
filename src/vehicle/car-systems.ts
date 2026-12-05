@@ -6,7 +6,8 @@
 // are not built yet, so a system leads where the plan says it does until then: the final drive to the gearbox's page,
 // the halfshafts, the steering and the wheels to the driven or front axle's suspension page. The car of the
 // differential page (the M3 E30, stage C8a) takes its final drive and its halfshafts with the propshaft to that page,
-// where the same axle turns. The brakes and the body have no section: their card alone explains them.
+// where the same axle turns. A car of the awd page (the WRX STI, stage C8b) takes its gearbox, its three differentials
+// and its propshaft to that page with this car. The brakes and the body have no section: their card alone explains them.
 //
 // The way back. 'Back to the car' leads to `#/car/<car>?focus=<system>`, where the system is the one the page shown is
 // about (focusForRoute). Several systems share a page (the exhaust and the engine both lead to the engine's page), so
@@ -70,7 +71,7 @@ export interface SystemTarget {
 /**
  * Whether a page of a section can be opened now (the shell's pageShown, by the id in its address). Given a car, whether
  * that page also lists the car among its own: a suspension page shows only its real cars, and an address with another
- * car's id opens the page's typical axle under that id.
+ * car's id opens the page's typical axle under that id; the awd page shows only the cars of its AWD records.
  */
 export type PageShown = (section: 'gearboxes' | 'suspensions', page: string, car?: string) => boolean;
 
@@ -108,6 +109,9 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
   };
   const axle = (): SystemTarget | null =>
     car.id === DIFFERENTIAL_PAGE_CAR && shown('gearboxes', 'differential') ? { section: 'gearboxes', page: 'catalogue', path: ['differential'], query } : null;
+  // The awd page shows a four-wheel-drive car's gearbox, centre unit, propshaft and both axles together.
+  const awd = (): SystemTarget | null =>
+    car.drive === 'awd' && shown('gearboxes', 'awd', car.id) ? { section: 'gearboxes', page: 'catalogue', path: ['awd', car.id], query } : null;
   switch (system) {
     case 'engine':
     case 'exhaust':
@@ -120,11 +124,11 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     case 'air':
       return { section: 'engines', page: 'catalogue', path: engine, query: { l: LAYER[system]!, ...query } };
     case 'gearbox':
-      return gearbox();
+      return awd() ?? gearbox();
     case 'final-drive':
-      return axle() ?? gearbox();
+      return awd() ?? axle() ?? gearbox();
     case 'halfshafts':
-      return axle() ?? suspension(drivenEnd(car)) ?? gearbox();
+      return awd() ?? axle() ?? suspension(drivenEnd(car)) ?? gearbox();
     case 'front-suspension':
       return suspension('front');
     case 'steering':

@@ -395,4 +395,40 @@ export const CAR_EN: Record<string, string> = {
   '{v} км/год · {gear}-а передача': '{v} km/h · gear {gear}',
   'Кола тертя чотирьох шин: передні вгорі, точка — сила шини як частка того, що шина може дати': 'Friction circles of the four tires: the front ones at the top, the dot is the tire’s force as a share of what the tire can give',
   '{kn} кН': '{kn} kN',
+  // Stage C8b: the WRX STI's four-wheel drive, its double-wishbone rear and its top-mounted intercooler.
+  'максимальна швидкість': 'top speed',
+  'чи обмежено максимальну швидкість': 'whether the top speed is limited',
+  'Повний привід: коробка, міжосьовий диференціал і мости': 'All-wheel drive: gearbox, center differential and axles',
+  'конічний': 'bevel',
+  'планетарний': 'planetary',
+  '{kind}, з блокуванням': '{kind}, lockable',
+  'Зчеплення сидить на маховику, за ним двовальна коробка. У тому самому картері стоїть передня головна пара з диференціалом, тож від коробки йдуть піввісі до передніх коліс, а з її хвоста обертання йде через міжосьовий диференціал карданом до заднього моста.':
+    'The clutch sits on the flywheel, and behind it a two-shaft gearbox. The front final drive and its differential sit in the same case, so halfshafts run from the gearbox to the front wheels, and from its tail the turning goes through the center differential and the driveshaft to the rear axle.',
+  'три диференціали': 'three differentials',
+  'Диференціалів три. Передній стоїть у картері коробки, задній в окремому картері заднього моста, а міжосьовий за коробкою ділить момент між осями: його шестерні дають передній осі {front} %, задній {rear} %. Як і мостові, він дає валам крутитися з різною швидкістю, тож у повороті нічого не закручується. Самоблоки подають більше моменту туди, де зчеплення краще.':
+    'There are three differentials. The front one sits in the gearbox case, the rear one in a separate rear axle housing, and the center one behind the gearbox splits the torque between the axles: its gears give the front axle {front}% and the rear {rear}%. Like the axle differentials, it lets the shafts turn at different speeds, so nothing winds up in a turn. The limited-slip differentials send more torque to where the grip is better.',
+  '{ratio} спереду й ззаду': '{ratio} front and rear',
+  '{front} спереду, {rear} ззаду': '{front} front, {rear} rear',
+  'Розподіл моменту між осями': 'Torque split between the axles',
+  '{front} : {rear}': '{front}:{rear}',
+  'Коефіцієнти блокування самоблоків і проміжні рівні блокування міжосьового виробник не публікує, тож міжосьовий тут — шестерні й повне блокування.':
+    'The maker publishes neither the limited-slip differentials’ locking ratios nor the center differential’s intermediate locking levels, so the center differential here is its gears and full locking.',
+  'Коефіцієнти блокування самоблоків виробник не публікує.': 'The maker does not publish the limited-slip differentials’ locking ratios.',
+  'кардан і чотири піввісі': 'driveshaft and four halfshafts',
+  'Кардан несе обертання від міжосьового диференціала за коробкою до заднього моста: посередині його тримає проміжна опора, а карданні шарніри дають валу згинатися. До всіх чотирьох коліс ідуть піввісі з шарнірами рівних кутових швидкостей: передні від диференціала в коробці, задні від заднього моста.':
+    'The driveshaft carries the turning from the center differential behind the gearbox to the rear axle: a center support bearing holds it in the middle, and U-joints let the shaft bend. Halfshafts with constant-velocity joints run to all four wheels: the front ones from the differential in the gearbox, the rear ones from the rear axle.',
+  'Кардан, від міжосьового до головної передачі заднього моста': 'Driveshaft, center differential to rear final drive',
+  'Передні піввісі, від шарніра до колеса': 'Front halfshafts, joint to wheel',
+  'Задні піввісі, від шарніра до колеса': 'Rear halfshafts, joint to wheel',
+  'Розміри кардана, де стоять його опора й шарніри і де внутрішні шарніри піввісей, виробник не публікує: їх оцінено за тим, де стоять коробка й мости.':
+    'The maker publishes neither the driveshaft’s sizes, where its support bearing and joints sit, nor where the halfshafts’ inner joints are: they are estimated from where the gearbox and the axles stand.',
+  'Кожне колесо тримають два поперечні важелі, верхній коротший за нижній, тож на ході колесо нахиляється верхом усередину й у повороті тримає шину рівніше на дорозі. Сходження задає окрема тяга, а піввісь проходить між важелями.':
+    'Each wheel is held by two transverse arms, the upper shorter than the lower, so over its travel the wheel leans its top inward and keeps the tire flatter on the road in a turn. A separate link sets the toe, and the halfshaft passes between the arms.',
+  'Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці подвійних важелів.':
+    'The maker does not publish the arms’ mounting points: the geometry here is typical, as on the double wishbone page.',
+  'Стиснене турбіною повітря гаряче. Інтеркулер лежить на двигуні під повітрозабірником капота, і зустрічний потік крізь нього охолоджує повітря, тож у циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулера тут типовий.':
+    'Air compressed by the turbo is hot. The intercooler lies on the engine under the hood scoop, and the oncoming air through it cools the charge, so denser air, and with it more oxygen, goes into the cylinders. The intercooler’s size here is typical.',
+  'Передній диференціал': 'Front differential',
+  'Міжосьовий диференціал': 'Center differential',
+  'Задній диференціал': 'Rear differential',
 };

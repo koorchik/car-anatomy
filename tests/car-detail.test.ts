@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { hasLift, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import type { CarSystem } from '../src/vehicle/car-systems.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -129,7 +129,7 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     car.setView('xray');
   });
 
-  it('stays within them on the lift too, with the power\'s way glowing (stage C2)', () => {
+  it.runIf(hasLift(id))('stays within them on the lift too, with the power\'s way glowing (stage C2)', () => {
     // The lift's five meshes and the glow's second draws come on top of the overview's car.
     const rig = new LiftRig(car.car);
     expect(rig.meshCount).toBe(5);

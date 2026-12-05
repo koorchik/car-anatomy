@@ -2,6 +2,7 @@
 // it is so, the facts of the record with its sources, what could not be verified, where else on the site this car is,
 // and "Other layouts": the other cars of the overview with another layout. Every figure is the record's own.
 
+import { awdCarById } from '../../data/awd-cars.ts';
 import { carById } from '../../data/cars.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
 import { engineFacts } from '../../data/engines.ts';
@@ -62,12 +63,18 @@ const unverifiedName = (path: string): string =>
     'packaging.intercooler': t('де інтеркулер'),
     'packaging.intercooler.at': t('де інтеркулер'),
     'published.zeroTo100S': t('розгін 0–100 км/год'),
+    'published.vmaxKmh': t('максимальна швидкість'),
+    'published.vmaxLimited': t('чи обмежено максимальну швидкість'),
   })[path] ?? path;
 
 /** The pages of this car in the sections, as links. */
 export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   // The differential page's car has its rear axle and propshaft there, after its gearbox.
   const axle = car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential') ? [`<a class="sibling" href="#/gearboxes/differential">${t('Задній міст і кардан')}</a>`] : [];
+  // A car of the awd page has its gearbox, centre unit, propshaft and both axles there (stage C8b).
+  if (car.drive === 'awd' && awdCarById(car.id) && pages.has('gearboxes', 'awd')) {
+    axle.push(`<a class="sibling" href="#/gearboxes/awd/${escapeHtml(car.id)}">${t('Повний привід: коробка, міжосьовий диференціал і мости')}</a>`);
+  }
   const links = carLinks(car, pages)
     .filter((link) => link.section !== 'car')
     .map((link) => {
@@ -80,8 +87,10 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
       }[link.section]();
       return `<a class="sibling" href="${escapeHtml(link.href)}">${text}</a>`;
     });
-  const after = links.findIndex((l) => l.includes('#/gearboxes/')) + 1;
-  return after > 0 ? [...links.slice(0, after), ...axle, ...links.slice(after)] : [...links, ...axle];
+  // After the gearbox's link, or after the engine's and the oil's when the gearbox has no page of its own.
+  const gearbox = links.findIndex((l) => l.includes('#/gearboxes/')) + 1;
+  const after = gearbox > 0 ? gearbox : links.filter((l) => l.includes('#/engines/') || l.includes('#/sump/')).length;
+  return [...links.slice(0, after), ...axle, ...links.slice(after)];
 }
 
 export function carArticleHtml(car: CarRecord, pages: PageIndex): string {

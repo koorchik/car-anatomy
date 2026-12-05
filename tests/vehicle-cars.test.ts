@@ -664,3 +664,51 @@ describe('names of the vehicle core', () => {
     }
   });
 });
+
+describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
+  const car = CARS['subaru-wrx-sti-va']!;
+  const awd = awdCarById('subaru-wrx-sti-va')!;
+  const IN = 0.0254;
+
+  it("takes its sizes and its axles from Subaru's 2015 specifications", () => {
+    const d = car.dimensions!;
+    // 180.9 × 70.7 × 58.1 in, 4.9 in of road clearance, 104.3 in of wheelbase; the overhangs share the rest.
+    expect(d.lengthM).toBeCloseTo(180.9 * IN, 3);
+    expect(d.widthM).toBeCloseTo(70.7 * IN, 3);
+    expect(d.heightM).toBeCloseTo(58.1 * IN, 3);
+    expect(d.groundClearanceM).toBeCloseTo(4.9 * IN, 3);
+    expect(car.body.wheelbaseM).toBeCloseTo(104.3 * IN, 2);
+    expect(d.frontOverhangM + car.body.wheelbaseM + d.rearOverhangM).toBeCloseTo(d.lengthM, 9);
+    for (const path of ['dimensions.lengthM', 'dimensions.widthM', 'dimensions.heightM', 'dimensions.groundClearanceM']) expect(car.unverified).not.toContain(path);
+    expect(car.suspension).toEqual({ front: 'macpherson', rear: 'double-wishbone' });
+  });
+
+  it('drives its front axle through the transaxle and its rear axle through a centre unit and a propshaft, 41:59', () => {
+    expect(car.gearbox).toBe(awd.gearbox);
+    const spec = gearboxSpec(gearboxById(car.gearbox!)!);
+    expect(spec.kind).toBe('transaxle');
+    expect(spec.finalDrive).toBeTruthy();
+    expect(awd.centre.frontShare).toBe(0.41);
+    expect(awd.transfer).toBeNull();
+    expect(awd.front.finalDrive.ratio).toBe(awd.rear.finalDrive.ratio);
+    const engine = buildEngine(engineById(car.engine)!);
+    const box = engineBoxInCar(car, engine);
+    // The boxer ahead of the front axle, the front differential just behind it.
+    const front = awd.driveline.diffOutputs.front!;
+    expect(box.min[0]).toBeGreaterThan(front[0]);
+    expect(Math.abs(front[0])).toBeLessThan(0.1);
+    // The propshaft from behind the gearbox, on the centre line, to just ahead of the rear axle at its joints' height.
+    const points = awd.driveline.propshaft!.points;
+    const rear = awd.driveline.diffOutputs.rear!;
+    expect(rear[0]).toBeCloseTo(-car.body.wheelbaseM, 9);
+    expect(points[0]![0]).toBeLessThan(box.min[0] - 0.6);
+    expect(points[points.length - 1]![0] - rear[0]).toBeGreaterThan(0);
+    expect(points[points.length - 1]![0] - rear[0]).toBeLessThan(0.3);
+    for (const p of points) expect(p[1]).toBe(0);
+    // Both axles' inner joints sit inside their wheels.
+    for (const [axle, joint] of [['front', front], ['rear', rear]] as const) {
+      expect(joint[1]).toBeGreaterThan(0);
+      expect(joint[1]).toBeLessThan(wheelCentre(car, axle, 'left')[1] - 0.25);
+    }
+  });
+});

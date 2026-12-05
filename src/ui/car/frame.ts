@@ -7,8 +7,12 @@ import { carById } from '../../data/cars.ts';
 import { fitBox } from '../../scene/stage.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
-/** How far past its body a car's drawn parts may reach (the wheels' faces, overlays a view hides), as a share. */
-export const FRAME_ROOM = 1.07;
+/**
+ * How far past its body a car's drawn parts may reach (the wheels' faces, overlays a view hides), as a share. The
+ * suspension's toe overlay stands a fixed distance ahead of the front axle, hidden but in the bounds, so on the longest
+ * body (the WRX STI, stage C8b) it reaches a little past the 7 % the shorter cars needed.
+ */
+export const FRAME_ROOM = 1.08;
 
 /** The radius every overview car is framed for, scene units (1 = 100 mm): half the largest body's diagonal, with room. */
 export function overviewFrameRadius(): number {
