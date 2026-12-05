@@ -10,6 +10,7 @@ import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { SUSPENSION_PAGE_IDS } from '../data/suspension-links.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
+import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { Section } from './section.ts';
 
@@ -69,8 +70,8 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
-  // The overview of a car, at its address without a menu item until stage C1c gives it a page.
-  { id: 'car', load: loadCar, openPages: [] },
+  // The overview of a car (stage C1c gives it the menu's item; the root of the site stays the engines until stage C7).
+  { id: 'car', load: loadCar, pages: [{ key: 'overview', href: `#/car/${DEFAULT_CAR}` }] },
 ];
 
 /** The entry of the section a route belongs to. */

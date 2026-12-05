@@ -2,7 +2,8 @@
 // (stage C1a), with the overview around it (stage C1b; the whole-car plan, what the visitor sees): the cars of the
 // overview and the table "All cars", the article "About this car", the chips of the systems, a system tinted under the
 // pointer, the focus with its card (`?focus=<system>`), and the way into the system's section with this car (`car=`).
-// The menu item comes with stage C1c. There is no sound here yet ("On the lift" brings it), so the engine is quiet.
+// The menu's item «Авто» leads here (stage C1c). There is no sound here yet ("On the lift" brings it), so the engine is
+// quiet.
 //
 // Budget (the whole-car plan, performance budget). The models leave out their small inner parts until a system of
 // theirs is in focus (scene/car/detail.ts), and on a phone the floor has no shadow, so the car stays within the draw
@@ -263,7 +264,6 @@ export class CarSection implements Section {
     const { stage, slots, audio, keys } = this.ctx;
     audio.suspend();
     const canvas = stage.renderer.domElement;
-    const navCurrent = slots.root.querySelector<HTMLElement>('.sections a.current');
     const results = slots.results.parent;
     const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const panel = slots.root.querySelector<HTMLElement>('#panel');
@@ -289,10 +289,6 @@ export class CarSection implements Section {
       const before = scaleBar.getAttribute('title');
       scaleBar.setAttribute('title', t('Довжина цього відрізка в натурі'));
       this.borrowed.push(() => (before === null ? scaleBar.removeAttribute('title') : scaleBar.setAttribute('title', before)));
-    }
-    if (navCurrent) {
-      navCurrent.classList.remove('current');
-      this.borrowed.push(() => navCurrent.classList.add('current'));
     }
     // The body's classes are another section's modes (the engine designer's, the dyno's) but for the shell's own.
     const body = document.body;
