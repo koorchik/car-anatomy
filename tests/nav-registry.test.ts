@@ -128,3 +128,37 @@ describe('the shared navigation on old addresses', () => {
     expect(n.next!.href).toMatch(/car=bmw-m3-e30$/);
   });
 });
+
+describe('the gearboxes in the shared navigation', () => {
+  const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
+  const catalogue = CATALOGUES.get(entry)!;
+  const model = (hash: string) => itemNavModel(entry, catalogue, parseRoute(hash));
+  const nav = (hash: string) => model(hash).nav!;
+
+  it('walks every gearbox page a visitor can open, in the menu’s order', async () => {
+    const { GEARBOX_PAGES_SHOWN } = await import('../src/ui/gearboxes/load.ts');
+    expect(catalogue.items().map((i) => i.id)).toEqual([...GEARBOX_PAGES_SHOWN]);
+  });
+
+  it('opens the first page on the section’s own address, and goes round from both ends', () => {
+    expect(catalogue.locate(parseRoute('#/gearboxes'))?.item).toBe('manual-rwd');
+    expect(nav('#/gearboxes/manual-rwd').prev!.href).toBe('#/gearboxes/awd');
+    expect(nav('#/gearboxes/awd').next!.href).toBe('#/gearboxes/manual-rwd');
+  });
+
+  it('marks the variant shown among the page’s real gearboxes, and its own on the page’s address', () => {
+    const own = model('#/gearboxes/manual-rwd');
+    const e46 = model('#/gearboxes/manual-rwd/bmw-m3-e46');
+    expect(own.variants!.list.find((v) => v.current)?.href).toBe('#/gearboxes/manual-rwd');
+    expect(e46.variants!.list.find((v) => v.current)?.href).toBe('#/gearboxes/manual-rwd/bmw-m3-e46');
+    // The car's mode and a demonstration open keep the page and its neighbours.
+    expect(nav('#/gearboxes/manual-rwd/bmw-m3-e46?m=drive&demo=pull-away').next!.href).toBe('#/gearboxes/manual-transaxle');
+  });
+
+  it('leads from every catalogue page to the designer, and gives the designer «Усі коробки» alone', () => {
+    for (const item of catalogue.items()) expect(nav(item.href).designer?.href, item.href).toBe('#/gearboxes/designer');
+    const designer = nav('#/gearboxes/designer');
+    expect(designer.kind).toBe('designer');
+    expect(designer.designer).toBeUndefined();
+  });
+});

@@ -394,7 +394,6 @@ export class CarMode {
     // Another car brings its own helpers: rev matching starts on where the maker fits it (the Civic's Rev-Match).
     // A box with an automated manual starts with its actuator shifting, the way the variant shows it.
     if (cd.car.id !== this.lastCar) this.panel.set({ revMatch: cd.drive.revMatch ?? false, amt: !!cd.gearbox.amt });
-    this.el('gbx-demo-smg').hidden = !cd.gearbox.amt;
     this.lastCar = cd.car.id;
     this.panel.enter(cd);
     // The car is new on the crank, standing in neutral: the visitor's helpers and road go on it.
@@ -548,7 +547,9 @@ export class CarMode {
 
   private show(on: boolean): void {
     for (const id of ['gbx-speedo', 'gbx-brake', 'gbx-clutch', 'gbx-car-figures', 'gbx-wheel-road', 'gbx-gate', 'gbx-drive']) this.el(id).hidden = !on;
-    for (const id of ['gbx-table-figures', 'gbx-gears', 'gbx-setup']) this.el(id).hidden = on;
+    // The table's figures give way to the road and the charts in 'Performance'; the settings stay (a box changed there
+    // goes onto the car, standing in neutral).
+    for (const id of ['gbx-table-figures', 'gbx-gears', 'gbx-figures']) this.el(id).hidden = on;
     if (!on) this.el('gbx-hint').hidden = true;
     document.body.classList.toggle('gbx-car', on);
   }

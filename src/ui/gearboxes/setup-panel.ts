@@ -6,6 +6,9 @@
 //
 // The state is not in the address: "Open in the designer" carries the box to the gearbox designer, whose link holds it
 // (stage K10).
+//
+// What the settings give, the road speed in each gear and the revs after each shift, may stand apart from the
+// controls (`figures`): the page shows them in its left panel, 'Performance', and the controls in 'Setup'.
 
 import type { SetupModel } from '../../drivetrain/layouts/setup-model.ts';
 import { roadSpeedKmh, shiftDrops } from '../../drivetrain/table-figures.ts';
@@ -45,13 +48,16 @@ export interface SetupContext<D, S> {
 
 export class SetupPanel<D = unknown, S = unknown> {
   private readonly root: HTMLElement;
+  /** Where the table and the ladder go: the panel itself, or the page's own place for its figures. */
+  private readonly figures: HTMLElement;
   private readonly ctx: SetupContext<D, S>;
   private readonly changed: (desc: D) => void;
   private setup: S;
   private desc: D;
 
-  constructor(root: HTMLElement, ctx: SetupContext<D, S>, changed: (desc: D) => void) {
+  constructor(root: HTMLElement, ctx: SetupContext<D, S>, changed: (desc: D) => void, figures: HTMLElement = root) {
     this.root = root;
+    this.figures = figures;
     this.ctx = ctx;
     this.changed = changed;
     this.setup = ctx.model.factory;
@@ -159,6 +165,13 @@ export class SetupPanel<D = unknown, S = unknown> {
       })
       .join('');
     const [final0, final1] = model.finalRange;
+    const figures = `
+      <h3>${t('Швидкість у передачах')}</h3>
+      <div class="gbx-speed-table" id="gbx-speed-table"></div>
+      <h3>${t('Оберти після перемикання')}</h3>
+      <div class="gbx-ladder" id="gbx-ladder"></div>`;
+    const apart = this.figures !== this.root;
+    if (apart) this.figures.innerHTML = figures;
     this.root.innerHTML = `
       <p class="note">${labels.note(model.centreMm(desc))}</p>
       <div class="gbx-setup-row">
@@ -173,11 +186,7 @@ export class SetupPanel<D = unknown, S = unknown> {
       <label class="gbx-final">
         <span>${t('Головна передача')} <b id="gbx-final-value"></b></span>
         <input type="range" id="gbx-final" min="${final0}" max="${final1}" step="0.01" value="${this.finalDrive}" />
-      </label>
-      <h3>${t('Швидкість у передачах')}</h3>
-      <div class="gbx-speed-table" id="gbx-speed-table"></div>
-      <h3>${t('Оберти після перемикання')}</h3>
-      <div class="gbx-ladder" id="gbx-ladder"></div>
+      </label>${apart ? '' : figures}
       <div class="gbx-setup-actions">
         <button class="btn gbx-factory" id="gbx-factory" type="button">${t('Заводські')}</button>
         ${ctx.openDesigner ? `<button class="btn" id="gbx-open-designer" type="button">${t('Відкрити в конструкторі')}</button>` : ''}
@@ -218,7 +227,7 @@ export class SetupPanel<D = unknown, S = unknown> {
     const factoryButton = q<HTMLButtonElement>('#gbx-factory');
     if (factoryButton) factoryButton.disabled = model.isFactory(this.setup);
 
-    const table = q('#gbx-speed-table');
+    const table = this.figures.querySelector<HTMLElement>('#gbx-speed-table');
     if (table) {
       const row = (label: string, ratio: number): string =>
         `<tr><th scope="row">${label}</th><td>${num(ratio, 3)}</td><td>${num(roadSpeedKmh(1000, ratio, finalDrive, ctx.radiusM), 1)}</td><td>${num(roadSpeedKmh(ctx.redlineRpm, ratio, finalDrive, ctx.radiusM))}</td></tr>`;
@@ -228,7 +237,7 @@ export class SetupPanel<D = unknown, S = unknown> {
         </table>
         <p class="note small">${t('Шини {tyre}, радіус кочення {mm} мм, без проковзування. Межа обертів двигуна {rpm} об/хв.', { tyre: ctx.tyre, mm: num(ctx.radiusM * 1000), rpm: num(ctx.redlineRpm) })}</p>`;
     }
-    const ladder = q('#gbx-ladder');
+    const ladder = this.figures.querySelector<HTMLElement>('#gbx-ladder');
     if (ladder) {
       const drops = shiftDrops(ratios, ctx.redlineRpm);
       const order = ratios.every((r, i) => i === 0 || r < ratios[i - 1]!);

@@ -38,9 +38,10 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'На столі': 'On the bench',
   'двигун крутить первинний вал, вихід вільний': 'the engine turns the input shaft, the output spins free',
   'Налаштувати': 'Setup',
-  'чому шестерні крутяться завжди': 'why the gears always turn',
   'Синхронізатор': 'Synchronizer',
-  'у повільному русі': 'in slow motion',
+  // The page's demonstrations in the TitleBlock's menu (page-frame.ts).
+  'Чому шестерні крутяться завжди': 'Why the gears always turn',
+  'Синхронізатор у повільному русі': 'The synchronizer in slow motion',
   'Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.':
     'Grind: the speeds did not match, and the sleeve forced its way past the synchronizer ring. Press the clutch (C) or match the revs: blip the throttle in neutral before a lower gear, lift off before a higher one.',
   'Шлях потужності': 'Power flow',
@@ -96,8 +97,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
     '{n} meshes: the reverse pairs through the idler and the final drive; the wheels turn backward',
   'Попередня': 'Previous',
   'Наступна': 'Next',
-  'Попередня компоновка коробки': 'Previous transmission layout',
-  'Наступна компоновка коробки': 'Next transmission layout',
   'Коробки цієї компоновки': 'Transmissions of this layout',
   // The car mode (stage K3a).
   'Режим': 'Mode',
@@ -128,7 +127,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Куліса: {pattern}': 'Shift gate: {pattern}',
   'З двигуном': 'With the engine',
   // The left panel's name, on a phone's top bar beside «About the transmission»: as short as «Setup» on the table.
-  'Дорога й графіки': 'Drive',
   'Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).': 'To start the engine, press the clutch (C) or select neutral (N).',
   'Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення (C) або поставте нейтраль і заведіть знову.':
     'The engine stalled: the clutch locked up without enough revs. Press the clutch (C) or select neutral, and start it again.',
@@ -176,8 +174,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   '{demo} · {n} з {count}': '{demo} · {n} of {count}',
   'Рушаємо': 'Pulling away',
   'Зчеплення відпускаємо повільно': 'Letting the clutch up slowly',
-  'Автозчеплення вимкнено: педаль тепер у водія. Трохи газу, близько 2000 об/хв, і педаль повільно, за дві з половиною секунди, проходить місце, де диск починає тримати. Диск ковзає, оберти просідають, авто повзе, а лічильник енергії зчеплення в панелі «Дорога й графіки» росте.':
-    'The auto clutch is off: the pedal is the driver\'s now. A little gas, about 2000 rpm, and the pedal slowly, over two and a half seconds, passes the point where the disc starts to bite. The disc slips, the revs sag, the car creeps, and the clutch energy counter in the "Drive" panel climbs.',
+  'Автозчеплення вимкнено: педаль тепер у водія. Трохи газу, близько 2000 об/хв, і педаль повільно, за дві з половиною секунди, проходить місце, де диск починає тримати. Диск ковзає, оберти просідають, авто повзе, а лічильник енергії зчеплення в панелі «Показники» росте.':
+    'The auto clutch is off: the pedal is the driver\'s now. A little gas, about 2000 rpm, and the pedal slowly, over two and a half seconds, passes the point where the disc starts to bite. The disc slips, the revs sag, the car creeps, and the clutch energy counter in the "Performance" panel climbs.',
   'Оберти просіли до {rpm} об/хв, у диск пішло {kj} кДж.': 'The revs sagged to {rpm} rpm; {kj} kJ went into the disc.',
   'Різко й без газу': 'Abruptly, with no gas',
   'Та сама перша передача, але педаль кинуто одразу і без газу. Зчеплення замикається миттєво, двигун мусить одразу зрушити авто вагою понад тонну — і глухне.':
