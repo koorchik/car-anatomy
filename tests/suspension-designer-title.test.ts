@@ -3,6 +3,8 @@
 // itself), the line under the name carries the character and the figures, and «Поставити в авто» is the page's primary
 // action only for a visitor who came from the car builder.
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
@@ -64,5 +66,14 @@ describe('the suspension designer in the TitleBlock', () => {
     // A design the diagnoses call dangerous says so in the line.
     const odd = chassisPreset('corvair-swing-axle')!.design();
     expect(titleOf(odd, false).sub).toMatch(/sd-hl-fatal"><small>Небезпечно<\/small> [1-9]/);
+  });
+
+  it('draws no navigation, title or explode slider of its own: the shell has them (the plan of one layout, rule 4)', () => {
+    const dir = 'src/ui/suspension-designer';
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
+      const source = readFileSync(join(dir, file), 'utf8');
+      expect(source, file).not.toMatch(/sd-catalogue|sd-explode|sd-put-in-car|open-table|susp-(prev|next)|<h1/);
+      expect(source, file).not.toMatch(/slots\.(title|tools)\.add/);
+    }
   });
 });
