@@ -120,7 +120,7 @@ export function sceneAxles(design: ChassisDesign): [SceneAxle, SceneAxle] {
 /** A real car's glass shell from P7-geom for the whole-car view, where the car has one. */
 export function sceneShell(carId: string | null): CarChassis | null {
   if (!carId || !Object.hasOwn(CHASSIS_CARS, carId) || !Object.hasOwn(CARS, carId)) return null;
-  return carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {});
+  return carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
 }
 
 /** The scene's tools under the stage: the lateral acceleration, the view, the construction. */

@@ -56,6 +56,7 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Сухий картер з окремим баком. Двигун стоїть шківом назад, тож гальмування жене оливу до маховика.': 'A dry sump with a separate tank. The engine sits pulley rearward, so braking drives the oil toward the flywheel.',
   'Інтегрований сухий картер, як у Cayman, але двигун стоїть за задньою віссю шківом назад, тож гальмування жене оливу до маховика.': 'An integrated dry sump, as in the Cayman, but the engine sits behind the rear axle pulley rearward, so braking drives the oil toward the flywheel.',
   'Шестиступінчастий сухий картер з окремим відкачуванням кожного відсіку колінвала.': 'A six-stage dry sump that scavenges every crank bay separately.',
+  'Інтегрований сухий картер, як у Cayman S, але на 4,0-літровому двигуні, що крутиться до 8000 об/хв, і на ширших шинах.': 'An integrated dry sump, as in the Cayman S, but on a 4.0-liter engine that revs to 8,000 rpm, and on wider tires.',
   // Parts of the page's 3D (src/scene/lubrication/parts.ts)
   'Олива в піддоні': 'Oil in the pan',
   'На гальмуванні й у поворотах олива відкочується до стінки піддона, а її поверхня нахиляється і хлюпає. Якщо вона відійде від сітки забірника, насос засмокче повітря.':
