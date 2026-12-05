@@ -268,6 +268,9 @@ export const CAR_EN: Record<string, string> = {
   // «On the lift» (src/ui/car/lift-mode.ts, lift-keys.ts).
   'На підйомнику': 'On the lift',
   'Цей привід на підйомнику ще не змодельовано': 'This drivetrain is not modelled on the lift yet',
+  'На підйомнику оберти задають газ і колеса, тож тримати двигун на малих обертах тут не можна. Повільний рух дає «Наочно».': 'On the lift the gas and the wheels set the revs, so the engine cannot be held at low revs here. For slow motion use Visual.',
+  'Двигун і колеса крутяться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дає «Наочно».': 'The engine and the wheels turn with the sound, so the real physics cannot be slowed down here. For slow motion use Visual.',
+  'Авто, дорога й звук ідуть разом у реальному часі, тож сповільнити тут не можна нічого.': 'The car, the road and the sound run together in real time, so nothing can be slowed down here.',
   'Їзду з цим приводом ще не змодельовано': 'Driving with this drivetrain is not modelled yet',
   'Цього авто ще немає на сторінці «Олива на треку», тож і кола немає': 'This car is not on the “Oil on track” page yet, so it has no lap',
   'км/год': 'km/h',
@@ -360,7 +363,6 @@ export const CAR_EN: Record<string, string> = {
   'Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.': 'Both buttons open the same place of the track: the link carries the distance from the start, not the time.',
   'Кнопка відкриває те саме місце траси: посилання несе відстань від старту, а не час.': 'The button opens the same place of the track: the link carries the distance from the start, not the time.',
   'Що модель не знає': 'What the model does not know',
-  'Назад до огляду авто': 'Back to the car overview',
   'Коло не вдалося порахувати. Відкрий сторінку ще раз.': 'The lap could not be worked out. Open the page again.',
   'Час кола {time}: той самий, що на сторінці оливи й у сцені «Коло» підвісок.': 'Lap time {time}: the same as on the oil page and in the suspensions’ “Lap” scene.',
   'Кузов, колеса й їхні навантаження дає модель шасі, яка програє прискорення кола.': 'The body, the wheels and their loads come from the chassis model, which plays the lap’s accelerations.',

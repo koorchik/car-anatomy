@@ -11,6 +11,10 @@
 // The sound follows the lap's revs and throttle through the lap-trace load, as on the oil page, so the turbo engines
 // keep their boost; slowed down to ×¼ it is off. The work comes from a worker (lap-runner.ts): the page never waits.
 // The section owns the stage, the model and the address; this module owns the lap while the mode is on.
+//
+// Stage U9b: the dash is the oil page's, on the shared widgets: the action column ('Go', ×1 and 'From the start', the
+// sound and its volume, the moment's line), then the instruments, each a column of the shared dash. Space plays and
+// pauses, , and . move by five seconds, M is the sound (lap-keys.ts); the way back to the overview is the ModeTabs'.
 
 import * as THREE from 'three';
 import { engineById } from '../../data/engines.ts';
@@ -27,6 +31,8 @@ import { RoadRoom } from '../../scene/car/road-look.ts';
 import { TrackModel } from '../../scene/car/track-model.ts';
 import type { GearboxFrame } from '../../scene/gearbox/gearbox-model.ts';
 import type { SectionContext, Viewport } from '../../shell/section.ts';
+import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
 import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap-replay.ts';
 import { OVERFULL } from '../../suspension/lap-wheels.ts';
 import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../../systems/oil.ts';
@@ -47,8 +53,6 @@ import { CarLapRunner } from './lap-runner.ts';
 import '../engines/engines.css';
 import './lap.css';
 
-/** Height of the dash, px. */
-const DASH_PX = { wide: 196, small: 236 };
 /** Real seconds between two writes of the words and the links. */
 const WRITE_EVERY_S = 0.2;
 /** Real milliseconds between two commands to the sound. */
@@ -102,7 +106,10 @@ const NONE_TEXT = (): Record<'oil' | 'stop' | 'wear', string> => ({
 export class CarLapMode {
   private readonly ctx: SectionContext;
   private readonly runner = new CarLapRunner();
-  private readonly dash: HTMLElement;
+  /** The dash's columns, in the page while the mode is on. */
+  private readonly dash: HTMLElement[];
+  private readonly action: ActionColumn;
+  private volume = 0.8;
   private readonly panel: HTMLElement;
   private readonly tacho = new Tacho();
   private readonly gauge = new PressureGauge();
@@ -149,25 +156,34 @@ export class CarLapMode {
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
-    this.dash = document.createElement('footer');
-    this.dash.className = 'car-lap-dash';
-    this.dash.id = 'car-lap-dash';
-    this.dash.hidden = true;
-    this.dash.innerHTML = `<section class="car-lap-play">
-        <button type="button" class="ignition" id="car-lap-go">${t('Поїхали')}</button>
-        <div class="car-lap-row">
-          <button type="button" class="btn" id="car-lap-speed" title="${t('Швидкість програвання')}">×1</button>
-          <button type="button" class="btn" id="car-lap-sound" aria-pressed="false">${t('Звук')}</button>
-          <button type="button" class="btn" id="car-lap-restart">${t('З початку')}</button>
-        </div>
-        <p class="car-lap-what" id="car-lap-what"></p>
-      </section>
-      <section class="car-lap-tacho"><div id="car-lap-tacho"></div><p class="car-lap-readout" id="car-lap-readout"></p></section>
-      <section class="car-lap-box car-lap-oil"><h4>${t('Тиск оливи')}</h4><div class="car-lap-canvas" id="car-lap-oil"></div></section>
-      <section class="car-lap-box car-lap-gg"><h4>${t('Перевантаження')}</h4><div class="car-lap-canvas" id="car-lap-gg"></div></section>
-      <section class="car-lap-box car-lap-map"><h4>${t('Коло')}</h4><div class="car-lap-canvas" id="car-lap-map"></div></section>
-      <section class="car-lap-box car-lap-tyres"><h4>${t('Кола тертя шин')}</h4><div class="car-lap-canvas" id="car-lap-tyres"></div></section>
-      <p class="visually-hidden" id="car-lap-live" aria-live="polite"></p>`;
+    const holder = document.createElement('div');
+    holder.innerHTML = `${actionColumnHtml({ id: 'car-lap-play', label: t('Поїхали'), sound: true, volume: this.volume })}
+      <section class="dash-col car-lap-tacho"><div id="car-lap-tacho"></div><p class="car-lap-readout" id="car-lap-readout"></p></section>
+      <section class="dash-col car-lap-box car-lap-oil"><h4>${t('Тиск оливи')}</h4><div class="car-lap-canvas" id="car-lap-oil"></div></section>
+      <section class="dash-col car-lap-box car-lap-gg"><h4>${t('Перевантаження')}</h4><div class="car-lap-canvas" id="car-lap-gg"></div></section>
+      <section class="dash-col car-lap-box car-lap-map"><h4>${t('Коло')}</h4><div class="car-lap-canvas" id="car-lap-map"></div></section>
+      <section class="dash-col car-lap-box car-lap-tyres"><h4>${t('Кола тертя шин')}</h4><div class="car-lap-canvas" id="car-lap-tyres"></div></section>`;
+    this.dash = [...holder.children] as HTMLElement[];
+    const controls = this.dash[0]!;
+    controls.classList.add('car-lap-play');
+    this.action = new ActionColumn(controls, {
+      primary: () => this.setPlaying(!this.playing),
+      // The lap starts silent: the button is the lap's sound, on and off, as on the oil page. The audio starts inside the
+      // click, where a browser lets a page make sound; the frame drives it after that.
+      mute: (muted) => {
+        if (!muted && this.model) void this.ctx.audio.drive(this.model.engine).ensureAudio();
+        this.setSoundOn(!muted);
+      },
+      volume: (value) => {
+        this.volume = value;
+        this.ctx.audio.current?.setVolume(value, false);
+      },
+    });
+    this.action.setMuted(true);
+    const row = document.createElement('div');
+    row.className = 'car-lap-row';
+    row.innerHTML = `<button type="button" class="btn" id="car-lap-speed" title="${t('Швидкість програвання')}" aria-label="${t('Швидкість програвання')}">×1</button><button type="button" class="btn" id="car-lap-restart">${t('З початку')}</button>`;
+    controls.querySelector('.action-primary')!.after(row);
     this.panel = document.createElement('section');
     this.panel.className = 'car-lap-panel';
     this.panel.id = 'car-lap-panel';
@@ -177,39 +193,34 @@ export class CarLapMode {
       <p class="car-note" id="car-lap-level"></p>
       <h4>${t('Найгірші моменти кола')}</h4>
       <ol class="car-lap-moments" id="car-lap-moments"></ol>
-      <div class="car-lap-links">
-        <a class="btn" id="car-lap-oil-link" href="#/sump">${t('Відкрити на сторінці оливи')}</a>
-        <a class="btn" id="car-lap-susp-link" href="#/suspensions">${t('Відкрити на сцені підвісок')}</a>
-      </div>
+      <ul class="car-lap-links">
+        <li><a id="car-lap-oil-link" href="#/sump">${t('Відкрити на сторінці оливи')}</a></li>
+        <li><a id="car-lap-susp-link" href="#/suspensions">${t('Відкрити на сцені підвісок')}</a></li>
+      </ul>
       <p class="car-note" id="car-lap-links-note"></p>
       <details class="car-lap-limits" id="car-lap-limits">
         <summary>${t('Що модель не знає')}</summary>
         <ul id="car-lap-limits-list"></ul>
-      </details>
-      <a class="btn" id="car-lap-back" href="#/car">${t('Назад до огляду авто')}</a>`;
-    ctx.slots.afterDash.add(this.dash);
+      </details>`;
     const home = ctx.slots.root.querySelector('#car-panel') ?? ctx.slots.panel.parent;
     home.prepend(this.panel);
-    this.$('car-lap-tacho').append(this.tacho.element);
-    this.$('car-lap-oil').append(this.gauge.element);
-    this.$('car-lap-gg').append(this.gg.element);
-    this.$('car-lap-map').append(this.map.element);
-    this.$('car-lap-tyres').append(this.circles.element);
-    this.$('car-lap-go').addEventListener('click', () => this.setPlaying(!this.playing));
-    this.$('car-lap-speed').addEventListener('click', () => this.setSpeed(this.speed === 1 ? SLOW : 1));
-    this.$('car-lap-sound').addEventListener('click', () => {
-      // The audio starts inside the click, where a browser lets a page make sound; the frame drives it after that.
-      if (!this.soundOn && this.model) void this.ctx.audio.drive(this.model.engine).ensureAudio();
-      this.setSoundOn(!this.soundOn);
-    });
-    this.$('car-lap-restart').addEventListener('click', () => this.seek(0));
+    this.dashEl('car-lap-tacho').append(this.tacho.element);
+    this.dashEl('car-lap-oil').append(this.gauge.element);
+    this.dashEl('car-lap-gg').append(this.gg.element);
+    this.dashEl('car-lap-map').append(this.map.element);
+    this.dashEl('car-lap-tyres').append(this.circles.element);
+    this.dashEl('car-lap-speed').addEventListener('click', () => this.setSpeed(this.speed === 1 ? SLOW : 1));
+    this.dashEl('car-lap-restart').addEventListener('click', () => this.seek(0));
     this.map.element.addEventListener('click', (e) => {
       const rect = this.map.element.getBoundingClientRect();
       const at = this.map.timeAt(e.clientX - rect.left, e.clientY - rect.top);
       if (at !== null) this.seek(at);
     });
     // The instruments follow their boxes: the dash appears, a phone turns, a panel opens.
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(this.dash);
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => this.resize());
+      for (const col of this.dash.slice(2)) observer.observe(col);
+    }
     // The road dims in the X-ray and the mechanism, so the car's systems stay in front of it.
     ctx.view.onChange((mode) => this.road?.setView(mode));
     this.$('car-lap-moments').addEventListener('click', (e) => {
@@ -220,6 +231,24 @@ export class CarLapMode {
 
   private $<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.ctx.slots.root.querySelector<T>(`#${id}`)!;
+  }
+
+  /** An element of the dash, found even while its columns are out of the page. */
+  private dashEl<T extends HTMLElement = HTMLElement>(id: string): T {
+    for (const col of this.dash) {
+      const el = col.id === id ? col : col.querySelector<T>(`#${id}`);
+      if (el) return el as T;
+    }
+    throw new Error(`car lap: no #${id}`);
+  }
+
+  /** The dash's columns in the page (on) or out of it, so its ids stay unique beside the lift's and the drive's. */
+  private showDash(on: boolean): void {
+    const parent = this.ctx.slots.dash.parent;
+    for (const el of this.dash) {
+      if (on) parent.append(el);
+      else el.remove();
+    }
   }
 
   get isActive(): boolean {
@@ -242,7 +271,7 @@ export class CarLapMode {
     const first = !this.active;
     this.active = true;
     document.body.classList.add('car-lap');
-    this.dash.hidden = false;
+    this.showDash(true);
     this.panel.hidden = false;
     if (first) {
       this.ctx.audio.resume();
@@ -284,7 +313,7 @@ export class CarLapMode {
     this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
     this.name(t('Про авто'));
-    this.dash.hidden = true;
+    this.showDash(false);
     this.panel.hidden = true;
     this.ctx.audio.suspend();
     this.syncButtons();
@@ -310,7 +339,7 @@ export class CarLapMode {
     const car = this.car;
     if (!car || this.data?.car === car.id || this.asked === car.id) return;
     this.asked = car.id;
-    this.$('car-lap-what').textContent = t('Рахую коло…');
+    this.action.setStatus(t('Рахую коло…'));
     this.runner.get(car.id).then(
       (data) => {
         if (this.asked !== data.car) return;
@@ -323,7 +352,7 @@ export class CarLapMode {
       () => {
         if (this.asked !== car.id) return;
         this.asked = '';
-        this.$('car-lap-what').textContent = t('Коло не вдалося порахувати. Відкрий сторінку ще раз.');
+        this.action.setStatus(t('Коло не вдалося порахувати. Відкрий сторінку ще раз.'));
       },
     );
   }
@@ -414,13 +443,35 @@ export class CarLapMode {
   }
 
   private syncButtons(): void {
-    const go = this.$('car-lap-go');
-    go.textContent = this.playing ? t('Пауза') : this.time > 0 ? t('Продовжити') : t('Поїхали');
-    go.classList.toggle('on', this.playing);
-    this.$('car-lap-speed').textContent = this.speed === 1 ? '×1' : '×¼';
-    const sound = this.$('car-lap-sound');
-    sound.setAttribute('aria-pressed', String(this.soundOn));
-    sound.title = this.speed === 1 ? '' : t('На ×¼ звук вимкнено');
+    this.action.setLabel(this.playing ? t('Пауза') : this.time > 0 ? t('Продовжити') : t('Поїхали'), this.playing);
+    const speed = this.dashEl('car-lap-speed');
+    const x = this.speed === 1 ? '×1' : '×¼';
+    if (speed.textContent !== x) speed.textContent = x;
+    if (this.soundOn === this.action.muted) this.action.setMuted(!this.soundOn);
+    const mute = this.dashEl('car-lap-play').querySelector<HTMLElement>('.action-mute')!;
+    const why = this.speed === 1 ? '' : t('На ×¼ звук вимкнено');
+    if (mute.title !== why) mute.title = why;
+  }
+
+  /**
+   * Space plays and pauses, , and . move by five seconds, M is the sound (lap-keys.ts); the gas, the start and the
+   * gears are held back, since the lap drives the engine. True if the key was the lap's.
+   */
+  key(event: KeyboardEvent): boolean {
+    if (!this.active) return false;
+    if (event.code === 'Space') {
+      this.setPlaying(!this.playing);
+      return true;
+    }
+    if (event.code === 'Comma' || event.code === 'Period') {
+      this.seek(this.time + (event.code === 'Period' ? 5 : -5));
+      return true;
+    }
+    if (event.code === 'KeyM') {
+      this.action.toggleMute();
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -453,6 +504,8 @@ export class CarLapMode {
     }
     const state = d.snapshot().state;
     if (!d.wantsRunning || state === 'off' || state === 'stopping') {
+      // At the action column's volume, whatever another page left the sound at.
+      d.setVolume(this.volume, false);
       // The mode may have been left, or the sound switched off, while the audio was starting.
       void d.ensureAudio().then(() => {
         if (this.active && this.soundOn && this.speed === 1) d.start();
@@ -618,8 +671,8 @@ export class CarLapMode {
     if (!d) return;
     const smp = this.sample;
     const sector = smp.sector >= 0 ? sectorName(d.trace.track.sectors[smp.sector]!.id) : t('між поворотами');
-    this.$('car-lap-what').textContent = `${lapClock(this.time)} / ${lapClock(d.trace.lapTime)} · ${sector}`;
-    this.$('car-lap-readout').textContent = t('{v} км/год · {gear}-а передача', { v: fmt(smp.v * 3.6, 0), gear: smp.gear });
+    this.action.setStatus(`${lapClock(this.time)} / ${lapClock(d.trace.lapTime)} · ${sector}`);
+    this.dashEl('car-lap-readout').textContent = t('{v} км/год · {gear}-а передача', { v: fmt(smp.v * 3.6, 0), gear: smp.gear });
     const s = smp.s;
     const engine = d.engineId;
     this.$<HTMLAnchorElement>('car-lap-oil-link').href = this.ctx.router.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: lapDistanceParam(s), t: d.tyre } });
@@ -633,19 +686,18 @@ export class CarLapMode {
       : t('Кнопка відкриває те саме місце траси: посилання несе відстань від старту, а не час.');
     const noteEl = this.$('car-lap-links-note');
     if (noteEl.textContent !== note) noteEl.textContent = note;
-    this.$<HTMLAnchorElement>('car-lap-back').href = this.ctx.router.href({ section: 'car', page: 'overview', path: [d.car], query: { m: null, ls: null } });
     this.syncButtons();
   }
 
   layout(viewport: Viewport): number {
-    return viewport.small ? DASH_PX.small : DASH_PX.wide;
+    return dashHeight(212, viewport.small);
   }
 
   /** The instruments fit their boxes. */
   resize(): void {
-    if (this.dash.hidden) return;
+    if (!this.active) return;
     const fit = (id: string, widget: { resize(w: number, h: number): void }): void => {
-      const box = this.$(id);
+      const box = this.dashEl(id);
       // A box not laid out yet still gets a canvas the dials can draw on.
       widget.resize(Math.max(40, box.clientWidth), Math.max(40, box.clientHeight));
     };
