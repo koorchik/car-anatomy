@@ -193,7 +193,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Маси дають моделі конструкторів, а не ваги.': "The masses come from the designers' models, not from scales.",
   'Охолодження й впуск на нову потужність не перевіряються.': 'Cooling and intake are not checked against the new power.',
   'Кермо не перераховується під нову масу.': 'The steering is not worked out again for the new mass.',
-  'Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.': "Acceleration is quasi-static: a careful driver keeps the tyres at 98% of their grip and shifts in 0.25 s, with no launch control, so it can be slower than the maker's figure. The lap has no shift time and no downforce.",
+  'Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.': "Acceleration is quasi-static: a careful driver keeps the tires at 98% of their grip and shifts in 0.25 s, with no launch control, so it can be slower than the maker's figure. The lap has no shift time and no downforce.",
   'Габарит коробки не перевіряється, лише двигуна.': "Only the engine's envelope is checked, not the transmission's.",
   'Електронне обмеження швидкості донора не переноситься.': "The donor's electronic speed limit is not carried over.",
   'Тяга на колесах': 'Tractive force at the wheels',
