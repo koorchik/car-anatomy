@@ -82,7 +82,7 @@ export interface QueryKey {
 
 /** One table for the keys of every section, so that one key never means two things. */
 export const QUERY_KEYS: readonly QueryKey[] = [
-  { key: 'm', sections: ['engines', 'gearboxes', 'car'], meaning: 'mode of the page', values: { engines: ['dyno'], gearboxes: ['table', 'drive'], car: ['lift', 'lap', 'drive'] } },
+  { key: 'm', sections: ['engines', 'gearboxes', 'car'], meaning: 'mode of the page', values: { engines: ['dyno', 'overview'], gearboxes: ['table', 'drive'], car: ['lift', 'lap', 'drive'] } },
   {
     key: 's',
     sections: ['suspensions'],

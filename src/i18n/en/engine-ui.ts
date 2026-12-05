@@ -11,9 +11,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'запуск': 'start',
   'Наступний двигун': 'Next engine',
   'Наступний': 'Next',
-  'Змінити в конструкторі': 'Edit in engine designer',
-  'До каталогу': 'Back to catalog',
-  'Двигуни цієї компоновки': 'Engines of this layout',
   'Оберти: {value} об/хв': 'Speed: {value} rpm',
   'Розібрати': 'Take apart',
   'Перебільшити вібрації': 'Exaggerate vibration',
@@ -48,8 +45,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'основний тон {hz} Гц': 'fundamental {hz} Hz',
   'Газ': 'Gas',
   // The catalogue (src/ui/engines/catalogue-page.ts)
-  'Сконструювати свій': 'Design your own',
-  'Про цей двигун': 'About this engine',
   '{title}. Анатомія авто': '{title}. Car Anatomy',
   // The designer in the page (src/ui/engines/designer-host.ts)
   'Зношується: {part}': 'Wearing out: {part}',
@@ -374,8 +369,12 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Низький кулачок має бути нижчим за основний, інакше перемикати нічого.': 'The low cam has to lift less than the main one, or there is nothing to switch.',
   'Низький кулачок має бути коротшим за основний, інакше перемикати нічого.': 'The low cam has to be shorter than the main one, or there is nothing to switch.',
   '{intake} впускн., {exhaust} випускн.': '{intake} intake, {exhaust} exhaust',
-  // The dyno's button, there before the dyno loads (src/ui/dyno/toggle.ts)
+  // The dyno's button, there before the dyno loads (src/ui/dyno/toggle.ts), and the page's modes (src/ui/engines/title.ts)
   'На стенд': 'On the dyno',
+  'Зняти зі стенда': 'Off the dyno',
+  'На стенді': 'On the dyno',
+  // The right panel's tab 'Setup' (src/ui/engines/markup.ts, settings.ts)
+  'Сили й вібрації': 'Forces and vibration',
   // The force arrows and their card (src/ui/balance-panel.ts)
   'Н': 'N',
   'Сили інерції': 'Inertia forces',

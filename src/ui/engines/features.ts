@@ -19,8 +19,9 @@ import { DYNO, FORCES, VALVES } from './chunks.ts';
 import { $ } from './dom.ts';
 import { enginesPage, featureQuery, LAYER_IDS, routeLayers } from './routes.ts';
 import type { EnginesSection } from './section.ts';
+import { OVERVIEW_MODE } from './title.ts';
 
-/** Room the switches and a card of a few lines need under the force card, when the systems sit at the top right. */
+/** Room the switches and the status cards need under the force card, which shares the top right of the stage with them. */
 const SYSTEMS_ASIDE_ROOM = 200;
 
 export class EngineFeatures {
@@ -60,12 +61,15 @@ export class EngineFeatures {
       },
       markers: (markers) => section.dash.firing.setMarkers(markers),
       switched: () => this.toRoute(),
+      // The readout is a status card (section.ts); the oil page has its own summary instead.
+      showReadout: (on) => section.cards.systems.show(on && !section.sump?.on),
     });
     this.dynoButton = dynoToggle();
     this.dynoButton.addEventListener('click', () => {
       if (!this.dyno) void this.loadDyno().then((dyno) => dyno.setActive(true));
     });
-    $('to-designer').before(this.dynoButton);
+    // The dyno's own button stands in the tab 'Setup'; the TitleBlock's modes and the designer's action work it too.
+    $('settings-dyno').append(this.dynoButton);
     this.dynoPlace = dynoColumn();
     slots.dash.add(this.dynoPlace);
   }
@@ -78,6 +82,11 @@ export class EngineFeatures {
   fromRoute(route: Route): void {
     if (enginesPage(route) === 'sump') return;
     const layers = routeLayers(route);
+    // 'Overview' among the modes asks for the dyno off; the address is rewritten without it below.
+    if (route.query.m === OVERVIEW_MODE) {
+      this.dynoAsked = null;
+      this.dyno?.setActive(false);
+    }
     this.applying = true;
     try {
       if (layers) for (const id of LAYER_IDS) if (layers.includes(id) !== this.systems.isOn(id)) this.systems.toggle(id, false);
@@ -103,7 +112,32 @@ export class EngineFeatures {
     const { router } = s.ctx;
     const route = router.current;
     if (this.applying || s.away || route.section !== 'engines' || enginesPage(route) === 'sump') return;
-    router.replace({ query: { ...route.query, ...featureQuery((this.dyno?.isActive ?? false) || this.dynoAsked !== null, this.systems.shown) } });
+    router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown) } });
+    // The modes' addresses carry the layers and say which mode is on.
+    s.publishTitle();
+  }
+
+  /** The dyno is on, or on its way: the address keeps m=dyno meanwhile. */
+  get dynoShown(): boolean {
+    return (this.dyno?.isActive ?? false) || this.dynoAsked !== null;
+  }
+
+  /** Puts the engine on the dyno or takes it off, loading the dyno if need be: the designer's action. */
+  toggleDyno(): void {
+    if (this.dyno) this.dyno.setActive(!this.dyno.isActive);
+    else void this.loadDyno().then((dyno) => dyno.setActive(true));
+  }
+
+  /** Whether the force arrows' switch is on. */
+  get forcesOn(): boolean {
+    return this.forcesSwitch.checked;
+  }
+
+  /** Works the force arrows' switch, as a click on it would: the tab 'Setup' has its twin. */
+  setForces(on: boolean): void {
+    if (this.forcesSwitch.checked === on) return;
+    this.forcesSwitch.checked = on;
+    this.forcesSwitch.dispatchEvent(new Event('change'));
   }
 
   /** The engine the dyno measures changed. Kept for a dyno that is not here yet. */
@@ -137,9 +171,6 @@ export class EngineFeatures {
       balance.setEngine(s.engine, s.model, s.onDesigner);
       if (this.reshaped?.model === s.model) balance.updateEngine(this.reshaped.engine);
     }
-    // The force card turns compact, grows or hides on its own schedule, and the list of engines makes room for it.
-    const card = app.querySelector<HTMLElement>('.forces-card');
-    if (card) new ResizeObserver(() => s.catalogue.fitVariants()).observe(card);
     this.shareStage();
     return balance;
   }
@@ -203,8 +234,9 @@ export class EngineFeatures {
   }
 
   /**
-   * The full force card, the systems switches and card and the valve gear's labels all live on the right of the stage.
-   * The force card keeps its full form only while the others still fit under it.
+   * The full force card, the systems switches, the status cards and the valve gear's labels all live on the right of
+   * the stage. The force card keeps its full form only while the others still fit under it (engines.css puts the status
+   * cards under it).
    */
   private shareStage(): void {
     const balance = this.balance;
@@ -212,23 +244,22 @@ export class EngineFeatures {
     const { slots } = this.section.ctx;
     const app = slots.root;
     const valves = this.valves?.element ?? null;
+    const cards = document.getElementById('status-cards');
     balance.shareStage(
       () => {
-        // Not offsetParent: it is null for the fixed switches and card at the top right, which then never made room.
-        const shown = (e: HTMLElement): boolean => !e.hidden && e.getClientRects().length > 0;
+        // Not offsetParent: it is null for the fixed switches at the top right, which then never made room.
+        const shown = (e: HTMLElement | null): e is HTMLElement => !!e && !e.hidden && e.getClientRects().length > 0;
         const tool = $('systems-tool');
-        const readout = $('systems-readout');
-        let limit = valves && shown(valves) ? valves.getBoundingClientRect().top : Infinity;
-        if (shown(tool) && tool.classList.contains('aside')) {
-          limit = Math.min(limit, app.getBoundingClientRect().bottom - parseFloat(getComputedStyle(app).getPropertyValue('--dash-h')) - 116);
-          // Until a system is on, only the switches go under the force card (18 px below it, as engines.css puts them).
-          return limit - (shown(readout) ? SYSTEMS_ASIDE_ROOM : tool.offsetHeight + 18);
-        }
-        if (shown(readout)) limit = Math.min(limit, readout.getBoundingClientRect().top);
-        return limit;
+        const limit = valves && shown(valves) ? valves.getBoundingClientRect().top : Infinity;
+        const aside = shown(tool) && tool.classList.contains('aside');
+        const withCards = shown(cards) && window.innerWidth > 860;
+        if (!aside && !withCards) return limit;
+        const bottom = Math.min(limit, app.getBoundingClientRect().bottom - parseFloat(getComputedStyle(app).getPropertyValue('--dash-h')) - 116);
+        // Until a status card shows, only the switches go under the force card (18 px below it, as engines.css puts them).
+        return bottom - (withCards ? SYSTEMS_ASIDE_ROOM : tool.offsetHeight + 18);
       },
       // The dash grows on the dyno and the row of view options with the speed mode: both move the bottom right.
-      [$('systems-tool'), $('systems-readout'), ...(valves ? [valves] : []), slots.dash.parent, slots.tools.parent],
+      [$('systems-tool'), ...(cards ? [cards] : []), ...(valves ? [valves] : []), slots.dash.parent, slots.tools.parent],
     );
   }
 }

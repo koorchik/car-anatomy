@@ -45,9 +45,9 @@ export class DesignerHost {
         s.drive.stop();
         // A repaired engine must not start at the throttle that just killed it.
         s.dash.pedal.letGo();
-        $('wreck').textContent = this.page.wreckMessage;
-        $('wreck').hidden = false;
-        $('strain').hidden = true;
+        s.cards.wreck.set({ text: this.page.wreckMessage, tone: 'bad' });
+        s.cards.wreck.show(true);
+        s.cards.strain.show(false);
       },
       zones: (safe, failure, cut) => {
         this.lastZones = { safe, failure, cut };
@@ -59,13 +59,13 @@ export class DesignerHost {
         $('health-bar').classList.toggle('low', share < 0.35);
         $('health-value').textContent = `${percent}%`;
         $('health').setAttribute('aria-valuenow', String(percent));
-        $('strain').hidden = !suffering;
-        if (suffering) $('strain').textContent = t('Зношується: {part}', { part: suffering.toLowerCase() });
+        if (suffering) s.cards.strain.set({ text: t('Зношується: {part}', { part: suffering.toLowerCase() }), tone: 'warn' });
+        s.cards.strain.show(!!suffering);
         if (distress !== this.lastDistress) {
           this.lastDistress = distress;
           s.drive.setDistress(distress);
         }
-        if (share === 1) $('wreck').hidden = true;
+        if (share === 1) s.cards.wreck.show(false);
       },
       showFailure(part) {
         s.model?.setFailure(part);
@@ -82,9 +82,8 @@ export class DesignerHost {
     this.section.dash.zones(safe, failure, cut);
   }
 
+  /** The design's name and summary in the shell's TitleBlock. */
   syncHeading(): void {
-    $('engine-title').textContent = this.page.title;
-    $('engine-sub').textContent = this.page.summary;
-    document.title = t('{title}. Анатомія авто', { title: this.page.title });
+    this.section.setHeading(this.page.title, this.page.summary);
   }
 }

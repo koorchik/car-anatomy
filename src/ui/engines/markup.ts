@@ -1,11 +1,12 @@
-// What the engine pages put into the shell's slots. Each piece carries the whitespace up to the next element of the
-// skeleton, so that the page's DOM stays exactly what it was before the shell (the snapshots compare it).
+// What the engine pages put into the shell's slots. The page's name, its neighbours, its variants and its modes are the
+// shell's TitleBlock (title.ts says what goes in it); the switches of the tool row, the status cards and the right
+// panel's tab 'Setup' are the section's.
 
 import { t } from '../../i18n/t.ts';
 import { legendHtml } from '../firing-diagram.ts';
 import { ignitionHtml } from '../widgets/ignition.ts';
 import { pedalHtml } from '../widgets/pedal.ts';
-import { DEFAULT_ENGINE } from './routes.ts';
+import type { LayerKey } from './keys.ts';
 
 export const SLOW_RPM_DEFAULT = 40;
 
@@ -15,18 +16,6 @@ export const SVG_SOUND_OFF =
   '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
 export const badgeHtml = (): string => '<div class="badge" id="badge" aria-hidden="true"></div>';
-
-export const titleHtml = (): string => `
-    <h1 id="engine-title"></h1>
-    <p id="engine-sub"></p>
-    <div class="engine-nav">
-      <button class="btn" id="prev" type="button" aria-label="${t('Попередній двигун')}">${t('Попередній')}</button>
-      <button class="btn" id="next" type="button" aria-label="${t('Наступний двигун')}">${t('Наступний')}</button>
-      <a class="btn" id="to-designer" href="#/designer">${t('Змінити в конструкторі')}</a>
-      <a class="btn" id="to-catalog" href="#/engines/${DEFAULT_ENGINE}" hidden>${t('До каталогу')}</a>
-    </div>
-    <nav class="variant-list" id="variants" aria-label="${t('Двигуни цієї компоновки')}" hidden></nav>
-  `;
 
 /** The revs of the slow mode, beside the speeds (ctx.tools.addSpeed). */
 export const slowToolHtml = (): string => `<label class="tool tool-slow" id="slow-tool" hidden>
@@ -41,12 +30,38 @@ export const toolsHtml = (): string => `<div class="tool tool-systems" id="syste
     </label>
   `;
 
-export const statusHtml = (): string => `<div class="wreck" id="wreck" role="status" hidden></div>
-  <div class="strain" id="strain" role="status" hidden></div>
-  <div class="systems-readout" id="systems-readout" hidden></div>
-  `;
+/** The systems' readout, inside its status card (ctx.status.card('systems')). */
+export const systemsReadoutHtml = (): string => '<div class="systems-readout" id="systems-readout"></div>';
 
-export const panelHtml = (): string => `<div class="panel-scroll" id="article" tabindex="0"></div>
+/** The layers' switches in the tab 'Setup', in the order of their keys 4 to 7. */
+const SETTINGS_LAYERS: ReadonlyArray<{ id: LayerKey; label: () => string; key: string }> = [
+  { id: 'oil', label: () => t('Олива'), key: '4' },
+  { id: 'coolant', label: () => t('Охолодження'), key: '5' },
+  { id: 'fuel', label: () => t('Паливо'), key: '6' },
+  { id: 'air', label: () => t('Повітря'), key: '7' },
+];
+
+/**
+ * The right panel: the article under 'About the engine', the switches the page already has under 'Setup' (the dyno, the
+ * layers, the forces and the vibrations, the way to the designer), and the designer's and the oil page's own bodies.
+ */
+export const panelHtml = (): string => `<div class="panel-scroll" id="article" data-panel-tab="about" tabindex="0"></div>
+    <div class="panel-scroll engine-settings" id="engine-settings" data-panel-tab="settings" tabindex="0" hidden>
+      <section class="settings-group">
+        <h3>${t('Режим')}</h3>
+        <div class="settings-dyno" id="settings-dyno"></div>
+      </section>
+      <section class="settings-group">
+        <h3>${t('Шари систем у рентгені')}</h3>
+        ${SETTINGS_LAYERS.map((l) => `<label class="check"><input type="checkbox" data-settings-layer="${l.id}" /> ${l.label()} <kbd>${l.key}</kbd></label>`).join('\n        ')}
+      </section>
+      <section class="settings-group">
+        <h3>${t('Сили й вібрації')}</h3>
+        <label class="check"><input type="checkbox" id="settings-forces" /> ${t('Сили інерції')}</label>
+        <label class="check"><input type="checkbox" id="settings-shake" /> ${t('Перебільшити вібрації')}</label>
+      </section>
+      <a class="btn link" id="settings-designer" href="#/designer">${t('✎ Змінити в конструкторі')}</a>
+    </div>
     <div class="panel-scroll" id="designer-host" tabindex="0" hidden></div>
     <div class="panel-scroll" id="sump-host" tabindex="0" hidden></div>
   `;

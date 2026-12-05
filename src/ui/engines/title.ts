@@ -1,0 +1,29 @@
+// What the engine pages say of themselves in the shell's TitleBlock (ctx.title.set): the name, the line under it and
+// the page's modes 'Overview / On the dyno'. The shell adds the Crumbs, ItemNav, the variants' chips and the keys.
+// Pure, so the tests check the modes' addresses in Node.
+
+import { t } from '../../i18n/t.ts';
+import { formatRoute, type Route } from '../../shell/routes.ts';
+import type { PageMode } from '../../shell/title-block.ts';
+
+/**
+ * The value of `m` that asks for the overview: the dyno off. An address without `m` changes nothing, so that the dyno
+ * stays on from one engine to the next; the page rewrites this value away once it is off (features.ts).
+ */
+export const OVERVIEW_MODE = 'overview';
+
+/** The route with `m` set to `mode`, or without it. Every other key stays: the layers, the way back to the car. */
+function withMode(route: Route, mode: string | null): string {
+  const query: Record<string, string> = {};
+  for (const [key, value] of Object.entries(route.query)) if (key !== 'm') query[key] = value;
+  if (mode) query.m = mode;
+  return formatRoute({ ...route, query });
+}
+
+/** The modes of a catalogue or a designer page: the overview and the dyno, the one shown marked. */
+export function engineModes(route: Route, dyno: boolean): PageMode[] {
+  return [
+    { key: 'overview', label: t('Огляд'), href: withMode(route, dyno ? OVERVIEW_MODE : null), current: !dyno },
+    { key: 'dyno', label: t('На стенді'), href: withMode(route, 'dyno'), current: dyno },
+  ];
+}

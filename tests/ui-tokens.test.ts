@@ -16,7 +16,7 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/ui/car-designer/car-designer.css': { colours: 13, radii: 3 },
   'src/ui/car/car.css': { colours: 15, radii: 7 },
   'src/ui/car/lap.css': { colours: 2, radii: 0 },
-  'src/ui/engines/engines.css': { colours: 60, radii: 23 },
+  'src/ui/engines/engines.css': { colours: 58, radii: 20 },
   'src/ui/gearbox-designer/gearbox-designer.css': { colours: 3, radii: 0 },
   'src/ui/gearbox/shift-quality-lab.css': { colours: 6, radii: 1 },
   'src/ui/gearboxes/automatic/automatic.css': { colours: 19, radii: 3 },
