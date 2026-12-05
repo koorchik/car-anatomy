@@ -76,7 +76,8 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
 
   // Synchronisers.
   const up12 = perf.synchro.shifts.find((s) => s.from === 1 && s.to === 2);
-  if (up12 && up12.timeS > SLOW_SYNC_S) {
+  // A dual-clutch box pre-selects the next gear long before the shift: nobody waits for its synchroniser.
+  if (up12 && up12.timeS > SLOW_SYNC_S && d.type !== 'dct') {
     add('sync-slow', 'warning', t('Синхронізатор 1→2 не встигає'), t('На межі обертів він вирівнює швидкості {ms} мс: рука водія чекає на важелі.', { ms: n0(up12.timeS * 1000) }), t('Більше конусів, матеріал із більшим тертям, менший кут конуса або сильніше на важіль.'));
   }
   const stuck = perf.synchro.shifts.filter((s) => s.fails);
@@ -112,6 +113,11 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
     add('limiter', 'note', t('Вища передача впирається у відсічку'), t('На {kmh} км/год двигун уже на межі обертів, хоча опір ще дозволив би їхати швидше.', { kmh: n0(perf.vmaxKmh) }), t('Довша вища передача або головна.'));
   } else if (perf.vmaxGear < perf.gears.length || top.kmhAtLimit > perf.vmaxKmh * OVERDRIVE_SHARE) {
     add('overdrive', 'note', t('Вища передача — овердрайв'), t('Найбільша швидкість {kmh} км/год у {gear}-й, а вища передача до межі обертів не доходить: вона для тихої їзди на трасі.', { kmh: n0(perf.vmaxKmh), gear: perf.vmaxGear }));
+  }
+
+  // A dog box's drum.
+  if (d.type === 'dog') {
+    add('no-reverse', 'note', t('Заднього ходу немає'), t('Барабан цієї кулачкової коробки, як у мотоцикла, має лише нейтраль і передачі вперед.'));
   }
 
   // Teeth as cut.

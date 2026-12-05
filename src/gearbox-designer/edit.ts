@@ -86,9 +86,10 @@ export function editGearboxDesign(d: GearboxDesign, patch: Partial<GearboxDesign
   }
   if (has('reverseRatio')) next.reverse = null;
   if (has('finalDrive')) next.finalPair = null;
-  if (has('drive') && next.type === 'transaxle') {
+  if (has('drive') && (next.type === 'transaxle' || next.type === 'dct')) {
     next.finalPair = null;
-    if (!('mainModule' in patch)) next.mainModule = next.drive === 'rwd' ? 6.5 : 2.5;
+    // A crown wheel's module or a helical pair's: the 911's and the Civic's, or the PDK record's crown wheel.
+    if (!('mainModule' in patch)) next.mainModule = next.drive === 'rwd' ? (next.type === 'dct' ? 3.5 : 6.5) : 2.5;
   }
   if ((has('car') || has('drive')) && !('tyreSize' in patch)) next.tyreSize = drivenSize(next.car, next.drive);
   // The first engineering change hands over from the factory record to the model's own figures. A patch that sets a

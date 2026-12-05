@@ -7,6 +7,10 @@
 // integrating each member on its own: research §2.3, so the teeth of a pair can never drift apart.
 //
 // The pose is what the 3D draws (GearboxFrame in src/scene/gearbox/gearbox-model.ts has the same shape).
+//
+// A dual-clutch box (the gearbox designer, stage K10b) has more base coordinates than the input and the output: each
+// input shaft turns on its own while its clutch is open. Its clutches close at once on the table (only sleeves take
+// time), a shaft the engaged gear drives turns at the speed that gear gives it, and a free one coasts down.
 
 import type { Gearbox, StateInfo } from './topology.ts';
 import type { SleevePlace } from './spec.ts';
@@ -79,10 +83,22 @@ export class TableDrive {
   /** Where each sleeve ends up for the wanted state, set on select() so that step() allocates nothing. */
   private target: Record<string, number> = {};
   private readonly pose: TablePose;
+  /** Base coordinates other than the input and the output, their member indices, angles and speeds. */
+  private readonly extra: number[];
+  private readonly extraMember: number[];
+  private readonly extraAngle: number[];
+  private readonly extraSpeed: number[];
+  /** Clutches and brakes: they close at once on the table, without a sleeve. */
+  private readonly instant: ReadonlySet<string>;
 
   constructor(box: Gearbox, start = 'N') {
     this.box = box;
     this.sides = sleeveSides(box);
+    this.instant = new Set(box.spec.elements.filter((e) => e.kind === 'clutch' || e.kind === 'brake').map((e) => e.id));
+    this.extra = box.basis.flatMap((id, k) => (id === box.spec.input || id === box.spec.output ? [] : [k]));
+    this.extraMember = this.extra.map((k) => box.members.indexOf(box.basis[k]!));
+    this.extraAngle = this.extra.map(() => 0);
+    this.extraSpeed = this.extra.map(() => 0);
     this.sleeveIds = (box.spec.sleeves ?? []).map((s) => s.id);
     for (const id of this.sleeveIds) this.position[id] = 0;
     this.wanted = this.stateOf(start);
@@ -105,6 +121,12 @@ export class TableDrive {
     this.inputAngle = prev.inputAngle;
     this.outputAngle = prev.outputAngle;
     this.outputSpeed = prev.outputSpeed;
+    if (prev.extra.length === this.extra.length) {
+      for (let k = 0; k < this.extra.length; k++) {
+        this.extraAngle[k] = prev.extraAngle[k]!;
+        this.extraSpeed[k] = prev.extraSpeed[k]!;
+      }
+    }
     for (const id of this.sleeveIds) {
       const at = prev.position[id];
       if (at !== undefined) this.position[id] = at;
@@ -146,6 +168,12 @@ export class TableDrive {
     // countershaft jump. A float64 angle stays exact to 1e-9 rad over hours; the 3D wraps each member's own angle.
     this.inputAngle += omega * dt;
     this.outputAngle += this.outputSpeed * dt;
+    for (let k = 0; k < this.extra.length; k++) {
+      // A shaft the engaged gear determines turns with it (a free one's speed in the state is 0); a free one coasts.
+      const driven = home?.speeds?.[this.extraMember[k]!] ?? 0;
+      this.extraSpeed[k] = driven !== 0 ? driven * omega : this.extraSpeed[k]! * Math.exp(-dt / COAST_TAU);
+      this.extraAngle[k]! += this.extraSpeed[k]! * dt;
+    }
     this.refresh();
   }
 
@@ -190,19 +218,27 @@ export class TableDrive {
     for (const id of this.sleeveIds) this.position[id] = towards(this.position[id]!, this.target[id]!, reach);
   }
 
-  /** How far a state's sleeves are home, 0–1: the least of its closed elements. */
+  /** How far a state's sleeves are home, 0–1: the least of its closed elements. A clutch counts as home at once. */
   private engagement(state: StateInfo): number {
     if (!state.closed.length) return 0;
     let least = 1;
+    let sleeved = false;
     for (const id of state.closed) {
       const at = this.sides.get(id);
+      if (!at && this.instant.has(id)) continue;
+      sleeved = true;
       least = Math.min(least, at ? Math.max(0, this.position[at.sleeve.id]! * at.side) : 0);
     }
-    return least;
+    return sleeved ? least : 0;
   }
 
   private refresh(): void {
     memberAngles(this.box, this.inputAngle, this.outputAngle, this.pose.angles);
+    for (let k = 0; k < this.extra.length; k++) {
+      const col = this.extra[k]!;
+      const angle = this.extraAngle[k]!;
+      for (let i = 0; i < this.box.P.length; i++) this.pose.angles[i]! += this.box.P[i]![col]! * angle;
+    }
     for (const id of this.sleeveIds) this.pose.sleeves[id] = this.position[id]!;
     const power = this.pose.meshPower;
     power.fill(0);

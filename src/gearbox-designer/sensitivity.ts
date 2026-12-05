@@ -40,6 +40,12 @@ export function gearboxMetrics(perf: GearboxPerformance, rel: GearboxReliability
     { id: 'damper', name: t('Частота демпфера'), value: perf.clutch.damperHz, format: 'percent' },
     { id: 'whine', name: t('Завивання шестерень'), value: Number.isFinite(loudest) ? loudest : Number.NaN, format: 'db' },
   ];
+  if (perf.dogs) {
+    metrics.push(
+      { id: 'dogTorque', name: t('Момент на кулачок'), value: perf.dogs.torquePerDogNm, format: 'percent' },
+      { id: 'dogLash', name: t('Удар у зазорі кулачків'), value: perf.dogs.lashJ, format: 'percent' },
+    );
+  }
   for (const item of rel.items) metrics.push({ id: item.id, name: item.name, value: item.load, format: 'load' });
   return metrics;
 }

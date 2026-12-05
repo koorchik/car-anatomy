@@ -19,7 +19,7 @@
 //   ISO 6336-3's life factor for case-hardened steel, 2.5 at 10³ cycles to 1 at 3·10⁶, to check], N₁ from TTAC's
 //   estimate that the MZ6's first gear lasts about 12 000 starts behind 450 lb-ft (secondary, the author's estimate).
 //
-// A transaxle's final drive is left out: a crown wheel is judged by other rules (ISO 10300), and in the low gears the
+// A transaxle's or a dual-clutch box's final drive is left out: a crown wheel is judged by other rules (ISO 10300), and in the low gears the
 // tyres, not the engine, cap its torque (the Civic's helical pair would load 2 at the engine's peak through first,
 // which no Civic shows). Reverse is left out too.
 // Plain maths: no DOM, no text.
@@ -140,6 +140,9 @@ export function startsAt(load: number): number {
 /** Load at which a gear lasts this many starts. */
 export const loadForStarts = (starts: number): number => (LIFE_ANCHOR.torqueNm / CALIBRATION_TORQUE_NM) * (starts / LIFE_ANCHOR.starts) ** (-1 / LIFE_EXPONENT);
 
+/** A dual-clutch box's final drive gears (layouts/dct.ts): its pinions and ring, its constant pair. Judged apart, like a transaxle's. */
+const FINAL_GEAR = /^(final-|constant-|transfer$)/;
+
 /** Strength of every loaded cylindrical mesh of state `name` at input torque T. */
 export function stateStrength(box: Gearbox, name: string, torqueNm: number): MeshStrength[] {
   const forces = meshForces(box, name);
@@ -147,7 +150,7 @@ export function stateStrength(box: Gearbox, name: string, torqueNm: number): Mes
   const out: MeshStrength[] = [];
   box.meshes.forEach((m, j) => {
     const f = forces[j] ?? 0;
-    if (m.bevel || !(f > 0) || (fd && (m.a === fd.pinion || m.b === fd.pinion))) return;
+    if (m.bevel || !(f > 0) || (fd && (m.a === fd.pinion || m.b === fd.pinion)) || FINAL_GEAR.test(m.a) || FINAL_GEAR.test(m.b)) return;
     const r = rawMesh(m, j, f * torqueNm);
     out.push({ ...r, bending: r.bendingMpa / BENDING_LIMIT_MPA, contact: r.contactMpa / FLANK_LIMIT_MPA });
   });

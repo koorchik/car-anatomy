@@ -1,9 +1,13 @@
 // What the table page does differently for each layout it shows: the layshaft box (manual-rwd, stage K1b) and the
 // two-shaft transaxle with its final drive inside (manual-transaxle, stage K6a-geom). The section is one; it asks
-// this for the box, the 3D model, the settings panel and its words, the article's figures and the dash's notes.
+// this for the box, the 3D model, the settings panel and its words, the article's figures and the dash's notes. The
+// gearbox designer also puts a dual-clutch or a dog box on the table (src/ui/gearbox-designer/table-layout.ts, stage
+// K10b): those come without a settings panel.
 
 import type * as THREE from 'three';
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
+import type { DctDesc } from '../../drivetrain/layouts/dct.ts';
+import type { SequentialDesc } from '../../drivetrain/layouts/sequential.ts';
 import { layshaftSpec, type LayshaftDesc } from '../../drivetrain/layouts/layshaft.ts';
 import { speedRatios } from '../../drivetrain/layouts/layshaft-setup.ts';
 import { layshaftSetupModel, transaxleSetupModel, type SetupModel } from '../../drivetrain/layouts/setup-model.ts';
@@ -29,26 +33,29 @@ export type TableModel = SceneModel<GearboxFrame> & {
 
 /** The description a page's box is built from: the layout's own. */
 export type TableDesc = LayshaftDesc | TransaxleDesc;
+/** What the table turns: a page's box, or a design of any of the designer's types. */
+export type AnyTableDesc = TableDesc | DctDesc | SequentialDesc;
 
 export interface TableLayout {
-  readonly kind: 'layshaft' | 'transaxle';
+  readonly kind: 'layshaft' | 'transaxle' | 'dct' | 'sequential';
   /** The page's heading. */
   readonly title: string;
   /** The factory box. */
-  readonly factory: TableDesc;
+  readonly factory: AnyTableDesc;
   /** The final drive of the factory car: the axle's (layshaft) or the pair in the case (transaxle). */
   readonly finalDrive: number;
   /** Demonstration 1 (why the gears always turn) is told on the layshaft box's gears. */
   readonly demo: boolean;
   /** The final drive is a pair in this box's own case. */
   readonly finalInside: boolean;
-  build(desc: TableDesc): Gearbox;
+  build(desc: AnyTableDesc): Gearbox;
   model(box: Gearbox, quality: MeshQuality): TableModel;
-  setup: SetupModel<TableDesc, unknown>;
-  labels: SetupLabels;
+  /** The settings panel and its words: a catalogue page's layouts have them, the designer's own do not. */
+  setup?: SetupModel<TableDesc, unknown>;
+  labels?: SetupLabels;
   /** Each forward speed's ratio and reverse's, the final drive left out. */
-  ratios(desc: TableDesc): number[];
-  reverse(desc: TableDesc): number | null;
+  ratios(desc: AnyTableDesc): number[];
+  reverse(desc: AnyTableDesc): number | null;
   /** Input over the shaft a speed's power leaves on (the output shaft, or the layshaft box's own output), and input over the differential where it is in the box. */
   shafts(box: Gearbox, state: StateInfo | undefined): { output: number | null; diff: number | null };
   /** The line under the dash's readouts. */

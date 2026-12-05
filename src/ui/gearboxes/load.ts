@@ -18,7 +18,7 @@ export const GEARBOX_PAGES_SHOWN: readonly string[] = ['manual-rwd', 'manual-tra
  * the manual pages' section asks for that chunk again should it fail to come.
  */
 export async function loadGearboxes(route: Route): Promise<Section> {
-  const designer = route.page === 'designer' ? withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'presets'], () => import('../gearbox-designer/page.ts')) : null;
+  const designer = route.page === 'designer' ? withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'presets'], () => import('../gearbox-designer/page.ts')) : null;
   const [{ GearboxPages }] = await Promise.all([withDictionaries(['engines', 'gearboxes', 'gearbox-parts'], () => import('./pages.ts')), designer?.catch(() => null)]);
   return new GearboxPages();
 }
