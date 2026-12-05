@@ -89,6 +89,8 @@ type DesignerModule = Awaited<ReturnType<typeof loadDesigner>>;
 const loadSynchroLab = (): Promise<typeof import('./synchro-lab.ts')> =>
   withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-synchro'], () => import('./synchro-lab.ts'));
 const LAB_ID = 'synchro';
+/** Narrower than this, px, the lab closes the article on a desktop: card, close-up and article do not fit side by side. */
+const LAB_BOTH_PANELS = 1280;
 
 /** The car mode, fetched with the catalogue's torque maps the first time a visitor gets in. */
 const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./car-mode.ts'));
@@ -341,15 +343,16 @@ export class GearboxSection implements Section {
 
   layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    // On a phone the lab's card stands over the top of the stage: the close-up is framed below it.
-    const card = this.lab && small ? this.el('gbx-lab').getBoundingClientRect() : null;
+    // The lab's card stands over the stage, at its left on a desktop and over its top on a phone: the close-up is
+    // framed beside it.
+    const card = this.lab ? this.el('gbx-lab').getBoundingClientRect() : null;
     return {
       right: narrow ? 360 : 400,
       // In the car the left panel holds the drive panel instead of the settings.
       left: narrow ? 300 : 340,
       dash: this.ctx.slots.dash.parent.offsetHeight,
       rightLabel: this.onDesigner ? t('Параметри') : t('Про коробку'),
-      ...(card && card.height > 0 ? { top: Math.round(card.bottom + 8) } : {}),
+      ...(card && card.height > 0 ? { cover: small ? { top: Math.round(card.bottom + 8) } : { left: Math.round(card.right + 8) } } : {}),
     };
   }
 
@@ -952,8 +955,9 @@ export class GearboxSection implements Section {
   // ---- Demonstration 4: the synchroniser's lab ----
 
   private labSlowdown: readonly number[] = [0.1];
-  /** The settings panel was open when the lab came. */
+  /** The settings panel and the article were open when the lab came. */
   private leftBeforeLab = false;
+  private rightBeforeLab = false;
 
   private routeLab(on: boolean): void {
     this.ctx.router.replace({ query: { demo: on ? LAB_ID : null, m: null } });
@@ -995,9 +999,12 @@ export class GearboxSection implements Section {
       // The close-up needs the middle of the stage beside the card: the settings make room on a desktop.
       const { panels } = this.ctx;
       this.leftBeforeLab = panels.isOpen('left');
+      this.rightBeforeLab = panels.isOpen('right');
       if (window.innerWidth > PHONE) {
         panels.setOpen('left', false);
-        panels.relayout();
+        // Beside the card the close-up needs the room of a phone's screen at least: on a narrow desktop the article
+        // makes way too.
+        if (window.innerWidth < LAB_BOTH_PANELS) panels.setOpen('right', false);
       }
       this.lab = new module.SynchroLab(host, this.box, {
         stage: this.ctx.stage,
@@ -1038,6 +1045,7 @@ export class GearboxSection implements Section {
     this.buildModel(false);
     const { time, panels } = this.ctx;
     if (this.leftBeforeLab && this.mode === 'table') panels.setOpen('left', true);
+    if (this.rightBeforeLab) panels.setOpen('right', true);
     panels.relayout();
     time.refresh();
     if (this.timeBefore && this.mode === 'table') time.set(this.timeBefore);

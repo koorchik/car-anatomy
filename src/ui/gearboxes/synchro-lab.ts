@@ -280,7 +280,7 @@ export class SynchroLab {
       const keep = this.model !== null;
       this.modelKey = key;
       this.model = new SynchroModel(c.def);
-      this.host.stage.setModel(this.model, { home: SYNCHRO_HOME, keepCamera: keep, keepScale: keep, fitScale: 0.85 });
+      this.host.stage.setModel(this.model, { home: SYNCHRO_HOME, keepCamera: keep, keepScale: keep, fitScale: 0.7 });
       this.model.setView(this.host.view());
     }
     this.drawnIndex = -1;
