@@ -181,13 +181,15 @@ export class TeethLab {
 
   // ---- Steps ----
 
-  private go(index: number): void {
+  /** Shows a step from its start. `keep`: the free step keeps the visitor's settings (the Again button), else it starts plain. */
+  private go(index: number, keep = false): void {
     this.at = Math.max(0, Math.min(this.steps.length - 1, index));
     const step = this.steps[this.at]!;
-    if (!step.free) this.settings = { ...LAB_DEFAULTS, ...step.settings };
+    if (!step.free || !keep) this.settings = { ...LAB_DEFAULTS, ...step.settings };
     this.host.time.set('slowdown', step.factor);
-    this.compute(true);
+    // The angle first: a pair that binds stands at it, and its overlap is found there.
     this.theta = 0;
+    this.compute(true);
     this.stringClock = 0;
     this.playing = true;
     this.showStep();
@@ -268,7 +270,7 @@ export class TeethLab {
     this.el('gbx-teeth-text').addEventListener('click', (e) => (e.currentTarget as HTMLElement).classList.toggle('open'));
     this.el('gbx-teeth-prev').addEventListener('click', () => this.go(this.at - 1));
     this.el('gbx-teeth-next').addEventListener('click', () => this.go(this.at + 1));
-    this.el('gbx-teeth-again').addEventListener('click', () => this.go(this.at));
+    this.el('gbx-teeth-again').addEventListener('click', () => this.go(this.at, true));
     this.el('gbx-teeth-play').addEventListener('click', () => {
       this.playing = !this.playing;
       this.showPlay();
