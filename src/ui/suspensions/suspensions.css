@@ -19,7 +19,7 @@ body.section-suspensions #hint {
 }
 
 /* What belongs to one scene only; the ride (susp-only-ride) is the rough road and the shaker together. */
-body.section-suspensions:not(.susp-scene-travel) .susp-only-travel:not(.susp-also-tyre),
+body.section-suspensions:not(.susp-scene-travel) .susp-only-travel,
 body.section-suspensions:not(.susp-scene-bump) .susp-only-bump,
 body.section-suspensions:not(.susp-scene-road) .susp-only-road,
 body.section-suspensions:not(.susp-scene-shaker) .susp-only-shaker,
@@ -31,9 +31,8 @@ body.section-suspensions:not(.susp-scene-lap) .susp-only-lap {
   display: none;
 }
 
-/* The tyre scene: its own controls only, the explode slider kept, no corner setup. */
+/* The tyre scene: its own controls only, no corner setup. */
 body.section-suspensions:not(.susp-scene-tyre) .susp-only-tyre,
-body.section-suspensions:not(.susp-scene-travel):not(.susp-scene-tyre) .susp-also-tyre,
 body.susp-scene-tyre .susp-not-tyre {
   display: none;
 }
@@ -180,10 +179,6 @@ body.susp-scene-handling .susp-setup {
   border-right: 0;
 }
 
-.susp-dash-event .btn {
-  width: 100%;
-}
-
 .susp-dash-what {
   margin: 0;
   font-size: 12.5px;
@@ -275,8 +270,7 @@ body.susp-scene-handling .susp-setup {
   }
 
   /* Two sliders side by side would read as one with two thumbs: on a phone each keeps its name. */
-  .susp-travel-tool .tool-label,
-  .susp-explode-tool .tool-label {
+  .susp-travel-tool .tool-label {
     display: inline;
   }
 
@@ -310,20 +304,6 @@ body.susp-scene-handling .susp-setup {
     grid-column: 2;
     grid-row: 1;
     border-left: 1px solid var(--rule);
-  }
-
-  .susp-dash > .susp-dash-event {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    border-top: 1px solid var(--rule);
-  }
-
-  .susp-dash-event .btn {
-    width: auto;
-    padding: 4px 12px;
   }
 
   .susp-dash-what {
@@ -562,15 +542,6 @@ body.susp-scene-handling .susp-setup {
 
 .susp-pitch-dash {
   grid-template-columns: 180px minmax(260px, 1fr) minmax(250px, 340px);
-}
-
-.susp-pitch-dash .susp-dash-event {
-  gap: 5px;
-}
-
-.susp-pitch-dash .susp-dash-event .btn {
-  padding-top: 4px;
-  padding-bottom: 4px;
 }
 
 .susp-pitch-dash .susp-number dt {

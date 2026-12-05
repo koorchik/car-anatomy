@@ -75,19 +75,6 @@ dl.susp-solid-numbers-phone,
     grid-row: 1;
   }
 
-  .susp-solid-dash > .susp-dash-event {
-    grid-row: 2;
-    flex-direction: row;
-    align-items: center;
-    padding: 6px 12px;
-    border-right: 0;
-    border-top: 1px solid var(--rule);
-  }
-
-  .susp-solid-dash > .susp-dash-event .btn {
-    width: auto;
-  }
-
   .susp-solid-dash .susp-dash-what {
     display: none;
   }
