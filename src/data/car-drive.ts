@@ -27,6 +27,23 @@ export function buildCarDrive(carId: string, o: CarDriveOptions = {}): CarDrive 
   return carDriveOf({ car, drive, gearbox, map: catalogueTorqueMap(engine) }, o);
 }
 
+const lapDrives = new Map<string, CarDrive | null>();
+
+/**
+ * The drive the canonical lap takes a car's real gearbox from (stage K7, lap level L1): a car of DRIVE_CARS that can
+ * drive (its record has dynamics, two driven wheels); null for every other car, which keeps the stand-in box. Cached:
+ * building the core is the dear part.
+ */
+export function lapCarDrive(carId: string): CarDrive | null {
+  const hit = lapDrives.get(carId);
+  if (hit !== undefined) return hit;
+  const drive = driveCarById(carId);
+  const car = carById(carId);
+  const cd = drive?.dynamics && car && car.drive !== 'awd' ? buildCarDrive(carId) : null;
+  lapDrives.set(carId, cd);
+  return cd;
+}
+
 /** A power-split car of HYBRID_CARS ready to drive (stage K15a). */
 export function buildPowerSplitDrive(carId: string): PowerSplitDrive {
   const hybrid = hybridCarById(carId);

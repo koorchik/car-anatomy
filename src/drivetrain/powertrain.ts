@@ -1,0 +1,107 @@
+// A real car's drivetrain as the lap drives it (gearbox plan, the link with the lap; whole-car plan, lap level L1): the
+// Powertrain of src/vehicle/powertrain.ts with the car's own gears instead of the stand-in box. Each gear's force is
+// the steady force of the whole core in that gear: its power path's efficiency, the final drive's, and the spin loss
+// at the input speed (runs.ts forceFromInput, which applies them as the core does; tests/drivetrain-powertrain.test.ts
+// holds the two within 1 %). The driver is in the gear that pulls hardest; shifts take no time, because the
+// quasi-steady lap has none; below the launch speed in first the clutch slips with the engine held where the gearbox
+// pages launch (runs.ts RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
+// No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive).
+
+import type { DriveSample, Powertrain } from '../vehicle/powertrain.ts';
+import type { CarDrive, CarGear } from './car-model.ts';
+import { forceFromInput, RUN } from './runs.ts';
+
+const RPM = 30 / Math.PI;
+
+export interface DrivetrainPowertrainOptions {
+  /** Full-load torque at the crank, N·m, at an engine speed: the lap's curve of this engine. */
+  torqueAt: (rpm: number) => number;
+  idleRpm: number;
+  /** The engine's rev limit; the car's torque map's by default. */
+  redlineRpm?: number;
+  /** Rolling radius of the driven wheels, m; the car's own by default (a build on other tyres has its own). */
+  tyreRadiusM?: number;
+}
+
+export interface DrivetrainPowertrain extends Powertrain {
+  /** Forward gears, first first, as the core has them. */
+  readonly gears: readonly CarGear[];
+  /** Engine speed at which the clutch holds the engine while the car moves off in first, rpm. */
+  readonly launchRpm: number;
+  readonly tyreRadiusM: number;
+  /** Steady full-load force at the driven tyres in gear k (0-based) at road speed v, N; null past the rev limit. */
+  gearForceN(k: number, v: number): number | null;
+  /** Engine speed in gear k at road speed v without the launch slip, rpm. */
+  gearRpm(k: number, v: number): number;
+}
+
+/** Engine speed of the highest torque between idle and the limit, rpm, on a 25 rpm grid. */
+function peakTorqueRpm(torqueAt: (rpm: number) => number, idleRpm: number, redlineRpm: number): number {
+  let best = idleRpm;
+  let bestNm = -Infinity;
+  for (let rpm = idleRpm; rpm <= redlineRpm; rpm += 25) {
+    const nm = torqueAt(rpm);
+    if (nm > bestNm) {
+      bestNm = nm;
+      best = rpm;
+    }
+  }
+  return best;
+}
+
+export function drivetrainPowertrain(cd: CarDrive, o: DrivetrainPowertrainOptions): DrivetrainPowertrain {
+  const redlineRpm = o.redlineRpm ?? cd.map.limitRpm;
+  const ownRadius = cd.radius[cd.driven[0]]!;
+  const r = o.tyreRadiusM ?? ownRadius;
+  // forceFromInput divides by the car's own radius; another tyre scales the force back.
+  const radiusScale = ownRadius / r;
+  const gears = cd.gears;
+  const overall = gears.map((g) => g.ratio * cd.axle.ratio);
+  const launchRpm = Math.max(o.idleRpm, Math.min(peakTorqueRpm(o.torqueAt, o.idleRpm, redlineRpm), RUN.launchShare * redlineRpm));
+  const gearRpm = (k: number, v: number): number => (Math.max(0, v) / r) * overall[k]! * RPM;
+  /** Force in gear k with the engine at `engineRpm` and the gearbox input at the road's speed. */
+  const force = (k: number, v: number, engineRpm: number): number => {
+    const omegaIn = gearRpm(k, v) / RPM;
+    return forceFromInput(cd, gears[k]!, o.torqueAt(engineRpm), omegaIn) * radiusScale;
+  };
+  return {
+    idleRpm: o.idleRpm,
+    redlineRpm,
+    gears,
+    launchRpm,
+    tyreRadiusM: r,
+    gearRpm,
+    gearForceN(k, v) {
+      const rpm = gearRpm(k, v);
+      return rpm > redlineRpm ? null : force(k, v, rpm);
+    },
+    maxDrive(v: number, out: DriveSample): void {
+      let best = -1;
+      let bestRpm = o.idleRpm;
+      let bestGear = 1;
+      for (let k = 0; k < gears.length; k++) {
+        const rpm = gearRpm(k, v);
+        if (rpm > redlineRpm) continue;
+        // Below the launch speed in first the clutch slips and the engine stays at the launch speed.
+        const engineRpm = k === 0 ? Math.max(rpm, launchRpm) : rpm;
+        if (engineRpm < o.idleRpm) continue;
+        const f = force(k, v, engineRpm);
+        if (f > best) {
+          best = f;
+          bestRpm = engineRpm;
+          bestGear = k + 1;
+        }
+      }
+      if (best < 0) {
+        // Past the limiter in top: no drive, the engine sits at the limiter.
+        out.forceN = 0;
+        out.rpm = redlineRpm;
+        out.gear = gears.length;
+        return;
+      }
+      out.forceN = best;
+      out.rpm = bestRpm;
+      out.gear = bestGear;
+    },
+  };
+}

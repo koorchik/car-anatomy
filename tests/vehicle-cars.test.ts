@@ -160,6 +160,7 @@ describe('derived models', () => {
       expect(sump.vehicle).toEqual(vehicleSpec(car));
       expect(sump.vehicle).toEqual({
         ...BEFORE[sump.engineId],
+        carId: car.id,
         massKg: drivingMassKg(car),
         roadLoad: roadLoadCoeffs(car),
         clA: 0,
