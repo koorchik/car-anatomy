@@ -1,0 +1,149 @@
+/* The CVT's page: the mode buttons, the run's chart and the variator's figures. Everything else is styled as on the
+ * other gearbox pages (gearboxes.css, automatic.css). */
+
+.gbc-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.gbc-modes button {
+  font: inherit;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 15px;
+  padding: 5px 0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: rgba(14, 42, 51, 0.6);
+  color: var(--bone);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.gbc-modes button:hover {
+  background: var(--petrol-up);
+}
+
+.gbc-modes button[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
+  border-color: var(--bone);
+}
+
+.gbc-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.gbc-chart .grid {
+  stroke: var(--rule);
+  stroke-width: 0.5;
+}
+
+.gbc-chart .axis {
+  fill: var(--bone-dim, #9fb3b8);
+  font-size: 9px;
+  text-anchor: end;
+}
+
+.gbc-chart .axis.r {
+  text-anchor: start;
+}
+
+.gbc-chart .axis.c {
+  text-anchor: middle;
+}
+
+.gbc-chart .axis.unit {
+  text-anchor: start;
+}
+
+.gbc-chart .axis.r2 {
+  text-anchor: end;
+}
+
+.gbc-chart path {
+  fill: none;
+  stroke-width: 1.6;
+}
+
+.gbc-chart .rpm {
+  stroke: #e8a33d;
+}
+
+.gbc-chart .target {
+  stroke: #e8a33d;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.gbc-chart .speed {
+  stroke: #7cc4d8;
+}
+
+.gbc-chart .cursor {
+  stroke: var(--bone);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.gbc-legend {
+  font-size: 12px;
+  margin: 4px 0 8px;
+}
+
+.gbc-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px solid;
+  margin: 0 4px 3px 8px;
+  vertical-align: middle;
+}
+
+.gbc-legend i.rpm {
+  border-color: #e8a33d;
+}
+
+.gbc-legend i.target {
+  border-color: #e8a33d;
+  border-top-style: dashed;
+}
+
+.gbc-legend i.speed {
+  border-color: #7cc4d8;
+}
+
+.gbc-figures {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.gbc-figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.gbc-figures dt {
+  opacity: 0.8;
+}
+
+.gbc-figures dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbc-figures-col h4 span {
+  font-variant-numeric: tabular-nums;
+}
+
+.gbc-figures-col {
+  min-width: 210px;
+}

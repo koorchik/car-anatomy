@@ -54,6 +54,8 @@ export interface CvtSample {
   secondaryShift: number;
   /** The chain's length at this pose, mm. */
   length: number;
+  /** How far the chain has run since the start of the record, mm: the primary's turn times its working radius. */
+  chainTravel: number;
   /** Converter slip, rpm (pump minus turbine), and whether the lock-up clutch holds or slips. */
   slipRpm: number;
   /** Angles of the members the 3D turns, rad: the primary and secondary pulleys, the output shaft. */
@@ -88,6 +90,9 @@ export class CvtRun {
   private t = 0;
   private next = 0;
   private lastV = 0;
+  private travel = 0;
+  private lastPrimary = Number.NaN;
+  private lastRp = 0;
   private readonly members: { primary: number; secondary: number; output: number };
 
   constructor(cd: CvtDrive, o: CvtRunOptions) {
@@ -136,6 +141,10 @@ export class CvtRun {
     const c = r.load.control;
     const sp = c.spec;
     const pose = variatorPose(r.cd.variator, c.ratio(s));
+    const primaryAngle = s.memberAngle(this.members.primary);
+    if (!Number.isNaN(this.lastPrimary)) this.travel += (primaryAngle - this.lastPrimary) * ((pose.rp + this.lastRp) / 2);
+    this.lastPrimary = primaryAngle;
+    this.lastRp = pose.rp;
     return {
       t,
       kmh: r.load.chassis.v * 3.6,
@@ -148,8 +157,9 @@ export class CvtRun {
       primaryShift: pose.primaryShift,
       secondaryShift: pose.secondaryShift,
       length: pose.length,
+      chainTravel: this.travel,
       slipRpm: (s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) * RPM,
-      primaryAngle: s.memberAngle(this.members.primary),
+      primaryAngle,
       secondaryAngle: s.memberAngle(this.members.secondary),
       outputAngle: s.memberAngle(this.members.output),
       capacityNm: c.capacityNm,
