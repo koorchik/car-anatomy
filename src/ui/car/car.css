@@ -312,6 +312,27 @@ body.section-car .view-tools .tool:has(#speed) {
     box-shadow: 0 -6px 18px rgba(0, 15, 20, 0.35);
   }
 
+  /* The buttons stay at the sheet's bottom edge while its text scrolls: on a phone the text alone fills the sheet, and
+     the way into the section would sit below it. */
+  .car-focus-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 12px -14px 0;
+    padding: 10px 14px;
+    background: var(--bone);
+    box-shadow: 0 -8px 10px -6px rgba(14, 42, 51, 0.25);
+  }
+
+  /* A sticky bar stays inside its card's content box: the room under it is the note's, not the card's padding. */
+  .car-focus {
+    padding-bottom: 0;
+  }
+
+  .car-focus #car-focus-where {
+    margin: 0;
+    padding: 2px 0 14px;
+  }
+
   body.section-car.car-focused .view-tools {
     bottom: calc(min(42vh, 320px) + 6px);
   }
