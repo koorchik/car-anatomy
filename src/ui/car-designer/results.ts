@@ -213,18 +213,20 @@ export class BuildResults {
     this.big.innerHTML = BIG.map((id) => {
       const m = byId(now, id);
       const a = was ? byId(was, id) : null;
-      const extra =
+      // v_max says in which gear it comes, and a ready car's figures stand beside the maker's.
+      const gear =
         id === 'vmax' && Number.isFinite(m.value)
           ? p.vmaxAtLimiter
             ? t('на {gear}-й, у відсічку', { gear: String(p.vmaxGear) })
             : t('на {gear}-й передачі', { gear: String(p.vmaxGear) })
-          : factoryLine(id);
+          : '';
+      const extra = [gear, factoryLine(id)].filter(Boolean);
       const delta = a ? deltaText(m, a) : '';
       return `<div class="cd-big-item" data-metric="${id}">
         <span class="cd-big-name">${escapeHtml(m.name)}</span>
         <span class="cd-big-value">${escapeHtml(valueText(m))}</span>
         <span class="cd-level" title="${escapeHtml(LEVEL_HELP[m.level]())}">${escapeHtml(LEVELS[m.level]())}</span>
-        ${extra ? `<span class="cd-big-extra">${escapeHtml(extra)}</span>` : ''}
+        ${extra.map((line) => `<span class="cd-big-extra">${escapeHtml(line)}</span>`).join('')}
         ${a ? `<span class="cd-big-a">A ${escapeHtml(valueText(a))}${delta ? ` <b class="${deltaClass(m, a).trim()}">${escapeHtml(delta)}</b>` : ''}</span>` : ''}
       </div>`;
     }).join('');
