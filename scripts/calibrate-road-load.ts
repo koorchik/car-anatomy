@@ -16,7 +16,9 @@ import { driveCarById } from '../src/data/drive-cars.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
-import { buildCarDrive } from '../src/data/car-drive.ts';
+import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
+import { awdBestWheelForce } from '../src/drivetrain/awd-figures.ts';
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/lubrication/torque.ts';
@@ -202,8 +204,10 @@ export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibr
       const v = car.published.vmaxKmh / 3.6;
       const m = drivingMassKg(car);
       const rollingN = trim.rolling.aPerKg * m + trim.rolling.bPerKg * m * v;
-      const geared = drives(car) ? bestWheelForce(buildCarDrive(car.id), v) : null;
-      if (drives(car) && !geared) throw new Error(`${car.id}: the gearbox model cannot reach ${car.published.vmaxKmh} km/h below the rev limit`);
+      // A four-wheel-drive car (stage K16a) drives on its own record, AwdCar.
+      const awd = !drives(car) && awdCarById(car.id);
+      const geared = drives(car) ? bestWheelForce(buildCarDrive(car.id), v) : awd ? awdBestWheelForce(buildAwdDrive(car.id), v) : null;
+      if ((drives(car) || awd) && !geared) throw new Error(`${car.id}: the gearbox model cannot reach ${car.published.vmaxKmh} km/h below the rev limit`);
       if (geared) {
         cdA = (geared.force - rollingN) / (0.5 * AIR_DENSITY * v * v);
         detail = `the gearbox model pulls ${geared.force.toFixed(0)} N in gear ${geared.gear.name} at ${car.published.vmaxKmh} km/h`;

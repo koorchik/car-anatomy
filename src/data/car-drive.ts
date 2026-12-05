@@ -10,6 +10,8 @@ import { engineById } from './engines.ts';
 import { gearboxById } from './gearboxes.ts';
 import { hybridCarById } from './hybrid-cars.ts';
 import { powerSplitDriveOf, type PowerSplitDrive } from '../drivetrain/power-split-car.ts';
+import { awdDriveOf, type AwdDrive, type AwdDriveOptions } from '../drivetrain/awd.ts';
+import { awdCarById } from './awd-cars.ts';
 
 /** A car of DRIVE_CARS ready to drive: throws when its record has no dynamics yet. */
 export function buildCarDrive(carId: string, o: CarDriveOptions = {}): CarDrive {
@@ -32,4 +34,15 @@ export function buildPowerSplitDrive(carId: string): PowerSplitDrive {
   const engine = engineById(car.engine);
   if (!gearbox || !engine) throw new Error(`${carId}: gearbox ${hybrid.gearbox} or engine ${car.engine} not in the catalogue`);
   return powerSplitDriveOf({ car, hybrid, gearbox, map: catalogueTorqueMap(engine), engine });
+}
+
+/** A four-wheel-drive car of AWD_CARS ready to drive (stage K16a). */
+export function buildAwdDrive(carId: string, o: AwdDriveOptions = {}): AwdDrive {
+  const awd = awdCarById(carId);
+  const car = carById(carId);
+  if (!awd || !car) throw new Error(`no AWD car ${carId}`);
+  const gearbox = gearboxById(awd.gearbox);
+  const engine = engineById(car.engine);
+  if (!gearbox || !engine) throw new Error(`${carId}: gearbox ${awd.gearbox} or engine ${car.engine} not in the catalogue`);
+  return awdDriveOf({ car, awd, gearbox, map: catalogueTorqueMap(engine) }, o);
 }
