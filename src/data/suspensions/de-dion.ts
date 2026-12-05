@@ -5,9 +5,9 @@
 // - Alfa Romeo 75 (1985–1992): the gearbox and clutch at the rear with the differential (a transaxle), so the weight is
 //   almost evenly split; torsion bars in front; a de Dion tube at the rear; the rear discs inboard by the differential;
 //   2510 mm wheelbase; 1100–1300 kg (Wikipedia, «Alfa Romeo 75»). The Alfetta family (Alfetta, GTV, 90, 75): double
-//   wishbones and torsion bars in front, the de Dion tube with Watt's linkage and inboard rear brakes (Wikipedia,
-//   «Alfa Romeo Alfetta»). Tracks by engine from an aggregator (cars-data): 2.0 1368/1358 mm, 3.0 V6 1396/1382 mm, the
-//   design takes the 2.0's. The mass the design takes (1200 kg, the middle of the range), the exact split, the centre
+//   wishbones and torsion bars in front, the transaxle and the de Dion tube (Wikipedia, «Alfa Romeo Alfetta» and «De
+//   Dion suspension»; neither names the lateral locator). Watt's linkage and a rear bar on the 75, and its tracks by
+//   engine, from an aggregator (cars-data): 2.0 1368/1358 mm, 3.0 V6 1396/1382 mm, the design takes the 2.0's. The mass the design takes (1200 kg, the middle of the range), the exact split, the centre
 //   of mass, the tyres and how the tube is held along the car are not checked.
 // - Smart Fortwo (451, 2006–2014): engine at the rear, rear-wheel drive, a de Dion rear axle; 1867 mm wheelbase;
 //   750–795 kg for the coupé; the lightest production car on sale in Europe (Wikipedia, «Smart Fortwo»). The tracks,
@@ -34,11 +34,11 @@ const ALFA_75: PageCar = {
   }),
   facts: [
     t('Коробка передач і зчеплення стоять ззаду в одному блоці з диференціалом, тож вага розподілена між осями майже порівну. Задні гальмівні диски сидять біля диференціала, а не в колесах, і не додають непідресореної маси.'),
-    t('Ззаду труба де Діона, яку впоперек тримає механізм Ватта, спереду подвійні важелі з торсіонами. Так влаштована вся родина Alfetta: Alfetta, GTV, 90 і 75.'),
+    t('Ззаду труба де Діона, спереду подвійні важелі з торсіонами: так влаштована вся родина Alfetta, від Alfetta й GTV до 90 і 75. Упоперек трубу 75-ї тримає механізм Ватта, за агрегатором cars-data.'),
     t('База 2510 мм, маса 1100–1300 кг залежно від версії, дизайн бере 1200 кг. Колія 1368/1358 мм у версії 2.0 і 1396/1382 мм у 3.0 V6 за агрегатором cars-data, дизайн бере 2.0. Як труба тримається вздовж авто, сторінка не звірила: у дизайні чотири типові тяги.'),
   ],
   sources: ['https://en.wikipedia.org/wiki/Alfa_Romeo_75', 'https://en.wikipedia.org/wiki/Alfa_Romeo_Alfetta', 'https://cars-data.com/en/alfa-romeo/75/1985/3-0-v6--3407/specs'],
-  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size', 'solidLinksR'],
+  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size', 'solidLateralR', 'solidLinksR'],
 };
 
 const SMART_FORTWO: PageCar = {
