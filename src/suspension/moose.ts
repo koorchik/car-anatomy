@@ -45,7 +45,7 @@ export const MOOSE_MAX_KMH = 110;
  *  is of the road wheels (some 15 times more at the steering wheel). */
 export const MOOSE_DRIVER: DriverParams = Object.freeze({
   ...DEFAULT_DRIVER,
-  previewS: 0.45,
+  previewS: 0.35,
   previewMinM: 5,
   steerRateRad: (40 * Math.PI) / 180,
   yawIntegral: 0.3,
@@ -96,6 +96,10 @@ const smooth = (u: number): number => {
   return v * v * v * (10 - v * (15 - 6 * v));
 };
 
+/** How far the line's swerves reach past the lanes' ends, as a share of the car's length [our choice: with the
+ *  driver's look-ahead it lets grip, and not only the driver's lag, set where a car fails]. */
+export const MOOSE_SWERVE_SHARE = 1.5;
+
 /** How close to a lane's edge the driver's line keeps the car's side, m [our choice]. */
 export const LINE_MARGIN_M = 0.15;
 
@@ -111,7 +115,7 @@ export class MoosePath implements Path {
   private readonly y: readonly [number, number, number];
   private readonly swerves: readonly [readonly [number, number], readonly [number, number]];
 
-  constructor(track: MooseTrack, carLengthM = 4.2, swerveShare = 1) {
+  constructor(track: MooseTrack, carLengthM = 4.2, swerveShare = MOOSE_SWERVE_SHARE) {
     this.track = track;
     const [a, b, c] = track.lanes;
     const side = track.widthM / 2 + LINE_MARGIN_M;
@@ -306,6 +310,12 @@ export class MooseSearch {
 
   get done(): boolean {
     return this.firstFail !== null || (this.lastPass !== null && this.lastPass.entryKmh >= MOOSE_MAX_KMH);
+  }
+
+  /** The run a page plays: the first failure once the search is done (or the last pass, if none failed), the run being
+   *  driven before. */
+  get played(): MooseRun {
+    return this.done ? (this.firstFail ?? this.lastPass ?? this.current) : this.current;
   }
 
   advance(budgetMs: number): boolean {
