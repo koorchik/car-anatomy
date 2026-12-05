@@ -91,6 +91,7 @@ const unverifiedName = (key: string): string =>
     'suspension layout': t('опис підвіски'),
     kingpinOffsetMmF: t('плече осі повороту кулака'),
     kpiDegF: t('нахил осі повороту кулака'),
+    strutDamperF: t('чи перевернуті й передні амортизатори (у 3D вони звичайні)'),
     layoutF: t('тип передньої підвіски'),
     barMmF: t('передній стабілізатор'),
     barMmR: t('задній стабілізатор'),

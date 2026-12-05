@@ -107,6 +107,7 @@ function baseAxle(end: AxleEnd): AxleParams {
     layout: front ? 'macpherson' : 'multilink',
     trackMm: front ? 1550 : 1540,
     knuckle: 'plain',
+    strutDamper: 'conventional',
     kingpinOffsetMm: mm(jtektKingpinOffsetM() / 2),
     kpiDeg: front ? 9.5 : 6,
     casterDeg: front ? 5.5 : 0,

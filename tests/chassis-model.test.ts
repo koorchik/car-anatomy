@@ -87,8 +87,11 @@ describe('chassis records', () => {
 
   it('gives the 718 Cayman GT4 struts at all four corners, the rear ones held by a toe link and driven', () => {
     const gt4 = built.get('porsche-718-cayman-gt4')!;
-    expect(CHASSIS_CARS['porsche-718-cayman-gt4']!.rear).toEqual({ layout: 'macpherson', knuckle: 'plain' });
+    expect(CHASSIS_CARS['porsche-718-cayman-gt4']!.rear).toEqual({ layout: 'macpherson', knuckle: 'plain', damper: 'inverted' });
     for (const axle of [gt4.front, gt4.rear]) expect(axle.corner.axle.linkage.strut).toBeDefined();
+    // Porsche's press kit puts the GT3's upside-down dampers on the rear axle; of the front it says nothing.
+    expect(gt4.rear.corner.axle.linkage.strut!.damper).toBe('inverted');
+    expect(gt4.front.corner.axle.linkage.strut!.damper).toBeUndefined();
     expect(gt4.front.corner.axle.linkage.rods.map((r) => [r.id, !!r.steer])).toEqual([['tie-rod', true]]);
     expect(gt4.rear.corner.axle.linkage.rods.map((r) => [r.id, !!r.steer])).toEqual([['toe-link', false]]);
     expect(gt4.rear.lock).toBeNull();

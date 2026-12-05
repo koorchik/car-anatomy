@@ -19,6 +19,11 @@ const { CornerModel, cornerFrame, frameFromQuarter, springWireM } = await import
 type CornerFrame = ReturnType<typeof cornerFrame>;
 
 const { SUSPENSION_PARTS } = await import('../src/scene/suspension/parts.ts');
+const { DRAWING } = await import('../src/scene/suspension/drawing.ts');
+const DRAWING_ROD_R = DRAWING.rodRadiusM * 10;
+const DRAWING_GUIDE = DRAWING.guideM * 10;
+const { pageCorner } = await import('../src/suspension-designer/page-cars.ts');
+const { pageCar, suspensionPage } = await import('../src/data/suspensions.ts');
 const { pressPoint, roadHeightAt, ROAD_SAMPLES } = await import('../src/scene/suspension/tyre-press.ts');
 
 const corner = jtektCorner();
@@ -392,6 +397,107 @@ describe('the tyre on the road', () => {
     const local = new THREE.Vector3();
     const out = new THREE.Vector3();
     for (let i = 0; i < positions.count; i++) expect(pressPoint(model.press, local.fromBufferAttribute(positions, i), out)).toBe(false);
+    model.dispose();
+  });
+});
+
+describe('an inverted strut in 3D (the 718 Cayman GT4\'s rear)', () => {
+  const page = suspensionPage('macpherson')!;
+  const gt4 = pageCorner(page, pageCar(page, 'porsche-718-cayman-gt4')!);
+  const inverted = resolveCorner(gt4, factorySetup(gt4));
+  const strut = inverted.axle.spec.linkage.strut!;
+  const pointOn = (pose: Float64Array, k: Vec3): THREE.Vector3 => {
+    const out = [0, 0, 0];
+    inverted.axle.knucklePoint(pose, k, out);
+    return scene(out);
+  };
+
+  it('is the GT4 page\'s rear corner, with cards for the body and the inner tube in place of the rod', () => {
+    expect(strut.damper).toBe('inverted');
+    const model = new CornerModel(inverted);
+    const keys = shownKeys(model.group);
+    for (const key of ['susp.strut-inverted', 'susp.strut-inner-tube', 'susp.bump-stop', 'susp.top-mount', 'susp.spring']) expect(keys, key).toContain(key);
+    for (const gone of ['susp.strut', 'susp.damper-rod']) expect(keys, gone).not.toContain(gone);
+    for (const key of keys) expect(model.parts[key], key).toBeDefined();
+    expect(model.parts['susp.strut-inverted']).toBe(SUSPENSION_PARTS['susp.strut-inverted']);
+    expect(model.parts['susp.top-mount']).not.toBe(SUSPENSION_PARTS['susp.top-mount']);
+    model.dispose();
+  });
+
+  it('hangs the thick body from the top mount and clamps the thinner inner tube in the knuckle, over the whole travel', () => {
+    const model = new CornerModel(inverted);
+    const unit = model.damper;
+    const [body] = partOf(model, 'susp.strut-inverted');
+    const [inner] = partOf(model, 'susp.strut-inner-tube').filter((m) => m === unit.rod);
+    expect(body).toBe(unit.tube);
+    expect(inner).toBe(unit.rod);
+    // The body is rigid with the top mount (the strut's top group), the inner tube, its piston and seat with the knuckle.
+    expect(body!.parent!.name).toBe('strut-top');
+    for (const m of unit.onKnuckle) expect(m.parent).toBe(model.knuckle);
+    expect(unit.onKnuckle).toEqual([unit.rod, unit.piston, unit.seat]);
+    // Thick above, thin below: the body is wider than the inner tube, which is still far thicker than a rod.
+    body!.geometry.computeBoundingBox();
+    const bodyR = body!.geometry.boundingBox!.max.x;
+    expect(bodyR).toBeCloseTo(unit.size.tubeR, 6);
+    expect(unit.size.innerR).toBeLessThan(0.75 * bodyR);
+    expect(unit.size.innerR).toBeGreaterThan(1.5 * DRAWING_ROD_R);
+
+    const frame = cornerFrame();
+    const table = inverted.axle.table;
+    const top = scene(strut.top);
+    const tol = 1e-5;
+    let checked = 0;
+    for (let i = 0; i < table.n; i += 2) {
+      frame.travel = table.travel0 + i * table.step;
+      model.update(frame);
+      model.group.updateMatrixWorld(true);
+      const strutTop = model.group.getObjectByName('strut-top')!;
+      const origin = new THREE.Vector3().applyMatrix4(strutTop.matrixWorld);
+      const down = new THREE.Vector3(0, -1, 0).transformDirection(strutTop.matrixWorld);
+      expect(origin.distanceTo(top)).toBeLessThan(tol);
+      // Along the axis, down from the top mount: the body spans [-bodyTop, bodyBottom], fixed to the mount.
+      const lower = pointOn(model.pose, strut.lower);
+      const L = lower.clone().sub(origin).dot(down);
+      const innerTop = L - unit.innerTop;
+      // The inner tube's top stays inside the body by the guide at top-out, and its piston clears the cap at full bump.
+      expect(innerTop, `inner tube out of the body at ${frame.travel}`).toBeLessThanOrEqual(unit.bodyBottom - DRAWING_GUIDE + tol);
+      expect(innerTop - 0.13, `piston through the cap at ${frame.travel}`).toBeGreaterThanOrEqual(-unit.bodyTop + 0.06 - tol);
+      // The body stays above the spring's lower seat (the bump stop between them), and the seat above the clamp.
+      expect(L - unit.stopSeat - unit.bodyBottom, `body on the seat at ${frame.travel}`).toBeGreaterThan(-0.15 * unit.size.stopLength);
+      // In the world the body's middle is above the inner tube's.
+      const bodyMid = origin.clone().addScaledVector(down, (unit.bodyBottom - unit.bodyTop) / 2);
+      const innerMid = lower.clone().addScaledVector(down, -(unit.innerTop + unit.tubeBottom) / 2);
+      expect(bodyMid.y).toBeGreaterThan(innerMid.y);
+      checked++;
+    }
+    expect(unit.stopSeat).toBeGreaterThan(0.45); // above the knuckle's clamp (0.45 up the axis from the strut's point)
+    expect(checked).toBeGreaterThan(20);
+    model.dispose();
+  });
+
+  it('turns the body to glass in the X-ray with the piston and oil inside, and hides the strut in «Механізм»', () => {
+    const model = new CornerModel(inverted);
+    const unit = model.damper;
+    expect(visible(unit.piston)).toBe(false);
+    model.setView('xray');
+    expect((unit.tube.material as THREE.Material).transparent).toBe(true);
+    for (const o of [unit.piston, unit.oil, unit.rod]) expect(visible(o)).toBe(true);
+    model.setView('mechanism');
+    for (const o of [unit.tube, unit.rod, unit.seat!, unit.bumpStop]) expect(visible(o)).toBe(false);
+    // Exploded, the body goes up the axis with the top mount and the inner tube stays in the knuckle.
+    model.setView('solid');
+    model.group.updateMatrixWorld(true);
+    const before = new THREE.Vector3().setFromMatrixPosition(unit.top.matrixWorld);
+    const tube = new THREE.Vector3().setFromMatrixPosition(model.knuckle.matrixWorld);
+    model.setExplode(1);
+    model.group.updateMatrixWorld(true);
+    expect(new THREE.Vector3().setFromMatrixPosition(unit.top.matrixWorld).y).toBeGreaterThan(before.y + 1);
+    expect(new THREE.Vector3().setFromMatrixPosition(model.knuckle.matrixWorld).distanceTo(tube)).toBeLessThan(1);
+    for (const view of ['solid', 'xray', 'mechanism'] as const) {
+      model.setView(view);
+      const { main, shadow } = drawCalls(model.group);
+      expect(main + shadow, view).toBeLessThanOrEqual(60);
+    }
     model.dispose();
   });
 });

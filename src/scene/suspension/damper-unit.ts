@@ -6,11 +6,18 @@
 //
 // Lengths along the unit come from the corner: the tube's top meets the bump stop exactly at the stop's contact length
 // (resolveCorner), and the rod keeps the piston under the rod guide at top-out.
+//
+// An inverted (upside-down) strut turns the damper over: the thick body hangs from the top mount in `top`, and a chrome
+// inner tube, thinner than the body and far thicker than a rod, is clamped in the knuckle with the piston on its upper
+// end and the lower spring seat just above the clamp. The bump stop hangs under the body and lands on that seat, so the
+// body's bottom meets it at the same contact length. The inner tube stays inside the body by the guide at top-out and
+// its piston clear of the body's cap at full bump: with a strut's whole travel that needs the body to pass up through
+// the top mount, as a body clamped in its mount does, so its cap stands above it.
 
 import * as THREE from 'three';
 import { tag } from '../model-types.ts';
 import { merge } from '../geometry.ts';
-import { boss, CoilSpring, lathe, latheAlong, ringProfile, rodBetween } from './geometry.ts';
+import { boss, CoilSpring, lathe, latheAlong, placeAlong, ringProfile, rodBetween } from './geometry.ts';
 import type { CornerMaterials } from './materials.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -43,6 +50,10 @@ export interface DamperUnitSize {
   wire: number | null;
   /** Lower spring seat's outer radius, scene units. */
   seatR: number;
+  /** A strut's damper upside-down: `tubeR` is then the body's radius, `innerR` the inner tube's, and the bump stop sits
+   *  on the inner tube (`rodR` is not drawn). */
+  inverted: boolean;
+  innerR: number;
 }
 
 export class DamperUnit {
@@ -58,13 +69,27 @@ export class DamperUnit {
   readonly springMesh: THREE.Mesh | null;
   /** A coilover's tube, oil and lower eye hang here: origin at the lower point, +Y towards the top mount. */
   readonly bottom = new THREE.Group();
+  /** The damper's body: a strut's or a coilover's tube, or an inverted strut's body (hung in `top`). */
   readonly tube: THREE.Mesh;
   readonly oil: THREE.Mesh;
+  /** An inverted strut's lower spring seat on the inner tube; null otherwise (the seat is part of the tube). */
+  readonly seat: THREE.Mesh | null;
+  /** What a strut's corner hangs on the knuckle (or a split knuckle's carrier), built in that frame: the tube and its
+   *  oil, or an inverted strut's inner tube (`rod`), piston and lower seat. Empty for a coilover. */
+  readonly onKnuckle: THREE.Mesh[];
   readonly size: DamperUnitSize;
-  /** Where the tube's top is, above the lower point along the axis, scene units. */
-  readonly tubeTop: number;
-  readonly rodLength: number;
+  /** Where the bump stop lands, above the lower point along the axis, scene units: the tube's top, or an inverted
+   *  strut's lower seat. The damper and the stop push the knuckle's side there. */
+  readonly stopSeat: number;
+  /** Bottom of what the knuckle clamps (the tube, or the inner tube), above the lower point (negative: below), and the
+   *  radius of the clamp round it, scene units. */
   readonly tubeBottom: number;
+  readonly clampR: number;
+  /** An inverted strut's body: its bottom below the top mount and its cap above it, and the inner tube's top above the
+   *  lower point, scene units; 0 on any other unit. */
+  readonly bodyBottom: number;
+  readonly bodyTop: number;
+  readonly innerTop: number;
   /** How far the bump stop is squeezed, 0..1 of its length, after update(). */
   squeeze = 0;
   /** Length top mount to lower point after update(), scene units. */
@@ -84,11 +109,6 @@ export class DamperUnit {
     this.size = size;
     const s = size;
     this.wire = s.wire ?? 0;
-    // The tube's top meets the bump stop exactly when the damper is as short as the stop's contact length.
-    this.tubeTop = s.contact - s.upperSeat - s.stopLength;
-    // The rod is long enough to keep the piston under the guide at top-out.
-    this.rodLength = s.topOut - this.tubeTop + s.guide + 0.1;
-    this.tubeBottom = Math.min(-0.1, s.shortest - this.rodLength - 0.25);
 
     // ---- Top mount on the body: rubber, with the bearing a strut turns on ----
     const k = s.strut ? 1 : 0.72;
@@ -102,55 +122,166 @@ export class DamperUnit {
       ),
       'susp.top-mount',
     );
-
-    // ---- Hung from the top: upper seat, rod, piston, bump stop, coil ----
     this.top.name = s.strut ? 'strut-top' : 'damper-top';
     const seatR = s.seatR;
-    const upperParts = s.strut
+    const inverted = s.strut && s.inverted && tubeAt !== null;
+    let rodLength = 0;
+
+    let stopR: number;
+    if (inverted) {
+      // The body's bottom meets the stop on the seat exactly at the contact length; the inner tube stays the guide
+      // inside it at top-out, and its piston (0.13 above the tube's top) clears the body's cap at full bump.
+      const seatY = s.lowerSeat;
+      this.stopSeat = seatY;
+      this.bodyBottom = s.contact - s.stopLength - seatY;
+      this.innerTop = s.topOut - this.bodyBottom + s.guide;
+      this.bodyTop = Math.max(0.2, this.innerTop + 0.21 - s.shortest);
+      this.tubeBottom = -0.3;
+      this.clampR = s.innerR + 0.08;
+      stopR = s.innerR + 0.05;
+    } else {
+      // The tube's top meets the bump stop exactly when the damper is as short as the stop's contact length.
+      const tubeTop = s.contact - s.upperSeat - s.stopLength;
+      this.stopSeat = tubeTop;
+      // The rod is long enough to keep the piston under the guide at top-out.
+      rodLength = s.topOut - tubeTop + s.guide + 0.1;
+      this.tubeBottom = Math.min(-0.1, s.shortest - rodLength - 0.25);
+      this.bodyBottom = 0;
+      this.bodyTop = 0;
+      this.innerTop = 0;
+      this.clampR = s.tubeR + 0.08;
+      stopR = s.rodR + 0.13;
+    }
+
+    // ---- Hung from the top: upper seat, rod (or an inverted strut's body), bump stop, coil ----
+    const upperParts = inverted
       ? [
-          // Bearing under the mount, a neck down to the upper spring seat, and the seat itself.
-          latheAlong(ringProfile(0.15, 0.5, -0.2, -0.12), new THREE.Vector3(), UP, 28, true),
-          latheAlong(ringProfile(0.15, 0.36, -s.upperSeat + 0.04, -0.2), new THREE.Vector3(), UP, 28, true),
-          latheAlong(ringProfile(0.15, seatR, -s.upperSeat, -s.upperSeat + 0.04), new THREE.Vector3(), UP, 36, true),
-          // The nut on the rod's end above the mount: the same steel, so the same draw call.
-          boss(new THREE.Vector3(0, 0.3, 0), UP, 0.17, 0.12, 6),
+          // The bearing round the body, the upper spring seat on it, and the nut on the body's cap.
+          latheAlong(ringProfile(s.tubeR, 0.5, -0.2, -0.12), new THREE.Vector3(), UP, 28, true),
+          latheAlong(ringProfile(s.tubeR, seatR, -s.upperSeat, -s.upperSeat + 0.04), new THREE.Vector3(), UP, 36, true),
+          boss(new THREE.Vector3(0, this.bodyTop + 0.05, 0), UP, 0.14, 0.1, 6),
         ]
-      : [
-          latheAlong(ringProfile(s.rodR, 0.3, -s.upperSeat + 0.04, -0.1), new THREE.Vector3(), UP, 24, true),
-          // The spring's upper seat, only when the coil is on this unit.
-          ...(s.wire !== null ? [latheAlong(ringProfile(s.rodR, seatR, -s.upperSeat, -s.upperSeat + 0.04), new THREE.Vector3(), UP, 32, true)] : []),
-          boss(new THREE.Vector3(0, 0.22, 0), UP, 0.14, 0.1, 6),
-        ];
+      : s.strut
+        ? [
+            // Bearing under the mount, a neck down to the upper spring seat, and the seat itself.
+            latheAlong(ringProfile(0.15, 0.5, -0.2, -0.12), new THREE.Vector3(), UP, 28, true),
+            latheAlong(ringProfile(0.15, 0.36, -s.upperSeat + 0.04, -0.2), new THREE.Vector3(), UP, 28, true),
+            latheAlong(ringProfile(0.15, seatR, -s.upperSeat, -s.upperSeat + 0.04), new THREE.Vector3(), UP, 36, true),
+            // The nut on the rod's end above the mount: the same steel, so the same draw call.
+            boss(new THREE.Vector3(0, 0.3, 0), UP, 0.17, 0.12, 6),
+          ]
+        : [
+            latheAlong(ringProfile(s.rodR, 0.3, -s.upperSeat + 0.04, -0.1), new THREE.Vector3(), UP, 24, true),
+            // The spring's upper seat, only when the coil is on this unit.
+            ...(s.wire !== null ? [latheAlong(ringProfile(s.rodR, seatR, -s.upperSeat, -s.upperSeat + 0.04), new THREE.Vector3(), UP, 32, true)] : []),
+            boss(new THREE.Vector3(0, 0.22, 0), UP, 0.14, 0.1, 6),
+          ];
     this.upper = tag(new THREE.Mesh(merge(upperParts), m.steel), 'susp.top-mount');
-    this.rod = tag(new THREE.Mesh(rodBetween(new THREE.Vector3(0, s.strut ? 0.35 : 0.25, 0), new THREE.Vector3(0, -this.rodLength, 0), s.rodR, 16), m.chrome), 'susp.damper-rod');
-    const pistonY = -this.rodLength;
-    const pr = s.tubeR - 0.07;
-    this.piston = tag(
-      new THREE.Mesh(
-        merge([
-          boss(new THREE.Vector3(0, pistonY, 0), UP, pr, 0.1, 24),
-          boss(new THREE.Vector3(0, pistonY + 0.09, 0), UP, pr - 0.04, 0.025, 24),
-          boss(new THREE.Vector3(0, pistonY + 0.12, 0), UP, pr - 0.07, 0.02, 24),
-          boss(new THREE.Vector3(0, pistonY - 0.09, 0), UP, pr - 0.04, 0.025, 24),
-          boss(new THREE.Vector3(0, pistonY - 0.12, 0), UP, pr - 0.07, 0.02, 24),
-          boss(new THREE.Vector3(0, pistonY - 0.17, 0), UP, 0.08, 0.06, 6),
-        ]),
-        m.piston,
-      ),
-      'susp.damper-piston',
-    );
-    // Bump stop: corrugated, hung under the upper seat, squeezed by scaling along the rod.
+
+    // Piston with its valve shims, along +Y about `y`; a rod's has its nut below.
+    const pistonParts = (y: number, nut: boolean): THREE.BufferGeometry[] => {
+      const pr = s.tubeR - 0.07;
+      return [
+        boss(new THREE.Vector3(0, y, 0), UP, pr, 0.1, 24),
+        boss(new THREE.Vector3(0, y + 0.09, 0), UP, pr - 0.04, 0.025, 24),
+        boss(new THREE.Vector3(0, y + 0.12, 0), UP, pr - 0.07, 0.02, 24),
+        boss(new THREE.Vector3(0, y - 0.09, 0), UP, pr - 0.04, 0.025, 24),
+        boss(new THREE.Vector3(0, y - 0.12, 0), UP, pr - 0.07, 0.02, 24),
+        ...(nut ? [boss(new THREE.Vector3(0, y - 0.17, 0), UP, 0.08, 0.06, 6)] : []),
+      ];
+    };
+
+    // Bump stop: corrugated, hung under the upper seat (or an inverted body's bottom), squeezed by scaling along the axis.
     const stopProfile: Array<[number, number]> = [];
     const folds = 4;
-    const r0 = s.rodR + 0.13;
     for (let i = 0; i <= 48; i++) {
       const u = i / 48;
-      stopProfile.push([r0 + 0.06 * (0.5 - 0.5 * Math.cos(2 * Math.PI * folds * u)) + 0.03 * u, -u * s.stopLength]);
+      stopProfile.push([stopR + 0.06 * (0.5 - 0.5 * Math.cos(2 * Math.PI * folds * u)) + 0.03 * u, -u * s.stopLength]);
     }
     stopProfile.reverse();
-    this.bumpStop = tag(new THREE.Mesh(lathe([[s.rodR + 0.01, -s.stopLength], ...stopProfile, [s.rodR + 0.01, 0]], 28), m.bumpStop), 'susp.bump-stop');
-    this.bumpStop.position.y = -s.upperSeat;
-    this.top.add(this.upper, this.rod, this.piston, this.bumpStop);
+    const stopIn = (inverted ? s.innerR : s.rodR) + 0.01;
+    this.bumpStop = tag(new THREE.Mesh(lathe([[stopIn, -s.stopLength], ...stopProfile, [stopIn, 0]], 28), m.bumpStop), 'susp.bump-stop');
+    this.bumpStop.position.y = inverted ? -this.bodyBottom : -s.upperSeat;
+
+    if (inverted) {
+      const at = tubeAt!;
+      // The body in `top`: from its cap above the mount down to its bottom, the inner tube's seal there; oil inside.
+      const R = s.tubeR;
+      const bodyProfile: Array<[number, number]> = [
+        [s.innerR + 0.02, -this.bodyBottom],
+        [R - 0.04, -this.bodyBottom],
+        [R, -this.bodyBottom + 0.04],
+        [R, this.bodyTop - 0.06],
+        [R - 0.06, this.bodyTop],
+        [0.0001, this.bodyTop],
+      ];
+      this.tube = tag(new THREE.Mesh(lathe(bodyProfile, 32, true), m.strut), s.part);
+      const oilProfile: Array<[number, number]> = [
+        [s.innerR + 0.01, -this.bodyBottom + 0.06],
+        [R - 0.04, -this.bodyBottom + 0.06],
+        [R - 0.04, this.bodyTop - 0.08],
+        [0.0001, this.bodyTop - 0.08],
+      ];
+      this.oil = tag(new THREE.Mesh(lathe(oilProfile, 24, true), m.oil), 'susp.damper-oil');
+      // On the knuckle: the inner tube, its piston and the lower spring seat just above the clamp.
+      const innerProfile: Array<[number, number]> = [
+        [0.0001, this.tubeBottom],
+        [s.innerR, this.tubeBottom],
+        [s.innerR, this.innerTop - 0.02],
+        [s.innerR - 0.02, this.innerTop],
+        [0.0001, this.innerTop],
+      ];
+      this.rod = tag(new THREE.Mesh(latheAlong(innerProfile, at.lower, at.dir, 24, true), m.chrome), 'susp.strut-inner-tube');
+      this.piston = tag(new THREE.Mesh(placeAlong(merge(pistonParts(this.innerTop, false)), at.lower, at.dir), m.piston), 'susp.damper-piston');
+      this.seat = tag(new THREE.Mesh(latheAlong(ringProfile(s.innerR, seatR, s.lowerSeat - 0.05, s.lowerSeat), at.lower, at.dir, 36, true), m.strut), 'susp.strut-inner-tube');
+      this.top.add(this.upper, this.tube, this.oil, this.bumpStop);
+      this.onKnuckle = [this.rod, this.piston, this.seat];
+    } else {
+      this.rod = tag(new THREE.Mesh(rodBetween(new THREE.Vector3(0, s.strut ? 0.35 : 0.25, 0), new THREE.Vector3(0, -rodLength, 0), s.rodR, 16), m.chrome), 'susp.damper-rod');
+      this.piston = tag(new THREE.Mesh(merge(pistonParts(-rodLength, true)), m.piston), 'susp.damper-piston');
+      this.top.add(this.upper, this.rod, this.piston, this.bumpStop);
+
+      // ---- The damper's body: tube with the lower spring seat, and the oil inside ----
+      const tubeR = s.tubeR;
+      const tubeTop = this.stopSeat;
+      const tubeProfile: Array<[number, number]> = [
+        [0.0001, this.tubeBottom],
+        [tubeR, this.tubeBottom],
+        [tubeR, tubeTop - 0.06],
+        [tubeR - 0.06, tubeTop],
+        [s.rodR + 0.02, tubeTop],
+      ];
+      const seat = ringProfile(tubeR, seatR, s.lowerSeat - 0.05, s.lowerSeat);
+      const oilProfile: Array<[number, number]> = [
+        [0.0001, this.tubeBottom + 0.04],
+        [tubeR - 0.04, this.tubeBottom + 0.04],
+        [tubeR - 0.04, tubeTop - 0.35],
+        [0.0001, tubeTop - 0.35],
+      ];
+      const tubeParts: THREE.BufferGeometry[] = [];
+      let oilGeo: THREE.BufferGeometry;
+      if (tubeAt) {
+        tubeParts.push(latheAlong(tubeProfile, tubeAt.lower, tubeAt.dir, 28, true));
+        if (s.wire !== null) tubeParts.push(latheAlong(seat, tubeAt.lower, tubeAt.dir, 36, true));
+        oilGeo = latheAlong(oilProfile, tubeAt.lower, tubeAt.dir, 24, true);
+      } else {
+        tubeParts.push(lathe(tubeProfile, 28, true));
+        if (s.wire !== null) tubeParts.push(lathe(seat, 36, true));
+        // The lower eye across the unit, on the arm's bolt, and the stem from the tube's bottom down to it.
+        tubeParts.push(boss(new THREE.Vector3(), FORWARD, 0.2, 0.34, 20), rodBetween(new THREE.Vector3(0, 0.12, 0), new THREE.Vector3(0, this.tubeBottom + 0.02, 0), 0.14, 16));
+        oilGeo = lathe(oilProfile, 24, true);
+      }
+      this.tube = tag(new THREE.Mesh(merge(tubeParts), m.strut), s.part);
+      this.oil = tag(new THREE.Mesh(oilGeo, m.oil), 'susp.damper-oil');
+      this.seat = null;
+      if (tubeAt) this.onKnuckle = [this.tube, this.oil];
+      else {
+        this.onKnuckle = [];
+        this.bottom.add(this.tube, this.oil);
+      }
+    }
+    this.oil.renderOrder = 1;
+
     if (s.wire !== null) {
       this.spring = new CoilSpring(s.springMeanR, s.springTurns, s.springEndTurns);
       this.springMesh = tag(new THREE.Mesh(this.spring.geometry, m.spring), 'susp.spring');
@@ -161,40 +292,6 @@ export class DamperUnit {
       this.spring = null;
       this.springMesh = null;
     }
-
-    // ---- The damper's body: tube with the lower spring seat, and the oil inside ----
-    const tubeR = s.tubeR;
-    const tubeProfile: Array<[number, number]> = [
-      [0.0001, this.tubeBottom],
-      [tubeR, this.tubeBottom],
-      [tubeR, this.tubeTop - 0.06],
-      [tubeR - 0.06, this.tubeTop],
-      [s.rodR + 0.02, this.tubeTop],
-    ];
-    const seat = ringProfile(tubeR, seatR, s.lowerSeat - 0.05, s.lowerSeat);
-    const oilProfile: Array<[number, number]> = [
-      [0.0001, this.tubeBottom + 0.04],
-      [tubeR - 0.04, this.tubeBottom + 0.04],
-      [tubeR - 0.04, this.tubeTop - 0.35],
-      [0.0001, this.tubeTop - 0.35],
-    ];
-    const tubeParts: THREE.BufferGeometry[] = [];
-    let oilGeo: THREE.BufferGeometry;
-    if (tubeAt) {
-      tubeParts.push(latheAlong(tubeProfile, tubeAt.lower, tubeAt.dir, 28, true));
-      if (s.wire !== null) tubeParts.push(latheAlong(seat, tubeAt.lower, tubeAt.dir, 36, true));
-      oilGeo = latheAlong(oilProfile, tubeAt.lower, tubeAt.dir, 24, true);
-    } else {
-      tubeParts.push(lathe(tubeProfile, 28, true));
-      if (s.wire !== null) tubeParts.push(lathe(seat, 36, true));
-      // The lower eye across the unit, on the arm's bolt, and the stem from the tube's bottom down to it.
-      tubeParts.push(boss(new THREE.Vector3(), FORWARD, 0.2, 0.34, 20), rodBetween(new THREE.Vector3(0, 0.12, 0), new THREE.Vector3(0, this.tubeBottom + 0.02, 0), 0.14, 16));
-      oilGeo = lathe(oilProfile, 24, true);
-    }
-    this.tube = tag(new THREE.Mesh(merge(tubeParts), m.strut), s.part);
-    this.oil = tag(new THREE.Mesh(oilGeo, m.oil), 'susp.damper-oil');
-    this.oil.renderOrder = 1;
-    if (!tubeAt) this.bottom.add(this.tube, this.oil);
   }
 
   /**
@@ -224,8 +321,8 @@ export class DamperUnit {
       this.spring.update(L - s.upperSeat - s.lowerSeat, thinCoil ? 0.035 : this.wire / 2);
       this.springMesh.position.y = -s.upperSeat + e * 2.2;
     }
-    // Bump stop: squeezed by the tube's top once the gap closes.
-    const room = L - this.tubeTop - s.upperSeat;
+    // Bump stop: squeezed by the tube's top (an inverted body's bottom on the seat) once the gap closes.
+    const room = L - (s.contact - s.stopLength);
     this.squeeze = Math.min(0.85, Math.max(0, 1 - room / s.stopLength));
     this.bumpStop.scale.y = 1 - this.squeeze;
   }

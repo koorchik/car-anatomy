@@ -15,6 +15,8 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { oilRun, lapFor } from '../src/lubrication/scenario.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
+import { pageCorner } from '../src/suspension-designer/page-cars.ts';
+import { carChassis } from '../src/suspension/car-chassis.ts';
 import { roadLoadRule } from '../src/vehicle/road-load.ts';
 import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
@@ -79,7 +81,7 @@ describe('the same record on every page', () => {
     const chassis = chassisCarById(ID)!;
     expect(car.suspension).toEqual({ front: 'macpherson', rear: 'macpherson' });
     expect(chassis.front).toEqual({ layout: 'macpherson', knuckle: 'plain' });
-    expect(chassis.rear).toEqual({ layout: 'macpherson', knuckle: 'plain' });
+    expect(chassis.rear).toEqual({ layout: 'macpherson', knuckle: 'plain', damper: 'inverted' });
     expect(chassis.antiRollBars).toEqual({ front: true, rear: true });
   });
 
@@ -89,6 +91,22 @@ describe('the same record on every page', () => {
     const page = pageCar(suspensionPage('macpherson')!, ID)!;
     expect(page.design).toBe(catalogueEntry(ID)!.design);
     expect(page.design).toMatchObject({ layoutF: 'macpherson', layoutR: 'macpherson', knuckleR: 'plain', drive: 'rwd' });
+  });
+
+  it('has the GT3\'s upside-down dampers in its rear struts, the front ones conventional until a source says otherwise', () => {
+    // Porsche's press kit, chassis page: "Spring struts are also used on the reinforced lightweight rear axle. Here
+    // too, both the upside-down shock absorbers and the longitudinal and transverse control arms are taken from the GT3".
+    const chassis = chassisCarById(ID)!;
+    expect(chassis.sources).toContain('https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/fahrwerk-und-regelsysteme.html');
+    expect(chassis.unverified).toContain('front.damper');
+    const page = pageCar(suspensionPage('macpherson')!, ID)!;
+    expect(page.design).toMatchObject({ strutDamperR: 'inverted', strutDamperF: 'conventional' });
+    expect(page.unverified).toContain('strutDamperF');
+    // The page's rear corner, as the 3D takes it, and the chassis the overview builds from the same record.
+    expect(pageCorner(suspensionPage('macpherson')!, page).axle.linkage.strut!.damper).toBe('inverted');
+    const built = carChassis(car, chassis, {}, { typicalJoints: true });
+    expect(built.rear.corner.axle.linkage.strut!.damper).toBe('inverted');
+    expect(built.front.corner.axle.linkage.strut!.damper ?? 'conventional').toBe('conventional');
   });
 
   it('is a car of the oil page from its record, beside the Cayman S, and its factory sump does not starve', () => {

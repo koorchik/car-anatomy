@@ -15,6 +15,11 @@ export const DRAWING = {
   hatDepthM: 0.039,
   strutTubeRadiusM: 0.026,
   rodRadiusM: 0.011,
+  /** An inverted strut: the body on the top mount, the chrome inner tube in the knuckle (thinner than the body, far
+   *  thicker than a rod), and its lower spring seat above the knuckle's clamp. */
+  invertedBodyRadiusM: 0.03,
+  invertedTubeRadiusM: 0.02,
+  invertedLowerSeatM: 0.055,
   /** Coil spring: mean radius, total turns and closed turns at each end. */
   springMeanRadiusM: 0.06,
   springTurns: 6,

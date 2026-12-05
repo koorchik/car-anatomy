@@ -38,6 +38,14 @@ export const SUSPENSION_PARTS: Record<string, PartInfo> = {
     name: t('Стійка'),
     text: t('Корпус амортизатора, жорстко з’єднаний з кулаком. У підвісці Макферсона він сам працює ланкою: його вісь тримає верх кулака, тому шток згинають бічні сили від колеса.'),
   },
+  'susp.strut-inverted': {
+    name: t('Перевернута стійка'),
+    text: t('Корпус амортизатора тут висить на верхній опорі, а не стоїть у кулаці: стійку перевернуто (upside-down). Як і звичайна стійка Макферсона, вона працює ланкою й тримає верх кулака, але бічні сили бере товста хромована труба, що глибоко заходить у корпус, а не тонкий шток. Тож стійка менше гнеться, а важкий корпус сидить на кузові, і з колесом ходить менша маса. Такі стійки стоять ззаду в Porsche 718 Cayman GT4, взяті з 911 GT3.'),
+  },
+  'susp.strut-inner-tube': {
+    name: t('Внутрішня труба стійки'),
+    text: t('Хромована труба перевернутої стійки, затиснута в кулаці, з нижньою чашкою пружини над затискачем. Ходить разом із колесом, ковзає в корпусі й несе на верхньому кінці поршень. Вона тонша за корпус, але набагато товща за шток звичайної стійки, тож менше гнеться під бічними силами.'),
+  },
   'susp.damper-rod': {
     name: t('Шток амортизатора'),
     text: t('Хромований стрижень, закріплений у верхній опорі. Ковзає в корпусі, коли колесо ходить, і несе на нижньому кінці поршень.'),
@@ -312,6 +320,18 @@ const ON_SPLIT_STRUT: Record<string, PartInfo> = {
   },
 };
 
+/** An inverted strut: its body hangs in the top mount, and the bump stop sits on the inner tube. */
+const ON_INVERTED_STRUT: Record<string, PartInfo> = {
+  'susp.top-mount': {
+    name: t('Верхня опора'),
+    text: t('Тримає корпус перевернутої стійки в чашці кузова через гуму, яка гасить шум. Корпус проходить крізь опору, тож над нею видно його кришку. Зсув опори вбік змінює розвал.'),
+  },
+  'susp.bump-stop': {
+    name: t('Відбійник'),
+    text: t('Пружний упор на внутрішній трубі під корпусом. Наприкінці ходу стиску корпус сідає на нього, упор різко твердне й не дає металу вдаритися в метал. Червоніє, коли стиснутий більш ніж на п’яту частину.'),
+  },
+};
+
 const UNDRIVEN: Record<string, PartInfo> = {
   'susp.hub': {
     name: t('Маточина'),
@@ -370,7 +390,7 @@ export function cornerParts(spec: AxleSpec): Record<string, PartInfo> {
     return { ...SUSPENSION_PARTS, ...ON_PIVOT_ARM, ...(isCoilover(spec) ? ON_COILOVER : SPRING_APART), ...(spring ? { 'susp.spring': spring } : {}), ...swing };
   }
   if (link.knuckle) return { ...SUSPENSION_PARTS, ...ON_SPLIT_STRUT, ...wheel };
-  if (link.strut) return { ...SUSPENSION_PARTS, ...wheel };
+  if (link.strut) return { ...SUSPENSION_PARTS, ...(link.strut.damper === 'inverted' ? ON_INVERTED_STRUT : {}), ...wheel };
   const wishbones = link.wishbones.length >= 2;
   const knuckle = wishbones ? (steered ? ON_WISHBONES : ON_WISHBONES_UNSTEERED) : steered ? ON_LINKS : ON_LINKS_UNSTEERED;
   const spring = springCard(spec);

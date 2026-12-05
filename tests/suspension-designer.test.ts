@@ -148,6 +148,34 @@ describe('resolveChassis', () => {
   });
 });
 
+describe('the strut\'s damper', () => {
+  it('is conventional by default, and a foreign link\'s value is checked: only conventional or inverted pass', () => {
+    expect(DEFAULT_CHASSIS).toMatchObject({ strutDamperF: 'conventional', strutDamperR: 'conventional' });
+    for (const bad of ['sideways', 1, null, true, { toString: () => 'inverted' }, ['inverted']]) {
+      expect(resolveChassis({ ...DEFAULT_CHASSIS, strutDamperR: bad }).strutDamperR, String(bad)).toBe('conventional');
+    }
+    const inverted = resolveChassis({ ...DEFAULT_CHASSIS, layoutR: 'macpherson', strutDamperF: 'inverted', strutDamperR: 'inverted' });
+    expect(inverted).toMatchObject({ strutDamperF: 'inverted', strutDamperR: 'inverted' });
+    expect(sameDesign(resolveChassis(inverted), inverted)).toBe(true);
+    expect(sameDesign(decodeChassis(encodeChassis(inverted))!, inverted)).toBe(true);
+  });
+
+  it('reaches a strut\'s spec for the drawing and stays in the design on other layouts, and moves no figure', () => {
+    const conventional = resolveChassis({ ...DEFAULT_CHASSIS, layoutR: 'macpherson' });
+    const inverted = resolveChassis({ ...conventional, strutDamperF: 'inverted', strutDamperR: 'inverted' });
+    const spec = chassisToSpec(inverted);
+    expect((spec.front.axle.linkage as CornerLinkage).strut!.damper).toBe('inverted');
+    expect((spec.rear.axle.linkage as CornerLinkage).strut!.damper).toBe('inverted');
+    expect((chassisToSpec(conventional).front.axle.linkage as CornerLinkage).strut!.damper).toBeUndefined();
+    // Not a control: the model reads nothing from it, so a control would be dead (CLAUDE.md, the designer).
+    expect(CHASSIS_CONTROLS.some((c) => c.key.startsWith('strutDamper'))).toBe(false);
+    const figures = (d: ChassisDesign): Array<[string, number]> => chassisSnapshot(d).map((m) => [m.id, m.value]);
+    expect(figures(inverted)).toEqual(figures(conventional));
+    // On a multilink it has nothing to draw, but it stays for when the strut comes back.
+    expect(resolveChassis({ ...inverted, layoutR: 'multilink' }).strutDamperR).toBe('inverted');
+  });
+});
+
 describe('the link codec', () => {
   it('stores only what differs from the default', () => {
     expect(encodeChassis(DEFAULT_CHASSIS)).toBe('e30');
