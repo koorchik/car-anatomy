@@ -26,7 +26,7 @@ const { lidZ } = await import('../src/scene/car/body-shell.ts');
 const { SYSTEM_CARDS } = await import('../src/scene/car/parts.ts');
 const { PistonEngineModel } = await import('../src/scene/piston-engine.ts');
 const { MM } = await import('../src/scene/geometry.ts');
-const { FUEL_LINE_R, roundedPath } = await import('../src/scene/car/fuel-line.ts');
+const { FUEL_LINE_R, fuelLineRoute, roundedPath } = await import('../src/scene/car/fuel-line.ts');
 const { ANCILLARY, FuelTankModel } = await import('../src/scene/car/ancillaries.ts');
 const { fuelPlan } = await import('../src/scene/systems/routes-fuel.ts');
 const { systemsOf } = await import('../src/engine/systems-spec.ts');
@@ -742,5 +742,26 @@ describe('the fuel tank over what runs under it', () => {
     const inner = 2 * (narrow.halfWidth + gap) * (narrow.top - wide.top);
     expect(sectionArea([wide, narrow])).toBeCloseTo(width * height - notch(wide) - inner, 9);
     expect(sectionArea([narrow, wide])).toBeCloseTo(sectionArea([wide, narrow]), 9);
+  });
+});
+
+describe('the fuel line of an engine between the axles', () => {
+  it('runs back from a front tank to a mid engine without turning to the front axle', () => {
+    // A mid engine (the 718 Cayman's layout) and its tank ahead of the cabin: the line runs rearward all the way, so
+    // nothing of the climb behind the front axle (an inlet ahead of it, the WRX STI's) applies.
+    const tank: Vec3 = [0.35, 0, 0.32];
+    const route = fuelLineRoute(tank, { at: [-1.55, 0.3, 0.6], out: [0, 0, 1] }, {
+      engine: { min: [-2.1, -0.4, 0.2], max: [-1.3, 0.4, 0.7] },
+      laneZ: 0.15,
+      tunnelY: 0,
+      bulkheadX: null,
+      axle: null,
+      coolantY: null,
+    });
+    // Off the pump module and over the tank's rear edge, then never forward again until the inlet.
+    const edge = route.findIndex((p) => p[0] < tank[0] - ANCILLARY.fuelTank.depth / 2);
+    expect(edge).toBeGreaterThan(0);
+    for (let i = edge + 1; i < route.length; i++) expect(route[i]![0], `point ${i}`).toBeLessThanOrEqual(route[i - 1]![0] + 1e-9);
+    expect(route.at(-1)).toEqual([-1.55, 0.3, 0.6]);
   });
 });
