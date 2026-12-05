@@ -20,9 +20,10 @@ import { engineById } from '../../data/engines.ts';
 import { catalogueTorqueMap } from '../../designer/torque-map.ts';
 import { vehicleLoadSpec } from '../../drivetrain/car-load.ts';
 import { carDriveOf, type CarDrive, type CarDriveRecords } from '../../drivetrain/car-model.ts';
+import { mapWithRipple } from '../../drivetrain/dmf-lab.ts';
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
-import { clampPedal } from '../../drivetrain/elements.ts';
+import { clampPedal, DMF_IDLE_DAMPER } from '../../drivetrain/elements.ts';
 import type { LayshaftDesc } from '../../drivetrain/layouts/layshaft.ts';
 import type { TransaxleDesc } from '../../drivetrain/layouts/transaxle.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
@@ -30,11 +31,12 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { RunStore } from '../../shell/section.ts';
 import type { DynoRuns } from '../dyno/dyno-panel.ts';
-import type { CarDemo, CarDemoStep, DemoControls, DemoView } from './car-demos.ts';
+import { PAGE_LASH, type CarDemo, type CarDemoStep, type CarVariant, type DemoControls, type DemoView } from './car-demos.ts';
 import { carReadings, type ClutchState } from './car-readings.ts';
 import { DrivePanel, gradeRad, type DriveSettings } from './drive-panel.ts';
 import { dmfDemo } from './dmf-demo.ts';
 import { gearSoundDemo } from './gear-sound-demo.ts';
+import { shuntDemo } from './shunt-demo.ts';
 import { Gate, gateLayout } from './gate.ts';
 import { DYNO_RUNS_KEY, shiftHint } from './traction.ts';
 import type { TableDesc } from './table-layouts.ts';
@@ -87,6 +89,10 @@ export class CarMode {
   private readonly drive: () => Drive;
   readonly inset: WheelRoad;
   private cd: CarDrive | null = null;
+  /** The records the car on the crank was built from, its map with the firing torque's table (dmf-lab.ts). */
+  private records: CarDriveRecords | null = null;
+  /** A demonstration's variant of the car on the crank (stage K18b), or null for the car's own. */
+  private variant: CarVariant | null = null;
   /** The car last on the crank: its helpers stay as the visitor left them until another car comes. */
   private lastCar = '';
   private pose: DrivePose | null = null;
@@ -261,7 +267,10 @@ export class CarMode {
       brake: (v) => (this.brakePointer = v),
       settings: (patch) => this.panel.set(patch),
       start: () => host.start(),
+      variant: (o) => this.useVariant(o),
     };
+    // A step that wants another car asks for it; any other drives the car's own.
+    this.useVariant(null);
     const view: DemoView = { rpm: 0, speed: 0, gear: 'N', shift: 'engaged', accel: 0, running: false, launchJ: 0, clutchJ: 0, clutchC: 0, slip: 0 };
     this.demo = { step, done: false, held: true, controls, view, clock: Number.NaN };
     return step;
@@ -273,16 +282,42 @@ export class CarMode {
     return dmfDemo(this.cd);
   }
 
+  /** Demonstration 16's second half, the shunt, for the car on the crank (shunt-demo.ts). */
+  shuntDemo(): CarDemo {
+    if (!this.cd) throw new Error('the shunt demonstration needs the car on the crank');
+    return shuntDemo(this.cd);
+  }
+
   /** Demonstration 5, the sound of the teeth, for the car on the crank (gear-sound-demo.ts). */
   gearSoundDemo(): CarDemo {
     if (!this.cd) throw new Error('the sound of the teeth needs the car on the crank');
     return gearSoundDemo(this.cd);
   }
 
-  /** The demonstration lets go of the pedals; the car stays as it is. */
+  /**
+   * A demonstration's variant of the page's car on the crank, standing in neutral with the engine as it was (stage
+   * K18b): the same records with a dual-mass flywheel, the firing torque or another backlash. Null brings the car's own
+   * back. Each swap is a new load, so the car starts at rest; the steps that ask for one leave the car standing.
+   */
+  useVariant(o: CarVariant | null): void {
+    const records = this.records;
+    if (!this.cd || !records) return;
+    if (o === null && this.variant === null) return;
+    this.variant = o;
+    const cd = o === null ? this.cd : carDriveOf(records, { lashScale: o.lashScale ?? PAGE_LASH, ...(o.flywheel === 'dmf' ? { damper: DMF_IDLE_DAMPER } : {}) });
+    const spec = vehicleLoadSpec(cd);
+    if (o?.ripple) spec.ripple = true;
+    this.drive().setLoad(spec);
+    this.brakeSent = -1;
+    this.clutchSent = -1;
+    this.applySettings(this.panel.settings);
+  }
+
+  /** The demonstration lets go of the pedals; the car stays as it is, its own again if a step had swapped it. */
   stopDemo(): void {
     if (!this.demo) return;
     this.demo = null;
+    this.useVariant(null);
     this.clutchPointer = null;
     this.brakePointer = 0;
   }
@@ -318,8 +353,13 @@ export class CarMode {
 
   /** The car of these records on the crank, standing in neutral; the Drive's engine is already the car's. */
   enter(records: CarDriveRecords): CarDrive {
-    const cd = carDriveOf(records);
+    // The map carries the firing torque's table, for the demonstrations that ask for it (CarVariant.ripple).
+    const engine = engineById(records.car.engine);
+    const withRipple = { ...records, map: engine ? mapWithRipple(records.map, engine) : records.map };
+    const cd = carDriveOf(withRipple, { lashScale: PAGE_LASH });
     this.cd = cd;
+    this.records = withRipple;
+    this.variant = null;
     const spec = vehicleLoadSpec(cd);
     this.pose = new DrivePose(cd.box, spec.drivetrain);
     this.wheel = cd.driven[0];
@@ -352,6 +392,8 @@ export class CarMode {
   leave(): void {
     if (!this.cd) return;
     this.cd = null;
+    this.records = null;
+    this.variant = null;
     this.pose = null;
     this.brakePointer = 0;
     this.brakeKey = false;

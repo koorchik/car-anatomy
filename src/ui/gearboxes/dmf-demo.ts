@@ -1,7 +1,9 @@
 // Demonstration 16 of the gearboxes plan, first half (stage K18a): why a dual-mass flywheel. The car on the page idles in
 // neutral with the clutch up, and the card shows the crank's and the input shaft's speed over two engine cycles, once
 // with the clutch disc's damper and once with a dual-mass flywheel, from the same engine, crank and car stepped with the
-// torque of each firing (src/drivetrain/dmf-lab.ts). The rattle the pulses cause comes with stage K18b. No DOM.
+// torque of each firing (src/drivetrain/dmf-lab.ts). With stage K18b the car on the page turns with each firing too, so
+// its loose gears rattle with the disc, and the second step puts the same car with a dual-mass flywheel on the crank,
+// where the rattle stops; the lab counts the strikes. No DOM.
 
 import { engineById } from '../../data/engines.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
@@ -9,7 +11,7 @@ import { damperModeHz, firingHz, idleTrace, type IdleTrace } from '../../drivetr
 import { DISC_DAMPER, DMF_IDLE_DAMPER } from '../../drivetrain/elements.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { scripted, standStill, wait, type CarDemo, type CarDemoStep } from './car-demos.ts';
+import { scripted, standStill, wait, type CarDemo, type CarDemoStep, type CarVariant } from './car-demos.ts';
 import type { TraceChart, TraceLine } from './trace-chart.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -58,21 +60,27 @@ export function dmfDemo(cd: CarDrive): CarDemo {
     };
   };
 
-  // The car itself: the engine idling, neutral, the clutch pedal up, as on the chart.
-  const idleInNeutral = () =>
-    scripted([...standStill({ autoClutch: false, gradePct: 0 }), (_v, c) => (c.clutch(0), true), wait(1.2)]);
+  // The car itself, turning with each firing as on the chart: the engine idling, neutral, the clutch pedal up. Long
+  // enough to hear the rattle, or its absence.
+  const idleInNeutral = (variant: CarVariant) =>
+    scripted([
+      (_v, c) => (c.variant?.(variant), true),
+      ...standStill({ autoClutch: false, gradePct: 0 }),
+      (_v, c) => (c.clutch(0), true),
+      wait(3),
+    ]);
 
   const disc: CarDemoStep = {
     title: t('З демпфером у диску'),
     text: t(
-      'Холості {idle} об/хв, нейтраль, зчеплення відпущене. Спалах кожні {deg}° колінвала, {hz} Гц: він підганяє колінвал, а стиснення в наступному циліндрі гальмує. Пружини диска зчеплення жорсткі: власна частота {mode} Гц вища за частоту спалахів, тож первинний вал повторює ривки й навіть підсилює їх. На графіку модель цього авто, два цикли двигуна.',
+      'Холості {idle} об/хв, нейтраль, зчеплення відпущене. Спалах кожні {deg}° колінвала, {hz} Гц: він підганяє колінвал, а стиснення в наступному циліндрі гальмує. Пружини диска зчеплення жорсткі: власна частота {mode} Гц вища за частоту спалахів, тож первинний вал повторює ривки й навіть підсилює їх. Послухайте: вільні шестерні б’ються в зазорах, і коробка деренчить. На графіку модель цього авто, два цикли двигуна.',
       { idle: num(idle), deg: num(every), hz: num(hz, 1), mode: num(damperModeHz(cd, DISC_DAMPER)) },
     ),
-    frame: idleInNeutral(),
+    frame: idleInNeutral({ ripple: true }),
     result: () => {
       const r = lab().disc;
-      return t('Колінвал: ±{crank} об/хв (±{deg}°), первинний вал: ±{input} об/хв. Від таких ривків вільні шестерні б’ються в зазорах, і коробка деренчить.', {
-        crank: num(r.crankSwingRpm), deg: num(r.crankDeg, 2), input: num(r.inputSwingRpm),
+      return t('Колінвал: ±{crank} об/хв (±{deg}°), первинний вал: ±{input} об/хв. Вільні шестерні відриваються від зубців, що їх крутять, і б’ються в зазорах. Ударів за секунду на всі шестерні: {strikes}.', {
+        crank: num(r.crankSwingRpm), deg: num(r.crankDeg, 2), input: num(r.inputSwingRpm), strikes: num(r.rattlePerS),
       });
     },
     chart: () =>
@@ -85,17 +93,18 @@ export function dmfDemo(cd: CarDrive): CarDemo {
   const dmf: CarDemoStep = {
     title: t('З двомасовим маховиком'),
     text: t(
-      'Маховик поділено надвоє: первинна маса на колінвалі, вторинна зі зчепленням, між ними м’які дугові пружини. Власна частота падає до {mode} Гц, нижче за частоту спалахів {hz} Гц, і вторинна маса з первинним валом крутиться майже рівно. На графіку модель того самого авто з диском і з маховиком.',
+      'Те саме авто, але з двомасовим маховиком. Маховик поділено надвоє: первинна маса на колінвалі, вторинна зі зчепленням, між ними м’які дугові пружини. Власна частота падає до {mode} Гц, нижче за частоту спалахів {hz} Гц, і вторинна маса з первинним валом крутиться майже рівно. Деренчання зникає. На графіку модель того самого авто з диском і з маховиком.',
       { mode: num(damperModeHz(cd, DMF_IDLE_DAMPER), 1), hz: num(hz, 1) },
     ),
-    frame: idleInNeutral(),
+    frame: idleInNeutral({ ripple: true, flywheel: 'dmf' }),
     result: () => {
       const r = lab();
       const better = t('Первинний вал: ±{disc} → ±{dmf} об/хв, на {pct} % рівніше (LuK: 93–95 %).', {
         disc: num(r.disc.inputSwingRpm), dmf: num(r.dmf.inputSwingRpm, 1), pct: num(100 * (1 - r.dmf.inputSwingRpm / r.disc.inputSwingRpm)),
       });
-      if (r.dmf.crankSwingRpm <= r.disc.crankSwingRpm) return better;
-      return `${better} ${t('Колінвал без вторинної маси хитається більше: ±{crank} об/хв.', { crank: num(r.dmf.crankSwingRpm) })}`;
+      const strikes = t('Ударів шестерень за секунду: {disc} → {dmf}.', { disc: num(r.disc.rattlePerS), dmf: num(r.dmf.rattlePerS) });
+      if (r.dmf.crankSwingRpm <= r.disc.crankSwingRpm) return `${better} ${strikes}`;
+      return `${better} ${strikes} ${t('Колінвал без вторинної маси хитається більше: ±{crank} об/хв.', { crank: num(r.dmf.crankSwingRpm) })}`;
     },
     chart: () =>
       chart((r) => [
