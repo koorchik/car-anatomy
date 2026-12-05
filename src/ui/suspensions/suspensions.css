@@ -1219,3 +1219,8 @@ body.section-suspensions.susp-scene-lap {
 [data-susp-away] {
   display: none !important;
 }
+
+/* The lap scene's car has no parts to ask about: the shell's first-visit hint would promise cards it has not got. */
+body.susp-scene-lap .parts-callout {
+  display: none;
+}

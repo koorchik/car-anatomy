@@ -7,7 +7,8 @@
 //     proportion to its load: F_i = F_axle·F_z,i/ΣF_z. A tyre's peak grows slower than its load (PDY2), so the loaded
 //     outer wheel is asked for more than it has; that is the red friction circle of the scene.
 // A circle's size is the wheel's peak D_y across and D_x along the road at its load (MF, the tyre fitted to the car):
-// at rest every circle of every car is the lap's μ·m·g/4 within the tyre's convexity, and only the transfer moves them.
+// at rest every circle of every car is the lap's μ times its wheel's load, within the tyre's convexity (the tyre is
+// fitted to the mean wheel load m·g/4, and front and rear carry other loads), and only the transfer moves them.
 // No DOM, no three.js, no text (src/suspension/ rules).
 
 import { G } from '../vehicle/constants.ts';
