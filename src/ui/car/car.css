@@ -334,7 +334,7 @@ body.section-car.car-lift {
 
 body.section-car.car-lift .dash {
   display: grid;
-  grid-template-columns: 172px 200px 150px 214px minmax(260px, 1fr);
+  grid-template-columns: 172px 200px 150px 232px minmax(260px, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -400,7 +400,7 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 }
 
 .lift-pedals .pedal-text {
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .lift-pedals .pedal-text small {
@@ -509,7 +509,11 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 
 @media (max-width: 1240px) {
   body.section-car.car-lift .dash {
-    grid-template-columns: 158px 170px 130px 190px minmax(220px, 1fr);
+    grid-template-columns: 158px 170px 130px 214px minmax(220px, 1fr);
+  }
+
+  .lift-pedals .pedal-text {
+    font-size: 11.5px;
   }
 }
 

@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import type { CarRecord } from '../../vehicle/car.ts';
+import { merge } from '../geometry.ts';
 import { toScene } from './car-frame.ts';
 
 /** Column section and height, base plate, carriage, arm section and pad, m [estimates: a 3–4 t two-post lift]. */
@@ -35,47 +36,57 @@ export class LiftRig {
     const steel = this.own(new THREE.MeshStandardMaterial({ color: '#c4562a', metalness: 0.35, roughness: 0.55 }));
     const dark = this.own(new THREE.MeshStandardMaterial({ color: '#2b3338', metalness: 0.5, roughness: 0.5 }));
     const rubber = this.own(new THREE.MeshStandardMaterial({ color: '#141617', metalness: 0, roughness: 0.9 }));
+    // The pieces are baked where they stand and merged into one mesh per material and per group, five draws in all:
+    // the lift shares the overview's budget (on a phone 250 draws), and none of its pieces moves on its own.
+    const pieces = new Map<string, { parent: THREE.Group; material: THREE.Material; parts: THREE.BufferGeometry[] }>();
+    const put = (parent: THREE.Group, material: THREE.Material, geometry: THREE.BufferGeometry, at: THREE.Object3D): void => {
+      at.updateMatrix();
+      geometry.applyMatrix4(at.matrix);
+      const key = `${parent === this.rising ? 'rising' : 'standing'}:${material.uuid}`;
+      const entry = pieces.get(key) ?? { parent, material, parts: [] };
+      entry.parts.push(geometry);
+      pieces.set(key, entry);
+    };
+    const placed = (p: [number, number, number]): THREE.Object3D => {
+      const o = new THREE.Object3D();
+      o.position.copy(toScene(p));
+      return o;
+    };
     // A box between two points of the front-axle frame, metres, with its cross-section.
-    const beam = (from: [number, number, number], to: [number, number, number], width: number, thick: number, material: THREE.Material): THREE.Mesh => {
+    const beam = (from: [number, number, number], to: [number, number, number], width: number, thick: number): [THREE.BufferGeometry, THREE.Object3D] => {
       const a = toScene(from);
       const b = toScene(to);
-      const length = a.distanceTo(b);
-      const mesh = new THREE.Mesh(this.geo(new THREE.BoxGeometry(width * 10, thick * 10, length)), material);
-      mesh.position.copy(a).add(b).multiplyScalar(0.5);
-      mesh.lookAt(b);
-      return mesh;
+      const o = new THREE.Object3D();
+      o.position.copy(a).add(b).multiplyScalar(0.5);
+      o.lookAt(b);
+      return [new THREE.BoxGeometry(width * 10, thick * 10, a.distanceTo(b)), o];
     };
     const ground = dims.groundClearanceM;
     for (const side of [1, -1]) {
       const y = side * columnY;
-      const column = new THREE.Mesh(this.geo(new THREE.BoxGeometry(COLUMN.side * 10, COLUMN.height * 10, COLUMN.side * 10)), steel);
-      column.position.copy(toScene([columnX, y, COLUMN.height / 2]));
-      const base = new THREE.Mesh(this.geo(new THREE.BoxGeometry(BASE.side * 10, BASE.thick * 10, BASE.side * 10)), dark);
-      base.position.copy(toScene([columnX, y, BASE.thick / 2]));
-      this.group.add(column, base);
-      const carriage = new THREE.Mesh(this.geo(new THREE.BoxGeometry(CARRIAGE.side * 10, CARRIAGE.height * 10, CARRIAGE.side * 10)), dark);
-      carriage.position.copy(toScene([columnX, y - side * (COLUMN.side / 2 + CARRIAGE.side / 2 - 0.04), ground - ARM.thick / 2 - PAD.height + CARRIAGE.height / 2 - 0.1]));
-      this.rising.add(carriage);
+      put(this.group, steel, new THREE.BoxGeometry(COLUMN.side * 10, COLUMN.height * 10, COLUMN.side * 10), placed([columnX, y, COLUMN.height / 2]));
+      put(this.group, dark, new THREE.BoxGeometry(BASE.side * 10, BASE.thick * 10, BASE.side * 10), placed([columnX, y, BASE.thick / 2]));
+      const carriageAt: [number, number, number] = [columnX, y - side * (COLUMN.side / 2 + CARRIAGE.side / 2 - 0.04), ground - ARM.thick / 2 - PAD.height + CARRIAGE.height / 2 - 0.1];
+      put(this.rising, dark, new THREE.BoxGeometry(CARRIAGE.side * 10, CARRIAGE.height * 10, CARRIAGE.side * 10), placed(carriageAt));
       // The arms run from the carriage's foot to the lifting points under the sill, just under the pads.
       const armZ = ground - PAD.height - ARM.thick / 2;
       const root: [number, number, number] = [columnX, y - side * (COLUMN.side / 2 + 0.1), armZ];
       for (const x of [-POINT_FROM_AXLE, -L + POINT_FROM_AXLE]) {
         const point: [number, number, number] = [x, side * (halfWidth - POINT_IN), armZ];
-        this.rising.add(beam(root, point, ARM.width, ARM.thick, steel));
-        const pad = new THREE.Mesh(this.geo(new THREE.CylinderGeometry(PAD.radius * 10, PAD.radius * 10, PAD.height * 10, 20)), rubber);
-        pad.position.copy(toScene([point[0], point[1], ground - PAD.height / 2]));
-        this.rising.add(pad);
+        put(this.rising, steel, ...beam(root, point, ARM.width, ARM.thick));
+        put(this.rising, rubber, new THREE.CylinderGeometry(PAD.radius * 10, PAD.radius * 10, PAD.height * 10, 20), placed([point[0], point[1], ground - PAD.height / 2]));
       }
     }
-    this.group.add(this.rising);
-    this.group.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
+    for (const { parent, material, parts } of pieces.values()) {
+      const mesh = new THREE.Mesh(this.geo(merge(parts)), material);
+      for (const g of parts) g.dispose();
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       // The lift is not a part of the car: a click passes through it.
       mesh.raycast = () => {};
-    });
+      parent.add(mesh);
+    }
+    this.group.add(this.rising);
   }
 
   /** Raises the carriages and the arms by `heightM`, as the car on them. */
@@ -86,6 +97,15 @@ export class LiftRig {
   dispose(): void {
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();
+  }
+
+  /** Meshes it draws: one per material and group. */
+  get meshCount(): number {
+    let n = 0;
+    this.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) n++;
+    });
+    return n;
   }
 
   private own<T extends THREE.Material>(m: T): T {

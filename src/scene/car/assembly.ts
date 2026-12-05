@@ -382,27 +382,33 @@ export class CarAssembly implements SceneModel<CarFrame> {
   }
 
   /**
-   * Lights the power's way past the gearbox (stage C2, on the lift): the final drive, the halfshafts and the driven
-   * axle's wheels, in the power colour the gearbox's own meshes glow in. The gearbox lights its gears itself (meshPower).
+   * Lights the power's way past the gearbox (stage C2, on the lift) in the power colour the gearbox's own meshes glow
+   * in: the differential's case, the driven axle's halfshafts with their joints, and its hubs and rims. The gearbox lights
+   * its gear pairs itself (meshPower), the final drive's among them, so they get no second draw here. Every glowing
+   * mesh draws once more, so the glow leaves out what costs most and says least: the tyres (on the lift they carry
+   * nothing), the instanced arms and bushes the halfshafts' system also holds (their other instances would draw too),
+   * and with `light` (a phone, on the plan's 250 draws and 300 thousand triangles, which the overview's car nearly
+   * fills) all but the halfshafts and their joints.
    */
-  glowPower(on: boolean): void {
+  glowPower(on: boolean, light = false): void {
     this.powerGlow?.dispose();
     this.powerGlow = null;
     if (!on) return;
     const axle = this.car.drive === 'rwd' ? 'rear' : 'front';
-    const driven = (key: string): boolean => this.car.drive === 'awd' || key.startsWith(`susp.${axle}.`);
-    const parts: SystemPart[] = [...(this.systemParts.get('final-drive') ?? []), ...(this.systemParts.get('halfshafts') ?? [])];
-    for (const part of this.systemParts.get('wheels') ?? []) {
-      const keys = part.mesh.userData.instanceParts as string[] | undefined;
-      if (keys && part.instances) {
-        const instances = part.instances.filter((i) => driven(keys[i]!));
-        if (instances.length) parts.push({ mesh: part.mesh, instances });
-      } else if (driven((part.mesh.userData.part as string | undefined) ?? '')) {
-        parts.push(part);
+    const driven = (key: string): boolean => this.car.drive === 'awd' || key.startsWith(`susp.${axle}.`) || key.startsWith('gbx-');
+    const keyOf = (p: SystemPart): string => (p.mesh.userData.part as string | undefined) ?? '';
+    const skip = (key: string): boolean =>
+      key === 'gbx-final-drive' || /\.tyre$/.test(key) || (light && /\.cv-boot$/.test(key));
+    const parts: SystemPart[] = [];
+    const systems: CarSystem[] = light ? ['halfshafts'] : ['final-drive', 'halfshafts', 'wheels'];
+    for (const system of systems) {
+      for (const part of this.systemParts.get(system) ?? []) {
+        if (part.instances || (part.mesh as THREE.InstancedMesh).isInstancedMesh) continue;
+        const key = keyOf(part);
+        if (driven(key) && !skip(key) && part.mesh.layers.isEnabled(0)) parts.push(part);
       }
     }
-    const shown = parts.filter((p) => p.mesh.layers.isEnabled(0));
-    if (shown.length) this.powerGlow = new HighlightOverlay(shown, POWER);
+    if (parts.length) this.powerGlow = new HighlightOverlay(parts, POWER);
   }
 
   /** The system tinted now. */

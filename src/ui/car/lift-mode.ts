@@ -151,6 +151,8 @@ export class LiftMode {
   private note = '';
   private noteFor = 0;
   private glowing = false;
+  /** The page is laid out for a phone (dashHeight): the power's way glows lighter there. */
+  private small = false;
   private shown = { kmh: '', gear: '', crank: '', left: '', right: '', case: '', caption: '', pressed: '' };
   /** «Readable» time: the angles last reported and the angles shown, which move on by k(n) of their change. */
   private readonly raw = { theta: 0, wheels: new Float64Array(4), angles: [] as number[] };
@@ -335,6 +337,11 @@ export class LiftMode {
    * caption's text would move the camera with every step of the scenario.
    */
   dashHeight(small: boolean): number {
+    // The glow follows the screen: a phone gets the light one (CarAssembly.glowPower).
+    if (small !== this.small) {
+      this.small = small;
+      if (this.glowing) this.model?.glowPower(true, small);
+    }
     return this.on ? (small ? 214 + PHONE_CAPTION_PX : 168) : 0;
   }
 
@@ -550,7 +557,7 @@ export class LiftMode {
     const glow = v.gear !== 'N' && v.clutch > 0.5 && running;
     if (glow !== this.glowing) {
       this.glowing = glow;
-      model.glowPower(glow);
+      model.glowPower(glow, this.small);
     }
   }
 
