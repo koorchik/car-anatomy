@@ -7,6 +7,8 @@ import { carDriveOf, type CarDrive, type CarDriveOptions } from '../drivetrain/c
 import { automaticDriveOf, type AutomaticDrive } from '../drivetrain/automatic-car.ts';
 import { automaticCarById } from './automatic-cars.ts';
 import { carById } from './cars.ts';
+import { cvtCarById } from './cvt-cars.ts';
+import { cvtDriveOf, type CvtDrive } from '../drivetrain/cvt-car.ts';
 import { driveCarById } from './drive-cars.ts';
 import { engineById } from './engines.ts';
 import { gearboxById } from './gearboxes.ts';
@@ -45,4 +47,15 @@ export function buildAutomaticDrive(carId: string): AutomaticDrive {
   const engine = engineById(car.engine);
   if (!gearbox || !engine) throw new Error(`${carId}: gearbox ${auto.gearbox} or engine ${car.engine} not in the catalogue`);
   return automaticDriveOf({ car, auto, gearbox, map: catalogueTorqueMap(engine) });
+}
+
+/** A CVT car of CVT_CARS ready to drive (stage K14). */
+export function buildCvtDrive(carId: string): CvtDrive {
+  const cvt = cvtCarById(carId);
+  const car = carById(carId);
+  if (!cvt || !car) throw new Error(`no CVT car ${carId}`);
+  const gearbox = gearboxById(cvt.gearbox);
+  const engine = engineById(car.engine);
+  if (!gearbox || !engine) throw new Error(`${carId}: gearbox ${cvt.gearbox} or engine ${car.engine} not in the catalogue`);
+  return cvtDriveOf({ car, cvt, gearbox, map: catalogueTorqueMap(engine), engine });
 }

@@ -8,4 +8,5 @@ export const GEARBOX_PAGE_NAMES: Readonly<Record<string, string>> = {
   'manual-transaxle/porsche-911-carrera-t-992': 'Porsche 7MT',
   automatic: 'ZF 8HP51',
   'power-split': 'Toyota P410',
+  cvt: 'Subaru Lineartronic TR580',
 };

@@ -150,5 +150,7 @@ export function tableLayout(record: GearboxRecord, axleFinalDrive: number | null
       throw new Error(`${record.id}: a planetary box is shown on its own page, not on the table`);
     case 'power-split':
       throw new Error(`${record.id}: a power-split box has no table layout`);
+    case 'cvt':
+      throw new Error(`${record.id}: a CVT is shown on its own page, not on the table`);
   }
 }
