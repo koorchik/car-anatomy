@@ -493,6 +493,12 @@ describe('the moose test, ISO 3888-2 (stage P12b)', () => {
     const slow = new MooseSearch(rwd, { driver: { ...MOOSE_DRIVER, steerRateRad: MOOSE_DRIVER.steerRateRad / 2 } }).finish();
     expect(slow.passKmh).not.toBe(a.result()!.passKmh);
   });
+
+  it('lets the car show through the driver: more grip passes faster', () => {
+    const street = new MooseSearch(rwd).finish();
+    const slick = new MooseSearch(rollChassis(rollSpec({ ...TYPICAL_RWD, tyre: 'slick' }, null))).finish();
+    expect(slick.passKmh).toBeGreaterThan(street.passKmh);
+  });
 });
 
 describe('the ghost (stage P12b)', () => {

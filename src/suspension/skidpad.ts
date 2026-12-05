@@ -311,6 +311,8 @@ export interface SkidpadSample {
   yaw: number;
   u: number;
   beta: number;
+  /** Yaw rate, rad/s. */
+  r: number;
   steer: number;
   understeer: number;
   offset: number;
@@ -319,7 +321,7 @@ export interface SkidpadSample {
 }
 
 export const newSkidpadSample = (): SkidpadSample => ({
-  roll: newRollState(), x: 0, y: 0, yaw: 0, u: 0, beta: 0, steer: 0, understeer: 0, offset: 0,
+  roll: newRollState(), x: 0, y: 0, yaw: 0, u: 0, beta: 0, r: 0, steer: 0, understeer: 0, offset: 0,
   alpha: new Float64Array(4), spin: new Float64Array(4),
 });
 
@@ -354,6 +356,7 @@ export function sampleSkidpad(trace: SkidpadTrace, t: number, out: SkidpadSample
   out.yaw = l(trace.yaw, i, j);
   out.u = l(trace.u, i, j);
   out.beta = l(trace.beta, i, j);
+  out.r = l(trace.r, i, j);
   out.steer = l(trace.steer, i, j);
   out.understeer = l(trace.understeer, i, j);
   out.offset = l(trace.offset, i, j);
