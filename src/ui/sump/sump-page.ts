@@ -497,7 +497,10 @@ export class SumpPage {
     // A car of the selection is named as its option is; any other engine by its own name.
     const engineName = s.kind === 'car' ? (engineFacts(s.car.engineId)?.name ?? spec.example) : s.design.name;
     const name = s.kind === 'car' && sumpCarFor(s.car.engineId) ? carEngineName(s.car.vehicle.name, engineName) : engineName;
-    this.host.heading(title, t('{car} · {sump} · {mass} кг', { car: name, sump: SUMP_NAMES[this.sumpKind], mass: fmt(this.car.massKg, 0) }));
+    // A car's record gives its kerb or EU mass and the lap carries one driver more (drivingMassKg), so the overview's
+    // figure and this one differ by the driver; a generic car's mass is the model's own and has no such basis.
+    const parts = { car: name, sump: SUMP_NAMES[this.sumpKind], mass: fmt(this.car.massKg, 0) };
+    this.host.heading(title, s.kind === 'car' && s.car.car ? t('{car} · {sump} · {mass} кг з водієм', parts) : t('{car} · {sump} · {mass} кг', parts));
     this.trace = lapFor(this.designOf(s), this.publishedHp(s), this.car, this.tyre);
     if (newEngine) this.renderGearbox();
     this.time = Math.min(this.time, this.trace.lapTime);

@@ -170,6 +170,7 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Останні 20 секунд': 'Last 20 seconds',
   'Свій з конструктора: {name}': 'Your own from the designer: {name}',
   '{car} · {sump} · {mass} кг': '{car} · {sump} · {mass} kg',
+  '{car} · {sump} · {mass} кг з водієм': '{car} · {sump} · {mass} kg with driver',
   'Рахую коло…': 'Working out the lap…',
   'Мін. тиск, бар': 'Min. pressure, bar',
   'Нижче потрібного, с': 'Below need, s',
