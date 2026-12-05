@@ -8,6 +8,7 @@ import { t } from '../../i18n/t.ts';
 import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import type { SumpHost, SumpPage } from '../sump/sump-page.ts';
 import { SUMP } from './chunks.ts';
+import { keepClearOfTitle } from './clear-of-title.ts';
 import { $ } from './dom.ts';
 import type { EnginesSection } from './section.ts';
 
@@ -28,6 +29,8 @@ export class SumpMode {
   private soundWanted = false;
   /** The torque map the lap-trace load on the crank was built for, or null while none is on it. */
   private lapMap: EngineTorqueMap | null = null;
+  /** Watches the page's name, whose height the car, the sump and «← До авто» change, for placeSummary. */
+  private titleWatch: ResizeObserver | null = null;
 
   constructor(section: EnginesSection) {
     this.section = section;
@@ -104,6 +107,12 @@ export class SumpMode {
     stage.camera.position.y -= drop;
   }
 
+  /** Keeps the summary off the page's name where the free area is too narrow for both side by side (clear-of-title.ts). */
+  placeSummary(): void {
+    const title = document.querySelector<HTMLElement>('.engine-name');
+    if (title) keepClearOfTitle($('sump-summary'), title);
+  }
+
   /** In and out of the page. */
   set(on: boolean): void {
     const s = this.section;
@@ -144,6 +153,11 @@ export class SumpMode {
       this.oilLayerBefore = systems.isOn('oil');
       if (!this.oilLayerBefore) systems.toggle('oil', false);
       panels.setOpen('right', window.innerWidth > 860);
+      const title = document.querySelector<HTMLElement>('.engine-name');
+      if (title && !this.titleWatch) {
+        this.titleWatch = new ResizeObserver(() => this.on && this.placeSummary());
+        this.titleWatch.observe(title);
+      }
     } else {
       this.page?.leave();
       this.soundWanted = false;

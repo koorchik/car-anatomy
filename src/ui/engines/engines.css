@@ -2122,6 +2122,12 @@
   .sump-line.extra {
     display: none;
   }
+
+  /* The summary holds the top under the page's name; the view buttons are away here, so the bar keeps the bottom. */
+  .sump-mode .scale-bar {
+    top: auto;
+    bottom: calc(var(--dash-h) + 10px);
+  }
 }
 
 /* The designer's "On track" widget. */
