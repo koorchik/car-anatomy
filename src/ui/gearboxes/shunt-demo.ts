@@ -54,7 +54,9 @@ function inFirst(): Phase[] {
     ...standStill({ autoClutch: true, gradePct: 0 }),
     (_v, c) => (c.gear('1'), c.brake(0), true),
     (v, c, time) => {
-      hold(v, c, TIP_RPM + 600, 0.5);
+      // No gas until the sleeve is in: the engine would only flare in neutral.
+      if (v.gear === '1') hold(v, c, TIP_RPM + 600, 0.5);
+      else c.gas(0);
       return (v.gear === '1' && v.shift === 'engaged' && v.rpm >= TIP_RPM) || time >= 10;
     },
   ];
@@ -73,8 +75,9 @@ function inFourth(cd: CarDrive, top: number): Phase[] {
         at++;
         c.gear(names[at]!);
       }
-      // Off the gas while the clutch is open for a shift; on it while the clutch pulls away or holds.
-      if (v.shift === 'opening' || v.shift === 'shifting') c.gas(0);
+      // Off the gas from the moment a shift is asked for until the new gear is in, so the engine does not flare while
+      // the clutch opens; on it while the clutch pulls away or holds.
+      if (v.gear !== names[at] || v.shift === 'opening' || v.shift === 'shifting') c.gas(0);
       else hold(v, c, at < top ? UPSHIFT_RPM + 900 : TIP_RPM + 600, 0.6);
       return (at === top && v.gear === names[top] && v.shift === 'engaged' && v.rpm >= TIP_RPM) || time >= 30;
     },
