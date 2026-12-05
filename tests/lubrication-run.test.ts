@@ -209,7 +209,8 @@ describe('the 911 Carrera T (992), the car the overview and the oil page share (
   const ID = 'b6/porsche-992-carrera-3-0';
 
   it('is the seventh car of the page, from its record, with a rear engine facing backwards', () => {
-    expect(SUMP_CARS).toHaveLength(7);
+    // Cars added since (the 718 Cayman GT4, stage C8c) come after it.
+    expect(SUMP_CARS.length).toBeGreaterThanOrEqual(7);
     const c = sumpCarFor(ID)!;
     expect(SUMP_CARS[6]).toBe(c);
     expect(c.car).toBe('porsche-911-carrera-t-992');
