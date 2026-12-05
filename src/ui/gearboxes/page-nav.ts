@@ -11,7 +11,7 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&
 const href = (id: string): string => `#/gearboxes/${id}`;
 
 /** Links to the previous and the next page among those a visitor can open, in their order, around the record `id`'s. */
-export function pageStepsHtml(pages: readonly GearboxPage[], id: string): string {
+export function pageStepsHtml(pages: readonly Pick<GearboxPage, 'id'>[], id: string): string {
   const at = pages.findIndex((p) => id === p.id || id.startsWith(`${p.id}/`));
   if (at < 0 || pages.length < 2) return '';
   return `<a class="btn" href="${href(pages[(at - 1 + pages.length) % pages.length]!.id)}" aria-label="${t('Попередня компоновка коробки')}">${t('Попередня')}</a>

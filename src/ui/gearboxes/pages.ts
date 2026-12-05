@@ -28,6 +28,14 @@ const OWN_PAGES: Record<string, () => Promise<GearboxPage>> = {
     const { CvtSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-cvt', 'presets'], () => import('./cvt/section.ts'));
     return new CvtSection();
   },
+  sequential: async () => {
+    const { SequentialSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-sequential', 'presets'], () => import('./sequential/section.ts'));
+    return new SequentialSection();
+  },
+  differential: async () => {
+    const { DifferentialSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'presets', 'gearbox-differential'], () => import('./differential/section.ts'));
+    return new DifferentialSection();
+  },
 };
 
 type GearboxPage = Section & { readonly drive?: unknown };

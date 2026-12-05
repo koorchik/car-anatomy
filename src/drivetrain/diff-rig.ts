@@ -1,0 +1,418 @@
+// The differential page's scene (stage K6b, demonstration 6): a car's own rear axle on the longitudinal chassis, with
+// the device in its case switched (open, the car's plate pack, helical, locked), each wheel on its own ground (dry,
+// ice or in the air), a grade and a turn. The engine is held at a steady speed in first, as in the core's tests, so
+// what the axle does is the axle's: the clutch closes over 1.5 s and then the case turns at a fixed speed.
+//
+// The turn is kinematic: the body goes round a circle of radius R through the middle of the driven axle, so the
+// inner wheel's centre moves at v·(1 − w/2R) and the outer one's at v·(1 + w/2R), a difference of v·w/R. The yaw and
+// the sideways forces are not modelled; the drive forces still add up along the path.
+//
+// The limit grade is the scene's own figure, the one the demonstration sets and the test checks: with one wheel on
+// ice the device lets the other wheel pull its multiple of what the ice holds (open 1, plate and helical their torque
+// bias ratio, locked everything the dry wheel has), and the car stops climbing where
+//   m·g·sin θ = F_drive − F_roll,
+// with the ice pulling its peak at its wheel's load on that grade (a standing tyre holds its peak on the carcass
+// spring). The loads are the chassis's own on the grade: going up, the driven rear axle gains m·g·sin θ·h/L and both
+// lose cos θ, which the locked axle's 20 % feels (a point and a half against the level loads).
+//
+// No DOM and no text: the page and the tests run it. The car's drive comes from a builder (src/data/car-drive.ts),
+// so this core file imports no data.
+
+import { type CarDrive, carVehicle } from './car-model.ts';
+import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import {
+  DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT,
+} from './final-drive.ts';
+import { SLIP } from './solver.ts';
+import type { DifferentialDef } from './spec.ts';
+import { G } from '../vehicle/constants.ts';
+import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
+import { SURFACE_MU } from '../vehicle/surface.ts';
+import { longitudinalPeakN } from '../vehicle/tyre.ts';
+import type { VehicleStep } from '../vehicle/vehicle-step.ts';
+import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
+
+/** The devices the page's switch offers on the same axle. */
+export type DiffDevice = 'open' | 'plate' | 'helical' | 'locked';
+export const DIFF_DEVICES: readonly DiffDevice[] = ['open', 'plate', 'helical', 'locked'];
+
+/** What a driven wheel stands on. */
+export type WheelGround = 'dry' | 'ice' | 'air';
+
+/** The scene's step, s: the core tests' 1/3000 s. */
+export const RIG_STEP = 1 / 3000;
+/** The engine's held speed, rpm, and the time the clutch takes to close, s (the core tests' launch). */
+export const RIG_RPM = 2000;
+export const CLUTCH_CLOSE_S = 1.5;
+/**
+ * On a grade the front brakes hold the car while the clutch closes and the spinning wheel comes up to speed, s: that
+ * spin-up passes extra torque to the other wheel for a moment, which the steady picture is not about.
+ */
+export const HILL_HOLD_S = 3;
+/** Brake torque on each wheel while the car stands, N·m. */
+const HOLD_NM = 3000;
+const RAD = Math.PI / 30;
+
+/**
+ * The device as the core builds it. The plate pack is the car's own (its published locking value; a preload only
+ * where a demonstration asks for one, as an example); the helical one is a generic one at the estimated bias ratio.
+ */
+export function deviceDef(device: DiffDevice, factory: DifferentialDef, preloadNm?: number): DifferentialDef {
+  switch (device) {
+    case 'open':
+      return { kind: 'open' };
+    case 'locked':
+      return { kind: 'locked' };
+    case 'helical':
+      return { kind: 'helical', tbr: HELICAL_TBR_ESTIMATE, ...(preloadNm ? { preloadNm } : {}) };
+    case 'plate':
+      if (factory.kind !== 'plate') throw new Error(`diff rig: the car's own differential is ${factory.kind}, not a plate pack`);
+      return preloadNm === undefined ? factory : { ...factory, preloadNm };
+  }
+}
+
+/** Torque bias ratio of a device without preload: how many times the ice wheel's torque the other wheel may take. */
+export function biasRatio(def: DifferentialDef): number {
+  switch (def.kind) {
+    case 'open':
+      return 1;
+    case 'locked':
+      return Number.POSITIVE_INFINITY;
+    case 'plate': {
+      const s = def.lockDrive ?? 0;
+      return (1 + s) / (1 - s);
+    }
+    case 'helical':
+    case 'torsen':
+      return def.tbr ?? HELICAL_TBR_ESTIMATE;
+    default:
+      throw new Error(`diff rig: no bias ratio for a ${def.kind} differential`);
+  }
+}
+
+/** The body going round a circle as well as along the road: the driven wheels' centres move at their own speeds. */
+export class TurningChassis extends LongitudinalChassis {
+  /** 1/R of the path through the middle of the axles, 1/m; positive turns left, 0 runs straight. */
+  curvature = 0;
+  readonly trackFront: number;
+  readonly trackRear: number;
+
+  constructor(spec: LongitudinalSpec, trackFront: number, trackRear: number) {
+    super(spec);
+    this.trackFront = trackFront;
+    this.trackRear = trackRear;
+  }
+
+  override preStep(bus: WheelBus): void {
+    super.preStep(bus);
+    if (this.curvature === 0) return;
+    const front = (this.curvature * this.trackFront) / 2;
+    const rear = (this.curvature * this.trackRear) / 2;
+    bus.vx[FL] = this.v * (1 - front);
+    bus.vx[FR] = this.v * (1 + front);
+    bus.vx[RL] = this.v * (1 - rear);
+    bus.vx[RR] = this.v * (1 + rear);
+  }
+}
+
+/** The pieces of the limit grade, so that a caption can show its sum. */
+export interface LimitGrade {
+  /** What the ice holds at its wheel's load on the limit grade, N. */
+  iceN: number;
+  /** What the device lets both wheels pull together, N. */
+  driveN: number;
+  /** Rolling resistance (the road load's constant part), N. */
+  rollN: number;
+  massKg: number;
+  /** tan θ: the grade as a fraction; negative when the car cannot pull even on the level. */
+  grade: number;
+}
+
+/**
+ * The grade at which a car with one driven wheel on ice stops climbing, for its device (the open differential when
+ * left out). The plate and helical devices without preload pass TBR times the ice's torque to the dry wheel, capped
+ * by what the dry wheel holds; the locked one passes all of it.
+ */
+export function limitGrade(cd: CarDrive, device: DifferentialDef = { kind: 'open' }): LimitGrade {
+  const ch = new LongitudinalChassis(longitudinalSpec(cd.car));
+  const rollN = ch.spec.roadLoad.a;
+  const massKg = ch.spec.roadLoad.massKg;
+  const tbr = biasRatio(device);
+  let iceN = 0;
+  let driveN = 0;
+  let theta = 0;
+  // The loads depend on the grade and the grade on the loads: a fixed point, which a few passes settle (each pass
+  // changes the next by a few per cent of the last change).
+  for (let pass = 0; pass < 12; pass++) {
+    ch.gradeRad = theta;
+    const loads = ch.axleLoads(0);
+    const fz = (cd.car.drive === 'fwd' ? loads.front : loads.rear) / 2;
+    iceN = longitudinalPeakN(cd.tyre.set, fz, 0, SURFACE_MU.ice);
+    const dryN = longitudinalPeakN(cd.tyre.set, fz, 0, SURFACE_MU.dry);
+    driveN = iceN + Math.min(dryN, iceN * tbr);
+    theta = Math.asin(Math.max(-1, Math.min(1, (driveN - rollN) / (massKg * G))));
+  }
+  return { iceN, driveN, rollN, massKg, grade: Math.tan(theta) };
+}
+
+/** What the page reads from the scene each frame. */
+export interface RigReadings {
+  time: number;
+  /** Speed along the road, m/s, and the acceleration of the last step, m/s². */
+  v: number;
+  ax: number;
+  /** Left and right driven wheels: spin, rad/s; their centres' speed along the road, m/s; halfshaft torque, N·m; tyre force, N. */
+  omega: [number, number];
+  ground: [number, number];
+  torque: [number, number];
+  force: [number, number];
+  /** The differential case and the side gears, rad/s. */
+  caseOmega: number;
+  sideOmega: [number, number];
+  /** The plate pack or the helical gears slipping, and the torque they pass from the faster side gear to the slower, N·m. */
+  slipping: boolean;
+  lsdNm: number;
+  /** Speed of each wheel's centre minus the road under it, ω·r − v_wheel, m/s. */
+  wheelSlip: [number, number];
+}
+
+/** Angles the 3D turns its parts by, rad. */
+export interface RigAngles {
+  /** The gearbox output with the front half of the propshaft. */
+  propFront: number;
+  pinion: number;
+  diffCase: number;
+  sides: [number, number];
+  wheels: [number, number];
+  /** Distance each driven wheel's centre has gone along its own path, m. */
+  roads: [number, number];
+}
+
+export interface DiffRigOptions {
+  /** The car's own drive with another differential: buildCarDrive(car, { differential }). */
+  build(differential: DifferentialDef): CarDrive;
+  /** The car's own differential, which the plate device stands for. */
+  factory: DifferentialDef;
+}
+
+/**
+ * The scene: one car on its axle, rebuilt when the device changes, standing until it is told to go. Changing the
+ * grounds, the grade or the turn keeps the motion going; a new device starts again from rest (its drivetrain differs).
+ */
+export class DiffRig {
+  private readonly o: DiffRigOptions;
+  device: DiffDevice = 'plate';
+  /** A preload on the device, N·m, for a demonstration's example; undefined keeps the device's own. */
+  preloadNm: number | undefined = undefined;
+  cd!: CarDrive;
+  veh!: VehicleStep;
+  chassis!: TurningChassis;
+  private grounds: [WheelGround, WheelGround] = ['dry', 'dry'];
+  private gradeValue = 0;
+  private radius: number | null = null;
+  private going = false;
+  private goneAt = 0;
+  private holdS = 0;
+  private readonly roads: [number, number] = [0, 0];
+  /** Time asked for that did not make a whole step yet, s. */
+  private carryS = 0;
+  private ix!: { prop: number; pinion: number; diffCase: number; left: number; right: number; clutch: number; lsd: number };
+
+  constructor(o: DiffRigOptions) {
+    this.o = o;
+    this.rebuild();
+  }
+
+  /** The driven wheels' slots, left and right. */
+  get driven(): [number, number] {
+    return this.cd.driven;
+  }
+
+  /** The clutch is up (or coming up) and the brakes off. */
+  get isGoing(): boolean {
+    return this.going;
+  }
+
+  /** Switches the device: the car stands again with the new drivetrain, the road kept. */
+  setDevice(device: DiffDevice, preloadNm?: number): void {
+    if (device === this.device && preloadNm === this.preloadNm) return;
+    this.device = device;
+    this.preloadNm = preloadNm;
+    const wasGoing = this.going;
+    this.rebuild();
+    if (wasGoing) this.go(true);
+  }
+
+  setGround(side: 0 | 1, ground: WheelGround): void {
+    this.grounds[side] = ground;
+    this.applyRoad();
+  }
+
+  ground(side: 0 | 1): WheelGround {
+    return this.grounds[side];
+  }
+
+  /** Grade as tan θ, uphill positive. */
+  setGrade(grade: number): void {
+    this.gradeValue = grade;
+    this.applyRoad();
+  }
+
+  get grade(): number {
+    return this.gradeValue;
+  }
+
+  /** Radius of the turn through the middle of the axle, m, turning left; null runs straight. */
+  setTurn(radiusM: number | null): void {
+    this.radius = radiusM;
+    this.chassis.curvature = radiusM ? 1 / radiusM : 0;
+  }
+
+  get turnRadius(): number | null {
+    return this.radius;
+  }
+
+  /** Lets the clutch up and the brakes off (true), or opens the clutch and brakes the car to a stop (false). */
+  go(on: boolean): void {
+    if (on === this.going) return;
+    this.going = on;
+    this.goneAt = this.veh.time;
+    this.holdS = on && this.gradeValue > 0 ? HILL_HOLD_S : 0;
+  }
+
+  /** Starts the car afresh, standing, with the same device and road. */
+  restart(): void {
+    const wasGoing = this.going;
+    this.rebuild();
+    if (wasGoing) this.go(true);
+  }
+
+  /**
+   * Steps the scene by `seconds` at the fixed step. What does not make a whole step is kept for the next call, so a
+   * frame rate that is no divisor of 3000 neither slows nor speeds the scene.
+   */
+  advance(seconds: number): void {
+    this.carryS += seconds;
+    const n = Math.floor(this.carryS / RIG_STEP + 1e-6);
+    this.carryS = Math.max(0, this.carryS - n * RIG_STEP);
+    for (let k = 0; k < n; k++) this.step();
+  }
+
+  step(): void {
+    const veh = this.veh;
+    const since = veh.time - this.goneAt;
+    veh.solver.command[this.ix.clutch] = this.going ? Math.min(1, since / CLUTCH_CLOSE_S) : 0;
+    const hold = !this.going ? HOLD_NM : 0;
+    const front = !this.going || since < this.holdS ? HOLD_NM : 0;
+    veh.bus.brakeNm[FL] = veh.bus.brakeNm[FR] = front;
+    veh.bus.brakeNm[RL] = veh.bus.brakeNm[RR] = hold;
+    const [l, r] = this.cd.driven;
+    const b = veh.bus;
+    const v0l = b.vx[l]!;
+    const v0r = b.vx[r]!;
+    veh.step(RIG_STEP);
+    this.roads[0] += RIG_STEP * v0l;
+    this.roads[1] += RIG_STEP * v0r;
+  }
+
+  readings(out?: RigReadings): RigReadings {
+    const veh = this.veh;
+    const s = veh.solver;
+    const b = veh.bus;
+    const [l, r] = this.cd.driven;
+    // The wheel centres' speeds now, from the body's speed at the end of the step (the bus holds the step's start).
+    const ch = this.chassis;
+    const half = (ch.curvature * (this.cd.car.drive === 'fwd' ? ch.trackFront : ch.trackRear)) / 2;
+    const ground = (i: number) => ch.v * (i === l ? 1 - half : 1 + half);
+    const res: RigReadings = out ?? {
+      time: 0, v: 0, ax: 0, omega: [0, 0], ground: [0, 0], torque: [0, 0], force: [0, 0], caseOmega: 0, sideOmega: [0, 0], slipping: false, lsdNm: 0,
+      wheelSlip: [0, 0],
+    };
+    res.time = veh.time;
+    res.v = this.chassis.v;
+    res.ax = this.chassis.ax;
+    res.omega[0] = b.omega[l]!;
+    res.omega[1] = b.omega[r]!;
+    res.ground[0] = ground(l);
+    res.ground[1] = ground(r);
+    res.torque[0] = b.driveNm[l]!;
+    res.torque[1] = b.driveNm[r]!;
+    res.force[0] = b.fx[l]!;
+    res.force[1] = b.fx[r]!;
+    res.caseOmega = s.memberSpeed(this.ix.diffCase);
+    res.sideOmega[0] = s.memberSpeed(this.ix.left);
+    res.sideOmega[1] = s.memberSpeed(this.ix.right);
+    res.slipping = this.ix.lsd >= 0 && s.state[this.ix.lsd] === SLIP;
+    res.lsdNm = this.ix.lsd >= 0 ? Math.abs(s.torque[this.ix.lsd]!) : 0;
+    res.wheelSlip[0] = b.omega[l]! * b.rEff[l]! - res.ground[0];
+    res.wheelSlip[1] = b.omega[r]! * b.rEff[r]! - res.ground[1];
+    return res;
+  }
+
+  angles(out?: RigAngles): RigAngles {
+    const s = this.veh.solver;
+    const b = this.veh.bus;
+    const [l, r] = this.cd.driven;
+    const res: RigAngles = out ?? { propFront: 0, pinion: 0, diffCase: 0, sides: [0, 0], wheels: [0, 0], roads: [0, 0] };
+    res.propFront = s.memberAngle(this.ix.prop);
+    res.pinion = s.memberAngle(this.ix.pinion);
+    res.diffCase = s.memberAngle(this.ix.diffCase);
+    res.sides[0] = s.memberAngle(this.ix.left);
+    res.sides[1] = s.memberAngle(this.ix.right);
+    res.wheels[0] = b.angle[l]!;
+    res.wheels[1] = b.angle[r]!;
+    res.roads[0] = this.roads[0];
+    res.roads[1] = this.roads[1];
+    return res;
+  }
+
+  /** The device as built now. */
+  get def(): DifferentialDef {
+    return deviceDef(this.device, this.o.factory, this.preloadNm);
+  }
+
+  private rebuild(): void {
+    this.cd = this.o.build(this.def);
+    const car = this.cd.car;
+    this.chassis = new TurningChassis(longitudinalSpec(car), car.body.trackFrontM, car.body.trackRearM);
+    this.chassis.curvature = this.radius ? 1 / this.radius : 0;
+    this.veh = carVehicle(this.cd, this.chassis);
+    const s = this.veh.solver;
+    const core = s.core;
+    const w = RIG_RPM * RAD;
+    s.drive[memberIndex(core, CRANK)] = w;
+    core.coords.forEach((id, k) => {
+      if (id === CRANK || id === DISC) s.phiDot[k] = w;
+    });
+    s.command[elementIndex(core, this.cd.gears[0]!.element)] = 600;
+    const output = this.cd.box.spec.output;
+    const has = (id: string) => core.members.includes(id);
+    this.ix = {
+      prop: memberIndex(core, has(PROP_FRONT) ? PROP_FRONT : output),
+      pinion: memberIndex(core, has(PINION) ? PINION : output),
+      diffCase: memberIndex(core, has(DIFF_CASE) ? DIFF_CASE : output),
+      left: memberIndex(core, SIDE_LEFT),
+      right: memberIndex(core, SIDE_RIGHT),
+      clutch: elementIndex(core, CLUTCH),
+      lsd: core.elements.ids.indexOf(LSD),
+    };
+    this.going = false;
+    this.goneAt = 0;
+    this.holdS = 0;
+    this.roads[0] = this.roads[1] = 0;
+    this.carryS = 0;
+    this.applyRoad();
+  }
+
+  private applyRoad(): void {
+    const ch = this.chassis;
+    ch.gradeRad = Math.atan(this.gradeValue);
+    const [l, r] = this.cd.driven;
+    this.grounds.forEach((g, side) => {
+      const slot = side === 0 ? l : r;
+      ch.surfaceMu[slot] = g === 'ice' ? SURFACE_MU.ice : SURFACE_MU.dry;
+      ch.lifted[slot] = g === 'air' ? 1 : 0;
+    });
+  }
+}
+

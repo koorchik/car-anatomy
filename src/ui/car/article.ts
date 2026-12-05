@@ -36,6 +36,7 @@ function layoutText(car: CarRecord): string {
 /** What an unverified path of the record names, for the article. */
 const unverifiedName = (path: string): string =>
   ({
+    years: t('роки випуску'),
     massBasis: t('що саме включає маса'),
     mount: t('куди дивиться двигун'),
     'body.frontShare': t('розподіл ваги між осями'),
@@ -44,13 +45,17 @@ const unverifiedName = (path: string): string =>
     'body.trackRearM': t('колія ззаду'),
     'dimensions.frontOverhangM': t('звис спереду'),
     'dimensions.rearOverhangM': t('звис ззаду'),
+    'dimensions.groundClearanceM': t('дорожній просвіт'),
     'dimensions.profile': t('профіль кузова'),
     'packaging.crankFront': t('де стоїть двигун'),
     'packaging.bay': t('межі моторного відсіку'),
+    'packaging.exhaustExit': t('де зріз вихлопу'),
     'packaging.exhaustExit.at': t('де зріз вихлопу'),
     'packaging.fuelTank': t('де бак'),
     'packaging.radiator': t('де радіатор'),
     'packaging.intercooler': t('де інтеркулер'),
+    'packaging.intercooler.at': t('де інтеркулер'),
+    'published.zeroTo100S': t('розгін 0–100 км/год'),
   })[path] ?? path;
 
 const source = (href: string): string => {

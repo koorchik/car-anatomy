@@ -70,6 +70,12 @@ export const SUMP_CARS: SumpCar[] = [
     sources: ['https://gm-techlink.com/wp-content/uploads/2026/02/TechLink-engine-oil-capacities-2026_B.pdf'],
     unverified: [],
   }),
+  sumpCar('porsche-911-carrera-t-992', {
+    well: 'middle',
+    note: t('Інтегрований сухий картер, як у Cayman, але двигун стоїть за задньою віссю шківом назад, тож гальмування жене оливу до маховика.'),
+    sources: ['https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf'],
+    unverified: ['oilL', 'well'],
+  }),
   // The overview's mid-engined car (stage C8c). Porsche's US technical specifications: "Integrated dry sump lubrication
   // and demand-controlled oil pump" and 8,000 rpm. No oil capacity there: the systems model's estimate.
   sumpCar('porsche-718-cayman-gt4', {
