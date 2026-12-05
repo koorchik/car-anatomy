@@ -293,7 +293,7 @@ export interface StatusCardContent {
 export interface StatusCard {
   /** The card's element, for a section that draws more than a title and a line into it. */
   readonly el: HTMLElement;
-  /** Writes the card's title and line in its tone. */
+  /** Writes the card's title and line in its tone. Cheap to call every frame: only a change touches the page. */
   set(content: StatusCardContent): void;
   show(on: boolean): void;
 }

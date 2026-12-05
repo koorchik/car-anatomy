@@ -51,7 +51,10 @@ class Card implements StatusCard {
   }
 
   set(content: StatusCardContent): void {
-    this.content = content;
+    // A live card may be written every frame: the page and the strip change only when what it says does.
+    const was = this.content;
+    if (was.title === content.title && was.text === content.text && (was.tone ?? 'info') === (content.tone ?? 'info')) return;
+    this.content = { ...content };
     this.el.dataset.tone = content.tone ?? 'info';
     this.el.innerHTML = statusCardHtml(content);
     this.changed();
