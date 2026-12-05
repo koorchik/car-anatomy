@@ -58,6 +58,16 @@ export const LAB_BACKLASH = 0.03;
  * to check against Niemann or ISO 21771]: positive shift thickens the root and thins the tip.
  */
 export const POINTED_TIP = 0.2;
+/**
+ * An undercut shallower than this, in modules, is not shown or named [lab choice]: 8 µm at module 4. The ISO rack
+ * leaves a few micrometres on 15 and 16 teeth, which no drawing or contact would notice; 14 teeth already lose 15 µm.
+ */
+export const UNDERCUT_SHOWN = 0.002;
+/**
+ * The cut teeth's ε_α under the formula's by more than this share is shown as lost contact [lab choice]: a form circle
+ * a few micrometres above the base circle already costs a fraction of a millimetre of the line next to T1.
+ */
+export const LOST_SHARE = 0.02;
 /** Points deeper than this inside the mate, mm, count as interference: well above the outline's rounding. */
 export const INTERFERENCE_MM = 0.01;
 
@@ -321,6 +331,26 @@ export function activePath(a: GearGeometry, formA: number, b: GearGeometry, form
   const end = Math.min(along(a, a.ra), lineLength - along(b, formB));
   return { start, end, length: lineLength };
 }
+
+/**
+ * The contact research §2.1's formula assumes, from the pinion's tangent point, mm: from the wheel's tip to the
+ * pinion's, as if both flanks were involute right down to the base circle and beyond. Its length over p_bt is the
+ * formula's ε_α (pair.epsAlpha). With too few teeth it starts before T1, where no involute can touch.
+ */
+export function formulaPath(lab: LabPair): { start: number; end: number } {
+  const a = lab.pinion.geometry;
+  const b = lab.wheel.geometry;
+  return { start: lab.lineLength - Math.sqrt(b.ra * b.ra - b.rb * b.rb), end: Math.sqrt(a.ra * a.ra - a.rb * a.rb) };
+}
+
+/** The stretch of the line of action the cut teeth lose against the formula, mm: at the start and at the end. */
+export function lostContact(lab: LabPair): number {
+  const f = formulaPath(lab);
+  return Math.max(0, lab.pathStart - f.start) + Math.max(0, f.end - lab.pathEnd);
+}
+
+/** Whether the lab shows the contact the cut teeth lose against the formula (LOST_SHARE). */
+export const losesContact = (lab: LabPair): boolean => lab.epsAlpha < (1 - LOST_SHARE) * lab.pair.epsAlpha;
 
 /** The lab's pair for these controls. */
 export function labPair(s: ToothLabSettings): LabPair {

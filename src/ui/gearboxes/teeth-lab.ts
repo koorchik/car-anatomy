@@ -10,9 +10,9 @@
 import { renderGearSound } from '../../audio/gear-voice.ts';
 import type { MeshWhine } from '../../drivetrain/gear-whine.ts';
 import { WHINE_GAIN } from '../../drivetrain/gear-whine.ts';
-import { undercut } from '../../drivetrain/gear-geometry.ts';
 import {
-  binds, LAB_DEFAULTS, LAB_PAIR, LAB_RANGES, LAB_RPM, labPair, labWhine, phaseInterference, POINTED_TIP, wheelAngle, type LabPair, type ToothLabSettings,
+  binds, LAB_DEFAULTS, LAB_PAIR, LAB_RANGES, LAB_RPM, labPair, labWhine, losesContact, phaseInterference, POINTED_TIP, UNDERCUT_SHOWN, wheelAngle,
+  type LabPair, type ToothLabSettings,
 } from '../../drivetrain/tooth-lab.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -233,8 +233,7 @@ export class TeethLab {
   /** The figures that do not change as the pair turns. */
   private figures(): void {
     const lab = this.lab;
-    const s = this.settings;
-    this.text('gbx-teeth-ea', lab.epsAlpha < 0.98 * lab.pair.epsAlpha
+    this.text('gbx-teeth-ea', losesContact(lab)
       ? t('{e} (за формулою {iso})', { e: num(lab.epsAlpha, 2), iso: num(lab.pair.epsAlpha, 2) })
       : num(lab.epsAlpha, 2));
     this.text('gbx-teeth-eb', num(lab.epsBeta, 2));
@@ -242,11 +241,12 @@ export class TeethLab {
     const w = labWhine(lab);
     this.text('gbx-teeth-hz', this.jammed ? t('стоїть') : t('{hz} Гц', { hz: num(w.hz) }));
     const notes: string[] = [];
-    const cut = lab.pinion.tooth.undercutMm > 0.002 * LAB_PAIR.module || undercut(s.teeth, s.shift, s.helix, LAB_PAIR.pressureAngle).undercut;
-    if (cut) {
-      notes.push(lab.epsAlpha < 0.98 * lab.pair.epsAlpha
-        ? t('Підрізання: рейка вирізала метал біля основи зубця (червоне), і контакт починається пізніше (червоний відрізок лінії зачеплення).')
-        : t('Підрізання: рейка вирізала метал біля основи зубця (червоне).'));
+    // As the figure draws them (teeth-figures.ts): the cut teeth say, not the formula's limit z = 17.
+    if (lab.pinion.tooth.undercutMm >= UNDERCUT_SHOWN * LAB_PAIR.module || lab.wheel.tooth.undercutMm >= UNDERCUT_SHOWN * LAB_PAIR.module) {
+      notes.push(t('Підрізання: рейка вирізала метал біля основи зубця (червоне).'));
+    }
+    if (losesContact(lab)) {
+      notes.push(t('Робоча ділянка коротша, ніж за формулою (червоний відрізок лінії зачеплення): вершина зубця мала б торкатися партнера там, де в нього немає евольвенти.'));
     }
     if (lab.pinion.tipThickness < POINTED_TIP) {
       notes.push(lab.pinion.tipThickness <= 0

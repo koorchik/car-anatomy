@@ -7,7 +7,7 @@
 // HTML around them, so it never flips.
 
 import {
-  contactCount, generatedOutline, involuteString, LAB_DEFAULTS, labPair, profileHalfAngle, wheelAngle, type LabGear, type LabPair, type ToothLabSettings,
+  contactCount, formulaPath, generatedOutline, involuteString, LAB_DEFAULTS, labPair, losesContact, profileHalfAngle, UNDERCUT_SHOWN, wheelAngle, type LabGear, type LabPair, type ToothLabSettings,
 } from '../../drivetrain/tooth-lab.ts';
 import { halfToothAngle } from '../../drivetrain/gear-geometry.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -32,32 +32,42 @@ const pathOf = (points: ArrayLike<number>): string => {
   return `${d}Z`;
 };
 
-/** The undercut on every tooth of a gear: between the cut flank and the involute's radial continuation, below the form circle. */
-function undercutPath(gear: LabGear, thinning: number): string {
+/**
+ * The undercut on every tooth of a gear, below the form circle: the metal the rack took from inside the involute or,
+ * under the base circle, inside its radial continuation (all the room a mate's tip needs). `fill` is that sliver,
+ * true to size; `mark` runs along the flank where it is cut in, drawn as a stroke of fixed width, because at 12 teeth
+ * the sliver is a few hundredths of a millimetre deep and would not show. A root fillet wider than the radial line is
+ * metal the tooth keeps, and stays unmarked.
+ */
+function undercutPaths(gear: LabGear, thinning: number): { fill: string; mark: string } {
   const g = gear.geometry;
   const tooth = gear.tooth;
-  if (tooth.undercutMm < 0.002 * g.module) return '';
-  const steps = 24;
-  // The involute, and under the base circle its radial continuation: all the room the mate's tip needs.
-  const ideal = (rho: number) => halfToothAngle(g, Math.max(rho, g.rb)) - thinning / (2 * g.r);
-  const cut = (rho: number) => profileHalfAngle(g, tooth, rho, thinning);
-  let d = '';
+  if (tooth.undercutMm < UNDERCUT_SHOWN * g.module) return { fill: '', mark: '' };
+  const steps = 48;
+  const ideal = (rho: number) => Math.min(halfToothAngle(g, Math.max(rho, g.rb)) - thinning / (2 * g.r), Math.PI / g.teeth);
+  const cut = (rho: number) => Math.max(0, profileHalfAngle(g, tooth, rho, thinning));
+  // Cut in by more than a micrometre: the radii of the waist, as runs of consecutive samples.
+  const radii: number[] = [];
+  for (let i = 0; i <= steps; i++) radii.push(g.rf + ((tooth.formRadius - g.rf) * i) / steps);
+  const inside = radii.map((rho) => (ideal(rho) - cut(rho)) * rho > 1e-3);
+  const xy = (rho: number, a: number) => `${(rho * Math.sin(a)).toFixed(3)} ${(rho * Math.cos(a)).toFixed(3)}`;
+  let fill = '';
+  let mark = '';
   for (let k = 0; k < g.teeth; k++) {
     const turn = (TAU * k) / g.teeth;
     for (const side of [1, -1]) {
-      const pts: Array<[number, number]> = [];
       for (let i = 0; i <= steps; i++) {
-        const rho = g.rf + ((tooth.formRadius - g.rf) * i) / steps;
-        pts.push([rho, turn + side * Math.max(0, Math.min(ideal(rho), Math.PI / g.teeth))]);
+        if (!inside[i] || (i > 0 && inside[i - 1])) continue;
+        let j = i;
+        while (j < steps && inside[j + 1]) j++;
+        const run = radii.slice(i, j + 1);
+        mark += run.map((rho, n) => `${n === 0 ? 'M' : 'L'}${xy(rho, turn + side * cut(rho))}`).join('');
+        fill += run.map((rho, n) => `${n === 0 ? 'M' : 'L'}${xy(rho, turn + side * ideal(rho))}`).join('');
+        fill += run.reverse().map((rho) => `L${xy(rho, turn + side * cut(rho))}`).join('') + 'Z';
       }
-      for (let i = steps; i >= 0; i--) {
-        const rho = g.rf + ((tooth.formRadius - g.rf) * i) / steps;
-        pts.push([rho, turn + side * Math.max(0, cut(rho))]);
-      }
-      d += pts.map(([r, a], i) => `${i === 0 ? 'M' : 'L'}${(r * Math.sin(a)).toFixed(3)} ${(r * Math.cos(a)).toFixed(3)}`).join('') + 'Z';
     }
   }
-  return d;
+  return { fill, mark };
 }
 
 /** The mesh in the transverse section through the middle of the face, close up round the pitch point. */
@@ -97,31 +107,38 @@ export class MeshFigure {
     el('circle', { cx: 0, cy: wc, r: g2.rb, class: 'base' }, w);
     this.pinion = el('g', {}, w);
     el('path', { d: pathOf(generatedOutline(g1, lab.pinion.tooth, 28, lab.thinning)), class: 'gear pinion' }, this.pinion);
-    const cut = undercutPath(lab.pinion, lab.thinning);
-    if (cut) el('path', { d: cut, class: 'undercut' }, this.pinion);
+    this.undercut(lab.pinion, lab.thinning, this.pinion);
     const wheelGroup = el('g', { transform: `translate(0 ${wc.toFixed(3)})` }, w);
     this.wheel = el('g', {}, wheelGroup);
     el('path', { d: pathOf(generatedOutline(g2, lab.wheel.tooth, 28, lab.thinning)), class: 'gear wheel' }, this.wheel);
-    const wheelCut = undercutPath(lab.wheel, lab.thinning);
-    if (wheelCut) el('path', { d: wheelCut, class: 'undercut' }, this.wheel);
+    this.undercut(lab.wheel, lab.thinning, this.wheel);
     const [x1, y1] = this.onLine(0);
     const [x2, y2] = this.onLine(lab.lineLength);
     el('line', { x1, y1, x2, y2, class: 'line' }, w);
     const [a1, b1] = this.onLine(lab.pathStart);
     const [a2, b2] = this.onLine(lab.pathEnd);
     el('line', { x1: a1, y1: b1, x2: a2, y2: b2, class: 'active' }, w);
-    // Where the formula would have the contact start (the wheel's tip on the line) and the cut pinion cannot: an
-    // undercut pinion has no involute there, so that stretch is lost.
-    const wheelTip = lab.lineLength - Math.sqrt(g2.ra * g2.ra - g2.rb * g2.rb);
-    if (lab.pathStart - wheelTip > 0.05 * g1.module) {
-      const [l1, m1] = this.onLine(wheelTip);
-      el('line', { x1: l1, y1: m1, x2: a1, y2: b1, class: 'lost' }, w);
+    // Where research §2.1's formula has the contact and the cut teeth cannot: a tip would touch its mate below the
+    // mate's form circle, where it has no involute (with too few teeth, beyond the tangent point T1 even), so that
+    // stretch is lost.
+    const formula = formulaPath(lab);
+    for (const [from, to] of [[formula.start, lab.pathStart], [lab.pathEnd, formula.end]] as const) {
+      if (!losesContact(lab) || to - from <= 0.01 * g1.module) continue;
+      const [l1, m1] = this.onLine(from);
+      const [l2, m2] = this.onLine(to);
+      el('line', { x1: l1, y1: m1, x2: l2, y2: m2, class: 'lost' }, w);
     }
     el('circle', { cx: 0, cy: rw, r: 0.35 * g1.module, class: 'pitch-point' }, w);
     this.dots.length = 0;
     for (let i = 0; i < 4; i++) this.dots.push(el('circle', { r: 0.42 * g1.module, class: 'contact', visibility: 'hidden' }, w));
     w.appendChild(this.overlapGroup);
     this.overlapGroup.replaceChildren();
+  }
+
+  private undercut(gear: LabGear, thinning: number, parent: SVGGElement): void {
+    const { fill, mark } = undercutPaths(gear, thinning);
+    if (fill) el('path', { d: fill, class: 'undercut' }, parent);
+    if (mark) el('path', { d: mark, class: 'undercut-mark' }, parent);
   }
 
   private onLine(s: number): [number, number] {

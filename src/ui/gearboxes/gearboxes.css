@@ -1381,6 +1381,14 @@ body.gbx-car .gbx-demo p {
   stroke: none;
 }
 
+.gbx-teeth-fig .undercut-mark {
+  fill: none;
+  stroke: #d6301e;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .gbx-teeth-fig .base {
   fill: none;
   stroke: #1d6f9f;

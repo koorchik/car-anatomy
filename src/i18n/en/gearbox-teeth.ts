@@ -43,8 +43,8 @@ export const GEARBOX_TEETH_EN: Record<string, string> = {
   '{e} (за формулою {iso})': '{e} ({iso} by the formula)',
   'стоїть': 'stands still',
   '{hz} Гц': '{hz} Hz',
-  'Підрізання: рейка вирізала метал біля основи зубця (червоне), і контакт починається пізніше (червоний відрізок лінії зачеплення).':
-    'Undercut: the rack has cut metal away at the root of the tooth (red), and the contact starts later (the red stretch of the line of action).',
+  'Робоча ділянка коротша, ніж за формулою (червоний відрізок лінії зачеплення): вершина зубця мала б торкатися партнера там, де в нього немає евольвенти.':
+    'The active stretch is shorter than the formula says (the red stretch of the line of action): a tooth tip would have to touch its mate where the mate has no involute.',
   'Підрізання: рейка вирізала метал біля основи зубця (червоне).': 'Undercut: the rack has cut metal away at the root of the tooth (red).',
   'Вершина загострена: бічні сторони зубця сходяться нижче кола вершин.': 'Pointed tip: the tooth\'s flanks meet below the tip circle.',
   'Вершина затонка: {s} модуля, а треба щонайменше {min}.': 'Tip too thin: {s} of a module, at least {min} is needed.',

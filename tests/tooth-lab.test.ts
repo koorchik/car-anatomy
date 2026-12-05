@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { halfToothAngle, undercut } from '../src/drivetrain/gear-geometry.ts';
 import { whineFactor } from '../src/drivetrain/gear-whine.ts';
 import {
-  binds, contactCount, cutGear, generatedOutline, LAB_BACKLASH, LAB_DEFAULTS, LAB_PAIR, LAB_RANGES, labPair, labWhine, meanContact, phaseInterference,
-  POINTED_TIP, profileHalfAngle,
+  binds, contactCount, cutGear, formulaPath, generatedOutline, LAB_BACKLASH, LAB_DEFAULTS, LAB_PAIR, LAB_RANGES, labPair, labWhine, lostContact, meanContact,
+  phaseInterference, POINTED_TIP, profileHalfAngle,
 } from '../src/drivetrain/tooth-lab.ts';
 
 const at = (change: Partial<typeof LAB_DEFAULTS>) => labPair({ ...LAB_DEFAULTS, ...change });
@@ -54,6 +54,21 @@ describe('undercut', () => {
     expect(lab.epsAlpha).toBeLessThan(0.9 * lab.pair.epsAlpha);
     // It is the room the wheel's tip needs: the pair does not bind.
     expect(binds(lab)).toBe(false);
+  });
+
+  it('the formula\'s path is research §2.1\'s ε_α, and the cut teeth lose part of it only when a tip has no involute to meet', () => {
+    for (const change of [{}, { teeth: 12 }, { teeth: 12, shift: 5 / 17 }, { helix: 25 }, { teeth: 40, shift: -0.3 }]) {
+      const lab = at(change);
+      const f = formulaPath(lab);
+      expect((f.end - f.start) / lab.pbt, JSON.stringify(change)).toBeCloseTo(lab.pair.epsAlpha, 9);
+      // ε_α of the cut teeth is the formula's less the stretch lost.
+      expect(lab.epsAlpha, JSON.stringify(change)).toBeCloseTo(lab.pair.epsAlpha - lostContact(lab) / lab.pbt, 9);
+    }
+    expect(lostContact(at({}))).toBe(0);
+    // 12 teeth: the wheel's tip would meet the pinion before T1, where there is no involute at all.
+    const few = at({ teeth: 12 });
+    expect(formulaPath(few).start).toBeLessThan(0);
+    expect(lostContact(few)).toBeGreaterThan(0.2 * few.pbt);
   });
 
   it('is gone with the shift x = (17 − z)/17', () => {
