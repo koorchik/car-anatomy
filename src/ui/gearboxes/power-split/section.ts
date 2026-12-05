@@ -352,7 +352,11 @@ export class PowerSplitSection implements Section {
     if (this.mode === 'drive') {
       this.ignition.show(this.ready);
       this.el('gbp-control').querySelector<HTMLElement>('#ignition')!.textContent = this.ready ? t('Вимкнути систему') : t('Увімкнути систему');
+      return;
     }
+    // Back on the table the button starts the engine again: its own words, not the car's system.
+    const snap = this.ctx.audio.snapshot;
+    this.ignition.show(snap !== null && (snap.state === 'running' || snap.state === 'cranking'));
   }
 
   /** A fresh car on the crank, standing, its engine stopped; the old one's engine runs down under the new car's MG1. */
