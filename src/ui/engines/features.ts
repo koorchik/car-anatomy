@@ -97,6 +97,15 @@ export class EngineFeatures {
     this.toRoute();
   }
 
+  /**
+   * Off the dyno, and no more on the way there: a page whose address without m=dyno means 'off' (the designer's
+   * 'Overview' tab). A dyno still loading for an earlier address would otherwise switch on after the visitor left it.
+   */
+  dropDyno(): void {
+    this.dynoAsked = null;
+    this.dyno?.setActive(false);
+  }
+
   /** Writes what is on into the address, in place: no new history entry, the visitor's context kept. */
   private toRoute(): void {
     const s = this.section;

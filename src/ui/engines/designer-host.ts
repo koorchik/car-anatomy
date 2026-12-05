@@ -139,7 +139,7 @@ export class DesignerHost {
     } else {
       page.enter(DesignerPage.designFromRoute(route));
     }
-    if (wasShown && route.query.m !== 'dyno') this.section.features.dyno?.setActive(false);
+    if (wasShown && route.query.m !== 'dyno') this.section.features.dropDyno();
     this.syncHeading();
   }
 
