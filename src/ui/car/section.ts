@@ -2,7 +2,12 @@
 // (stage C1a), with the overview around it (stage C1b; the whole-car plan, what the visitor sees): the cars of the
 // overview and the table "All cars", the article "About this car", the chips of the systems, a system tinted under the
 // pointer, the focus with its card (`?focus=<system>`), and the way into the system's section with this car (`car=`).
-// The menu item comes with stage C1c. There is no sound here yet ("On the lift" brings it), so the engine is quiet.
+// The menu's item for cars leads here (stage C1c). There is no sound here yet ("On the lift" brings it), so the engine is
+// quiet.
+//
+// Budget (the whole-car plan, performance budget). The models leave out their small inner parts until a system of
+// theirs is in focus (scene/car/detail.ts), and on a phone the floor has no shadow, so the car stays within the draw
+// calls the plan allows.
 //
 // Focus. A click on a system (or its chip) brings the camera to it in 0.8 s, the models it has no part in fade to a
 // ghost (setGhost), and its card shows its figures. The address takes `?focus=` in place, without a history entry,
@@ -156,8 +161,9 @@ export class CarSection implements Section {
       lastHover = now;
       this.tint(systemAt(event.clientX, event.clientY));
     });
-    canvas.addEventListener('pointerleave', () => {
-      if (this.shown && !this.focused) this.tint(null);
+    // A touch leaves the canvas as it lifts, right after its tint: only the mouse's leaving clears it.
+    canvas.addEventListener('pointerleave', (event) => {
+      if (this.shown && !this.focused && event.pointerType === 'mouse') this.tint(null);
     });
     let down: { x: number; y: number } | null = null;
     canvas.addEventListener('pointerdown', (event) => {
@@ -259,7 +265,6 @@ export class CarSection implements Section {
     const { stage, slots, audio, keys } = this.ctx;
     audio.suspend();
     const canvas = stage.renderer.domElement;
-    const navCurrent = slots.root.querySelector<HTMLElement>('.sections a.current');
     const results = slots.results.parent;
     const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const panel = slots.root.querySelector<HTMLElement>('#panel');
@@ -271,6 +276,8 @@ export class CarSection implements Section {
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), FIT.wide),
       // The car turns slowly on show, as an engine does.
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), true),
+      // No floor shadow on a phone: the shadow pass would draw every big body a second time.
+      this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     ];
     if (panelToggle) this.borrowed.push(this.borrow(() => panelToggle.textContent ?? '', (v) => (panelToggle.textContent = v), t('Про це авто')));
     if (panel) {
@@ -283,10 +290,6 @@ export class CarSection implements Section {
       const before = scaleBar.getAttribute('title');
       scaleBar.setAttribute('title', t('Довжина цього відрізка в натурі'));
       this.borrowed.push(() => (before === null ? scaleBar.removeAttribute('title') : scaleBar.setAttribute('title', before)));
-    }
-    if (navCurrent) {
-      navCurrent.classList.remove('current');
-      this.borrowed.push(() => navCurrent.classList.add('current'));
     }
     // The body's classes are another section's modes (the engine designer's, the dyno's) but for the shell's own.
     const body = document.body;
@@ -480,6 +483,7 @@ export class CarSection implements Section {
 
   layout(viewport: Viewport): PanelSizes {
     this.small = viewport.small;
+    if (this.shown) this.ctx.stage.setShadows(!viewport.small);
     // A long car seen from three quarters reaches past a phone's narrow sides at the engines' fit.
     if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : viewport.small ? FIT.phone : FIT.wide;
     // The card of the system in focus: at the top of the right panel on a wide screen, at the bottom of the stage on a

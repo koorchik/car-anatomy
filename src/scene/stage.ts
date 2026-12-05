@@ -240,6 +240,22 @@ export class Stage {
     if (this.groundSize !== null) this.floor.scale.set(this.groundSize, this.groundSize, 1);
   }
 
+  /** Whether the key light casts shadows on the floor (setShadows). */
+  get shadows(): boolean {
+    return this.renderer.shadowMap.enabled;
+  }
+
+  /**
+   * Turns the floor's shadow on or off: off, the shadow pass and the floor are not drawn (a whole car on a phone). The
+   * light's castShadow goes with it, so every material is rebuilt for the change of lights.
+   */
+  setShadows(on: boolean): void {
+    if (on === this.renderer.shadowMap.enabled) return;
+    this.renderer.shadowMap.enabled = on;
+    this.key.castShadow = on;
+    this.floor.visible = on;
+  }
+
   /** The resolution drawn now, as a share of the device's: 1, 0.8 or 0.6. A section may draw less detail below 1. */
   get qualityLevel(): number {
     return this.quality.scale;

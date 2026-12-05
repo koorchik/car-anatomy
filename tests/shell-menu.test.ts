@@ -39,10 +39,18 @@ describe('menu', () => {
     expect(tabs('#/engines/i4').map((tab) => tab.label)).toEqual(['Каталог', 'Свій двигун', 'Олива на треку']);
   });
 
+  it('leads «Авто» to the overview of the first car, which is not the home page', () => {
+    const car = menuItems(SECTIONS, parseRoute('#/car/civic-type-r-fk8?focus=engine')).find((item) => item.id === 'car');
+    expect(car).toMatchObject({ label: 'Авто', href: '#/car/civic-type-r-fk8', current: true });
+    expect(menuItems(SECTIONS, parseRoute('#/engines/i4')).find((item) => item.id === 'car')!.current).toBe(false);
+    expect(routeEntry(parseRoute(''), SECTIONS)!.id).toBe('engines');
+  });
+
   it('lets the router put the visitor context on every link', () => {
     const items = menuItems(SECTIONS, parseRoute('#/designer?car=civic-type-r-fk8'), (hash) => `${hash}?car=civic-type-r-fk8`);
-    expect(items[0]!.href).toBe('#/engines/v8-cross?car=civic-type-r-fk8');
-    expect(items[0]!.tabs.map((tab) => tab.href)).toEqual(['#/engines/v8-cross?car=civic-type-r-fk8', '#/designer?car=civic-type-r-fk8', '#/sump?car=civic-type-r-fk8']);
+    const engines = items.find((item) => item.id === 'engines')!;
+    expect(engines.href).toBe('#/engines/v8-cross?car=civic-type-r-fk8');
+    expect(engines.tabs.map((tab) => tab.href)).toEqual(['#/engines/v8-cross?car=civic-type-r-fk8', '#/designer?car=civic-type-r-fk8', '#/sump?car=civic-type-r-fk8']);
   });
 
   it('leads back to the car the visitor came from, with the system of the page in focus', () => {
