@@ -25,7 +25,7 @@ import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import type { GearboxDesign } from './design.ts';
 import { designBuild, designLayout } from './to-spec.ts';
-import { designDifferential, designVehicle } from './vehicle.ts';
+import { designDifferential, designVehicle, type DesignEngine } from './vehicle.ts';
 import { G } from '../vehicle/constants.ts';
 
 const RPM = 30 / Math.PI;
@@ -54,9 +54,9 @@ function designCar(d: GearboxDesign): CarRecord {
   };
 }
 
-/** The design in its car as the core drives it. */
-export function designCarDrive(d: GearboxDesign): CarDrive {
-  const v = designVehicle(d);
+/** The design in its car as the core drives it; `engineOf`: an engine of the engine designer, as the car builder's. */
+export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDrive {
+  const v = designVehicle(d, engineOf);
   const car = designCar(d);
   const { box } = designBuild(d);
   const record = driveCarById(d.car);

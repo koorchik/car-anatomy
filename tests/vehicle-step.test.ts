@@ -3,7 +3,10 @@
 // a load restored from a snapshot goes on bit for bit; the scripted drive pulls away and shifts up four times, each
 // drop landing where the gear ratios put it. drivetrain-dynamics 13 and 16 test the stall and the hand-over. On the
 // lift (stage C2) the Civic's wheels hang: the steady wheel speed, the open and the helical differential with one wheel
-// braked, the energy, and the hand-over on mute.
+// braked, the energy, and the hand-over on mute. On the whole chassis (stage C6a) the car of a build drives the straight:
+// the chassis crosses threads as plain data and runs as before, the step does not matter, a step costs few
+// microseconds, a snapshot goes on bit for bit, the straight's run gives the quasi-static 0–100 km/h, and a mute
+// mid-launch goes on from the same speed.
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
@@ -28,6 +31,13 @@ import { HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, lockOfTbr } from
 import { liftLoadSpec, overallRatio } from '../src/drivetrain/lift-load.ts';
 import type { DifferentialDef } from '../src/drivetrain/spec.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
+import { factoryBuild } from '../src/car-designer/build.ts';
+import { driveOf } from '../src/car-designer/drive.ts';
+import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
+import { buildChassis } from '../src/suspension/chassis.ts';
+import { chassisCore, chassisFromCore } from '../src/suspension/chassis-core.ts';
+import { FreeCar } from '../src/suspension/free-car.ts';
+import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 
 const cd = buildCarDrive('bmw-m3-e30');
 const spec = vehicleLoadSpec(cd);
@@ -350,5 +360,142 @@ describe('on the lift (stage C2)', () => {
     run(b.sim, 1);
     expect(b.load.vehicle.bus.omega[lcd.driven[0]]).toBe(0);
     expect(Math.abs(b.load.vehicle.bus.omega[right]! / a.load.vehicle.bus.omega[right]! - 1)).toBeLessThan(0.02);
+  });
+});
+
+describe('on the whole chassis (stage C6a)', () => {
+  // The car builder's factory builds on the free car of the suspensions (road-chassis.ts), with the straight's run.
+  const drives = Object.fromEntries(['civic-type-r-fk8', 'porsche-911-carrera-t-992'].map((id) => [id, driveOf(factoryBuild(id))]));
+  const civicRun = drives['civic-type-r-fk8']!;
+  const onRoad = (d = civicRun) => {
+    const sim = new EngineSim(synthConfig(d.engine).sim);
+    const load = new VehicleLoad(d.spec);
+    sim.attach(new LoadedCrank(d.map, load));
+    return { sim, load };
+  };
+  /** The straight's run from the engine idling: speeds every 0.1 s from the launch, and the times it gave. */
+  const launch = (d = civicRun, dt = 1 / 3000, seconds = 10) => {
+    const { sim, load } = onRoad(d);
+    sim.startImmediately();
+    for (let i = 0, n = Math.round(1 / dt); i < n; i++) sim.step(dt);
+    load.command({ kind: 'vehicle', action: 'launch', on: true });
+    const speeds: number[] = [];
+    let t = 0;
+    let moved = -1;
+    let to100 = -1;
+    for (let i = 0, n = Math.round(seconds / dt); i < n; i++) {
+      if (i % Math.round(0.1 / dt) === 0) speeds.push(load.chassis.v);
+      sim.step(dt);
+      t += dt;
+      if (moved < 0 && load.chassis.v > 0.15) moved = t;
+      if (to100 < 0 && load.chassis.v >= 100 / 3.6) to100 = t - moved;
+    }
+    return { sim, load, speeds, to100 };
+  };
+  const ref = launch();
+
+  it('crosses threads as plain data: the chassis from chassisCore runs the free car as the one built here', () => {
+    const chassis = buildChassis(catalogueChassis(civicRun.perf.chassisDesign!));
+    const a = new FreeCar(chassis);
+    const b = new FreeCar(chassisFromCore(structuredClone(chassisCore(chassis))));
+    for (const car of [a, b]) {
+      car.place(0, 0, 0, 15, 0);
+      car.steer = 0.05;
+      car.setDrive(1);
+    }
+    for (let i = 0; i < 2000; i++) {
+      a.step(0.001);
+      b.step(0.001);
+    }
+    expect(b.yaw).toBe(a.yaw);
+    expect(Array.from(b.sim.pos)).toEqual(Array.from(a.sim.pos));
+    expect(createLoad(structuredClone(civicRun.spec))).toBeInstanceOf(VehicleLoad);
+  });
+
+  it('stands on its wheels at rest: the loads add up to the weight, and the body does not move', () => {
+    const { sim, load } = onRoad();
+    sim.startImmediately();
+    for (let i = 0; i < 3000; i++) sim.step(1 / 1000);
+    const fz = load.vehicle.bus.fz;
+    expect(fz.reduce((s, x) => s + x, 0)).toBeCloseTo(civicRun.perf.massKg * 9.81, -1);
+    expect(Math.abs(load.chassis.v)).toBeLessThan(1e-3);
+  });
+
+  it('drives the straight\'s run: launch, upshifts, the brakes from 105 km/h to a stop, the automatic driver on the line', () => {
+    const { load } = launch(civicRun, 1 / 1000, 14);
+    const road = load.chassis as RoadChassis;
+    expect(load.launch!.phase).toBe('off');
+    expect(Math.abs(load.chassis.v)).toBeLessThan(0.1);
+    expect(road.x).toBeGreaterThan(150);
+    expect(Math.abs(road.car.y)).toBeLessThan(0.05);
+    expect(Math.abs(road.car.yaw)).toBeLessThan(0.005);
+  });
+
+  it('gives the speed curve of h = 1/3000 s to 1 % at h = 1/1000 s over 10 s, the whole chassis on the real engine', () => {
+    const run = launch(civicRun, 1 / 1000);
+    expect(Math.max(...ref.speeds)).toBeGreaterThan(100 / 3.6);
+    const n = Math.min(run.speeds.length, ref.speeds.length);
+    for (let i = 0; i < n; i++) {
+      expect(Math.abs(run.speeds[i]! - ref.speeds[i]!), `t = ${(i * 0.1).toFixed(1)} s`).toBeLessThan(0.01 * ref.speeds[i]! + 0.01);
+    }
+  });
+
+  it.each(Object.keys(drives))('the straight\'s 0–100 km/h of %s lands within 5 % of the builder\'s quasi-static figure', (id) => {
+    const d = drives[id]!;
+    const run = id === 'civic-type-r-fk8' ? ref : launch(d);
+    expect(run.to100).toBeGreaterThan(0);
+    expect(Math.abs(run.to100 / d.perf.zeroTo100S! - 1)).toBeLessThan(0.05);
+  });
+
+  it('steps within the plan\'s budget: the car on the crank, its drivetrain, four tyres and the free car', () => {
+    // Whole-car plan, the real-time budget: the drivetrain to 10 µs and the wheels, tyres and ChassisSim to 8 µs a step;
+    // in Node with the margin the drivetrain's own test keeps (tests/drivetrain-perf).
+    const { load } = launch(civicRun, 1 / 3000, 3);
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 300, engineInertia: civicRun.map.inertia, state: 'running' };
+    for (let i = 0; i < 3000; i++) load.step(input, 1 / 3000);
+    const n = 30000;
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) load.step(input, 1 / 3000);
+    const us = ((performance.now() - t0) / n) * 1000;
+    expect(us).toBeLessThan(40);
+  });
+
+  it('a snapshot taken mid-launch goes on bit for bit, the chassis, the driver and the run with it', () => {
+    const { load } = launch(civicRun, 1 / 3000, 2.5);
+    expect(load.launch!.phase).not.toBe('off');
+    const copy = new VehicleLoad(civicRun.spec);
+    copy.restore(structuredClone(load.snapshot()));
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+    for (let i = 0; i < 3000; i++) {
+      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      const a = load.step(input, 1 / 3000);
+      const b = copy.step(input, 1 / 3000);
+      expect(b.torqueNm).toBe(a.torqueNm);
+    }
+    expect(copy.snapshot().values).toEqual(load.snapshot().values);
+  });
+
+  it('mute mid-launch: the other thread\'s copy goes on from the same speed and keeps driving the run', () => {
+    // As Drive does it: the copy restores the car and adopts the engine's state and speed.
+    const a = launch(civicRun, 1 / 3000, 3);
+    const b = onRoad();
+    b.sim.start();
+    b.load.restore(structuredClone(a.load.snapshot()));
+    b.sim.adopt(a.sim.state, a.sim.rpm);
+    expect(b.load.chassis.v).toBe(a.load.chassis.v);
+    expect(b.load.launch!.phase).toBe(a.load.launch!.phase);
+    for (let i = 0; i < 3000; i++) {
+      a.sim.step(1 / 3000);
+      b.sim.step(1 / 3000);
+    }
+    expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.01);
+  });
+
+  it('the visitor\'s lever ends the run and gives the car back with the auto clutch', () => {
+    const { load } = launch(civicRun, 1 / 1000, 2);
+    expect(load.launch!.on).toBe(true);
+    load.command({ kind: 'vehicle', action: 'gear', gear: 'N' });
+    expect(load.launch!.on).toBe(false);
+    expect(load.control.autoClutch).toBe(true);
   });
 });

@@ -6,7 +6,8 @@
 //   4. wheel.ts integrates every wheel, linear-implicit in the tyre force;
 //   5. the chassis moves the body.
 // The drivetrain and the wheels see each other only through the WheelBus, so a ChassisSim can replace the
-// longitudinal chassis without a change here. Anchor slots past the wheels (the crank of VehicleLoad) are the caller's
+// longitudinal chassis without a change here; a chassis that turns the car (FreeCar, stage C6a) runs the combined tyre
+// pass itself (ChassisPort.tyrePass). Anchor slots past the wheels (the crank of VehicleLoad) are the caller's
 // to write. No DOM: the worklet runs it inside VehicleLoad (vehicle-load.ts).
 
 import type { DrivetrainCore } from '../drivetrain/core.ts';
@@ -25,6 +26,8 @@ export interface VehicleStepSpec {
   wheelInertia: ArrayLike<number>;
   /** The propshaft spring, whose torque reacts on the body; −1 without one. */
   propshaft: number;
+  /** The wheels' bus, when the chassis already holds one (FreeCar); a new one otherwise. */
+  bus?: WheelBus;
 }
 
 export class VehicleStep {
@@ -48,7 +51,7 @@ export class VehicleStep {
     this.tyreStates = Array.from({ length: WHEELS }, () => ({ u: 0 }));
     this.wheelInertia = Float64Array.from(spec.wheelInertia);
     this.propshaft = spec.propshaft;
-    this.bus = newWheelBus();
+    this.bus = spec.bus ?? newWheelBus();
     const S = spec.core.springs;
     this.hubs = [];
     for (let j = 0; j < S.ids.length; j++) if (S.anchor[j]! >= 0 && S.anchor[j]! < WHEELS) this.hubs.push([j, S.anchor[j]!]);
@@ -57,7 +60,8 @@ export class VehicleStep {
   step(dt: number): void {
     const { bus, solver } = this;
     this.chassis.preStep(bus);
-    for (let i = 0; i < WHEELS; i++) {
+    if (this.chassis.tyrePass) this.chassis.tyrePass(bus, dt);
+    else for (let i = 0; i < WHEELS; i++) {
       this.tyres[i]!.step(this.tyreStates[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.fz[i]!, bus.surfaceMu[i]!, dt, this.force);
       bus.fx[i] = this.force.fx;
       bus.dFxdOmega[i] = this.force.dFxdOmega;
