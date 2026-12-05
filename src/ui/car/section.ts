@@ -292,9 +292,12 @@ export class CarSection implements Section {
     } else if (this.focused || route.query.focus !== undefined) {
       this.setFocus(null, first || placed ? 0 : undefined);
     }
+    // The lap lets go first: leaving it silences the overview (audio.suspend), which must come before the lift takes
+    // the sound back on the way from the lap to the lift.
+    const lap = route.query.m === 'lap' && hasCarLap(carId);
+    if (!lap) this.closeLap();
     this.setLift(route.query.m === 'lift');
-    if (route.query.m === 'lap' && hasCarLap(carId)) this.openLap(route);
-    else this.closeLap();
+    if (lap) this.openLap(route);
   }
 
   /** Into the car's lap, or another car or place in it: the mode's chunk first, then the camera behind the car. */

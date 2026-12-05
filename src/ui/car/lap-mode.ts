@@ -126,6 +126,10 @@ export class CarLapMode {
   private readonly state: ReplayState = newReplayState();
   private readonly follow = newLapFollow();
   private readonly frameState: CarFrame = carFrame();
+  /** The overview's pose, level with the wheels straight and the engine stopped; only read. */
+  private readonly restFrame: CarFrame = carFrame();
+  /** The car's rolling radii, front and rear, m. */
+  private radii = { front: 0.3, rear: 0.3 };
   /** The road under the car's centre of mass in the assembly's frame: the body rolls and pitches about it. */
   private readonly pivot = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion();
@@ -187,7 +191,11 @@ export class CarLapMode {
     this.$('car-lap-tyres').append(this.circles.element);
     this.$('car-lap-go').addEventListener('click', () => this.setPlaying(!this.playing));
     this.$('car-lap-speed').addEventListener('click', () => this.setSpeed(this.speed === 1 ? SLOW : 1));
-    this.$('car-lap-sound').addEventListener('click', () => this.setSoundOn(!this.soundOn));
+    this.$('car-lap-sound').addEventListener('click', () => {
+      // The audio starts inside the click, where a browser lets a page make sound; the frame drives it after that.
+      if (!this.soundOn && this.model) void this.ctx.audio.drive(this.model.engine).ensureAudio();
+      this.setSoundOn(!this.soundOn);
+    });
     this.$('car-lap-restart').addEventListener('click', () => this.seek(0));
     this.map.element.addEventListener('click', (e) => {
       const rect = this.map.element.getBoundingClientRect();
@@ -243,6 +251,7 @@ export class CarLapMode {
       this.car = car;
       this.model = model;
       this.pivot.copy(toScene(cgPoint(car))).setY(0);
+      this.radii = tyreRadiiM(car);
       this.gears.clear();
       this.neutral = null;
       this.tacho.configure(model.engine.spec.redlineRpm);
@@ -261,6 +270,8 @@ export class CarLapMode {
     this.playing = false;
     this.setSound(null);
     this.soundOn = false;
+    // Another page may give the one Drive another engine before the lap comes back: it is set again then.
+    this.soundCar = '';
     if (this.model) this.rest(this.model);
     document.body.classList.remove('car-lap');
     this.ctx.slots.panelTitle.textContent = t('Про це авто');
@@ -274,7 +285,7 @@ export class CarLapMode {
   private rest(model: CarAssembly): void {
     model.group.position.set(0, 0, 0);
     model.group.quaternion.identity();
-    model.update(carFrame());
+    model.update(this.restFrame);
   }
 
   private ask(): void {
@@ -418,6 +429,8 @@ export class CarLapMode {
     if (this.soundCar !== car.id) {
       this.soundCar = car.id;
       d.setEngine(model.engine);
+      // Whatever held the crank before lets go once; the lap's load holds the revs from here on.
+      d.lock(null);
       this.soundMap = null;
     }
     const state = d.snapshot().state;
@@ -427,7 +440,6 @@ export class CarLapMode {
         if (this.active && this.soundOn && this.speed === 1) d.start();
       });
     }
-    d.lock(null);
     if (s === 'idle') {
       if (this.soundMap) d.loadCommand({ kind: 'lap-trace', action: 'off' });
       d.setPedal(0);
@@ -506,7 +518,7 @@ export class CarLapMode {
     model.group.position.y += (rs.z + xs * rs.pitch) * 10;
     model.group.quaternion.copy(this.turn);
     const car = this.car!;
-    const radii = tyreRadiiM(car);
+    const radii = this.radii;
     const f = this.frameState;
     const chassis = model.chassisModel.chassis;
     const lock = chassis.front.lock;
