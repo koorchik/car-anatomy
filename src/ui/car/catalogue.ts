@@ -11,6 +11,7 @@ import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import type { Route } from '../../shell/routes.ts';
 import { pageIndex } from '../../vehicle/links.ts';
 import { allCarsTable } from './all-cars.ts';
+import { CAR_MODES, carHasMode } from './modes.ts';
 import { OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 
 const ITEMS: readonly CatalogueItem[] = OVERVIEW_CARS.map((id) => ({ id, href: `#/car/${id}`, title: () => carById(id)?.name ?? id, variants: [] }));
@@ -35,6 +36,11 @@ export const CAR_CATALOGUE: SectionCatalogue = {
   locate,
   count: () => CAR_LIST.length,
   keep: ['m'],
+  // ← → in a mode pass over a car without it, as the drive's own list of cars once did.
+  walks: (item, route) => {
+    const mode = CAR_MODES.find((m) => m !== 'overview' && m === route.query.m);
+    return !mode || carHasMode(item, mode);
+  },
   // The car builder starts from the car shown as made, when the builder takes it as a donor.
   designerHref: (route) => {
     const at = locate(route);
