@@ -4,7 +4,7 @@
 // their lines where they always have, hidden now; SceneStatus reads the lines of the scene shown each frame and puts
 // them into cards, which touch the page only when what they say changes.
 
-import type { StatusControl, StatusTone } from '../../shell/section.ts';
+import type { StatusCard, StatusControl, StatusTone } from '../../shell/section.ts';
 import type { SceneId } from './scenes.ts';
 
 /** A line a scene writes and the card it goes into: 'event' says what the scene is doing, the others what went wrong or is busy. */
@@ -35,6 +35,7 @@ const SOURCES: Partial<Record<SceneId, readonly StatusSource[]>> = {
 };
 
 const CARDS = ['event', 'alarm', 'busy'] as const;
+const NONE: readonly StatusSource[] = [];
 
 /** The lines a scene shows as cards; none for a scene whose dash says it all. */
 export const statusSources = (scene: SceneId): readonly StatusSource[] => SOURCES[scene] ?? [];
@@ -51,26 +52,46 @@ export class SceneStatus {
   private readonly status: StatusControl;
   private readonly find: (id: string) => HTMLElement | null;
   private readonly lines = new Map<string, HTMLElement | null>();
+  /** The cards by name, fetched once: the shell keeps one card per section and name. */
+  private readonly cards = new Map<StatusSource['card'], StatusCard>();
+  /** What each card says now, the source and its line (none: hidden), so that a frame with nothing new builds nothing. */
+  private readonly said = new Map<StatusSource['card'], { source: StatusSource | null; line: string }>();
 
   constructor(status: StatusControl, find: (id: string) => HTMLElement | null) {
     this.status = status;
     this.find = find;
   }
 
-  /** Writes the cards of the scene shown; null hides them all (the section leaves). */
+  /** Writes the cards of the scene shown; null hides them all (the section leaves). Called every frame. */
   update(scene: SceneId | null): void {
-    const sources = scene ? statusSources(scene) : [];
+    const sources = scene ? statusSources(scene) : NONE;
     for (const key of CARDS) {
-      const source = sources.find((s) => s.card === key);
-      const card = this.status.card(key);
+      let source: StatusSource | undefined;
+      for (const s of sources) if (!source && s.card === key) source = s;
       const line = source ? this.line(source.id) : '';
-      if (!scene || !source || !line) {
+      const shown = source && line ? source : null;
+      let said = this.said.get(key);
+      if (said && said.source === shown && said.line === line) continue;
+      if (!said) this.said.set(key, (said = { source: null, line: '' }));
+      said.source = shown;
+      said.line = line;
+      const card = this.card(key);
+      if (!shown) {
         card.show(false);
         continue;
       }
-      card.set(statusContent(source, line));
+      card.set(statusContent(shown, line));
       card.show(true);
     }
+  }
+
+  private card(key: StatusSource['card']): StatusCard {
+    let card = this.cards.get(key);
+    if (!card) {
+      card = this.status.card(key);
+      this.cards.set(key, card);
+    }
+    return card;
   }
 
   private line(id: string): string {
