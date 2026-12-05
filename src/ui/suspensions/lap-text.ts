@@ -8,8 +8,8 @@ import type { LapMoment, MomentKind } from '../../suspension/lap-wheels.ts';
 import type { Track } from '../../vehicle/track.ts';
 
 const FORMATS = [0, 1, 2].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
-/** A number in the visitor's locale with a typographic minus. */
-export const num = (v: number, digits = 1): string => FORMATS[digits]!.format(v).replace('-', '−');
+/** A number in the visitor's locale with a typographic minus; a value that rounds to zero has none («−0,00»). */
+export const num = (v: number, digits = 1): string => FORMATS[digits]!.format(Math.abs(v) < 0.5 * 10 ** -digits ? 0 : v).replace('-', '−');
 
 /** Which wheel: outer and inner in a turn, left and right on a straight. FL FR RL RR. */
 export function wheelName(i: number, ay: number): string {
