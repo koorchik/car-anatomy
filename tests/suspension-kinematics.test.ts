@@ -5,7 +5,7 @@ import { multilink, multilinkDefaults } from '../src/suspension/templates/multil
 import { buildAxle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { buildAxleLite, rolledRollCentre } from '../src/suspension/axle-lite.ts';
 import { POSE_SIZE } from '../src/suspension/solve.ts';
-import type { AxleSpec, PivotLinkage, Vec3 } from '../src/suspension/spec.ts';
+import type { AnyCornerLinkage, AxleSpec, PivotLinkage, Vec3 } from '../src/suspension/spec.ts';
 import { cross, dot, rotateInto, sub, svd } from '../src/suspension/vec.ts';
 import { clampSetup, factorySetup, resolveCorner, SETUP_RANGES, type CornerSetup } from '../src/suspension/setup.ts';
 import { dist } from '../src/suspension/vec.ts';
@@ -35,6 +35,9 @@ import { mirrorY } from '../src/suspension/vec.ts';
 import { solidAxle, SOLID_BUMP_STOP_TRAVEL_M, SOLID_TYPICAL, type SolidAxleIntent } from '../src/suspension/templates/solid-axle.ts';
 import { newSolidSample, SolidAxle, type SolidSample } from '../src/suspension/solid-kinematics.ts';
 import { LEAF_LINK_SHARE } from '../src/suspension/solve-axle.ts';
+import {
+  ackermannArmShare, ackermannInner, ackermannShare, CornerSteering, turningCircleM, withAckermann,
+} from '../src/suspension/steering.ts';
 
 const DEG = Math.PI / 180;
 
@@ -650,6 +653,34 @@ describe('derived quantities of the table', () => {
     }
   });
 
+  it('take tanθ_KP from the knuckle’s own point at the contact patch, which turns with the knuckle', () => {
+    // What outboard brakes react through. The wheel's lowest point (tanθ_CP) does not turn with the knuckle, so on a
+    // semi-trailing arm, whose wheel centre swings level with the pivot, it says 0 where the knuckle's point says −0.6.
+    const semi = pivotAxle(PIVOT_TYPICAL['semi-trailing']);
+    const specs: AxleSpec<AnyCornerLinkage>[] = [
+      macphersonJtekt({ wheelCentreZM: 0.3 }), front.dw, rear.ml, macphersonJtekt({ wheelCentreZM: 0.3, knuckle: 'revoknuckle' }), semi,
+    ];
+    for (const spec of specs) {
+      const a = buildAxle(spec);
+      const c = sampleAt(a, 0);
+      const patch: Vec3 = [c.contactX, c.contactY, c.contactZ];
+      const pose = new Float64Array(POSE_SIZE);
+      const p = new Float64Array(3);
+      const xAt = (z: number): number => {
+        a.solvePose(z, 0, null, pose);
+        a.solver.point(pose, patch, p);
+        return p[0];
+      };
+      const h = 1e-5;
+      expect(Math.abs((xAt(h) - xAt(-h)) / (2 * h) - c.tanThetaKP)).toBeLessThan(1e-6);
+      // In the side view the point turns about the knuckle's instant centre.
+      expect(c.tanThetaKP).toBeCloseTo((c.contactZ - c.icSideZ) / (c.icSideX - c.contactX), 3);
+    }
+    const s = sampleAt(buildAxle(semi), 0);
+    expect(Math.abs(s.tanThetaCP)).toBeLessThan(1e-3);
+    expect(s.tanThetaKP).toBeLessThan(-0.5);
+  });
+
   it('JTEKT: camber gain −17.1°/m, bump steer −9.2°/m, roll centre 126 mm, kingpin offset 68.6 mm at design', () => {
     const s = sampleAt(axle, 0);
     expect(s.camberGain / DEG).toBeCloseTo(-17.14, 1);
@@ -1175,6 +1206,9 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
       expect(Math.abs(s.camber) + Math.abs(s.toe) + Math.abs(s.beamTwist)).toBeLessThan(1e-12);
       // The patch moves square to the road in heave: the two slopes cancel.
       expect(Math.abs(s.tanBeta + s.tanBetaCross)).toBeLessThan(1e-12);
+      // The arms' own point at the patch turns about the bushes with them: the line outboard brakes react through.
+      const bush = a.spec.linkage.bush;
+      expect(Math.abs(s.tanThetaKP + s.tanThetaKPCross - (s.contactZ - bush[2]) / (bush[0] - s.wheelX))).toBeLessThan(1e-9);
     }
     // Golf Mk3's torsion-beam alignment (−1°30′ camber, +10′ toe per wheel; real_car_data.md, recheck pending): the stub
     // is fixed to the arm, so in heave the spin axis turns about y by exactly the arm's angle. That is the only change.
@@ -1279,7 +1313,7 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
       // Swapping the travels mirrors the axle.
       const l = at(a, zL, zR, 'left');
       const r = at(a, zR, zL, 'right');
-      for (const f of ['camber', 'toe', 'contactX', 'contactZ', 'springLen', 'mrSpring', 'bumpSteerCross'] as const) {
+      for (const f of ['camber', 'toe', 'contactX', 'contactZ', 'springLen', 'mrSpring', 'bumpSteerCross', 'tanThetaKP', 'tanThetaKPCross'] as const) {
         expect(Math.abs(l[f] - r[f])).toBeLessThan(1e-12);
       }
       for (const f of ['contactY', 'wheelY', 'tanBeta', 'tanBetaCross', 'beamTwist', 'twistRate'] as const) {
@@ -1551,5 +1585,86 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
     // A travel that is not a number is refused, not measured as the design pose.
     const axle = new SolidAxle(solidAxle(base));
     expect(() => axle.measureAt(Number.NaN, 0.05, 'left', newSolidSample())).toThrow(/numbers/);
+  });
+});
+
+describe('steering an independent axle (P13-core)', () => {
+  const D = Math.PI / 180;
+  const L = 2.65;
+  const corners: Array<[string, AxleSpec]> = [
+    ['JTEKT strut', jtektCorner().axle],
+    ['double wishbone', doubleWishbone(wishboneDefaults('front'))],
+  ];
+
+  it('full Ackermann: both wheels square to their paths about one centre on the rear axle\'s line', () => {
+    const t = 1.45;
+    for (const outerDeg of [5, 15, 30]) {
+      const outer = outerDeg * D;
+      const inner = ackermannInner(outer, L, t);
+      // The two wheels' axes cross the rear axle's line at the same point.
+      const centreFromOuter = L / Math.tan(outer) - t / 2;
+      const centreFromInner = L / Math.tan(inner) + t / 2;
+      expect(centreFromOuter).toBeCloseTo(centreFromInner, 9);
+      expect(ackermannShare(inner, outer, L, t)).toBeCloseTo(1, 9);
+      expect(ackermannShare(outer, outer, L, t)).toBeCloseTo(0, 9);
+      // The turning circles follow from the angles: each front wheel runs at L / sin δ from the centre, so the outer
+      // circle is wider than the inner by about the axis track.
+      const outerR = turningCircleM(outer, L) / 2;
+      const innerR = turningCircleM(inner, L) / 2;
+      expect(Math.hypot(L, centreFromOuter + t / 2)).toBeCloseTo(outerR, 9);
+      expect(Math.hypot(L, centreFromInner - t / 2)).toBeCloseTo(innerR, 9);
+      expect(outerR).toBeGreaterThan(innerR);
+    }
+  });
+
+  for (const [name, spec] of corners) {
+    it(`${name}: the steering arms' share sets the Ackermann the linkage gives, measured at the lock`, () => {
+      const measured = [0, 0.5, 1].map((share) => {
+        const turned = withAckermann(spec, share, L);
+        expect(ackermannArmShare(turned, L)).toBeCloseTo(share, 9);
+        const steering = new CornerSteering(turned);
+        const lock = steering.lock(38 * D);
+        expect(Math.max(lock.left, lock.right) / D).toBeCloseTo(38, 3);
+        return ackermannShare(lock.left, lock.right, L, steering.axisTrackM);
+      });
+      // Arms parallel to the car: about parallel steer. Toward the Jeantaud lines: more Ackermann, though the rule is
+      // first order and the rack's offset from the arms' line takes some of it.
+      expect(Math.abs(measured[0])).toBeLessThan(0.1);
+      expect(measured[1]).toBeGreaterThan(measured[0] + 0.15);
+      expect(measured[2]).toBeGreaterThan(measured[1] + 0.15);
+    });
+
+    it(`${name}: caster tips the outer wheel into negative camber and the inner one out; the inclination lifts the nose`, () => {
+      const steering = new CornerSteering(spec);
+      const straight = steering.at(0);
+      expect(straight.left).toBeCloseTo(0, 12);
+      const lock = steering.lock(30 * D);
+      const d = steering.design;
+      // In a left turn the right wheel is the outer one.
+      expect(lock.camberRight).toBeLessThan(d.camber - 1 * D);
+      expect(lock.camberLeft).toBeGreaterThan(d.camber + 1 * D);
+      // First order about straight ahead, the camber change of a wheel steered by δ is −δ·sin ν on the outer wheel
+      // (the caster), plus (1 − cos δ)·sin σ on both (the inclination, second order).
+      const small = steering.at(0.004);
+      const outer = small.right;
+      expect((small.camberRight - d.camber) / (-outer * Math.sin(d.caster))).toBeGreaterThan(0.8);
+      expect((small.camberRight - d.camber) / (-outer * Math.sin(d.caster))).toBeLessThan(1.2);
+      // Both wheels' centres drop relative to the body, on the average: the body rises. About d·sin σ·(1 − cos δ) per
+      // wheel, d the kingpin offset at the hub; the caster lowers one side as much as it lifts the other.
+      const lift = (lock.dropLeft + lock.dropRight) / 2;
+      const meanSteer = (lock.left + lock.right) / 2;
+      const expected = d.kingpinOffset * Math.sin(d.kpi) * (1 - Math.cos(meanSteer));
+      expect(lift).toBeGreaterThan(0);
+      expect(lift / expected).toBeGreaterThan(0.6);
+      expect(lift / expected).toBeLessThan(1.6);
+    });
+  }
+
+  it('turns the steering wheel toward the side it is turned: both wheels left for a positive travel', () => {
+    for (const [, spec] of corners) {
+      const s = new CornerSteering(spec).at(0.01);
+      expect(s.left).toBeGreaterThan(0);
+      expect(s.right).toBeGreaterThan(0);
+    }
   });
 });

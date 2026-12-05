@@ -12,15 +12,17 @@
 // arm, link or knuckle it sits on and points at its top mount. Every link is rigid geometry of the solver's length,
 // so nothing stretches (tests/suspension-scene.test.ts).
 //
-// Implements the shell's SceneModel<CornerFrame> structurally (whole-car plan, the Stage section); O2b adds
-// the type, and this class then declares it.
+// A SceneModel<CornerFrame> (model-types.ts), the contract of every model on the stage; its `parts` tell the
+// stage how this corner's knuckle, joints and spring read.
 
 import * as THREE from 'three';
-import { markDamaged, tag, type ViewMode } from '../model-types.ts';
+import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
+import { DAMAGE, HIGHLIGHT } from '../palette.ts';
 import { merge } from '../geometry.ts';
 import { G } from '../../suspension/forces.ts';
+import { rotateQuatBy } from '../../suspension/vec.ts';
 import { KnuckleStatics } from '../../suspension/knuckle-statics.ts';
-import type { Axle } from '../../suspension/kinematics.ts';
+import { newCornerSample, type Axle } from '../../suspension/kinematics.ts';
 import type { QuarterOut } from '../../suspension/quarter.ts';
 import type { RoadProfile } from '../../suspension/road.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
@@ -32,6 +34,7 @@ import { cornerParts, isCoilover } from './parts.ts';
 import { armTo, Bellows, boss, knuckleGeometry, lathe, latheAlong, ringProfile, rodBetween, toScene, tyreProfile, type KnuckleEnd } from './geometry.ts';
 import { linkBody, strutBody } from './corner-body.ts';
 import { DamperUnit, LoneSpring } from './damper-unit.ts';
+import { RockerView } from './rocker-view.ts';
 import { DRAWING, springWireM } from './drawing.ts';
 import { HalfshaftView } from './halfshaft.ts';
 import { armPlane, axisPivots, holdEnd, PIVOT_BOSS, type DiscRoom, type Hold } from './knuckle-shapes.ts';
@@ -44,6 +47,12 @@ import { ROAD_SAMPLES, roadPressUniforms, type RoadPressUniforms } from './tyre-
 import { caliperGeometry, discGeometry, wheelGeometry } from './wheel-geometry.ts';
 
 export { DRAWING, springWireM } from './drawing.ts';
+
+/**
+ * The sideways force the jacking arrows of a single pivot arm show, as a share of the tyre's load: a turn at about 0.6 g,
+ * where NHTSA's 1972 report put the early Corvair's limit of control. An illustration, not a run of the car.
+ */
+export const JACKING_SHARE = 0.6;
 export type { DrawnLink } from './link-builder.ts';
 
 /** What the corner shows this frame. Lengths in metres, forces in newtons along their elements (QuarterOut). */
@@ -109,6 +118,29 @@ export function cornerGeometryKey(r: ResolvedCorner): string {
 const X = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 
+/**
+ * How a corner sits in a larger model (an axle of a chassis, stage P7-geom). The defaults draw the corner on its own,
+ * as the corner's pages and the model viewer show it.
+ */
+export interface CornerModelOptions {
+  /** Draw the strip of road under the wheel; without it the tyre is still pressed onto a flat road. Default true. */
+  road?: boolean;
+  /** Draw the glass piece of the body round the corner and its subframe. An axle draws its own. Default true. */
+  bodyPieces?: boolean;
+  /** Draw the end of the rack inboard of a steered tie rod. An axle draws the whole rack. Default true. */
+  rackEnd?: boolean;
+  /** The car's wheel in place of the tyre file's: rim and section width; the free radius is the corner's tyreRadiusM. */
+  wheel?: { rimRadiusM: number; rimWidthM: number; tyreWidthM: number };
+  /**
+   * A space put into every part key: 'front' turns susp.spring into susp.front.spring. Two axles of one chassis have
+   * different cards for the same part (a strut's spring, a link's), and the keys must tell them apart.
+   */
+  partSpace?: string;
+}
+
+/** A part key in a space: susp.spring → susp.front.spring. */
+export const spacedKey = (key: string, space: string | undefined): string => (space && key.startsWith('susp.') ? `susp.${space}.${key.slice(5)}` : key);
+
 /** A mesh that swaps material with the view. */
 interface Shell {
   mesh: THREE.Mesh;
@@ -124,7 +156,7 @@ type Seat =
   | { kind: 'knuckle'; at: THREE.Vector3; iso: Vec3 };
 
 /** An independent corner on links (the left one: outboard is +X). */
-export class CornerModel {
+export class CornerModel implements SceneModel<CornerFrame> {
   readonly group = new THREE.Group();
   /** Everything on the body: moves with bodyZ. Overlays live here too. */
   readonly body = new THREE.Group();
@@ -139,6 +171,8 @@ export class CornerModel {
   readonly carrier: THREE.Group | null;
   readonly damper: DamperUnit;
   readonly loneSpring: LoneSpring | null;
+  /** A pushrod's rod, rocker and third spring: the coilover then runs from the body to the rocker (rocker-view.ts). */
+  readonly rockerView: RockerView | null;
   readonly halfshaft: HalfshaftView | null;
   /** The knuckle's pose this frame (solver layout) and the travel and rack it was solved for. */
   readonly pose = new Float64Array(POSE_SIZE);
@@ -199,10 +233,16 @@ export class CornerModel {
   private readonly caliper: THREE.Mesh;
   private readonly wheel: THREE.Mesh;
   private readonly nuts: THREE.Mesh;
-  private readonly bodyShell: THREE.Mesh;
-  private readonly subframe: THREE.Mesh;
+  private readonly bodyShell: THREE.Mesh | null;
+  private readonly subframe: THREE.Mesh | null;
+  /** The part keys' space (CornerModelOptions.partSpace). */
+  private readonly space: string | undefined;
+  /** Links of a single pivot arm that only hold it to its axis (never drawn), and the arm itself, rigid with the hub. */
+  private readonly hiddenLinks: ReadonlySet<string>;
+  private readonly rigidArm: string | null;
 
   // Scratch, so update() allocates nothing.
+  private readonly jackSample = newCornerSample();
   private readonly v1 = new THREE.Vector3();
   private readonly v2 = new THREE.Vector3();
   private readonly v3 = new THREE.Vector3();
@@ -214,6 +254,7 @@ export class CornerModel {
   private readonly lower = new THREE.Vector3();
   private readonly springTop = new THREE.Vector3();
   private readonly springLower = new THREE.Vector3();
+  private readonly rodOuter = new THREE.Vector3();
   private readonly wheelCentre = new THREE.Vector3();
   private readonly axis = new THREE.Vector3();
   private readonly inPlaneUp = new THREE.Vector3();
@@ -230,12 +271,16 @@ export class CornerModel {
   private readonly schematicPoints: SchematicPoints;
   private readonly fa = [0, 0, 0];
   private readonly axisPoint = new Float64Array(3);
+  /** A pose velocity the knuckle is moved by off its solved pose (setWobble), and the moved pose. */
+  private wobble: Float64Array | null = null;
+  private readonly wobbled = new Float64Array(POSE_SIZE);
   private readonly axisDir = new Float64Array(3);
   /** Per link (arms first, then rods): an applied force from the coilover that sits on it, scene axes, N. */
   private readonly seatForce: THREE.Vector3[];
 
-  constructor(resolved: ResolvedCorner, profile: RoadProfile | null = null) {
+  constructor(resolved: ResolvedCorner, profile: RoadProfile | null = null, options: CornerModelOptions = {}) {
     this.resolved = resolved;
+    this.space = options.partSpace;
     this.axle = resolved.axle;
     this.statics = new KnuckleStatics(this.axle);
     this.view.profile = profile;
@@ -244,7 +289,6 @@ export class CornerModel {
     const strut = link.strut ?? null;
     const split = link.knuckle ?? null;
     if (strut ? spec.damper.wheel !== 'strut' : spec.damper.wheel === 'strut') throw new Error('A strut corner has its damper in the strut, and only a strut corner does');
-    this.parts = cornerParts(spec);
     const m = (this.materials = createCornerMaterials(this.press));
 
     // ---- Points of the drawing (scene, design) ----
@@ -259,8 +303,15 @@ export class CornerModel {
     this.linkSet = new LinkSet(link, rodLengths, this.c0.y, m);
     this.links = this.linkSet.drawn;
     this.body.add(this.linkSet.group);
-    for (const arm of this.linkSet.arms) this.solidOnly.push(arm.arm, arm.bushes, arm.joint);
-    for (const rod of this.linkSet.rods) this.solidOnly.push(rod.mesh);
+    // A single pivot arm (rigidArm): the links that only hold it to its axis stay hidden, and the arm has no ball joint.
+    this.hiddenLinks = new Set(link.rigidArm?.hidden ?? []);
+    this.rigidArm = link.rigidArm?.arm ?? null;
+    for (const arm of this.linkSet.arms) {
+      if (this.hiddenLinks.has(arm.spec.id)) continue;
+      this.solidOnly.push(arm.arm, arm.bushes);
+      if (arm.spec.id !== this.rigidArm) this.solidOnly.push(arm.joint);
+    }
+    for (const rod of this.linkSet.rods) if (!this.hiddenLinks.has(rod.spec.id)) this.solidOnly.push(rod.mesh);
     if (this.linkSet.bushes) this.solidOnly.push(this.linkSet.bushes);
     this.seatForce = [...this.linkSet.arms, ...this.linkSet.rods].map(() => new THREE.Vector3());
     this.steerRod = this.linkSet.rods.find((r) => r.tie) ?? null;
@@ -288,7 +339,8 @@ export class CornerModel {
       this.unitSeat = { kind: 'knuckle', at: this.lower0, iso: strut.lower };
     } else {
       this.top0 = toScene(spec.damper.body);
-      this.lower0 = toScene(damperWheel as Vec3);
+      // On a pushrod the coilover's lower end is on the rocker; its seat on the arm is where the rod pushes.
+      this.lower0 = toScene(spec.damper.rocker ? spec.damper.rocker.elementEnd : (damperWheel as Vec3));
       this.unitSeat = seatOf(damperWheel as Vec3, spec.damper.on);
     }
     const seats = strut
@@ -326,6 +378,10 @@ export class CornerModel {
     this.solidOnly.push(unit.topMount, unit.upper, unit.rod, unit.bumpStop, unit.tube);
     this.xrayOnly.push(unit.piston, unit.oil);
     this.shells.push({ mesh: unit.bumpStop, solid: m.bumpStop, glass: m.bumpStopGlass }, { mesh: unit.tube, solid: m.strut, glass: m.strutGlass });
+    if (!strut && spec.damper.rocker) {
+      this.rockerView = new RockerView(spec.damper.rocker, damperWheel as Vec3, spec.thirdSpring?.rockerPoint ?? null, this.springWire, m);
+      this.body.add(this.rockerView.group);
+    } else this.rockerView = null;
     if (!coilOnUnit && spec.spring.wheel !== 'strut') {
       this.loneSpring = new LoneSpring(meanR * 10, DRAWING.springTurns, DRAWING.springEndTurns, this.springWire, m);
       this.springTop0 = toScene(spec.spring.body);
@@ -339,13 +395,18 @@ export class CornerModel {
     }
 
     // ---- Body: glass piece of the shell and the subframe ----
-    const pieces = strut ? strutBody(this.top0) : linkBody(spec);
-    this.bodyShell = tag(new THREE.Mesh(pieces.shell, m.body), 'susp.body');
-    this.bodyShell.renderOrder = 2;
-    this.subframe = tag(new THREE.Mesh(pieces.subframe, m.body), 'susp.subframe');
-    this.subframe.renderOrder = 2;
-    this.body.add(this.bodyShell, this.subframe);
-    this.shells.push({ mesh: this.bodyShell, solid: m.body, glass: m.bodyXray }, { mesh: this.subframe, solid: m.body, glass: m.bodyXray });
+    if (options.bodyPieces !== false) {
+      const pieces = strut ? strutBody(this.top0) : linkBody(spec);
+      this.bodyShell = tag(new THREE.Mesh(pieces.shell, m.body), 'susp.body');
+      this.bodyShell.renderOrder = 2;
+      this.subframe = tag(new THREE.Mesh(pieces.subframe, m.body), 'susp.subframe');
+      this.subframe.renderOrder = 2;
+      this.body.add(this.bodyShell, this.subframe);
+      this.shells.push({ mesh: this.bodyShell, solid: m.body, glass: m.bodyXray }, { mesh: this.subframe, solid: m.body, glass: m.bodyXray });
+    } else {
+      this.bodyShell = null;
+      this.subframe = null;
+    }
 
     // ---- Knuckle (and a split knuckle's carrier) and everything rigid with it ----
     this.body.add(this.knuckle);
@@ -433,8 +494,8 @@ export class CornerModel {
         axisTop = this.top0.y;
       } else {
         const holds: Hold[] = [
-          ...this.linkSet.arms.map((a): Hold => ({ at: a.ball0, kind: 'ball' })),
-          ...this.linkSet.rods.map((r): Hold => ({ at: r.knuckle0, kind: r.tie ? 'steer' : 'link' })),
+          ...this.linkSet.arms.filter((a) => !this.hiddenLinks.has(a.spec.id)).map((a): Hold => ({ at: a.ball0, kind: a.spec.id === this.rigidArm ? 'link' : 'ball' })),
+          ...this.linkSet.rods.filter((r) => !this.hiddenLinks.has(r.spec.id)).map((r): Hold => ({ at: r.knuckle0, kind: r.tie ? 'steer' : 'link' })),
         ];
         axisTop = Math.max(...holds.map((h) => h.at.y));
         if (this.unitSeat.kind === 'knuckle') holds.push({ at: this.unitSeat.at, kind: 'link' });
@@ -465,8 +526,8 @@ export class CornerModel {
     ]).rotateZ(-Math.PI / 2);
     this.hub = tag(new THREE.Mesh(hubGeo, m.steel), 'susp.hub');
     this.disc = tag(new THREE.Mesh(discGeometry(face, ringIn, ringOut), m.disc), 'susp.brake-disc');
-    const rimR = tyreVertical(resolved.corner.tyre).rimRadiusM * 10;
-    const rimW = DRAWING.rimWidthM * 10;
+    const rimR = (options.wheel?.rimRadiusM ?? tyreVertical(resolved.corner.tyre).rimRadiusM) * 10;
+    const rimW = (options.wheel?.rimWidthM ?? DRAWING.rimWidthM) * 10;
     this.wheel = tag(new THREE.Mesh(wheelGeometry(rimR, rimW, face), m.wheel), 'susp.wheel');
     this.shells.push({ mesh: this.wheel, solid: m.wheel, glass: m.wheelGlass });
     const nutParts: THREE.BufferGeometry[] = [];
@@ -475,7 +536,8 @@ export class CornerModel {
       nutParts.push(boss(new THREE.Vector3(face + 0.27, Math.cos(a) * 0.57, Math.sin(a) * 0.57), X, 0.1, 0.18, 6));
     }
     this.nuts = tag(new THREE.Mesh(merge(nutParts), m.nut), 'susp.wheel');
-    const tyreGeo = lathe(tyreProfile(resolved.tyre.freeRadiusM * 10, rimR, resolved.tyre.widthM * 10, rimW), 120).rotateZ(-Math.PI / 2);
+    const tyreWidth = (options.wheel?.tyreWidthM ?? resolved.tyre.widthM) * 10;
+    const tyreGeo = lathe(tyreProfile(resolved.tyre.freeRadiusM * 10, rimR, tyreWidth, rimW), 120).rotateZ(-Math.PI / 2);
     this.tyre = tag(new THREE.Mesh(tyreGeo, m.tyre), 'susp.tyre');
     this.tyre.customDepthMaterial = m.tyreDepth;
     this.tyre.frustumCulled = false;
@@ -484,7 +546,7 @@ export class CornerModel {
     this.solidOnly.push(this.hub, this.disc, this.wheel, this.nuts, this.tyre);
 
     // ---- The rack's end with its boot, inboard of a steered rod ----
-    if (this.steerRod) {
+    if (this.steerRod && options.rackEnd !== false) {
       const inner = this.steerRod.body0;
       const housingEnd = inner.x - 0.75;
       const housing = tag(
@@ -517,7 +579,8 @@ export class CornerModel {
     }
 
     // ---- Halfshaft ----
-    if (spec.halfshaft) {
+    // A swing axle's shaft has no outer joint: it is the arm, drawn as the arm's tube from its joint to the hub.
+    if (spec.halfshaft && spec.halfshaft.outer !== 'none') {
       const outerLocal = toScene(spec.halfshaft.outerJoint).sub(this.c0);
       // In the hub frame: along the spin axis, so the design spin axis is local +X.
       const outerInHub = new THREE.Vector3(outerLocal.dot(this.spinAxis0), 0, 0);
@@ -535,8 +598,8 @@ export class CornerModel {
     // ---- Road, overlays and the mechanism view's drawing ----
     const tyreHalf = (resolved.tyre.widthM / 2) * 10;
     this.road = new RoadStrip(m.road, spec.wheelCentre[0], this.c0.x - tyreHalf - 2.2, this.c0.x + tyreHalf + 1.6);
-    this.group.add(this.road.mesh);
-    this.forces = new ForceArrows(this.linkSet.arms.length + this.linkSet.rods.length);
+    if (options.road !== false) this.group.add(this.road.mesh);
+    this.forces = new ForceArrows(this.linkSet.arms.length + this.linkSet.rods.length, this.rigidArm !== null);
     this.body.add(this.forces.group, this.laser.group);
     this.schematicPoints = this.schematicLayout(!!strut);
     this.schematic = new CornerSchematic(m, this.schematicPoints);
@@ -555,8 +618,25 @@ export class CornerModel {
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh && o.userData.part && o !== this.road.mesh && !inside.has(o)) mesh.castShadow = true;
     });
+    this.parts = this.space ? this.spaceKeys(cornerParts(spec)) : cornerParts(spec);
     this.setView('solid');
     this.update(this.frame);
+  }
+
+  /** Puts the part space into every key the corner tagged, and gives back its cards under the spaced keys. */
+  private spaceKeys(parts: Record<string, PartInfo>): Record<string, PartInfo> {
+    const key = (k: string): string => spacedKey(k, this.space);
+    this.group.traverse((o) => {
+      const d = o.userData;
+      if (typeof d.part === 'string') d.part = key(d.part);
+      for (const name of ['partOf', 'instanceParts']) if (Array.isArray(d[name])) d[name] = (d[name] as string[]).map(key);
+    });
+    return Object.fromEntries(Object.entries(parts).map(([k, info]) => [key(k), info]));
+  }
+
+  /** The key of one of the corner's own parts, in its space. */
+  private key(part: string): string {
+    return spacedKey(part, this.space);
   }
 
   /** The mechanism view's joints, bars and lines, as references to the live points update() keeps. */
@@ -564,12 +644,17 @@ export class CornerModel {
     const joints: SchematicPoints['joints'] = [];
     const bars: SchematicPoints['bars'] = [];
     for (const arm of this.linkSet.arms) {
-      joints.push({ at: arm.front, part: 'susp.bush' }, { at: arm.rear, part: 'susp.bush' }, { at: arm.ball, part: 'susp.ball-joint' });
-      bars.push({ a: arm.front, b: arm.ball, part: arm.spec.part }, { a: arm.rear, b: arm.ball, part: arm.spec.part });
+      const link = arm.spec.id;
+      if (this.hiddenLinks.has(link)) continue;
+      joints.push({ at: arm.front, part: 'susp.bush', link }, { at: arm.rear, part: 'susp.bush', link });
+      if (link !== this.rigidArm) joints.push({ at: arm.ball, part: 'susp.ball-joint', link });
+      bars.push({ a: arm.front, b: arm.ball, part: arm.spec.part, link }, { a: arm.rear, b: arm.ball, part: arm.spec.part, link });
     }
     for (const rod of this.linkSet.rods) {
-      joints.push({ at: rod.bodyEnd, part: rod.tie ? 'susp.rack' : 'susp.bush' }, { at: rod.knuckleEnd, part: rod.spec.part });
-      bars.push({ a: rod.bodyEnd, b: rod.knuckleEnd, part: rod.spec.part });
+      const link = rod.spec.id;
+      if (this.hiddenLinks.has(link)) continue;
+      joints.push({ at: rod.bodyEnd, part: rod.tie ? 'susp.rack' : 'susp.bush', link }, { at: rod.knuckleEnd, part: rod.spec.part, link });
+      bars.push({ a: rod.bodyEnd, b: rod.knuckleEnd, part: rod.spec.part, link });
     }
     joints.push({ at: this.top, part: 'susp.top-mount' });
     if (!strut) joints.push({ at: this.lower, part: 'susp.damper' });
@@ -581,7 +666,7 @@ export class CornerModel {
     return {
       joints,
       bars,
-      bushAxes: this.linkSet.arms.map((a): [THREE.Vector3, THREE.Vector3] => [a.front, a.rear]),
+      bushAxes: this.linkSet.arms.filter((a) => !this.hiddenLinks.has(a.spec.id)).map((a): [THREE.Vector3, THREE.Vector3] => [a.front, a.rear]),
       steer: { top: this.steerTop, road: this.steerRoad, shown: false },
       wheelCentre: this.wheelCentre,
       axis: this.axis,
@@ -620,6 +705,29 @@ export class CornerModel {
     this.update(this.frame);
   }
 
+  /**
+   * Takes links away from the drawing (a rod's id, a wishbone's id), or puts them all back with an empty list: the
+   * five links, one motion of the travel scene. Only the drawing changes; the solver keeps every link.
+   */
+  setLinksRemoved(ids: readonly string[]): void {
+    const gone = new Set(ids);
+    for (const arm of this.linkSet.arms) arm.object.visible = !gone.has(arm.spec.id) && !this.hiddenLinks.has(arm.spec.id);
+    for (const rod of this.linkSet.rods) rod.object.visible = !gone.has(rod.spec.id) && !this.hiddenLinks.has(rod.spec.id);
+    for (const entry of [...this.schematicPoints.joints, ...this.schematicPoints.bars]) entry.hidden = entry.link !== undefined && gone.has(entry.link);
+    this.update(this.frame);
+  }
+
+  /**
+   * Moves the knuckle off its solved pose by a small pose velocity (δt in m, δθ in rad, about the wheel centre), or
+   * back with null: how the travel scene shows the motions the links taken away leave free.
+   */
+  setWobble(delta: ArrayLike<number> | null): void {
+    if (delta) {
+      this.wobble ??= new Float64Array(6);
+      for (let k = 0; k < 6; k++) this.wobble[k] = delta[k] ?? 0;
+    } else this.wobble = null;
+  }
+
   setView(view: ViewMode): void {
     this.viewMode = view;
     const mech = view === 'mechanism';
@@ -636,8 +744,8 @@ export class CornerModel {
       this.halfshaft.bell.visible = false;
       this.halfshaft.balls.visible = false;
     }
-    this.bodyShell.visible = !mech;
-    this.subframe.visible = !mech;
+    if (this.bodyShell) this.bodyShell.visible = !mech;
+    if (this.subframe) this.subframe.visible = !mech;
     this.schematic.group.visible = mech;
     if (this.damper.springMesh) this.damper.springMesh.visible = true;
     this.update(this.frame);
@@ -655,7 +763,7 @@ export class CornerModel {
     this.failed = part;
     // The per-frame red marks of the bump stop and the shaft's joints are written afresh, except on the failed part.
     this.stopRed = null;
-    this.halfshaft?.refreshMarks({ inner: part === 'susp.cv-inner', outer: part === 'susp.cv-outer' });
+    this.halfshaft?.refreshMarks({ inner: part === this.key('susp.cv-inner'), outer: part === this.key('susp.cv-outer') });
     if (!part) return;
     const seen = new Set<THREE.Material>();
     this.group.traverse((o) => {
@@ -674,8 +782,8 @@ export class CornerModel {
     for (const undo of this.highlightUndo) undo();
     if (this.highlightUndo.length > 0) {
       // The undo put back the tints of the moment the highlight came on; a stop or a joint may have changed since.
-      if (this.failed !== 'susp.bump-stop') this.stopRed = null;
-      this.halfshaft?.refreshMarks({ inner: this.failed === 'susp.cv-inner', outer: this.failed === 'susp.cv-outer' });
+      if (this.failed !== this.key('susp.bump-stop')) this.stopRed = null;
+      this.halfshaft?.refreshMarks({ inner: this.failed === this.key('susp.cv-inner'), outer: this.failed === this.key('susp.cv-outer') });
     }
     this.highlightUndo = [];
     if (!on) return;
@@ -683,7 +791,7 @@ export class CornerModel {
       if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
       const before = mat.emissive.clone();
       const intensity = mat.emissiveIntensity;
-      mat.emissive.set('#ffb35c');
+      mat.emissive.set(HIGHLIGHT.suspension);
       mat.emissiveIntensity = 0.28;
       this.highlightUndo.push(() => {
         mat.emissive.copy(before);
@@ -771,8 +879,16 @@ export class CornerModel {
     const res = axle.solvePose(f.travel, f.rack, warm, this.pose);
     if (!res.ok) axle.solvePose(f.travel, f.rack, null, this.pose);
     this.body.position.set(0, f.bodyZ * 10, 0);
-    // ISO quaternion (x, y, z) → scene (y, z, x), as points are.
-    const P = this.pose;
+    // ISO quaternion (x, y, z) → scene (y, z, x), as points are. A wobble moves the knuckle off the solved pose along
+    // the motions the links left free (setWobble); the solver keeps warm-starting from the pose it solved.
+    let P = this.pose;
+    const wob = this.wobble;
+    if (wob) {
+      P = this.wobbled;
+      P.set(this.pose);
+      for (let k = 0; k < 3; k++) P[k] = P[k]! + wob[k]!;
+      rotateQuatBy(P, 3, wob[3]!, wob[4]!, wob[5]!);
+    }
     this.q1.set(P[4]!, P[5]!, P[3]!, P[6]!);
     this.knuckle.quaternion.copy(this.q1);
     this.v1.copy(this.c0).applyQuaternion(this.q1);
@@ -826,7 +942,10 @@ export class CornerModel {
       this.lower.copy(this.lower0).applyMatrix4(C);
     } else {
       this.top.copy(this.top0);
-      this.seatPoint(this.unitSeat, this.lower);
+      if (this.rockerView) {
+        this.seatPoint(this.unitSeat, this.rodOuter);
+        this.rockerView.update(this.rodOuter, this.top, this.lower, e, mech);
+      } else this.seatPoint(this.unitSeat, this.lower);
     }
     this.damper.update(this.top, this.lower, e, mech);
     if (this.loneSpring && this.springSeat && this.springTop0) {
@@ -837,10 +956,10 @@ export class CornerModel {
     // Bump stop red past 20 % of its squeeze (suspensions plan, 3D parts). Written only when it changes, and never
     // over a failure's own mark.
     const red = this.damper.squeeze > 0.2;
-    if (red !== this.stopRed && this.failed !== 'susp.bump-stop') {
+    if (red !== this.stopRed && this.failed !== this.key('susp.bump-stop')) {
       this.stopRed = red;
       for (const mat of [this.materials.bumpStop, this.materials.bumpStopGlass]) {
-        mat.emissive.set(red ? '#ff2a10' : '#000000');
+        mat.emissive.set(red ? DAMAGE : '#000000');
         mat.emissiveIntensity = 1;
       }
     }
@@ -854,8 +973,8 @@ export class CornerModel {
     this.tyre.position.x = e * 5.2;
     this.caliper.position.copy(this.c0).addScaledVector(this.spinAxis0, e * 1.4);
     this.caliper.position.z -= e * 1.6;
-    this.bodyShell.position.y = e * 6;
-    this.subframe.position.y = -e * 1.5;
+    if (this.bodyShell) this.bodyShell.position.y = e * 6;
+    if (this.subframe) this.subframe.position.y = -e * 1.5;
 
     // Halfshaft: from the differential to the outer joint on the hub.
     if (this.halfshaft) {
@@ -888,6 +1007,7 @@ export class CornerModel {
     if (this.laserOn && assembled) {
       const camber = -Math.atan2(this.axis.y, Math.hypot(this.axis.x, this.axis.z));
       this.laser.update(this.contact, this.wheelCentre, this.inPlaneUp, this.axis, camber);
+      this.laser.setToe(this.contact, this.axis);
     }
     if (mech) this.updateSchematic(f);
   }
@@ -949,6 +1069,11 @@ export class CornerModel {
     else arrows.hide('stop');
     const weight = this.resolved.unsprungKg * G;
     arrows.set('weight', this.wheelCentre, v.set(0, -weight, 0));
+    // A single pivot arm's jacking: the tyre in a turn at JACKING_SHARE of its load sideways, and the lift it gives.
+    if (this.rigidArm !== null) {
+      this.axle.measure(this.pose, f.travel, f.rack, this.jackSample);
+      arrows.setJacking(this.contact, JACKING_SHARE * Math.max(0, f.tyreN), this.jackSample.tanBeta);
+    }
 
     // Statics of the knuckle under those forces, in the ISO body frame, metres: ISO (x, y, z) = scene (z, x, y)/10.
     const s = this.statics;
@@ -961,7 +1086,11 @@ export class CornerModel {
     const spec = this.axle.spec;
     const unitN = f.damperN + f.stopN + (this.loneSpring ? 0 : f.springN);
     if (unit.size.strut) s.carrierForce(spec.linkage.strut!.lower, down.z * unitN, down.x * unitN, down.y * unitN);
-    else this.seatPush(this.unitSeat, this.lower, this.push.copy(down).multiplyScalar(unitN));
+    else if (this.rockerView) {
+      // The rocker turns the unit's push into the rod's, which pushes the arm away from the rocker.
+      const rv = this.rockerView;
+      this.seatPush(this.unitSeat, this.rodOuter, rv.rodDirection(this.rodOuter, this.push).multiplyScalar(-unitN * rv.rodPerElement));
+    } else this.seatPush(this.unitSeat, this.lower, this.push.copy(down).multiplyScalar(unitN));
     if (this.loneSpring && this.springSeat) this.seatPush(this.springSeat, this.springLower, this.push.copy(springDir).multiplyScalar(f.springN));
     if (!s.solve()) {
       arrows.hideLinks();
@@ -972,8 +1101,19 @@ export class CornerModel {
     // Rows: two per wishbone, then one per rod, then the strut's two (CornerSolver's order).
     const { arms, rods } = this.linkSet;
     const nW = arms.length;
-    for (let i = 0; i < nW; i++) arrows.setLink(i, arms[i]!.ball, this.rowSum(2 * i, 2 * i + 2, this.forceB).add(this.seatForce[i]!));
-    for (let j = 0; j < rods.length; j++) arrows.setLink(nW + j, rods[j]!.knuckleEnd, this.rowSum(2 * nW + j, 2 * nW + j + 1, this.forceB).add(this.seatForce[nW + j]!));
+    let rigidAt = -1;
+    for (let i = 0; i < nW; i++) {
+      const id = arms[i]!.spec.id;
+      if (id === this.rigidArm) rigidAt = i;
+      if (this.hiddenLinks.has(id)) arrows.hideLink(i);
+      else arrows.setLink(i, arms[i]!.ball, this.rowSum(2 * i, 2 * i + 2, this.forceB).add(this.seatForce[i]!));
+    }
+    for (let j = 0; j < rods.length; j++) {
+      if (this.hiddenLinks.has(rods[j]!.spec.id)) arrows.hideLink(nW + j);
+      else arrows.setLink(nW + j, rods[j]!.knuckleEnd, this.rowSum(2 * nW + j, 2 * nW + j + 1, this.forceB).add(this.seatForce[nW + j]!));
+    }
+    // A single pivot arm: what its holding links carry is the arm's too, so the arm's arrow shows the sum of every row.
+    if (rigidAt >= 0) arrows.setLink(rigidAt, arms[rigidAt]!.ball, this.rowSum(0, 2 * nW + rods.length, this.forceB).add(this.seatForce[rigidAt]!));
     if (unit.size.strut) {
       const n = s.solver.distanceRows;
       arrows.set('strutTop', this.top, this.rowSum(n, n + 2, this.forceB));

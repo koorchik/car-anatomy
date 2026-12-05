@@ -69,6 +69,11 @@ export interface DriveCar {
   gearbox: string;
   finalDrive: FinalDriveDesc;
   differential: DifferentialDef;
+  /**
+   * The car's own rev matching on downshifts (Honda's Rev-Match on the Civic Type R), as its maker states it: the car
+   * mode starts with the helper on. Absent: not stated, the helper starts off.
+   */
+  revMatch?: boolean;
   /** Centre differential, AWD only. */
   centre?: DifferentialDef;
   driveline: DrivelineGeometry;

@@ -1,0 +1,433 @@
+/* The automatic's page: its gear and element buttons, the lever diagram and the shift matrix. Everything else is
+ * styled as on the manual pages (gearboxes.css). */
+
+.gba-gears {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.gba-gears button,
+.gba-elements button {
+  font: inherit;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 17px;
+  padding: 4px 0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: rgba(14, 42, 51, 0.6);
+  color: var(--bone);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.gba-gears button:hover,
+.gba-elements button:hover {
+  background: var(--petrol-up);
+}
+
+.gba-gears button[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
+  border-color: var(--bone);
+}
+
+.gba-elements {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 5px 0 3px;
+}
+
+.gba-elements button {
+  border-color: var(--el);
+  color: var(--el);
+}
+
+.gba-elements button[aria-pressed='true'] {
+  background: var(--el);
+  color: var(--petrol-deep);
+}
+
+.gba-state {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.gba-nomogram svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.nomogram text {
+  font-family: inherit;
+  font-size: 10.5px;
+  fill: var(--bone-dim);
+}
+
+.nomogram .nm-io {
+  fill: var(--bone);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.nomogram .nm-set {
+  font-size: 10px;
+}
+
+.nm-zero,
+.nm-one {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.nm-one {
+  stroke-dasharray: 3 3;
+}
+
+.nm-column {
+  stroke: rgba(240, 230, 210, 0.12);
+  stroke-width: 1;
+}
+
+.nm-lever {
+  stroke: var(--bone);
+  stroke-width: 2;
+}
+
+.nm-fan {
+  stroke: var(--bone);
+  stroke-width: 1;
+  opacity: 0.16;
+}
+
+.nm-node {
+  stroke: var(--petrol-deep);
+  stroke-width: 1.2;
+}
+
+.nm-element path {
+  stroke-width: 2;
+  fill: none;
+  opacity: 0.3;
+}
+
+.nm-element text {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.35;
+}
+
+.nm-element.on path,
+.nm-element.on text {
+  opacity: 1;
+}
+
+.gba-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gba-matrix th,
+.gba-matrix td {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
+}
+
+.gba-matrix td:last-child {
+  text-align: right;
+}
+
+.gba-matrix tbody tr {
+  cursor: pointer;
+}
+
+.gba-matrix tbody tr:hover {
+  background: rgba(240, 230, 210, 0.06);
+}
+
+.gba-matrix tbody tr.on {
+  background: rgba(240, 230, 210, 0.14);
+}
+
+.gba-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+@media (max-width: 860px) {
+  .gba-gears {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .gba-gears button,
+  .gba-elements button {
+    font-size: 13px;
+    padding: 1px 0;
+  }
+
+  /* The gear shows on its pressed button; the top bar has the button that opens the lever diagram. */
+  .gba-gears-col h4,
+  #gba-levers-toggle {
+    display: none;
+  }
+
+  .gba-elements {
+    gap: 3px;
+    margin: 3px 0 2px;
+  }
+}
+
+/* The torque converter's lab (demonstration 9): the demonstration card, wider, with a chart and readouts. */
+/* The converter stands at the right end of the model, where the demo card sits: the lab's card goes to the left. */
+.gba-lab {
+  left: calc(var(--left-w) + 18px);
+  right: auto;
+  width: min(380px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 18px);
+  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 84px);
+  overflow-y: auto;
+}
+
+.gba-lab #gba-lab-text {
+  font-size: 13px;
+}
+
+.gba-lab footer {
+  gap: 6px;
+  position: sticky;
+  bottom: -12px;
+  margin: 0 -12px -12px;
+  padding: 8px 12px 12px;
+  background: var(--bone);
+}
+
+.gba-lab-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 2px 0 4px;
+}
+
+.gba-lab-chart .gba-lab-grid {
+  stroke: rgba(14, 42, 51, 0.12);
+  stroke-width: 1;
+}
+
+.gba-lab-chart .gba-lab-tick,
+.gba-lab-chart .gba-lab-key {
+  font-size: 10px;
+  fill: rgba(14, 42, 51, 0.75);
+}
+
+.gba-lab-chart path {
+  fill: none;
+  stroke-width: 2;
+}
+
+.gba-lab-chart .gba-lab-engine {
+  stroke: #b0472d;
+}
+
+.gba-lab-chart .gba-lab-engine-t {
+  fill: #b0472d;
+}
+
+.gba-lab-chart .gba-lab-pump {
+  stroke: #1d6f9f;
+}
+
+.gba-lab-chart .gba-lab-pump-t {
+  fill: #1d6f9f;
+}
+
+.gba-lab-chart .gba-lab-mark,
+.gba-lab-chart .gba-lab-one {
+  stroke: rgba(14, 42, 51, 0.45);
+  stroke-dasharray: 3 3;
+}
+
+.gba-lab-chart #gba-lab-dot {
+  fill: #e0a21b;
+  stroke: var(--petrol-deep);
+  stroke-width: 1.5;
+}
+
+.gba-lab-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+}
+
+.gba-lab-figures dt {
+  opacity: 0.7;
+}
+
+.gba-lab-figures dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#gba-lab-stator.free {
+  color: #2f7d3a;
+}
+
+.gba-lab-legend {
+  font-size: 12px !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: center;
+}
+
+.gba-lab-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+.gba-lab-legend .pump {
+  background: #d9904f;
+}
+
+.gba-lab-legend .turbine {
+  background: #5ea8dc;
+}
+
+.gba-lab-legend .stator {
+  background: #79c27c;
+}
+
+.gba-lab-legend .flow {
+  background: #e0b62e;
+}
+
+@media (max-width: 860px) {
+  .gba-lab footer {
+    bottom: -10px;
+    margin: 0 -10px -10px;
+    padding: 6px 10px 10px;
+  }
+
+  .gba-lab {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    /* The card stands over the row of view tools, so it is shorter by that row too. */
+    max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 40px);
+    overflow-y: auto;
+  }
+
+  .gba-lab-chart svg {
+    max-height: 96px;
+  }
+
+  /* The colours are in the model above; on a phone the card leaves it room instead. */
+  .gba-lab-legend {
+    display: none !important;
+  }
+
+  .gba-lab #gba-lab-text {
+    font-size: 13px;
+  }
+}
+
+/* The car (stage K12b): the selector P R N D M and the − / + of M in place of the gear buttons. */
+.gba-selector {
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.gba-selector[hidden],
+.gba-gears[hidden] {
+  display: none;
+}
+
+.gba-selector button {
+  font: inherit;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 18px;
+  padding: 5px 0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: rgba(14, 42, 51, 0.6);
+  color: var(--bone);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.gba-selector button:hover {
+  background: var(--petrol-up);
+}
+
+.gba-selector button[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
+  border-color: var(--bone);
+}
+
+.gba-selector button[data-tap] {
+  background: rgba(14, 42, 51, 0.35);
+}
+
+body.gba-car .gba-elements {
+  justify-self: stretch;
+}
+
+body.gba-car .gba-elements button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+body.gba-car #gba-gear-text,
+body.gba-car #gba-note {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  /* The selector needs the room the manual car gives its figures: a wider middle column, narrower pedals. */
+  body.gba-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.45fr) 100px;
+  }
+
+  .gba-selector {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .gba-selector button {
+    font-size: 15px;
+    padding: 5px 0;
+  }
+
+  .gba-selector button[data-tap='down'] {
+    grid-column: 1 / span 2;
+  }
+
+  .gba-selector button[data-tap='up'] {
+    grid-column: 4 / span 2;
+  }
+
+  body.gba-car #gba-car-figures {
+    display: none;
+  }
+}

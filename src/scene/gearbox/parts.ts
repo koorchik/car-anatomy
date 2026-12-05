@@ -1,5 +1,5 @@
-// Part cards of the gearbox models, keyed `gbx-…` (the part labels of the gearboxes plan, 3D section). The shell's part
-// registry (O2b) takes this dictionary as the gearbox section's; until then the model viewer reads it directly.
+// Part cards of the gearbox models, keyed `gbx-…` (the part labels of the gearboxes plan, 3D section). The gearbox
+// section registers this dictionary (parts-registry.ts) when it mounts; the model viewer reads it directly.
 
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
@@ -40,6 +40,10 @@ export const GEARBOX_PARTS: Record<string, PartInfo> = {
   'gbx-dog-ring': {
     name: t('Вінець включення'),
     text: t('Дрібні зубці збоку шестерні. На них насувається муфта, і шестерня стає одним цілим із валом.'),
+  },
+  'gbx-synchro-strut': {
+    name: t('Сухар синхронізатора'),
+    text: t('Підпружинений сухар у пазу маточини. Муфта, сходячи з нейтралі, штовхає ним кільце до конуса, і кільце повертається в блокувальне положення ще до того, як фаски муфти дійдуть до нього.'),
   },
   'gbx-fork': {
     name: t('Вилка перемикання'),

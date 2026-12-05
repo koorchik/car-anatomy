@@ -20,7 +20,12 @@ export const FRICTION = 0;
 export const SYNCHRO = 1;
 export const DOG = 2;
 export const ONEWAY = 3;
-export type CoreElementKind = typeof FRICTION | typeof SYNCHRO | typeof DOG | typeof ONEWAY;
+/**
+ * A belt or chain variator (variator.ts, stage K14): its row is ω_primary − i·ω_secondary with the ratio i the solver
+ * holds (DrivetrainSolver.ratio), and it holds like a friction element whose capacity in N·m is its command.
+ */
+export const VARIATOR = 4;
+export type CoreElementKind = typeof FRICTION | typeof SYNCHRO | typeof DOG | typeof ONEWAY | typeof VARIATOR;
 
 export interface DraftMember {
   id: string;
@@ -69,12 +74,19 @@ export interface DraftLoss {
   source: Array<[string, number]>;
   share: number;
   states?: Array<{ elements: string[]; share: number }>;
+  /**
+   * Gain on the converter's multiplication T_t − T_p, added to the source: behind a converter the gearbox input
+   * carries the turbine's torque, which the damper (pump torque plus the lock-up clutch's) does not see.
+   */
+  converter?: number;
 }
 
 export type DraftElement =
   | { id: string; kind: 'friction'; a: string; b: string | null; friction: FrictionDef; heated?: boolean }
   | { id: string; kind: 'synchro'; a: string; b: string | null; synchro: SynchroDef }
-  | { id: string; kind: 'dog' | 'oneway'; a: string; b: string | null };
+  | { id: string; kind: 'dog' | 'oneway'; a: string; b: string | null }
+  /** a: the primary pulley, b: the secondary. */
+  | { id: string; kind: 'variator'; a: string; b: string };
 
 export interface CoreDraft {
   members: DraftMember[];
@@ -90,6 +102,15 @@ export interface CoreDraft {
   meshes: Array<{ a: string; teethA: number; b: string; teethB: number }>;
   diffs?: DraftDiff[];
   losses?: DraftLoss[];
+  /** A torque converter between two members (converter.ts); the first draft's wins. */
+  converter?: DraftConverter | null;
+}
+
+/** A torque converter: the pump and the turbine members and its size, K_stall in rpm/√(N·m). */
+export interface DraftConverter {
+  pump: string;
+  turbine: string;
+  kStall: number;
 }
 
 export interface CoreSprings {
@@ -119,6 +140,8 @@ export interface CoreLoss {
   gains: Float64Array;
   share: number;
   states: Array<{ elements: Int32Array; share: number }>;
+  /** DraftLoss.converter, 0 for none. */
+  converter: number;
 }
 
 export interface CoreElements {
@@ -127,8 +150,10 @@ export interface CoreElements {
   /** Member indices on each side; −1 is the case. */
   a: Int32Array;
   b: Int32Array;
-  /** count × n, row-major: Δω = ω_a − ω_b in base coordinates. */
+  /** count × n, row-major: Δω = ω_a − ω_b in base coordinates. A variator's holds ω_a alone (see `second`). */
   rows: Float64Array;
+  /** count × n: a variator's secondary member row (its slip is rows − i·second); zeros for every other element. */
+  second: Float64Array;
   /** Friction: F·r_m·z at full clamp, N·m per unit μ. Synchro: cone torque per newton of sleeve force, N·m/N. */
   scale: Float64Array;
   muStatic: Float64Array;
@@ -163,9 +188,11 @@ export interface DrivetrainCore {
   anchorSlots: number;
   diffs: CoreDiffs;
   losses: CoreLoss[];
+  /** The torque converter as member indices; pump −1 for none. */
+  converter: { pump: number; turbine: number; kStall: number };
 }
 
-const emptyDraft = (): CoreDraft => ({ members: [], links: [], springs: [], elements: [], prefer: [], drag: null, meshes: [], diffs: [], losses: [] });
+const emptyDraft = (): CoreDraft => ({ members: [], links: [], springs: [], elements: [], prefer: [], drag: null, meshes: [], diffs: [], losses: [], converter: null });
 
 /** One draft of several: members, links, springs and elements side by side; the first drag wins. */
 export function mergeDrafts(...drafts: CoreDraft[]): CoreDraft {
@@ -180,6 +207,7 @@ export function mergeDrafts(...drafts: CoreDraft[]): CoreDraft {
     out.diffs!.push(...(d.diffs ?? []));
     out.losses!.push(...(d.losses ?? []));
     out.drag ??= d.drag;
+    out.converter ??= d.converter ?? null;
   }
   return out;
 }
@@ -262,7 +290,8 @@ export function launchDraft(input: string, parts: LaunchParts): CoreDraft {
  */
 export function anchorCrank(draft: CoreDraft, slot: number): CoreDraft {
   const damper = draft.springs.find((s) => s.id === DAMPER);
-  if (!damper || damper.a !== CRANK || damper.b !== DISC) throw new Error(`drivetrain: no damper from ${CRANK} to ${DISC} to anchor`);
+  // Behind the damper: the disc ring, or a converter's pump (converterLaunchDraft).
+  if (!damper || damper.a !== CRANK || damper.b === null) throw new Error(`drivetrain: no damper from ${CRANK} to a member to anchor`);
   const touches = (id: string | null) => id === CRANK;
   if (draft.links.some((l) => l.some(([id]) => touches(id))) || draft.elements.some((e) => touches(e.a) || touches(e.b))) {
     throw new Error(`drivetrain: the ${CRANK} is linked to more than its damper`);
@@ -270,9 +299,42 @@ export function anchorCrank(draft: CoreDraft, slot: number): CoreDraft {
   return {
     ...draft,
     members: draft.members.filter((m) => m.id !== CRANK),
-    springs: draft.springs.map((s) => (s === damper ? { id: DAMPER, a: DISC, b: null, anchor: slot, stiffness: s.stiffness, damping: s.damping } : s)),
+    springs: draft.springs.map((s) => (s === damper ? { id: DAMPER, a: damper.b!, b: null, anchor: slot, stiffness: s.stiffness, damping: s.damping } : s)),
     prefer: draft.prefer.filter((id) => id !== CRANK),
   };
+}
+
+/** Member and element ids of a converter's launch draft. */
+export const PUMP = 'pump';
+export const TURBINE = 'turbine';
+export const LOCKUP = 'lockup';
+
+/** What sits between the crank and an automatic's input (stage K12a). */
+export interface ConverterParts {
+  /** Crank and flexplate, kg·m². */
+  engineInertia: number;
+  /** The spring from the crank to the pump (converterDamper); its inertia is the pump's with the cover. */
+  damper: DamperDef;
+  /** The turbine wheel, kg·m². */
+  turbineInertia: number;
+  kStall: number;
+  /** The lock-up clutch between the pump and the turbine. */
+  lockup: FrictionDef;
+}
+
+/**
+ * Crank → spring → pump with the cover → fluid → turbine, bolted to the gearbox input; the lock-up clutch joins the
+ * pump to the turbine. The stator is no member: its torque goes to the case (converter.ts).
+ */
+export function converterLaunchDraft(input: string, parts: ConverterParts): CoreDraft {
+  const d = emptyDraft();
+  d.members.push({ id: CRANK, inertia: parts.engineInertia }, { id: PUMP, inertia: parts.damper.inertia }, { id: TURBINE, inertia: parts.turbineInertia });
+  d.links.push([[TURBINE, 1], [input, -1]]);
+  d.springs.push({ id: DAMPER, a: CRANK, b: PUMP, stiffness: parts.damper.stiffness, damping: parts.damper.damping });
+  d.elements.push({ id: LOCKUP, kind: 'friction', a: PUMP, b: TURBINE, friction: parts.lockup, heated: true });
+  d.converter = { pump: PUMP, turbine: TURBINE, kStall: parts.kStall };
+  d.prefer.push(CRANK, PUMP);
+  return d;
 }
 
 export const BRAKE = 'brake';
@@ -371,6 +433,7 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
     a: new Int32Array(ne),
     b: new Int32Array(ne),
     rows: new Float64Array(ne * n),
+    second: new Float64Array(ne * n),
     scale: new Float64Array(ne),
     muStatic: new Float64Array(ne),
     muKinetic: new Float64Array(ne),
@@ -382,7 +445,9 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
   draft.elements.forEach((e, j) => {
     if (seen.has(e.id)) throw new Error(`drivetrain: element ${e.id} appears twice`);
     seen.add(e.id);
-    const row = relRow(e.a, e.b, `element ${e.id}`);
+    // A variator's slip is ω_a − i·ω_b with i changing as it runs: its row keeps ω_a, and ω_b goes to `second`.
+    const row = e.kind === 'variator' ? relRow(e.a, null, `element ${e.id}`) : relRow(e.a, e.b, `element ${e.id}`);
+    if (e.kind === 'variator') elements.second.set(memberRow(e.b, `element ${e.id}`), j * n);
     let rmr = 0;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) rmr += row[r]! * massInverse[r * n + c]! * row[c]!;
     if (!(rmr > 1e-12)) throw new Error(`drivetrain: element ${e.id} joins members that can never slip against each other`);
@@ -413,6 +478,13 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
       case 'oneway':
         elements.kind[j] = ONEWAY;
         break;
+      case 'variator':
+        // Torque units, as the plate differential's: μ 1 on a unit scale, so the command is the capacity in N·m.
+        elements.kind[j] = VARIATOR;
+        elements.scale[j] = 1;
+        elements.muStatic[j] = 1;
+        elements.muKinetic[j] = 1;
+        break;
     }
   });
 
@@ -439,7 +511,11 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
     gains: Float64Array.from(l.source, ([, g]) => g),
     share: l.share,
     states: (l.states ?? []).map((st) => ({ elements: Int32Array.from(st.elements, (id) => elementAt(id, `the loss at ${l.member}`)), share: st.share })),
+    converter: l.converter ?? 0,
   }));
+  const cv = draft.converter ?? null;
+  if (cv && !(cv.kStall > 0)) throw new Error('drivetrain: a converter needs a positive K_stall');
+  const converter = cv ? { pump: at(cv.pump, 'the converter'), turbine: at(cv.turbine, 'the converter'), kStall: cv.kStall } : { pump: -1, turbine: -1, kStall: 1 };
   const anchorSlots = draft.springs.reduce((m, s) => Math.max(m, s.anchor === undefined ? 0 : s.anchor + 1), 0);
 
   return {
@@ -462,20 +538,22 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
     anchorSlots,
     diffs: coreDiffs,
     losses,
+    converter,
   };
 }
 
 /**
  * The gearbox's mesh losses at its input: in each gear, 1 − η of its power path (StateInfo.efficiency: η_m per
  * loaded mesh) times the torque the damper spring passes on. The direct gear loses nothing; neutral and a gear
- * half-engaged lose nothing either, since no state matches. Needs the launch draft's damper.
+ * half-engaged lose nothing either, since no state matches. Needs the launch draft's damper; behind a torque
+ * converter (`converter`) the turbine's multiplication is added to the damper's torque.
  */
-export function gearLossDraft(box: Gearbox): CoreDraft {
+export function gearLossDraft(box: Gearbox, converter = false): CoreDraft {
   const d = emptyDraft();
   const states = box.states
     .filter((s) => s.kind === 'gear' && s.efficiency !== null && s.efficiency < 1)
     .map((s) => ({ elements: s.closed, share: 1 - s.efficiency! }));
-  if (states.length) d.losses!.push({ member: box.spec.input, source: [[DAMPER, 1]], share: 0, states });
+  if (states.length) d.losses!.push({ member: box.spec.input, source: [[DAMPER, 1]], share: 0, states, ...(converter ? { converter: 1 } : {}) });
   return d;
 }
 

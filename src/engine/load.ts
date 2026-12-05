@@ -1,6 +1,11 @@
 // What the crank can drive: a dyno absorber now, a clutch, gearbox and car later. Described by plain data so the
 // same load can be built on the audio thread and in the main-thread copy of the simulation.
 
+import type { GearSound } from '../drivetrain/synchro.ts';
+import type { VehicleFrame } from '../vehicle/vehicle-frame.ts';
+import type { AutomaticCommand, AutomaticLoadSpec, AutomaticReadings, AutomaticSnapshot } from '../vehicle/automatic-load.ts';
+import type { CvtCommand, CvtLoadSpec, CvtReadings, CvtSnapshot } from '../vehicle/cvt-load.ts';
+import type { HybridCommand, HybridLoadSpec, HybridReadings, HybridSnapshot } from '../vehicle/hybrid-load.ts';
 import type { VehicleCommand, VehicleLoadSpec, VehicleReadings, VehicleSnapshot } from '../vehicle/vehicle-load.ts';
 import type { DynoCommand, DynoReadings, DynoSpec } from './dyno-load.ts';
 import type { EngineState } from './sim.ts';
@@ -32,6 +37,12 @@ export interface EngineRequest {
   cutFuel?: boolean;
   /** Engine torque no higher than this, N·m, as for a torque reduction during a shift. */
   maxNm?: number;
+  /**
+   * The load runs the engine, as a hybrid's control does: true lights it once the load has turned it up to near idle
+   * (no starter), false stops it and leaves the load to bring the crank to rest. Absent: the key and the starter
+   * run the engine as before. Unlike cutFuel, false takes the engine out of 'running' for good.
+   */
+  ignition?: boolean;
 }
 
 /** State of the engine when a load takes hold of it, so its controllers can start without a jolt. */
@@ -66,16 +77,33 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   /** Flat state for the hand-over between the audio thread and the main-thread copy, both ways (loadRestore). */
   snapshot?(): LoadSnapshot;
   restore?(s: LoadSnapshot): void;
+  /**
+   * What a page shows of the load now (a car's speed, gear and angles), plain data sent in every report. A new object,
+   * or `into` filled in place when it is a frame of this load (the main-thread copy reuses one).
+   */
+  frame?(into?: LoadFrame): LoadFrame;
+  /**
+   * True: the crank turns with the torque of each firing and of the pistons' inertia (torque-ripple.ts, stage 18a), as a
+   * dual-mass flywheel or gear rattle needs, when the torque map carries its table. Absent or false: the mean torque, as
+   * before, and the angle ripples only for the sound and the picture.
+   */
+  wantsRipple?(): boolean;
+  /** What the gears sound like on this step, for a load with gears (gear-voice.ts); the voice takes the knocks out. */
+  gearSound?(): GearSound | null;
 }
 
-/** The car on its drivetrain (stage K2c) adds its kinds to these unions. */
-export type LoadSpec = DynoSpec | VehicleLoadSpec;
-export type LoadCommand = DynoCommand | VehicleCommand;
+/**
+ * The car on its drivetrain (stage K2c), the power-split hybrid (stage K15a), the car with an automatic (stage K12b) and
+ * the CVT car (stage K14) add their kinds to these unions.
+ */
+export type LoadSpec = DynoSpec | VehicleLoadSpec | HybridLoadSpec | AutomaticLoadSpec | CvtLoadSpec;
+export type LoadCommand = DynoCommand | VehicleCommand | HybridCommand | AutomaticCommand | CvtCommand;
 /**
  * The dyno's readings: what a reader gets unless it names another kind (CrankReadings, LoadedCrank and
  * Drive.takeReadings default to it, so the dyno's code reads its fields directly).
  */
 export type LoadReadings = DynoReadings;
 /** Readings of any load; a page reads the kind it put on the crank. */
-export type AnyLoadReadings = DynoReadings | VehicleReadings;
-export type LoadSnapshot = VehicleSnapshot;
+export type AnyLoadReadings = DynoReadings | VehicleReadings | HybridReadings | AutomaticReadings | CvtReadings;
+export type LoadSnapshot = VehicleSnapshot | HybridSnapshot | AutomaticSnapshot | CvtSnapshot;
+export type LoadFrame = VehicleFrame;

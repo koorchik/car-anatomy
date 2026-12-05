@@ -3,7 +3,10 @@
 // (curb weight 3254 lb in the manual's column, although the row is labelled "PDK / manual"; the PDK's is the heavier
 // 3338 lb), wheelbase, tracks, length, width without mirrors, height, tyres and the 181 mph top speed. The road load
 // is the EPA coast-down of the same car, "911 T" with 379 hp, the 7MT and the 3.56 axle. The gearbox (stage K6a-3d)
-// is the 7MT variant of the manual-transaxle page.
+// is the 7MT variant of the manual-transaxle page. The 0-100 km/h time, 4.5 s, is Porsche's launch release
+// (October 2022), which gives it with the same 283 kW and the same 291 km/h; the US sheet gives 0-60 mph only. The
+// release names the manual as the standard gearbox and the PDK as an option but does not say which of them the 4.5 s
+// is for, so the figure stays unverified.
 // Porsche publishes no weight split, overhangs, ground clearance or positions of parts, so those are estimates; that
 // the charge-air coolers sit over the engine under the rear lid is Porsche's (the 2019 powertrain article). The
 // engine's place along the car follows from the transaxle bolted to it: its crown wheel's axis sits on the rear
@@ -17,7 +20,7 @@ export const CAR: CarRecord = {
   years: '2022-2024',
   engine: 'b6/porsche-992-carrera-3-0',
   gearbox: 'manual-transaxle/porsche-911-carrera-t-992',
-  suspension: null,
+  suspension: { front: 'macpherson', rear: 'multilink' },
   mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' },
   massKg: 1476,
   massBasis: 'kerb',
@@ -45,11 +48,12 @@ export const CAR: CarRecord = {
     radiator: { at: [0.8, 0.6, 0.35], side: 'both' },
     intercooler: { at: [-2.85, 0.2, 0.72], side: 'both' },
   },
-  published: { vmaxKmh: 291, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
+  published: { vmaxKmh: 291, vmaxLimited: false, vmaxGear: null, zeroTo100S: 4.5 },
   sources: [
     'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
     'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
     'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html',
+    'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
   ],
   unverified: [
     'years',
@@ -65,5 +69,6 @@ export const CAR: CarRecord = {
     'packaging.fuelTank',
     'packaging.radiator',
     'packaging.intercooler.at',
+    'published.zeroTo100S',
   ],
 };

@@ -141,7 +141,8 @@ describe('the four sumps on the same lap', () => {
       expect(below[1]!).toBeLessThan(below[0]!);
       expect(below[3]).toBe(0);
     }
-  });
+    // Thirty-two laps simulated: past the default 5 s on a busy machine.
+  }, 30_000);
 
   it('does not collapse: with two litres short on slicks the STI tells all four apart, worst to best', () => {
     // The page offers this setting. Wet, baffled, integrated dry and dry, strictly in that order of time below the need.

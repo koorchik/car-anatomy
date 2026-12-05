@@ -1,0 +1,1341 @@
+/* The gearbox pages: the title block, the dash of the table, the settings panel and the demonstration card. The
+ * shared widgets (start button, tachometer, pedal, figures) are styled by the engine pages' file, which the section
+ * loads too. */
+
+/* An element of another gearbox page of the section (pages.ts): here, so that it holds before a page's chunk comes. */
+[data-gbx-page-away] {
+  display: none !important;
+}
+
+.gbx-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: min(560px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+}
+
+.gbx-title h1 {
+  margin: 0;
+  font-size: clamp(30px, 2.6vw, 40px);
+  line-height: 1.02;
+}
+
+.gbx-title p {
+  margin: 0;
+}
+
+.gbx-sub a {
+  color: inherit;
+}
+
+.gbx-mode {
+  font-size: 14px;
+  color: var(--bone-dim);
+}
+
+.gbx-mode b {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+/* Previous and next layout in the row of buttons, and the real gearboxes of this one below (the engine pages'
+ * variant list). */
+.gbx-steps {
+  display: contents;
+}
+
+.gbx-steps .btn {
+  text-decoration: none;
+}
+
+.gbx-nav {
+  pointer-events: auto;
+}
+
+.gbx-nav:empty {
+  display: none;
+}
+
+.gbx-variants {
+  margin-top: 2px;
+}
+
+.gbx-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* The title block stands in the shell's .engine-name, which lets clicks through to the stage: its buttons and the
+ * engine's link take them, as .engine-nav does on the engine pages. */
+.gbx-title-row,
+.gbx-title a {
+  pointer-events: auto;
+}
+
+/* The dash of the table: start, tachometer, pedal, the gears and what the shafts do. */
+.dash:has(> .gbx-gears-col:not([data-section-away])) {
+  grid-template-columns: 172px 212px 108px minmax(240px, 1fr);
+}
+
+.gbx-shafts {
+  margin: 2px 0 0;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 2px 14px;
+  font-size: 14px;
+}
+
+.gbx-shafts > div {
+  display: contents;
+}
+
+/* The rows are display: contents, which the hidden attribute alone does not override. */
+.gbx-shafts > div[hidden] {
+  display: none;
+}
+
+.gbx-shafts dt {
+  color: var(--bone-dim);
+}
+
+.gbx-shafts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gbx-gears-col h4 span {
+  font-variant-numeric: tabular-nums;
+}
+
+.gbx-gears {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+}
+
+.gbx-gears button {
+  font: inherit;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  padding: 6px 0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: rgba(14, 42, 51, 0.6);
+  color: var(--bone);
+  cursor: pointer;
+}
+
+.gbx-gears button:hover {
+  background: var(--petrol-up);
+}
+
+.gbx-gears button[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
+  border-color: var(--bone);
+}
+
+.gbx-gear-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bone-dim);
+  line-height: 1.3;
+}
+
+/* The mode switch, «На столі» or «В авто», with a line on what the mode does. */
+.gbx-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.gbx-modes {
+  pointer-events: auto;
+}
+
+.gbx-modes button {
+  padding: 4px 12px;
+}
+
+.gbx-modes button[hidden] {
+  display: none;
+}
+
+/* The car's dash: the speed and the gear beside the tachometer, the brake beside the gas. */
+body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  grid-template-columns: 172px 212px 150px 150px minmax(220px, 1fr);
+}
+
+.gbx-speedo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border-right: 1px solid var(--rule);
+  padding: 8px;
+}
+
+.gbx-speedo[hidden] {
+  display: none;
+}
+
+.gbx-speedo p {
+  margin: 0;
+  text-align: center;
+}
+
+.gbx-kmh b {
+  display: block;
+  font-family: var(--display);
+  font-size: 54px;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbx-kmh span,
+.gbx-gear-now span {
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.gbx-gear-now b {
+  font-family: var(--display);
+  font-size: 30px;
+  margin-left: 4px;
+}
+
+body.gbx-car .gbx-pedal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: stretch;
+  gap: 4px 6px;
+}
+
+body.gbx-car .gbx-pedal .pedal {
+  grid-row: 1;
+  width: auto;
+  height: 100%;
+}
+
+body.gbx-car .gbx-pedal .pedal-text {
+  font-size: 15px;
+}
+
+body.gbx-car .gbx-pedal .pedal-text small {
+  font-size: 10.5px;
+}
+
+/* What the table's figures say has no meaning in the car: its own figures stand there. */
+body.gbx-car #gbx-gear-text,
+body.gbx-car #gbx-gear-note {
+  display: none;
+}
+
+body.gbx-car .gbx-pedal .latch {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.gbx-brake[hidden] {
+  display: none;
+}
+
+.gbx-brake .pedal-fill {
+  background: linear-gradient(0deg, #c0392b, #e0614f);
+}
+
+/* The inset «Колесо й дорога»: a driven wheel on the road, at the stage's lower left. */
+.gbx-wheel-road {
+  position: absolute;
+  z-index: 5;
+  left: calc(var(--left-w, 0px) + 18px);
+  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 14px);
+  width: 210px;
+  margin: 0;
+  padding: 8px 8px 6px;
+  background: rgba(10, 32, 40, 0.82);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+.gbx-wheel-road[hidden] {
+  display: none;
+}
+
+.gbx-wheel-road figcaption {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.gbx-wheel-road canvas {
+  display: block;
+  width: 100%;
+  height: 84px;
+}
+
+.gbx-wheel-road p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--bone-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.gbx-wheel-road p.warm {
+  color: #f08a3c;
+}
+
+/* A short stage: the inset keeps its wheel and the slip, and gives up its caption and the two speeds. */
+@media (max-height: 820px), (max-width: 860px) {
+  .gbx-wheel-road {
+    width: 132px;
+    padding: 5px 6px 4px;
+  }
+
+  .gbx-wheel-road figcaption,
+  .gbx-wheel-road .gbx-wheel-speeds {
+    display: none;
+  }
+
+  .gbx-wheel-road canvas {
+    height: 58px;
+  }
+}
+
+/* On a short or narrow stage the first-visit note about parts stands where the inset does, as on the dyno: the car keeps
+   the inset. */
+@media (max-height: 820px), (max-width: 860px) {
+  body.gbx-car .parts-callout {
+    display: none;
+  }
+}
+
+/* A line of the figures can be a hair wider than the panel. */
+.gbx-article {
+  overflow-x: hidden;
+}
+
+/* The settings panel */
+.gbx-setup .note {
+  margin-top: 0;
+}
+
+.gbx-setup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.gbx-main-pair,
+.gbx-reverse {
+  font-size: 14px;
+  color: var(--bone-dim);
+  margin: 6px 0 !important;
+}
+
+.gbx-speeds {
+  display: grid;
+  gap: 8px;
+}
+
+.gbx-speed {
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 7px 9px 8px;
+  background: rgba(14, 42, 51, 0.35);
+}
+
+.gbx-speed-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gbx-n {
+  font-family: var(--display);
+  font-size: 22px;
+  line-height: 1;
+  min-width: 14px;
+}
+
+.gbx-formula {
+  flex: 1;
+  font-size: 13.5px;
+  color: var(--bone-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.gbx-ratio {
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+}
+
+.gbx-speed .gbx-ratio-slider {
+  width: 100%;
+  margin: 6px 0 4px;
+  accent-color: var(--ignition);
+}
+
+.gbx-teeth {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.gbx-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gbx-stepper .btn {
+  padding: 1px 8px;
+  min-width: 26px;
+}
+
+.gbx-stepper b {
+  min-width: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbx-teeth-arrow {
+  color: var(--bone-dim);
+}
+
+.gbx-helix {
+  margin-left: auto;
+  color: var(--bone-dim);
+  font-size: 12.5px;
+}
+
+.gbx-final {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 4px;
+}
+
+.gbx-final span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.gbx-final input[type='range'] {
+  width: 100%;
+  accent-color: var(--ignition);
+}
+
+.gbx-speed-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbx-speed-table th,
+.gbx-speed-table td {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+}
+
+.gbx-speed-table th:first-child {
+  text-align: left;
+}
+
+.gbx-speed-table thead th {
+  font-weight: 500;
+  color: var(--bone-dim);
+  vertical-align: bottom;
+}
+
+.ladder-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ladder-ray {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.ladder-saw {
+  fill: none;
+  stroke: var(--ignition);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.ladder-after {
+  font-size: 10px;
+}
+
+.gbx-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* The demonstration card, at the bottom right of the stage over the bellhousing, so the gears stay in sight. */
+.gbx-demo {
+  position: absolute;
+  z-index: 6;
+  right: calc(var(--panel-w) + 18px);
+  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 64px);
+  width: min(330px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+  background: var(--bone);
+  color: var(--petrol-deep);
+  border-radius: 3px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 4px 14px rgba(0, 15, 20, 0.35);
+}
+
+.gbx-demo header,
+.gbx-demo footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.gbx-demo header span {
+  font-size: 12.5px;
+  opacity: 0.75;
+}
+
+.gbx-demo h3 {
+  font-family: var(--display);
+  font-size: 22px;
+  margin: 4px 0 2px;
+}
+
+.gbx-demo p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.gbx-demo .btn {
+  background: transparent;
+  color: var(--petrol-deep);
+  border: 1px solid var(--petrol-deep);
+}
+
+.gbx-demo .btn:hover:not(:disabled) {
+  background: rgba(14, 42, 51, 0.12);
+}
+
+@media (max-width: 1240px) {
+  .dash:has(> .gbx-gears-col:not([data-section-away])) {
+    grid-template-columns: 158px 200px 100px minmax(200px, 1fr);
+  }
+
+  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+    grid-template-columns: 150px 180px 112px 150px minmax(200px, 1fr);
+  }
+
+  .gbx-kmh b {
+    font-size: 44px;
+  }
+}
+
+@media (max-width: 860px) {
+  /* A phone: the tachometer gives its column to the gears; the shafts' revs stand under the start button. */
+  .dash:has(> .gbx-gears-col:not([data-section-away])) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 76px;
+  }
+
+  .dash > .gbx-tacho {
+    display: none;
+  }
+
+  /* No room for the volume slider, but the mute stays: a phone has no M key, and the car must be mutable mid-drive. */
+  .gbx-control .volume-row input {
+    display: none;
+  }
+
+  .gbx-shafts {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 12px;
+    line-height: 1.15;
+    gap: 0;
+  }
+
+  .gbx-shafts dd {
+    margin-bottom: 1px;
+  }
+
+  .gbx-gears-col h4 span {
+    display: none;
+  }
+
+  .gbx-gears-col {
+    order: -1;
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .gbx-control {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .gbx-pedal {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .gbx-gears {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  /* Seven speeds, reverse and neutral: two rows still, so the shafts' readouts keep their room. */
+  .gbx-gears:has(> button:nth-child(9)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  /* A transaxle has a third readout, the differential: the buttons speak for themselves without their heading. */
+  .gbx-gears-col:has(#gbx-diff-row:not([hidden])) h4 {
+    display: none;
+  }
+
+  .gbx-gears-col {
+    gap: 5px !important;
+  }
+
+  .gbx-gears button {
+    font-size: 16px;
+    padding: 2px 0;
+  }
+
+  .gbx-gear-note {
+    display: none;
+  }
+
+  .gbx-title-row .btn {
+    font-size: 13px;
+  }
+
+  /* The top bar has the button that opens the settings on a phone. */
+  #gbx-setup-toggle,
+  .gbx-long {
+    display: none;
+  }
+
+  .gbx-mode span {
+    display: none;
+  }
+
+  .gbx-demo {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: calc(var(--dash-h) + 6px);
+    padding: 8px 10px 10px;
+  }
+
+  .gbx-demo h3 {
+    font-size: 19px;
+  }
+
+  .gbx-demo p {
+    font-size: 13.5px;
+  }
+
+  /* The car on a phone: the speed and the gear under the start button, both pedals at the right, no figures. */
+  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) 112px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  body.gbx-car .gbx-control {
+    grid-row: 1;
+  }
+
+  body.gbx-car .gbx-speedo {
+    grid-column: 1;
+    grid-row: 2;
+    border-right: 0;
+    padding: 0 4px 2px;
+    gap: 2px;
+  }
+
+  body.gbx-car .gbx-gears-col,
+  body.gbx-car .gbx-pedal {
+    grid-row: 1 / span 2;
+  }
+
+  body.gbx-car .gbx-speedo p {
+    line-height: 1.1;
+  }
+
+  body.gbx-car .gbx-kmh b {
+    font-size: 34px;
+  }
+
+  body.gbx-car .gbx-gear-now b {
+    font-size: 22px;
+  }
+
+  body.gbx-car #gbx-car-figures {
+    display: none;
+  }
+
+  body.gbx-car .gbx-pedal .pedal-text {
+    font-size: 12.5px;
+  }
+
+  body.gbx-car .gbx-pedal .pedal-text small {
+    display: none;
+  }
+}
+
+/* ---- The full dash of the car (stage K3b) ---- */
+
+/* Three pedals in the order of a car: clutch, brake, gas. */
+body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  grid-template-columns: 172px 212px 132px 236px minmax(250px, 1fr);
+}
+
+body.gbx-car .gbx-pedal {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body.gbx-car .gbx-pedal .gbx-clutch {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+body.gbx-car .gbx-pedal .gbx-brake {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+body.gbx-car .gbx-pedal #pedal {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+body.gbx-car .gbx-pedal .latch {
+  grid-column: 3;
+}
+
+.gbx-clutch[hidden] {
+  display: none;
+}
+
+.gbx-clutch .pedal-fill {
+  background: linear-gradient(0deg, #4f7f8c, #7fb3c0);
+}
+
+/* The gate beside the car's figures, the hint under both. */
+body.gbx-car .gbx-gears-col {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 14px;
+}
+
+body.gbx-car .gbx-gears-col h4 {
+  grid-column: 1 / -1;
+}
+
+body.gbx-car .gbx-gate {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+body.gbx-car #gbx-car-figures {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+body.gbx-car .gbx-hint {
+  grid-column: 1 / -1;
+}
+
+.gbx-gate {
+  width: 128px;
+  height: 112px;
+  touch-action: none;
+}
+
+.gbx-gate[hidden] {
+  display: none;
+}
+
+.gbx-gate-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  user-select: none;
+}
+
+.gbx-gate-slot {
+  fill: none;
+  stroke: rgba(236, 230, 214, 0.28);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gbx-gate-label {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  fill: var(--bone-dim);
+}
+
+.gbx-gate-label.asked {
+  fill: var(--bone);
+}
+
+.gbx-gate-label.holds {
+  fill: #ea6a15;
+}
+
+.gbx-gate-knob circle {
+  fill: var(--bone);
+  stroke: #0d2a33;
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.gbx-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #f0b35c;
+}
+
+.gbx-hint[hidden] {
+  display: none;
+}
+
+/* The drive panel, where the table has its settings. */
+.gbx-drive[hidden] {
+  display: none;
+}
+
+.gbx-drive-block {
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.gbx-drive-block:last-child {
+  border-bottom: 0;
+}
+
+.gbx-drive-block h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.gbx-drive-block .check {
+  display: flex;
+  margin-top: 4px;
+}
+
+.gbx-drive-block .note {
+  margin: 2px 0 6px;
+  font-size: 12.5px;
+}
+
+.gbx-drive-range {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.gbx-drive-range b {
+  font-variant-numeric: tabular-nums;
+}
+
+.gbx-drive-label {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+
+.gbx-surface {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.gbx-surface button {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.gbx-drive-figures {
+  font-size: 13.5px;
+}
+
+.gbx-traction {
+  display: block;
+  width: 100%;
+  height: 170px;
+}
+
+.gbx-strip {
+  display: block;
+  width: 100%;
+  height: 190px;
+}
+
+@media (max-width: 1240px) {
+  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+    grid-template-columns: 150px 180px 112px 190px minmax(220px, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  /* A phone: start and speed at the left, the gate in the middle, three pedals at the right. */
+  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 150px;
+  }
+
+  body.gbx-car .gbx-gears-col {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    justify-items: center;
+    gap: 2px;
+  }
+
+  body.gbx-car .gbx-gears-col h4 {
+    display: none;
+  }
+
+  body.gbx-car .gbx-gate {
+    grid-row: 1;
+    width: 112px;
+    height: 96px;
+  }
+
+  body.gbx-car .gbx-hint {
+    grid-row: 2;
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  /* The gas pedal is a third of the column here: its hold button reaches under the brake rather than off the screen. */
+  body.gbx-car .gbx-pedal .latch {
+    grid-column: 2 / span 2;
+    justify-self: end;
+  }
+}
+
+/*
+ * The car's demonstrations in the title row, under one label, on a line of their own after the row's other buttons:
+ * inline, the label read the layout steps («Попередня», «Наступна») as demonstrations too.
+ */
+.gbx-car-demos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  order: 1;
+  flex-basis: 100%;
+}
+
+.gbx-car-demos[hidden] {
+  display: none;
+}
+
+.gbx-car-demos-label {
+  font-size: 14px;
+  color: var(--bone-dim);
+}
+
+/* Three pedals share the column: their names a size smaller. */
+body.gbx-car .gbx-pedal .pedal-text {
+  font-size: 13px;
+}
+
+.gbx-demo-result {
+  font-weight: 600;
+}
+
+.gbx-demo-result[hidden] {
+  display: none;
+}
+
+/* A card with a chart is the tallest: wider where there is room, and it scrolls rather than run off the top. */
+body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
+  max-height: calc(100vh - var(--top-h) - var(--dash-h) - var(--tools-h, 74px) - 16px);
+  overflow-y: auto;
+}
+
+@media (min-width: 861px) {
+  body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
+    width: min(430px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+  }
+}
+
+/* The dual-mass flywheel's chart on the light card (trace-chart.ts): the line that matters is the warm one. */
+.gbx-demo-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gbx-trace {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.gbx-trace-main {
+  stroke: #c4520d;
+  stroke-width: 2;
+}
+
+.gbx-trace-second {
+  stroke: var(--petrol-lit);
+}
+
+.gbx-trace-faint {
+  stroke: rgba(14, 42, 51, 0.4);
+  stroke-dasharray: 3 2;
+}
+
+.gbx-trace-grid {
+  stroke: rgba(14, 42, 51, 0.14);
+}
+
+.gbx-trace-label {
+  font-size: 9px;
+  fill: rgba(14, 42, 51, 0.7);
+}
+
+.gbx-demo p.gbx-trace-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 2px 0;
+  font-size: 12px;
+}
+
+.gbx-trace-key::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 2px solid #c4520d;
+}
+
+.gbx-trace-key-second::before {
+  border-top-color: var(--petrol-lit);
+}
+
+.gbx-trace-key-faint::before {
+  border-top: 2px dashed rgba(14, 42, 51, 0.4);
+}
+
+.gbx-demo p.gbx-trace-note {
+  font-size: 11.5px;
+  opacity: 0.75;
+  margin: 0 0 6px;
+}
+
+@media (max-width: 860px) {
+  .gbx-car-demos-label {
+    display: none;
+  }
+}
+
+/* In the car a step's card carries its result too: it sits lower, over the scale bar, and keeps clear of the title. */
+body.gbx-car .gbx-demo {
+  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 8px);
+}
+
+body.gbx-car .gbx-demo p {
+  font-size: 13.5px;
+  margin: 4px 0;
+}
+
+/* Where the title has little room, the car keeps its demonstrations and leaves the previous and next layout to the
+   table. */
+@media (max-width: 1240px) {
+  body.gbx-car .gbx-steps {
+    display: none;
+  }
+}
+
+/* A narrow dash: three narrow pedals write their names along their length. */
+@media (max-width: 1240px) {
+  body.gbx-car .gbx-pedal .pedal-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 12.5px;
+    margin: auto;
+  }
+}
+
+/*
+ * On a phone the car's title block carries the demonstrations' row as well: the scale bar goes under it, not over it.
+ * The left panel's button names the drive panel, longer than the table's «Налаштувати»: in English both buttons of the
+ * top bar did not fit and the article's went off the screen, so they shrink with an ellipsis, the drive panel's first.
+ */
+@media (max-width: 860px) {
+  body.gbx-car .scale-bar {
+    top: 206px;
+  }
+
+  body.gbx-car .topbar #results-open,
+  body.gbx-car .topbar #panel-open {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.gbx-car .topbar #results-open {
+    flex-shrink: 4;
+  }
+}
+
+/* The synchroniser's lab (stage K4, demonstration 4): a card at the left of the stage with the steps, the run's time,
+   the bars of the blocking inequality and the settings. */
+.gbx-lab {
+  left: calc(var(--left-w) + 18px);
+  right: auto;
+  width: min(380px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 18px);
+  /* Below the catalogue's sub-tabs at the top of the stage. */
+  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 112px);
+  overflow-y: auto;
+}
+
+.gbx-lab #gbx-lab-text {
+  font-size: 13px;
+}
+
+.gbx-lab .small {
+  font-size: 12.5px;
+  margin: 0 0 4px;
+}
+
+.gbx-lab-play-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 4px;
+}
+
+.gbx-lab-play-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.gbx-lab-play-row .btn {
+  min-width: 64px;
+}
+
+.gbx-lab-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+}
+
+.gbx-lab-figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gbx-lab-figures dt {
+  opacity: 0.75;
+}
+
+.gbx-lab-figures dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.gbx-lab-bars {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 4px;
+}
+
+.gbx-lab-bar {
+  display: grid;
+  grid-template-columns: 112px 1fr 64px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.gbx-lab-bar i {
+  position: relative;
+  height: 12px;
+  background: rgba(14, 42, 51, 0.08);
+  border-radius: 2px;
+}
+
+.gbx-lab-bar b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+}
+
+.gbx-lab-bar b.max {
+  border: 1px dashed rgba(14, 42, 51, 0.45);
+  box-sizing: border-box;
+}
+
+.gbx-lab-bar b.cone {
+  background: #c98a2b;
+}
+
+.gbx-lab-bar b.index {
+  background: #1d6f9f;
+}
+
+.gbx-lab-bar em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gbx-lab-bad {
+  color: #b0472d;
+  font-weight: 600;
+}
+
+.gbx-lab-crunch {
+  min-height: 1.3em;
+  color: #b0472d;
+  font-weight: 700;
+}
+
+.gbx-lab-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 2px 0 4px;
+}
+
+.gbx-lab-dir {
+  margin: 0 0 6px;
+}
+
+.gbx-lab-range {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 4px;
+  font-size: 12.5px;
+}
+
+.gbx-lab input[type='range'] {
+  width: 100%;
+}
+
+.gbx-lab input[type='range']::-webkit-slider-runnable-track {
+  background: rgba(14, 42, 51, 0.35);
+}
+
+.gbx-lab input[type='range']::-moz-range-track {
+  background: rgba(14, 42, 51, 0.35);
+}
+
+.gbx-lab input[type='range']::-webkit-slider-thumb {
+  background: var(--petrol-deep);
+}
+
+.gbx-lab input[type='range']::-moz-range-thumb {
+  background: var(--petrol-deep);
+}
+
+.gbx-lab .segmented {
+  background: transparent;
+  border-color: var(--petrol-deep);
+}
+
+.gbx-lab .segmented button {
+  color: var(--petrol-deep);
+  border-right-color: var(--petrol-deep);
+}
+
+.gbx-lab .segmented button[aria-pressed='true'] {
+  background: var(--petrol-deep);
+  color: var(--bone);
+}
+
+.gbx-lab footer {
+  gap: 6px;
+  position: sticky;
+  bottom: -12px;
+  margin: 0 -12px -12px;
+  padding: 8px 12px 12px;
+  background: var(--bone);
+}
+
+@media (max-width: 860px) {
+  /* On a phone the card stands over the title, so the close-up has the middle of the screen. */
+  .gbx-lab {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    top: 52px;
+    bottom: auto;
+    max-height: 34dvh;
+  }
+
+  .gbx-lab #gbx-lab-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .gbx-lab #gbx-lab-text.open {
+    display: block;
+  }
+
+  .gbx-lab h3 {
+    font-size: 17px;
+  }
+
+  .gbx-lab-quiet {
+    display: none;
+  }
+
+  .gbx-lab footer {
+    bottom: -10px;
+    margin: 0 -10px -10px;
+    padding: 6px 10px 10px;
+  }
+
+  .gbx-lab #gbx-lab-text {
+    font-size: 12.5px;
+  }
+
+  .gbx-lab-bar {
+    grid-template-columns: 96px 1fr 58px;
+  }
+}

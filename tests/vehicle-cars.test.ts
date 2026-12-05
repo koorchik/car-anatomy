@@ -4,12 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { calibrateRoadLoad, drives, epaForceN, K_EPA_LIST, type EpaRow } from '../scripts/calibrate-road-load.ts';
 import { CAR_LIST, carById, CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
-import { buildCarDrive } from '../src/drivetrain/car-model.ts';
+import { hybridCarById } from '../src/data/hybrid-cars.ts';
+import { buildCarDrive } from '../src/data/car-drive.ts';
 import { steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { genericCar, SUMP_CARS } from '../src/data/sump-cars.ts';
-import { SECTOR_NAMES, TYRE_NAMES } from '../src/data/vehicle-names.ts';
+import { SECTOR_NAMES, sectorName, TYRE_NAMES } from '../src/data/vehicle-names.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, testTrack } from '../src/lubrication/scenario.ts';
@@ -220,7 +221,10 @@ describe('road load', () => {
     'civic-type-r-fk8': { list: '17tstcar-2018-05-30.xlsx', vehicle: 'EHBF1M', etwLb: 3375, A: 34.74, B: 0.2581, C: 0.02216 },
     'porsche-911-carrera-t-992': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: 'FE-992-MT-23', etwLb: 3750, A: 41.927, B: 0.58973, C: 0.015162 },
     'porsche-911-gt3-991-2': { list: '18tstcar-2018-10-24.xlsx', vehicle: 'FE-991IIGT3-MT-18', etwLb: 3625, A: 34.396, B: 0.43415, C: 0.016303 },
+    'subaru-forester-sj': { list: '14tstcar.csv', vehicle: 'EBF-RE15', etwLb: 3750, A: 34.26, B: 0.129, C: 0.02487 },
     'subaru-wrx-sti-va': { list: '15tstcar.csv', vehicle: 'FBE-UG74', etwLb: 3750, A: 41, B: 0.5674, C: 0.01874 },
+    'toyota-gr-supra-a90': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: 'W047372', etwLb: 3750, A: 46.2, B: 0, C: 0.01991 },
+    'toyota-prius-xw30': { list: '10tstcar.csv', vehicle: '10-ZW1H', etwLb: 3375, A: 20.234, B: 0.01993, C: 0.01874 },
   };
 
   it('has an EPA row for exactly the cars listed here, and names it', () => {
@@ -529,12 +533,13 @@ describe('gearbox links', () => {
     '%s names a gearbox of its own, and its drive car names the same one',
     (_id, car) => {
       expect(gearboxById(car.gearbox!)?.car).toBe(car.id);
-      expect(DRIVE_CARS[car.id]?.gearbox).toBe(car.gearbox);
+      // A power-split car has no clutch and so no DriveCar: its hybrid record names the box (stage K15b).
+      expect(DRIVE_CARS[car.id]?.gearbox ?? hybridCarById(car.id)?.gearbox).toBe(car.gearbox);
     },
   );
 
   it("the drive car of every linked car has its driven axle's inner joints, a transaxle its final drive", () => {
-    for (const car of CAR_LIST.filter((c) => c.gearbox !== null)) {
+    for (const car of CAR_LIST.filter((c) => c.gearbox !== null && !hybridCarById(c.id))) {
       const drive = DRIVE_CARS[car.id]!;
       const axle = car.drive === 'fwd' ? 'front' : 'rear';
       expect(drive.driveline.diffOutputs[axle], car.id).toBeDefined();
@@ -580,18 +585,18 @@ describe('names of the vehicle core', () => {
     expect(Object.keys(SECTOR_NAMES).sort()).toEqual([...TEST_SECTORS].sort());
   });
 
-  it('reach the oil page as before: sectors by name on its track, ids on a bare one', () => {
-    expect(testTrack().sectors.map((s) => s.name)).toEqual(TEST_SECTORS.map((id) => SECTOR_NAMES[id]));
-    expect(buildTrack(TEST_CIRCUIT).sectors.map((s) => s.name)).toEqual([...TEST_SECTORS]);
-    expect(TYRES.street.name).toBe(TYRE_NAMES.street);
+  it('reach the oil page as ids: the track of its lap carries sector ids, which the page names', () => {
+    expect(testTrack().sectors.map((s) => s.id)).toEqual([...TEST_SECTORS]);
+    expect(buildTrack(TEST_CIRCUIT).sectors.map((s) => s.id)).toEqual([...TEST_SECTORS]);
+    expect(TEST_SECTORS.map(sectorName)).toEqual(TEST_SECTORS.map((id) => SECTOR_NAMES[id]));
   });
 
-  it('keep text out of src/vehicle: only the compatibility import in vehicle.ts reaches src/data, nothing reaches src/i18n', () => {
+  it('keep text out of src/vehicle: nothing there reaches src/data or src/i18n', () => {
     const dir = 'src/vehicle';
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
       const imports = [...readFileSync(join(dir, file), 'utf8').matchAll(/from '([^']+)'/g)].map((m) => m[1]!);
       expect(imports.filter((i) => i.includes('/i18n/')), file).toEqual([]);
-      expect(imports.filter((i) => i.includes('/data/')), file).toEqual(file === 'vehicle.ts' ? ['../data/vehicle-names.ts'] : []);
+      expect(imports.filter((i) => i.includes('/data/')), file).toEqual([]);
     }
   });
 });

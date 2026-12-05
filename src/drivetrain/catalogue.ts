@@ -2,12 +2,20 @@
 // could not be verified. The data lives in src/data/gearboxes/<page>.ts, one file per page, so parallel work on
 // different pages does not touch the same file.
 
+import { cvtSpec, type CvtDesc } from './layouts/cvt.ts';
 import { layshaftSpec, type LayshaftDesc } from './layouts/layshaft.ts';
+import { planetarySpec, type PlanetaryDesc } from './layouts/planetary.ts';
+import { powerSplitSpec, type PowerSplitDesc } from './layouts/power-split.ts';
 import { transaxleSpec, type TransaxleDesc } from './layouts/transaxle.ts';
 import type { GearboxSpec } from './spec.ts';
 
 /** Grows with each layout: dct, sequential, planetary… */
-export type GearboxLayout = { kind: 'layshaft'; desc: LayshaftDesc } | { kind: 'transaxle'; desc: TransaxleDesc };
+export type GearboxLayout =
+  | { kind: 'layshaft'; desc: LayshaftDesc }
+  | { kind: 'transaxle'; desc: TransaxleDesc }
+  | { kind: 'planetary'; desc: PlanetaryDesc }
+  | { kind: 'power-split'; desc: PowerSplitDesc }
+  | { kind: 'cvt'; desc: CvtDesc };
 
 /** Figures as published, to compare with what the teeth give. */
 export interface PublishedGearbox {
@@ -39,11 +47,23 @@ export interface GearboxRecord {
   unverified: string[];
 }
 
+/** A page's article about its layout, in the source language (English per page, src/i18n/en/gearbox-<page>.ts). */
+export interface GearboxArticle {
+  lead: string;
+  how: string;
+  sound: string;
+  pros: string[];
+  cons: string[];
+  cars: string[];
+}
+
 /** A gearbox page: its base gearbox and the variants of the same type. */
 export interface GearboxPage {
   id: string;
   base: GearboxRecord;
   variants: GearboxRecord[];
+  /** Comes with the stage that shows the page. */
+  article?: GearboxArticle;
 }
 
 /** The core's spec of a record. Expanding is cheap; buildGearbox() caches per spec object. */
@@ -53,5 +73,11 @@ export function gearboxSpec(record: GearboxRecord): GearboxSpec {
       return layshaftSpec(record.layout.desc);
     case 'transaxle':
       return transaxleSpec(record.layout.desc);
+    case 'planetary':
+      return planetarySpec(record.layout.desc);
+    case 'power-split':
+      return powerSplitSpec(record.layout.desc);
+    case 'cvt':
+      return cvtSpec(record.layout.desc);
   }
 }

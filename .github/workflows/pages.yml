@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Manual only: main carries work in progress, so the site is published when the owner runs this workflow
+# (gh workflow run pages.yml, or «Run workflow» on GitHub).
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

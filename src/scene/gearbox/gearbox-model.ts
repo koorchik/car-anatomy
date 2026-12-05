@@ -13,15 +13,15 @@
 // phase + member angle exactly as topology.ts states it; nothing is integrated here (research §2.3). The sleeves
 // slide by their pose, and the warm glow of the power path is the share of the input power each mesh rolls.
 //
-// It implements the SceneModel<GearboxFrame> contract of the whole-car plan structurally: O2b adds the type to
-// model-types.ts, and this class then declares `implements SceneModel<GearboxFrame>`.
+// It is a SceneModel<GearboxFrame> (model-types.ts), the contract of every model on the stage.
 
 import * as THREE from 'three';
 import type { GearDef, SleevePlace } from '../../drivetrain/spec.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
 import { extrude, hullShape, gearShape, merge, MM, roundedRect, zCylinder, type Pulley2D } from '../geometry.ts';
 import { brassMaterial, castAluminiumMaterial, glassMaterial } from '../materials.ts';
-import { tag, type ViewMode } from '../model-types.ts';
+import { tag, type SceneModel, type ViewMode } from '../model-types.ts';
+import { DAMAGE as DAMAGE_COLOR, HIGHLIGHT as HIGHLIGHT_COLORS, POWER } from '../palette.ts';
 import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts';
 import { releaseGeometry } from './geometry-cache.ts';
 
@@ -44,12 +44,12 @@ export interface GearboxModelOptions {
   extensionMm?: number;
 }
 
-/** Power path colour (the colour table of the whole-car plan; moves to palette.ts with O2b) and how bright a full share glows. */
-const POWER_GLOW = new THREE.Color('#ea6a15');
+/** Power path colour (palette.ts) and how bright a full share glows. */
+const POWER_GLOW = new THREE.Color(POWER);
 const GLOW_GAIN = 0.3;
 /** Hover highlight of the whole box in the car overview. */
-const HIGHLIGHT = new THREE.Color('#3d7fd9').multiplyScalar(0.22);
-const DAMAGE = new THREE.Color('#ff2a10');
+const HIGHLIGHT = new THREE.Color(HIGHLIGHT_COLORS.gearbox).multiplyScalar(0.22);
+const DAMAGE = new THREE.Color(DAMAGE_COLOR);
 
 // Layout estimates (not data), as fractions of the centre distance a unless marked mm.
 const INPUT_SHAFT = 0.17;
@@ -73,6 +73,12 @@ const CASE_MARGIN = 6;
 const WALL = 10;
 const FRONT_SPACE = 12;
 const DEFAULTS = { flywheelRadiusMm: 150, bellhousingDepthMm: 120, extensionMm: 190 };
+
+/** Tooth blur (setBlur): the frame rate it is judged at, teeth a frame from sharp to fully smeared, and the band's opacity then. */
+const BLUR_FPS = 60;
+const BLUR_FROM = 0.35;
+const BLUR_TO = 1.5;
+const BLUR_OPACITY = 0.82;
 
 const TAU = Math.PI * 2;
 const wrap = (angle: number): number => angle - Math.floor(angle / TAU) * TAU;
@@ -102,6 +108,8 @@ interface GearView {
   /** Tip radius and bore as drawn, mm. */
   tip: number;
   bore: number;
+  /** The smeared band over the teeth in real time (setBlur), made the first time it shows. */
+  blur?: { mesh: THREE.Mesh; material: THREE.MeshStandardMaterial };
 }
 
 interface SleeveView {
@@ -112,7 +120,7 @@ interface SleeveView {
   travel: number;
 }
 
-export class GearboxModel {
+export class GearboxModel implements SceneModel<GearboxFrame> {
   readonly group = new THREE.Group();
   /** The gearbox frame (see the top of the file), lifted onto the floor and centred along its length. */
   readonly mounted = new THREE.Group();
@@ -612,6 +620,10 @@ export class GearboxModel {
       g.glow = glow;
       this.glow.set(g.material, glow);
       this.paint(g.material);
+      if (g.blur) {
+        this.glow.set(g.blur.material, glow);
+        this.paint(g.blur.material);
+      }
     }
   }
 
@@ -702,6 +714,39 @@ export class GearboxModel {
   /** The group of a member (its axis, moved when pulled apart), holding everything that turns or slides with it. */
   memberFrame(id: string): THREE.Group | undefined {
     return this.members.find((m) => m.id === id)?.frame;
+  }
+
+  /**
+   * The teeth smeared by their speed, as a camera at the frame rate sees them (gearboxes plan, the views: in real time
+   * the teeth blur): a band over each gear's teeth, more opaque the more teeth pass a point in one frame of 60 Hz,
+   * from about a third of a tooth (still sharp) to a tooth and a half (a blur). Member speeds, rad/s, in
+   * `Gearbox.members` order; null clears it.
+   */
+  setBlur(speeds: ArrayLike<number> | null): void {
+    for (const g of this.gears) {
+      const omega = speeds ? Math.abs(speeds[this.member(g.def.member).index] ?? 0) : 0;
+      const perFrame = (omega * g.def.teeth) / (2 * Math.PI * BLUR_FPS);
+      const b = Math.min(1, Math.max(0, (perFrame - BLUR_FROM) / (BLUR_TO - BLUR_FROM)));
+      const amount = b * b * (3 - 2 * b);
+      if (amount < 0.02) {
+        if (g.blur) g.blur.mesh.visible = false;
+        continue;
+      }
+      if (!g.blur) {
+        const material = this.own(new THREE.MeshStandardMaterial({ color: '#aeb3b8', metalness: 0.6, roughness: 0.55, transparent: true, depthWrite: false }));
+        const root = Math.max(g.bore + 1, g.tip - 2.25 * g.def.module);
+        const mesh = new THREE.Mesh(ring(root, g.tip + 0.3, g.def.faceWidth * 1.01, 0, 72), material);
+        mesh.raycast = () => undefined;
+        mesh.userData.gear = g.id;
+        g.mesh.add(mesh);
+        g.blur = { mesh, material };
+        // The band glows with its gear.
+        this.glow.set(material, g.glow);
+        this.paint(material);
+      }
+      g.blur.mesh.visible = true;
+      g.blur.material.opacity = BLUR_OPACITY * amount;
+    }
   }
 
   /** The drawn mesh of a gear by its id. */

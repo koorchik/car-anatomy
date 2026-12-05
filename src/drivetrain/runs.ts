@@ -26,6 +26,7 @@ import { elementIndex, memberIndex } from './core.ts';
 import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
+import { finalRatio } from './layouts/transaxle.ts';
 import { stableStep } from './modes.ts';
 import { LOCKED } from './solver.ts';
 
@@ -188,6 +189,8 @@ export interface RunOptions {
   /** Stop after this long, s. */
   maxS?: number;
   sampleS?: number;
+  /** Sleeve force of the dynamic run's shifts, N (default RUN.sleeveN): the gearbox designer's driver has their own. */
+  sleeveN?: number;
 }
 
 /** Masses of the quasi-static model per gear: everything locked, everything but the engine, and the body alone. */
@@ -299,10 +302,12 @@ export function setRolling(cd: CarDrive, veh: VehicleStep, v: number, g: CarGear
   ch.v = v;
   for (let i = 0; i < WHEELS; i++) veh.bus.omega[i] = v / cd.radius[i]!;
   const wheel = v / drivenRadius(cd);
-  const output = wheel * cd.axle.ratio;
-  const input = output * g.ratio;
+  // A transaxle's output shaft turns at the case times its final drive; its states' ratios are overall already.
+  const output = wheel * (cd.axle.inBox ? finalRatio(cd.box.spec)! : cd.axle.ratio);
+  const input = wheel * cd.axle.ratio * g.ratio;
   const speeds: Record<string, number> = {
     crank: input, disc: input, 'disc-hub': input, input, output, [PROP_FRONT]: output, [PINION]: output, [DIFF_CASE]: wheel, [SIDE_LEFT]: wheel, [SIDE_RIGHT]: wheel,
+    ...(cd.axle.inBox ? { [cd.box.spec.output]: wheel } : {}),
   };
   const { core } = veh.solver;
   core.coords.forEach((id, k) => {
@@ -334,20 +339,30 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   let backT = Number.NEGATIVE_INFINITY;
   let feel = 0;
   const peakSlip = slipFor(cd, Number.POSITIVE_INFINITY, staticDrivenLoad(cd));
-  /** Share of the asked torque the driver keeps when the driven tyres slip past their peak slip. */
-  const easing = (): number => {
+  /**
+   * Share of the asked torque the driver keeps when the driven tyres slip past their peak slip. The driver feels the
+   * slip through the same lag as the acceleration: read raw, the wheels swinging on the halfshafts (some 25 Hz on the
+   * 911) closed a loop through the easing that the car itself does not have, and the run shook the clutch shut.
+   */
+  let slipFelt = 0;
+  const feelSlip = (): void => {
     const [l, r] = cd.driven;
     const slip = (veh.bus.omega[l]! * cd.radius[l]! + veh.bus.omega[r]! * cd.radius[r]!) / 2 - ch.v;
+    slipFelt += (dt / (RUN.feelS + dt)) * (slip - slipFelt);
+  };
+  const easing = (): number => {
     const allowed = peakSlip * Math.max(ch.v, SLIP_SPEED);
-    return slip <= allowed ? 1 : Math.max(0, 2 - slip / allowed);
+    return slipFelt <= allowed ? 1 : Math.max(0, 2 - slipFelt / allowed);
   };
   s.drive[crank] = omegaL;
   core.coords.forEach((id, k) => {
     if (id === CRANK || id === 'disc') s.phiDot[k] = omegaL;
   });
-  s.command[elementIndex(core, cd.gears[0]!.element)] = RUN.sleeveN;
+  const sleeveN = o.sleeveN ?? RUN.sleeveN;
+  s.command[elementIndex(core, cd.gears[0]!.element)] = sleeveN;
   while (veh.time < (o.maxS ?? 60)) {
     feel += (dt / (RUN.feelS + dt)) * (ch.ax - feel);
+    feelSlip();
     const grip = gripForce(cd, veh.bus.fz, veh.bus.surfaceMu);
     const gear = cd.gears[g]!;
     const omegaE = s.memberSpeed(crank);
@@ -376,7 +391,7 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
         s.memberTorque[crank] = 0;
         s.command[clutch] = 0;
         s.command[elementIndex(core, gear.element)] = 0;
-        s.command[elementIndex(core, cd.gears[g + 1]!.element)] = RUN.sleeveN;
+        s.command[elementIndex(core, cd.gears[g + 1]!.element)] = sleeveN;
       } else {
         const ramp = phase === 'lift' ? Math.max(0, 1 - (veh.time - liftT) / RUN.torqueRampS) : Math.min(1, (veh.time - backT) / RUN.torqueRampS);
         const want = ramp * easing() * Math.min(fullLoadTorque(cd.map, omegaE), inputForForce(cd, gear, grip + (masses.locked[g]! - masses.body) * feel, omegaIn));
@@ -416,7 +431,9 @@ export function dynamicTopSpeed(cd: CarDrive, g: CarGear, v0: number, seconds: n
   const crank = memberIndex(s.core, CRANK);
   let before = 0;
   while (veh.time < seconds) {
-    s.memberTorque[crank] = stubTorque(cd.map, s.memberSpeed(crank), 1);
+    // Full load as the runs and steadyTopSpeed take it (with a turbo's steady boost); past the limit the fuel is cut.
+    const omega = s.memberSpeed(crank);
+    s.memberTorque[crank] = omega * RPM > cd.map.limitRpm ? stubTorque(cd.map, omega, 1) : fullLoadTorque(cd.map, omega);
     veh.step(dt);
     if (before === 0 && veh.time >= seconds - 1) before = ch.v;
   }
