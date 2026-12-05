@@ -135,9 +135,10 @@ describe('demonstration 14', () => {
       expect(part).toMatch(/їде вгору|climbs/);
       expect(Number(/(\d+,\d) км\/год/.exec(part)![1]!.replace(',', '.'))).toBeGreaterThan(0.5);
     }
-    // The coupling's half clamp comes a measurable time after the front starts to spin, within a few of its lags.
+    // The coupling's capacity lags its target to first order, so from nothing it cannot reach half sooner than
+    // ln 2 · lagS after the front starts to spin, even if the target jumped to full at once; within a few lags.
     const lag = Number(/за (\d+,\d+) с/.exec(line)![1]!.replace(',', '.'));
-    expect(lag).toBeGreaterThan(0.02);
+    expect(lag).toBeGreaterThanOrEqual(Math.LN2 * DEMO_COUPLING.lagS);
     expect(lag).toBeLessThan(5 * DEMO_COUPLING.lagS);
     expect(facts.limits.locked).toBeGreaterThan(demoGrade(facts));
     expect(facts.limits.torsen).toBeGreaterThan(demoGrade(facts));

@@ -4,7 +4,7 @@
 // the captions come from the scene's own functions (iceLimitGrade, rangeForces), the ones in the result line from the
 // rig every frame.
 
-import { overallRatio, type AwdDrive, type Range } from '../../../drivetrain/awd.ts';
+import type { AwdDrive, Range } from '../../../drivetrain/awd.ts';
 import {
   AWD_CLUTCH_CLOSE_S, AWD_HILL_HOLD_S, AWD_RIG_RPM, DEMO_COUPLING, iceLimitGrade, rangeForces, TORSEN_TBR, type AwdGround, type AwdReadings, type AwdRig, type CentreMode,
 } from '../../../drivetrain/awd-rig.ts';
@@ -24,6 +24,13 @@ export const HILL_PHASE_S = AWD_HILL_HOLD_S + 3;
 export const LEVEL_PHASE_S = 4;
 /** Step 1 is read once the clutch is up and the front has spun up. */
 export const LEVEL_READ_S = AWD_CLUTCH_CLOSE_S + 1;
+/**
+ * Step 3 counts the front axle as spinning once a front wheel runs this much faster than the road, m/s: on the demo's
+ * hill the front tyres reach their ice peak at about this creep (0.1 s after the clutch starts to close). At 0.5 m/s
+ * the coupling's pump has long felt the slip and is nearly at half capacity, so the delay shown would be a few
+ * hundredths of a second instead of the coupling's.
+ */
+export const FRONT_SPIN_MS = 0.1;
 
 export interface AwdDemoScene {
   car: string;
@@ -64,9 +71,7 @@ export interface AwdDemoFacts {
   /** The Land Cruiser: its low range, the force at full load in first at the held speed in each range, the centre's status. */
   lcLow: number;
   lcForces: { high: number; low: number };
-  lcSpeeds: { high: number; low: number };
   lcCentreUnverified: boolean;
-  lcLimitOpen: number;
 }
 
 /** The captions' figures, from the two cars' own drives. */
@@ -77,8 +82,6 @@ export function awdDemoFacts(sti: AwdDrive, lc: AwdDrive): AwdDemoFacts {
   const J = sti.wheelInertia[RL]!;
   const spec = longitudinalSpec(sti.car);
   const forces = rangeForces(lc);
-  const first = lc.gears[0]!.name;
-  const speed = (range: Range) => ((AWD_RIG_RPM / RPM / overallRatio(lc, first, range)) * lc.radius[RL]! * 3.6);
   return {
     frontShare: sf,
     limits: { open: iceLimitGrade(sti, 'open')!, locked: iceLimitGrade(sti, 'locked')!, torsen: iceLimitGrade(sti, 'torsen')! },
@@ -86,9 +89,7 @@ export function awdDemoFacts(sti: AwdDrive, lc: AwdDrive): AwdDemoFacts {
     meqKg: spec.roadLoad.massKg + ((2 * J) / (r * r)) * (1 + k * k),
     lcLow: lc.awd.transfer!.low,
     lcForces: { high: forces.high, low: forces.low! },
-    lcSpeeds: { high: speed('high'), low: speed('low') },
     lcCentreUnverified: lc.awd.unverified.includes('centre.device'),
-    lcLimitOpen: iceLimitGrade(lc, 'open')!,
   };
 }
 
@@ -99,6 +100,8 @@ const front = (r: AwdReadings): number => r.force[0] + r.force[1];
 const rear = (r: AwdReadings): number => r.force[2] + r.force[3];
 const starting = (r: AwdReadings, hill: boolean): string =>
   hill && r.time < AWD_HILL_HOLD_S ? t('Задні гальма тримають авто, доки зчеплення замикається…') : t('Зчеплення замикається…');
+/** The start of a phase, while the clutch closes (and on a hill the rear brakes hold); nothing after it. */
+const holding = (r: AwdReadings, hill: boolean): string => (r.time < (hill ? AWD_HILL_HOLD_S : AWD_CLUTCH_CLOSE_S) ? starting(r, hill) : '');
 const motion = (r: AwdReadings): string => (r.v > 0.02 ? t('їде вгору') : r.v < -0.02 ? t('сповзає назад') : t('стоїть'));
 
 /**
@@ -216,11 +219,11 @@ function hillDevicesStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, Aw
     result: ({ rig }, controls) => {
       if (!rig) return '';
       const front = Math.max(rig.slip[0], rig.slip[1]);
-      if (frontSpinAt === null && front > 0.5) frontSpinAt = rig.time;
+      if (frontSpinAt === null && front > FRONT_SPIN_MS) frontSpinAt = rig.time;
       if (frontSpinAt !== null && halfAt === null && rig.couplingNm >= DEMO_COUPLING.maxNm / 2) halfAt = rig.time;
       const { lines, now } = run(rig, controls);
       const list = lines.length ? `${lines.join('; ')}.` : '';
-      return [list, now].filter(Boolean).join(' ') || starting(rig, true);
+      return [list, now, holding(rig, true)].filter(Boolean).join(' ');
     },
   };
 }
@@ -243,7 +246,7 @@ function diagonalStep(): AwdDemoStep {
       if (!rig) return '';
       const { lines, now } = run(rig, controls);
       const list = lines.length ? `${lines.join('; ')}.` : '';
-      return [list, now].filter(Boolean).join(' ') || starting(rig, false);
+      return [list, now, holding(rig, false)].filter(Boolean).join(' ');
     },
   };
 }
@@ -280,7 +283,7 @@ function lowRangeStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGr
       const { lines, now, done } = run(rig, controls);
       const list = lines.length ? `${lines.join('; ')}.` : '';
       const ratio = done && speeds.high && speeds.low ? t('Швидкість у {k} раза менша на тих самих обертах.', { k: num(speeds.high / speeds.low, 2) }) : '';
-      return [list, ratio, now].filter(Boolean).join(' ') || starting(rig, true);
+      return [list, ratio, now, holding(rig, true)].filter(Boolean).join(' ');
     },
   };
 }
