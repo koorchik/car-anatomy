@@ -1,0 +1,133 @@
+// Why a dual-mass flywheel (gearboxes plan, demonstration 16, stage 18a): a car idling in neutral with the clutch up,
+// once with the clutch disc's damper and once with a dual-mass flywheel, the crank turning with each firing's torque
+// (torque-ripple.ts through LoadedCrank and CrankLoad.wantsRipple). The same EngineSim, LoadedCrank and VehicleLoad as
+// the car on the page, stepped here on the main thread for a few seconds of simulated time; what comes out is the crank's
+// and the input shaft's speed over a few engine cycles and how far each swings. Main thread, scripts and tests only.
+
+import { synthConfig } from '../audio/synth.ts';
+import { massesOf } from '../engine/balance-forces.ts';
+import { buildEngine } from '../engine/kinematics.ts';
+import { LoadedCrank } from '../engine/loaded-crank.ts';
+import { EngineSim } from '../engine/sim.ts';
+import type { EngineSpec } from '../engine/spec.ts';
+import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import { rippleTable } from '../engine/torque-ripple.ts';
+import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
+import { VehicleLoad } from '../vehicle/vehicle-load.ts';
+import { vehicleLoadSpec } from './car-load.ts';
+import { carDriveOf, type CarDriveRecords } from './car-model.ts';
+import type { DamperDef } from './spec.ts';
+
+const RPM = 30 / Math.PI;
+
+/** The torque map with the engine's crank torque table: what a load that wants the ripple needs. */
+export function mapWithRipple(map: EngineTorqueMap, spec: EngineSpec): EngineTorqueMap {
+  if (map.ripple) return map;
+  const ripple = rippleTable(buildEngine(spec), massesOf(spec).reciprocatingKg);
+  return ripple ? { ...map, ripple } : map;
+}
+
+export interface IdleTrace {
+  damper: DamperDef;
+  /** Sample times from the start of the window, s, one per step. */
+  t: number[];
+  /** Crank and input shaft speed, rpm, at each sample. */
+  crankRpm: number[];
+  inputRpm: number[];
+  /** Mean crank speed over the window, rpm. */
+  meanRpm: number;
+  /** Half the swing of the speed about its mean over the cycle around each moment, rpm. */
+  crankSwingRpm: number;
+  inputSwingRpm: number;
+  /** Half the swing of the angle about a steady turn, degrees: the irregularity LuK quotes. */
+  crankDeg: number;
+  inputDeg: number;
+  /** The damper's mode with the clutch up in neutral, √(k(1/J₁ + 1/J₂))/2π, Hz, and the firing frequency, Hz. */
+  modeHz: number;
+  firingHz: number;
+}
+
+export interface IdleOptions {
+  /** Time for the idle governor and the damper to settle, s. */
+  settleS?: number;
+  /** Engine cycles in the window. */
+  cycles?: number;
+  /** Step, s: at most the drivetrain's stable step. */
+  dt?: number;
+}
+
+/**
+ * What is left of a speed once its mean over one engine cycle, centred on each sample, is taken away: the firing pulses
+ * without the idle governor's slow hunting. `rpm` holds half a cycle more on each side than the result.
+ */
+function withinCycle(rpm: number[], perCycle: number): number[] {
+  const half = Math.floor(perCycle / 2);
+  const out: number[] = [];
+  let sum = 0;
+  for (let i = 0; i < perCycle; i++) sum += rpm[i]!;
+  for (let i = half; i + perCycle - half < rpm.length; i++) {
+    out.push(rpm[i]! - sum / perCycle);
+    sum += rpm[i + perCycle - half]! - rpm[i - half]!;
+  }
+  return out;
+}
+
+/** Half of max − min. */
+const halfSwing = (values: number[]): number => (Math.max(...values) - Math.min(...values)) / 2;
+
+/** Half the swing of the angle that a speed's ripple (rpm, sampled every `dt`) gives about a steady turn, degrees. */
+function angleSwing(ripple: number[], dt: number): number {
+  let at = 0;
+  const angles = ripple.map((v) => (at += ((v / RPM) * dt * 180) / Math.PI));
+  return halfSwing(angles);
+}
+
+/**
+ * The car of `records` idling in neutral with the clutch up and `damper` between the crank and the gearbox. A dual-mass
+ * flywheel's secondary comes on top of the engine's flywheel, as in the gearbox designer (docs/gearbox-model.md, the
+ * primary mass).
+ */
+export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: DamperDef, o: IdleOptions = {}): IdleTrace {
+  const map = mapWithRipple(records.map, spec);
+  const cd = carDriveOf({ ...records, map }, { damper });
+  const loadSpec = { ...vehicleLoadSpec(cd), ripple: true };
+  const load = new VehicleLoad(loadSpec);
+  const sim = new EngineSim(synthConfig(buildEngine(spec)).sim);
+  sim.attach(new LoadedCrank<VehicleReadings>(map, load));
+  sim.startImmediately();
+  sim.rpm = map.idleRpm;
+  const dt = Math.min(o.dt ?? 0.0005, loadSpec.maxStepS);
+  const solver = load.vehicle.solver;
+  const input = loadSpec.control.input;
+  for (let time = 0; time < (o.settleS ?? 4); time += dt) sim.step(dt);
+
+  const perCycle = Math.round(720 / (6 * map.idleRpm) / dt);
+  const shown = (o.cycles ?? 4) * perCycle;
+  const steps = shown + perCycle;
+  const t: number[] = [];
+  const crank: number[] = [];
+  const shaft: number[] = [];
+  for (let i = 0; i < steps; i++) {
+    sim.step(dt);
+    t.push((i - Math.floor(perCycle / 2)) * dt);
+    crank.push(sim.rpm);
+    shaft.push(solver.memberSpeed(input) * RPM);
+  }
+  const crankRipple = withinCycle(crank, perCycle);
+  const inputRipple = withinCycle(shaft, perCycle);
+  const window = (values: number[]): number[] => values.slice(Math.floor(perCycle / 2), Math.floor(perCycle / 2) + crankRipple.length);
+  const j2 = damper.inertia + cd.core.mass[cd.core.coords.indexOf(cd.box.spec.input) * cd.core.n + cd.core.coords.indexOf(cd.box.spec.input)]!;
+  return {
+    damper,
+    t: window(t),
+    crankRpm: window(crank),
+    inputRpm: window(shaft),
+    meanRpm: crank.reduce((s, v) => s + v, 0) / crank.length,
+    crankSwingRpm: halfSwing(crankRipple),
+    inputSwingRpm: halfSwing(inputRipple),
+    crankDeg: angleSwing(crankRipple, dt),
+    inputDeg: angleSwing(inputRipple, dt),
+    modeHz: Math.sqrt(damper.stiffness * (1 / map.inertia + 1 / j2)) / (2 * Math.PI),
+    firingHz: (map.idleRpm / 60) * (spec.firingOrder.length / 2),
+  };
+}
