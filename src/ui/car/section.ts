@@ -2,7 +2,7 @@
 // (stage C1a), with the overview around it (stage C1b; the whole-car plan, what the visitor sees): the cars of the
 // overview and the table "All cars", the article "About this car", the chips of the systems, a system tinted under the
 // pointer, the focus with its card (`?focus=<system>`), and the way into the system's section with this car (`car=`).
-// The menu's item «Авто» leads here (stage C1c). There is no sound here yet ("On the lift" brings it), so the engine is
+// The menu's item for cars leads here (stage C1c). There is no sound here yet ("On the lift" brings it), so the engine is
 // quiet.
 //
 // Budget (the whole-car plan, performance budget). The models leave out their small inner parts until a system of
