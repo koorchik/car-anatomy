@@ -15,6 +15,7 @@
 
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
+import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
@@ -42,6 +43,8 @@ export interface VehicleLoadSpec {
   maxStepS: number;
   /** The crank turns with each firing's torque (CrankLoad.wantsRipple): the dual-mass flywheel's demonstration. */
   ripple?: boolean;
+  /** The meshes' whine (gear-whine.ts, stage K5); absent: the box makes no whine. */
+  whine?: WhineSpec;
 }
 
 export type VehicleCommand =
@@ -52,6 +55,8 @@ export type VehicleCommand =
   /** Rev matching: the control blips the throttle for a gear that needs the engine faster (stage K3b). */
   | { kind: 'vehicle'; action: 'revMatch'; on: boolean }
   | { kind: 'vehicle'; action: 'brake'; value: number }
+  /** Demonstration 5's switch: the same box with its teeth cut straight, for the whine only (gear-whine.ts). */
+  | { kind: 'vehicle'; action: 'teeth'; spur: boolean }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -84,8 +89,11 @@ export interface VehicleSnapshot {
   values: Float64Array;
 }
 
-/** The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, and the clock. */
-const HEAD = 3;
+/**
+ * The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, the clock, and the
+ * whine's straight-cut switch.
+ */
+const HEAD = 4;
 
 export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly spec: VehicleLoadSpec;
@@ -103,6 +111,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   /** The driver's pedal on the last step: a blip never closes the throttle the driver holds open. */
   private pedal = 0;
   private sum = { samples: 0, seconds: 0, crankNm: 0, wheelNm: 0 };
+  /** The meshes' whine, when the spec has it. */
+  readonly whine: GearWhine | null;
 
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
@@ -112,6 +122,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.damper = spec.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
     if (this.damper < 0) throw new Error('vehicle: the drivetrain has no spring on the crank slot (anchorCrank)');
     this.control = new ManualControl(spec.control);
+    this.whine = spec.whine ? new GearWhine(spec.whine) : null;
   }
 
   active(): boolean {
@@ -156,9 +167,15 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     return t;
   }
 
-  /** The synchroniser's crunch and knocks on this step (control/manual.ts, synchro.ts). */
+  /** The synchroniser's crunch and knocks on this step (control/manual.ts, synchro.ts), and the meshes' whine. */
   gearSound(): GearSound {
-    return this.control.synchro.sound;
+    const sound = this.control.synchro.sound;
+    const whine = this.whine;
+    if (whine) {
+      const c = this.control;
+      sound.whine = whine.update(this.vehicle.solver, holdingGear(this.vehicle.solver, c.sleeve, c.spec.gears));
+    }
+    return sound;
   }
 
   /** The rev matching's blip, when it asks for more than the driver's pedal (control/manual.ts). */
@@ -190,6 +207,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
         break;
       case 'brake':
         c.brake = Math.min(1, Math.max(0, cmd.value));
+        break;
+      case 'teeth':
+        if (this.whine) this.whine.spur = cmd.spur;
         break;
       case 'road':
         this.chassis.gradeRad = cmd.gradeRad;
@@ -241,6 +261,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     values[0] = this.crankAngle;
     values[1] = this.crankSpeed;
     values[2] = this.time;
+    values[3] = this.whine?.spur ? 1 : 0;
     this.vehicle.snapshot(values, HEAD);
     this.control.snapshot(values, HEAD + this.vehicle.snapshotSize());
     return { kind: 'vehicle', values };
@@ -253,6 +274,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.crankAngle = v[0]!;
     this.crankSpeed = v[1]!;
     this.time = v[2]!;
+    if (this.whine) this.whine.spur = v[3] === 1;
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
   }

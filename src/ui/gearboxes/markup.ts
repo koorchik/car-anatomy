@@ -33,6 +33,7 @@ export const titleHtml = (): string => `<div class="gbx-title" id="gbx-title-blo
         <button class="btn" id="gbx-demo-pull" type="button" data-car-demo="pull-away">${t('Рушаємо')}</button>
         <button class="btn" id="gbx-demo-shift" type="button" data-car-demo="shifting">${t('Перемикання і оберти')}</button>
         <button class="btn" id="gbx-demo-dmf" type="button" data-car-demo="dmf">${t('Навіщо двомасовий маховик')}</button>
+        <button class="btn" id="gbx-demo-gears" type="button" data-car-demo="gear-sound">${t('Звук зубців')}</button>
       </span>
       <span class="gbx-steps" id="gbx-steps"></span>
     </div>

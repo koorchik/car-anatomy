@@ -13,6 +13,7 @@
 // says so; with the clutch the driver's own, it starts only in neutral or with the pedal down.
 
 import type { Drive, DriveSnapshot } from '../../audio/drive.ts';
+import type { ListenPosition } from '../../audio/synth.ts';
 import { carById } from '../../data/cars.ts';
 import { driveCarById } from '../../data/drive-cars.ts';
 import { engineById } from '../../data/engines.ts';
@@ -33,6 +34,7 @@ import type { CarDemo, CarDemoStep, DemoControls, DemoView } from './car-demos.t
 import { carReadings, type ClutchState } from './car-readings.ts';
 import { DrivePanel, gradeRad, type DriveSettings } from './drive-panel.ts';
 import { dmfDemo } from './dmf-demo.ts';
+import { gearSoundDemo } from './gear-sound-demo.ts';
 import { Gate, gateLayout } from './gate.ts';
 import { DYNO_RUNS_KEY, shiftHint } from './traction.ts';
 import type { TableDesc } from './table-layouts.ts';
@@ -105,6 +107,8 @@ export class CarMode {
   private clutchSent = -1;
   readonly gate: Gate;
   readonly panel: DrivePanel;
+  /** Where the sound was heard from before the car took it over: the engine pages get it back on leaving. */
+  private listenBefore: ListenPosition | null = null;
   /** The engine was running on the last frame, and the visitor has asked it to stop since. */
   private wasRunning = false;
   private stopAsked = false;
@@ -228,6 +232,10 @@ export class CarMode {
     drive.loadCommand({ kind: 'vehicle', action: 'autoClutch', on: s.autoClutch });
     drive.loadCommand({ kind: 'vehicle', action: 'revMatch', on: s.revMatch });
     drive.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: gradeRad(s.gradePct), surfaceMu: this.panel.surfaceMu() });
+    drive.loadCommand({ kind: 'vehicle', action: 'teeth', spur: s.spur });
+    this.listenBefore ??= drive.listenPosition;
+    drive.setListen(s.listen);
+    drive.setGearOnly(s.gearOnly);
     this.clutchSent = -1;
     this.el('gbx-clutch-key').textContent = s.autoClutch ? t('авто') : 'C';
   }
@@ -263,6 +271,12 @@ export class CarMode {
   dmfDemo(): CarDemo {
     if (!this.cd) throw new Error('the dual-mass flywheel demonstration needs the car on the crank');
     return dmfDemo(this.cd);
+  }
+
+  /** Demonstration 5, the sound of the teeth, for the car on the crank (gear-sound-demo.ts). */
+  gearSoundDemo(): CarDemo {
+    if (!this.cd) throw new Error('the sound of the teeth needs the car on the crank');
+    return gearSoundDemo(this.cd);
   }
 
   /** The demonstration lets go of the pedals; the car stays as it is. */
@@ -350,6 +364,10 @@ export class CarMode {
     const drive = this.drive();
     drive.setLoad(null);
     drive.setTorqueMap(null);
+    // The sound settings are the car's: the engine is heard again, from where it was before.
+    drive.setGearOnly(false);
+    if (this.listenBefore) drive.setListen(this.listenBefore);
+    this.listenBefore = null;
     this.show(false);
   }
 

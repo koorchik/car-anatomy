@@ -12,7 +12,7 @@ import { t } from '../../i18n/t.ts';
 import type { DriveSettings } from './drive-panel.ts';
 import type { TraceChart } from './trace-chart.ts';
 
-export const CAR_DEMO_IDS = ['pull-away', 'shifting', 'dmf'] as const;
+export const CAR_DEMO_IDS = ['pull-away', 'shifting', 'dmf', 'gear-sound'] as const;
 export type CarDemoId = (typeof CAR_DEMO_IDS)[number];
 
 /** What a step's driver sees each frame. */
@@ -171,7 +171,7 @@ const FOOT_DOWN = 6;
  * A foot that floors the gas as far as the tyres take it: up while the driven wheels grip, back while they spin, as
  * a quick driver's foot or a traction control does. Without it a floored E30 in first spins its tyres to the limiter.
  */
-function gripFoot(): (v: DemoView, c: DemoControls, dt: number) => void {
+export function gripFoot(): (v: DemoView, c: DemoControls, dt: number) => void {
   let gas = 0.4;
   return (v, c, dt) => {
     gas = Math.min(1, Math.max(0.15, gas + (v.slip > SLIP_LIMIT ? -FOOT_DOWN : FOOT_UP) * dt));
