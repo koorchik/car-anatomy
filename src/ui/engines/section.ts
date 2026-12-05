@@ -13,6 +13,7 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import { PistonEngineModel } from '../../scene/piston-engine.ts';
 import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
@@ -174,11 +175,12 @@ export class EnginesSection implements Section {
     this.features.dyno?.setView(mode);
   }
 
-  layout({ width }: Viewport): PanelSizes {
-    const narrowDesk = width < 1500;
+  layout(_viewport: Viewport): PanelSizes {
+    // The designer stands on the shell's frame (designer-host.ts), whose sizes these are: the same before the section's
+    // words arrive and the frame takes over, so the page does not jump.
     return {
-      right: this.onDesigner ? (narrowDesk ? 360 : 420) : 400,
-      left: this.onDesigner ? (narrowDesk ? 300 : 340) : 0,
+      right: this.onDesigner ? PANEL_RIGHT_W : 400,
+      left: this.onDesigner ? PANEL_LEFT_W : 0,
       dash: this.sump.on ? $('sump-dash').offsetHeight : $('tacho-wrap').parentElement!.offsetHeight,
       rightLabel: this.onDesigner ? t('Параметри') : this.sump.on ? t('Налаштування') : t('Про двигун'),
     };
