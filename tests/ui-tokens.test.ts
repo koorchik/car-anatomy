@@ -14,7 +14,7 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/shell/shell.css': { colours: 24, radii: 18 },
   'src/ui/balance-panel.css': { colours: 3, radii: 5 },
   'src/ui/car-designer/car-designer.css': { colours: 11, radii: 3 },
-  'src/ui/car/car.css': { colours: 14, radii: 6 },
+  'src/ui/car/car.css': { colours: 10, radii: 2 },
   'src/ui/car/lap.css': { colours: 2, radii: 0 },
   'src/ui/engines/engines.css': { colours: 56, radii: 19 },
   'src/ui/gearbox-designer/gearbox-designer.css': { colours: 3, radii: 0 },

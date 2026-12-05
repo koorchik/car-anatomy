@@ -84,6 +84,10 @@ const SCREENS: Screen[] = [
   { id: 'car-drive', hash: '#/car/bmw-m3-e30?m=drive', kind: 'catalogue' },
   // The M3 E30 has no lap (not on the oil page yet, lap-cars.ts): its ?m=lap is the overview, so the lap is the Civic's.
   { id: 'car-lap', hash: '#/car/civic-type-r-fk8?m=lap', kind: 'catalogue' },
+  // A second car for each mode (stage U9b): a front-drive car on the lift, the dual-clutch GT4 on the road, the 911's lap.
+  { id: 'car-lift-civic', hash: '#/car/civic-type-r-fk8?m=lift', kind: 'catalogue' },
+  { id: 'car-drive-gt4', hash: '#/car/porsche-718-cayman-gt4?m=drive', kind: 'catalogue' },
+  { id: 'car-lap-911', hash: '#/car/porsche-911-carrera-t-992?m=lap', kind: 'catalogue' },
   { id: 'car-designer', hash: '#/car/designer', kind: 'designer' },
   { id: 'home', hash: '#/', kind: null },
   { id: 'eng-en', hash: '#/engines/v8-cross', kind: 'catalogue', lang: 'en' },

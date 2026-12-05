@@ -422,7 +422,6 @@ export const CAR_EN: Record<string, string> = {
   // «The drive» (stage C6a).
   'Поїхати': 'Drive',
   'Їзда: пряма': 'The drive: the straight',
-  'Авто й збірки': 'Cars and builds',
   'Моя збірка': 'My build',
   'Цю збірку поки не можна повести, тому їде {car}.': 'This build cannot be driven yet, so the {car} drives instead.',
   'Розгін 0–100–0': 'Launch 0–100–0',
