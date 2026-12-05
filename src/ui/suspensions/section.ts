@@ -46,10 +46,11 @@ import { designSweep, morphCorner, rollCentreBySweep } from '../../suspension-de
 import { pageArticleHtml } from './article.ts';
 import { bumpCaption, bumpRows } from './bump-text.ts';
 import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from './keys.ts';
-import { dashHtml, obstacleSize, panelHtml, titleHtml, toolsHtml } from './markup.ts';
-import { carsHtml, choiceOf, stepPage, titleOf, type PageChoice } from './pages.ts';
+import { dashHtml, obstacleSize, panelHtml, toolsHtml } from './markup.ts';
+import { pageTitle, sceneModes, sceneTarget } from './page-title.ts';
+import { choiceOf, type PageChoice } from './pages.ts';
 import { RoadScene } from './road-scene.ts';
-import { DEFAULT_SCENE, defaultSceneOf, isRideScene, pageScenesOf, sceneOf, sceneOn, scenesOf, stepScene, type PageScenes, type SceneId } from './scenes.ts';
+import { DEFAULT_SCENE, isRideScene, pageScenesOf, sceneOf, sceneOn, type SceneId } from './scenes.ts';
 import { BeamScene, beamDashHtml } from './beam-scene.ts';
 import type { TwistBeamModel } from '../../scene/suspension/twist-beam-model.ts';
 import { ShakerScene } from './shaker-scene.ts';
@@ -72,7 +73,7 @@ import type { HandlingModel } from '../../scene/suspension/handling-model.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { ThirdSpringPanel } from './third-spring-panel.ts';
 import { StripChart } from './strip-chart.ts';
-import { TYRE_HEADING, TyreScene, tyreDashHtml } from './tyre-scene.ts';
+import { TyreScene, tyreDashHtml } from './tyre-scene.ts';
 import './suspensions.css';
 
 /** The corner seen from the inboard side and a little from the front: the strut, the arm, the rack and the shaft. */
@@ -179,8 +180,6 @@ export class SuspensionSection implements Section {
   private small = false;
   /** The tyre scene (stage P11): its own tyre model, panel and dash. */
   private tyre!: TyreScene;
-  /** The page's heading as the corner's scenes have it; the tyre scene names its tyre instead. */
-  private heading = { title: '', sub: '' };
   /** The geometry of the model on the stage, and the choice it was made for. */
   private modelKey = '';
   private modelPage: PageChoice | null = null;
@@ -245,7 +244,6 @@ export class SuspensionSection implements Section {
     this.modelPage = this.choice;
     const range = rigTravelRange(this.resolved);
     const { slots } = ctx;
-    slots.title.add(titleHtml());
     slots.tools.add(toolsHtml(Math.round(range.min * 1000), Math.round(range.max * 1000)));
     slots.panel.add(panelHtml());
     slots.afterDash.add(dashHtml() + travelDashHtml() + beamDashHtml() + rollDashHtml() + pitchDashHtml() + tyreDashHtml() + lapDashHtml() + solidDashHtml() + handlingDashHtml() + steeringDashHtml());
@@ -371,7 +369,6 @@ export class SuspensionSection implements Section {
           this.restart();
           return true;
         },
-        scene: (direction) => this.setScene(stepScene(this.scene, direction, scenesOf(this.pageScenes, this.steeringScene.available))),
       }),
     );
     this.apply();
@@ -383,13 +380,6 @@ export class SuspensionSection implements Section {
   private setChoice(choice: PageChoice): void {
     const same = this.choice && choice.page === this.choice.page && choice.car === this.choice.car;
     this.choice = choice;
-    this.heading = titleOf(choice);
-    this.writeHeading();
-    const cars = this.$('susp-cars');
-    cars.innerHTML = carsHtml(choice);
-    // On a phone the list scrolls sideways: the car shown is brought into it.
-    const current = cars.querySelector<HTMLElement>('.current');
-    if (current && cars.scrollWidth > cars.clientWidth) cars.scrollLeft = Math.max(0, current.offsetLeft - cars.offsetLeft - 8);
     this.$('susp-article').innerHTML = pageArticleHtml(choice);
     this.rollScene.setChoice(choice);
     this.pitchScene.setChoice(choice);
@@ -399,9 +389,8 @@ export class SuspensionSection implements Section {
     this.handlingScene.setChoice(choice);
     document.body.classList.toggle(NO_STEERING_CLASS, !this.steeringScene.available && this.shown);
     if (choice.page.beam) this.beamScene.setChoice(choice);
-    // A twist-beam or solid-axle page has its own scenes (scenes.ts): the others' buttons hide.
-    const scenes = scenesOf(this.pageScenes, this.steeringScene.available);
-    for (const b of this.$('susp-scene').querySelectorAll<HTMLButtonElement>('button')) b.hidden = !scenes.includes(b.dataset.v as SceneId);
+    // A twist-beam or solid-axle page has its own scenes (scenes.ts): the TitleBlock lists them.
+    this.writeHeading();
     if (same) return;
     this.pageCorner = pageCorner(choice.page, choice.car);
     const design = choice.car?.design ?? choice.page.base.design?.() ?? null;
@@ -428,11 +417,6 @@ export class SuspensionSection implements Section {
   /** Whether the page shown is a twist beam's (its travel scene drives the beam, not a corner). */
   private get isBeam(): boolean {
     return !!this.choice.page.beam;
-  }
-
-  /** Which scenes the page has: a corner's, a twist beam's or a solid axle's. */
-  private get pageScenes(): PageScenes {
-    return pageScenesOf(this.choice.page);
   }
 
   /** The end of the axle the page shows. */
@@ -565,7 +549,6 @@ export class SuspensionSection implements Section {
     const overlays = (): void => this.model.setOverlays({ forces: !this.removed.length && this.$<HTMLInputElement>('susp-forces').checked, laser: this.$<HTMLInputElement>('susp-laser').checked });
     this.$('susp-forces').addEventListener('change', overlays);
     this.$('susp-laser').addEventListener('change', overlays);
-    onSegment(this.$('susp-scene'), (v) => this.setScene(v as SceneId));
     onSegment(this.$('susp-obstacle'), (v) => this.editBump({ obstacle: v as ObstacleId }));
     onSegment(this.$('susp-wheel'), (v) => this.editBump({ wheel: v as WheelId }));
     onSegment(this.$('susp-ride-mass'), (v) => this.setRideMass(Number(v)));
@@ -576,10 +559,6 @@ export class SuspensionSection implements Section {
     });
     this.$('susp-go').addEventListener('click', () => this.restart());
     this.$('susp-pause').addEventListener('click', () => this.setPaused(!this.paused));
-    const go = (direction: -1 | 1): void =>
-      this.ctx.router.push({ section: 'suspensions', page: 'catalogue', path: [stepPage(this.choice.page.id, direction).id], query: this.sceneQuery() });
-    this.$('susp-prev').addEventListener('click', () => go(-1));
-    this.$('susp-next').addEventListener('click', () => go(1));
     // The view is the shell's and outlives this section: another section's choice is not drawn here until it is back.
     view.onChange((mode) => {
       if (!this.shown) return;
@@ -591,11 +570,6 @@ export class SuspensionSection implements Section {
       else if (this.onStage === 'steering') this.steeringScene.current?.setView(mode);
       else this.stagedModel()?.setView(mode);
     });
-  }
-
-  /** The scene in the address of another page: none when it is this page's default. */
-  private sceneQuery(): Record<string, string> {
-    return this.scene === defaultSceneOf(this.pageScenes) ? {} : { s: this.scene };
   }
 
   /** The solid axle's rig, for checks in the browser. */
@@ -781,9 +755,11 @@ export class SuspensionSection implements Section {
     const attribute = (el: Element | null, name: string, value: string): (() => void) | null =>
       el && this.borrow(() => el.getAttribute(name), (v) => (v === null ? el.removeAttribute(name) : el.setAttribute(name, v)), value);
     const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
+    // The right panel in the shared frame: 'About the suspension' and 'Setup' (panels.ts). The tab's title is the
+    // TitleBlock's (ctx.title).
+    this.ctx.panels.frame({ kind: 'catalogue', settings: true });
     this.borrowed = [
-      this.borrow(() => document.title, (v) => (document.title = v), t('Підвіски. Анатомія авто')),
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Налаштувати')),
+      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про підвіску')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель підвіски. Перетягуй, щоб обертати, коліщатком наближай.')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), true),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), 0.68),
@@ -791,9 +767,9 @@ export class SuspensionSection implements Section {
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
     ];
     // The skeleton names the right panel and its button after the engine, and the scale bar speaks of engines.
-    if (panelToggle) this.borrowed.push(this.borrow(() => panelToggle.textContent ?? '', (v) => (panelToggle.textContent = v), t('Налаштувати')));
+    if (panelToggle) this.borrowed.push(this.borrow(() => panelToggle.textContent ?? '', (v) => (panelToggle.textContent = v), t('Про підвіску')));
     for (const giveBack of [
-      attribute(slots.root.querySelector('#panel'), 'aria-label', t('Налаштувати')),
+      attribute(slots.root.querySelector('#panel'), 'aria-label', t('Про підвіску')),
       attribute(slots.root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі')),
     ]) {
       if (giveBack) this.borrowed.push(giveBack);
@@ -841,11 +817,6 @@ export class SuspensionSection implements Section {
     body.classList.toggle('susp-scene-handling', scene === 'handling');
     body.classList.toggle('susp-beam', beam);
     body.classList.toggle('susp-scene-steering', scene === 'steering');
-    setSegment(this.$('susp-scene'), scene);
-    // On a phone the switch scrolls sideways: the scene shown is brought into it.
-    const switcher = this.$('susp-scene');
-    const pressed = switcher.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (pressed && switcher.scrollWidth > switcher.clientWidth) switcher.scrollLeft = Math.max(0, pressed.offsetLeft - switcher.offsetLeft - 8);
     this.$('susp-dash').hidden = scene !== 'bump';
     this.$('susp-travel-dash').hidden = scene !== 'travel' || beam;
     this.$('susp-beam-dash').hidden = scene !== 'travel' || !beam;
@@ -860,11 +831,8 @@ export class SuspensionSection implements Section {
     this.$('susp-springs-dash').hidden = scene !== 'springs';
     this.$('susp-active-dash').hidden = scene !== 'active';
     this.$('susp-steer-dash').hidden = scene !== 'steering';
+    if (record) this.ctx.router.replace({ query: sceneTarget(this.choice, scene, scene === 'lap' ? this.lapScene.addressKeys() : {}).query });
     this.writeHeading();
-    if (record) {
-      const s = scene === defaultSceneOf(this.pageScenes) ? null : scene;
-      this.ctx.router.replace({ query: { s, ...(scene === 'lap' ? this.lapScene.addressKeys() : {}) } });
-    }
     this.syncTravelSlider();
     // Another page keeps the scene and the dash but not always the tools row (a solid-axle page's steering scene has
     // one line, a corner page's three): the hint above the row is placed again even when no size changes, once the
@@ -928,11 +896,11 @@ export class SuspensionSection implements Section {
     return () => set(before);
   }
 
-  /** The page's heading, or the tyre's in the tyre scene. */
+  /** The page's name, its line and its scenes, for the shell's TitleBlock, which adds the neighbours and the cars. */
   private writeHeading(): void {
-    const { title, sub } = this.scene === 'tyre' ? TYRE_HEADING : this.heading;
-    this.$('susp-title').textContent = title;
-    this.$('susp-sub').textContent = sub;
+    const { router } = this.ctx;
+    const modes = sceneModes(this.choice, this.scene, this.steeringScene.available, (target) => router.href(target), (scene) => (scene === 'lap' ? this.lapScene.addressKeys() : {}));
+    this.ctx.title.set(pageTitle(this.choice, this.scene, modes));
   }
 
   /** The model on the stage but a roll, pitch, lap, handling or rig model: the corner, the tyre or the beam. */
@@ -1284,7 +1252,7 @@ export class SuspensionSection implements Section {
                     : TRAVEL_DASH_PX;
     const dash = viewport.small ? px.small : px.wide;
     this.small = viewport.small;
-    return { right: 380, left: 0, dash, rightLabel: t('Налаштувати') };
+    return { right: 380, left: 0, dash, rightLabel: t('Про підвіску') };
   }
 
   laidOut(): void {

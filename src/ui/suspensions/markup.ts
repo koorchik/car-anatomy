@@ -1,8 +1,9 @@
-// What the suspension page puts into the shell's slots: the corner's name, its cars and the way to the other pages; the
-// scene switch, the travel slider, the roll scene's tools and the switches under the stage; the bump scene's dash (its
+// What the suspension page puts into the shell's slots (its name, cars, neighbours and scenes are the shell's
+// TitleBlock, page-title.ts): the travel slider, the roll scene's tools and the switches under the stage; the bump scene's dash (its
 // event, strip chart and numbers), the travel scene's (travel-scene.ts), the rough road's and the shaker's
-// (road-scene.ts, shaker-scene.ts) and the roll scene's (roll-scene.ts); and the panel with the scene's controls, the
-// setup, the ride article and the page's article, which the section fills for the page shown.
+// (road-scene.ts, shaker-scene.ts) and the roll scene's (roll-scene.ts); and the panel in two tabs: the scene's controls
+// and the setup under 'Setup', the scenes' articles and the page's, which the section fills for the page shown, under
+// 'About the suspension'.
 
 import { t } from '../../i18n/t.ts';
 import { BUMP_SPEED_KMH, OBSTACLE_IDS, WHEEL_IDS, type ObstacleId, type WheelId } from '../../suspension/bump.ts';
@@ -12,38 +13,22 @@ import { shakerDashHtml, shakerPanelHtml } from './shaker-scene.ts';
 import { springsDashHtml, springsPanelHtml } from './springs-scene.ts';
 import { activeDashHtml, activePanelHtml } from './active-scene.ts';
 import { springsArticleHtml } from './springs-article.ts';
-import { SCENES, sceneLabel } from './scenes.ts';
 import { setupPanelHtml } from './setup-panel.ts';
 import { stripLegendHtml } from './strip-chart.ts';
 import { thirdSpringHtml } from './third-spring-panel.ts';
 import { travelControlsHtml } from './travel-scene.ts';
-import { rollPanelHtml, rollToolsHtml } from './roll-scene.ts';
+import { rollAboutHtml, rollPanelHtml, rollToolsHtml } from './roll-scene.ts';
 import { pitchPanelHtml, pitchToolsHtml } from './pitch-scene.ts';
-import { tyrePanelHtml } from './tyre-scene.ts';
+import { tyreAboutHtml, tyrePanelHtml } from './tyre-scene.ts';
 import { beamPanelHtml } from './beam-scene.ts';
-import { lapPanelHtml } from './lap-scene.ts';
+import { lapAboutHtml, lapPanelHtml } from './lap-scene.ts';
 import { solidPanelHtml, solidToolsHtml } from './solid-scene.ts';
-import { handlingPanelHtml, handlingToolsHtml } from './handling-scene.ts';
-import { steeringPanelHtml, steeringToolsHtml } from './steering-scene.ts';
+import { handlingAboutHtml, handlingPanelHtml, handlingToolsHtml } from './handling-scene.ts';
+import { steeringAboutHtml, steeringPanelHtml, steeringToolsHtml } from './steering-scene.ts';
 
-export const titleHtml = (): string => `<div class="susp-title">
-    <h1 id="susp-title"></h1>
-    <p id="susp-sub"></p>
-    <div class="susp-nav">
-      <button class="btn" id="susp-prev" type="button" aria-label="${t('Попередня підвіска')}">${t('Попередня')}</button>
-      <button class="btn" id="susp-next" type="button" aria-label="${t('Наступна підвіска')}">${t('Наступна')}</button>
-    </div>
-    <nav class="susp-cars" id="susp-cars" aria-label="${t('Авто з цією підвіскою')}"></nav>
-  </div>`;
-
-/** The scene switch, the travel slider (the travel scene's), the explode and the overlays. Travel in mm. */
-export const toolsHtml = (minMm: number, maxMm: number): string => `<div class="tool susp-scene-tool">
-      <span class="tool-label">${t('Сцена')}</span>
-      <div class="segmented" role="group" aria-label="${t('Сцена')}" id="susp-scene">
-        ${SCENES.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${sceneLabel(s)}</button>`).join('')}
-      </div>
-    </div>
-    <label class="tool susp-travel-tool susp-only-travel">
+/** The travel slider (the travel scene's), the explode and the overlays; the scenes are the TitleBlock's modes
+ *  (page-title.ts). Travel in mm. */
+export const toolsHtml = (minMm: number, maxMm: number): string => `<label class="tool susp-travel-tool susp-only-travel">
       <span class="tool-label">${t('Хід колеса')}: <output id="susp-travel-value" for="susp-travel">0</output></span>
       <input type="range" id="susp-travel" min="${minMm}" max="${maxMm}" step="1" value="0" />
     </label>
@@ -107,7 +92,10 @@ const wheelLabel = (id: WheelId): string => ({ steel: t('Сталеві'), cast:
 
 const row = (id: string, label: string): string => `<dt>${label}</dt><dd id="${id}"></dd>`;
 
+/** The right panel in the shared frame's two tabs (panels.ts): what the scene and the setup change under 'Setup', the
+ *  articles under 'About the suspension'. Both bodies stay in one scrolling box, so its controls keep their ids. */
 export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id="susp-panel" tabindex="0">
+      <div class="susp-settings" data-panel-tab="settings">
       <section class="susp-bump-controls susp-only-bump">
         <h3>${t('Перешкода')}</h3>
         <div class="segmented susp-obstacle" role="group" aria-label="${t('Перешкода')}" id="susp-obstacle">
@@ -155,10 +143,20 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
       ${steeringPanelHtml()}
       <div class="susp-not-tyre">
       ${setupPanelHtml()}
+      </div>
+      </div>
+      <div class="susp-about" data-panel-tab="about">
+      ${tyreAboutHtml()}
+      ${rollAboutHtml()}
+      ${handlingAboutHtml()}
+      ${lapAboutHtml()}
+      ${steeringAboutHtml()}
+      <div class="susp-not-tyre">
       ${rideArticleHtml()}
       ${springsArticleHtml()}
       <div id="susp-article"></div>
       <p class="susp-note">${t('«Рентген» робить шину, диск і корпус амортизатора скляними, «Механізм» лишає самі ланки й шарніри. Клацни будь-яку деталь, щоб дізнатися, що вона робить.')}</p>
+      </div>
       </div>
     </div>
   `;

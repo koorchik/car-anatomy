@@ -107,6 +107,12 @@ export class SuspensionsHost implements Section {
     }
     const page = this.page(id)!;
     if (this.shown !== id) {
+      // The catalogue's name, scenes and panel tabs are the section's in the shell: the designer draws its own name and
+      // panels until it says otherwise in its own enter.
+      if (id === 'designer') {
+        this.ctx.title.set(null);
+        this.ctx.panels.frame(null);
+      }
       if (this.shown) this.page(this.shown)!.leave(route);
       this.mountPage(id, page);
       this.shown = id;

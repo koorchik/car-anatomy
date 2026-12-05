@@ -36,7 +36,7 @@ function siteKeys(): ShellKeys {
   const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
-  keys.bind(SUSPENSION_KEY_CONTEXTS[0], suspensionKeys({ event: () => true, scene: noop }));
+  keys.bind(SUSPENSION_KEY_CONTEXTS[0], suspensionKeys({ event: () => true }));
   const gearboxes = gearboxKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop });
   keys.bind('gearboxes', gearboxes.gearboxes);
   keys.bind('gearboxes/drive', gearboxes.drive);
@@ -132,10 +132,10 @@ describe('keys of the site', () => {
 
   it('leaves the arrows to the panel when it is focused, so its article scrolls', () => {
     const steps: number[] = [];
-    const arrows = suspensionKeys({ event: () => true, scene: (d) => steps.push(d) }).find((b) => b.codes.includes('ArrowDown'))!;
+    const arrows = navBindings({ step: (d) => (steps.push(d), true), table: noop, mode: () => true, demos: () => true }).find((b) => b.codes.includes('ArrowRight'))!;
     const press = (target: unknown) => {
       let prevented = false;
-      const event = { code: 'ArrowDown', target, preventDefault: () => (prevented = true) } as unknown as KeyboardEvent;
+      const event = { code: 'ArrowRight', target, preventDefault: () => (prevented = true) } as unknown as KeyboardEvent;
       return { handled: arrows.down(event) !== false, prevented };
     };
     expect(press({ closest: () => ({}) })).toEqual({ handled: false, prevented: false });
@@ -146,18 +146,22 @@ describe('keys of the site', () => {
 
   it('leaves Space to a focused button, so the keyboard can press it', () => {
     let events = 0;
-    const space = suspensionKeys({ event: () => (events++, true), scene: noop }).find((b) => b.codes.includes('Space'))!;
+    const space = suspensionKeys({ event: () => (events++, true) }).find((b) => b.codes.includes('Space'))!;
     const press = (target: unknown) => space.down({ code: 'Space', target, preventDefault: noop } as unknown as KeyboardEvent) !== false;
     expect(press({ closest: (selector: string) => (selector.includes('button') ? {} : null) })).toBe(false);
     expect(press({ closest: () => null })).toBe(true);
     expect(events).toBe(1);
   });
 
-  it('gives the suspension pages the scene on the arrows up and down and V for the views', () => {
+  it('gives the suspension pages the scenes on [ and ] from the shell, Space for the event and V for the views', () => {
     const keys = siteKeys();
     const help = keyHelp([...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS], (context) => keys.of(context));
     const rows = help.flatMap((group) => group.rows);
-    expect(rows.find((row) => row.caps.includes('↑'))?.caps).toEqual(['↑', '↓']);
+    // ↑ ↓ are no scene any more: where there is no gas they do nothing.
+    expect(rows.find((row) => row.caps.includes('↑'))).toBeUndefined();
+    expect(keys.of(SUSPENSION_KEY_CONTEXTS[0]).flatMap((b) => b.codes)).toEqual(['Space']);
+    expect(rows.find((row) => row.caps.includes('['))?.caps).toEqual(['[', ']']);
+    expect(rows.find((row) => row.caps.includes('←'))).toBeDefined();
     expect(rows.find((row) => row.caps.includes('V'))).toBeDefined();
     expect(rows.find((row) => row.caps.includes('Пробіл'))).toBeDefined();
   });
@@ -208,8 +212,8 @@ describe('keys of the site', () => {
 
   it('gives one key one name in every context that binds it', () => {
     // Space is the gas where there is an engine and the scene's event where there is none (the plan's table of keys);
-    // ↑ is a scene on the suspension pages until U7 moves the scenes to [ ]; Esc goes back from a car's system.
-    const ALLOWED = new Set(['Space', 'ArrowUp', 'ArrowDown', 'Escape']);
+    // Esc goes back from a car's system.
+    const ALLOWED = new Set(['Space', 'Escape']);
     const keys = siteKeys();
     const names = new Map<string, Set<string>>();
     for (const { context, binding } of keys.bindings()) {

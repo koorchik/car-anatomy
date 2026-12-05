@@ -194,10 +194,12 @@ export const handlingPanelHtml = (): string => `<section class="susp-handling-co
         ${slider('susp-handling-drv-gain', t('Підсилення'), ...DRIVER_RANGES.gain)}
         <button type="button" class="btn" id="susp-handling-drv-reset">${t('Типовий водій')}</button>
       </div>
-      <div class="susp-handling-article" id="susp-handling-article"></div>
       <p class="susp-note">${t('Модель: кузов на чотирьох колесах, рух площиною й обертання коліс, шина Magic Formula. Привід — проста заглушка: однаковий момент на ведучі колеса, як у відкритого диференціала. Податливість ілюстративна: кожне переднє колесо повертає з повороту на {deg}° на кілоньютон бічної сили, ззаду — ні; число підібране так, щоб її частка в недостатній поворотності типового авто сторінки Макферсона була такою, як в авто 1 GM do Brasil.', { deg: fmt(COMPLIANCE_ILLUSTRATIVE.steerPerN[0] * 1000 * DEG, 2) })}</p>
       <p class="susp-note">${t('Дорожня шина має μ 1,0, а його взято зі скідпедів цілих авто, де перенесення ваги вже враховане. Модель на чотирьох колесах рахує це перенесення ще раз, тож її межа приблизно на десяту нижча за тести журналів. Порівнюй авто й налаштування між собою, а не з журналом.')}</p>
     </section>`;
+
+/** The manoeuvre's article (filled for the one chosen), in the panel's tab about the suspension. */
+export const handlingAboutHtml = (): string => `<div class="susp-handling-article susp-only-handling" id="susp-handling-article"></div>`;
 
 /** What the section lends the scene. */
 export interface HandlingHost {

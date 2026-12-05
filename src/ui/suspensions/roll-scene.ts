@@ -164,8 +164,10 @@ export const rollPanelHtml = (): string => `<section class="susp-roll-controls s
       <p class="susp-caption alarm" id="susp-roll-wheels"></p>
       <dl class="susp-numbers susp-roll-numbers-phone" id="susp-roll-numbers-phone"></dl>
       ${loadLegendHtml()}
-      <div id="susp-roll-article"></div>
     </section>`;
+
+/** The car's story of the scene (filled for the car shown), in the panel's tab about the suspension. */
+export const rollAboutHtml = (): string => `<div class="susp-only-roll" id="susp-roll-article"></div>`;
 
 /** What the section lends the scene. */
 export interface RollHost {

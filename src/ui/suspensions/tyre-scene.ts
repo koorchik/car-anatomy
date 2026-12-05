@@ -213,8 +213,10 @@ export const tyrePanelHtml = (): string => `<section class="susp-bump-controls s
         ${row('tyre-r-len', t('Довжина плями'))}
       </dl>
       <p class="susp-note">${t('Оцінка: жорсткість росте лінійно з тиском, k = k₀·(1 + 0,8·Δp/p₀), а довжина плями ℓ ≈ 2·√(2·r·F/k): це хорда кола, яке не сплющується, тож справжня пляма коротша. Як тиск змінює бічну й поздовжню силу, модель не знає. Тиск спільний зі сценою «Перешкода» й панеллю «Налаштувати».')}</p>
-    </section>
-    <div class="susp-only-tyre">${tyreArticleHtml()}</div>`;
+    </section>`;
+
+/** The scene's article, in the panel's tab about the suspension. */
+export const tyreAboutHtml = (): string => `<div class="susp-only-tyre">${tyreArticleHtml()}</div>`;
 
 /** The scene: its state, its model and its charts. The section shows it and tells it when it is shown or resized. */
 export class TyreScene {

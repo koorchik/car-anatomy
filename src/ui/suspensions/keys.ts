@@ -1,7 +1,7 @@
-// The keys of the suspension pages, as bindings for the shell's KeyMap (the plan of the whole car, the keys): Space is
-// the scene's event, ↑ and ↓ go to another scene, since the section has no gas. ← → (another type of suspension) and T
-// are the shell's (nav.ts), from the catalogue; the views are the shell's too (1/2/3, V).
-// Without the DOM, so the test of the keys binds them as the section does.
+// The keys of the suspension pages, as bindings for the shell's KeyMap (the plan of one layout, its keys): Space is
+// the scene's event or its pause, since the section has no gas. [ ] (another scene, the TitleBlock's modes), ← →
+// (another type of suspension) and T are the shell's (nav.ts), from the catalogue and the page's modes; the views are
+// the shell's too (1/2/3, V). Without the DOM, so the test of the keys binds them as the section does.
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';
@@ -10,8 +10,6 @@ import type { KeyBinding } from '../../shell/section.ts';
 export interface SuspensionKeyActions {
   /** The scene's event: drive over the obstacle again. False when the scene shown has none. */
   event(): boolean;
-  /** The previous (-1) or the next (1) scene. */
-  scene(direction: -1 | 1): void;
 }
 
 /** The section's contexts, the most specific first. */
@@ -28,16 +26,6 @@ export function suspensionKeys(actions: SuspensionKeyActions): KeyBinding[] {
         if (!actions.event()) return false;
         event.preventDefault();
         return true;
-      },
-    },
-    {
-      codes: ['ArrowUp', 'ArrowDown'],
-      label: t('Інша сцена'),
-      down: (event) => {
-        // The panel and its article scroll on the arrows once focused (tabindex), as a page does: leave them that.
-        if (inside(event.target, '.panel-scroll')) return false;
-        event.preventDefault();
-        actions.scene(event.code === 'ArrowUp' ? -1 : 1);
       },
     },
   ];
