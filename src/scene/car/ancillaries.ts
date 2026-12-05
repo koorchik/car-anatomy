@@ -208,9 +208,12 @@ export class RadiatorModel extends ExchangerModel {
 export class IntercoolerModel extends ExchangerModel {
   /** Each core's outer box, front-axle frame. */
   readonly boxes: Box3[];
+  /** One core lying flat on top of the engine (the WRX STI's, under the bonnet's scoop). */
+  readonly overEngine: boolean;
 
   constructor(part: PlacedPart, ends: HoseEnd[], highlight: THREE.ColorRepresentation, keepOut: readonly Box3[] = [], overEngine = false) {
     super(highlight);
+    this.overEngine = overEngine;
     const size = part.side === 'both' ? ANCILLARY.intercoolerPair : overEngine ? ANCILLARY.intercoolerTop : ANCILLARY.intercooler;
     const cores = placedPoints(part);
     for (const at of cores) this.core(at, size, 'car.intercooler');

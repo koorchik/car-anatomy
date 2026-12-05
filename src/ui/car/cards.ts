@@ -17,7 +17,7 @@ import type { CarAssembly } from '../../scene/car/assembly.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../../suspension/templates/macpherson.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
-import { engineBoxInCar, radiatorFarFromEngine, tankAhead } from '../../vehicle/packaging.ts';
+import { radiatorFarFromEngine, tankAhead } from '../../vehicle/packaging.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 
 export interface SystemCard {
@@ -131,7 +131,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const farRadiator = radiatorFarFromEngine(car);
   const rearIntercooler = packaging?.intercooler ? packaging.intercooler.at[0] < -car.body.wheelbaseM : false;
   // One intercooler lying on the engine under the bonnet's scoop (the WRX STI's), as the assembly draws it.
-  const topIntercooler = !!packaging?.intercooler && packaging.intercooler.side !== 'both' && packaging.intercooler.at[2] > engineBoxInCar(car, assembly.engine).max[2];
+  const topIntercooler = assembly.intercooler?.overEngine ?? false;
   const frontTank = tankAhead(car);
   // A gearbox without a final drive sends the power on by a propshaft to a separate rear axle (the E30, stage C8a).
   const axle = assembly.axleModel;
