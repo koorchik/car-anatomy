@@ -2,7 +2,9 @@
 // dictionary), in the order of the catalogue: the arrow keys and the previous and next buttons go through it.
 
 import type { PageCar, SuspensionPage } from '../suspension-designer/page-cars.ts';
+import { DE_DION_PAGE } from './suspensions/de-dion.ts';
 import { DOUBLE_WISHBONE_PAGE } from './suspensions/double-wishbone.ts';
+import { LIVE_AXLE_PAGE } from './suspensions/live-axle.ts';
 import { MACPHERSON_PAGE } from './suspensions/macpherson.ts';
 import { MULTILINK_PAGE } from './suspensions/multilink.ts';
 import { PUSHROD_PAGE } from './suspensions/pushrod.ts';
@@ -17,6 +19,8 @@ export const SUSPENSION_PAGES: readonly SuspensionPage[] = [
   TRAILING_ARM_PAGE,
   SEMI_TRAILING_PAGE,
   SWING_AXLE_PAGE,
+  LIVE_AXLE_PAGE,
+  DE_DION_PAGE,
   PUSHROD_PAGE,
 ];
 

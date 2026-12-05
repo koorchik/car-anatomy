@@ -26,8 +26,10 @@ import {
 } from '../../suspension/roll.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import { rollModel, understeerGradient } from '../../suspension/statics.ts';
-import { axleOf, isDriven, type ChassisDesign } from '../../suspension-designer/design.ts';
-import { designCorner, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { axleOf, isDriven, isSolid, type ChassisDesign } from '../../suspension-designer/design.ts';
+import { brakeInboardAt, designCorner, solidSpec, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
+import type { RollAxle, RollSolidAxle } from '../../scene/suspension/roll-model.ts';
 import {
   BAR_RANGE_MM, barMmOf, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollDesignOf, rollSpec, withBars, type BarChoice,
   type InertiaSource,
@@ -66,6 +68,12 @@ function barSeat(corner: ReturnType<typeof resolveCorner>): boolean {
   const onId = spec.spring.on ?? link.rods.find((r) => !r.steer)?.id;
   return link.rods.some((r) => r.id === onId);
 }
+
+/** A solid axle's tyre as the body slice takes it: the free radius from the size and the section width, m. */
+const solidTyre = (a: { rimIn: number; tyreWidthMm: number; tyreAspect: number }): { freeRadiusM: number; widthM: number } => ({
+  freeRadiusM: (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 100 / 1000,
+  widthM: a.tyreWidthMm / 1000,
+});
 
 // A typographic minus, as the rest of the page writes it.
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
@@ -397,6 +405,15 @@ export class RollScene {
       const c = designCorner(design, end);
       return resolveCorner(c, factorySetup(c));
     };
+    // A solid axle (stage P6b) is drawn whole; an independent one as its two corners.
+    const axle = (end: 'F' | 'R', which: 'front' | 'rear'): RollAxle | RollSolidAxle => {
+      const a = axleOf(design, end);
+      if (isSolid(a.layout)) {
+        return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
+      }
+      const c = corner(end);
+      return { which, corner: c, antiRollBar: a.barMm > 0 && barSeat(c) };
+    };
     let shell: CarChassis | null = null;
     if (this.view === 'car' && carId && Object.hasOwn(CHASSIS_CARS, carId) && Object.hasOwn(CARS, carId)) {
       shell = carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {});
@@ -404,10 +421,7 @@ export class RollScene {
     return new RollModel({
       view: this.view,
       chassis,
-      axles: [
-        { which: 'front', corner: corner('F'), antiRollBar: axleOf(design, 'F').barMm > 0 && barSeat(corner('F')) },
-        { which: 'rear', corner: corner('R'), antiRollBar: axleOf(design, 'R').barMm > 0 && barSeat(corner('R')) },
-      ],
+      axles: [axle('F', 'front'), axle('R', 'rear')],
       shell,
     });
   }
@@ -416,7 +430,9 @@ export class RollScene {
   private carLine(choice: PageChoice, b: Built): string {
     const who = choice.car
       ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: choice.car.link.name })
-      : choice.page.id === 'macpherson'
+      : choice.page.solid
+        ? t('Типове задньопривідне авто (оцінка): 1400 кг, стійки спереду й цей міст ззаду на типовій геометрії сторінки.')
+        : choice.page.id === 'macpherson'
         ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT. Ззаду поки типова багаторичажна без стабілізатора; скручувана балка прийде в цю сцену зі своєю сторінкою.')
         : t('Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багаторичажна ззаду.');
     return `${who} ${inertiaNote(b.source)}`;

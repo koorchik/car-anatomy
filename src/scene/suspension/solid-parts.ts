@@ -64,6 +64,10 @@ const OWN: Record<string, PartInfo> = {
     name: t('Диференціал на кузові'),
     text: t('Головна передача й диференціал закріплені на кузові, а не на мосту, тож їхня вага не ходить із колесами. Момент до коліс передають піввісі з шарнірами на обох кінцях.'),
   },
+  'susp.inboard-brake': {
+    name: t('Гальмо біля диференціала'),
+    text: t('Диск сидить на виході диференціала, а супорт на його корпусі, тобто на кузові, а не в колесі. Їхня вага не ходить із колесами, тож непідресорена маса ще менша. Гальмівний момент іде до колеса через піввісь, а реакцію бере кузов, а не труба.'),
+  },
   'susp.halfshaft': {
     name: t('Піввісь'),
     text: t('Іде від диференціала на кузові до маточини на трубі. Відстань між маточинами стала, а виходи диференціала нерухомі, тож на ході піввісь мусить трохи змінювати довжину: це бере внутрішній шарнір.'),
@@ -77,9 +81,11 @@ const OWN: Record<string, PartInfo> = {
 const SHARED = ['susp.tyre', 'susp.wheel', 'susp.brake-disc', 'susp.cv-inner', 'susp.cv-outer'] as const;
 
 /** Cards of the parts a solid axle draws, under the keys it tags them with (`key` adds the axle's space). */
-export function solidAxleParts(spec: AxleSpec<SolidAxleLinkage>, key: (k: string) => string = (k) => k): Record<string, PartInfo> {
+export function solidAxleParts(spec: AxleSpec<SolidAxleLinkage>, key: (k: string) => string = (k) => k, brakeInboard = false): Record<string, PartInfo> {
   const link = spec.linkage;
-  const have = new Set<string>([link.axlePart, 'susp.bush', 'susp.damper', 'susp.hub', 'susp.caliper', 'susp.body', 'susp.tyre', 'susp.wheel', 'susp.brake-disc']);
+  const have = new Set<string>([link.axlePart, 'susp.bush', 'susp.damper', 'susp.hub', 'susp.body', 'susp.tyre', 'susp.wheel']);
+  if (brakeInboard && spec.halfshaft) have.add('susp.inboard-brake');
+  else have.add('susp.caliper').add('susp.brake-disc');
   for (const r of link.rods) have.add(r.part);
   if (link.lateral.kind === 'panhard') have.add('susp.panhard-rod');
   if (link.lateral.kind === 'watt') have.add('susp.watt-linkage');

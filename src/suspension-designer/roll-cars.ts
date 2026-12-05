@@ -39,8 +39,9 @@ export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   ),
 );
 
-/** The car of a page's own corner in the roll scene. */
-export const rollBaseDesign = (page: SuspensionPage): ChassisDesign => (page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD);
+/** The car of a page's own corner in the roll scene; a solid-axle page's own typical car (stage P6b). */
+export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
+  page.solid && page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
 
 /** The design the scene turns for a page and car, before its bars change. */
 export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): ChassisDesign => (car ? car.design : rollBaseDesign(page));

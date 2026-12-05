@@ -5,7 +5,9 @@
 // pages' articles are in articles/.
 
 import { t } from '../../i18n/t.ts';
+import { deDionArticleHtml } from './articles/de-dion.ts';
 import { doubleWishboneArticleHtml } from './articles/double-wishbone.ts';
+import { liveAxleArticleHtml } from './articles/live-axle.ts';
 import { multilinkArticleHtml } from './articles/multilink.ts';
 import { pushrodArticleHtml } from './articles/pushrod.ts';
 import { semiTrailingArticleHtml } from './articles/semi-trailing.ts';
@@ -42,6 +44,8 @@ export function pageArticleHtml(c: PageChoice): string {
     'trailing-arm': trailingArmArticleHtml,
     'semi-trailing': semiTrailingArticleHtml,
     'swing-axle': swingAxleArticleHtml,
+    'live-axle': liveAxleArticleHtml,
+    'de-dion': deDionArticleHtml,
     pushrod: pushrodArticleHtml,
   };
   const own = (articles[c.page.id] ?? macphersonArticleHtml)();

@@ -20,6 +20,7 @@ import { travelControlsHtml } from './travel-scene.ts';
 import { rollPanelHtml, rollToolsHtml } from './roll-scene.ts';
 import { tyrePanelHtml } from './tyre-scene.ts';
 import { lapPanelHtml } from './lap-scene.ts';
+import { solidPanelHtml, solidToolsHtml } from './solid-scene.ts';
 
 export const titleHtml = (): string => `<div class="susp-title">
     <h1 id="susp-title"></h1>
@@ -48,6 +49,7 @@ export const toolsHtml = (minMm: number, maxMm: number): string => `<div class="
       <input type="range" id="susp-explode" min="0" max="1" step="0.01" value="0" />
     </label>
     ${rollToolsHtml()}
+    ${solidToolsHtml()}
     <div class="susp-checks susp-not-tyre">
       <label class="check"><input type="checkbox" id="susp-forces" checked /> ${t('Сили')}</label>
       <label class="check"><input type="checkbox" id="susp-laser" checked /> ${t('Лазери')}</label>
@@ -140,6 +142,7 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
       ${rollPanelHtml()}
       ${lapPanelHtml()}
       ${tyrePanelHtml()}
+      ${solidPanelHtml()}
       <div class="susp-not-tyre">
       ${setupPanelHtml()}
       ${rideArticleHtml()}
