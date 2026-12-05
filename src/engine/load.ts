@@ -1,6 +1,7 @@
 // What the crank can drive: a dyno absorber now, a clutch, gearbox and car later. Described by plain data so the
 // same load can be built on the audio thread and in the main-thread copy of the simulation.
 
+import type { GearSound } from '../drivetrain/synchro.ts';
 import type { VehicleFrame } from '../vehicle/vehicle-frame.ts';
 import type { HybridCommand, HybridLoadSpec, HybridReadings, HybridSnapshot } from '../vehicle/hybrid-load.ts';
 import type { VehicleCommand, VehicleLoadSpec, VehicleReadings, VehicleSnapshot } from '../vehicle/vehicle-load.ts';
@@ -79,6 +80,8 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
    * or `into` filled in place when it is a frame of this load (the main-thread copy reuses one).
    */
   frame?(into?: LoadFrame): LoadFrame;
+  /** What the gears sound like on this step, for a load with gears (gear-voice.ts); the voice takes the knocks out. */
+  gearSound?(): GearSound | null;
 }
 
 /** The car on its drivetrain (stage K2c) and the power-split hybrid (stage K15a) add their kinds to these unions. */

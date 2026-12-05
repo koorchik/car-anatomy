@@ -43,7 +43,11 @@ export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
     output: memberIndex(core, cd.box.spec.output),
     gears: cd.box.states
       .filter((s) => s.kind === 'gear' && s.ratio !== null)
-      .map((s) => ({ name: s.name, element: elementIndex(core, s.closed[0]!), ratio: s.ratio! })),
+      .map((s) => {
+        const element = cd.draft.elements.find((e) => e.id === s.closed[0]);
+        const synchro = element?.kind === 'synchro' ? element.synchro : undefined;
+        return { name: s.name, element: elementIndex(core, s.closed[0]!), ratio: s.ratio!, ...(synchro ? { synchro } : {}) };
+      }),
     sleeveN: RUN.sleeveN,
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
