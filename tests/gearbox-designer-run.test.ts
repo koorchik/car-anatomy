@@ -1,6 +1,6 @@
 // The gearbox designer's "Drive" (gearbox plan, stage 10): the whole core drives the design, and its standing start
-// lands within 3 % of the panel's quasi-static figure. The rear-engined 911 is left out: in first gear it is held by
-// its tyres, and the scripted driver of runs.ts lets the rear wheels hop there (open issue of stage K10).
+// lands within 3 % of the panel's quasi-static figure. The rear-engined 911 is in since stage K6a: the scripted driver of
+// runs.ts felt the rear wheels swinging on their halfshafts without a lag and shook its clutch shut in first gear.
 import { describe, expect, it } from 'vitest';
 import { resolveGearboxDesign } from '../src/gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../src/gearbox-designer/design.ts';
@@ -17,6 +17,7 @@ const cases = [
   ['the starting design with a longer first', editGearboxDesign(own, { firstRatio: 3 })],
   ['the E30 copy', copies.find((c) => c.id === 'manual-rwd')!.design],
   ['the Civic copy (a front-wheel-drive transaxle)', copies.find((c) => c.id === 'manual-transaxle')!.design],
+  ['the 911 copy (a rear-engined transaxle held by its tyres in first)', copies.find((c) => c.id === 'manual-transaxle/porsche-911-carrera-t-992')!.design],
 ] as const;
 
 describe('«Проїхати»: the whole core against the panel', () => {
