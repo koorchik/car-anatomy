@@ -66,6 +66,7 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
 
   // Page (src/ui/gearboxes/cvt/markup.ts, section.ts).
   'Повний газ з місця': 'Full throttle from rest',
+  'Пів газу з місця': 'Half throttle from rest',
   'заїзд пораховано моделлю наперед, сторінка його програє': 'the model computed the run ahead, and the page plays it',
   'Графік': 'Chart',
   'ремінь без ступенів': 'the belt without steps',
@@ -82,8 +83,8 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
   'Час': 'Time',
   'Варіатор': 'CVT',
   'Заїзд': 'Run',
-  'Економ: блок керування тримає найнижчі оберти, на яких двигун дає потрібну потужність. На повному газу потрібна вся потужність, тож заїзд такий самий, як у «Спорті».':
-    'Eco: the control unit holds the lowest revs at which the engine gives the power asked for. At full throttle all the power is asked for, so the run is the same as in "Sport".',
+  'Економ, газ наполовину: блок керування тримає найнижчі оберти, на яких двигун дає потрібну потужність, тож оберти стоять низько, а авто розганяється повільніше. На повному газу економ дає те саме, що «Спорт».':
+    'Eco, half throttle: the control unit holds the lowest revs at which the engine gives the power asked for, so the revs stay low and the car gathers speed more slowly. At full throttle eco gives the same as Sport.',
   'Спорт: на повному газу двигун тримається на обертах найбільшої потужності, а число варіатора зменшується разом зі швидкістю.':
     'Sport: at full throttle the engine stays at the revs of peak power, and the CVT\'s ratio falls as the speed rises.',
   '7 ступенів: варіатор тримає сім сталих чисел і перемикає їх, як автомат. Числа наші, рівномірні між краями діапазону.':

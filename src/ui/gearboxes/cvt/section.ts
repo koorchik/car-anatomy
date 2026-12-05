@@ -57,6 +57,11 @@ const COMPUTE_SLICE_S = 0.02;
 const COMPUTE_MS = 8;
 /** The slow-down's factors and the one the page opens with. */
 const SLOWDOWN = [0.5, 0.25, 0.1] as const;
+/**
+ * The pedal of the eco run: half way down. A floored pedal asks for all the power, which eco gives at the same revs
+ * as sport, so the eco run would only repeat the sport one.
+ */
+const ECO_PEDAL = 0.5;
 /** How long the end of the run stays before it plays again by itself, s. */
 const END_PAUSE_S = 3;
 
@@ -263,9 +268,10 @@ export class CvtSection implements Section {
 
   private renderModes(): void {
     for (const b of this.el('gbc-modes').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode));
+    this.el('gbc-run-title').textContent = this.mode === 'eco' ? t('Пів газу з місця') : t('Повний газ з місця');
     this.el('gbc-mode-note').textContent =
       this.mode === 'eco'
-        ? t('Економ: блок керування тримає найнижчі оберти, на яких двигун дає потрібну потужність. На повному газу потрібна вся потужність, тож заїзд такий самий, як у «Спорті».')
+        ? t('Економ, газ наполовину: блок керування тримає найнижчі оберти, на яких двигун дає потрібну потужність, тож оберти стоять низько, а авто розганяється повільніше. На повному газу економ дає те саме, що «Спорт».')
         : this.mode === 'sport'
           ? t('Спорт: на повному газу двигун тримається на обертах найбільшої потужності, а число варіатора зменшується разом зі швидкістю.')
           : t('7 ступенів: варіатор тримає сім сталих чисел і перемикає їх, як автомат. Числа наші, рівномірні між краями діапазону.');
@@ -273,7 +279,7 @@ export class CvtSection implements Section {
 
   /** A new run in the present mode; it is computed in slices from the next frame on. */
   private startRun(): void {
-    this.run = new CvtRun(this.cd, { mode: this.mode, seconds: RUN_S, holdS: HOLD_S, every: SAMPLE_S });
+    this.run = new CvtRun(this.cd, { mode: this.mode, pedal: this.mode === 'eco' ? ECO_PEDAL : 1, seconds: RUN_S, holdS: HOLD_S, every: SAMPLE_S });
     this.at = -HOLD_S;
     this.endWait = 0;
     this.chartAt = Number.NaN;
@@ -374,7 +380,8 @@ export class CvtSection implements Section {
     this.demo = on;
     this.el('gbc-demo').hidden = !on;
     if (on) {
-      if (this.mode === 'steps') this.setMode('sport');
+      // The captions tell the full-throttle run in sport.
+      if (this.mode !== 'sport') this.setMode('sport');
       this.again();
       // Slow enough to see the sheaves and read the caption.
       this.ctx.time.set('slowdown', 0.25);
@@ -482,7 +489,7 @@ export class CvtSection implements Section {
     this.tacho.update(x.rpm, false);
     if (this.engineOn) {
       const drive = this.drive;
-      drive.setPedal(x.t >= 0 ? 1 : 0);
+      drive.setPedal(x.t >= 0 ? this.run.o.pedal : 0);
       drive.lock(Math.max(this.engine.spec.idleRpm, x.rpm));
     }
     this.set('gbc-ratio', num(x.overall, 3));

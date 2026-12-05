@@ -9,7 +9,7 @@ import { SVG_SOUND_ON } from '../markup.ts';
 export const titleHtml = (): string => `<div class="gbx-title" id="gbc-title-block">
     <h1 id="gbc-title"></h1>
     <p class="gbx-sub" id="gbc-sub"></p>
-    <p class="gbx-mode"><b>${t('Повний газ з місця')}</b> <span>${t('заїзд пораховано моделлю наперед, сторінка його програє')}</span></p>
+    <p class="gbx-mode"><b id="gbc-run-title">${t('Повний газ з місця')}</b> <span>${t('заїзд пораховано моделлю наперед, сторінка його програє')}</span></p>
     <div class="gbx-title-row">
       <button class="btn" id="gbc-chart-toggle" type="button" aria-controls="results-panel">${t('Графік')}</button>
       <button class="btn" id="gbc-demo-open" type="button">${t('Демонстрація')}<span class="gbx-long">: ${t('ремінь без ступенів')}</span></button>
