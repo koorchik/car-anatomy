@@ -2,6 +2,7 @@
 // away, how it feels and where it came from. English: src/i18n/en/suspension-multilink.ts.
 
 import { t } from '../../../i18n/t.ts';
+import { modelOpening } from '../../../shell/model-note.ts';
 
 export const multilinkArticleHtml = (): string => `<section class="susp-article">
       <h3>${t('Про багаторичажну підвіску')}</h3>
@@ -13,5 +14,6 @@ export const multilinkArticleHtml = (): string => `<section class="susp-article"
       <h3>${t('Звідки взялася')}</h3>
       <p>${t('Першою серійною п’ятиважільною задньою підвіскою була підвіска Mercedes-Benz 190 (W201) 1982 року. Відтоді багаторичажна стоїть ззаду в більшості авто середнього класу й дорожчих, а спереду — в дорогих седанах.')}</p>
       <h3>${t('Звідки цифри')}</h3>
+      <p class="susp-note">${modelOpening()}</p>
       <p class="susp-note">${t('Точки кріплення типові: шаблон сайту розділяє кожен важіль подвійних важелів на дві тяги, що закінчуються за 100 і 40 мм від уявної кульової опори. Набір розвалу близько 17,5° на метр ходу лежить у межах, які дослідження наводить для цього типу. Сторінки авто ставлять ту саму геометрію на їхні колію й шини: справжніх точок виробники не публікують.')}</p>
     </section>`;

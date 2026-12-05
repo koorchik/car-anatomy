@@ -229,7 +229,7 @@ export class DesignerPage {
     actions.append(this.putButton, random, reset, this.copyButton, gearbox);
 
     this.factoryNote.className = 'factory-note';
-    this.factoryNote.textContent = t('Точна копія двигуна з каталогу: той самий механізм, звук і поведінка. Перша зміна вмикає розрахунок за моделлю.');
+    this.factoryNote.textContent = t('Двигун із каталогу без змін: той самий механізм, звук і поведінка, що на його сторінці. Перша зміна вмикає розрахунок за моделлю.');
 
     header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote);
     this.controlsHost.append(header);

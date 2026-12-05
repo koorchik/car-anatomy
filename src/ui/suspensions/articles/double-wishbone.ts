@@ -2,6 +2,7 @@
 // the upper arm is the shorter one, how it feels and where it stands. English: src/i18n/en/suspension-double-wishbone.ts.
 
 import { t } from '../../../i18n/t.ts';
+import { modelOpening } from '../../../shell/model-note.ts';
 
 export const doubleWishboneArticleHtml = (): string => `<section class="susp-article">
       <h3>${t('Про подвійні поперечні важелі')}</h3>
@@ -15,5 +16,6 @@ export const doubleWishboneArticleHtml = (): string => `<section class="susp-art
       <h3>${t('Де стоїть')}</h3>
       <p>${t('Спереду й ззаду в спортивних авто й гоночних, спереду в багатьох позашляховиках і пікапах, ззаду в задньопривідних купе на базі компактних авто, як Subaru BRZ.')}</p>
       <h3>${t('Звідки цифри')}</h3>
+      <p class="susp-note">${modelOpening()}</p>
       <p class="susp-note">${t('Точки кріплення типові: шаблон сайту з короткими верхніми й довгими нижніми важелями, миттєвим центром і центром крену в межах, які дослідження наводить для дорожніх авто. Сторінки авто ставлять ту саму геометрію на їхні колію й шини: справжніх точок виробники не публікують.')}</p>
     </section>`;

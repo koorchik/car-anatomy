@@ -13,6 +13,7 @@ import { helpHtml, keyHelp } from './key-help.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
 import { routeEntry } from './menu-model.ts';
 import { ShellMenu } from './menu.ts';
+import { MODELS_ABOUT_ATTR } from './model-note.ts';
 import { NotFound } from './not-found.ts';
 import { partUi } from './part-ui.ts';
 import type { SectionEntry } from './registry.ts';
@@ -74,7 +75,7 @@ export class Shell {
   private shown: Section | null = null;
   /** True while the card 'no such page' stands in for a page: the section shown has been left. */
   private away = false;
-  /** Where focus was before the help of the keys opened, to go back to when it closes. */
+  /** Where focus was before the help of the keys or the card about the models opened, to go back to when it closes. */
   private focusBeforeHelp: HTMLElement | null = null;
   private route: Route | null = null;
   /** Counts the addresses gone to, so that a section that loads late does not cover a later one. */
@@ -112,8 +113,9 @@ export class Shell {
     this.menu = new ShellMenu(elements.menu, sections, router);
     this.lost = new NotFound(elements.notFound);
     const help = elements.keysHelp;
+    const about = elements.modelsAbout;
     // Under an overlay only the keys that reach everywhere work: Esc, mostly.
-    const keys = new ShellKeys(window, () => slots.table.isOpen || this.menu.sheetOpen || !help.hidden || this.away);
+    const keys = new ShellKeys(window, () => slots.table.isOpen || this.menu.sheetOpen || !help.hidden || !about.hidden || this.away);
     this.keys = keys;
     this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock });
     const view = new ShellView(elements.view);
@@ -130,7 +132,8 @@ export class Shell {
     const shellKeys = shellBindings({
       // Esc closes what is on top: the help, the sheet, the table, then the part's card.
       close: () => {
-        if (!help.hidden) this.showHelp(false);
+        if (!about.hidden) this.showAbout(false);
+        else if (!help.hidden) this.showHelp(false);
         else if (this.menu.sheetOpen) this.menu.openSheet(false);
         else if (slots.table.isOpen) slots.table.open(false);
         else slots.partCard.hidden = true;
@@ -144,6 +147,14 @@ export class Shell {
     elements.keysHelpClose.addEventListener('click', () => this.showHelp(false));
     help.addEventListener('click', (event) => {
       if (event.target === help) this.showHelp(false);
+    });
+    // The line under every panel's head, and any other place that names the attribute, opens the card about the models.
+    root.addEventListener('click', (event) => {
+      if ((event.target as Element | null)?.closest?.(`[${MODELS_ABOUT_ATTR}]`)) this.showAbout(true);
+    });
+    elements.modelsAboutClose.addEventListener('click', () => this.showAbout(false));
+    about.addEventListener('click', (event) => {
+      if (event.target === about) this.showAbout(false);
     });
     const setPanel = (side: PanelSide, open: boolean): void => {
       const panel = side === 'right' ? elements.panel : elements.resultsPanel;
@@ -315,6 +326,7 @@ export class Shell {
     if (!this.away) {
       this.away = true;
       this.showHelp(false);
+      this.showAbout(false);
       this.context.slots.table.open(false);
       this.shown?.leave(route);
       this.audio.release();
@@ -343,6 +355,16 @@ export class Shell {
     }
     keysHelp.hidden = !on;
     if (on) keysHelpClose.focus();
+    else this.focusBeforeHelp?.focus?.();
+  }
+
+  /** The card about the models (model-note.ts): what is computed, what is simplified, where the numbers come from. */
+  private showAbout(on: boolean): void {
+    const { modelsAbout, modelsAboutClose } = this.elements;
+    if (on === !modelsAbout.hidden) return;
+    if (on) this.focusBeforeHelp = document.activeElement as HTMLElement | null;
+    modelsAbout.hidden = !on;
+    if (on) modelsAboutClose.focus();
     else this.focusBeforeHelp?.focus?.();
   }
 

@@ -413,6 +413,28 @@
   background: var(--petrol);
 }
 
+.models-about-card {
+  width: min(100%, 640px);
+}
+
+.models-about-body p {
+  margin: 0 0 10px;
+}
+
+.models-about-body .lead {
+  font-size: 17px;
+  line-height: 1.38;
+  font-weight: 500;
+}
+
+.models-about-body h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.1;
+  margin: 18px 0 6px;
+}
+
 .not-found {
   position: absolute;
   inset: 0;
@@ -654,6 +676,37 @@ input[type='range']::-moz-range-thumb {
   font-weight: 700;
   font-size: 25px;
   margin: 0;
+}
+
+/* The line under every panel's head: what kind of model the page shows (model-note.ts). */
+.model-note {
+  flex: none;
+  margin: 0;
+  padding: 7px 20px 8px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--bone-dim);
+}
+
+.model-note b {
+  font-weight: 600;
+  color: var(--bone);
+}
+
+.model-note-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.model-note-link:hover {
+  color: var(--ignition);
 }
 
 .panel-scroll {

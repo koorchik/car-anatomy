@@ -4,6 +4,7 @@
 // Ford's 2005 Mustang specification. English: src/i18n/en/suspension-live-axle.ts.
 
 import { t } from '../../../i18n/t.ts';
+import { modelOpening } from '../../../shell/model-note.ts';
 
 const source = (href: string, text: string): string => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
@@ -22,5 +23,6 @@ export const liveAxleArticleHtml = (): string => `<section class="susp-article">
       <h3>${t('Де він лишився')}</h3>
       <p>${t('На легкових авто нерозрізний міст лишився там, де важать ціна й міцність. Ford Mustang тримав його до 2014 року, бо незалежна задня підвіска коштувала б близько 100 доларів на авто більше, за Motor Trend. Позашляховики тримають його заради ходу коліс і міцності, а гоночні серії NASCAR і V8 Supercars їздили на ньому довго.')} ${source('https://www.autoguide.com/auto-news/2009/06/independent-rear-scrapped-for-mustang-so-ford-could-save-100-a-car.html', 'AutoGuide')}</p>
       <h3>${t('Звідки цифри')}</h3>
+      <p class="susp-note">${modelOpening()}</p>
       <p class="susp-note">${t('Геометрія типова: колія 1,5 м, центр колеса на висоті 0,32 м, нижні тяги 0,55 м і верхні 0,40 м з нахилом 4°, тяга Панара на висоті 0,40 м і завдовжки близько 1,1 м. Жорсткість тяги вздовж 10 кН/мм, а повністю червоним сайлентблок стає на 0,5 мм: це вибір малюнка, а не виміряна гума. Авто сторінки ставлять ту саму геометрію на свої колію й шини, а Mustang має три тяги замість чотирьох.')}</p>
     </section>`;

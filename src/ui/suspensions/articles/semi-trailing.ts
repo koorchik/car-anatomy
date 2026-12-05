@@ -3,6 +3,7 @@
 // English: src/i18n/en/suspension-semi-trailing.ts.
 
 import { t } from '../../../i18n/t.ts';
+import { modelOpening } from '../../../shell/model-note.ts';
 
 export const semiTrailingArticleHtml = (): string => `<section class="susp-article">
       <h3>${t('Про косі важелі')}</h3>
@@ -13,5 +14,6 @@ export const semiTrailingArticleHtml = (): string => `<section class="susp-artic
       <h3>${t('Як це відчувається')}</h3>
       <p>${t('Схема компактна й лишає місце в салоні й багажнику, тому її мали ззаду, наприклад, BMW 3 серії E30 і Porsche 944. Головна претензія — колесо змінює сходження й розвал на ході, і в різкому повороті на межі зчеплення задня вісь трохи підрулює сама.')}</p>
       <h3>${t('Звідки цифри')}</h3>
+      <p class="susp-note">${modelOpening()}</p>
       <p class="susp-note">${t('Геометрія типова: кут осі 15°, внутрішня опора на 0,35 м попереду центра колеса й на 0,20 м від осі авто, вісь на висоті центра колеса, колія 1,54 м. Кут осі навмисно не прив’язано до жодного авто: число «15° у BMW E30» знайшлося лише в блозі без джерела. Межі ходу й кута ШРУСів — типові для ШРУСів GKN, як у стійки Макферсон.')}</p>
     </section>`;

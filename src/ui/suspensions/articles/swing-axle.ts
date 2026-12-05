@@ -4,6 +4,7 @@
 // src/i18n/en/suspension-swing-axle.ts.
 
 import { t } from '../../../i18n/t.ts';
+import { modelOpening } from '../../../shell/model-note.ts';
 
 const source = (href: string, text: string): string => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
@@ -22,5 +23,6 @@ export const swingAxleArticleHtml = (): string => `<section class="susp-article"
       <h3>${t('Звідки взявся')}</h3>
       <p>${t('Хитні піввісі на хребтовій рамі-трубі мала вже Tatra 11 1923 року, а пізніше їх ставили Volkswagen, Mercedes-Benz, Chevrolet і Renault. З кінця 1960-х на легкових авто їх витісняли косі важелі, а згодом багаторичажні підвіски.')}</p>
       <h3>${t('Звідки цифри')}</h3>
+      <p class="susp-note">${modelOpening()}</p>
       <p class="susp-note">${t('Геометрія типова: колія 1,54 м, шарнір на висоті центра колеса й на 0,10 м від осі авто. Межу кута хрестовини біля диференціала виробники не публікують, тож 20° — наша оцінка; на типовому ході вал відхиляється приблизно на ±10°. Авто сторінки ставлять ту саму геометрію на свої колію й шини.')}</p>
     </section>`;
