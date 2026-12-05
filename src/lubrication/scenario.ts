@@ -1,8 +1,8 @@
 // One engine in one car on the test circuit: the lap, the oil model's setup, and the run. Shared by the page, the
 // comparison table, the designer's track widget, the tests and scripts/sump-table.ts, so all of them agree.
 // The lap is the site's canonical one (CANONICAL_LAP_LEVEL, L2 from stage C3a): weight transfer from the car's record
-// (src/suspension/lap.ts). The generic car of a visitor's engine has no record to transfer weight with and laps as a
-// point mass (L1); the page says which.
+// (src/suspension/lap.ts). The generic car (an engine from the catalogue outside the page's cars, or from the
+// designer) has no record to transfer weight with and laps as a point mass (L1); the page says which.
 
 import { lapCarDrive } from '../data/car-drive.ts';
 import { CARS } from '../data/cars.ts';
@@ -55,7 +55,7 @@ export function lapPowertrain(design: Design, publishedHp: number | null, car: V
 
 /**
  * The level of the lap this car gets: the canonical one for a car with a record, the point lap (L1) for the generic car
- * of a visitor's engine, which has no centre of mass, wheelbase or tracks to transfer weight with.
+ * (an engine outside the page's cars), which has no centre of mass, wheelbase or tracks to transfer weight with.
  */
 export const lapLevelOf = (car: VehicleSpec): LapLevel => (car.carId && CARS[car.carId] ? CANONICAL_LAP_LEVEL : 'L1');
 
