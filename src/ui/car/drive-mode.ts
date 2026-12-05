@@ -483,6 +483,7 @@ export class DriveMode {
     this.$('drive-pace-row').hidden = !lap;
     this.$('drive-note').hidden = lap;
     this.$('drive-map').hidden = !lap;
+    this.gauges.dataset.road = this.roadKind;
     this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
     this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
     this.shownLap = { now: '', last: '', n: '', note: '', gears: '' };

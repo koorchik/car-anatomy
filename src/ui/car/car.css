@@ -847,6 +847,11 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 }
 
 @media (max-width: 860px) {
+  /* A phone has room for the instruments over the car's name only on the lap, where the map matters. */
+  .drive-gauges[data-road='straight'] {
+    display: none;
+  }
+
   /* On a phone the instruments sit small at the stage's top, the map beside the oil. */
   .drive-gauges {
     right: 8px;
