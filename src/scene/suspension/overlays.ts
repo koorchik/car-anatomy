@@ -126,7 +126,14 @@ export class ForceArrows {
     }
     const liftY = contact.y + contact.x * tanBeta;
     this.arrows.set(this.jackAt + 1, 0, liftY, contact.z, 0, lift * s, 0);
-    this.jackPoints.set([contact.x, contact.y, contact.z, 0, liftY, contact.z]);
+    // Element by element: an array literal here would allocate on every frame.
+    const p = this.jackPoints;
+    p[0] = contact.x;
+    p[1] = contact.y;
+    p[2] = contact.z;
+    p[3] = 0;
+    p[4] = liftY;
+    p[5] = contact.z;
     line.geometry.attributes.position!.needsUpdate = true;
     line.visible = true;
   }
