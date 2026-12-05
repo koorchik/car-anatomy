@@ -596,7 +596,12 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   }
   const gearbox = run(gearboxDesign);
   const gearboxReliability = assessGearbox(gearbox);
-  if (kind === 'catalogue' || kind === 'design') lapBox = { kind: 'real', gears: gearbox.gears.map((x) => ({ overall: x.overall, efficiency: x.efficiency })) };
+  // The donor's own box laps as the canonical lap drives it (lapPowertrain) only with its own final drive: that path
+  // knows nothing of the build's, so with another final drive (the panel rounds it to 0.01) it laps on the new overall
+  // ratios, as any other box.
+  if (kind === 'catalogue' || kind === 'design' || (kind === 'donor' && build.finalDrive !== null && Math.abs(build.finalDrive - donorBox!.finalDrive) > 0.005)) {
+    lapBox = { kind: 'real', gears: gearbox.gears.map((x) => ({ overall: x.overall, efficiency: x.efficiency })) };
+  }
   yield;
 
   // The chassis.

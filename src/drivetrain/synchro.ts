@@ -24,6 +24,7 @@
 //
 // Pure maths and plain numbers: no DOM, no text. The car part steps on the audio thread and allocates nothing.
 
+import type { MeshWhine } from './gear-whine.ts';
 import { ESTIMATED_SYNCHRO, SYNC_WINDOW } from './elements.ts';
 import type { SpinLossDef, SynchroDef } from './spec.ts';
 import { blocks, coneTorque, crunchHz, indexTorque } from './synchro-math.ts';
@@ -334,6 +335,8 @@ export interface GearSound {
   crunchHz: number;
   /** Energy of a knock since the voice last took it, J; the voice sets it back to 0. */
   clunkJ: number;
+  /** The meshes' whine on this step (gear-whine.ts, stage K5); absent: none. */
+  whine?: MeshWhine;
 }
 
 export const DRIVER_SYNCHRO_SIZE = 5;

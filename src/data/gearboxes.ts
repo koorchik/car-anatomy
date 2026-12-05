@@ -9,6 +9,8 @@ import { AUTOMATIC } from './gearboxes/automatic.ts';
 import { ZF_8HP45, ZF_8HP50, ZF_8HP70 } from './gearboxes/zf-8hp.ts';
 import { CVT } from './gearboxes/cvt.ts';
 import { POWER_SPLIT } from './gearboxes/power-split.ts';
+import { AWD_GEARBOXES } from './gearboxes/awd.ts';
+import { SEQUENTIAL } from './gearboxes/sequential.ts';
 
 export const GEARBOX_PAGES: GearboxPage[] = [
   MANUAL_RWD,
@@ -16,11 +18,12 @@ export const GEARBOX_PAGES: GearboxPage[] = [
   AUTOMATIC,
   CVT,
   POWER_SPLIT,
+  SEQUENTIAL,
 ];
 
 /** Records without a page: real tooth counts the derivation and the designer are calibrated on. */
 export const CALIBRATION_GEARBOXES: GearboxRecord[] = [TR6060_MZ6, ZF_8HP45, ZF_8HP70, ZF_8HP50];
 
-export const ALL_GEARBOXES: GearboxRecord[] = [...GEARBOX_PAGES.flatMap((p) => [p.base, ...p.variants]), ...CALIBRATION_GEARBOXES];
+export const ALL_GEARBOXES: GearboxRecord[] = [...GEARBOX_PAGES.flatMap((p) => [p.base, ...p.variants]), ...CALIBRATION_GEARBOXES, ...AWD_GEARBOXES];
 
 export const gearboxById = (id: string): GearboxRecord | undefined => ALL_GEARBOXES.find((g) => g.id === id);

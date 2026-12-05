@@ -54,6 +54,7 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Поперечний двигун: у повороті олива тече вздовж колінвала, а на гальмуванні поперек піддона.': 'A transverse engine: in a corner the oil runs along the crank, under braking across the pan.',
   'Інтегрований сухий картер 9A1: олива в самому двигуні, але ступені відкачування забирають її з головок.': 'The 9A1’s integrated dry sump: the oil stays in the engine, but scavenge stages pull it out of the heads.',
   'Сухий картер з окремим баком. Двигун стоїть шківом назад, тож гальмування жене оливу до маховика.': 'A dry sump with a separate tank. The engine sits pulley rearward, so braking drives the oil toward the flywheel.',
+  'Інтегрований сухий картер, як у Cayman, але двигун стоїть за задньою віссю шківом назад, тож гальмування жене оливу до маховика.': 'An integrated dry sump, as in the Cayman, but the engine sits behind the rear axle pulley rearward, so braking drives the oil toward the flywheel.',
   'Шестиступінчастий сухий картер з окремим відкачуванням кожного відсіку колінвала.': 'A six-stage dry sump that scavenges every crank bay separately.',
   // Parts of the page's 3D (src/scene/lubrication/parts.ts)
   'Олива в піддоні': 'Oil in the pan',
@@ -202,4 +203,15 @@ export const LUBRICATION_EN: Record<string, string> = {
   'тиск тримається': 'pressure holds',
   'короткі провали до {s} с': 'short dips up to {s} s',
   'голодування: вкладиші витримають {band}': 'starving: the bearings last {band}',
+  // The lap's gearbox under the car (src/ui/sump/sump-page.ts, stage K7)
+  'Модель кола: точкова маса з опором руху цього авто, перемикання без втрати часу.': 'Lap model: a point mass with this car’s road load; shifts take no time.',
+  'Максимальна швидкість {kmh} км/год ({gear}-а передача).': 'Top speed {kmh} km/h (gear {gear}).',
+  'На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, яке їздить у розділі «Коробки передач».':
+    'The lap uses a stand-in {gears}-speed transmission with an efficiency of {eff}. It takes a real transmission only for a car that drives in the Transmissions section.',
+  'На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.':
+    'The lap uses this car’s real {gears}-speed transmission, the {name}, as on <a href="{href}">the transmission page</a>.',
+  '0–100 км/год: рахую…': '0–100 km/h: working it out…',
+  '0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.': '0–100 km/h in {s} s: a standing start as on the transmission page, with time for the shifts.',
+  'Виробник заявляє {kmh} км/год.': 'The maker claims {kmh} km/h.',
+  'Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.': 'The maker claims {kmh} km/h and 0–100 km/h in {s} s.',
 };

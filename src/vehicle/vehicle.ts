@@ -43,6 +43,8 @@ export interface EngineMount {
 
 export interface VehicleSpec {
   name: string;
+  /** Id of the car's record in CARS; absent for a generic car. The canonical lap drives its real gearbox, if it has one. */
+  carId?: string;
   /** With the driver: roadLoad.massKg is the same number. */
   massKg: number;
   /** Rolling resistance and drag: the one road load of the site (road-load.ts), derived from the car's record. */

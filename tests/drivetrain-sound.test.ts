@@ -1,12 +1,26 @@
-// The gearbox plan's tests of the drivetrain's sound. Test 6 (stage K4): the crunch of a synchroniser forced through
+// The gearbox plan's tests of the drivetrain's sound. Tests 1–5 (stage K5): the whine of the meshes, at the tooth
+// frequency with its sidebands, by the law c(ε_α, ε_β) against NASA's levels, silent in the direct gear, louder loaded
+// than idle, and masked by the engine near the exhaust. Test 6 (stage K4): the crunch of a synchroniser forced through
 // sounds at the skipping rate of the dog teeth. Test 7 (stage K3a): the engine on its drivetrain sounds
 // sane through a whole drive, pull-away, every upshift, braking with downshifts and idle, as the worklet renders it,
 // at the usual step and at the coarse one the audio thread falls back to when it runs short of time.
 
 import { describe, expect, it } from 'vitest';
-import { peak, renderDrive, type DriveRender } from '../scripts/render-audio.ts';
+import { peak, renderDrive, rmsDb, type DriveRender } from '../scripts/render-audio.ts';
 import { renderGearSound } from '../src/audio/gear-voice.ts';
 import { LAB_SYNCHRO, runSynchroLab } from '../src/drivetrain/synchro.ts';
+import { ERROR_UM, GEAR_MARGIN_DB, WHINE_GAIN, helixGainDb, whineFactor, type MeshWhine } from '../src/drivetrain/gear-whine.ts';
+import { buildCarDrive } from '../src/data/car-drive.ts';
+import { GEAR_TRIM } from '../src/audio/gear-trim.ts';
+import { dbA, launchRun, meshOrders, orderSpectrum, pullDb, secondGearPull } from '../scripts/gear-sound.ts';
+import type { DriveStory } from '../src/drivetrain/drive-story.ts';
+import { EngineSynth, synthConfig } from '../src/audio/synth.ts';
+import { carById } from '../src/data/cars.ts';
+import { engineById } from '../src/data/engines.ts';
+import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
+import { buildEngine } from '../src/engine/kinematics.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const FS = 48000;
 
@@ -129,3 +143,216 @@ describe('6. the crunch', () => {
     expect(peak(tail)).toBeLessThan(0.02);
   });
 });
+
+const E30 = 'bmw-m3-e30';
+const db = (x: number): number => 20 * Math.log10(x);
+
+describe('1. the whine sounds at the tooth frequency z·n/60, with sidebands at the shaft rate', () => {
+  // The E30's pull in second, the gears alone, round 5000 rpm: the constant-mesh pair turns with the input shaft (order
+  // z = 23 of the crank), the pair of second with the layshaft (35·23/45).
+  const pull = secondGearPull(E30, { part: 'gears' });
+  const rpm = 5000;
+  const spectrum = orderSpectrum(pull.render, pull.from, pull.to, rpm);
+  const bin = spectrum.binOrder;
+  /** The strongest order within ±half of `around`, scanned at a quarter of a bin. */
+  const peakNear = (around: number, half: number): { order: number; amp: number } => {
+    let best = { order: around, amp: 0 };
+    for (let o = around - half; o <= around + half; o += bin / 4) {
+      const amp = spectrum.at(o);
+      if (amp > best.amp) best = { order: o, amp };
+    }
+    return best;
+  };
+  const meshes = meshOrders(E30, '2');
+  const constant = meshes.find((m) => m.label.startsWith('input-main'))!;
+  const second = meshes.find((m) => m.label.startsWith('counter-2'))!;
+
+  it('the loaded meshes peak at their tooth orders to a bin: 23 and 35·23/45 of the crank, at z·n/60 Hz', () => {
+    expect(constant.order).toBeCloseTo(23, 9);
+    expect(second.order).toBeCloseTo((35 * 23) / 45, 9);
+    for (const m of [constant, second]) {
+      const p = peakNear(m.order, 0.4);
+      expect(Math.abs(p.order - m.order), m.label).toBeLessThanOrEqual(bin);
+      // As frequencies at the moment: z·n/60 with n the turning shaft's speed.
+      expect(Math.abs((p.order * rpm) / 60 - (m.order * rpm) / 60)).toBeLessThanOrEqual((bin * rpm) / 60);
+    }
+  });
+
+  it('the constant-mesh tone has sidebands one input-shaft order either side, about 26 dB under it (m = 0.1)', () => {
+    expect(constant.shaft).toBeCloseTo(1, 9);
+    const tone = peakNear(constant.order, 0.25).amp;
+    // The lower one: the upper one shares its order with the idle fourth pair's lower sideband (24.02).
+    const side = peakNear(constant.order - constant.shaft, 0.25);
+    expect(Math.abs(side.order - (constant.order - constant.shaft))).toBeLessThanOrEqual(bin);
+    const gap = spectrum.at(constant.order - constant.shaft / 2);
+    expect(db(side.amp / gap)).toBeGreaterThan(10);
+    expect(db(side.amp / tone)).toBeGreaterThan(-32);
+    expect(db(side.amp / tone)).toBeLessThan(-20);
+  });
+});
+
+describe('2. straight teeth against helical ones', () => {
+  // NASA TM-106511, figures 7 and 8 (research §18.1): composite sound power at nine speed and torque points, dB.
+  const NASA: Array<{ name: string; epsAlpha: number; epsBeta: number; levels: number[] }> = [
+    { name: 'spur baseline', epsAlpha: 1.43, epsBeta: 0, levels: [84.5, 85, 85, 85.5, 87, 87.5, 93.5, 95.5, 94] },
+    { name: 'helical 20°', epsAlpha: 1.38, epsBeta: 1.25, levels: [73, 74, 76, 78, 77, 75, 90.5, 86, 84] },
+    { name: 'helical 27°', epsAlpha: 1.37, epsBeta: 1.76, levels: [70.5, 71.5, 72.5, 74, 74, 73, 81, 80, 78.5] },
+    { name: 'helical HCR 34°', epsAlpha: 2.12, epsBeta: 2.25, levels: [65, 66, 67, 70, 70, 70, 77, 81, 80] },
+  ];
+  const mean = (x: number[]): number => x.reduce((a, b) => a + b, 0) / x.length;
+
+  it("c(ε_α, ε_β) gives NASA's three helical sets against the spur baseline to 1 dB, and the high-contact spur set 2 dB", () => {
+    const base = NASA[0]!;
+    for (const set of NASA.slice(1)) {
+      const measured = mean(set.levels) - mean(base.levels);
+      const law = db(whineFactor(set.epsAlpha, set.epsBeta) / whineFactor(base.epsAlpha, base.epsBeta));
+      expect(Math.abs(law - measured), set.name).toBeLessThanOrEqual(1);
+    }
+    // The spur pair at ε_α 2.1 is about 2 dB quieter than at 1.43 (research §18.1).
+    expect(Math.abs(db(whineFactor(2.1, 0) / whineFactor(1.43, 0)) + 2)).toBeLessThanOrEqual(1);
+  });
+
+  it('demonstration 5 on the E30: «Лише коробка», the pull in second, and straight teeth are at least 9 dB louder', () => {
+    const helical = pullDb(secondGearPull(E30, { part: 'gears' }));
+    const straight = pullDb(secondGearPull(E30, { part: 'gears', spur: true }));
+    expect(straight - helical).toBeGreaterThanOrEqual(9);
+    // The demonstration's own figure from the shift matrix agrees with the rendered sound to 1.5 dB.
+    const box = buildCarDrive(E30).box;
+    expect(Math.abs(-helixGainDb(box, '2', 230) - (straight - helical))).toBeLessThan(1.5);
+  }, 60_000);
+});
+
+/** The whine's states the voice got through a drive, every 128 samples, with the gear that held. */
+interface Heard {
+  gear: string;
+  rpm: number;
+  hz: number[];
+  level: number[];
+}
+
+describe('3–5. the direct gear, idle meshes, reverse and the engine on top', () => {
+  // One drive through every gear with the gears alone, and the same with the engine alone, by the exhaust.
+  const heard: Heard[] = [];
+  const record = (story: DriveStory): boolean => {
+    const load = story.load;
+    const w: MeshWhine | null = load.whine ? load.whine.out : null;
+    if (w) heard.push({ gear: load.control.gearIn(load.vehicle.solver), rpm: story.sim.rpm, hz: Array.from(w.hz), level: Array.from(w.level) });
+    return story.phase === 'brake';
+  };
+  const gears = renderDriveHeard(record, 'gears');
+  const engine = renderDriveHeard(() => false, 'engine');
+  const trim = GEAR_TRIM[E30] ?? 1;
+
+  it('3. the direct fifth carries no torque through any mesh: every tone stays at its idle level, 15 dB and more under fourth', () => {
+    const fifth = heard.filter((h) => h.gear === '5');
+    expect(fifth.length).toBeGreaterThan(100);
+    for (const h of fifth) {
+      h.level.forEach((level, j) => {
+        const idle = WHINE_GAIN * trim * 2 * Math.PI * h.hz[j]! * ERROR_UM * 1e-6;
+        expect(level / idle).toBeCloseTo(1, 6);
+      });
+    }
+    // Fourth and fifth over the same engine speeds, so the tones sit at the same frequencies.
+    const band = (gear: number): number => {
+      const { from, to } = segment(gears, gear);
+      let sum = 0;
+      let n = 0;
+      for (let b = Math.ceil(from / 128); b < Math.floor(to / 128); b++) {
+        if (gears.rpm[b]! < 4500 || gears.rpm[b]! > 5500) continue;
+        for (let i = b * 128; i < (b + 1) * 128; i++) sum += gears.l[i]! ** 2;
+        n += 128;
+      }
+      expect(n, `gear ${gear} passes 4500–5500 rpm`).toBeGreaterThan(FS / 4);
+      return 10 * Math.log10(sum / n);
+    };
+    expect(band(4) - band(5)).toBeGreaterThan(15);
+  });
+
+  it('4. a mesh is louder loaded than idle: the pair of second in second against the same pair in third', () => {
+    const box = buildCarDrive(E30).box;
+    const j = box.meshes.findIndex((m) => m.a === 'counter-2');
+    // The transmission error, level over tooth frequency, at full throttle in each gear.
+    const te = (gear: string): number => {
+      const xs = heard.filter((h) => h.gear === gear && h.rpm > 4000).map((h) => h.level[j]! / h.hz[j]!);
+      return xs.reduce((a, b) => a + b, 0) / xs.length;
+    };
+    expect(db(te('2') / te('3'))).toBeGreaterThan(12);
+  });
+
+  it('4. reverse, straight-cut and loaded, whines louder than first on the same pull-away', () => {
+    const reverse = launchRun(E30, { part: 'gears' }, 'R');
+    const first = launchRun(E30, { part: 'gears' }, '1');
+    expect(reverse.speed).toBeLessThan(-1);
+    expect(first.speed).toBeGreaterThan(1);
+    expect(rmsDb(reverse.l, reverse.from) - rmsDb(first.l, first.from)).toBeGreaterThan(10);
+  }, 60_000);
+
+  it(`5. by the exhaust the gears stay at least 15 dBA under the engine in every gear (${GEAR_MARGIN_DB} dBA on the pull in second)`, () => {
+    for (let gear = 1; gear <= 5; gear++) {
+      const { from, to } = segment(gears, gear);
+      expect(dbA(gears.l, from, to) - dbA(engine.l, from, to), `gear ${gear}`).toBeLessThan(-15);
+    }
+    const second = segment(gears, 2);
+    expect(Math.abs(dbA(gears.l, second.from, second.to) - dbA(engine.l, second.from, second.to) + GEAR_MARGIN_DB)).toBeLessThan(0.5);
+  });
+
+  it('5. under the hood and in the cabin the gears take a larger share than by the exhaust, the largest in the cabin', () => {
+    const margin = (listen: 'bay' | 'cabin'): number =>
+      pullDb(secondGearPull(E30, { part: 'gears', listen })) - pullDb(secondGearPull(E30, { part: 'engine', listen }));
+    const bay = margin('bay');
+    const cabin = margin('cabin');
+    expect(bay).toBeGreaterThan(-GEAR_MARGIN_DB + 1);
+    expect(cabin).toBeGreaterThan(bay);
+    // Still under the engine: SMT measured a mature electric car's gear orders at the driver's ear more than 20 dBA
+    // under the total noise with only the road to mask them (research §18.1); an engine running masks them further.
+    expect(Math.max(bay, cabin)).toBeLessThan(-20);
+  }, 120_000);
+});
+
+describe('the whine leaves with the car', () => {
+  it('taken off the crank while revving, the gears fall silent instead of holding their last tone', () => {
+    const car = carById(E30)!;
+    const cd = buildCarDrive(E30);
+    const synth = new EngineSynth(synthConfig(buildEngine(engineById(car.engine)!)), FS);
+    synth.engineLevel = 0;
+    synth.sim.attach(new LoadedCrank(cd.map, new VehicleLoad(vehicleLoadSpec(cd))));
+    synth.sim.start();
+    const l = new Float32Array(128);
+    const r = new Float32Array(128);
+    const level = (seconds: number): number => {
+      let sum = 0;
+      let n = 0;
+      for (let b = 0; b < (seconds * FS) / 128; b++) {
+        synth.process(l, r);
+        for (const x of l) sum += x * x;
+        n += 128;
+      }
+      return 10 * Math.log10(sum / n + 1e-30);
+    };
+    level(1.5);
+    synth.sim.pedal = 0.6;
+    const revving = level(1);
+    expect(revving).toBeGreaterThan(-70);
+    // The table and the engine pages run the engine free: no load, no gearSound(), so no gears to hear.
+    synth.sim.attach(null);
+    level(0.5);
+    expect(level(1)).toBeLessThan(revving - 60);
+  });
+});
+
+/** The scripted drive through every gear to the brakes, heard as asked by the exhaust, with `stop` seeing every block. */
+function renderDriveHeard(stop: (story: DriveStory) => boolean, part: 'gears' | 'engine'): DriveRender {
+  return renderDrive(E30, { topS: 3, endIdleS: 0 }, 16, {
+    prepare: (synth) => (part === 'gears' ? (synth.engineLevel = 0) : (synth.whineLevel = 0)),
+    stop: (story) => stop(story) || story.phase === 'brake',
+  });
+}
+
+/** The samples of the pull in a gear: from the clutch's lock in it to the lever's next move (the brakes after the top). */
+function segment(d: DriveRender, gear: number): { from: number; to: number } {
+  const shifts = d.story.shifts;
+  const into = gear === 1 ? null : shifts[gear - 2]!;
+  const out = shifts[gear - 1];
+  const from = into ? Math.round(into.tLocked! * FS) : Math.round((shifts[0]!.t - 3) * FS);
+  return { from, to: out ? Math.round(out.t * FS) : d.l.length };
+}

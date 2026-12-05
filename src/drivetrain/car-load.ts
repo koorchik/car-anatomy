@@ -2,6 +2,7 @@
 // from the car's records, so the audio thread derives nothing. The same CarDrive as the tables and the runs, with the
 // crank taken out of the drivetrain: LoadedCrank owns it.
 
+import { GEAR_TRIM } from '../audio/gear-trim.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -10,6 +11,7 @@ import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { CLUTCH, PROPSHAFT, type CarDrive } from './car-model.ts';
 import type { ManualSpec } from './control/manual.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
+import { whineSpec } from './gear-whine.ts';
 import { stableStep } from './modes.ts';
 import { RUN } from './runs.ts';
 
@@ -57,6 +59,7 @@ export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
 /** The car standing in neutral with the clutch up, as plain data for createLoad on either thread. */
 export function vehicleLoadSpec(cd: CarDrive): VehicleLoadSpec {
   const core = buildCore(anchorCrank(cd.draft, CRANK_SLOT));
+  const control = manualSpec(cd, core);
   return {
     kind: 'vehicle',
     drivetrain: core,
@@ -64,7 +67,8 @@ export function vehicleLoadSpec(cd: CarDrive): VehicleLoadSpec {
     tyres: [cd.tyre, cd.tyre, cd.tyre, cd.tyre],
     wheelInertia: Array.from(cd.wheelInertia),
     propshaft: core.springs.ids.indexOf(PROPSHAFT),
-    control: manualSpec(cd, core),
+    control,
     maxStepS: Math.min(0.001, stableStep(core)),
+    whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1),
   };
 }

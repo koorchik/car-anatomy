@@ -25,6 +25,8 @@ export type WorkletCommand =
   | { type: 'halt' }
   | { type: 'lock'; rpm: number | null; running: boolean }
   | { type: 'listen'; position: ListenPosition }
+  /** "Gearbox only": the engine silent, the gears heard alone (EngineSynth.setGearOnly). */
+  | { type: 'gearOnly'; on: boolean }
   | { type: 'trim'; value: number }
   | { type: 'distress'; value: number }
   | { type: 'bang' }
@@ -107,6 +109,9 @@ class EngineProcessor extends AudioWorkletProcessor {
         break;
       case 'listen':
         this.synth?.setListen(cmd.position);
+        break;
+      case 'gearOnly':
+        this.synth?.setGearOnly(cmd.on);
         break;
       case 'trim':
         this.synth?.setTrim(cmd.value);

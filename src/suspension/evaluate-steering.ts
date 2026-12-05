@@ -65,7 +65,7 @@ export interface SteeringPerformance {
 }
 
 /** The steering's kinematics, kept for the next evaluation of the same front axle. */
-interface Kinematics {
+export interface Kinematics {
   steering: CornerSteering | SteeredBeam;
   /** Steer of each wheel per unit of the linkage's input (rack m, pitman rad) on centre. */
   rate: number;
@@ -101,7 +101,8 @@ function remember(key: string, make: () => Kinematics): Kinematics {
   return hit;
 }
 
-function kinematicsOf(spec: ChassisSpec): Kinematics {
+/** The front axle's steering linkage and its axis at design, from the cache (the steering scene reads it too). */
+export function kinematicsOf(spec: ChassisSpec): Kinematics {
   const axle = spec.front.axle;
   const beam = spec.steering?.beam ?? null;
   const gear = spec.steering?.gear;

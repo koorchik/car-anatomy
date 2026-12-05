@@ -316,6 +316,19 @@ body.section-car .view-tools .tool:has(#speed) {
     bottom: calc(min(42vh, 320px) + 6px);
   }
 
+  /*
+   * The scale bar stands at the bottom right, over the view switch's row, not at the shell's fixed height under the
+   * title: the car's title block grows when its name wraps (360 px) and the chips row ran under the bar.
+   */
+  body.section-car .scale-bar {
+    top: auto;
+    bottom: 44px;
+  }
+
+  body.section-car.car-focused .scale-bar {
+    bottom: calc(min(42vh, 320px) + 44px);
+  }
+
   .car-figures > div {
     grid-template-columns: 120px 1fr;
   }
