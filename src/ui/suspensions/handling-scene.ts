@@ -28,7 +28,7 @@ import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { BrakeTurnRun, BRAKE_READ_S } from '../../suspension/brake-turn.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
-import type { DriverParams } from '../../suspension/driver.ts';
+import type { CirclePath, DriverParams } from '../../suspension/driver.ts';
 import { G } from '../../suspension/forces.ts';
 import { COMPLIANCE_ILLUSTRATIVE } from '../../suspension/free-car.ts';
 import { MOOSE_START_KMH, MooseRun, MooseSearch } from '../../suspension/moose.ts';
@@ -254,6 +254,8 @@ export class HandlingScene {
   private modelKey = '';
   private ghostKey = '';
   private groundKey = '';
+  /** The braking circle the ground was painted for (it appears once the run has found it). */
+  private groundPath: CirclePath | null = null;
   private steering: { sign: number; ratePerM: number } | null = null;
   private ghostSteering: { sign: number; ratePerM: number } | null = null;
   private readonly cache = new Map<string, Built>();
@@ -438,7 +440,12 @@ export class HandlingScene {
   private build(design: ChassisDesign, carId: string | null, rearSteer: number): Built {
     const key = JSON.stringify([carId, design, rearSteer]);
     const hit = this.cache.get(key);
-    if (hit) return hit;
+    if (hit) {
+      // Most recently used last, so the eviction below takes the oldest unused car and not B while A is built.
+      this.cache.delete(key);
+      this.cache.set(key, hit);
+      return hit;
+    }
     const chassis = rollChassis(rollSpec(design, carId));
     const built: Built = { key, design, chassis, carId, rearSteer, runs: new Map(), mooseAt: new Map(), breakdown: null };
     if (this.cache.size > 12) this.cache.delete(this.cache.keys().next().value!);
@@ -468,11 +475,22 @@ export class HandlingScene {
     };
   }
 
-  /** The key of the manoeuvre's run: what besides the car it depends on. */
+  /** The key of the manoeuvre's run: what besides the car it depends on. Asked several times a frame, so it is kept
+   *  until the manoeuvre, its driver (a new object on every edit) or the deceleration changes. */
   private runKey(): string {
     const m = this.manoeuvre;
-    return JSON.stringify([m, hasDriver(m) ? this.drivers[m] : null, m === 'brake' ? this.decelG : null]);
+    const driver = hasDriver(m) ? this.drivers[m] : null;
+    const memo = this.keyMemo;
+    if (memo.m !== m || memo.driver !== driver || memo.decelG !== this.decelG) {
+      memo.m = m;
+      memo.driver = driver;
+      memo.decelG = this.decelG;
+      memo.key = JSON.stringify([m, driver, m === 'brake' ? this.decelG : null]);
+    }
+    return memo.key;
   }
+
+  private readonly keyMemo: { m: Manoeuvre | null; driver: DriverParams | null; decelG: number; key: string } = { m: null, driver: null, decelG: Number.NaN, key: '' };
 
   /** The car's run of the manoeuvre shown, started when first asked. */
   private runOf(b: Built): SceneRun {
@@ -570,6 +588,7 @@ export class HandlingScene {
     const b = this.built;
     if (!b || !this.model) return;
     const run = this.runOf(b);
+    this.groundPath = run instanceof BrakeTurnRun ? run.path : null;
     const ground = groundOf(this.manoeuvre, b.chassis, run, tyreWidthOf(b.design));
     const key = JSON.stringify([this.manoeuvre, ground]);
     if (key === this.groundKey) return;
@@ -767,7 +786,7 @@ export class HandlingScene {
         this.mChart.set(chartOf(this.manoeuvre, run, showRef ? ref : null, b.chassis, tyreWidthOf(b.design)));
       }
     }
-    if (this.manoeuvre === 'brake') this.updateGround();
+    if (this.manoeuvre === 'brake' && run instanceof BrakeTurnRun && run.path !== this.groundPath) this.updateGround();
     const frozen = this.host.frozen();
     if (!this.paused && !frozen) this.tau += dt * this.host.timeFactor();
     // Played no further than computed; past the end the last moment holds, then the run starts over.
