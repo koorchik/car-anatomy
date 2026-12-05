@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
-import type { AxleSpec } from '../src/suspension/spec.ts';
+import type { AxleSpec, CornerLinkage, PivotLinkage } from '../src/suspension/spec.ts';
+import { asLinksCorner } from '../src/suspension/pivot-links.ts';
 import { CARS } from '../src/data/cars.ts';
 import { CHASSIS_CARS } from '../src/data/chassis.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
@@ -223,7 +224,8 @@ describe('the catalogue', () => {
     // wheel centre, same free tyre radius, and the half-shaft from the same inner joint.
     const three = carChassis(car, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
     for (const [mine, theirs] of [[spec.front, three.front], [spec.rear, three.rear]] as const) {
-      const a = mine.axle as AxleSpec;
+      // A single-axis corner (the E30's semi-trailing arm) is drawn on links (pivot-links.ts): compare it so.
+      const a = asLinksCorner(mine.axle as AxleSpec<CornerLinkage | PivotLinkage>);
       const b = theirs.corner.axle;
       expect(a.wheelCentre[1]).toBeCloseTo(b.wheelCentre[1], 9);
       expect(a.wheelCentre[2]).toBeCloseTo(b.wheelCentre[2], 9);
@@ -231,8 +233,9 @@ describe('the catalogue', () => {
       expect(a.linkage.wishbones).toEqual(b.linkage.wishbones);
       expect(mine.tyreRadiusM).toBeCloseTo(theirs.wheel.outerRadiusM, 9);
       if (b.halfshaft) {
-        expect(a.halfshaft!.diffOutput[1]).toBeCloseTo(b.halfshaft.diffOutput[1], 9);
-        expect(a.halfshaft!.diffOutput[2]).toBeCloseTo(b.halfshaft.diffOutput[2], 9);
+        // The design keeps the joint in micrometres (catalogue.ts mm()), so to a few micrometres.
+        expect(a.halfshaft!.diffOutput[1]).toBeCloseTo(b.halfshaft.diffOutput[1], 5);
+        expect(a.halfshaft!.diffOutput[2]).toBeCloseTo(b.halfshaft.diffOutput[2], 5);
       } else expect(a.halfshaft).toBeNull();
     }
   });

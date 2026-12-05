@@ -9,7 +9,7 @@
 //
 // What is the car's and what is typical: the layouts, the turning circle and the anti-roll bars are the maker's
 // (ChassisCar.sources). The hardpoints are not published: the strut corner is JTEKT's measured one moved out to the
-// car's track, the five-link is the template's typical geometry; masses per corner are the template's 40 kg unsprung
+// car's track, the five-link and the semi-trailing arm are their templates' typical geometry; masses per corner are the template's 40 kg unsprung
 // and the record's weight over the axle (docs/suspension-model.md, the chassis section).
 
 import type { CarPoint } from '../drivetrain/drive-car.ts';
@@ -20,10 +20,12 @@ import { CornerSolver, POSE_SIZE } from './solve.ts';
 import type { AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, Vec3 } from './spec.ts';
 import { macphersonJtekt } from './templates/macpherson.ts';
 import { multilink, multilinkDefaults } from './templates/multilink.ts';
+import { asLinksCorner } from './pivot-links.ts';
+import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
 
 /** How one axle of a real car is built: the layouts this stage has. */
-export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind } | { layout: 'multilink' };
+export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind } | { layout: 'multilink' } | { layout: 'semi-trailing' };
 
 /** What the suspension knows of a real car beyond its shared record (src/data/chassis/<id>.ts). */
 export interface ChassisCar {
@@ -260,6 +262,13 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
     // rear its tie rod is a toe link fixed to the body (the template's unsteered strut).
     const jtekt = macphersonJtekt({ wheelCentreZM: h, knuckle: choice.knuckle, steered: which === 'front' });
     spec = widenCorner(jtekt, track / 2 - jtekt.wheelCentre[1]);
+  } else if (choice.layout === 'semi-trailing') {
+    // The template's typical semi-trailing arm (stage P5) on the car's track, its inner joint out to the gearbox's,
+    // written as links as the suspension pages draw it (pivot-links.ts). The pivots keep their height over the wheel
+    // centre, as the designer's typical axle does (defaults.ts), so its catalogue and this chassis share the points.
+    const typical = PIVOT_TYPICAL['semi-trailing'];
+    const pivotZM = h + (typical.pivotZM - typical.wheelCentreZM);
+    spec = asLinksCorner(pivotAxle({ ...typical, trackM: track, wheelCentreZM: h, pivotZM, driven, diffOutputYM: joint ? joint[1] : typical.diffOutputYM }));
   } else {
     const defaults = multilinkDefaults(which);
     spec = multilink({
@@ -276,7 +285,7 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
     // The typical inner joint, as the designer's typical axle has it (defaults.ts): level with the wheel centre, 0.25 m
     // from the centre line for a strut (JTEKT's template before it is widened) and the multilink's own.
     const d = spec.halfshaft!.diffOutput;
-    const y = choice.layout === 'macpherson' ? 0.25 : multilinkDefaults(which).diffOutputYM;
+    const y = choice.layout === 'macpherson' ? 0.25 : choice.layout === 'semi-trailing' ? PIVOT_TYPICAL['semi-trailing'].diffOutputYM : multilinkDefaults(which).diffOutputYM;
     return { ...spec, driven: true, diff: 'body', halfshaft: { ...spec.halfshaft!, diffOutput: [d[0], y, h] } };
   }
   // The inner joint exactly where the gearbox's stub ends.
