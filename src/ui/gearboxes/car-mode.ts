@@ -434,7 +434,7 @@ export class CarMode {
     this.wasRunning = running;
     this.stalledFor = Math.max(0, this.stalledFor - dt);
     const crunches = snap.vehicle?.crunches ?? 0;
-    if (crunches > this.crunchesSeen) this.say(t('Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або дайте газу в нейтралі перед нижчою передачею.'), 5);
+    if (crunches > this.crunchesSeen) this.say(t('Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.'), 5);
     this.crunchesSeen = crunches;
     if (this.note && (this.note.left -= dt) <= 0) this.note = null;
     let text = '';

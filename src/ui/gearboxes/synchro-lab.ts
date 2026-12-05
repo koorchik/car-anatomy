@@ -195,9 +195,11 @@ export class SynchroLab {
       },
       {
         title: t('Конус вирівнює оберти'),
-        text: t('Конус ковзає, і тертя гальмує шестерню разом із первинним валом, зчепленням і проміжним валом: стрілка Δω коротшає. Стовпчики праворуч — нерівність блокування. Момент конуса тримає кільце, момент фасок намагається його повернути. Обидва ростуть із силою однаково, тож поки перший більший, муфта стоїть.'),
+        text: t('Конус ковзає, і тертя гальмує шестерню разом із первинним валом, зчепленням і проміжним валом: стрілка Δω коротшає. Стовпчики в картці — нерівність блокування. Момент конуса тримає кільце, момент фасок намагається його повернути. Обидва ростуть із силою однаково, тож поки перший більший, муфта стоїть.'),
         from: (r) => at(r.starts.blocking, 0),
-        to: (r) => at(r.starts.unblock, end(r)) + 0.003,
+        // It holds on the moment the speeds have matched: the sleeve is home a couple of milliseconds later, which is
+        // the next step's to show.
+        to: (r) => at(r.starts.unblock, end(r)),
         factor: 0.1,
       },
       {
@@ -278,7 +280,7 @@ export class SynchroLab {
       const keep = this.model !== null;
       this.modelKey = key;
       this.model = new SynchroModel(c.def);
-      this.host.stage.setModel(this.model, { home: SYNCHRO_HOME, keepCamera: keep, keepScale: keep, fitScale: window.innerWidth <= 860 ? 1.3 : 0.85 });
+      this.host.stage.setModel(this.model, { home: SYNCHRO_HOME, keepCamera: keep, keepScale: keep, fitScale: 0.85 });
       this.model.setView(this.host.view());
     }
     this.drawnIndex = -1;
@@ -447,6 +449,10 @@ export class SynchroLab {
     const r = this.run;
     const crunches = r.crunchHz.some((v) => v > 0);
     if (!crunches && r.clunkJ <= 0) return;
+    // As far as the stretch on screen goes: the rest of the run is heard when it is shown.
+    const to = this.free ? r.length * r.dt : Math.min(r.length * r.dt, this.steps[this.at]!.to(r));
+    const from = Math.max(0, this.time);
+    if (to <= from) return;
     try {
       this.audio ??= new AudioContext();
       void this.audio.resume();
@@ -467,7 +473,7 @@ export class SynchroLab {
       const src = this.audio.createBufferSource();
       src.buffer = this.buffer;
       src.connect(gain).connect(this.audio.destination);
-      src.start(0, Math.max(0, this.time));
+      src.start(0, from, to - from);
       this.source = src;
     } catch {
       // No sound on this browser: the lab works silently.
