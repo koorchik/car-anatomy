@@ -229,7 +229,6 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Своя підвіска. Анатомія авто': 'Your own suspension. Car Anatomy',
   'Параметри': 'Parameters',
   'Тривимірна модель обох осей твоєї підвіски. Перетягуй, щоб обертати, коліщатком наближай.': 'A 3D model of both axles of your suspension. Drag to rotate, scroll to zoom.',
-  'Результати': 'Results',
   'Характер': 'Character',
   'Скідпед': 'Skidpad',
   '{value} g': '{value} g',

@@ -1,6 +1,9 @@
 // The car builder's page (#/car/designer[/<code>], stage C5; whole-car plan, the car builder): the build in 3D, the
-// parameters on the right, the results on the left, a headline under the title. It keeps the build, the models'
-// figures, the 3D and the address in step, each at its own pace, as the section designers do:
+// parameters on the right, the results on the left, a headline under the title. Since stage U9c it stands on the shared
+// regions: the shell's TitleBlock (title.ts gives its name, line and 'Drive'), the panels' frame ('Performance' 320 px,
+// 'Parameters' 380 px), the shared 'Take apart' among the tools, the time group inactive (the car stands still) and the
+// note about the 3D as a status card. It keeps the build, the models' figures, the 3D and the address in step, each at
+// its own pace, as the section designers do:
 //   - the figures as soon as the models give them: evaluateSteps runs in slices of SLICE_MS on timers, so a build of
 //     four section models never holds the page, however slowly it draws (a newer change drops the older slices);
 //   - the 3D at most every REBUILD_INTERVAL_MS, and only when what it draws changed (assemblyKey);
@@ -16,15 +19,14 @@
 // borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
 import { assemblyGap, assemblyInputs, assemblyKey } from '../../car-designer/assembly-inputs.ts';
-import { DONORS, isFactory, type CarBuild } from '../../car-designer/build.ts';
+import { DEFAULT_DONOR, DONORS, factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
-import { buildFromRoute, carDesignerRoute, driveProblem, driveRoute, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
+import { buildFromRoute, carDesignerRoute, driveProblem, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
 import { keepBuild, takePut, type CarUnitKind } from '../../car-designer/store.ts';
-import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { CarAssembly, carFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
@@ -32,9 +34,11 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import type { Stage } from '../../scene/stage.ts';
 import { compareMetrics, type Metric } from '../../shared/sensitivity-core.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import type { PanelSizes, Route, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
+import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
+import { carDesignerTitle } from './title.ts';
 import '../car/car.css';
 import './car-designer.css';
 
@@ -60,9 +64,6 @@ const DRIVE_PROBLEM = {
 /** The shell's phone width (src/shell/app.ts): at or below it the panels are sheets with their own buttons. */
 const PHONE_WIDTH = 860;
 const PANEL_CLOSED = 'panel-closed';
-
-const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** Every donor is framed for the longest of them, so cars opened one after another show true size. */
 const LONGEST_M = Math.max(...DONORS.map((c) => c.dimensions!.lengthM));
@@ -114,6 +115,10 @@ export class CarDesignerPage {
   private borrowed: Array<() => void> = [];
   private homedFor: FreezeOptions | null = null;
   private readonly frameState = carFrame();
+  /** The status card that says what the 3D cannot show of the build. */
+  private note3d: StatusCard | null = null;
+  /** How far 'Take apart' has the assembly apart, for an assembly built after the slider moved. */
+  private explode = 0;
   /** Counts the 3D rebuilds and the evaluations, for checks in the browser. */
   rebuilds = 0;
   evaluations = 0;
@@ -130,18 +135,17 @@ export class CarDesignerPage {
           const p = [...presets.factory, ...presets.odd].find((x) => x.id === id);
           if (p) this.open(p.build, t('Заготовка «{name}».', { name: p.name }));
         },
-        copy: (button) => void this.copyLink(button),
+        // The donor shown as made: what every change of the build started from.
+        reset: () => {
+          const base = factoryBuild(this.build?.donor ?? DEFAULT_DONOR);
+          this.open(base, t('Скинуто: {car} як із заводу.', { car: DONORS.find((c) => c.id === base.donor)?.name ?? base.donor }));
+        },
+        link: () => carDesignerRoute(this.build ?? factoryBuild(DEFAULT_DONOR)),
       },
       presets,
     );
     this.results = new BuildResults({ pin: () => this.pin() });
     const { slots } = ctx;
-    slots.title.add(`<div class="cd-title">
-      <h1 id="cd-title">${t('Зібрати авто')}</h1>
-      <p id="cd-sub"></p>
-      <div class="cd-headline" id="cd-headline" aria-live="polite"></div>
-      <p class="cd-3d-note" id="cd-3d-note" hidden></p>
-    </div>`);
     slots.panel.add(this.panel.root);
     slots.results.add(this.results.root);
     ctx.view.onChange((mode) => {
@@ -178,6 +182,8 @@ export class CarDesignerPage {
   enter(route: Route): void {
     const first = !this.shown;
     if (first) this.present();
+    // The TitleBlock at once: the name, and the figures of the build shown until a new build's come.
+    this.writeTitle();
     const { raw, source } = buildFromRoute(route);
     // The page's own address coming back (its code rewritten after a change) keeps what it shows.
     // A broken link that falls back on the build already shown still says so, and every address that names this build
@@ -196,8 +202,15 @@ export class CarDesignerPage {
   /** Borrows the shared page for as long as the builder is shown. */
   private present(): void {
     this.shown = true;
-    const { stage, slots, audio, keys, panels } = this.ctx;
+    const { stage, slots, audio, keys, panels, tools, status } = this.ctx;
     audio.suspend();
+    // The shared frame of the panels: 'Performance' on the left, 'Parameters' on the right, the same names on a phone.
+    panels.frame({ kind: 'designer', left: true });
+    tools.explode((x) => {
+      this.explode = x;
+      this.model?.setExplode(x);
+    });
+    this.note3d = status.card('cd-3d-note');
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
     const root = slots.root;
@@ -218,14 +231,18 @@ export class CarDesignerPage {
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель твоєї збірки. Перетягуй, щоб обертати, коліщатком наближай.'));
     attribute(root.querySelector('#panel'), 'aria-label', t('Параметри'));
-    attribute(results, 'aria-label', t('Результати'));
+    attribute(results, 'aria-label', t('Показники'));
     attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
     text('#panel-toggle-closed', t('Параметри'));
-    text('#results-open', t('Результати'));
-    text('.results-head h2', t('Результати'));
     const body = document.body;
     const own = [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));
+    // The shared first-visit hint stands above the tools row by --tools-h (laidOut measures this page's two rows). It
+    // goes on leave rather than going back to what it was: another section's observer of the shared row may have
+    // written that while this section was shown, and the overview has none of its own.
+    const rootStyle = document.documentElement.style;
+    rootStyle.removeProperty('--tools-h');
+    this.borrowed.push(() => rootStyle.removeProperty('--tools-h'));
     slots.partCard.hidden = true;
     keys.use(['car/designer']);
     this.ctx.time.refresh();
@@ -254,7 +271,11 @@ export class CarDesignerPage {
     window.clearTimeout(this.hintsTimer);
     window.clearTimeout(this.pumpTimer);
     this.later = null;
-    const { slots } = this.ctx;
+    const { slots, tools } = this.ctx;
+    // The page's tools leave the row with it: the overview's modes have tools of their own.
+    tools.explode(null);
+    this.explode = 0;
+    this.note3d?.show(false);
     // The builder keeps no assembly for coming back (it rebuilds from the build), so the one shown is disposed: the
     // stage's release only takes it off.
     this.dropModel();
@@ -386,29 +407,31 @@ export class CarDesignerPage {
   /** The title's line, the headline and the results. */
   private writeNumbers(): void {
     const p = this.perf!;
-    const root = this.ctx.slots.root;
-    const sub = root.querySelector<HTMLElement>('#cd-sub');
-    if (sub) sub.textContent = summaryOf(p);
-    const fatal = this.diagnoses.filter((d) => d.severity === 'fatal').length;
-    const warnings = this.diagnoses.filter((d) => d.severity === 'warning').length;
-    const head = root.querySelector<HTMLElement>('#cd-headline');
-    if (head) {
-      const item = (label: string, value: string, cls = ''): string => `<span class="cd-hl${cls}"><small>${escapeHtml(label)}</small> ${escapeHtml(value)}</span>`;
-      head.innerHTML = [
-        item(t('0–100'), p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) })),
-        item(t('Макс.'), t('{value} км/год', { value: fmt(p.vmaxKmh, 0) })),
-        item(t('Коло'), lapText(p.lapTimeS)),
-        item(t('Маса'), t('{value} кг', { value: fmt(p.massKg, 0) })),
-        fatal ? item(t('Небезпечно'), String(fatal), ' cd-hl-fatal') : warnings ? item(t('Увага'), String(warnings), ' cd-hl-warn') : item(t('Діагнози'), t('чисто'), ' cd-hl-ok'),
-      ].join('');
-    }
     this.results.update(p, this.diagnoses, this.pinned, isFactory(p.build));
     const problem = driveProblem(p);
-    this.results.setDrive(problem ? null : this.ctx.router.href(driveRoute(p.build)), problem ? DRIVE_PROBLEM[problem]() : '');
+    this.results.setDrive(problem ? DRIVE_PROBLEM[problem]() : '');
+    this.writeTitle();
     this.write3dNote();
   }
 
-  /** "Pin as A": the build shown stays pale beside the next ones; again, and A goes. */
+  /** The shell's TitleBlock: the name, the line with the figures, 'Drive' when the build can go. */
+  private writeTitle(): void {
+    if (!this.shown) return;
+    this.ctx.title.set(
+      carDesignerTitle({
+        perf: this.perf,
+        diagnoses: this.diagnoses,
+        drive: (target) => {
+          // The address this page has yet to write goes in first, so Back from the drive brings the build as left.
+          window.clearTimeout(this.urlTimer);
+          if (this.build) this.ctx.router.replace(carDesignerRoute(this.build));
+          this.ctx.router.push(target);
+        },
+      }),
+    );
+  }
+
+  /** 'Save for comparison': the build shown stays pale beside the next ones; again, and the comparison goes. */
   private pin(): void {
     if (this.pinned || !this.perf) {
       this.pinned = null;
@@ -453,6 +476,7 @@ export class CarDesignerPage {
     stage.fitScale = this.small ? FIT.phone : FIT.wide;
     stage.setModel(model, { home: HOME, frameScale: LONGEST_M / p.car.dimensions!.lengthM, keepCamera: !first, keepScale: !first });
     model.setView(view.mode);
+    if (this.explode) model.setExplode(this.explode);
     model.update(this.frameState);
     this.write3dNote();
   }
@@ -468,18 +492,16 @@ export class CarDesignerPage {
   /** Says what the 3D cannot show of this build. */
   private write3dNote(): void {
     const p = this.perf;
-    const note = this.ctx.slots.root.querySelector<HTMLElement>('#cd-3d-note');
-    if (!note || !p) return;
+    const note = this.note3d;
+    if (!note || !p || !this.shown) return;
     const gap = assemblyGap(p);
     let text = '';
     if (gap === 'donor') text = t('У 3D цього авто поки немає: його шасі ще не описано. Цифри рахуються.');
     else if (gap === 'rotary') text = t('Роторний двигун в авто 3D поки не малює. Цифри рахуються.');
     else if (this.builtKey === assemblyKey(p) && !this.model) text = t('Цю збірку 3D не змогло скласти. Цифри рахуються.');
     else if (p.build.suspension) text = t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.');
-    note.textContent = text;
-    note.hidden = !text;
-    // A phone shows only the note that explains an empty stage (car-designer.css).
-    note.classList.toggle('cd-3d-gap', !this.model);
+    if (text) note.set({ text, tone: 'info' });
+    note.show(!!text);
   }
 
   private scheduleUrl(): void {
@@ -491,20 +513,6 @@ export class CarDesignerPage {
       if (now.section !== 'car' || now.page !== 'designer') return;
       this.ctx.router.replace(carDesignerRoute(this.build));
     }, URL_DELAY_MS);
-  }
-
-  private async copyLink(button: HTMLButtonElement): Promise<void> {
-    if (!this.build) return;
-    const target = carDesignerRoute(this.build);
-    const label = t('Копіювати посилання');
-    try {
-      await navigator.clipboard.writeText(this.ctx.router.shareUrl(target));
-      button.textContent = t('Посилання скопійовано');
-    } catch {
-      this.ctx.router.replace({ ...target, query: { car: null, ret: null } });
-      button.textContent = t('Скопіюй з адресного рядка');
-    }
-    window.setTimeout(() => (button.textContent = label), 2200);
   }
 
   frame(): void {
@@ -522,31 +530,36 @@ export class CarDesignerPage {
       this.ctx.stage.setShadows(!viewport.small);
       this.ctx.stage.fitScale = viewport.small ? FIT.phone : FIT.wide;
     }
-    const narrow = viewport.width < 1280;
-    return { right: narrow ? 330 : 370, left: narrow ? 320 : 360, dash: 0, rightLabel: t('Параметри') };
+    // The shared frame's sizes (panels.ts), which the shell applies once the section's words have come.
+    return { right: PANEL_RIGHT_W, left: PANEL_LEFT_W, dash: 0, rightLabel: t('Параметри') };
   }
 
   laidOut(): void {
-    // The charts are SVG with a viewBox: they follow their boxes by themselves.
+    // The charts are SVG with a viewBox: they follow their boxes by themselves. The tools row may have changed height.
+    this.measureTools();
+  }
+
+  /**
+   * How high the tools row reaches above the stage's bottom, as --tools-h, so the hint goes above it. A phone's row is
+   * one line of menus, under which the shell places the hint and the scale bar itself.
+   */
+  private measureTools(): void {
+    if (!this.shown) return;
+    if (this.small) {
+      document.documentElement.style.removeProperty('--tools-h');
+      return;
+    }
+    const { root, tools } = this.ctx.slots;
+    const row = tools.parent;
+    if (row.offsetParent === null) return;
+    const above = root.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+    if (above > 0) document.documentElement.style.setProperty('--tools-h', `${Math.round(above)}px`);
   }
 
   time(): TimeCapabilities {
-    // The car stands still: true time is all there is ("Drive", stage C6a, brings the rest).
-    return { modes: ['real'] };
+    // The car stands still ('Drive', stage C6a, moves it): the time group shows inactive, saying so.
+    return { modes: [] };
   }
-}
-
-/** A lap time as m:ss.ss. */
-function lapText(s: number): string {
-  const m = Math.floor(s / 60);
-  const rest = s - m * 60;
-  return `${m}:${rest < 10 ? '0' : ''}${fmt(rest, 2)}`;
-}
-
-/** The line under the title: the donor, the engine, the gearbox. */
-function summaryOf(p: CarPerformance): string {
-  const box = { donor: t('власна коробка'), catalogue: t('коробка з іншого авто'), design: t('коробка з конструктора'), ideal: t('ідеальна коробка') }[p.gearboxKind];
-  return `${p.donor.name} · ${p.engine.name || t('двигун із конструктора')} · ${box}`;
 }
 
 declare global {

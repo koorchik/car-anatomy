@@ -1,0 +1,14 @@
+/* The designers' shared row of actions (designer-actions.ts): the same look in every designer that builds it, whichever
+ * section's stylesheet came first. The engine designer draws the same row itself, styled in engines.css. */
+
+.designer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.designer-actions .btn {
+  font-size: 13.5px;
+  padding: 5px 9px;
+}

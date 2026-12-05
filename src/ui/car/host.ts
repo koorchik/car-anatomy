@@ -3,7 +3,8 @@
 // written as if it were a section of its own: it fills the slots, borrows the shared page while shown and gives it
 // back on leaving. This host mounts a page the first time its address is opened (the builder's code comes as a chunk
 // of its own), leaves one page before entering the other, and hides what the page not shown put into the shared
-// places: each page's elements are claimed right after it mounts.
+// places: each page's elements are claimed right after it mounts. The shell's TitleBlock and the panels' frame are kept
+// per section, so the host clears them between the pages, as the suspensions' does.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
@@ -116,11 +117,12 @@ export class CarHost implements Section {
       return;
     }
     const page = this.pageOf(id)!;
-    // The overview says what its page is through the shell's TitleBlock (ctx.title); the builder draws its own name
-    // still, so the block gives the row back to it.
-    if (id === 'designer') this.ctx.title.set(null);
     if (this.shown !== id) {
       if (this.shown) this.pageOf(this.shown)!.leave(route);
+      // The shared TitleBlock and panels' frame are the section's in the shell: each page says its own on every enter
+      // (the builder since stage U9c), so what the other page said goes first.
+      this.ctx.title.set(null);
+      this.ctx.panels.frame(null);
       this.mountPage(id, page);
       this.shown = id;
       this.reveal(id);

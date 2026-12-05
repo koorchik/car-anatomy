@@ -1,5 +1,5 @@
 // The car builder's panel of parameters (whole-car plan, the builder): where to start from (a donor as made or an odd
-// build), the link, and every control of src/car-designer/controls.ts in its group, with the way into the unit's own
+// build), the designers' shared 'Reset' and 'Copy link' (src/ui/widgets/designer-actions.ts), and every control of src/car-designer/controls.ts in its group, with the way into the unit's own
 // designer under the engine, the gearbox and the suspension. What moving a control did shows under it at once; what
 // each control would change (the "what this changes" pass, sensitivity.ts) comes later, when the page has been idle.
 //
@@ -9,9 +9,12 @@
 import type { CarBuild } from '../../car-designer/build.ts';
 import { buildControls, CONTROL_GROUPS, type BuildControl, type ControlGroup } from '../../car-designer/controls.ts';
 import type { ControlEffects } from '../../car-designer/sensitivity.ts';
+import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { Effect } from '../../shared/sensitivity-core.ts';
+import type { RouteTarget } from '../../shell/router.ts';
+import { designerActionsRow } from '../widgets/designer-actions.ts';
 
 export type BuildUnit = 'engine' | 'gearbox' | 'suspension';
 
@@ -24,7 +27,10 @@ export interface PanelHandlers {
   /** A control moved: the build it gives (the control's own set(), through editBuild). */
   edit(controlId: string, next: CarBuild): void;
   preset(id: string): void;
-  copy(button: HTMLButtonElement): void;
+  /** 'Reset': the donor shown as made. */
+  reset(): void;
+  /** The address of the build shown, for 'Copy link'. */
+  link(): RouteTarget;
 }
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -71,7 +77,7 @@ export class BuildPanel {
     const label = document.createElement('label');
     label.className = 'cd-label';
     label.htmlFor = 'cd-preset';
-    label.textContent = t('Почати з');
+    label.textContent = DESIGNER_ACTIONS.startFrom();
     this.presetSelect.id = 'cd-preset';
     this.presetSelect.className = 'cd-select';
     const group = (name: string, list: PresetOption[]): string =>
@@ -82,15 +88,7 @@ export class BuildPanel {
       this.presetSelect.value = '';
       if (id) handlers.preset(id);
     });
-    const actions = document.createElement('div');
-    actions.className = 'cd-actions';
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.className = 'btn';
-    copy.id = 'cd-copy';
-    copy.textContent = t('Копіювати посилання');
-    copy.addEventListener('click', () => handlers.copy(copy));
-    actions.append(copy);
+    const actions = designerActionsRow({ reset: () => handlers.reset(), link: () => handlers.link() });
     this.note.className = 'cd-note';
     this.note.id = 'cd-note';
     this.note.hidden = true;

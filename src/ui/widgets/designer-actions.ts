@@ -8,6 +8,7 @@ import type { RouteTarget } from '../../shell/router.ts';
 import { router } from '../../shell/router.ts';
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { t } from '../../i18n/t.ts';
+import './designer-actions.css';
 
 /**
  * The shared words: the list every designer takes them from (src/i18n/designer-actions.ts), and 'Put in the car'
