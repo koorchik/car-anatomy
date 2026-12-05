@@ -136,11 +136,11 @@ export class AwdSection implements Section {
     }
     const car = awdCarOfRoute(route) ?? BASE_CAR;
     const demo = route.query.demo === 'ice';
-    if (car !== this.carId && !this.demo) this.setCar(car, true);
-    if (from === null || route.query.demo !== from.query.demo) {
-      if (demo) this.startDemo();
-      else this.closeDemo();
-    }
+    // Compared with the page's own state rather than `from`: the demonstration writes its address with replace(), which
+    // the shell does not see, so a car link clicked during it comes from a route that never had demo=ice.
+    if (!demo) this.closeDemo();
+    if (car !== this.carId && !this.demo && !demo) this.setCar(car, true);
+    if (demo && !this.demo) this.startDemo();
     if (from === null) {
       this.ctx.time.refresh();
       this.ctx.panels.relayout();
