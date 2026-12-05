@@ -33,7 +33,8 @@ import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
-import type { DriveMode } from './drive-mode.ts';
+import type { DriveChoice, DriveMode } from './drive-mode.ts';
+import type { DriveBuild } from '../../car-designer/drive.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
@@ -45,7 +46,7 @@ import { overviewFrameScale } from './frame.ts';
 import { carLapTarget, hasCarLap, LAP_HOME } from './lap-cars.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine, titleHtml } from './markup.ts';
-import { DEFAULT_CAR, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
+import { DEFAULT_CAR, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import './car.css';
 
 /** From the front left and a little above: the nose, the side and the engine under the bonnet. */
@@ -286,7 +287,7 @@ export class CarSection implements Section {
 
   enter(route: Route, from: Route | null): void {
     // The drive of a link's build keeps the link's own address; the build's donor comes on once the drive decodes it.
-    const linked = route.page === 'designer' && route.query.m === 'drive' ? (route.path[0] ?? '') : null;
+    const linked = isDriveRoute(route) ? (route.path[0] ?? '') : null;
     const carId = linked !== null ? (this.car?.id ?? DEFAULT_CAR) : overviewCarId(route.path);
     if (linked === null && (route.path[0] !== carId || route.page !== 'overview')) {
       // An address without a car, or with one the overview does not show yet, shows the first car under its own address.
@@ -294,7 +295,8 @@ export class CarSection implements Section {
     }
     const first = !this.shown;
     if (first) this.show();
-    const placed = this.showCar(carId);
+    // The drive of a link keeps the car it shows: the build's own (perhaps with another engine) once it is on the road.
+    const placed = linked !== null && this.model ? false : this.showCar(carId);
     const asked = route.query.focus;
     const model = this.model!;
     if (isCarSystem(asked) && model.has(asked)) {
@@ -338,22 +340,35 @@ export class CarSection implements Section {
         () => import('./drive-mode.ts'),
       );
       if (ticket !== this.liftTicket || !this.shown) return;
-      let choice = 'car' in wanted ? m.carChoice(wanted.car) : m.linkChoice(wanted.code, OVERVIEW_CARS);
-      if (!choice) {
-        // A link that is no build, or a build on a donor the drive cannot show yet: the first car's drive instead,
-        // under its own address (replace opens nothing by itself).
+      // A link that is no build, or a build the drive cannot take yet (driveProblem: another donor, a chassis
+      // without a model, a box its driver cannot shift): the first car's drive instead, under its own address
+      // (replace opens nothing by itself), with a line that says so.
+      const fallBack = (): DriveChoice => {
         this.ctx.router.replace({ section: 'car', page: 'overview', path: [DEFAULT_CAR], query: { m: 'drive' } });
         this.driveWanted = { car: DEFAULT_CAR };
-        choice = m.carChoice(DEFAULT_CAR);
-      }
+        return m.carChoice(DEFAULT_CAR);
+      };
+      let choice = 'car' in wanted ? m.carChoice(wanted.car) : m.linkChoice(wanted.code, OVERVIEW_CARS);
+      let fell = !choice;
+      choice ??= fallBack();
       const drive = (this.drive ??= new m.DriveMode(this.ctx));
-      const built = await m.prepareDrive(m.choiceBuild(choice));
+      let built: DriveBuild;
+      try {
+        built = await m.prepareDrive(m.choiceBuild(choice));
+      } catch (error) {
+        if (choice.kind === 'car') throw error;
+        console.warn(error);
+        if (ticket !== this.liftTicket || !this.shown) return;
+        choice = fallBack();
+        fell = true;
+        built = await m.prepareDrive(m.choiceBuild(choice));
+      }
       if (ticket !== this.liftTicket || !this.shown) return;
       // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
       const donor = built.perf.donor;
       const own = built.perf.engine.catalogueId === donor.engine;
       this.showCar(donor.id, own ? undefined : { key: JSON.stringify(built.build.engine), engine: built.engine });
-      drive.enter(this.model!, built, choice);
+      drive.enter(this.model!, built, choice, fell);
       this.afterLift();
     })();
   }

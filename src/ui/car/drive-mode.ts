@@ -17,8 +17,11 @@
 
 import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
-import { decodeBuild, encodeBuild } from '../../car-designer/codec.ts';
+import { decodeBuild } from '../../car-designer/codec.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
+import { resolveBuild } from '../../car-designer/resolve.ts';
+import { driveRoute } from '../../car-designer/routes.ts';
+import { keepBuild, keptBuild } from '../../car-designer/store.ts';
 import { carById } from '../../data/cars.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
@@ -40,8 +43,6 @@ import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 import '../engines/engines.css';
 
-/** Where the car section keeps the visitor's own build for the picker («My build»); the car builder writes it too. */
-export const BUILD_KEY = 'car-anatomy.car-build';
 /** The brake pedal and its key ease toward floored, and how fast, 1/s. */
 const BRAKE_RATE = 6;
 /** The clutch's key and pedal: as on the lift (lift-mode.ts) [estimate]. */
@@ -75,21 +76,17 @@ export function linkChoice(code: string, donors: readonly string[]): DriveChoice
 /** The build a choice drives. */
 export const choiceBuild = (c: DriveChoice): CarBuild => (c.kind === 'car' ? factoryBuild(c.id) : c.build);
 
-/** The visitor's build kept for the picker, if any (a broken one is dropped). */
+/** The visitor's build kept by the builder, if any, judged as a link from someone else is (resolveBuild). */
 export function storedBuild(): CarBuild | null {
-  try {
-    const code = localStorage.getItem(BUILD_KEY);
-    return code ? decodeBuild(code) : null;
-  } catch {
-    return null;
-  }
+  const kept = keptBuild();
+  return kept ? resolveBuild(kept) : null;
 }
 
 /** The route of a choice's drive. */
 export const driveTarget = (c: DriveChoice): RouteTarget =>
   c.kind === 'car'
     ? { section: 'car', page: 'overview', path: [c.id], query: { m: 'drive' } }
-    : { section: 'car', page: 'designer', path: [encodeBuild(c.build)], query: { m: 'drive' } };
+    : driveRoute(c.build);
 
 /** The build's drive in portions over frames, so the page does not stall on the builder's evaluation. */
 export async function prepareDrive(build: CarBuild): Promise<DriveBuild> {
@@ -270,19 +267,17 @@ export class DriveMode {
     });
   }
 
-  /** Puts the car of `model` on the straight with the drive of its build: the engine on the Drive, the car on its crank. */
-  enter(model: CarAssembly, drive: DriveBuild, choice: DriveChoice): void {
+  /**
+   * Puts the car of `model` on the straight with the drive of its build: the engine on the Drive, the car on its crank.
+   * `fellBack`: the address asked for a build the drive cannot take, and this is the first car's drive instead.
+   */
+  enter(model: CarAssembly, drive: DriveBuild, choice: DriveChoice, fellBack = false): void {
     if (this.model) this.leave();
     this.model = model;
     this.drive = drive;
     this.choice = choice;
-    if (choice.kind === 'build') {
-      try {
-        localStorage.setItem(BUILD_KEY, encodeBuild(choice.build));
-      } catch {
-        // No storage: «My build» is offered only while the link is open.
-      }
-    }
+    // A build's drive keeps it as the builder does a build it opens, so «My build» and the builder find it again.
+    if (choice.kind === 'build') keepBuild(choice.build);
     this.pose = new DrivePose(drive.cd.box, drive.spec.drivetrain);
     const { audio, stage, keys } = this.ctx;
     audio.resume();
@@ -308,7 +303,7 @@ export class DriveMode {
     this.clutchSent = this.clutchFilled = -1;
     this.drawAutoClutch();
     this.drawPicker();
-    this.$('drive-note').textContent = this.noteText();
+    this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
     keys.use([DRIVE_KEY_CONTEXT, 'car']);
     this.show(true);
   }

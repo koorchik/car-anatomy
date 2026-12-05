@@ -21,7 +21,7 @@ import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostic
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
-import { buildFromRoute, carDesignerRoute, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
+import { buildFromRoute, carDesignerRoute, driveProblem, driveRoute, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
 import { keepBuild, takePut, type CarUnitKind } from '../../car-designer/store.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -49,6 +49,14 @@ const SLICE_MS = { now: 12, now_gap: 4, later: 8, later_gap: 16 } as const;
 const HOME: readonly [number, number, number] = [0.82, 0.42, 0.92];
 const FIT = { wide: 0.8, phone: 0.95 } as const;
 const BODY_CLASS = 'section-car car-designer';
+
+/** Why "Drive" cannot take the build (driveProblem). */
+const DRIVE_PROBLEM = {
+  donor: () => t('Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.'),
+  chassis: () => t('Поїхати не можна: для шасі цього донора ще немає моделі підвіски.'),
+  gearbox: () => t('Поїхати не можна: водій прямої ще не вміє перемикати таку коробку.'),
+} as const;
+
 /** The shell's phone width (src/shell/app.ts): at or below it the panels are sheets with their own buttons. */
 const PHONE_WIDTH = 860;
 const PANEL_CLOSED = 'panel-closed';
@@ -395,6 +403,8 @@ export class CarDesignerPage {
       ].join('');
     }
     this.results.update(p, this.diagnoses, this.pinned, isFactory(p.build));
+    const problem = driveProblem(p);
+    this.results.setDrive(problem ? null : this.ctx.router.href(driveRoute(p.build)), problem ? DRIVE_PROBLEM[problem]() : '');
     this.write3dNote();
   }
 

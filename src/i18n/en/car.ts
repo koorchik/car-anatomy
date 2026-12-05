@@ -362,6 +362,7 @@ export const CAR_EN: Record<string, string> = {
   'Їзда: пряма': 'The drive: the straight',
   'Авто й збірки': 'Cars and builds',
   'Моя збірка': 'My build',
+  'Цю збірку поки не можна повести, тому їде {car}.': 'This build cannot be driven yet, so the {car} drives instead.',
   'Розгін 0–100–0': 'Launch 0–100–0',
   '{s} с, {m} м': '{s} s, {m} m',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',

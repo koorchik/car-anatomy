@@ -22,6 +22,7 @@ import { buildChassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { factoryBuild, type CarBuild } from './build.ts';
+import { driveProblem } from './routes.ts';
 import { evaluateSteps, type CarPerformance } from './evaluate.ts';
 
 export interface DriveBuild {
@@ -43,8 +44,10 @@ function designEngineOf(p: CarPerformance): DesignEngine | undefined {
   return { key: JSON.stringify(d), map: torqueMapFor(d, e.perf, d.factory?.published ?? null), firingPerRev: (e.engine.cylinders.length * 360) / e.engine.cycle };
 }
 
-/** The drive of an evaluated build. Throws when the build has no chassis model (a donor the suspension has no copy of). */
+/** The drive of an evaluated build. Throws when the drive cannot take it (driveProblem: the donor, the chassis or the box). */
 export function driveOfPerformance(perf: CarPerformance): DriveBuild {
+  const problem = driveProblem(perf);
+  if (problem) throw new Error(`drive: the build on ${perf.donor.id} cannot be driven (${problem})`);
   const cd = designCarDrive(perf.gearboxDesign, designEngineOf(perf));
   if (!perf.chassisDesign) throw new Error(`drive: the build on ${perf.donor.id} has no chassis model`);
   const base = catalogueChassis(perf.chassisDesign);

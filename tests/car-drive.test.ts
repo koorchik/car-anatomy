@@ -8,6 +8,11 @@ import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
+import { carDesignerRoute, driveProblem, driveRoute } from '../src/car-designer/routes.ts';
+import { forgetHeldBuild, keepBuild, keptBuild, resetBuildStore } from '../src/car-designer/store.ts';
+import type { RouteTarget } from '../src/shell/router.ts';
+import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
+import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { engineById } from '../src/data/engines.ts';
@@ -55,5 +60,46 @@ describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, bui
   it('has the designer\'s engine torque and its sump', () => {
     expect(peakTorque(drive.map).nm).toBeCloseTo(designer.engine.peakNm, 6);
     expect(drive.engine.spec.systems?.sump ?? null).toEqual(designer.engine.spec.systems?.sump ?? null);
+  });
+});
+
+/** A router's target as the address the router would write: no null keys. */
+const asRoute = (target: RouteTarget): Route => ({
+  ...target,
+  query: Object.fromEntries(Object.entries(target.query ?? {}).filter((e): e is [string, string] => e[1] !== null)),
+});
+
+describe('the way into the drive', () => {
+  it('opens a link\'s build on the overview page, not the builder, and the builder keeps its own address', () => {
+    const build = BUILDS['the 911 with the Civic\'s engine'];
+    const route = parseRoute(formatRoute(asRoute(driveRoute(build))));
+    expect(route.section).toBe('car');
+    expect(route.page).toBe('designer');
+    expect(isDriveRoute(route)).toBe(true);
+    expect(decodeBuild(route.path[0]!)).toEqual(build);
+    expect(isDriveRoute(parseRoute(formatRoute(asRoute(carDesignerRoute(build)))))).toBe(false);
+  });
+
+  it('says why a build cannot drive, and driveOf refuses it rather than drive something else', () => {
+    for (const build of Object.values(BUILDS)) expect(driveProblem(evaluateBuild(build))).toBeNull();
+    const e30 = evaluateBuild(factoryBuild('bmw-m3-e30'));
+    expect(driveProblem(e30)).toBe('donor');
+    expect(() => driveOf(factoryBuild('bmw-m3-e30'))).toThrow();
+    const civic = evaluateBuild(BUILDS['the Civic as made']);
+    expect(driveProblem({ ...civic, chassisDesign: null })).toBe('chassis');
+    expect(driveProblem({ ...civic, gearboxDesign: { ...civic.gearboxDesign, type: 'dct' } })).toBe('gearbox');
+  });
+
+  it('takes «My build» from the builder\'s store, in the builder\'s own format, so neither breaks the other', () => {
+    const items = new Map<string, string>();
+    resetBuildStore(() => ({ getItem: (k) => items.get(k) ?? null, setItem: (k, v) => void items.set(k, v) }));
+    try {
+      const build = BUILDS['the Civic on slicks with a dry sump and a short final drive'];
+      keepBuild(build);
+      forgetHeldBuild();
+      expect(resolveBuild(keptBuild())).toEqual(build);
+    } finally {
+      resetBuildStore(() => null);
+    }
   });
 });

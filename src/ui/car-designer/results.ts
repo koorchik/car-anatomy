@@ -3,7 +3,7 @@
 // level; oil and wear on the lap (after a pause); the traction of every gear against the road load and the speed over
 // the lap, A pale under both; and the honest limits of the builder as a list.
 //
-// The row of buttons under the big figures keeps a place for "Drive" (stage C6a adds it): `driveSlot`.
+// The row of buttons under the big figures holds "Drive" (stage C6a): the build on the straight (setDrive).
 
 import type { CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance, OilAndWear } from '../../car-designer/evaluate.ts';
@@ -111,8 +111,10 @@ const BIG = ['zeroTo100', 'vmax', 'lap', 'mass'] as const;
 
 export class BuildResults {
   readonly root = document.createElement('div');
-  /** Where stage C6a puts "Drive": the row under the big figures. */
+  /** "Drive" (stage C6a): the row under the big figures. */
   readonly driveSlot = document.createElement('div');
+  private readonly driveLink = document.createElement('a');
+  private readonly driveWhy = document.createElement('small');
   private readonly big = document.createElement('div');
   private readonly pinButton = document.createElement('button');
   private readonly diagnoses = document.createElement('div');
@@ -137,6 +139,12 @@ export class BuildResults {
     this.pinButton.addEventListener('click', () => handlers.pin());
     this.driveSlot.className = 'cd-drive-slot';
     this.driveSlot.id = 'cd-drive-slot';
+    this.driveLink.className = 'btn primary';
+    this.driveLink.id = 'cd-drive';
+    this.driveLink.textContent = t('Поїхати');
+    this.driveWhy.className = 'cd-drive-why';
+    this.driveWhy.hidden = true;
+    this.driveSlot.append(this.driveLink, this.driveWhy);
     row.append(this.pinButton, this.driveSlot);
     this.diagnoses.className = 'cd-diagnoses';
     this.diagnoses.id = 'cd-diagnoses';
@@ -191,6 +199,20 @@ export class BuildResults {
   setPinned(on: boolean): void {
     this.pinButton.textContent = on ? t('Прибрати A') : t('Зафіксувати як A');
     this.pinButton.setAttribute('aria-pressed', String(on));
+  }
+
+  /** "Drive": the build's drive at `href`, or the reason it cannot go (the link then leads nowhere). */
+  setDrive(href: string | null, why: string): void {
+    const a = this.driveLink;
+    if (href) {
+      a.href = href;
+      a.removeAttribute('aria-disabled');
+    } else {
+      a.removeAttribute('href');
+      a.setAttribute('aria-disabled', 'true');
+    }
+    this.driveWhy.textContent = why;
+    this.driveWhy.hidden = !!href;
   }
 
   /** A newer build is being worked out: the figures shown are the last one's. */
