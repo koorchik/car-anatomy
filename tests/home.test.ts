@@ -15,6 +15,7 @@ import { menuItems } from '../src/shell/menu-model.ts';
 import { SECTIONS, sectionEntry } from '../src/shell/registry.ts';
 import { HOME, homeFor, OVERVIEW_IS_HOME, parseRoute, QUERY_KEYS, type Home } from '../src/shell/routes.ts';
 import { skeletonHtml } from '../src/shell/skeleton.ts';
+import { UI_EN } from '../src/i18n/en/ui.ts';
 import { carById } from '../src/data/cars.ts';
 import { DEFAULT_CAR, OVERVIEW_CARS, overviewCarId } from '../src/ui/car/overview-cars.ts';
 
@@ -91,5 +92,11 @@ describe('home', () => {
     const html = readFileSync(join(import.meta.dirname, '..', 'index.html'), 'utf8');
     const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
     for (const word of ['авто', 'двигун', 'коробк', 'підвіск']) expect(description, word).toContain(word);
+    // The shell writes the description again as the page starts, in the visitor's language: the same text, or the
+    // page would tell a search engine that runs scripts about the engines alone.
+    const app = readFileSync(join(import.meta.dirname, '..', 'src', 'shell', 'app.ts'), 'utf8');
+    const written = /setAttribute\('content', t\('([^']*)'\)\)/.exec(app)?.[1];
+    expect(written).toBe(description);
+    expect(UI_EN[description], 'English').toMatch(/transmissions.*suspensions/);
   });
 });
