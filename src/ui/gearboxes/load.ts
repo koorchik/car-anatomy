@@ -10,7 +10,7 @@ import type { Section } from '../../shell/section.ts';
  * `#/gearboxes/<page>/<variant>`): the first is where the menu leads. A page's data
  * may exist before its page does (src/data/gearboxes.ts); it joins this list with the stage that shows it.
  */
-export const GEARBOX_PAGES_SHOWN: readonly string[] = ['manual-rwd', 'manual-transaxle', 'automatic', 'cvt', 'power-split'];
+export const GEARBOX_PAGES_SHOWN: readonly string[] = ['manual-rwd', 'manual-transaxle', 'automatic', 'cvt', 'power-split', 'sequential'];
 
 /**
  * The engines' dictionary too: the page runs the car's engine from the engine catalogue, which brings its words. A
