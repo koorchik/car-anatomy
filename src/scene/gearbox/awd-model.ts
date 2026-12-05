@@ -513,16 +513,18 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
     for (const spin of this.propSpins.rear) spin.rotation.z = wrap(a.axles[1]!.prop);
     this.setGlow(this.propMaterials.front, Math.max(0, Math.min(1, frame.glowFront)));
     this.setGlow(this.propMaterials.rear, Math.max(0, Math.min(1, frame.glowRear)));
-    this.axles.forEach((axle, k) => {
+    for (let k = 0; k < this.axles.length; k++) {
+      const axle = this.axles[k]!;
       const angles = a.axles[k]!;
       // The rear case turns about −X going forward; the front axle is the rear one turned, so +X in its own frame.
       axle.caseSpin.rotation.x = wrap(axle.sign * angles.diffCase);
       axle.pinionSpin.rotation.z = wrap(-axle.sign * angles.pinion);
       // In the turned front frame the car's left side gear sits on local +X.
-      const [left, right] = k === 0 ? [axle.sides[1], axle.sides[0]] : axle.sides;
+      const left = k === 0 ? axle.sides[1] : axle.sides[0];
+      const right = k === 0 ? axle.sides[0] : axle.sides[1];
       left.rotation.x = wrap(axle.sign * angles.sides[0]);
       right.rotation.x = wrap(axle.sign * angles.sides[1]);
-    });
+    }
     for (let k = 0; k < 4; k++) {
       const h = this.halfSpins[k]!;
       const axle = a.axles[k < 2 ? 0 : 1]!;

@@ -299,12 +299,13 @@ export class AwdRig {
     res.time = veh.time;
     res.v = this.chassis.v;
     res.ax = this.chassis.ax;
-    SLOTS.forEach((slot, k) => {
+    for (let k = 0; k < 4; k++) {
+      const slot = SLOTS[k]!;
       res.omega[k] = b.omega[slot]!;
       res.torque[k] = b.driveNm[slot]!;
       res.force[k] = b.fx[slot]!;
       res.slip[k] = b.omega[slot]! * b.rEff[slot]! - this.chassis.v;
-    });
+    }
     res.frontOmega = s.memberSpeed(this.ix.front);
     res.rearOmega = s.memberSpeed(this.ix.rear);
     res.frontShaftNm = s.springTorque(this.ix.frontShaft);
@@ -326,18 +327,19 @@ export class AwdRig {
     out.centreCase = s.memberAngle(ix.centreCase);
     out.centreFront = s.memberAngle(ix.front);
     out.centreRear = s.memberAngle(ix.rear);
-    ix.axles.forEach((a, k) => {
+    for (let k = 0; k < ix.axles.length; k++) {
+      const a = ix.axles[k]!;
       const o = out.axles[k]!;
       o.prop = s.memberAngle(a.prop);
       o.pinion = s.memberAngle(a.pinion);
       o.diffCase = s.memberAngle(a.diffCase);
       o.sides[0] = s.memberAngle(a.left);
       o.sides[1] = s.memberAngle(a.right);
-    });
-    SLOTS.forEach((slot, k) => {
-      out.wheels[k] = b.angle[slot]!;
+    }
+    for (let k = 0; k < 4; k++) {
+      out.wheels[k] = b.angle[SLOTS[k]!]!;
       out.roads[k] = this.roads[k]!;
-    });
+    }
     return out;
   }
 
