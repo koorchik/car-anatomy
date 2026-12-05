@@ -672,8 +672,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
    * axle's, each with its joints, and those joints alone would take the phone past its draws; and even those only if
    * they fit in `room` more draws. A separate rear axle (the E30's) has no meshPower, so on a phone its crown wheel and
    * pinion glow here with the halfshafts and the propshaft's two tubes (its flex disc, U-joints and centre bearing left
-   * out as the CV joints are, else the E30 would not fit its room): the lift's caption names the final drive among the
-   * glowing parts.
+   * out as the CV joints are, else the E30 would not fit its room; short of room still, the halfshafts go first): the
+   * lift's caption names the final drive among the glowing parts.
    */
   glowPower(on: boolean, light = false, room = Number.POSITIVE_INFINITY): void {
     this.powerGlow?.dispose();
@@ -684,7 +684,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     const keyOf = (p: SystemPart): string => (p.mesh.userData.part as string | undefined) ?? '';
     const skip = (key: string, system: CarSystem): boolean =>
       key === 'gbx-final-drive' || /\.tyre$/.test(key) || (light && (SHAFT_JOINT.test(key) || (system === 'final-drive' && !AXLE_GEARS.has(key))));
-    const parts: SystemPart[] = [];
+    let parts: SystemPart[] = [];
     const systems: CarSystem[] = light ? ['halfshafts', 'final-drive'] : ['final-drive', 'halfshafts', 'wheels'];
     for (const system of systems) {
       for (const part of this.systemParts.get(system) ?? []) {
@@ -693,7 +693,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
         if (driven(key) && !skip(key, system) && part.mesh.layers.isEnabled(0)) parts.push(part);
       }
     }
-    if (parts.length && (!light || parts.length <= room)) this.powerGlow = new HighlightOverlay(parts, POWER);
+    // Short of room, a separate rear axle keeps its gears and propshaft glowing (the caption names them) without the halfshafts.
+    if (light && parts.length > room) {
+      const axleParts = parts.filter((p) => keyOf(p).startsWith('gbx-axle-'));
+      parts = axleParts.length <= room ? axleParts : [];
+    }
+    if (parts.length) this.powerGlow = new HighlightOverlay(parts, POWER);
   }
 
   /** Meshes a frame draws now (detail.ts, drawn): what the phone's budget is counted in. */

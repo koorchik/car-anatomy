@@ -1,8 +1,9 @@
 // The audio thread's clock of its own time (process-meter.ts, whole-car plan «Бюджет реального часу»): which clock a scope
-// gives, the share over a window, the mean of a millisecond clock being the true mean, and when the step goes coarse.
+// gives, the share over a window, and the mean of a millisecond clock being the true mean. What the thread gives up
+// while the share is high is the ladder's (load-ladder.test.ts).
 
 import { describe, expect, it } from 'vitest';
-import { COARSE_WINDOWS, FINE_WINDOWS, ProcessMeter, scopeClock, WINDOW_S } from '../src/audio/process-meter.ts';
+import { ProcessMeter, scopeClock, WINDOW_S } from '../src/audio/process-meter.ts';
 
 const FS = 48000;
 const BLOCK = 128;
@@ -51,38 +52,5 @@ describe('process() meter', () => {
       for (let i = 0; i < 2 * Math.ceil(FS / BLOCK); i++) run(ms);
       expect(Math.abs(meter.share - ms / ((BLOCK / FS) * 1000)), `${ms} ms`).toBeLessThan(0.02);
     }
-  });
-
-  it('asks for the coarse step only after the share has stayed above half for two windows running', () => {
-    const { meter, run } = fake('performance');
-    const window = Math.ceil((WINDOW_S * FS) / BLOCK);
-    const heavy = 0.6 * (BLOCK / FS) * 1000;
-    for (let i = 0; i < window; i++) run(heavy);
-    expect(meter.wantsCoarse).toBe(false);
-    // A light window between resets the count.
-    for (let i = 0; i < window; i++) run(0.1);
-    for (let i = 0; i < window; i++) run(heavy);
-    expect(meter.wantsCoarse).toBe(false);
-    for (let w = 1; w < COARSE_WINDOWS; w++) for (let i = 0; i < window; i++) run(heavy);
-    expect(meter.wantsCoarse).toBe(true);
-    expect(meter.peak).toBeCloseTo(0.6, 2);
-  });
-
-  it('does not count the first window, when the module is still compiling, and lets the fine step come back', () => {
-    const { meter, run } = fake('performance');
-    const window = Math.ceil((WINDOW_S * FS) / BLOCK);
-    const block = (BLOCK / FS) * 1000;
-    // A slow start alone never coarsens the step: the first window is the compile, the second the only one over.
-    for (let w = 0; w < COARSE_WINDOWS; w++) for (let i = 0; i < window; i++) run(0.9 * block);
-    expect(meter.wantsCoarse).toBe(false);
-    for (let i = 0; i < window; i++) run(0.9 * block);
-    expect(meter.wantsCoarse).toBe(true);
-    // The worklet takes the coarse step and settles the meter; time to spare again for FINE_WINDOWS windows: back.
-    meter.settle();
-    expect(meter.wantsCoarse).toBe(false);
-    for (let w = 0; w < FINE_WINDOWS - 1; w++) for (let i = 0; i < window; i++) run(0.1 * block);
-    expect(meter.wantsFine).toBe(false);
-    for (let i = 0; i < window; i++) run(0.1 * block);
-    expect(meter.wantsFine).toBe(true);
   });
 });

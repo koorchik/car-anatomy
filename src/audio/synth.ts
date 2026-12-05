@@ -244,9 +244,11 @@ export class EngineSynth {
   readonly sim: EngineSim;
   /**
    * Samples per simulation step: 16 (0.33 ms at 48 kHz), or 32 when the audio thread runs short of time and the load on
-   * the crank is stable at that step (the worklet's ProcessMeter decides).
+   * the crank is stable at that step (the worklet's ladder decides, load-ladder.ts).
    */
   stepSamples = 16;
+  /** The ladder's second rung (load-ladder.ts): the gears' voice without the whine's upper harmonics and the rattle. */
+  lightGears = false;
   private cfg: SynthConfig;
   private readonly fs: number;
   private readonly noise = new Noise();
@@ -453,7 +455,11 @@ export class EngineSynth {
         sim.step(dt * every);
         if (this.cfg.valves) this.updateLive();
         const gearSound = sim.crank?.load.gearSound?.();
-        if (gearSound) (this.gearVoice ??= new GearVoice(fs)).set(gearSound);
+        if (gearSound) {
+          const voice = (this.gearVoice ??= new GearVoice(fs));
+          voice.light = this.lightGears;
+          voice.set(gearSound);
+        }
         // The car taken off the crank: its whine fades out instead of holding its last tone.
         else this.gearVoice?.setWhine(undefined);
       }

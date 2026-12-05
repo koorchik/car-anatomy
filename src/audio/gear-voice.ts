@@ -21,6 +21,9 @@
 // - Backlash knock: when the driveline's backlash closes (solver.ts, Lagerberg's model) the shafts and the axle ring
 //   lower and longer than a tooth, ∝ √E of the impact as the gear knock.
 //
+// - Light (the ladder's second rung on a weak device, load-ladder.ts): the whine keeps only its first harmonic and the
+//   rattle's strikes are left out, the two parts that cost the most per sample.
+//
 // The crunch's, the knocks' and the rattle's levels are set by ear against the engine [estimate]; the whine's comes
 // from the car's trim (gear-trim.ts, scripts/calibrate-gears.ts).
 
@@ -122,6 +125,9 @@ export class GearVoice {
     this.coastGlide = 1 - Math.exp(-1 / (COAST_S * fs));
   }
 
+  /** The ladder's light voice: the whine's first harmonic alone, and no rattle. */
+  light = false;
+
   /** The transmission's sound on this step. Takes the knock's energy out of `sound` (it sets clunkJ back to 0). */
   set(sound: GearSound): void {
     this.setWhine(sound.whine);
@@ -134,7 +140,7 @@ export class GearVoice {
       sound.clunkJ = 0;
     }
     if (sound.rattle) {
-      this.rattleKick += Math.min(RATTLE_MAX, RATTLE_GAIN * sound.rattle);
+      if (!this.light) this.rattleKick += Math.min(RATTLE_MAX, RATTLE_GAIN * sound.rattle);
       sound.rattle = 0;
     }
     if (sound.lashJ) {
@@ -213,10 +219,12 @@ export class GearVoice {
     const fs = this.fs;
     this.coast += (this.coastTarget - this.coast) * this.coastGlide;
     const flank = 1 - (1 - COAST_LEVEL) * this.coast;
-    const c2 = Math.cos(COAST_PHASE[0] * this.coast);
-    const s2 = Math.sin(COAST_PHASE[0] * this.coast);
-    const c3 = Math.cos(COAST_PHASE[1] * this.coast);
-    const s3 = Math.sin(COAST_PHASE[1] * this.coast);
+    const full = !this.light;
+    // The upper harmonics' phase on the coast flank: four sines a sample the light voice has no use for.
+    const c2 = full ? Math.cos(COAST_PHASE[0] * this.coast) : 0;
+    const s2 = full ? Math.sin(COAST_PHASE[0] * this.coast) : 0;
+    const c3 = full ? Math.cos(COAST_PHASE[1] * this.coast) : 0;
+    const s3 = full ? Math.sin(COAST_PHASE[1] * this.coast) : 0;
     const a1 = WHINE_HARMONICS[0];
     const a2 = WHINE_HARMONICS[1];
     const a3 = WHINE_HARMONICS[2];
@@ -239,15 +247,17 @@ export class GearVoice {
       q -= Math.floor(q);
       this.shaftPhase[j] = q;
       const sn = Math.sin(TAU * p);
-      const cs = Math.cos(TAU * p);
-      // sin 2φ, cos 2φ, sin 3φ, cos 3φ from the first harmonic: one sine and one cosine per mesh.
-      const sn2 = 2 * sn * cs;
-      const cs2 = cs * cs - sn * sn;
-      const sn3 = sn * (3 - 4 * sn * sn);
-      const cs3 = cs * (4 * cs * cs - 3);
       let tone = a1 * sn;
-      if (2 * hz < nyquist) tone += a2 * (sn2 * c2 + cs2 * s2);
-      if (3 * hz < nyquist) tone += a3 * (sn3 * c3 + cs3 * s3);
+      if (full) {
+        const cs = Math.cos(TAU * p);
+        // sin 2φ, cos 2φ, sin 3φ, cos 3φ from the first harmonic: one sine and one cosine per mesh.
+        const sn2 = 2 * sn * cs;
+        const cs2 = cs * cs - sn * sn;
+        const sn3 = sn * (3 - 4 * sn * sn);
+        const cs3 = cs * (4 * cs * cs - 3);
+        if (2 * hz < nyquist) tone += a2 * (sn2 * c2 + cs2 * s2);
+        if (3 * hz < nyquist) tone += a3 * (sn3 * c3 + cs3 * s3);
+      }
       sum += tone * (1 + WHINE_MODULATION * Math.cos(TAU * q)) * level;
     }
     let y = sum * flank;

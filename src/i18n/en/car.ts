@@ -487,4 +487,13 @@ export const CAR_EN: Record<string, string> = {
   'Сухий картер: у баку {l} л оливи': 'Dry sump: {l} L of oil in the tank',
   'Олива відходить від сітки забірника: насос хапає повітря': 'The oil leaves the pickup\'s screen: the pump gulps air',
   'Над сіткою забірника {mm} мм оливи': '{mm} mm of oil over the pickup\'s screen',
+  // The live lap against the canonical one, and the ladder's offer to drive without sound (stage C6c).
+  'Після другого кола тут з’явиться різниця з колом конструктора: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.':
+    'After the second lap, the difference from the car builder\'s lap shows here: shifts, the driver off the limit, chassis and tire dynamics. The first lap starts from a standstill and does not count.',
+  'Коло {n}: {last} проти {l2} у конструктора, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.':
+    'Lap {n}: {last} against the car builder\'s {l2}, {diff}. Shifts {shift}, the driver off the limit {off}, chassis and tire dynamics {chassis}.',
+  'Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.':
+    'This device cannot compute the sound of the whole car in time, so it may crackle. Without sound the car drives on just as it was.',
+  'Без звуку': 'No sound',
+  'Лишити звук': 'Keep the sound',
 };
