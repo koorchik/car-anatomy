@@ -13,7 +13,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { cgPoint, type Vec3 } from '../src/vehicle/car.ts';
 import { transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { carToEngine, mountMatrix } from '../src/vehicle/mount.ts';
-import { bayOverflow, crankFrontZMm, engineBoxInCar, engineToCar, fitsBay, wheelCentre } from '../src/vehicle/packaging.ts';
+import { bayOverflow, bodyBox, crankFrontZMm, engineBoxInCar, engineToCar, fitsBay, wheelCentre } from '../src/vehicle/packaging.ts';
 import type { EngineMount } from '../src/vehicle/vehicle.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 
@@ -25,10 +25,15 @@ const { lidZ } = await import('../src/scene/car/body-shell.ts');
 const { SYSTEM_CARDS } = await import('../src/scene/car/parts.ts');
 const { PistonEngineModel } = await import('../src/scene/piston-engine.ts');
 const { MM } = await import('../src/scene/geometry.ts');
+const { FUEL_LINE_R, roundedPath } = await import('../src/scene/car/fuel-line.ts');
+const { ANCILLARY } = await import('../src/scene/car/ancillaries.ts');
+const { fuelPlan } = await import('../src/scene/systems/routes-fuel.ts');
+const { systemsOf } = await import('../src/engine/systems-spec.ts');
 
 /** 1 mm in scene units. */
 const MM_SCENE = 0.01;
 const fromScene = (v: THREE.Vector3): Vec3 => [v.z / 10, v.x / 10, v.y / 10];
+const toSceneV = (p: Vec3): THREE.Vector3 => new THREE.Vector3(p[1] * 10, p[2] * 10, p[0] * 10);
 const near = (a: Vec3, b: Vec3, tol: number, label: string): void => {
   for (let k = 0; k < 3; k++) expect(Math.abs(a[k]! - b[k]!), `${label} [${k}]: ${a.join(', ')} against ${b.join(', ')}`).toBeLessThan(tol);
 };
@@ -292,6 +297,126 @@ describe('the car as the overview assembles it', () => {
         }
       });
       expect(near).toBeGreaterThan(0);
+    });
+
+    it(`${id}: starts the fuel line on the tank's top and ends it at the engine's fuel inlet, the end of the fuel layer's feed`, () => {
+      const tank = assembly.fuelTank!;
+      const route = tank.route;
+      const at = car.packaging!.fuelTank!;
+      const { width, height, depth } = ANCILLARY.fuelTank;
+      const start = route[0]!;
+      expect(start[2]).toBeCloseTo(at[2] + height / 2, 9);
+      expect(Math.abs(start[0] - at[0])).toBeLessThan(depth / 2);
+      expect(Math.abs(start[1] - at[1])).toBeLessThan(width / 2);
+      // The engine's fuel anchor is where the layer's feed meets the engine's own fuel system, placed with the engine.
+      const plan = fuelPlan(assembly.engine, systemsOf(assembly.engine.spec), assembly.engineModel.systemsAnchors() as never);
+      const feed = plan.routes.find((r) => r.part === 'fuel-line' && r.channel === 'feed')!;
+      assembly.group.updateMatrixWorld(true);
+      const inlet = fromScene(assembly.engineModel.mounted.localToWorld(feed.points[feed.points.length - 1]!.clone()));
+      near(assembly.fuelAnchor.at, inlet, 1e-9, 'fuel anchor');
+      near(route[route.length - 1]!, inlet, 1e-9, 'line end');
+      // The tube drawn is the route: its ends are the route's, in the scene.
+      const path = (tank.line.geometry as THREE.TubeGeometry).parameters.path;
+      near(fromScene(path.getPoint(0)), start, 1e-6, 'tube start');
+      near(fromScene(path.getPoint(1)), inlet, 1e-6, 'tube end');
+    });
+
+    it(`${id}: runs the fuel line through no other part and keeps it off their surfaces`, () => {
+      // Its centreline every centimetre or so, hashed into 2 cm cells for the proximity check.
+      const centre = roundedPath(assembly.fuelTank!.route);
+      const samples: Vec3[] = [];
+      for (let i = 1; i < centre.length; i++) {
+        const a = centre[i - 1]!;
+        const b = centre[i]!;
+        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.008));
+        for (let k = 0; k < n; k++) samples.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, a[2] + ((b[2] - a[2]) * k) / n]);
+      }
+      const CELL = 0.02;
+      const cell = (p: Vec3): string => p.map((x) => Math.floor(x / CELL)).join(',');
+      const grid = new Map<string, Vec3[]>();
+      for (const p of samples) grid.set(cell(p), [...(grid.get(cell(p)) ?? []), p]);
+      const closest = (p: Vec3): number => {
+        let best = Infinity;
+        const [i, j, k] = p.map((x) => Math.floor(x / CELL));
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+          for (const q of grid.get(`${i! + a},${j! + b},${k! + c}`) ?? []) best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+        }
+        return best;
+      };
+      // Nothing comes within 2 mm of the line's wall: no surface it could fight with. The tank is left out near the
+      // outlet the line leaves it by; the body shell is a glass skin round everything.
+      const start = samples[0]!;
+      const others = [assembly.engineModel.group, assembly.gearboxModel.group, assembly.chassisModel.front.group, assembly.chassisModel.rear.group, assembly.exhaust.group, assembly.radiator?.group, assembly.intercooler?.group];
+      let checked = 0;
+      for (const root of others) {
+        if (!root) continue;
+        eachVertex(assembly, root, (p, mesh) => {
+          if ((mesh as THREE.InstancedMesh).isInstancedMesh) return;
+          checked++;
+          const d = closest(p);
+          expect(d, `${mesh.userData.part ?? mesh.userData.partOf?.[0]} at ${p.join(', ')}`).toBeGreaterThan(FUEL_LINE_R + 0.002);
+        });
+      }
+      eachVertex(assembly, assembly.fuelTank!.group, (p, mesh) => {
+        if (mesh === assembly.fuelTank!.line || Math.hypot(p[0] - start[0], p[1] - start[1]) < 0.1) return;
+        expect(closest(p), `tank at ${p.join(', ')}`).toBeGreaterThan(FUEL_LINE_R + 0.002);
+      });
+      expect(checked).toBeGreaterThan(1000);
+      // Inside a closed mesh a ray crosses its surface an odd number of times, both upward and downward.
+      const solids: THREE.Mesh[] = [];
+      for (const root of others) {
+        root?.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !String(o.userData.part ?? o.userData.partOf?.[0] ?? '').startsWith('car.body')) solids.push(m);
+        });
+      }
+      const boxes = solids.map((m) => new THREE.Box3().setFromObject(m));
+      const ray = new THREE.Raycaster();
+      const crossings = (m: THREE.Mesh, p: THREE.Vector3, dir: THREE.Vector3): number => {
+        ray.set(p, dir);
+        const sides = [m.material].flat().map((mat) => mat.side);
+        for (const mat of [m.material].flat()) mat.side = THREE.DoubleSide;
+        const n = ray.intersectObject(m, false).length;
+        [m.material].flat().forEach((mat, i) => (mat.side = sides[i]!));
+        return n;
+      };
+      const up = new THREE.Vector3(0, 1, 0);
+      const down = new THREE.Vector3(0, -1, 0);
+      for (const q of samples) {
+        const p = toSceneV(q);
+        solids.forEach((m, k) => {
+          if (!boxes[k]!.containsPoint(p)) return;
+          const inside = crossings(m, p, up) % 2 === 1 && crossings(m, p, down) % 2 === 1;
+          expect(inside, `fuel line in ${(m.userData.part ?? m.userData.partOf?.[0]) as string} at ${q.join(', ')}`).toBe(false);
+        });
+      }
+    }, 60_000);
+
+    it(`${id}: keeps the fuel line inside the body`, () => {
+      const box = bodyBox(car);
+      for (const p of roundedPath(assembly.fuelTank!.route)) {
+        for (let k = 0; k < 3; k++) {
+          expect(p[k]!, `${k} at ${p.join(', ')}`).toBeGreaterThan(box.min[k]! + FUEL_LINE_R);
+          expect(p[k]!, `${k} at ${p.join(', ')}`).toBeLessThan(box.max[k]! - FUEL_LINE_R);
+        }
+      }
+    });
+
+    it(`${id}: dashes the fuel line in the fuel layer's colour while the engine or the fuel is in focus, and keeps it whole`, () => {
+      const tank = assembly.fuelTank!;
+      const plain = tank.line.material;
+      for (const [focus, dashed] of [[null, false], ['engine', true], ['gearbox', false], ['fuel', true], [null, false]] as const) {
+        assembly.focusSystem(focus);
+        expect(tank.showingFlow, String(focus)).toBe(dashed);
+        expect(tank.line.material === plain, String(focus)).toBe(!dashed);
+      }
+      // With the engine in focus the tank fades with the rest of the car, the dashed line does not.
+      assembly.focusSystem('engine');
+      const line = tank.line.material as THREE.MeshStandardMaterial;
+      expect(line.transparent).toBe(false);
+      expect(line.opacity).toBe(1);
+      expect((line.customProgramCacheKey as () => string)()).toMatch(/^systems-flow/);
+      assembly.focusSystem(null);
     });
 
     it(`${id}: draws each model in its own renderOrder band, the body last`, () => {

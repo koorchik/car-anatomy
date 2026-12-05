@@ -2,7 +2,7 @@
 // parametric bodies at the record's packaging points, with hoses from the open ends the systems layers leave on the
 // engine (the coolant layer's radiator hoses, the air layer's pipes to the intercooler) to their ports. The systems
 // plan leaves the radiator off the engine page on purpose, as it would shrink the engine on screen; in a car it stands
-// where it is and shrinks nothing. The fuel line to the tank comes with stage C8.
+// where it is and shrinks nothing. The fuel line to the tank is stage C8d's (fuel-line.ts).
 //
 // A rear engine (stage C1d) is a car's length from its radiators in the nose: its hoses go down beside the engine and
 // forward under the floor, the way a 911's coolant pipes run, instead of straight through the cabin.
@@ -86,6 +86,9 @@ export interface Underfloor {
   axle: { x: number; passZ: number } | null;
 }
 
+/** How far across the car from its middle a distant engine's hoses run beside it and under the floor, either side. */
+export const underfloorCoolantY = (engine: Box3): number => Math.max(Math.abs(engine.min[1]), Math.abs(engine.max[1])) + 0.06;
+
 /** How far ahead of the axle's line the hose stays at the crossing height: the subframe reaches about this far. */
 const AXLE_PASS_AHEAD_M = 0.3;
 
@@ -98,7 +101,7 @@ function underfloorCurve(from: HoseEnd, to: Vec3, under: Underfloor): THREE.Vect
   const a = from.at;
   const lead: Vec3 = [a[0] + from.out[0] * 0.08, a[1] + from.out[1] * 0.08, a[2] + from.out[2] * 0.08];
   const { engine, laneZ, axle } = under;
-  const y = (Math.sign(to[1]) || 1) * (Math.max(Math.abs(engine.min[1]), Math.abs(engine.max[1])) + 0.06);
+  const y = (Math.sign(to[1]) || 1) * underfloorCoolantY(engine);
   // Two points at each end of a level run keep it level: a curve through one would sag between them.
   const over: Vec3[] = axle ? [[lead[0] + 0.2, y, axle.passZ], [axle.x - AXLE_PASS_AHEAD_M, y, axle.passZ], [axle.x + AXLE_PASS_AHEAD_M, y, axle.passZ]] : [];
   const ahead = axle ? axle.x + AXLE_PASS_AHEAD_M + 0.3 : engine.max[0] + 0.1;

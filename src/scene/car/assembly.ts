@@ -34,7 +34,7 @@ import { sumpLayout } from '../../systems/sump.ts';
 import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { transaxleStubs } from '../../vehicle/gearbox-place.ts';
 import { mountMatrix } from '../../vehicle/mount.ts';
-import { bayOverflow, crankFrontZMm, engineBoxInCar, flywheelRadiusMm, tankAhead, wheelCentre, type BayOverflow } from '../../vehicle/packaging.ts';
+import { bayOverflow, crankFrontZMm, engineBoxInCar, flywheelRadiusMm, radiatorFarFromEngine, tankAhead, wheelCentre, type BayOverflow } from '../../vehicle/packaging.ts';
 import type { GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
 import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
@@ -44,13 +44,15 @@ import { PistonEngineModel } from '../piston-engine.ts';
 import { ChassisModel, chassisFrame, type ChassisFrame } from '../suspension/chassis-model.ts';
 import { airPlan } from '../systems/routes-air.ts';
 import { coolantPlan } from '../systems/routes-coolant.ts';
+import { fuelPlan } from '../systems/routes-fuel.ts';
 import type { PistonAnchors } from '../systems/anchors.ts';
 import type { LayerPlan } from '../systems/route.ts';
-import { FuelTankModel, IntercoolerModel, RadiatorModel, type HoseEnd } from './ancillaries.ts';
+import { IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
 import { CarDetail, drawn } from './detail.ts';
 import { EXHAUST, ExhaustModel, exhaustRoute } from './exhaust.ts';
+import { FuelSystemModel, fuelInlet, fuelLineRoute } from './fuel-line.ts';
 import { HighlightOverlay } from './highlight-overlay.ts';
 import { SYSTEM_CARDS, type CarSystem } from './parts.ts';
 
@@ -173,7 +175,10 @@ export class CarAssembly implements SceneModel<CarFrame> {
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
   readonly intercooler: IntercoolerModel | null;
-  readonly fuelTank: FuelTankModel | null;
+  /** The tank and its line to the engine (stage C8d). */
+  readonly fuelTank: FuelSystemModel | null;
+  /** Where the line meets the engine's own fuel system (fuel-line.ts fuelInlet), front-axle frame. */
+  readonly fuelAnchor: HoseEnd;
   /** The engine's kinematics frame (scene units) placed in the car: what mountMatrix gives, in the scene's axes. */
   readonly powertrain = new THREE.Group();
   /** Where the engine leaves the bay, if it does: the lid is cut open where this says. */
@@ -243,7 +248,20 @@ export class CarAssembly implements SceneModel<CarFrame> {
     const tunnel = this.exhaust.route.tunnel;
     // A tank ahead of the cabin (a rear engine's) has a card of its own.
     const tankPart = tankAhead(car) ? 'car.fuel-tank-front' : 'car.fuel-tank';
-    this.fuelTank = packaging.fuelTank ? new FuelTankModel(packaging.fuelTank, ancillary, { y: tunnel.y, halfWidth: EXHAUST.pipeR, top: tunnel.z + EXHAUST.pipeR }, tankPart) : null;
+    this.fuelAnchor = ends.fuel;
+    const fuelSpace = {
+      engine: engineBox,
+      // A little above the coolant hoses' lane, so the line crosses over them where it moves across to its own.
+      laneZ: underfloor.laneZ + 0.035,
+      tunnelY: tunnel.y,
+      // The bay's wall towards the cabin, as the body shell draws it.
+      bulkheadX: car.mount.axis === 'transverse' ? (car.mount.position === 'front' ? packaging.bay.min[0] : packaging.bay.max[0]) : null,
+      axle: underfloor.axle,
+      coolantY: radiatorFarFromEngine(car) ? underfloorCoolantY(engineBox) : null,
+    };
+    this.fuelTank = packaging.fuelTank
+      ? new FuelSystemModel(packaging.fuelTank, ancillary, { y: tunnel.y, halfWidth: EXHAUST.pipeR, top: tunnel.z + EXHAUST.pipeR }, tankPart, fuelLineRoute(packaging.fuelTank, ends.fuel, fuelSpace))
+      : null;
     for (const m of [this.radiator, this.intercooler, this.fuelTank]) if (m) this.group.add(m.group);
 
     // ---- Systems, bands and cards ----
@@ -284,7 +302,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
    * The open ends the coolant and air layers leave on the engine, in the front-axle frame: the radiator hoses (the
    * stubs point along the crank, to the engine's front) and the pipes to the intercooler (out to the turbo's side).
    */
-  private hoseEnds(): { coolant: HoseEnd[]; air: HoseEnd[] } {
+  private hoseEnds(): { coolant: HoseEnd[]; air: HoseEnd[]; fuel: HoseEnd } {
     const engine = this.engine;
     const anchors = this.engineModel.systemsAnchors() as PistonAnchors;
     const systems = systemsOf(engine.spec);
@@ -299,9 +317,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
       const dir = out.clone().applyMatrix3(turn).normalize();
       return { at, out: [dir.z, dir.x, dir.y] };
     };
+    // Every piston engine's fuel layer has a feed (routes-fuel.ts). The line comes down onto its inlet from above.
+    const inlet = fuelInlet(fuelPlan(engine, systems, anchors))!;
     return {
       coolant: rings(coolant, 'radiator-hose').map((e) => toEnd(e, e.axis)),
       air: rings(air, 'intercooler').map((e) => toEnd(e, e.axis.clone().multiplyScalar(Math.sign(e.position.x) || 1))),
+      fuel: { at: fromScene(mounted.localToWorld(inlet)), out: [0, 0, 1] },
     };
   }
 
@@ -399,6 +420,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.focused = system;
     const keep = system ? (this.systemModels.get(system) ?? new Set()) : null;
     for (const { model } of this.models) model.setGhost?.(keep && !keep.has(model) ? GHOST_ALPHA : 1);
+    // The engine's feed shows with the engine, as the fuel layer would on its page.
+    this.fuelTank?.setFlow(system === 'engine' || system === 'fuel');
     this.detail.set(keep ?? new Set());
   }
 
