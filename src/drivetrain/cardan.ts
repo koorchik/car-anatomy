@@ -67,3 +67,62 @@ export function twoJoints(theta: number, beta: number, phase: number): number {
 
 /** The textbook ratio of one joint, for the demonstration's chart: ω₂/ω₁ = cos β/(1 − sin²β·cos²θ). */
 export const cardanRatio = (theta: number, beta: number): number => Math.cos(beta) / (1 - Math.sin(beta) ** 2 * Math.cos(theta) ** 2);
+
+/** Angle of a yoke's pins about its shaft's unit axis, from the reference direction `ref` (across the axis), rad. */
+export function yokeAngle(pins: Vec3, axis: Vec3, ref: Vec3): number {
+  return Math.atan2(dot(cross(ref, pins), axis), dot(ref, pins));
+}
+
+/** One shaft of a chain: its first yoke's pins (unit) and speed, rad/s per unit input speed. */
+export interface ChainShaft {
+  pins: Vec3;
+  omega: number;
+}
+
+/**
+ * A chain of shafts joined by universal joints, as the 3D draws it: shaft k runs along the unit axis `axes[k]`, joint
+ * k joins shaft k to shaft k + 1, and the second yoke of shaft k (k ≥ 1) is turned by `phases[k]` from its first
+ * (0: both yokes in one plane, as a propshaft is assembled). The input's yoke is `input` (across axes[0]) turning at
+ * unit speed. Gives each shaft's first yoke and speed: the 3D sets each shaft's angle from its yoke (yokeAngle).
+ */
+export function jointChain(axes: readonly Vec3[], phases: readonly number[], input: Vec3): ChainShaft[] {
+  const out: ChainShaft[] = [{ pins: input, omega: 1 }];
+  let yoke: Yoke = { pins: input, omega: 1 };
+  for (let k = 0; k + 1 < axes.length; k++) {
+    const from = axes[k]!;
+    const second: Yoke = k === 0 || !phases[k] ? yoke : { pins: rotate(yoke.pins, from, phases[k]!), omega: yoke.omega };
+    yoke = acrossJoint(second, from, axes[k + 1]!);
+    out.push({ pins: yoke.pins, omega: yoke.omega });
+  }
+  return out;
+}
+
+/** Unit vector along b − a. */
+export function unitBetween(a: Vec3, b: Vec3): Vec3 {
+  const d = sub(b, a);
+  return scale(d, 1 / norm(d));
+}
+
+/** Angle between two unit axes, rad. */
+export const axisAngle = (a: Vec3, b: Vec3): number => Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+
+/**
+ * A unit direction across the unit axis `axis`, as near to `hint` as the axis allows (hint minus its part along the
+ * axis); the 3D's zero for a shaft's angle.
+ */
+export function across(axis: Vec3, hint: Vec3): Vec3 {
+  const d = sub(hint, scale(axis, dot(hint, axis)));
+  return scale(d, 1 / norm(d));
+}
+
+/** Range of a speed ratio over one input turn, max − min, sampled at `samples` input angles. */
+export function unevenness(ratio: (theta: number) => number, samples = 720): number {
+  let lo = Number.POSITIVE_INFINITY;
+  let hi = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < samples; i++) {
+    const r = ratio((i * 2 * Math.PI) / samples);
+    if (r < lo) lo = r;
+    if (r > hi) hi = r;
+  }
+  return hi - lo;
+}
