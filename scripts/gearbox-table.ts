@@ -318,7 +318,7 @@ function printDesigner(preset: GearboxPreset): void {
     );
   }
   console.log(
-    `reverse ${e.reverse.teeth.join('/')} ${e.reverse.ratio.toFixed(3)} (published ${record?.published.reverse ?? '—'}), final drive ${e.finalDrive.toFixed(3)}, ` +
+    `reverse ${e.reverse ? `${e.reverse.teeth.join('/')} ${e.reverse.ratio.toFixed(3)}` : 'none'} (published ${record?.published.reverse ?? '—'}), final drive ${e.finalDrive.toFixed(3)}, ` +
       `range ${e.range.toFixed(2)}, input side ${e.inputInertia.toFixed(4)} kg·m²`,
   );
   console.log(

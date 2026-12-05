@@ -9,6 +9,7 @@ import type { DesignRun } from '../../gearbox-designer/drive-run.ts';
 import type { GearboxPerformance } from '../../gearbox-designer/evaluate.ts';
 import type { GearboxReliability } from '../../gearbox-designer/reliability.ts';
 import { gearboxCausesOf, type GearboxCause } from '../../gearbox-designer/sensitivity.ts';
+import { runnable } from '../../gearbox-designer/drive-run.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { GEAR_COLOURS, movePlayhead, runSvg, tractionSvg } from './charts.ts';
@@ -179,11 +180,15 @@ export class GearboxResultsPanel {
   }
 
   private renderActions(): void {
-    const drive = `<button type="button" class="btn btn-primary" data-act="drive"${this.running ? ' disabled' : ''}>${this.running ? t('Їде…') : t('Проїхати')}</button>`;
+    // The whole core's run drives a manual box through its clutch and sleeves; the two clutches of a dual-clutch box and
+    // the flat shifts of a dog box need drivers of their own (stage K10b leaves them to the quick model).
+    const runs = !this.design || runnable(this.design);
+    const drive = `<button type="button" class="btn btn-primary${runs ? '' : ' gbd-off'}" data-act="drive"${this.running || !runs ? ' disabled' : ''}>${this.running ? t('Їде…') : t('Проїхати')}</button>`;
     const pin = this.pinned
       ? `<button type="button" class="btn" data-act="unpin">${t('Прибрати порівняння')}</button>`
       : `<button type="button" class="btn" data-act="pin">${t('Закріпити для порівняння')}</button>`;
-    this.actions.innerHTML = drive + pin;
+    const note = runs ? '' : `<p class="note small">${t('Повного заїзду для коробки з двома зчепленнями й кулачкової ще немає: усі цифри тут рахує швидка модель.')}</p>`;
+    this.actions.innerHTML = drive + pin + note;
   }
 
   private renderRun(): void {
@@ -227,7 +232,7 @@ export class GearboxResultsPanel {
         <tbody>${rows}</tbody></table></div>
       <p class="note small">${main}${t('Головна передача {final}, задній хід {reverse}, діапазон {range}. Км/год — швидкість на відсічці; «після» — оберти, коли з цієї передачі перемкнулися на наступну. Згин і контакт — навантаження найслабшої пари передачі на піковому моменті {torque} Н·м, де 100 % — межа.', {
         final: num(perf.finalDrive, 2),
-        reverse: num(perf.reverse.ratio, 2),
+        reverse: perf.reverse ? num(perf.reverse.ratio, 2) : t('немає'),
         range: num(perf.range, 2),
         torque: num(perf.peakTorqueNm),
       })}</p>`;
@@ -284,7 +289,8 @@ export class GearboxResultsPanel {
       [t('Оберти на 100 і 120 км/год у вищій'), t('{a} і {b} об/хв', { a: num(perf.topRpmAt100), b: num(perf.topRpmAt120) })],
       [t('Смуга потужності'), t('{a}–{b} об/хв', { a: num(perf.powerBand[0]), b: num(perf.powerBand[1]) })],
       [t('Найкрутіший ухил рушання'), `${num(perf.startGradePct)} %`],
-      [t('Синхронізація 1→2'), sync12 ? t('{s} с', { s: num(sync12.timeS, 2) }) : '—'],
+      ...this.shiftRows(),
+      [this.design?.type === 'dct' ? t('Попередній вибір 1→2') : t('Синхронізація 1→2'), sync12 ? t('{s} с', { s: num(sync12.timeS, 2) }) : '—'],
       [t('Запас зчеплення'), num(c.margin, 2)],
       [t('Робота зчеплення при рушанні'), t('{kj} кДж за {s} с', { kj: num(c.launchJ / 1000, 1), s: num(c.launchS, 2) })],
       [t('Частота демпфера'), t('{hz} Гц (спалахи на холостому {idle} Гц)', { hz: num(c.damperHz, 1), idle: num(c.idleFiringHz) })],
@@ -292,5 +298,18 @@ export class GearboxResultsPanel {
       [t('Довжина пакета шестерень'), t('{mm} мм', { mm: num(perf.mass.lengthMm) })],
     ];
     this.details.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+
+  /** How a dual-clutch or dog box shifts, and what its dogs take. */
+  private shiftRows(): Array<[string, string]> {
+    const perf = this.perf!;
+    if (this.design?.type === 'dct') return [[t('Перемикання'), t('без розриву тяги: наступна передача вже ввімкнена на другому валу')]];
+    const dogs = perf.dogs;
+    if (!dogs) return [];
+    return [
+      [t('Перемикання'), t('{ms} мс без тяги, з відсічкою запалювання', { ms: num(dogs.shiftS * 1000) })],
+      [t('Момент на кулачок'), t('{nm} Н·м на кожен із {n} у першій', { nm: num(dogs.torquePerDogNm), n: dogs.dogs })],
+      [t('Удар у зазорі кулачків'), t('{j} Дж на різкому газі в першій', { j: num(dogs.lashJ) })],
+    ];
   }
 }

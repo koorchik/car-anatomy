@@ -53,7 +53,7 @@ import { GEARBOX_PAGES_SHOWN } from './load.ts';
 import { dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOUND_OFF, SVG_SOUND_ON, titleHtml, toolsHtml } from './markup.ts';
 import { pageStepsHtml, variantListHtml } from './page-nav.ts';
 import { SetupPanel } from './setup-panel.ts';
-import { tableLayout, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
+import { tableLayout, type AnyTableDesc, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
 import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
@@ -82,7 +82,7 @@ const loadEngineView = (): Promise<typeof import('./engine-view.ts')> => withDic
  * panel "Set up" carries its box there. The loader starts it alongside the section for a designer address.
  */
 export const loadDesigner = (): Promise<typeof import('../gearbox-designer/page.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'presets'], () => import('../gearbox-designer/page.ts'));
+  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'presets'], () => import('../gearbox-designer/page.ts'));
 type DesignerModule = Awaited<ReturnType<typeof loadDesigner>>;
 
 /** The synchroniser's lab (stage K4, demonstration 4), fetched the first time it is opened. */
@@ -118,7 +118,7 @@ export class GearboxSection implements Section {
   private data!: PageData;
   private box!: Gearbox;
   /** The description the box was built from: a panel change that keeps it (the final drive) leaves the box alone. */
-  private desc!: TableDesc;
+  private desc!: AnyTableDesc;
   private table!: TableDrive;
   private model: TableModel | null = null;
   /** The view with the engine: asked for, the module once loaded, and the composed model on the stage while it shows. */
@@ -436,8 +436,8 @@ export class GearboxSection implements Section {
     this.setup = new SetupPanel(
       fresh,
       {
-        model: layout.setup,
-        labels: layout.labels,
+        model: layout.setup!,
+        labels: layout.labels!,
         radiusM: d.radiusM,
         tyre: d.tyre,
         redlineRpm: d.engine.spec.redlineRpm,
@@ -513,7 +513,7 @@ export class GearboxSection implements Section {
   }
 
   /** A box from the panel: the numbers now, the model on the next rebuild. */
-  private boxChanged(desc: TableDesc): void {
+  private boxChanged(desc: AnyTableDesc): void {
     if (desc === this.desc) return;
     this.desc = desc;
     const box = this.data.layout.build(desc);
@@ -602,7 +602,7 @@ export class GearboxSection implements Section {
       this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`);
       if (this.mode !== 'drive') this.timeBefore = time.mode;
       this.mode = 'drive';
-      this.car.enter(module.pageCarRecords(record.car, record, this.desc, this.setup.finalDrive));
+      this.car.enter(module.pageCarRecords(record.car, record, this.desc as TableDesc, this.setup.finalDrive));
       this.demoMode = false;
       if (this.pendingCarDemo) {
         this.startCarDemo(this.pendingCarDemo, 0);
@@ -735,7 +735,7 @@ export class GearboxSection implements Section {
   private useDesign(d: GearboxDesign): void {
     const module = this.designerModule!;
     const record = module.designTableRecord(d);
-    const layout: TableLayout = { ...tableLayout(record, d.type === 'layshaft' ? d.finalDrive : null), demo: false, title: d.name || t('Своя коробка') };
+    const layout: TableLayout = { ...module.designTableLayout(d, record), demo: false, title: d.name || t('Своя коробка') };
     const first = this.data.record.id !== 'designer';
     const kindChanged = this.data.layout.kind !== layout.kind;
     this.data = { ...this.data, record, layout, radiusM: rollingRadiusM(parseTyreSize(d.tyreSize)), tyre: d.tyreSize };
@@ -765,7 +765,7 @@ export class GearboxSection implements Section {
   /** The panel "Set up" carries its box to the designer, as a design of its own when it was changed. */
   private async openDesignerFromPanel(): Promise<void> {
     const module = this.designerModule ?? (this.designerModule = await loadDesigner());
-    const d = module.designFromTable(this.data.record.id, this.desc, this.setup.finalDrive);
+    const d = module.designFromTable(this.data.record.id, this.desc as TableDesc, this.setup.finalDrive);
     if (d) this.ctx.router.push(module.gearboxDesignerRoute(d));
   }
 

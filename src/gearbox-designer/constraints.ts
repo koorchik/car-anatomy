@@ -11,14 +11,16 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { flywheelRadiusMm } from '../vehicle/packaging.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { dctHelicalFits } from './dct-layout.ts';
 import {
-  CLUTCH_KINDS, DAMPER_CHOICES, DEFAULT_GEARBOX_DESIGN, DIFF_CHOICES, DRIVE_CHOICES, FACING_KINDS, GEARBOX_TYPES, MAX_GEARS, MAX_HELIX, MIN_GEARS,
-  MIN_HAND_TEETH, MIN_STEP, SYNCHRO_MATERIALS, mainTarget, targetRatios, type ConeCount, type FinalSetting, type GearboxDesign, type PairSetting,
-  type ReverseSetting,
+  axleOutside, CLUTCH_KINDS, DAMPER_CHOICES, DEFAULT_GEARBOX_DESIGN, DIFF_CHOICES, DRIVE_CHOICES, FACING_KINDS, GEAR_COUNTS, GEARBOX_TYPES, helixOf,
+  MAX_GEARS, MAX_HELIX, MIN_HAND_TEETH, MIN_STEP, SYNCHRO_MATERIALS, mainTarget, targetRatios, type ConeCount, type FinalSetting, type GearboxDesign,
+  type GearboxType, type PairSetting, type ReverseSetting,
 } from './design.ts';
+import { DOG_BACKLASH_MIN, DOG_COUNT, maxDogBacklash } from './dog-layout.ts';
 import { engineSource } from './engine-source.ts';
 import { bevelMaxFace, designBuild, faceFor, handRatios } from './to-spec.ts';
-import { compoundClears, maxModuleFor, minModuleFor, pickCylPair } from './teeth.ts';
+import { compoundClears, maxModuleFor, minModuleFor, pickCylPair, pickFinal } from './teeth.ts';
 
 export interface Range {
   min: number;
@@ -28,12 +30,11 @@ export interface Range {
 export type NumericKey =
   | 'gears' | 'firstRatio' | 'topRatio' | 'progression' | 'reverseRatio' | 'finalDrive' | 'module' | 'lowModule' | 'mainModule'
   | 'pressureAngle' | 'helix' | 'faceWidth' | 'centreMm' | 'coneAngle' | 'roofAngle' | 'shiftForceN' | 'clutchMm' | 'clampN'
-  | 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr' | 'massKg' | 'frontShare' | 'cdA' | 'crr';
+  | 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr' | 'massKg' | 'frontShare' | 'cdA' | 'crr' | 'dogs' | 'dogBacklashDeg';
 
 /** Finest module of any pair, mm (gearbox plan: 1.5–4 mm for the speeds). */
 export const MODULE_FLOOR = 1.5;
 const FIXED: Partial<Record<NumericKey, Range>> = {
-  gears: { min: MIN_GEARS, max: MAX_GEARS },
   firstRatio: { min: 1.5, max: 7 },
   progression: { min: 0, max: 1 },
   reverseRatio: { min: 2.5, max: 5.5 },
@@ -53,7 +54,13 @@ const FIXED: Partial<Record<NumericKey, Range>> = {
   frontShare: { min: 0.3, max: 0.7 },
   cdA: { min: 0.3, max: 1.5 },
   crr: { min: 0.005, max: 0.03 },
+  dogs: DOG_COUNT,
 };
+/**
+ * Narrowest centre distance of a dual-clutch box, mm [layout estimate]: an overdrive's big input gear must still clear
+ * the other output shaft, which stands as far from the input as its own.
+ */
+const DCT_MIN_CENTRE = 60;
 /** Smallest and largest clutch disc, mm; the largest also stops at the flywheel plus 10 % [estimate, gearbox plan]. */
 const CLUTCH_MM = { min: 150, max: 350 };
 const LOWEST_TOP = 0.45;
@@ -97,7 +104,12 @@ const reverseMaxModule = (d: GearboxDesign): number => {
 export function paramRange(d: GearboxDesign, key: NumericKey): Range {
   const fixed = FIXED[key];
   if (fixed) return fixed;
+  const helix = helixOf(d);
   switch (key) {
+    case 'gears':
+      return GEAR_COUNTS[d.type];
+    case 'dogBacklashDeg':
+      return { min: DOG_BACKLASH_MIN, max: Math.max(DOG_BACKLASH_MIN, maxDogBacklash(d.dogs)) };
     case 'topRatio': {
       const n = d.gears;
       if (d.type === 'layshaft' && d.directGear === n) return { min: 1, max: 1 };
@@ -107,8 +119,8 @@ export function paramRange(d: GearboxDesign, key: NumericKey): Range {
     }
     case 'centreMm': {
       // Wide enough that every picked pair finds its teeth with the finest module.
-      let min = 50;
-      const need = (u: number) => (MODULE_FLOOR / maxModuleFor(u, 1, d.helix)) * 1.0001;
+      let min = d.type === 'dct' ? DCT_MIN_CENTRE : 50;
+      const need = (u: number) => (MODULE_FLOOR / maxModuleFor(u, 1, helix)) * 1.0001;
       for (const u of pickedPairRatios(d)) if (u !== null) min = Math.max(min, need(u));
       if (d.type === 'layshaft' && !d.mainPair) min = Math.max(min, need(mainTarget(d.firstRatio)));
       return { min: Math.ceil(min), max: Math.max(120, Math.ceil(min)) };
@@ -116,28 +128,31 @@ export function paramRange(d: GearboxDesign, key: NumericKey): Range {
     case 'module': {
       let max = 4;
       let min = MODULE_FLOOR;
+      // A dog box cuts first with the same module as the rest.
       pickedPairRatios(d).forEach((u, i) => {
-        if (u === null || i === 0) return;
-        max = Math.min(max, maxModuleFor(u, d.centreMm, d.helix));
-        min = Math.max(min, minModuleFor(u, d.centreMm, d.helix));
+        if (u === null || (i === 0 && d.type !== 'dog')) return;
+        max = Math.min(max, maxModuleFor(u, d.centreMm, helix));
+        min = Math.max(min, minModuleFor(u, d.centreMm, helix));
       });
       return moduleRange(min, max);
     }
     case 'lowModule': {
+      if (d.type === 'dog') return { min: MODULE_FLOOR, max: 4.5 };
       const first = pickedPairRatios(d)[0];
       let max = Math.min(4.5, reverseMaxModule(d));
       let min = MODULE_FLOOR;
       if (first !== null && first !== undefined) {
-        max = Math.min(max, maxModuleFor(first, d.centreMm, d.helix));
-        min = Math.max(min, minModuleFor(first, d.centreMm, d.helix));
+        max = Math.min(max, maxModuleFor(first, d.centreMm, helix));
+        min = Math.max(min, minModuleFor(first, d.centreMm, helix));
       }
       return moduleRange(min, max);
     }
     case 'mainModule': {
-      if (d.type === 'transaxle') return d.drive === 'rwd' ? { min: 3, max: 9 } : { min: MODULE_FLOOR, max: 4.5 };
-      if (d.mainPair) return { min: MODULE_FLOOR, max: 4.5 };
+      if (d.type === 'dct' && d.drive === 'fwd') return dctRingModules(d);
+      if (d.type === 'transaxle' || d.type === 'dct') return d.drive === 'rwd' ? { min: 3, max: 9 } : { min: MODULE_FLOOR, max: 4.5 };
+      if (d.type === 'dog' || d.mainPair) return { min: MODULE_FLOOR, max: 4.5 };
       const u = mainTarget(d.firstRatio);
-      return moduleRange(minModuleFor(u, d.centreMm, d.helix), Math.min(4.5, maxModuleFor(u, d.centreMm, d.helix)));
+      return moduleRange(minModuleFor(u, d.centreMm, helix), Math.min(4.5, maxModuleFor(u, d.centreMm, helix)));
     }
     case 'faceWidth':
       // Gearbox plan: a face of 6 to 14 modules.
@@ -147,6 +162,21 @@ export function paramRange(d: GearboxDesign, key: NumericKey): Range {
     default:
       throw new Error(`no range for ${key}`);
   }
+}
+
+/**
+ * A front-drive dual-clutch box's ring gear sits below both output shafts' pinions (dct-layout.ts): a module too fine
+ * brings it up against the input shaft, one too coarse makes the pinions meet each other. The modules on the 0.05 mm
+ * grid whose picked final drive fits, finest to coarsest; the plain range when none does (the last guard takes over).
+ */
+function dctRingModules(d: GearboxDesign): Range {
+  const helix = helixOf(d);
+  const fits: number[] = [];
+  for (let m = MODULE_FLOOR; m <= 4.5 + 1e-9; m = Number((m + 0.05).toFixed(2))) {
+    const f = pickFinal('helical', d.finalDrive, m, helix, faceFor(d, m), d.pressureAngle);
+    if (dctHelicalFits(d.centreMm, m, f.teeth[0], f.teeth[1], f.helix, d.pressureAngle)) fits.push(m);
+  }
+  return fits.length ? { min: fits[0]!, max: fits[fits.length - 1]! } : { min: MODULE_FLOOR, max: 4.5 };
 }
 
 // Rounded to ten places, so a module on the 0.05 mm grid reads 3.05 in a link, not 3.0500000000000003.
@@ -192,7 +222,7 @@ const spans = (p: PairSetting, centreMm: number, alpha: number): boolean => {
   return Number.isFinite(beta) && beta >= 0 && beta <= MAX_HELIX;
 };
 
-function cleanReverse(v: unknown, type: GearboxDesign['type']): ReverseSetting | null {
+function cleanReverse(v: unknown, type: GearboxType): ReverseSetting | null {
   if (!isObject(v) || !Array.isArray(v.teeth)) return null;
   const count = v.teeth.length;
   if (count !== 3 && !(count === 4 && type === 'transaxle')) return null;
@@ -229,7 +259,7 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
 
   d.name = typeof raw.name === 'string' ? raw.name.slice(0, 80) : D.name;
   d.type = oneOf(raw.type, GEARBOX_TYPES, D.type);
-  d.drive = d.type === 'layshaft' ? 'rwd' : oneOf(raw.drive, DRIVE_CHOICES, 'fwd');
+  d.drive = axleOutside(d.type) ? 'rwd' : oneOf(raw.drive, DRIVE_CHOICES, 'fwd');
 
   // The car first: the clutch's limit needs its engine.
   d.car = typeof raw.car === 'string' && Object.hasOwn(DRIVE_CARS, raw.car) && CARS[raw.car] ? raw.car : D.car;
@@ -239,7 +269,7 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   d.tyre = oneOf(raw.tyre, Object.keys(TYRES) as TyreId[], D.tyre);
 
   // The ladder.
-  d.gears = Math.round(clamp(num('gears'), FIXED.gears!));
+  d.gears = Math.round(clamp(num('gears'), GEAR_COUNTS[d.type]));
   const n = d.gears;
   d.directGear = d.type === 'layshaft' && typeof raw.directGear === 'number' && Number.isInteger(raw.directGear) && raw.directGear >= 2 && raw.directGear <= n ? raw.directGear : 0;
   d.firstRatio = clamp(num('firstRatio'), FIXED.firstRatio!);
@@ -248,9 +278,11 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   for (const key of ['reverseRatio', 'finalDrive', 'pressureAngle', 'helix'] as const) d[key] = clamp(num(key), FIXED[key]!);
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
   d.ratios = Array.from({ length: n }, (_, i) => numIn(list(raw.ratios)[i], OVERRIDE.min, OVERRIDE.max));
-  d.pairs = Array.from({ length: n }, (_, i) => cleanPair(list(raw.pairs)[i]));
+  // A dual-clutch or dog box picks all its teeth: its pairs have no hand-set form (and a dog box has no reverse).
+  const picked = d.type === 'dog';
+  d.pairs = Array.from({ length: n }, (_, i) => (picked ? null : cleanPair(list(raw.pairs)[i])));
   d.mainPair = d.type === 'layshaft' ? cleanPair(raw.mainPair) : null;
-  d.reverse = cleanReverse(raw.reverse, d.type);
+  d.reverse = picked ? null : cleanReverse(raw.reverse, d.type);
   d.finalPair = d.type === 'transaxle' ? cleanFinal(raw.finalPair, d.drive === 'fwd' ? 'helical' : 'bevel') : null;
   if (d.directGear) {
     d.ratios[d.directGear - 1] = null;
@@ -274,9 +306,11 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   });
   d.synchroMaterial = oneOf(raw.synchroMaterial, SYNCHRO_MATERIALS, D.synchroMaterial);
   for (const key of ['coneAngle', 'roofAngle', 'shiftForceN'] as const) d[key] = clamp(num(key), FIXED[key]!);
+  d.dogs = Math.round(clamp(num('dogs'), DOG_COUNT));
+  d.dogBacklashDeg = clamp(num('dogBacklashDeg'), paramRange(d, 'dogBacklashDeg'));
 
-  // Clutch and differential.
-  d.clutch = oneOf(raw.clutch, CLUTCH_KINDS, D.clutch);
+  // Clutch and differential. A dual-clutch box has its two wet packs (dct-layout.ts).
+  d.clutch = d.type === 'dct' ? 'wet' : oneOf(raw.clutch, CLUTCH_KINDS, D.clutch);
   d.clutchMm = clamp(num('clutchMm'), paramRange(d, 'clutchMm'));
   d.clampN = clamp(num('clampN'), FIXED.clampN!);
   d.facing = oneOf(raw.facing, FACING_KINDS, D.facing);
@@ -376,8 +410,8 @@ function buildable(d: GearboxDesign): GearboxDesign {
       return x;
     } catch {
       if (i >= tries.length) {
-        // Nothing helped: the starting design, with the car the visitor chose.
-        const D = DEFAULT_GEARBOX_DESIGN;
+        // Nothing helped: the starting design of its type, with the car the visitor chose.
+        const D = typeStart(x.type, x.drive);
         const fallback: GearboxDesign = {
           ...D, car: x.car, engine: x.engine, massKg: x.massKg, frontShare: x.frontShare, cdA: x.cdA, crr: x.crr, tyre: x.tyre, tyreSize: drivenSize(x.car, D.drive),
         };
@@ -388,6 +422,28 @@ function buildable(d: GearboxDesign): GearboxDesign {
       x = { ...x, ratios: [...x.ratios], pairs: [...x.pairs] };
       tries[i]!(x);
     }
+  }
+}
+
+/**
+ * A design of each type known to build: the starting design, or for the other types its own numbers [the designer's
+ * own, not a real box's] (tests/gearbox-designer 1 builds each).
+ */
+export function typeStart(type: GearboxType, drive: GearboxDesign['drive']): GearboxDesign {
+  const D = DEFAULT_GEARBOX_DESIGN;
+  const lists = (n: number) => ({ gears: n, ratios: Array(n).fill(null), pairs: Array(n).fill(null), cones: Array(n).fill(1) });
+  switch (type) {
+    case 'layshaft':
+      return D;
+    case 'transaxle':
+      return { ...D, ...lists(6), type, drive, directGear: 0, firstRatio: 3.6, topRatio: 0.8, mainModule: drive === 'rwd' ? 6.5 : 2.5, centreMm: 76 };
+    case 'dct':
+      return {
+        ...D, ...lists(7), type, drive, directGear: 0, firstRatio: 3.9, topRatio: 0.7, progression: 0.4, module: 2.25, lowModule: 2.35, mainModule: drive === 'rwd' ? 3.5 : 2.5,
+        centreMm: 80, clutch: 'wet', clutchMm: 200, clampN: 7000,
+      };
+    case 'dog':
+      return { ...D, ...lists(5), type, drive: 'rwd', directGear: 0, firstRatio: 2.6, topRatio: 1, progression: 0.5, module: 2.5, lowModule: 2.5, helix: 0, centreMm: 80 };
   }
 }
 

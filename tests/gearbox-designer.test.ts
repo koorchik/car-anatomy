@@ -1,25 +1,27 @@
 // The gearbox designer's model (gearbox plan, tests/gearbox-designer): stage K9a's tests 1, 2 and 7 with the catalogue
 // copies and the link; stage K9b's 3 (the bending calibration), 4 (no factory box is fatal), 6 (directions) and "no
-// control is dead" for both types, with the factory record's hand-over and the computed causes.
+// control is dead", with the factory record's hand-over and the computed causes; stage K10b's dual-clutch and dog
+// boxes: 5 ("no control is dead" on all four types), 7 (an eight-speed DCT under 15 ms) and their layouts.
 import { describe, expect, it } from 'vitest';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { ALL_GEARBOXES, gearboxById } from '../src/data/gearboxes.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
+import { dctSpeedRatio } from '../src/drivetrain/layouts/dct.ts';
 import { centreDistance, gearGeometry, helixForCentre, shiftSumForCentre, undercut } from '../src/drivetrain/gear-geometry.ts';
 import { gcd } from '../src/drivetrain/gear-pick.ts';
 import { quasiStaticRun, RUN } from '../src/drivetrain/runs.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../src/gearbox-designer/codec.ts';
-import { paramRange, resolveGearboxDesign, type NumericKey } from '../src/gearbox-designer/constraints.ts';
+import { paramRange, resolveGearboxDesign, typeStart, type NumericKey } from '../src/gearbox-designer/constraints.ts';
 import {
-  CLUTCH_KINDS, DAMPER_CHOICES, DEFAULT_GEARBOX_DESIGN, DIFF_CHOICES, MAX_GEARS, MIN_GEARS, MIN_STEP, SYNCHRO_MATERIALS, type GearboxDesign,
+  CLUTCH_KINDS, DAMPER_CHOICES, DEFAULT_GEARBOX_DESIGN, DIFF_CHOICES, GEAR_COUNTS, GEARBOX_TYPES, MIN_STEP, SYNCHRO_MATERIALS, type GearboxDesign,
 } from '../src/gearbox-designer/design.ts';
-import { evaluateGearbox, type GearFigures } from '../src/gearbox-designer/evaluate.ts';
+import { evaluateGearbox, forwardStates, type GearFigures } from '../src/gearbox-designer/evaluate.ts';
 import { engineById } from '../src/data/engines.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { mapValue } from '../src/engine/torque-map.ts';
-import { catalogueGearboxPresets, designFromRecord, oddGearboxPresets, withGearboxType } from '../src/gearbox-designer/presets.ts';
-import { designBuild } from '../src/gearbox-designer/to-spec.ts';
+import { catalogueGearboxPresets, designFromRecord, oddGearboxPresets, publishedRatioPresets, withGearboxType } from '../src/gearbox-designer/presets.ts';
+import { designBuild, geometryKey } from '../src/gearbox-designer/to-spec.ts';
 import { TR6060_MZ6 } from '../src/data/gearboxes/tr6060-mz6.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { CONE_TEST_LIMITS } from '../src/drivetrain/synchro-math.ts';
@@ -32,7 +34,8 @@ import { controlTries, gearboxCausesOf, gearboxSnapshot, previewGearboxEffects }
 import {
   BENDING_LIMIT_MPA, CALIBRATION_CONTACT_LOAD, CALIBRATION_TORQUE_NM, gearboxStrength, startsAt, stateStrength,
 } from '../src/gearbox-designer/strength.ts';
-import { designDifferential } from '../src/gearbox-designer/vehicle.ts';
+import { designClutches, designDifferential } from '../src/gearbox-designer/vehicle.ts';
+import { staticCapacity } from '../src/drivetrain/elements.ts';
 
 const seeded = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -52,7 +55,7 @@ function randomDesign(r: Random): GearboxDesign {
       : null;
   const raw: Record<string, unknown> = {
     name: junk('random'),
-    type: junk(pick(r, ['layshaft', 'transaxle', 'planetary'])),
+    type: junk(pick(r, ['layshaft', 'transaxle', 'dct', 'dog', 'planetary'])),
     gears: junk(gears),
     firstRatio: junk(between(r, 1, 8)),
     topRatio: junk(between(r, 0.3, 1.5)),
@@ -77,6 +80,8 @@ function randomDesign(r: Random): GearboxDesign {
     coneAngle: junk(between(r, 3, 20)),
     roofAngle: junk(between(r, 80, 150)),
     shiftForceN: junk(between(r, 100, 2000)),
+    dogs: junk(Math.floor(between(r, 1, 11))),
+    dogBacklashDeg: junk(between(r, 0, 120)),
     clutch: junk(pick(r, CLUTCH_KINDS)),
     clutchMm: junk(between(r, 100, 400)),
     clampN: junk(between(r, 500, 25000)),
@@ -104,12 +109,12 @@ function randomDesign(r: Random): GearboxDesign {
 const NUMERIC: NumericKey[] = [
   'gears', 'firstRatio', 'topRatio', 'progression', 'reverseRatio', 'finalDrive', 'module', 'lowModule', 'mainModule', 'pressureAngle', 'helix',
   'faceWidth', 'centreMm', 'coneAngle', 'roofAngle', 'shiftForceN', 'clutchMm', 'clampN', 'lockDrive', 'lockCoast', 'preloadNm', 'tbr', 'massKg',
-  'frontShare', 'cdA', 'crr',
+  'frontShare', 'cdA', 'crr', 'dogs', 'dogBacklashDeg',
 ];
 
 describe('1. resolveGearboxDesign', () => {
   const random = seeded(2026);
-  const designs = Array.from({ length: 120 }, () => resolveGearboxDesign(randomDesign(random)));
+  const designs = Array.from({ length: 160 }, () => resolveGearboxDesign(randomDesign(random)));
 
   it('is idempotent on random designs', () => {
     for (const d of designs) expect(resolveGearboxDesign(d)).toEqual(d);
@@ -122,14 +127,38 @@ describe('1. resolveGearboxDesign', () => {
         expect(d[key], key).toBeGreaterThanOrEqual(range.min - 1e-9);
         expect(d[key], key).toBeLessThanOrEqual(range.max + 1e-9);
       }
-      expect(d.gears).toBeGreaterThanOrEqual(MIN_GEARS);
-      expect(d.gears).toBeLessThanOrEqual(MAX_GEARS);
+      expect(d.gears).toBeGreaterThanOrEqual(GEAR_COUNTS[d.type].min);
+      expect(d.gears).toBeLessThanOrEqual(GEAR_COUNTS[d.type].max);
       for (const list of [d.ratios, d.pairs, d.cones]) expect(list).toHaveLength(d.gears);
-      if (d.type === 'transaxle') expect(d.directGear).toBe(0);
+      if (d.type !== 'layshaft') expect(d.directGear).toBe(0);
       const { box } = designBuild(d);
-      const forward = box.states.filter((s) => s.kind === 'gear' && s.ratio! > 0);
-      expect(forward).toHaveLength(d.gears);
-      expect(box.states.find((s) => s.name === 'R')!.ratio).toBeLessThan(0);
+      expect(forwardStates(box)).toHaveLength(d.gears);
+      // Forward gears turn the wheels one way, reverse the other; a dog box has no reverse.
+      const reverse = box.states.find((s) => s.name === 'R');
+      if (d.type === 'dog') expect(reverse).toBeUndefined();
+      else expect(reverse!.ratio! * forwardStates(box)[0]!.ratio!).toBeLessThan(0);
+    }
+  });
+
+  it('the last guard\'s design of every type builds and resolves to itself', () => {
+    for (const type of GEARBOX_TYPES) {
+      for (const drive of ['fwd', 'rwd'] as const) {
+        const d = typeStart(type, drive);
+        expect(resolveGearboxDesign(d), `${type} ${drive}`).toEqual(d);
+        expect(() => designBuild(d)).not.toThrow();
+      }
+    }
+  });
+
+  it('every type turns up among random links and keeps its own rules', () => {
+    expect(new Set(designs.map((d) => d.type))).toEqual(new Set(GEARBOX_TYPES));
+    for (const d of designs) {
+      if (d.type === 'dog') {
+        expect(d.drive).toBe('rwd');
+        expect(d.pairs.every((p) => p === null)).toBe(true);
+        expect(designBuild(d).spec.gears.every((g) => g.helix === 0)).toBe(true);
+      }
+      if (d.type === 'dct') expect(d.clutch).toBe('wet');
     }
   });
 
@@ -168,10 +197,12 @@ describe('1. resolveGearboxDesign', () => {
   });
 });
 
-/** A forward gear's own ratio, input over output shaft. */
+/** A forward gear's own ratio, input over output shaft (a dog box's output turns backwards: the magnitude). */
 function evaluateRatio(d: GearboxDesign, name: string, box = designBuild(d).box): number {
   const s = box.states.find((x) => x.name === name)!;
-  if (!box.spec.finalDrive) return s.ratio!;
+  const layout = designBuild(d).layout;
+  if (layout.kind === 'dct') return Math.abs(dctSpeedRatio(box, layout.desc, s, Number(name))!);
+  if (!box.spec.finalDrive) return Math.abs(s.ratio!);
   const shaft = box.members.indexOf(box.spec.finalDrive.shaft);
   return Math.abs(1 / s.speeds![shaft]!);
 }
@@ -208,7 +239,7 @@ describe('2. ratios from the teeth', () => {
         if (!p || p.hand || !p.coprime) continue;
         const m = p.module;
         const beta = helixForCentre(a, m, p.teeth[0], p.teeth[1], alpha, p.shift[0] + p.shift[1]);
-        const spur = d.helix === 0;
+        const spur = d.helix === 0 || d.type === 'dog';
         if (!spur && !(beta > 0)) continue;
         const sums: Array<{ sum: number; shiftSum: number; helix: number }> = [];
         if (spur) {
@@ -253,7 +284,7 @@ describe('2. ratios from the teeth', () => {
   });
 
   it('a spur pair spans the centre distance with its teeth and a profile shift sum of at most one', () => {
-    const spur = designs.filter((d) => d.helix === 0);
+    const spur = designs.filter((d) => d.helix === 0 || d.type === 'dog');
     expect(spur.length).toBeGreaterThan(5);
     for (const d of spur) {
       const { teeth } = designBuild(d);
@@ -274,7 +305,7 @@ describe('2. ratios from the teeth', () => {
       const d = resolveGearboxDesign({ ...raw, pairs: raw.pairs.map(() => null), mainPair: null, reverse: null, finalPair: null });
       for (const g of designBuild(d).spec.gears) {
         // A crown wheel's pinion may have fewer, with its shift (the 911's has nine).
-        if (g.id !== 'final-pinion') expect(g.teeth, `${d.type} ${g.id}`).toBeGreaterThanOrEqual(12);
+        if (!(g.id.startsWith('final-pinion') && g.cone !== undefined)) expect(g.teeth, `${d.type} ${g.id}`).toBeGreaterThanOrEqual(12);
         // A bevel gear by Tredgold's virtual teeth z/cos δ, a spur or helical one by its own.
         const z = g.cone === undefined ? g.teeth : g.teeth / Math.cos((g.cone * Math.PI) / 180);
         expect(undercut(z, g.shift, Math.abs(g.helix), g.pressureAngle).undercut, `${d.type} α ${d.pressureAngle} ${g.id} z ${g.teeth} x ${g.shift}`).toBe(false);
@@ -376,6 +407,17 @@ describe('catalogue copies and presets', () => {
     expect(t.car).toBe(e30.car);
     expect(designBuild(t).spec.finalDrive?.kind).toBe('bevel');
     expect(withGearboxType(t, 'layshaft').drive).toBe('rwd');
+    // A dual-clutch box gets six to eight speeds and its wet packs; a dog box four to six, rear drive and no reverse.
+    const civic = copies.find((c) => c.id === 'manual-transaxle')!.design;
+    const dct = withGearboxType(civic, 'dct');
+    expect([dct.type, dct.drive, dct.gears, dct.clutch, dct.car]).toEqual(['dct', 'fwd', 6, 'wet', civic.car]);
+    expect(withGearboxType(withGearboxType(e30, 'transaxle'), 'dct').gears).toBe(6);
+    const dog = withGearboxType(civic, 'dog');
+    expect([dog.type, dog.drive, dog.gears]).toEqual(['dog', 'rwd', 6]);
+    expect(evaluateGearbox(dog).reverse).toBeNull();
+    // Out of a dog box the teeth get their type's helix back, out of a dual-clutch box the starting design's clutch.
+    expect(withGearboxType(dog, 'transaxle').helix).toBeGreaterThan(0);
+    expect(withGearboxType(dct, 'transaxle').clutch).toBe(DEFAULT_GEARBOX_DESIGN.clutch);
   });
 });
 
@@ -383,11 +425,16 @@ describe('figures', () => {
   const e30 = evaluateGearbox(catalogueGearboxPresets().find((c) => c.id === 'manual-rwd')!.design);
 
   it('are finite and in order for every preset', () => {
-    for (const p of [...catalogueGearboxPresets(), ...oddGearboxPresets()]) {
+    for (const p of [...catalogueGearboxPresets(), ...publishedRatioPresets(), ...oddGearboxPresets()]) {
       const e = evaluateGearbox(p.design);
       for (const x of [e.vmaxKmh, e.zeroTo100S!, e.zeroTo400mS!, e.startGradePct, e.topRpmAt100, e.range]) expect(Number.isFinite(x), p.id).toBe(true);
       expect(e.shifts).toHaveLength(p.design.gears - 1);
-      for (const s of e.shifts) expect(s.pauseS).toBeGreaterThanOrEqual(Math.max(0.25, s.syncS) - 1e-12);
+      // The drive breaks for the clutch and the synchroniser, never in a dual-clutch box, for the ignition cut in a dog box.
+      for (const s of e.shifts) {
+        if (p.design.type === 'dct') expect(s.pauseS).toBe(0);
+        else if (p.design.type === 'dog') expect(s.pauseS).toBeCloseTo(0.06, 12);
+        else expect(s.pauseS).toBeGreaterThanOrEqual(Math.max(0.25, s.syncS) - 1e-12);
+      }
       expect(e.zeroTo400mS!).toBeGreaterThan(e.zeroTo100S!);
     }
   });
@@ -446,13 +493,21 @@ describe('figures', () => {
 });
 
 describe('7. speed', () => {
-  // The heaviest boxes of the two types: ten speeds. Each run changes the first ratio, so the teeth, the spec and the
-  // gearbox are derived anew every time, as a slider does. The machine is shared with other test files, so the best of
-  // three batches of 20 counts: a batch the scheduler took the processor away from says nothing about the code.
-  it.each(['layshaft', 'transaxle'] as const)('evaluate of a ten-speed %s takes under 15 ms on average', (type) => {
-    const ten = oddGearboxPresets().find((p) => p.id === 'ten-speed')!.design;
-    const d = type === 'layshaft' ? ten : withGearboxType(ten, 'transaxle');
-    expect(d.gears).toBe(10);
+  // The heaviest boxes of each type: ten speeds of the layshaft box and the transaxle, eight of a dual-clutch box (the
+  // plan's heaviest, both final drives), six of a dog box. Each run changes the first ratio, so the teeth, the spec and
+  // the gearbox are derived anew every time, as a slider does. The machine is shared with other test files, so the best
+  // of three batches of 20 counts: a batch the scheduler took the processor away from says nothing about the code.
+  const ten = oddGearboxPresets().find((p) => p.id === 'ten-speed')!.design;
+  const fwd = oddGearboxPresets().find((p) => p.id === 'dct-fwd')!.design;
+  const heaviest: Array<[string, GearboxDesign, number]> = [
+    ['a ten-speed layshaft box', ten, 10],
+    ['a ten-speed transaxle', withGearboxType(ten, 'transaxle'), 10],
+    ['an eight-speed rear-drive DCT', publishedRatioPresets()[0]!.design, 8],
+    ['an eight-speed front-drive DCT', editGearboxDesign(fwd, { gears: 8 }), 8],
+    ['a six-speed dog box', oddGearboxPresets().find((p) => p.id === 'dog-race')!.design, 6],
+  ];
+  it.each(heaviest)('evaluate of %s takes under 15 ms on average', (_label, d, gears) => {
+    expect(d.gears).toBe(gears);
     evaluateGearbox(d);
     let best = Infinity;
     for (let batch = 0; batch < 3; batch++) {
@@ -497,6 +552,13 @@ describe('3. bending calibration', () => {
 });
 
 describe('4. verdicts on the catalogue', () => {
+  it.each(publishedRatioPresets().map((c) => [c.id, c.design] as const))('%s, a real box\'s ratios with its reconstructed low gears: no fatal diagnosis', (_id, d) => {
+    const e = evaluateGearbox(d);
+    const rel = assessGearbox(e);
+    expect(diagnoseGearbox(d, e, rel).filter((x) => x.severity === 'fatal')).toEqual([]);
+    expect(e.clutch.margin).toBeGreaterThanOrEqual(1.2);
+  });
+
   it.each(catalogueGearboxPresets().map((c) => [c.id, c.design] as const))('%s: no fatal diagnosis, and its figures say what they judge', (_id, d) => {
     const e = evaluateGearbox(d);
     const rel = assessGearbox(e);
@@ -638,11 +700,16 @@ describe('no control is dead', () => {
   const copies = catalogueGearboxPresets();
   const e30 = copies.find((c) => c.id === 'manual-rwd')!.design;
   const civic = copies.find((c) => c.id === 'manual-transaxle')!.design;
+  const odd = Object.fromEntries(oddGearboxPresets().map((p) => [p.id, p.design]));
   const boxes: Array<[string, GearboxDesign]> = [
     ['layshaft copy', e30],
     ['layshaft of its own', resolveGearboxDesign({ ...DEFAULT_GEARBOX_DESIGN, diff: 'helical' })],
     ['transaxle copy', civic],
     ['transaxle of its own, rear drive', resolveGearboxDesign({ ...withGearboxType(e30, 'transaxle'), diff: 'plate' })],
+    ['DCT with the PDK\'s ratios, rear drive', publishedRatioPresets()[0]!.design],
+    ['DCT of its own, front drive', odd['dct-fwd']!],
+    ['dog box of its own', odd['dog-race']!],
+    ['dog box from the E30', resolveGearboxDesign({ ...withGearboxType(e30, 'dog'), diff: 'open' })],
   ];
   const figures = (d: GearboxDesign): string => JSON.stringify(gearboxSnapshot(d).map((m) => [m.id, Math.round(m.value * 1e4)]));
   const drive = (d: GearboxDesign): string => JSON.stringify(designDifferential(d));
@@ -668,9 +735,9 @@ describe('no control is dead', () => {
     }
   });
 
-  it('both types are covered, with every group of controls', () => {
+  it('all four types are covered, with every group of controls', () => {
     const types = new Set(boxes.map(([, d]) => d.type));
-    expect([...types].sort()).toEqual(['layshaft', 'transaxle']);
+    expect([...types].sort()).toEqual([...GEARBOX_TYPES].sort());
     const groups = new Set(boxes.flatMap(([, d]) => gearboxControls(d).map((c) => c.group)));
     expect(groups.size).toBe(7);
   });
@@ -693,5 +760,87 @@ describe('computed causes', () => {
     gearboxCausesOf(e30, 'zeroTo100', gearboxControls(e30));
     previewGearboxEffects(e30, { firstRatio: 4 });
     expect(JSON.stringify(e30)).toBe(copy);
+  });
+});
+
+describe('dual-clutch and dog boxes (stage K10b)', () => {
+  const pdk = publishedRatioPresets()[0]!.design;
+  const odd = Object.fromEntries(oddGearboxPresets().map((p) => [p.id, p.design]));
+  const fwd = odd['dct-fwd']!;
+  const dogBox = odd['dog-race']!;
+
+  it('a dual-clutch box runs odd speeds and reverse on K1, even ones on K2, each with its own sleeve', () => {
+    for (const d of [pdk, fwd]) {
+      const { box } = designBuild(d);
+      for (const s of box.states.filter((x) => x.kind === 'gear')) {
+        const clutch = s.name === 'R' || Number(s.name) % 2 === 1 ? 'K1' : 'K2';
+        expect(s.closed, s.name).toEqual([clutch, `sync-${s.name}`]);
+      }
+    }
+  });
+
+  it('keeps the PDK\'s published ratios: the record\'s low gears exactly, the picked ones within their grid', () => {
+    const record = gearboxById('dct')!;
+    const e = evaluateGearbox(pdk);
+    e.gears.forEach((g, i) => {
+      const published = record.published.ratios[i]!;
+      if (g.pair?.hand) expect(Math.abs(g.ratio - published)).toBeLessThan(0.0051);
+      else expect(Math.abs(g.ratio - g.target)).toBeLessThanOrEqual(g.pair!.step / 2 + 1e-9);
+    });
+    expect(Math.abs(e.reverse!.ratio - record.published.reverse!)).toBeLessThan(0.05);
+    expect(e.finalDrive).toBeCloseTo(designBuild(pdk).teeth.final!.ratio, 12);
+    expect(Math.abs(e.finalDrive / record.published.finalDrive! - 1)).toBeLessThan(0.01);
+  });
+
+  it('a rear-drive DCT turns its crown wheel through equal constant gears; a front-drive one has two pinions alike', () => {
+    const rear = designBuild(pdk).layout;
+    const front = designBuild(fwd).layout;
+    expect(rear.kind === 'dct' && rear.desc.final.kind === 'bevel' && rear.desc.final.transfer!.teeth[0] === rear.desc.final.transfer!.teeth[1]).toBe(true);
+    expect(front.kind === 'dct' && front.desc.final.kind === 'helical' && front.desc.final.pinions[0] === front.desc.final.pinions[1]).toBe(true);
+  });
+
+  it('a DCT never breaks the drive, so it is quicker to 100 km/h than a transaxle with the same ratios', () => {
+    const e = evaluateGearbox(fwd);
+    const same = resolveGearboxDesign({ ...withGearboxType(fwd, 'transaxle'), ratios: e.gears.map((g) => g.ratio), finalDrive: fwd.finalDrive });
+    const t = evaluateGearbox(same);
+    t.gears.forEach((g, i) => expect(Math.abs(g.ratio / e.gears[i]!.ratio - 1)).toBeLessThan(0.03));
+    expect(e.zeroTo100S!).toBeLessThan(t.zeroTo100S!);
+  });
+
+  it('a DCT\'s clutch margin is its weaker clutch\'s, and its synchronisers pre-select the free shaft', () => {
+    const e = evaluateGearbox(pdk);
+    const [k1, k2] = designClutches(pdk).map(staticCapacity);
+    expect(e.clutch.staticNm).toBeCloseTo(Math.min(k1!, k2!), 9);
+    expect(e.synchro.shifts.length).toBeGreaterThan(0);
+    // The shaft alone, not the clutch basket with the engine side: quick, and nobody waits for it.
+    for (const s of e.synchro.shifts.filter((x) => x.direction === 'up')) expect(s.timeS).toBeLessThan(0.4);
+    expect(diagnoseGearbox(pdk, e, assessGearbox(e)).find((x) => x.id === 'sync-slow')).toBeUndefined();
+  });
+
+  it('a dog box has spur pairs, dog rings and a drum, no synchroniser and no reverse, and shifts flat in 60 ms', () => {
+    const { spec, box } = designBuild(dogBox);
+    expect(spec.kind).toBe('sequential');
+    expect(spec.gears.every((g) => g.helix === 0)).toBe(true);
+    expect(spec.elements.every((e) => e.kind === 'dog')).toBe(true);
+    expect(box.states.some((s) => s.name === 'R')).toBe(false);
+    const e = evaluateGearbox(dogBox);
+    expect(e.reverse).toBeNull();
+    expect(e.shifts.every((s) => s.syncS === 0 && s.pauseS === 0.06)).toBe(true);
+    const rel = assessGearbox(e);
+    expect(rel.items.map((i) => i.id)).not.toContain('synchro');
+    expect(diagnoseGearbox(dogBox, e, rel).map((x) => x.id)).toContain('no-reverse');
+  });
+
+  it('more dogs share the torque; a wider free angle lets the input side hit harder; the dogs leave less room for it', () => {
+    const e = evaluateGearbox(dogBox).dogs!;
+    const more = evaluateGearbox(editGearboxDesign(dogBox, { dogs: dogBox.dogs + 2 })).dogs!;
+    expect(more.torquePerDogNm).toBeLessThan(e.torquePerDogNm);
+    expect(more.torquePerDogNm * more.dogs).toBeCloseTo(e.torquePerDogNm * e.dogs, 9);
+    const wide = evaluateGearbox(editGearboxDesign(dogBox, { dogBacklashDeg: dogBox.dogBacklashDeg + 5 })).dogs!;
+    expect(wide.lashJ / e.lashJ).toBeCloseTo((dogBox.dogBacklashDeg + 5) / dogBox.dogBacklashDeg, 9);
+    expect(paramRange({ ...dogBox, dogs: 8 }, 'dogBacklashDeg').max).toBeLessThan(paramRange({ ...dogBox, dogs: 3 }, 'dogBacklashDeg').max);
+    // Eight dogs leave no room for 30°: the free angle shrinks with them.
+    expect(editGearboxDesign(dogBox, { dogs: 8 }).dogBacklashDeg).toBeLessThanOrEqual(360 / 8 - 16 + 1e-9);
+    expect(geometryKey(editGearboxDesign(dogBox, { dogs: 6 }))).not.toBe(geometryKey(dogBox));
   });
 });

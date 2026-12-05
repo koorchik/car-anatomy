@@ -8,15 +8,22 @@
 // - transaxle: gears pair off from first up, 1–2 loose on the output shaft (their input gears are cut on the shaft),
 //   the higher pairs on the input shaft, reverse on the output shaft with the odd top gear or alone (the Civic's and the
 //   911's arrangement); a front-wheel-drive car has a helical final drive beside the clutch, a rear-wheel-drive one a
-//   crown wheel across the shafts, placed as in those two.
+//   crown wheel across the shafts, placed as in those two;
+// - dual-clutch and dog boxes: dct-layout.ts and dog-layout.ts (stage K10b).
 
 import type { GearboxLayout } from '../drivetrain/catalogue.ts';
 import { centreDistance } from '../drivetrain/gear-geometry.ts';
+import { dctSpec, type DctDesc, type DctFinalDesc } from '../drivetrain/layouts/dct.ts';
 import { layshaftSpec, type LayshaftDesc, type SleeveDesc } from '../drivetrain/layouts/layshaft.ts';
+import { sequentialSpec } from '../drivetrain/layouts/sequential.ts';
 import { bevelSizes, transaxleSpec, type TransaxleDesc, type TransaxleSleeveDesc } from '../drivetrain/layouts/transaxle.ts';
 import type { GearboxSpec, SynchroDef } from '../drivetrain/spec.ts';
 import { buildGearbox, type Gearbox } from '../drivetrain/topology.ts';
-import { mainTarget, targetRatios, type GearboxDesign, type SynchroMaterial } from './design.ts';
+import {
+  dctClutches, dctOutputOf, dctSleeves, dctTransfer, DCT_OUTPUT_DEG, pickDctReverse, REVERSE_OUTPUT, REVERSE_SHARES, REVERSE_SIDE,
+} from './dct-layout.ts';
+import { firstModuleOf, helixOf, mainTarget, targetRatios, type GearboxDesign, type SynchroMaterial } from './design.ts';
+import { dogDesc, dogShifts } from './dog-layout.ts';
 import {
   handFinal, handPair, handReverse, pickCylPair, pickFinal, pickReverse, type PickedFinal, type PickedPair, type PickedReverse,
 } from './teeth.ts';
@@ -27,8 +34,9 @@ export interface DesignTeeth {
   speeds: Array<PickedPair | null>;
   /** Layshaft: the constant-mesh pair. */
   main: PickedPair | null;
-  reverse: PickedReverse;
-  /** Transaxle: the final drive in the case. */
+  /** Null: a dog box has no reverse. */
+  reverse: PickedReverse | null;
+  /** Transaxle and dual-clutch box: the final drive in the case. */
   final: PickedFinal | null;
   /** Target of every forward gear's own ratio, first first. */
   targets: number[];
@@ -58,11 +66,12 @@ export function designTeeth(d: GearboxDesign): DesignTeeth {
   const layshaft = d.type === 'layshaft';
   const alpha = d.pressureAngle;
   const a = d.centreMm;
+  const helix = helixOf(d);
   const main = !layshaft
     ? null
     : d.mainPair
       ? handPair(d.mainPair)
-      : pickCylPair({ ratio: mainTarget(targetRatios(d)[0]!), centreMm: a, module: d.mainModule, helix: d.helix, pressureAngle: alpha, faceWidth: faceFor(d, d.mainModule) });
+      : pickCylPair({ ratio: mainTarget(targetRatios(d)[0]!), centreMm: a, module: d.mainModule, helix, pressureAngle: alpha, faceWidth: faceFor(d, d.mainModule) });
   if (layshaft && !main) throw new Error(`designer: no constant-mesh pair at ${a} mm with module ${d.mainModule}`);
   const mainRatio = main ? main.ratio : 1;
   // Hand-set pairs fix their gears' ratios; the targets of the others step away from them.
@@ -72,19 +81,27 @@ export function designTeeth(d: GearboxDesign): DesignTeeth {
     if (layshaft && d.directGear === i + 1) return null;
     const hand = d.pairs[i];
     if (hand) return handPair(hand);
-    const module = i === 0 ? d.lowModule : d.module;
-    const pick = pickCylPair({ ratio: target / mainRatio, centreMm: a, module, helix: d.helix, pressureAngle: alpha, faceWidth: faceFor(d, module) });
+    const module = i === 0 ? firstModuleOf(d) : d.module;
+    const pick = pickCylPair({ ratio: target / mainRatio, centreMm: a, module, helix, pressureAngle: alpha, faceWidth: faceFor(d, module) });
     if (!pick) throw new Error(`designer: no pair for gear ${i + 1} (${(target / mainRatio).toFixed(3)}) at ${a} mm with module ${module}`);
-    return pick;
+    // A dog box's pairs take the shifts its layout gives them (layouts/sequential.ts), which the 3D and the figures read.
+    return d.type === 'dog' ? { ...pick, shift: dogShifts(d, pick.teeth) } : pick;
   });
-  const reverse = d.reverse
-    ? handReverse(d.reverse)
-    : pickReverse(d.type, d.reverseRatio / mainRatio, a, d.lowModule, faceFor(d, d.lowModule), alpha);
-  if (!reverse) throw new Error(`designer: no reverse for ${d.reverseRatio} at ${a} mm with module ${d.lowModule}`);
+  let reverse: PickedReverse | null = null;
+  if (d.type === 'dct') {
+    const r = pickDctReverse(d, speeds[REVERSE_SHARES - 1]!, faceFor(d, d.lowModule));
+    if (!r) throw new Error(`designer: no dual-clutch reverse for ${d.reverseRatio} at ${a} mm with module ${d.lowModule}`);
+    reverse = { teeth: [...r.teeth], module: r.module, helix: 0, faceWidth: r.faceWidth, shift: [0, 0, 0], ratio: r.ratio, target: r.target, hand: false };
+  } else if (d.type !== 'dog') {
+    reverse = d.reverse
+      ? handReverse(d.reverse)
+      : pickReverse(d.type, d.reverseRatio / mainRatio, a, d.lowModule, faceFor(d, d.lowModule), alpha);
+    if (!reverse) throw new Error(`designer: no reverse for ${d.reverseRatio} at ${a} mm with module ${d.lowModule}`);
+  }
   const finalKind = d.drive === 'fwd' ? 'helical' : 'bevel';
   let final: PickedFinal | null = null;
-  if (!layshaft) {
-    final = d.finalPair ? handFinal(finalKind, d.finalPair) : pickFinal(finalKind, d.finalDrive, d.mainModule, d.helix, faceFor(d, d.mainModule), alpha);
+  if (d.type === 'transaxle' || d.type === 'dct') {
+    final = d.finalPair ? handFinal(finalKind, d.finalPair) : pickFinal(finalKind, d.finalDrive, d.mainModule, helix, faceFor(d, d.mainModule), alpha);
     // A crown wheel's face is at most a third of its cone distance.
     if (finalKind === 'bevel') final = { ...final, faceWidth: Math.min(final.faceWidth, bevelMaxFace(final.module, final.teeth[0], final.teeth[1])) };
   }
@@ -126,10 +143,14 @@ function transaxleSleeves(n: number): TransaxleSleeveDesc[] {
 }
 
 /** The layout description of a design, as a catalogue record would hold it. */
-export function designLayout(d: GearboxDesign, teeth = designTeeth(d)): Exclude<GearboxLayout, { kind: 'planetary' | 'power-split' | 'cvt' | 'sequential' | 'dct' }> {
+export type DesignLayout = Exclude<GearboxLayout, { kind: 'planetary' | 'power-split' | 'cvt' }>;
+
+export function designLayout(d: GearboxDesign, teeth = designTeeth(d)): DesignLayout {
   const id = 'designer';
   const pair = (p: PickedPair) => ({ teeth: p.teeth, module: p.module, faceWidth: p.faceWidth, shift: p.shift });
-  const r = teeth.reverse;
+  if (d.type === 'dog') return { kind: 'sequential', desc: dogDesc(d, teeth.speeds.map((p) => p!), sleeveWidth(d), MESH_EFFICIENCY) };
+  if (d.type === 'dct') return { kind: 'dct', desc: dctLayout(d, teeth) };
+  const r = teeth.reverse!;
   if (d.type === 'layshaft') {
     const desc: LayshaftDesc = {
       id,
@@ -172,6 +193,31 @@ export function designLayout(d: GearboxDesign, teeth = designTeeth(d)): Exclude<
   return { kind: 'transaxle', desc };
 }
 
+/** A dual-clutch design as layouts/dct.ts describes it (dct-layout.ts has the rules). */
+function dctLayout(d: GearboxDesign, teeth: DesignTeeth): DctDesc {
+  const r = teeth.reverse!;
+  const f = teeth.final!;
+  const { sleeves, stack } = dctSleeves(d.gears);
+  const final: DctFinalDesc =
+    f.kind === 'helical'
+      ? { kind: 'helical', pinions: [f.teeth[0], f.teeth[0]], ring: f.teeth[1], module: f.module, helix: f.helix, faceWidth: f.faceWidth, side: 1 }
+      : { kind: 'bevel', teeth: f.teeth, module: f.module, faceWidth: f.faceWidth, shift: f.shift, side: 1, transfer: dctTransfer(d, faceFor(d, Math.min(4, Math.max(2.5, d.mainModule)))) };
+  return {
+    id: 'designer',
+    outputs: DCT_OUTPUT_DEG.map((deg) => ({ centreMm: d.centreMm, deg })),
+    pressureAngle: d.pressureAngle,
+    inputHand: 'right',
+    speeds: teeth.speeds.map((p, i) => ({ teeth: p!.teeth, module: p!.module, faceWidth: p!.faceWidth, output: dctOutputOf(i + 1), shift: p!.shift, cones: d.cones[i] ?? 1 })),
+    reverse: { shares: REVERSE_SHARES, teeth: [r.teeth[0]!, r.teeth[1]!, r.teeth[2]!], output: REVERSE_OUTPUT, module: r.module, faceWidth: r.faceWidth, side: REVERSE_SIDE },
+    sleeves,
+    sleeveWidth: sleeveWidth(d),
+    stack,
+    clutches: dctClutches(d),
+    final,
+    meshEfficiency: MESH_EFFICIENCY,
+  };
+}
+
 /** Rolling efficiency of every mesh, as in the catalogue records. */
 export const MESH_EFFICIENCY = 0.99;
 
@@ -204,30 +250,46 @@ export function synchroOf(d: GearboxDesign, cones: 1 | 2 | 3): SynchroDef {
 export function geometryKey(d: GearboxDesign): string {
   return JSON.stringify([
     d.type, d.gears, d.firstRatio, d.topRatio, d.progression, d.directGear, d.ratios, d.pairs, d.mainPair, d.reverseRatio, d.reverse,
-    d.type === 'transaxle' ? [d.finalDrive, d.finalPair, d.drive] : null, d.module, d.lowModule, d.mainModule, d.pressureAngle, d.helix,
+    d.type === 'transaxle' || d.type === 'dct' ? [d.finalDrive, d.finalPair, d.drive] : null, d.module, d.lowModule, d.mainModule, d.pressureAngle, d.helix,
     d.faceWidth, d.centreMm,
+    // The 3D draws a dog box's dogs and a dual-clutch box's two clutch packs.
+    d.type === 'dog' ? d.dogs : null, d.type === 'dct' ? d.clutchMm : null,
   ]);
 }
 
-/** Everything the spec holds: the geometry and the synchronisers. */
-const specKey = (d: GearboxDesign): string => JSON.stringify([geometryKey(d), d.cones, d.synchroMaterial, d.coneAngle, d.roofAngle]);
+/** Everything the spec holds: the geometry, the synchronisers, the dogs and a dual-clutch box's clutches. */
+const specKey = (d: GearboxDesign): string =>
+  JSON.stringify([geometryKey(d), d.cones, d.synchroMaterial, d.coneAngle, d.roofAngle, d.type === 'dog' ? d.dogBacklashDeg : null, d.type === 'dct' ? d.clampN : null]);
 
-const specCache = new Map<string, { spec: GearboxSpec; teeth: DesignTeeth }>();
+function layoutSpec(layout: DesignLayout): GearboxSpec {
+  switch (layout.kind) {
+    case 'layshaft':
+      return layshaftSpec(layout.desc);
+    case 'transaxle':
+      return transaxleSpec(layout.desc);
+    case 'dct':
+      return dctSpec(layout.desc);
+    case 'sequential':
+      return sequentialSpec(layout.desc);
+  }
+}
 
-/** The design's spec and its teeth; the same object for the same design, so buildGearbox's cache holds. */
-export function designBuild(d: GearboxDesign): { spec: GearboxSpec; teeth: DesignTeeth; box: Gearbox } {
+const specCache = new Map<string, { spec: GearboxSpec; teeth: DesignTeeth; layout: DesignLayout }>();
+
+/** The design's spec, its teeth and its layout; the same objects for the same design, so buildGearbox's cache holds. */
+export function designBuild(d: GearboxDesign): { spec: GearboxSpec; teeth: DesignTeeth; layout: DesignLayout; box: Gearbox } {
   const key = specKey(d);
   let hit = specCache.get(key);
   if (!hit) {
     const teeth = designTeeth(d);
     const layout = designLayout(d, teeth);
-    const base = layout.kind === 'layshaft' ? layshaftSpec(layout.desc) : transaxleSpec(layout.desc);
+    const base = layoutSpec(layout);
     const conesOf = (id: string): 1 | 2 | 3 => {
       const k = Number(id.slice('sync-'.length));
       return Number.isInteger(k) && k >= 1 ? (d.cones[k - 1] ?? 1) : 1;
     };
     const spec: GearboxSpec = { ...base, elements: base.elements.map((e) => (e.kind === 'synchro' ? { ...e, synchro: synchroOf(d, conesOf(e.id)) } : e)) };
-    hit = { spec, teeth };
+    hit = { spec, teeth, layout };
     if (specCache.size > 64) specCache.clear();
     specCache.set(key, hit);
   }

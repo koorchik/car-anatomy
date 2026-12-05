@@ -15,7 +15,8 @@ import { AIR_DENSITY, G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
 import { tyreAt, type Tyre } from '../vehicle/tyre.ts';
-import type { GearboxDesign } from './design.ts';
+import { dctClutches } from './dct-layout.ts';
+import { axleOutside, type GearboxDesign } from './design.ts';
 import { engineSource } from './engine-source.ts';
 
 /**
@@ -61,12 +62,24 @@ export interface DesignVehicle {
   firingPerRev: number;
 }
 
-/** The design's clutch as the core's friction element: the inner diameter two thirds of the outer, as on the E30's 228/152. */
+/**
+ * The design's clutch as the core's friction element: the inner diameter two thirds of the outer, as on the E30's
+ * 228/152. A dual-clutch box launches on K1, the odd clutch (dct-layout.ts); designClutches gives both.
+ */
 export function designClutch(d: GearboxDesign): FrictionDef {
+  return designClutches(d)[0]!;
+}
+
+/** Every clutch the drive passes through in some gear: one, or a dual-clutch box's K1 and K2. */
+export function designClutches(d: GearboxDesign): FrictionDef[] {
+  if (d.type === 'dct') {
+    const { odd, even } = dctClutches(d);
+    return [odd, even].map((c) => ({ faces: c.faces, rIn: c.rIn, rOut: c.rOut, ...WET_PACK, stribeck: DRY_STRIBECK, clampN: c.clampN, actuator: 'hydraulic' }));
+  }
   const wet = d.clutch === 'wet';
   const mu = wet ? WET_PACK : d.facing === 'ceramic' ? DRY_CERAMIC : DRY_ORGANIC;
   const faces = wet ? WET_FACES : d.clutch === 'twin-dry' ? 4 : 2;
-  return { faces, rIn: d.clutchMm / 3, rOut: d.clutchMm / 2, ...mu, stribeck: DRY_STRIBECK, clampN: d.clampN, actuator: wet ? 'hydraulic' : 'diaphragm' };
+  return [{ faces, rIn: d.clutchMm / 3, rOut: d.clutchMm / 2, ...mu, stribeck: DRY_STRIBECK, clampN: d.clampN, actuator: wet ? 'hydraulic' : 'diaphragm' }];
 }
 
 /** Kinetic capacity of the clutch, N·m: what it passes while it slips at the launch. */
@@ -118,7 +131,7 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
   const drive = driveCarById(d.car);
   const other = d.drive === 'rwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
   let propshaft = 0;
-  if (d.type === 'layshaft') {
+  if (axleOutside(d.type)) {
     const prop = drive?.dynamics?.propshaft;
     const points = drive?.driveline.propshaft?.points;
     if (prop && points && points.length > 1) {
@@ -129,7 +142,8 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
       propshaft = tubeInertia(e.outerMm, e.wallMm, e.wheelbaseShare * base.body.wheelbaseM) + 2 * PROPSHAFT_FITTINGS;
     }
   }
-  const layshaft = d.type === 'layshaft';
+  // A layshaft or dog box drives a separate rear axle; a transaxle's or a dual-clutch box's final drive is in the case.
+  const layshaft = axleOutside(d.type);
   const engine = engineOf ? null : buildEngine(spec!);
   const axleRatio = layshaft ? d.finalDrive : 1;
   v = {

@@ -58,6 +58,12 @@
   cursor: progress;
 }
 
+/* "Drive" for a type the whole core does not drive yet. */
+.gbd-actions .btn-primary.gbd-off:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .gbd-results .delta-good {
   color: #7fd6a4;
 }
