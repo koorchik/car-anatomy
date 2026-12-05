@@ -18,8 +18,8 @@ import type { Gearbox } from '../../drivetrain/topology.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
-import type { PartDictionary } from '../../scene/parts-registry.ts';
 import { TOOTH_PAIR_HOME, ToothPairModel, type ToothPairFrame } from '../../scene/gearbox/tooth-pair-model.ts';
+import { TOOTH_PARTS } from '../../scene/gearbox/tooth-parts.ts';
 import type { PageLabHost } from './page-lab.ts';
 import { MeshFigure, StringFigure } from './teeth-figures.ts';
 
@@ -46,31 +46,6 @@ interface LabStep {
   /** Keeps the visitor's settings. */
   free?: boolean;
 }
-
-/** Cards of the lab's parts (the model's own words, SceneModel.parts). */
-const PARTS: PartDictionary = {
-  'gbx-lab-pinion': {
-    name: t('Шестірня'),
-    text: t('Менша шестерня пари, з кількістю зубців, зміщенням і нахилом, які ви задали. Її зубці нарізала рейка, тож якщо зубців замало, рейка підрізала їх біля основи.'),
-  },
-  'gbx-lab-wheel': {
-    name: t('Колесо'),
-    text: t('Більша шестерня пари, 30 зубців. Вона бере зміщення шестірні з протилежним знаком, тож міжосьова відстань не змінюється.'),
-  },
-  'gbx-lab-shaft': { name: t('Вал'), text: t('Вал, на якому сидить шестерня.') },
-  'gbx-lab-base-circle': {
-    name: t('Основне коло'),
-    text: t('Коло, з якого змотується нитка, що малює евольвенту. Нижче нього евольвенти немає.'),
-  },
-  'gbx-lab-line': {
-    name: t('Лінія зачеплення'),
-    text: t('Спільна дотична до двох основних кіл. Зубці торкаються лише на ній, і сила між ними йде вздовж неї. Помаранчева ділянка — де обидва профілі евольвентні: тут пара справді в контакті.'),
-  },
-  'gbx-lab-contact': {
-    name: t('Лінія контакту'),
-    text: t('Де зараз торкаються зубці. У прямозубої пари це відрізок уздовж усього зубця, у косозубої він іде навскіс, і пар у контакті більше.'),
-  },
-};
 
 export class TeethLab {
   private readonly root: HTMLElement;
@@ -187,7 +162,7 @@ export class TeethLab {
       },
       {
         title: t('Помилка фази'),
-        text: () => t('Поставте колесо на пів кроку не так, і зубець стане на зубець: колеса заклинило. Червоні точки — де контури залазять один в одного. Зазору між зубцями вистачає лише на кілька сотих кроку. У простій парі зубець сам знаходить западину, але шестерню, зачеплену з кількома одразу (сателіти, два проміжні вали), збирають за мітками: там фазу треба витримати.'),
+        text: () => t('Поставте колесо на пів кроку не так, і зубець стане на зубець: колеса заклинило. Червоні точки — де контури залазять один в одного. Зазору між зубцями вистачає лише на одну-дві соті кроку. У простій парі зубець сам знаходить западину, але шестерню, зачеплену з кількома одразу (сателіти, два проміжні вали), збирають за мітками: там фазу треба витримати.'),
         settings: { phaseError: 0.5 },
         factor: 0.004,
       },
@@ -248,7 +223,7 @@ export class TeethLab {
   private buildModel(key: string): void {
     const keep = this.model !== null;
     this.modelKey = key;
-    this.model = new ToothPairModel(this.lab, window.innerWidth <= 860 ? 'low' : 'high', PARTS);
+    this.model = new ToothPairModel(this.lab, window.innerWidth <= 860 ? 'low' : 'high', TOOTH_PARTS);
     // The stage disposes the pair it replaces.
     this.host.stage.setModel(this.model, { home: TOOTH_PAIR_HOME, keepCamera: keep, keepScale: keep, fitScale: 1.05 });
     this.model.setView(this.host.view());
