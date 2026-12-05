@@ -330,7 +330,7 @@ async function main(): Promise<void> {
           results.push(entry);
           const mark = verdict.hard.length ? 'FAIL' : 'ok  ';
           console.log(`${mark} ${name}${verdict.hard.length ? `: ${verdict.hard.join('; ')}` : ''}${verdict.soft.length ? `  (${verdict.soft.join('; ')})` : ''}`);
-          if (regions?.tools.length) console.log(`       tools: ${regions.tools.join(' → ')}`);
+          if (regions && 'tools' in regions && regions.tools.length) console.log(`       tools: ${regions.tools.join(' → ')}`);
           for (const error of tab.errors) console.log(`       ${error.slice(0, 300)}`);
         } finally {
           await tab.close();
