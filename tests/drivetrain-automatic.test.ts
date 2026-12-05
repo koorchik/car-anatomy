@@ -8,11 +8,12 @@ import { carById } from '../src/data/cars.ts';
 import { shiftLabInput } from '../src/data/converter-lab-input.ts';
 import { engineById } from '../src/data/engines.ts';
 import { AUTOMATIC_SPIN_LOSS, withPlanetaryFriction } from '../src/drivetrain/automatic.ts';
-import { automaticLoadSpec, fullLoadNm, heldInputInertia } from '../src/drivetrain/automatic-car.ts';
+import { automaticLoadSpec, fullLoadNm, slipInertia } from '../src/drivetrain/automatic-car.ts';
 import { automaticRig, automaticRun, runAutomatic } from '../src/drivetrain/automatic-runs.ts';
 import { HYSTERESIS, LIGHT_RPM, LIMIT_MARGIN_RPM, mapAt } from '../src/drivetrain/control/automatic.ts';
 import { PUMP_INERTIA, TURBINE_INERTIA } from '../src/drivetrain/converter.ts';
 import { runShiftLab, SHIFT_LAB_CASES, type ShiftLabCaseId, type ShiftLabInput } from '../src/drivetrain/lab/shift-quality.ts';
+import { LOCKED } from '../src/drivetrain/solver.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
@@ -79,7 +80,9 @@ describe('12. the automatic (drivetrain-dynamics, in the shift-quality lab)', ()
     const box = buildGearbox(withPlanetaryFriction(input.spec, input.ratedInputNm));
     // Everything the input's speed carries with the lock-up shut: the engine, the pump, the turbine and the box with
     // the two elements that stay closed (A and B, from first to second).
-    const je = input.map.inertia + PUMP_INERTIA + TURBINE_INERTIA + heldInputInertia(box, ['A', 'B']);
+    // The box's cross term (slipInertia) is what part of its slowing the box's members keep from the output.
+    const slip = slipInertia(box, ['A', 'B']);
+    const je = input.map.inertia + PUMP_INERTIA + TURBINE_INERTIA + slip.input + slip.cross / run.ratioTo;
     const [i0, i1] = run.inertiaPhase!;
     for (const f of [0.3, 0.5, 0.7]) {
       const k = frameAt(run, i0 + f * (i1 - i0));
@@ -136,6 +139,33 @@ describe('the GR Supra in the car', () => {
     const run = automaticRun(ad, engine, { seconds: 15 });
     expect(run.gears.slice(0, 5)).toEqual(['1', '2', '3', '4', '5']);
     expect(run.maxRpm).toBeLessThan(ad.map.limitRpm + 50);
+  }, 60_000);
+
+  it('acceptance in the car: an upshift whose engine torque is cut keeps the torque phase\'s output through the inertia phase', () => {
+    // The box's members between the oncoming element and the output take part of the input's slowing on their way
+    // (the cross term of slipInertia: −0.26 kg·m² for 2→3 and 3→4, −0.23 for 5→6 and 6→7). A cut by the whole
+    // swinging inertia leaves the output 40–55 % under the torque phase's; the right cut keeps it.
+    const shifts: { name: string; torqueEnd: number; low: number }[] = [];
+    let cur: { name: string; torqueEnd: number; low: number; cut: boolean } | null = null;
+    automaticRun(ad, engine, {
+      seconds: 18,
+      observe: (r) => {
+        const c = r.load.control;
+        const s = r.load.vehicle.solver;
+        const out = s.springApplied[r.load.spec.propshaft]!;
+        if (c.phase === 'torque' && c.target > c.from) cur = { name: `${c.from + 1}→${c.target + 1}`, torqueEnd: out, low: out, cut: false };
+        else if (cur && c.phase === 'inertia') {
+          cur.low = Math.min(cur.low, out);
+          // The cut works only with the lock-up shut (the engine on the input).
+          cur.cut ||= s.state[c.spec.lockup] === LOCKED;
+        } else if (cur && c.phase !== 'torque') {
+          if (cur.cut) shifts.push(cur);
+          cur = null;
+        }
+      },
+    });
+    expect(shifts.map((s) => s.name)).toEqual(expect.arrayContaining(['3→4', '4→5', '5→6']));
+    for (const s of shifts) expect(s.low, s.name).toBeGreaterThan(0.9 * s.torqueEnd);
   }, 60_000);
 
   it('kicks down at a floored pedal in fourth, by the map', () => {

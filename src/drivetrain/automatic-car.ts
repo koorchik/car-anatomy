@@ -144,21 +144,38 @@ export function automaticDriveOf(records: AutomaticRecords): AutomaticDrive {
 }
 
 /**
- * Inertia at the gearbox input with the output held and these elements locked, kg·m²: twice the box's kinetic energy
- * at 1 rad/s on the input. The locks must leave one motion. The converter's turbine is not in it.
+ * The box's inertia in a shift's slipping state, kg·m²: these elements locked leave two motions, the input's and the
+ * output's speed, and the box's kinetic energy in those two speeds is ½·[ω_in ω_out]·M·[ω_in ω_out]ᵀ. `input` is M's
+ * input entry (the inertia at the input with the output held), `cross` its off-diagonal entry: the torque the output
+ * must take per rad/s² of the input's acceleration while the output's speed holds. A box whose members between the
+ * slipping element and the output turn the other way as the input slows has a negative `cross`: in an upshift's inertia
+ * phase its output then gives less than i_new times the torque that reaches the box. The converter's turbine is not in it.
  */
-export function heldInputInertia(box: Gearbox, locked: string[]): number {
+export function slipInertia(box: Gearbox, locked: string[]): { input: number; cross: number } {
   const core = buildCore(gearboxDraft(box));
   const { n, P } = core;
   const row = (i: number): number[] => Array.from(P.subarray(i * n, (i + 1) * n));
-  const rows: Matrix = [...locked.map((id) => Array.from(core.elements.rows.subarray(elementIndex(core, id) * n, (elementIndex(core, id) + 1) * n))), row(memberIndex(core, box.spec.output))];
+  const rows: Matrix = locked.map((id) => Array.from(core.elements.rows.subarray(elementIndex(core, id) * n, (elementIndex(core, id) + 1) * n)));
   const N = nullSpace(rows, n).basis;
-  if ((N[0]?.length ?? 0) !== 1) throw new Error(`heldInputInertia: ${N[0]?.length ?? 0} motions left, not one`);
-  const v = N.map((r) => r[0]!);
-  const input = row(memberIndex(core, box.spec.input)).reduce((s, p, k) => s + p * v[k]!, 0);
-  let e = 0;
-  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) e += v[a]! * core.mass[a * n + b]! * v[b]!;
-  return e / (input * input);
+  if ((N[0]?.length ?? 0) !== 2) throw new Error(`slipInertia: ${N[0]?.length ?? 0} motions left, not two`);
+  // The basis turned so that its two columns are the input's and the output's unit speeds.
+  const pin = row(memberIndex(core, box.spec.input));
+  const pout = row(memberIndex(core, box.spec.output));
+  const at = (p: number[], j: number): number => p.reduce((s, x, k) => s + x * N[k]![j]!, 0);
+  const a = at(pin, 0), b = at(pin, 1), c = at(pout, 0), d = at(pout, 1);
+  const det = a * d - b * c;
+  const v = N.map((r) => [(r[0]! * d - r[1]! * c) / det, (-r[0]! * b + r[1]! * a) / det]);
+  const m = (i: number, j: number): number => {
+    let e = 0;
+    for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) e += v[x]![i]! * core.mass[x * n + y]! * v[y]![j]!;
+    return e;
+  };
+  return { input: m(0, 0), cross: m(1, 0) };
+}
+
+/** Inertia at the gearbox input with the output held and these elements locked, kg·m² (slipInertia's `input`). */
+export function heldInputInertia(box: Gearbox, locked: string[]): number {
+  return slipInertia(box, locked).input;
 }
 
 /** What the shift control's data is made of: the car's, or the shift-quality lab's car as one inertia. */
@@ -209,11 +226,14 @@ export function controlSpec(ad: ControlParts, core: DrivetrainCore): AutomaticSp
   });
   const all = [...ad.gears, ad.reverse];
   const pairInertia: number[] = [];
+  const pairCross: number[] = [];
   for (const a of all) {
     for (const b of all) {
       const shared = a.closed.filter((id) => b.closed.includes(id));
       const single = a !== b && shared.length === a.closed.length - 1 && shared.length === b.closed.length - 1;
-      pairInertia.push(single ? heldInputInertia(box, shared) + TURBINE_INERTIA : Number.NaN);
+      const j = single ? slipInertia(box, shared) : null;
+      pairInertia.push(j ? j.input + TURBINE_INERTIA : Number.NaN);
+      pairCross.push(j ? j.cross / b.ratio : Number.NaN);
     }
   }
   return {
@@ -233,6 +253,7 @@ export function controlSpec(ad: ControlParts, core: DrivetrainCore): AutomaticSp
     limitRpm: map.limitRpm,
     peakNm: Math.max(...Array.from({ length: 61 }, (_, i) => fullLoadNm(map, map.idleRpm + ((map.limitRpm - map.idleRpm) * i) / 60))),
     pairInertia,
+    pairCross,
     pumpInertia: PUMP_INERTIA + map.inertia,
     brakeNm: ad.brakeNm,
     driven: ad.driven,

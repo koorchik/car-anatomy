@@ -165,6 +165,12 @@ export interface AutomaticSpec {
    * open; NaN for a pair that is no single swap.
    */
   pairInertia: number[];
+  /**
+   * The box's cross inertia of the same slipping state over the new gear's ratio, kg·m², at a·G + b (slipInertia in
+   * automatic-car.ts): the input's slowing reaches the output as i_new·(pairInertia + pumpInertia while the lock-up
+   * holds + pairCross)·|ω̇|, not as i_new·(pairInertia + …)·|ω̇|. NaN as pairInertia.
+   */
+  pairCross: number[];
   /** What turns with the pump while the lock-up holds: the pump with the cover and the engine, kg·m². */
   pumpInertia: number;
   /** Brake torque each wheel holds with the pedal floored, N·m, FL, FR, RL, RR. */
@@ -493,6 +499,16 @@ export class AutomaticControl {
     return (Number.isFinite(j) ? j : 0.05) + (locked ? this.spec.pumpInertia : 0);
   }
 
+  /**
+   * Inertia whose slowing in the inertia phase shows at the output, over i_new, kg·m²: swingInertia with the box's cross
+   * term. The cut takes this much away, so the output keeps the torque phase's i_new·T_in; the rest of the swing the
+   * oncoming element still has to take (inertiaCapacity).
+   */
+  private outputInertia(s: DrivetrainSolver): number {
+    const c = this.spec.pairCross[this.from * (this.G + 1) + this.target]!;
+    return Math.max(0, this.swingInertia(s) + (Number.isFinite(c) ? c : 0));
+  }
+
   private startShift(s: DrivetrainSolver, to: number, tIn: number): void {
     const swap = this.swapOf(this.gear, to);
     if (!swap) {
@@ -628,7 +644,7 @@ export class AutomaticControl {
             this.enterFinish();
             return this.cut;
           }
-          this.cut = this.reducing(s) ? (j * this.gap0) / t.inertiaS : 0;
+          this.cut = this.reducing(s) ? (this.outputInertia(s) * this.gap0) / t.inertiaS : 0;
           return this.cut;
         }
         // Power-on downshift: the offgoing element slips so the input rises to the new speed in downInertiaS.
@@ -681,11 +697,12 @@ export class AutomaticControl {
 
   /** The oncoming element's capacity for the inertia phase: what it holds at the input torque, plus the input's slowing. */
   private inertiaCapacity(s: DrivetrainSolver, to: number, on: number, gap: number, seconds: number): number {
-    const swing = (this.swingInertia(s) * Math.abs(gap)) / seconds;
+    const j = this.swingInertia(s);
     const drive = Math.max(this.tIn0, 0);
-    // With the cut, the engine itself gives back the input's slowing; the clutch holds what it held.
-    const extra = this.phase === 'torque' && this.reducing(s) ? 0 : swing;
-    return this.holdOf(to, on) * (drive + extra);
+    // With the cut, the engine gives back the part of the input's slowing that would reach the output; the element
+    // holds what it held, plus the part the box's own members take on their way (outputInertia).
+    const cut = this.phase === 'torque' && this.reducing(s) ? this.outputInertia(s) : 0;
+    return this.holdOf(to, on) * (drive + (Math.max(0, j - cut) * Math.abs(gap)) / seconds);
   }
 
   /** The cut works only with the engine on the input: the lock-up shut. Through the open converter it would only slow the pump. */
