@@ -238,6 +238,7 @@ export class SumpMode {
     // inactive here (EnginesSection.time) and come back after.
     s.useKeys();
     s.ctx.time.refresh();
+    s.syncSlowTool();
     panels.relayout();
   }
 

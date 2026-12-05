@@ -159,9 +159,17 @@ export class EnginesSection implements Section {
     this.ctx.panels.relayout();
     this.useKeys();
     this.applyView(view.mode);
-    $('slow-tool').hidden = time.mode !== 'slow';
+    this.syncSlowTool();
     // The oil page's lap holds the crank itself.
     if (!this.sump.on) this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+  }
+
+  /**
+   * The slow mode's revs beside the speeds: shown in slow motion, but not on the oil page, whose lap keeps its own
+   * clock and leaves the slow mode inactive while it waits for the next page.
+   */
+  syncSlowTool(): void {
+    $('slow-tool').hidden = this.ctx.time.mode !== 'slow' || this.sump.on;
   }
 
   /** The keys of the page shown: the oil page's own over the engines'. */
@@ -369,7 +377,7 @@ export class EnginesSection implements Section {
     });
     time.onChange((mode) => {
       if (this.away) return;
-      $('slow-tool').hidden = mode !== 'slow';
+      this.syncSlowTool();
       this.drive.lock(mode === 'slow' ? this.slowRpm : null);
     });
     $<HTMLInputElement>('slow-rpm').addEventListener('input', (event) => {
