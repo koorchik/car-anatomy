@@ -65,6 +65,25 @@ export const UI_EN: Record<string, string> = {
   'Сторінки цього розділу ще не готові. Поки що можна подивитися інші:': 'The pages of this section are not ready yet. Meanwhile, have a look at the others:',
   'За цією адресою нічого немає: можливо, посилання застаріло або в ньому помилка. Ось що є на сайті:': 'There is nothing at this address: the link may be out of date or mistyped. Here is what the site has:',
 
+  // What kind of model the site shows (src/shell/model-note.ts): the line under every panel's head and its card
+  'Модель, а не копія.': 'A model, not a replica.',
+  'Розрахункова модель механізму: розміри й цифри з даних виробника, форма деталей схематична.': 'A computational model of the mechanism: dimensions and figures from manufacturer data, schematic part shapes.',
+  'Що це за модель': 'What kind of model this is',
+  'Як і все на сайті, це розрахункова модель, а не копія конкретного авто: вона будується з кількох ключових розмірів, звірена з цифрами виробника, а форма деталей схематична.':
+    'Like everything on the site, this is a computational model, not a replica of a particular car: it is built from a few key dimensions and checked against the manufacturer’s figures, and the shapes of its parts are schematic.',
+  'Як влаштовані моделі на сайті': 'How the models on this site work',
+  'Модель, а не копія. Усе на сайті — розрахункові моделі механізмів: розміри, з яких вони будуються, і цифри, з якими їх звірено, взяті з даних виробника, а форма деталей схематична. Модель показує, як і чому механізм працює, але не відтворює конкретне авто до гвинтика. Це модель в інженерному сенсі, а не зменшена мініатюра.':
+    'A model, not a replica. Everything on the site is a computational model of a mechanism: the dimensions it is built from and the figures it is checked against come from manufacturer data, while the shapes of the parts are schematic. A model shows how and why a mechanism works, but does not reproduce a particular car down to the last bolt. It is a model in the engineering sense, not a scale miniature.',
+  'Що рахується': 'What is computed',
+  'Кінематика колінвала, клапанів, шестерень і важелів; сили інерції й вібрації; звук, синтезований із подій у циліндрах і трубах випуску без жодного запису; олива в піддоні на колі траси; трансмісія від маховика до коліс; шасі з перенесенням ваги й шинами. Цифри, графіки, звук і рух на екрані виходять із цих формул, а не з підставлених вручну таблиць.':
+    'The kinematics of crankshafts, valves, gears and suspension arms; inertia forces and vibration; sound synthesized from the events in the cylinders and exhaust pipes, without a single recording; oil in the pan around a lap of the track; the drivetrain from the flywheel to the wheels; the chassis with load transfer and tires. The figures, charts, sound and motion on screen come from these formulas, not from tables filled in by hand.',
+  'Що спрощено': 'What is simplified',
+  '3D — параметрична схема: її будують кілька ключових розмірів (діаметр і хід, колісна база, точки кріплення важелів), а деталі мають узагальнену форму, не скопійовану з заводських креслень. Де виробник не публікує точок кріплення чи інших розмірів, узято типову геометрію. Оцінки без першоджерела так і позначено: «не звірено».':
+    'The 3D is a parametric diagram: a few key dimensions build it (bore and stroke, wheelbase, suspension hardpoints), and the parts have generalized shapes, not copied from factory drawings. Where the manufacturer does not publish hardpoints or other dimensions, typical geometry is used. Estimates without a primary source are marked as such: «not verified».',
+  'Звідки цифри': 'Where the numbers come from',
+  'З даних виробника й першоджерел: технічних характеристик, сервісних матеріалів, наукових статей. Посилання стоять у статті кожної сторінки. Формули калібруються лише сталими, спільними для всіх двигунів і авто, без поправок під окрему цифру, тому розбіжність моделі із заводськими даними видно, а не сховано. Чого виробник не публікує, те виводиться з опублікованих цифр (так опір повітря виходить із максимальної швидкості) або береться типовим і позначається.':
+    'From manufacturer data and primary sources: specifications, service materials, research papers. The links are in each page’s article. The formulas are calibrated only with constants shared by all engines and cars, with no corrections for a single figure, so where the model departs from the factory data, it shows rather than hides. What the manufacturer does not publish is either derived from published figures (aerodynamic drag comes from the top speed this way) or taken as typical and marked.',
+
   // Parts of the 3D model (parts-info.ts)
   'Блок циліндрів': 'Cylinder block',
   'Основа двигуна. Тримає колінвал і циліндри, всередині проходять канали для оливи й охолоджувальної рідини.': 'The base of the engine. It holds the crankshaft and cylinders, and oil and coolant passages run through it.',

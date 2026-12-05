@@ -6,6 +6,7 @@
 
 import { LANGUAGE_GROUP_LABEL, LANGUAGE_LABELS } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { modelNoteHtml, modelsAboutHtml } from './model-note.ts';
 import type { ShellSlots, Slot, TableOverlay } from './section.ts';
 
 export function skeletonHtml(): string {
@@ -72,6 +73,7 @@ export function skeletonHtml(): string {
       <h2 id="panel-title"></h2>
       <button class="btn" id="panel-close" type="button">${t('Сховати')}</button>
     </div>
+    ${modelNoteHtml()}
     </aside>
 
   <aside class="results-panel" id="results-panel" aria-label="${t('Показники двигуна')}" hidden>
@@ -105,6 +107,17 @@ export function skeletonHtml(): string {
         <button class="btn" id="keys-help-close" type="button">${t('Закрити')}</button>
       </div>
       <div class="keys-help-body" id="keys-help-body"></div>
+    </div>
+  </div>
+
+  <div class="keys-help models-about" id="models-about" hidden role="dialog" aria-modal="true" aria-labelledby="models-about-title">
+    <div class="keys-help-card models-about-card">
+      <div class="sheet-head">
+        <h2 id="models-about-title">${t('Як влаштовані моделі на сайті')}</h2>
+        <button class="btn" id="models-about-close" type="button">${t('Закрити')}</button>
+      </div>
+      <div class="models-about-body">${modelsAboutHtml()}
+      </div>
     </div>
   </div>
 
@@ -162,6 +175,8 @@ export interface SkeletonElements {
   keysHelp: HTMLElement;
   keysHelpBody: HTMLElement;
   keysHelpClose: HTMLElement;
+  modelsAbout: HTMLElement;
+  modelsAboutClose: HTMLElement;
   notFound: HTMLElement;
 }
 
@@ -239,6 +254,8 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     keysHelp: $('#keys-help'),
     keysHelpBody: $('#keys-help-body'),
     keysHelpClose: $('#keys-help-close'),
+    modelsAbout: $('#models-about'),
+    modelsAboutClose: $('#models-about-close'),
     notFound: $('#not-found'),
   };
   return { slots, elements };
