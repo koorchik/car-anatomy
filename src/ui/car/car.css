@@ -689,3 +689,52 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
     line-height: 1.3;
   }
 }
+
+/* «The drive» (stage C6a): the lift's dash and caption (body.car-lift lays them out), with 0–100 and 100–0 where the
+ * lift has its wheels' figures, and the car picker in the caption. */
+
+#car-drive-toggle {
+  text-decoration: none;
+}
+
+.drive-launch[aria-pressed='true'] {
+  background: var(--ignition);
+  border-color: var(--ignition);
+  color: var(--petrol-deep);
+}
+
+.drive-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 6px;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.drive-pick select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--bone);
+  background: rgba(8, 28, 35, 0.9);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+
+.drive-caption .drive-note {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+.drive-launch kbd {
+  margin-left: 4px;
+}
+
+@media (max-width: 760px) {
+  .drive-caption .drive-note {
+    display: none;
+  }
+}

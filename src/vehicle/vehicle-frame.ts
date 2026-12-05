@@ -4,6 +4,8 @@
 // typed arrays, for postMessage. No DOM and no text.
 
 import type { ShiftPhase } from '../drivetrain/control/manual.ts';
+import type { LaunchPhase } from './launch-driver.ts';
+import { RoadChassis, newBodyPose, type BodyPose } from './road-chassis.ts';
 import type { VehicleLoad } from './vehicle-load.ts';
 import { WHEELS } from './wheel-bus.ts';
 
@@ -45,6 +47,12 @@ export interface VehicleFrame {
   phiDot: Float64Array;
   /** A car with an automatic (stage K12b, automatic-load.ts): the selector, the shift and the elements. */
   auto?: AutoFrame;
+  /** A car on the whole chassis (road-chassis.ts, stage C6a): where its body is and how it leans. */
+  body?: BodyPose;
+  /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
+  launch?: LaunchPhase;
+  /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
+  straight?: { to100: number; stopS: number; stopM: number };
 }
 
 /** What an automatic adds to the frame: the dash's selector and shift, the 3D's turbine and closed elements. */
@@ -125,5 +133,14 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   f.wheelRadius.set(bus.rEff.subarray(0, WHEELS));
   f.phi.set(s.phi);
   f.phiDot.set(s.phiDot);
+  if (chassis instanceof RoadChassis) f.body = chassis.pose(f.body ?? newBodyPose());
+  if (load.launch) f.launch = load.launch.phase;
+  const clock = load.clock;
+  if (clock) {
+    const st = (f.straight ??= { to100: Number.NaN, stopS: Number.NaN, stopM: Number.NaN });
+    st.to100 = clock.to100;
+    st.stopS = clock.stopS;
+    st.stopM = clock.stopM;
+  }
   return f;
 }

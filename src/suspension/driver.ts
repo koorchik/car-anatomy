@@ -121,6 +121,22 @@ export class CirclePath implements Path {
   }
 }
 
+/** The x axis, driven toward +x: the drive's straight (stage C6a). */
+export class StraightPath implements Path {
+  locate(x: number, y: number, out: PathPoint): PathPoint {
+    out.s = x;
+    // Left of the direction is +y, so the right is −y.
+    out.offset = -y;
+    return out;
+  }
+
+  point(s: number, out: Float64Array): Float64Array {
+    out[0] = s;
+    out[1] = 0;
+    return out;
+  }
+}
+
 /** Pure pursuit with an integral of the cross-track error, a steer limit and a steer rate limit. */
 export class PathFollower {
   readonly params: DriverParams;
@@ -146,6 +162,22 @@ export class PathFollower {
     this.steer = steer;
     this.integral = 0;
     this.offset = 0;
+  }
+
+  /** Numbers in snapshot(): the steer, the integral and the last offset. */
+  static readonly SNAPSHOT = 3;
+
+  /** The driver's state as flat numbers, for the hand-over between threads (stage C6a). */
+  snapshot(out: Float64Array, offset: number): void {
+    out[offset] = this.steer;
+    out[offset + 1] = this.integral;
+    out[offset + 2] = this.offset;
+  }
+
+  restore(from: Float64Array, offset: number): void {
+    this.steer = from[offset]!;
+    this.integral = from[offset + 1]!;
+    this.offset = from[offset + 2]!;
   }
 
   /** The steer for a car at (x, y) heading `yaw` at speed `u` turning at `yawRate`, after `dt` seconds of steering

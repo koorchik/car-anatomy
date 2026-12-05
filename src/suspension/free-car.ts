@@ -98,6 +98,11 @@ export interface FreeCarOptions {
   /** The rear road wheels' steer as a share of the front's (active rear steer: negative turns them the other way). */
   rearSteerShare?: number;
   wheelInertia?: number;
+  /** Each wheel's rolling radius, m, FL, FR, RL, RR: a drivetrain's (stage C6a), so its gears give the speeds they do on
+   *  the gearbox pages. The loaded radius at rest by default. */
+  radius?: ArrayLike<number>;
+  /** The wheels' bus to share: a drivetrain's (VehicleStep), so the chassis and the wheel step read one set of arrays. */
+  bus?: WheelBus;
   /** Terms turned off for the understeer breakdown (FreeCarTerms); all on by default. */
   terms?: Partial<FreeCarTerms>;
 }
@@ -151,7 +156,7 @@ export class FreeCar implements ChassisPort {
     this.chassis = chassis;
     this.sim = new ChassisSim(chassis);
     this.sim.externalForces = true;
-    this.bus = newWheelBus();
+    this.bus = options.bus ?? newWheelBus();
     this.tyre = options.tyre ?? chassisTyre(chassis);
     this.linear = options.linear ?? null;
     this.compliance = this.linear ? null : options.compliance === undefined ? COMPLIANCE_ILLUSTRATIVE : options.compliance;
@@ -167,7 +172,7 @@ export class FreeCar implements ChassisPort {
     for (let i = 0; i < WHEELS; i++) {
       const c = chassis.corners[i]!;
       // The loaded radius at rest: the wheel rolls on it (the tyre's own rolling radius is a little larger).
-      this.rEff[i] = c.restWheelZM;
+      this.rEff[i] = options.radius ? options.radius[i]! : c.restWheelZM;
       this.staticN[i] = c.staticN;
     }
     this.place(0, 0, 0, 0, 0);
@@ -262,9 +267,11 @@ export class FreeCar implements ChassisPort {
     }
   }
 
-  /** The tyre pass: each wheel's forces from its spin and velocity at the start of the step. */
-  private tyres(dt: number): void {
-    const bus = this.bus;
+  /**
+   * The tyre pass: each wheel's forces from its spin and velocity at the start of the step, on `bus`. A drivetrain's
+   * VehicleStep calls it in place of its own longitudinal pass (ChassisPort.tyrePass), so the tyres turn the car too.
+   */
+  tyrePass(bus: WheelBus, dt: number): void {
     const c = this.chassis.corners;
     const lin = this.linear;
     for (let i = 0; i < WHEELS; i++) {
@@ -367,7 +374,7 @@ export class FreeCar implements ChassisPort {
     if (this.sim.rolledOver) return;
     const bus = this.bus;
     this.preStep(bus);
-    this.tyres(dt);
+    this.tyrePass(bus, dt);
     stepWheels(bus, this.wheelInertia, dt);
     this.postStep(bus, dt);
   }

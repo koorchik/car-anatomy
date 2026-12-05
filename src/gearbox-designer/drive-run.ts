@@ -23,9 +23,9 @@ import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { tyreAt } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { driveCarById } from '../data/drive-cars.ts';
-import type { GearboxDesign } from './design.ts';
+import { runnable, type GearboxDesign } from './design.ts';
 import { designBuild, designLayout } from './to-spec.ts';
-import { designDifferential, designVehicle } from './vehicle.ts';
+import { designDifferential, designVehicle, type DesignEngine } from './vehicle.ts';
 import { G } from '../vehicle/constants.ts';
 
 const RPM = 30 / Math.PI;
@@ -54,16 +54,12 @@ function designCar(d: GearboxDesign): CarRecord {
   };
 }
 
-/**
- * Whether the whole core can drive the design: a layshaft box or a transaxle through its clutch and sleeves. A
- * dual-clutch box swaps two clutches and a dog box shifts flat with the ignition cut, which the scripted driver of
- * runs.ts does not do yet.
- */
-export const runnable = (d: GearboxDesign): boolean => d.type === 'layshaft' || d.type === 'transaxle';
+/** Whether the whole core can drive the design (design.ts: kept there so pages can ask without the core). */
+export { runnable };
 
-/** The design in its car as the core drives it. */
-export function designCarDrive(d: GearboxDesign): CarDrive {
-  const v = designVehicle(d);
+/** The design in its car as the core drives it; `engineOf`: an engine of the engine designer, as the car builder's. */
+export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDrive {
+  const v = designVehicle(d, engineOf);
   const car = designCar(d);
   const { box } = designBuild(d);
   const record = driveCarById(d.car);

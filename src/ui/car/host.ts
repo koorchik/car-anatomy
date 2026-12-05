@@ -7,6 +7,7 @@
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { isDriveRoute } from './overview-cars.ts';
 import type { CarSection } from './section.ts';
 
 /** The builder's page, fetched with its dictionaries the first time it is opened. */
@@ -98,7 +99,8 @@ export class CarHost implements Section {
 
   enter(route: Route, from: Route | null): void {
     this.onScreen = true;
-    const id: PageId = route.page === 'designer' ? 'designer' : 'overview';
+    // A build's drive (#/car/designer/<code>?m=drive) is the overview page's mode, not the builder (drive-mode.ts).
+    const id: PageId = route.page === 'designer' && !isDriveRoute(route) ? 'designer' : 'overview';
     this.wanted = id;
     if (id === 'designer' && !this.builder) {
       // The page shown stays until the builder's code is here.
@@ -106,7 +108,7 @@ export class CarHost implements Section {
         (module) => {
           this.builder ??= new module.CarDesignerPage();
           const current = this.ctx.router.current;
-          if (this.onScreen && this.wanted === 'designer' && current.section === 'car' && current.page === 'designer') this.enter(current, from);
+          if (this.onScreen && this.wanted === 'designer' && current.section === 'car' && current.page === 'designer' && !isDriveRoute(current)) this.enter(current, from);
         },
         (error: unknown) => console.error(error),
       );

@@ -543,11 +543,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
    * nothing), the instanced arms and bushes the halfshafts' system also holds (their other instances would draw too),
    * and with `light` (a phone, on the plan's 250 draws and 300 thousand triangles, which the overview's car nearly
    * fills) all but the halfshafts themselves: a transaxle (the 911) draws its shafts twice, the box's stubs and the
-   * axle's, each with its joints, and those joints alone would take the phone past its draws. A separate rear axle
-   * (the E30's) has no meshPower, so on a phone its crown wheel and pinion glow here with the halfshafts and the
-   * propshaft: the lift's caption names the final drive among the glowing parts.
+   * axle's, each with its joints, and those joints alone would take the phone past its draws; and even those only if
+   * they fit in `room` more draws. A separate rear axle (the E30's) has no meshPower, so on a phone its crown wheel and
+   * pinion glow here with the halfshafts and the propshaft: the lift's caption names the final drive among the glowing
+   * parts.
    */
-  glowPower(on: boolean, light = false): void {
+  glowPower(on: boolean, light = false, room = Number.POSITIVE_INFINITY): void {
     this.powerGlow?.dispose();
     this.powerGlow = null;
     if (!on) return;
@@ -565,7 +566,16 @@ export class CarAssembly implements SceneModel<CarFrame> {
         if (driven(key) && !skip(key, system) && part.mesh.layers.isEnabled(0)) parts.push(part);
       }
     }
-    if (parts.length) this.powerGlow = new HighlightOverlay(parts, POWER);
+    if (parts.length && (!light || parts.length <= room)) this.powerGlow = new HighlightOverlay(parts, POWER);
+  }
+
+  /** Meshes a frame draws now (detail.ts, drawn): what the phone's budget is counted in. */
+  drawnMeshes(): number {
+    let n = 0;
+    this.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && drawn(o)) n++;
+    });
+    return n;
   }
 
   /** The system tinted now. */

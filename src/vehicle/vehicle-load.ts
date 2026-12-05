@@ -10,8 +10,10 @@
 // active() is always true: the pedal asks the engine for torque, as an electronic throttle does, so in neutral a
 // floored pedal takes it to the limiter.
 //
-// The chassis is the road's (longitudinal.ts) or the lift's (lift.ts, stage C2: the wheels hang, and one wheel may be
-// braked on its own for the differential's demonstration); the rest of the step is the same on both.
+// The chassis is the road's (longitudinal.ts), the lift's (lift.ts, stage C2: the wheels hang, and one wheel may be
+// braked on its own for the differential's demonstration) or the whole chassis on the road (road-chassis.ts, stage
+// C6a: the suspension's free car with its combined tyres, the steering held by the automatic driver); the rest of the
+// step is the same on all three.
 //
 // Everything comes in as plain data (VehicleLoadSpec, built on the main thread by car-load.ts), so the audio thread
 // derives nothing. snapshot() and restore() carry the whole state between the worklet and the main-thread copy. No DOM
@@ -24,10 +26,13 @@ import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import { LaunchDriver, type LaunchSpec } from './launch-driver.ts';
 import { LiftChassis, type LiftSpec } from './lift.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
+import { RoadChassis, type RoadSpec } from './road-chassis.ts';
+import { StraightClock } from './straight-clock.ts';
 import { vehicleFrame, type VehicleFrame } from './vehicle-frame.ts';
-import { longitudinalOf, type Tyre } from './tyre.ts';
+import { longitudinalOf, type LongitudinalTyre, type Tyre } from './tyre.ts';
 import { VehicleStep } from './vehicle-step.ts';
 import { WHEELS } from './wheel-bus.ts';
 
@@ -39,7 +44,7 @@ export interface VehicleLoadSpec {
   /** The drivetrain with the crank outside it: its damper spring ends on CRANK_SLOT. */
   drivetrain: DrivetrainCore;
   /** On the road (the gearbox pages), or hanging on a lift (the car's «On the lift», lift.ts). */
-  chassis: { kind: 'longitudinal'; core: LongitudinalSpec } | { kind: 'lift'; core: LiftSpec };
+  chassis: { kind: 'longitudinal'; core: LongitudinalSpec } | { kind: 'lift'; core: LiftSpec } | { kind: 'road'; core: RoadSpec };
   /** Each wheel's tyre, FL, FR, RL, RR. */
   tyres: Tyre[];
   /** Each wheel with its tyre, hub and brake disc, kg·m². */
@@ -55,6 +60,8 @@ export interface VehicleLoadSpec {
   whine?: WhineSpec;
   /** The loose gears' rattle (gear-rattle.ts, stage 18b); absent: they make none. */
   rattle?: RattleSpec;
+  /** The straight's standing start and stop (launch-driver.ts, stage C6a); absent: the car has no such run. */
+  launch?: LaunchSpec;
 }
 
 export type VehicleCommand =
@@ -71,6 +78,8 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'teeth'; spur: boolean }
   /** One wheel's own brake, 0…1 of its floored torque, on top of the pedal (the lift's differential demonstration). */
   | { kind: 'vehicle'; action: 'wheelBrake'; wheel: number; value: number }
+  /** The straight's standing start and stop (launch-driver.ts): on starts it from a standstill, off gives the car back. */
+  | { kind: 'vehicle'; action: 'launch'; on: boolean }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -112,7 +121,7 @@ const HEAD = 4;
 export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly spec: VehicleLoadSpec;
   readonly vehicle: VehicleStep;
-  readonly chassis: LongitudinalChassis | LiftChassis;
+  readonly chassis: LongitudinalChassis | LiftChassis | RoadChassis;
   readonly control: ManualControl;
   /** The automated manual's actuator, on a box that has one (ManualSpec.amt); it drives `control` (control/amt.ts). */
   readonly amt: AmtControl | null;
@@ -133,12 +142,23 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly whine: GearWhine | null;
   /** The loose gears' rattle, when the spec has it. */
   readonly rattle: GearRattle | null;
+  /** The straight's run, when the spec has one, and the driven wheels' tyre it reads the grip of. */
+  readonly launch: LaunchDriver | null;
+  private readonly drivenTyre: LongitudinalTyre;
+  /** The straight's stopwatch, on a car that has the straight's run (straight-clock.ts). */
+  readonly clock: StraightClock | null;
 
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
-    this.chassis = spec.chassis.kind === 'lift' ? new LiftChassis(spec.chassis.core) : new LongitudinalChassis(spec.chassis.core);
+    const c = spec.chassis;
+    this.chassis = c.kind === 'lift' ? new LiftChassis(c.core) : c.kind === 'road' ? new RoadChassis(c.core) : new LongitudinalChassis(c.core);
     const tyres = spec.tyres.map(longitudinalOf);
-    this.vehicle = new VehicleStep({ core: spec.drivetrain, chassis: this.chassis, tyres, wheelInertia: spec.wheelInertia, propshaft: spec.propshaft });
+    this.launch = spec.launch ? new LaunchDriver(spec.launch) : null;
+    this.clock = spec.launch ? new StraightClock() : null;
+    this.drivenTyre = tyres[spec.launch?.driven[0] ?? 0]!;
+    // The whole chassis keeps the wheels' bus itself: the wheel step shares it.
+    const bus = this.chassis instanceof RoadChassis ? this.chassis.bus : undefined;
+    this.vehicle = new VehicleStep({ core: spec.drivetrain, chassis: this.chassis, tyres, wheelInertia: spec.wheelInertia, propshaft: spec.propshaft, bus });
     this.damper = spec.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
     if (this.damper < 0) throw new Error('vehicle: the drivetrain has no spring on the crank slot (anchorCrank)');
     this.control = new ManualControl(spec.control);
@@ -174,6 +194,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.pedal = input.pedal;
     s.anchorAngle[CRANK_SLOT] = this.crankAngle;
     s.anchorSpeed[CRANK_SLOT] = input.omega;
+    this.launch?.beforeControl(this.control, s, veh.bus, input, this.chassis.v, dt);
     if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
@@ -182,7 +203,10 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       const own = this.wheelBrake[i]! * floored[i]!;
       if (own > bus.brakeNm[i]!) bus.brakeNm[i] = own;
     }
+    this.launch?.afterControl(bus);
     veh.step(dt);
+    this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
+    this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
     this.rattle?.update(s, dt);
     const S = s.core.springs;
     // springApplied is what the damper passed to its anchor, the crank; braking the crank is positive here.
@@ -222,6 +246,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
 
   /** The rev matching's blip, when it asks for more than the driver's pedal (control/manual.ts). */
   engineRequest(): EngineRequest | null {
+    const run = this.launch?.engineRequest();
+    if (run) return run;
     const shift = this.amt?.engineRequest();
     if (shift) return shift;
     const blip = this.control.blip;
@@ -233,6 +259,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   command(cmd: LoadCommand): void {
     if (cmd.kind !== 'vehicle') return;
     const c = this.control;
+    // The visitor's own lever, clutch or brake ends the straight's run: the car is theirs again.
+    if (this.launch?.on && (cmd.action === 'gear' || cmd.action === 'clutch' || cmd.action === 'autoClutch' || (cmd.action === 'brake' && cmd.value > 0))) this.launch.stop(c);
     switch (cmd.action) {
       case 'gear': {
         const i = c.gearIndex(cmd.gear);
@@ -260,6 +288,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
         break;
       case 'wheelBrake':
         if (cmd.wheel >= 0 && cmd.wheel < WHEELS) this.wheelBrake[cmd.wheel] = Math.min(1, Math.max(0, cmd.value));
+        break;
+      case 'launch':
+        if (!this.launch) break;
+        if (cmd.on && Math.abs(this.chassis.v) < 0.1) this.launch.start(c);
+        else if (!cmd.on) this.launch.stop(c);
         break;
       case 'road':
         // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.
@@ -325,7 +358,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -339,6 +372,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
     values.set(this.wheelBrake, o);
     this.amt?.snapshot(values, o + WHEELS);
+    const run = o + WHEELS + (this.amt?.snapshotSize() ?? 0);
+    this.launch?.snapshot(values, run);
+    this.clock?.snapshot(values, run + LaunchDriver.SNAPSHOT);
     return { kind: 'vehicle', values };
   }
 
@@ -354,6 +390,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
     const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
     this.wheelBrake.set(v.subarray(o, o + WHEELS));
+    const run = o + WHEELS + (this.amt?.snapshotSize() ?? 0);
+    this.launch?.restore(v, run);
+    this.clock?.restore(v, run + LaunchDriver.SNAPSHOT);
     if (this.amt) {
       this.amt.restore(v, o + WHEELS);
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);

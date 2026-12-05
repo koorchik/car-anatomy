@@ -7,6 +7,11 @@ import type { WheelBus } from './wheel-bus.ts';
 export interface ChassisPort {
   /** Writes fz, vx, vy, camber, rEff and surfaceMu from the state at the start of the step. */
   preStep(bus: WheelBus): void;
+  /**
+   * A chassis that turns the car (FreeCar) runs the combined tyre itself, with the side forces and the aligning moments
+   * it needs; VehicleStep then calls this in place of its own longitudinal tyre pass. Writes fx, fy, mz and dFxdOmega.
+   */
+  tyrePass?(bus: WheelBus, dt: number): void;
   /** Moves the body with the tyre forces and the propshaft reaction. */
   postStep(bus: WheelBus, dt: number): void;
   /** Flat state for the hand-over between threads. */

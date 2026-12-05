@@ -30,6 +30,12 @@ export const GEAR_COUNTS: Readonly<Record<GearboxType, { min: number; max: numbe
 
 /** The final drive sits outside the box, in the rear axle behind a propshaft: a layshaft box's, and a dog box's. */
 export const axleOutside = (type: GearboxType): boolean => type === 'layshaft' || type === 'dog';
+/**
+ * Whether the whole core can drive the design: a layshaft box or a transaxle through its clutch and sleeves. A
+ * dual-clutch box swaps two clutches and a dog box shifts flat with the ignition cut, which the scripted driver of
+ * runs.ts and the straight's run (launch-driver.ts) do not do yet.
+ */
+export const runnable = (d: Pick<GearboxDesign, 'type'>): boolean => d.type === 'layshaft' || d.type === 'transaxle';
 /** A dog box's pairs are all spur and share one module, as on a motorcycle (layouts/sequential.ts). */
 export const helixOf = (d: Pick<GearboxDesign, 'type' | 'helix'>): number => (d.type === 'dog' ? 0 : d.helix);
 /** The module first gear's pair is cut with: a dog box has one module for every pair. */

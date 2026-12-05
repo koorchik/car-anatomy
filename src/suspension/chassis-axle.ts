@@ -197,6 +197,18 @@ function cornerPoint(spec: AxleSpec<CornerLinkage | PivotLinkage>, solver: Corne
   };
 }
 
+/** An axle's tables as plain data, for another thread (chassis-core.ts): ChassisAxle.fromCore needs no solve. */
+export interface ChassisAxleCore {
+  spec: AxleSpec<AnyAxleLinkage>;
+  bar: SwayBarSpec | null;
+  kind: 'corner' | 'beam';
+  travel0: number;
+  step: number;
+  n: number;
+  left: Float64Array;
+  right: Float64Array | null;
+}
+
 /** Both wheels of one axle of a chassis at a pair of travels. */
 export class ChassisAxle {
   readonly spec: AxleSpec<AnyAxleLinkage>;
@@ -253,6 +265,21 @@ export class ChassisAxle {
       this.left = pack(buildCorner(corner, bar), this.n);
       this.right = null;
     }
+  }
+
+  /** The tables as plain data (ChassisAxleCore); the corner's exact poses stay behind. */
+  toCore(): ChassisAxleCore {
+    return { spec: this.spec, bar: this.bar, kind: this.kind, travel0: this.travel0, step: this.step, n: this.n, left: this.left, right: this.right };
+  }
+
+  /**
+   * The axle from its tables alone, as the audio thread takes it: sample() reads the same numbers, and `corner` is null
+   * (nothing that runs a car asks for exact poses).
+   */
+  static fromCore(core: ChassisAxleCore): ChassisAxle {
+    const axle = Object.create(ChassisAxle.prototype) as ChassisAxle;
+    Object.assign(axle, { ...core, corner: null, rowL: new Float64Array(NF), rowR: new Float64Array(NF) });
+    return axle;
   }
 
   /** Both wheels at travels q_L, q_R into `l` and `r`. Linear (bilinear on a beam) between nodes and beyond the ends.

@@ -9,3 +9,8 @@ export const DEFAULT_CAR = OVERVIEW_CARS[0]!;
 
 /** The car an overview address asks for: its first word, if the overview shows that car. */
 export const overviewCarId = (path: readonly string[]): string => (path[0] && OVERVIEW_CARS.includes(path[0]) ? path[0] : DEFAULT_CAR);
+
+/** Whether an address of the car builder is a build's drive (#/car/designer/<code>?m=drive): the overview page shows it
+ *  (drive-mode.ts), not the builder (host.ts). */
+export const isDriveRoute = (route: { page: string; query: Readonly<Record<string, string | undefined>> }): boolean =>
+  route.page === 'designer' && route.query.m === 'drive';
