@@ -96,13 +96,13 @@
   }
 }
 
-@container topbar (min-width: 546px) and (max-width: 715px) {
+@container topbar (min-width: 680px) and (max-width: 735px) {
   .brand {
     display: none;
   }
 }
 
-@container topbar (max-width: 545px) {
+@container topbar (max-width: 679px) {
   .sections {
     display: none;
   }
