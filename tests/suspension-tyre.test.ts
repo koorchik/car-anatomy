@@ -746,6 +746,20 @@ describe('the brush picture of the patch', () => {
     expect(Math.abs(full - lateralPeak(tyre.set, 4000).alphaDeg)).toBeLessThan(1);
   });
 
+  it('carries the camber thrust the Magic Formula gives a rolling wheel, the way it leans', () => {
+    // Negative camber leans a left wheel's top towards the car, to its right, and the thrust pushes it right too.
+    for (const camberDeg of [-5, -2, 2, 3.5]) {
+      const p = patchAt(0, 4000, 0, camberDeg);
+      const thrust = tyrePoint(tyre.set, 4000, 0, 0, camberDeg * DEG).fy - tyrePoint(tyre.set, 4000, 0, 0, 0).fy;
+      expect(p.adhesion, `${camberDeg}°`).toBeLessThan(1);
+      expect(p.dirY, `${camberDeg}°`).toBe(camberDeg < 0 ? -1 : 1);
+      expect(p.forceN / Math.abs(thrust), `${camberDeg}°`).toBeCloseTo(1, 1);
+    }
+    // Leaning into the force adds to the slip angle's drag; leaning away takes from it.
+    expect(patchAt(3, 4000, 0, -2).phi).toBeGreaterThan(patchAt(3).phi);
+    expect(patchAt(3, 4000, 0, 2).phi).toBeLessThan(patchAt(3).phi);
+  });
+
   it('drags the tread the way the force pulls it, and shears it no more than the friction parabola allows', () => {
     expect(patchAt(4).dirY).toBe(-1);
     expect(patchAt(0, 4000, 0.05).dirX).toBe(1);

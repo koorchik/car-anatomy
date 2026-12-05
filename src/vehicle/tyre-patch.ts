@@ -6,7 +6,8 @@
 // Formula (tyre.ts), whose slip stiffnesses and peaks at the same load feed the brush, so both describe one tyre.
 //
 // Combined slip uses the similarity form: the slip vector is weighted by the stiffnesses along and across, and one
-// normalised slip φ sets the sticking share as for pure slip. An illustration, not a combined-slip model.
+// normalised slip φ sets the sticking share as for pure slip. Camber adds its thrust as the slip angle that would make
+// it. An illustration, not a combined-slip or camber model.
 //
 // Normalised along the patch: ξ runs 0 at the leading edge to 1 at the trailing edge. Shear per unit length, in units
 // of 3·μ·F_z/a: the friction limit is ξ·(1 − ξ) (the parabola), the sticking bristles carry φ·ξ, and they meet at
@@ -67,7 +68,12 @@ const mf = newMfForces();
 export function contactPatch(p: PatchInput): ContactPatch {
   const deflectionM = p.ktNm > 0 ? Math.max(0, p.fz) / p.ktNm : 0;
   const lengthM = patchLengthM(p.freeRadiusM, deflectionM);
+  // The camber thrust at zero slip, MF sign (+y, the wheel's left): this camber's zero-slip side force less the upright
+  // wheel's, so the files' ply steer and conicity stay out of the picture as they stay out of the toe numbers.
+  mfForces(p.set, 'left', 0, 0, 0, p.fz, 1, mf);
+  const upright = mf.fy;
   mfForces(p.set, 'left', 0, 0, inclinationOf('left', p.camber), p.fz, 1, mf);
+  const thrust = p.camber === 0 ? 0 : mf.fy - upright;
   // Stiffnesses and peaks of this load and camber (the Magic Formula's own), positive.
   const kx = Math.abs(mf.kx);
   const ky = Math.abs(mf.ky);
@@ -75,9 +81,11 @@ export function contactPatch(p: PatchInput): ContactPatch {
   const dy = Math.abs(mf.dy);
   const sx = p.kappa / (1 + p.kappa);
   const sy = Math.tan(p.alpha) / (1 + p.kappa);
-  // Force per unit of normalised slip in each direction; positive α drags the tread to −y.
+  // Force per unit of normalised slip in each direction; positive α drags the tread to −y. Camber drags it as the slip
+  // angle of the same thrust would: the brush's own camber shear is a parabola, not a line, but the scene quotes camber
+  // as slip angle, so the picture does the same (an illustration, like the combined slip).
   const ax = kx * sx;
-  const ay = -ky * sy;
+  const ay = -ky * sy + thrust;
   const pull = Math.hypot(ax, ay);
   const dirX = pull > 0 ? ax / pull : 0;
   const dirY = pull > 0 ? ay / pull : 0;
