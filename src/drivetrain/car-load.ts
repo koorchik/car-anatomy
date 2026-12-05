@@ -89,7 +89,11 @@ function dctCarSpec(cd: CarDrive, core: DrivetrainCore, gears: ManualSpec['gears
     limitRpm: cd.map.limitRpm,
     fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
   });
-  return { ...control, manual, map, radiusM, idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm };
+  const undriven = [FL, FR, RL, RR].filter((i) => !cd.driven.includes(i)) as [number, number];
+  return {
+    ...control, manual, map, radiusM, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
+    idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,
+  };
 }
 
 /** The car standing in neutral with the clutch up, as plain data for createLoad on either thread. */

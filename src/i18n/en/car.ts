@@ -272,6 +272,21 @@ export const CAR_EN: Record<string, string> = {
   'Пригальмувати ліве колесо': 'Brake the left wheel',
   'Гальмо лівого': 'Brake left',
   'Автозчеплення': 'Auto clutch',
+  'з двома зчепленнями, {n}-ступенева': 'dual-clutch, {n}-speed',
+  'Маховик крутить кошик двох мокрих зчеплень у картері коробки: одне веде вал непарних передач, друге — вал парних. Поки одне везе авто, на другому валу вже ввімкнено наступну передачу, тож перемикання — це обмін зчеплень без розриву тяги. Головна пара й диференціал у тому самому картері, тож від коробки одразу йдуть піввісі до коліс.':
+    'The flywheel turns the basket of two wet clutches in the gearbox case: one drives the shaft of the odd gears, the other the shaft of the even ones. While one drives the car, the next gear is already engaged on the other shaft, so a shift is a swap of the clutches with no break in the pull. The final drive and differential sit in the same case, so the halfshafts come straight out of the gearbox.',
+  'Коробка з двома зчепленнями: увімкнено — передачі вибирає вона сама (D), вимкнено — ви, кнопками передач або цифрами, як пелюстками (M)':
+    'Dual-clutch box: on, it picks the gears itself (D); off, you do, with the gear buttons or the digits, as with paddles (M)',
+  'Передачі: коробка (D)': 'Gears: the box (D)',
+  'Передачі: ви (M)': 'Gears: you (M)',
+  'Передачі: коробка': 'Gears: the box',
+  '{gear}, чекає {next}': '{gear}, {next} waiting',
+  'Перемикання без розриву тяги: наступна передача вже ввімкнена на другому валу, одне зчеплення стискається, друге відпускає, газ не знято.':
+    'A shift with no break in the pull: the next gear is already engaged on the other shaft, one clutch clamps as the other lets go, the throttle stays open.',
+  'Газ (пробіл) і гальмо (B): передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).':
+    'Gas (space) and brake (B): the box picks the gears (D), with the next one waiting on the other shaft. Switch off “Gears: the box” to shift yourself (1–{n}).',
+  'Передачі ваші (1–{n}), як пелюстками: коробка тримає передачу до відсічки, сама понижує лише перед зупинкою й відмовляє, якщо двигун вийшов би за межу обертів.':
+    'The gears are yours (1–{n}), as with paddles: the box holds a gear up to the limiter, shifts down by itself only before a stop, and refuses a downshift that would take the engine past its limit.',
   'Зчеплення': 'Clutch',
   'Педаль зчеплення': 'Clutch pedal',
   'авто': 'auto',

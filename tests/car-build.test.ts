@@ -82,7 +82,7 @@ describe('a donor as made', () => {
 describe('the odd presets', () => {
   it('put real units in real cars and say what goes wrong', () => {
     const odd = oddPresets();
-    expect(odd.map((p) => p.id)).toEqual(['w16-civic', 'e30-civic-engine', 'civic-slicks-dry']);
+    expect(odd.map((p) => p.id)).toEqual(['w16-civic', 'e30-civic-engine', 'civic-slicks-dry', 'gt4-slicks']);
     for (const p of odd) expect(isFactory(p.build)).toBe(false);
     const w16 = evaluateBuild(odd[0]!.build);
     expect(w16.massDeltaKg).toBeGreaterThan(150);

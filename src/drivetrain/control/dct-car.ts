@@ -17,7 +17,9 @@
 //   - a downshift the engine could not take below its rev limit is refused, as the PDK's unit refuses it;
 //   - in either mode the box shifts down before the engine lugs (LUG_SHARE of idle);
 //   - in the automatic mode (`auto`, the PDK's D) the box picks the gear by the shift map control/automatic.ts derives
-//     from the engine's full-load curve (shiftMap); in the manual mode (M, the paddles) the visitor does, and the box
+//     from the engine's full-load curve (shiftMap), read at the undriven wheels' speed (driven wheels spinning up call
+//     for no upshift: with no traction control the engine then sits on its limiter), and never shifts down into a gear
+//     whose engine speed would pass that gear's own full-pedal upshift; in the manual mode (M, the paddles) the visitor does, and the box
 //     holds the gear up to the rev limit, as the PDK of a GT car does. A driver in the load (the straight's run, the
 //     lap's driver) holds the lever in both: the map waits.
 // Plain numbers, no allocation per step, no text: it steps on the audio thread inside VehicleLoad.
@@ -36,8 +38,14 @@ export interface DctCarSpec extends DctControlSpec {
   manual: number[];
   /** Upshift and downshift lines of the automatic mode, road speeds of the driven wheels (shiftMap). */
   map: ShiftMap;
-  /** Rolling radius of the driven tyres, m, for the road speed the map reads. */
+  /** Rolling radius of the driven tyres, m. */
   radiusM: number;
+  /**
+   * The undriven wheels (WheelBus slots) and their rolling radius, m: the road speed the map reads, as the box's unit
+   * takes it from the wheel speed sensors, so driven wheels spinning up do not call for an upshift.
+   */
+  roadWheels: [number, number];
+  roadRadiusM: number;
   idleRpm: number;
   limitRpm: number;
   /** Engine torque under which a shift is a power-off one, N·m [estimate]. */
@@ -111,13 +119,14 @@ export class DctDrive {
     const sp = this.spec;
     const G = this.forward;
     const omegaOut = s.memberSpeed(sp.output);
-    const v = omegaOut * sp.radiusM;
+    const v = ((bus.omega[sp.roadWheels[0]]! + bus.omega[sp.roadWheels[1]]!) / 2) * sp.roadRadiusM;
+    const moving = omegaOut * sp.radiusM > MOVING;
     if (!this.active) {
       const inGear = this.boxGear(m.sleeve);
       const g = inGear >= 0 && inGear < G ? sp.gears[inGear]! : null;
       const held = !!g && s.state[g.synchro] === LOCKED && s.state[g.clutch] === LOCKED;
-      const cruising = held && m.phase === 'engaged' && m.clamp >= 1 && v > MOVING && input.state === 'running';
-      if (cruising && !leverHeld && (this.auto || inGear > 0)) this.choose(m, input, v, inGear);
+      const cruising = held && m.phase === 'engaged' && m.clamp >= 1 && moving && input.state === 'running';
+      if (cruising && !leverHeld && (this.auto || inGear > 0)) this.choose(m, input, v, inGear, omegaOut);
       if (cruising) this.refuseOverRev(m, omegaOut);
       const target = this.boxGear(m.target);
       if (cruising && target >= 0 && target < G && target !== inGear) {
@@ -163,6 +172,9 @@ export class DctDrive {
     // lock it. The lever's own gear waiting there is fine: the manual control takes it as its own.
     if (free >= 0 && ((target >= 0 && target !== free && sideOf(target) === sideOf(free)) || (inGear >= 0 && inGear !== free && sideOf(inGear) === sideOf(free)))) tcu.clearFree(s);
     if (target >= 0 && target === tcu.waiting && m.sleeve !== target) tcu.waiting = -1;
+    // In neutral nothing waits: the manual control closes its clutch there, which with a sleeve in on the free side
+    // would put that gear in.
+    if (m.target < 0 && free >= 0) tcu.clearFree(s);
     m.step(s, bus, input, dt);
     const now = this.boxGear(m.sleeve);
     const holds = now >= 0 && now < G && s.state[sp.gears[now]!.synchro] === LOCKED && m.target === m.sleeve;
@@ -180,14 +192,15 @@ export class DctDrive {
   }
 
   /** The automatic mode's gear, and the lug guard of both: the target the lever gets. */
-  private choose(m: ManualControl, input: CrankInput, v: number, g: number): void {
+  private choose(m: ManualControl, input: CrankInput, v: number, g: number, omegaOut: number): void {
     const sp = this.spec;
     const G = this.forward;
     let want = g;
     if (this.auto) {
       const map = sp.map;
       const pedal = input.pedal;
-      while (want > 0 && v < mapAt(map, map.down[want - 1]!, pedal)) want--;
+      // Down by the road's speed, but never into a gear that would turn the engine past its own full-pedal upshift.
+      while (want > 0 && v < mapAt(map, map.down[want - 1]!, pedal) && omegaOut * sp.gears[want - 1]!.ratio < map.fullRpm[want - 1]! * RAD) want--;
       if (want === g) while (want < G - 1 && v >= mapAt(map, map.up[want]!, pedal)) want++;
     } else if (g > 0 && input.omega < LUG_SHARE * sp.idleRpm * RAD) {
       want = g - 1;

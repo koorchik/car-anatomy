@@ -123,6 +123,8 @@ export class DctControl {
   private cut = 0;
   /** The offgoing clamp when the downshift's torque phase began. */
   private offStart = 0;
+  /** What the offgoing clutch carried when the upshift's torque phase began, N·m. */
+  private offNm = 0;
   /** The final target of a shift that goes through a gear between. */
   private goal = -1;
   private readonly G: number;
@@ -305,6 +307,7 @@ export class DctControl {
         this.gap0 = this.gap(s, this.target);
         if (up) {
           this.sign0 = Math.sign(s.torque[off]!) || 1;
+          this.offNm = Math.abs(s.torque[off]!);
           if (t.release === 'early') this.letGo(s);
           this.phase = 'torque';
         } else {
@@ -313,7 +316,9 @@ export class DctControl {
         }
         return 0;
       case 'torque': {
-        const goal = (1 + TORQUE_MARGIN) * Math.max(this.te0, 0);
+        // The torque to take over: the engine's, or what the offgoing clutch carries if that is more (an engine on its
+        // limiter gives next to nothing on the step the shift begins, while the clutch still carries the drive).
+        const goal = (1 + TORQUE_MARGIN) * Math.max(this.te0, this.offNm, 0);
         const ramp = this.timer / t.torqueS;
         this.cOn = Math.max(this.cOn, goal * Math.min(ramp, 1 + 0.5 * Math.max(0, ramp - 1)));
         s.command[on] = clamp(this.cOn / mu(on), s.command[on]!, 1);
@@ -422,7 +427,7 @@ export class DctControl {
     const v = [
       this.gear, this.waiting, this.want, this.target, this.from, DCT_PHASES.indexOf(this.phase), this.maxNm, this.off, this.on,
       this.outLeft, this.entering, this.timer, this.sign0, this.released ? 1 : 0, this.late, this.te0, this.tc0, this.gap0,
-      this.cOn, this.cOff, this.cut, this.offStart, this.goal, RELEASES.indexOf(this.tuning.release), 0,
+      this.cOn, this.cOff, this.cut, this.offStart, this.goal, RELEASES.indexOf(this.tuning.release), this.offNm,
     ];
     for (let i = 0; i < DCT_CONTROL_SIZE; i++) out[o + i] = v[i]!;
   }
@@ -453,5 +458,6 @@ export class DctControl {
     this.offStart = v(21);
     this.goal = v(22);
     this.tuning.release = RELEASES[v(23)] ?? 'zero';
+    this.offNm = v(24);
   }
 }

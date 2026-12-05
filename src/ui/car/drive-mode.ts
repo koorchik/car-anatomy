@@ -180,6 +180,7 @@ const dashHtml = (): string => `<section class="control-col lift-control" id="dr
         <button class="btn primary drive-launch" id="drive-launch" type="button" aria-pressed="false">${t('Розгін 0–100–0')} <kbd>L</kbd></button>
         <button class="btn drive-lap-gears" id="drive-lap-gears" type="button" aria-pressed="true" hidden>${t('Передачі: водій')}</button>
         <button class="btn lift-auto-clutch" id="drive-auto-clutch" type="button" aria-pressed="true">${t('Автозчеплення')}</button>
+        <button class="btn drive-dct-auto" id="drive-dct-auto" type="button" aria-pressed="true" hidden title="${t('Коробка з двома зчепленнями: увімкнено — передачі вибирає вона сама (D), вимкнено — ви, кнопками передач або цифрами, як пелюстками (M)')}">${t('Передачі: коробка')}</button>
       </div>
       <dl class="lift-wheels drive-figures" id="drive-straight-figures">
         <div><dt>0–100 ${t('км/год')}</dt><dd id="drive-to100">—</dd></div>
@@ -256,6 +257,9 @@ export class DriveMode {
   private brakeSent = -1;
   private brakeFilled = -1;
   private autoClutch = true;
+  /** A dual-clutch box (its control in the load spec): it has no clutch pedal, and it shifts itself (D) or the visitor does (M). */
+  private dual = false;
+  private boxShifts = true;
   private clutchKey = false;
   private clutchPointer = false;
   private clutchValue = 0;
@@ -340,6 +344,7 @@ export class DriveMode {
     });
     this.$('drive-launch').addEventListener('click', () => void this.launch());
     this.$('drive-auto-clutch').addEventListener('click', () => this.setAutoClutch(!this.autoClutch));
+    this.$('drive-dct-auto').addEventListener('click', () => this.setBoxShifts(!this.boxShifts));
     this.$<HTMLSelectElement>('drive-pick').addEventListener('change', (event) => {
       const value = (event.target as HTMLSelectElement).value;
       const build = value === 'build' ? storedBuild() : null;
@@ -430,6 +435,13 @@ export class DriveMode {
     this.clutchKey = this.clutchPointer = false;
     this.clutchValue = 0;
     this.clutchSent = this.clutchFilled = -1;
+    // A dual-clutch box has no clutch pedal: the pedal and the auto clutch give way to D and M.
+    this.dual = !!drive.spec.control.dct;
+    this.boxShifts = true;
+    this.$('drive-clutch').hidden = this.dual;
+    this.$('drive-auto-clutch').hidden = this.dual;
+    this.$('drive-dct-auto').hidden = !this.dual;
+    this.drawBoxShifts();
     this.drawAutoClutch();
     this.drawPicker();
     this.drawRoad();
@@ -597,8 +609,22 @@ export class DriveMode {
     drive.loadCommand({ kind: 'vehicle', action: 'launch', on: true });
   }
 
+  /** A dual-clutch box: it picks the gear by its map (D), or the visitor does (M, the gear buttons as paddles). */
+  private setBoxShifts(on: boolean): void {
+    if (!this.drive || !this.dual || on === this.boxShifts) return;
+    this.boxShifts = on;
+    this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'dctAuto', on });
+    this.drawBoxShifts();
+  }
+
+  private drawBoxShifts(): void {
+    const b = this.$('drive-dct-auto');
+    b.setAttribute('aria-pressed', String(this.boxShifts));
+    b.textContent = this.boxShifts ? t('Передачі: коробка (D)') : t('Передачі: ви (M)');
+  }
+
   private setAutoClutch(on: boolean): void {
-    if (!this.drive || on === this.autoClutch) return;
+    if (!this.drive || this.dual || on === this.autoClutch) return;
     if (!on) {
       const f = this.engineDrive?.snapshot().vehicle;
       this.clutchValue = Math.max(this.clutchValue, f ? clampPedal(f.clutch) : 0);
@@ -615,6 +641,7 @@ export class DriveMode {
   }
 
   private holdClutch(on: boolean, by: 'key' | 'pointer'): void {
+    if (this.dual) return;
     if (on) this.setAutoClutch(false);
     if (by === 'key') this.clutchKey = on;
     else this.clutchPointer = on;
@@ -785,7 +812,9 @@ export class DriveMode {
       this.$(id).textContent = text;
     };
     set('drive-kmh', 'kmh', num(Math.abs(v.speed) * 3.6));
-    set('drive-gear-now', 'gear', v.gear === v.selected ? v.gear : `${v.gear}→${v.selected}`);
+    // A dual-clutch box shows the gear waiting on the free side too: the swap goes there.
+    const waits = !!v.dct && v.dct.waiting !== 'N' && v.gear !== 'N' && v.gear === v.selected;
+    set('drive-gear-now', 'gear', v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear);
     set('drive-to100', 'to100', to100 === null ? '—' : t('{s} с', { s: num(to100, 2) }));
     set('drive-stop', 'stop', stopS === null || stopM === null ? '—' : t('{s} с, {m} м', { s: num(stopS, 2), m: num(stopM, 1) }));
     if (v.selected !== s.pressed) {
@@ -858,6 +887,8 @@ export class DriveMode {
         return t('Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.');
       case 'drive':
         return t('Повний газ: момент обмежує зчеплення шин із дорогою, а на нижчих передачах ще й те, що треба розкрутити двигун, вали й колеса.');
+      case 'swap':
+        return t('Перемикання без розриву тяги: наступна передача вже ввімкнена на другому валу, одне зчеплення стискається, друге відпускає, газ не знято.');
       case 'lift':
       case 'shift':
       case 'close':
@@ -873,6 +904,11 @@ export class DriveMode {
       return running
         ? t('Авто стоїть на прямій. Увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.')
         : t('Авто стоїть на старті прямої. Заведіть двигун (S), увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.');
+    }
+    if (this.dual) {
+      return this.boxShifts
+        ? t('Газ (пробіл) і гальмо (B): передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).', { n: String(this.drive!.cd.gears.length) })
+        : t('Передачі ваші (1–{n}), як пелюстками: коробка тримає передачу до відсічки, сама понижує лише перед зупинкою й відмовляє, якщо двигун вийшов би за межу обертів.', { n: String(this.drive!.cd.gears.length) });
     }
     return t('Газ (пробіл), гальмо (B), зчеплення (C), передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.', {
       n: String(this.drive!.cd.gears.length),
