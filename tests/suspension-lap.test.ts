@@ -1,17 +1,19 @@
-// The lap with weight transfer (src/suspension/lap.ts, level L2): the point lap stays the oil page's, the L2 lap keeps
-// every axle inside its friction ellipse, and at rest the friction circles are the lap's μ.
+// The lap with weight transfer (src/suspension/lap.ts, level L2): since stage C3a it is the site's canonical lap and the
+// oil page's, the point lap (L1) stays what it was bit for bit, the L2 lap keeps every axle inside its friction
+// ellipse, and its tyre is fitted so that the whole car holds the lap's μ on a skidpad and braking straight.
 
 import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
 import { SUMP_CARS, type SumpCar } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
-import { lapFor, lapPowertrain, testTrack } from '../src/lubrication/scenario.ts';
+import { lapFor, lapPowertrain, pointLapFor, testTrack } from '../src/lubrication/scenario.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import {
-  axleGripLimit, axleUsage, ESTIMATED_FRONT_TRANSFER_EXTRA, gripChassisFor, gripChassisOf, gripModel, traceUsage, transferLap,
+  axleGripLimit, axleUsage, ESTIMATED_FRONT_TRANSFER_EXTRA, gripChassisFor, gripChassisOf, gripModel, steadyLimits, traceUsage, transferLap,
   wheelLoads, type GripChassis,
 } from '../src/suspension/lap.ts';
+import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
 import { settle } from '../src/suspension/statics.ts';
 import { typicalChassis, type TypicalCar } from '../src/suspension/templates/typical-chassis.ts';
 import { G } from '../src/vehicle/constants.ts';
@@ -30,12 +32,12 @@ const designOf = (c: SumpCar) => designFromSpec(engineById(c.engineId)!);
 const hpOf = (c: SumpCar) => engineFacts(c.engineId)?.powerHp ?? null;
 
 const laps = new Map<string, { point: LapTrace; l2: LapTrace; gc: GripChassis }>();
-/** The oil page's lap and the L2 lap of the same car, engine and tyres. */
+/** The point lap and the L2 lap of the same car, engine and tyres. */
 function pair(c: SumpCar, tyre: TyreId): { point: LapTrace; l2: LapTrace; gc: GripChassis } {
   const key = `${c.car}/${tyre}`;
   let p = laps.get(key);
   if (!p) {
-    const point = lapFor(designOf(c), hpOf(c), c.vehicle, tyre);
+    const point = pointLapFor(designOf(c), hpOf(c), c.vehicle, tyre);
     const gc = gripChassisFor(recordOf(c), TYRES[tyre]);
     const l2 = transferLap(testTrack(), c.vehicle, TYRES[tyre], lapPowertrain(designOf(c), hpOf(c), c.vehicle), gc);
     p = { point, l2, gc };
@@ -57,26 +59,36 @@ const SEDAN: TypicalCar = {
 };
 
 describe('the point lap', () => {
-  it('is the oil page lap: same time, the trace bit for bit without a grip model', () => {
+  it('is simulateLap without a grip model, the trace bit for bit', () => {
     for (const c of SUMP_CARS) {
-      const page = lapFor(designOf(c), hpOf(c), c.vehicle, 'street');
+      const point = pointLapFor(designOf(c), hpOf(c), c.vehicle, 'street');
       const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
       const plain = simulateLap(testTrack(), c.vehicle, TYRES.street, pt, { grip: undefined });
-      expect(plain.lapTime).toBe(page.lapTime);
-      expect(plain.v).toEqual(page.v);
-      expect(plain.axF).toEqual(page.axF);
-      expect(pair(c, 'street').point.lapTime).toBe(page.lapTime);
+      expect(plain.lapTime).toBe(point.lapTime);
+      expect(plain.v).toEqual(point.v);
+      expect(plain.axF).toEqual(point.axF);
+      expect(pair(c, 'street').point.lapTime).toBe(point.lapTime);
     }
   });
 
-  it('is still the canonical lap: L2 becomes canonical only at stage C3a', () => {
-    expect(CANONICAL_LAP_LEVEL).toBe('L1');
+  it('is no longer the canonical lap: L2 is, since stage C3a, and the oil page laps it', () => {
+    expect(CANONICAL_LAP_LEVEL).toBe('L2');
+    for (const c of SUMP_CARS) {
+      for (const tyre of TYRE_IDS) {
+        const page = lapFor(designOf(c), hpOf(c), c.vehicle, tyre);
+        const { l2 } = pair(c, tyre);
+        expect(page.lapTime, `${c.car} ${tyre}`).toBe(l2.lapTime);
+        expect(page.v).toEqual(l2.v);
+        expect(page.axF).toEqual(l2.axF);
+      }
+    }
   });
 
-  it('asks more than the tyres have in the limit corners', () => {
+  it('asks the loaded wheels for more than their tyres have in the limit corners', () => {
+    // Its flat μ asks each wheel for force in proportion to its load (lap-wheels.ts, the point lap's split).
     for (const c of SUMP_CARS) {
       const { point, gc } = pair(c, 'street');
-      expect(maxOf(traceUsage(gc, point)), c.car).toBeGreaterThan(1.05);
+      expect(maxOf(traceWheelUsage(gc, point, 'load').worst), c.car).toBeGreaterThan(1.03);
     }
   });
 });
@@ -91,13 +103,29 @@ describe('the lap with weight transfer', () => {
     }
   });
 
-  it('is slower than the point lap, and the same car on better tyres is still faster', () => {
+  it('holds the lap\'s μ on a steady skidpad and braking straight, as the whole cars the μ comes from do', () => {
+    for (const c of SUMP_CARS) {
+      for (const tyre of TYRE_IDS) {
+        const held = steadyLimits(pair(c, tyre).gc);
+        expect(held.skidpad / (TYRES[tyre].mu * G), `${c.car} ${tyre}`).toBeCloseTo(1, 6);
+        expect(held.braking / (TYRES[tyre].mu * G), `${c.car} ${tyre}`).toBeCloseTo(1, 6);
+      }
+    }
+  });
+
+  it('differs from the point lap by what the transfer does beyond those: the driven wheels\' load on the way out', () => {
     for (const c of SUMP_CARS) {
       const times = TYRE_IDS.map((tyre) => pair(c, tyre).l2.lapTime);
-      TYRE_IDS.forEach((tyre, k) => expect(times[k]!, `${c.car} ${tyre}`).toBeGreaterThan(pair(c, tyre).point.lapTime));
+      // Within a few per cent of the point lap, and the same car on better tyres is still faster.
+      TYRE_IDS.forEach((tyre, k) => expect(Math.abs(times[k]! / pair(c, tyre).point.lapTime - 1), `${c.car} ${tyre}`).toBeLessThan(0.03));
       expect(times[1]!).toBeLessThan(times[0]!);
       expect(times[2]!).toBeLessThan(times[1]!);
     }
+    // Accelerating moves weight off the front: the front-driven Civic loses time, the rear-driven Camaro gains it.
+    const civic = SUMP_CARS.find((c) => c.car === 'civic-type-r-fk8')!;
+    const camaro = SUMP_CARS.find((c) => c.car === 'chevrolet-camaro-ss-gen6')!;
+    expect(pair(civic, 'street').l2.lapTime).toBeGreaterThan(pair(civic, 'street').point.lapTime);
+    expect(pair(camaro, 'street').l2.lapTime).toBeLessThan(pair(camaro, 'street').point.lapTime);
   });
 
   it('runs at the limit: somewhere the limiting axle is on its ellipse', () => {
@@ -171,11 +199,13 @@ describe('the lap with weight transfer', () => {
 });
 
 describe('friction circles and axle limits', () => {
-  it('match the lap\'s μ at rest: each wheel within its convexity, the four together 0–2 % under μ·m·g', () => {
+  it('are the fitted tyre\'s peak at rest: each wheel within its convexity, the four together 0–2 % under it times m·g', () => {
     for (const c of SUMP_CARS) {
       for (const tyre of TYRE_IDS) {
         const gc = gripChassisFor(recordOf(c), TYRES[tyre]);
-        const mu = TYRES[tyre].mu;
+        // Raised over the lap's μ by the fit (lapFitted): the whole car holds μ, each tyre at rest more.
+        const mu = gc.tyre.mu;
+        expect(mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
         const fz = [0, 0, 0, 0];
         wheelLoads(gc, 0, 0, 0, G, fz);
         // A wheel at the mean static load is the tyre's fit exactly.
@@ -209,7 +239,8 @@ describe('friction circles and axle limits', () => {
     const gc = gripChassisOf(chassis);
     expect(gc.transferFrom).toBe('roll-model');
     const rest = axleGripLimit(gc, 0, 0, 0);
-    expect((rest.lateralN[0] + rest.lateralN[1]) / (TYRES.street.mu * gc.massKg * G)).toBeGreaterThan(0.99);
+    expect((rest.lateralN[0] + rest.lateralN[1]) / (gc.tyre.mu * gc.massKg * G)).toBeGreaterThan(0.99);
+    expect(steadyLimits(gc).skidpad / (TYRES.street.mu * G)).toBeCloseTo(1, 6);
   });
 
   it('take a chassis\' transfer from its roll model: the steady wheel loads of ChassisSim', () => {
@@ -312,6 +343,6 @@ describe('time at distance', () => {
       }
     }
     // The two levels reach the same point of the track at different times: that is why pages pass ls=, not a time.
-    expect(timeAtDistance(l2, length / 2)).toBeGreaterThan(timeAtDistance(point, length / 2));
+    expect(Math.abs(timeAtDistance(l2, length / 2) - timeAtDistance(point, length / 2))).toBeGreaterThan(0.1);
   });
 });

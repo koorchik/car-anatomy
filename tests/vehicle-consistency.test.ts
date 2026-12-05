@@ -1,8 +1,9 @@
 // One car is one car in every section (whole-car plan, tests between the sections). Stage C4's part: a donor as made in
 // the car builder gives the gearbox section's 0–100 km/h and v_max for that car within 3 % and the oil page's lap
 // time; and in any build the gearbox model, the chassis model and the lap carry the same mass, tyre, tyre radius and
-// road load. Stage K7's part: a car the gearbox section drives laps on the oil page on its real gearbox (lap level
-// L1), and the oil page gives that gearbox page's top speed and 0–100.
+// road load. Stage K7's part: a car the gearbox section drives laps on the oil page on its real gearbox, and the oil
+// page gives that gearbox page's top speed and 0–100. Stage C3a's part: the canonical lap is L2, the oil page and the
+// suspensions' lap scene show one time for one car, and on that lap no wheel leaves its friction circle.
 
 import { describe, expect, it } from 'vitest';
 import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
@@ -16,13 +17,15 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
-import { lapFor, lapGearbox, lapPowertrain, lapTopSpeed, lapZeroTo100, testTrack } from '../src/lubrication/scenario.ts';
+import { lapFor, lapGearbox, lapLevelOf, lapPowertrain, lapTopSpeed, lapZeroTo100, pointLapFor, testTrack } from '../src/lubrication/scenario.ts';
 import { lapCarDrive } from '../src/data/car-drive.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
-import { simulateLap } from '../src/vehicle/lap.ts';
-import { TYRES } from '../src/vehicle/vehicle.ts';
+import { CANONICAL_LAP_LEVEL, simulateLap } from '../src/vehicle/lap.ts';
+import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
+import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
+import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
@@ -145,8 +148,46 @@ describe('the oil page and the gearbox page', () => {
   it.each(geared)('%s: the real gearbox changes the lap', (id) => {
     const { c, design, hp } = page(id);
     const { carId: _, ...generic } = c.vehicle;
+    // Both as point laps: the generic car has no record to transfer weight with.
     const ideal = simulateLap(testTrack(), generic, TYRES.street, lapPowertrain(design, hp, generic));
-    const real = lapFor(design, hp, c.vehicle, 'street');
+    const real = pointLapFor(design, hp, c.vehicle, 'street');
     expect(Math.abs(real.lapTime - ideal.lapTime)).toBeGreaterThan(0.2);
+  });
+});
+
+describe('the canonical lap (L2) across the pages', () => {
+  const designOf = (engineId: string) => designFromSpec(engineById(engineId)!);
+  const hpOf = (engineId: string) => engineFacts(engineId)?.powerHp ?? null;
+
+  it('is L2 for every car of the oil page, and the point lap only for a visitor\'s engine in the generic car', () => {
+    expect(CANONICAL_LAP_LEVEL).toBe('L2');
+    for (const c of SUMP_CARS) expect(lapLevelOf(c.vehicle), c.car).toBe('L2');
+    const { carId: _, ...generic } = SUMP_CARS[0]!.vehicle;
+    expect(lapLevelOf(generic)).toBe('L1');
+  });
+
+  it.each(SUMP_CARS.map((c) => c.car!))('%s: one lap time on the oil page and in the lap scene, on every tyre', (id) => {
+    const c = SUMP_CARS.find((x) => x.car === id)!;
+    for (const tyre of TYRE_IDS) {
+      const oil = lapFor(designOf(c.engineId), hpOf(c.engineId), c.vehicle, tyre);
+      const scene = lapSceneData(id, tyre);
+      expect(scene.transfer.trace.lapTime, tyre).toBe(oil.lapTime);
+    }
+    // And the car builder, on the car's own tyres, for a car it builds.
+    const donor = DONORS.find((d) => d.id === id);
+    if (donor) {
+      const oil = lapFor(designOf(donor.engine), hpOf(donor.engine), vehicleSpec(donor), donor.tyre.id);
+      expect(evaluateBuild(factoryBuild(id)).lapTimeS).toBe(oil.lapTime);
+    }
+  });
+
+  it.each(SUMP_CARS.map((c) => c.car!))('%s: the loads rebuilt from the L2 trace keep every wheel in its friction circle within 1e-3', (id) => {
+    for (const tyre of TYRE_IDS) {
+      const d = lapSceneData(id, tyre);
+      const { worst } = traceWheelUsage(d.gc, d.transfer.trace, 'grip');
+      let most = 0;
+      for (let i = 0; i < worst.length; i++) most = Math.max(most, worst[i]!);
+      expect(most, tyre).toBeLessThanOrEqual(1 + 1e-3);
+    }
   });
 });

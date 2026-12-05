@@ -1,9 +1,11 @@
 // The oil-on-track page (`#/sump`) inside the engines section: its own panel, dash and summary, the X-ray with the oil
 // layer on. The page's code is a chunk of its own (chunks.ts) and loads the first time the page is visited.
 
+import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { SystemLayer } from '../../scene/systems/layer.ts';
 import { t } from '../../i18n/t.ts';
+import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import type { SumpHost, SumpPage } from '../sump/sump-page.ts';
 import { SUMP } from './chunks.ts';
 import { $ } from './dom.ts';
@@ -24,6 +26,8 @@ export class SumpMode {
   private explodeBefore = 0;
   /** The page wants its engine heard: a start that lands after the page has gone or gone quiet is dropped. */
   private soundWanted = false;
+  /** The torque map the lap-trace load on the crank was built for, or null while none is on it. */
+  private lapMap: EngineTorqueMap | null = null;
 
   constructor(section: EnginesSection) {
     this.section = section;
@@ -40,10 +44,13 @@ export class SumpMode {
         $('engine-sub').textContent = sub;
         document.title = t('{title}. Анатомія авто', { title });
       },
-      sound: (rpm, throttle) => {
+      // The lap drives the engine under load (lap-trace-load.ts), not through drive.lock: the locked path has no boost.
+      sound: (lap) => {
         const drive = s.drive;
-        this.soundWanted = rpm !== null;
-        if (rpm === null) {
+        const was = this.soundWanted;
+        this.soundWanted = lap !== null;
+        if (lap === null) {
+          this.dropLapLoad();
           drive.lock(null);
           drive.setPedal(0);
           drive.stop();
@@ -57,8 +64,20 @@ export class SumpMode {
             if (this.soundWanted && this.on) drive.start();
           });
         }
-        drive.lock(rpm === 'idle' ? null : rpm);
-        drive.setPedal(rpm === 'idle' ? 0 : throttle);
+        if (!was) drive.lock(null);
+        if (lap === 'idle') {
+          // The car stands: the engine idles on its own with the pedal up.
+          if (this.lapMap) drive.loadCommand({ kind: 'lap-trace', action: 'off' });
+          drive.setPedal(0);
+          return;
+        }
+        if (lap.map !== this.lapMap) {
+          this.lapMap = lap.map;
+          drive.setTorqueMap(lap.map);
+          drive.setLoad(lapTraceSpec(lap.map));
+        }
+        drive.setPedal(lap.throttle);
+        drive.loadCommand({ kind: 'lap-trace', action: 'follow', rpm: lap.rpm, rate: lap.rate, throttle: lap.throttle });
       },
       oilSupply(share) {
         s.features.systems.sim.oilSupply = share;
@@ -67,6 +86,14 @@ export class SumpMode {
         s.model?.setFailure(part);
       },
     };
+  }
+
+  /** Takes the lap-trace load off the crank, if the page put one there. */
+  private dropLapLoad(): void {
+    if (!this.lapMap) return;
+    this.lapMap = null;
+    this.section.drive.setLoad(null);
+    this.section.drive.setTorqueMap(null);
   }
 
   /** Looks at the bottom half of the engine, where the oil is: the oil page's home view. */
@@ -99,7 +126,7 @@ export class SumpMode {
       $('variants').hidden = true;
       s.ctx.slots.panelTitle.textContent = t('Олива на треку');
       for (const id of ['prev', 'next', 'to-designer']) $(id).hidden = true;
-      // The lap drives the engine through drive.lock, which a dyno load would fight.
+      // The lap puts its own load on the crank (lap-trace-load.ts), in place of the dyno's.
       dyno?.setActive(false);
       this.forcesBefore = balance?.isOn ?? false;
       balance?.show(false);
@@ -120,6 +147,7 @@ export class SumpMode {
     } else {
       this.page?.leave();
       this.soundWanted = false;
+      this.dropLapLoad();
       s.drive.lock(time.mode === 'slow' ? s.slowRpm : null);
       // The next engine is built with these.
       view.set(this.viewBefore);

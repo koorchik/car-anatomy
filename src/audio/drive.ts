@@ -353,6 +353,8 @@ export class Drive {
     this.post({ type: 'loadCommand', command });
     // A car keeps its controls in its state (loadRestore); the dyno's lasting modes are replayed.
     if (command.kind === 'dyno' && (command.action === 'hold' || command.action === 'off' || command.action === 'free')) this.keptCommand = command;
+    // The lap's last command, so an audio thread that starts between two of them follows the lap at once.
+    if (command.kind === 'lap-trace') this.keptCommand = command;
   }
 
   private coupleLocal(newLoad: boolean): void {

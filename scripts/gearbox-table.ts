@@ -19,7 +19,8 @@ import { engineFacts } from '../src/data/engines.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, lapFor, lapPowertrain, lapTopSpeed, testTrack } from '../src/lubrication/scenario.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
-import { simulateLap, type LapTrace } from '../src/vehicle/lap.ts';
+import { CANONICAL_LAP_LEVEL, type LapTrace } from '../src/vehicle/lap.ts';
+import { gripChassisFor, transferLap } from '../src/suspension/lap.ts';
 import type { DriveSample } from '../src/vehicle/powertrain.ts';
 import { TYRES } from '../src/vehicle/vehicle.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
@@ -231,11 +232,11 @@ function printLap(drive: DriveCar): void {
   const realPt = lapPowertrain(design, hp, real);
   const idealPt = lapPowertrain(design, hp, generic);
   const withReal = lapFor(design, hp, real, tyre);
-  const withIdeal = simulateLap(testTrack(), generic, TYRES[tyre], idealPt);
+  const withIdeal = transferLap(testTrack(), generic, TYRES[tyre], idealPt, gripChassisFor(car, TYRES[tyre]));
   const gears = (trace: LapTrace) => [...new Set(trace.gear)].sort().join('');
   const vmax = (trace: LapTrace) => (Math.max(...trace.v) * 3.6).toFixed(1);
   console.log(`
-on the canonical lap (L1, ${tyre} tyres): real gearbox ${withReal.lapTime.toFixed(2)} s, stand-in box ${withIdeal.lapTime.toFixed(2)} s, ` +
+on the canonical lap (${CANONICAL_LAP_LEVEL}, ${tyre} tyres): real gearbox ${withReal.lapTime.toFixed(2)} s, stand-in box ${withIdeal.lapTime.toFixed(2)} s, ` +
     `difference ${(withReal.lapTime - withIdeal.lapTime).toFixed(2)} s`);
   console.log(`  fastest on the lap ${vmax(withReal)} / ${vmax(withIdeal)} km/h, gears used ${gears(withReal)} / ${gears(withIdeal)}`);
   const a = sectorTimes(withReal);

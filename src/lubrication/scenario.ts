@@ -1,7 +1,11 @@
 // One engine in one car on the test circuit: the lap, the oil model's setup, and the run. Shared by the page, the
 // comparison table, the designer's track widget, the tests and scripts/sump-table.ts, so all of them agree.
+// The lap is the site's canonical one (CANONICAL_LAP_LEVEL, L2 from stage C3a): weight transfer from the car's record
+// (src/suspension/lap.ts). The generic car (an engine from the catalogue outside the page's cars, or from the
+// designer) has no record to transfer weight with and laps as a point mass (L1); the page says which.
 
 import { lapCarDrive } from '../data/car-drive.ts';
+import { CARS } from '../data/cars.ts';
 import type { Design } from '../designer/design.ts';
 import { drivetrainPowertrain } from '../drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../drivetrain/runs.ts';
@@ -9,7 +13,8 @@ import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
 import type { WellPlace } from '../systems/sump.ts';
-import { simulateLap, type LapTrace } from '../vehicle/lap.ts';
+import { gripChassisFor, transferLap } from '../suspension/lap.ts';
+import { CANONICAL_LAP_LEVEL, simulateLap, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { idealGearbox, topSpeed, type DriveSample, type Powertrain } from '../vehicle/powertrain.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../vehicle/track.ts';
 import { dragForce, TYRES, type TyreId, type VehicleSpec } from '../vehicle/vehicle.ts';
@@ -48,15 +53,32 @@ export function lapPowertrain(design: Design, publishedHp: number | null, car: V
   });
 }
 
-/** The lap of this car with this engine on these tyres. Cached: the oil runs share it. */
-export function lapFor(design: Design, publishedHp: number | null, car: VehicleSpec, tyre: TyreId): LapTrace {
-  const key = JSON.stringify([design, publishedHp, car, tyre]);
+/**
+ * The level of the lap this car gets: the canonical one for a car with a record, the point lap (L1) for the generic car
+ * (an engine outside the page's cars), which has no centre of mass, wheelbase or tracks to transfer weight with.
+ */
+export const lapLevelOf = (car: VehicleSpec): LapLevel => (car.carId && CARS[car.carId] ? CANONICAL_LAP_LEVEL : 'L1');
+
+function cachedLap(level: LapLevel, design: Design, publishedHp: number | null, car: VehicleSpec, tyre: TyreId): LapTrace {
+  const key = JSON.stringify([level, design, publishedHp, car, tyre]);
   const hit = laps.get(key);
   if (hit) return hit;
-  const lap = simulateLap(testTrack(), car, TYRES[tyre], lapPowertrain(design, publishedHp, car));
+  const pt = lapPowertrain(design, publishedHp, car);
+  const record = level === 'L2' && car.carId ? CARS[car.carId] : undefined;
+  const lap = record ? transferLap(testTrack(), car, TYRES[tyre], pt, gripChassisFor(record, TYRES[tyre])) : simulateLap(testTrack(), car, TYRES[tyre], pt);
   if (laps.size > 24) laps.clear();
   laps.set(key, lap);
   return lap;
+}
+
+/** The lap of this car with this engine on these tyres, at its level (lapLevelOf). Cached: the oil runs share it. */
+export function lapFor(design: Design, publishedHp: number | null, car: VehicleSpec, tyre: TyreId): LapTrace {
+  return cachedLap(lapLevelOf(car), design, publishedHp, car, tyre);
+}
+
+/** The same car's point lap (L1), with no weight transfer: the lesson of the suspensions' lap scene. */
+export function pointLapFor(design: Design, publishedHp: number | null, car: VehicleSpec, tyre: TyreId): LapTrace {
+  return cachedLap('L1', design, publishedHp, car, tyre);
 }
 
 /** The gearbox the lap drives, as the oil page names it. */

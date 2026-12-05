@@ -1,5 +1,6 @@
-// The lap scene (stage P10): its point lap is the oil page's, red friction circles come only from the point lap, the
-// circles at rest are the lap's μ, and the moments of the largest transfer are real, distinct places of the lap.
+// The lap scene (stage P10): its lap with transfer is the oil page's (the canonical lap since stage C3a), red friction
+// circles come only from the point lap, the circles at rest are the fitted tyre's peak (the whole car holds the lap's μ),
+// and the moments of the largest transfer are real, distinct places of the lap.
 
 import { describe, expect, it } from 'vitest';
 import { engineById, engineFacts } from '../src/data/engines.ts';
@@ -35,13 +36,13 @@ describe('the lap scene', () => {
     expect(SUMP_CARS[0]!.car).toBe('chevrolet-camaro-ss-gen6');
   });
 
-  it('shows the oil page\'s lap time for the point lap, on every car and tyre', () => {
+  it('shows the oil page\'s lap time for the lap with transfer, on every car and tyre', () => {
     for (const c of SUMP_CARS) {
       for (const tyre of TYRE_IDS) {
         const page = lapFor(designFromSpec(engineById(c.engineId)!), engineFacts(c.engineId)?.powerHp ?? null, c.vehicle, tyre);
         const d = data(c.car!, tyre);
-        expect(d.point.trace.lapTime, `${c.car} ${tyre}`).toBe(page.lapTime);
-        expect(d.transfer.trace.lapTime).toBeGreaterThan(d.point.trace.lapTime);
+        expect(d.transfer.trace.lapTime, `${c.car} ${tyre}`).toBe(page.lapTime);
+        expect(d.point.trace.lapTime).not.toBe(d.transfer.trace.lapTime);
       }
     }
   });
@@ -51,7 +52,9 @@ describe('the lap scene', () => {
       for (const tyre of TYRE_IDS) {
         const d = data(c.car!, tyre);
         expect(max(d.transfer.worst), `${c.car} ${tyre} with transfer`).toBeLessThanOrEqual(OVERFULL);
-        expect(max(d.point.worst), `${c.car} ${tyre} point`).toBeGreaterThan(OVERFULL);
+        // On the slicks, whose load sensitivity is illustrative and whose fitted peak is the highest, the point lap
+        // may stay within a per cent of its circles.
+        if (tyre !== 'slick') expect(max(d.point.worst), `${c.car} ${tyre} point`).toBeGreaterThan(OVERFULL);
       }
     }
   });
@@ -91,13 +94,14 @@ describe('the lap scene', () => {
     }
   });
 
-  it('has the friction circles of every car match the lap\'s μ at rest', () => {
+  it('has the friction circles of every car at the fitted tyre\'s peak at rest, at or above the lap\'s μ', () => {
     for (const c of SUMP_CARS) {
       for (const tyre of TYRE_IDS) {
         const gc = data(c.car!, tyre).gc;
+        expect(gc.tyre.mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
         const w = wheelGrip(gc, 0, 0, 0, G, 'grip', newWheelGrip());
         for (let k = 0; k < 4; k++) {
-          expect(Math.abs(w.dy[k]! / w.fz[k]! / TYRES[tyre].mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
+          expect(Math.abs(w.dy[k]! / w.fz[k]! / gc.tyre.mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
           // Standing, the driven wheels only hold the rolling resistance.
           expect(w.usage[k]!).toBeLessThan(0.03);
         }
