@@ -395,7 +395,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
    * mesh draws once more, so the glow leaves out what costs most and says least: the tyres (on the lift they carry
    * nothing), the instanced arms and bushes the halfshafts' system also holds (their other instances would draw too),
    * and with `light` (a phone, on the plan's 250 draws and 300 thousand triangles, which the overview's car nearly
-   * fills) all but the halfshafts and their joints.
+   * fills) all but the halfshafts themselves: a transaxle (the 911) draws its shafts twice, the box's stubs and the
+   * axle's, each with its joints, and those joints alone would take the phone past its draws.
    */
   glowPower(on: boolean, light = false): void {
     this.powerGlow?.dispose();
@@ -405,7 +406,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     const driven = (key: string): boolean => this.car.drive === 'awd' || key.startsWith(`susp.${axle}.`) || key.startsWith('gbx-');
     const keyOf = (p: SystemPart): string => (p.mesh.userData.part as string | undefined) ?? '';
     const skip = (key: string): boolean =>
-      key === 'gbx-final-drive' || /\.tyre$/.test(key) || (light && /\.cv-boot$/.test(key));
+      key === 'gbx-final-drive' || /\.tyre$/.test(key) || (light && /cv-/.test(key));
     const parts: SystemPart[] = [];
     const systems: CarSystem[] = light ? ['halfshafts'] : ['final-drive', 'halfshafts', 'wheels'];
     for (const system of systems) {
