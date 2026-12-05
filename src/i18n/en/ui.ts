@@ -60,6 +60,8 @@ export const UI_EN: Record<string, string> = {
   '{s} с': '{s} s',
   'Такої сторінки немає': 'There is no such page',
   'Цей розділ ще готуємо': 'This section is still in the works',
+  'Такої сторінки немає. Анатомія авто': 'There is no such page. Car Anatomy',
+  'Цей розділ ще готуємо. Анатомія авто': 'This section is still in the works. Car Anatomy',
   'Сторінки цього розділу ще не готові. Поки що можна подивитися інші:': 'The pages of this section are not ready yet. Meanwhile, have a look at the others:',
   'За цією адресою нічого немає: можливо, посилання застаріло або в ньому помилка. Ось що є на сайті:': 'There is nothing at this address: the link may be out of date or mistyped. Here is what the site has:',
 
