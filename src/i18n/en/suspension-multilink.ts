@@ -13,8 +13,8 @@ export const SUSPENSION_MULTILINK_EN: Record<string, string> = {
     'Versions under 90 kW get another rear axle, 38 kg: a transverse profile that works in torsion, that is a twist beam. So one model rides on two different rear suspensions.',
   'Ззаду нова для Type R багаторичажна вісь: верхні, нижні й поздовжні важелі — жорсткі деталі, зроблені лише для цього авто.':
     'At the rear, a multi-link axle new to the Type R: the upper, lower and trailing arms are stiff parts made for this car alone.',
-  'За словами Honda, ця вісь робить авто стійкішим на гальмуванні й зменшує загальний крен кузова, тож гальмувати можна пізніше, а повороти проходити швидше.':
-    'Honda says this axle makes the car steadier under braking and cuts the body’s overall roll, so it can brake later and corner faster.',
+  'За словами Honda, ця вісь робить авто стійкішим на гальмуванні й зменшує загальний крен кузова, а разом із нижчим центром мас і ширшою колією дає змогу гальмувати пізніше й проходити повороти швидше.':
+    'Honda says this axle makes the car steadier under braking and cuts the body’s overall roll, and together with the lower center of mass and the wider track it lets the car brake later and corner faster.',
   'Про багаторичажну підвіску': 'About the multi-link suspension',
   'Кожен поперечний важіль тут розділено на дві окремі тяги, кожна зі своїм шарніром на кулаці, а п’ята тяга задає сходження. Тяги пари сходяться не на кулаці, а в уявній точці поза ним, тож вісь, навколо якої хитається кулак, можна поставити там, куди справжня кульова опора не дістала б: усередину гальмівного диска або під саму пляму контакту.': 'Each control arm is split here into two separate links, each with its own joint on the knuckle, and a fifth link sets the toe. The links of a pair meet not on the knuckle but at a virtual point beyond it, so the axis the knuckle swings about can be placed where a real ball joint could not reach: inside the brake rotor, or right under the contact patch.',
   'П’ять тяг, один рух': 'Five links, one motion',
