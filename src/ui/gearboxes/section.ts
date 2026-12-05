@@ -22,7 +22,6 @@ import { driveCarById } from '../../data/drive-cars.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import type { GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
-import type { LayshaftDesc } from '../../drivetrain/layouts/layshaft.ts';
 import { TableDrive } from '../../drivetrain/table-drive.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
@@ -275,7 +274,7 @@ export class GearboxSection implements Section {
       } else {
         this.closeDemo();
         this.closeCarDemo();
-        // One asked for on a page without the car (the transaxle) is dropped with the address, not run later.
+        // One asked for on a page without a car to drive is dropped with the address, not run later.
         this.pendingCarDemo = null;
       }
     }
@@ -402,8 +401,7 @@ export class GearboxSection implements Section {
           engine: `<a href="#/engines/${car.engine}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0) })}</a>`,
         })
       : record.name;
-    // The car mode drives the page's car: a box without one stays on the table, and so does a transaxle, whose final
-    // drive is in its own case and not yet on the car's drivetrain.
+    // The car mode drives the page's car: a box without one, or a car without dynamics, stays on the table.
     this.el('gbx-modes').querySelector<HTMLElement>('[data-mode="drive"]')!.hidden = !this.carModeOffered();
     // A new panel in a fresh element: the last page's panel leaves with its listeners.
     const host = this.el('gbx-setup');
@@ -572,7 +570,7 @@ export class GearboxSection implements Section {
       this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`);
       if (this.mode !== 'drive') this.timeBefore = time.mode;
       this.mode = 'drive';
-      this.car.enter(module.pageCarRecords(record.car, record, this.desc as LayshaftDesc, this.setup.finalDrive));
+      this.car.enter(module.pageCarRecords(record.car, record, this.desc, this.setup.finalDrive));
       this.demoMode = false;
       if (this.pendingCarDemo) {
         this.startCarDemo(this.pendingCarDemo, 0);
@@ -615,11 +613,12 @@ export class GearboxSection implements Section {
   }
 
   /**
-   * The car mode drives the page's car through its box. The car model applies the car's final drive on the axle, so a
-   * transaxle (its final drive in the box) stays on the table until the car model learns it.
+   * The car mode drives the page's car through its box: a layshaft box with the car's final drive on the axle, or a
+   * transaxle with its own in the case (stage K6a). A car whose drive record has no dynamics yet stays on the table.
    */
   private carModeOffered(): boolean {
-    return !this.onDesigner && !!this.data.record.car && this.data.layout.kind === 'layshaft';
+    const carId = this.data.record.car;
+    return !this.onDesigner && !!carId && !!driveCarById(carId)?.dynamics;
   }
 
   /** A click on the mode buttons: the address changes, and enter() switches. */
