@@ -199,7 +199,7 @@ export class Shell {
     this.show(section);
     new ResizeObserver(() => this.relayout()).observe(this.root);
     // On a phone the scale bar stands under the page's title block, whose height each page's buttons, cars and chips
-    // decide (a variant list, «← До авто», a row of demonstrations): a fixed place crossed them.
+    // decide (a variant list, the way back to the car, a row of demonstrations): a fixed place crossed them.
     const title = this.root.querySelector<HTMLElement>('.engine-name');
     if (title) {
       const css = document.documentElement.style;
