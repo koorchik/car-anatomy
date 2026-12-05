@@ -209,6 +209,7 @@ export class PitchScene {
     if (this.choice && this.choice.page === choice.page && this.choice.car === choice.car) return;
     this.choice = choice;
     this.car = 'page';
+    this.setView('side');
     this.anti = 'car';
     this.inboard = null;
     this.pedal = 0;
@@ -248,9 +249,10 @@ export class PitchScene {
     this.targetDirty = true;
   }
 
-  /** Step 1: the brake pedal to the tyres' limit. */
+  /** Step 1: the brake pedal to the tyres' limit, the car seen from the side, where its nose dives. */
   brake(): void {
     this.setPedal(-1);
+    this.setView('side');
   }
 
   /** Steps 5 and 6: full throttle from a standstill, the car seen from behind when it is a rear-driven one. */
