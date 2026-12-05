@@ -15,7 +15,7 @@ import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
-import { RollModel, type RollView } from '../../scene/suspension/roll-model.ts';
+import { RollModel, type RollAxle, type RollBeamAxle, type RollView } from '../../scene/suspension/roll-model.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
@@ -27,7 +27,8 @@ import {
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import { rollModel, understeerGradient } from '../../suspension/statics.ts';
 import { axleOf, isDriven, type ChassisDesign } from '../../suspension-designer/design.ts';
-import { designCorner, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { carName, designCorner, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { beamSpec } from '../../suspension-designer/beam-page.ts';
 import {
   BAR_RANGE_MM, barMmOf, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollDesignOf, rollSpec, withBars, type BarChoice,
   type InertiaSource,
@@ -397,6 +398,18 @@ export class RollScene {
       const c = designCorner(design, end);
       return resolveCorner(c, factorySetup(c));
     };
+    // A twist beam (stage P6a) is drawn whole; an independent axle as its two corners.
+    const axle = (end: 'F' | 'R', which: 'front' | 'rear'): RollAxle | RollBeamAxle => {
+      const a = axleOf(design, end);
+      if (a.layout === 'twist-beam') {
+        const { axle: spec, bar } = beamSpec(design, end);
+        const widthM = a.tyreWidthMm / 1000;
+        const freeRadiusM = (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5;
+        return { which, beam: { spec, bar, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
+      }
+      const c = corner(end);
+      return { which, corner: c, antiRollBar: a.barMm > 0 && barSeat(c) };
+    };
     let shell: CarChassis | null = null;
     if (this.view === 'car' && carId && Object.hasOwn(CHASSIS_CARS, carId) && Object.hasOwn(CARS, carId)) {
       shell = carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {});
@@ -404,10 +417,7 @@ export class RollScene {
     return new RollModel({
       view: this.view,
       chassis,
-      axles: [
-        { which: 'front', corner: corner('F'), antiRollBar: axleOf(design, 'F').barMm > 0 && barSeat(corner('F')) },
-        { which: 'rear', corner: corner('R'), antiRollBar: axleOf(design, 'R').barMm > 0 && barSeat(corner('R')) },
-      ],
+      axles: [axle('F', 'front'), axle('R', 'rear')],
       shell,
     });
   }
@@ -415,9 +425,11 @@ export class RollScene {
   /** What car this is, in one line: a page's own corner stands on a typical car. */
   private carLine(choice: PageChoice, b: Built): string {
     const who = choice.car
-      ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: choice.car.link.name })
-      : choice.page.id === 'macpherson'
-        ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT. Ззаду поки типова багаторичажна без стабілізатора; скручувана балка прийде в цю сцену зі своєю сторінкою.')
+      ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: carName(choice.car) })
+      : choice.page.beam
+        ? t('Типове компактне передньопривідне авто (оцінка): 1400 кг, 60 % ваги спереду, стійки спереду й ця балка ззаду, зі стабілізатором у балці.')
+        : choice.page.id === 'macpherson'
+        ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT, ззаду типова скручувана балка без окремого стабілізатора.')
         : t('Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багаторичажна ззаду.');
     return `${who} ${inertiaNote(b.source)}`;
   }
@@ -453,7 +465,7 @@ export class RollScene {
   }
 
   private ownLabel(k: 0 | 1): string {
-    const name = this.choice?.car ? this.choice.car.link.name : pageName(this.ownLayout(k));
+    const name = this.choice?.car ? carName(this.choice.car) : pageName(this.ownLayout(k));
     return `${name}, ${k === 0 ? t('передня вісь') : t('задня вісь')}`;
   }
 

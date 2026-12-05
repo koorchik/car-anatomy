@@ -10,7 +10,7 @@ import { engineById } from '../src/data/engines.ts';
 import { SUSPENSION_CAR_LINKS } from '../src/data/suspension-links.ts';
 import { pageCar, SUSPENSION_PAGES, suspensionPage } from '../src/data/suspensions.ts';
 import { resolveChassis } from '../src/suspension-designer/constraints.ts';
-import { AXLE_KEYS, CAR_KEYS } from '../src/suspension-designer/design.ts';
+import { AXLE_KEYS, axleOf, CAR_KEYS } from '../src/suspension-designer/design.ts';
 import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 import { buildAxle } from '../src/suspension/kinematics.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
@@ -34,8 +34,13 @@ describe('the suspension pages', () => {
     const car = pageCar(suspensionPage(link.page)!, link.car)!;
     expect(car.design.car).toBe(Object.hasOwn(CARS, link.car) ? link.car : null);
     expect(resolveChassis(car.design)).toEqual(car.design);
-    const corner = pageCorner(suspensionPage(link.page)!, car);
-    expect(corner.axle.layout).toBe(link.page);
+    const page = suspensionPage(link.page)!;
+    const corner = pageCorner(page, car);
+    // A twist-beam page's corner is the beam's heave twin, the same car on trailing arms (beam-page.ts).
+    if (page.beam) {
+      expect(axleOf(car.design, link.end).layout).toBe(link.page);
+      expect(corner.axle.layout).toBe('trailing-arm');
+    } else expect(corner.axle.layout).toBe(link.page);
     if (link.engine !== null) expect(engineById(link.engine), link.engine).toBeDefined();
     for (const key of car.unverified) expect(DESIGN_KEYS.has(key) || SUBJECTS.has(key), key).toBe(true);
     // A centre of mass nobody measured is the typical estimate, and the article says so.

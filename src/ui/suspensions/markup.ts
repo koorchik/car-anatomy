@@ -16,6 +16,7 @@ import { thirdSpringHtml } from './third-spring-panel.ts';
 import { travelControlsHtml } from './travel-scene.ts';
 import { rollPanelHtml, rollToolsHtml } from './roll-scene.ts';
 import { tyrePanelHtml } from './tyre-scene.ts';
+import { beamPanelHtml } from './beam-scene.ts';
 
 export const titleHtml = (): string => `<div class="susp-title">
     <h1 id="susp-title"></h1>
@@ -125,6 +126,7 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
         <p class="susp-note">${t('Хід рахується від проєктної висоти кузова, плюс — колесо вгору. Розвал від’ємний, коли верх колеса нахилений до кузова; сходження додатне, коли перед колеса повернутий до середини авто.')}</p>
         ${travelControlsHtml()}
       </section>
+      ${beamPanelHtml()}
       ${roadPanelHtml()}
       ${shakerPanelHtml()}
       ${rideWheelHtml()}

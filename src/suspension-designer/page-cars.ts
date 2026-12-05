@@ -14,6 +14,7 @@ import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarRecord } from '../vehicle/
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { CARS } from '../data/cars.ts';
 import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
+import { heaveTwin } from './beam-page.ts';
 import { cornerSprungKg, resolveChassis } from './constraints.ts';
 import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
 import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
@@ -120,6 +121,8 @@ export interface PageCar {
   sources: string[];
   /** Figures not confirmed by a source, as the design's keys ('trackMmF', 'frontShare') or a fact's subject. */
   unverified: string[];
+  /** The car's name in the visitor's language where it is not the link's (a Cyrillic name: the link is plain data). */
+  name?: string;
 }
 
 /** A suspension page: its own corner (typical geometry, or the JTEKT's measured one) and its real cars. */
@@ -134,12 +137,20 @@ export interface SuspensionPage {
     design?: () => ChassisDesign;
   };
   cars: readonly PageCar[];
+  /** A twist-beam page (stage P6a): the axle shown is its design's twist beam (beam-page.ts), and the corner scenes give
+   *  way to the beam's own travel scene and the roll scene. */
+  beam?: true;
 }
 
-/** The corner a page shows: its own, or the axle of one of its cars. */
+/** The corner a page shows: its own, or the axle of one of its cars. A twist-beam page's corner is the beam's heave
+ *  twin, the same car on trailing arms with the beam's bushes (beam-page.ts). */
 export function pageCorner(page: SuspensionPage, car: PageCar | null): CornerSpec {
+  if (car && page.beam) return designCorner(heaveTwin(car.design, car.link.end), car.link.end);
   return car ? designCorner(car.design, car.link.end) : page.base.corner();
 }
+
+/** The name a page's car shows to the visitor. */
+export const carName = (car: PageCar): string => car.name ?? car.link.name;
 
 /** The typical car of the double wishbone and multilink pages: the default design driven at the rear, with a double
  *  wishbone in front and a multilink at the back, and a little more of its weight at the rear. Estimates throughout. */
@@ -160,3 +171,7 @@ export const TYPICAL_RWD_SEMI: ChassisDesign = Object.freeze(
 export const TYPICAL_REAR_ENGINE: ChassisDesign = Object.freeze(
   designOf({ ...DEFAULT_CAR, massKg: 1000, drive: 'rwd', frontShare: 0.42 }, typicalAxle('macpherson', 'F'), typicalAxle('swing-axle', 'R')),
 );
+
+/** The typical car of the twist-beam page: the default compact front-driven car on a twist beam at the rear, with a bar
+ *  inside the beam. Estimates throughout. */
+export const TYPICAL_FWD_TWIST: ChassisDesign = Object.freeze(designOf(DEFAULT_CAR, typicalAxle('macpherson', 'F'), typicalAxle('twist-beam', 'R')));

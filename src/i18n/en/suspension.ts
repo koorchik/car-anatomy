@@ -370,7 +370,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Розвал на 25 мм стиску': 'Camber over 25 mm of bump',
   'Центр крену': 'Roll center',
   'Непідресорена маса кута': 'Unsprung mass of a corner',
-  'Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні. Інші компоновки — поздовжні й косі важелі, хитний міст, скручувана балка, нерозрізні мости — отримають свої сторінки згодом.': 'The numbers are for each page’s own geometry (measured by JTEKT for the MacPherson, typical for the others) at design ride height. The other layouts (trailing and semi-trailing arms, the swing axle, the twist beam, solid axles) get their pages later.',
+  'Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні. У скручуваної балки розвал на стиску рахується для обох коліс разом, а значок показує її ззаду. Нерозрізні мости отримають свої сторінки згодом.': 'The numbers are for each page’s own geometry (measured by JTEKT for the MacPherson, typical for the others) at design ride height. For the twist beam the camber on bump is for both wheels together, and its glyph shows it from behind. Solid axles get their pages later.',
   'Інший тип підвіски': 'Another type of suspension',
   'Попередня підвіска': 'Previous suspension',
   'Попередня': 'Previous',
@@ -557,7 +557,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Скідпед': 'Skidpad',
   'Розвал зовнішнього колеса до дороги залежно від бокового прискорення, або перенесення ваги в часі під час різкого повороту': 'Camber of the outer wheel to the road against lateral acceleration, or load transfer over time in a sharp turn',
   '{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.': '{car}: mass, weight distribution and tracks from the car’s data; springs and anti-roll bars are typical.',
-  'Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT. Ззаду поки типова багаторичажна без стабілізатора; скручувана балка прийде в цю сцену зі своєю сторінкою.': 'A typical hot hatch (estimate): 1250 kg, 62 % of the weight in front, center of mass at 0.55 m, this JTEKT strut in front. At the rear, for now, a typical multilink without an anti-roll bar; the twist beam comes to this scene with its own page.',
+  'Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT, ззаду типова скручувана балка без окремого стабілізатора.': 'A typical hot hatch (estimate): 1250 kg, 62 % of the weight in front, center of mass at 0.55 m, this JTEKT strut in front and a typical twist beam at the rear with no separate anti-roll bar.',
+  'Типове компактне передньопривідне авто (оцінка): 1400 кг, 60 % ваги спереду, стійки спереду й ця балка ззаду, зі стабілізатором у балці.': 'A typical compact front-drive car (estimate): 1400 kg, 60 % of the weight in front, struts in front and this beam at the rear, with an anti-roll bar inside the beam.',
   'Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багаторичажна ззаду.': 'A typical rear-drive car (estimate): 1400 kg, 52 % of the weight in front, double wishbones in front and a multilink at the rear.',
   'Стійка JTEKT, типовий хот-хетч': 'JTEKT strut, typical hot hatch',
   'Подвійні важелі, типове авто': 'Double wishbones, typical car',
@@ -622,7 +623,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Конструктор поки не задає {settings}: тут стоять заводські значення.': 'The designer cannot set {settings} yet: the factory values stand here.',
   ' і ': ' and ',
   'Відкрити в конструкторі': 'Open in the designer',
-  // The twist beam's part cards (stage P6a).
+  // The twist-beam page (stage P6a): the beam's part cards, its travel scene and the page's line.
   'Скручувана балка': 'Twist beam',
   'Поперечка між двома важелями, жорстка на згин і м’яка на кручення: зазвичай профіль, відкритий донизу. Коли обидва колеса йдуть угору разом, вона лише повертається з важелями. Коли одне колесо йде вгору, а друге ні, вона закручується, і цей опір працює як стабілізатор. Жовта смужка на ній показує закручування.':
     'A cross member between the two arms, stiff in bending and soft in torsion: usually a section open at the bottom. When both wheels rise together it only turns with the arms. When one wheel rises and the other does not, it twists, and that resistance works as an anti-roll bar. The yellow stripe on it shows the twist.',
@@ -643,4 +644,27 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Закріплений на кінці важеля й охоплює диск. На багатьох легких авто ззаду стоять барабанні гальма, тут намальовано диск.':
     'It is mounted at the end of the arm and straddles the disc. Many light cars have drum brakes at the rear; a disc is drawn here.',
   'Підлога над віссю, кронштейни сайлентблоків і чашки пружин та амортизаторів.': 'The floor over the axle, the bushings’ brackets and the cups of the springs and dampers.',
+  'Задня підвіска передньопривідного авто · два важелі й балка між ними · типова геометрія': 'Rear suspension of a front-drive car · two arms and a beam between them · typical geometry',
+  'Рухай повзунок «Хід колеса». Коли піднімається одне колесо, друге лишається на місці, і балка між важелями закручується: жовта смужка на ній перекошується. Коли обидва колеса йдуть угору разом, балка лише повертається з важелями.':
+    'Move the “Wheel travel” slider. When one wheel rises, the other stays where it is, and the beam between the arms twists: the yellow stripe on it skews. When both wheels rise together, the beam only turns with the arms.',
+  'Одне колесо': 'One wheel',
+  'Обидва колеса': 'Both wheels',
+  'Де балка з’єднує важелі': 'Where the beam joins the arms',
+  'Модель балки — аналогія з двома осями: у спільному ході обидва важелі хитаються навколо лінії через сайлентблоки, а на крені кожен повертається навколо лінії від свого сайлентблока до центра згину балки. Сама балка тут не гнеться, а закручування між важелями намальовано рівномірним.':
+    'The beam’s model is an analogy of two axes: when the wheels move together both arms swing about the line through the bushings, and in roll each one turns about the line from its bushing to the beam’s shear center. The beam itself does not bend here, and the twist between the arms is drawn even along it.',
+  'Центр крену від місця балки': 'Roll center by the beam’s place',
+  'Вид ззаду': 'Rear view',
+  'Висота центра крену залежно від того, де балка з’єднує важелі': 'Height of the roll center by where the beam joins the arms',
+  'центр колеса': 'wheel center',
+  'біля опор': 'at the bushings',
+  'біля коліс': 'at the wheels',
+  'Вид ззаду: колеса, балка й центр крену': 'Rear view: the wheels, the beam and the roll center',
+  'Центр крену в спокої {rc} мм. 0 — балка біля сайлентблоків, і вісь працює як два поздовжні важелі з центром крену на дорозі; 1 — біля коліс, як нерозрізний міст із центром крену на висоті балки.':
+    'Roll center at rest {rc} mm. 0: the beam at the bushings, and the axle works as two trailing arms with the roll center on the road; 1: at the wheels, like a live axle with the roll center at the beam’s height.',
+  'Закручування балки': 'Beam twist',
+  'Момент у балці': 'Torque in the beam',
+  'Хід коліс: ліве / праве': 'Wheel travel: left / right',
+  '{l} / {r} мм': '{l} / {r} mm',
+  'Розвал: ліве / праве': 'Camber: left / right',
+  'Сходження: ліве / праве': 'Toe: left / right',
 };

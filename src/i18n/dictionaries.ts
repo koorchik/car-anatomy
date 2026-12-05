@@ -29,6 +29,7 @@ export const DICTIONARIES = {
   'suspension-trailing-arm': { module: 'src/i18n/en/suspension-trailing-arm.ts', load: () => import('./en/suspension-trailing-arm.ts').then((m) => m.SUSPENSION_TRAILING_ARM_EN) },
   'suspension-semi-trailing': { module: 'src/i18n/en/suspension-semi-trailing.ts', load: () => import('./en/suspension-semi-trailing.ts').then((m) => m.SUSPENSION_SEMI_TRAILING_EN) },
   'suspension-swing-axle': { module: 'src/i18n/en/suspension-swing-axle.ts', load: () => import('./en/suspension-swing-axle.ts').then((m) => m.SUSPENSION_SWING_AXLE_EN) },
+  'suspension-twist-beam': { module: 'src/i18n/en/suspension-twist-beam.ts', load: () => import('./en/suspension-twist-beam.ts').then((m) => m.SUSPENSION_TWIST_BEAM_EN) },
   'suspension-pushrod': { module: 'src/i18n/en/suspension-pushrod.ts', load: () => import('./en/suspension-pushrod.ts').then((m) => m.SUSPENSION_PUSHROD_EN) },
   /** The gearbox pages: the table, its dash, the settings panel, the article's frame and the demonstrations. */
   gearboxes: { module: 'src/i18n/en/gearbox-ui.ts', load: () => import('./en/gearbox-ui.ts').then((m) => m.GEARBOX_UI_EN) },

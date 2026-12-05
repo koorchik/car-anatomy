@@ -6,7 +6,7 @@
 
 /** The suspension pages, in the order of the catalogue. The shell's registry takes them from here: a link from another
  *  section may lead to these and no others. */
-export const SUSPENSION_PAGE_IDS = ['macpherson', 'double-wishbone', 'multilink', 'trailing-arm', 'semi-trailing', 'swing-axle', 'pushrod'] as const;
+export const SUSPENSION_PAGE_IDS = ['macpherson', 'double-wishbone', 'multilink', 'trailing-arm', 'semi-trailing', 'swing-axle', 'twist-beam', 'pushrod'] as const;
 export type SuspensionPageId = (typeof SUSPENSION_PAGE_IDS)[number];
 
 export interface SuspensionCarLink {
@@ -36,6 +36,9 @@ export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'swing-axle', car: 'chevrolet-corvair', name: 'Chevrolet Corvair', years: '1960–1963', end: 'R', engine: null },
   { page: 'swing-axle', car: 'vw-beetle', name: 'Volkswagen Beetle', years: '1945–1967', end: 'R', engine: null },
   { page: 'swing-axle', car: 'tatra-11', name: 'Tatra 11', years: '1923–1927', end: 'R', engine: 'b2/tatra-11' },
+  { page: 'twist-beam', car: 'vw-golf-7-12-tsi', name: 'Volkswagen Golf 7 1.2 TSI', years: '2012–2020', end: 'R', engine: null },
+  { page: 'twist-beam', car: 'vw-golf-3', name: 'Volkswagen Golf 3 1.4', years: '1991–1998', end: 'R', engine: null },
+  { page: 'twist-beam', car: 'zaz-1102', name: 'ZAZ-1102 Tavria', years: '1987–1997', end: 'R', engine: 'i4/zaz-1102-memz-245' },
   { page: 'pushrod', car: 'formula-1-2022', name: 'Formula 1', years: '2022–2025', end: 'F', engine: null },
 ];
 

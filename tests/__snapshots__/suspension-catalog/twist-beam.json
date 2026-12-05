@@ -1,0 +1,386 @@
+{
+ "page": {
+  "beam": {
+   "layout": "twist-beam",
+   "track": 1.54,
+   "wheelCentre": [0, 0.77, 0.3076],
+   "bush": [0.45, 0.67, 0.3076],
+   "shearCentre": [0.2925, 0, 0.3076],
+   "torsionNmRad": 2000,
+   "bar": true,
+   "spring": {
+    "rate": 21442,
+    "body": [0, 0.62, 0.6076],
+    "wheel": [0, 0.62, 0.3076]
+   },
+   "states": [
+    {
+     "travel": [0, 0],
+     "twistDeg": 0,
+     "camberDeg": 0,
+     "toeDeg": 0,
+     "rcMm": 117.6
+    },
+    {
+     "travel": [0.04, 0],
+     "twistDeg": 4.846,
+     "camberDeg": -0.568,
+     "toeDeg": 0.037,
+     "rcMm": 110.1
+    },
+    {
+     "travel": [0.04, 0.04],
+     "twistDeg": 0,
+     "camberDeg": 0,
+     "toeDeg": 0,
+     "rcMm": 117.6
+    },
+    {
+     "travel": [0.08, -0.04],
+     "twistDeg": 14.574,
+     "camberDeg": -1.702,
+     "toeDeg": 0.185,
+     "rcMm": 94.7
+    }
+   ]
+  },
+  "heaveTwin": {
+   "layout": "trailing-arm",
+   "track": 1.54,
+   "travel": {
+    "bumpM": 0.12,
+    "droopM": 0.1
+   },
+   "wishbones": [
+    {
+     "id": "pivot-arm",
+     "front": [0.45, 0.57, 0.3076],
+     "rear": [0.45, 0.92, 0.3076],
+     "ball": [0, 0.67, 0.3076]
+    },
+    {
+     "id": "pivot-hold",
+     "front": [0.45, 0.57, 0.3076],
+     "rear": [0.45, 0.92, 0.3076],
+     "ball": [0, 0.67, 0.4076]
+    }
+   ],
+   "rods": [
+    {
+     "id": "pivot-brace",
+     "body": [0.45, 0.57, 0.3076],
+     "knuckle": [0, 0.77, 0.3076],
+     "steer": false
+    }
+   ],
+   "strut": null,
+   "knuckle": "plain",
+   "wheelCentre": [0, 0.77, 0.3076],
+   "spring": {
+    "rate": 38119,
+    "body": [0.1125, 0.62, 0.6076]
+   },
+   "halfshaft": null,
+   "sprungKg": 240,
+   "unsprungKg": 40,
+   "tyre": "street",
+   "tyreRadiusM": 0.3172,
+   "curves": {
+    "camber": [0, 0, 0, 0, 0],
+    "toe": [0, 0, 0, 0, 0],
+    "halfTrack": [0, 0, 0, 0, 0],
+    "rcHeight": [0, 0, 0, 0, 0]
+   },
+   "camberReversal": null,
+   "joints": null
+  }
+ },
+ "vw-golf-7-12-tsi": {
+  "beam": {
+   "layout": "twist-beam",
+   "track": 1.52,
+   "wheelCentre": [0, 0.76, 0.3065],
+   "bush": [0.45, 0.66, 0.3065],
+   "shearCentre": [0.2925, 0, 0.3065],
+   "torsionNmRad": 2000,
+   "bar": true,
+   "spring": {
+    "rate": 19245,
+    "body": [0, 0.61, 0.6065],
+    "wheel": [0, 0.61, 0.3065]
+   },
+   "states": [
+    {
+     "travel": [0, 0],
+     "twistDeg": 0,
+     "camberDeg": 0,
+     "toeDeg": 0,
+     "rcMm": 117.3
+    },
+    {
+     "travel": [0.04, 0],
+     "twistDeg": 4.843,
+     "camberDeg": -0.577,
+     "toeDeg": 0.038,
+     "rcMm": 109.8
+    },
+    {
+     "travel": [0.04, 0.04],
+     "twistDeg": 0,
+     "camberDeg": 0,
+     "toeDeg": 0,
+     "rcMm": 117.3
+    },
+    {
+     "travel": [0.08, -0.04],
+     "twistDeg": 14.563,
+     "camberDeg": -1.727,
+     "toeDeg": 0.188,
+     "rcMm": 94.4
+    }
+   ]
+  },
+  "heaveTwin": {
+   "layout": "trailing-arm",
+   "track": 1.52,
+   "travel": {
+    "bumpM": 0.12,
+    "droopM": 0.1
+   },
+   "wishbones": [
+    {
+     "id": "pivot-arm",
+     "front": [0.45, 0.56, 0.3065],
+     "rear": [0.45, 0.91, 0.3065],
+     "ball": [0, 0.66, 0.3065]
+    },
+    {
+     "id": "pivot-hold",
+     "front": [0.45, 0.56, 0.3065],
+     "rear": [0.45, 0.91, 0.3065],
+     "ball": [0, 0.66, 0.4065]
+    }
+   ],
+   "rods": [
+    {
+     "id": "pivot-brace",
+     "body": [0.45, 0.56, 0.3065],
+     "knuckle": [0, 0.76, 0.3065],
+     "steer": false
+    }
+   ],
+   "strut": null,
+   "knuckle": "plain",
+   "wheelCentre": [0, 0.76, 0.3065],
+   "spring": {
+    "rate": 34213,
+    "body": [0.1125, 0.61, 0.6065]
+   },
+   "halfshaft": null,
+   "sprungKg": 216.99,
+   "unsprungKg": 40,
+   "tyre": "street",
+   "tyreRadiusM": 0.316,
+   "curves": {
+    "camber": [0, 0, 0, 0, 0],
+    "toe": [0, 0, 0, 0, 0],
+    "halfTrack": [0, 0, 0, 0, 0],
+    "rcHeight": [0, 0, 0, 0, 0]
+   },
+   "camberReversal": null,
+   "joints": null
+  }
+ },
+ "vw-golf-3": {
+  "beam": {
+   "layout": "twist-beam",
+   "track": 1.42,
+   "wheelCentre": [0, 0.71, 0.279],
+   "bush": [0.45, 0.61, 0.279],
+   "shearCentre": [0.2925, 0, 0.279],
+   "torsionNmRad": 2000,
+   "bar": true,
+   "spring": {
+    "rate": 14329,
+    "body": [0, 0.56, 0.579],
+    "wheel": [0, 0.56, 0.279]
+   },
+   "states": [
+    {
+     "travel": [0, 0],
+     "twistDeg": 0,
+     "camberDeg": 0,
+     "toeDeg": 0,
+     "rcMm": 107.5
+    },
+    {
+     "travel": [0.04, 0],
+     "twistDeg": 4.823,
+     "camberDeg": -0.621,
+     "toeDeg": 0.041,
+     "rcMm": 100
+    },
+    {
+     "travel": [0.04, 0.04],
+     "twistDeg": 0,
+     "camberDeg": 0,
+     "toeDeg": 0,
+     "rcMm": 107.5
+    },
+    {
+     "travel": [0.08, -0.04],
+     "twistDeg": 14.503,
+     "camberDeg": -1.86,
+     "toeDeg": 0.202,
+     "rcMm": 84.4
+    }
+   ]
+  },
+  "heaveTwin": {
+   "layout": "trailing-arm",
+   "track": 1.42,
+   "travel": {
+    "bumpM": 0.12,
+    "droopM": 0.1
+   },
+   "wishbones": [
+    {
+     "id": "pivot-arm",
+     "front": [0.45, 0.51, 0.279],
+     "rear": [0.45, 0.86, 0.279],
+     "ball": [0, 0.61, 0.279]
+    },
+    {
+     "id": "pivot-hold",
+     "front": [0.45, 0.51, 0.279],
+     "rear": [0.45, 0.86, 0.279],
+     "ball": [0, 0.61, 0.379]
+    }
+   ],
+   "rods": [
+    {
+     "id": "pivot-brace",
+     "body": [0.45, 0.51, 0.279],
+     "knuckle": [0, 0.71, 0.279],
+     "steer": false
+    }
+   ],
+   "strut": null,
+   "knuckle": "plain",
+   "wheelCentre": [0, 0.71, 0.279],
+   "spring": {
+    "rate": 25474,
+    "body": [0.1125, 0.56, 0.579]
+   },
+   "halfshaft": null,
+   "sprungKg": 164.25,
+   "unsprungKg": 40,
+   "tyre": "street",
+   "tyreRadiusM": 0.2876,
+   "curves": {
+    "camber": [0, 0, 0, 0, 0],
+    "toe": [0, 0, 0, 0, 0],
+    "halfTrack": [0, 0, 0, 0, 0],
+    "rcHeight": [0, 0, 0, 0, 0]
+   },
+   "camberReversal": null,
+   "joints": null
+  }
+ },
+ "zaz-1102": {
+  "beam": {
+   "layout": "twist-beam",
+   "track": 1.306,
+   "wheelCentre": [0, 0.653, 0.2654],
+   "bush": [0.45, 0.553, 0.2654],
+   "shearCentre": [0.2925, 0, 0.2654],
+   "torsionNmRad": 2000,
+   "bar": false,
+   "spring": {
+    "rate": 10684,
+    "body": [0, 0.503, 0.5654],
+    "wheel": [0, 0.503, 0.2654]
+   },
+   "states": [
+    {
+     "travel": [0, 0],
+     "twistDeg": 0,
+     "camberDeg": 0,
+     "toeDeg": 0,
+     "rcMm": 103.2
+    },
+    {
+     "travel": [0.04, 0],
+     "twistDeg": 4.796,
+     "camberDeg": -0.681,
+     "toeDeg": 0.045,
+     "rcMm": 95.6
+    },
+    {
+     "travel": [0.04, 0.04],
+     "twistDeg": 0,
+     "camberDeg": 0,
+     "toeDeg": 0,
+     "rcMm": 103.2
+    },
+    {
+     "travel": [0.08, -0.04],
+     "twistDeg": 14.422,
+     "camberDeg": -2.041,
+     "toeDeg": 0.221,
+     "rcMm": 80
+    }
+   ]
+  },
+  "heaveTwin": {
+   "layout": "trailing-arm",
+   "track": 1.306,
+   "travel": {
+    "bumpM": 0.12,
+    "droopM": 0.1
+   },
+   "wishbones": [
+    {
+     "id": "pivot-arm",
+     "front": [0.45, 0.453, 0.2654],
+     "rear": [0.45, 0.803, 0.2654],
+     "ball": [0, 0.553, 0.2654]
+    },
+    {
+     "id": "pivot-hold",
+     "front": [0.45, 0.453, 0.2654],
+     "rear": [0.45, 0.803, 0.2654],
+     "ball": [0, 0.553, 0.3654]
+    }
+   ],
+   "rods": [
+    {
+     "id": "pivot-brace",
+     "body": [0.45, 0.453, 0.2654],
+     "knuckle": [0, 0.653, 0.2654],
+     "steer": false
+    }
+   ],
+   "strut": null,
+   "knuckle": "plain",
+   "wheelCentre": [0, 0.653, 0.2654],
+   "spring": {
+    "rate": 18994,
+    "body": [0.1125, 0.503, 0.5654]
+   },
+   "halfshaft": null,
+   "sprungKg": 124,
+   "unsprungKg": 40,
+   "tyre": "street",
+   "tyreRadiusM": 0.2736,
+   "curves": {
+    "camber": [0, 0, 0, 0, 0],
+    "toe": [0, 0, 0, 0, 0],
+    "halfTrack": [0, 0, 0, 0, 0],
+    "rcHeight": [0, 0, 0, 0, 0]
+   },
+   "camberReversal": null,
+   "joints": null
+  }
+ }
+}

@@ -5,9 +5,8 @@
 // where NHTSA measured it.
 //
 // The hot hatch (docs/research/suspensions.md, 13.2; the designer's preset): 1250 kg, 62 % in front, centre of mass at
-// 0.55 m, the JTEKT strut in front with a 20 mm bar. Its twist beam has no 3D yet (stage P6a builds it), so until then
-// the scene puts the typical multilink at its rear, with no bar of its own, as the beam's car has; every number an
-// estimate.
+// 0.55 m, the JTEKT strut in front with a 20 mm bar, the typical twist beam at the rear with no bar of its own beside the
+// beam's torsion (stage P6a draws it); every number an estimate.
 
 import type { Chassis } from '../suspension/chassis.ts';
 import { buildChassis } from '../suspension/chassis.ts';
@@ -28,19 +27,20 @@ export const THICK_BAR_MM = 26;
 /** Diameters the number field takes, mm: the designer's range (constraints.ts), 0 for none. */
 export const BAR_RANGE_MM: readonly [number, number] = [10, 40];
 
-/** The research's hot hatch with the typical multilink in place of its twist beam (see the header). */
+/** The research's hot hatch (see the header). */
 export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   resolveChassis(
     designOf(
       { ...DEFAULT_CAR, massKg: 1250, frontShare: 0.62, cgHeightMm: 550, wheelbaseMm: 2500, drive: 'fwd' },
       { ...typicalAxle('macpherson', 'F'), trackMm: 1460, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 20, damper: 'sport', camberDeg: -1 },
-      { ...typicalAxle('multilink', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 },
+      { ...typicalAxle('twist-beam', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 },
     ),
   ),
 );
 
-/** The car of a page's own corner in the roll scene. */
-export const rollBaseDesign = (page: SuspensionPage): ChassisDesign => (page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD);
+/** The car of a page's own corner in the roll scene; a twist-beam page's own typical car (stage P6a). */
+export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
+  page.beam && page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
 
 /** The design the scene turns for a page and car, before its bars change. */
 export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): ChassisDesign => (car ? car.design : rollBaseDesign(page));

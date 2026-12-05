@@ -5,7 +5,11 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
-import type { SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { carName, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { beamSpec } from '../../suspension-designer/beam-page.ts';
+import { axleOf } from '../../suspension-designer/design.ts';
+import { newBeamSample, TwistBeamAxle } from '../../suspension/beam-kinematics.ts';
+import { beamRearSvg } from './beam-scene.ts';
 import { Axle, newCornerSample } from '../../suspension/kinematics.ts';
 import { POSE_SIZE } from '../../suspension/solve.ts';
 import { tyreVertical } from '../../vehicle/tyre-data.ts';
@@ -29,8 +33,38 @@ export const allTableHeadHtml = (): string => `<div>
       </div>
       `;
 
+/** A twist-beam page's glyph and numbers: the beam from behind, no camber gained when both wheels rise, its roll centre
+ *  and the unsprung mass of a wheel. */
+function beamCard(page: SuspensionPage): { glyph: string; camberDeg: number; rcM: number; unsprungKg: number } {
+  const design = page.base.design!();
+  const end = page.base.end;
+  const { axle: spec } = beamSpec(design, end);
+  const axle = new TwistBeamAxle(spec);
+  const L = newBeamSample();
+  const R = newBeamSample();
+  // Both wheels 25 mm up: the camber gained in heave.
+  axle.measureAt(0.025, 0.025, 'left', L);
+  const camberDeg = L.camber * DEG;
+  const rest = axle.measureAt(0, 0, 'left', L);
+  axle.measure(rest, 'right', R);
+  const a = axleOf(design, end);
+  const wheel = (s: typeof L) => ({ y: s.wheelY, z: s.wheelZ, camber: s.camber, cy: s.contactY, cz: s.contactZ });
+  const B = spec.linkage.bush;
+  const p = 1 - spec.linkage.shearCentre[0] / B[0];
+  const glyph = beamRearSvg(
+    { left: wheel(L), right: wheel(R), beam: [[B[1] + p * (L.wheelY - B[1]), B[2] + p * (L.wheelZ - B[2])], [-(B[1] + p * (L.wheelY - B[1])), B[2] + p * (L.wheelZ - B[2])]], rcM: L.rcHeight, radiusM: spec.wheelCentre[2], tyreWidthM: a.tyreWidthMm / 1000, trackM: spec.track },
+    150,
+    GLYPH_H,
+  ).replace('class="susp-fv"', 'class="susp-fv susp-glyph"');
+  return { glyph, camberDeg, rcM: L.rcHeight, unsprungKg: a.unsprungKg };
+}
+
 /** A page's card: glyph, numbers, cars. Its corner is built here, so the table costs its pages only when opened. */
 function cardHtml(page: SuspensionPage, current: PageChoice): string {
+  if (page.beam) {
+    const c = beamCard(page);
+    return cardShell(page, current, c.glyph, c.camberDeg, c.rcM, c.unsprungKg);
+  }
   const corner = page.base.corner();
   const axle = new Axle(corner.axle);
   const pose = new Float64Array(POSE_SIZE);
@@ -43,9 +77,13 @@ function cardHtml(page: SuspensionPage, current: PageChoice): string {
     { axle, pose, sample: s, rack: 0, radiusM: radius, tyreWidthM: tyre.widthM },
     { width: 150, height: GLYPH_H, className: 'susp-glyph', label: t('Вид спереду: {name}', { name: pageName(page.id) }) },
   );
+  return cardShell(page, current, glyph, s.camberGain * 0.025 * DEG, s.rcHeight, corner.unsprungKg);
+}
+
+function cardShell(page: SuspensionPage, current: PageChoice, glyph: string, camberDeg: number, rcM: number, unsprungKg: number): string {
   const row = (label: string, value: string): string => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const cars = page.cars
-    .map((car) => `<li><a class="card-engine${current.car === car ? ' active' : ''}" href="${choiceHref(page.id, car.link.car)}">${escapeHtml(car.link.name)}</a></li>`)
+    .map((car) => `<li><a class="card-engine${current.car === car ? ' active' : ''}" href="${choiceHref(page.id, car.link.car)}">${escapeHtml(carName(car))}</a></li>`)
     .join('');
   return `<section class="susp-layout-card${page.id === current.page.id ? ' current' : ''}">
       <a class="susp-layout-head" href="${choiceHref(page.id)}">
@@ -53,9 +91,9 @@ function cardHtml(page: SuspensionPage, current: PageChoice): string {
         <span class="susp-layout-name">${pageName(page.id)}</span>
       </a>
       <dl class="susp-layout-numbers">
-        ${row(t('Розвал на 25 мм стиску'), `${signed(s.camberGain * 0.025 * DEG, 2)}°`)}
-        ${row(t('Центр крену'), t('{value} мм', { value: fmt(s.rcHeight * 1000, 0) }))}
-        ${row(t('Непідресорена маса кута'), t('{value} кг', { value: fmt(corner.unsprungKg, 0) }))}
+        ${row(t('Розвал на 25 мм стиску'), `${signed(camberDeg, 2)}°`)}
+        ${row(t('Центр крену'), t('{value} мм', { value: fmt(rcM * 1000, 0) }))}
+        ${row(t('Непідресорена маса кута'), t('{value} кг', { value: fmt(unsprungKg, 0) }))}
       </dl>
       <ul class="susp-layout-cars">${cars}</ul>
     </section>`;
@@ -63,5 +101,5 @@ function cardHtml(page: SuspensionPage, current: PageChoice): string {
 
 export function allTableHtml(current: PageChoice): string {
   return `<div class="susp-layout-grid">${SUSPENSION_PAGES.map((p) => cardHtml(p, current)).join('')}</div>
-    <p class="susp-note">${t('Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні. Інші компоновки — поздовжні й косі важелі, хитний міст, скручувана балка, нерозрізні мости — отримають свої сторінки згодом.')}</p>`;
+    <p class="susp-note">${t('Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні. У скручуваної балки розвал на стиску рахується для обох коліс разом, а значок показує її ззаду. Нерозрізні мости отримають свої сторінки згодом.')}</p>`;
 }
