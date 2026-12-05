@@ -112,6 +112,8 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Тяга під газом {g} g': 'Drive tug at {g} g',
   'За даними Ford, у звичайної стійки Focus і Mondeo плече 50–75 мм, у RevoKnuckle 20–30 мм; JTEKT дає для своєї стійки 68,6 мм. Honda свого числа для Civic Type R не публікує: плече «на двох осях» — оцінка, половина звичайного, у межах 30–40 мм її патенту US8205900B1. Подвійні важелі — типова геометрія конструктора.':
     'Per Ford, the conventional strut of the Focus and Mondeo has a 50–75 mm offset and the RevoKnuckle 20–30 mm; JTEKT’s strut gives 68.6 mm. Honda publishes no figure for the Civic Type R: the dual-axis offset is an estimate, half the conventional one, within the 30–40 mm of its patent US8205900B1. The double wishbones are the designer’s typical geometry.',
+  'Шарнір рульової тяги модель лишає там, де його виміряла JTEKT, тож із віссю повороту ближче до колеса рульовий важіль стоїть до неї під іншим кутом: частка Аккермана й діаметр розвороту від цього падають. Це наслідок моделі, а не виміряна властивість цих кулаків.':
+    'The model keeps the tie rod’s outer joint where JTEKT measured it, so with the steering axis nearer the wheel the steering arm meets it at another angle: the Ackermann share and the turning circle drop with it. That is the model’s doing, not a measured property of these knuckles.',
   'Кут внутрішнього колеса від кута зовнішнього, °': 'Inner wheel angle against the outer wheel’s, °',
   'зовнішнє колесо, до {max}°': 'outer wheel, up to {max}°',
   'паралельно': 'parallel',
