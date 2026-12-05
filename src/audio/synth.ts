@@ -451,6 +451,8 @@ export class EngineSynth {
         if (this.cfg.valves) this.updateLive();
         const gearSound = sim.crank?.load.gearSound?.();
         if (gearSound) (this.gearVoice ??= new GearVoice(fs)).set(gearSound);
+        // The car taken off the crank: its whine fades out instead of holding its last tone.
+        else this.gearVoice?.setWhine(undefined);
       }
       if (this.fadeRate > 0) {
         this.fade += this.fade < this.fadeTarget ? this.fadeRate : -this.fadeRate;

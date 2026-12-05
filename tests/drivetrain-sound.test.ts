@@ -14,6 +14,13 @@ import { buildCarDrive } from '../src/data/car-drive.ts';
 import { GEAR_TRIM } from '../src/audio/gear-trim.ts';
 import { dbA, launchRun, meshOrders, orderSpectrum, pullDb, secondGearPull, type Pull } from '../scripts/gear-sound.ts';
 import type { DriveStory } from '../src/drivetrain/drive-story.ts';
+import { EngineSynth, synthConfig } from '../src/audio/synth.ts';
+import { carById } from '../src/data/cars.ts';
+import { engineById } from '../src/data/engines.ts';
+import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
+import { buildEngine } from '../src/engine/kinematics.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const FS = 48000;
 
@@ -296,6 +303,37 @@ describe('3–5. the direct gear, idle meshes, reverse and the engine on top', (
     // Still under the engine: SMT's 20 dBA and more is the combustion car's margin (research §18.1).
     expect(margin).toBeLessThan(-15);
   }, 60_000);
+});
+
+describe('the whine leaves with the car', () => {
+  it('taken off the crank while revving, the gears fall silent instead of holding their last tone', () => {
+    const car = carById(E30)!;
+    const cd = buildCarDrive(E30);
+    const synth = new EngineSynth(synthConfig(buildEngine(engineById(car.engine)!)), FS);
+    synth.engineLevel = 0;
+    synth.sim.attach(new LoadedCrank(cd.map, new VehicleLoad(vehicleLoadSpec(cd))));
+    synth.sim.start();
+    const l = new Float32Array(128);
+    const r = new Float32Array(128);
+    const level = (seconds: number): number => {
+      let sum = 0;
+      let n = 0;
+      for (let b = 0; b < (seconds * FS) / 128; b++) {
+        synth.process(l, r);
+        for (const x of l) sum += x * x;
+        n += 128;
+      }
+      return 10 * Math.log10(sum / n + 1e-30);
+    };
+    level(1.5);
+    synth.sim.pedal = 0.6;
+    const revving = level(1);
+    expect(revving).toBeGreaterThan(-70);
+    // The table and the engine pages run the engine free: no load, no gearSound(), so no gears to hear.
+    synth.sim.attach(null);
+    level(0.5);
+    expect(level(1)).toBeLessThan(revving - 60);
+  });
 });
 
 /** The scripted drive through every gear to the brakes, heard as asked by the exhaust, with `stop` seeing every block. */
