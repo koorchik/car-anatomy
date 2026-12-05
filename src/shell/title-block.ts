@@ -1,0 +1,230 @@
+// The block over the stage on every page (the plan of one layout, TitleBlock): Crumbs, the page's h1, the line under
+// it, ItemNav, VariantList, ModeTabs and PageActions, always in that order; a row with nothing to show takes no room.
+// The section gives its name, line, modes and actions (ctx.title.set); the shell adds the rest from the section's
+// catalogue in the registry, so no section draws navigation of its own. titleBlockHtml() is pure for the tests;
+// TitleBlock puts it on the page, rewriting only the rows that changed.
+
+import { t } from '../i18n/t.ts';
+import type { PageKind } from './catalogue.ts';
+import type { MenuTab } from './menu-model.ts';
+import { tabsHtml } from './menu.ts';
+
+const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** A mode of the page (ModeTabs): the engine's 'Overview / Dyno', the car's 'Overview / On the lift / Drive / Lap'. */
+export interface PageMode {
+  key: string;
+  label: string;
+  href: string;
+  current: boolean;
+  /** Why the mode cannot be chosen now; the tab is shown inactive with this as its hint. */
+  disabled?: string;
+}
+
+/** A button of the page's own (PageActions): the demonstrations' menu (key 'demos', D opens it), a page's window. */
+export interface PageAction {
+  key: string;
+  label: string;
+  run(): void;
+  pressed?: boolean;
+}
+
+/** What a section says about the page it shows (SectionContext.title). */
+export interface TitleState {
+  title: string;
+  /** Markup allowed: the engine's link in the line under a gearbox's name. */
+  sub?: string;
+  modes?: PageMode[];
+  /** What the modes are called when they become a list: 'Scene'. */
+  modeLabel?: string;
+  actions?: PageAction[];
+}
+
+/** ItemNav as drawn: the neighbours on a catalogue page, 'All …: N' on every page, the designer where there is one. */
+export interface ItemNavModel {
+  kind: PageKind;
+  /** The group's name for a screen reader: 'Engines: previous and next'. */
+  label: string;
+  prev?: { href: string; text: string; label: string };
+  next?: { href: string; text: string; label: string };
+  all: { text: string };
+  designer?: { href: string };
+}
+
+export interface VariantModel {
+  href: string;
+  title: string;
+  current: boolean;
+}
+
+/** Everything the block shows, for titleBlockHtml(). */
+export interface TitleBlockModel {
+  crumbs?: { back?: { href: string; label: string }; tabs: MenuTab[] };
+  title: string;
+  sub?: string;
+  nav?: ItemNavModel;
+  variants?: { label: string; list: VariantModel[] };
+  modes?: PageMode[];
+  modeLabel?: string;
+  actions?: PageAction[];
+}
+
+/** More modes than this become a list behind one button. */
+export const MAX_MODE_TABS = 6;
+
+export const REGIONS = ['crumbs', 'title', 'sub', 'item-nav', 'variants', 'modes', 'actions'] as const;
+export type Region = (typeof REGIONS)[number];
+
+export function crumbsHtml(crumbs: NonNullable<TitleBlockModel['crumbs']>): string {
+  const back = crumbs.back ? `<a class="back-to-car" href="${esc(crumbs.back.href)}">${esc(crumbs.back.label)}</a>` : '';
+  const tabs = crumbs.tabs.length > 1 ? `<nav class="subtabs" aria-label="${esc(t('Сторінки розділу'))}">${tabsHtml({ tabs: crumbs.tabs })}</nav>` : '';
+  return back || tabs ? `<div class="title-nav" data-region="crumbs">${back}${tabs}</div>` : '';
+}
+
+export function itemNavHtml(nav: ItemNavModel): string {
+  const step = (side: 'prev' | 'next', link: NonNullable<ItemNavModel['prev']>): string =>
+    `<a class="btn item-${side}" href="${esc(link.href)}" rel="${side}" aria-label="${esc(link.label)}" title="${esc(link.label)}">${side === 'prev' ? '‹ ' : ''}<span class="item-word">${esc(link.text)}</span>${side === 'next' ? ' ›' : ''}</a>`;
+  const parts = [
+    nav.prev ? step('prev', nav.prev) : '',
+    `<button class="btn btn-catalogue item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
+    nav.next ? step('next', nav.next) : '',
+    nav.designer ? `<a class="btn link item-designer" href="${esc(nav.designer.href)}">${esc(t('✎ Змінити в конструкторі'))}</a>` : '',
+  ];
+  return `<nav class="item-nav" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
+}
+
+export function variantsHtml(variants: NonNullable<TitleBlockModel['variants']>): string {
+  if (variants.list.length < 2) return '';
+  const chips = variants.list.map((v) => `<a class="chip" href="${esc(v.href)}"${v.current ? ' aria-current="true"' : ''}>${esc(v.title)}</a>`).join('');
+  return `<nav class="variant-chips" data-region="variants" aria-label="${esc(variants.label)}">${chips}</nav>`;
+}
+
+export function modesHtml(modes: readonly PageMode[], label = t('Режим')): string {
+  if (modes.length < 2) return '';
+  const link = (m: PageMode, attrs = ''): string =>
+    m.disabled
+      ? `<a aria-disabled="true" title="${esc(m.disabled)}"${attrs}>${esc(m.label)}</a>`
+      : `<a href="${esc(m.href)}"${m.current ? ' aria-current="page"' : ''}${attrs}>${esc(m.label)}</a>`;
+  if (modes.length <= MAX_MODE_TABS) return `<div class="segmented mode-tabs" data-region="modes" role="group" aria-label="${esc(label)}">${modes.map((m) => link(m)).join('')}</div>`;
+  const current = modes.find((m) => m.current) ?? modes[0]!;
+  const options = modes.map((m) => `<li role="option" aria-selected="${m.current}">${link(m)}</li>`).join('');
+  return `<div class="mode-menu" data-region="modes"><button class="btn mode-menu-open" type="button" aria-haspopup="listbox" aria-expanded="false">${esc(label)}: ${esc(current.label)} ▾</button><ul class="mode-menu-list" role="listbox" aria-label="${esc(label)}" hidden>${options}</ul></div>`;
+}
+
+export function actionsHtml(actions: readonly PageAction[]): string {
+  if (!actions.length) return '';
+  const buttons = actions.map((a) => `<button class="btn" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}>${esc(a.label)}</button>`).join('');
+  return `<div class="page-actions" data-region="actions">${buttons}</div>`;
+}
+
+/** Each row's markup, '' for a row with nothing to show. */
+export function regionsHtml(model: TitleBlockModel): Record<Region, string> {
+  return {
+    crumbs: model.crumbs ? crumbsHtml(model.crumbs) : '',
+    title: `<h1 data-region="title">${esc(model.title)}</h1>`,
+    sub: model.sub ? `<p class="title-sub" data-region="sub">${model.sub}</p>` : '',
+    'item-nav': model.nav ? itemNavHtml(model.nav) : '',
+    variants: model.variants ? variantsHtml(model.variants) : '',
+    modes: model.modes ? modesHtml(model.modes, model.modeLabel) : '',
+    actions: model.actions ? actionsHtml(model.actions) : '',
+  };
+}
+
+/** The whole block, its rows in their fixed order. */
+export function titleBlockHtml(model: TitleBlockModel): string {
+  const rows = regionsHtml(model);
+  return `<div class="title-block" data-region="title-block">${REGIONS.map((r) => rows[r]).join('')}</div>`;
+}
+
+/**
+ * The block on the page: the rows after the Crumbs (which the menu keeps, menu.ts) in a container of the skeleton. Only
+ * a row whose markup changed is written again, so a link under the pointer or in focus stays put when another row
+ * changes. Clicks on the actions and the list of modes are handled here.
+ */
+export class TitleBlock {
+  private readonly el: HTMLElement;
+  private readonly drawn = new Map<Region, { html: string; node: Element | null }>();
+  private actions: readonly PageAction[] = [];
+
+  constructor(el: HTMLElement) {
+    this.el = el;
+    el.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      const action = target.closest<HTMLElement>('[data-action]');
+      if (action) {
+        this.actions.find((a) => a.key === action.dataset.action)?.run();
+        return;
+      }
+      const open = target.closest<HTMLButtonElement>('.mode-menu-open');
+      if (open) this.openModes(open.getAttribute('aria-expanded') !== 'true');
+      else if (target.closest('.mode-menu-list a')) this.openModes(false);
+    });
+    // The list of modes is a listbox: ↑ ↓ go through it, Esc closes it back onto its button. Taken here, before the
+    // shell's keys (on the window) would give ↑ to the gas and Esc to the part's card.
+    el.addEventListener('keydown', (event) => {
+      const list = this.el.querySelector<HTMLElement>('.mode-menu-list');
+      if (!list || list.hidden || !list.contains(event.target as Node)) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.openModes(false);
+        this.el.querySelector<HTMLElement>('.mode-menu-open')?.focus();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const links = [...list.querySelectorAll<HTMLElement>('a[href]')];
+        const at = links.indexOf(event.target as HTMLElement);
+        links[(at + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length]?.focus();
+      }
+    });
+    // A click anywhere else closes the list, as a menu does.
+    el.ownerDocument.addEventListener('pointerdown', (event) => {
+      if (!(event.target as Element).closest?.('.mode-menu')) this.openModes(false);
+    });
+  }
+
+  /** Draws the rows from h1 on; null clears the block, for a page that draws its own name still. */
+  render(model: TitleBlockModel | null): void {
+    this.el.hidden = model === null;
+    this.actions = model?.actions ?? [];
+    const rows = model ? regionsHtml({ ...model, crumbs: undefined }) : null;
+    let after: Element | null = null;
+    for (const region of REGIONS) {
+      if (region === 'crumbs') continue;
+      const html = rows?.[region] ?? '';
+      const was = this.drawn.get(region);
+      if (was && was.html === html) {
+        after = was.node ?? after;
+        continue;
+      }
+      was?.node?.remove();
+      let node: Element | null = null;
+      if (html) {
+        const holder = document.createElement('div');
+        holder.innerHTML = html;
+        node = holder.firstElementChild;
+        if (node) {
+          if (after) after.after(node);
+          else this.el.prepend(node);
+        }
+      }
+      this.drawn.set(region, { html, node });
+      after = node ?? after;
+    }
+  }
+
+  /** Runs the action under `key` (D runs the demonstrations'); false when the page has none. */
+  run(key: string): boolean {
+    const action = this.actions.find((a) => a.key === key);
+    action?.run();
+    return action !== undefined;
+  }
+
+  private openModes(open: boolean): void {
+    const button = this.el.querySelector<HTMLButtonElement>('.mode-menu-open');
+    const list = this.el.querySelector<HTMLElement>('.mode-menu-list');
+    if (!button || !list) return;
+    button.setAttribute('aria-expanded', String(open));
+    list.hidden = !open;
+    // The mode shown takes focus, else the first: a selector list would give whichever comes first in the list.
+    if (open) (list.querySelector<HTMLElement>('[aria-selected="true"] a[href]') ?? list.querySelector<HTMLElement>('a[href]'))?.focus();
+  }
+}

@@ -16,7 +16,6 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
-import { tableHtml } from '../table.ts';
 import { CataloguePage } from './catalogue-page.ts';
 import { DESIGNER } from './chunks.ts';
 import { EngineDash } from './dash.ts';
@@ -24,7 +23,7 @@ import type { DesignerHost } from './designer-host.ts';
 import { $ } from './dom.ts';
 import { EngineFeatures } from './features.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from './keys.ts';
-import { actionsHtml, afterDashHtml, badgeHtml, dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, tableHeadHtml, titleHtml, toolsHtml } from './markup.ts';
+import { afterDashHtml, badgeHtml, dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, titleHtml, toolsHtml } from './markup.ts';
 import { enginesPage, type EnginesPage } from './routes.ts';
 import { SumpMode } from './sump-host.ts';
 import './engines.css';
@@ -84,7 +83,6 @@ export class EnginesSection implements Section {
     registerParts(PARTS);
     const { slots } = ctx;
     slots.backdrop.add(badgeHtml());
-    slots.actions.add(actionsHtml());
     slots.title.add(titleHtml());
     slots.tools.add(toolsHtml());
     slots.status.add(statusHtml());
@@ -92,7 +90,6 @@ export class EnginesSection implements Section {
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
     slots.afterDash.add(afterDashHtml());
-    slots.table.head.add(tableHeadHtml());
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.catalogue = new CataloguePage(this);
@@ -336,7 +333,6 @@ export class EnginesSection implements Section {
         panels.setOpen('right', !small);
         panels.setOpen('left', !small);
         slots.panelTitle.textContent = t('Конструкція');
-        slots.table.body.innerHTML = tableHtml('');
       } else {
         designer?.page.leave();
         panels.setOpen('right', !small);
@@ -383,12 +379,6 @@ export class EnginesSection implements Section {
       void this.features.loadForces().then((balance) => balance.show(true));
       if (window.innerWidth <= 860) this.setPanel(false);
     });
-    $('open-table').addEventListener('click', () => this.openTable());
-  }
-
-  /** The table of all engines, the engine shown marked (none in the designer). */
-  private openTable(): void {
-    this.ctx.slots.table.show(t('Усі двигуни'), tableHtml(this.onDesigner ? '' : this.engine.spec.id));
   }
 
   private bindKeys(): void {
@@ -402,10 +392,6 @@ export class EnginesSection implements Section {
         void this.pressThrottle();
       },
       ignition: () => void this.toggleIgnition(),
-      step: (direction) => {
-        if (!this.onDesigner) this.catalogue.step(direction);
-      },
-      table: () => this.openTable(),
       mute: () => this.dash.toggleMute(),
       layer: (id) => this.features.systems.toggle(id),
       closeHelp: () => this.features.dyno?.closeHelp(),

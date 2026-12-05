@@ -7,7 +7,13 @@ import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { enginesPage } from '../src/ui/engines/routes.ts';
 
-const fake = (id: SectionEntry['id'], pages: SectionEntry['pages']): SectionEntry => ({ id, pages, load: () => Promise.reject(new Error('not in a test')) });
+const fake = (id: SectionEntry['id'], pages: SectionEntry['pages']): SectionEntry => ({
+  id,
+  pages,
+  load: () => Promise.reject(new Error('not in a test')),
+  catalogue: () => Promise.reject(new Error('not in a test')),
+  kind: () => 'catalogue',
+});
 
 describe('menu', () => {
   it('shows the sections in the plan order, with «готуємо» for those without a page and no car yet', () => {

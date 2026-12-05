@@ -3,8 +3,8 @@
 
 import { t } from '../i18n/t.ts';
 import { SHELL_KEYS } from './keys.ts';
-import { MENU_ORDER, sectionLabel, tabLabel } from './menu-model.ts';
-import type { KeyBinding, SectionId } from './section.ts';
+import { keyContextLabel } from './menu-model.ts';
+import type { KeyBinding } from './section.ts';
 
 export interface HelpRow {
   /** The keys as printed on them: 'S', '←', and Space in the page's language. */
@@ -27,6 +27,10 @@ const NAMED: Record<string, () => string> = {
   ArrowDown: () => '↓',
   ArrowLeft: () => '←',
   ArrowRight: () => '→',
+  BracketLeft: () => '[',
+  BracketRight: () => ']',
+  Comma: () => ',',
+  Period: () => '.',
 };
 
 /** The key as printed on it, from KeyboardEvent.code. */
@@ -44,8 +48,7 @@ export function knownKey(code: string): boolean {
 /** The heading of a context in the help: the shell's keys, a section's, or a page's ('engines/sump'). */
 export function contextTitle(context: string): string {
   if (context === SHELL_KEYS) return t('На кожній сторінці');
-  if ((MENU_ORDER as readonly string[]).includes(context)) return sectionLabel(context as SectionId);
-  return tabLabel(context) ?? context;
+  return keyContextLabel(context);
 }
 
 /**

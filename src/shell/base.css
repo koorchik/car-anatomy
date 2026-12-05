@@ -17,6 +17,29 @@
   --top-h: 52px;
   --body: 'Fira Sans', system-ui, sans-serif;
   --display: 'Fira Sans Extra Condensed', 'Fira Sans', system-ui, sans-serif;
+  /* The shared layout's tokens (docs/superpowers/plans/2026-12-05-ux-unify.md, visual tokens): the warning and the
+   * fault of a diagnosis, the spacing steps, the radii and the layers. Section CSS takes these instead of literals
+   * (tests/ui-tokens.test.ts). */
+  --warn: #ffb02e;
+  --bad: #ff5a3c;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  /* Segments and fields, then buttons, panels and cards, then chips. */
+  --r-1: 2px;
+  --r-2: 4px;
+  --r-pill: 999px;
+  --z-stage: 0;
+  --z-tools: 10;
+  --z-panels: 20;
+  --z-topbar: 30;
+  --z-sheet: 40;
+  --z-dialog: 50;
+  --panel-right-w: 380px;
+  --panel-left-w: 320px;
   color-scheme: dark;
 }
 

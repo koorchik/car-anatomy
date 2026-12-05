@@ -3,7 +3,8 @@
 export const UI_EN: Record<string, string> = {
   'Інтерактивна база знань про будову автомобіля: ціле авто в рентгені, двигуни, коробки передач і підвіски в 3D. Моделі можна крутити, заводити й слухати, а в конструкторах зібрати власні.': 'An interactive guide to how cars work: the whole car in X-ray, engines, transmissions and suspensions in 3D. Rotate, start and listen to the models, and build your own in the designers.',
   // Page shell (src/shell/skeleton.ts)
-  'Тривимірна модель двигуна. Перетягуй, щоб обертати, коліщатком наближай.': '3D model of the engine. Drag to rotate, scroll to zoom.',
+  'Тривимірна модель. Перетягуй, щоб обертати, коліщатком наближай.': '3D model. Drag to rotate, scroll to zoom.',
+  'Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.': '3D model: {name}. Drag to rotate, scroll to zoom.',
   'Анатомія авто': 'Car Anatomy',
   'Розділи': 'Sections',
   'Двигуни': 'Engines',
@@ -24,7 +25,6 @@ export const UI_EN: Record<string, string> = {
   'Реально': 'Real',
   'Перетягни модель, щоб покрутити': 'Drag the model to rotate it',
   'Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше': 'Hover over a part to see its name, click to learn more',
-  '<kbd>Пробіл</kbd> газ, <kbd>S</kbd> запуск, <kbd>←</kbd> <kbd>→</kbd> інший двигун': '<kbd>Space</kbd> gas, <kbd>S</kbd> start, <kbd>←</kbd> <kbd>→</kbd> other engine',
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',
   'Показники двигуна': 'Engine performance',
@@ -35,7 +35,28 @@ export const UI_EN: Record<string, string> = {
   'Торкнись будь-якої деталі, щоб дізнатися, що це': 'Tap any part to find out what it is',
   'Наведи на будь-яку деталь, щоб побачити її назву. Клацни, щоб дізнатися, що вона робить': 'Hover over any part to see its name. Click to find out what it does',
   'клацни, щоб дізнатись більше': 'click to learn more',
-  '<kbd>?</kbd> усі клавіші': '<kbd>?</kbd> all keys',
+  'усі клавіші': 'all keys',
+
+  // The shared layout's regions (src/shell/title-block.ts, nav.ts, catalogue-table.ts, app.ts): the title block, the
+  // navigation, the table 'All …' and the loading of a section
+  '{all}: {count}': '{all}: {count}',
+  '{section}: {prev} і {next}': '{section}: {prev} and {next}',
+  'Реальні приклади: {title}': 'Real examples: {title}',
+  '✎ Змінити в конструкторі': '✎ Edit in the designer',
+  'Режим': 'Mode',
+  'Демонстрації': 'Demonstrations',
+  'Попередній або наступний режим': 'Previous or next mode',
+  '{title}. Анатомія авто': '{title}. Car Anatomy',
+  'Завантажую…': 'Loading…',
+  'Не вдалося завантажити розділ': 'Could not load the section',
+  'Спробувати ще раз': 'Try again',
+  'Ця сторінка': 'This page',
+  'Налаштувати': 'Setup',
+  'Параметри': 'Parameters',
+  'Гідромеханічний автомат': 'Torque-converter automatic',
+  'Гідромеханічний автомат в авто': 'Torque-converter automatic in the car',
+  'Гібрид із розподілом потужності': 'Power-split hybrid',
+  'Кулачкова коробка': 'Dog box',
 
   // Menu, keys, time and the lost address (src/shell/menu-model.ts, key-help.ts, time.ts, not-found.ts)
   'Авто': 'Cars',

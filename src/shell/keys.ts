@@ -64,6 +64,9 @@ function reaches(reach: KeyReach, focus: Focus, blocked: boolean): boolean {
 export class ShellKeys implements KeyMap {
   private readonly contexts = new Map<string, KeyBinding[]>();
   private active: readonly string[] = [];
+  /** Whether a page has put its keys in use yet: the hint over the stage stays empty till then. */
+  used = false;
+  private readonly changed: Array<() => void> = [];
   /** True while an overlay such as the table is open: only keys that reach 'always' work. */
   private readonly blocked: () => boolean;
 
@@ -88,6 +91,13 @@ export class ShellKeys implements KeyMap {
 
   use(contexts: readonly string[]): void {
     this.active = [...contexts];
+    this.used = true;
+    for (const listener of this.changed) listener();
+  }
+
+  /** Called after every use(): the hint over the stage follows the keys in use. */
+  onUse(listener: () => void): void {
+    this.changed.push(listener);
   }
 
   bindings(): ReadonlyArray<{ context: string; binding: KeyBinding }> {

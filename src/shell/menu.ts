@@ -18,7 +18,7 @@ export function itemHtml(item: MenuItem): string {
   return `<a href="${esc(item.href)}"${current}>${esc(item.label)}</a>`;
 }
 
-export function tabsHtml(item: MenuItem): string {
+export function tabsHtml(item: Pick<MenuItem, 'tabs'>): string {
   return item.tabs.map((tab) => `<a href="${esc(tab.href)}"${tab.current ? ' class="current" aria-current="page"' : ''}>${esc(tab.label)}</a>`).join('');
 }
 
@@ -101,8 +101,9 @@ export class ShellMenu {
   private offerTable(): void {
     const body = this.el.sheetBody;
     body.querySelector('.sheet-table')?.remove();
-    const bar = this.el.nav.closest?.('.topbar');
-    const source = Array.from(bar?.querySelectorAll<HTMLButtonElement>('.btn-catalogue') ?? []).find((b) => (typeof b.checkVisibility === 'function' ? b.checkVisibility() : !b.hidden));
+    // The top bar's, or the ItemNav's on a page on the shared regions (title-block.ts).
+    const page = this.el.nav.closest?.('#app') ?? this.el.nav.closest?.('.topbar');
+    const source = Array.from(page?.querySelectorAll<HTMLButtonElement>('.topbar .btn-catalogue, .item-all') ?? []).find((b) => !b.hidden && b.closest('[hidden]') === null);
     if (!source) return;
     const offer = document.createElement('button');
     offer.type = 'button';

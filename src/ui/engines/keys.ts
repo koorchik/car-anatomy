@@ -1,5 +1,5 @@
 // The keys of the engine pages, as bindings for the shell's KeyMap. Without the DOM, so the test of the keys binds them
-// as the section does and checks them against the shell's.
+// as the section does and checks them against the shell's. ← → and T are the shell's (nav.ts), from the catalogue.
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';
@@ -11,9 +11,6 @@ export interface EngineKeyActions {
   /** The gas held down by a key, and let go. */
   gas(on: boolean): void;
   ignition(): void;
-  /** The previous (-1) or the next (1) engine of the catalogue. */
-  step(direction: -1 | 1): void;
-  table(): void;
   mute(): void;
   layer(id: LayerKey): void;
   /** Closes the dyno's help, if it is open. */
@@ -53,12 +50,9 @@ export function engineKeys(actions: EngineKeyActions): { engines: KeyBinding[]; 
       },
     },
     // Space works on a slider too: it is the gas wherever the visitor is.
-    { codes: ['Space'], reach: 'controls', ...gas },
+    { codes: ['Space'], reach: 'controls', hint: t('газ'), ...gas },
     { codes: ['ArrowUp'], ...gas },
-    { codes: ['KeyS'], label: t('Запустити двигун'), down: () => actions.ignition() },
-    { codes: ['ArrowLeft'], label: t('Попередній двигун'), down: () => actions.step(-1) },
-    { codes: ['ArrowRight'], label: t('Наступний двигун'), down: () => actions.step(1) },
-    { codes: ['KeyT'], label: t('Усі двигуни'), down: () => actions.table() },
+    { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => actions.ignition() },
     { codes: ['KeyM'], label: t('Вимкнути звук'), down: () => actions.mute() },
     layer('Digit4', 'oil', t('Олива')),
     layer('Digit5', 'coolant', t('Охолодження')),

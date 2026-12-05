@@ -41,6 +41,17 @@ const TAB_LABELS: Record<string, () => string> = {
   'car/designer': () => t('Зібрати авто'),
 };
 
+/**
+ * The headings of the key contexts that are no tab, for the help «?»: a gearbox page's own keys and its car mode's.
+ * The help takes every heading from here (keyContextLabel), so it never shows a context's id.
+ */
+const KEY_CONTEXT_LABELS: Record<string, () => string> = {
+  'gearboxes/automatic': () => t('Гідромеханічний автомат'),
+  'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
+  'gearboxes/power-split': () => t('Гібрид із розподілом потужності'),
+  'gearboxes/sequential': () => t('Кулачкова коробка'),
+};
+
 export interface MenuTab {
   key: string;
   label: string;
@@ -64,6 +75,18 @@ export function sectionLabel(id: SectionId): string {
 /** A tab's name, or a key context's in the help of the keys ('engines/sump'). Undefined when there is none. */
 export function tabLabel(key: string): string | undefined {
   return TAB_LABELS[key]?.();
+}
+
+/**
+ * The heading of a key context in the help «?»: a section's name, a tab's, or a page's own; a context nobody named
+ * here gets its section's name, never its id.
+ */
+export function keyContextLabel(context: string): string {
+  if ((MENU_ORDER as readonly string[]).includes(context)) return sectionLabel(context as SectionId);
+  const named = TAB_LABELS[context] ?? KEY_CONTEXT_LABELS[context];
+  if (named) return named();
+  const section = context.split('/')[0]!;
+  return (MENU_ORDER as readonly string[]).includes(section) ? sectionLabel(section as SectionId) : t('Ця сторінка');
 }
 
 /**

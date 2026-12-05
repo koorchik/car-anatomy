@@ -1,33 +1,47 @@
 // The keys of the whole site (the plan of the whole car, «Клавіші»): no key is taken twice in one context, a key means
 // the same wherever it is bound, and the help «?» lists every binding a visitor can reach.
 
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { keyCap, keyHelp, knownKey } from '../src/shell/key-help.ts';
+import { contextTitle, keyCap, keyHelp, knownKey } from '../src/shell/key-help.ts';
+import { keyHintHtml } from '../src/shell/key-hint.ts';
+import { navBindings, navLabels } from '../src/shell/nav.ts';
+import { SECTIONS } from '../src/shell/registry.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from '../src/ui/suspensions/keys.ts';
-import { GEAR_KEY_CONTEXTS, GEARBOX_ALL_CONTEXT, GEARBOX_KEY_CONTEXTS, gearboxAllKeys, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
-import { OVERVIEW_KEY_CONTEXT, overviewKeys } from '../src/ui/car/overview-keys.ts';
+import { GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
+import { OVERVIEW_KEY_CONTEXT } from '../src/ui/car/overview-keys.ts';
+import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 
 const noop = (): void => undefined;
+
+/** The shell's navigation keys as on an engine catalogue page with modes and demonstrations: every one named. */
+function navKeys(): KeyBinding[] {
+  const nav = navBindings({ step: () => true, table: noop, mode: () => true, demos: () => true });
+  const labels = navLabels(ENGINE_CATALOGUE, true, { title: 'V8', modes: [{ key: 'a', label: 'a', href: '#/', current: true }, { key: 'b', label: 'b', href: '#/', current: false }], actions: [{ key: 'demos', label: 'd', run: noop }] });
+  [nav[0]!.label, nav[1]!.label, nav[2]!.label, nav[3]!.label] = [labels.step, labels.table, labels.mode, labels.demos];
+  nav[0]!.hint = ENGINE_CATALOGUE.words.other();
+  return nav;
+}
 
 /** Every context the site binds, as the shell and the sections bind them. */
 function siteKeys(): ShellKeys {
   const target = { addEventListener: noop } as unknown as EventTarget;
   const keys = new ShellKeys(target, () => false);
-  keys.bind(SHELL_KEYS, shellBindings({ close: noop, view: noop, currentView: () => 'xray', help: noop }));
-  const engines = engineKeys({ gas: noop, ignition: noop, step: noop, table: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false });
+  keys.bind(SHELL_KEYS, [...shellBindings({ close: noop, view: noop, currentView: () => 'xray', help: noop }), ...navKeys()]);
+  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
-  keys.bind(SUSPENSION_KEY_CONTEXTS[0], suspensionKeys({ event: () => true, scene: noop, page: noop, table: noop }));
+  keys.bind(SUSPENSION_KEY_CONTEXTS[0], suspensionKeys({ event: () => true, scene: noop }));
   const gearboxes = gearboxKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop });
   keys.bind('gearboxes', gearboxes.gearboxes);
   keys.bind('gearboxes/drive', gearboxes.drive);
-  keys.bind(GEARBOX_ALL_CONTEXT, gearboxAllKeys(noop));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
-  keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys({ table: noop }));
+  keys.bind(OVERVIEW_KEY_CONTEXT, []);
   return keys;
 }
 
@@ -35,7 +49,7 @@ function siteKeys(): ShellKeys {
 const STACKS: ReadonlyArray<readonly string[]> = [
   ...Object.values(ENGINE_KEY_CONTEXTS).map((contexts) => [...contexts, SHELL_KEYS]),
   // Every gearbox page has the section's own context under its own (src/ui/gearboxes/pages.ts), a page without keys too.
-  ...[...Object.values(GEARBOX_KEY_CONTEXTS), []].map((contexts) => [...contexts, GEARBOX_ALL_CONTEXT, SHELL_KEYS]),
+  ...[...Object.values(GEARBOX_KEY_CONTEXTS), []].map((contexts) => [...contexts, SHELL_KEYS]),
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
@@ -64,6 +78,8 @@ describe('keys of the site', () => {
         // The first view's name follows the section (Section.solidLabel), and where there are gears the digits are the
         // gears, as on a gate (the views go by V there); every other key keeps the shell's meaning.
         if ((GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT) && /^Digit/.test(code)) continue;
+        // The oil page's lap seeks on ← → until U4b moves it to , and . (the plan's table of keys).
+        if (context === 'engines/sump' && code.startsWith('Arrow')) continue;
         if (shell.has(code) && code !== 'Digit1') expect(binding.label, `${context} ${code}`).toBe(shell.get(code));
       }
     }
@@ -116,7 +132,7 @@ describe('keys of the site', () => {
 
   it('leaves the arrows to the panel when it is focused, so its article scrolls', () => {
     const steps: number[] = [];
-    const arrows = suspensionKeys({ event: () => true, scene: (d) => steps.push(d), page: noop, table: noop }).find((b) => b.codes.includes('ArrowDown'))!;
+    const arrows = suspensionKeys({ event: () => true, scene: (d) => steps.push(d) }).find((b) => b.codes.includes('ArrowDown'))!;
     const press = (target: unknown) => {
       let prevented = false;
       const event = { code: 'ArrowDown', target, preventDefault: () => (prevented = true) } as unknown as KeyboardEvent;
@@ -128,19 +144,9 @@ describe('keys of the site', () => {
     expect(steps).toEqual([1, 1]);
   });
 
-  it('goes to another type of suspension on the arrows left and right, but not from a slider', () => {
-    const pages: number[] = [];
-    const arrows = suspensionKeys({ event: () => true, scene: noop, page: (d) => pages.push(d), table: noop }).find((b) => b.codes.includes('ArrowLeft'))!;
-    const press = (code: string, target: unknown) => arrows.down({ code, target, preventDefault: noop } as unknown as KeyboardEvent) !== false;
-    expect(press('ArrowLeft', { closest: () => null })).toBe(true);
-    expect(press('ArrowRight', null)).toBe(true);
-    expect(press('ArrowRight', { closest: (selector: string) => (selector.includes('input') ? {} : null) })).toBe(false);
-    expect(pages).toEqual([-1, 1]);
-  });
-
   it('leaves Space to a focused button, so the keyboard can press it', () => {
     let events = 0;
-    const space = suspensionKeys({ event: () => (events++, true), scene: noop, page: noop, table: noop }).find((b) => b.codes.includes('Space'))!;
+    const space = suspensionKeys({ event: () => (events++, true), scene: noop }).find((b) => b.codes.includes('Space'))!;
     const press = (target: unknown) => space.down({ code: 'Space', target, preventDefault: noop } as unknown as KeyboardEvent) !== false;
     expect(press({ closest: (selector: string) => (selector.includes('button') ? {} : null) })).toBe(false);
     expect(press({ closest: () => null })).toBe(true);
@@ -172,20 +178,93 @@ describe('keys of the site', () => {
     for (const binding of keys.of('gearboxes')) for (const code of binding.codes) expect(binding.label, code).toBe(engines.get(code));
   });
 
-  it('opens the table of everything a section has on T, on the engine, gearbox, suspension and car pages alike', () => {
-    const keys = siteKeys();
-    const stacks: Record<string, readonly string[]> = {
-      engines: [...ENGINE_KEY_CONTEXTS.catalogue, SHELL_KEYS],
-      'gearboxes, on the table': [...GEARBOX_KEY_CONTEXTS.table, GEARBOX_ALL_CONTEXT, SHELL_KEYS],
-      'gearboxes, a page with no keys of its own': [GEARBOX_ALL_CONTEXT, SHELL_KEYS],
-      suspensions: [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
-      car: [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
-      'car, on the lift': [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
-    };
-    for (const [where, stack] of Object.entries(stacks)) {
-      const rows = keyHelp(stack, (context) => keys.of(context)).flatMap((group) => group.rows);
-      expect(rows.find((row) => row.caps.includes('T'))?.label, where).toMatch(/^Усі /);
+  it('opens the table of everything a section has on T, named after the section, on every section alike', async () => {
+    for (const entry of SECTIONS) {
+      const catalogue = await entry.catalogue();
+      expect(navLabels(catalogue, true, null).table, entry.id).toMatch(/^Усі /);
+      expect(navLabels(catalogue, false, null).step, entry.id).toBeNull();
     }
+    // A page without modes or demonstrations leaves [ ] and D out of its help.
+    expect(navLabels(ENGINE_CATALOGUE, true, { title: 'V8' })).toMatchObject({ mode: null, demos: null });
+  });
+
+  it('binds ← → T [ ] D only in the shell, from the registry', () => {
+    // Left until their stages: the oil page's lap seeks on ← → until U4b moves it to , and .; the automatic's lever
+    // has D for Drive, as the plan's table of keys has it.
+    const ALLOWED = ['src/ui/engines/keys.ts ArrowLeft', 'src/ui/engines/keys.ts ArrowRight', 'src/ui/gearboxes/automatic/section.ts KeyD'];
+    const SHELL_ONLY = ['ArrowLeft', 'ArrowRight', 'KeyT', 'BracketLeft', 'BracketRight', 'KeyD'];
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : name.endsWith('.ts') ? [join(dir, name)] : []));
+    const found: string[] = [];
+    for (const file of files('src')) {
+      if (file === join('src', 'shell', 'nav.ts')) continue;
+      for (const m of readFileSync(file, 'utf8').matchAll(/codes:\s*\[([^\]]*)\]/g)) {
+        for (const code of SHELL_ONLY) if (m[1]!.includes(`'${code}'`)) found.push(`${file} ${code}`);
+      }
+    }
+    expect(found.filter((f) => !ALLOWED.includes(f))).toEqual([]);
+    const keys = siteKeys();
+    for (const code of SHELL_ONLY) expect(keys.of(SHELL_KEYS).some((b) => b.codes.includes(code)), code).toBe(true);
+  });
+
+  it('gives one key one name in every context that binds it', () => {
+    // Space is the gas where there is an engine and the scene's event where there is none (the plan's table of keys);
+    // ↑ is a scene on the suspension pages until U7 moves the scenes to [ ]; Esc goes back from a car's system.
+    const ALLOWED = new Set(['Space', 'ArrowUp', 'ArrowDown', 'Escape']);
+    const keys = siteKeys();
+    const names = new Map<string, Set<string>>();
+    for (const { context, binding } of keys.bindings()) {
+      if (binding.label === null) continue;
+      for (const code of binding.codes) {
+        // The digits are the views in the shell and the gears where there are gears (the views go by V there).
+        if (/^Digit/.test(code) && (GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT)) continue;
+        if (code === 'Digit1') continue;
+        // The oil page's lap seeks on ← → until U4b moves it to , and .
+        if (context === 'engines/sump' && code.startsWith('Arrow')) continue;
+        names.set(code, (names.get(code) ?? new Set()).add(binding.label));
+      }
+    }
+    const clashes = [...names].filter(([code, labels]) => labels.size > 1 && !ALLOWED.has(code)).map(([code, labels]) => `${code}: ${[...labels].join(' / ')}`);
+    expect(clashes).toEqual([]);
+  });
+
+  it('gives one key and name one short hint over the stage, wherever it is bound', () => {
+    // The sequential page binds its own keys in its section; they go in with the rest.
+    const sequential = readFileSync('src/ui/gearboxes/sequential/section.ts', 'utf8');
+    const keys = siteKeys();
+    const hints = new Map<string, Set<string>>();
+    const add = (code: string, label: string, hint: string | undefined) => {
+      const key = `${code} ${label}`;
+      hints.set(key, (hints.get(key) ?? new Set()).add(hint ?? label.toLocaleLowerCase()));
+    };
+    for (const { binding } of keys.bindings()) if (binding.label) for (const code of binding.codes) add(code, binding.label, binding.hint);
+    for (const m of sequential.matchAll(/codes: \['(Key[A-Z])'\], label: t\('([^']+)'\)(?:, hint: t\('([^']+)'\))?/g)) add(m[1]!, m[2]!, m[3]);
+    expect([...hints].filter(([, set]) => set.size > 1).map(([key, set]) => `${key}: ${[...set].join(' / ')}`)).toEqual([]);
+  });
+
+  it('heads every group of the help with a name from the menu, never a context’s id', () => {
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : name.endsWith('.ts') ? [join(dir, name)] : []));
+    const contexts = new Set(contextsOf(siteKeys()));
+    // The pages that bind their own context inside their section's code.
+    for (const file of files('src')) for (const m of readFileSync(file, 'utf8').matchAll(/(?:KEY_CONTEXT|DRIVE_CONTEXT) = '([a-z/-]+)'/g)) contexts.add(m[1]!);
+    for (const context of contexts) {
+      const title = contextTitle(context);
+      expect(title, context).not.toBe(context);
+      expect(title, context).not.toMatch(/[a-z]+\/[a-z]+/);
+      expect(title, context).not.toBe('Ця сторінка');
+    }
+  });
+
+  it('builds the hint over the stage from the keys in use, and says nothing before a page puts any in use', () => {
+    const keys = siteKeys();
+    const hint = (stack: readonly string[]) => keyHintHtml(stack, (context) => keys.of(context));
+    const engines = hint([...ENGINE_KEY_CONTEXTS.catalogue, SHELL_KEYS]);
+    expect(engines).toContain('<kbd>Пробіл</kbd> газ, <kbd>S</kbd> запуск, <kbd>←</kbd> <kbd>→</kbd> інший двигун, <kbd>?</kbd> усі клавіші');
+    // On the oil page the lap holds S back: the hint offers no start there.
+    expect(hint([...ENGINE_KEY_CONTEXTS.sump, SHELL_KEYS])).not.toContain('<kbd>S</kbd>');
+    expect(engines).toContain('<kbd>?</kbd> усі клавіші');
+    // A suspension page has no start: its hint does not offer one.
+    expect(hint([...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS])).not.toContain('<kbd>S</kbd>');
+    expect(keyHintHtml(null)).toBe('');
   });
 });
 

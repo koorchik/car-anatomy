@@ -430,8 +430,6 @@ export class GearboxSection implements Section {
     this.el('gbx-demo-open').hidden = !layout.demo;
     this.el('gbx-lab-open').hidden = !layout.demo || this.mode === 'drive';
     this.el('gbx-teeth-open').hidden = !layout.demo || this.mode === 'drive';
-    // Another page or car closes the lab: it plays the box it was opened on.
-    if (this.lab || this.labWanted) this.routeLab(false);
     this.el('gbx-sub').innerHTML = car
       ? t('{gearbox} · на авто {car} · {engine}', {
           gearbox: record.name,
@@ -476,6 +474,9 @@ export class GearboxSection implements Section {
     this.box = layout.build(layout.factory);
     this.table = new TableDrive(this.box, 'N');
     this.renderGears();
+    // Another page or car closes the lab: it plays the box it was opened on. Only now, with the new page's box built:
+    // closing puts a model of this.box on the stage, and the new page's layout cannot draw the old page's box.
+    if (this.lab || this.labWanted) this.routeLab(false);
   }
 
   /** The section on screen: the skeleton's labels for this page, the model on the stage, the panels, time and keys. */

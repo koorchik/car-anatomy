@@ -12,7 +12,7 @@ import type { ShellSlots, Slot, TableOverlay } from './section.ts';
 export function skeletonHtml(): string {
   return `
   <div class="backdrop"></div>
-  <canvas class="stage-canvas" id="stage" aria-label="${t('Тривимірна модель двигуна. Перетягуй, щоб обертати, коліщатком наближай.')}"></canvas>
+  <canvas class="stage-canvas" id="stage" aria-label="${t('Тривимірна модель. Перетягуй, щоб обертати, коліщатком наближай.')}"></canvas>
 
   <header class="topbar">
     <a class="brand" href="#/">${t('Анатомія авто')}</a>
@@ -23,11 +23,12 @@ export function skeletonHtml(): string {
       <button type="button" data-lang="uk" lang="uk">${LANGUAGE_LABELS.uk}</button>
       <button type="button" data-lang="en" lang="en">${LANGUAGE_LABELS.en}</button>
     </div>
+    <button class="btn btn-catalogue" id="open-table" type="button" aria-haspopup="dialog" aria-controls="table-overlay" hidden><span class="btn-word"></span><span class="btn-count"></span></button>
     <button class="btn" id="results-open" type="button" hidden>${t('Показники')}</button>
     <button class="btn" id="panel-open" type="button" hidden>${t('Про двигун')}</button>
   </header>
 
-  <div class="engine-name"><div class="title-nav"><a class="back-to-car" id="back-to-car" hidden></a><nav class="subtabs" id="subtabs" aria-label="${t('Сторінки розділу')}"></nav></div></div>
+  <div class="engine-name" data-region="title-block"><div class="title-nav" data-region="crumbs"><a class="back-to-car" id="back-to-car" hidden></a><nav class="subtabs" id="subtabs" aria-label="${t('Сторінки розділу')}"></nav></div><div class="title-shared shared-ui" id="title-shared" hidden></div><div class="section-loading" id="section-loading" role="status" hidden></div></div>
 
   <div class="view-tools">
     <div class="tool">
@@ -53,11 +54,8 @@ export function skeletonHtml(): string {
     </div>
     </div>
 
-  <div class="hint" id="hint">
-    ${t('Перетягни модель, щоб покрутити')}<br />
-    ${t('Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше')}<br />
-    ${t('<kbd>Пробіл</kbd> газ, <kbd>S</kbd> запуск, <kbd>←</kbd> <kbd>→</kbd> інший двигун')}, ${t('<kbd>?</kbd> усі клавіші')}
-  </div>
+  <div class="hint" id="hint"></div>
+  <div class="stage-loading" id="stage-loading" hidden>${t('Завантажую…')}</div>
   <div class="scale-bar" title="${t('У межах однієї сторінки всі двигуни показано в однаковому масштабі')}">
     <span class="scale-line" id="scale-line"></span>
     <span id="scale-label"></span>
@@ -73,6 +71,8 @@ export function skeletonHtml(): string {
       <h2 id="panel-title"></h2>
       <button class="btn" id="panel-close" type="button">${t('Сховати')}</button>
     </div>
+    <div class="segmented panel-tabs shared-ui" id="panel-tabs" role="tablist" hidden></div>
+    <div class="panel-loading" id="panel-loading" hidden><h2 id="panel-loading-title"></h2></div>
     ${modelNoteHtml()}
     </aside>
 
@@ -87,6 +87,7 @@ export function skeletonHtml(): string {
 
   <div class="table-overlay" id="table-overlay" hidden role="dialog" aria-modal="true" aria-label="${t('Усі двигуни')}">
     <div class="table-head">
+      <div class="cat-head-text" id="table-head-text"></div>
       <button class="btn" id="table-close" type="button">${t('Закрити')}</button>
     </div>
     <div class="table-scroll" id="table-body"></div>
@@ -154,6 +155,18 @@ class Place implements Slot {
 /** The skeleton's elements the shell itself works with. */
 export interface SkeletonElements {
   canvas: HTMLCanvasElement;
+  /** The 'All …' button of the top bar, for a section still drawing its own name (nav.ts). */
+  openTable: HTMLButtonElement;
+  titleBlock: HTMLElement;
+  /** The TitleBlock's rows after the Crumbs, drawn by the shell (title-block.ts). */
+  titleShared: HTMLElement;
+  tableHeadText: HTMLElement;
+  hint: HTMLElement;
+  sectionLoading: HTMLElement;
+  stageLoading: HTMLElement;
+  panelLoading: HTMLElement;
+  panelLoadingTitle: HTMLElement;
+  panelTabs: HTMLElement;
   view: HTMLElement;
   speed: HTMLElement;
   tools: HTMLElement;
@@ -231,6 +244,16 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
   };
   const elements: SkeletonElements = {
     canvas: $<HTMLCanvasElement>('#stage'),
+    openTable: $<HTMLButtonElement>('#open-table'),
+    titleBlock: $('.engine-name'),
+    titleShared: $('#title-shared'),
+    tableHeadText: $('#table-head-text'),
+    hint: $('#hint'),
+    sectionLoading: $('#section-loading'),
+    stageLoading: $('#stage-loading'),
+    panelLoading: $('#panel-loading'),
+    panelLoadingTitle: $('#panel-loading-title'),
+    panelTabs: $('#panel-tabs'),
     view: $('#view'),
     speed: $('#speed'),
     tools: $('.view-tools'),

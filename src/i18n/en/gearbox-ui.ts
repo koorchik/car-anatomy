@@ -346,6 +346,15 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Відкрити лабораторію зубця': 'Open the tooth lab',
   // The table of all the gearboxes (all-gearboxes.ts) and its button and key.
   'Усі коробки': 'All transmissions',
+  // The section's catalogue as the shell walks it (src/ui/gearboxes/catalogue.ts): its words and every page's name.
+  'Попередня коробка': 'Previous transmission',
+  'Наступна коробка': 'Next transmission',
+  'Попередня або наступна коробка': 'Previous or next transmission',
+  'інша коробка': 'another transmission',
+  'Гідромеханічний автомат': 'Torque-converter automatic',
+  'Коробка з двома зчепленнями': 'Dual-clutch transmission',
+  'Кулачкова коробка': 'Dog box',
+  'Повний привід': 'All-wheel drive',
   'Кожна коробка передач сайту з її типом, передачами й авто. Діапазон чисел — число першої передачі, поділене на число найвищої: що він ширший, то легше рушати й тихіше їхати на трасі.':
     'Every transmission on the site with its type, speeds and cars. The ratio spread is first gear\'s ratio divided by the top gear\'s: the wider it is, the easier the car pulls away and the quieter it cruises on the highway.',
   'Механічна з проміжним валом': 'Manual with a countershaft',

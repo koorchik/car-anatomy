@@ -12,8 +12,10 @@ import type { Stage } from '../scene/stage.ts';
 import type { FreezeOptions } from './freeze.ts';
 import type { Router } from './router.ts';
 import type { Route, SectionId } from './routes.ts';
+import type { PanelFrameSpec } from './panels.ts';
+import type { TitleState } from './title-block.ts';
 
-export type { Route, SectionId };
+export type { PanelFrameSpec, Route, SectionId, TitleState };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Places in the skeleton
@@ -50,7 +52,10 @@ export interface ShellSlots {
   readonly backdrop: Slot;
   /** The section's buttons in the top bar, before the buttons that open the side panels on a phone. */
   readonly actions: Slot;
-  /** The row above the stage: the page's name, the line under it, its buttons and lists. */
+  /**
+   * The row above the stage, for a section not yet on the shared regions: its own name, line, buttons and lists. A
+   * section on them says what its page is through SectionContext.title instead, and the shell draws the row.
+   */
   readonly title: Slot;
   /** The row of tools under the stage, after the shell's view and time controls. */
   readonly tools: Slot;
@@ -108,6 +113,12 @@ export interface PanelControl {
   setOpen(side: PanelSide, open: boolean): void;
   /** Lays the page out again: the panels from Section.layout, the stage's insets, then Section.laidOut. */
   relayout(): void;
+  /**
+   * Puts the page's panels into the shared frame (panels.ts): 380 px on the right with 'About …' and 'Setup' or
+   * 'Parameters', 320 px 'Performance' on the left, and the same names on a phone's buttons. The panel's bodies carry
+   * data-panel-tab="about" or "settings". Null gives the page its own sizes and names from Section.layout again.
+   */
+  frame(spec: PanelFrameSpec | null): void;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -185,6 +196,8 @@ export interface KeyBinding {
    * context under it binds to that key either.
    */
   label: string | null;
+  /** A shorter name for the line of hints over the stage (key-hint.ts), where the label is too long: 'gas'. */
+  hint?: string;
   /** Pressed. Return false when the key did nothing after all, and the next context gets it. */
   down(event: KeyboardEvent): boolean | void;
   /** Released, for keys held down such as the gas. Every active binding of the code hears it, wherever focus is. */
@@ -256,6 +269,12 @@ export interface SectionContext {
   time: TimeControl;
   view: ViewControl;
   panels: PanelControl;
+  /**
+   * The page's name, the line under it, its modes and actions, for the shell's TitleBlock (title-block.ts), which adds
+   * the Crumbs, ItemNav and VariantList from the section's catalogue. Null gives the row back to the section's own
+   * markup in the title slot. Set on every enter(); it holds for the section until it sets it again.
+   */
+  title: { set(state: TitleState | null): void };
 }
 
 export interface Section {

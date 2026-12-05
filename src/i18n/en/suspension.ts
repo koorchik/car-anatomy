@@ -382,7 +382,9 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Непідресорена маса кута': 'Unsprung mass of a corner',
   'Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні; у скручуваної балки й мостів розвал на стиску рахується для обох коліс разом, а значок показує вісь ззаду.':
     'The numbers are for the page’s own geometry (the strut’s measured by JTEKT, the others’ typical) at the design position; on the twist beam and the axles the camber in bump is for both wheels together, and the glyph shows the axle from behind.',
-  'Інший тип підвіски': 'Another type of suspension',
+  'Попередня або наступна підвіска': 'Previous or next suspension',
+  'інша підвіска': 'another suspension',
+  'Про підвіску': 'About the suspension',
   'Попередня підвіска': 'Previous suspension',
   'Попередня': 'Previous',
   'Наступна підвіска': 'Next suspension',

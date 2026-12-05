@@ -46,7 +46,7 @@ export function gearboxKeys(actions: GearboxKeyActions): { gearboxes: KeyBinding
     // Space works on a slider too: it is the gas wherever the visitor is.
     { codes: ['Space'], reach: 'controls', label: t('Газ'), ...held((on) => actions.gas(on)) },
     { codes: ['ArrowUp'], label: t('Газ'), ...held((on) => actions.gas(on)) },
-    { codes: ['KeyS'], label: t('Запустити двигун'), down: () => actions.ignition() },
+    { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => actions.ignition() },
     { codes: ['KeyM'], label: t('Вимкнути звук'), down: () => actions.mute() },
   ];
   const digits = Array.from({ length: GEAR_DIGITS }, (_, i) => `Digit${i + 1}`);
@@ -62,12 +62,3 @@ export function gearboxKeys(actions: GearboxKeyActions): { gearboxes: KeyBinding
   ];
   return { gearboxes, drive };
 }
-
-/**
- * The context of the keys every page of the section has, whatever its own: the gearbox pages (pages.ts) put it under
- * each page's contexts. Its heading in the help is the catalogue's tab.
- */
-export const GEARBOX_ALL_CONTEXT = 'gearboxes/catalogue';
-
-/** T opens the table of all the gearboxes, as on the engine pages. */
-export const gearboxAllKeys = (table: () => void): KeyBinding[] => [{ codes: ['KeyT'], label: t('Усі коробки'), down: () => table() }];
