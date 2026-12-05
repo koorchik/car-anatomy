@@ -48,6 +48,8 @@ export interface RollModelOptions {
   axles: readonly [RollAxle, RollAxle];
   /** A real car's chassis from P7-geom: the whole-chassis view then has its glass shell. */
   shell?: CarChassis | null;
+  /** The strip of road under the car; false when the car drives on a ground of its own (handling-model.ts). */
+  road?: boolean;
 }
 
 /** How much the jacking arrow exaggerates the body's rise, and what it takes to show. */
@@ -105,6 +107,9 @@ export class RollModel implements SceneModel<RollState> {
   private readonly rcOut = { y: 0, z: 0 };
   private readonly v = new THREE.Vector3();
   private construction = true;
+  /** The front rack and each wheel's angle turned forward, rad, that update() draws (setSteer). */
+  private rack = 0;
+  private readonly spin = new Float64Array(4);
   private readonly loads = { staticN: 0, geometric: 0, elastic: 0, unsprung: 0 };
 
   constructor(options: RollModelOptions) {
@@ -184,6 +189,7 @@ export class RollModel implements SceneModel<RollState> {
     const length = view === 'car' ? chassis.wheelbaseM + 3 : 2.4;
     const roadGeo = new THREE.BoxGeometry((track + 1.6) * 10, 0.2, length * 10).translate(0, -0.1, view === 'car' ? ((chassis.axleX[0] + chassis.axleX[1]) / 2) * 10 : 0);
     this.road = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ color: '#2b3438', roughness: 0.95, metalness: 0 }));
+    this.road.visible = options.road ?? true;
     this.road.receiveShadow = true;
     this.road.userData.noFit = true;
     this.road.raycast = () => {};
@@ -220,6 +226,9 @@ export class RollModel implements SceneModel<RollState> {
       const f = a.frame;
       f.travel[0] = s.travel[iL]!;
       f.travel[1] = s.travel[iR]!;
+      f.rack = a.k === 0 ? this.rack : 0;
+      f.spin[0] = this.spin[iL]!;
+      f.spin[1] = this.spin[iR]!;
       // The road under each patch in the body's frame: as far down as the body rose there.
       const lift = (f.roadLift ??= [0, 0]);
       const cl = c.corners[iL]!;
@@ -249,6 +258,13 @@ export class RollModel implements SceneModel<RollState> {
       this.jack.set(0, 0, (jackTop + 0.05) * 10, z0, 0, dz * JACK_SCALE * 10, 0);
     } else this.jack.hide(0);
     this.jack.commit();
+  }
+
+  /** The front axle's rack travel (m, toward a left turn as AxleFrame.rack) and each wheel's angle turned forward (rad,
+   *  FL, FR, RL, RR) for the next update: the car driving in the handling scene. */
+  setSteer(rack: number, spin: ArrayLike<number>): void {
+    this.rack = rack;
+    for (let i = 0; i < 4; i++) this.spin[i] = spin[i]!;
   }
 
   /** The body's rise at the shown axles when the car stands still: a lowered chassis stands below design. */

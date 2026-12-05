@@ -17,6 +17,7 @@ import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams } from './driver.ts';
 import { G } from './forces.ts';
 import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import { newRollState, type RollState } from './roll.ts';
 
 /** Car and Driver's skidpad: a circle 300 ft across, m. */
 export const SKIDPAD_RADIUS_M = (300 * 0.3048) / 2;
@@ -86,9 +87,11 @@ export interface SkidpadTrace {
 
 /** What a run found. */
 export interface SkidpadResult {
-  /** Understeer gradient, rad per g, and the understeer angle at zero lateral acceleration it extrapolates to, rad. */
+  /** Understeer gradient, rad per g, and the understeer angle at zero lateral acceleration it extrapolates to, rad;
+   *  `linear` once the run has passed the whole linear range, so the fit no longer changes. */
   gradient: number;
   intercept: number;
+  linear: boolean;
   /** The most lateral acceleration held, m/s², and when, s. */
   limitAy: number;
   limitT: number;
@@ -276,7 +279,8 @@ export class SkidpadRun {
       }
     }
     const fit = fitLine(xs, ys);
-    return { gradient: fit.slope, intercept: fit.intercept, limitAy: this.best, limitT: this.bestT, end: this.end };
+    const linear = this.done || this.ayF > hi * G;
+    return { gradient: fit.slope, intercept: fit.intercept, linear, limitAy: this.best, limitT: this.bestT, end: this.end };
   }
 }
 
@@ -285,3 +289,61 @@ export const runSkidpad = (chassis: Chassis, options: SkidpadOptions = {}): { ru
   const run = new SkidpadRun(chassis, options);
   return { run, result: run.finish() };
 };
+
+/** One moment of a recorded run as a page draws it: the body as the roll scene's state, the car on the plane, the
+ *  driver and the wheels. */
+export interface SkidpadSample {
+  roll: RollState;
+  x: number;
+  y: number;
+  yaw: number;
+  u: number;
+  beta: number;
+  steer: number;
+  understeer: number;
+  offset: number;
+  alpha: Float64Array;
+  spin: Float64Array;
+}
+
+export const newSkidpadSample = (): SkidpadSample => ({
+  roll: newRollState(), x: 0, y: 0, yaw: 0, u: 0, beta: 0, steer: 0, understeer: 0, offset: 0,
+  alpha: new Float64Array(4), spin: new Float64Array(4),
+});
+
+/** The run at `t` seconds (linear between samples, held past the end), into `out`. */
+export function sampleSkidpad(trace: SkidpadTrace, t: number, out: SkidpadSample): SkidpadSample {
+  const n = trace.n;
+  const u = Math.min(Math.max(t / SAMPLE_EVERY_S, 0), Math.max(0, n - 1));
+  const i = Math.min(Math.floor(u), Math.max(0, n - 2));
+  const w = n > 1 ? u - i : 0;
+  const j = Math.min(i + 1, n - 1);
+  const l = (a: Float32Array, k: number, m: number): number => a[k]! + (a[m]! - a[k]!) * w;
+  const s = out.roll;
+  s.ay = l(trace.ay, i, j);
+  s.z = l(trace.z, i, j);
+  s.roll = l(trace.roll, i, j);
+  s.pitch = l(trace.pitch, i, j);
+  s.impossible = false;
+  for (let c = 0; c < 4; c++) {
+    const a = 4 * i + c;
+    const b = 4 * j + c;
+    s.travel[c] = l(trace.travel, a, b);
+    s.fz[c] = l(trace.fz, a, b);
+    s.geometric[c] = l(trace.geometric, a, b);
+    s.elastic[c] = l(trace.elastic, a, b);
+    s.unsprung[c] = l(trace.unsprung, a, b);
+    s.camberRoad[c] = l(trace.camberRoad, a, b);
+    out.alpha[c] = l(trace.alpha, a, b);
+    out.spin[c] = l(trace.spin, a, b);
+  }
+  out.x = l(trace.x, i, j);
+  out.y = l(trace.y, i, j);
+  out.yaw = l(trace.yaw, i, j);
+  out.u = l(trace.u, i, j);
+  out.beta = l(trace.beta, i, j);
+  out.steer = l(trace.steer, i, j);
+  out.understeer = l(trace.understeer, i, j);
+  out.offset = l(trace.offset, i, j);
+  return out;
+}

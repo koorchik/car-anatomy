@@ -2,7 +2,7 @@
 // bicycle model, the skidpad's understeer gradient and limit, the step, the compliance, and the free car settling where
 // the prescribed mode says a steady turn settles.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
@@ -192,5 +192,59 @@ describe('the driver', () => {
     const path = new CirclePath(0, 5, 5);
     const steer = f.update(path, 0, 0, 0, 10, 0, 0.01);
     expect(Math.abs(steer)).toBeLessThanOrEqual(f.params.steerRateRad * 0.01 + 1e-12);
+  });
+});
+
+describe('the handling scene', () => {
+  it('is on the suspension pages', async () => {
+    const { SCENES } = await import('../src/ui/suspensions/scenes.ts');
+    expect(SCENES).toContain('handling');
+  });
+
+  it('keeps the car still and moves the ground under it as the car moves on the plane', async () => {
+    const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+    const THREE = await import('three');
+    const { HandlingModel, newHandlingFrame } = await import('../src/scene/suspension/handling-model.ts');
+    const { designCorner } = await import('../src/suspension-designer/page-cars.ts');
+    const { factorySetup, resolveCorner } = await import('../src/suspension/setup.ts');
+    const { steadyRoll } = await import('../src/suspension/roll.ts');
+    const corner = (end: 'F' | 'R') => {
+      const c = designCorner(TYPICAL_RWD, end);
+      return resolveCorner(c, factorySetup(c));
+    };
+    const model = new HandlingModel({
+      roll: {
+        chassis: rwd,
+        axles: [
+          { which: 'front', corner: corner('F'), antiRollBar: true },
+          { which: 'rear', corner: corner('R'), antiRollBar: true },
+        ],
+      },
+      circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M },
+    });
+    const frame = newHandlingFrame(steadyRoll(rwd, 0.5 * G)!);
+    frame.x = 12;
+    frame.y = 3;
+    frame.yaw = 0.4;
+    model.update(frame);
+    model.group.updateMatrixWorld(true);
+    // The circle's centre, (0, R) on the plane, is drawn where it lies in the car's frame: scene = (y, z, x)·10.
+    let ring: InstanceType<typeof THREE.Mesh> | null = null;
+    model.group.traverse((o) => {
+      const m = o as InstanceType<typeof THREE.Mesh>;
+      if (m.isMesh && m.geometry.type === 'RingGeometry' && !ring) ring = m;
+    });
+    expect(ring).not.toBeNull();
+    const p = (ring! as InstanceType<typeof THREE.Mesh>).getWorldPosition(new THREE.Vector3());
+    const dx = 0 - frame.x;
+    const dy = SKIDPAD_RADIUS_M - frame.y;
+    const fx = Math.cos(frame.yaw) * dx + Math.sin(frame.yaw) * dy;
+    const fy = -Math.sin(frame.yaw) * dx + Math.cos(frame.yaw) * dy;
+    expect(p.x).toBeCloseTo(fy * 10, 6);
+    expect(p.z).toBeCloseTo(fx * 10, 6);
+    expect(model.car.group.position.length()).toBe(0);
+    model.dispose();
+    vi.unstubAllGlobals();
   });
 });
