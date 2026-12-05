@@ -161,8 +161,9 @@ export class CarSection implements Section {
       lastHover = now;
       this.tint(systemAt(event.clientX, event.clientY));
     });
-    canvas.addEventListener('pointerleave', () => {
-      if (this.shown && !this.focused) this.tint(null);
+    // A touch leaves the canvas as it lifts, right after its tint: only the mouse's leaving clears it.
+    canvas.addEventListener('pointerleave', (event) => {
+      if (this.shown && !this.focused && event.pointerType === 'mouse') this.tint(null);
     });
     let down: { x: number; y: number } | null = null;
     canvas.addEventListener('pointerdown', (event) => {
