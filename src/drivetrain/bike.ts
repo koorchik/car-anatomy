@@ -68,8 +68,8 @@ const CRANK_GEAR_INERTIA = 0.00002;
 /** The rear sprocket with its carrier, kg·m² [estimate]. */
 const SPROCKET_INERTIA = 0.004;
 /** Damping ratio of the primary spring and of the cush rubbers [estimates: rubber]. */
-const PRIMARY_ZETA = 0.15;
-const CUSH_ZETA = 0.12;
+const PRIMARY_ZETA = 0.3;
+const CUSH_ZETA = 0.3;
 /** The mainshaft side the primary spring's damping is rated on, kg·m² at the crank [estimate]. */
 const PRIMARY_RATED = 0.0008;
 

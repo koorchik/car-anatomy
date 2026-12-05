@@ -9,5 +9,5 @@ export const GEARBOX_PAGE_NAMES: Readonly<Record<string, string>> = {
   automatic: 'ZF 8HP51',
   'power-split': 'Toyota P410',
   cvt: 'Subaru Lineartronic TR580',
-  sequential: 'Honda CG125',
+  sequential: 'Honda 4MT',
 };

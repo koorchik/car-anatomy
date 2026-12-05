@@ -118,6 +118,7 @@ export interface FlatShiftRun {
   knocks: DogKnock[];
   /** Each upshift: when it began, the gears, how long the ignition was cut, s, and the revs before and SETTLE_S after. */
   shifts: Array<{ t: number; from: string; to: string; cutS: number; rpmBefore: number; rpmAfter: number }>;
+  /** From the tap into first, s. */
   zeroTo60S: number | null;
 }
 
@@ -135,6 +136,7 @@ export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm
   let t = 0;
   for (; t < 0.3; t += dt) sim.step(dt);
   c.shift(-1, s);
+  const t0 = t;
   let next = 0;
   let cutS = 0;
   let open: FlatShiftRun['shifts'][number] | null = null;
@@ -158,7 +160,7 @@ export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm
       open = null;
     }
     const kmh = load.speed * 3.6;
-    if (out.zeroTo60S === null && kmh >= 60) out.zeroTo60S = t;
+    if (out.zeroTo60S === null && kmh >= 60) out.zeroTo60S = t - t0;
     if (t >= next - 1e-9) {
       out.samples.push({ t, kmh, rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
       next += every;

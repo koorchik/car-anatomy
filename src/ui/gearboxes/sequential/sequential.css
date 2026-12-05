@@ -1,0 +1,82 @@
+/* The sequential page: the lever's taps and the gear, the cut lamp and the chart's cut bands. Everything else is styled
+ * as on the other gearbox pages (gearboxes.css, automatic.css, cvt.css). */
+
+.gbq-lever {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.gbq-tap {
+  font-family: var(--display);
+  font-weight: 700;
+  min-width: 52px;
+}
+
+.gbq-gear {
+  font-family: var(--display);
+  font-size: 34px;
+  line-height: 1;
+  text-align: center;
+  color: var(--bone);
+  white-space: nowrap;
+}
+
+.gbq-kmh {
+  margin: 6px 0 4px;
+  text-align: center;
+}
+
+.gbq-kmh b {
+  font-family: var(--display);
+  font-size: 22px;
+}
+
+.gbq-cut {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #c2462f;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gbq-cut[hidden] {
+  display: none;
+}
+
+.gbq-neutral {
+  width: 100%;
+}
+
+.gbq-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.gbq-chart .cut {
+  fill: #c2462f;
+  opacity: 0.45;
+}
+
+.gbq-chart .gear {
+  text-anchor: start;
+  fill: var(--bone);
+  font-weight: 700;
+}
+
+.gbc-legend i.cut {
+  background: #c2462f;
+  opacity: 0.7;
+}
+
+.gbq-chip {
+  font-size: 12px;
+  color: #e8a33d;
+  margin-left: 6px;
+}
