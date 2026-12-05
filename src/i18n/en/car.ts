@@ -369,17 +369,17 @@ export const CAR_EN: Record<string, string> = {
   'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
   'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
-    'Launch: the throttle floored, but the engine gives no more torque than the tyres take, and the clutch slips to hold the revs until the input shaft catches up.',
+    'Launch: the throttle floored, but the engine gives no more torque than the tires take, and the clutch slips to hold the revs until the input shaft catches up.',
   'Повний газ: момент обмежує зчеплення шин із дорогою, а на нижчих передачах ще й те, що треба розкрутити двигун, вали й колеса.':
-    'Full throttle: the tyres\' grip on the road limits the torque, and in the low gears so does spinning up the engine, the shafts and the wheels.',
+    'Full throttle: the tires\' grip on the road limits the torque, and in the low gears so does spinning up the engine, the shafts and the wheels.',
   'Перемикання на межі обертів: газ знято, зчеплення розімкнене, синхронізатор вирівнює оберти, і за {pause} с тяга повертається.':
-    'A shift at the rev limit: the throttle off, the clutch open, the synchroniser matches the speeds, and after {pause} s the pull comes back.',
+    'A shift at the rev limit: the throttle off, the clutch open, the synchronizer matches the speeds, and after {pause} s the pull comes back.',
   'Гальмування з 105 км/год: гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.':
-    'Braking from 105 km/h: the brakes hold each wheel at the limit of its tyre\'s grip, as an ideal ABS would. The model has no real ABS.',
+    'Braking from 105 km/h: the brakes hold each wheel at the limit of its tire\'s grip, as an ideal ABS would. The model has no real ABS.',
   'Авто стоїть на старті прямої. Заведіть двигун (S), увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
-    'The car stands at the start of the straight. Start the engine (S), select first (1) and press the gas (space), or press «Launch 0–100–0» (L) and the driver will do it.',
+    'The car stands at the start of the straight. Start the engine (S), select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
   'Газ (пробіл), гальмо (B), зчеплення (C), передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.':
     'Gas (space), brake (B), clutch (C), gears (1–{n}). 0–100 counts from a standstill, 100–0 with the brake on from 100 km/h to a stop.',
   'Авто стоїть на прямій. Увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
-    'The car stands on the straight. Select first (1) and press the gas (space), or press «Launch 0–100–0» (L) and the driver will do it.',
+    'The car stands on the straight. Select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
 };
