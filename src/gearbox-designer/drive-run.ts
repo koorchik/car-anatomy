@@ -12,7 +12,7 @@
 //
 // No DOM: the page calls it, the tests run it in Node.
 
-import { CRANK, type CarDrive, type CarGear } from '../drivetrain/car-model.ts';
+import { carGears, CRANK, type CarDrive, type CarGear } from '../drivetrain/car-model.ts';
 import type { GearboxRecord } from '../drivetrain/catalogue.ts';
 import { buildCore, gearboxDraft, gearLossDraft, launchDraft, memberIndex, mergeDrafts } from '../drivetrain/core.ts';
 import type { DriveCar } from '../drivetrain/drive-car.ts';
@@ -93,11 +93,10 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     wheelInertia: v.wheelInertia,
     slots: driven,
   };
-  const launch = { engineInertia: v.map.inertia, damper: v.damper, clutch: v.clutch };
+  // A dual-clutch box's two clutches are elements of the box itself: nothing slips in the launch.
+  const launch = { engineInertia: v.map.inertia, damper: v.damper, clutch: d.type === 'dct' ? null : v.clutch };
   const draft = mergeDrafts(launchDraft(box.spec.input, launch), gearboxDraft(box), gearLossDraft(box), axleDraft(box.spec.output, axle));
-  const gears: CarGear[] = box.states
-    .filter((s) => s.kind === 'gear' && s.ratio! > 0)
-    .map((s) => ({ name: s.name, element: s.closed[0]!, ratio: s.ratio!, efficiency: s.efficiency ?? 1 }));
+  const gears: CarGear[] = carGears(box);
   const front = d.drive === 'fwd' ? v.radius : v.otherRadius;
   const rear = d.drive === 'fwd' ? v.otherRadius : v.radius;
   const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], unverified: [] };

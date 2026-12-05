@@ -9,12 +9,14 @@
 // test of the PDK car gives (secondary, and auto-data lists the same 1450 kg), so it stays unverified; so does the top
 // speed, which is the manual's 302 km/h. With the top speed unverified the drag comes from Porsche's own Cd·A (the
 // brochure rule of docs/vehicle-model.md): 0.69 m² over Cd 0.34 is 2.03 m² of frontal area.
-// The gearbox is the PDK variant of the dual-clutch page (stage K13); the record links it once the car has a DriveCar,
-// which waits for the gearbox designer, the car builder and the lap to take a dual-clutch box.
+// The gearbox is the PDK variant of the dual-clutch page (stage K13), driven through the car's DriveCar
+// (src/data/drive-cars/porsche-718-cayman-gt4.ts). Porsche's technical data of the 718 Spyder with PDK, the GT4's twin
+// with the same engine and box, gives 1450 kg DIN and Porsche's GT4 RS press kit has that car 35 kg lighter than the
+// GT4 at 1415 kg: both agree with the 1450 kg here, though neither is a sheet of the GT4 with PDK itself.
 // Porsche publishes no weight split, overhangs, ground clearance, side profile or positions of parts, so those are
-// estimates. The engine sits between the cabin and the rear axle with its timing end forward and the transaxle behind
-// it: its flywheel end is placed as far ahead of the rear axle as the 911 Carrera T's transaxle puts the crown wheel's
-// axis behind its own (0.21 m), the mirror of that car. The two tailpipes leave in the middle of the tail and the
+// estimates. The engine sits between the cabin and the rear axle with its timing end forward and the PDK behind it:
+// placed so that the PDK's crown wheel axis (its layout on the dual-clutch page, dctFrame) lies on the rear axle's
+// line, where the 718's differential sits, the box itself hanging behind the axle. The two tailpipes leave in the middle of the tail and the
 // radiators sit behind the front corners of the nose, the 718's layout as its photographs show it.
 
 import type { CarRecord } from '../../vehicle/car.ts';
@@ -24,7 +26,7 @@ export const CAR: CarRecord = {
   name: 'Porsche 718 Cayman GT4',
   years: '2020-2023',
   engine: 'b6/porsche-718-gt4-4-0',
-  gearbox: null,
+  gearbox: 'dct/porsche-718-cayman-gt4',
   suspension: { front: 'macpherson', rear: 'macpherson' },
   mount: { axis: 'longitudinal', front: 'forward', position: 'mid' },
   massKg: 1450,
@@ -45,9 +47,9 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.88, 0.62], cowl: [-0.62, 0.9], roofX: [-1.1, -1.7] },
   },
   packaging: {
-    // Timing end forward, behind the seats; the flywheel faces the transaxle just ahead of the rear axle.
-    crankFront: [-1.68, 0, 0.38],
-    bay: { min: [-2.4, -0.62, 0.13], max: [-1.6, 0.62, 0.8] },
+    // Timing end forward, behind the seats; the flywheel faces the PDK, whose crown wheel is on the rear axle's line.
+    crankFront: [-1.921, 0, 0.38],
+    bay: { min: [-2.62, -0.62, 0.13], max: [-1.84, 0.62, 0.8] },
     exhaustExit: { at: [-3.42, 0.07, 0.3], side: 'both' },
     fuelTank: [-0.25, 0, 0.35],
     radiator: { at: [0.75, 0.55, 0.35], side: 'both' },
@@ -60,6 +62,8 @@ export const CAR: CarRecord = {
     'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html',
     'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
     'https://www.caradvice.com.au/948108/2021-porsche-718-cayman-gt4-pdk-review/',
+    'https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf',
+    'https://newsroom.porsche.com/dam/jcr:025790c8-dd18-4c32-a87f-eeaaa9c09113/PAG-718-cayman-gt4-rs-EN.pdf',
   ],
   unverified: [
     'years',

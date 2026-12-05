@@ -749,6 +749,7 @@ export class DriveMode {
     shown.angles = pose.angles;
     shown.sleeves = pose.sleeves;
     shown.meshPower = pose.meshPower;
+    if (pose.clutch) shown.clutch = pose.clutch;
     frame.gearbox = shown;
     const { front, rear } = frame.chassis;
     front.spin[0] = v.wheelAngle[FL]!;

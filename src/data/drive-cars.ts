@@ -5,12 +5,14 @@ import type { DriveCar } from '../drivetrain/drive-car.ts';
 import { BMW_M3_E30 } from './drive-cars/bmw-m3-e30.ts';
 import { BMW_M3_E46 } from './drive-cars/bmw-m3-e46.ts';
 import { CIVIC_TYPE_R_FK8 } from './drive-cars/civic-type-r-fk8.ts';
+import { PORSCHE_718_CAYMAN_GT4 } from './drive-cars/porsche-718-cayman-gt4.ts';
 import { PORSCHE_911_CARRERA_T_992 } from './drive-cars/porsche-911-carrera-t-992.ts';
 
 export const DRIVE_CARS: Record<string, DriveCar> = {
   'bmw-m3-e30': BMW_M3_E30,
   'bmw-m3-e46': BMW_M3_E46,
   'civic-type-r-fk8': CIVIC_TYPE_R_FK8,
+  'porsche-718-cayman-gt4': PORSCHE_718_CAYMAN_GT4,
   'porsche-911-carrera-t-992': PORSCHE_911_CARRERA_T_992,
 };
 

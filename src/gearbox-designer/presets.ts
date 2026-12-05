@@ -57,9 +57,9 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
   if (layout.kind === 'planetary') throw new Error(`${record.id}: the designer has no planetary type`);
   if (layout.kind === 'power-split') throw new Error(`${record.id}: the designer has no power-split type`);
   if (layout.kind === 'cvt') throw new Error(`${record.id}: the designer has no CVT type`);
-  // Neither sits in a car of the site: the dog box is a motorcycle's, a dual-clutch box comes in through its ratios.
+  // The dog box is a motorcycle's; a dual-clutch box in a car of the site comes in through its published ratios.
   if (layout.kind === 'sequential') throw new Error(`${record.id}: a motorcycle's dog box sits in no car`);
-  if (layout.kind === 'dct') throw new Error(`${record.id}: a dual-clutch record comes in through publishedRatioPresets`);
+  if (layout.kind === 'dct') return dctDesignFromRecord(record);
   const alpha = layout.desc.pressureAngle;
   const a = layout.desc.centreMm;
   const pair = (p: { teeth: [number, number]; module: number; faceWidth: number; shift?: [number, number] }): PairSetting => ({
@@ -79,8 +79,8 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
   const rl = roadLoadCoeffs(car);
   const m = drivingMassKg(car);
   const engine = engineById(car.engine)!;
-  const clutchMm = PUBLISHED_CLUTCH_MM[car.id] ?? drive.dynamics?.clutch.outerMm ?? DEFAULT_CLUTCH_MM;
-  const clampN = drive.dynamics?.clutch.clampN ?? dryClutch(peakTorque(catalogueTorqueMap(engine)).nm, clutchMm, (2 * clutchMm) / 3).clampN;
+  const clutchMm = PUBLISHED_CLUTCH_MM[car.id] ?? drive.dynamics?.clutch?.outerMm ?? DEFAULT_CLUTCH_MM;
+  const clampN = drive.dynamics?.clutch?.clampN ?? dryClutch(peakTorque(catalogueTorqueMap(engine)).nm, clutchMm, (2 * clutchMm) / 3).clampN;
   const diff = drive.differential;
   const final = layout.kind === 'transaxle' ? layout.desc.final : null;
   const d: GearboxDesign = {
@@ -123,6 +123,74 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
     drive: car.drive === 'fwd' ? 'fwd' : 'rwd',
     frontShare: car.body.frontShare,
     tyreSize: drivenSize(car.id, car.drive === 'fwd' ? 'fwd' : 'rwd'),
+    tyre: car.tyre.id,
+    cdA: (2 * rl.c) / AIR_DENSITY,
+    crr: rl.a / (m * G),
+    factory: { gearbox: record.id },
+  };
+  d.progression = fitProgression(d, ratios);
+  return resolveGearboxDesign(d);
+}
+
+/**
+ * A dual-clutch gearbox in its car as a design (the 718 Cayman GT4's PDK). The designer lays both output shafts at one
+ * centre distance (dct-layout.ts), so a copy cannot be the record tooth for tooth, as publishedRatioPresets' PDK of the
+ * 911 is not: the published ratios are typed in, first to fourth keep the record's reconstructed teeth at its first
+ * output shaft's centre distance, and the designer picks the rest, reverse and the final drive's pairs for the
+ * published figures. The clutch is K1's diameter and clamp; the car, its differential and its mass are the record's
+ * car's, as for every copy. It keeps the record as its factory: the figures the page compares with are the record's.
+ */
+function dctDesignFromRecord(record: GearboxRecord): GearboxDesign {
+  const car = CARS[record.car!]!;
+  const drive = driveCarById(record.car!)!;
+  if (record.layout.kind !== 'dct') throw new Error(`${record.id} is no dual-clutch box`);
+  const desc = record.layout.desc;
+  const ratios = record.published.ratios;
+  if (ratios.length !== desc.speeds.length || record.published.reverse === null || !record.published.finalDrive) {
+    throw new Error(`${record.id}: a dual-clutch copy needs every published ratio, reverse and the final drive`);
+  }
+  const rl = roadLoadCoeffs(car);
+  const m = drivingMassKg(car);
+  const diff = drive.differential;
+  const upper = desc.speeds.slice(1);
+  const module = mostCommon(upper.map((p) => p.module));
+  const drv = car.drive === 'fwd' ? 'fwd' : 'rwd';
+  const d: GearboxDesign = {
+    ...DEFAULT_GEARBOX_DESIGN,
+    name: `${record.name} · ${car.name}`,
+    type: 'dct',
+    gears: ratios.length,
+    firstRatio: ratios[0]!,
+    topRatio: ratios[ratios.length - 1]!,
+    directGear: 0,
+    ratios: [...ratios],
+    pairs: desc.speeds.map((p) => (p.output === 0 && p.shares === undefined ? { teeth: [p.teeth[0], p.teeth[1]], module: p.module, faceWidth: p.faceWidth, shift: p.shift ? [p.shift[0], p.shift[1]] : [0, 0] } : null)),
+    mainPair: null,
+    reverseRatio: record.published.reverse,
+    reverse: null,
+    finalDrive: record.published.finalDrive,
+    finalPair: null,
+    module,
+    lowModule: desc.speeds[0]!.module,
+    mainModule: desc.final.module,
+    faceWidth: upper.find((p) => p.module === module)!.faceWidth,
+    centreMm: desc.outputs[0]!.centreMm,
+    cones: desc.speeds.map((p) => p.cones ?? 1),
+    clutch: 'wet',
+    clutchMm: 2 * desc.clutches.odd.rOut,
+    clampN: desc.clutches.odd.clampN,
+    damper: 'dmf',
+    diff: diff.kind === 'plate' || diff.kind === 'open' || diff.kind === 'locked' ? diff.kind : diff.kind === 'torsen' || diff.kind === 'helical' ? 'helical' : 'open',
+    lockDrive: diff.kind === 'plate' ? (diff.lockDrive ?? DEFAULT_GEARBOX_DESIGN.lockDrive) : DEFAULT_GEARBOX_DESIGN.lockDrive,
+    lockCoast: diff.kind === 'plate' ? (diff.lockCoast ?? DEFAULT_GEARBOX_DESIGN.lockCoast) : DEFAULT_GEARBOX_DESIGN.lockCoast,
+    preloadNm: diff.kind === 'plate' || diff.kind === 'torsen' || diff.kind === 'helical' ? (diff.preloadNm ?? 0) : 0,
+    tbr: diff.kind === 'torsen' || diff.kind === 'helical' ? (diff.tbr ?? DEFAULT_GEARBOX_DESIGN.tbr) : DEFAULT_GEARBOX_DESIGN.tbr,
+    car: car.id,
+    engine: car.engine,
+    massKg: m,
+    drive: drv,
+    frontShare: car.body.frontShare,
+    tyreSize: drivenSize(car.id, drv),
     tyre: car.tyre.id,
     cdA: (2 * rl.c) / AIR_DENSITY,
     crr: rl.a / (m * G),

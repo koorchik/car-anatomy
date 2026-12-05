@@ -564,6 +564,7 @@ export class LiftMode {
     shown.angles = view.angles;
     shown.sleeves = pose.sleeves;
     shown.meshPower = pose.meshPower;
+    if (pose.clutch) shown.clutch = pose.clutch;
     frame.gearbox = shown;
     // In place: the axles copy the values, and a frame of the lift allocates nothing for them.
     const { front, rear } = frame.chassis;

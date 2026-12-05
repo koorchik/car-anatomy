@@ -357,7 +357,35 @@ describe('catalogue copies and presets', () => {
     expect(copies.map((c) => c.id)).toEqual(expect.arrayContaining(['manual-rwd', 'manual-transaxle', 'manual-transaxle/porsche-911-carrera-t-992']));
   });
 
-  it.each(copies.map((c) => [c.id, c] as const))('%s: the copy is the catalogue box tooth for tooth and resolves to itself', (id, c) => {
+  // The designer lays a dual-clutch box's two output shafts at one centre distance, so its copy of a dual-clutch record
+  // (the 718 Cayman GT4's PDK) keeps the published ratios and the first output shaft's teeth only (the next test).
+  const toothForTooth = copies.filter((c) => c.design.type !== 'dct');
+  const dual = copies.filter((c) => c.design.type === 'dct');
+
+  it('has a dual-clutch copy: the 718 Cayman GT4\'s PDK', () => {
+    expect(dual.map((c) => c.id)).toEqual(['dct/porsche-718-cayman-gt4']);
+  });
+
+  it.each(dual.map((c) => [c.id, c] as const))('%s: the dual-clutch copy keeps the published ratios, the final drive and the first shaft\'s teeth, and resolves to itself', (id, c) => {
+    const record = gearboxById(id)!;
+    if (record.layout.kind !== 'dct') throw new Error('a dual-clutch record');
+    const desc = record.layout.desc;
+    const ours = designBuild(c.design).spec;
+    const theirs = gearboxSpec(record);
+    for (const [k, p] of desc.speeds.entries()) {
+      if (p.output !== 0) continue;
+      const pair = (s: typeof ours) => s.gears.filter((g) => g.id === `in-${k + 1}` || g.id === `out-${k + 1}`).map((g) => g.teeth).sort();
+      expect(pair(ours), `speed ${k + 1}`).toEqual(pair(theirs));
+    }
+    expect(resolveGearboxDesign(c.design)).toEqual(c.design);
+    expect(c.design.factory).toEqual({ gearbox: id });
+    const e = evaluateGearbox(c.design);
+    // The picked pairs land within one per cent of Porsche's figures: whole teeth at one centre distance.
+    e.gears.forEach((g, i) => expect(Math.abs(g.ratio / record.published.ratios[i]! - 1), `gear ${i + 1}`).toBeLessThan(0.01));
+    expect(Math.abs(e.finalDrive / record.published.finalDrive! - 1)).toBeLessThan(0.01);
+  });
+
+  it.each(toothForTooth.map((c) => [c.id, c] as const))('%s: the copy is the catalogue box tooth for tooth and resolves to itself', (id, c) => {
     const record = gearboxById(id)!;
     const ours = designBuild(c.design).spec;
     const theirs = gearboxSpec(record);
@@ -381,7 +409,8 @@ describe('catalogue copies and presets', () => {
       const theirs = quasiStaticRun(buildCarDrive(id));
       // runs.ts keeps the clutch open for RUN.shiftS; the designer waits longer where its synchroniser needs it (the
       // M3 E46's 1→2 from 8000 rpm on the single cone it assumes), and the run is slower by at most that wait.
-      const extra = ours.shifts.reduce((sum, sh) => sum + (sh.pauseS - RUN.shiftS), 0);
+      // A dual-clutch box pauses in neither model.
+      const extra = ours.shifts.reduce((sum, sh) => sum + Math.max(0, sh.pauseS - RUN.shiftS), 0);
       for (const [a, b] of [[ours.zeroTo100S!, theirs.zeroTo100S!], [ours.zeroTo400mS!, theirs.zeroTo400mS!]] as const) {
         expect(a / b - 1, id).toBeGreaterThan(-0.005);
         expect((a - extra) / b - 1, id).toBeLessThan(0.005);

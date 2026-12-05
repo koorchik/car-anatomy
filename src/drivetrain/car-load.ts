@@ -9,7 +9,11 @@ import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { CRANK_SLOT, type VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { CLUTCH, PROPSHAFT, type CarDrive } from './car-model.ts';
+import { fullLoadNm } from './automatic-car.ts';
+import { dctControlSpecOf, gearParts, isDualClutch, PROPSHAFT, type CarDrive } from './car-model.ts';
+import { shiftMap } from './control/automatic.ts';
+import type { DctCarSpec } from './control/dct-car.ts';
+import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
 import { rattleSpec } from './gear-rattle.ts';
@@ -38,25 +42,54 @@ export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>): number[] {
   return [at(FL), at(FR), at(RL), at(RR)];
 }
 
+/**
+ * Engine torque under which a dual-clutch box's shift is a power-off one, as a share of the engine's peak [estimate:
+ * the torque a light foot holds the car at a steady speed with].
+ */
+const POWER_OFF_SHARE = 0.05;
+
 /** The auto clutch's and the lever's data from the derived gearbox, with element indices of `core`. */
 export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
+  const dual = isDualClutch(cd.box);
+  const gears = cd.box.states
+    .filter((s) => s.kind === 'gear' && s.ratio !== null)
+    .map((s) => {
+      const parts = gearParts(cd.box, s);
+      const element = cd.draft.elements.find((e) => e.id === parts.element);
+      // A dual-clutch box's sleeves are the actuator's: no driver meets their rings.
+      const synchro = !dual && element?.kind === 'synchro' ? element.synchro : undefined;
+      return { name: s.name, element: elementIndex(core, parts.element), ratio: s.ratio!, ...(synchro ? { synchro } : {}), ...(dual ? { clutch: elementIndex(core, parts.clutch) } : {}) };
+    });
+  const first = cd.gears[0]!;
   return {
     kind: 'manual',
-    clutch: elementIndex(core, CLUTCH),
+    clutch: elementIndex(core, first.clutch),
     input: memberIndex(core, cd.box.spec.input),
     output: memberIndex(core, cd.box.spec.output),
-    gears: cd.box.states
-      .filter((s) => s.kind === 'gear' && s.ratio !== null)
-      .map((s) => {
-        const element = cd.draft.elements.find((e) => e.id === s.closed[0]);
-        const synchro = element?.kind === 'synchro' ? element.synchro : undefined;
-        return { name: s.name, element: elementIndex(core, s.closed[0]!), ratio: s.ratio!, ...(synchro ? { synchro } : {}) };
-      }),
-    sleeveN: RUN.sleeveN,
+    gears,
+    sleeveN: dual ? DCT_SLEEVE_N : RUN.sleeveN,
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
     ...(cd.gearbox.amt ? { amt: { ...cd.gearbox.amt, peakNm: peakTorque(cd.map).nm, limitRpm: cd.map.limitRpm } } : {}),
+    ...(dual ? { dct: dctCarSpec(cd, core, gears), clutches: [...new Set(cd.box.spec.elements.filter((e) => e.kind === 'clutch').map((e) => elementIndex(core, e.id)))] } : {}),
   };
+}
+
+/** What a dual-clutch box's control unit needs in the car (control/dct-car.ts), with element indices of `core`. */
+function dctCarSpec(cd: CarDrive, core: DrivetrainCore, gears: ManualSpec['gears']): DctCarSpec {
+  const control = dctControlSpecOf(cd, core);
+  const manual = [...control.gears, control.reverse].map((g) => gears.findIndex((x) => x.name === g.name));
+  const radiusM = cd.radius[cd.driven[0]]!;
+  const map = shiftMap({
+    ratios: cd.gears.map((g) => g.ratio),
+    efficiencies: cd.gears.map((g) => g.efficiency),
+    finalDrive: cd.axle.ratio,
+    radiusM,
+    idleRpm: cd.map.idleRpm,
+    limitRpm: cd.map.limitRpm,
+    fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
+  });
+  return { ...control, manual, map, radiusM, idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm };
 }
 
 /** The car standing in neutral with the clutch up, as plain data for createLoad on either thread. */
@@ -72,7 +105,7 @@ export function vehicleLoadSpec(cd: CarDrive): VehicleLoadSpec {
     propshaft: core.springs.ids.indexOf(PROPSHAFT),
     control,
     maxStepS: Math.min(0.001, stableStep(core)),
-    whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1),
+    whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1, control.gears.map((g) => g.clutch ?? control.clutch)),
     rattle: rattleSpec(cd.box, core),
   };
 }

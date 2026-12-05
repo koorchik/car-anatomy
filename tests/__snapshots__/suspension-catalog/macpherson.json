@@ -142,7 +142,7 @@
    "body": [0.057, 0.597, 0.8022]
   },
   "halfshaft": {
-   "diffOutput": [0, 0.25, 0.3322],
+   "diffOutput": [0, 0.143, 0.259],
    "outerJoint": [0, 0.6983, 0.3322]
   },
   "sprungKg": 387,
@@ -157,9 +157,9 @@
   },
   "camberReversal": 0.06,
   "joints": {
-   "plungeMm": [-8.6, 11.1],
-   "innerDeg": 18,
-   "outerDeg": 18.7
+   "plungeMm": [-22.3, 26.2],
+   "innerDeg": 21.6,
+   "outerDeg": 22.3
   }
  }
 }

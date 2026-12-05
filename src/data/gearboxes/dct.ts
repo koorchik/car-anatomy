@@ -16,16 +16,17 @@
 //   the same set (3.462 / 2.050 / 1.300 / 0.902 / 0.914 / 0.756, finals 4.118 / 3.043) for a Passat B6 2.0 TDI: gearbox
 //   catalogues seen only as search snippets (gearboxlist.com did not answer), so reverse is unverified too.
 // - 718 Cayman GT4 PDK: seventh 0.71 (shorter than the 0.62 of the other 718 PDKs) and the 430 N·m: Porsche's 2020
-//   releases (primary). First to sixth 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88, reverse 3.55 and the overall final
-//   drive 3.62 come from an owners' forum quoting Porsche's data (secondary); first to sixth and reverse equal the 991
-//   PDK's in Porsche's 2013 sheet (primary), which makes them likely.
+//   releases (primary). The whole set, 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88 / 0.71, reverse 3.55 and the total
+//   transmission ratio RA 3.62: Porsche's technical data of the 718 Spyder with PDK (primary), the GT4's twin with the
+//   same 309 kW engine and box (Porsche's PDK release names the two together). No sheet of the GT4 with PDK itself was
+//   found; an owners' forum quotes the same figures for it.
 //
 // Reconstructed (ours): every tooth count, module, helix, centre distance and shaft angle, the order of the gears along
 // the shafts, the clutch plates and their clamp, and for both PDKs that they have two output shafts and a reverse shaft
 // like the DQ250 (Porsche does not describe the shafts). The 718's 3.62 is split as the 992's constant pair 23/25 times
-// a 59/15 crown wheel, an assumption. Neither car is a DriveCar of the site (the 911 T's is its manual, the 718 GT4 has
-// no record yet), so every record names no car and the page shows the boxes on the table and in their lab; the
-// cars and engines are in DCT_CARS.
+// a 59/15 crown wheel, an assumption. The 718 GT4's PDK is that car's gearbox (src/data/drive-cars/porsche-718-cayman-gt4.ts):
+// the overview, the drive and the lap drive it. The 911 T's DriveCar is its manual, so the base names no car; the
+// cars and engines of the page are in DCT_CARS.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { GEARBOX_DCT_ARTICLE_EN, GEARBOX_DCT_EN } from '../../i18n/en/gearbox-dct.ts';
@@ -134,9 +135,8 @@ const DQ250_GOLF_GTD: GearboxRecord = {
 const PDK_718_GT4: GearboxRecord = {
   id: 'dct/porsche-718-cayman-gt4',
   name: GEARBOX_PAGE_NAMES['dct/porsche-718-cayman-gt4']!,
-  // The 718 Cayman GT4's record (stage C8c) is not linked yet: a linked car needs a DriveCar, and the gearbox designer,
-  // the car builder and the lap take no dual-clutch box yet (tests/porsche-718-gt4.test.ts).
-  car: null,
+  // The 718 Cayman GT4's own gearbox: its DriveCar drives it in the overview, the drive and the lap.
+  car: 'porsche-718-cayman-gt4',
   layout: {
     kind: 'dct',
     desc: {
@@ -173,7 +173,7 @@ const PDK_718_GT4: GearboxRecord = {
   published: { ratios: [3.91, 2.29, 1.65, 1.3, 1.08, 0.88, 0.71], reverse: 3.55, ratedTorqueNm: null, centreMm: null, finalDrive: 3.62 },
   verifyNote:
     'Що сьома передача PDK у 718 Cayman GT4 коротша, 0,71 замість 0,62 в інших 718 з PDK, і що момент з PDK зростає до 430 Н·м, пише Porsche. ' +
-    'Числа 3,91 / 2,29 / 1,65 / 1,30 / 1,08 / 0,88, задній хід 3,55 і загальна головна передача 3,62 — з форуму власників, який цитує дані Porsche; технічних характеристик Porsche саме для GT4 з PDK ми не знайшли. Перші шість чисел і задній хід збігаються з семиступінчастою PDK 911 покоління 991 у даних Porsche 2013 року, тож вони правдоподібні. ' +
+    'Усі числа 3,91 / 2,29 / 1,65 / 1,30 / 1,08 / 0,88 / 0,71, задній хід 3,55 і загальну головну передачу 3,62 дають технічні дані Porsche для 718 Spyder з PDK — близнюка GT4 з тим самим двигуном на 309 кВт і тією самою коробкою. Окремого аркуша Porsche саме для GT4 з PDK ми не знайшли; форум власників наводить для нього ті самі числа. ' +
     'Як 3,62 ділиться на сталу пару й конічну, Porsche не пише: ми взяли сталу пару 23/25 = 0,92, як у восьмиступінчастій PDK, і конічну 59/15, що разом дають 3,62. ' +
     'Діаметри зчеплень 202 і 153 мм узято, як у PDK 991. Вали, зубці, модулі, кути нахилу, міжосьові й порядок шестерень — наша реконструкція.',
   sources: [
@@ -182,9 +182,10 @@ const PDK_718_GT4: GearboxRecord = {
     'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html',
     'https://christophorus.porsche.com/en/2021/398/technique-pdk.html',
     'https://newsroom.porsche.com/dam/jcr:e1638451-d7dc-4f0e-a00d-b169cf342b86/2013_911_Technical_Specifications.pdf.PDF',
+    'https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf',
     'https://rennlist.com/forums/718-gts-4-0-gt4-gt4rs-spyder-25th-anniversary/1291851-gt4rs-pdk-gear-ratios-published.html',
   ],
-  unverified: ['ratios', 'reverse', 'finalDrive', 'teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'outputs', 'stack', 'sleeves', 'clutches', 'final.teeth', 'final.module', 'final.shift', 'final.transfer'],
+  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'outputs', 'stack', 'sleeves', 'clutches', 'final.teeth', 'final.module', 'final.shift', 'final.transfer'],
 };
 
 /**
@@ -205,7 +206,7 @@ export interface DctCar {
 export const DCT_CARS: Readonly<Record<string, DctCar>> = {
   dct: { name: 'Porsche 911 Carrera T (992)', car: 'porsche-911-carrera-t-992', engine: 'b6/porsche-992-carrera-3-0', reverseSide: 0, clutchMm: [221, 168] },
   'dct/vw-dq250-golf-gtd': { name: 'Volkswagen Golf GTD (Mk7)', car: null, engine: 'i4d/vw-20-tdi-ea288', reverseSide: 0, clutchMm: null },
-  'dct/porsche-718-cayman-gt4': { name: 'Porsche 718 Cayman GT4 (2021)', car: null, engine: 'b6/porsche-718-gt4-4-0', reverseSide: 0, clutchMm: null },
+  'dct/porsche-718-cayman-gt4': { name: 'Porsche 718 Cayman GT4 (2021)', car: 'porsche-718-cayman-gt4', engine: 'b6/porsche-718-gt4-4-0', reverseSide: 0, clutchMm: null },
 };
 
 // The article (stage K13). Two clutches, two input shafts, the odd and even halves, pre-selection and the clutch-to-

@@ -117,7 +117,10 @@ export class DriveStory {
     this.cd = cd;
     this.load = load;
     this.sim = sim;
-    this.o = o;
+    // A dual-clutch box swaps its clutches under power (control/dct-car.ts): the foot stays down, and the script holds
+    // the lever itself, as the paddles do (M), so the box's own map does not shift ahead of it.
+    this.o = load.dct ? { ...o, keepFoot: true } : o;
+    if (load.dct) load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
     const share = cd.car.drive === 'fwd' ? cd.car.body.frontShare : 1 - cd.car.body.frontShare;
     this.peakSlip = slipFor(cd, Number.POSITIVE_INFINITY, (drivingMassKg(cd.car) * G * share) / 2);
     this.tyre = longitudinalOf(cd.tyre);
@@ -229,7 +232,8 @@ export class DriveStory {
         // The foot comes back as the clutch comes up, over its closing time.
         if (control.phase === 'closing' || control.phase === 'engaged') this.want = Math.min(this.grip(), this.want + dt / CLOSE_S);
         const rec = this.shifts.at(-1)!;
-        if (solver.state[control.spec.clutch] === LOCKED && control.phase !== 'shifting' && control.phase !== 'opening' && !load.amt?.active) {
+        const done = !load.dct || (!load.dct.active && control.sleeve === control.target);
+        if (done && solver.state[control.activeClutch] === LOCKED && control.phase !== 'shifting' && control.phase !== 'opening' && !load.amt?.active) {
           rec.tLocked = this.time;
           rec.rpmLocked = sim.rpm;
           rec.speedLocked = v;

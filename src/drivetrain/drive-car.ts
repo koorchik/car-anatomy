@@ -52,8 +52,11 @@ export interface PropshaftDef {
 }
 
 export interface DrivelineDynamics {
-  /** Dry single-plate clutch: facing diameters, mm; clamp null sizes it for CLUTCH_RESERVE times the engine's peak torque. */
-  clutch: { outerMm: number; innerMm: number; clampN: number | null };
+  /**
+   * Dry single-plate clutch: facing diameters, mm; clamp null sizes it for CLUTCH_RESERVE times the engine's peak torque.
+   * Null for a dual-clutch box, whose two wet clutches are the gearbox record's own (layouts/dct.ts).
+   */
+  clutch: { outerMm: number; innerMm: number; clampN: number | null } | null;
   /** Null on a car whose final drive sits in the gearbox (transaxle). */
   propshaft: PropshaftDef | null;
   /** One driven halfshaft as a solid steel shaft between its joints, mm and m. */

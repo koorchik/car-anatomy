@@ -26,7 +26,7 @@ import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import type { AwdAxle, AwdCar, CentreDef } from './awd-car.ts';
 import type { CarGear } from './car-model.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
-import { buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
+import { CLUTCH, buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
   axleDraft, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
@@ -246,7 +246,7 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   const r = tyreRadiiM(car);
   const gears = box.states
     .filter((s) => s.kind === 'gear' && s.ratio !== null && dir * s.ratio > 0)
-    .map((s) => ({ name: s.name, element: s.closed[0]!, ratio: Math.abs(s.ratio!), efficiency: s.efficiency ?? 1 }));
+    .map((s) => ({ name: s.name, element: s.closed[0]!, clutch: CLUTCH, ratio: Math.abs(s.ratio!), efficiency: s.efficiency ?? 1 }));
   return {
     car, awd, gearbox, box, map, launch, centre, front, rear, spinLoss: box.spec.spinLoss ?? MANUAL_SPIN_LOSS, draft, core: buildCore(draft),
     wheelInertia: Float64Array.of(awd.wheelInertia, awd.wheelInertia, awd.wheelInertia, awd.wheelInertia),

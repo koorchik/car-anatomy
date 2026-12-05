@@ -92,7 +92,7 @@ describe('the way into the drive', () => {
     expect(driveProblem(away)).toBe('donor');
     expect(() => driveOfPerformance(away)).toThrow();
     expect(driveProblem({ ...civic, chassisDesign: null })).toBe('chassis');
-    expect(driveProblem({ ...civic, gearboxDesign: { ...civic.gearboxDesign, type: 'dct' } })).toBe('gearbox');
+    expect(driveProblem({ ...civic, gearboxDesign: { ...civic.gearboxDesign, type: 'dog' } })).toBe('gearbox');
   });
 
   it('takes «My build» from the builder\'s store, in the builder\'s own format, so neither breaks the other', () => {

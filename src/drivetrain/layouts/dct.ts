@@ -30,7 +30,7 @@ import { centreDistance, gearGeometry, helixForCentre, shiftSumForCentre } from 
 import type { Gearbox, StateInfo } from '../topology.ts';
 import type { AxisDef, ElementDef, FrictionDef, GearboxSpec, GearDef, GearState, MemberDef, MeshDef, SleevePlace, SynchroDef } from '../spec.ts';
 import { ESTIMATED_SYNCHRO } from '../elements.ts';
-import { bevelCones, bevelSizes } from './transaxle.ts';
+import { bevelCones, bevelSizes, TRANSAXLE_LAYOUT, type DiffPlace, type GearboxPoint } from './transaxle.ts';
 
 export type DctSpeed = number | 'R';
 
@@ -557,4 +557,60 @@ export function dctReverseRatio(desc: DctDesc): number {
   const r = desc.reverse;
   const shared = desc.speeds[r.shares - 1]!;
   return (r.teeth[0] / shared.teeth[0]) * (r.teeth[2] / r.teeth[1]);
+}
+
+/** A clutch plate with its steel partner along the shaft, mm per friction face [estimate]; the 3D draws the packs so. */
+export const DCT_FACE_MM = 2.4;
+/** The case's back wall behind the last gear or sleeve, mm [estimate]. */
+export const DCT_WALL = 10;
+
+/** Where the parts of a dual-clutch box stand that the car needs (gearbox frame, mm: z behind the front face). */
+export interface DctLayoutFrame {
+  /** The clutch packs' front and back faces along the input, z: in front of the case. */
+  packFront: number;
+  packBack: number;
+  /** The bellhousing's engine face, z: the plane where the engine's block ends, on the input axis. */
+  bellhousing: number;
+  /** The case's back face, z. */
+  back: number;
+  /** The differential's case, as the 3D draws it. */
+  diff: Pick<DiffPlace, 'axis' | 'centre' | 'halfLength' | 'radius'>;
+  /** Inner joint centres of the default stubs, first on the negative side of the case's axis, then the positive one. */
+  stubs: [GearboxPoint, GearboxPoint];
+}
+
+/**
+ * The frame of a dual-clutch box, for the car (gearbox-place.ts) and the 3D (dct-model.ts), so the two put the
+ * bellhousing and the differential at one place: the packs end 10 mm ahead of the case, the bellhousing reaches 22 mm
+ * past them, the differential's case is half the ring gear's pitch radius across and 1.25 of that on either side of
+ * its middle (a crown wheel's case sits 0.35 of the pinion's pitch radius toward the crown wheel), and each stub
+ * reaches TRANSAXLE_LAYOUT.stubMm past the case to its inner joint [layout estimates].
+ */
+export function dctFrame(spec: GearboxSpec): DctLayoutFrame {
+  if (spec.kind !== 'dct') throw new Error(`${spec.id}: not a dual-clutch box`);
+  const faces = spec.elements.map((e) => (e.kind === 'clutch' ? (e.friction?.faces ?? 0) : 0));
+  const packW = DCT_FACE_MM * Math.max(...faces);
+  const packBack = -10;
+  const packFront = packBack - packW;
+  const back = Math.max(...spec.gears.filter((g) => g.cone === undefined).map((g) => g.z + g.faceWidth / 2), ...(spec.sleeves ?? []).map((s) => s.z + s.width / 2 + s.gap)) + DCT_WALL;
+  const ring = spec.gears.find((g) => g.id === RING)!;
+  const axis = spec.axes.find((a) => a.id === DIFF)!;
+  const radius = (0.5 * ring.module * ring.teeth) / 2 / (ring.cone === undefined ? Math.cos((Math.abs(ring.helix) * Math.PI) / 180) : 1);
+  const halfLength = 1.25 * radius;
+  const reach = halfLength + TRANSAXLE_LAYOUT.stubMm;
+  let diff: DctLayoutFrame['diff'];
+  let stubs: [GearboxPoint, GearboxPoint];
+  if (axis.across !== undefined) {
+    const pinion = spec.gears.find((g) => g.id.startsWith('final-pinion'))!;
+    // The crown wheel sits on the side its face does (MeshDef ring z: side · mean cone · sin of the pinion's cone).
+    const side = Math.sign(ring.z) || 1;
+    const c: GearboxPoint = [axis.x + side * 0.35 * ((ring.module * pinion.teeth) / 2), axis.y, axis.across];
+    diff = { axis: 'x', centre: c, halfLength, radius };
+    stubs = [[c[0] - reach, c[1], c[2]], [c[0] + reach, c[1], c[2]]];
+  } else {
+    const c: GearboxPoint = [axis.x, axis.y, ring.z];
+    diff = { axis: 'z', centre: c, halfLength, radius };
+    stubs = [[c[0], c[1], c[2] - reach], [c[0], c[1], c[2] + reach]];
+  }
+  return { packFront, packBack, bellhousing: packFront - 22, back, diff, stubs };
 }

@@ -31,6 +31,7 @@ import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { SynchroDef } from '../spec.ts';
 import { DRIVER_SYNCHRO_SIZE, DriverSynchro } from '../synchro.ts';
 import type { AmtSpec } from './amt.ts';
+import type { DctCarSpec } from './dct-car.ts';
 
 export interface ManualGear {
   /** As in the gear matrix: 'R', '1' … */
@@ -41,6 +42,8 @@ export interface ManualGear {
   ratio: number;
   /** Its synchroniser, when it has one: the driver meets its ring at the lever (synchro.ts). */
   synchro?: SynchroDef;
+  /** The clutch it drives through, an element index: a dual-clutch box's side (dct-car.ts); absent, spec.clutch. */
+  clutch?: number;
 }
 
 /** Plain data, built on the main thread from the derived gearbox (car-load.ts). */
@@ -60,6 +63,13 @@ export interface ManualSpec {
   brakeNm: number[];
   /** The same box with an automated manual's actuator as its second control (amt.ts, stage K17b). */
   amt?: AmtSpec;
+  /**
+   * A dual-clutch box: its control unit over this one (dct-car.ts). The clutch worked is then the gear's own
+   * (ManualGear.clutch), every other one of `clutches` held open.
+   */
+  dct?: DctCarSpec;
+  /** Every clutch of the box, element indices: a dual-clutch box's two. Absent: spec.clutch alone. */
+  clutches?: number[];
 }
 
 export const PHASES = ['engaged', 'opening', 'shifting', 'closing', 'launch'] as const;
@@ -141,6 +151,15 @@ export class ManualControl {
     this.spec = spec;
   }
 
+  /**
+   * The clutch the control works, an element index: the gear's own whose sleeve is in, or else the one the lever goes
+   * to (a dual-clutch box); spec.clutch for a box with one clutch.
+   */
+  get activeClutch(): number {
+    const i = this.sleeve >= 0 ? this.sleeve : this.target;
+    return (i >= 0 ? this.spec.gears[i]!.clutch : undefined) ?? this.spec.clutch;
+  }
+
   /** Index of a gear by its name ('N' is −1); undefined for a name the gearbox does not have. */
   gearIndex(name: string): number | undefined {
     if (name === 'N') return -1;
@@ -189,7 +208,7 @@ export class ManualControl {
     } else if (this.sleeve < 0) {
       this.close(dt);
     } else {
-      const c = sp.clutch;
+      const c = this.activeClutch;
       const locked = s.state[c] === LOCKED;
       const engine = input.omega;
       const shaft = s.memberSpeed(sp.input);
@@ -212,7 +231,9 @@ export class ManualControl {
         this.close(dt);
       }
     }
-    s.command[sp.clutch] = this.clamp;
+    const active = this.activeClutch;
+    s.command[active] = this.clamp;
+    if (sp.clutches) for (const k of sp.clutches) if (k !== active) s.command[k] = 0;
     if (this.target !== this.lastTarget) {
       this.matching = this.target < 0 ? 0 : 1;
       this.overshot = false;

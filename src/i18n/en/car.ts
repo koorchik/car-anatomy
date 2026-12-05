@@ -98,6 +98,8 @@ export const CAR_EN: Record<string, string> = {
   'Двигун стоїть між салоном і задньою віссю. Найважча частина авто ближче до центра мас, тож авто легко повертає, але місця для людей і багажу менше.': 'The engine sits between the cabin and the rear axle. The heaviest part of the car is close to its center of mass, so it turns in easily, but there is less room for people and luggage.',
   'Компоновка авто: де стоїть двигун і які колеса він крутить.': 'The car’s layout: where the engine sits and which wheels it drives.',
   'роки випуску': 'production years',
+  'маса авто': 'the car\'s weight',
+  'ширина без дзеркал': 'the width without mirrors',
   'що саме включає маса': 'what exactly the weight includes',
   'куди дивиться двигун': 'which way the engine faces',
   'звис спереду': 'front overhang',

@@ -11,6 +11,9 @@
 //   - drive: full load, no more torque than the tyres take at GRIP of their peak; at the rev limit an upshift: the
 //     torque goes over TORQUE_RAMP_S, the clutch opens, the lever moves, the throttle brings the engine to the new
 //     gear's speed, and after SHIFT_S with the gear in the clutch closes and the torque comes back;
+//   - a dual-clutch box (LaunchSpec.powerShift) shifts without lifting: at the shift speed, less what the engine gains
+//     over the swap's fill and torque phases (SWAP_LEAD_S), the lever asks for the next gear and the foot stays down
+//     while the box swaps its clutches (control/dct-car.ts), as its quasi-static model shifts with no pause;
 //   - brake: past STOP_KMH (or at the top speed of a build short of it) the foot comes off, the lever goes to neutral, and the brakes hold each wheel at BRAKE_GRIP
 //     of what its tyre can take: the ideal limit of an ABS, which the model has instead of one (the plan's honest
 //     limits);
@@ -18,6 +21,7 @@
 // The brake, the lever or the clutch from the visitor ends it (VehicleLoad's commands), and so does an engine that
 // stops. No DOM, nothing allocated per step.
 
+import { DCT_TUNING } from '../drivetrain/control/dct.ts';
 import type { ManualControl } from '../drivetrain/control/manual.ts';
 import { clampPedal } from '../drivetrain/elements.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
@@ -44,6 +48,8 @@ export interface LaunchSpec {
   peakSlip: number;
   /** The launch speed, rad/s. */
   launchOmega: number;
+  /** A dual-clutch box: upshifts are the box's clutch swaps under full load, with no lift and no pause. */
+  powerShift?: boolean;
 }
 
 /** The protocol's times and shares: RUN's (runs.ts), so the drive's 0–100 is the quasi-static one's [estimates]. */
@@ -71,8 +77,10 @@ const TOP_S = 1;
 const FEEL_S = 0.05;
 /** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). */
 const SLIP_SPEED = 3;
+/** A dual-clutch box's swap reaches the end of its torque phase this long after it is asked for, s (DCT_TUNING). */
+const SWAP_LEAD_S = DCT_TUNING.fillS + DCT_TUNING.torqueS;
 
-export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake'] as const;
+export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake', 'swap'] as const;
 export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
 
 export class LaunchDriver {
@@ -172,7 +180,7 @@ export class LaunchDriver {
     req.maxNm = undefined;
     req.cutFuel = undefined;
     const gears = sp.gears;
-    const clutch = control.spec.clutch;
+    const clutch = control.activeClutch;
     const grip = this.grip;
     switch (this.phase) {
       case 'rev':
@@ -209,7 +217,25 @@ export class LaunchDriver {
           this.to('brake');
           control.target = -1;
           control.autoClutch = true;
+        } else if (sp.powerShift && this.gear < gears.length - 1) {
+          // The engine's gain over the swap's first phases, from the car's acceleration through the gear.
+          const l = sp.driven[0];
+          const radius = (bus.rEff[l]! + bus.rEff[sp.driven[1]]!) / 2 || 0.3;
+          const rising = (Math.max(0, this.felt) / radius) * control.spec.gears[gears[this.gear]!.index]!.ratio * sp.axleRatio;
+          if (input.omega + rising * SWAP_LEAD_S >= gears[this.gear]!.shiftOmega) {
+            control.target = gears[this.gear + 1]!.index;
+            this.to('swap');
+          }
         } else if (this.gear < gears.length - 1 && input.omega >= gears[this.gear]!.shiftOmega) this.to('lift');
+        break;
+      case 'swap':
+        req.throttle = 1;
+        req.maxNm = this.ramp * grip;
+        this.clamp = 1;
+        if (control.gearIn(s) === this.gearName(control, this.gear + 1) && control.sleeve === control.target) {
+          this.gear++;
+          this.to('drive');
+        }
         break;
       case 'lift':
         this.ramp = Math.max(0, 1 - this.time / TORQUE_RAMP_S);

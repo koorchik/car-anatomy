@@ -14,8 +14,12 @@
 // A shift to a gear that does not wait first does the sleeve's work on the free side, so it takes that much longer.
 // A target on the same side as the gear in goes through the gear between, as a real box must.
 //
-// Every clamp only rises or only falls within a phase, as in control/automatic.ts. Power-off shifts are not here: the
-// lab and the page shift under power.
+// Every clamp only rises or only falls within a phase, as in control/automatic.ts. The lab and the page shift under
+// power; in a car (control/dct-car.ts) a shift with the engine dragging lets the offgoing clutch go at once (release
+// 'early') and the car's control blips the throttle for a downshift, as the box's own unit does.
+//
+// The car's control also hands the box back and forth: snapshot() and restore() carry every number of a shift between
+// the worklet and the main-thread copy, adopt() takes the gear another control put in, clearFree() empties the free side.
 
 import { stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -61,6 +65,9 @@ export interface DctTuning {
   lateS: number;
 }
 
+/** The shift actuator's push on a sleeve, N [estimate: a hydraulic piston at 20 bar on about 3 cm²]. */
+export const DCT_SLEEVE_N = 600;
+
 export const DCT_TUNING: DctTuning = { fillS: 0.05, torqueS: 0.1, inertiaS: 0.2, downInertiaS: 0.2, reduce: true, release: 'zero', lateS: 0.08 };
 
 /** The sleeve's way out of its dog teeth, s [estimate, as control/manual.ts's half of 0.2 s]. */
@@ -78,6 +85,10 @@ const SHIFT_TIMEOUT_S = 2;
 
 export const DCT_PHASES = ['engaged', 'select', 'fill', 'torque', 'inertia', 'down-inertia', 'down-torque', 'finish'] as const;
 export type DctPhase = (typeof DCT_PHASES)[number];
+
+const RELEASES: ReadonlyArray<DctTuning['release']> = ['zero', 'early', 'late'];
+/** Numbers in a snapshot of the control. */
+export const DCT_CONTROL_SIZE = 25;
 
 export class DctControl {
   readonly spec: DctControlSpec;
@@ -119,6 +130,35 @@ export class DctControl {
   constructor(spec: DctControlSpec) {
     this.spec = spec;
     this.G = spec.gears.length;
+  }
+
+  /**
+   * Takes the gear another control put in (the car's pull-away, a stop, a gear chosen at a standstill), between shifts
+   * only: the gear in, and the last shift's target with it, so the free side's sleeve work does not read as a shift.
+   */
+  adopt(gear: number): void {
+    if (this.phase !== 'engaged') return;
+    this.gear = gear;
+    this.target = gear;
+    this.goal = -1;
+    if (this.waiting === gear) this.waiting = -1;
+    if (this.entering === gear) this.entering = -1;
+  }
+
+  /** Takes the free side's sleeve out now: the one waiting and the one on its way in. */
+  clearFree(s: DrivetrainSolver): void {
+    for (const i of [this.waiting, this.entering]) {
+      const g = this.gearOf(i);
+      if (g) s.command[g.synchro] = 0;
+    }
+    this.waiting = -1;
+    this.entering = -1;
+    this.outLeft = 0;
+  }
+
+  /** The gear whose sleeve is on its way in on the free side, −1 none. */
+  get enteringGear(): number {
+    return this.entering;
   }
 
   gearOf(i: number): DctGear | null {
@@ -218,7 +258,7 @@ export class DctControl {
     switch (this.phase) {
       case 'engaged':
         // Keep the expected gear waiting on the free side.
-        if (this.want >= 0 && this.want !== this.waiting && this.entering < 0 && this.gearOf(this.want)!.side !== this.gearOf(this.gear)!.side) this.beginSelect(s, this.want);
+        if (this.gear >= 0 && this.want >= 0 && this.want !== this.waiting && this.entering < 0 && this.gearOf(this.want)!.side !== this.gearOf(this.gear)!.side) this.beginSelect(s, this.want);
         break;
       case 'select':
         if (this.waiting === this.target) this.beginSwap(s);
@@ -375,5 +415,43 @@ export class DctControl {
   private enterFinish(): void {
     this.timer = 0;
     this.phase = 'finish';
+  }
+
+  /** Every number of the control, the shift running included, from `o` on: DCT_CONTROL_SIZE of them. */
+  snapshot(out: Float64Array, o: number): void {
+    const v = [
+      this.gear, this.waiting, this.want, this.target, this.from, DCT_PHASES.indexOf(this.phase), this.maxNm, this.off, this.on,
+      this.outLeft, this.entering, this.timer, this.sign0, this.released ? 1 : 0, this.late, this.te0, this.tc0, this.gap0,
+      this.cOn, this.cOff, this.cut, this.offStart, this.goal, RELEASES.indexOf(this.tuning.release), 0,
+    ];
+    for (let i = 0; i < DCT_CONTROL_SIZE; i++) out[o + i] = v[i]!;
+  }
+
+  restore(from: Float64Array, o: number): void {
+    const v = (i: number): number => from[o + i]!;
+    this.gear = v(0);
+    this.waiting = v(1);
+    this.want = v(2);
+    this.target = v(3);
+    this.from = v(4);
+    this.phase = DCT_PHASES[v(5)] ?? 'engaged';
+    this.maxNm = v(6);
+    this.off = v(7);
+    this.on = v(8);
+    this.outLeft = v(9);
+    this.entering = v(10);
+    this.timer = v(11);
+    this.sign0 = v(12);
+    this.released = v(13) !== 0;
+    this.late = v(14);
+    this.te0 = v(15);
+    this.tc0 = v(16);
+    this.gap0 = v(17);
+    this.cOn = v(18);
+    this.cOff = v(19);
+    this.cut = v(20);
+    this.offStart = v(21);
+    this.goal = v(22);
+    this.tuning.release = RELEASES[v(23)] ?? 'zero';
   }
 }

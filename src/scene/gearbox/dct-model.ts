@@ -15,7 +15,8 @@
 // A SceneModel<DctFrame> (model-types.ts); what every gearbox model does the same way is in scene-base.ts.
 
 import * as THREE from 'three';
-import { BASKET, DCT_SHAFT_R, DIFF, EVEN, ODD, PINION_SHAFT, REVERSE_SHAFT, RING, SHAFT_STUB, sideOf, TRANSFER, type DctDesc } from '../../drivetrain/layouts/dct.ts';
+import { BASKET, DCT_FACE_MM, DCT_SHAFT_R, DCT_WALL, DIFF, dctFrame, EVEN, ODD, PINION_SHAFT, REVERSE_SHAFT, RING, SHAFT_STUB, sideOf, TRANSFER, type DctDesc } from '../../drivetrain/layouts/dct.ts';
+import type { GearboxPoint } from '../../drivetrain/layouts/transaxle.ts';
 import type { GearDef, SleevePlace } from '../../drivetrain/spec.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
 import { extrude, hullShape, merge, MM, zCylinder, type Pulley2D } from '../geometry.ts';
@@ -27,14 +28,26 @@ import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts
 import type { GearboxFrame } from './gearbox-model.ts';
 import { GearboxSceneBase, lathe, ring } from './scene-base.ts';
 
-/** What the page turns the model by: the gearbox frame and how hard each clutch works, 0–1 (K1, K2). */
+/**
+ * What the page turns the model by: the gearbox frame and how hard each clutch works, 0–1 (K1, K2). In a car whose
+ * frame has no clutches yet (the overview standing) they do not glow.
+ */
 export interface DctFrame extends GearboxFrame {
-  clutch: readonly [number, number];
+  clutch?: readonly [number, number];
 }
 
 export interface DctModelOptions {
   quality?: MeshQuality;
+  /**
+   * Inner joint centres the differential's two stubs reach, gearbox frame (mm, z behind the front face), in the order of
+   * dctFrame().stubs: in a car, the left joint of DriveCar.diffOutputs and its mirror. Absent: no stubs (the table).
+   */
+  stubs?: [GearboxPoint, GearboxPoint];
 }
+
+/** A stub's radius and its inner joint's, in differential case radii (as transaxle-model.ts draws them). */
+const STUB = 0.24;
+const JOINT = 0.62;
 
 // Layout estimates (not data), mm.
 const INNER_R = DCT_SHAFT_R - 4;
@@ -42,10 +55,10 @@ const TUBE_IN = DCT_SHAFT_R - 3;
 const TUBE_OUT = DCT_SHAFT_R + 3;
 const NEEDLE = 4;
 const REVERSE_R = 9;
-/** A clutch plate with its steel partner, mm per friction face. */
-const FACE_MM = 2.4;
+/** A clutch plate with its steel partner, mm per friction face (layouts/dct.ts, as dctFrame places the packs). */
+const FACE_MM = DCT_FACE_MM;
 const CASE_MARGIN = 6;
-const WALL = 10;
+const WALL = DCT_WALL;
 
 const TAU = Math.PI * 2;
 const wrap = (angle: number): number => angle - Math.floor(angle / TAU) * TAU;
@@ -117,6 +130,7 @@ export class DctModel extends GearboxSceneBase implements SceneModel<DctFrame> {
       this.buildClutches();
       this.buildSleeves();
       this.buildDifferential();
+      if (options.stubs) this.buildStubs(options.stubs);
       this.buildCase();
     } catch (error) {
       this.dispose();
@@ -328,6 +342,43 @@ export class DctModel extends GearboxSceneBase implements SceneModel<DctFrame> {
     this.explode(diff.frame, new THREE.Vector3(0, -1.4, 0), 100);
   }
 
+  /** The differential's two stubs with their inner joints, turning with the case, out to the car's joints. */
+  private buildStubs(ends: [GearboxPoint, GearboxPoint]): void {
+    const frame = dctFrame(this.box.spec);
+    const d = frame.diff;
+    const diff = this.member(DIFF);
+    const segments = this.quality === 'low' ? 24 : 40;
+    const along = (p: GearboxPoint): number => (d.axis === 'z' ? -p[2] : -this.side * (p[0] - diff.x));
+    const c = along(d.centre);
+    const R = d.radius;
+    const h = d.halfLength;
+    const shaftMaterial = this.own(new THREE.MeshStandardMaterial({ color: '#9ea3a8', metalness: 1, roughness: 0.3 }));
+    const bootMaterial = this.own(new THREE.MeshStandardMaterial({ color: '#2a2b2e', metalness: 0, roughness: 0.75 }));
+    ends.forEach((p, i) => {
+      const end = along(p);
+      const sign = end < c ? -1 : 1;
+      const start = c + sign * (h - 0.02 * h);
+      const jointHalf = JOINT * R * 0.9;
+      const shaftEnd = end - sign * jointHalf;
+      if (sign * (shaftEnd - start) <= 0) throw new Error(`${this.box.spec.id}: a stub end lies inside the differential case`);
+      const stub = tag(new THREE.Mesh(zCylinder(STUB * R * MM, Math.abs(shaftEnd - start) * MM, segments, 0, 0, ((start + shaftEnd) / 2) * MM), shaftMaterial), 'gbx-halfshaft');
+      const housing = lathe(
+        [
+          [STUB * R, end - sign * jointHalf * 1.15], [0.55 * JOINT * R, end - sign * jointHalf], [JOINT * R, end - sign * 0.6 * jointHalf],
+          [JOINT * R, end + sign * 0.55 * jointHalf], [STUB * R, end + sign * 0.55 * jointHalf], [STUB * R, end - sign * jointHalf * 1.15],
+        ],
+        segments,
+      );
+      const joint = tag(new THREE.Mesh(housing, shaftMaterial), 'gbx-cv-joint');
+      const boot = tag(new THREE.Mesh(lathe([[0.8 * JOINT * R, end + sign * 0.55 * jointHalf], [0.42 * JOINT * R, end + sign * 1.5 * jointHalf], [STUB * R, end + sign * 1.5 * jointHalf]], segments), bootMaterial), 'gbx-cv-joint');
+      for (const mesh of [stub, joint, boot]) {
+        mesh.castShadow = true;
+        diff.spin.add(mesh);
+      }
+      this.points[`stub${i}`] = new THREE.Vector3(p[0] * MM, p[1] * MM, -p[2] * MM);
+    });
+  }
+
   private buildCase(): void {
     const spec = this.box.spec;
     const solid = this.own(castAluminiumMaterial());
@@ -370,6 +421,9 @@ export class DctModel extends GearboxSceneBase implements SceneModel<DctFrame> {
       lathe([[DCT_SHAFT_R + 10, -2], [rB, -2], [rB, 4], [DCT_SHAFT_R + 10, 4], [DCT_SHAFT_R + 10, -2]], this.quality === 'low' ? 32 : 56),
     ]);
     this.explode(shell(bell, 'gbx-bellhousing', 6), new THREE.Vector3(0, 0, 2.6), 100);
+    // Where the engine's block meets it (dctFrame's bellhousing, so the car places the box where the 3D draws it).
+    this.points.bellhousing = new THREE.Vector3(0, 0, -dctFrame(this.box.spec).bellhousing * MM);
+    this.points.input = new THREE.Vector3(0, 0, -(this.packFront - 14) * MM);
     // Pulled apart: the output shafts and the reverse shaft away from the input axis.
     for (const m of this.members) {
       const away = Math.hypot(m.x, m.y);
@@ -394,8 +448,8 @@ export class DctModel extends GearboxSceneBase implements SceneModel<DctFrame> {
       for (const j of g.meshes) glow = Math.max(glow, frame.meshPower[j] ?? 0);
       this.setGlow(g.material, glow);
     }
-    this.setGlow(this.clutchMaterials[0], frame.clutch[0]);
-    this.setGlow(this.clutchMaterials[1], frame.clutch[1]);
+    this.setGlow(this.clutchMaterials[0], frame.clutch?.[0] ?? 0);
+    this.setGlow(this.clutchMaterials[1], frame.clutch?.[1] ?? 0);
   }
 
   memberFrame(id: string): THREE.Group | undefined {

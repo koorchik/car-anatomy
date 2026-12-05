@@ -4,7 +4,7 @@
 
 import { driveCarById } from '../../data/drive-cars.ts';
 
-export const OVERVIEW_CARS: readonly string[] = ['civic-type-r-fk8', 'porsche-911-carrera-t-992', 'bmw-m3-e30', 'subaru-wrx-sti-va'];
+export const OVERVIEW_CARS: readonly string[] = ['civic-type-r-fk8', 'porsche-911-carrera-t-992', 'porsche-718-cayman-gt4', 'bmw-m3-e30', 'subaru-wrx-sti-va'];
 
 /** What `#/car` and an address with a car the overview does not show open. */
 export const DEFAULT_CAR = OVERVIEW_CARS[0]!;

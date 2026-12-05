@@ -50,6 +50,11 @@ export interface VehicleFrame {
   auto?: AutoFrame;
   /** A car on the whole chassis (road-chassis.ts, stage C6a): where its body is and how it leans. */
   body?: BodyPose;
+  /**
+   * A dual-clutch box (control/dct-car.ts): the automatic mode (D) or the paddles, the shift's phase (DctControl,
+   * 'engaged' between shifts), the gear waiting on the free side, and each clutch's clamp share, K1 and K2.
+   */
+  dct?: { auto: boolean; phase: string; waiting: string; clutch: [number, number] };
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
   launch?: LaunchPhase;
   /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
@@ -150,14 +155,15 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   f.lever = control.sleeve < 0 ? 'N' : gears[control.sleeve]!.name;
   f.shift = control.phase;
   f.clutch = control.clamp;
-  f.clutchSlip = s.slip[control.spec.clutch]!;
+  const clutch = control.activeClutch;
+  f.clutchSlip = s.slip[clutch]!;
   f.brake = control.brake;
-  f.clutchC = s.temperature[control.spec.clutch]!;
-  f.clutchJ = s.energy[control.spec.clutch]!;
+  f.clutchC = s.temperature[clutch]!;
+  f.clutchJ = s.energy[clutch]!;
   let drive = 0;
   for (let i = 0; i < WHEELS; i++) drive += bus.driveNm[i]!;
   f.driveNm = drive;
-  f.blip = control.blip;
+  f.blip = load.dct ? Math.max(control.blip, load.dct.blip) : control.blip;
   f.crunchHz = control.synchro.sound.crunchHz;
   f.crunches = control.synchro.crunches;
   f.wheelAngle.set(bus.angle.subarray(0, WHEELS));
@@ -167,6 +173,16 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   f.phiDot.set(s.phiDot);
   if (chassis instanceof RoadChassis) f.body = chassis.pose(f.body ?? newBodyPose());
   if (load.launch) f.launch = load.launch.phase;
+  const dct = load.dct;
+  if (dct) {
+    const d = (f.dct ??= { auto: true, phase: 'engaged', waiting: 'N', clutch: [0, 0] });
+    d.auto = dct.auto;
+    d.phase = dct.tcu.phase;
+    d.waiting = dct.tcu.waiting >= 0 ? dct.tcu.gearName(dct.tcu.waiting) : 'N';
+    // Each clutch's clamp share, K1 (odd) and K2 (even): what the 3D lights and the dash shows.
+    d.clutch[0] = s.command[dct.clutches[0]]!;
+    d.clutch[1] = s.command[dct.clutches[1]]!;
+  }
   const clock = load.clock;
   if (clock) {
     const st = (f.straight ??= { to100: Number.NaN, stopS: Number.NaN, stopM: Number.NaN });

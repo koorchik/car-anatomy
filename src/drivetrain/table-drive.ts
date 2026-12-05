@@ -31,6 +31,8 @@ export interface TablePose {
   sleeves: Record<string, number>;
   /** Share of the input power through each mesh, 0–1, in `Gearbox.meshes` order: the power path glow. */
   meshPower: number[];
+  /** A dual-clutch box's clamp share of K1 and K2, 0–1, in a car (DrivePose); absent elsewhere. */
+  clutch?: [number, number];
 }
 
 /** Which sleeve and side close an element, from the spec's sleeve places. */

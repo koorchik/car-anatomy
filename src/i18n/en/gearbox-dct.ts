@@ -21,7 +21,7 @@ export const GEARBOX_DCT_EN: Record<string, GearboxTextEn> = {
   'dct/porsche-718-cayman-gt4': {
     verifyNote:
       'That seventh gear of the 718 Cayman GT4\'s PDK is shorter, 0.71 instead of the 0.62 of the other 718s with PDK, and that the torque rises to 430 N·m with PDK, is Porsche\'s. ' +
-      'The ratios 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88, the reverse 3.55 and the overall final drive 3.62 come from an owners\' forum quoting Porsche\'s data; we found no Porsche technical specifications for the GT4 with PDK itself. The first six ratios and reverse equal those of the 991-generation 911\'s seven-speed PDK in Porsche\'s 2013 data, so they are likely. ' +
+      'All the ratios 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88 / 0.71, the reverse 3.55 and the overall final drive 3.62 are in Porsche\'s technical data of the 718 Spyder with PDK, the GT4\'s twin with the same 309 kW engine and the same box. We found no Porsche sheet for the GT4 with PDK itself; an owners\' forum gives the same figures for it. ' +
       'Porsche does not say how 3.62 splits between a constant pair and the crown wheel and pinion: we took the constant pair 23/25 = 0.92, as in the eight-speed PDK, and a 59/15 crown wheel and pinion, which together give 3.62. ' +
       'We took the clutch diameters of 202 and 153 mm from the 991\'s PDK. The shafts, teeth, modules, helix angles, centre distances and the order of the gears are our reconstruction.',
   },
