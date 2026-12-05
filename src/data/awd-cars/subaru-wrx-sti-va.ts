@@ -16,7 +16,8 @@
 // about 0.16 m off the centre line at wheel-centre height. Since the overview builds the car (stage C8b) the front ones
 // are where the TY856's layout puts its differential's stubs in the car (transaxleDiffOutput), and the propshaft starts
 // at the centre differential, which stands right behind the gearbox's case as the overview draws it; both points are
-// still estimates, since they rest on the estimated crank position.
+// still estimates, since they rest on the estimated crank position. The propshaft's length (1.81 m) is that of its
+// points, and the front halfshafts (0.60 m) reach the moved joints with the same 45 mm to the wheel centre as before.
 
 import type { AwdCar } from '../../drivetrain/awd-car.ts';
 
@@ -29,12 +30,12 @@ export const SUBARU_WRX_STI_VA: AwdCar = {
     finalDrive: { ratio: 3.9, teeth: null, kind: 'hypoid' },
     differential: { kind: 'helical' },
     shaft: { tubeOuterMm: 32, tubeWallMm: 6, couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: 0.35 },
-    halfshaft: { diameterMm: 26, lengthM: 0.56 },
+    halfshaft: { diameterMm: 26, lengthM: 0.6 },
   },
   rear: {
     finalDrive: { ratio: 3.9, teeth: null, kind: 'hypoid' },
     differential: { kind: 'torsen' },
-    shaft: { tubeOuterMm: 63.5, tubeWallMm: 1.6, couplingNmPerRad: null, ujoints: 3, centreBearing: true, lengthM: 1.45 },
+    shaft: { tubeOuterMm: 63.5, tubeWallMm: 1.6, couplingNmPerRad: null, ujoints: 3, centreBearing: true, lengthM: 1.81 },
     halfshaft: { diameterMm: 26, lengthM: 0.52 },
   },
   clutch: { outerMm: 240, innerMm: 160, clampN: null },
