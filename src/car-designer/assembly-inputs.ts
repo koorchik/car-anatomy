@@ -1,0 +1,70 @@
+// What the 3D of a build is made from (stage C5): the same CarAssembly as the overview's, with the build's units in the
+// donor. The engine is the build's own (its sump and oil included), the gearbox the design the gearbox model drove (so
+// another box, a final drive or an ideal box shows its own teeth), and the chassis the donor's under the build's mass,
+// weight split and tyres. An engine with a shallower pan (a dry sump) sits as much lower as the figures put it
+// (EngineFit.crankDropMm), its gearbox and halfshaft joints with it. A suspension from the suspension designer or another
+// car is not drawn yet: the figures take it, the 3D keeps the donor's axles and the page says so.
+//
+// assemblyKey says what the 3D draws of a build, so the page rebuilds it only when that changed.
+
+import { CHASSIS_CARS } from '../data/chassis.ts';
+import { DRIVE_CARS } from '../data/drive-cars.ts';
+import { gearboxById } from '../data/gearboxes.ts';
+import { gearboxSpec } from '../drivetrain/catalogue.ts';
+import { buildGearbox } from '../drivetrain/topology.ts';
+import { designBuild, geometryKey as gearboxGeometryKey } from '../gearbox-designer/to-spec.ts';
+import { missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
+import { carChassis } from '../suspension/car-chassis.ts';
+import type { CarRecord } from '../vehicle/car.ts';
+import { transaxleDiffOutput } from '../vehicle/gearbox-place.ts';
+import type { CarPerformance } from './evaluate.ts';
+
+/** Why a build has no 3D, or null when it has one. */
+export type AssemblyGap = 'donor' | 'rotary' | null;
+
+/** Why this build cannot be drawn: a donor the overview cannot assemble yet, or a rotary engine. */
+export function assemblyGap(p: CarPerformance): AssemblyGap {
+  if (missingForAssembly(p.donor)) return 'donor';
+  if (p.engine.engine.isRotary) return 'rotary';
+  return null;
+}
+
+/** The donor's own box as made: its catalogue record, exactly as the overview draws it. */
+const ownBox = (p: CarPerformance): boolean => p.gearboxKind === 'donor' && p.build.finalDrive === null;
+
+/** The build's car with the engine's crank where the figures put it: lower by the fit's crank drop. */
+function lowered(p: CarPerformance): CarRecord {
+  const drop = p.fit.crankDropMm / 1000;
+  const pack = p.car.packaging;
+  if (!(drop > 0) || !pack) return p.car;
+  const [x, y, z] = pack.crankFront;
+  return { ...p.car, packaging: { ...pack, crankFront: [x, y, z - drop] } };
+}
+
+/** The parts of the 3D, or null when the build cannot be drawn (assemblyGap). */
+export function assemblyInputs(p: CarPerformance): CarInputs | null {
+  if (assemblyGap(p)) return null;
+  const donor = p.donor;
+  const drive = DRIVE_CARS[donor.id]!;
+  const gearbox = ownBox(p) ? buildGearbox(gearboxSpec(gearboxById(donor.gearbox!)!)) : designBuild(p.gearboxDesign).box;
+  const own = drive.driveline.diffOutputs;
+  const axle = own.front ? 'front' : 'rear';
+  // The halfshafts start where this gearbox behind this engine puts its differential's stubs: another engine or box
+  // moves them, as a real swap would. The donor's own engine and box keep its record's joints.
+  const asMade = p.engine.catalogueId === donor.engine && !p.build.lubrication && ownBox(p);
+  const car = lowered(p);
+  const joint = asMade ? own[axle]! : transaxleDiffOutput(car, p.engine.engine, gearbox.spec);
+  return {
+    car,
+    engine: p.engine.engine,
+    gearbox,
+    chassis: carChassis(car, CHASSIS_CARS[donor.id]!, { [axle]: joint }),
+    joint,
+  };
+}
+
+/** What the 3D draws of a build: the donor, the engine's spec, the gearbox's teeth, and where the mass and tyres put the
+ *  body on its wheels. */
+export function assemblyKey(p: CarPerformance): string {
+  return JSON.stringify([p.donor.id, p.engine.spec, ownBox(p) ? 'own' : gearboxGeometryKey(p.gearboxDesign), p.car.tyre, p.car.body, p.car.massKg]);
+}

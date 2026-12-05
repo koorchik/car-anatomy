@@ -30,6 +30,7 @@ export const titleHtml = (): string => `<div class="car-title">
     <div class="car-nav">
       <nav class="car-list" id="car-list" aria-label="${t('Авто огляду')}"></nav>
       <button class="btn" id="car-all" type="button"></button>
+      <a class="btn" id="car-build" href="#/car/designer">${t('Зібрати своє на цій основі')}</a>
     </div>
     <div class="car-chips" id="car-chips" role="group" aria-label="${t('Системи авто')}"></div>
   </div>`;

@@ -151,4 +151,5 @@ export const UI_EN: Record<string, string> = {
   'Упорскування вимкнене, але клапани працюють, і циліндр лише прокачує повітря. Так Porsche по черзі вимикає ряди, щоб обидва каталізатори гріліся рівно.': 'Injection is off but the valves keep working, so the cylinder only pumps air. Porsche rests its banks in turn like this so both catalytic converters stay evenly warm.',
   // Car names of the suspension pages that other sections link to (src/data/suspension-links.ts, loaded by the shell)
   'ЗАЗ-1102 «Таврія»': 'ZAZ-1102 Tavria',
+  'Поставити в авто': 'Put in the car',
 };

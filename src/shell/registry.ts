@@ -71,7 +71,15 @@ export const SECTIONS: readonly SectionEntry[] = [
     ],
   },
   // The overview of a car (stage C1c gives it the menu's item; the root of the site stays the engines until stage C7).
-  { id: 'car', load: loadCar, pages: [{ key: 'overview', href: `#/car/${DEFAULT_CAR}` }] },
+  // The car builder (stage C5) is its second tab.
+  {
+    id: 'car',
+    load: loadCar,
+    pages: [
+      { key: 'overview', href: `#/car/${DEFAULT_CAR}` },
+      { key: 'designer', href: '#/car/designer' },
+    ],
+  },
 ];
 
 /** The entry of the section a route belongs to. */

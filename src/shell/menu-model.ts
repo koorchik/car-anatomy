@@ -96,10 +96,15 @@ export function routeEntry(route: Route, sections: readonly SectionEntry[]): Sec
   return sections.find((s) => s.id === route.section) ?? null;
 }
 
-/** 'Back to the car': the overview of the car the visitor came from, with this section's system in focus. Null without car=. */
+/**
+ * 'Back to the car': the overview of the car the visitor came from, with this section's system in focus; the car
+ * builder with its kept build when they came from there (ret=car). Null without car= or ret=.
+ */
 export function backToCar(route: Route): string | null {
+  if (route.section === 'car' || route.section === 'not-found') return null;
+  if (route.query.ret === 'car') return formatRoute({ section: 'car', page: 'designer', path: [], query: {} });
   const car = route.query.car;
-  if (!car || route.section === 'car' || route.section === 'not-found') return null;
+  if (!car) return null;
   // The system the page is about: the overview brings back the one the visitor came from (car-systems.ts).
   const focus = focusForRoute(route, carById(car));
   return formatRoute({ section: 'car', page: 'overview', path: [car], query: focus ? { focus } : {} });

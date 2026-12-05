@@ -1,0 +1,64 @@
+// The car builder's addresses (whole-car plan, entry and address; the way there and back), without the DOM:
+//   #/car/designer             the kept build (store.ts), or the Civic as made;
+//   #/car/designer/<code>      the build of a link (codec.ts);
+//   #/car/designer/from/<car>  a donor as made, for the overview's "build your own on this base".
+// And the jumps into the unit designers: "Change … in the designer" opens the engine, gearbox or suspension designer
+// with the build's unit and `ret=car` (plus `car=` with the donor, the visitor's context the router keeps). The build
+// itself is never nested in those addresses: it waits in the store, and "Put in the car" brings the unit back there.
+
+import { encodeDesign } from '../designer/codec.ts';
+import { DESIGN_ENGINE } from '../gearbox-designer/engine-source.ts';
+import { encodeGearboxDesign } from '../gearbox-designer/codec.ts';
+import type { RouteTarget } from '../shell/router.ts';
+import type { Route } from '../shell/routes.ts';
+import { encodeChassis } from '../suspension-designer/codec.ts';
+import { DEFAULT_DONOR, donorById, factoryBuild, type CarBuild } from './build.ts';
+import { decodeBuildRaw, encodeBuild } from './codec.ts';
+import type { CarPerformance } from './evaluate.ts';
+import { keptBuild, RETURN_KEY, RETURN_TO_CAR } from './store.ts';
+
+/** The builder's address for a build: its code; the router drops nothing of the visitor's context. */
+export const carDesignerRoute = (b: CarBuild): RouteTarget => ({ section: 'car', page: 'designer', path: [encodeBuild(b)], query: {} });
+
+/** Where a build an address asks for comes from, for the note the page shows. */
+export type BuildSource = 'link' | 'broken-link' | 'donor' | 'kept' | 'default';
+
+/**
+ * The build an address asks for, as written (resolveBuildWithNotes judges it): a link, a donor as made, the kept build.
+ * A link that is not a build at all (cut short, typed by hand) opens the kept build, or the Civic as made: the nearest
+ * build there is.
+ */
+export function buildFromRoute(route: Pick<Route, 'path'>): { raw: unknown; source: BuildSource } {
+  const [first, second] = route.path;
+  if (first === 'from') return { raw: factoryBuild(second && donorById(second) ? second : DEFAULT_DONOR), source: 'donor' };
+  if (first) {
+    const raw = decodeBuildRaw(first);
+    if (raw) return { raw, source: 'link' };
+    const kept = keptBuild();
+    return { raw: kept ?? factoryBuild(DEFAULT_DONOR), source: 'broken-link' };
+  }
+  const kept = keptBuild();
+  return kept ? { raw: kept, source: 'kept' } : { raw: factoryBuild(DEFAULT_DONOR), source: 'default' };
+}
+
+/** The visitor's context on a jump: the donor, and the flag that brings "Put in the car". */
+const jumpQuery = (p: CarPerformance): Record<string, string> => ({ car: p.donor.id, [RETURN_KEY]: RETURN_TO_CAR });
+
+/** "Change the engine in the designer": the build's engine with its sump and oil; a catalogue engine as it is, by its id. */
+export function engineJump(p: CarPerformance): RouteTarget {
+  const id = p.engine.catalogueId;
+  const path = id && !p.build.lubrication ? ['from', ...id.split('/')] : [encodeDesign(p.engine.design)];
+  return { section: 'engines', page: 'designer', path, query: jumpQuery(p) };
+}
+
+/** "Change the gearbox in the designer": the box as it runs in this car, with this car's engine. */
+export function gearboxJump(p: CarPerformance): RouteTarget {
+  const engine = p.engine.catalogueId ?? `${DESIGN_ENGINE}${encodeDesign(p.engine.design)}`;
+  const design = { ...p.gearboxDesign, engine };
+  return { section: 'gearboxes', page: 'designer', path: [encodeGearboxDesign(design)], query: jumpQuery(p) };
+}
+
+/** "Change the suspension in the designer": the chassis under this car's mass; null when the donor has none to start from. */
+export function suspensionJump(p: CarPerformance): RouteTarget | null {
+  return p.chassisDesign ? { section: 'suspensions', page: 'designer', path: [encodeChassis(p.chassisDesign)], query: jumpQuery(p) } : null;
+}
