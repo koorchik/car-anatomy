@@ -456,6 +456,7 @@ export class Drive {
     shown.clutchJ = at.clutchJ;
     shown.driveNm = at.driveNm;
     shown.blip = at.blip;
+    shown.auto = at.auto;
   }
 
   /** The audio clock against the wall clock over windows of a second or more (DriveSnapshot.audioLag). */
