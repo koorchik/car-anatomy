@@ -393,6 +393,9 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Маточина на важелі': 'Hub on the arm',
   'Корпус підшипника маточини, жорстко прикручений до важеля або відлитий разом із ним. Окремих шарнірів між ними немає, тож колесо разом із важелем лише хитається навколо осі через два сайлентблоки.':
     'The housing of the hub bearing, bolted rigidly to the arm or cast in one piece with it. There are no joints between them, so the wheel and the arm only swing together about the axis through two bushings.',
+  'Маточина на трубі': 'Hub on the tube',
+  'Корпус підшипника маточини на кінці труби хитного моста. Окремих шарнірів між ними немає, тож колесо разом із трубою хитається навколо осі, що йде через шарнір біля диференціала й сайлентблок поздовжньої тяги.':
+    'The housing of the hub bearing at the end of the swing axle’s tube. There are no joints between them, so the wheel and the tube swing together about the axis that runs through the joint by the differential and the radius rod’s bushing.',
   'Сидить на кінці піввісі в трубі хитного моста. Шарніра біля колеса немає, тому колесо завжди перпендикулярне до піввісі й нахиляється разом із нею.':
     'Sits at the end of the halfshaft in the swing axle’s tube. There is no joint at the wheel, so the wheel is always square to the halfshaft and leans with it.',
   'Кут осі хитання': 'Pivot axis angle',
@@ -452,6 +455,9 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Центр крену в спокої': 'Roll center at rest',
   'Розвал набирається': 'Camber builds',
   'до відбійника': 'up to the bump stop',
+  'Розвал на ході': 'Camber on the travel',
+  'не змінюється': 'stays the same',
+  'Занижене авто стоїть на 40 мм вище по кривих. Центр крену: {from} → {to} мм. Розвал на ході не змінюється, тож заниження його не зачіпає.': 'A car lowered by 40 mm sits 40 mm further up the curves. Roll center: {from} → {to} mm. The camber stays the same on the travel, so lowering leaves it alone.',
   'до {value} мм ходу, далі назад': 'up to {value} mm of travel, then turns back',
   'Внутрішній ШРУС: хід': 'Inner CV joint: plunge',
   '{min}…{max} мм із {lo}…{hi}': '{min}…{max} mm of {lo}…{hi}',
