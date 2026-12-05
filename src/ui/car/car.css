@@ -180,6 +180,13 @@ body.section-car .view-tools .tool:has(#speed) {
   opacity: 0.6;
 }
 
+/* A touch screen has no Esc key to point at. */
+@media (hover: none) and (pointer: coarse) {
+  .car-focus kbd {
+    display: none;
+  }
+}
+
 /* The article "About this car". */
 .car-panel {
   padding: 14px 16px 24px;
