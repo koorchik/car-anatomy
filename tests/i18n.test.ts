@@ -165,6 +165,35 @@ describe('the site running in English', () => {
   });
 });
 
+describe('the tables of all the gearboxes, suspensions and cars running in English', () => {
+  it('have no Ukrainian left', async () => {
+    vi.resetModules();
+    vi.stubGlobal('location', { search: '?lang=en' });
+    try {
+      await registerAll();
+      const { allGearboxesHtml, allGearboxesHeadHtml } = await import('../src/ui/gearboxes/all-gearboxes.ts');
+      const { allTableHtml, allTableHeadHtml } = await import('../src/ui/suspensions/all-table.ts');
+      const { choiceOf } = await import('../src/ui/suspensions/pages.ts');
+      const { allCarsHtml, allCarsHeadHtml } = await import('../src/ui/car/all-cars.ts');
+      const { pageIndex } = await import('../src/vehicle/links.ts');
+      const everything = pageIndex({ engines: () => true, sump: () => true, gearboxes: () => true, suspensions: () => true });
+      const tables = {
+        gearboxes: allGearboxesHeadHtml() + allGearboxesHtml(''),
+        suspensions: allTableHeadHtml() + allTableHtml(choiceOf([])),
+        cars: allCarsHeadHtml() + allCarsHtml('', everything),
+      };
+      for (const [name, html] of Object.entries(tables)) {
+        const text = html.replace(/href="[^"]*"/g, '');
+        expect(CYRILLIC.test(text), `${name}: ${text.match(/.{0,40}[\u0400-\u04FF].{0,40}/)?.[0]}`).toBe(false);
+      }
+      expect(tables.gearboxes).toContain('All transmissions');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+});
+
 describe('the gearbox catalogue running in English', () => {
   it('has no Ukrainian left in any record', async () => {
     vi.resetModules();

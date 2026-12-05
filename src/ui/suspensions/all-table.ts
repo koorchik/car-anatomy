@@ -16,7 +16,7 @@ import { Axle, newCornerSample } from '../../suspension/kinematics.ts';
 import { POSE_SIZE } from '../../suspension/solve.ts';
 import { tyreVertical } from '../../vehicle/tyre-data.ts';
 import { frontViewSvg } from './front-view.ts';
-import { choiceHref, pageName, type PageChoice } from './pages.ts';
+import { choiceHref, endLabel, pageName, type PageChoice } from './pages.ts';
 
 const DEG = 180 / Math.PI;
 /** Height of every glyph's box, px (suspensions.css gives .susp-glyph the same), so the names under them line up. */
@@ -104,9 +104,14 @@ function cardHtml(page: SuspensionPage, current: PageChoice): string {
 
 function cardShell(page: SuspensionPage, current: PageChoice, glyph: string, camberDeg: number, rcM: number, unsprungKg: number): string {
   const row = (label: string, value: string): string => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
-  const cars = page.cars
-    .map((car) => `<li><a class="card-engine${current.car === car ? ' active' : ''}" href="${choiceHref(page.id, car.link.car)}">${escapeHtml(carName(car))}</a></li>`)
-    .join('');
+  // The page's own corner first, then each car with the axle the page shows on it and its years: every one opens.
+  const item = (href: string, name: string, line: string, active: boolean): string =>
+    `<li><a class="susp-table-car${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}><span>${name}</span><small>${line}</small></a></li>`;
+  const own = item(choiceHref(page.id), page.base.geometry === 'measured' ? t('Виміряна JTEKT') : t('Типова'), endLabel(page.base.end), page.id === current.page.id && !current.car);
+  const cars = [
+    own,
+    ...page.cars.map((car) => item(choiceHref(page.id, car.link.car), escapeHtml(carName(car)), `${endLabel(car.link.end)} · ${escapeHtml(car.link.years)}`, current.car === car)),
+  ].join('');
   return `<section class="susp-layout-card${page.id === current.page.id ? ' current' : ''}">
       <a class="susp-layout-head" href="${choiceHref(page.id)}">
         ${glyph}
@@ -121,7 +126,14 @@ function cardShell(page: SuspensionPage, current: PageChoice, glyph: string, cam
     </section>`;
 }
 
+/** How many choices the table has, for the button: each page's own corner and each of its cars. */
+export const suspensionCount = (): number => SUSPENSION_PAGES.reduce((n, page) => n + 1 + page.cars.length, 0);
+
 export function allTableHtml(current: PageChoice): string {
-  return `<div class="susp-layout-grid">${SUSPENSION_PAGES.map((p) => cardHtml(p, current)).join('')}</div>
+  const own = `<a class="table-own" href="#/suspensions/designer">
+    <strong>${t('Сконструюй свою підвіску')}</strong>
+    <span>${t('Обери компоновку осей, пружини, амортизатори й шини і подивись, як авто поводиться на дорозі.')}</span>
+  </a>`;
+  return `${own}<div class="susp-layout-grid">${SUSPENSION_PAGES.map((p) => cardHtml(p, current)).join('')}</div>
     <p class="susp-note">${t('Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні; у скручуваної балки й мостів розвал на стиску рахується для обох коліс разом, а значок показує вісь ззаду.')}</p>`;
 }

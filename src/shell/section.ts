@@ -35,6 +35,11 @@ export interface TableOverlay {
   readonly isOpen: boolean;
   /** Shows or hides the table; Esc hides it on every page. */
   open(on: boolean): void;
+  /**
+   * Writes the table and the dialog's name and shows it, from the top: the overlay is every section's, so a section
+   * writes its own table each time it opens it, and the name is what a screen reader announces.
+   */
+  show(label: string, html: string): void;
 }
 
 /** Where a section's content goes. The ids inside are those the page has always had (#ignition, #pedal and so on). */

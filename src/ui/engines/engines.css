@@ -21,12 +21,6 @@
   pointer-events: none;
 }
 
-@container topbar (max-width: 750px) {
-  .btn-count {
-    display: none;
-  }
-}
-
 .engine-nav {
   display: flex;
   gap: 6px;
@@ -1505,56 +1499,11 @@
   font-size: 20px;
 }
 
-/* The way to the other engines must be seen at once */
-.btn-catalogue {
-  background: var(--bone);
-  border-color: var(--bone);
-  color: var(--petrol-deep);
-  font-weight: 700;
-}
-
-.btn-catalogue:hover {
-  background: #fff;
-  border-color: #fff;
-  color: var(--petrol-deep);
-}
-
-.own-engine {
-  display: block;
-  margin-bottom: 18px;
-  padding: 12px 14px;
-  border-radius: 3px;
-  background: var(--bone);
-  color: var(--petrol-deep);
-  text-decoration: none;
-}
-
-.own-engine:hover {
-  background: #fff;
-}
-
-.own-engine strong {
-  display: block;
-  font-family: var(--display);
-  font-size: 24px;
-  line-height: 1.1;
-}
-
-.own-engine span {
-  font-size: 14px;
-}
-
 .variant-own {
   margin-top: 6px;
   color: var(--bone);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-@media (max-width: 860px) {
-  .btn-count {
-    display: none;
-  }
 }
 
 

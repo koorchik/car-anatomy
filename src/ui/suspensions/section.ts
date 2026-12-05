@@ -43,7 +43,8 @@ import { encodeChassis } from '../../suspension-designer/codec.ts';
 import { carriedNote, designWithSetup, handNote, pageDesign } from '../../suspension-designer/from-setup.ts';
 import { pageCorner } from '../../suspension-designer/page-cars.ts';
 import { designSweep, morphCorner, rollCentreBySweep } from '../../suspension-designer/pivot-morph.ts';
-import { allTableHeadHtml, allTableHtml } from './all-table.ts';
+import { allTableHeadHtml, allTableHtml, suspensionCount } from './all-table.ts';
+import { catalogueButtonHtml } from '../../shell/catalogue-button.ts';
 import { pageArticleHtml } from './article.ts';
 import { bumpCaption, bumpRows } from './bump-text.ts';
 import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from './keys.ts';
@@ -246,6 +247,8 @@ export class SuspensionSection implements Section {
     this.modelPage = this.choice;
     const range = rigTravelRange(this.resolved);
     const { slots } = ctx;
+    slots.actions.add(`${catalogueButtonHtml('susp-open-table', t('Усі підвіски'), suspensionCount())}
+    `);
     slots.title.add(titleHtml());
     slots.tools.add(toolsHtml(Math.round(range.min * 1000), Math.round(range.max * 1000)));
     slots.panel.add(panelHtml());
@@ -375,6 +378,7 @@ export class SuspensionSection implements Section {
         },
         scene: (direction) => this.setScene(stepScene(this.scene, direction, scenesOf(this.pageScenes, this.steeringScene.available))),
         page: (direction) => this.ctx.router.push({ section: 'suspensions', page: 'catalogue', path: [stepPage(this.choice.page.id, direction).id], query: this.sceneQuery() }),
+        table: () => this.openTable(),
       }),
     );
     this.apply();
@@ -584,11 +588,7 @@ export class SuspensionSection implements Section {
       this.ctx.router.push({ section: 'suspensions', page: 'catalogue', path: [stepPage(this.choice.page.id, direction).id], query: this.sceneQuery() });
     this.$('susp-prev').addEventListener('click', () => go(-1));
     this.$('susp-next').addEventListener('click', () => go(1));
-    this.$('susp-all').addEventListener('click', () => {
-      const table = this.ctx.slots.table;
-      table.body.innerHTML = allTableHtml(this.choice);
-      table.open(true);
-    });
+    this.$('susp-open-table').addEventListener('click', () => this.openTable());
     // The view is the shell's and outlives this section: another section's choice is not drawn here until it is back.
     view.onChange((mode) => {
       if (!this.shown) return;
@@ -626,6 +626,11 @@ export class SuspensionSection implements Section {
   }
 
   /** Drives over the obstacle again from rest. */
+  /** The table of all the suspensions, the page and car shown marked. */
+  private openTable(): void {
+    this.ctx.slots.table.show(t('Усі підвіски'), allTableHtml(this.choice));
+  }
+
   private restart(): void {
     this.tau = 0;
     this.clockAge = Infinity;

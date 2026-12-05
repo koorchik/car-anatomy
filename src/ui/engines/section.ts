@@ -353,7 +353,7 @@ export class EnginesSection implements Section {
 
   /** The tools under the stage and the pages' own clicks. */
   private listen(): void {
-    const { view, time, slots } = this.ctx;
+    const { view, time } = this.ctx;
     // The view and the time are the shell's and outlive this section: another section's choices are not this one's.
     view.onChange((mode) => {
       if (!this.away) this.applyView(mode);
@@ -383,11 +383,16 @@ export class EnginesSection implements Section {
       void this.features.loadForces().then((balance) => balance.show(true));
       if (window.innerWidth <= 860) this.setPanel(false);
     });
-    $('open-table').addEventListener('click', () => slots.table.open(true));
+    $('open-table').addEventListener('click', () => this.openTable());
+  }
+
+  /** The table of all engines, the engine shown marked (none in the designer). */
+  private openTable(): void {
+    this.ctx.slots.table.show(t('Усі двигуни'), tableHtml(this.onDesigner ? '' : this.engine.spec.id));
   }
 
   private bindKeys(): void {
-    const { keys, slots } = this.ctx;
+    const { keys } = this.ctx;
     const pedal = this.dash.pedal;
     const { engines, sump } = engineKeys({
       gas: (on) => {
@@ -400,7 +405,7 @@ export class EnginesSection implements Section {
       step: (direction) => {
         if (!this.onDesigner) this.catalogue.step(direction);
       },
-      table: () => slots.table.open(true),
+      table: () => this.openTable(),
       mute: () => this.dash.toggleMute(),
       layer: (id) => this.features.systems.toggle(id),
       closeHelp: () => this.features.dyno?.closeHelp(),

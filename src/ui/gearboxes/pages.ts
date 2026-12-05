@@ -8,7 +8,10 @@
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { catalogueButtonHtml } from '../../shell/catalogue-button.ts';
+import type { KeyMap, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { allGearboxesHeadHtml, allGearboxesHtml, gearboxCount } from './all-gearboxes.ts';
+import { GEARBOX_ALL_CONTEXT, gearboxAllKeys } from './keys.ts';
 import { GearboxSection } from './section.ts';
 
 /** The attribute that hides an element of a gearbox page not shown (gearboxes.css). */
@@ -77,10 +80,29 @@ export class GearboxPages implements Section {
   }
 
   mount(ctx: SectionContext): void {
-    this.ctx = ctx;
     const s = ctx.slots;
+    // The way to every gearbox is the section's, not a page's: put in before any page mounts, it is never hidden with one.
+    s.actions.add(`${catalogueButtonHtml('gbx-open-table', t('Усі коробки'), gearboxCount())}
+    `);
+    s.table.head.add(allGearboxesHeadHtml());
+    s.root.querySelector('#gbx-open-table')!.addEventListener('click', () => this.openTable());
+    ctx.keys.bind(GEARBOX_ALL_CONTEXT, gearboxAllKeys(() => this.openTable()));
+    // Each page puts its own key contexts in use; the section's go under them while the section is shown.
+    const keys: KeyMap = {
+      bind: (context, bindings) => ctx.keys.bind(context, bindings),
+      bindings: () => ctx.keys.bindings(),
+      use: (contexts) => ctx.keys.use(this.away ? contexts : [...contexts, GEARBOX_ALL_CONTEXT]),
+    };
+    this.ctx = { ...ctx, keys };
     this.places = [s.backdrop, s.actions, s.title, s.tools, s.status, s.panel, s.results, s.dash, s.afterDash].map((slot) => slot.parent);
     this.places.push(s.root);
+  }
+
+  /** The table of every gearbox, the one shown marked. */
+  private openTable(): void {
+    const route = this.wanted?.route;
+    const current = route?.page === 'catalogue' ? route.path.join('/') : '';
+    this.ctx.slots.table.show(t('Усі коробки'), allGearboxesHtml(current));
   }
 
   enter(route: Route, from: Route | null): void {
@@ -101,6 +123,8 @@ export class GearboxPages implements Section {
         // The page's chunk first; the page shown meanwhile has left and its elements are hidden.
         this.show(key);
         this.away = false;
+        // No page's keys meanwhile, but the section's: T still opens the table.
+        this.ctx.keys.use([]);
         if (!this.loading.has(key)) {
           this.loading.add(key);
           OWN_PAGES[key]!().then(
@@ -141,8 +165,11 @@ export class GearboxPages implements Section {
   }
 
   leave(to: Route): void {
-    if (!this.away) this.current?.page.leave(to);
+    const was = this.away;
+    // Away first: the keys the page leaves in use as it goes are not the section's any more.
     this.away = true;
+    if (!was) this.current?.page.leave(to);
+    this.ctx.keys.use([]);
   }
 
   frame(dt: number, now: number): void {

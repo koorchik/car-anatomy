@@ -62,3 +62,12 @@ export function gearboxKeys(actions: GearboxKeyActions): { gearboxes: KeyBinding
   ];
   return { gearboxes, drive };
 }
+
+/**
+ * The context of the keys every page of the section has, whatever its own: the gearbox pages (pages.ts) put it under
+ * each page's contexts. Its heading in the help is the catalogue's tab.
+ */
+export const GEARBOX_ALL_CONTEXT = 'gearboxes/catalogue';
+
+/** T opens the table of all the gearboxes, as on the engine pages. */
+export const gearboxAllKeys = (table: () => void): KeyBinding[] => [{ codes: ['KeyT'], label: t('Усі коробки'), down: () => table() }];

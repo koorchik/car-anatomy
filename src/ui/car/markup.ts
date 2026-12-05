@@ -1,18 +1,18 @@
-// What the car overview puts into the shell's slots: the car's name, the line under it, the cars of the overview, the
-// button "All cars" and the chips of the systems; the card of the system in focus over the stage; and the panel with
+// What the car overview puts into the shell's slots: the car's name, the line under it, the cars of the overview and
+// the chips of the systems; the card of the system in focus over the stage; and the panel with
 // the article "About this car".
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 
-const DRIVE: Record<CarRecord['drive'], () => string> = {
+export const DRIVE: Record<CarRecord['drive'], () => string> = {
   fwd: () => t('Передній привід'),
   rwd: () => t('Задній привід'),
   awd: () => t('Повний привід'),
 };
 
-const LAYOUT: Record<CarRecord['mount']['position'], Record<CarRecord['mount']['axis'], () => string>> = {
+export const LAYOUT: Record<CarRecord['mount']['position'], Record<CarRecord['mount']['axis'], () => string>> = {
   front: { transverse: () => t('двигун поперек спереду'), longitudinal: () => t('двигун уздовж спереду') },
   mid: { transverse: () => t('двигун поперек посередині'), longitudinal: () => t('двигун уздовж посередині') },
   rear: { transverse: () => t('двигун поперек ззаду'), longitudinal: () => t('двигун уздовж ззаду') },
@@ -29,7 +29,6 @@ export const titleHtml = (): string => `<div class="car-title">
     <p id="car-sub"></p>
     <div class="car-nav">
       <nav class="car-list" id="car-list" aria-label="${t('Авто огляду')}"></nav>
-      <button class="btn" id="car-all" type="button"></button>
       <a class="btn" id="car-lap-open" href="#/car" hidden>${t('Коло на треку')}</a>
       <a class="btn" id="car-build" href="#/car/designer">${t('Зібрати своє на цій основі')}</a>
       <a class="btn primary" id="car-lift-toggle" href="#/car" aria-pressed="false">${t('На підйомник')}</a>

@@ -13,6 +13,8 @@ export interface SuspensionKeyActions {
   scene(direction: -1 | 1): void;
   /** The previous (-1) or the next (1) type of suspension. */
   page(direction: -1 | 1): void;
+  /** The table of all the suspensions. */
+  table(): void;
 }
 
 /** The section's contexts, the most specific first. */
@@ -51,6 +53,7 @@ export function suspensionKeys(actions: SuspensionKeyActions): KeyBinding[] {
         actions.page(event.code === 'ArrowLeft' ? -1 : 1);
       },
     },
+    { codes: ['KeyT'], label: t('Усі підвіски'), down: () => actions.table() },
   ];
 }
 

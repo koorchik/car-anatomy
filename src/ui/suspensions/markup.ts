@@ -32,7 +32,6 @@ export const titleHtml = (): string => `<div class="susp-title">
     <div class="susp-nav">
       <button class="btn" id="susp-prev" type="button" aria-label="${t('Попередня підвіска')}">${t('Попередня')}</button>
       <button class="btn" id="susp-next" type="button" aria-label="${t('Наступна підвіска')}">${t('Наступна')}</button>
-      <button class="btn" id="susp-all" type="button">${t('Усі підвіски')}</button>
     </div>
     <nav class="susp-cars" id="susp-cars" aria-label="${t('Авто з цією підвіскою')}"></nav>
   </div>`;

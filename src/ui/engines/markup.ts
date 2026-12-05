@@ -3,6 +3,7 @@
 
 import { ENGINES, pageChoices } from '../../data/engines.ts';
 import { t } from '../../i18n/t.ts';
+import { catalogueButtonHtml } from '../../shell/catalogue-button.ts';
 import { legendHtml } from '../firing-diagram.ts';
 import { ignitionHtml } from '../widgets/ignition.ts';
 import { pedalHtml } from '../widgets/pedal.ts';
@@ -18,7 +19,7 @@ export const SVG_SOUND_OFF =
 
 export const badgeHtml = (): string => '<div class="badge" id="badge" aria-hidden="true"></div>';
 
-export const actionsHtml = (): string => `<button class="btn btn-catalogue" id="open-table" type="button">${t('Усі двигуни')}<span class="btn-count">: ${ENGINE_COUNT}</span></button>
+export const actionsHtml = (): string => `${catalogueButtonHtml('open-table', t('Усі двигуни'), ENGINE_COUNT)}
     `;
 
 export const titleHtml = (): string => `
