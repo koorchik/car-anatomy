@@ -19,7 +19,7 @@ import { coneTorque, syncTime } from '../src/drivetrain/synchro-math.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { cardanRatio, singleJoint, twoJoints } from '../src/drivetrain/cardan.ts';
-import { DiffRig, limitGrade } from '../src/drivetrain/diff-rig.ts';
+import { DiffRig, HILL_HOLD_S, deviceDef, limitGrade } from '../src/drivetrain/diff-rig.ts';
 import { benchPose, propshaftLayout, propshaftPose } from '../src/drivetrain/propshaft-pose.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
 import { buildCarDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
@@ -784,15 +784,16 @@ describe('9. differentials', () => {
   });
 
   it('open, left wheel on ice: let go on the limit grade plus 2 points, the car never moves up in 10 s; 2 points below it climbs', () => {
-    // The limit, as the differential scene computes it: m·g·sin θ = 2·F_ice − F_roll, with the ice pulling its peak
-    // at the static load of the left wheel (the low-speed tyre slides at it).
-    const ch = chassisOf(carVehicle(open));
-    const fIce = longitudinalPeakN(open.tyre.set, ch.axleLoads(0).rear / 2, 0, SURFACE_MU.ice);
-    const limit = Math.tan(Math.asin((2 * fIce - ch.spec.roadLoad.a) / (ch.spec.roadLoad.massKg * G)));
-    // The scene of the differential page (stage K6b) sets this very grade for demonstration 6.
+    // The limit, as the differential scene computes it (stage K6b; demonstration 6 sets this very grade): on it
+    // m·g·sin θ = 2·F_ice − F_roll, with the ice pulling its peak at the left wheel's load on that grade (a standing
+    // tyre holds its peak on the carcass spring).
     const scene = limitGrade(open);
-    expect(scene.grade).toBeCloseTo(limit, 12);
-    expect(scene.driveN).toBeCloseTo(2 * fIce, 9);
+    const limit = scene.grade;
+    const ch = chassisOf(carVehicle(open));
+    ch.gradeRad = Math.atan(limit);
+    const fIce = longitudinalPeakN(open.tyre.set, ch.axleLoads(0).rear / 2, 0, SURFACE_MU.ice);
+    expect(scene.driveN).toBeCloseTo(2 * fIce, 6);
+    expect(ch.spec.roadLoad.massKg * G * Math.sin(ch.gradeRad)).toBeCloseTo(2 * fIce - ch.spec.roadLoad.a, 6);
     // The brakes hold it while the clutch closes and the ice wheel spins up: that spin-up passes extra torque to the
     // other wheel for a moment, which the steady limit is not about.
     let top = 0;
@@ -919,6 +920,26 @@ describe('9. differentials', () => {
     expect(r.readings().v).toBeGreaterThan(0.1);
     expect(r.readings().torque[1] / r.readings().torque[0]).toBeCloseTo(HELICAL_TBR_ESTIMATE, 1);
   });
+
+  it.each(['plate', 'helical', 'locked'] as const)('the scene\'s limit grade of the %s device holds on the car: a point above it the car never climbs, a point below it climbs', (device) => {
+    const lim = limitGrade(buildCarDrive('bmw-m3-e30'), deviceDef(device, factory)).grade;
+    const run = (grade: number) => {
+      const r = rig();
+      r.setDevice(device);
+      r.setGround(0, 'ice');
+      r.setGrade(grade);
+      r.go(true);
+      // The brakes let go after HILL_HOLD_S; from then on the car's speed is what the device can do.
+      let top = Number.NEGATIVE_INFINITY;
+      for (let t = 0; t < 13; t += 0.1) {
+        r.advance(0.1);
+        if (r.readings().time > HILL_HOLD_S) top = Math.max(top, r.readings().v);
+      }
+      return { top, end: r.readings().v };
+    };
+    expect(run(lim + 0.01).top).toBeLessThanOrEqual(0);
+    expect(run(lim - 0.01).end).toBeGreaterThan(0.1);
+  }, 60_000);
 
   it('a Haldex-type coupling is not an axle differential, and a bias ratio below 1 does not build', () => {
     expect(() => withDiff({ kind: 'coupling', maxNm: 1000, lagS: 0.1, control: 'slip' })).toThrow(/centre/);

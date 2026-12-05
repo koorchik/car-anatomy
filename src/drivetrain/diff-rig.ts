@@ -11,7 +11,9 @@
 // ice the device lets the other wheel pull its multiple of what the ice holds (open 1, plate and helical their torque
 // bias ratio, locked everything the dry wheel has), and the car stops climbing where
 //   m·g·sin θ = F_drive − F_roll,
-// with the ice pulling its peak at the static load of its wheel (the tyre slides at it at walking pace).
+// with the ice pulling its peak at its wheel's load on that grade (a standing tyre holds its peak on the carcass
+// spring). The loads are the chassis's own on the grade: going up, the driven rear axle gains m·g·sin θ·h/L and both
+// lose cos θ, which the locked axle's 20 % feels (a point and a half against the level loads).
 //
 // No DOM and no text: the page and the tests run it. The car's drive comes from a builder (src/data/car-drive.ts),
 // so this core file imports no data.
@@ -115,7 +117,7 @@ export class TurningChassis extends LongitudinalChassis {
 
 /** The pieces of the limit grade, so that a caption can show its sum. */
 export interface LimitGrade {
-  /** What the ice holds at the static load of its wheel, N. */
+  /** What the ice holds at its wheel's load on the limit grade, N. */
   iceN: number;
   /** What the device lets both wheels pull together, N. */
   driveN: number;
@@ -133,15 +135,24 @@ export interface LimitGrade {
  */
 export function limitGrade(cd: CarDrive, device: DifferentialDef = { kind: 'open' }): LimitGrade {
   const ch = new LongitudinalChassis(longitudinalSpec(cd.car));
-  const loads = ch.axleLoads(0);
-  const fz = (cd.car.drive === 'fwd' ? loads.front : loads.rear) / 2;
-  const iceN = longitudinalPeakN(cd.tyre.set, fz, 0, SURFACE_MU.ice);
-  const dryN = longitudinalPeakN(cd.tyre.set, fz, 0, SURFACE_MU.dry);
-  const driveN = iceN + Math.min(dryN, iceN * biasRatio(device));
   const rollN = ch.spec.roadLoad.a;
   const massKg = ch.spec.roadLoad.massKg;
-  const s = (driveN - rollN) / (massKg * G);
-  return { iceN, driveN, rollN, massKg, grade: Math.tan(Math.asin(Math.max(-1, Math.min(1, s)))) };
+  const tbr = biasRatio(device);
+  let iceN = 0;
+  let driveN = 0;
+  let theta = 0;
+  // The loads depend on the grade and the grade on the loads: a fixed point, which a few passes settle (each pass
+  // changes the next by a few per cent of the last change).
+  for (let pass = 0; pass < 12; pass++) {
+    ch.gradeRad = theta;
+    const loads = ch.axleLoads(0);
+    const fz = (cd.car.drive === 'fwd' ? loads.front : loads.rear) / 2;
+    iceN = longitudinalPeakN(cd.tyre.set, fz, 0, SURFACE_MU.ice);
+    const dryN = longitudinalPeakN(cd.tyre.set, fz, 0, SURFACE_MU.dry);
+    driveN = iceN + Math.min(dryN, iceN * tbr);
+    theta = Math.asin(Math.max(-1, Math.min(1, (driveN - rollN) / (massKg * G))));
+  }
+  return { iceN, driveN, rollN, massKg, grade: Math.tan(theta) };
 }
 
 /** What the page reads from the scene each frame. */
