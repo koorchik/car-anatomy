@@ -95,6 +95,7 @@ export class CvtSection implements Section {
   private chartCount = 0;
   private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
   private fitScaleBefore = 0.68;
+  private toolsHBefore = '';
   private readonly shown: Record<string, string> = {};
   private pump: ReturnType<typeof setTimeout> | null = null;
   private readonly frameState: CvtFrame = { ratio: 1, primaryAngle: 0, secondaryAngle: 0, outputAngle: 0, chainTravel: 0, glow: 0 };
@@ -135,6 +136,9 @@ export class CvtSection implements Section {
     this.tacho.configure(this.engine.spec.redlineRpm);
     this.ignition = new Ignition(this.el('gbc-control'), () => void this.toggleIgnition());
     this.listen();
+    // The row of view tools wraps when the slow-down adds its own and in the longer language; the first-visit callout
+    // and the scale bar stand above it through --tools-h, as on the other gearbox pages.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     this.startRun();
     this.showPage();
     this.present();
@@ -168,6 +172,19 @@ export class CvtSection implements Section {
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
+    const root = document.documentElement.style;
+    if (this.toolsHBefore) root.setProperty('--tools-h', this.toolsHBefore);
+    else root.removeProperty('--tools-h');
+  }
+
+  /** The height the row of view tools takes above the dash, for what stands over it (--tools-h). */
+  private measureTools(): void {
+    if (this.away) return;
+    const row = this.ctx.slots.tools.parent;
+    if (!row.offsetHeight) return;
+    const style = getComputedStyle(row);
+    const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
+    document.documentElement.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
   }
 
   layout({ width }: Viewport): PanelSizes {
@@ -222,6 +239,8 @@ export class CvtSection implements Section {
     this.ctx.slots.panelTitle.textContent = t('Про коробку');
     document.title = t('{title}. Анатомія авто', { title: t('Варіатор') });
     this.fitScaleBefore = stage.fitScale;
+    this.toolsHBefore = document.documentElement.style.getPropertyValue('--tools-h');
+    this.measureTools();
     this.buildModel();
     this.model?.setView(view.mode);
     const small = window.innerWidth <= PHONE;
