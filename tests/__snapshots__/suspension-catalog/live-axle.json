@@ -156,7 +156,7 @@
     "axle": [-0.1, 0.55, 0.4]
    },
    "spring": {
-    "rate": 30242
+    "rate": 29401
    },
    "halfshaft": null,
    "states": [
@@ -227,14 +227,14 @@
    "knuckle": "plain",
    "wheelCentre": [0, 0.794, 0.3348],
    "spring": {
-    "rate": 86554,
+    "rate": 84271,
     "body": [-0.0711, 0.4861, 0.5199]
    },
    "halfshaft": {
     "diffOutput": [0, 0.17, 0.3348],
     "outerJoint": [0, 0.7388, 0.3348]
    },
-   "sprungKg": 348.92,
+   "sprungKg": 340.65,
    "unsprungKg": 40,
    "tyre": "street",
    "tyreRadiusM": 0.3451,
