@@ -4,10 +4,12 @@
 
 import type { ChassisCar } from '../suspension/car-chassis.ts';
 import { CIVIC_TYPE_R_FK8 } from './chassis/civic-type-r-fk8.ts';
+import { PORSCHE_718_CAYMAN_GT4 } from './chassis/porsche-718-cayman-gt4.ts';
 import { PORSCHE_911_CARRERA_T_992 } from './chassis/porsche-911-carrera-t-992.ts';
 
 export const CHASSIS_CARS: Record<string, ChassisCar> = {
   'civic-type-r-fk8': CIVIC_TYPE_R_FK8,
+  'porsche-718-cayman-gt4': PORSCHE_718_CAYMAN_GT4,
   'porsche-911-carrera-t-992': PORSCHE_911_CARRERA_T_992,
 };
 

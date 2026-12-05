@@ -26,8 +26,28 @@ const CIVIC_FK8: PageCar = {
   unverified: ['frontShare', 'cgHeightMm', 'kingpinOffsetMmF', 'kpiDegF'],
 };
 
+// The 718 Cayman GT4 with the PDK (stage C8c): the same record the car overview and the drive build it from, so the
+// page shows the rear strut the overview draws. Porsche's US technical specifications (primary) give the struts on both
+// axles with anti-roll bars and the 30 mm lower ride height, its 2020 press kit the GT3's upside-down dampers and arms.
+const CAYMAN_GT4: PageCar = {
+  link: suspensionCarLink('macpherson', 'porsche-718-cayman-gt4')!,
+  design: catalogueEntry('porsche-718-cayman-gt4')!.design,
+  facts: [
+    t('Стійки Макферсон на обох осях. Задні колеса не повертаються, тож замість рульової тяги кожне тримає тяга сходження, закріплена на кузові.'),
+    t('Двигун стоїть між салоном і задньою віссю, а задня стійка займає мало місця впоперек і лишає йому простір.'),
+    t('Амортизатори перевернуті (upside-down), а поздовжні й поперечні важелі взято з 911 GT3. Кузов на 30 мм нижчий, ніж в інших 718.'),
+  ],
+  sources: [
+    'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',
+    'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
+  ],
+  // The shared record's own estimates: the PDK car's mass, the weight split and the centre of mass. The hardpoints are
+  // JTEKT's strut on the car's tracks, the rear one with a toe link: Porsche publishes none.
+  unverified: ['massKg', 'frontShare', 'cgHeightMm'],
+};
+
 export const MACPHERSON_PAGE: SuspensionPage = {
   id: 'macpherson',
   base: { end: 'F', corner: jtektCorner, geometry: 'measured' },
-  cars: [CIVIC_FK8],
+  cars: [CIVIC_FK8, CAYMAN_GT4],
 };
