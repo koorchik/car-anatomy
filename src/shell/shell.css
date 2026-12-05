@@ -277,6 +277,16 @@
   margin: 0;
 }
 
+.sheet-home {
+  display: block;
+  margin: 0 0 10px;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--bone-dim);
+  text-decoration: none;
+}
+
 .sheet-back {
   display: inline-block;
   margin: 4px 0 14px;
