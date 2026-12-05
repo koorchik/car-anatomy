@@ -63,6 +63,9 @@ function choosable(offered: TimeCapabilities, mode: TimeMode): boolean {
   return offered.modes.includes(mode) && offered.unavailable?.[mode] === undefined;
 }
 
+/** How long the reason for a mode clicked that cannot be chosen stays beside the buttons, ms. */
+const WHY_MS = 6000;
+
 /** The reason in the hint of a mode the page lacks and gives no reason for. */
 function lackReason(): string {
   return t('На цій сторінці цього режиму немає');
@@ -106,14 +109,39 @@ export class ShellTime implements TimeControl {
   /** The factors the list holds now, so that it is rebuilt only when a page offers others. */
   private listed = '';
   private seconds: number | null = null;
+  /** Takes away the reason shown for a mode clicked that cannot be chosen. */
+  private whyTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** `group` is the segmented control with a button per mode (data-v). */
   constructor(group: HTMLElement, capabilities: () => TimeCapabilities, extras: TimeExtras = {}) {
     this.group = group;
     this.capabilities = capabilities;
     this.extras = extras;
-    onSegment(group, (value) => this.set(value as TimeMode));
+    onSegment(group, (value) => {
+      // An inactive mode says why beside the buttons: its hint shows only under a mouse, never on a phone.
+      if (!this.set(value as TimeMode)) this.explain(value as TimeMode);
+    });
     extras.factor?.addEventListener('change', () => this.set('slowdown', Number(extras.factor!.value)));
+  }
+
+  /**
+   * The line beside the buttons: why `mode` cannot be chosen, for a few seconds, or (null) what the page says without
+   * a choice ('The model stands still here').
+   */
+  private explain(mode: TimeMode | null): void {
+    const note = this.extras.note;
+    if (!note) return;
+    if (this.whyTimer !== null) clearTimeout(this.whyTimer);
+    this.whyTimer = null;
+    const offered = this.capabilities();
+    const still = offered.modes.length === 0;
+    const reason = mode === null ? undefined : timeButtons(offered, this.mode).find((b) => b.mode === mode)?.reason;
+    const why = reason !== undefined && !still;
+    const text = reason ?? (still ? STILL_REASON() : '');
+    if (note.textContent !== text) note.textContent = text;
+    note.hidden = text === '';
+    note.classList.toggle('why', why);
+    if (why) this.whyTimer = setTimeout(() => this.explain(null), WHY_MS);
   }
 
   set(mode: TimeMode, factor?: number): boolean {
@@ -132,6 +160,7 @@ export class ShellTime implements TimeControl {
     this.factor = mode !== 'slowdown' ? 1 : keep(factor) ? factor : this.mode === 'slowdown' && keep(this.factor) ? this.factor : (factors[0] ?? 1);
     this.mode = mode;
     setSegment(this.group, mode);
+    this.explain(null);
     this.showExtras();
     for (const listener of this.listeners) listener(mode);
     return true;
@@ -155,11 +184,7 @@ export class ShellTime implements TimeControl {
       button.title = state.reason ?? '';
       if (button.textContent !== state.label) button.textContent = state.label;
     }
-    const note = this.extras.note;
-    if (note) {
-      note.hidden = offered.modes.length > 0;
-      note.textContent = offered.modes.length ? '' : STILL_REASON();
-    }
+    this.explain(null);
     this.listFactors(offered.slowdown ?? []);
     // A page never runs in a mode it does not offer, such as the readable mode carried over from another section,
     // or slow motion once the dyno is on: the visitor goes on in the readable or the real mode, else the page's first.

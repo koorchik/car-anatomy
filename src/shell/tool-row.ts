@@ -48,13 +48,16 @@ export function toolRowHtml(model: ToolRowModel): string {
     </div>
     <div class="tool tool-group" data-group="time">${menuButtonHtml('time')}
       <div class="tool-group-body" id="tool-time">
-        <span class="tool-label">${toolGroupLabel('time')}</span>
-        <div class="time-row">
-          <div class="segmented" role="group" aria-label="${toolGroupLabel('time')}" id="speed">${timeButtonsHtml(model.time)}</div>
-          <select class="slowdown-factor" id="slowdown-factor" aria-label="${t('Уповільнення')}" hidden></select>
-          <span class="time-clock" id="time-clock" hidden></span>
-          <span class="time-note" id="time-note" hidden></span>
+        <div class="tool tool-speed">
+          <span class="tool-label">${toolGroupLabel('time')}</span>
+          <div class="time-row">
+            <div class="segmented" role="group" aria-label="${toolGroupLabel('time')}" id="speed">${timeButtonsHtml(model.time)}</div>
+            <select class="slowdown-factor" id="slowdown-factor" aria-label="${t('Уповільнення')}" hidden></select>
+            <span class="time-clock" id="time-clock" hidden></span>
+            <span class="time-note" id="time-note" role="status" hidden></span>
+          </div>
         </div>
+        <div class="tool-speed-extra" id="tool-speed-extra"></div>
       </div>
     </div>
     <div class="tool tool-group" data-group="more">${menuButtonHtml('more')}
@@ -87,6 +90,8 @@ export interface ToolRowElements {
   explode: HTMLInputElement;
   /** Where ctx.tools.add puts a section's switches. */
   section: HTMLElement;
+  /** Where ctx.tools.addSpeed puts a section's controls of its speed, in the speed's group. */
+  speedExtra: HTMLElement;
 }
 
 /** Whether an element is a section's that is shown now: section-dom.ts marks another section's away. */
@@ -114,9 +119,13 @@ export class ShellToolRow implements ToolsControl {
         this.openMenu(this.openGroup === group ? null : group);
         return;
       }
-      // A choice of view or speed closes its menu; the tools' menu stays open for its sliders.
+      // A choice of view or speed closes its menu; the tools' menu stays open for its sliders, and so does the speed's
+      // while it shows a control of the mode just chosen (the slow mode's revs) or why a mode cannot be chosen.
       const choice = target.closest('.segmented button');
-      if (choice && this.openGroup !== 'more') this.openMenu(null);
+      const open = this.openGroup;
+      if (!choice || !open || open === 'more') return;
+      if (open === 'time' && (choice.getAttribute('aria-disabled') === 'true' || this.speedExtraShown())) return;
+      this.openMenu(null);
     });
     // What stands over the row (the status strip, a demonstration's sheet) keeps clear of it.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => document.documentElement.style.setProperty('--tool-row-h', `${el.row.offsetHeight}px`)).observe(el.row);
@@ -145,12 +154,24 @@ export class ShellToolRow implements ToolsControl {
   }
 
   add(...content: Array<string | Node>): void {
-    const box = this.el.section;
+    this.put(this.el.section, content);
+  }
+
+  addSpeed(...content: Array<string | Node>): void {
+    this.put(this.el.speedExtra, content);
+  }
+
+  private put(box: HTMLElement, content: ReadonlyArray<string | Node>): void {
     for (const item of content) {
       if (typeof item === 'string') box.insertAdjacentHTML('beforeend', item);
       else box.append(item);
     }
     this.refresh();
+  }
+
+  /** Whether the section shown has a control of its speed in sight now. */
+  private speedExtraShown(): boolean {
+    return Array.from(this.el.speedExtra.children).some((el) => present(el) && !(el as HTMLElement).hidden);
   }
 
   /** The group whose menu is open on a phone, or null. */

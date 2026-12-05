@@ -22,7 +22,10 @@ describe('the tool row', () => {
     // The controls inside follow the same order, «Розібрати» before the section's box.
     const at = (needle: string): number => html.indexOf(needle);
     expect(at('id="view"')).toBeLessThan(at('id="speed"'));
-    expect(at('id="speed"')).toBeLessThan(at('id="explode"'));
+    expect(at('id="speed"')).toBeLessThan(at('id="tool-speed-extra"'));
+    // A control of the speed (the slow mode's revs) lives in the speed's group, before «Розібрати».
+    expect(at('id="tool-speed-extra"')).toBeLessThan(at('data-group="more"'));
+    expect(at('id="tool-speed-extra"')).toBeLessThan(at('id="explode"'));
     expect(at('id="explode"')).toBeLessThan(at('id="tool-section"'));
   });
 

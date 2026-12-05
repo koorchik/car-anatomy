@@ -23,7 +23,7 @@ import type { DesignerHost } from './designer-host.ts';
 import { $ } from './dom.ts';
 import { EngineFeatures } from './features.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from './keys.ts';
-import { afterDashHtml, badgeHtml, dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, titleHtml, toolsHtml } from './markup.ts';
+import { afterDashHtml, badgeHtml, dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, slowToolHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
 import { enginesPage, type EnginesPage } from './routes.ts';
 import { SumpMode } from './sump-host.ts';
 import './engines.css';
@@ -84,7 +84,9 @@ export class EnginesSection implements Section {
     const { slots } = ctx;
     slots.backdrop.add(badgeHtml());
     slots.title.add(titleHtml());
-    // The shell's tool row: 'Take apart' is its slider, the layers, the slow revs and the vibrations go after it.
+    // The shell's tool row: the slow mode's revs go beside the speeds; 'Take apart' is its slider, the layers and the
+    // vibrations go after it.
+    ctx.tools.addSpeed(slowToolHtml());
     ctx.tools.add(toolsHtml());
     slots.status.add(statusHtml());
     slots.panel.add(panelHtml());

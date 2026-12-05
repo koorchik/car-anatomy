@@ -1,7 +1,7 @@
 // The time control of the shell (src/shell/time.ts): a page only ever runs in a mode it offers, so that a section can
 // read `time.mode` without checking it against its own list.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { TimeCapabilities, TimeMode } from '../src/shell/section.ts';
 import { clockLabel, factorLabel, ShellTime, STILL_REASON, TIME_MODES, timeButtons } from '../src/shell/time.ts';
 
@@ -180,6 +180,33 @@ describe('ShellTime', () => {
       // The pressed button is the mode, and it is one that can be chosen.
       const pressed = buttons.filter((b) => b.attrs.get('aria-pressed') === 'true');
       expect(pressed.map((b) => b.dataset.v), `step ${i}`).toEqual([time.mode]);
+    }
+  });
+
+  it('says why beside the buttons when a mode that cannot be chosen is clicked, since a phone shows no hint', () => {
+    vi.useFakeTimers();
+    try {
+      const buttons = TIME_MODES.map((v) => ({ dataset: { v }, setAttribute: () => undefined, removeAttribute: () => undefined }));
+      let click: ((event: { target: unknown }) => void) | null = null;
+      const group = {
+        addEventListener: (_: string, listener: typeof click) => (click = listener),
+        querySelectorAll: () => buttons,
+      } as unknown as HTMLElement;
+      const classes = new Set<string>();
+      const note = { textContent: '', hidden: true, classList: { toggle: (c: string, on: boolean) => (on ? classes.add(c) : classes.delete(c)) } } as unknown as HTMLElement;
+      const offer: TimeCapabilities = { modes: ['slow', 'readable', 'real'], unavailable: { slowdown: 'Двигун крутиться разом зі звуком' } };
+      const time = new ShellTime(group, () => offer, { note });
+      const press = (mode: TimeMode): void => click!({ target: { closest: () => ({ dataset: { v: mode } }) } });
+      press('slowdown');
+      expect([time.mode, note.hidden, note.textContent, classes.has('why')]).toEqual(['readable', false, 'Двигун крутиться разом зі звуком', true]);
+      // A mode chosen takes the reason away, and so does time.
+      press('real');
+      expect([time.mode, note.hidden]).toEqual(['real', true]);
+      press('slowdown');
+      vi.advanceTimersByTime(10_000);
+      expect(note.hidden).toBe(true);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

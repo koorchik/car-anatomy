@@ -133,7 +133,7 @@ export class Shell {
     // page at every load, and take the taps meant for the page while it does.
     elements.panel.classList.add('no-slide');
     const places = [slots.backdrop, slots.actions, slots.title, slots.tools, slots.panel, slots.results, slots.dash, slots.table.head].map((slot) => slot.parent);
-    this.sectionDom = new SectionDom([root, ...places, elements.toolSection, elements.statusList]);
+    this.sectionDom = new SectionDom([root, ...places, elements.toolSection, elements.speedExtra, elements.statusList]);
     try {
       this.stage = new Stage(elements.canvas);
     } catch (error) {
@@ -153,7 +153,7 @@ export class Shell {
     const keys = new ShellKeys(window, () => slots.table.isOpen || this.menu.sheetOpen || !help.hidden || !about.hidden || this.away);
     this.keys = keys;
     this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote });
-    this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection });
+    this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra });
     this.status = new ShellStatus({ box: elements.statusCards, strip: elements.statusStrip, list: elements.statusList });
     const demos = new ShellDemos({ card: elements.demoCard, menu: elements.demoMenu }, router, () => this.nav?.redraw());
     this.demos = demos;

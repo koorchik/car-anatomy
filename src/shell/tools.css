@@ -25,7 +25,9 @@
   gap: var(--s-1);
 }
 
+.tool-group[data-group='time'] > .tool-group-body,
 .tool-group[data-group='more'] > .tool-group-body,
+.tool-speed-extra,
 .tool-section {
   display: contents;
 }
@@ -45,6 +47,32 @@
   margin-left: var(--s-2);
   font-size: 12.5px;
   color: var(--bone-dim);
+}
+
+/* Why the mode clicked cannot be chosen: a note over the buttons, so that the row keeps its width, and over what
+ * floats above the row (the first visit's hint). */
+.tool-speed {
+  position: relative;
+}
+
+.tool-row:has(.time-note.why:not([hidden])) {
+  z-index: var(--z-tools);
+}
+
+.time-note.why {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + var(--s-2));
+  width: max-content;
+  max-width: 360px;
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  line-height: 1.35;
+  color: var(--bone);
+  background: var(--petrol);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  box-shadow: var(--card-shadow);
 }
 
 /* StatusCards: a column at the top right of the stage, under the hint of the keys. */
@@ -256,12 +284,34 @@
     border-radius: var(--r-2);
   }
 
-  .tool-group.open .tool-section {
+  .tool-group.open .tool-section,
+  .tool-group.open .tool-speed-extra {
     display: contents;
   }
 
-  .tool-group[data-group='more'].open .tool-label {
+  .tool-group[data-group='more'].open .tool-label,
+  .tool-group.open .tool-speed-extra .tool-label {
     display: block;
+  }
+
+  /* Why a mode tapped cannot be chosen: a phone shows no hint on hover. */
+  .tool-group.open .time-row {
+    flex-wrap: wrap;
+  }
+
+  .tool-group.open .tool-speed {
+    max-width: 100%;
+  }
+
+  .tool-group.open .time-note {
+    position: static;
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
   }
 
   .tool-group.open .segmented button {

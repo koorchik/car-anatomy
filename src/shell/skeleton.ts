@@ -171,6 +171,7 @@ export interface SkeletonElements {
   explodeTool: HTMLElement;
   explode: HTMLInputElement;
   toolSection: HTMLElement;
+  speedExtra: HTMLElement;
   statusCards: HTMLElement;
   statusStrip: HTMLButtonElement;
   statusList: HTMLElement;
@@ -267,6 +268,7 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     explodeTool: $('#explode-tool'),
     explode: $<HTMLInputElement>('#explode'),
     toolSection: $('#tool-section'),
+    speedExtra: $('#tool-speed-extra'),
     statusCards: $('#status-cards'),
     statusStrip: $<HTMLButtonElement>('#status-strip'),
     statusList: $('#status-list'),

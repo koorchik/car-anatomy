@@ -276,6 +276,8 @@ export interface ToolsControl {
   explode(onChange: ((x: number) => void) | null): void;
   /** Puts the section's switches (markup or nodes) after 'Take apart', in the phone's menu '⋯ Tools'. */
   add(...content: Array<string | Node>): void;
+  /** Puts a control of the page's speed (the slow mode's revs) right after the speeds, in the phone's menu 'Speed ▾'. */
+  addSpeed(...content: Array<string | Node>): void;
 }
 
 /** How a status card reads: news, a warning, or something gone wrong. */
