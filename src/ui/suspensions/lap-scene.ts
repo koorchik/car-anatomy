@@ -156,6 +156,7 @@ export class LapScene {
       if (at !== null) {
         this.tau = at;
         this.writeAge = Infinity;
+        this.showPause();
       }
     });
   }
@@ -205,7 +206,11 @@ export class LapScene {
   choose(c: { car?: string; tyre?: TyreId }, record = true): void {
     const car = c.car && isLapCar(c.car) ? c.car : this.car;
     const tyre = c.tyre ?? this.tyre;
-    if (car === this.car && tyre === this.tyre && this.data) return;
+    if (car === this.car && tyre === this.tyre && this.data) {
+      // The laps are here already (a link back to the car and tyres shown): its place on the lap is taken now.
+      this.land();
+      return;
+    }
     if (this.data && this.pendingS === null) this.pendingS = this.sample.s;
     this.car = car;
     this.tyre = tyre;
@@ -232,10 +237,29 @@ export class LapScene {
 
   setPlaying(on: boolean): void {
     this.playing = on;
-    const pause = this.$('susp-lap-pause');
-    pause.setAttribute('aria-pressed', String(!on && this.tau > 0));
-    pause.textContent = !on && this.tau > 0 ? t('Продовжити') : t('Пауза');
+    this.showPause();
     this.writeAge = Infinity;
+  }
+
+  /** The pause button says what a click does: stopped part-way round, it carries on. */
+  private showPause(): void {
+    const stopped = !this.playing && this.tau > 0;
+    const pause = this.$('susp-lap-pause');
+    pause.setAttribute('aria-pressed', String(stopped));
+    pause.textContent = stopped ? t('Продовжити') : t('Пауза');
+  }
+
+  /** The laps are here: the place a link or the last car asked for (pendingS) becomes the time on the lap shown. */
+  private land(): void {
+    const lap = this.lap();
+    if (!lap) return;
+    // A car changed while another's laps were on their way leaves a time of that lap, perhaps past this one's end.
+    this.tau %= lap.trace.lapTime;
+    if (this.pendingS === null) return;
+    this.tau = timeAtDistance(lap.trace, this.pendingS);
+    this.pendingS = null;
+    this.writeAge = Infinity;
+    this.showPause();
   }
 
   /** A moment of the largest transfer: from a little before it, slowed down four times. */
@@ -288,11 +312,7 @@ export class LapScene {
         if (this.asked !== key) return;
         this.asked = '';
         this.data = data;
-        const lap = this.lap()!;
-        if (this.pendingS !== null) {
-          this.tau = timeAtDistance(lap.trace, this.pendingS);
-          this.pendingS = null;
-        }
+        this.land();
         this.showLap();
       },
       () => {
