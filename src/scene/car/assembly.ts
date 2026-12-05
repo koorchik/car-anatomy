@@ -102,6 +102,9 @@ const PROPSHAFT_PARTS: ReadonlySet<string> = new Set(['gbx-axle-flex-disc', 'gbx
 
 /** The gears of a separate rear axle (axle-model.ts): the crown wheel and the pinion. */
 const AXLE_GEARS: ReadonlySet<string> = new Set(['gbx-axle-crown', 'gbx-axle-pinion']);
+/** The joints along a shaft that a phone's glow leaves out (glowPower): the halfshafts' CV joints and the propshaft's
+ *  flex disc, U-joints and centre bearing, which take more draws than the shafts they join. */
+const SHAFT_JOINT = /cv-|-ujoint|-flex-disc|-centre-bearing/;
 
 /** Systems whose models tint themselves (setHighlight): each is a whole model. The others are tinted part by part. */
 const MODEL_TINTED: readonly CarSystem[] = ['engine', 'exhaust', 'cooling', 'air', 'fuel', 'body'];
@@ -544,9 +547,10 @@ export class CarAssembly implements SceneModel<CarFrame> {
    * and with `light` (a phone, on the plan's 250 draws and 300 thousand triangles, which the overview's car nearly
    * fills) all but the halfshafts themselves: a transaxle (the 911) draws its shafts twice, the box's stubs and the
    * axle's, each with its joints, and those joints alone would take the phone past its draws; and even those only if
-   * they fit in `room` more draws. A separate rear axle (the E30's) has no meshPower, so on a phone its crown wheel
-   * and pinion glow here with the propshaft (and the halfshafts, if they fit too): the lift's caption names the final
-   * drive among the glowing parts.
+   * they fit in `room` more draws. A separate rear axle (the E30's) has no meshPower, so on a phone its crown wheel and
+   * pinion glow here with the halfshafts and the propshaft's two tubes (its flex disc, U-joints and centre bearing left
+   * out as the CV joints are, else the E30 would not fit its room; short of room still, the halfshafts go first): the
+   * lift's caption names the final drive among the glowing parts.
    */
   glowPower(on: boolean, light = false, room = Number.POSITIVE_INFINITY): void {
     this.powerGlow?.dispose();
@@ -556,7 +560,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     const driven = (key: string): boolean => this.car.drive === 'awd' || key.startsWith(`susp.${axle}.`) || key.startsWith('gbx-');
     const keyOf = (p: SystemPart): string => (p.mesh.userData.part as string | undefined) ?? '';
     const skip = (key: string, system: CarSystem): boolean =>
-      key === 'gbx-final-drive' || /\.tyre$/.test(key) || (light && (/cv-/.test(key) || (system === 'final-drive' && !AXLE_GEARS.has(key))));
+      key === 'gbx-final-drive' || /\.tyre$/.test(key) || (light && (SHAFT_JOINT.test(key) || (system === 'final-drive' && !AXLE_GEARS.has(key))));
     let parts: SystemPart[] = [];
     const systems: CarSystem[] = light ? ['halfshafts', 'final-drive'] : ['final-drive', 'halfshafts', 'wheels'];
     for (const system of systems) {

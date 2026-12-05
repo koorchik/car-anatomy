@@ -3,7 +3,7 @@
 // the torque the car builder computed for it, with its sump, tyres and final drive.
 
 import { describe, expect, it } from 'vitest';
-import { factoryBuild } from '../src/car-designer/build.ts';
+import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
 import { driveOf, driveOfPerformance } from '../src/car-designer/drive.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
@@ -84,10 +84,13 @@ describe('the way into the drive', () => {
 
   it('says why a build cannot drive, and driveOf refuses it rather than drive something else', () => {
     for (const build of Object.values(BUILDS)) expect(driveProblem(evaluateBuild(build))).toBeNull();
-    // Every donor of the builder is an overview car now (the M3 E30 since stage C8a), so a donor without one is made up.
-    expect(driveProblem(evaluateBuild(factoryBuild('bmw-m3-e30')))).toBeNull();
+    // Every donor of the builder is an overview car now (the M3 E30 came with stage C8a), so each drives as made.
+    for (const donor of DONORS) expect(driveProblem(evaluateBuild(factoryBuild(donor.id))), donor.id).toBeNull();
     const civic = evaluateBuild(BUILDS['the Civic as made']);
-    expect(driveProblem({ ...civic, donor: { ...civic.donor, id: 'no-such-car' } })).toBe('donor');
+    // A donor without the overview's 3D: none is left among the donors, so one is made up.
+    const away = { ...civic, donor: { ...civic.donor, id: 'no-such-car' } };
+    expect(driveProblem(away)).toBe('donor');
+    expect(() => driveOfPerformance(away)).toThrow();
     expect(driveProblem({ ...civic, chassisDesign: null })).toBe('chassis');
     expect(driveProblem({ ...civic, gearboxDesign: { ...civic.gearboxDesign, type: 'dct' } })).toBe('gearbox');
     expect(() => driveOfPerformance({ ...civic, chassisDesign: null })).toThrow();

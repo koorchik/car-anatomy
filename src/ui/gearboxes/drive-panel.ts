@@ -62,7 +62,7 @@ const LISTEN_NAMES: Record<ListenPosition, () => string> = {
 export const gradeRad = (pct: number): number => Math.atan(pct / 100);
 
 /** The panel's content, put into its empty column (#gbx-drive, markup.ts) when the car mode loads. */
-export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id="gbx-control" hidden>
+export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id="gbx-drive-amt" hidden>
       <h3>${t('Керування')}</h3>
       <div class="segmented gbx-control" role="group" aria-label="${t('Керування')}" id="gbx-control-pick">
         <button type="button" data-control="manual" aria-pressed="true">${t('Педаль і важіль')}</button>
@@ -230,7 +230,7 @@ export class DrivePanel {
     this.cd = cd;
     this.el('gbx-rev-match-factory').hidden = !cd.drive.revMatch;
     const amt = cd.gearbox.amt;
-    this.el('gbx-control').hidden = !amt;
+    this.el('gbx-drive-amt').hidden = !amt;
     if (amt) this.el('gbx-control-amt').textContent = amt.name;
     this.meter.reset();
     this.strip.clear();

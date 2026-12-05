@@ -175,7 +175,7 @@ export class CarLapMode {
         <a class="btn" id="car-lap-oil-link" href="#/sump">${t('Відкрити на сторінці оливи')}</a>
         <a class="btn" id="car-lap-susp-link" href="#/suspensions">${t('Відкрити на сцені підвісок')}</a>
       </div>
-      <p class="car-note">${t('Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.')}</p>
+      <p class="car-note" id="car-lap-links-note"></p>
       <details class="car-lap-limits" id="car-lap-limits">
         <summary>${t('Що модель не знає')}</summary>
         <ul id="car-lap-limits-list"></ul>
@@ -238,7 +238,7 @@ export class CarLapMode {
     this.panel.hidden = false;
     if (first) {
       this.ctx.audio.resume();
-      this.ctx.slots.panelTitle.textContent = t('Про коло');
+      this.name(t('Про коло'));
     }
     if (this.car?.id !== car.id || this.model !== model) {
       if (this.model && this.model !== model) this.rest(this.model);
@@ -274,11 +274,20 @@ export class CarLapMode {
     this.soundCar = '';
     if (this.model) this.rest(this.model);
     document.body.classList.remove('car-lap');
-    this.ctx.slots.panelTitle.textContent = t('Про це авто');
+    this.name(t('Про це авто'));
     this.dash.hidden = true;
     this.panel.hidden = true;
     this.ctx.audio.suspend();
     this.syncButtons();
+  }
+
+  /** The panel's name in its title, on the desktop's button that brings it back and for screen readers. */
+  private name(text: string): void {
+    const root = this.ctx.slots.root;
+    this.ctx.slots.panelTitle.textContent = text;
+    const toggle = root.querySelector<HTMLElement>('#panel-toggle-closed');
+    if (toggle) toggle.textContent = text;
+    root.querySelector('#panel')?.setAttribute('aria-label', text);
   }
 
   /** The model as the overview shows it: level, wheels straight, engine stopped. */
@@ -585,6 +594,12 @@ export class CarLapMode {
     const link = this.$<HTMLAnchorElement>('car-lap-susp-link');
     link.hidden = !susp;
     if (susp) link.href = this.ctx.router.href(susp);
+    // A car no suspension page lists has the oil page's button alone.
+    const note = susp
+      ? t('Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.')
+      : t('Кнопка відкриває те саме місце траси: посилання несе відстань від старту, а не час.');
+    const noteEl = this.$('car-lap-links-note');
+    if (noteEl.textContent !== note) noteEl.textContent = note;
     this.$<HTMLAnchorElement>('car-lap-back').href = this.ctx.router.href({ section: 'car', page: 'overview', path: [d.car], query: { m: null, ls: null } });
     this.syncButtons();
   }

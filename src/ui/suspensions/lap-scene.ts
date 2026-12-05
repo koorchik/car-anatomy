@@ -91,7 +91,7 @@ export const lapPanelHtml = (): string => `<section class="susp-lap-controls sus
       <h4>${t('Найбільше перенесення')}</h4>
       <ol class="susp-lap-moments" id="susp-lap-moments"></ol>
       <a class="btn" id="susp-lap-oil" href="#/sump">${t('Що в цей момент з оливою')}</a>
-      <a class="btn" id="susp-lap-car" href="#/car" hidden>${t('Те саме місце на колі авто')}</a>
+      <a class="btn" id="susp-lap-to-car" href="#/car" hidden>${t('Те саме місце на колі авто')}</a>
       ${lapLegendHtml()}
       ${lapArticleHtml()}
     </section>`;
@@ -454,7 +454,7 @@ export class LapScene {
     this.$<HTMLAnchorElement>('susp-lap-oil').href = this.host.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: lapDistanceParam(smp.s), t: this.tyre } });
     // The car's own lap runs on its factory tyres: the same place of the track, perhaps another time.
     const carLap = carLapTarget(this.car, smp.s);
-    const carLink = this.$<HTMLAnchorElement>('susp-lap-car');
+    const carLink = this.$<HTMLAnchorElement>('susp-lap-to-car');
     carLink.hidden = !carLap;
     if (carLap) carLink.href = this.host.href(carLap);
   }

@@ -203,3 +203,8 @@ body.section-car.car-lap #car-lift-toggle {
     padding: 4px 8px;
   }
 }
+
+/* The sound button shows whether the lap is heard, as the oil page's does. */
+.car-lap-row .btn[aria-pressed='true'] {
+  background: var(--petrol-lit);
+}

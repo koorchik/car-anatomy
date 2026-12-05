@@ -255,6 +255,8 @@ export class GearboxSection implements Section {
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     // The list of variants is laid out only once the section shows and the panels take their room.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.showVariant()).observe(this.el('gbx-nav'));
+    // The title block grows with the car's demonstrations and a page's variants, down towards the wheel inset.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fitInset()).observe(this.el('gbx-title-block'));
     this.showPage();
     this.present();
   }
@@ -514,6 +516,28 @@ export class GearboxSection implements Section {
     if (list && active) list.scrollLeft = active.offsetLeft - list.offsetLeft - 8;
   }
 
+  /** The panels or the window changed: the inset may meet the title block. */
+  laidOut(): void {
+    this.fitInset();
+  }
+
+  /**
+   * The wheel inset stands above the view tools and the title block hangs from the top bar; where the block would reach
+   * the full inset (a stage about 900 px tall with a page's variants listed), the inset takes the short stage's compact
+   * form instead of covering the list, and where even that is in the way it crosses to the stage's right end.
+   */
+  private fitInset(): void {
+    if (this.away) return;
+    const inset = this.el('gbx-wheel-road');
+    if (inset.hidden) return;
+    const block = this.el('gbx-title-block');
+    const crowded = (): boolean => inset.getBoundingClientRect().top < block.getBoundingClientRect().bottom + 8;
+    inset.classList.remove('compact', 'aside');
+    if (!crowded()) return;
+    inset.classList.add('compact');
+    if (crowded()) inset.classList.add('aside');
+  }
+
   /** The height the row of view tools takes above the dash, for what stands over it (--tools-h). */
   private measureTools(): void {
     if (this.away) return;
@@ -522,6 +546,7 @@ export class GearboxSection implements Section {
     const style = getComputedStyle(row);
     const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
     document.documentElement.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
+    this.fitInset();
   }
 
   /** A box from the panel: the numbers now, the model on the next rebuild. */

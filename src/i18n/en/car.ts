@@ -335,6 +335,7 @@ export const CAR_EN: Record<string, string> = {
   'Відкрити на сторінці оливи': 'Open on the oil page',
   'Відкрити на сцені підвісок': 'Open in the suspension scene',
   'Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.': 'Both buttons open the same place of the track: the link carries the distance from the start, not the time.',
+  'Кнопка відкриває те саме місце траси: посилання несе відстань від старту, а не час.': 'The button opens the same place of the track: the link carries the distance from the start, not the time.',
   'Що модель не знає': 'What the model does not know',
   'Назад до огляду авто': 'Back to the car overview',
   'Коло не вдалося порахувати. Відкрий сторінку ще раз.': 'The lap could not be worked out. Open the page again.',
@@ -358,32 +359,6 @@ export const CAR_EN: Record<string, string> = {
   '{v} км/год · {gear}-а передача': '{v} km/h · gear {gear}',
   'Кола тертя чотирьох шин: передні вгорі, точка — сила шини як частка того, що шина може дати': 'Friction circles of the four tires: the front ones at the top, the dot is the tire’s force as a share of what the tire can give',
   '{kn} кН': '{kn} kN',
-  // «The drive» (stage C6a).
-  'Поїхати': 'Drive',
-  'Зупинитися': 'Stop driving',
-  'Їзда: пряма': 'The drive: the straight',
-  'Авто й збірки': 'Cars and builds',
-  'Моя збірка': 'My build',
-  'Цю збірку поки не можна повести, тому їде {car}.': 'This build cannot be driven yet, so the {car} drives instead.',
-  'Розгін 0–100–0': 'Launch 0–100–0',
-  '{s} с, {m} м': '{s} s, {m} m',
-  'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
-  'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
-  'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
-  'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
-    'Launch: the throttle floored, but the engine gives no more torque than the tires take, and the clutch slips to hold the revs until the input shaft catches up.',
-  'Повний газ: момент обмежує зчеплення шин із дорогою, а на нижчих передачах ще й те, що треба розкрутити двигун, вали й колеса.':
-    'Full throttle: the tires\' grip on the road limits the torque, and in the low gears so does spinning up the engine, the shafts and the wheels.',
-  'Перемикання на межі обертів: газ знято, зчеплення розімкнене, синхронізатор вирівнює оберти, і за {pause} с тяга повертається.':
-    'A shift at the rev limit: the throttle off, the clutch open, the synchronizer matches the speeds, and after {pause} s the pull comes back.',
-  'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.':
-    'Braking from 105 km/h (or from the build\'s top speed, if lower): the brakes hold each wheel at the limit of its tire\'s grip, as an ideal ABS would. The model has no real ABS.',
-  'Авто стоїть на старті прямої. Заведіть двигун (S), увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
-    'The car stands at the start of the straight. Start the engine (S), select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
-  'Газ (пробіл), гальмо (B), зчеплення (C), передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.':
-    'Gas (space), brake (B), clutch (C), gears (1–{n}). 0–100 counts from a standstill, 100–0 with the brake on from 100 km/h to a stop.',
-  'Авто стоїть на прямій. Увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
-    'The car stands on the straight. Select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
   // Stage C8a: the M3 E30, its propshaft, rear axle and semi-trailing arms.
   'Кардан і піввісі': 'Driveshaft and halfshafts',
   'кардан із проміжною опорою': 'driveshaft with a center support bearing',
@@ -421,6 +396,32 @@ export const CAR_EN: Record<string, string> = {
   'площа лобової проєкції': 'frontal area',
   'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, кардан, головна передача, диференціал, піввісі, колеса.':
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
+  // «The drive» (stage C6a).
+  'Поїхати': 'Drive',
+  'Зупинитися': 'Stop driving',
+  'Їзда: пряма': 'The drive: the straight',
+  'Авто й збірки': 'Cars and builds',
+  'Моя збірка': 'My build',
+  'Цю збірку поки не можна повести, тому їде {car}.': 'This build cannot be driven yet, so the {car} drives instead.',
+  'Розгін 0–100–0': 'Launch 0–100–0',
+  '{s} с, {m} м': '{s} s, {m} m',
+  'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
+  'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
+  'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
+  'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
+    'Launch: the throttle floored, but the engine gives no more torque than the tires take, and the clutch slips to hold the revs until the input shaft catches up.',
+  'Повний газ: момент обмежує зчеплення шин із дорогою, а на нижчих передачах ще й те, що треба розкрутити двигун, вали й колеса.':
+    'Full throttle: the tires\' grip on the road limits the torque, and in the low gears so does spinning up the engine, the shafts and the wheels.',
+  'Перемикання на межі обертів: газ знято, зчеплення розімкнене, синхронізатор вирівнює оберти, і за {pause} с тяга повертається.':
+    'A shift at the rev limit: the throttle off, the clutch open, the synchronizer matches the speeds, and after {pause} s the pull comes back.',
+  'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.':
+    'Braking from 105 km/h (or from the build\'s top speed, if lower): the brakes hold each wheel at the limit of its tire\'s grip, as an ideal ABS would. The model has no real ABS.',
+  'Авто стоїть на старті прямої. Заведіть двигун (S), увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
+    'The car stands at the start of the straight. Start the engine (S), select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
+  'Газ (пробіл), гальмо (B), зчеплення (C), передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.':
+    'Gas (space), brake (B), clutch (C), gears (1–{n}). 0–100 counts from a standstill, 100–0 with the brake on from 100 km/h to a stop.',
+  'Авто стоїть на прямій. Увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
+    'The car stands on the straight. Select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
   // The drive on the lap and the live oil (stage C6b).
   'Їзда: коло': 'The drive: the lap',
   'Траса': 'Road',
