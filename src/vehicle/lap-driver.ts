@@ -29,6 +29,8 @@
 // - The visitor over the driver: a pressed gas pedal or brake replaces the driver's while it is pressed; a gear from the
 //   visitor takes the lever until the visitor gives it back ('lapGears').
 // - The lap's clock: a lap ends where the car crosses the start line; the first one starts when the car first moves.
+// - The lap against L2 (lap-split.ts, stage C6c): every step's time less L2's over the same metres, put down to a
+//   shift, the driver off the limit, or the chassis and tyres; a flying lap's three add up to its difference from L2.
 //
 // No DOM, nothing allocated per step.
 
@@ -36,7 +38,8 @@ import type { ManualControl } from '../drivetrain/control/manual.ts';
 import type { CrankInput, EngineRequest } from '../engine/load.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import type { RoadChassis } from './road-chassis.ts';
-import type { LongitudinalTyre } from './tyre.ts';
+import { LapSplit } from './lap-split.ts';
+import { lateralPeakN, longitudinalPeakN, type LongitudinalTyre } from './tyre.ts';
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
 export interface LapDriverSpec {
@@ -140,6 +143,10 @@ export class LapDriver {
   private readonly brakeCap = new Float64Array(WHEELS).fill(Number.POSITIVE_INFINITY);
   private readonly at: PathPoint = { s: 0, offset: 0 };
   private readonly request: EngineRequest = {};
+  /** The lap against L2: where the time it loses goes (lap-split.ts). */
+  readonly split: LapSplit;
+  /** The time of the step under way, s (beforeControl's), for afterStep. */
+  private time = 0;
 
   constructor(spec: LapDriverSpec, road: RoadChassis) {
     if (!road.track) throw new Error('lap driver: the road has no track');
@@ -147,6 +154,7 @@ export class LapDriver {
     this.road = road;
     this.pace = spec.pace;
     this.plan = new Float32Array(spec.v.length);
+    this.split = new LapSplit(spec.v, road.track.spec.ds, road.track.spec.length);
     this.replan();
   }
 
@@ -227,11 +235,19 @@ export class LapDriver {
     this.offset = this.at.offset;
     const L = road.track!.spec.length;
     const v = car.u;
-    // The lap's clock.
-    if (Number.isNaN(this.lapStart) && Math.abs(v) > 0.1) this.lapStart = time;
+    this.time = time;
+    // The lap's clock, and the piece of the lap against L2 since the last step (before the line closes the lap).
+    if (Number.isNaN(this.lapStart)) {
+      if (Math.abs(v) > 0.1) {
+        this.lapStart = time;
+        this.split.start(time, this.s);
+      }
+    } else this.split.add(time, this.s);
     if (this.s > L / 3 && this.s < (2 * L) / 3) this.halfway = true;
     if (before > L - LINE_M && this.s < LINE_M && this.halfway && !Number.isNaN(this.lapStart)) {
       this.halfway = false;
+      // A lap that began at the line, not from a standstill, is a flying one.
+      this.split.close(this.laps > 0);
       this.lastLap = time - this.lapStart;
       this.bestLap = Number.isNaN(this.bestLap) ? this.lastLap : Math.min(this.bestLap, this.lastLap);
       this.wideLast = this.wideNow;
@@ -352,6 +368,18 @@ export class LapDriver {
       const tyreNm = BRAKE_GRIP * Math.sqrt(Math.max(0, cap * cap - bus.fy[i]! * bus.fy[i]!)) * r;
       this.brakeCap[i] = locking ? 0 : Math.max(0, tyreNm + Math.min(0, bus.driveNm[i]!));
     }
+    // The step against L2: a shift while the auto clutch is not engaged, else how near the limit the busiest tyre is.
+    const set = this.road.car.tyre.set;
+    let usage = 0;
+    for (let i = 0; i < WHEELS; i++) {
+      const fz = bus.fz[i]!;
+      if (!(fz > 0)) continue;
+      const mu = bus.surfaceMu[i]!;
+      const x = bus.fx[i]! / longitudinalPeakN(set, fz, 0, mu);
+      const y = bus.fy[i]! / lateralPeakN(set, fz, 0, mu);
+      usage = Math.max(usage, Math.sqrt(x * x + y * y));
+    }
+    this.split.classify(this.time, control.phase !== 'engaged', usage);
   }
 
   /** The engine request of the coming step, or null while the visitor's own gas pedal drives the engine. */
@@ -366,7 +394,7 @@ export class LapDriver {
     return this.spec.lapTimeS / this.pace;
   }
 
-  static readonly SNAPSHOT = 17 + WHEELS;
+  static readonly SNAPSHOT = 18 + WHEELS + LapSplit.SNAPSHOT;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.pace;
@@ -387,6 +415,8 @@ export class LapDriver {
     out[o + 15] = this.backOff;
     out.set(this.brakeCap, o + 16);
     out[o + 16 + WHEELS] = this.halfway ? 1 : 0;
+    out[o + 17 + WHEELS] = this.time;
+    this.split.snapshot(out, o + 18 + WHEELS);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -409,5 +439,7 @@ export class LapDriver {
     this.replan();
     this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
     this.halfway = from[o + 16 + WHEELS] === 1;
+    this.time = from[o + 17 + WHEELS]!;
+    this.split.restore(from, o + 18 + WHEELS);
   }
 }

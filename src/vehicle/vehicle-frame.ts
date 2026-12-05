@@ -77,6 +77,14 @@ export interface LapFrame {
   /** The driver's plan's lap time and the canonical lap's over the pace. */
   plan: number;
   predicted: number;
+  /**
+   * The last lap against L2 (lap-split.ts, stage C6c), s, NaN unless it was a flying lap: L2's lap time, and the
+   * difference put down to the shifts, the driver off the limit, and the chassis and tyre dynamics.
+   */
+  l2: number;
+  splitShift: number;
+  splitOffLimit: number;
+  splitChassis: number;
 }
 
 /** What an automatic adds to the frame: the dash's selector and shift, the 3D's turbine and closed elements. */
@@ -168,7 +176,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   }
   const lap = load.lap;
   if (lap) {
-    const l = (f.lap ??= { s: 0, offset: 0, laps: 0, lapTime: Number.NaN, last: Number.NaN, best: Number.NaN, wideLast: Number.NaN, pace: 0, ownGears: true, phase: 'idle', plan: 0, predicted: 0 });
+    const l = (f.lap ??= { s: 0, offset: 0, laps: 0, lapTime: Number.NaN, last: Number.NaN, best: Number.NaN, wideLast: Number.NaN, pace: 0, ownGears: true, phase: 'idle', plan: 0, predicted: 0, l2: 0, splitShift: Number.NaN, splitOffLimit: Number.NaN, splitChassis: Number.NaN });
     l.s = lap.s;
     l.offset = lap.offset;
     l.laps = lap.laps;
@@ -181,6 +189,12 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     l.phase = lap.phase;
     l.plan = lap.planLapS;
     l.predicted = lap.predictedLapS;
+    l.l2 = lap.spec.lapTimeS;
+    const split = lap.split;
+    const flying = split.lastFlying;
+    l.splitShift = flying ? split.last[0]! : Number.NaN;
+    l.splitOffLimit = flying ? split.last[1]! : Number.NaN;
+    l.splitChassis = flying ? split.last[2]! : Number.NaN;
   }
   return f;
 }
