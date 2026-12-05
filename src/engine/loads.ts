@@ -3,6 +3,7 @@
 import { AutomaticLoad } from '../vehicle/automatic-load.ts';
 import { CvtLoad } from '../vehicle/cvt-load.ts';
 import { HybridLoad } from '../vehicle/hybrid-load.ts';
+import { LapTraceLoad } from '../vehicle/lap-trace-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { DynoLoad } from './dyno-load.ts';
 import type { CrankLoad, LoadSpec } from './load.ts';
@@ -19,5 +20,7 @@ export function createLoad(spec: LoadSpec): CrankLoad {
       return new AutomaticLoad(spec);
     case 'cvt':
       return new CvtLoad(spec);
+    case 'lap-trace':
+      return new LapTraceLoad(spec);
   }
 }

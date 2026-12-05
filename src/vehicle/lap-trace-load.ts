@@ -1,0 +1,150 @@
+// The engine on a replayed lap (whole-car plan, «Коло» (повтор), stage C3a): the lap's revs and throttle drive the
+// engine through its ordinary loaded path, so a turbo engine makes its boost and its whistle as it would in the car.
+// Holding the speed through EngineSim.lockedRpm instead takes the boost away (the oil plan's decision 17).
+//
+// A thin wrapper over the dyno's hold controller (src/engine/hold-regulator.ts): the setpoint is the lap's engine
+// speed and moves on between the page's updates at the rate it gave, and the throttle the lap's pedal goes to the
+// engine through EngineRequest. In place of an absorber the car turns the crank through the clutch: it brakes the engine
+// up a gear and drives it up on a downshift, at most with the clutch's torque either way and with no lag of its own.
+// What the car does between the updates (the gear, the road speed) is not modelled: the lap trace already has it.
+// Runs on the audio thread and in the main-thread copy alike: no DOM, no text.
+
+import { HoldRegulator } from '../engine/hold-regulator.ts';
+import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadTorque } from '../engine/load.ts';
+import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+
+export interface LapTraceSpec {
+  kind: 'lap-trace';
+  /** Engine's own inertia, kg·m², for the controller's gains. */
+  engineInertia: number;
+  idleRpm: number;
+  limitRpm: number;
+  /** Most torque the car puts on the crank through the clutch, either way, N·m. */
+  clutchNm: number;
+}
+
+export type LapTraceCommand =
+  /** The lap's engine speed and throttle now, and how fast the speed changes, rpm/s. Sent every few tens of ms. */
+  | { kind: 'lap-trace'; action: 'follow'; rpm: number; rate: number; throttle: number }
+  /** Lets go: the engine runs free on the pedal (the lap paused, the car standing). */
+  | { kind: 'lap-trace'; action: 'off' };
+
+export interface LapTraceReadings {
+  kind: 'lap-trace';
+  samples: number;
+  seconds: number;
+  rpm: number;
+  /** Mean setpoint while following, null otherwise. */
+  setpointRpm: number | null;
+  /** Mean torque the car took from the crank, N·m: positive brakes it. */
+  loadNm: number;
+  throttle: number;
+}
+
+/**
+ * Clutch torque capacity over the engine's peak torque. Clutches are sized with a margin over the engine, typically
+ * 1.2–1.5 (estimate, not a figure of any one car); the upper end lets the car hold the engine on the lap's revs
+ * through a shift at full throttle within about 0.2 s, as a clutch that slips briefly does.
+ */
+export const CLUTCH_MARGIN = 1.5;
+/**
+ * Closed-loop bandwidth of the hold, rad/s, and its damping. Stiffer than the dyno's 6 rad/s: the car is coupled to
+ * the crank with no absorber lag to wait for, and the revs must follow the lap within 0.3 s (tests/lap-trace-load).
+ */
+const CONTROL_W = 14;
+const CONTROL_ZETA = 0.9;
+/** Fastest change of the setpoint between updates, rpm/s: a shift is a jump, not a rate. */
+const MAX_RATE_RPM_S = 6000;
+/** The setpoint stays this far under the rev limit, so a lap that shifts at the limit does not bounce off it. */
+const LIMIT_MARGIN_RPM = 100;
+
+const RAD = Math.PI / 30;
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+/** The lap-trace load for an engine of this torque map. */
+export function lapTraceSpec(map: EngineTorqueMap): LapTraceSpec {
+  return { kind: 'lap-trace', engineInertia: map.inertia, idleRpm: map.idleRpm, limitRpm: map.limitRpm, clutchNm: CLUTCH_MARGIN * peakTorque(map).nm };
+}
+
+export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
+  readonly spec: LapTraceSpec;
+  private following = false;
+  /** rad/s and rad/s². */
+  private setpoint = 0;
+  private rate = 0;
+  private throttle = 0;
+  private torque = 0;
+  private readonly regulator = new HoldRegulator(CONTROL_W, CONTROL_ZETA);
+  private sum = { samples: 0, seconds: 0, rpm: 0, setpoint: 0, load: 0 };
+
+  constructor(spec: LapTraceSpec) {
+    this.spec = spec;
+  }
+
+  active(): boolean {
+    return this.following;
+  }
+
+  /** The car's inertia is in the controller, not on the crank: let go, the engine revs as it does on its own. */
+  inertia(): number {
+    return 0;
+  }
+
+  engineRequest(): EngineRequest | null {
+    return this.following ? { throttle: this.throttle } : null;
+  }
+
+  engage(_state: Engagement): void {
+    this.regulator.reset();
+    this.torque = 0;
+  }
+
+  command(cmd: LapTraceCommand): void {
+    if (cmd.action === 'off') {
+      this.following = false;
+      return;
+    }
+    const s = this.spec;
+    this.following = true;
+    this.setpoint = clamp(cmd.rpm, s.idleRpm, s.limitRpm - LIMIT_MARGIN_RPM) * RAD;
+    this.rate = clamp(Number.isFinite(cmd.rate) ? cmd.rate : 0, -MAX_RATE_RPM_S, MAX_RATE_RPM_S) * RAD;
+    this.throttle = clamp(cmd.throttle, 0, 1);
+  }
+
+  step(input: CrankInput, dt: number): LoadTorque {
+    const s = this.spec;
+    this.accumulate(dt, input.omega / RAD);
+    if (!this.following) {
+      this.torque = 0;
+      return { torqueNm: 0, dTorque: 0 };
+    }
+    this.setpoint = clamp(this.setpoint + this.rate * dt, s.idleRpm * RAD, (s.limitRpm - LIMIT_MARGIN_RPM) * RAD);
+    this.torque = this.regulator.step(input.omega, this.setpoint, this.rate, input.engineNm, s.engineInertia, -s.clutchNm, s.clutchNm, 0, 0, dt);
+    return { torqueNm: this.torque, dTorque: 0 };
+  }
+
+  private accumulate(dt: number, rpm: number): void {
+    const m = this.sum;
+    m.samples += 1;
+    m.seconds += dt;
+    m.rpm += rpm;
+    m.setpoint += this.setpoint / RAD;
+    m.load += this.torque;
+  }
+
+  readings(): LapTraceReadings {
+    const m = this.sum;
+    const n = Math.max(1, m.samples);
+    const reading: LapTraceReadings = {
+      kind: 'lap-trace',
+      samples: m.samples,
+      seconds: m.seconds,
+      rpm: m.rpm / n,
+      setpointRpm: this.following ? m.setpoint / n : null,
+      loadNm: m.load / n,
+      throttle: this.following ? this.throttle : 0,
+    };
+    this.sum = { samples: 0, seconds: 0, rpm: 0, setpoint: 0, load: 0 };
+    return reading;
+  }
+}
