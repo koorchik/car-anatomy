@@ -35,6 +35,7 @@ const SCREENS: Screen[] = [
   { id: 'eng', hash: '#/engines/v8-cross', kind: 'catalogue' },
   { id: 'eng-variant', hash: '#/engines/b6/porsche-cayman-981-3-4', kind: 'catalogue' },
   { id: 'eng-dyno', hash: '#/engines/v8-cross?m=dyno', kind: 'catalogue' },
+  { id: 'eng-systems', hash: '#/engines/v8-cross?l=oil,coolant', kind: 'catalogue' },
   { id: 'eng-car', hash: '#/engines/s14?car=bmw-m3-e30', kind: 'catalogue' },
   { id: 'eng-designer', hash: '#/designer', kind: 'designer' },
   { id: 'sump', hash: '#/sump', kind: 'tool' },
