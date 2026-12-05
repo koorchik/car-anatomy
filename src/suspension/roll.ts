@@ -266,11 +266,13 @@ export function swerveAt(trace: SwerveTrace, t: number, out: RollState): RollSta
  * Where the lines from the two contact patches through their instant centres cross, in the axle's own frame (y left,
  * z up from the road at design, the body's frame): the axle's roll centre at these travels. Each wheel's line is the
  * normal to its patch's path as the wheel travels, z = C_z − tanβ·(y − C_y), so at symmetric travel it crosses the
- * centre line at C_y·tanβ, the roll centre of kinematics.ts. Null when the lines are parallel.
+ * centre line at C_y·tanβ, the roll centre of kinematics.ts. On a beam (a solid axle, a twist beam) each wheel also
+ * moves with the other one's travel, and in roll the other wheel goes the opposite way, so the line takes the slope
+ * tanβ − tanβ_cross (solid-kinematics.ts' rcHeight); a corner's cross slopes are zero. Null when the lines are parallel.
  */
 export function rollCentre(L: WheelSample, R: WheelSample, out: { y: number; z: number }): { y: number; z: number } | null {
-  const tl = L.tanBeta;
-  const tr = R.tanBeta;
+  const tl = L.tanBeta - L.tanBetaCross;
+  const tr = R.tanBeta - R.tanBetaCross;
   const d = tr - tl;
   if (Math.abs(d) < 1e-9) return null;
   const y = (R.contactZ + tr * R.contactY - L.contactZ - tl * L.contactY) / d;

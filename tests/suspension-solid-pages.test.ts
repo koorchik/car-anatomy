@@ -133,8 +133,10 @@ describe('the solid-axle pages', () => {
       const rig = new SolidRig(spec).solve({ rollRad: 0, heaveM: 0, bumpM: 0 });
       // The scene's roll centre (from the chassis' tables at the rolled state) within 3 cm of the rig's at design.
       expect(Math.abs(rc.z - rig.left.rcHeight), page.id).toBeLessThan(0.03);
-      const own = { y: 0, z: 0 };
-      expect(axleRollCentre(chassis, 1, 0, 0, own)).not.toBeNull();
+      // The core's roll centre of the chassis at design takes the other wheel's slope too: on the centre line, at the rig's.
+      const own = axleRollCentre(chassis, 1, 0, 0, { y: 0, z: 0 })!;
+      expect(Math.abs(own.y), page.id).toBeLessThan(1e-6);
+      expect(Math.abs(own.z - rig.left.rcHeight), page.id).toBeLessThan(0.01);
       model.dispose();
     }
   });

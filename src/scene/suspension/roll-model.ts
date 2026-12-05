@@ -281,12 +281,7 @@ export class RollModel implements SceneModel<RollState> {
     const L = this.sL;
     const R = this.sR;
     axle.sample(qL, qR, L, R);
-    if (!axle.corner) {
-      // A beam (a solid axle, a twist beam): in roll its wheels move opposite ways, so each wheel's force line takes the
-      // other wheel's slope too (solid-kinematics.ts, rcHeight).
-      L.tanBeta -= L.tanBetaCross;
-      R.tanBeta -= R.tanBetaCross;
-    }
+    // On a beam each wheel's force line takes the other wheel's slope too (rollCentre).
     const rc = rollCentre(L, R, this.rcOut);
     const out = this.rollCentres[n]!;
     const rcOn = !!rc && Math.abs(rc.y) < IC_FAR_M;
