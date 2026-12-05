@@ -17,10 +17,10 @@
 // round, until |Δω| falls into the window and the sleeve goes in.
 //
 // The car (DriverSynchro) keeps the solver's synchroniser element (solver.ts: it slips at the cone torque and locks
-// inside SYNC_WINDOW) and adds what the driver does at the lever: a lever that does not go in is pushed harder, up to
-// the force at which the sleeve is forced through the ring (Chalmers' truck model clashed at three to four times its
-// nominal force, research §4.3); then it crunches, and a driver who hears it gives up and takes the lever back to
-// neutral. With the clutch open the cone closes the gap long before that; with the clutch closed only matched revs do.
+// inside SYNC_WINDOW) and adds what the driver does at the lever: a lever that does not go in is, once the driver
+// notices it, pushed harder, up to the force at which the sleeve is forced through the ring (Chalmers' truck model
+// clashed at three to four times its nominal force, research §4.3); then it crunches, and a driver who hears it gives
+// up and takes the lever back to neutral. With the clutch open the cone closes the gap long before that; with the clutch closed only matched revs do.
 //
 // Pure maths and plain numbers: no DOM, no text. The car part steps on the audio thread and allocates nothing.
 
@@ -50,10 +50,11 @@ export const STRUT_SHARE = 0.1;
  */
 export const CRUNCH_SHARE = 0.3;
 /**
- * Spin loss of cold oil over warm oil [estimate: a gear oil is many times thicker near 0 °C than at its working
- * temperature; the loss grows slower than the viscosity, since churning and the films do not scale alike].
+ * Spin loss of cold oil over warm oil [estimate of the gearbox plan, «up to three times»: a gear oil is many times
+ * thicker near 0 °C than at its working temperature, but the loss grows slower than the viscosity, since churning and
+ * the films do not scale alike].
  */
-export const COLD_OIL_DRAG = 5;
+export const COLD_OIL_DRAG = 3;
 
 /**
  * The lab's synchroniser: the research example of ESTIMATED_SYNCHRO (one 35 × 8 mm cone at 6.5°, chamfers on 40 mm,
@@ -311,7 +312,13 @@ export const labFrame = (run: SynchroLabRun, t: number): number => Math.max(0, M
 
 // ---- The driver's lever in the car ----
 
-/** A lever that does not go in is pushed harder: from the nominal force to twice it in this time, s [estimate]. */
+/**
+ * A driver notices that the lever does not go in only after a reaction time, s [estimate: a simple reaction time]; an
+ * ordinary synchronisation with the clutch open is over before that, so it runs at the nominal force the designer's
+ * analytic shift time assumes.
+ */
+export const NOTICE_S = 0.25;
+/** A lever that does not go in is then pushed harder: from the nominal force to twice it in this time, s [estimate]. */
 export const PUSH_HARDER_S = 0.3;
 /**
  * The sleeve is forced through the ring at this many times the nominal force [estimate, scaled from Chalmers' truck
@@ -354,7 +361,7 @@ export class DriverSynchro {
       this.phase = 'blocking';
       this.blockedS = 0;
     }
-    const force = nominalN * Math.min(FORCE_THROUGH, 1 + this.blockedS / PUSH_HARDER_S);
+    const force = nominalN * Math.min(FORCE_THROUGH, 1 + Math.max(0, this.blockedS - NOTICE_S) / PUSH_HARDER_S);
     if (this.phase === 'blocking') {
       this.blockedS += dt;
       // Too sharp a roof lets the sleeve through at once; a sound ring only to a force that breaks it.

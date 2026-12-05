@@ -45,7 +45,7 @@ import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts
 import type { MotorLimits } from '../src/drivetrain/control/ths.ts';
 import { ENGINE_CARRIER, MG1_ROTOR, RING } from '../src/drivetrain/layouts/power-split.ts';
 import { hybridRig, hybridRun, mg1Crossing, runRig } from '../src/drivetrain/power-split-runs.ts';
-import { LAB_SYNCHRO, SLEEVE_AT, SYNCHRO_PHASES, runSynchroLab, type SynchroLabCase } from '../src/drivetrain/synchro.ts';
+import { COLD_OIL_DRAG, DriverSynchro, LAB_SYNCHRO, SLEEVE_AT, SYNCHRO_PHASES, runSynchroLab, type SynchroLabCase } from '../src/drivetrain/synchro.ts';
 import { blocks, blockingMargin, crunchHz } from '../src/drivetrain/synchro-math.ts';
 import { DriveStory } from '../src/drivetrain/drive-story.ts';
 import { SYNC_WINDOW } from '../src/drivetrain/elements.ts';
@@ -589,7 +589,7 @@ describe('8. the synchroniser', () => {
   it('is quicker up than down at the same speeds with a spin loss, and cold oil widens the difference', () => {
     const warm = both();
     expect(blockingS(warm.up)).toBeLessThan(blockingS(warm.down));
-    const cold = both({ dragScale: 5 });
+    const cold = both({ dragScale: COLD_OIL_DRAG });
     expect(blockingS(cold.down) / blockingS(cold.up)).toBeGreaterThan(blockingS(warm.down) / blockingS(warm.up));
     // Without a spin loss the two are the same.
     const none = both({ spinLoss: { a: 0, b: 0 } });
@@ -602,11 +602,13 @@ describe('8. the synchroniser', () => {
     expect(blocks(base.def)).toBe(true);
     expect(blockingS(r3)).toBeLessThan(blockingS(r1) / 2);
     for (const r of [r1, r3]) {
-      for (let i = 0; i < r.length; i++) {
-        // Past the ring's chamfers only within the window of matched speeds (or once the gear is indexed home).
-        const phase = SYNCHRO_PHASES[r.phase[i]!];
-        if (r.x[i]! > SLEEVE_AT.chamfers + 1e-6 && phase === 'unblock') expect(Math.abs(r.slip[i]!)).toBeLessThan(SYNC_WINDOW * 1.2);
-      }
+      // Where the sleeve first gets past the ring's chamfers, read from its position alone: the speeds match there.
+      let past = -1;
+      for (let i = 0; i < r.length && past < 0; i++) if (r.x[i]! > SLEEVE_AT.chamfers + 1e-6) past = i;
+      expect(past).toBeGreaterThan(0);
+      expect(Math.abs(r.slip[past]!)).toBeLessThan(SYNC_WINDOW);
+      // Until then the sleeve stood at the ring while the slip fell from where it started.
+      expect(Math.abs(r.slip[past]!)).toBeLessThan(Math.abs(r.slipAtBlock) / 100);
       expect(Number.isNaN(r.starts.crunch)).toBe(true);
     }
   });
@@ -677,6 +679,15 @@ describe('8. the synchroniser', () => {
       }
       return { load, heard, inAt, gear: load.control.gearIn(load.vehicle.solver) };
     }
+
+    it('the driver pushes harder only once the lever has stood longer than an ordinary synchronisation', () => {
+      // With the clutch open the cone matches the speeds within a reaction time: that shift runs at the nominal force.
+      const driver = new DriverSynchro();
+      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBe(600);
+      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBe(600);
+      for (let i = 0; i < 5; i++) driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1);
+      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBeGreaterThan(900);
+    });
 
     it('a downshift without a blip crunches, and the driver gives up to neutral', () => {
       const r = shift('2', false, 0);
