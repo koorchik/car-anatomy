@@ -1,6 +1,8 @@
 // Absolute engine torque for a crank under load: full load from the performance model, part load on the
 // Willans line. It runs on the audio thread too, so it holds plain data and imports nothing from the designer.
 
+import type { RippleTable } from './torque-ripple.ts';
+
 /** The same fields as PublishedFigures in the designer, repeated so the worklet never imports it. */
 export interface PublishedFiguresLike {
   powerHp: number;
@@ -51,6 +53,8 @@ export interface EngineTorqueMap {
   /** Speed where full-load boost first reaches 90 % of its highest value. */
   spoolRpm: number;
   anchor: AnchorInfo;
+  /** The crank torque over the cycle (torque-ripple.ts), for a load that wants it (CrankLoad.wantsRipple). */
+  ripple?: RippleTable;
 }
 
 /** Atmospheric pressure in bar, as the performance model takes it. */
