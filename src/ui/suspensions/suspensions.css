@@ -1059,6 +1059,76 @@ body.section-suspensions.susp-scene-shaker {
   margin: 14px 0 6px;
 }
 
+.susp-handling-controls h4 {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.susp-handling-ab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The understeer breakdown: a bar per term either side of zero, its value and share (handling-scene.ts). */
+.susp-handling-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.susp-handling-breakdown h4 {
+  margin: 0 0 2px;
+}
+
+.susp-bd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 7.4em;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.susp-bd-bar {
+  position: relative;
+  height: 10px;
+  background: rgba(236, 230, 214, 0.06);
+  border-left: 1px solid transparent;
+}
+
+.susp-bd-bar::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  border-left: 1px solid rgba(236, 230, 214, 0.35);
+}
+
+.susp-bd-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--c);
+  border-radius: 2px;
+}
+
+.susp-bd-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.susp-bd-value small {
+  opacity: 0.65;
+}
+
+.susp-bd-total {
+  margin: 2px 0 0;
+  font-size: 13px;
+  text-align: right;
+}
+
 .susp-handling-numbers-phone {
   display: none;
 }

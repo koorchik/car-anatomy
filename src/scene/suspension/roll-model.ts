@@ -389,6 +389,18 @@ export class RollModel implements SceneModel<RollState> {
     else for (const a of this.axes) a.model.setFailure(part);
   }
 
+  /** Draws the car as a faint glass ghost at `alpha` (the handling scene's setup A, stage P12b): its overlays, load bars,
+   *  jacking arrow and body slices go, since they belong to the car the numbers are about. */
+  setGhost(alpha: number): void {
+    if (this.chassisModel) this.chassisModel.setGhost(alpha);
+    else for (const a of this.axes) a.model.setGhost(alpha);
+    const ghost = alpha < 1;
+    this.bars.group.visible = !ghost;
+    this.jack.shafts.visible = this.jack.heads.visible = !ghost;
+    for (const s of this.sections) s.visible = !ghost;
+    if (ghost) this.setConstruction(false);
+  }
+
   anchors(): Record<string, THREE.Vector3> {
     return { cg: new THREE.Vector3(0, 0, 0) };
   }
