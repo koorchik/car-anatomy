@@ -37,8 +37,9 @@ export interface OrderRow {
  * - locked: slow-motion lock at the exact speed, load equal to the pedal (as the loudness calibration does).
  * - free: the free-revving engine on the pedal that holds this speed, as a driver blipping in neutral would.
  * - dyno: the engine on the dyno, the absorber holding the speed against the pedal.
+ * - lap: the engine on the lap-trace load at that speed and pedal, as the oil page's lap drives it (with boost).
  */
-export type OrderMode = 'locked' | 'free' | 'dyno';
+export type OrderMode = 'locked' | 'free' | 'dyno' | 'lap';
 
 /** Pedal that holds a free-revving engine at a speed, found on the crank simulation alone. */
 export function freePedal(id: string, rpm: number): number {
@@ -62,6 +63,11 @@ export function freePedal(id: string, rpm: number): number {
 
 export interface Measured {
   rows: OrderRow[];
+  /**
+   * The turbo's whistle at the end of the render, for a turbo engine: its frequency (the synth's 1600 + 8200·shaft, see
+   * src/audio/synth.ts), the shaft, and its level as the orders have theirs.
+   */
+  whistle: { hz: number; shaft: number; db: number; level: number } | null;
   out: Rendered;
   /** Samples measured, at the end of the render. */
   signal: Float32Array;
@@ -76,6 +82,8 @@ export function measureOrders(id: string, rpm: number, mode: OrderMode, pedal: n
   } else if (mode === 'free') {
     const held = freePedal(id, rpm);
     steps = [{ seconds: 6, pedal: held }, { seconds: 3, pedal: held }];
+  } else if (mode === 'lap') {
+    steps = [{ seconds: 1, pedal: 0 }, { seconds: 6, pedal, lap: { rpm, throttle: pedal } }, { seconds: 3, pedal, lap: { rpm, throttle: pedal } }];
   } else {
     steps = [{ seconds: 1, pedal: 0, dyno: 'off' }, { seconds: 6, pedal, dyno: { hold: rpm } }, { seconds: 3, pedal }];
   }
@@ -94,12 +102,24 @@ export function measureOrders(id: string, rpm: number, mode: OrderMode, pedal: n
   rows.forEach((r) => {
     r.db = 20 * Math.log10(r.amp / top + 1e-9);
   });
-  return { rows, out, signal };
+  let whistle: Measured['whistle'] = null;
+  if (synthConfig(buildEngine(engineById(id)!)).turbos > 0) {
+    const shaft = out.synth.sim.boost;
+    const hz = 1600 + 8200 * shaft;
+    const amp = goertzel(signal, hz);
+    whistle = { hz, shaft, db: 20 * Math.log10(amp / top + 1e-9), level: 20 * Math.log10(amp + 1e-12) };
+  }
+  return { rows, out, signal, whistle };
 }
 
 /** Level of each half engine order at a fixed crank speed, in dB relative to the strongest. */
 export function engineOrders(id: string, rpmArg?: number, pedal = 0.8, channel: 'l' | 'r' = 'l', maxOrder = 16, mode: OrderMode = 'locked'): OrderRow[] {
+  return engineOrdersMeasured(id, rpmArg, pedal, channel, maxOrder, mode).rows;
+}
+
+/** The same, with the turbo's whistle. */
+export function engineOrdersMeasured(id: string, rpmArg?: number, pedal = 0.8, channel: 'l' | 'r' = 'l', maxOrder = 16, mode: OrderMode = 'locked'): Measured {
   const spec = engineById(id)!;
   const rpm = rpmArg ?? spec.redlineRpm * 0.5;
-  return measureOrders(id, rpm, mode, pedal, channel, maxOrder).rows;
+  return measureOrders(id, rpm, mode, pedal, channel, maxOrder);
 }

@@ -3,6 +3,7 @@
 
 import type { CarRecord } from '../vehicle/car.ts';
 import { CAR as bmwM3E30 } from './cars/bmw-m3-e30.ts';
+import { CAR as bmwM3E46 } from './cars/bmw-m3-e46.ts';
 import { CAR as chevroletCamaroSsGen6 } from './cars/chevrolet-camaro-ss-gen6.ts';
 import { CAR as chevroletCorvetteZ06C8 } from './cars/chevrolet-corvette-z06-c8.ts';
 import { CAR as civicTypeRFk8 } from './cars/civic-type-r-fk8.ts';
@@ -18,6 +19,7 @@ import { CAR as toyotaPriusXw30 } from './cars/toyota-prius-xw30.ts';
 
 export const CAR_LIST: readonly CarRecord[] = [
   bmwM3E30,
+  bmwM3E46,
   chevroletCamaroSsGen6,
   chevroletCorvetteZ06C8,
   civicTypeRFk8,

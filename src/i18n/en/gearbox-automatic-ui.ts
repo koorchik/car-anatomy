@@ -3,11 +3,9 @@
 // about the layout from gearbox-automatic.ts.
 
 import { GEARBOX_CONVERTER_EN } from './gearbox-converter.ts';
-import { GEARBOX_SHIFT_LAB_EN } from './gearbox-shift-lab.ts';
 
 export const GEARBOX_AUTOMATIC_UI_EN: Record<string, string> = {
   ...GEARBOX_CONVERTER_EN,
-  ...GEARBOX_SHIFT_LAB_EN,
   'Ряди: зубці сонячної / коронної': 'Gearsets: sun / ring teeth',
   'Сателітів у рядах': 'Planets per gearset',
   'Опубліковані числа: {ratios}, задній {reverse}. Зубці рядів дають їх до останнього знака.':

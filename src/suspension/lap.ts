@@ -2,7 +2,8 @@
 // asks every wheel for the same μ·F_z; a real axle loses grip when its load moves to one wheel, because a tyre's peak
 // force grows slower than its load (the Magic Formula's PDY2, PDX2). Here a chassis turns the lap's accelerations into
 // four wheel loads, and the fitted tyre (tyreAt, the same fit as the friction circles: its nominal load the car's mean
-// static load per wheel and its peak μ the lap's) turns those into each axle's peak forces. simulateLap takes the
+// static load per wheel, its peaks there such that the whole car holds the lap's μ on a skidpad and braking straight,
+// lapFitted) turns those into each axle's peak forces. simulateLap takes the
 // result as a GripModel, so the speed profile, the time and the accelerations the oil and the chassis see all come from
 // the same limit.
 //
@@ -27,15 +28,15 @@ import { rollModel } from './statics.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
 import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
-import { simulateLap, type GripLimit, type GripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
+import { newGripLimit, simulateLap, type GripLimit, type GripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
 import type { Powertrain } from '../vehicle/powertrain.ts';
 import { aeroDragN, roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import type { Track } from '../vehicle/track.ts';
 import { lateralPeakN, longitudinalPeakN, tyreAt, type Tyre } from '../vehicle/tyre.ts';
-import { TYRES, type TyreSpec, type VehicleSpec } from '../vehicle/vehicle.ts';
+import { TYRES, type TyreId, type TyreSpec, type VehicleSpec } from '../vehicle/vehicle.ts';
 
-/** The level of the lap this module computes (src/vehicle/lap.ts, LapLevel). It becomes canonical at stage C3a. */
+/** The level of the lap this module computes (src/vehicle/lap.ts, LapLevel): the site's canonical lap since stage C3a. */
 export const TRANSFER_LAP_LEVEL: LapLevel = 'L2';
 
 /**
@@ -64,12 +65,93 @@ export interface GripChassis {
   roadLoad: RoadLoadCoeffs;
   /** Which axles drive, front and rear. */
   driven: readonly [boolean, boolean];
-  /** The tyre on all four wheels, fitted to the mean static wheel load and the lap's μ. */
+  /** The lap's μ (TyreSpec.mu): what this chassis holds on a steady skidpad and braking straight, in g (lapFitted). */
+  mu: number;
+  /**
+   * The tyre on all four wheels, fitted to the mean static wheel load, its peaks there raised over the lap's μ so that
+   * the whole car holds the lap's μ on a steady skidpad and braking straight (lapFitted).
+   */
   tyre: Tyre;
 }
 
-/** The lap's tyre fitted to a car of mass `massKg`: nominal load m·g/4, peak μ the lap's (tyreAt). */
-const fittedTyre = (tyre: TyreSpec, massKg: number): Tyre => tyreAt(tyre.id, (massKg * G) / 4, tyre.mu);
+/** The lap's tyre fitted to a car of mass `massKg`: nominal load m·g/4, peaks across and along at that load (tyreAt). */
+const fittedTyre = (id: TyreId, massKg: number, across: number, along: number): Tyre => tyreAt(id, (massKg * G) / 4, across, along);
+
+/** Bisection steps for the skidpad and the braking, and the secant steps of the tyre's peaks that give them. */
+const FIT_BISECTION = 40;
+const FIT_STEPS = 20;
+
+/** The largest a ≤ 4g with a ≤ held(a), by bisection: the fixed point of a limit that falls as the loads it moves grow. */
+function heldFixedPoint(held: (a: number) => number): number {
+  let lo = 0;
+  let hi = 4 * G;
+  for (let k = 0; k < FIT_BISECTION; k++) {
+    const mid = (lo + hi) / 2;
+    if (mid <= held(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** The steady skidpad of a grip chassis, m/s²: the largest a_y it holds with no force along the road, on the level, standing still. */
+function skidpadOf(gc: GripChassis): number {
+  const model = gripModel(gc);
+  const lim = newGripLimit();
+  return heldFixedPoint((ay) => {
+    model.limit(0, 0, ay, G, lim);
+    return lim.ayMax;
+  });
+}
+
+/** Its straight-line braking, m/s²: the largest deceleration with no force across, standing still (no drag). */
+function brakingOf(gc: GripChassis): number {
+  const model = gripModel(gc);
+  const lim = newGripLimit();
+  return heldFixedPoint((a) => {
+    model.limit(0, -a, 0, G, lim);
+    return lim.brakeMax;
+  });
+}
+
+/**
+ * A grip chassis' steady skidpad and straight-line braking, m/s², each at the wheel loads of that very state. The first
+ * depends only on the tyre's peak across, the second only on its peak along the road.
+ */
+export const steadyLimits = (gc: GripChassis): { skidpad: number; braking: number } => ({ skidpad: skidpadOf(gc), braking: brakingOf(gc) });
+
+/** The peak at which `held(peak)` is `target`: a secant on the logarithms, from the peak `start` and 10 % above it. */
+function fitPeak(start: number, target: number, held: (peak: number) => number): number {
+  let x0 = Math.log(start);
+  let f0 = Math.log(held(start)) - Math.log(target);
+  let x1 = x0 - f0;
+  for (let k = 0; k < FIT_STEPS; k++) {
+    const f1 = Math.log(held(Math.exp(x1))) - Math.log(target);
+    if (Math.abs(f1) < 1e-10 || f1 === f0) break;
+    const x2 = x1 - (f1 * (x1 - x0)) / (f1 - f0);
+    x0 = x1;
+    f0 = f1;
+    x1 = x2;
+  }
+  return Math.exp(x1);
+}
+
+/**
+ * What the lap's μ means (decided at stage C3a, docs/vehicle-model.md): what the whole car holds on a steady skidpad and
+ * braking straight. The μ of each tyre choice comes from tests of whole cars, which already include the weight
+ * transfer; a tyre whose peak at the mean wheel load were that μ would count the transfer twice, and the L2 car would
+ * hold some 10 % less than the skidpads it is taken from, on the slicks (whose load sensitivity is illustrative) 25–30 %.
+ * So the tyre's peaks across and along are raised, by one rule for every car, until the car's own skidpad and braking
+ * are μ·g. The friction circles at rest are that much larger than μ·F_z, and the transfer costs or gives the lap only
+ * what it does beyond those two steady states: one axle at its limit before the other, the load on the driven wheels,
+ * braking and driving in a turn.
+ */
+function lapFitted(gc: Omit<GripChassis, 'tyre'>, tyre: TyreSpec): GripChassis {
+  const target = tyre.mu * G;
+  const at = (across: number, along: number): GripChassis => ({ ...gc, tyre: fittedTyre(tyre.id, gc.massKg, across, along) });
+  const across = fitPeak(tyre.mu, target, (p) => skidpadOf(at(p, tyre.mu)));
+  const along = fitPeak(tyre.mu, target, (p) => brakingOf(at(tyre.mu, p)));
+  return at(across, along);
+}
 
 /**
  * A car from its shared record alone: mass, centre of mass, wheelbase and tracks from the record (the centre of mass
@@ -82,7 +164,7 @@ export function gripChassisFor(car: CarRecord, tyre: TyreSpec = TYRES[car.tyre.i
   const fs = car.body.frontShare;
   const tracks = [car.body.trackFrontM, car.body.trackRearM] as const;
   const front = Math.min(0.95, fs + ESTIMATED_FRONT_TRANSFER_EXTRA);
-  return {
+  return lapFitted({
     massKg: m,
     frontShare: fs,
     cgHeightM: h,
@@ -94,15 +176,15 @@ export function gripChassisFor(car: CarRecord, tyre: TyreSpec = TYRES[car.tyre.i
     aeroHeightM: AERO_HEIGHT_ESTIMATE_M,
     roadLoad: roadLoadCoeffs(car),
     driven: [car.drive !== 'rwd', car.drive !== 'fwd'],
-    tyre: fittedTyre(tyre, m),
-  };
+    mu: tyre.mu,
+  }, tyre);
 }
 
 /** A chassis of the suspension section: its own roll model splits the transfer, its own drag height and road load. */
 export function gripChassisOf(chassis: Chassis, tyre: TyreSpec = TYRES[chassis.spec.tyre]): GripChassis {
   const roll = rollModel(chassis);
   const lon = chassis.spec.longitudinal;
-  return {
+  return lapFitted({
     massKg: chassis.massKg,
     frontShare: chassis.lateralShare[0],
     cgHeightM: chassis.cgHeightM,
@@ -113,8 +195,8 @@ export function gripChassisOf(chassis: Chassis, tyre: TyreSpec = TYRES[chassis.s
     aeroHeightM: lon.aeroHeightM,
     roadLoad: lon.roadLoad,
     driven: [chassis.spec.front.axle.driven, chassis.spec.rear.axle.driven],
-    tyre: fittedTyre(tyre, chassis.massKg),
-  };
+    mu: tyre.mu,
+  }, tyre);
 }
 
 /**
@@ -288,7 +370,7 @@ export function traceUsage(gc: GripChassis, trace: LapTrace): Float32Array {
  * chassis must be built for this tyre and this mass, or the trace would carry one tyre's label and another's grip.
  */
 export function transferLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: Powertrain, gc: GripChassis): LapTrace {
-  if (gc.tyre.id !== tyre.id || gc.tyre.mu !== tyre.mu) throw new Error(`Grip chassis is fitted to ${gc.tyre.id} (μ ${gc.tyre.mu}), the lap runs on ${tyre.id} (μ ${tyre.mu})`);
+  if (gc.tyre.id !== tyre.id || gc.mu !== tyre.mu) throw new Error(`Grip chassis is fitted to ${gc.tyre.id} (μ ${gc.mu}), the lap runs on ${tyre.id} (μ ${tyre.mu})`);
   if (Math.abs(gc.massKg - car.massKg) > 1e-6 * car.massKg) throw new Error(`Grip chassis weighs ${gc.massKg} kg, the lap's car ${car.massKg} kg`);
   return simulateLap(track, car, tyre, pt, { grip: gripModel(gc) });
 }

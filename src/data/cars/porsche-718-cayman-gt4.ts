@@ -9,7 +9,8 @@
 // test of the PDK car gives (secondary, and auto-data lists the same 1450 kg), so it stays unverified; so does the top
 // speed, which is the manual's 302 km/h. With the top speed unverified the drag comes from Porsche's own Cd·A (the
 // brochure rule of docs/vehicle-model.md): 0.69 m² over Cd 0.34 is 2.03 m² of frontal area.
-// The gearbox is the PDK variant of the dual-clutch page (stage K13); the record links it once that page has it.
+// The gearbox is the PDK variant of the dual-clutch page (stage K13); the record links it once the car has a DriveCar,
+// which waits for the gearbox designer, the car builder and the lap to take a dual-clutch box.
 // Porsche publishes no weight split, overhangs, ground clearance, side profile or positions of parts, so those are
 // estimates. The engine sits between the cabin and the rear axle with its timing end forward and the transaxle behind
 // it: its flywheel end is placed as far ahead of the rear axle as the 911 Carrera T's transaxle puts the crown wheel's

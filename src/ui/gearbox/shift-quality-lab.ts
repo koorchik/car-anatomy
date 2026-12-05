@@ -5,7 +5,7 @@
 // phase shaded, and the table sets the comfortable and the quick shift beside KAIST's figures. The page turns its 3D
 // by what frame() returns.
 //
-// The planetary automatic's cases (stage K12b) are automaticShiftCases(); the dual-clutch page adds its own (K13).
+// The planetary automatic's cases (stage K12b) are automaticShiftCases(), the dual-clutch box's (K13) dctShiftCases().
 
 import { KAIST_SHIFTS, type ShiftLabRun } from '../../drivetrain/lab/shift-quality.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -76,8 +76,12 @@ export class ShiftQualityLab {
   private readonly shown: ShiftLabShown = { moved: 0, engineRpm: 0, gear: '' };
   private sx: (v: number) => number = (v) => v;
 
-  constructor(root: HTMLElement, cases: readonly ShiftLabCaseView[], runOf: (id: string) => ShiftLabRun, start?: string) {
+  private readonly slipLabel: (id: string) => string;
+
+  /** `slipLabel` names the oncoming element's slip panel: a planetary box's clutch packs, or a DCT's K1 and K2. */
+  constructor(root: HTMLElement, cases: readonly ShiftLabCaseView[], runOf: (id: string) => ShiftLabRun, start?: string, slipLabel?: (id: string) => string) {
     this.root = root;
+    this.slipLabel = slipLabel ?? ((id) => t('ковзання муфти {id}', { id }));
     this.cases = cases;
     this.runOf = runOf;
     this.current = cases.find((c) => c.id === start) ?? cases[0]!;
@@ -233,7 +237,7 @@ export class ShiftQualityLab {
       ${shade(r.inertiaPhase, 'sq-inertia')}
       ${panel(0, r.outputNm, 'gba-lab-pump', t('момент на виході'), t('Н·м'))}
       ${panel(1, r.jerk, 'gba-lab-engine', t('ривок'), t('м/с³'), true)}
-      ${panel(2, r.slipRpm, 'sq-slip', t('ковзання муфти {id}', { id: r.onElement }), t('об/хв'), true)}
+      ${panel(2, r.slipRpm, 'sq-slip', this.slipLabel(r.onElement), t('об/хв'), true)}
       ${ticks.join('')}
       <text class="gba-lab-tick" x="${W - PAD.r}" y="${H - 2}" text-anchor="end">${t('с')}</text>
       <line id="sq-cursor" class="sq-cursor" x1="0" x2="0" y1="${PAD.t}" y2="${H - PAD.b}"/>
@@ -294,6 +298,56 @@ export function automaticShiftCases(): ShiftLabCaseView[] {
       compare: 'fast',
       text: (r) =>
         t('Фаза моменту 0,08 с, інерційна 0,15 с: перемикання за {s} с, ривок {jerk} м/с³, тепла лише {heat} кДж. У KAIST та сама картина: швидше перемикання дає більший ривок і менше тепла.', {
+          s: num(r.figures.timeS, 2),
+          jerk: num(r.figures.jerk),
+          heat: num(r.figures.heatKJ, 1),
+        }),
+    },
+  ];
+}
+
+/** The dual-clutch box's cases (stage K13), by the ids of DCT_LAB_CASES (lab/dct-shift.ts): the upshift 1→2 to the waiting gear. */
+export function dctShiftCases(): ShiftLabCaseView[] {
+  return [
+    {
+      id: 'normal',
+      label: t('Вчасно'),
+      text: (r) =>
+        t(
+          'Друга вже ввімкнена на парному валу, тож перемикання — лише обмін зчеплень. Фаза моменту: {on} стискається й бере момент, а {off} відпускає саме тоді, коли його момент перетинає нуль. Оберти ще ті, що на {from}-й, тож момент на виході падає з першого числа на друге: провал {dip} Н·м, але не до нуля, як у механіці. Далі {on} ковзає й тягне двигун до обертів {to}-ї за {s} с, а двигун на цей час віддає менше: це «брап» у вихлопі.',
+          { on: r.onElement, off: r.offElement, from: r.from, to: r.to, dip: num(r.figures.dipNm), s: num(r.inertiaPhase ? r.inertiaPhase[1] - r.inertiaPhase[0] : 0, 2) },
+        ),
+    },
+    {
+      id: 'early',
+      label: t('Рано'),
+      text: (r, plain) =>
+        t(
+          '{off} відпускає на початку фази моменту, поки {on} ще не тримає. Двигун нічим не тримається і злітає на {flare} об/хв понад оберти {from}-ї, а момент на виході провалюється на {dip} Н·м замість {plainDip}. Потім {on} мусить погасити злет ковзанням: {heat} кДж тепла замість {plainHeat}.',
+          { off: r.offElement, on: r.onElement, from: r.from, flare: num(r.figures.flareRpm), dip: num(r.figures.dipNm), plainDip: num(plain.figures.dipNm), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) },
+        ),
+    },
+    {
+      id: 'late',
+      label: t('Пізно'),
+      text: (r, plain) =>
+        t(
+          '{off} тримає ще трохи після нуля, а {on} вже стискається далі: обидва зчеплення замкнені на різних передачах і борються одне з одним. Момент на виході провалюється глибше, на {dip} Н·м замість {plainDip}, а диски гріються сильніше: {heat} кДж замість {plainHeat}.',
+          { off: r.offElement, on: r.onElement, dip: num(r.figures.dipNm), plainDip: num(plain.figures.dipNm), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) },
+        ),
+    },
+    {
+      id: 'comfort',
+      label: t('Комфорт'),
+      compare: 'comfort',
+      text: (r) => t('Фаза моменту 0,2 с, інерційна 0,4 с: ривок лише {jerk} м/с³, але зчеплення ковзає довше й набирає {heat} кДж тепла.', { jerk: num(r.figures.jerk), heat: num(r.figures.heatKJ, 1) }),
+    },
+    {
+      id: 'fast',
+      label: t('Швидко'),
+      compare: 'fast',
+      text: (r) =>
+        t('Фаза моменту 0,06 с, інерційна 0,12 с: перемикання за {s} с, ривок {jerk} м/с³, тепла лише {heat} кДж. У KAIST та сама картина: швидше перемикання дає більший ривок і менше тепла.', {
           s: num(r.figures.timeS, 2),
           jerk: num(r.figures.jerk),
           heat: num(r.figures.heatKJ, 1),

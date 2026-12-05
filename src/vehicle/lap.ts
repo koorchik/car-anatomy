@@ -64,8 +64,8 @@ export const newLapSample = (): LapSample => ({ s: 0, x: 0, y: 0, heading: 0, v:
  */
 export type LapLevel = 'L0' | 'L1' | 'L2' | 'L3';
 
-/** The one lap every page shows on factory settings, and labels. Stage C3a moves every page to L2 at once. */
-export const CANONICAL_LAP_LEVEL: LapLevel = 'L1';
+/** The one lap every page shows on factory settings, and labels: L2 from stage C3a, on every page at once. */
+export const CANONICAL_LAP_LEVEL: LapLevel = 'L2';
 
 /** Real tyres and suspension build their forces over 0.1-0.3 s; QSS steps at once (estimate). */
 export const CHASSIS_LAG_S = 0.15;
@@ -101,9 +101,13 @@ export interface LapOptions {
   grip?: GripModel;
 }
 
-/** Bisection steps for the corner speed, the acceleration and the braking speed of the lap with a grip model. */
+/** Bisection steps for the corner speed of the lap with a grip model. */
 const GRIP_BISECTION = 32;
-
+/**
+ * Bisection steps for its acceleration and braking speeds: 2⁻²² of their brackets (about 10 m/s² and a fraction of a
+ * metre per second), far below anything the trace shows, and always on the side the tyres allow.
+ */
+const GRIP_ROOT_STEPS = 22;
 /** Share of the car's weight the driven wheels can push with: the static share, all four on four-wheel drive. */
 const driveShare = (car: VehicleSpec): number => (car.drive === 'awd' ? 1 : car.drivenShare);
 
@@ -143,6 +147,11 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
   const vLim = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     if (grip) {
+      // The same curvature as the sample before (the track is arcs and straights): the same limit, worked out once.
+      if (i > 0 && kappa[i] === kappa[i - 1] && kappaV[i] === kappaV[i - 1]) {
+        vLim[i] = vLim[i - 1]!;
+        continue;
+      }
       vLim[i] = gripCornerSpeed(grip, lim, kappa[i]!, (v) => normal(v, i), (v) => {
         pt.maxDrive(v, drive);
         return Math.min(dragForce(car, v), Math.max(0, drive.forceN)) / m;
@@ -183,7 +192,7 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
     let hi = force - drag;
     if (excess(hi) >= 0) return hi;
     let lo = -drag;
-    for (let k = 0; k < GRIP_BISECTION; k++) {
+    for (let k = 0; k < GRIP_ROOT_STEPS; k++) {
       const mid = (lo + hi) / 2;
       if (excess(mid) >= 0) lo = mid;
       else hi = mid;
@@ -191,28 +200,60 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
     return lo;
   };
   /**
-   * With a grip model: the highest speed at sample i from which the car brakes to `vNext` at sample i + 1, its loads
-   * those of that very deceleration at sample i (implicit, so every braking sample of the trace is inside the limit
-   * of its own state). Bisection on u² = vNext² + 2·ds·decel(u); `vCap` bounds it from the forward profile.
+   * With a grip model: the highest speed at sample i from which the car slows to `vNext` at sample i + 1, its loads
+   * those of that very deceleration at sample i (implicit, so every slowing sample of the trace is inside the limit
+   * of its own state). Bisection on u² = vNext² + 2·ds·decel(u); `vCap` bounds it from the forward profile. A car that
+   * slows by less than its drag still drives, so then the driven wheels must have the force left for it: on a corner
+   * at its limit the driven axle has little along the road, and lifting off would unload it past its peak across.
    */
   const gripBrakeInto = (vNext: number, i: number, vCap: number): number => {
     const room = (u: number): number => {
-      const ax = -(u * u - vNext * vNext) / (2 * ds);
+      const decel = (u * u - vNext * vNext) / (2 * ds);
       const ay = u * u * kappa[i]!;
-      grip!.limit(u, ax, ay, normal(u, i), lim);
+      grip!.limit(u, -decel, ay, normal(u, i), lim);
       // Past an axle's peak across, the car cannot be in this state at all, however it brakes.
       if (Math.abs(ay) > lim.ayMax) return -1;
-      return vNext * vNext + 2 * ds * (lim.brakeMax + dragForce(car, u) / m) - u * u;
+      const drag = dragForce(car, u) / m;
+      if (decel >= drag) return 2 * ds * (lim.brakeMax + drag - decel);
+      pt.maxDrive(u, drive);
+      return 2 * ds * (Math.min(Math.max(0, drive.forceN / m), lim.driveMax) - (drag - decel));
     };
     if (vCap <= vNext || room(vCap) >= 0) return vCap;
     let lo = vNext;
     let hi = vCap;
-    for (let k = 0; k < GRIP_BISECTION; k++) {
+    for (let k = 0; k < GRIP_ROOT_STEPS; k++) {
       const mid = (lo + hi) / 2;
       if (room(mid) >= 0) lo = mid;
       else hi = mid;
     }
     return lo;
+  };
+
+  // With a grip model the passes after the first mostly meet the same speeds again: each sample keeps its last answer
+  // and the speeds it was for, and gives it back for the same ones. Along an arc held at its limit the samples meet the
+  // same speeds as the one before on the same curvature, and take its answer. The same numbers, a fraction of the work.
+  const memoV = grip ? new Float64Array(n).fill(NaN) : null;
+  const memoCap = grip ? new Float64Array(n).fill(NaN) : null;
+  const memoOut = grip ? new Float64Array(n) : null;
+  const sameRoad = (i: number, j: number): boolean => kappa[i] === kappa[j] && kappaV[i] === kappaV[j];
+  let lastI = -1;
+  const accelAt = (vi: number, i: number): number => {
+    if (memoV![i] === vi) return memoOut![i]!;
+    const a = lastI >= 0 && memoV![lastI] === vi && sameRoad(i, lastI) ? memoOut![lastI]! : gripAccel(vi, i);
+    memoV![i] = vi;
+    memoOut![i] = a;
+    lastI = i;
+    return a;
+  };
+  const brakeAt = (vNext: number, i: number, vCap: number): number => {
+    if (memoV![i] === vNext && memoCap![i] === vCap) return memoOut![i]!;
+    const same = lastI >= 0 && memoV![lastI] === vNext && memoCap![lastI] === vCap && sameRoad(i, lastI);
+    const u = same ? memoOut![lastI]! : gripBrakeInto(vNext, i, vCap);
+    memoV![i] = vNext;
+    memoCap![i] = vCap;
+    memoOut![i] = u;
+    lastI = i;
+    return u;
   };
 
   // Forward: accelerate out of every limit. Three laps, so the start carries the end's speed.
@@ -221,15 +262,17 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < n; i++) {
       vf[i] = Math.min(carry, vLim[i]!);
-      carry = Math.sqrt(Math.max(0, vf[i]! * vf[i]! + 2 * (grip ? gripAccel(vf[i]!, i) : accel(vf[i]!, i)) * ds));
+      carry = Math.sqrt(Math.max(0, vf[i]! * vf[i]! + 2 * (grip ? accelAt(vf[i]!, i) : accel(vf[i]!, i)) * ds));
     }
   }
+  memoV?.fill(NaN);
+  lastI = -1;
   // Backward: brake into every limit, on the forward profile.
   const v = new Float64Array(vf);
   for (let pass = 0; pass < 3; pass++) {
     for (let i = n - 1; i >= 0; i--) {
       const j = (i + 1) % n;
-      if (grip) v[i] = gripBrakeInto(v[j]!, i, vf[i]!);
+      if (grip) v[i] = brakeAt(v[j]!, i, vf[i]!);
       else v[i] = Math.min(vf[i]!, Math.sqrt(v[j]! * v[j]! + 2 * decel(v[j]!, j) * ds));
     }
   }

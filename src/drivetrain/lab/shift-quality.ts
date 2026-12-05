@@ -6,7 +6,7 @@
 //
 // Shared by the gearbox types that shift under load: a case says which transmission runs (`kind`), and every run fills
 // the same ShiftLabRun, so the page draws them all alike. The planetary automatic's cases are here (stage K12b); the
-// dual-clutch box adds its own (stage K13).
+// dual-clutch box's, with its own rig and control, are in lab/dct-shift.ts (stage K13).
 //
 // The automatic's rig [estimates of ours]: the Supra's 8HP51 behind its converter, the lock-up held shut so the engine
 // drives the input (as the 8HP shifts above its lowest gears), the car as one inertia behind the final drive without

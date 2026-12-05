@@ -17,6 +17,7 @@ import { assessReliability, restartOutlook, wearNow, type LimitItem, type Reliab
 import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivity.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import { keptFeatures } from '../engines/routes.ts';
@@ -99,6 +100,8 @@ export class DesignerPage {
   private readonly nameInput = document.createElement('input');
   private readonly presetSelect = document.createElement('select');
   private readonly copyButton = document.createElement('button');
+  /** "Put in the car", shown when the visitor came from the car builder (ret=car). */
+  private readonly putButton = document.createElement('button');
   private readonly factoryNote = document.createElement('p');
   private design: Design = resolveDesign({ ...DEFAULT_DESIGN, throws: [] });
   private perf: Performance = evaluate(this.design);
@@ -211,7 +214,19 @@ export class DesignerPage {
     gearbox.className = 'btn';
     gearbox.textContent = t('Підібрати коробку');
     gearbox.addEventListener('click', () => router.push({ section: 'gearboxes', page: 'designer', path: ['engine', encodeDesign(this.design)], query: {} }));
-    actions.append(random, reset, this.copyButton, gearbox);
+    // Back into the car builder's build with this engine (whole-car plan, the way there and back).
+    this.putButton.type = 'button';
+    this.putButton.className = 'btn primary';
+    this.putButton.id = 'designer-put-in-car';
+    this.putButton.textContent = t('Поставити в авто');
+    this.putButton.hidden = true;
+    this.putButton.addEventListener('click', () => {
+      // The address this page has yet to write would land over the builder's once the push is made: drop it.
+      window.clearTimeout(this.urlTimer);
+      putInCar({ engine: this.design });
+      router.push(BACK_TO_BUILD);
+    });
+    actions.append(this.putButton, random, reset, this.copyButton, gearbox);
 
     this.factoryNote.className = 'factory-note';
     this.factoryNote.textContent = t('Точна копія двигуна з каталогу: той самий механізм, звук і поведінка. Перша зміна вмикає розрахунок за моделлю.');
@@ -264,6 +279,7 @@ export class DesignerPage {
 
   enter(design: Design | null): void {
     this.active = true;
+    this.putButton.hidden = !cameFromCar(router.current);
     this.lastGeometry = '';
     this.lastSound = '';
     this.setDesign(design ?? this.design);

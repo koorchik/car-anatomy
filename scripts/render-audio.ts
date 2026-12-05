@@ -1,6 +1,8 @@
 // Offline render of the engine synth for analysis: `npm run render-audio [ids...]`.
 // Writes WAV files and a loudness table to .tmp/audio. `--dyno <ids>` puts the engines on the dyno; `--drive <car ids>`
-// drives a car with its engine on its drivetrain (src/drivetrain/drive-story.ts) and prints each shift's drop.
+// drives a car with its engine on its drivetrain (src/drivetrain/drive-story.ts) and prints each shift's drop;
+// `--lap <car ids>` plays the car's canonical lap on the oil page's tyres as the page does (the lap-trace load) and,
+// for comparison, the old way through the locked revs, and prints the boost on each stretch of full throttle.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { ENGINES, engineById } from '../src/data/engines.ts';
@@ -15,6 +17,14 @@ import { buildCarDrive } from '../src/data/car-drive.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { DriveStory, type StoryOptions } from '../src/drivetrain/drive-story.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+import { LapTraceLoad, lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
+import { lapFollowAt, newLapFollow } from '../src/vehicle/lap-trace-follow.ts';
+import { newLapSample, sampleLap } from '../src/vehicle/lap.ts';
+import { lapFor } from '../src/lubrication/scenario.ts';
+import { designFromSpec } from '../src/designer/presets.ts';
+import { engineFacts } from '../src/data/engines.ts';
+import { vehicleSpec } from '../src/vehicle/car.ts';
+import type { TyreId } from '../src/vehicle/vehicle.ts';
 
 const FS = 48000;
 const OUT = '.tmp/audio';
@@ -52,6 +62,8 @@ export interface Step {
   rpm?: number;
   /** Puts the engine on the dyno, with its catalogue torque map. */
   dyno?: DynoStep;
+  /** Holds this speed and throttle with the lap-trace load (the oil page's lap), with its catalogue torque map. */
+  lap?: { rpm: number; throttle: number };
 }
 
 export interface RenderOptions {
@@ -78,10 +90,16 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
   const synth = new EngineSynth(options.config ? options.config(base) : base, FS);
   let crank: LoadedCrank | null = null;
   let load: DynoLoad | null = null;
+  let lapLoad: LapTraceLoad | null = null;
   if (steps.some((s) => s.dyno !== undefined)) {
     const map = catalogueTorqueMap(spec);
     load = new DynoLoad(sizeAbsorber(map, options.absorber ?? 'eddy'));
     crank = new LoadedCrank(map, load);
+    synth.sim.attach(crank);
+  } else if (steps.some((s) => s.lap !== undefined)) {
+    const map = catalogueTorqueMap(spec);
+    lapLoad = new LapTraceLoad(lapTraceSpec(map));
+    crank = new LoadedCrank(map, lapLoad) as unknown as LoadedCrank;
     synth.sim.attach(crank);
   }
   synth.sim.start();
@@ -96,6 +114,7 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
     synth.sim.pedal = step.pedal;
     synth.sim.lockedRpm = step.rpm ?? null;
     if (step.dyno !== undefined && load) load.command(dynoCommand(step.dyno, spec.idleRpm, spec.redlineRpm));
+    if (lapLoad) lapLoad.command(step.lap ? { kind: 'lap-trace', action: 'follow', rpm: step.lap.rpm, rate: 0, throttle: step.lap.throttle } : { kind: 'lap-trace', action: 'off' });
     if (step.rpm !== undefined) {
       synth.sim.state = 'running';
       synth.sim.rpm = step.rpm;
@@ -191,6 +210,67 @@ export function renderDrive(carId: string, story?: Partial<StoryOptions>, stepSa
   return { l: l.slice(0, offset), r: r.slice(0, offset), rpm: rpm.slice(0, n), speed: speed.slice(0, n), wheel: wheel.slice(0, n), story: drive };
 }
 
+export interface LapRender {
+  l: Float32Array;
+  r: Float32Array;
+  /** Every 128 samples from the start of the lap: the engine speed, the trace's throttle and the turbo shaft (sim.boost). */
+  rpm: Float32Array;
+  throttle: Float32Array;
+  boost: Float32Array;
+  lapTime: number;
+}
+
+/**
+ * A car's canonical lap on tyres `tyre` with its catalogue engine, as the oil page plays it: idle for two seconds, then
+ * the lap, the lap-trace load taking the trace's revs, their rate and the throttle every 50 ms (`locked`: the old way,
+ * the revs held through lockedRpm and the throttle on the pedal, which has no boost). `seconds` cuts the lap short.
+ */
+export function renderLap(carId: string, tyre: TyreId = 'street', locked = false, seconds = Infinity): LapRender {
+  const car = carById(carId);
+  const spec = car && engineById(car.engine);
+  if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
+  const trace = lapFor(designFromSpec(spec), engineFacts(car.engine)?.powerHp ?? null, vehicleSpec(car), tyre);
+  const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
+  const map = catalogueTorqueMap(spec);
+  const load = new LapTraceLoad(lapTraceSpec(map));
+  if (!locked) synth.sim.attach(new LoadedCrank(map, load) as unknown as LoadedCrank);
+  synth.sim.start();
+  const block = 128;
+  const idle = Math.round((2 * FS) / block) * block;
+  const total = idle + Math.floor((Math.min(seconds, trace.lapTime) * FS) / block) * block;
+  const l = new Float32Array(total);
+  const r = new Float32Array(total);
+  const n = (total - idle) / block;
+  const rpm = new Float32Array(n);
+  const throttle = new Float32Array(n);
+  const boost = new Float32Array(n);
+  const follow = newLapFollow();
+  const smp = newLapSample();
+  let next = 0;
+  for (let offset = 0; offset < total; offset += block) {
+    const t = (offset - idle) / FS;
+    if (t >= 0 && t >= next) {
+      lapFollowAt(trace, t, follow);
+      if (locked) {
+        synth.sim.lockedRpm = follow.rpm;
+        synth.sim.pedal = follow.throttle;
+      } else {
+        load.command({ kind: 'lap-trace', action: 'follow', rpm: follow.rpm, rate: follow.rate, throttle: follow.throttle });
+      }
+      next += 0.05;
+    }
+    synth.process(l.subarray(offset, offset + block), r.subarray(offset, offset + block));
+    if (t >= 0) {
+      const k = (offset - idle) / block;
+      sampleLap(trace, t, smp);
+      rpm[k] = synth.sim.rpm;
+      throttle[k] = smp.throttle;
+      boost[k] = synth.sim.boost;
+    }
+  }
+  return { l, r, rpm, throttle, boost, lapTime: trace.lapTime };
+}
+
 export const rmsDb = (x: Float32Array, from = 0, to = x.length): number => {
   let sum = 0;
   for (let i = from; i < to; i++) sum += x[i]! * x[i]!;
@@ -212,7 +292,37 @@ const STORY: Step[] = [
   { seconds: 2.5, pedal: 0 }, // back to idle
 ];
 
-if (process.argv[1]?.endsWith('render-audio.ts') && process.argv.includes('--drive')) {
+if (process.argv[1]?.endsWith('render-audio.ts') && process.argv.includes('--lap')) {
+  // A car's lap as the oil page plays it: `npm run render-audio -- --lap civic-type-r-fk8`.
+  mkdirSync(OUT, { recursive: true });
+  const ids = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+  for (const id of ids.length ? ids : ['civic-type-r-fk8']) {
+    for (const locked of [false, true]) {
+      const out = renderLap(id, 'street', locked);
+      const file = `${OUT}/${id}-lap${locked ? '-locked' : ''}.wav`;
+      writeFileSync(file, floatToWav(out.l, out.r, FS));
+      console.log(file, (out.l.length / FS).toFixed(1), 's (2 s idle, then the lap), peak', Math.max(peak(out.l), peak(out.r)).toFixed(2));
+      // Each stretch of full throttle longer than two seconds: where it is and the turbo shaft over its second half.
+      const dt = 128 / FS;
+      for (let i = 0; i < out.throttle.length; ) {
+        if (out.throttle[i]! < 0.999) {
+          i++;
+          continue;
+        }
+        let j = i;
+        while (j < out.throttle.length && out.throttle[j]! >= 0.999) j++;
+        if ((j - i) * dt >= 2) {
+          let sum = 0;
+          const from = Math.floor((i + j) / 2);
+          for (let k = from; k < j; k++) sum += out.boost[k]!;
+          const shaft = sum / (j - from);
+          console.log(`  full throttle ${(2 + i * dt).toFixed(1)}–${(2 + j * dt).toFixed(1)} s of the file, ${out.rpm[i]!.toFixed(0)}–${out.rpm[j - 1]!.toFixed(0)} rpm: turbo shaft ${shaft.toFixed(2)}, whistle about ${(1600 + 8200 * shaft).toFixed(0)} Hz`);
+        }
+        i = j;
+      }
+    }
+  }
+} else if (process.argv[1]?.endsWith('render-audio.ts') && process.argv.includes('--drive')) {
   // A car driven with its engine on its drivetrain: `npm run render-audio -- --drive bmw-m3-e30`.
   mkdirSync(OUT, { recursive: true });
   for (const id of process.argv.slice(2).filter((a) => a !== '--drive')) {

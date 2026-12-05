@@ -24,6 +24,11 @@ export interface WheelBus {
   propNm: number;
   /** The controls: brake torque capacity on each wheel, N·m. */
   brakeNm: Float64Array;
+  /**
+   * The chassis (preStep): friction on each hub besides the brake, a torque capacity like it, N·m. The lift's hanging
+   * wheels have their bearings and pads in it (lift.ts); on the road it is 0, since the road load holds them.
+   */
+  dragNm: Float64Array;
   /** wheel.ts: spin, rad/s (positive rolls the car forward), and angle, rad, of every wheel. */
   omega: Float64Array;
   angle: Float64Array;
@@ -38,6 +43,6 @@ export function newWheelBus(): WheelBus {
   const a = () => new Float64Array(WHEELS);
   return {
     fz: a(), vx: a(), vy: a(), camber: a(), rEff: a(), surfaceMu: Float64Array.of(1, 1, 1, 1),
-    driveNm: a(), propNm: 0, brakeNm: a(), omega: a(), angle: a(), fx: a(), fy: a(), mz: a(), dFxdOmega: a(),
+    driveNm: a(), propNm: 0, brakeNm: a(), dragNm: a(), omega: a(), angle: a(), fx: a(), fy: a(), mz: a(), dFxdOmega: a(),
   };
 }

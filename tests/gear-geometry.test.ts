@@ -13,6 +13,7 @@ import {
   toothOutline,
   undercut,
 } from '../src/drivetrain/gear-geometry.ts';
+import { activePath, cutGear, measuredContactRatio } from '../src/drivetrain/tooth-lab.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
 
 const boxes = ALL_GEARBOXES.map((record) => buildGearbox(gearboxSpec(record)));
@@ -204,5 +205,38 @@ describe('outline', () => {
     expect(pair.epsAlpha).toBeGreaterThan(1.3);
     expect(pair.epsAlpha).toBeLessThan(1.8);
     expect(pair.epsBeta).toBe(0);
+  });
+});
+
+describe('contact ratio', () => {
+  // Test 2 of the plan: ε_α measured on the generated outlines (tooth-lab.ts cuts both gears with the rack; the count
+  // of pinion teeth touching the wheel in each position, averaged over a pitch) against research §2.1's formula.
+  const shape = { module: 3, helix: 0, pressureAngle: 20, faceWidth: 20 };
+  const cases: Array<[number, number, number, number]> = [];
+  for (const [z1, z2] of [[19, 43], [17, 29], [15, 33]] as const) {
+    for (const [x1, x2] of [[0, 0], [0.3, -0.3], [0.4, 0]] as const) cases.push([z1, z2, x1, x2]);
+  }
+
+  it.each(cases)('%i/%i with shifts %f and %f: measured on the outlines it is the formula to 2%', (z1, z2, x1, x2) => {
+    const a = { ...shape, teeth: z1, shift: x1 };
+    const b = { ...shape, teeth: z2, shift: x2 };
+    const pair = pairGeometry(a, b);
+    const measured = measuredContactRatio(a, b, 120);
+    expect(Math.abs(measured / pair.epsAlpha - 1)).toBeLessThan(0.02);
+    // Closer still to the contact the cut teeth allow: from the larger of the mate's tip and this gear's form circle.
+    // An unshifted 15-tooth pinion is undercut, its involute begins above the base circle and the formula overstates
+    // its overlap by 2%; every other pair here has its whole involute, and the two agree.
+    const ga = cutGear(a, 0, pair.tipShortening);
+    const gb = cutGear(b, 0, pair.tipShortening);
+    const path = activePath(ga.geometry, ga.tooth.formRadius, gb.geometry, gb.tooth.formRadius, pair.centre, pair.alphaWt);
+    const effective = (path.end - path.start) / (Math.PI * pair.a.mt * Math.cos(pair.a.alphaT));
+    expect(Math.abs(measured / effective - 1)).toBeLessThan(0.006);
+    if (!undercut(z1, x1, 0, 20).undercut) expect(effective).toBeCloseTo(pair.epsAlpha, 6);
+  });
+
+  it('the overlap ratio is b·sin β/(π·m_n)', () => {
+    const helical = { module: 2.5, helix: 28, pressureAngle: 20, faceWidth: 22, shift: 0 };
+    const pair = pairGeometry({ ...helical, teeth: 21 }, { ...helical, helix: -28, teeth: 37 });
+    expect(pair.epsBeta).toBeCloseTo((22 * Math.sin((28 * Math.PI) / 180)) / (Math.PI * 2.5), 12);
   });
 });

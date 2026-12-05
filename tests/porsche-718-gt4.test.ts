@@ -54,12 +54,16 @@ describe('the 718 Cayman GT4 record', () => {
     expect(roadLoadRule(car)).toBe('brochure');
   });
 
-  it('links the dual-clutch page\'s PDK as soon as that page has it, and only then', () => {
-    // K13 builds the seven-speed PDK as the variant dct/porsche-718-cayman-gt4. Whichever of K13 and C8c reaches next
-    // second links both ways here, then adds the GT4 to the overview (OVERVIEW_CARS) with its DriveCar.
-    const pdk = gearboxById(PDK);
-    expect(car.gearbox).toBe(pdk ? PDK : null);
-    if (pdk) expect(pdk.car).toBe(ID);
+  it('has the dual-clutch page\'s PDK waiting for it, linked both ways once the GT4 has a DriveCar', () => {
+    // K13 built the seven-speed PDK as the variant dct/porsche-718-cayman-gt4. A car that names its gearbox needs a
+    // DriveCar (vehicle-cars, drivetrain-topology), and a DriveCar puts the car in front of the gearbox designer's
+    // presets, the car builder's donors and the lap's real gearbox, none of which takes a dual-clutch box yet (K10b).
+    // The stage that teaches them links both ways here, adds the DriveCar and the GT4 to the overview (OVERVIEW_CARS),
+    // and turns this test around.
+    const pdk = gearboxById(PDK)!;
+    expect(pdk.layout.kind).toBe('dct');
+    expect(car.gearbox).toBeNull();
+    expect(pdk.car).toBeNull();
   });
 
   it('puts the engine between the cabin and the rear axle, its flywheel end ahead of the axle', () => {

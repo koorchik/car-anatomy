@@ -42,7 +42,7 @@ import { designFromRecord } from '../gearbox-designer/presets.ts';
 import { assessGearbox, type GearboxReliability, type GearboxVerdictId } from '../gearbox-designer/reliability.ts';
 import { designBuild } from '../gearbox-designer/to-spec.ts';
 import { designVehicle, type DesignEngine, type DesignVehicle } from '../gearbox-designer/vehicle.ts';
-import { DRIVELINE, oilRun } from '../lubrication/scenario.ts';
+import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../lubrication/torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
@@ -717,14 +717,21 @@ export interface OilAndWear {
   wearPerLap: number;
 }
 
-export function oilAndWear(p: CarPerformance): OilAndWear {
+/** Steps of the oil model between the yields of oilAndWearSteps: a few milliseconds of work. */
+const OIL_SLICE = 500;
+
+/** Oil and wear on the lap, the oil model's laps sliced between yields so a page spreads it over frames (the same
+ *  result as one go: LubeRunner.advance slices exactly). */
+export function* oilAndWearSteps(p: CarPerformance): Generator<void, OilAndWear, void> {
   const { engine, lap, vehicle } = p;
   let oil: LubeSummary | null = null;
   let minImmersionMm = Number.NaN;
   let minTankL = Number.NaN;
   if (!engine.engine.isRotary) {
     const place = engine.systems.well?.place ?? 'middle';
-    const run = oilRun(engine.engine, engine.systems, vehicle, lap, { kind: engine.systems.sump, oilDeltaL: 0, accumulator: false, place });
+    const runner = oilRunner(engine.engine, engine.systems, vehicle, lap, { kind: engine.systems.sump, oilDeltaL: 0, accumulator: false, place });
+    while (!runner.advance(OIL_SLICE)) yield;
+    const run = runner.run;
     oil = run.summary;
     const least = (a: Float32Array): number => (a.length ? a.reduce((m, v) => Math.min(m, v), Infinity) : Number.NaN);
     if (engine.systems.sump === 'dry') minTankL = least(run.tankL);
@@ -736,4 +743,12 @@ export function oilAndWear(p: CarPerformance): OilAndWear {
     wear += wearNow(engine.reliability, lap.rpm[i]!, lap.throttle[i]!).rate * dt;
   }
   return { oil, minImmersionMm, minTankL, wearPerLap: wear };
+}
+
+export function oilAndWear(p: CarPerformance): OilAndWear {
+  const steps = oilAndWearSteps(p);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
 }

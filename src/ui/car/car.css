@@ -333,3 +333,331 @@ body.section-car .view-tools .tool:has(#speed) {
     grid-template-columns: 120px 1fr;
   }
 }
+
+/* What one page of the section (the overview or the car builder) put into the shared places, while the other is shown
+ * (CarHost, PAGE_AWAY). */
+[data-car-away] {
+  display: none !important;
+}
+
+/* «On the lift» (stage C2): the dash comes back under the stage, with the speed the wheels would give and the wheels'
+ * own figures, and the scenario's caption stands over the stage's bottom left. */
+
+body.section-car.car-lift {
+  --dash-h: 168px;
+}
+
+#car-lift-toggle {
+  text-decoration: none;
+}
+
+body.section-car.car-lift .dash {
+  display: grid;
+  grid-template-columns: 172px 200px 150px 232px minmax(260px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The scenario's caption takes the place of the first visit's note about the parts. */
+body.section-car.car-lift #parts-callout {
+  display: none;
+}
+
+body.section-car.car-lift .view-tools .tool:has(#speed) {
+  display: flex;
+}
+
+.lift-speedo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 4px !important;
+}
+
+.lift-speedo p {
+  margin: 0;
+}
+
+.lift-kmh b {
+  display: block;
+  font-family: var(--display);
+  font-size: 44px;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.lift-kmh span,
+.lift-gear-now span,
+.lift-speedo-note {
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+.lift-speedo-note {
+  line-height: 1.15;
+}
+
+.lift-gear-now b {
+  font-family: var(--display);
+  font-size: 24px;
+  margin-left: 4px;
+}
+
+.lift-pedals {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: stretch;
+  gap: 4px 6px !important;
+}
+
+.lift-pedals .pedal {
+  grid-row: 1;
+  width: auto;
+  height: 100%;
+}
+
+.lift-pedals .pedal-text {
+  font-size: 12.5px;
+}
+
+.lift-pedals .pedal-text small {
+  font-size: 10.5px;
+}
+
+.lift-pedals .latch {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.lift-brake .pedal-fill {
+  background: linear-gradient(0deg, #c0392b, #e0614f);
+}
+
+.lift-clutch .pedal-fill {
+  background: linear-gradient(0deg, #4f7f8c, #7fb3c0);
+}
+
+.lift-gears {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lift-gears button {
+  min-width: 34px;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lift-gears button[aria-pressed='true'],
+.lift-wheel-brake[aria-pressed='true'],
+.lift-auto-clutch[aria-pressed='true'] {
+  background: var(--ignition);
+  border-color: var(--ignition);
+  color: var(--petrol-deep);
+}
+
+.lift-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lift-short {
+  display: none;
+}
+
+.lift-gears-col {
+  gap: 6px !important;
+}
+
+.lift-wheels {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content max-content max-content max-content;
+  gap: 1px 12px;
+  font-size: 13.5px;
+}
+
+.lift-wheels > div {
+  display: contents;
+}
+
+.lift-wheels dt {
+  color: var(--bone-dim);
+}
+
+.lift-wheels dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lift-caption {
+  position: absolute;
+  z-index: 6;
+  left: calc(var(--stage-left, 0px) + 16px);
+  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 10px);
+  max-width: min(370px, calc(100vw - var(--panel-w, 0px) - 32px));
+  padding: 10px 14px 12px;
+  background: rgba(8, 28, 35, 0.86);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  pointer-events: auto;
+}
+
+.lift-caption[hidden] {
+  display: none;
+}
+
+.lift-caption h2 {
+  margin: 0 0 4px;
+  font-family: var(--display);
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.lift-caption p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+@media (max-width: 1240px) {
+  body.section-car.car-lift .dash {
+    grid-template-columns: 158px 170px 130px 214px minmax(220px, 1fr);
+  }
+
+  .lift-pedals .pedal-text {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 860px) {
+  body.section-car.car-lift {
+    --dash-h: 214px;
+  }
+
+  /* On a phone: the start, the speed and the pedals in a row, the gears and the wheels' figures under them. */
+  body.section-car.car-lift .dash {
+    grid-template-columns: minmax(0, 1fr) 92px 150px;
+    grid-template-rows: 84px minmax(0, 1fr);
+  }
+
+  .lift-control .volume-row input {
+    display: none;
+  }
+
+  .lift-control {
+    flex-direction: row !important;
+    align-items: center;
+  }
+
+  .lift-control .ignition {
+    flex: 1;
+  }
+
+  body.section-car.car-lift .dash > .lift-tacho {
+    display: none;
+  }
+
+  body.section-car.car-lift .dash > section {
+    padding: 6px 8px;
+  }
+
+  .lift-pedals {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+  }
+
+  .lift-gears-col {
+    grid-column: 1 / span 2;
+    border-top: 1px solid var(--rule);
+    gap: 4px !important;
+  }
+
+  .lift-kmh b {
+    font-size: 34px;
+  }
+
+  .lift-speedo-note {
+    display: none;
+  }
+
+  .lift-gears {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .lift-gears button {
+    min-width: 0;
+    flex: 1;
+    padding: 3px 0;
+    font-size: 13px;
+  }
+
+  .lift-buttons {
+    flex-wrap: nowrap;
+  }
+
+  .lift-buttons .btn {
+    padding: 4px 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* The wheel brake's short name: both buttons in one row beside the gears. */
+  .lift-long {
+    display: none;
+  }
+
+  .lift-short {
+    display: inline;
+  }
+
+  /* Three pedals in a phone's column: their names run up them, as on a narrow pedal box. */
+  .lift-pedals .pedal-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 13px;
+  }
+
+  .lift-pedals .pedal-text small {
+    margin: 0 4px 0 0;
+  }
+
+  .lift-gear-now b {
+    font-size: 20px;
+  }
+
+  /* The case's speed is the wheels' mean, which the caption names: two columns of three rows on a phone. */
+  .lift-wheels {
+    grid-template-columns: max-content max-content;
+    font-size: 12px;
+    gap: 0 10px;
+  }
+
+  .lift-wheels > div:has(#lift-case) {
+    display: none;
+  }
+
+  .lift-caption {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 4px);
+    padding: 6px 10px 8px;
+  }
+
+  .lift-caption h2 {
+    display: none;
+  }
+
+  .lift-caption p {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+}

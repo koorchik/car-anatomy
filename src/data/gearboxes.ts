@@ -11,6 +11,7 @@ import { CVT } from './gearboxes/cvt.ts';
 import { POWER_SPLIT } from './gearboxes/power-split.ts';
 import { AWD_GEARBOXES } from './gearboxes/awd.ts';
 import { SEQUENTIAL } from './gearboxes/sequential.ts';
+import { DCT } from './gearboxes/dct.ts';
 
 export const GEARBOX_PAGES: GearboxPage[] = [
   MANUAL_RWD,
@@ -19,6 +20,7 @@ export const GEARBOX_PAGES: GearboxPage[] = [
   CVT,
   POWER_SPLIT,
   SEQUENTIAL,
+  DCT,
 ];
 
 /** Records without a page: real tooth counts the derivation and the designer are calibrated on. */
