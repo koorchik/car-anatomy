@@ -15,6 +15,7 @@
 
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
+import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
@@ -45,6 +46,8 @@ export interface VehicleLoadSpec {
   ripple?: boolean;
   /** The meshes' whine (gear-whine.ts, stage K5); absent: the box makes no whine. */
   whine?: WhineSpec;
+  /** The loose gears' rattle (gear-rattle.ts, stage 18b); absent: they make none. */
+  rattle?: RattleSpec;
 }
 
 export type VehicleCommand =
@@ -113,6 +116,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   private sum = { samples: 0, seconds: 0, crankNm: 0, wheelNm: 0 };
   /** The meshes' whine, when the spec has it. */
   readonly whine: GearWhine | null;
+  /** The loose gears' rattle, when the spec has it. */
+  readonly rattle: GearRattle | null;
 
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
@@ -123,6 +128,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.damper < 0) throw new Error('vehicle: the drivetrain has no spring on the crank slot (anchorCrank)');
     this.control = new ManualControl(spec.control);
     this.whine = spec.whine ? new GearWhine(spec.whine) : null;
+    this.rattle = spec.rattle ? new GearRattle(spec.rattle) : null;
   }
 
   active(): boolean {
@@ -154,6 +160,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     s.anchorSpeed[CRANK_SLOT] = input.omega;
     this.control.step(s, veh.bus, input, dt);
     veh.step(dt);
+    this.rattle?.update(s, dt);
     const S = s.core.springs;
     // springApplied is what the damper passed to its anchor, the crank; braking the crank is positive here.
     const t = this.torque;
@@ -174,6 +181,18 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (whine) {
       const c = this.control;
       sound.whine = whine.update(this.vehicle.solver, holdingGear(this.vehicle.solver, c.sleeve, c.spec.gears));
+    }
+    const rattle = this.rattle;
+    if (rattle && rattle.impacts > 0) {
+      sound.rattle = (sound.rattle ?? 0) + rattle.impactSpeed;
+      rattle.impactSpeed = 0;
+      rattle.impacts = 0;
+    }
+    const s = this.vehicle.solver;
+    if (s.lashHits > 0) {
+      sound.lashJ = (sound.lashJ ?? 0) + s.lashEnergy;
+      s.lashEnergy = 0;
+      s.lashHits = 0;
     }
     return sound;
   }
@@ -277,5 +296,6 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.whine) this.whine.spur = v[3] === 1;
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
+    this.rattle?.reset();
   }
 }
