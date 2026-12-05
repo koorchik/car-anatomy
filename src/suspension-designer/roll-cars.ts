@@ -48,14 +48,22 @@ export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): Chassis
 /** Whether the whole-chassis 3D (roll-model.ts) draws both axles of a design: it takes independent corners only, so
  *  a beam or a solid axle (the Tatra 11's front) has no model there yet. */
 export function drawsBothAxles(design: ChassisDesign): boolean {
-  try {
-    designCorner(design, 'F');
-    designCorner(design, 'R');
-    return true;
-  } catch {
-    return false;
+  let draws = DRAWS.get(design);
+  if (draws === undefined) {
+    try {
+      designCorner(design, 'F');
+      designCorner(design, 'R');
+      draws = true;
+    } catch {
+      draws = false;
+    }
+    DRAWS.set(design, draws);
   }
+  return draws;
 }
+
+/** drawsBothAxles by design (the page cars' designs are frozen objects; building their corners takes a few ms). */
+const DRAWS = new WeakMap<ChassisDesign, boolean>();
 
 /** The car a whole-chassis scene shows for a page and car: the car itself when the 3D draws it, otherwise `typical`
  *  in its place (and `substituted` names the car left out, for the caption). */

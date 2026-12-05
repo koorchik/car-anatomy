@@ -32,6 +32,15 @@ const PAST_LIMIT = 15;
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 
+/** The axis labels, formatted once each: the chart draws every frame, and toLocaleString is slow for that. */
+const labels = new Map<string, string>();
+const label = (v: number, digits: number): string => {
+  const key = `${numberLocale} ${digits} ${v}`;
+  let s = labels.get(key);
+  if (s === undefined) labels.set(key, (s = fmt(v, digits)));
+  return s;
+};
+
 export const HANDLING_COLORS = { run: '#ff9b3d', fit: 'rgba(236, 230, 214, 0.85)', base: 'rgba(236, 230, 214, 0.45)', factory: 'rgba(124, 196, 255, 0.75)' };
 
 export class HandlingChart {
@@ -110,14 +119,14 @@ export class HandlingChart {
     ctx.strokeRect(left, top, pw, ph);
     ctx.fillStyle = 'rgba(236, 230, 214, 0.6)';
     ctx.textAlign = 'right';
-    ctx.fillText(fmt(hi, 0), left - 4, top - 1);
+    ctx.fillText(label(hi, 0), left - 4, top - 1);
     ctx.textBaseline = 'bottom';
-    ctx.fillText(fmt(lo, 0), left - 4, top + ph + 1);
+    ctx.fillText(label(lo, 0), left - 4, top + ph + 1);
     ctx.textBaseline = 'top';
     ctx.textAlign = 'center';
     ctx.fillText(t('бокове прискорення, g'), left + pw / 2, top + ph + 1);
     ctx.textAlign = 'right';
-    ctx.fillText(fmt(xMax, 1), left + pw, top + ph + 1);
+    ctx.fillText(label(xMax, 1), left + pw, top + ph + 1);
     const X = (a: number): number => left + (a / G / xMax) * pw;
     const Y = (v: number): number => top + ((hi - v * DEG) / (hi - lo)) * ph;
     ctx.save();
