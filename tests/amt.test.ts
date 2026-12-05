@@ -12,7 +12,7 @@ import { gearboxById, GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { shiftComparison, type ShiftRun } from '../src/drivetrain/amt-lab.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
-import { AMT_STEPS, shiftTimeS, tractionGapS } from '../src/drivetrain/control/amt.ts';
+import { AMT_PHASES, AMT_STEPS, shiftTimeS, tractionGapS } from '../src/drivetrain/control/amt.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { synthConfig } from '../src/audio/synth.ts';
 import { DriveStory, defaultStory } from '../src/drivetrain/drive-story.ts';
@@ -95,8 +95,9 @@ describe('the actuator across threads', () => {
       sim.step(dt);
     }
     expect(load.amt!.phase).toBe('sync');
+    const mid = structuredClone(load.snapshot());
     const copy = new VehicleLoad(spec);
-    copy.restore(structuredClone(load.snapshot()));
+    copy.restore(mid);
     expect(copy.engineRequest()).toEqual(load.engineRequest());
     const input: CrankInput = { omega: 0, pedal: 1, engineNm: 0, engineInertia: cd.map.inertia, state: 'running' };
     for (let i = 0; i < 600; i++) {
@@ -107,6 +108,15 @@ describe('the actuator across threads', () => {
       expect(copy.engineRequest()).toEqual(load.engineRequest());
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
+    // The switch moved during a shift: the shift runs to its end with the actuator, then the driver has the box.
+    const third = new VehicleLoad(spec);
+    third.restore(mid);
+    third.command({ kind: 'vehicle', action: 'amt', on: false });
+    expect(third.amt!.on).toBe(true);
+    for (let i = 0; i < 2000 && third.amt!.active; i++) third.step({ ...input, omega: third.crankSpeed }, dt);
+    expect(third.amt!.active).toBe(false);
+    expect(third.amt!.on).toBe(false);
+    expect(third.control.sleeve).toBe(third.amt!.to);
   }, 60_000);
 });
 
@@ -115,6 +125,7 @@ describe('a 2→3 at full throttle', () => {
     const { amt } = comparison();
     const t = gearboxById(BOX)!.amt!.timing;
     expect(amt.steps.map((s) => s.phase)).toEqual(AMT_STEPS.map((s) => s.phase));
+    expect(AMT_STEPS.map((s) => s.phase)).toEqual(AMT_PHASES.slice(1));
     const dt = 1 / 2000;
     for (const [i, step] of AMT_STEPS.entries()) {
       const ran = amt.steps[i]!.s;

@@ -84,6 +84,8 @@ export class AmtControl {
   readonly spec: AmtSpec;
   /** The shifts are the actuator's (on) or the driver's own lever and pedal (off, the manual control alone). */
   on = false;
+  /** What the switch last asked for: a shift running finishes as it began, and `on` follows once it is done. */
+  wantOn = false;
   phase: AmtPhase = 'idle';
   /** Seconds into the present step. */
   time = 0;
@@ -105,6 +107,12 @@ export class AmtControl {
   /** A shift is running: the actuator has the clutch, the sleeves and the engine's torque. */
   get active(): boolean {
     return this.phase !== 'idle';
+  }
+
+  /** The switch: on at once when no shift runs, otherwise when the running one is done. */
+  setOn(on: boolean): void {
+    this.wantOn = on;
+    if (!this.active) this.on = on;
   }
 
   /** Sets the solver's clutch and sleeve commands and the brakes for the coming step, through `m` when no shift runs. */
@@ -148,10 +156,15 @@ export class AmtControl {
     this.time = 0;
   }
 
-  /** The step after the present one, entered once its time is up. */
+  /** The step after the present one, entered once its time is up (AMT_PHASES lists the steps in order after idle). */
   private next(): void {
-    const at = AMT_STEPS.findIndex((x) => x.phase === this.phase);
-    this.enter(at < 0 || at === AMT_STEPS.length - 1 ? 'idle' : AMT_STEPS[at + 1]!.phase);
+    const at = AMT_PHASES.indexOf(this.phase);
+    this.enter(at <= 0 || at === AMT_PHASES.length - 1 ? 'idle' : AMT_PHASES[at + 1]!);
+  }
+
+  /** Share of a step of `span` s done, 0…1. */
+  private share(span: number): number {
+    return span > 0 ? Math.min(1, this.time / span) : 1;
   }
 
   private advance(m: ManualControl, s: DrivetrainSolver, dt: number): void {
@@ -160,14 +173,13 @@ export class AmtControl {
     const oldGear = sp.gears[this.from]!;
     const newGear = sp.gears[this.to]!;
     this.time += dt;
-    const share = (span: number): number => (span > 0 ? Math.min(1, this.time / span) : 1);
     switch (this.phase) {
       case 'torque-down':
         m.phase = 'engaged';
         if (this.time >= T.torqueDownS) this.next();
         break;
       case 'clutch-open':
-        this.clamp = 1 - share(T.clutchOpenS);
+        this.clamp = 1 - this.share(T.clutchOpenS);
         m.phase = 'opening';
         if (this.time >= T.clutchOpenS) this.next();
         break;
@@ -201,7 +213,7 @@ export class AmtControl {
         const c = sp.clutch;
         const E = s.core.elements;
         const hold = Math.min(1, Math.max(this.startNm, CLOSE_FLOOR * this.spec.peakNm) / (E.muKinetic[c]! * E.scale[c]!));
-        this.clamp = hold * share(T.clutchCloseS);
+        this.clamp = hold * this.share(T.clutchCloseS);
         m.phase = 'closing';
         const locked = s.state[sp.clutch] === LOCKED;
         if ((this.time >= T.clutchCloseS && locked) || this.time >= T.clutchCloseS + LOCK_WAIT_S) {
@@ -231,6 +243,7 @@ export class AmtControl {
       m.sleeve = this.to;
       m.phase = 'engaged';
       m.clamp = 1;
+      this.on = this.wantOn;
     }
   }
 
@@ -296,7 +309,7 @@ export class AmtControl {
     out[o + 5] = this.startNm;
     out[o + 6] = this.clamp;
     out[o + 7] = this.lastOmega;
-    out[o + 8] = 0;
+    out[o + 8] = this.wantOn ? 1 : 0;
   }
 
   restore(from: Float64Array, o: number): void {
@@ -308,5 +321,6 @@ export class AmtControl {
     this.startNm = from[o + 5]!;
     this.clamp = from[o + 6]!;
     this.lastOmega = from[o + 7]!;
+    this.wantOn = from[o + 8]! !== 0;
   }
 }

@@ -199,7 +199,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
         if (!cmd.on) c.blip = 0;
         break;
       case 'amt':
-        if (this.amt && !this.amt.active) this.amt.on = cmd.on;
+        this.amt?.setOn(cmd.on);
         break;
       case 'brake':
         c.brake = Math.min(1, Math.max(0, cmd.value));
