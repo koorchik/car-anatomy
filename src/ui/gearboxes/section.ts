@@ -394,7 +394,7 @@ export class GearboxSection implements Section {
     const facts = car ? engineFacts(car.engine) : undefined;
     const engineName = facts?.engineCode ? facts.engineCode : d.engine.spec.example;
     this.el('gbx-title').textContent = layout.title;
-    this.el('gbx-steps').innerHTML = pageStepsHtml(GEARBOX_PAGES.filter((p) => GEARBOX_PAGES_SHOWN.includes(p.id)), record.id);
+    this.el('gbx-steps').innerHTML = pageStepsHtml(GEARBOX_PAGES_SHOWN.map((id) => ({ id })), record.id);
     this.el('gbx-nav').innerHTML = variantListHtml(d.page, record.id);
     this.showVariant();
     this.el('gbx-demo-open').hidden = !layout.demo;
