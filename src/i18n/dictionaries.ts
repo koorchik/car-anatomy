@@ -1,0 +1,67 @@
+// Every English dictionary but UI_EN, which t.ts carries itself: its name and its module. The loader of a lazy chunk
+// registers the dictionaries the chunk's code needs before the chunk itself loads (withDictionaries), and only in
+// English: t() at the chunk's module level then finds its text, and a Ukrainian visitor downloads none of it.
+// tests/i18n.test.ts reads this list and checks, for every file the site loads, that the dictionaries registered
+// before it can run hold all of its text.
+
+import { registerDictionary, type Dictionary } from './english.ts';
+import { locale } from './locale.ts';
+
+export interface DictionaryModule {
+  /** The source file, for the tests and the bundle report. */
+  module: string;
+  load(): Promise<Dictionary>;
+}
+
+export const DICTIONARIES = {
+  /** The engine pages: catalogue, article, dash, systems card, and what the lazy features show before they load. */
+  engines: { module: 'src/i18n/en/engine-ui.ts', load: () => import('./en/engine-ui.ts').then((m) => m.ENGINE_UI_EN) },
+  designer: { module: 'src/i18n/en/designer.ts', load: () => import('./en/designer.ts').then((m) => m.DESIGNER_EN) },
+  presets: { module: 'src/i18n/en/presets.ts', load: () => import('./en/presets.ts').then((m) => m.PRESETS_EN) },
+  dyno: { module: 'src/i18n/en/dyno.ts', load: () => import('./en/dyno.ts').then((m) => m.DYNO_EN) },
+  systems: { module: 'src/i18n/en/systems.ts', load: () => import('./en/systems.ts').then((m) => m.SYSTEMS_EN) },
+  lubrication: { module: 'src/i18n/en/lubrication.ts', load: () => import('./en/lubrication.ts').then((m) => m.LUBRICATION_EN) },
+  'gearbox-parts': { module: 'src/i18n/en/gearbox-parts.ts', load: () => import('./en/gearbox-parts.ts').then((m) => m.GEARBOX_PARTS_EN) },
+  suspension: { module: 'src/i18n/en/suspension.ts', load: () => import('./en/suspension.ts').then((m) => m.SUSPENSION_EN) },
+  'suspension-macpherson': { module: 'src/i18n/en/suspension-macpherson.ts', load: () => import('./en/suspension-macpherson.ts').then((m) => m.SUSPENSION_MACPHERSON_EN) },
+  'suspension-double-wishbone': { module: 'src/i18n/en/suspension-double-wishbone.ts', load: () => import('./en/suspension-double-wishbone.ts').then((m) => m.SUSPENSION_DOUBLE_WISHBONE_EN) },
+  'suspension-multilink': { module: 'src/i18n/en/suspension-multilink.ts', load: () => import('./en/suspension-multilink.ts').then((m) => m.SUSPENSION_MULTILINK_EN) },
+  'suspension-trailing-arm': { module: 'src/i18n/en/suspension-trailing-arm.ts', load: () => import('./en/suspension-trailing-arm.ts').then((m) => m.SUSPENSION_TRAILING_ARM_EN) },
+  'suspension-semi-trailing': { module: 'src/i18n/en/suspension-semi-trailing.ts', load: () => import('./en/suspension-semi-trailing.ts').then((m) => m.SUSPENSION_SEMI_TRAILING_EN) },
+  'suspension-swing-axle': { module: 'src/i18n/en/suspension-swing-axle.ts', load: () => import('./en/suspension-swing-axle.ts').then((m) => m.SUSPENSION_SWING_AXLE_EN) },
+  'suspension-twist-beam': { module: 'src/i18n/en/suspension-twist-beam.ts', load: () => import('./en/suspension-twist-beam.ts').then((m) => m.SUSPENSION_TWIST_BEAM_EN) },
+  'suspension-live-axle': { module: 'src/i18n/en/suspension-live-axle.ts', load: () => import('./en/suspension-live-axle.ts').then((m) => m.SUSPENSION_LIVE_AXLE_EN) },
+  'suspension-de-dion': { module: 'src/i18n/en/suspension-de-dion.ts', load: () => import('./en/suspension-de-dion.ts').then((m) => m.SUSPENSION_DE_DION_EN) },
+  'suspension-pushrod': { module: 'src/i18n/en/suspension-pushrod.ts', load: () => import('./en/suspension-pushrod.ts').then((m) => m.SUSPENSION_PUSHROD_EN) },
+  /** The gearbox pages: the table, its dash, the settings panel, the article's frame and the demonstrations. */
+  gearboxes: { module: 'src/i18n/en/gearbox-ui.ts', load: () => import('./en/gearbox-ui.ts').then((m) => m.GEARBOX_UI_EN) },
+  /** The planetary automatic's page: its dash, lever diagram, matrix, demonstration and part cards. */
+  'gearbox-automatic': { module: 'src/i18n/en/gearbox-automatic-ui.ts', load: () => import('./en/gearbox-automatic-ui.ts').then((m) => m.GEARBOX_AUTOMATIC_UI_EN) },
+  /** The power-split hybrid's page: its dash, nomogram, demonstration 13, article frame and part cards. */
+  'gearbox-power-split': { module: 'src/i18n/en/gearbox-power-split-ui.ts', load: () => import('./en/gearbox-power-split-ui.ts').then((m) => m.GEARBOX_POWER_SPLIT_UI_EN) },
+  /** The synchronizer's lab on the manual page (demonstration 4). */
+  'gearbox-synchro': { module: 'src/i18n/en/gearbox-synchro.ts', load: () => import('./en/gearbox-synchro.ts').then((m) => m.GEARBOX_SYNCHRO_EN) },
+  /** The CVT's page: its dash, the run's chart and figures, demonstration 12 and the part cards of its model. */
+  'gearbox-cvt': { module: 'src/i18n/en/gearbox-cvt-ui.ts', load: () => import('./en/gearbox-cvt-ui.ts').then((m) => m.GEARBOX_CVT_UI_EN) },
+  'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
+  car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
+  'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
+  'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },
+  /** The tyre scene of the suspension page and the cards of the cut tyre. */
+  'suspension-tyre': { module: 'src/i18n/en/suspension-tyre.ts', load: () => import('./en/suspension-tyre.ts').then((m) => m.SUSPENSION_TYRE_EN) },
+} satisfies Record<string, DictionaryModule>;
+
+export type DictionaryName = keyof typeof DICTIONARIES;
+
+/**
+ * Loads a chunk after its dictionaries. Name every dictionary the chunk's code needs, those of the section around it
+ * included: the loader may start the chunk alongside its section. `load` must be `() => import('…')` written out, so
+ * that the test of the dictionaries can follow it.
+ */
+export async function withDictionaries<T>(names: readonly DictionaryName[], load: () => Promise<T>): Promise<T> {
+  if (locale === 'en') {
+    const dicts = await Promise.all(names.map((name) => DICTIONARIES[name].load()));
+    names.forEach((name, i) => registerDictionary(name, dicts[i]!));
+  }
+  return load();
+}

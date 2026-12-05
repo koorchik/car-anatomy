@@ -27,6 +27,9 @@ export const GEARBOX_PARTS_EN: Record<string, string> = {
   'Вінець включення': 'Dog ring',
   'Дрібні зубці збоку шестерні. На них насувається муфта, і шестерня стає одним цілим із валом.':
     'Small teeth on the side of a gear. The sleeve slides over them, and the gear becomes one with the shaft.',
+  'Сухар синхронізатора': 'Synchronizer strut',
+  'Підпружинений сухар у пазу маточини. Муфта, сходячи з нейтралі, штовхає ним кільце до конуса, і кільце повертається в блокувальне положення ще до того, як фаски муфти дійдуть до нього.':
+    'A spring-loaded key in a slot of the hub. As the sleeve leaves neutral it pushes the ring onto the cone with it, and the ring turns into its blocking position before the sleeve\'s chamfers reach it.',
   'Вилка перемикання': 'Shift fork',
   'Охоплює муфту в її канавці й зсуває її вздовж вала, коли водій рухає важіль.': 'It rides in the sleeve’s groove and slides the sleeve along the shaft when the driver moves the lever.',
   'Шток вилки': 'Shift rail',

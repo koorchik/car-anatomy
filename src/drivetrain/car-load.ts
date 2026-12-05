@@ -7,7 +7,7 @@ import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { CRANK_SLOT, type VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { buildCarDrive, CLUTCH, PROPSHAFT, type CarDrive } from './car-model.ts';
+import { CLUTCH, PROPSHAFT, type CarDrive } from './car-model.ts';
 import type { ManualSpec } from './control/manual.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
 import { stableStep } from './modes.ts';
@@ -26,7 +26,7 @@ const BALANCE_G = 0.8;
  * Brake torque each wheel holds with the pedal floored, N·m: BRAKE_FLOORED_G of the car's weight at the tyres, split
  * front to rear as the axle loads are at BALANCE_G (static share plus the transfer h/L·a/g).
  */
-export function brakeTorques(cd: CarDrive): number[] {
+export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>): number[] {
   const { car } = cd;
   const front = Math.min(0.9, car.body.frontShare + (cgHeightM(car) / car.body.wheelbaseM) * BALANCE_G);
   const force = BRAKE_FLOORED_G * drivingMassKg(car) * G;
@@ -40,9 +40,14 @@ export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
     kind: 'manual',
     clutch: elementIndex(core, CLUTCH),
     input: memberIndex(core, cd.box.spec.input),
+    output: memberIndex(core, cd.box.spec.output),
     gears: cd.box.states
       .filter((s) => s.kind === 'gear' && s.ratio !== null)
-      .map((s) => ({ name: s.name, element: elementIndex(core, s.closed[0]!), ratio: s.ratio! })),
+      .map((s) => {
+        const element = cd.draft.elements.find((e) => e.id === s.closed[0]);
+        const synchro = element?.kind === 'synchro' ? element.synchro : undefined;
+        return { name: s.name, element: elementIndex(core, s.closed[0]!), ratio: s.ratio!, ...(synchro ? { synchro } : {}) };
+      }),
     sleeveN: RUN.sleeveN,
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
@@ -63,6 +68,3 @@ export function vehicleLoadSpec(cd: CarDrive): VehicleLoadSpec {
     maxStepS: Math.min(0.001, stableStep(core)),
   };
 }
-
-/** A catalogue car's load by its id. */
-export const carLoadSpec = (carId: string): VehicleLoadSpec => vehicleLoadSpec(buildCarDrive(carId));

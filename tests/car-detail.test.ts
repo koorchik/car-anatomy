@@ -1,0 +1,113 @@
+// Detail levels of the whole car (stage C1c; the whole-car plan, performance budget), without WebGL. In the overview the
+// gearbox, the axles and the engine leave out their focus-only parts, and a model comes back whole while a system with
+// parts in it is in focus; only big bodies cast shadows; each axle draws its subframe and its towers as one mesh apiece.
+// The draw calls of a frame are about the meshes drawn plus the shadow casters (one material a mesh), so the plan's
+// budget is checked here on that count for every car of the overview; the browser check reads the renderer's own.
+
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import type { CarSystem } from '../src/vehicle/car-systems.ts';
+
+const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+
+const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
+const { bigBody, drawn, focusOnly, LEFT_OUT_LAYER } = await import('../src/scene/car/detail.ts');
+
+/** The plan's budget for the overview of a car in the X-ray: a desktop with shadows, a phone without. */
+const BUDGET = { meshes: 450, callsWithShadows: 600, phoneCalls: 250 };
+
+const keyOf = (o: THREE.Object3D): string | undefined => (o.userData.part as string | undefined) ?? (o.userData.partOf as string[] | undefined)?.[0];
+
+const meshesUnder = (root: THREE.Object3D): THREE.Mesh[] => {
+  const out: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) out.push(o as THREE.Mesh);
+  });
+  return out;
+};
+
+/** What a frame draws: the meshes the camera sees and those of them that cast a shadow. */
+function frameCount(root: THREE.Object3D): { meshes: number; casters: number } {
+  let meshes = 0;
+  let casters = 0;
+  for (const mesh of meshesUnder(root)) {
+    if (!drawn(mesh)) continue;
+    meshes++;
+    if (mesh.castShadow) casters++;
+  }
+  return { meshes, casters };
+}
+
+describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
+  const car = new CarAssembly(carInputs(id));
+  const focusOnlyOf = (root: THREE.Object3D): THREE.Mesh[] => meshesUnder(root).filter((m) => focusOnly(keyOf(m) ?? ''));
+
+  it('leaves the focus-only parts of the gearbox, the axles and the engine out of the overview', () => {
+    for (const root of [car.gearboxModel.group, car.chassisModel.front.group, car.chassisModel.rear.group, car.engineModel.group]) {
+      const parts = focusOnlyOf(root);
+      expect(parts.length).toBeGreaterThan(0);
+      for (const mesh of parts) expect(mesh.layers.isEnabled(0), keyOf(mesh)).toBe(false);
+      expect(parts.every((mesh) => mesh.layers.isEnabled(LEFT_OUT_LAYER))).toBe(true);
+    }
+  });
+
+  it('brings a model whole while a system with parts in it is in focus, and leaves it out again after', () => {
+    const cases: Array<[CarSystem, THREE.Object3D[], THREE.Object3D[]]> = [
+      ['gearbox', [car.gearboxModel.group], [car.chassisModel.front.group, car.engineModel.group]],
+      ['halfshafts', [car.gearboxModel.group], [car.engineModel.group]],
+      ['front-suspension', [car.chassisModel.front.group], [car.chassisModel.rear.group, car.gearboxModel.group]],
+      ['wheels', [car.chassisModel.front.group, car.chassisModel.rear.group], [car.gearboxModel.group, car.engineModel.group]],
+      ['engine', [car.engineModel.group], [car.gearboxModel.group, car.chassisModel.rear.group]],
+    ];
+    for (const [system, whole, out] of cases) {
+      car.focusSystem(system);
+      for (const root of whole) for (const mesh of focusOnlyOf(root)) expect(mesh.layers.isEnabled(0), `${system}: ${keyOf(mesh)}`).toBe(true);
+      for (const root of out) for (const mesh of focusOnlyOf(root)) expect(mesh.layers.isEnabled(0), `${system}: ${keyOf(mesh)}`).toBe(false);
+      car.focusSystem(null);
+      for (const root of whole) for (const mesh of focusOnlyOf(root)) expect(mesh.layers.isEnabled(0)).toBe(false);
+    }
+  });
+
+  it('does not tint a part left out: the tint would draw it alone', () => {
+    car.highlightSystem('gearbox');
+    const tinted = meshesUnder(car.gearboxModel.group).filter((m) => m.children.some((c) => (c as THREE.Mesh).isMesh && c.renderOrder === 95));
+    expect(tinted.length).toBeGreaterThan(0);
+    for (const mesh of tinted) expect(focusOnly(keyOf(mesh) ?? ''), keyOf(mesh)).toBe(false);
+    car.focusSystem('gearbox');
+    car.highlightSystem('gearbox');
+    expect(focusOnlyOf(car.gearboxModel.group).some((m) => m.children.some((c) => c.renderOrder === 95))).toBe(true);
+    car.focusSystem(null);
+    car.highlightSystem(null);
+  });
+
+  it('lets only big bodies cast shadows, in every view', () => {
+    for (const view of ['solid', 'xray', 'mechanism'] as const) {
+      car.setView(view);
+      const casters = meshesUnder(car.group).filter((m) => m.castShadow);
+      for (const mesh of casters) expect(bigBody(mesh), `${view}: ${keyOf(mesh)}`).toBe(true);
+    }
+    car.setView('xray');
+  });
+
+  it('draws each axle subframe and its towers as one mesh apiece', () => {
+    for (const axle of [car.chassisModel.front, car.chassisModel.rear]) {
+      for (const part of ['subframe', 'body']) {
+        expect(meshesUnder(axle.group).filter((m) => keyOf(m) === `susp.${axle.which}.${part}`).length, `${axle.which} ${part}`).toBe(1);
+      }
+    }
+  });
+
+  it('stays within the draw calls of the plan in the overview, in every view', () => {
+    for (const view of ['xray', 'solid'] as const) {
+      car.setView(view);
+      const { meshes, casters } = frameCount(car.group);
+      expect(meshes, view).toBeLessThanOrEqual(BUDGET.meshes);
+      // The floor and the shadow pass on a desktop; a phone draws no shadow.
+      expect(meshes + casters + 1, view).toBeLessThanOrEqual(BUDGET.callsWithShadows);
+      expect(meshes, view).toBeLessThanOrEqual(BUDGET.phoneCalls);
+    }
+    car.setView('xray');
+  });
+});

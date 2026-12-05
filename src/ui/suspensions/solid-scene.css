@@ -1,0 +1,153 @@
+/* The solid-axle pages' rig (solid-scene.ts), under body.section-suspensions like suspensions.css. A solid-axle page
+ * (body.susp-solid-page) offers the rig and the roll scene only; the corner pages do not offer the rig. */
+
+body.section-suspensions.susp-scene-axle {
+  --dash-h: 196px;
+}
+
+body.section-suspensions:not(.susp-scene-axle) .susp-only-axle {
+  display: none;
+}
+
+/* The rig shows the whole axle: the corner's overlays and its setup are not its. */
+body.susp-scene-axle .susp-checks,
+body.susp-scene-axle .susp-setup {
+  display: none;
+}
+
+/* The solid-axle page's scenes are scenesOf(true) in scenes.ts: every other button of the switch goes. */
+body.susp-solid-page #susp-scene button:not([data-v='axle']):not([data-v='roll']),
+body.section-suspensions:not(.susp-solid-page) #susp-scene button[data-v='axle'] {
+  display: none;
+}
+
+.susp-solid-tool input[type='range'] {
+  width: 130px;
+}
+
+.susp-solid-tool output {
+  font-variant-numeric: tabular-nums;
+}
+
+.susp-dash.susp-solid-dash {
+  grid-template-columns: 200px minmax(260px, 1fr) minmax(300px, 380px);
+}
+
+.susp-solid-dash .susp-number dt {
+  white-space: normal;
+}
+
+.susp-solid-dash .susp-number dd {
+  white-space: nowrap;
+}
+
+.susp-solid-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.susp-solid-controls h3 {
+  margin-bottom: 0;
+}
+
+.susp-solid-controls > .btn {
+  align-self: flex-start;
+}
+
+.susp-solid-locator {
+  flex-wrap: wrap;
+}
+
+dl.susp-solid-numbers-phone,
+.susp-solid-bind-short {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body.section-suspensions.susp-scene-axle {
+    --dash-h: 200px;
+  }
+
+  .susp-solid-tool .tool-label {
+    display: inline;
+  }
+
+  .susp-solid-tool input[type='range'] {
+    width: min(130px, calc(100vw - 230px));
+  }
+
+  /* The chart over the buttons; the numbers go to the panel. */
+  .susp-dash.susp-solid-dash {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 44px;
+  }
+
+  .susp-solid-dash > .susp-dash-chart {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .susp-solid-dash > .susp-dash-event {
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px;
+    border-right: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .susp-solid-dash > .susp-dash-event .btn {
+    width: auto;
+  }
+
+  .susp-solid-dash .susp-dash-what {
+    display: none;
+  }
+
+  .susp-solid-bind-short {
+    display: inline;
+    margin-left: auto;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: #ffb36b;
+    white-space: nowrap;
+  }
+
+  .susp-solid-dash > .susp-dash-numbers {
+    display: none;
+  }
+
+  dl.susp-solid-numbers-phone {
+    display: flex;
+    margin: 0;
+    font-size: 13px;
+    gap: 3px;
+  }
+
+  .susp-solid-numbers-phone .susp-number {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .susp-solid-numbers-phone .susp-number dt {
+    white-space: normal;
+  }
+
+  .susp-solid-numbers-phone .susp-number dd {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+/* Eight rows on a de Dion: a little tighter than the other dashes. */
+.susp-solid-dash .susp-numbers {
+  gap: 1px;
+  font-size: 12.5px;
+}
+
+/* The rig opens a solid-axle page, so it comes first in the switch. */
+body.susp-solid-page #susp-scene button[data-v='axle'] {
+  order: -1;
+}

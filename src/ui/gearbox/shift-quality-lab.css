@@ -1,0 +1,111 @@
+/* The shift-quality lab's card (demonstration 10): the converter lab's card and chart classes, plus its own pieces. */
+.sq-lab .sq-cases {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 2px 0 6px;
+}
+
+.sq-lab .sq-cases button {
+  flex: 1 1 auto;
+  font-size: 12.5px;
+  padding: 4px 6px;
+}
+
+.sq-lab #sq-text {
+  font-size: 13px;
+}
+
+.sq-chart .sq-frame {
+  fill: none;
+  stroke: rgba(14, 42, 51, 0.15);
+}
+
+.sq-chart .sq-torque {
+  fill: rgba(224, 162, 27, 0.2);
+}
+
+.sq-chart .sq-inertia {
+  fill: rgba(29, 111, 159, 0.14);
+}
+
+.sq-chart .sq-phase-label {
+  font-size: 9.5px;
+}
+
+.sq-chart .sq-slip {
+  stroke: #2f7d3a;
+}
+
+.sq-chart .sq-cursor {
+  stroke: var(--petrol-deep);
+  stroke-width: 1.2;
+}
+
+.sq-kaist {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  margin: 0 0 6px;
+}
+
+.sq-kaist th,
+.sq-kaist td {
+  padding: 1px 4px;
+  text-align: right;
+}
+
+.sq-kaist tbody th {
+  text-align: left;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.sq-kaist thead th {
+  font-weight: 600;
+}
+
+.sq-kaist caption {
+  caption-side: bottom;
+  text-align: left;
+  font-size: 11px;
+  opacity: 0.75;
+  padding-top: 3px;
+}
+
+.sq-legend {
+  font-size: 12px !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: center;
+  margin: 0 0 4px;
+}
+
+.sq-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+.sq-legend i.sq-torque {
+  background: rgba(224, 162, 27, 0.45);
+}
+
+.sq-legend i.sq-inertia {
+  background: rgba(29, 111, 159, 0.35);
+}
+
+@media (max-width: 860px) {
+  /* The chart is the lab: on a phone it keeps its height, and the words scroll under it. */
+  .sq-lab .sq-chart svg {
+    max-height: 210px;
+  }
+
+  .sq-lab .sq-cases button {
+    font-size: 12px;
+    padding: 3px 4px;
+  }
+}

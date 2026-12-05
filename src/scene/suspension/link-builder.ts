@@ -34,6 +34,15 @@ const EYE_R = 0.2;
 const EYE_LENGTH = 0.36;
 const BUSH_R = 0.15;
 const BUSH_LENGTH = 0.44;
+/** Tube radius of a single pivot arm, which carries the hub: stouter than a wishbone's. */
+const RIGID_ARM_R = 0.22;
+/** A swing axle drawn as its tube round the shaft and the radius rod that keeps the tube from turning: their radii. */
+const AXLE_TUBE_R = 0.3;
+const RADIUS_ROD_R = 0.12;
+/** Radius of the housing of the swing axle's joint at the tube's inner end. */
+const AXLE_JOINT_R = 0.42;
+/** The part key of a swing axle's arm (templates/pivot.ts). */
+const SWING_AXLE_PART = 'susp.swing-axle';
 
 /** A wishbone: two tubes and a web from its bushes to its ball joint, turning about the bush axis. */
 export class ArmView {
@@ -55,22 +64,30 @@ export class ArmView {
 
   /**
    * `below`: the ball joint sits below the wheel centre, so its housing in the arm is under the ball and the stud goes
-   * up into the knuckle (a lower arm); otherwise the other way round. `radius`: of the arm's tubes.
+   * up into the knuckle (a lower arm); otherwise the other way round. `radius`: of the arm's tubes. `axleTube`: a swing
+   * axle's arm, drawn as the tube from its inner joint (`front`) to the hub and a radius rod from the second bush,
+   * without a web (the Beetle's and the Corvair's look).
    */
-  constructor(w: Wishbone, m: CornerMaterials, below: boolean, radius: number) {
+  constructor(w: Wishbone, m: CornerMaterials, below: boolean, radius: number, axleTube = false) {
     this.spec = w;
     this.front = toScene(w.front);
     this.rear = toScene(w.rear);
     this.ball0 = toScene(w.ball);
     this.ball.copy(this.ball0);
     this.axis = this.rear.clone().sub(this.front).normalize();
-    const web = webGeometry(this.front, this.rear, this.ball0, radius * 0.625);
-    this.arm = tag(new THREE.Mesh(merge([capsule(this.front, this.ball0, radius, radius * 0.9), capsule(this.rear, this.ball0, radius, radius * 0.9), web]), m.arm), w.part);
+    // A swing axle's inner end is its joint by the differential, not a rubber bush: a round housing on the tube, so
+    // a click on it reads the axle's card, which names the joint.
+    const legs = axleTube
+      ? [
+          capsule(this.front, this.ball0, AXLE_TUBE_R, AXLE_TUBE_R),
+          capsule(this.rear, this.ball0, RADIUS_ROD_R, RADIUS_ROD_R),
+          new THREE.SphereGeometry(AXLE_JOINT_R, 20, 14).translate(this.front.x, this.front.y, this.front.z),
+        ]
+      : [capsule(this.front, this.ball0, radius, radius * 0.9), capsule(this.rear, this.ball0, radius, radius * 0.9), webGeometry(this.front, this.rear, this.ball0, radius * 0.625)];
+    this.arm = tag(new THREE.Mesh(merge(legs), m.arm), w.part);
     const s = radius / 0.16;
-    this.bushes = tag(
-      new THREE.Mesh(merge([boss(this.front, this.axis, 0.32 * s, 0.62 * s, 20), boss(this.rear, this.axis, 0.34 * s, 0.7 * s, 20)]), m.rubber),
-      'susp.bush',
-    );
+    const rearBush = boss(this.rear, this.axis, 0.34 * s, 0.7 * s, 20);
+    this.bushes = tag(new THREE.Mesh(axleTube ? rearBush : merge([boss(this.front, this.axis, 0.32 * s, 0.62 * s, 20), rearBush]), m.rubber), 'susp.bush');
     // The housing in the arm on the far side of the ball from the knuckle, and the boot over the stud towards it.
     const away = below ? DOWN : UP;
     this.joint = tag(
@@ -194,11 +211,22 @@ export class LinkSet {
 
   /** `rodLengths`: the solver's length of each rod (scene units), in the order of `link.rods`. */
   constructor(link: CornerLinkage, rodLengths: number[], wheelCentreY: number, m: CornerMaterials) {
+    // A single pivot arm written as links (rigidArm): the arm is one stout piece with the hub, without a ball joint,
+    // and the links that only hold it to its axis are not drawn.
+    const hidden = new Set(link.rigidArm?.hidden ?? []);
     this.arms = link.wishbones.map((w) => {
       const below = toScene(w.ball).y < wheelCentreY;
-      return new ArmView(w, m, below, below ? 0.16 : 0.13);
+      const rigid = w.id === link.rigidArm?.arm;
+      const arm = new ArmView(w, m, below, rigid ? RIGID_ARM_R : below ? 0.16 : 0.13, rigid && w.part === SWING_AXLE_PART);
+      if (rigid) arm.joint.visible = false;
+      arm.object.visible = !hidden.has(w.id);
+      return arm;
     });
-    this.rods = link.rods.map((r, i) => new RodView(r, rodLengths[i]!, m));
+    this.rods = link.rods.map((r, i) => {
+      const rod = new RodView(r, rodLengths[i]!, m);
+      rod.object.visible = !hidden.has(r.id);
+      return rod;
+    });
     for (const arm of this.arms) {
       this.group.add(arm.object);
       this.drawn.push(...arm.drawn());
@@ -206,7 +234,7 @@ export class LinkSet {
     for (const rod of this.rods) {
       this.group.add(rod.object);
       this.drawn.push(rod.link);
-      if (!rod.tie) this.bushAt.push({ rod, y: () => 0 }, { rod, y: () => rod.length });
+      if (!rod.tie && !hidden.has(rod.spec.id)) this.bushAt.push({ rod, y: () => 0 }, { rod, y: () => rod.length });
     }
     if (this.bushAt.length > 0) {
       const geo = new THREE.CylinderGeometry(BUSH_R, BUSH_R, BUSH_LENGTH, 16).rotateX(Math.PI / 2);

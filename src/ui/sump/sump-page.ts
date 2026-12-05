@@ -5,6 +5,7 @@
 
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { DEFAULT_SUMP_CAR, genericCar, SUMP_CARS, sumpCarFor, type SumpCar } from '../../data/sump-cars.ts';
+import { sectorName, TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { isRotary, type Design } from '../../designer/design.ts';
 import { SUMP_NAMES } from '../../designer/lubrication.ts';
@@ -19,15 +20,16 @@ import { ACCUMULATOR_DEAD_L, ACCUMULATOR_L } from '../../lubrication/constants.t
 import { buildersRule } from '../../lubrication/bearings.ts';
 import { worstMoments, type OilMoment, type Phase } from '../../lubrication/events.ts';
 import type { LubeRun, LubeRunner, RiskBand } from '../../lubrication/run.ts';
-import { lapFor, oilRunner, setupFor, systemsWith, type OilChoice } from '../../lubrication/scenario.ts';
+import { DRIVELINE, lapFor, lapGearbox, lapZeroTo100, oilRunner, setupFor, systemsWith, type OilChoice } from '../../lubrication/scenario.ts';
 import type { EngineModel } from '../../scene/model-types.ts';
 import { router } from '../../shell/router.ts';
+import { formatRoute } from '../../shell/routes.ts';
 import type { Route } from '../../shell/routes.ts';
 import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-scene.ts';
 import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../../systems/oil.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
-import { TYRE_IDS, TYRES, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
+import { TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { nextTask } from '../next-task.ts';
 import { sumpArticleHtml } from './article.ts';
@@ -223,6 +225,8 @@ export class SumpPage {
   private readonly lines: HTMLElement[];
   private readonly flags: HTMLElement;
   private readonly rpmText: HTMLElement;
+  /** Which gearbox the lap drives and the car's top speed and 0–100 (stage K7). */
+  private readonly gearboxNote: HTMLElement;
 
   constructor(host: SumpHost) {
     this.host = host;
@@ -238,8 +242,9 @@ export class SumpPage {
     this.carSelect = el('select', 'sump-select');
     this.carSelect.addEventListener('change', () => this.pickCar(this.carSelect.value));
     carField.append(this.carSelect);
+    this.gearboxNote = el('p', 'note small sump-gearbox');
     this.kindField = segmented(t('Картер'), SUMP_KINDS.map((k) => [k, KIND_SHORT[k]]), (v) => this.choose({ kind: v as SumpKind }), 'sump-two');
-    this.tyreField = segmented(t('Шини'), TYRE_IDS.map((id) => [id, TYRES[id].name]), (v) => this.choose({ tyre: v as TyreId }));
+    this.tyreField = segmented(t('Шини'), TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
     this.oilField = segmented(t('Олива'), OIL_LEVELS.map(([v, text]) => [String(v), text]), (v) => this.choose({ oil: Number(v) }), 'sump-oil');
     this.placeField = segmented(t('Колодязь піддона'), WELL_PLACES.map((p) => [p, PLACE_TEXT[p]]), (v) => this.choose({ place: v as WellPlace }));
     this.accRow = el('label', 'check sump-check');
@@ -251,7 +256,7 @@ export class SumpPage {
     this.momentsList = el('div', 'sump-moments');
     const article = el('div', 'sump-article');
     article.innerHTML = sumpArticleHtml();
-    this.panel.append(carField, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList, article);
+    this.panel.append(carField, this.gearboxNote, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList, article);
 
     // Dash: playback, tachometer, pressure, g-g, map, strip chart and the bearings.
     const controls = el('section', 'sump-play');
@@ -471,9 +476,41 @@ export class SumpPage {
     const name = s.kind === 'car' ? (engineFacts(s.car.engineId)?.name ?? spec.example) : s.design.name;
     this.host.heading(title, t('{car} · {sump} · {mass} кг', { car: name, sump: SUMP_NAMES[this.sumpKind], mass: Math.round(this.car.massKg) }));
     this.trace = lapFor(this.designOf(s), this.publishedHp(s), this.car, this.tyre);
+    if (newEngine) this.renderGearbox();
     this.time = Math.min(this.time, this.trace.lapTime);
     this.gg.clear();
     this.startRun();
+  }
+
+  /**
+   * The lap's gearbox under the car's name: a car the gearbox section drives laps on its real gears (stage K7), with
+   * the gearbox page's top speed and 0–100; the others on the stand-in box. The 0–100 run comes a task later.
+   */
+  private renderGearbox(): void {
+    const s = this.source;
+    const box = lapGearbox(this.designOf(s), this.publishedHp(s), this.car);
+    const level = t('Модель кола: точкова маса з опором руху цього авто, перемикання без втрати часу.');
+    // The stand-in box knows no rev limiter of a governed car and no real gears: its top speed is not offered.
+    if (!box.gearbox) {
+      this.gearboxNote.textContent = `${t('На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, яке їздить у розділі «Коробки передач».', { gears: box.gears, eff: fmt(DRIVELINE.efficiency, 2) })} ${level}`;
+      return;
+    }
+    const [page, ...path] = box.gearbox.split('/');
+    const href = formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: { m: 'drive' } });
+    const car = this.car;
+    const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
+    // The model's figures beside the maker's: the gearbox section's standing start is tyre-limited and slower.
+    const p = box.published;
+    const maker = !p ? '' : p.zeroTo100S === null ? t('Виробник заявляє {kmh} км/год.', { kmh: fmt(p.vmaxKmh, 0) }) : t('Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.', { kmh: fmt(p.vmaxKmh, 0), s: fmt(p.zeroTo100S, 1) });
+    const render = (zeroTo100: number | null | undefined): void => {
+      const start = zeroTo100 === undefined ? t('0–100 км/год: рахую…') : zeroTo100 === null ? '' : t('0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.', { s: fmt(zeroTo100, 1) });
+      this.gearboxNote.innerHTML = `${t('На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.', { name: box.name ?? '', gears: box.gears, href })} ${vmax} ${start} ${maker} ${level}`;
+    };
+    render(undefined);
+    nextTask(() => {
+      if (this.car !== car || !this.active) return;
+      render(lapZeroTo100(car));
+    });
   }
 
   private runKey(kind: SumpKind): string {
@@ -548,7 +585,7 @@ export class SumpPage {
       return `<tr${kind === this.sumpKind ? ' class="current"' : ''}><th>${name}</th><td>${fmt(s.minPressure)}</td><td>${fmt(s.belowNeedS)}</td><td class="band${band}">${BAND_TEXT[s.band]}</td></tr>`;
     }).join('');
     this.table.innerHTML = `<table><thead><tr><th>${t('Картер')}</th><th>${t('Мін. тиск, бар')}</th><th>${t('Нижче потрібного, с')}</th><th>${t('Вкладиші витримають')}</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="note small">${t('Шини: {tyre}, олива: {oil}. Кіл до поломки модель дає лише за порядком величини.', { tyre: TYRES[this.tyre].name.toLowerCase(), oil: OIL_LEVELS.find(([v]) => v === this.oilDeltaL)?.[2] ?? '' })}</p>`;
+      <p class="note small">${t('Шини: {tyre}, олива: {oil}. Кіл до поломки модель дає лише за порядком величини.', { tyre: TYRE_NAMES[this.tyre].toLowerCase(), oil: OIL_LEVELS.find(([v]) => v === this.oilDeltaL)?.[2] ?? '' })}</p>`;
   }
 
   private renderMoments(): void {
@@ -559,7 +596,7 @@ export class SumpPage {
     this.momentsList.replaceChildren(
       ...this.moments.map((m) => {
         const row = el('div', 'sump-moment');
-        const text = el('span', '', t('{sector}, {phase}: {s} с нижче потрібного, до {p} бар', { sector: m.sector || t('між поворотами'), phase: PHASE_TEXT[m.phase], s: fmt(m.end - m.start + 0.01), p: fmt(m.lowest) }));
+        const text = el('span', '', t('{sector}, {phase}: {s} с нижче потрібного, до {p} бар', { sector: m.sector ? sectorName(m.sector) : t('між поворотами'), phase: PHASE_TEXT[m.phase], s: fmt(m.end - m.start + 0.01), p: fmt(m.lowest) }));
         const show = el('button', 'btn', t('Показати'));
         show.type = 'button';
         show.addEventListener('click', () => {
@@ -732,7 +769,7 @@ export class SumpPage {
     this.bearingText.textContent = `${percent}%`;
     this.bearingText.parentElement?.setAttribute('aria-valuenow', String(percent));
     const smp = this.sample;
-    const sector = smp.sector >= 0 ? this.trace!.track.sectors[smp.sector]!.name : '';
+    const sector = smp.sector >= 0 ? sectorName(this.trace!.track.sectors[smp.sector]!.id) : '';
     this.rpmText.textContent = t('{rpm} об/хв, {gear}-а', { rpm: fmt(Math.round(smp.rpm), 0), gear: smp.gear });
     this.status.textContent = run ? `${sector ? `${sector} · ` : ''}${t('{v} км/год', { v: Math.round(smp.v * 3.6) })}` : t('Рахую коло…');
     if (!run) {
