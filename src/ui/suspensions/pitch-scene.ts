@@ -30,7 +30,7 @@ import { canInboardRear, hasPropshaft, liveRear, ownInboardRear, pitchCamaro, wi
 import { inertiaSource, rollChassis, rollDesignOf, rollSpec } from '../../suspension-designer/roll-cars.ts';
 import { pageName, type PageChoice } from './pages.ts';
 import { PitchChart, type PitchSeries } from './pitch-chart.ts';
-import { antiCaption, inboardCaption, pedalLabel, pitchLegendHtml, pitchRows, shaftCaption, startLine } from './pitch-text.ts';
+import { antiCaption, inboardCaption, pct, pedalLabel, pitchLegendHtml, pitchRows, shaftCaption, startLine } from './pitch-text.ts';
 import { inertiaNote } from './roll-text.ts';
 import { sceneAxles, sceneShell } from './roll-scene.ts';
 import { PAGE_COLORS } from './travel-scene.ts';
@@ -318,10 +318,11 @@ export class PitchScene {
     const sim = new ChassisSim(chassis);
     const limits = pitchLimits(chassis, sim);
     const none = withAntiDive(own, 0);
-    const color = PAGE_COLORS[this.choice?.page.id ?? 'macpherson'] ?? '#ffd25a';
     const ownAnti = antiGeometry(own);
     const anti0 = anti === 'car' ? ownAnti.braking[0] : anti;
-    const sweeps = [{ sweep: new PitchSweep(chassis, limits), label: t('анти-клювання {pct} %', { pct: fmt(Math.round(anti0), 0) }), color, faint: false }];
+    // The car's own line takes the colour of the page it is shown on (series()); a cached car may have been built
+    // for another page's start comparison.
+    const sweeps = [{ sweep: new PitchSweep(chassis, limits), label: t('анти-клювання {pct} %', { pct: pct(anti0) }), color: '', faint: false }];
     for (const ref of [0, 100] as const) {
       if (Math.abs(anti0 - ref) < 1) continue;
       sweeps.push({ sweep: new PitchSweep(ref === 0 ? none : withAntiDive(own, ref), limits), label: t('анти-клювання {pct} %', { pct: String(ref) }), color: ref === 0 ? '#9aa4a8' : '#ece6d6', faint: true });
@@ -364,7 +365,7 @@ export class PitchScene {
     pageCar.textContent = choice?.car ? choice.car.link.name : t('Авто сторінки');
     // On the live-axle page the Mustang is the page's own car: one button for it.
     this.$('susp-pitch-car-mustang').hidden = choice?.car?.link.car === MUSTANG_ID;
-    this.$('susp-pitch-anti-value').textContent = `${fmt(Math.round(built.anti.braking[0]), 0)} %`;
+    this.$('susp-pitch-anti-value').textContent = `${pct(built.anti.braking[0])} %`;
     const inboard = this.$<HTMLInputElement>('susp-pitch-inboard');
     inboard.checked = this.inboard;
     inboard.disabled = !canInboard;
@@ -374,6 +375,8 @@ export class PitchScene {
     this.$('susp-pitch-start').textContent = this.car !== 'page' || base.carId === MUSTANG_ID ? this.startComparison() : '';
     this.targetDirty = true;
     this.chart.set(this.series());
+    // A car built before has its sweeps done, so advanceSweeps will not write its legend.
+    this.writeLegend();
   }
 
   /** What car this is, in one line. */
@@ -424,7 +427,8 @@ export class PitchScene {
   private series(): PitchSeries[] {
     const b = this.built;
     if (!b) return [];
-    return b.sweeps.map((s) => ({ label: s.label, color: s.color, faint: s.faint, ax: s.sweep.ax, pitch: s.sweep.pitch }));
+    const own = PAGE_COLORS[this.choice?.page.id ?? 'macpherson'] ?? '#ffd25a';
+    return b.sweeps.map((s) => ({ label: s.label, color: s.faint ? s.color : own, faint: s.faint, ax: s.sweep.ax, pitch: s.sweep.pitch }));
   }
 
   private writeLegend(): void {

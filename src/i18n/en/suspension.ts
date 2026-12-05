@@ -859,6 +859,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Chevrolet Camaro SS (2016–2024): маса, розподіл ваги, база, колії й шини з даних авто; спереду стійки, ззаду незалежна п’ятиважільна підвіска на типовій геометрії, пружини й стабілізатори типові.':
     "Chevrolet Camaro SS (2016–2024): mass, weight distribution, wheelbase, tracks and tires from the car's data; struts in front and an independent five-link rear on typical geometry, typical springs and anti-roll bars.",
   'Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.': 'A typical car of the “{page}” page (an estimate): typical mass, center of mass and geometry.',
+  'Гальма біля диференціала віддають момент кузову через піввісі, і їхня сила йде від центра колеса, а гальма в колесах — від плями контакту. Тут це майже нічого не змінює, анти-підйом ззаду {pct} % в обох випадках: важелі цієї осі в підйомі майже не повертають маточину, тож обидві лінії в боковому виді майже паралельні.':
+    "Brakes by the differential pass their torque to the body through the half-shafts, so their force acts from the wheel center, while brakes in the wheels act from the contact patch. Here that changes almost nothing, rear anti-lift is {pct}% either way: this axle's links barely turn the hub as it rises, so the two side-view lines are almost parallel.",
   'Частка гальм спереду {pct} % (оцінка; виробники її не публікують).': 'Front brake share {pct}% (an estimate; makers do not publish it).',
   'Головна передача {ratio}, як в авто, яке випробовувала EPA.': 'Final drive {ratio}, as on the car the EPA tested.',
   'Головна передача {ratio} — типова оцінка, від неї залежить момент карданного вала.': 'Final drive {ratio}: a typical estimate, and the propshaft torque depends on it.',

@@ -18,7 +18,8 @@ const signed = (v: number, digits: number): string => {
   const r = Number(v.toFixed(digits));
   return r > 0 ? `+${fmt(r, digits)}` : r < 0 ? `−${fmt(-r, digits)}` : fmt(0, digits);
 };
-const pct = (v: number): string => fmt(Math.round(v), 0);
+/** A percentage rounded to a whole number, with a true minus and never «−0». */
+export const pct = (v: number): string => fmt(Math.round(v) + 0, 0);
 
 /** The pedal as the tool's label says it: brake or throttle and the acceleration it gives. */
 export function pedalLabel(ax: number): string {
@@ -93,6 +94,9 @@ export function antiCaption(a: { pct: number; pitch: number; pitchNone: number; 
 export function inboardCaption(a: { live: boolean; inboard: boolean; outboardPct: number; inboardPct: number }): string {
   if (a.live) {
     return t('На нерозрізному мосту гальма біля диференціала крутяться разом із мостом, тож їхня сила, як і в колесах, іде від плями контакту: анти-підйом той самий, {pct} %.', { pct: pct(a.outboardPct) });
+  }
+  if (Math.round(a.inboardPct) === Math.round(a.outboardPct)) {
+    return t('Гальма біля диференціала віддають момент кузову через піввісі, і їхня сила йде від центра колеса, а гальма в колесах — від плями контакту. Тут це майже нічого не змінює, анти-підйом ззаду {pct} % в обох випадках: важелі цієї осі в підйомі майже не повертають маточину, тож обидві лінії в боковому виді майже паралельні.', { pct: pct(a.inboard ? a.inboardPct : a.outboardPct) });
   }
   return a.inboard
     ? t('Гальма біля диференціала віддають момент кузову через піввісі, тож їхня сила йде від центра колеса: анти-підйом ззаду {now} % замість {other} % з гальмами в колесах.', { now: pct(a.inboardPct), other: pct(a.outboardPct) })
