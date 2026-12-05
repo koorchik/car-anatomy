@@ -167,7 +167,8 @@ function choiceRow(c: ChoiceControl, at: GearboxDesign, onChange: (patch: Gearbo
     };
   }
   head.append(el('span', 'param-label', c.label), button);
-  const group = el('div', 'segmented param-segmented');
+  // The four types stand two by two: in one row at the panel's width their names wrap to three lines.
+  const group = el('div', c.key === 'type' ? 'segmented param-segmented gbd-type-grid' : 'segmented param-segmented');
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', c.label);
   root.append(head, group, text);

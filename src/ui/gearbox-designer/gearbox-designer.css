@@ -162,3 +162,21 @@
   color: var(--ignition-ink);
   background: var(--ignition);
 }
+
+/* The type of box: four choices in two rows of two (controls-panel.ts), each cell bordered like the shell's row. */
+.param-segmented.gbd-type-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.param-segmented.gbd-type-grid button {
+  border-right: 0;
+}
+
+.param-segmented.gbd-type-grid button:nth-child(odd) {
+  border-right: 1px solid var(--rule);
+}
+
+.param-segmented.gbd-type-grid button:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--rule);
+}
