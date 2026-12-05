@@ -41,7 +41,9 @@ const WOBBLE_LEVER_M = 0.3;
 const TRAIL = 24;
 
 // A typographic minus, as the rest of the page writes it.
-const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
+// No minus on a value that rounds to zero: a trailing arm's roll centre reads 0, not −0.
+const fmt = (v: number, digits: number): string =>
+  (Math.abs(v) < 0.5 / 10 ** digits ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 const signed = (v: number, digits: number): string => {
   const r = Number(v.toFixed(digits));
   return r > 0 ? `+${fmt(r, digits)}` : r < 0 ? `−${fmt(-r, digits)}` : fmt(0, digits);

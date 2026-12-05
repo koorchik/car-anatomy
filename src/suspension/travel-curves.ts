@@ -71,7 +71,8 @@ export function curveAt(c: TravelCurves, id: CurveId, travel: number): number {
 /**
  * Where the camber stops gaining in bump and turns back, m of travel: the most negative camber on the bump side of
  * `from`, when it lies inside the travel (a MacPherson strut's arm and strut swing past square to each other). Null
- * when the camber keeps gaining to the bump stop, as a double wishbone's does.
+ * when the camber keeps gaining to the bump stop, as a double wishbone's does, and when it comes back by less than
+ * CAMBER_TURN_DEG: a trailing arm's flat curve has its minimum anywhere in the rounding noise.
  */
 export function camberReversal(c: TravelCurves, from = 0): number | null {
   let best = -1;
@@ -79,9 +80,13 @@ export function camberReversal(c: TravelCurves, from = 0): number | null {
     if (c.travel[i]! < from) continue;
     if (best < 0 || c.camberDeg[i]! < c.camberDeg[best]!) best = i;
   }
-  if (best < 0 || best === c.travel.length - 1) return null;
+  const last = c.travel.length - 1;
+  if (best < 0 || best === last || c.camberDeg[last]! - c.camberDeg[best]! < CAMBER_TURN_DEG) return null;
   return c.travel[best]!;
 }
+
+/** How far the camber must come back after its most negative point to count as turning back, degrees. */
+const CAMBER_TURN_DEG = 0.01;
 
 /** Camber gained in bump from `from` to the reversal (or to the bump stop), degrees: negative is gained. */
 export function camberGainLeft(c: TravelCurves, from: number): number {
