@@ -35,7 +35,7 @@ export const GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN: GearboxArticle = {
     'So in any gear two pairs light up: the speed pair and the final drive. There is no direct drive here. Reverse runs through an idler that turns the direction around.',
   sound:
     'The speed gears are helical, so the pairs are quieter than straight-cut ones. Mostly the loaded meshes whine, and here two pairs are always loaded: there is no quiet direct drive as in a transmission with a countershaft. ' +
-    'For now this page plays only the engine; the sound of the gears comes later.',
+    'The gears\' whine plays in the car, in the demonstration "The sound of the teeth".',
   pros: [
     'Each speed runs through one mesh, not two like an indirect speed in a transmission with a countershaft',
     'The transmission, the final drive and the differential share one case: no driveshaft and no separate axle',
