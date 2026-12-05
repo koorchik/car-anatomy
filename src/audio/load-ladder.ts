@@ -5,7 +5,8 @@
 // 1. Above half for UP_WINDOWS windows: the car's step (transmission, wheels, chassis, with the engine) goes from 16
 //    samples to 32 (0.67 ms at 48 kHz), if the load on the crank is stable at it.
 // 2. Above 0.8: the gears' voice keeps only the first harmonic of the whine, and the rattle is left out.
-// 3. Above 0.9: the page offers to drive without the sound; muted, the main-thread copy steps the car in 1 ms steps.
+// 3. Above 0.9: the page offers to drive without the sound; muted, the main-thread copy steps the car in steps no
+//    longer than the load is stable at (Drive.tick, maxStepS: 0.62–0.85 ms in the overview's cars; the plan said 1 ms).
 //
 // A rung comes only after the one below it has held for UP_WINDOWS windows, since each changes the share the next is
 // judged by; the first window is the module compiling and does not count. A rung goes when the share has stayed under

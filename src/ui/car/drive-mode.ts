@@ -23,8 +23,8 @@
 //
 // Stage C6c: after a flying lap the caption puts its difference from the canonical lap down to the shifts, the driver
 // off the limit, and the chassis and tyre dynamics (lap-split.ts). While the audio thread cannot keep up even at the
-// ladder's top rung (load-ladder.ts), the caption offers the drive without sound: the main-thread copy steps the car
-// then.
+// ladder's top rung (load-ladder.ts), a notice over the stage offers the drive without sound: the main-thread copy
+// steps the car then.
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
