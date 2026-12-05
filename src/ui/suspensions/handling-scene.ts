@@ -167,6 +167,8 @@ export class HandlingScene {
   private readonly sample = newSkidpadSample();
   private readonly drawn = newHandlingFrame(this.sample.roll);
   private dirty = true;
+  /** The chart shows another car than the one built: a car found in the cache has run already, so nothing grows. */
+  private chartStale = true;
   /** When the panel last changed, ms (performance.now): the rebuild waits REBUILD_AFTER_MS for the next change. */
   private editedAt = -Infinity;
   private active = false;
@@ -300,8 +302,10 @@ export class HandlingScene {
       built = this.build(base, carId, 0);
     }
     const changed = built.key !== this.built?.key;
+    const factory = this.build(base, carId, 0);
+    if (changed || factory !== this.factory) this.chartStale = true;
     this.built = built;
-    this.factory = this.build(base, carId, 0);
+    this.factory = factory;
     if (changed) this.tau = 0;
     const modelKey = JSON.stringify([carId, this.choice?.page.id, design]);
     if (modelKey !== this.modelKey || !this.model) {
@@ -432,8 +436,10 @@ export class HandlingScene {
     const b = this.built;
     if (!b || !this.model) return;
     const grew = this.advanceRuns();
-    const changed = this.factory && b.key !== this.factory.key ? this.series(this.factory) : null;
-    if (grew) this.chart.set(this.series(b), changed);
+    if (grew || this.chartStale) {
+      this.chartStale = false;
+      this.chart.set(this.series(b), this.factory && b.key !== this.factory.key ? this.series(this.factory) : null);
+    }
     const frozen = this.host.frozen();
     if (!this.paused && !frozen) this.tau += dt * this.host.timeFactor();
     // Played no further than computed; past the end the last moment holds, then the run starts over.

@@ -91,9 +91,10 @@ export class HandlingChart {
       return top;
     };
     hi = Math.min(hi, Math.max(...runs.map(capAt)) * 1.25 + 0.5);
-    hi = Math.ceil(hi);
-    // From a little under L/R, so the rise above it (the understeer) fills the chart.
+    // From a little under L/R, so the rise above it (the understeer) fills the chart; before the run has left its
+    // settling there is no steer to scale to, and the top stays above L/R.
     const lo = Math.max(0, Math.floor(run.base * DEG - 1));
+    hi = Math.max(Math.ceil(hi), Math.ceil(run.base * DEG + 1), lo + 1);
     const pad = { l: 30, r: 10, t: 16, b: 14 };
     const left = pad.l;
     const top = pad.t;
