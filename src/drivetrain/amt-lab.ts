@@ -41,6 +41,8 @@ export interface ShiftRun {
   /** Engine speed when the clutch locked, rpm, and the gearbox output's speed times the new gear's ratio then, rpm. */
   rpmLocked: number;
   rpmGearLocked: number;
+  /** The driven wheels' mean speed times the final drive and the new gear's ratio when the clutch locked, rpm. */
+  rpmWheelsLocked: number;
   /** Road speed at the end of the window (afterS from the start of the shift), m/s. */
   speedAfter: number;
   /** For the actuator's run: how long each step of its shift lasted, s, in order. */
@@ -86,7 +88,7 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
   const keep = Math.ceil(before / (dt * every)) + 1;
   const run: ShiftRun = {
     control, t: [], accel: [], rpm: [], from, to: cd.gears[at + 1]!.name, rpmBefore: 0, speedBefore: 0,
-    gapStart: Number.NaN, gapEnd: Number.NaN, locked: Number.NaN, rpmLocked: Number.NaN, rpmGearLocked: Number.NaN, speedAfter: Number.NaN, steps: [],
+    gapStart: Number.NaN, gapEnd: Number.NaN, locked: Number.NaN, rpmLocked: Number.NaN, rpmGearLocked: Number.NaN, rpmWheelsLocked: Number.NaN, speedAfter: Number.NaN, steps: [],
   };
   let start = Number.NaN;
   let carried = 0;
@@ -122,6 +124,8 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
         run.locked = since;
         run.rpmLocked = sim.rpm;
         run.rpmGearLocked = solver.memberSpeed(output) * newRatio * RPM;
+        const bus = load.vehicle.bus;
+        run.rpmWheelsLocked = (cd.driven.reduce((sum, i) => sum + bus.omega[i]!, 0) / cd.driven.length) * cd.axle.ratio * newRatio * RPM;
       }
       if (amt && amt.phase !== phase) {
         if (phase !== 'idle') run.steps.push({ phase, s: since - phaseAt });
