@@ -36,7 +36,8 @@ const SCREENS: Screen[] = [
   { id: 'eng-variant', hash: '#/engines/b6/porsche-cayman-981-3-4', kind: 'catalogue' },
   { id: 'eng-dyno', hash: '#/engines/v8-cross?m=dyno', kind: 'catalogue' },
   { id: 'eng-systems', hash: '#/engines/v8-cross?l=oil,coolant', kind: 'catalogue' },
-  { id: 'eng-car', hash: '#/engines/s14?car=bmw-m3-e30', kind: 'catalogue' },
+  // The engine the car's page links to (src/data/cars/bmw-m3-e30.ts), with the way back to the car.
+  { id: 'eng-car', hash: '#/engines/i4/bmw-m3-e30-s14?car=bmw-m3-e30', kind: 'catalogue' },
   { id: 'eng-designer', hash: '#/designer', kind: 'designer' },
   { id: 'sump', hash: '#/sump', kind: 'tool' },
   { id: 'gbx-manual-rwd', hash: '#/gearboxes/manual-rwd', kind: 'catalogue' },
