@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoCardHtml, demoCountLabel, demoFromRoute, demoKeyMove, demoMenuHtml, demoMenuLabel, demoQuery, demoStepAfter, type DemoMove } from '../src/shell/demos.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
+import { actionsHtml } from '../src/shell/title-block.ts';
 
 const DEMO = {
   id: 'synchro',
@@ -66,6 +67,12 @@ describe('the demonstrations menu', () => {
     expect([...html.matchAll(/data-demo="([a-z]+)"/g)].map((m) => m[1])).toEqual(['synchro', 'teeth']);
     expect(html).toContain('3 кроки');
     expect(html).toContain('1 крок');
+  });
+
+  it('tells a screen reader that its button opens a menu', () => {
+    const html = actionsHtml([{ key: 'demos', label: demoMenuLabel(2), run: () => undefined, menu: 'demo-menu' }]);
+    expect(html).toContain('aria-haspopup="menu" aria-expanded="false" aria-controls="demo-menu"');
+    expect(actionsHtml([{ key: 'window', label: 'Графік', run: () => undefined }])).not.toContain('aria-haspopup');
   });
 });
 

@@ -170,7 +170,7 @@ export class ShellDemos implements DemosControl {
   action(): PageAction | null {
     const list = this.list;
     if (!list.length) return null;
-    return { key: 'demos', label: demoMenuLabel(list.length), run: () => this.showMenu(this.el.menu.hidden !== false) };
+    return { key: 'demos', label: demoMenuLabel(list.length), menu: this.el.menu.id, run: () => this.showMenu(this.el.menu.hidden !== false) };
   }
 
   get isOpen(): boolean {
