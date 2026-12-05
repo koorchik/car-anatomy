@@ -227,6 +227,20 @@ describe('keys of the site', () => {
     expect(clashes).toEqual([]);
   });
 
+  it('gives one key and name one short hint over the stage, wherever it is bound', () => {
+    // The sequential page binds its own keys in its section; they go in with the rest.
+    const sequential = readFileSync('src/ui/gearboxes/sequential/section.ts', 'utf8');
+    const keys = siteKeys();
+    const hints = new Map<string, Set<string>>();
+    const add = (code: string, label: string, hint: string | undefined) => {
+      const key = `${code} ${label}`;
+      hints.set(key, (hints.get(key) ?? new Set()).add(hint ?? label.toLocaleLowerCase()));
+    };
+    for (const { binding } of keys.bindings()) if (binding.label) for (const code of binding.codes) add(code, binding.label, binding.hint);
+    for (const m of sequential.matchAll(/codes: \['(Key[A-Z])'\], label: t\('([^']+)'\)(?:, hint: t\('([^']+)'\))?/g)) add(m[1]!, m[2]!, m[3]);
+    expect([...hints].filter(([, set]) => set.size > 1).map(([key, set]) => `${key}: ${[...set].join(' / ')}`)).toEqual([]);
+  });
+
   it('heads every group of the help with a name from the menu, never a context’s id', () => {
     const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : name.endsWith('.ts') ? [join(dir, name)] : []));
     const contexts = new Set(contextsOf(siteKeys()));

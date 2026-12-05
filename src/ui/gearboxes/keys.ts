@@ -46,7 +46,7 @@ export function gearboxKeys(actions: GearboxKeyActions): { gearboxes: KeyBinding
     // Space works on a slider too: it is the gas wherever the visitor is.
     { codes: ['Space'], reach: 'controls', label: t('Газ'), ...held((on) => actions.gas(on)) },
     { codes: ['ArrowUp'], label: t('Газ'), ...held((on) => actions.gas(on)) },
-    { codes: ['KeyS'], label: t('Запустити двигун'), down: () => actions.ignition() },
+    { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => actions.ignition() },
     { codes: ['KeyM'], label: t('Вимкнути звук'), down: () => actions.mute() },
   ];
   const digits = Array.from({ length: GEAR_DIGITS }, (_, i) => `Digit${i + 1}`);

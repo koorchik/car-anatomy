@@ -321,7 +321,7 @@ export class SequentialSection implements Section {
       { codes: ['KeyQ'], label: t('Передача вниз'), ...tap(() => this.tap(-1)) },
       { codes: ['KeyN'], label: t('Нейтраль'), ...tap(() => this.neutral()) },
       { codes: ['KeyB'], label: t('Педаль гальма'), ...held((on) => (this.brakeKey = on)) },
-      { codes: ['KeyS'], label: t('Запустити двигун'), down: () => void this.toggleIgnition() },
+      { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => void this.toggleIgnition() },
       {
         codes: ['KeyM'],
         label: t('Вимкнути звук'),

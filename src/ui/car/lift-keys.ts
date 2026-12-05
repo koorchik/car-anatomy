@@ -38,7 +38,7 @@ export function liftKeys(actions: LiftKeyActions): KeyBinding[] {
   return [
     { codes: ['Space'], reach: 'controls', label: t('Газ'), ...held((on) => actions.gas(on)) },
     { codes: ['ArrowUp'], label: t('Газ'), ...held((on) => actions.gas(on)) },
-    { codes: ['KeyS'], label: t('Запустити двигун'), down: () => actions.ignition() },
+    { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => actions.ignition() },
     { codes: ['KeyM'], label: t('Вимкнути звук'), down: () => actions.mute() },
     { codes: digits.slice(0, 6), label: t('Передача'), down: gear },
     { codes: digits.slice(6), label: null, down: gear },
