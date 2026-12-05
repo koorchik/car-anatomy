@@ -554,10 +554,13 @@ export class SuspensionSection implements Section {
 
   enter(route: Route, _from: Route | null): void {
     const choice = choiceOf(route.path);
-    const scene = sceneOn(sceneOf(route.query), !!choice.page.solid);
+    const asked = sceneOf(route.query);
+    const scene = sceneOn(asked, !!choice.page.solid);
+    // A scene this page does not have (a corner scene on a solid-axle page) leaves the address for the page's own.
+    const fix = scene !== asked && 's' in route.query;
     this.setChoice(choice);
     if (this.shown) {
-      this.setScene(scene, false);
+      this.setScene(scene, fix);
       return;
     }
     this.shown = true;
@@ -598,7 +601,7 @@ export class SuspensionSection implements Section {
     this.onStage = 'corner';
     this.model.setView(view.mode);
     keys.use(SUSPENSION_KEY_CONTEXTS);
-    this.setScene(scene, false);
+    this.setScene(scene, fix);
   }
 
   /** Shows a scene: its controls, its dash and its choice of time; `record` writes it into the address. */

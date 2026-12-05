@@ -138,3 +138,8 @@ dl.susp-solid-numbers-phone {
   gap: 1px;
   font-size: 12.5px;
 }
+
+/* The rig opens a solid-axle page, so it comes first in the switch. */
+body.susp-solid-page #susp-scene button[data-v='axle'] {
+  order: -1;
+}
