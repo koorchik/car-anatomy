@@ -622,4 +622,25 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Конструктор поки не задає {settings}: тут стоять заводські значення.': 'The designer cannot set {settings} yet: the factory values stand here.',
   ' і ': ' and ',
   'Відкрити в конструкторі': 'Open in the designer',
+  // The twist beam's part cards (stage P6a).
+  'Скручувана балка': 'Twist beam',
+  'Поперечка між двома важелями, жорстка на згин і м’яка на кручення: зазвичай профіль, відкритий донизу. Коли обидва колеса йдуть угору разом, вона лише повертається з важелями. Коли одне колесо йде вгору, а друге ні, вона закручується, і цей опір працює як стабілізатор. Жовта смужка на ній показує закручування.':
+    'A cross member between the two arms, stiff in bending and soft in torsion: usually a section open at the bottom. When both wheels rise together it only turns with the arms. When one wheel rises and the other does not, it twists, and that resistance works as an anti-roll bar. The yellow stripe on it shows the twist.',
+  'Поздовжній важіль балки': 'Twist beam trailing arm',
+  'Тягнеться від сайлентблока на кузові назад до маточини. Обидва важелі приварено до балки, тож у спільному ході вони хитаються, як звичайні поздовжні важелі, а на крені кожен повертається навколо лінії від свого сайлентблока до центра згину балки.':
+    'It runs back from a bushing on the body to the hub. Both arms are welded to the beam, so when the wheels move together they swing like plain trailing arms, and in roll each one turns about the line from its bushing to the beam’s shear center.',
+  'Стабілізатор у балці': 'Anti-roll bar in the beam',
+  'Сталевий пруток або труба всередині профілю балки, приварена до неї біля важелів. Закручується разом із балкою й додає їй жорсткості на кручення, тож окремого стабілізатора з тягами не треба.':
+    'A steel bar or tube inside the beam’s section, welded to it near the arms. It twists with the beam and adds to its torsional stiffness, so no separate anti-roll bar with links is needed.',
+  'Гумова втулка у вушку важеля на кузові. Двома такими втулками вісь тримається на кузові, і від них же залежить, як вона піддається бічній силі.':
+    'A rubber bushing in the arm’s eye on the body. The axle hangs on the body by two such bushings, and they also decide how it gives way to a side force.',
+  'Стоїть на майданчику важеля біля маточини й упирається в кузов. Важелі з балкою тримають колесо, тож пружина лише несе вагу й приймає удари.':
+    'It sits on a pad on the arm by the hub and pushes against the body. The arms and the beam locate the wheel, so the spring only carries the weight and takes the bumps.',
+  'Нижнім вушком кріпиться до важеля біля маточини, верхнім до кузова. Гасить коливання кузова й підскакування колеса.':
+    'Its lower eye is bolted to the arm by the hub, its upper one to the body. It damps the body’s motion and the wheel’s hop.',
+  'Обертається на підшипнику на цапфі, привареній до кінця важеля. Розвал і сходження задано кутом цієї цапфи, тож регулювати їх нічим.':
+    'It turns on a bearing on the stub axle welded to the end of the arm. Camber and toe are set by the angle of that stub, so there is nothing to adjust them with.',
+  'Закріплений на кінці важеля й охоплює диск. На багатьох легких авто ззаду стоять барабанні гальма, тут намальовано диск.':
+    'It is mounted at the end of the arm and straddles the disc. Many light cars have drum brakes at the rear; a disc is drawn here.',
+  'Підлога над віссю, кронштейни сайлентблоків і чашки пружин та амортизаторів.': 'The floor over the axle, the bushings’ brackets and the cups of the springs and dampers.',
 };
