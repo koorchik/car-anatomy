@@ -218,8 +218,8 @@ interface Built {
   carId: string | null;
   rearSteer: number;
   runs: Map<string, SceneRun>;
-  /** The moose test's ghost runs, by entry speed. */
-  mooseAt: Map<number, MooseRun>;
+  /** The moose test's ghost runs, by the run's key (its driver) and entry speed. */
+  mooseAt: Map<string, MooseRun>;
   breakdown: { key: string; run: UndersteerBreakdown } | null;
 }
 
@@ -489,10 +489,12 @@ export class HandlingScene {
     if (this.manoeuvre !== 'moose') return this.runOf(a);
     const played = (this.runOf(b) as MooseSearch).played;
     if (a === b) return played;
-    let run = a.mooseAt.get(played.entryKmh);
+    // Keyed by the driver too: A's ghost must have B's driver, not the one A was last driven by.
+    const key = `${this.runKey()} ${played.entryKmh}`;
+    let run = a.mooseAt.get(key);
     if (!run) {
       run = mooseRunAt(this.inputOf(a), played.entryKmh);
-      a.mooseAt.set(played.entryKmh, run);
+      a.mooseAt.set(key, run);
     }
     return run;
   }
