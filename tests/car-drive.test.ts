@@ -78,6 +78,8 @@ describe('the way into the drive', () => {
     expect(isDriveRoute(route)).toBe(true);
     expect(decodeBuild(route.path[0]!)).toEqual(build);
     expect(isDriveRoute(parseRoute(formatRoute(asRoute(carDesignerRoute(build)))))).toBe(false);
+    // A ready car as made drives as the overview's car.
+    expect(parseRoute(formatRoute(asRoute(driveRoute(BUILDS['the Civic as made']))))).toMatchObject({ page: 'overview', path: ['civic-type-r-fk8'], query: { m: 'drive' } });
   });
 
   it('says why a build cannot drive, and driveOf refuses it rather than drive something else', () => {

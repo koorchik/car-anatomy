@@ -14,7 +14,7 @@ import { encodeGearboxDesign } from '../gearbox-designer/codec.ts';
 import type { RouteTarget } from '../shell/router.ts';
 import type { Route } from '../shell/routes.ts';
 import { encodeChassis } from '../suspension-designer/codec.ts';
-import { DEFAULT_DONOR, donorById, factoryBuild, type CarBuild } from './build.ts';
+import { DEFAULT_DONOR, donorById, factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { decodeBuildRaw, encodeBuild } from './codec.ts';
 import type { CarPerformance } from './evaluate.ts';
 import { runnable } from '../gearbox-designer/design.ts';
@@ -24,8 +24,14 @@ import { keptBuild, RETURN_KEY, RETURN_TO_CAR } from './store.ts';
 /** The builder's address for a build: its code; the router drops nothing of the visitor's context. */
 export const carDesignerRoute = (b: CarBuild): RouteTarget => ({ section: 'car', page: 'designer', path: [encodeBuild(b)], query: {} });
 
-/** The drive of a build: the builder's address with `m=drive`, which the overview page takes (src/ui/car/host.ts). */
-export const driveRoute = (b: CarBuild): RouteTarget => ({ section: 'car', page: 'designer', path: [encodeBuild(b)], query: { m: 'drive' } });
+/**
+ * The drive of a build: the builder's address with `m=drive`, which the overview page takes (src/ui/car/host.ts); a
+ * ready car as made, the overview's own drive of that car (a ready car is the build with only its donor).
+ */
+export const driveRoute = (b: CarBuild): RouteTarget =>
+  isFactory(b) && OVERVIEW_CARS.includes(b.donor)
+    ? { section: 'car', page: 'overview', path: [b.donor], query: { m: 'drive' } }
+    : { section: 'car', page: 'designer', path: [encodeBuild(b)], query: { m: 'drive' } };
 
 /**
  * Why the drive cannot take a build, or null when it can: it draws the donor with the overview's 3D, drives the
