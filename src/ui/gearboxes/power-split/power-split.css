@@ -114,6 +114,12 @@ body.gbp-car .gbp-pedals .latch {
   stroke-dasharray: 5 3;
 }
 
+.gbp-nomogram-svg .nm-limit {
+  stroke: var(--bone-dim);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 2;
+}
+
 .gbp-nomogram-svg .nm-ground {
   stroke: var(--bone-dim);
   stroke-width: 1.4;

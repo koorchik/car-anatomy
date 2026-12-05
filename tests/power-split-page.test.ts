@@ -113,6 +113,21 @@ describe('the nomogram', () => {
     expect(y(still)).toBeCloseTo(zero, 0);
   });
 
+  it('keeps the engine on the lever when MG1 runs past the scale, marks that point hollow and marks MG1’s limit', () => {
+    // On the table the free engine can rev with the car standing: MG1 then turns 3.6 times the engine, past its limit.
+    const svg = powerSplitNomogramSvg({ box, kin, engineRpm: 5000, outputOmega: 0, mg1MaxRpm: 10000 });
+    expect(svg).toMatch(/<circle class="nm-node nm-off"[^>]*><title>MG1:/);
+    const n = nodes(svg);
+    const engine = n.get('Двигун')!;
+    const ring = n.get('Коронна')!;
+    const [x1, y1, x2, y2] = svg.match(/<line class="nm-lever" [^>]*x1="([\d.-]+)" y1="([\d.-]+)" x2="([\d.-]+)" y2="([\d.-]+)"/)!.slice(1).map(Number) as [number, number, number, number];
+    expect(x2).toBeCloseTo(ring[0], 1);
+    expect(y2).toBeCloseTo(ring[1], 1);
+    // The engine's point lies on the line from MG1's true (off-scale) height to the ring.
+    expect(y1 + ((y2 - y1) * (engine[0] - x1)) / (x2 - x1)).toBeCloseTo(engine[1], 0);
+    expect(svg.match(/class="nm-limit"/g)).toHaveLength(2);
+  });
+
   it('draws torque arrows only when it has torques', () => {
     const plain = powerSplitNomogramSvg({ box, kin, engineRpm: 2000, outputOmega: 50 });
     expect(plain).not.toContain('nm-torque');

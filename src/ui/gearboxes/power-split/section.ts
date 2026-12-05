@@ -80,6 +80,8 @@ export class PowerSplitSection implements Section {
   private spec!: HybridLoadSpec;
   private engine!: Engine;
   private radius = 0.3;
+  /** The engine's most torque, N·m, the scale of its arrow on the nomogram. */
+  private engineMaxNm = 1;
   private angles!: SplitAngles;
   private model: PowerSplitModel | null = null;
   private tacho!: Tacho;
@@ -139,6 +141,7 @@ export class PowerSplitSection implements Section {
     this.meshPower.length = this.box.meshes.length;
     this.meshPower.fill(0);
     this.engine = buildEngine(this.pd.engine);
+    this.engineMaxNm = Math.max(...this.pd.map.wotNm);
     const { slots } = ctx;
     slots.title.add(titleHtml());
     slots.tools.add(toolsHtml());
@@ -623,7 +626,8 @@ export class PowerSplitSection implements Section {
     this.tacho.update(engineRpm, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
     this.readouts(engineRpm, outputOmega, running);
     this.sinceNomogram += dt;
-    if (this.sinceNomogram >= NOMOGRAM_EVERY) {
+    // Drawn only where it can be seen: a closed panel (the phone's usual state) costs nothing.
+    if (this.sinceNomogram >= NOMOGRAM_EVERY && this.ctx.panels.isOpen('left')) {
       this.sinceNomogram = 0;
       this.el('gbp-nomogram').innerHTML = powerSplitNomogramSvg({
         box: this.box,
@@ -631,7 +635,8 @@ export class PowerSplitSection implements Section {
         engineRpm,
         outputOmega,
         torques,
-        limits: { mg1: this.pd.mg1.maxNm, engine: 142, mg2: this.pd.mg2.maxNm },
+        limits: { mg1: this.pd.mg1.maxNm, engine: this.engineMaxNm, mg2: this.pd.mg2.maxNm },
+        mg1MaxRpm: this.desc.mg1.maxRpm,
       });
     }
     if (this.mode === 'table' && !this.starting) {
@@ -689,12 +694,17 @@ export class PowerSplitSection implements Section {
             ? t('Двигун стоїть: тягне лише MG2. Сильніша педаль або понад {kmh} км/год — і MG1 запустить двигун.', { kmh: num(this.pd.hybrid.control.evMaxKmh) })
             : mg1 < -20
               ? t('MG1 крутиться назад і бере струм: авто їде швидше, ніж дозволяють оберти двигуна')
-              : t('MG1 тримає реакцію двигуна й дає струм для MG2 і батареї');
+              : r && r.batteryKw > 0.5
+                ? t('MG1 тримає реакцію двигуна, і його струм разом зі струмом батареї живить MG2')
+                : t('MG1 тримає реакцію двигуна й дає струм для MG2 і батареї');
       state = r ? t('{mode}: {kmh} км/год', { mode: this.modeName(r.mode), kmh }) : t('Система вимкнена');
     } else {
       const still = mg1StillKmh(kin, engineRpm, this.radius);
+      const mg1Max = this.desc.mg1.maxRpm;
       note =
-        engineRpm < 1
+        Math.abs(mg1) > mg1Max
+          ? t('MG1 — {rpm} об/хв, понад його межу {max} об/хв. В авто керування такого не допустить: воно тримає оберти двигуна так, щоб MG1 лишався в межах.', { rpm: num(Math.abs(mg1)), max: num(mg1Max) })
+          : engineRpm < 1
           ? t('Двигун стоїть: MG1 крутиться назад, а коронна — з колесами')
           : mg1 < -20
             ? t('MG1 крутиться назад: авто швидше за {kmh} км/год, на яких MG1 стоїть при цих обертах', { kmh: num(still) })

@@ -28,6 +28,10 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
     'The engine stands: only MG2 pulls. A harder pedal or more than {kmh} km/h, and MG1 will start the engine.',
   'MG1 крутиться назад і бере струм: авто їде швидше, ніж дозволяють оберти двигуна':
     'MG1 turns backward and draws current: the car is going faster than the engine speed allows',
+  'MG1 тримає реакцію двигуна, і його струм разом зі струмом батареї живить MG2': 'MG1 holds the engine\'s reaction, and its current together with the battery\'s drives MG2',
+  'MG1 — {rpm} об/хв, понад його межу {max} об/хв. В авто керування такого не допустить: воно тримає оберти двигуна так, щоб MG1 лишався в межах.':
+    'MG1 is at {rpm} rpm, beyond its {max} rpm limit. In the car the control would not allow it: it keeps the engine speed such that MG1 stays within its limit.',
+  'Межа MG1: {rpm} об/хв': 'MG1 limit: {rpm} rpm',
   'MG1 тримає реакцію двигуна й дає струм для MG2 і батареї': 'MG1 holds the engine\'s reaction and makes current for MG2 and the battery',
   '{mode}: {kmh} км/год': '{mode}: {kmh} km/h',
   'Система вимкнена': 'System off',
@@ -45,8 +49,8 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
   'Зупинка двигуна': 'Engine stopping',
   'Стоїть': 'Standing',
   'двигун, який не залежить від швидкості': 'an engine independent of speed',
-  'Номограма: три осі ряду розподілу (MG1 на сонячній, двигун на водилі, коронна до коліс) на відстанях, пропорційних зубцям 30 і 78, і праворуч редукторний ряд MG2, водило якого стоїть на картері. Висота точки — оберти, тож точки кожного ряду завжди на одній прямій. Стрілки — моменти моторів і двигуна: угору — у бік додатних обертів. Стрілка від нуля в бік точки означає, що деталь розганяє інших (мотор), до нуля — що її гальмують (генератор).':
-    'Lever diagram: the three axes of the power-split gearset (MG1 on the sun, the engine on the carrier, the ring to the wheels) at distances proportional to the 30 and 78 teeth, and on the right MG2\'s reduction gearset, whose carrier stands on the case. A point\'s height is its speed, so each gearset\'s points always lie on one straight line. The arrows are the torques of the motors and the engine: up is toward positive speed. An arrow pointing away from zero, the way the point lies, means the part drives the others (a motor); toward zero, that it is being braked (a generator).',
+  'Номограма: три осі ряду розподілу (MG1 на сонячній, двигун на водилі, коронна до коліс) на відстанях, пропорційних зубцям 30 і 78, і праворуч редукторний ряд MG2, водило якого стоїть на картері, тож MG2 крутиться в інший бік, ніж коронна. Висота точки — оберти, тож точки кожного ряду завжди на одній прямій. Порожня точка лежить за межами шкали, риски на осі MG1 — межа його обертів. Стрілки — моменти моторів і двигуна: угору — у бік додатних обертів. Стрілка від нуля в бік точки означає, що деталь розганяє інших (мотор), до нуля — що її гальмують (генератор).':
+    'Lever diagram: the three axes of the power-split gearset (MG1 on the sun, the engine on the carrier, the ring to the wheels) at distances proportional to the 30 and 78 teeth, and on the right MG2\'s reduction gearset, whose carrier stands on the case, so MG2 turns the other way from the ring. A point\'s height is its speed, so each gearset\'s points always lie on one straight line. A hollow point lies beyond the scale; the dashes on MG1\'s axis are its speed limit. The arrows are the torques of the motors and the engine: up is toward positive speed. An arrow pointing away from zero, the way the point lies, means the part drives the others (a motor); toward zero, that it is being braked (a generator).',
   'Коронна': 'Ring',
   'Батарея': 'Battery',
   'Швидкість авто: {kmh} км/год': 'Car speed: {kmh} km/h',
@@ -66,8 +70,8 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
   '{kw} кВт, {nm} Н·м, до {rpm} об/хв': '{kw} kW, {nm} N·m, up to {rpm} rpm',
   '{v} В, {ah} А·год, {kw} кВт': '{v} V, {ah} A·h, {kw} kW',
   'Потужність системи': 'System power',
-  'MG1 стоїть, коли коронна крутиться в (30 + 78)/78 = 1,385 раза швидше за двигун: з двигуном на 1000 об/хв це {a} км/год, на 2000 об/хв — {b} км/год. Швидше авто, повільніший двигун — і MG1 крутиться назад.':
-    'MG1 stands when the ring turns (30 + 78)/78 = 1.385 times faster than the engine: with the engine at 1000 rpm that is {a} km/h, at 2000 rpm {b} km/h. A faster car or a slower engine, and MG1 turns backward.',
+  'MG1 стоїть, коли коронна крутиться в ({s} + {r})/{r} = {k} раза швидше за двигун: з двигуном на 1000 об/хв це {a} км/год, на 2000 об/хв — {b} км/год. Швидше авто, повільніший двигун — і MG1 крутиться назад.':
+    'MG1 stands when the ring turns ({s} + {r})/{r} = {k} times faster than the engine: with the engine at 1000 rpm that is {a} km/h, at 2000 rpm {b} km/h. A faster car or a slower engine, and MG1 turns backward.',
   'Опублікована головна передача {fd}; зубці дають {ours}.': 'The published final drive is {fd}; the teeth give {ours}.',
   'Показати: двигун, який не залежить від швидкості': 'Show: an engine independent of speed',
   'На столі швидкість авто задає повзунок, а водило крутить двигун, якщо він запущений; MG1 крутиться так, як велить рівність ряду. В авто все робить керування: рушає на MG2, запускає двигун мотором MG1 і тримає його оберти. До {kmh} км/год і на легкій педалі двигун стоїть.':

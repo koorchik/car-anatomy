@@ -22,7 +22,7 @@ export const GEARBOX_POWER_SPLIT_ARTICLE_EN: GearboxArticle = {
     'On the nomogram these are three axes, and the three points always lie on one straight line: when the ring stands with the car and the engine turns, MG1 spins forward 3.6 times faster than the engine; when the engine stands and the car moves, MG1 spins backward. ' +
     'The engine\'s torque splits in the same proportion: 72 % goes to the ring, 28 % to the sun, and MG1 has to hold those 28 %, or the engine would simply spin it up. While holding, MG1 makes current that goes to MG2 or to the battery. ' +
     'The harder MG1 brakes, the lower the engine speed, so MG1 together with MG2 works as a continuously variable transmission. When the car goes faster than the engine speed allows, MG1 passes through zero and turns backward: now it takes current itself and works as a motor. ' +
-    'There is no reverse gear: MG2 simply turns backward. There is no starter either: MG1 spins the engine up.',
+    'There is no reverse gear: MG2 simply turns the other way than when driving forward. There is no starter either: MG1 spins the engine up.',
   sound:
     'Pulling away and at low speed you hear only the quiet whine of the motors and the inverter; the engine stands. When it starts, its speed does not follow the car\'s: on a hard pedal the engine goes straight to high revs and holds them while the car gathers speed, as with a CVT. ' +
     'This page plays the 2ZR-FXE engine; the motors and gears are silent for now.',

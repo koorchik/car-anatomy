@@ -46,7 +46,7 @@ export function powerSplitArticleHtml(f: PowerSplitFacts): string {
     [t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}`],
     [t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}`],
   ];
-  const still = `<p class="note">${t('MG1 стоїть, коли коронна крутиться в (30 + 78)/78 = 1,385 раза швидше за двигун: з двигуном на 1000 об/хв це {a} км/год, на 2000 об/хв — {b} км/год. Швидше авто, повільніший двигун — і MG1 крутиться назад.', { a: num(f.stillKmh[0]), b: num(f.stillKmh[1]) })}</p>`;
+  const still = `<p class="note">${t('MG1 стоїть, коли коронна крутиться в ({s} + {r})/{r} = {k} раза швидше за двигун: з двигуном на 1000 об/хв це {a} км/год, на 2000 об/хв — {b} км/год. Швидше авто, повільніший двигун — і MG1 крутиться назад.', { s: d.split.sun, r: d.split.ring, k: num((d.split.sun + d.split.ring) / d.split.ring, 3), a: num(f.stillKmh[0]), b: num(f.stillKmh[1]) })}</p>`;
   const published = `<p class="note">${t('Опублікована головна передача {fd}; зубці дають {ours}.', { fd: num(record.published.finalDrive ?? 0, 3), ours: num(f.ringToDiff, 3) })}</p>`;
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
   const sources = `<p class="note small">${t('Джерела: {links}', { links: record.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;

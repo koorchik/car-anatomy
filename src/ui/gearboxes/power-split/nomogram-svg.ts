@@ -4,7 +4,8 @@
 // (nomogram.ts), speed is upward in rpm on one scale for all, so each set's three points lie on one straight line. The
 // colours are the 3D model's (power-split-colors.ts). Optional arrows at MG1, the engine and MG2 show their torques,
 // up toward positive speed: an arrow pointing the way its point lies from zero drives (a motor), one toward zero brakes
-// (a generator).
+// (a generator). A point past the scale stands at its edge, hollow, while the levers keep their true slope (clipped to
+// the plot), so the three points stay on one line; MG1's speed limit is marked on its column.
 
 import type { SplitKinematics } from '../../../drivetrain/layouts/power-split.ts';
 import { ENGINE_CARRIER, MG1_ROTOR, MG2_ROTOR, REDUCTION_CARRIER, RING } from '../../../drivetrain/layouts/power-split.ts';
@@ -36,6 +37,8 @@ export interface NomogramInput {
   /** Torques, N·m, and the most each gives, for the arrows; absent: no arrows. */
   torques?: { mg1: number; engine: number; mg2: number } | null;
   limits?: { mg1: number; engine: number; mg2: number };
+  /** MG1's speed limit, rpm, marked on its column; absent: no mark. */
+  mg1MaxRpm?: number;
 }
 
 interface Column {
@@ -64,7 +67,10 @@ export function nomogramColumns(box: Gearbox): Column[] {
   ];
 }
 
-const y = (rpm: number): number => TOP + ((RANGE[1] - Math.max(RANGE[0], Math.min(RANGE[1], rpm))) / (RANGE[1] - RANGE[0])) * (H - TOP - BOTTOM);
+/** Height of a speed on the plot, px; unclamped, for the levers' slope. */
+const yRaw = (rpm: number): number => TOP + ((RANGE[1] - rpm) / (RANGE[1] - RANGE[0])) * (H - TOP - BOTTOM);
+const clampRpm = (rpm: number): number => Math.max(RANGE[0], Math.min(RANGE[1], rpm));
+const y = (rpm: number): number => yRaw(clampRpm(rpm));
 
 /** The diagram for the engine and the output at these speeds. */
 export function powerSplitNomogramSvg(f: NomogramInput): string {
@@ -73,6 +79,7 @@ export function powerSplitNomogramSvg(f: NomogramInput): string {
   const speeds = splitMemberSpeeds(box, f.engineRpm / RPM, f.outputOmega).map((w) => w * RPM);
   const at = (member: string): number => speeds[box.members.indexOf(member)]!;
   let svg = `<svg class="nomogram gbp-nomogram-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('Номограма швидкостей')}">`;
+  svg += `<defs><clipPath id="gbp-nm-plot"><rect x="${LEFT - 6}" y="${y(RANGE[1])}" width="${W - RIGHT - LEFT + 10}" height="${y(RANGE[0]) - y(RANGE[1])}"/></clipPath></defs>`;
   // The scale: every 5000 rpm, zero stronger.
   for (let v = -10000; v <= 10000; v += 5000) {
     svg += `<line class="${v === 0 ? 'nm-zero' : 'nm-grid'}" x1="${LEFT - 6}" x2="${W - RIGHT + 4}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`;
@@ -87,13 +94,22 @@ export function powerSplitNomogramSvg(f: NomogramInput): string {
   }
   const held = cols.find((c) => c.member === REDUCTION_CARRIER)!;
   const y0 = y(0);
-  svg += `<path class="nm-ground" d="M${(held.x - 8).toFixed(1)} ${(y0 + 7).toFixed(1)}h16M${(held.x - 7).toFixed(1)} ${(y0 + 12).toFixed(1)}l4-5M${(held.x - 1).toFixed(1)} ${(y0 + 12).toFixed(1)}l4-5M${(held.x + 5).toFixed(1)} ${(y0 + 12).toFixed(1)}l4-5"/>`;
-  // The two levers: straight lines through their three points.
+  // The case under the held carrier: a bar with short hatches below it.
+  let ground = `M${(held.x - 10).toFixed(1)} ${(y0 + 7).toFixed(1)}h20`;
+  for (let i = 0; i < 5; i++) ground += `M${(held.x - 10 + 4 * i).toFixed(1)} ${(y0 + 10.5).toFixed(1)}l3-3.5`;
+  svg += `<path class="nm-ground" d="${ground}"/>`;
+  if (f.mg1MaxRpm !== undefined) {
+    for (const v of [f.mg1MaxRpm, -f.mg1MaxRpm]) {
+      if (v > RANGE[1] || v < RANGE[0]) continue;
+      svg += `<line class="nm-limit" x1="${LEFT - 5}" x2="${LEFT + 14}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"><title>${t('Межа MG1: {rpm} об/хв', { rpm: num(Math.abs(v)) })}</title></line>`;
+    }
+  }
+  // The two levers: straight lines through their three points, at their true slope even past the scale.
   const point = (member: string): [number, number] => [cols.find((c) => c.member === member)!.x, y(at(member))];
   const line = (a: string, b: string, cls: string): string => {
-    const [x1, y1] = point(a);
-    const [x2, y2] = point(b);
-    return `<line class="${cls}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+    const x1 = cols.find((c) => c.member === a)!.x;
+    const x2 = cols.find((c) => c.member === b)!.x;
+    return `<line class="${cls}" clip-path="url(#gbp-nm-plot)" x1="${x1.toFixed(1)}" y1="${yRaw(at(a)).toFixed(1)}" x2="${x2.toFixed(1)}" y2="${yRaw(at(b)).toFixed(1)}"/>`;
   };
   svg += line(MG1_ROTOR, RING, 'nm-lever');
   svg += line(RING, MG2_ROTOR, 'nm-lever nm-lever-2');
@@ -116,7 +132,9 @@ export function powerSplitNomogramSvg(f: NomogramInput): string {
   // The points and their speeds.
   for (const c of cols) {
     const [x, yy] = point(c.member);
-    svg += `<circle class="nm-node" cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="5" fill="${c.color}"><title>${c.label}: ${num(at(c.member))}</title></circle>`;
+    const off = clampRpm(at(c.member)) !== at(c.member);
+    const paint = off ? `style="fill:none;stroke:${c.color};stroke-width:2"` : `fill="${c.color}"`;
+    svg += `<circle class="nm-node${off ? ' nm-off' : ''}" cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="5" ${paint}><title>${c.label}: ${num(at(c.member))}</title></circle>`;
     if (c.member === REDUCTION_CARRIER) continue;
     const anchor = c.member === MG1_ROTOR ? 'start' : c.member === MG2_ROTOR ? 'end' : 'middle';
     const dx = c.member === MG1_ROTOR ? 8 : c.member === MG2_ROTOR ? -8 : 0;
