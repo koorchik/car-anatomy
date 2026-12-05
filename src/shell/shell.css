@@ -80,14 +80,14 @@
 
 /* The sheet of sections replaces the menu where the bar has no room for it: on a phone, or beside a wide panel. Before
  * the queries below, which show it: they add no specificity, so a later rule would hide it again. */
-#sections-open {
+.topbar .sections-open {
   display: none;
 }
 
 /*
  * The bar spans the stage only, so beside the side panel a desktop runs out of room before a phone does. Then the bar
  * gives up, in turn, the sections still to come (without their note they would pass for links), the engine count, the
- * brand and at last the section links, as the phone does; the language switch and the engine list stay in sight.
+ * brand and at last the section links, as the phone does; «?», the language switch and the engine list stay in sight.
  * Widths are for the fullest bar: the engine page in Ukrainian, with the sheet's button beside the links between two panels.
  */
 @container topbar (max-width: 960px) {
@@ -96,7 +96,7 @@
   }
 }
 
-@container topbar (min-width: 680px) and (max-width: 785px) {
+@container topbar (min-width: 680px) and (max-width: 889px) {
   .brand {
     display: none;
   }
@@ -107,12 +107,12 @@
     display: none;
   }
 
-  #sections-open {
+  .topbar .sections-open {
     display: inline-block;
   }
 }
 
-#sections-open .menu-icon {
+.topbar .sections-open .menu-icon {
   display: none;
   width: 16px;
   height: 16px;
@@ -124,11 +124,11 @@
 
 /* The narrowest phones keep the word's room for the page's own buttons. */
 @container topbar (max-width: 380px) {
-  #sections-open .menu-icon {
+  .topbar .sections-open .menu-icon {
     display: inline-block;
   }
 
-  #sections-open .menu-word {
+  .topbar .sections-open .menu-word {
     display: none;
   }
 }
@@ -1081,7 +1081,7 @@ input[type='range']::-moz-range-thumb {
     display: none;
   }
 
-  #sections-open {
+  .topbar .sections-open {
     display: inline-block;
   }
 

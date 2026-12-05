@@ -1,0 +1,16 @@
+/* What the top bar (top-bar.ts) adds to the shell's styles of it (shell.css, «Top bar»): the button «?». */
+
+.topbar .keys-open {
+  flex: none;
+  min-width: 32px;
+  padding: 5px 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* A phone has no keyboard to ask about, and its bar needs the room for the page's buttons. */
+@media (max-width: 860px) {
+  .topbar .keys-open {
+    display: none;
+  }
+}

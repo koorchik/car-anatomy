@@ -5,7 +5,7 @@
 
 import './shell.css';
 import './regions.css';
-import { locale, switchLocale, type Locale } from '../i18n/locale.ts';
+import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
 import { ShellAudio } from './audio-host.ts';
@@ -30,6 +30,7 @@ import { SectionDom } from './section-dom.ts';
 import type { AudioHost, KeyBinding, PanelControl, PanelSide, Section, SectionContext, TimeCapabilities } from './section.ts';
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
 import { ShellTime } from './time.ts';
+import { wireLanguages } from './top-bar.ts';
 import { ShellView } from './view.ts';
 
 // For checks in the browser console and the snapshots: the shell's parts, the sections loaded so far, and freeze.
@@ -222,12 +223,8 @@ export class Shell {
     elements.panelOpen.addEventListener('click', () => setPanel('right', true));
     elements.resultsOpen.addEventListener('click', () => setPanel('left', true));
     elements.resultsClose.addEventListener('click', () => setPanel('left', false));
-    for (const button of root.querySelectorAll<HTMLButtonElement>('.lang-switch button')) {
-      const language = button.dataset.lang as Locale;
-      button.classList.toggle('active', language === locale);
-      button.setAttribute('aria-pressed', String(language === locale));
-      if (language !== locale) button.addEventListener('click', () => switchLocale(language));
-    }
+    wireLanguages(root);
+    root.querySelector('.keys-open')?.addEventListener('click', () => this.showHelp(true));
     // A link to where we already are changes no route, and the list must still close.
     slots.table.body.addEventListener('click', (event) => {
       if ((event.target as HTMLElement).closest('a')) slots.table.open(false);
