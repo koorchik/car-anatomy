@@ -316,7 +316,11 @@ export class HandlingScene {
       if (!hasDriver(m)) return;
       const d = driverEditOf(this.drivers[m]);
       change(d);
-      this.drivers[m] = { ...this.drivers[m], previewS: d.previewS, steerRateRad: d.steerRateDeg / DEG, yawIntegral: d.gain };
+      // The least look-ahead distance goes with the time, or below some 0.4 s it alone would set the look-ahead at the
+      // moose test's speeds and the slider would do nothing there.
+      const base = defaultDriver(m);
+      const previewMinM = (base.previewMinM * d.previewS) / base.previewS;
+      this.drivers[m] = { ...this.drivers[m], previewS: d.previewS, previewMinM, steerRateRad: d.steerRateDeg / DEG, yawIntegral: d.gain };
       this.touch();
     };
     $<HTMLInputElement>('susp-handling-drv-preview').addEventListener('input', (e) => driverEdit((d) => (d.previewS = Number((e.target as HTMLInputElement).value))));
