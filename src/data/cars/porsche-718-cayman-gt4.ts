@@ -5,7 +5,7 @@
 // 0.69 m², the integrated dry sump, spring struts with anti-roll bars on both axles, the 30 mm lower ride height and
 // the 37.5 ft turning circle. That sheet is the manual car's: its 3199 lb curb weight and its 188 mph top track speed.
 // Porsche's US release on the PDK (July 2020, primary) gives 3.7 s to 60 mph, 317 lb-ft and the shorter seventh gear
-// (0.71) but no mass and no top speed. The PDK car's 1450 kg is the manual's DIN 1420 kg plus the 30 kg that CarAdvice's
+// (0.71) but no mass and no top speed; its international release (September 2020, primary) gives 0-100 km/h in 3.9 s. The PDK car's 1450 kg is the manual's DIN 1420 kg plus the 30 kg that CarAdvice's
 // test of the PDK car gives (secondary, and auto-data lists the same 1450 kg), so it stays unverified; so does the top
 // speed, which is the manual's 302 km/h. With the top speed unverified the drag comes from Porsche's own Cd·A (the
 // brochure rule of docs/vehicle-model.md): 0.69 m² over Cd 0.34 is 2.03 m² of frontal area.
@@ -52,10 +52,11 @@ export const CAR: CarRecord = {
     radiator: { at: [0.75, 0.55, 0.35], side: 'both' },
     intercooler: null,
   },
-  published: { vmaxKmh: 302, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
+  published: { vmaxKmh: 302, vmaxLimited: false, vmaxGear: null, zeroTo100S: 3.9 },
   sources: [
     'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',
     'https://newsroom.porsche.com/pdf/cee4a944-8383-4aad-91ae-292679f36277',
+    'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html',
     'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
     'https://www.caradvice.com.au/948108/2021-porsche-718-cayman-gt4-pdk-review/',
   ],
