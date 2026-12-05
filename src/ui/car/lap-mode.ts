@@ -678,12 +678,14 @@ export class CarLapMode {
     this.$<HTMLAnchorElement>('car-lap-oil-link').href = this.ctx.router.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: lapDistanceParam(s), t: d.tyre } });
     const susp = suspensionLapTarget(d.car, s, d.tyre);
     const link = this.$<HTMLAnchorElement>('car-lap-susp-link');
-    link.hidden = !susp;
+    // The link is an item of the list: the item goes with it, so no empty bullet stays.
+    const item = link.closest<HTMLElement>('li') ?? link;
+    if (item.hidden !== !susp) item.hidden = !susp;
     if (susp) link.href = this.ctx.router.href(susp);
-    // A car no suspension page lists has the oil page's button alone.
+    // A car no suspension page lists has the oil page's link alone.
     const note = susp
-      ? t('Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.')
-      : t('Кнопка відкриває те саме місце траси: посилання несе відстань від старту, а не час.');
+      ? t('Обидва посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.')
+      : t('Посилання відкриває те саме місце траси: воно несе відстань від старту, а не час.');
     const noteEl = this.$('car-lap-links-note');
     if (noteEl.textContent !== note) noteEl.textContent = note;
     this.syncButtons();
