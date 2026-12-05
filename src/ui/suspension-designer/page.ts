@@ -292,6 +292,9 @@ export class SuspensionDesignerPage {
     const body = document.body;
     const own = [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));
+    // The shared first-visit hint stands above the tools row by --tools-h (laidOut measures this page's two rows).
+    const rootStyle = document.documentElement.style;
+    this.borrowed.push(this.borrow(() => rootStyle.getPropertyValue('--tools-h'), (v) => (v ? rootStyle.setProperty('--tools-h', v) : rootStyle.removeProperty('--tools-h')), ''));
     slots.partCard.hidden = true;
     keys.use(['suspensions/designer']);
     this.ctx.time.refresh();
@@ -516,6 +519,17 @@ export class SuspensionDesignerPage {
 
   laidOut(): void {
     // The charts follow their boxes by themselves (ResizeObserver).
+    this.measureTools();
+  }
+
+  /** How high the tools row reaches above the stage's bottom, as --tools-h: two lines here, so the hint goes above them. */
+  private measureTools(): void {
+    if (!this.shown) return;
+    const { root, tools } = this.ctx.slots;
+    const row = tools.parent;
+    if (row.offsetParent === null) return;
+    const above = root.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+    if (above > 0) document.documentElement.style.setProperty('--tools-h', `${Math.round(above)}px`);
   }
 
   time(): TimeCapabilities {
