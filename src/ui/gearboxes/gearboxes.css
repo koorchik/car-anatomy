@@ -872,12 +872,16 @@ body.gbx-car .gbx-hint {
   font-size: 14px;
 }
 
-.gbx-surface {
+.gbx-surface,
+.gbx-listen,
+.gbx-teeth {
   display: flex;
   flex-wrap: wrap;
 }
 
-.gbx-surface button {
+.gbx-surface button,
+.gbx-listen button,
+.gbx-teeth button {
   padding: 4px 8px;
   font-size: 13px;
 }

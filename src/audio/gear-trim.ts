@@ -3,5 +3,5 @@
 export const GEAR_TRIM: Record<string, number> = {
   'bmw-m3-e30': 0.351,
   'civic-type-r-fk8': 0.336,
-  'porsche-911-carrera-t-992': 0.362,
+  'porsche-911-carrera-t-992': 0.389,
 };

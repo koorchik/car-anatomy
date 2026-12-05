@@ -1,9 +1,11 @@
 // The drive panel of the car mode (stage K3b; gearboxes plan, the dash): in the left panel, where the table has its
-// settings. The helpers (the auto clutch, rev matching, shift hints), the road (grade and surface), the clutch's
+// settings. The helpers (the auto clutch, rev matching, shift hints), the road (grade and surface), the sound (where
+// it is heard from, "Gearbox only" and the teeth cut straight, stage K5), the clutch's
 // figures (slip, the plate's temperature, the heat of the last pull-away), the times to 100 km/h and over 400 m, the
 // traction chart and the strip of the last ten seconds. Everything it shows comes from drive.snapshot() through
 // DriveMeter and DriveStrip; the controls only send commands to the car on the crank.
 
+import type { ListenPosition } from '../../audio/synth.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -35,9 +37,22 @@ export interface DriveSettings {
   /** Grade, %, uphill positive. */
   gradePct: number;
   surface: SurfaceId;
+  /** Where the sound is heard from, "Gearbox only", and the teeth cut straight (stage K5, demonstration 5). */
+  listen: ListenPosition;
+  gearOnly: boolean;
+  spur: boolean;
 }
 
-export const DEFAULT_DRIVE_SETTINGS: DriveSettings = { autoClutch: true, revMatch: false, hints: true, gradePct: 0, surface: 'dry' };
+export const DEFAULT_DRIVE_SETTINGS: DriveSettings = {
+  autoClutch: true, revMatch: false, hints: true, gradePct: 0, surface: 'dry', listen: 'exhaust', gearOnly: false, spur: false,
+};
+
+const LISTEN_IDS: readonly ListenPosition[] = ['exhaust', 'bay', 'cabin'];
+const LISTEN_NAMES: Record<ListenPosition, () => string> = {
+  exhaust: () => t('Біля вихлопу'),
+  bay: () => t('Під капотом'),
+  cabin: () => t('У салоні'),
+};
 
 /** The grade as an angle, rad: a 15 % grade rises 15 m in 100 m along the level. */
 export const gradeRad = (pct: number): number => Math.atan(pct / 100);
@@ -62,6 +77,20 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block">
       <div class="segmented gbx-surface" role="group" aria-label="${t('Покриття')}" id="gbx-surface">
         ${SURFACE_IDS.map((id) => `<button type="button" data-surface="${id}" aria-pressed="${id === 'dry'}">${SURFACE_NAMES[id]()}</button>`).join('')}
       </div>
+    </section>
+    <section class="gbx-drive-block">
+      <h3>${t('Звук')}</h3>
+      <div class="segmented gbx-listen" role="group" aria-label="${t('Звідки слухати')}" id="gbx-listen">
+        ${LISTEN_IDS.map((id) => `<button type="button" data-listen="${id}" aria-pressed="${id === 'exhaust'}">${LISTEN_NAMES[id]()}</button>`).join('')}
+      </div>
+      <label class="check"><input type="checkbox" id="gbx-gear-only" /> ${t('Лише коробка')}</label>
+      <p class="note">${t('Двигун замовкає, і чути самі шестерні, як в електромобілі: кожна пара завиває на частоті своїх зубців, і тон росте з обертами. Під двигуном їх майже не чути.')}</p>
+      <p class="gbx-drive-label">${t('Зубці')}</p>
+      <div class="segmented gbx-teeth" role="group" aria-label="${t('Зубці')}" id="gbx-teeth">
+        <button type="button" data-spur="false" aria-pressed="true">${t('Косі, як у коробці')}</button>
+        <button type="button" data-spur="true" aria-pressed="false">${t('Прямі')}</button>
+      </div>
+      <p class="note">${t('Прямі зубці на тих самих шестернях: так звучала б коробка з прямозубими шестернями, як гоночна чи задній хід. Змінюється лише звук.')}</p>
     </section>
     <section class="gbx-drive-block">
       <h3>${t('Зчеплення')}</h3>
@@ -140,6 +169,24 @@ export class DrivePanel {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-surface]');
       if (!button) return;
       this.settings.surface = button.dataset.surface as SurfaceId;
+      this.showSettings();
+      changed();
+    });
+    this.el('gbx-listen').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-listen]');
+      if (!button) return;
+      this.settings.listen = button.dataset.listen as ListenPosition;
+      this.showSettings();
+      changed();
+    });
+    this.el<HTMLInputElement>('gbx-gear-only').addEventListener('change', (event) => {
+      this.settings.gearOnly = (event.target as HTMLInputElement).checked;
+      changed();
+    });
+    this.el('gbx-teeth').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-spur]');
+      if (!button) return;
+      this.settings.spur = button.dataset.spur === 'true';
       this.showSettings();
       changed();
     });
@@ -224,6 +271,9 @@ export class DrivePanel {
     this.el<HTMLInputElement>('gbx-grade').value = String(s.gradePct);
     this.el('gbx-grade-value').textContent = `${fmt(s.gradePct)} %`;
     for (const button of this.el('gbx-surface').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.surface === s.surface));
+    for (const button of this.el('gbx-listen').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.listen === s.listen));
+    this.el<HTMLInputElement>('gbx-gear-only').checked = s.gearOnly;
+    for (const button of this.el('gbx-teeth').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.spur === String(s.spur)));
   }
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {

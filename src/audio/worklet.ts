@@ -25,7 +25,7 @@ export type WorkletCommand =
   | { type: 'halt' }
   | { type: 'lock'; rpm: number | null; running: boolean }
   | { type: 'listen'; position: ListenPosition }
-  /** «Лише коробка»: the engine silent, the gears heard alone (EngineSynth.setGearOnly). */
+  /** "Gearbox only": the engine silent, the gears heard alone (EngineSynth.setGearOnly). */
   | { type: 'gearOnly'; on: boolean }
   | { type: 'trim'; value: number }
   | { type: 'distress'; value: number }

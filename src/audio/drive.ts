@@ -315,7 +315,7 @@ export class Drive {
     return this.listen;
   }
 
-  /** «Лише коробка»: the engine silent, the gears of a car on the crank heard alone (stage K5). */
+  /** "Gearbox only": the engine silent, the gears of a car on the crank heard alone (stage K5). */
   setGearOnly(on: boolean): void {
     if (on === this.gearOnly) return;
     this.gearOnly = on;

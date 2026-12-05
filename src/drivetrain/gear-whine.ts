@@ -104,12 +104,14 @@ export function whineSpec(box: Gearbox, core: DrivetrainCore, gears: readonly st
     spec.memberB.push(memberIndex(core, m.memberB));
     spec.carrier.push(m.carrier ? memberIndex(core, m.carrier) : -1);
     spec.teethA.push(a.teeth);
-    const compliance = STIFFNESS_RIPPLE / (MESH_STIFFNESS * Math.min(a.faceWidth, b.faceWidth));
+    // A crown wheel stays silent: the core keeps it as its equivalent spur pair, without the spiral that quietens a
+    // real one, and would make it the loudest mesh of the box (the designer's mesh-sound.ts leaves it out too).
+    const compliance = m.bevel ? 0 : STIFFNESS_RIPPLE / (MESH_STIFFNESS * Math.min(a.faceWidth, b.faceWidth));
     spec.umPerN.push(compliance * whineFactor(m.geometry.epsAlpha, m.geometry.epsBeta));
     // Cut straight with the same tooth profile: the transverse overlap stays, the axial one is gone (NASA compared
     // spur and helical sets of a like ε_α).
     spec.umPerNSpur.push(compliance * whineFactor(m.geometry.epsAlpha, 0));
-    spec.errorUm.push(ERROR_UM);
+    spec.errorUm.push(m.bevel ? 0 : ERROR_UM);
   }
   for (const name of gears) {
     const state = box.states.find((s) => s.name === name);
@@ -193,6 +195,7 @@ export function helixGainDb(box: Gearbox, gear: string, inputNm: number): number
   const power = (spur: boolean): number => {
     let sum = 0;
     box.meshes.forEach((m, j) => {
+      if (m.bevel) return;
       const a = teeth.get(m.a)!;
       const b = teeth.get(m.b)!;
       const rel = state.speeds![at.get(m.memberA)!]! - (m.carrier ? state.speeds![at.get(m.carrier)!]! : 0);

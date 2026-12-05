@@ -25,7 +25,7 @@ export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
  */
 export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 1, cabin: 1.25 };
 /**
- * «Лише коробка»: the engine falls silent and the gears are heard as in an electric car, where nothing masks them
+ * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where nothing masks them
  * (SMT: about 37 dBA at the driver's ear, 20 dB and more under the overall noise of a combustion car). The whine comes
  * up by this much over its level by the exhaust, so the masking margin the trim took away is given back.
  */
@@ -261,7 +261,7 @@ export class EngineSynth {
   private targetIntake = 0.25;
   private targetMech = 0.2;
   private targetCabin = 0;
-  /** The gears' whine at the listening position (GEAR_AT), and the engine's share (0 with «Лише коробка»), smoothed. */
+  /** The gears' whine at the listening position (GEAR_AT), and the engine's share (0 with "Gearbox only"), smoothed. */
   private mixGear = 1;
   private targetGear = 1;
   private mixEngine = 1;
@@ -424,7 +424,7 @@ export class EngineSynth {
     this.aimGears();
   }
 
-  /** «Лише коробка»: the engine falls silent and the gears come up by GEAR_ONLY_MAKEUP, wherever the listener stands. */
+  /** "Gearbox only": the engine falls silent and the gears come up by GEAR_ONLY_MAKEUP, wherever the listener stands. */
   setGearOnly(on: boolean): void {
     this.gearOnly = on;
     this.targetEngine = on ? 0 : 1;
@@ -670,7 +670,7 @@ export class EngineSynth {
         outR += (cabinR * 0.9 - outR) * this.mixCabin;
       }
 
-      // «Лише коробка» takes the engine out; the gears come after the cabin's filter, since the box reaches the cabin
+      // "Gearbox only" takes the engine out; the gears come after the cabin's filter, since the box reaches the cabin
       // through the floor and the tunnel rather than through the bulkhead.
       this.mixEngine += (this.targetEngine - this.mixEngine) * k * 4;
       this.mixGear += (this.targetGear - this.mixGear) * k * 4;

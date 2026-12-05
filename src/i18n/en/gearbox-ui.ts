@@ -228,4 +228,41 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'первинний вал з диском': 'input shaft with the disc',
   'з маховиком': 'with the flywheel',
   'мс': 'ms',
+  // The sound of the gears (stage K5): the drive panel's sound block and demonstration 5.
+  'Звук': 'Sound',
+  'Лише коробка': 'Gearbox only',
+  'Двигун замовкає, і чути самі шестерні, як в електромобілі: кожна пара завиває на частоті своїх зубців, і тон росте з обертами. Під двигуном їх майже не чути.':
+    'The engine goes quiet and you hear the gears alone, as in an electric car: each pair whines at its tooth frequency, and the pitch rises with rpm. Under the engine they are barely heard.',
+  'Зубці': 'Teeth',
+  'Косі, як у коробці': 'Helical, as built',
+  'Прямі': 'Straight-cut',
+  'Прямі зубці на тих самих шестернях: так звучала б коробка з прямозубими шестернями, як гоночна чи задній хід. Змінюється лише звук.':
+    'Straight-cut teeth on the same gears: how the box would sound with spur gears, like a racing box or reverse. Only the sound changes.',
+  'Звук зубців': 'The sound of the teeth',
+  '{a}/{b} — {hz} Гц': '{a}/{b}: {hz} Hz',
+  ' і ': ' and ',
+  'Лише коробка: друга передача': 'Gearbox only: second gear',
+  'Двигун прибрано зі звуку, тож чути саму коробку, як в електромобілі. Повний газ у другій. Момент несуть пари {pairs}, і кожна завиває на частоті своїх зубців: число зубців, помножене на оберти вала за секунду. На {rpm} об/хв це {tones}, і тон росте разом з обертами. Пари інших передач крутяться вхолосту й ледь чутні.':
+    'The engine is taken out of the sound, so you hear the gearbox itself, as in an electric car. Full throttle in second. The torque goes through the pairs {pairs}, and each whines at its tooth frequency: the tooth count times the shaft\'s revolutions per second. At {rpm} rpm that is {tones}, and the pitch rises with rpm. The pairs of the other gears spin idle and are barely heard.',
+  'На {rpm} об/хв: {tones}.': 'At {rpm} rpm: {tones}.',
+  'Прямі зубці': 'Straight-cut teeth',
+  'Ті самі шестерні, але зубці прямі. Косий зуб входить у зачеплення поступово, вздовж похилої лінії, і поки одна пара виходить, наступна вже тримає. Прямий зуб входить одразу всією шириною, і жорсткість зачеплення стрибає щоразу, коли навантаження переходить з однієї пари на дві. Закон, підібраний на стенді NASA, дає для цих шестерень на повному газу на {db} дБ гучніше, на половині газу на {half} дБ.':
+    'The same gears, but with straight-cut teeth. A helical tooth comes into mesh gradually, along a slanting line, and while one pair leaves, the next already holds. A straight tooth comes in across its whole width at once, and the mesh stiffness jumps each time the load passes from one pair to two. The law fitted on NASA\'s test rig makes these gears {db} dB louder at full throttle and {half} dB louder at half throttle.',
+  'Прямі зубці на повному газу в другій гучніші на {db} дБ.': 'Straight-cut teeth are {db} dB louder at full throttle in second.',
+  'Двигун повертається': 'The engine comes back',
+  'Двигун знову чути. Біля вихлопу на розгоні в другій шестерні на {db} дБА тихіші за нього, і випуск їх майже повністю маскує. У салоні їхня частка більша: перегородка моторного відсіку глушить двигун, а коробка стоїть під підлогою. В електромобілі маскувати нічому, тому саме завивання шестерень там і чути.':
+    'The engine is heard again. At the exhaust, accelerating in second, the gears are {db} dBA quieter than the engine, and the exhaust masks them almost completely. In the cabin their share is larger: the firewall muffles the engine, while the gearbox sits under the floor. In an electric car nothing masks them, which is why gear whine is what you hear there.',
+  'Задній хід: тягнуть пари {pairs}, з проміжною шестернею між ними, і зубці в них прямі, як у більшості механічних коробок. Тож задній хід завиває голосніше за будь-яку передачу вперед, хоч їде повільно.':
+    'Reverse: the torque goes through the pairs {pairs}, with the idler gear between them, and their teeth are straight-cut, as in most manual gearboxes. So reverse whines louder than any forward gear, slow as it goes.',
+  'Назад {kmh} км/год на {rpm} об/хв: {tones}.': 'Backward at {kmh} km/h and {rpm} rpm: {tones}.',
+  'Розгін до {below}-ї і далі в пряму {n}-у. У {below}-й пара цієї передачі несе на повному газу до {kn} кН. У прямій первинний вал з’єднано з вторинним напряму, і жодна пара моменту не несе: завивання майже зникає, лишається тихий шелест шестерень, що крутяться вхолосту.':
+    'Up to {below} and on into the direct {n}. In {below}, that gear\'s pair carries up to {kn} kN at full throttle. In the direct gear the input shaft is joined straight to the output shaft and no pair carries torque: the whine all but vanishes, leaving a faint rustle of gears spinning idle.',
+  'У прямій жодне зачеплення не навантажене: на кожній парі 0 Н.': 'In the direct gear no mesh is loaded: 0 N on every pair.',
+  'Газ скинуто': 'Off the gas',
+  'Третя, повний газ, потім нога сходить з педалі, і двигун гальмує авто. Тепер зуби тиснуть один на одного іншими боками, а ці боки шліфують трохи інакше. Частота та сама, бо оберти ті самі, але завивання тихішає і змінює тембр, а з газом повертається.':
+    'Third, full throttle, then the foot comes off and the engine brakes the car. Now the teeth press on each other with their other flanks, which are ground a little differently. The pitch is the same, since the rpm is, but the whine gets quieter and changes its timbre, and comes back with the throttle.',
+  'Шестерні на {db} дБА тихіші за двигун біля вихлопу: на цьому розгоні їх налаштовано саме так, за вимірами SMT для авто з ДВЗ (20 дБА і більше).':
+    'The gears are {db} dBA quieter than the engine at the exhaust: on this pull they are set exactly so, after SMT\'s measurements of combustion cars (20 dBA and more).',
+  'На скиданні газу рівень завивання 0,7 від того, що на тязі, і друга й третя гармоніки зсуваються.':
+    'Off the gas the whine is 0.7 of its level under power, and its second and third harmonics shift.',
 };

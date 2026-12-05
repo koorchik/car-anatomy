@@ -867,7 +867,7 @@ export class GearboxSection implements Section {
       }
       this.routeDemo(true);
     });
-    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf']) {
+    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf', 'gbx-demo-gears']) {
       this.el(id).addEventListener('click', (event) => {
         const demo = (event.currentTarget as HTMLElement).dataset.carDemo as CarDemoId;
         this.ctx.router.replace({ query: { m: 'drive', demo } });
@@ -1059,6 +1059,7 @@ export class GearboxSection implements Section {
 
   private makeCarDemo(id: CarDemoId): CarDemo {
     if (id === 'dmf') return this.car!.dmfDemo();
+    if (id === 'gear-sound') return this.car!.gearSoundDemo();
     return id === 'pull-away' ? pullAwayDemo() : shiftingDemo(this.car!.carDrive!);
   }
 

@@ -50,7 +50,7 @@ export function secondGearPull(carId: string, hear: PullHearing): Pull {
   const render = renderDrive(carId, { topS: 1, endIdleS: 0 }, 16, { prepare, stop: (s: DriveStory) => s.shifts.length >= 2 });
   const [first, second] = render.story.shifts;
   if (!first?.tLocked || !second) throw new Error(`${carId}: the drive did not pull in second`);
-  // The synth's listening position and «Лише коробка» glide in over a few tenths: the pull starts seconds later.
+  // The synth's listening position and "Gearbox only" glide in over a few tenths: the pull starts seconds later.
   return { render, from: Math.round(first.tLocked * FS), to: Math.round(second.t * FS) };
 }
 
