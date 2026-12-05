@@ -432,7 +432,7 @@ export const CAR_EN: Record<string, string> = {
   'Останнє коло': 'Last lap',
   'Коло {n}': 'Lap {n}',
   'Коло конструктора {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.':
-    'The car builder\'s lap {l2}, at a pace of {pace}% {pred}; the driver\'s plan with the car\'s limit in the corners: {plan}.',
+    'The car builder\'s lap {l2}; at a pace of {pace}%, {pred}; the driver\'s plan with the car\'s limit in the corners: {plan}.',
   'Авто стоїть на старті кола. Заведіть двигун (S), і водій-автомат поїде сам.':
     'The car stands on the start line. Start the engine (S) and the automatic driver will drive off.',
   'Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.':

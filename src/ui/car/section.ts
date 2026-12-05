@@ -348,7 +348,8 @@ export class CarSection implements Section {
       // without a model, a box its driver cannot shift): the first car's drive instead, under its own address
       // (replace opens nothing by itself), with a line that says so.
       const fallBack = (): DriveChoice => {
-        this.ctx.router.replace({ section: 'car', page: 'overview', path: [DEFAULT_CAR], query: { m: 'drive' } });
+        // The road stays the one asked for: the drive enters on it (driveRoad).
+        this.ctx.router.replace({ section: 'car', page: 'overview', path: [DEFAULT_CAR], query: { m: 'drive', ...(this.driveRoad === 'lap' ? { road: 'lap' } : {}) } });
         this.driveWanted = { car: DEFAULT_CAR };
         return m.carChoice(DEFAULT_CAR);
       };

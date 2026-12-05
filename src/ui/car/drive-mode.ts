@@ -85,9 +85,6 @@ const lapClock = (s: number): string => {
 /** The drive's two roads: the straight (stage C6a) and the test circuit (stage C6b). */
 export type DriveRoad = 'straight' | 'lap';
 
-/** The road an address asks for (`road=lap`); the straight otherwise. */
-export const driveRoadOf = (query: Readonly<Record<string, string | undefined>>): DriveRoad => (query.road === 'lap' ? 'lap' : 'straight');
-
 /** What the drive shows: a ready car of the overview, or the visitor's build from a link or from memory. */
 export type DriveChoice = { kind: 'car'; id: string } | { kind: 'build'; build: CarBuild };
 
@@ -208,7 +205,7 @@ export class DriveMode {
   private readonly map = new TrackMap();
   private readonly oil = new DriveOil();
   /** The lap's figures as last written, and when the map was last drawn (real ms). */
-  private shownLap = { now: '', last: '', n: '', note: '', gears: '' };
+  private shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '' };
   private mapDrawn = 0;
   private starting = false;
   private volume = 0.8;
@@ -486,7 +483,7 @@ export class DriveMode {
     this.gauges.dataset.road = this.roadKind;
     this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
     this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
-    this.shownLap = { now: '', last: '', n: '', note: '', gears: '' };
+    this.shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '' };
     this.shown.caption = '';
   }
 
@@ -756,16 +753,21 @@ export class DriveMode {
       b.setAttribute('aria-pressed', String(l.ownGears));
       b.textContent = l.ownGears ? t('Передачі: водій') : t('Передачі: ви');
     }
-    set(
-      'drive-lap-note',
-      'note',
-      t('Коло конструктора {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.', {
-        l2: lapClock(this.drive!.perf.lap.lapTime),
-        pace: String(Math.round(l.pace * 100)),
-        pred: lapClock(l.predicted),
-        plan: lapClock(l.plan),
-      }),
-    );
+    // The note changes only with the pace: worked out again then, not every frame.
+    const noteKey = `${l.pace}:${l.plan}`;
+    if (s.noteKey !== noteKey) {
+      s.noteKey = noteKey;
+      set(
+        'drive-lap-note',
+        'note',
+        t('Коло конструктора {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.', {
+          l2: lapClock(this.drive!.perf.lap.lapTime),
+          pace: String(Math.round(l.pace * 100)),
+          pred: lapClock(l.predicted),
+          plan: lapClock(l.plan),
+        }),
+      );
+    }
   }
 
   private captionText(v: VehicleFrame, phase: LaunchPhase, running: boolean): string {
