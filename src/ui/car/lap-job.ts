@@ -34,13 +34,10 @@ export interface CarLapData {
   moments: CarMoment[];
 }
 
-/** Whether the car lap can play this car: a car of the oil page whose chassis the suspension catalogue builds. */
-export const hasCarLap = (car: string): boolean => SUMP_CARS.some((c) => c.car === car) && !!catalogueEntry(car) && !!CARS[car];
-
 /** The chassis the replay plays the lap through: the suspension catalogue's design of the car, with its bars. */
 export const carLapChassis = (car: string) => rollChassis(rollSpec(catalogueEntry(car)!.design, car));
 
-/** Everything the car lap shows of car `car` (a record id, hasCarLap). */
+/** Everything the car lap shows of car `car` (a record id the car lap plays, lap-cars.ts hasCarLap). */
 export function carLapData(car: string): CarLapData {
   const c = SUMP_CARS.find((x) => x.car === car);
   const record = CARS[car];

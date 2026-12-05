@@ -59,9 +59,14 @@ describe('the car lap', () => {
   });
 
   // The plan expected the replay's impossible samples to stay under 3 % of the lap and 0.1 s an event. On this chassis
-  // model they do not: the typical dampers let the body ring after a hard stop or a turn-in for a few tenths of a
-  // second, and the 911's typical front bar lifts its inner front wheel near 1 g, which the lap's quasi-static loads
-  // spread otherwise. The page shows the real count in «Що модель не знає». When this starts to pass, make it a test.
+  // model they do not, for two reasons measured at review:
+  //   - the suspension catalogue gives both cars the «comfort» dampers (ζ 0.25, halved past the knee), so the body rings
+  //     in pitch after a hard stop and in roll after a turn-in for a few tenths of a second. The Civic on «sport» (ζ 0.4)
+  //     would have 1 % of the lap and 0.14 s at most, on «track» none: the dampers are the catalogue's to decide;
+  //   - the lap splits the lateral transfer by the record's estimate (front 43 % on the 911), the 911's typical chassis
+  //     by its bars (55 %), so its rear runs short on corner exits even at steady loads, and its inner front wheel is
+  //     in the air through the long corners. That is the canonical lap's choice (C3a), not the replay's.
+  // The page shows the real count in «Що модель не знає». When this starts to pass, make it a test.
   it.fails.each(CARS)('%s: has impossible samples under 3 %% of the lap and 0.1 s an event', (id) => {
     const { replay } = carLapData(id);
     expect(replay.impossibleShare).toBeLessThanOrEqual(0.03);
