@@ -1,9 +1,10 @@
 // Walks the screens of the audit (docs/superpowers/plans/2026-12-05-ux-unify.md, «Матриця екранів») in headless
 // Chromium and checks the shared layout's contract on each, at a desktop's and a phone's width: one h1 in the
 // TitleBlock, the Crumbs in sight on a desktop, «Усі …» on every page of a section, both neighbours on a catalogue
-// page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console. It
-// reports the tool row's order and the panels' names too, which later stages bring in line. Shots and the regions'
-// contents land in .tmp/ux-walk/.
+// page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console. On the
+// home page it checks the top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of
+// it fitting) and a count on every section's card. It reports the tool row's order and the panels' names too, which
+// later stages bring in line. Shots and the regions' contents land in .tmp/ux-walk/.
 //
 //   npx vite --port 5200 --strictPort &
 //   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 1440x900,390x844] [--out dir] [screen...]
@@ -58,6 +59,7 @@ const SCREENS: Screen[] = [
   { id: 'car-designer', hash: '#/car/designer', kind: 'designer' },
   { id: 'home', hash: '#/', kind: null },
   { id: 'eng-en', hash: '#/engines/v8-cross', kind: 'catalogue', lang: 'en' },
+  { id: 'home-en', hash: '#/', kind: null, lang: 'en' },
 ];
 
 interface Options {
@@ -160,6 +162,73 @@ const PROBE = `(() => {
   };
 })()`;
 
+/** What the home page says of its top bar and its sections' cards, read in the page. */
+interface HomeRegions {
+  ready: boolean;
+  h1: string[];
+  bar: boolean;
+  brand: boolean;
+  /** The sections' links in the bar, shown. */
+  menuLinks: number;
+  /** ☰ «Розділи», shown. */
+  menuButton: boolean;
+  help: boolean;
+  lang: boolean;
+  /** Something of the bar sticks out of it, or the bar scrolls: the words do not fit. */
+  barOverflow: boolean;
+  cards: number;
+  /** Each section's card's count, «Усі двигуни: 132»; empty while its catalogue has not come. */
+  counts: string[];
+  scrollX: boolean;
+}
+
+const HOME_PROBE = `(() => {
+  const shown = (el) => !!el && (typeof el.checkVisibility === 'function' ? el.checkVisibility() : el.offsetParent !== null);
+  const text = (el) => (el?.textContent ?? '').replace(/\\s+/g, ' ').trim();
+  const home = document.querySelector('#home');
+  const bar = home?.querySelector('.topbar');
+  const box = bar?.getBoundingClientRect();
+  const cards = [...(home?.querySelectorAll('.section-card:not(.soon)') ?? [])];
+  return {
+    ready: cards.length > 0 && cards.every((c) => text(c.querySelector('.card-count'))),
+    h1: [...(home?.querySelectorAll('h1') ?? [])].filter(shown).map(text),
+    bar: shown(bar),
+    brand: shown(bar?.querySelector('.brand')),
+    menuLinks: [...(bar?.querySelectorAll('.sections a') ?? [])].filter(shown).length,
+    menuButton: shown(bar?.querySelector('.sections-open')),
+    help: shown(bar?.querySelector('.keys-open')),
+    lang: shown(bar?.querySelector('.lang-switch')),
+    barOverflow: !bar || bar.scrollWidth > bar.clientWidth + 1 || [...bar.children].filter(shown).some((el) => { const r = el.getBoundingClientRect(); return r.right > box.right + 1 || r.left < box.left - 1; }),
+    cards: cards.length,
+    counts: cards.map((c) => text(c.querySelector('.card-count'))),
+    scrollX: document.documentElement.scrollWidth > innerWidth + 1 || (home ? home.scrollWidth > home.clientWidth + 1 : false),
+  };
+})()`;
+
+/** The sheet of sections the home page's ☰ opens on a phone: shown, with a link for every section. */
+const HOME_SHEET = `(() => {
+  const sheet = document.querySelector('#home .sections-sheet');
+  return { open: !!sheet && !sheet.hidden && sheet.getBoundingClientRect().width > 0, sections: sheet ? sheet.querySelectorAll('.sheet-section > a').length : 0 };
+})()`;
+
+/** The home page's contract: the top bar of every screen with its menu (☰ on a phone), and a count on every section's card. */
+function judgeHome([width]: [number, number], r: HomeRegions): { hard: string[]; soft: string[] } {
+  const hard: string[] = [];
+  const phone = width <= 860;
+  if (r.h1.length !== 1) hard.push(`${r.h1.length} visible h1 (${r.h1.join(' | ')})`);
+  if (!r.bar) hard.push('no top bar');
+  if (!r.brand) hard.push("the site's name is hidden");
+  if (!r.lang) hard.push('no language switch');
+  if (phone && !r.menuButton) hard.push('no ☰ «Розділи» on a phone');
+  if (!phone && r.menuLinks < 4) hard.push(`${r.menuLinks} section links in the bar`);
+  if (!phone && !r.help) hard.push('no «?» in the bar');
+  if (r.barOverflow) hard.push('the top bar does not fit');
+  if (!r.cards) hard.push("no sections' cards");
+  if (r.counts.some((c) => !/^(Усі |All ).+: \d/.test(c))) hard.push(`a section's card without its count: ${r.counts.join(' | ')}`);
+  if (r.scrollX) hard.push('the page scrolls sideways');
+  return { hard, soft: [] };
+}
+
 /** The phone's right-panel buttons the plan allows: «Про …» on a catalogue page, «Параметри» in a designer. */
 const RIGHT_LABELS = /^(Про |About |Параметри$|Parameters$|Settings$)/;
 
@@ -168,7 +237,7 @@ interface Result {
   size: string;
   hard: string[];
   soft: string[];
-  regions: Regions | null;
+  regions: Regions | HomeRegions | null;
   errors: string[];
 }
 
@@ -211,20 +280,31 @@ async function main(): Promise<void> {
         try {
           await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 860 });
           await tab.send('Page.navigate', { url: new URL(`?lang=${screen.lang ?? 'uk'}${screen.hash}`, options.url).href });
-          let regions: Regions | null = null;
+          const probe = screen.kind === null ? HOME_PROBE : PROBE;
+          let regions: Regions | HomeRegions | null = null;
           for (let i = 0; i < 80; i++) {
             await sleep(250);
-            const { result } = await tab.send<{ result: { value?: Regions } }>('Runtime.evaluate', { expression: PROBE, returnByValue: true });
+            const { result } = await tab.send<{ result: { value?: Regions | HomeRegions } }>('Runtime.evaluate', { expression: probe, returnByValue: true });
             regions = result.value ?? null;
-            if (screen.kind === null || regions?.ready) break;
+            if (regions?.ready) break;
           }
           // The page settles: lazy chunks, the panel's slide, the catalogue's count.
           await sleep(1500);
-          const { result } = await tab.send<{ result: { value?: Regions } }>('Runtime.evaluate', { expression: PROBE, returnByValue: true });
+          const { result } = await tab.send<{ result: { value?: Regions | HomeRegions } }>('Runtime.evaluate', { expression: probe, returnByValue: true });
           regions = result.value ?? regions;
           const { data } = await tab.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
           writeFileSync(join(options.out, `${name}.png`), Buffer.from(data, 'base64'));
-          const verdict = regions ? judge(screen, size, regions) : { hard: ['the page did not answer'], soft: [] };
+          const verdict = !regions ? { hard: ['the page did not answer'], soft: [] } : screen.kind === null ? judgeHome(size, regions as HomeRegions) : judge(screen, size, regions as Regions);
+          // On a phone the home page's ☰ opens the sheet of sections.
+          if (screen.kind === null && width <= 860) {
+            await tab.send('Runtime.evaluate', { expression: `document.querySelector('#home .sections-open')?.click()` });
+            await sleep(400);
+            const sheet = (await tab.send<{ result: { value?: { open: boolean; sections: number } } }>('Runtime.evaluate', { expression: HOME_SHEET, returnByValue: true })).result.value;
+            const shot = await tab.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
+            writeFileSync(join(options.out, `${name}-sheet.png`), Buffer.from(shot.data, 'base64'));
+            if (!sheet?.open) verdict.hard.push('☰ does not open the sheet of sections');
+            else if (sheet.sections < 4) verdict.hard.push(`${sheet.sections} sections in the sheet`);
+          }
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
           const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, errors: tab.errors };
           writeFileSync(join(options.out, `${name}.json`), JSON.stringify(entry, null, 2));
