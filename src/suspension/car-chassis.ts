@@ -252,11 +252,10 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
   const driven = diffOutput !== null;
   let spec: AxleSpec;
   if (choice.layout === 'macpherson') {
-    // JTEKT's measured strut, moved out to the car's track (its own is 1460 mm).
-    const jtekt = macphersonJtekt({ wheelCentreZM: h, knuckle: choice.knuckle });
+    // JTEKT's measured strut, moved out to the car's track (its own is 1460 mm). The front keeps JTEKT's rack; at the
+    // rear its tie rod is a toe link fixed to the body (the template's unsteered strut).
+    const jtekt = macphersonJtekt({ wheelCentreZM: h, knuckle: choice.knuckle, steered: which === 'front' });
     spec = widenCorner(jtekt, track / 2 - jtekt.wheelCentre[1]);
-    // The steered strut keeps JTEKT's rack; the rear of a car would need a toe link instead.
-    if (which === 'rear') throw new Error('A rear strut needs a toe link in place of the tie rod, which this stage does not build');
   } else {
     const defaults = multilinkDefaults(which);
     spec = multilink({

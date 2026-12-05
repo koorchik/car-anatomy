@@ -21,6 +21,11 @@
 // inside the 30–40 mm (KPI 4–14°) of Honda's patent US8205900B1 for a strut with its own steering axis, primary, but
 // that patent is not confirmed to be the FK8's design. The rest is typical: the axis's KPI, its bearings' heights,
 // and the carrier's hold, the sleeve joint taken as turning about the arm's axis.
+//
+// A rear strut (Porsche 718 Boxster and Cayman, stage C8c) is the same corner unsteered: the tie rod becomes a toe link
+// whose inner end is fixed to the body where the rack's ball joint would be, so the wheel keeps the steered strut's
+// bump-steer curve and only loses the rack. Porsche publishes no hardpoints for its rear axle, so this is typical
+// geometry, as the front is for any car but JTEKT's.
 
 import type { AxleSpec, CornerSpec, KnuckleKind, SplitKnuckle, Vec3 } from '../spec.ts';
 import { add, cross, dist, dot, scale, sub, unit } from '../vec.ts';
@@ -58,6 +63,8 @@ export interface MacphersonIntent {
   /** Split axis only: kingpin offset at the hub (m, inboard) and KPI (degrees); defaults per variant. */
   kingpinOffsetM?: number;
   kpiDeg?: number;
+  /** False for a rear strut: the tie rod is a toe link fixed to the body (plain knuckle only). Default true. */
+  steered?: boolean;
 }
 
 /**
@@ -97,6 +104,8 @@ export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
   // The second bush: 0.35 m back along the published axis. Drawing only; the motion is the same for any point on it.
   const rearBush = add(pivot, scale(axis, -0.35));
   const kind = intent.knuckle ?? 'plain';
+  const steered = intent.steered ?? true;
+  if (!steered && kind !== 'plain') throw new Error('A split steering axis belongs to a steered strut');
   const split = kind === 'plain' ? null : splitAxis(kind, intent, wc, ball, top, axis);
   // Outer CV joint: the point of the hub axis nearest the steering axis, where designers put it to keep the plunge
   // small while steering. The inner joint 0.25 m from the car's centre line, level with it: an estimate.
@@ -114,11 +123,11 @@ export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
         {
           // Where JTEKT measured it on every knuckle. Moved outboard with a split axis, the steering arm's joint would
           // sit 4 mm outboard of the wheel's centre plane, 120 mm from the hub axis: inside the brake disc.
-          id: 'tie-rod',
+          id: steered ? 'tie-rod' : 'toe-link',
           body: fromJtekt(J.tieRodInner, h),
           knuckle: fromJtekt(J.tieRodOuter, h),
-          part: 'susp.tie-rod',
-          steer: true,
+          part: steered ? 'susp.tie-rod' : 'susp.toe-link',
+          steer: steered,
         },
       ],
       strut: { top, lower },
