@@ -1,0 +1,248 @@
+[
+ {
+  "name": "ux-shell",
+  "slug": "ux-shell",
+  "stages": [
+   {
+    "id": "U1",
+    "title": "Shell regions, catalogue registry and shared navigation",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Дизайн-система» → «Лейаут сторінки: регіони», «Спільні компоненти», «Як розділ оголошує свої елементи», «Клавіші», «Візуальні токени», «Доступність», «Стани завантаження»; «План переходу» → правила й тести",
+    "deps": [],
+    "brief": "Start after feature/all-gearboxes-suspensions is merged into next (rebase on it): its catalogueButtonHtml, TableOverlay.show() and per-section T bindings move into the shell here. Build the shared layout in src/shell: (1) tokens in base.css (--s-1..--s-6, --r-1/--r-2/--r-pill, --warn/--bad, z layers) and .btn/.btn.primary/.btn.link/.segmented/.chip classes in shell.css; (2) SectionCatalogue, CatalogueItem, PageKind and SectionEntry.catalogue/kind() in registry.ts, filled for engines, gearboxes, suspensions and car from existing data (ENGINES+pageChoices, GEARBOX_PAGES_SHOWN+page variants, SUSPENSION_PAGE_IDS+suspensionCarLink, OVERVIEW_CARS); (3) TitleBlock (src/shell/title-block.ts with pure titleBlockHtml(state)), ItemNav (prev/next as <a href> wrapping around, «Усі …: N», «✎ Змінити в конструкторі»), VariantList chips, ModeTabs (segmented up to six, a «Сцена ▾» list beyond), PageActions slot, Crumbs that never hide (remove the .narrow-stage rule that hides tabs and shows «Розділи» on desktop; scroll the row instead); ctx.title.set(TitleState) in SectionContext; (4) CatalogueTable: one head and one CatalogueCard grid, table data via catalogue.table(); (5) PanelFrame: right 380 px with tabs «Про …»/«Налаштувати» or «Параметри», left 320 px «Показники», fixed phone button labels; (6) KeyHint built from the KeyMap instead of the hard-coded #hint text, canvas aria-label from solidLabel, loading state (section name, panel head, «Завантажую…», retry on error); (7) shell key bindings ← → T [ ] D from the registry; help group titles only from menu-model.ts; (8) scripts/ux-walk.ts: CDP walker over the audit's screen list checking the region contract at both widths, shots in .tmp/ux-walk/. Compatibility: sections not yet migrated keep writing into slots.title and their own prev/next; the shell renders its ItemNav only for sections that set ctx.title, so every page still works. Retake the engine page DOM reference (scripts/snapshots.ts) at the end of this stage; canvas must match the old reference within tolerance. Tests: tests/nav-registry.test.ts (every section has a catalogue, item and variant hrefs parse back to the same item via locate(), prev/next wrap, count() >= items, words in the English dictionary, every catalogue page has both neighbours and every section page has «Усі …»), tests/title-block.test.ts (region order Crumbs, h1, sub, ItemNav, VariantList, ModeTabs, PageActions; empty regions absent; ItemNav order and aria-labels; exactly one h1), tests/keys.test.ts extended (same code same label across contexts; ← → T [ ] D bound only by the shell; no raw context ids in help titles), tests/markup-ids.test.ts made per section instead of per folder with an allow-list for the gearbox duplicates that U5a removes, tests/ui-tokens.test.ts with a shrinking allow-list. Acceptance: the tests above green; ux-walk passes the region contract on at least one engine page; no visual change on other sections except tabs no longer hiding. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   },
+   {
+    "id": "U2",
+    "title": "Shared tool row, time control, demos, status cards and dash widgets",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Дизайн-система» → «Спільні компоненти» (ToolRow, TimeControl, DemoMenu/DemoCard, StatusCards, віджети панелі), регіони Stage/StatusCards/DemoCard/ToolRow/Dash",
+    "deps": [
+     "U1"
+    ],
+    "brief": "Add the remaining shared components: (1) ToolRow (src/shell/tool-row.ts): «Вигляд», «Швидкість», «Розібрати» via ctx.tools.explode(onChange), then section toggles via ctx.tools.add; a translucent backing so labels never sit on the model; on a phone three menu buttons «Вигляд ▾», «Швидкість ▾», «⋯ Інструменти»; (2) TimeControl always shows «Повільно · Наочно · Реально · Уповільнення ×k» in that order, modes the page lacks are disabled with the reason from TimeCapabilities.unavailable, pages without time show the group disabled with «Тут модель стоїть»; (3) DemoMenu («Демонстрації: N ▾», key D) and DemoCard (light card under the TitleBlock, title stays visible; «Назад / Ще раз / Далі / Закрити», «2 з 6», ← → step while open, Esc closes, ?demo=<id> in the address; bottom sheet on a phone) behind ctx.demos; (4) StatusCards (src/shell/status-cards.ts, ctx.status.card(id)): one style, top-right column on desktop, one collapsible strip on a phone; (5) widgets in src/ui/widgets: action-column.ts (primary button, sound and volume, status line; used for «Запустити двигун», «Поїхали», «Наїхати»), gear-selector.ts (R N 1..8, variants «P R N D» and «Q ▼ / E ▲», keys from the widget: digits, R, N, E, Q), speedo.ts; dash heights from the set 0/168/212/300 px, phone 176 px with horizontally scrolling columns and the action column first. Migrate the engine catalogue's own tool row onto ToolRow in this stage as the reference user. Tests: tests/tool-row.test.ts (pure markup order, disabled modes carry a reason), tests/time.test.ts extended (all four modes always present; refresh keeps a valid mode), tests/demos.test.ts (step order, Esc, address round trip), tests/widgets.test.ts (gear selector keys and labels; one meaning per key). Acceptance: engine pages look the same apart from the tool row backing and the always-present time modes; ux-walk shows the tool row order on engine pages at both widths. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-engines",
+  "slug": "ux-engines",
+  "stages": [
+   {
+    "id": "U3",
+    "title": "Engine catalogue pages on the shared regions",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» рядки двигунів; «Як розділ оголошує свої елементи» → двигуни; «Клавіші»",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Move the engine catalogue (#/engines/<page>[/<variant>], ?m=dyno, systems layers, forces, explode) onto the shared regions: ctx.title.set for name and sub (variant · car · engine link); remove #prev/#next/#open-table/#to-designer/#to-catalog and the vertical #variants list from src/ui/engines/markup.ts in favour of ItemNav and VariantList chips («Сконструювати свій» becomes the ItemNav designer link); ModeTabs «Огляд / Стенд» replace the «На стенд» button (?m=dyno unchanged); right panel tabs «Про двигун» and «Налаштувати» (the tab holds the dyno, systems and forces switches that already exist plus the designer link; nothing new is computed); systems layers, forces and vibration toggles go into ToolRow via ctx.tools.add; wreck/strain/systems readout into StatusCards; dash keeps its widgets through action-column; the engine table becomes CatalogueTable cards with the designer banner. Remove the engine context's ← → T bindings (the shell has them); keep Space/↑, S, M, 4–7. Retake the engine snapshot DOM reference intentionally; canvas must match. Tests: nav-registry and title-block pass for engines; keys test shows no ← → T in 'engines'; markup-ids clean. Acceptance: ux-walk passes the region contract on v8-cross, a variant, dyno and systems at both widths; on a phone the title block stays under 34 % of the height; ← → T and [ ] work; English fits. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-engine-tools",
+  "slug": "ux-engine-tools",
+  "stages": [
+   {
+    "id": "U4a",
+    "title": "Engine designer on the shared regions",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» → «Свій двигун»; регіони LeftPanel/RightPanel; «Клавіші»",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Move #/designer onto the shared regions: TitleBlock with Crumbs, h1 (design name), sub, ItemNav in designer form («Усі двигуни: N» and T, no prev/next), ModeTabs «Огляд / Стенд»; left panel «Показники» (320 px) with the results, right panel «Параметри» (rename from «Конструкція»); unify designer actions shared with the other designers: «Почати з», «Випадковий», «Скинути», «Копіювати посилання», «Зафіксувати для порівняння» (same words in all four designers; agree the string list with U6, U8 and U9c through src/i18n, not by copying). Keep DesignerPage's update cadence (numbers, 3D, sound, trim) and the URL writes through the router untouched. Tests: designer tests unchanged; title-block test for a designer state (no prev/next, «Усі …» present); keys test. Acceptance: ux-walk passes on #/designer and #/designer/from/<id> at both widths; phone buttons read «Показники» and «Параметри»; ret=car shows «← До конструктора авто» in Crumbs. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   },
+   {
+    "id": "U4b",
+    "title": "Oil on track on the shared regions",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» → «Олива на треку»; «Як розділ оголошує свої елементи» (tool page); «Клавіші» (, .)",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Move #/sump onto the shared regions as a tool page of engines: TitleBlock with Crumbs and h1 «Олива на треку», sub with the engine and car; ItemNav walks the page's own engine-car list (the select in the panel stays as a shortcut), «Усі двигуни» and T; ToolRow appears with «Вигляд» (the model already supports views) and the time group disabled with its reason while the lap clock is the page's own; the live readout card becomes a StatusCard and no longer covers the sub line; the sump dash uses action-column («Поїхали», ×1, «Звук», «З початку»); panel labels in sentence case instead of UPPERCASE; right panel «Про оливу» / «Налаштувати» (sump, tyres, oil, well, accumulator). Keys: ← → now step the engine (shell), lap seek moves to , and . (update the help), Space play/pause stays. Lap-link addresses (ls=, lt=, k=, t=, o=, a=, w=) unchanged. Tests: sump/lubrication tests unchanged; keys test for 'engines/sump'; nav-registry locate() for sump routes. Acceptance: ux-walk passes on #/sump and #/sump/<engine> at both widths; ls= links from the car lap and suspension lap still land on the same track spot. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-gearboxes",
+  "slug": "ux-gearboxes",
+  "stages": [
+   {
+    "id": "U5a",
+    "title": "Gearbox page frame, manual pages and the duplicate-id fix",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Що різниться найбільше» → 1, 2, 4; «Матриця екранів» рядки механічних коробок; «Клавіші»",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Fix the critical bug first: the gearbox section keeps visited pages mounted in one root, and automatic/awd share 14 ids (gba-*), dct/differential share 15 (gbd-*), so after visiting automatic the AWD page loses its title and article, and after differential the DCT page shows «Диференціал і кардан» (shots .tmp/ux/shots/p3-then-awd.png, p3-then-dct-again.png on the audit worktree). Give every gearbox page a container element and scope its lookups to it (no ctx.slots.root.querySelector('#…') for page-owned ids), and rename the colliding ids. Then build one gearbox page frame used by all gearbox pages: ctx.title.set (h1 = type, sub = gearbox · car · engine link), ItemNav over GEARBOX_PAGES_SHOWN, VariantList from page.base+variants, ModeTabs «На столі / В авто» (?m=table|drive), PageActions with the demo menu, right panel «Про коробку» / «Налаштувати» (move the manual setup from the left panel into the tab), left panel «Показники» (road and charts of «В авто», gear table), «На авто: …» becomes the Crumbs back chip. Migrate manual-rwd and manual-transaxle onto it; remove pageStepsHtml and the demo buttons from the title row. Tests: tests/markup-ids.test.ts per section with the gearbox allow-list emptied; a new tests/gearbox-pages-mount.test.ts (or ux-walk check) that opening automatic then awd, and differential then dct, shows each page's own h1 and article; gearbox snapshots unchanged; nav-registry for gearboxes. Acceptance: in the browser the two sequences above show the right titles; ux-walk passes on manual-rwd, manual-transaxle and ?m=drive at both widths; ← → T [ ] work. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   },
+   {
+    "id": "U5b",
+    "title": "Own-section gearbox pages on the frame",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» рядки автомата, варіатора, DCT, гібрида, кулачкової, повного приводу, диференціала; «Клавіші» (E/Q, газ у DCT)",
+    "deps": [
+     "U5a"
+    ],
+    "brief": "Move automatic, cvt, dct, power-split, sequential, awd and differential onto the gearbox page frame from U5a: same TitleBlock, ItemNav, VariantList (AWD's WRX STI / GR Yaris / Land Cruiser 100 become chips; DCT's list too), ModeTabs where the page has modes (automatic and others «На столі / В авто», differential «Міст / Кардан на стенді»), left panel «Показники» for the nomogram, charts and numbers (no more «Номограма», «Графік», «Числа» labels on phone buttons), right panel «Про коробку» / «Налаштувати»; dashes through action-column and gear-selector (automatic P R N D plus E/Q instead of +/−, sequential Q/E, DCT gets Space/↑ gas, S and M). AWD and differential dashes keep their own controls but put the drive button in the action column. Keep each page's chunk loading; make the page declare its catalogue item through the registry so moving awd/differential to the planned «Приводи» section is a registry change only. Tests: keys test (no + and − for gears; DCT context has gas, S, M); gearbox snapshots unchanged; nav-registry; markup-ids. Acceptance: ux-walk passes on all seven pages at both widths; tabs «Каталог / Своя коробка» visible on all of them at 1440 px; no «Розділи» button on desktop. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   },
+   {
+    "id": "U5c",
+    "title": "Gearbox demonstrations and labs in DemoCard",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Що різниться найбільше» → 8; компоненти DemoMenu/DemoCard",
+    "deps": [
+     "U5b"
+    ],
+    "brief": "Put every gearbox demonstration and lab behind DemoMenu and DemoCard: manual «Чому шестерні крутяться завжди», synchroniser lab (?demo=synchro), tooth lab (?demo=teeth), car demos (pull-away, shifting, dmf, shunt, gear sound, smg), DCT «наступна передача вже крутиться» and shift quality, automatic matrix 8HP, converter lab and shift quality, CVT, power-split, sequential, AWD «на льоду», differential «у повороті» and «Кардан і ШРУС». The title block stays visible during a demo; steps go ← →; Esc closes; addresses unchanged. Labs with sliders keep their controls inside the card or in the left panel «Показники». Tests: synchro/tooth lab tests unchanged; demos test lists every gearbox demo id and checks the address round trip. Acceptance: ux-walk opens every ?demo= address at both widths and finds the h1 and the DemoCard. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-gearbox-designer",
+  "slug": "ux-gearbox-designer",
+  "stages": [
+   {
+    "id": "U6",
+    "title": "Gearbox designer on the shared regions",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» → «Своя коробка»; регіони LeftPanel/RightPanel",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Move #/gearboxes/designer onto the shared regions: TitleBlock with Crumbs, h1, sub, ItemNav in designer form («Усі коробки: N», T), ModeTabs «На столі / В авто» if the designer drives; left panel «Показники» always open on desktop (remove the «Результати» button from the title row), right panel «Параметри»; shared designer actions with the same words as U4a/U8/U9c («Почати з», «Випадкова», «Скинути», «Копіювати посилання», «Зафіксувати для порівняння»); gear selector and action column in the dash. ret=car shows «← До конструктора авто». Tests: gearbox designer tests unchanged; title-block designer state; keys test. Acceptance: ux-walk passes on #/gearboxes/designer and /from/<page> at both widths; phone buttons «Показники» and «Параметри». Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-suspensions",
+  "slug": "ux-suspensions",
+  "stages": [
+   {
+    "id": "U7a",
+    "title": "Suspension pages: title, navigation, scenes as ModeTabs",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» рядки підвісок; «Клавіші» ([ ] замість ↑ ↓)",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Move the suspension catalogue (#/suspensions[/<type>[/<car>]], ?s=<scene>) onto the shared regions: ctx.title.set (h1 = type, or the car on a car page with the type in sub), ItemNav over SUSPENSION_PAGE_IDS on every scene including «Шина» (today prev/next vanish there), «Усі підвіски» and T from the shell (remove #susp-prev, #susp-next, #susp-all), VariantList chips for measured geometry and cars, the 12 scenes as ModeTabs in the «Сцена ▾» list form (out of the tool row, one line on a phone), right panel tabs «Про підвіску» and «Налаштувати» (split today's mixed panel: setup in «Налаштувати», articles in «Про підвіску»). Keys: scenes on [ and ] instead of ↑ ↓, ← → from the shell, Space event/pause stays; update the help and the keys test. Tests: suspension section and pages tests unchanged in behaviour; nav-registry for suspensions incl. car pages; keys test. Acceptance: ux-walk passes on macpherson, a car page and five scenes at both widths; on a phone the scene control is one line and the title block is under 34 %. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   },
+   {
+    "id": "U7b",
+    "title": "Suspension scenes: dashes, cards and tools on shared components",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md регіони StatusCards, ToolRow, Dash; «Що різниться найбільше» → 7, 9",
+    "deps": [
+     "U7a"
+    ],
+    "brief": "Move each suspension scene's own pieces onto the shared components: bump, rough road, shaker, travel, roll, pitch, lap, tyre, handling, steering, springs, active. Dash: action column («Наїхати», «Пауза», «Поїхали») first, then the scene's charts; numbers that sit in the dash today go to the left panel «Показники» where the dash gets too tall on a phone; overlays such as forces, lasers, roll centres, camera and travel go into ToolRow via ctx.tools.add with the shared explode; status lines become StatusCards; time modes always shown, disabled with the scene's reason. Tests: suspension scene tests unchanged; tool-row order test for one scene. Acceptance: ux-walk passes on all 12 scenes at both widths; no scene adds its own explode slider; labels never sit on the model. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-suspension-designer",
+  "slug": "ux-suspension-designer",
+  "stages": [
+   {
+    "id": "U8",
+    "title": "Suspension designer on the shared regions",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» → «Своя підвіска»",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Move #/suspensions/designer onto the shared regions: TitleBlock with Crumbs always visible (today hidden between two panels), h1, sub with the character and key numbers, ItemNav in designer form («Усі підвіски: N», T; drop the #sd-catalogue link), «Поставити в авто» as the designer's primary action in PageActions; left panel «Показники» 320 px, right panel «Параметри» 380 px; ToolRow with «Вигляд», disabled time («Тут модель стоїть»), shared «Розібрати» (labelled; on a phone it is unlabelled today) and «Показати: Усе авто / Передня / Задня». Shared designer actions and words as U4a/U6/U9c. Tests: suspension designer tests unchanged; title-block designer state. Acceptance: ux-walk passes at both widths; no «Розділи» button on desktop. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-car",
+  "slug": "ux-car",
+  "stages": [
+   {
+    "id": "U9a",
+    "title": "Car overview: cars as items, modes as tabs",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» рядки авто; «Що різниться найбільше» → 5, 9; «Як розділ оголошує свої елементи» → авто",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Move #/car/<car> onto the shared regions: ctx.title.set (h1 = car, sub = layout · engine position · mass), ItemNav over OVERVIEW_CARS keeping the mode (from the lift of one car to the lift of the next), «Усі авто: N» and T from the shell (remove the inline car list and the button from the title row), ModeTabs «Огляд / На підйомнику / Їзда / Коло» (?m=lift|drive|lap) replacing «На підйомник», «Поїхати», «Зняти з підйомника», «Зупинитися», «Коло на треку»; «Зібрати своє на цій основі» becomes the ItemNav designer link; the system chips stay as a chip row in PageActions with the shared .chip style; right panel «Про авто». Add the car tabs to menu-model so Crumbs show the car modes as in the whole-car plan. Phone: title block under 34 % (today about 40 %). Tests: car section, car snapshot and menu tests unchanged in behaviour; nav-registry locate() keeps the mode; keys test (← → T from the shell; Esc back from focus stays the section's). Acceptance: ux-walk passes on the overview of all five cars at both widths; ← → walks the cars; [ ] walks the modes. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   },
+   {
+    "id": "U9b",
+    "title": "Lift, drive and lap on shared dash and cards",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md регіони Dash, StatusCards; «Матриця екранів» → підйомник, їзда, коло",
+    "deps": [
+     "U9a"
+    ],
+    "brief": "Move the car's lift, drive and lap modes onto the shared components: dash through action-column, speedo and gear-selector (digits, R, N, B, C, L stay); the «На підйомнику» and «Їзда: пряма» cards become StatusCards; the drive card's own car select is removed (ItemNav walks cars); the lap dash matches the oil page's (action column «Поїхали», ×1, «Звук», «З початку»), seek on , and .; the lap panel's blue links and «Назад до огляду авто» become standard links (the way back is ModeTabs «Огляд»); time modes always shown with reasons (lap: the page's own clock). Tests: car lift, drive and lap tests unchanged; keys test for lift/drive contexts. Acceptance: ux-walk passes on ?m=lift, ?m=drive, ?m=lap for two cars at both widths; sound starts after the ignition click as before. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   },
+   {
+    "id": "U9c",
+    "title": "Car designer on the shared regions",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Матриця екранів» → «Зібрати авто»",
+    "deps": [
+     "U1",
+     "U2"
+    ],
+    "brief": "Move #/car/designer onto the shared regions: Crumbs visible (today hidden), h1, sub, ItemNav in designer form («Усі авто: N», T), «Поїхати» as PageActions primary action, left panel «Показники» 320 px, right panel «Параметри» 380 px; shared designer actions and words as U4a/U6/U8 («Зафіксувати для порівняння» instead of «Зафіксувати як A»); links into the engine, gearbox and suspension designers carry ret=car, and those pages show «← До конструктора авто» (fix today's «← До авто» that leads to the designer). Tests: car designer page tests unchanged; title-block designer state; routes test for ret=car labels. Acceptance: ux-walk passes at both widths; round trip car designer → engine designer → back keeps the design. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-home",
+  "slug": "ux-home",
+  "stages": [
+   {
+    "id": "U10",
+    "title": "Home page on the shared top bar and registry",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md регіон TopBar; «Що різниться найбільше» → 9 (головна без меню на телефоні)",
+    "deps": [
+     "U1"
+    ],
+    "brief": "Make the home page (#/, src/home/) use the shell's TopBar component (same brand, menu, language switch and «?»), including the «Розділи» sheet on a phone, which the home page lacks today. Build the section cards from the registry (SectionEntry.catalogue: name, count «Усі двигуни: 132», first item and designer links), so the planned «Приводи» section appears on the home page by registering. Keep the hero art and the ready cars. Tests: tests/home.test.ts extended (cards come from the registry; every section has a card with a count). Acceptance: ux-walk passes on #/ at both widths; the phone shows the menu button; English fits. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ },
+ {
+  "name": "ux-qa",
+  "slug": "ux-qa",
+  "stages": [
+   {
+    "id": "U11",
+    "title": "Consistency walk of every screen at desktop and phone",
+    "ui": true,
+    "plan_ref": "docs/superpowers/plans/2026-12-05-ux-unify.md «Аудит» → «Матриця екранів» (той самий список екранів); «План переходу» → тести",
+    "deps": [
+     "U3",
+     "U4a",
+     "U4b",
+     "U5c",
+     "U6",
+     "U7b",
+     "U8",
+     "U9b",
+     "U9c",
+     "U10"
+    ],
+    "brief": "Walk every screen of the audit's matrix again (home, engine pages and variants with dyno, systems, forces and explode, engine designer, oil, all nine gearbox pages with «На столі / В авто», demos and labs, gearbox designer, all suspension types and 12 scenes, suspension designer, car overview of five cars with lift, drive and lap, car designer, tables «Усі …», help «?», sheets, not-found, loading) at 1440x900 and 390x844, in Ukrainian and with ?lang=en, through node scripts/ux-walk.ts plus reading every shot. Check against the design: same region order and placement everywhere; ItemNav with «Попередня / Усі … / Наступна» on every catalogue page and «Усі …» on every section page; tabs never hidden; panel names only «Показники», «Про …», «Налаштувати», «Параметри»; time group always four modes; one h1; keys ← → T [ ] D V ? Esc behave the same on every page; title block under 34 % of a phone's height; no horizontal scroll; tokens test allow-list shrunk. Fix small inconsistencies in place; write what needs the owner's decision into the plan doc (a short «Після переходу» section). Tests: all suites green; ux-walk report clean. Acceptance: a before/after table of the audit's top inconsistencies with each one marked fixed or explained. Common rules: keep catalogue/car/gearbox snapshot tests unchanged (no model behaviour changes); old addresses (?m=, ?s=, ?demo=, car=, ret=) keep working; user-visible text in Ukrainian through t() with English in the dictionaries; verify in a real browser with node scripts/ux-walk.ts on the pages you touched at 1440x900 and 390x844 (own CDP port and Chrome profile, kill only your PIDs) and read the shots; tsc, npm test and npm run build green."
+   }
+  ]
+ }
+]
