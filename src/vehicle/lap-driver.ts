@@ -255,15 +255,19 @@ export class LapDriver {
     }
     const sp = this.spec;
     const gears = sp.gears;
-    // The lever: first from a standstill in neutral, then up and down by the engine's speed.
+    // The lever: from neutral or reverse the forward gear the road's speed suits (first from a standstill; a car
+    // rolling backwards is stopped first), then up and down by the engine's speed.
     let k = this.gearNow(control);
-    if (this.ownGears && control.autoClutch && control.phase === 'engaged') {
-      if (k < 0 && control.target < 0) {
-        k = 0;
-        control.target = gears[0]!.index;
-      } else if (k >= 0) {
-        // The road's speed, not the driven wheels': a wheel spinning out of a corner does not call for a shift.
-        const wheel = Math.abs(v) / ((bus.rEff[sp.driven[0]]! + bus.rEff[sp.driven[1]]!) / 2 || 0.3);
+    // The road's speed, not the driven wheels': a wheel spinning out of a corner does not call for a shift.
+    const wheel = Math.abs(v) / ((bus.rEff[sp.driven[0]]! + bus.rEff[sp.driven[1]]!) / 2 || 0.3);
+    const backwards = k < 0 && v < -0.1;
+    // Out of reverse the auto clutch may be slipping as for a start ('launch'): the lever moves then too.
+    if (this.ownGears && control.autoClutch && k < 0 && !backwards && (control.phase === 'engaged' || control.phase === 'launch')) {
+      k = 0;
+      while (k < gears.length - 1 && wheel * this.ratio(control, k) > 0.9 * gears[k]!.upOmega) k++;
+      control.target = gears[k]!.index;
+    } else if (this.ownGears && control.autoClutch && control.phase === 'engaged') {
+      if (k >= 0) {
         if (k < gears.length - 1 && input.omega >= gears[k]!.upOmega && wheel * this.ratio(control, k) >= 0.9 * gears[k]!.upOmega) {
           k++;
           control.target = gears[k]!.index;
@@ -299,6 +303,12 @@ export class LapDriver {
     if (free) this.integral = Math.min(INTEGRAL_LIMIT, Math.max(-INTEGRAL_LIMIT, this.integral + SPEED_INTEGRAL * error * dt));
     // In a shift the auto clutch is open: no throttle on the way up, the rev matching's blip on the way down.
     if (control.phase === 'opening' || control.phase === 'shifting' || control.phase === 'closing') throttle = control.blip;
+    // Out of a forward gear (the visitor's neutral or reverse): no gas, and the brake until a car rolling backwards
+    // stands.
+    if (k < 0 && this.ownGears) {
+      throttle = 0;
+      if (backwards) brake = 0.5;
+    }
     this.throttle = throttle;
     if (visitorGas || visitorBrake) {
       this.phase = 'visitor';

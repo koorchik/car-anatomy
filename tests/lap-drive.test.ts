@@ -117,6 +117,29 @@ describe('the lap driver', () => {
     expect(worst).toBeGreaterThan(-0.3);
   });
 
+  it('takes the lever back from neutral at speed in a gear that suits it, and from reverse forward again', () => {
+    const { sim, load, road, lap } = onLap(d);
+    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    load.command({ kind: 'vehicle', action: 'gear', gear: 'N' });
+    for (let t = 0; t < 0.5; t += DT) sim.step(DT);
+    load.command({ kind: 'vehicle', action: 'lapGears', driver: true });
+    for (let t = 0; t < 1; t += DT) sim.step(DT);
+    const k = load.lap!.spec.gears.findIndex((g) => g.index === load.control.target);
+    expect(k).toBeGreaterThan(0);
+    expect(load.crankSpeed).toBeLessThan(load.lap!.spec.gears[k]!.upOmega * 1.05);
+    // Stopped, in reverse and backing up, then the lever back to the driver: it stops and drives on forward.
+    load.command({ kind: 'vehicle', action: 'brake', value: 1 });
+    for (let t = 0; t < 6 && road.v > 0.1; t += DT) sim.step(DT);
+    load.command({ kind: 'vehicle', action: 'gear', gear: 'R' });
+    load.command({ kind: 'vehicle', action: 'brake', value: 0 });
+    for (let t = 0; t < 3; t += DT) sim.step(DT);
+    expect(road.v).toBeLessThan(-1);
+    load.command({ kind: 'vehicle', action: 'lapGears', driver: true });
+    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    expect(road.v).toBeGreaterThan(5);
+    expect(lap.phase).toBe('drive');
+  });
+
   it('counts a lap only once the car has been round: backing over the line and on again is none', () => {
     const { sim, road, lap } = onLap(d);
     for (let t = 0; t < 2; t += DT) sim.step(DT);
