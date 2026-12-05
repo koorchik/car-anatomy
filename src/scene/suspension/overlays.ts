@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { numberLocale } from '../../i18n/locale.ts';
 import { Arrows, arrowHeadGeometry, arrowShaftGeometry, ON_TOP, outOfFrame, overlayMaterial } from '../arrows.ts';
-import { MEASURE, OVERLAY_WHITE, SUSPENSION_FORCE } from '../palette.ts';
+import { MEASURE, OVERLAY_WHITE, ROLL_CENTRE, SUSPENSION_FORCE } from '../palette.ts';
 import { jackingLift } from '../../suspension/travel-curves.ts';
 import { ToeLabel, writeToeLines } from './toe-laser.ts';
 
@@ -45,6 +45,9 @@ export class ForceArrows {
   readonly links: number;
   /** Index of the jacking pair (the tyre's sideways force and the body's lift), or -1 on a corner without it. */
   private readonly jackAt: number;
+  /** The jacking's force line, from the contact patch through the instant centre to the lift; null without jacking. */
+  private readonly jackLine: THREE.LineSegments | null = null;
+  private readonly jackPoints = new Float32Array(6);
 
   /**
    * `links`: how many links hold the knuckle, one arrow each. `jacking`: two more arrows after them for a single pivot
@@ -56,10 +59,23 @@ export class ForceArrows {
     const colors = [
       ...FORCE_ARROWS.map((k) => COLOR_OF[k]),
       ...Array.from({ length: links }, () => FORCE_COLORS.links),
-      ...(jacking ? [FORCE_COLORS.tyre, FORCE_COLORS.links] : []),
+      // The lift is what the body gets, a sum of the links' pull: white, as the roll scene's jacking (palette.ts).
+      ...(jacking ? [FORCE_COLORS.tyre, ROLL_CENTRE.jack] : []),
     ];
     this.arrows = new Arrows(this.shaftGeo, this.headGeo, this.material, colors, colors.map(() => ARROW_WIDTH));
     this.group.add(this.arrows.shafts, this.arrows.heads);
+    if (jacking) {
+      const geo = outOfFrame(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.BufferAttribute(this.jackPoints, 3).setUsage(THREE.DynamicDrawUsage));
+      const material = new THREE.LineBasicMaterial({ color: ROLL_CENTRE.jack, depthTest: false, depthWrite: false, transparent: true, opacity: 0.55, toneMapped: false });
+      const line = new THREE.LineSegments(geo, material);
+      line.raycast = () => {};
+      line.frustumCulled = false;
+      line.renderOrder = ON_TOP;
+      line.visible = false;
+      this.jackLine = line;
+      this.group.add(line);
+    }
     for (let i = 0; i < colors.length; i++) this.arrows.hide(i);
     this.arrows.commit();
   }
@@ -102,14 +118,31 @@ export class ForceArrows {
     const s = FORCE_SCALE;
     this.arrows.set(this.jackAt, contact.x, contact.y, contact.z, -lateralN * s, 0, 0);
     const lift = jackingLift(lateralN, tanBeta);
-    if (Math.abs(lift) < 1) this.arrows.hide(this.jackAt + 1);
-    else this.arrows.set(this.jackAt + 1, 0, contact.y + contact.x * tanBeta, contact.z, 0, lift * s, 0);
+    const line = this.jackLine!;
+    if (Math.abs(lift) < 1) {
+      this.arrows.hide(this.jackAt + 1);
+      line.visible = false;
+      return;
+    }
+    const liftY = contact.y + contact.x * tanBeta;
+    this.arrows.set(this.jackAt + 1, 0, liftY, contact.z, 0, lift * s, 0);
+    // Element by element: an array literal here would allocate on every frame.
+    const p = this.jackPoints;
+    p[0] = contact.x;
+    p[1] = contact.y;
+    p[2] = contact.z;
+    p[3] = 0;
+    p[4] = liftY;
+    p[5] = contact.z;
+    line.geometry.attributes.position!.needsUpdate = true;
+    line.visible = true;
   }
 
   hideJacking(): void {
     if (this.jackAt < 0) return;
     this.arrows.hide(this.jackAt);
     this.arrows.hide(this.jackAt + 1);
+    this.jackLine!.visible = false;
   }
 
   commit(): void {
@@ -118,6 +151,10 @@ export class ForceArrows {
 
   dispose(): void {
     this.arrows.dispose();
+    if (this.jackLine) {
+      this.jackLine.geometry.dispose();
+      (this.jackLine.material as THREE.Material).dispose();
+    }
     this.shaftGeo.dispose();
     this.headGeo.dispose();
     this.material.dispose();

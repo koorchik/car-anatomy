@@ -10,7 +10,7 @@ import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { asLinksCorner } from '../src/suspension/pivot-links.ts';
 import type { AxleSpec, PivotLinkage } from '../src/suspension/spec.ts';
-import { curveAt, jackingLift, travelCurves } from '../src/suspension/travel-curves.ts';
+import { camberFlat, camberReversal, curveAt, jackingLift, travelCurves } from '../src/suspension/travel-curves.ts';
 import { semiTrailingArticleHtml } from '../src/ui/suspensions/articles/semi-trailing.ts';
 import { swingAxleArticleHtml } from '../src/ui/suspensions/articles/swing-axle.ts';
 
@@ -76,6 +76,27 @@ describe('the pivot-axis pages', () => {
     // The swing axle's joint stands off the centre line, so its roll centre is a little above the joint.
     expect(last.rcMm).toBeGreaterThanOrEqual(last.pivotMm);
     expect(last.rcMm).toBeLessThan(last.pivotMm * 1.4);
+  });
+
+  it('finds no camber turn on a trailing arm, whose camber stays flat', () => {
+    // A flat curve has its minimum anywhere in the rounding noise; the travel scene would say the camber turns back.
+    const trailing = designs.filter((x) => designSweep(x.design, x.end) === 0);
+    expect(trailing.length).toBeGreaterThanOrEqual(2);
+    for (const d of trailing) {
+      const curves = travelCurves(new Axle(designCorner(d.design, d.end).axle));
+      expect(camberReversal(curves), d.name).toBeNull();
+      expect(camberReversal(curves, 0.04), d.name).toBeNull();
+    }
+  });
+
+  it('calls the camber flat only when the pivot axis lies across the car', () => {
+    // An axis across the car swings the wheel in its own plane; any sweep tilts that plane on the travel.
+    for (const d of designs) {
+      const curves = travelCurves(new Axle(designCorner(d.design, d.end).axle));
+      expect(camberFlat(curves), d.name).toBe(designSweep(d.design, d.end) === 0);
+    }
+    const semi = PIVOT_PAGES[1]!.base.design!();
+    expect(camberFlat(travelCurves(new Axle(morphCorner(semi, 'R', 5).axle)))).toBe(false);
   });
 
   it('lifts the body by the sideways force times the slope of the force line, none on a trailing arm', () => {

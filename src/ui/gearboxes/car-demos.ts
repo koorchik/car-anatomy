@@ -10,8 +10,9 @@ import { finalRatio } from '../../drivetrain/layouts/transaxle.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { DriveSettings } from './drive-panel.ts';
+import type { TraceChart } from './trace-chart.ts';
 
-export const CAR_DEMO_IDS = ['pull-away', 'shifting'] as const;
+export const CAR_DEMO_IDS = ['pull-away', 'shifting', 'dmf'] as const;
 export type CarDemoId = (typeof CAR_DEMO_IDS)[number];
 
 /** What a step's driver sees each frame. */
@@ -51,6 +52,8 @@ export interface CarDemoStep {
   frame(view: DemoView, controls: DemoControls, dt: number): boolean;
   /** What came of it, once done (and as it goes), in numbers. */
   result(): string;
+  /** A chart beside the words, computed when the step is shown (the dual-mass flywheel's, stage K18a). */
+  chart?(): TraceChart;
 }
 
 export interface CarDemo {
@@ -74,9 +77,9 @@ export const shiftDrop = (rpm: number, from: number, to: number): number => (rpm
  * A driver's script as phases: each runs every frame until it returns true, then the next one starts. The time in the
  * phase, s, is passed along.
  */
-type Phase = (view: DemoView, c: DemoControls, t: number, dt: number) => boolean;
+export type Phase = (view: DemoView, c: DemoControls, t: number, dt: number) => boolean;
 
-function scripted(phases: Phase[]): (view: DemoView, c: DemoControls, dt: number) => boolean {
+export function scripted(phases: Phase[]): (view: DemoView, c: DemoControls, dt: number) => boolean {
   let at = 0;
   let time = 0;
   return (view, c, dt) => {
@@ -93,7 +96,7 @@ function scripted(phases: Phase[]): (view: DemoView, c: DemoControls, dt: number
 }
 
 /** Phases that bring the car to rest in neutral with the engine running and the clutch down, on the level or a grade. */
-function standStill(patch: Partial<DriveSettings>): Phase[] {
+export function standStill(patch: Partial<DriveSettings>): Phase[] {
   return [
     (_v, c) => {
       c.settings({ revMatch: false, ...patch });
@@ -111,7 +114,7 @@ function standStill(patch: Partial<DriveSettings>): Phase[] {
 }
 
 /** Waits `s` seconds. */
-const wait = (s: number): Phase => (_v, _c, time) => time >= s;
+export const wait = (s: number): Phase => (_v, _c, time) => time >= s;
 
 /**
  * The driver's foot on the gas holding the engine near `rpm`, never past `most`: the pedal asks for torque, so a fixed

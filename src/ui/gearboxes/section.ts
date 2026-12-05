@@ -44,7 +44,7 @@ import { Tacho } from '../widgets/tacho.ts';
 import { gearboxArticleHtml } from './article.ts';
 import type { EngineWithGearbox } from '../../scene/gearbox/engine-with-gearbox.ts';
 import type { FrameState } from '../../scene/model-types.ts';
-import { CAR_DEMO_IDS, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId } from './car-demos.ts';
+import { CAR_DEMO_IDS, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId, type CarDemoStep } from './car-demos.ts';
 import type { CarMode } from './car-mode.ts';
 import { alwaysTurningSteps, type DemoStep } from './demo.ts';
 import { GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
@@ -53,6 +53,7 @@ import { dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOU
 import { pageStepsHtml, variantListHtml } from './page-nav.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { tableLayout, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
+import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
 
@@ -832,7 +833,7 @@ export class GearboxSection implements Section {
       }
       this.routeDemo(true);
     });
-    for (const id of ['gbx-demo-pull', 'gbx-demo-shift']) {
+    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf']) {
       this.el(id).addEventListener('click', (event) => {
         const demo = (event.currentTarget as HTMLElement).dataset.carDemo as CarDemoId;
         this.ctx.router.replace({ query: { m: 'drive', demo } });
@@ -921,6 +922,7 @@ export class GearboxSection implements Section {
   // ---- Demonstrations 2 and 3, in the car ----
 
   private makeCarDemo(id: CarDemoId): CarDemo {
+    if (id === 'dmf') return this.car!.dmfDemo();
     return id === 'pull-away' ? pullAwayDemo() : shiftingDemo(this.car!.carDrive!);
   }
 
@@ -947,6 +949,22 @@ export class GearboxSection implements Section {
     this.el('gbx-demo-again').hidden = false;
     this.el<HTMLButtonElement>('gbx-demo-prev').disabled = at === 0;
     this.el<HTMLButtonElement>('gbx-demo-next').disabled = at === demo.steps.length - 1;
+    this.showDemoChart(step);
+  }
+
+  /** A step's chart (stage K18a), drawn once the card has painted: the model takes a moment to compute it. */
+  private showDemoChart(step: CarDemoStep | null): void {
+    const el = this.el('gbx-demo-chart');
+    el.replaceChildren();
+    el.hidden = !step?.chart;
+    const chart = step?.chart;
+    if (!chart) return;
+    const demo = this.carDemo;
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (this.carDemo === demo) el.innerHTML = traceChartHtml(chart());
+      }, 0),
+    );
   }
 
   private stepCarDemo(delta: number): void {
@@ -958,6 +976,7 @@ export class GearboxSection implements Section {
     this.carDemo = null;
     this.car?.stopDemo();
     this.drive.setPedal(0);
+    this.showDemoChart(null);
     this.el('gbx-demo').hidden = true;
     this.el('gbx-demo-again').hidden = true;
     this.el('gbx-demo-result').hidden = true;

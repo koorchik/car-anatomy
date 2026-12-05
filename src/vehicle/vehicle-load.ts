@@ -39,6 +39,8 @@ export interface VehicleLoadSpec {
   control: ManualSpec;
   /** Longest stable step, s: the drivetrain's stableStep, at most 1 ms. */
   maxStepS: number;
+  /** The crank turns with each firing's torque (CrankLoad.wantsRipple): the dual-mass flywheel's demonstration. */
+  ripple?: boolean;
 }
 
 export type VehicleCommand =
@@ -121,6 +123,10 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
 
   maxStepS(): number {
     return this.spec.maxStepS;
+  }
+
+  wantsRipple(): boolean {
+    return this.spec.ripple === true;
   }
 
   step(input: CrankInput, dt: number): LoadTorque {

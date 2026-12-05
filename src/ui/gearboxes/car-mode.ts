@@ -32,6 +32,7 @@ import type { DynoRuns } from '../dyno/dyno-panel.ts';
 import type { CarDemo, CarDemoStep, DemoControls, DemoView } from './car-demos.ts';
 import { carReadings, type ClutchState } from './car-readings.ts';
 import { DrivePanel, gradeRad, type DriveSettings } from './drive-panel.ts';
+import { dmfDemo } from './dmf-demo.ts';
 import { Gate, gateLayout } from './gate.ts';
 import { DYNO_RUNS_KEY, shiftHint } from './traction.ts';
 import type { TableDesc } from './table-layouts.ts';
@@ -254,6 +255,12 @@ export class CarMode {
     const view: DemoView = { rpm: 0, speed: 0, gear: 'N', shift: 'engaged', accel: 0, running: false, launchJ: 0, clutchJ: 0, clutchC: 0, slip: 0 };
     this.demo = { step, done: false, held: true, controls, view, clock: Number.NaN };
     return step;
+  }
+
+  /** Demonstration 16's first half for the car on the crank (dmf-demo.ts): in this chunk, with the drivetrain model. */
+  dmfDemo(): CarDemo {
+    if (!this.cd) throw new Error('the dual-mass flywheel demonstration needs the car on the crank');
+    return dmfDemo(this.cd);
   }
 
   /** The demonstration lets go of the pedals; the car stays as it is. */
