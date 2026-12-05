@@ -29,6 +29,7 @@ export const DICTIONARIES = {
   'suspension-trailing-arm': { module: 'src/i18n/en/suspension-trailing-arm.ts', load: () => import('./en/suspension-trailing-arm.ts').then((m) => m.SUSPENSION_TRAILING_ARM_EN) },
   'suspension-semi-trailing': { module: 'src/i18n/en/suspension-semi-trailing.ts', load: () => import('./en/suspension-semi-trailing.ts').then((m) => m.SUSPENSION_SEMI_TRAILING_EN) },
   'suspension-swing-axle': { module: 'src/i18n/en/suspension-swing-axle.ts', load: () => import('./en/suspension-swing-axle.ts').then((m) => m.SUSPENSION_SWING_AXLE_EN) },
+  'suspension-twist-beam': { module: 'src/i18n/en/suspension-twist-beam.ts', load: () => import('./en/suspension-twist-beam.ts').then((m) => m.SUSPENSION_TWIST_BEAM_EN) },
   'suspension-live-axle': { module: 'src/i18n/en/suspension-live-axle.ts', load: () => import('./en/suspension-live-axle.ts').then((m) => m.SUSPENSION_LIVE_AXLE_EN) },
   'suspension-de-dion': { module: 'src/i18n/en/suspension-de-dion.ts', load: () => import('./en/suspension-de-dion.ts').then((m) => m.SUSPENSION_DE_DION_EN) },
   'suspension-pushrod': { module: 'src/i18n/en/suspension-pushrod.ts', load: () => import('./en/suspension-pushrod.ts').then((m) => m.SUSPENSION_PUSHROD_EN) },
@@ -38,6 +39,10 @@ export const DICTIONARIES = {
   'gearbox-automatic': { module: 'src/i18n/en/gearbox-automatic-ui.ts', load: () => import('./en/gearbox-automatic-ui.ts').then((m) => m.GEARBOX_AUTOMATIC_UI_EN) },
   /** The power-split hybrid's page: its dash, nomogram, demonstration 13, article frame and part cards. */
   'gearbox-power-split': { module: 'src/i18n/en/gearbox-power-split-ui.ts', load: () => import('./en/gearbox-power-split-ui.ts').then((m) => m.GEARBOX_POWER_SPLIT_UI_EN) },
+  /** The synchronizer's lab on the manual page (demonstration 4). */
+  'gearbox-synchro': { module: 'src/i18n/en/gearbox-synchro.ts', load: () => import('./en/gearbox-synchro.ts').then((m) => m.GEARBOX_SYNCHRO_EN) },
+  /** The CVT's page: its dash, the run's chart and figures, demonstration 12 and the part cards of its model. */
+  'gearbox-cvt': { module: 'src/i18n/en/gearbox-cvt-ui.ts', load: () => import('./en/gearbox-cvt-ui.ts').then((m) => m.GEARBOX_CVT_UI_EN) },
   /** The differential page: its dash, figures, demonstrations 6 and 17, article and the axle's and bench's part cards. */
   'gearbox-differential': { module: 'src/i18n/en/gearbox-differential-ui.ts', load: () => import('./en/gearbox-differential-ui.ts').then((m) => m.GEARBOX_DIFFERENTIAL_UI_EN) },
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },

@@ -30,6 +30,12 @@ export interface VehicleFrame {
   /** Drive torque on the driven hubs together, N·m, and the throttle the rev matching asks for, 0 none. */
   driveNm: number;
   blip: number;
+  /**
+   * The synchroniser the lever pushes toward (stage K4): its crunch pitch, Hz, 0 while it does not crunch, and the
+   * crunches since the car was put on the crank.
+   */
+  crunchHz: number;
+  crunches: number;
   /** Every wheel, FL, FR, RL, RR: angle, rad, unwrapped, spin, rad/s, and effective rolling radius, m. */
   wheelAngle: Float64Array;
   wheelOmega: Float64Array;
@@ -37,6 +43,25 @@ export interface VehicleFrame {
   /** The drivetrain's base coordinates, rad, unwrapped, and their speeds, rad/s: a member turns by P·φ. */
   phi: Float64Array;
   phiDot: Float64Array;
+  /** A car with an automatic (stage K12b, automatic-load.ts): the selector, the shift and the elements. */
+  auto?: AutoFrame;
+}
+
+/** What an automatic adds to the frame: the dash's selector and shift, the 3D's turbine and closed elements. */
+export interface AutoFrame {
+  /** 'P', 'R', 'N', 'D' or 'M'. */
+  selector: string;
+  /** The shift's phase (control/automatic.ts), 'engaged' between shifts. */
+  phase: string;
+  /** The gear the shift comes from (the gear in, between shifts) and the one it goes to. */
+  from: string;
+  target: string;
+  kickdown: boolean;
+  turbineRpm: number;
+  /** The engine's torque is held back (a shift's cut, the traction control, the limiter). */
+  cut: boolean;
+  /** Clamp share of each clutch and brake, in AutomaticSpec.elements order. */
+  elements: Float64Array;
 }
 
 /**
@@ -68,6 +93,8 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
           clutchJ: 0,
           driveNm: 0,
           blip: 0,
+          crunchHz: 0,
+          crunches: 0,
           wheelAngle: new Float64Array(WHEELS),
           wheelOmega: new Float64Array(WHEELS),
           wheelRadius: new Float64Array(WHEELS),
@@ -91,6 +118,8 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   for (let i = 0; i < WHEELS; i++) drive += bus.driveNm[i]!;
   f.driveNm = drive;
   f.blip = control.blip;
+  f.crunchHz = control.synchro.sound.crunchHz;
+  f.crunches = control.synchro.crunches;
   f.wheelAngle.set(bus.angle.subarray(0, WHEELS));
   f.wheelOmega.set(bus.omega.subarray(0, WHEELS));
   f.wheelRadius.set(bus.rEff.subarray(0, WHEELS));

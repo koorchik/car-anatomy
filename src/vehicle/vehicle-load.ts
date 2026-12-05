@@ -15,6 +15,7 @@
 
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
+import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { vehicleFrame, type VehicleFrame } from './vehicle-frame.ts';
@@ -153,6 +154,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     sum.crankNm += t.torqueNm;
     for (let i = 0; i < WHEELS; i++) sum.wheelNm += veh.bus.driveNm[i]!;
     return t;
+  }
+
+  /** The synchroniser's crunch and knocks on this step (control/manual.ts, synchro.ts). */
+  gearSound(): GearSound {
+    return this.control.synchro.sound;
   }
 
   /** The rev matching's blip, when it asks for more than the driver's pedal (control/manual.ts). */

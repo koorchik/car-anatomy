@@ -30,8 +30,14 @@
 // the caller writes the wheel angles and speeds into anchorAngle and anchorSpeed, and after it reads springApplied,
 // the exact torque each spring used in the step, implicit damping included. The wheel gets that torque and the side
 // gear its opposite, so the momentum crossing the port is the same on both sides.
+//
+// A variator (stage K14) is an element whose slip is ω_p − i·ω_s with the ratio i in `ratio` and its rate di/dt, which
+// the caller writes into `ratioRate` before each step. The solver keeps its own copy of the element rows and rewrites
+// a variator's from the core's two member rows; locked, it holds d(ω_p − i·ω_s)/dt = 0, which puts di/dt·ω_s on the
+// right-hand side, and it moves the ratio on by h·di/dt with the speeds, so the slip it reports is the new row's.
+// Otherwise it is a friction element with its capacity, N·m, as command.
 
-import { DOG, type DrivetrainCore, FRICTION, ONEWAY, SYNCHRO } from './core.ts';
+import { DOG, type DrivetrainCore, FRICTION, ONEWAY, SYNCHRO, VARIATOR } from './core.ts';
 import { converterTorques, newConverterPoint, type ConverterPoint } from './converter.ts';
 import { BELL_HOUSING_C, DISC_COOLING_S, LOCK_SLIP, SPIN_LOSS_FADE, SYNC_WINDOW, stribeckMu, stribeckSlope } from './elements.ts';
 
@@ -99,6 +105,9 @@ export class DrivetrainSolver {
   readonly converter: ConverterPoint = newConverterPoint();
   /** Energy the converter has turned into heat, J, cumulative. */
   converterEnergy = 0;
+  /** A variator's pulley ratio i = ω_a/ω_b and its rate di/dt, 1/s, written by the caller; unused for other elements. */
+  readonly ratio: Float64Array;
+  readonly ratioRate: Float64Array;
   /** Events of the last steps; the reader empties it. */
   events: DrivetrainEvent[] = [];
   /** Simulated time, s. */
@@ -135,6 +144,11 @@ export class DrivetrainSolver {
   private readonly lossApplied: Float64Array;
   private dragApplied = 0;
   private rows = 0;
+  /** The element rows as this step uses them (a variator's follows its ratio), and the inertia each slip sees. */
+  private readonly elRows: Float64Array;
+  private readonly slipInertia: Float64Array;
+  /** Indices of the variators, so the stepped boxes without one pay nothing for them. */
+  private readonly variators: Int32Array;
 
   constructor(core: DrivetrainCore) {
     this.core = core;
@@ -181,6 +195,28 @@ export class DrivetrainSolver {
     this.Sp = new Float64Array(maxRows * maxRows);
     this.impulse = new Float64Array(maxRows);
     this.impact = new Float64Array(ne);
+    this.ratio = new Float64Array(ne).fill(1);
+    this.ratioRate = new Float64Array(ne);
+    this.elRows = Float64Array.from(core.elements.rows);
+    this.variators = Int32Array.from(core.elements.ids.keys()).filter((e) => core.elements.kind[e] === VARIATOR);
+    this.slipInertia = Float64Array.from(core.elements.slipInertia);
+    this.updateVariators();
+  }
+
+  /** Rewrites each variator's row, ω_a − i·ω_b, and the inertia its slip sees, for the ratio now in `ratio`. */
+  private updateVariators(): void {
+    const { n, massInverse } = this.core;
+    const E = this.core.elements;
+    const row = this.elRows;
+    for (let v = 0; v < this.variators.length; v++) {
+      const e = this.variators[v]!;
+      const i = this.ratio[e]!;
+      const o = e * n;
+      for (let k = 0; k < n; k++) row[o + k] = E.rows[o + k]! - i * E.second[o + k]!;
+      let rmr = 0;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) rmr += row[o + r]! * massInverse[r * n + c]! * row[o + c]!;
+      this.slipInertia[e] = rmr > 1e-12 ? 1 / rmr : 0;
+    }
   }
 
   /** Speed of a member, rad/s. */
@@ -222,7 +258,7 @@ export class DrivetrainSolver {
   /** Numbers in a snapshot (snapshot, restore). */
   snapshotSize(): number {
     const { n } = this.core;
-    return 2 * n + 8 * this.core.elements.ids.length + 2 * this.core.members.length + 2;
+    return 2 * n + 10 * this.core.elements.ids.length + 2 * this.core.members.length + 2;
   }
 
   /**
@@ -247,6 +283,8 @@ export class DrivetrainSolver {
     put(this.temperature);
     put(this.memberTorque);
     put(this.drive);
+    put(this.ratio);
+    put(this.ratioRate);
     out[o++] = this.time;
     out[o++] = this.lossEnergy;
   }
@@ -269,6 +307,9 @@ export class DrivetrainSolver {
     take(this.temperature);
     take(this.memberTorque);
     take(this.drive);
+    take(this.ratio);
+    take(this.ratioRate);
+    this.updateVariators();
     this.time = from[o++]!;
     this.lossEnergy = from[o++]!;
     this.events = [];
@@ -286,6 +327,7 @@ export class DrivetrainSolver {
     const E = core.elements;
     const ne = E.ids.length;
     const { cls, crossed } = this;
+    if (this.variators.length) this.updateVariators();
 
     // 0. Differentials take their capacity from the torque on the case (the two halfshafts) at the start of the step.
     const D = core.diffs;
@@ -297,11 +339,12 @@ export class DrivetrainSolver {
     // 1. Which elements hold, slip, or are offered the lock this step.
     for (let e = 0; e < ne; e++) {
       const cmd = this.command[e]!;
-      const dw = this.dotRow(E.rows, e, this.phiDot);
+      const dw = this.dotRow(this.elRows, e, this.phiDot);
       const was = this.state[e]!;
       let c: number;
       switch (E.kind[e]) {
         case FRICTION:
+        case VARIATOR:
           c = cmd <= 0 ? OPEN : was === LOCKED || Math.abs(dw) < LOCK_SLIP || crossed[e] ? LOCKED : SLIP;
           break;
         case SYNCHRO:
@@ -358,7 +401,7 @@ export class DrivetrainSolver {
         if (e < 0) continue;
         const mu = this.mu[j]!;
         let ratio = 0;
-        if (E.kind[e] === FRICTION) ratio = Math.abs(mu) / (E.muStatic[e]! * E.scale[e]! * this.command[e]!);
+        if (E.kind[e] === FRICTION || E.kind[e] === VARIATOR) ratio = Math.abs(mu) / (E.muStatic[e]! * E.scale[e]! * this.command[e]!);
         else if (E.kind[e] === ONEWAY && mu < 0) ratio = Number.POSITIVE_INFINITY;
         if (ratio > worstRatio) {
           worstRatio = ratio;
@@ -386,12 +429,19 @@ export class DrivetrainSolver {
 
     // 4. Integrate.
     const { n } = core;
-    for (let e = 0; e < ne; e++) this.slip[e] = this.dotRow(E.rows, e, this.phiDot);
+    for (let e = 0; e < ne; e++) this.slip[e] = this.dotRow(this.elRows, e, this.phiDot);
     for (let k = 0; k < n; k++) {
       this.phiDot[k]! += h * this.acc[k]!;
       this.phi[k]! += h * this.phiDot[k]!;
     }
     this.time += h;
+    if (this.variators.length) {
+      for (let v = 0; v < this.variators.length; v++) {
+        const e = this.variators[v]!;
+        this.ratio[e]! += h * this.ratioRate[e]!;
+      }
+      this.updateVariators();
+    }
     if (cv.pump >= 0) {
       const c = this.converter;
       this.converterEnergy += h * (c.pump * this.dotRow(core.P, cv.pump, this.phiDot) - c.turbine * this.dotRow(core.P, cv.turbine, this.phiDot));
@@ -403,7 +453,7 @@ export class DrivetrainSolver {
     let row = 0;
     for (let e = 0; e < ne; e++) {
       const before = this.slip[e]!;
-      const after = this.dotRow(E.rows, e, this.phiDot);
+      const after = this.dotRow(this.elRows, e, this.phiDot);
       const c = cls[e]!;
       if (c === LOCKED) {
         while (this.rowElement[row] !== e) row++;
@@ -436,7 +486,7 @@ export class DrivetrainSolver {
   /** Kinetic torque of a slipping element on member a, N·m: it opposes the slip. */
   private slipTorque(e: number): number {
     const E = this.core.elements;
-    const dw = this.dotRow(E.rows, e, this.phiDot);
+    const dw = this.dotRow(this.elRows, e, this.phiDot);
     const dir = this.released[e] || Math.abs(dw) <= 1e-9 ? this.slipDir[e]! : Math.sign(dw);
     const cmd = this.command[e]!;
     if (E.kind[e] === SYNCHRO) return -dir * E.scale[e]! * cmd;
@@ -494,16 +544,16 @@ export class DrivetrainSolver {
     for (let e = 0; e < ne; e++) {
       this.slope[e] = 0;
       if (cls[e] !== SLIP || E.kind[e] !== FRICTION) continue;
-      const dw = this.dotRow(E.rows, e, v);
+      const dw = this.dotRow(this.elRows, e, v);
       this.slope[e] = stribeckSlope(E.muStatic[e]!, E.muKinetic[e]!, E.stribeck[e]!, dw) * E.scale[e]! * this.command[e]!;
       if (this.slope[e]! < 0) falling++;
     }
     for (let e = 0; e < ne; e++) {
       if (cls[e] !== SLIP) continue;
       let c = this.slope[e]!;
-      if (c < 0) c = Math.max(c, (-NEGATIVE_SLOPE_SHARE / falling) * (E.slipInertia[e]! / h));
+      if (c < 0) c = Math.max(c, (-NEGATIVE_SLOPE_SHARE / falling) * (this.slipInertia[e]! / h));
       this.applied[e] = this.slipTorque(e);
-      this.addRank1(E.rows, e, this.applied[e]!, h * c);
+      this.addRank1(this.elRows, e, this.applied[e]!, h * c);
     }
 
     // Constraint rows. A lock that held last step keeps Δω = 0 and corrects its rounding drift; a new one holds
@@ -512,8 +562,15 @@ export class DrivetrainSolver {
     let m = 0;
     for (let e = 0; e < ne; e++) {
       if (cls[e] !== LOCKED) continue;
-      for (let k = 0; k < n; k++) G[m * n + k] = E.rows[e * n + k]!;
-      rhs[m] = this.state[e] === LOCKED ? -this.dotRow(E.rows, e, v) / h : 0;
+      for (let k = 0; k < n; k++) G[m * n + k] = this.elRows[e * n + k]!;
+      rhs[m] = this.state[e] === LOCKED ? -this.dotRow(this.elRows, e, v) / h : 0;
+      if (E.kind[e] === VARIATOR) {
+        // A variator's ratio moves from i to i + h·di/dt over the step. Holding ω_a − i·ω_b = 0 at the end of it:
+        // ω̇_a − (i + h·di/dt)·ω̇_b = (di/dt)·ω_b, so the row takes the ratio at the end and the rate goes right.
+        const r = this.ratioRate[e]!;
+        for (let k = 0; k < n; k++) G[m * n + k]! -= h * r * E.second[e * n + k]!;
+        rhs[m]! += r * this.dotRow(E.second, e, v);
+      }
       this.rowElement[m] = e;
       this.rowMember[m] = -1;
       m++;
@@ -606,6 +663,11 @@ export class DrivetrainSolver {
     const E = core.elements;
     const ne = E.ids.length;
     const m = this.rows;
+    // A variator's row in G holds its ratio at the end of the step (assemble); the speeds now are the start's.
+    for (let j = 0; j < m; j++) {
+      const e = this.rowElement[j]!;
+      if (e >= 0 && E.kind[e] === VARIATOR) for (let k = 0; k < n; k++) G[j * n + k] = this.elRows[e * n + k]!;
+    }
     // Yp = M⁻¹Gᵀ, Sp = G·M⁻¹·Gᵀ, impulse = Sp⁻¹(−G·φ̇) for the new locks and 0 for old locks and held members.
     for (let j = 0; j < m; j++) {
       for (let r = 0; r < n; r++) {
@@ -622,7 +684,7 @@ export class DrivetrainSolver {
       let s = 0;
       if (e >= 0 && this.state[e] !== LOCKED) {
         for (let k = 0; k < n; k++) s -= G[j * n + k]! * this.phiDot[k]!;
-        impact[e] = (E.slipInertia[e]! * s * s) / 2;
+        impact[e] = (this.slipInertia[e]! * s * s) / 2;
         share += impact[e]!;
       }
       impulse[j] = s;
@@ -641,7 +703,7 @@ export class DrivetrainSolver {
       if (cls[e] !== LOCKED || this.state[e] === LOCKED) continue;
       const part = share > 0 ? (loss * impact[e]!) / share : 0;
       this.heat[e]! += part;
-      if (E.kind[e] === DOG && Math.sqrt((2 * impact[e]!) / E.slipInertia[e]!) > KNOCK_SLIP) this.events.push({ kind: 'knock', element: e, energyJ: part });
+      if (E.kind[e] === DOG && Math.sqrt((2 * impact[e]!) / this.slipInertia[e]!) > KNOCK_SLIP) this.events.push({ kind: 'knock', element: e, energyJ: part });
     }
   }
 }

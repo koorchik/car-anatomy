@@ -16,6 +16,11 @@
 // gear will have. It lets go when the clutch closes again, or when the gear went in with the clutch closed: a clutch held
 // down in the same gear gets no blip.
 //
+// Without the clutch (stage K4) the synchroniser has the engine on its cone as well: DriverSynchro (synchro.ts) pushes
+// a blocked lever harder until the sleeve is forced through and crunches, and the driver then gives up to neutral. The
+// rev matching helps here too: with the old gear out and the clutch closed it blips the engine a little past the speed
+// the new gear needs and lets it fall back through it, where the cone has only the last of the gap to close.
+//
 // It steps on the audio thread inside VehicleLoad: plain numbers, no allocation, no text.
 
 import type { CrankInput } from '../../engine/load.ts';
@@ -23,6 +28,8 @@ import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { pedalClamp, stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
+import type { SynchroDef } from '../spec.ts';
+import { DRIVER_SYNCHRO_SIZE, DriverSynchro } from '../synchro.ts';
 
 export interface ManualGear {
   /** As in the gear matrix: 'R', '1' … */
@@ -31,6 +38,8 @@ export interface ManualGear {
   element: number;
   /** Input over output speed, negative for reverse. */
   ratio: number;
+  /** Its synchroniser, when it has one: the driver meets its ring at the lever (synchro.ts). */
+  synchro?: SynchroDef;
 }
 
 /** Plain data, built on the main thread from the derived gearbox (car-load.ts). */
@@ -82,9 +91,14 @@ const BLIP_DEADBAND = 0.02;
 const BLIP_LEAD_S = 0.12;
 /** The blip waits for the clutch to open this far: a blip through a clamped clutch pushes the car [estimate]. */
 const BLIP_CLAMP = 0.2;
+/**
+ * Without the clutch the blip aims this share past the speed the gear needs, so that the engine falls back through it
+ * and the cone only has to stop it there [estimate].
+ */
+const CLUTCHLESS_OVERSHOOT = 0.04;
 
 const RAD = Math.PI / 30;
-const CONTROL_SIZE = 11;
+const CONTROL_SIZE = 12;
 
 export class ManualControl {
   readonly spec: ManualSpec;
@@ -115,6 +129,10 @@ export class ManualControl {
   private matching = 0;
   /** The gear the lever asked for on the last step. */
   private lastTarget = -1;
+  /** A blip without the clutch has taken the engine past the speed the gear needs: it lets the engine fall back. */
+  private overshot = false;
+  /** The ring of the gear the lever pushes toward, as the driver meets it. */
+  readonly synchro = new DriverSynchro();
 
   constructor(spec: ManualSpec) {
     this.spec = spec;
@@ -156,6 +174,7 @@ export class ManualControl {
       }
     }
     this.travel = Math.max(0, this.travel - dt);
+    this.pushSleeve(s, dt);
 
     if (!this.autoClutch) {
       this.clamp = pedalClamp(this.pedal);
@@ -191,7 +210,10 @@ export class ManualControl {
       }
     }
     s.command[sp.clutch] = this.clamp;
-    if (this.target !== this.lastTarget) this.matching = this.target < 0 ? 0 : 1;
+    if (this.target !== this.lastTarget) {
+      this.matching = this.target < 0 ? 0 : 1;
+      this.overshot = false;
+    }
     this.lastTarget = this.target;
     if (this.clamp <= BLIP_CLAMP) {
       if (this.matching === 1) this.matching = 2;
@@ -205,13 +227,51 @@ export class ManualControl {
     for (let i = 0; i < WHEELS; i++) bus.brakeNm[i] = this.brake * sp.brakeNm[i]!;
   }
 
-  /** The rev matching's throttle: open while the gear asked for needs the engine faster and the clutch can slip. */
+  /**
+   * The sleeve of the gear the lever asked for, pushed toward a gear that does not hold yet: the driver meets the
+   * ring (DriverSynchro) and pushes harder, or gives up after a crunch and takes the lever back to neutral.
+   */
+  private pushSleeve(s: DrivetrainSolver, dt: number): void {
+    const sync = this.synchro;
+    const gear = this.sleeve >= 0 ? this.spec.gears[this.sleeve]! : null;
+    if (!gear?.synchro || this.sleeve !== this.target) {
+      if (sync.phase !== 'free') sync.release();
+      return;
+    }
+    const e = gear.element;
+    if (s.state[e] === LOCKED) {
+      sync.locked(s.core.elements.slipInertia[e]!);
+      return;
+    }
+    const force = sync.step(gear.synchro, this.spec.sleeveN, s.slip[e]!, dt);
+    if (force >= 0) {
+      s.command[e] = force;
+      return;
+    }
+    s.command[e] = 0;
+    this.target = -1;
+    this.sleeve = -1;
+    this.travel = SLEEVE_OUT_S;
+  }
+
+  /**
+   * The rev matching's throttle: open while the gear asked for needs the engine faster and the clutch can slip, or,
+   * without the clutch, while the old gear is out and the new one does not hold yet.
+   */
   private blipFor(s: DrivetrainSolver, input: CrankInput, dt: number): number {
     const sp = this.spec;
-    if (sp.output === undefined || this.matching !== 2 || this.target < 0 || input.state !== 'running') return 0;
+    if (sp.output === undefined || this.target < 0 || input.state !== 'running') return 0;
+    const clutchless =
+      this.matching === 1 && (this.sleeve < 0 || (this.sleeve === this.target && s.state[sp.gears[this.target]!.element] !== LOCKED));
+    if (this.matching !== 2 && !clutchless) return 0;
     const want = s.memberSpeed(sp.output) * sp.gears[this.target]!.ratio;
+    if (clutchless) {
+      if (input.omega >= want) this.overshot = true;
+      if (this.overshot) return 0;
+    }
+    const aim = clutchless ? want * (1 + CLUTCHLESS_OVERSHOOT) : want;
     const rising = Math.max(0, (input.omega - this.lastOmega) / dt);
-    const gap = want - input.omega - rising * BLIP_LEAD_S;
+    const gap = aim - input.omega - rising * BLIP_LEAD_S;
     if (want <= sp.idleRpm * RAD || gap <= BLIP_DEADBAND * want) return 0;
     return Math.min(1, gap / (BLIP_BAND * want));
   }
@@ -223,7 +283,7 @@ export class ManualControl {
 
   /** Numbers in a snapshot. */
   snapshotSize(): number {
-    return CONTROL_SIZE;
+    return CONTROL_SIZE + DRIVER_SYNCHRO_SIZE;
   }
 
   snapshot(out: Float64Array, o: number): void {
@@ -238,6 +298,8 @@ export class ManualControl {
     out[o + 8] = this.revMatch ? 1 : 0;
     out[o + 9] = this.matching;
     out[o + 10] = this.lastTarget;
+    out[o + 11] = this.overshot ? 1 : 0;
+    this.synchro.snapshot(out, o + CONTROL_SIZE);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -252,5 +314,7 @@ export class ManualControl {
     this.revMatch = from[o + 8]! !== 0;
     this.matching = from[o + 9]!;
     this.lastTarget = from[o + 10]!;
+    this.overshot = from[o + 11]! !== 0;
+    this.synchro.restore(from, o + CONTROL_SIZE);
   }
 }

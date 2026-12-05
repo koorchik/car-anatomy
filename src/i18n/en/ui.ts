@@ -149,4 +149,6 @@ export const UI_EN: Record<string, string> = {
   'Клапани закриті, палива немає, спалаху немає. Поршень стискає й розтискає замкнений газ, наче пружину, і майже не витрачає на це енергії.': 'Valves shut, no fuel, no firing. The piston squeezes and releases the trapped gas like a spring and spends almost no energy on it.',
   'Циліндр без палива': 'Cylinder without fuel',
   'Упорскування вимкнене, але клапани працюють, і циліндр лише прокачує повітря. Так Porsche по черзі вимикає ряди, щоб обидва каталізатори гріліся рівно.': 'Injection is off but the valves keep working, so the cylinder only pumps air. Porsche rests its banks in turn like this so both catalytic converters stay evenly warm.',
+  // Car names of the suspension pages that other sections link to (src/data/suspension-links.ts, loaded by the shell)
+  'ЗАЗ-1102 «Таврія»': 'ZAZ-1102 Tavria',
 };

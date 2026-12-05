@@ -15,7 +15,7 @@ import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
-import { RollModel, type RollView } from '../../scene/suspension/roll-model.ts';
+import { RollModel, type RollAxle, type RollBeamAxle, type RollSolidAxle, type RollView } from '../../scene/suspension/roll-model.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
@@ -27,11 +27,11 @@ import {
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import { rollModel, understeerGradient } from '../../suspension/statics.ts';
 import { axleOf, isDriven, isSolid, type ChassisDesign } from '../../suspension-designer/design.ts';
-import { brakeInboardAt, designCorner, solidSpec, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { brakeInboardAt, carName, designCorner, solidSpec, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { beamSpec } from '../../suspension-designer/beam-page.ts';
 import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
-import type { RollAxle, RollSolidAxle } from '../../scene/suspension/roll-model.ts';
 import {
-  BAR_RANGE_MM, barMmOf, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollDesignOf, rollSpec, withBars, type BarChoice,
+  BAR_RANGE_MM, barMmOf, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice,
   type InertiaSource,
 } from '../../suspension-designer/roll-cars.ts';
 import { pageName, type PageChoice } from './pages.ts';
@@ -61,7 +61,7 @@ const REFERENCES: ReadonlyArray<{ id: 'macpherson' | 'double-wishbone'; design: 
  * Whether the axle's 3D has a place for the bar's link (axle-model.ts, barLayout): a strut, a link the spring sits on
  * or that does not steer, or a wishbone. An axle with none of them turns with its bar in the numbers only.
  */
-function barSeat(corner: ReturnType<typeof resolveCorner>): boolean {
+export function barSeat(corner: ReturnType<typeof resolveCorner>): boolean {
   const spec = corner.axle.spec;
   const link = spec.linkage;
   if (link.strut || link.wishbones.length > 0) return true;
@@ -92,6 +92,36 @@ const barControlHtml = (end: 'F' | 'R'): string => `<div class="susp-ctl">
         <label class="susp-bar-mm"><input type="number" id="susp-bar-${end}-mm" min="0" max="${BAR_RANGE_MM[1]}" step="1" inputmode="numeric" aria-label="${t('Діаметр, мм')}" /> ${t('мм')}</label>
       </div>
     </div>`;
+
+/** One axle of a whole-car model: its two corners, a twist beam or a solid axle. */
+export type SceneAxle = RollAxle | RollBeamAxle | RollSolidAxle;
+
+/** The two axles of a design as the whole-car models draw them (the roll and the pitch scenes): a twist beam (stage
+ *  P6a) or a solid axle (stage P6b) whole, an independent one as its two corners. */
+export function sceneAxles(design: ChassisDesign): [SceneAxle, SceneAxle] {
+  const axle = (end: 'F' | 'R', which: 'front' | 'rear'): SceneAxle => {
+    const a = axleOf(design, end);
+    if (isSolid(a.layout)) {
+      return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
+    }
+    if (a.layout === 'twist-beam') {
+      const { axle: spec, bar } = beamSpec(design, end);
+      const widthM = a.tyreWidthMm / 1000;
+      const freeRadiusM = (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5;
+      return { which, beam: { spec, bar, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
+    }
+    const c = designCorner(design, end);
+    const corner = resolveCorner(c, factorySetup(c));
+    return { which, corner, antiRollBar: a.barMm > 0 && barSeat(corner) };
+  };
+  return [axle('F', 'front'), axle('R', 'rear')];
+}
+
+/** A real car's glass shell from P7-geom for the whole-car view, where the car has one. */
+export function sceneShell(carId: string | null): CarChassis | null {
+  if (!carId || !Object.hasOwn(CHASSIS_CARS, carId) || !Object.hasOwn(CARS, carId)) return null;
+  return carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {});
+}
 
 /** The scene's tools under the stage: the lateral acceleration, the view, the construction. */
 export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp-only-roll">
@@ -350,9 +380,13 @@ export class RollScene {
   /** Rebuilds what the choice, the bars, the lowering or the view changed. */
   private apply(): void {
     this.dirty = false;
-    const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
+    const picked = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
+    // A car whose axle the 3D cannot draw yet (a beam on a leaf) gives way to the page's typical car; a solid axle and a
+    // twist beam it draws.
+    const shown = sceneCarOf(picked.page, picked.car, undefined, true);
+    const choice: PageChoice = { ...picked, car: shown.car };
     const carId = choice.car ? choice.car.link.car : null;
-    const base = rollDesignOf(choice.page, choice.car);
+    const base = shown.design;
     const design = withBars(base, this.bars[0], this.bars[1]);
     let built: Built;
     try {
@@ -389,7 +423,10 @@ export class RollScene {
       this.$(`susp-bar-${end}-value`).textContent = mm > 0 ? t('{value} мм', { value: fmt(mm, 0) }) : t('немає');
     }
     this.$('susp-roll-lower').setAttribute('aria-pressed', String(this.lowered));
-    this.$('susp-roll-car').textContent = this.carLine(choice, built);
+    const left = shown.substituted
+      ? `${t('{car} має міст або балку, яких ця сцена ще не малює, тож тут типове авто.', { car: shown.substituted.link.name })} `
+      : '';
+    this.$('susp-roll-car').textContent = left + this.carLine(choice, built);
     const changed = fBar !== axleOf(base, 'F').barMm || rBar !== axleOf(base, 'R').barMm || this.lowered;
     this.$('susp-roll-understeer').textContent = Number.isFinite(built.understeer)
       ? understeerCaption({ now: built.understeer, factory: factory.understeer, share: built.share, factoryShare: factory.share, changed })
@@ -401,39 +438,26 @@ export class RollScene {
   }
 
   private newModel(design: ChassisDesign, carId: string | null, chassis: Chassis): RollModel {
-    const corner = (end: 'F' | 'R') => {
-      const c = designCorner(design, end);
-      return resolveCorner(c, factorySetup(c));
-    };
-    // A solid axle (stage P6b) is drawn whole; an independent one as its two corners.
-    const axle = (end: 'F' | 'R', which: 'front' | 'rear'): RollAxle | RollSolidAxle => {
-      const a = axleOf(design, end);
-      if (isSolid(a.layout)) {
-        return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
-      }
-      const c = corner(end);
-      return { which, corner: c, antiRollBar: a.barMm > 0 && barSeat(c) };
-    };
-    let shell: CarChassis | null = null;
-    if (this.view === 'car' && carId && Object.hasOwn(CHASSIS_CARS, carId) && Object.hasOwn(CARS, carId)) {
-      shell = carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {});
-    }
     return new RollModel({
       view: this.view,
       chassis,
-      axles: [axle('F', 'front'), axle('R', 'rear')],
-      shell,
+      axles: sceneAxles(design),
+      shell: this.view === 'car' ? sceneShell(carId) : null,
     });
   }
 
   /** What car this is, in one line: a page's own corner stands on a typical car. */
   private carLine(choice: PageChoice, b: Built): string {
     const who = choice.car
-      ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: choice.car.link.name })
+      ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: carName(choice.car) })
       : choice.page.solid
         ? t('Типове задньопривідне авто (оцінка): 1400 кг, стійки спереду й цей міст ззаду на типовій геометрії сторінки.')
+        : choice.page.beam
+        ? t('Типове компактне передньопривідне авто (оцінка): 1400 кг, 60 % ваги спереду, стійки спереду й ця балка ззаду, зі стабілізатором у балці.')
+        : choice.page.base.design
+        ? t('Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.', { page: pageName(choice.page.id) })
         : choice.page.id === 'macpherson'
-        ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT. Ззаду поки типова багаторичажна без стабілізатора; скручувана балка прийде в цю сцену зі своєю сторінкою.')
+        ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT, ззаду типова скручувана балка без окремого стабілізатора.')
         : t('Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багаторичажна ззаду.');
     return `${who} ${inertiaNote(b.source)}`;
   }
@@ -469,7 +493,7 @@ export class RollScene {
   }
 
   private ownLabel(k: 0 | 1): string {
-    const name = this.choice?.car ? this.choice.car.link.name : pageName(this.ownLayout(k));
+    const name = this.choice?.car ? carName(this.choice.car) : pageName(this.ownLayout(k));
     return `${name}, ${k === 0 ? t('передня вісь') : t('задня вісь')}`;
   }
 

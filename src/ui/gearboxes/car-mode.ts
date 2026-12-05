@@ -96,6 +96,8 @@ export class CarMode {
   private brakeKeyValue = 0;
   private brakeSent = -1;
   private shown = { kmh: '', gear: '', speed: '', clutch: '', disc: '', hint: '' };
+  /** The synchroniser's crunches the hint has told of (stage K4). */
+  private crunchesSeen = 0;
   /** The clutch pedal: from the pointer, from the key (held, and where it has got to), and what was last sent. */
   private clutchPointer: number | null = null;
   private clutchKey = false;
@@ -450,6 +452,9 @@ export class CarMode {
     if (running) this.stopAsked = false;
     this.wasRunning = running;
     this.stalledFor = Math.max(0, this.stalledFor - dt);
+    const crunches = snap.vehicle?.crunches ?? 0;
+    if (crunches > this.crunchesSeen) this.say(t('Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.'), 5);
+    this.crunchesSeen = crunches;
     if (this.note && (this.note.left -= dt) <= 0) this.note = null;
     let text = '';
     if (this.note) text = this.note.text;

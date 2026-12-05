@@ -3,9 +3,11 @@
 // about the layout from gearbox-automatic.ts.
 
 import { GEARBOX_CONVERTER_EN } from './gearbox-converter.ts';
+import { GEARBOX_SHIFT_LAB_EN } from './gearbox-shift-lab.ts';
 
 export const GEARBOX_AUTOMATIC_UI_EN: Record<string, string> = {
   ...GEARBOX_CONVERTER_EN,
+  ...GEARBOX_SHIFT_LAB_EN,
   'Ряди: зубці сонячної / коронної': 'Gearsets: sun / ring teeth',
   'Сателітів у рядах': 'Planets per gearset',
   'Опубліковані числа: {ratios}, задній {reverse}. Зубці рядів дають їх до останнього знака.':
@@ -95,4 +97,32 @@ export const GEARBOX_AUTOMATIC_UI_EN: Record<string, string> = {
     'The carrier of set 4 and the shaft to the driveshaft. Its speed divided by the input\'s is one over the gear ratio.',
   'Картер коробки': 'Transmission case',
   'Нерухомий корпус коробки. Гальма тримають частини рядів саме на ньому.': 'The fixed housing of the transmission. The brakes hold gearset parts against it.',
+  // The car and the shifting (stage K12b).
+  'Якість перемикання': 'Shift quality',
+  'Селектор': 'Selector',
+  'Передача нижче': 'Gear down',
+  'Передача вище': 'Gear up',
+  'Перемикання': 'Shift',
+  'Селектор: P': 'Selector: P',
+  'Селектор: R': 'Selector: R',
+  'Селектор: N': 'Selector: N',
+  'Селектор: D': 'Selector: D',
+  'вмикається': 'engaging',
+  'заповнення': 'filling',
+  'дотискання': 'clamping home',
+  'перехоплення': 'handing over',
+  'На ходу P і R не вмикаються: спершу зупиніться.': 'P and R do not engage on the move: stop first.',
+  'Двигун заводиться лише в P або N: поставте селектор туди.': 'The engine starts only in P or N: move the selector there.',
+  'розімкнена': 'open',
+  'замкнена, ковзає {rpm} об/хв': 'closed, slipping {rpm} rpm',
+  'кікдаун: {phase}': 'kickdown: {phase}',
+  'передача тримає': 'gear holding',
+  'Лабораторія перемикання: муфта блокування замкнена, вхідний вал крутиться з двигуном': 'Shift lab: the lockup clutch is closed, the input shaft turns with the engine',
+  'двигун через гідротрансформатор і коробку везе авто, передачі вибирає керування': 'the engine drives the car through the torque converter and the transmission; the control picks the gears',
+  'Як автомат перемикає': 'How the automatic shifts',
+  'Коли перемикати, вирішує карта, виведена з кривої моменту двигуна. З педаллю до підлоги коробка перемикає вгору там, де наступна передача вже тягне колеса не слабше, або за 200 об/хв до відсічки; з легкою педаллю близько 1500 об/хв. Униз вона перемикає на 15 % швидкості нижче, тож різко втиснута педаль сама скидає кілька передач, на 65 км/год із сьомої через п’яту до третьої: це кікдаун. Саме перемикання — передача моменту від одного елемента іншому. У фазі моменту новий елемент бере момент, а старий відпускає, щойно його момент доходить до нуля. В інерційній фазі новий елемент ковзає й підтягує оберти двигуна до нових, а двигун на цей час віддає менше моменту, щоб авто не смикнуло. Муфта блокування замикається з третьої передачі понад 40 км/год.':
+    'When to shift is decided by a map derived from the engine\'s torque curve. With the pedal floored the transmission upshifts where the next gear already pulls the wheels as hard, or 200 rpm short of the rev limiter; with a light pedal at about 1500 rpm. It downshifts at 15 % less speed, so a pedal pressed down hard drops several gears by itself, at 65 km/h from seventh through fifth to third: that is the kickdown. The shift itself is a handover of torque from one element to another. In the torque phase the new element takes the torque and the old one lets go as soon as its torque reaches zero. In the inertia phase the new element slips and pulls the engine\'s speed to the new one, and meanwhile the engine gives less torque so that the car does not lurch. The lockup clutch closes from third gear above 40 km/h.',
+  'Показати: якість перемикання': 'Show: shift quality',
+  'В авто Supra їде на цій коробці з гідротрансформатором: селектор P R N D M, газ і гальмо ваші, передачі вибирає керування. Обмежувач тримає 250 км/год, як у справжнього авто.':
+    'In the car the Supra drives on this transmission with its torque converter: the selector P R N D M, the gas and the brake are yours, the control picks the gears. The limiter holds 250 km/h, as on the real car.',
 };

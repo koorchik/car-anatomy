@@ -26,6 +26,16 @@ body.section-suspensions.susp-scene-roll {
   --dash-h: 188px;
 }
 
+/* The handling scene's dash: events, chart, numbers (handling-scene.ts). */
+body.section-suspensions.susp-scene-handling {
+  --dash-h: 188px;
+}
+
+/* The pitch scene's dash: the pedal's events, the chart, the numbers (pitch-scene.ts). */
+body.section-suspensions.susp-scene-pitch {
+  --dash-h: 188px;
+}
+
 /* A control or block the page hides keeps hidden whatever its display. */
 .susp-panel [hidden],
 .susp-title [hidden],
@@ -48,6 +58,8 @@ body.section-suspensions:not(.susp-scene-road) .susp-only-road,
 body.section-suspensions:not(.susp-scene-shaker) .susp-only-shaker,
 body.section-suspensions:not(.susp-scene-road):not(.susp-scene-shaker) .susp-only-ride,
 body.section-suspensions:not(.susp-scene-roll) .susp-only-roll,
+body.section-suspensions:not(.susp-scene-handling) .susp-only-handling,
+body.section-suspensions:not(.susp-scene-pitch) .susp-only-pitch,
 body.section-suspensions:not(.susp-scene-lap) .susp-only-lap {
   display: none;
 }
@@ -62,8 +74,12 @@ body.susp-scene-tyre .susp-not-tyre {
 /* The roll scene turns the whole car on its own model: the corner's overlays and setup are not its. */
 body.susp-scene-roll .susp-checks,
 body.susp-scene-roll .susp-setup,
+body.susp-scene-pitch .susp-checks,
+body.susp-scene-pitch .susp-setup,
 body.susp-scene-lap .susp-checks,
-body.susp-scene-lap .susp-setup {
+body.susp-scene-lap .susp-setup,
+body.susp-scene-handling .susp-checks,
+body.susp-scene-handling .susp-setup {
   display: none;
 }
 
@@ -314,6 +330,22 @@ body.section-suspensions.susp-scene-shaker {
 
   .tyre-dash-note {
     margin-left: 0;
+  }
+
+  /* The scene switch scrolls sideways (suspensions plan, the phone): six scenes do not fit across. */
+  .susp-scene-tool {
+    max-width: calc(100vw - 32px);
+  }
+
+  #susp-scene {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #susp-scene button {
+    white-space: nowrap;
+    flex: none;
   }
 
   /* Two sliders side by side would read as one with two thumbs: on a phone each keeps its name. */
@@ -692,6 +724,40 @@ body.section-suspensions.susp-scene-shaker {
   white-space: nowrap;
 }
 
+/* The pitch scene: its pedal, dash and car buttons (pitch-scene.ts); the panel shares the roll scene's look. */
+.susp-ax-tool input[type='range'] {
+  width: 220px;
+}
+
+.susp-ax-tool output {
+  font-variant-numeric: tabular-nums;
+}
+
+.susp-pitch-dash {
+  grid-template-columns: 180px minmax(260px, 1fr) minmax(250px, 340px);
+}
+
+.susp-pitch-dash .susp-dash-event {
+  gap: 5px;
+}
+
+.susp-pitch-dash .susp-dash-event .btn {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.susp-pitch-dash .susp-number dt {
+  white-space: normal;
+}
+
+.susp-pitch-dash .susp-number dd {
+  white-space: nowrap;
+}
+
+.susp-pitch-cars {
+  flex-wrap: wrap;
+}
+
 /* The roll scene: its tools, dash and panel (roll-scene.ts). */
 .susp-ay-tool input[type='range'] {
   width: 200px;
@@ -878,8 +944,37 @@ body.section-suspensions.susp-scene-shaker {
     padding: 3px 10px;
   }
 
-  body.section-suspensions.susp-scene-roll {
+  body.section-suspensions.susp-scene-roll,
+  body.section-suspensions.susp-scene-pitch {
     --dash-h: 196px;
+  }
+
+  .susp-ax-tool .tool-label {
+    display: inline;
+  }
+
+  .susp-ax-tool input[type='range'] {
+    width: min(200px, calc(100vw - 190px));
+  }
+
+  /* The chart over the buttons; the numbers go to the panel. */
+  .susp-pitch-dash {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 44px;
+  }
+
+  .susp-pitch-dash > .susp-dash-chart {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .susp-pitch-dash > .susp-dash-numbers {
+    display: none;
+  }
+
+  /* Three buttons fill the phone's row: the line beside them goes, the numbers in the panel say the same. */
+  .susp-pitch-dash .susp-dash-what {
+    display: none;
   }
 
   .susp-ay-tool .tool-label {
@@ -922,6 +1017,85 @@ body.section-suspensions.susp-scene-shaker {
   }
 
   .susp-roll-numbers-phone .susp-number dd {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+/* The handling scene: its dash and panel (handling-scene.ts). */
+.susp-handling-dash {
+  grid-template-columns: 170px minmax(260px, 1fr) minmax(250px, 330px);
+}
+
+.susp-handling-dash .susp-number dt {
+  white-space: normal;
+}
+
+.susp-handling-dash .susp-number dd {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.susp-handling-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.susp-handling-controls h3 {
+  margin-bottom: 0;
+}
+
+.susp-handling-controls > .btn {
+  align-self: flex-start;
+}
+
+.susp-handling-controls .susp-note {
+  margin: -6px 0 0;
+}
+
+.susp-handling-article h3 {
+  margin: 14px 0 6px;
+}
+
+.susp-handling-numbers-phone {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body.section-suspensions.susp-scene-handling {
+    --dash-h: 196px;
+  }
+
+  /* The chart over the buttons; the numbers go to the panel. */
+  .susp-handling-dash {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 44px;
+  }
+
+  .susp-handling-dash > .susp-dash-chart {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .susp-handling-dash > .susp-dash-numbers {
+    display: none;
+  }
+
+  .susp-handling-numbers-phone {
+    display: flex;
+    margin: 0;
+    font-size: 13px;
+    gap: 3px;
+  }
+
+  .susp-handling-numbers-phone .susp-number {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .susp-handling-numbers-phone .susp-number dd {
     text-align: right;
     white-space: nowrap;
   }
@@ -1417,4 +1591,65 @@ body.section-suspensions.susp-scene-active {
   body.section-suspensions #susp-scene {
     flex-wrap: wrap;
   }
+}
+
+/* A twist-beam page (stage P6a, beam-scene.ts): its travel scene drives the beam, so the corner's readout, controls,
+ * overlays and setup give way to the beam's own panel and dash. */
+body.section-suspensions:not(.susp-beam) .susp-only-beam,
+body.section-suspensions:not(.susp-scene-travel) .susp-only-beam,
+body.susp-beam .susp-panel .susp-only-travel,
+body.susp-beam.susp-scene-travel .susp-checks,
+body.susp-beam .susp-setup {
+  display: none;
+}
+
+.susp-beam-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.susp-beam-controls p {
+  margin: 0;
+}
+
+#susp-beam-designer {
+  align-self: flex-start;
+}
+
+.susp-beam-dash h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.susp-beam-chart {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.susp-beam-chart svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.susp-beam-svg .susp-beam-curve {
+  fill: none;
+  stroke: #ff9f7a;
+  stroke-width: 2;
+}
+
+.susp-beam-svg .susp-beam-ref {
+  stroke: rgba(236, 230, 214, 0.35);
+  stroke-dasharray: 4 3;
+}
+
+.susp-beam-svg .susp-beam-tick {
+  fill: var(--bone-dim);
+  font-size: 10.5px;
 }

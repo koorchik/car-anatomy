@@ -5,9 +5,8 @@
 // where NHTSA measured it.
 //
 // The hot hatch (docs/research/suspensions.md, 13.2; the designer's preset): 1250 kg, 62 % in front, centre of mass at
-// 0.55 m, the JTEKT strut in front with a 20 mm bar. Its twist beam has no 3D yet (stage P6a builds it), so until then
-// the scene puts the typical multilink at its rear, with no bar of its own, as the beam's car has; every number an
-// estimate.
+// 0.55 m, the JTEKT strut in front with a 20 mm bar, the typical twist beam at the rear with no bar of its own beside the
+// beam's torsion (stage P6a draws it); every number an estimate.
 
 import type { Chassis } from '../suspension/chassis.ts';
 import { buildChassis } from '../suspension/chassis.ts';
@@ -17,8 +16,8 @@ import { NHTSA_CARS } from '../vehicle/body-estimate.ts';
 import { catalogueChassis } from './catalogue.ts';
 import { resolveChassis } from './constraints.ts';
 import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
-import { axleOf, designOf, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
-import { TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
+import { axleOf, designOf, isSolid, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
+import { designCorner, TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
 
 /** A bar as the scene offers it: none, the car's own, a thick one (THICK_BAR_MM), or a diameter in mm. */
 export type BarChoice = 'none' | 'factory' | 'thick' | number;
@@ -28,23 +27,82 @@ export const THICK_BAR_MM = 26;
 /** Diameters the number field takes, mm: the designer's range (constraints.ts), 0 for none. */
 export const BAR_RANGE_MM: readonly [number, number] = [10, 40];
 
-/** The research's hot hatch with the typical multilink in place of its twist beam (see the header). */
+/** The research's hot hatch (see the header). */
 export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   resolveChassis(
     designOf(
       { ...DEFAULT_CAR, massKg: 1250, frontShare: 0.62, cgHeightMm: 550, wheelbaseMm: 2500, drive: 'fwd' },
       { ...typicalAxle('macpherson', 'F'), trackMm: 1460, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 20, damper: 'sport', camberDeg: -1 },
-      { ...typicalAxle('multilink', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 },
+      { ...typicalAxle('twist-beam', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 },
     ),
   ),
 );
 
-/** The car of a page's own corner in the roll scene; a solid-axle page's own typical car (stage P6b). */
+/** The car of a page's own corner in the roll and pitch scenes: the page's own typical car where it has one (the pivot,
+ *  pushrod, twist-beam and solid-axle pages), else the hot hatch for the strut and the typical rear-driven car. */
 export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
-  page.solid && page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
+  page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
+
+/** The hot hatch as the handling scene's free car takes it: that car draws independent corners only, so the twist
+ *  beam gives way to a typical multilink on the same track and tyres, with no bar. */
+export const HANDLING_HOT_HATCH: ChassisDesign = Object.freeze(
+  resolveChassis(
+    withAxle(ROLL_HOT_HATCH, 'R', { ...typicalAxle('multilink', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 }),
+  ),
+);
+
+/** The typical car of the handling scene for a page: the page's own typical design where it has one, the roll scene's
+ *  otherwise, with the hot hatch's beam swapped for corners (HANDLING_HOT_HATCH). */
+export const handlingBaseDesign = (page: SuspensionPage): ChassisDesign =>
+  page.base.design?.() ?? (page.id === 'macpherson' ? HANDLING_HOT_HATCH : rollBaseDesign(page));
 
 /** The design the scene turns for a page and car, before its bars change. */
 export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): ChassisDesign => (car ? car.design : rollBaseDesign(page));
+
+/** How each end of a design can be drawn: as an independent corner, as a solid axle (stage P6b), as a twist beam
+ *  (stage P6a), or not at all (a beam on a transverse leaf, as the Tatra 11's front). */
+type EndDrawing = 'corner' | 'solid' | 'beam' | 'none';
+
+function endDrawing(design: ChassisDesign, end: AxleEnd): EndDrawing {
+  const layout = axleOf(design, end).layout;
+  if (isSolid(layout)) return 'solid';
+  if (layout === 'twist-beam') return 'beam';
+  try {
+    designCorner(design, end);
+    return 'corner';
+  } catch {
+    return 'none';
+  }
+}
+
+/**
+ * Whether a whole-chassis 3D draws both axles of a design. The roll scene's model (roll-model.ts) takes independent
+ * corners, twist beams and solid axles (`solid`: the axles drawn whole); the handling scene's free car takes
+ * independent corners only. A beam on a transverse leaf (the Tatra 11's front) has no model in either yet.
+ */
+export function drawsBothAxles(design: ChassisDesign, solid = false): boolean {
+  let ends = DRAWS.get(design);
+  if (ends === undefined) {
+    ends = [endDrawing(design, 'F'), endDrawing(design, 'R')];
+    DRAWS.set(design, ends);
+  }
+  return ends.every((e) => e === 'corner' || (solid && (e === 'solid' || e === 'beam')));
+}
+
+/** How the ends draw, by design (the page cars' designs are frozen objects; building their corners takes a few ms). */
+const DRAWS = new WeakMap<ChassisDesign, readonly EndDrawing[]>();
+
+/** The car a whole-chassis scene shows for a page and car: the car itself when the 3D draws it (solid axles too, with
+ *  `solid`), otherwise `typical` in its place (and `substituted` names the car left out, for the caption). */
+export function sceneCarOf(
+  page: SuspensionPage,
+  car: PageCar | null,
+  typical: ChassisDesign = rollBaseDesign(page),
+  solid = false,
+): { design: ChassisDesign; car: PageCar | null; substituted: PageCar | null } {
+  if (car && drawsBothAxles(car.design, solid)) return { design: car.design, car, substituted: null };
+  return { design: typical, car: null, substituted: car };
+}
 
 /** The diameter a choice gives on one end of a design, mm (0: none). */
 export function barMmOf(design: ChassisDesign, end: AxleEnd, choice: BarChoice): number {

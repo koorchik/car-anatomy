@@ -26,7 +26,7 @@ describe('the gearbox section', () => {
     expect(pageShown('gearboxes', 'differential')).toBe(true);
     // Data without its page yet is not a page a link may go to.
     expect(pageShown('gearboxes', 'awd')).toBe(false);
-    expect(pageShown('suspensions', 'twist-beam')).toBe(false);
+    expect(pageShown('suspensions', 'no-such-layout')).toBe(false);
     expect(pageShown('engines', 'i4')).toBe(true);
     for (const page of (entry.openPages ?? []).filter((id) => id !== 'differential')) {
       const data = GEARBOX_PAGES.find((p) => p.id === page);

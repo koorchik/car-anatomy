@@ -48,6 +48,9 @@
 // Fixed step 1 ms, semi-implicit Euler as in quarter.ts; a step makes no objects (chassis-axle.ts writes its samples by
 // name for that).
 //
+// The free mode (free-car.ts, stage P12a) runs the same equations with the tyres' own forces: the caller writes them
+// into `out` and sets a_y and a_x to what they add up to (externalForces), so nothing here knows which mode it is in.
+//
 // The tyres here make whatever side force a_y asks, so a car pushed past what it can hold goes over: with both wheels
 // of one side off the road, gravity's moment about the outer contact patches falls as the body tips while the side
 // force's grows, and the roll runs away (a 1.1 g step does it to the typical hot hatch, whose rigid limit t/2h is
@@ -95,6 +98,8 @@ export interface ChassisOut extends TyreShare {
   /** Camber relative to the body and to the road, rad (positive top out). */
   camber: Float64Array;
   camberRoad: Float64Array;
+  /** Toe relative to the body at this travel, rad (positive in): the steer the free mode adds to the wheel's. */
+  toe: Float64Array;
   /** Along their own axes: spring, damper, bump or top-out stop (negative). */
   springN: Float64Array;
   damperN: Float64Array;
@@ -123,7 +128,7 @@ const f4 = (): Float64Array => new Float64Array(4);
 export const newChassisOut = (): ChassisOut => ({
   ...newTyreShare(),
   t: 0, ay: 0, ax: 0, v: 0, z: 0, roll: 0, pitch: 0, zAcc: 0, rollAcc: 0, pitchAcc: 0,
-  travel: f4(), travelRate: f4(), wheelZ: f4(), wheelAcc: f4(), fz: f4(), camber: f4(), camberRoad: f4(),
+  travel: f4(), travelRate: f4(), wheelZ: f4(), wheelAcc: f4(), fz: f4(), camber: f4(), camberRoad: f4(), toe: f4(),
   springN: f4(), damperN: f4(), stopN: f4(), barN: f4(), beamN: f4(), elasticN: f4(), linksN: f4(), supportN: f4(),
   geometricN: f4(), unsprungN: f4(), antiN: f4(), barTwist: new Float64Array(2), inAir: new Uint8Array(4),
 });
@@ -140,6 +145,10 @@ export class ChassisSim {
   readonly surfaceMu = Float64Array.of(1, 1, 1, 1);
   /** Hold each wheel to what its tyre can make (wheel-forces.ts); false makes the tyres give whatever is asked. */
   gripLimit = true;
+  /** The free mode (free-car.ts): the caller writes the patch forces into `out` (fx, fy, brakeN, driveN, rollingN,
+   *  dragN, axlePropNm, propNm) before each step, from the tyres, and sets ay and ax to what they add up to; the
+   *  prescribed sharing (wheel-forces.ts) is skipped. */
+  externalForces = false;
   t = 0;
   /** The body rolled past ROLLOVER_RAD (or its state stopped being finite): step() stands still until reset(). */
   rolledOver = false;
@@ -227,8 +236,8 @@ export class ChassisSim {
       const defl = k.tyre.freeRadiusM - (p[3 + i] - this.road[i]);
       fz[i] = tyreNormalForce(defl, this.roadRate[i] - v[3 + i], k.tyre.kt, k.tyre.ct);
     }
-    // The patch forces at these loads.
-    this.forces.share(fz, accel, ay, this.v, this.surfaceMu, this.gripLimit, o);
+    // The patch forces at these loads, unless the free mode's tyres made them.
+    if (!this.externalForces) this.forces.share(fz, accel, ay, this.v, this.surfaceMu, this.gripLimit, o);
     // Elastic support and the links' share, axle by axle.
     for (let ax = 0; ax < 2; ax++) {
       const iL = 2 * ax;
@@ -257,8 +266,8 @@ export class ChassisSim {
       const third = c.thirdRates[ax] * (q[iL] + q[iR]);
       sEl[iL] = fs[iL] * L.mrSpring + fs[iR] * R.mrSpringCross + eL * L.mrDamper + eR * R.mrDamperCross + barL + beamL + third;
       sEl[iR] = fs[iR] * R.mrSpring + fs[iL] * L.mrSpringCross + eR * R.mrDamper + eL * L.mrDamperCross + barR + beamR + third;
-      // Side forces: the axle's share of m·a_y (wheel-forces.ts shared it by load).
-      const fyAxle = c.massKg * ay * c.lateralShare[ax];
+      // Side forces: the axle's share of m·a_y (wheel-forces.ts shared it by load); in the free mode what its tyres make.
+      const fyAxle = this.externalForces ? fy[iL] + fy[iR] : c.massKg * ay * c.lateralShare[ax];
       const mu = c.corners[iL].unsprungKg;
       // Of each wheel's side force, the unsprung mass takes m_u·a_y; the rest carries the body.
       const sprungShare = fyAxle !== 0 ? 1 - (2 * mu * ay) / fyAxle : 1;
@@ -351,6 +360,7 @@ export class ChassisSim {
         o.camber[i] = s.camber;
         // Roll tilts the body's vertical toward −y: in on the left wheel, out on the right one.
         o.camberRoad[i] = left ? s.camber - phi : s.camber + phi;
+        o.toe[i] = s.toe;
         o.springN[i] = fs[i];
         o.damperN[i] = fd[i];
         o.stopN[i] = fst[i];

@@ -3,7 +3,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { pageCar, SUSPENSION_PAGES, suspensionPage } from '../../data/suspensions.ts';
-import type { PageCar, SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { carName, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import type { SuspensionPageId } from '../../data/suspension-links.ts';
 
 export interface PageChoice {
@@ -37,6 +37,7 @@ export const pageName = (id: SuspensionPageId): string =>
     'trailing-arm': t('Поздовжні важелі'),
     'semi-trailing': t('Косі важелі'),
     'swing-axle': t('Хитний міст'),
+    'twist-beam': t('Скручувана балка'),
     'live-axle': t('Нерозрізний міст'),
     'de-dion': t('Міст де Діона'),
     pushrod: t('Штовхач і коромисло'),
@@ -51,6 +52,7 @@ const baseSubtitle = (id: SuspensionPageId): string =>
     'trailing-arm': t('Задня підвіска передньопривідного авто · вісь хитання поперек авто · типова геометрія'),
     'semi-trailing': t('Задня підвіска задньопривідного авто · вісь хитання під кутом · типова геометрія'),
     'swing-axle': t('Задня підвіска авто з двигуном ззаду · вісь хитання вздовж авто · типова геометрія'),
+    'twist-beam': t('Задня підвіска передньопривідного авто · два важелі й балка між ними · типова геометрія'),
     'live-axle': t('Задня підвіска задньопривідного авто · чотири тяги й тяга Панара · типова геометрія'),
     'de-dion': t('Задня підвіска задньопривідного авто · диференціал на кузові, механізм Ватта · типова геометрія'),
     pushrod: t('Передня підвіска гоночного авто · пружина в кузові, третя пружина · типова геометрія'),
@@ -60,8 +62,8 @@ export const endLabel = (end: 'F' | 'R'): string => (end === 'F' ? t('Перед
 
 export function titleOf(c: PageChoice): { title: string; sub: string } {
   if (!c.car) return { title: pageName(c.page.id), sub: baseSubtitle(c.page.id) };
-  const { name, years, end } = c.car.link;
-  return { title: name, sub: `${pageName(c.page.id)} · ${endLabel(end)} · ${years}` };
+  const { years, end } = c.car.link;
+  return { title: carName(c.car), sub: `${pageName(c.page.id)} · ${endLabel(end)} · ${years}` };
 }
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -72,7 +74,7 @@ export function carsHtml(c: PageChoice): string {
     `<a class="susp-car${current ? ' current' : ''}" href="${href}"${current ? ' aria-current="page"' : ''}>${escapeHtml(text)}</a>`;
   return [
     item(choiceHref(c.page.id), c.page.base.geometry === 'measured' ? t('Виміряна JTEKT') : t('Типова'), !c.car),
-    ...c.page.cars.map((car) => item(choiceHref(c.page.id, car.link.car), car.link.name, c.car === car)),
+    ...c.page.cars.map((car) => item(choiceHref(c.page.id, car.link.car), carName(car), c.car === car)),
   ].join('');
 }
 
@@ -107,7 +109,7 @@ const source = (href: string): string => {
 export function carBlockHtml(car: PageCar): string {
   const engine = car.link.engine;
   return `<section class="susp-car-block">
-      <h3>${escapeHtml(car.link.name)}</h3>
+      <h3>${escapeHtml(carName(car))}</h3>
       <ul class="susp-facts">${car.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
       ${engine ? `<p><a class="sibling" href="#/engines/${engine}">${t('Двигун цього авто')}</a></p>` : ''}
       <p class="susp-note">${t('Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори й стабілізатори теж типові.')}</p>

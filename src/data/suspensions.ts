@@ -11,6 +11,7 @@ import { PUSHROD_PAGE } from './suspensions/pushrod.ts';
 import { SEMI_TRAILING_PAGE } from './suspensions/semi-trailing.ts';
 import { SWING_AXLE_PAGE } from './suspensions/swing-axle.ts';
 import { TRAILING_ARM_PAGE } from './suspensions/trailing-arm.ts';
+import { TWIST_BEAM_PAGE } from './suspensions/twist-beam.ts';
 
 export const SUSPENSION_PAGES: readonly SuspensionPage[] = [
   MACPHERSON_PAGE,
@@ -19,6 +20,7 @@ export const SUSPENSION_PAGES: readonly SuspensionPage[] = [
   TRAILING_ARM_PAGE,
   SEMI_TRAILING_PAGE,
   SWING_AXLE_PAGE,
+  TWIST_BEAM_PAGE,
   LIVE_AXLE_PAGE,
   DE_DION_PAGE,
   PUSHROD_PAGE,

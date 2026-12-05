@@ -29,20 +29,20 @@ const SOLID = SUSPENSION_PAGES.filter((p) => p.solid);
 const choices = SOLID.flatMap((page) => [null, ...page.cars].map((car) => ({ name: `${page.id}/${car?.link.car ?? 'page'}`, page, car })));
 
 describe('the solid-axle pages', () => {
-  it('are the live axle and the de Dion, between the swing axle and the pushrod', () => {
+  it('are the live axle and the de Dion, between the twist beam and the pushrod', () => {
     const ids = SUSPENSION_PAGES.map((p) => p.id);
     expect(SOLID.map((p) => p.id)).toEqual(['live-axle', 'de-dion']);
-    expect(ids.indexOf('live-axle')).toBe(ids.indexOf('swing-axle') + 1);
+    expect(ids.indexOf('live-axle')).toBe(ids.indexOf('twist-beam') + 1);
     expect(ids.indexOf('de-dion')).toBe(ids.indexOf('pushrod') - 1);
   });
 
-  it('open on the rig and offer the roll scene beside it; the corner pages do not offer the rig', () => {
-    expect(defaultSceneOf(true)).toBe('axle');
-    expect(scenesOf(true)).toEqual(['axle', 'roll']);
-    expect(scenesOf(false)).not.toContain('axle');
-    expect(sceneOn('bump', true)).toBe('axle');
-    expect(sceneOn('roll', true)).toBe('roll');
-    expect(sceneOn('axle', false)).toBe('bump');
+  it('open on the rig and offer the whole car’s scenes beside it; the corner pages do not offer the rig', () => {
+    expect(defaultSceneOf('solid')).toBe('axle');
+    expect(scenesOf('solid')).toEqual(['axle', 'roll', 'pitch']);
+    expect(scenesOf('corner')).not.toContain('axle');
+    expect(sceneOn('bump', 'solid')).toBe('axle');
+    expect(sceneOn('roll', 'solid')).toBe('roll');
+    expect(sceneOn('axle', 'corner')).toBe('bump');
   });
 
   it.each(choices.map((c) => [c.name, c] as const))('%s: body roll leaves the camber to the road alone, the independent twin leans', (_name, { page, car }) => {

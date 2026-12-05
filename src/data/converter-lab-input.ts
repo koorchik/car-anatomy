@@ -1,24 +1,23 @@
-// What the torque converter's lab (src/drivetrain/converter-lab.ts) runs on the automatic page: the ZF 8HP51 with its
-// converter, the GR Supra's B58 from the engine catalogue, and the car as one inertia behind its final drive.
-//
-// The car's figures come from Toyota GB's technical specifications of the GR Supra (2024, primary, the same document
-// as the gearbox's ratios): 3.0 with the 8AT, kerb weight ECE 1570 kg (with a 75 kg driver), rear tyres 275/35 ZR19,
-// final drive 3.150. The car has no shared record yet (stage K12b brings it); until then these few numbers live here.
+// What the automatic page's labs run on: the torque converter's lab (src/drivetrain/converter-lab.ts) and the
+// shift-quality lab (src/drivetrain/lab/shift-quality.ts). The ZF 8HP51 with its converter, the GR Supra's B58 from
+// the engine catalogue, and the car as one inertia behind its final drive, from the Supra's records (stage K12b):
+// its mass with a driver (Toyota GB's 1495 kg kerb weight plus 75 kg, the ECE 1570 kg), its rear tyres, its final
+// drive and wheels (src/data/automatic-cars/), and for the shift lab its two halfshafts.
 
 import { catalogueTorqueMap } from '../designer/torque-map.ts';
 import type { AutomaticLoad } from '../drivetrain/automatic.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import type { LabInput } from '../drivetrain/converter-lab.ts';
-import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
+import { shaftTorsion } from '../drivetrain/final-drive.ts';
+import type { ShiftLabInput } from '../drivetrain/lab/shift-quality.ts';
+import { drivenTyreRadiusM, drivingMassKg } from '../vehicle/car.ts';
+import { automaticCarById } from './automatic-cars.ts';
+import { carById } from './cars.ts';
 import { engineById } from './engines.ts';
-import { AUTOMATIC_CAR } from './gearboxes/automatic.ts';
 import { gearboxById } from './gearboxes.ts';
 
-/** GR Supra 3.0 8AT, Toyota GB 2024: kerb weight ECE, kg, and the rear tyre. */
-const SUPRA_MASS_KG = 1570;
-const SUPRA_REAR_TYRE = '275/35 ZR19';
-/** Each wheel with its tyre, kg·m² [estimate for a 19-inch wheel]. */
-const WHEEL_INERTIA = 1.2;
+/** The automatic page's car. */
+export const AUTOMATIC_CAR_ID = 'toyota-gr-supra-a90';
 /**
  * Brake torque at the wheels in the stall test, N·m [estimate]: enough to hold the turbine's torque at stall through
  * first gear (about 15 kN·m), which this lab takes as given; on a car this strong a real stall test asks a lot of the
@@ -26,17 +25,25 @@ const WHEEL_INERTIA = 1.2;
  */
 const STALL_BRAKE_NM = 25000;
 
-/** The lab's input for the automatic page. */
+/** The converter lab's input for the automatic page. */
 export function automaticLabInput(): LabInput {
-  const record = gearboxById('automatic');
-  const spec = engineById(AUTOMATIC_CAR.engine);
-  if (!record || !spec) throw new Error('converter lab: the automatic page needs its gearbox and engine');
-  const radiusM = rollingRadiusM(parseTyreSize(SUPRA_REAR_TYRE));
+  const car = carById(AUTOMATIC_CAR_ID);
+  const auto = automaticCarById(AUTOMATIC_CAR_ID);
+  const record = auto && gearboxById(auto.gearbox);
+  const spec = car && engineById(car.engine);
+  if (!car || !auto || !record || !spec) throw new Error('converter lab: the automatic page needs its car, gearbox and engine');
+  const radiusM = drivenTyreRadiusM(car);
   const load: AutomaticLoad = {
-    wheelInertia: SUPRA_MASS_KG * radiusM * radiusM + 4 * WHEEL_INERTIA,
-    finalDrive: AUTOMATIC_CAR.finalDrive,
+    wheelInertia: drivingMassKg(car) * radiusM * radiusM + 4 * auto.dynamics.wheelInertia,
+    finalDrive: auto.finalDrive.ratio,
     brakeNm: STALL_BRAKE_NM,
     radiusM,
   };
   return { spec: gearboxSpec(record), ratedInputNm: record.published.ratedTorqueNm ?? 500, map: catalogueTorqueMap(spec), load };
+}
+
+/** The shift-quality lab's input: the converter lab's with the Supra's two halfshafts. */
+export function shiftLabInput(): ShiftLabInput {
+  const auto = automaticCarById(AUTOMATIC_CAR_ID)!;
+  return { ...automaticLabInput(), halfshaftNmPerRad: 2 * shaftTorsion(auto.dynamics.halfshaft.diameterMm, auto.dynamics.halfshaft.lengthM) };
 }
