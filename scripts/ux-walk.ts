@@ -1,0 +1,248 @@
+// Walks the screens of the audit (docs/superpowers/plans/2026-12-05-ux-unify.md, «Матриця екранів») in headless
+// Chromium and checks the shared layout's contract on each, at a desktop's and a phone's width: one h1 in the
+// TitleBlock, the Crumbs in sight on a desktop, «Усі …» on every page of a section, both neighbours on a catalogue
+// page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console. It
+// reports the tool row's order and the panels' names too, which later stages bring in line. Shots and the regions'
+// contents land in .tmp/ux-walk/.
+//
+//   npx vite --port 5200 --strictPort &
+//   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 1440x900,390x844] [--out dir] [screen...]
+//
+// Options: --chrome <path> (or $CHROME; default google-chrome). Each run starts its own browser on its own port and
+// profile and stops only that one, so agents working side by side do not meet. It exits with 1 when a screen breaks
+// a hard rule of the contract.
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { launchChrome, openTab, sleep } from './cdp.ts';
+
+const REPO = resolve(import.meta.dirname, '..');
+
+interface Screen {
+  id: string;
+  /** The address after the site's root, `#/…`. */
+  hash: string;
+  /** The site's language; Ukrainian unless said, whatever the browser's. */
+  lang?: 'en';
+  /** A catalogue page has both neighbours; a designer or a tool page «Усі …» only. Null: the home page, outside every section. */
+  kind: 'catalogue' | 'designer' | 'tool' | null;
+}
+
+/** The audit's screens, in its order. */
+const SCREENS: Screen[] = [
+  { id: 'eng', hash: '#/engines/v8-cross', kind: 'catalogue' },
+  { id: 'eng-variant', hash: '#/engines/b6/porsche-cayman-981-3-4', kind: 'catalogue' },
+  { id: 'eng-dyno', hash: '#/engines/v8-cross?m=dyno', kind: 'catalogue' },
+  { id: 'eng-car', hash: '#/engines/s14?car=bmw-m3-e30', kind: 'catalogue' },
+  { id: 'eng-designer', hash: '#/designer', kind: 'designer' },
+  { id: 'sump', hash: '#/sump', kind: 'tool' },
+  { id: 'gbx-manual-rwd', hash: '#/gearboxes/manual-rwd', kind: 'catalogue' },
+  { id: 'gbx-manual-transaxle', hash: '#/gearboxes/manual-transaxle', kind: 'catalogue' },
+  { id: 'gbx-drive', hash: '#/gearboxes/manual-rwd?m=drive', kind: 'catalogue' },
+  { id: 'gbx-dct', hash: '#/gearboxes/dct', kind: 'catalogue' },
+  { id: 'gbx-automatic', hash: '#/gearboxes/automatic', kind: 'catalogue' },
+  { id: 'gbx-cvt', hash: '#/gearboxes/cvt', kind: 'catalogue' },
+  { id: 'gbx-power-split', hash: '#/gearboxes/power-split', kind: 'catalogue' },
+  { id: 'gbx-sequential', hash: '#/gearboxes/sequential', kind: 'catalogue' },
+  { id: 'gbx-awd', hash: '#/gearboxes/awd', kind: 'catalogue' },
+  { id: 'gbx-differential', hash: '#/gearboxes/differential', kind: 'catalogue' },
+  { id: 'gbx-demo', hash: '#/gearboxes/manual-rwd?demo=synchro', kind: 'catalogue' },
+  { id: 'gbx-designer', hash: '#/gearboxes/designer', kind: 'designer' },
+  { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
+  { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },
+  { id: 'susp-designer', hash: '#/suspensions/designer', kind: 'designer' },
+  { id: 'car', hash: '#/car/civic-type-r-fk8', kind: 'catalogue' },
+  { id: 'car-lift', hash: '#/car/bmw-m3-e30?m=lift', kind: 'catalogue' },
+  { id: 'car-drive', hash: '#/car/bmw-m3-e30?m=drive', kind: 'catalogue' },
+  { id: 'car-lap', hash: '#/car/bmw-m3-e30?m=lap', kind: 'catalogue' },
+  { id: 'car-designer', hash: '#/car/designer', kind: 'designer' },
+  { id: 'home', hash: '#/', kind: null },
+  { id: 'eng-en', hash: '#/engines/v8-cross', kind: 'catalogue', lang: 'en' },
+];
+
+interface Options {
+  url: string;
+  port: number;
+  chrome: string;
+  sizes: Array<[number, number]>;
+  out: string;
+  screens: Screen[];
+}
+
+function parseArgs(argv: string[]): Options {
+  const options: Options = {
+    url: 'http://127.0.0.1:5200/',
+    port: 0,
+    chrome: process.env.CHROME ?? 'google-chrome',
+    sizes: [
+      [1440, 900],
+      [390, 844],
+    ],
+    out: join(REPO, '.tmp', 'ux-walk'),
+    screens: SCREENS,
+  };
+  const wanted: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    const value = (): string => {
+      const v = argv[++i];
+      if (v === undefined) throw new Error(`${arg} needs a value`);
+      return v;
+    };
+    if (arg === '--url') options.url = value();
+    else if (arg === '--port') options.port = Number(value());
+    else if (arg === '--chrome') options.chrome = value();
+    else if (arg === '--out') options.out = resolve(value());
+    else if (arg === '--sizes') options.sizes = value().split(',').map((s) => s.split('x').map(Number) as [number, number]);
+    else wanted.push(arg);
+  }
+  const unknown = wanted.filter((id) => !SCREENS.some((s) => s.id === id));
+  if (unknown.length) throw new Error(`Unknown screens: ${unknown.join(', ')}. Known: ${SCREENS.map((s) => s.id).join(' ')}`);
+  if (wanted.length) options.screens = SCREENS.filter((s) => wanted.includes(s.id));
+  return options;
+}
+
+/** What the page says of its regions, read in the page. */
+interface Regions {
+  ready: boolean;
+  h1: string[];
+  h1InTitleBlock: boolean;
+  /** The TitleBlock's rows the shell drew, in their order on the page. */
+  shellRegions: string[];
+  crumbsShown: boolean;
+  tabs: number;
+  all: string | null;
+  /** Where the neighbours come from: the shell's ItemNav, a section's own buttons, or nowhere. */
+  neighbours: 'shell' | 'legacy' | 'none';
+  titleBlockHeight: number;
+  scrollX: boolean;
+  tools: string[];
+  rightButton: string | null;
+  leftButton: string | null;
+  panelTitle: string;
+  canvasLabel: string;
+  hint: string;
+}
+
+const PROBE = `(() => {
+  const shown = (el) => !!el && (typeof el.checkVisibility === 'function' ? el.checkVisibility() : el.offsetParent !== null);
+  const text = (el) => (el?.textContent ?? '').replace(/\\s+/g, ' ').trim();
+  const block = document.querySelector('[data-region="title-block"]');
+  const h1s = [...document.querySelectorAll('h1')].filter(shown);
+  const shared = document.querySelector('#title-shared');
+  const shellRegions = shared && !shared.hidden ? [...shared.querySelectorAll('[data-region]')].filter(shown).map((el) => el.dataset.region) : [];
+  const allButton = [...document.querySelectorAll('.item-all, #open-table')].find((el) => !el.hidden && el.textContent.trim());
+  const legacy = ['#prev', '#next', '#susp-prev', '#susp-next'].some((s) => shown(document.querySelector(s))) || [...document.querySelectorAll('.gbx-title a.btn')].filter(shown).length >= 2;
+  const shell = shown(document.querySelector('.item-prev')) && shown(document.querySelector('.item-next'));
+  const tabs = document.querySelectorAll('#subtabs a').length;
+  const rect = block ? [...block.children].filter(shown).reduce((r, el) => { const b = el.getBoundingClientRect(); return { top: Math.min(r.top, b.top), bottom: Math.max(r.bottom, b.bottom) }; }, { top: Infinity, bottom: -Infinity }) : null;
+  const tools = [...document.querySelectorAll('.view-tools .tool-label, .view-tools .check')].filter(shown).map(text);
+  const right = document.querySelector('#panel-open');
+  const left = document.querySelector('#results-open');
+  return {
+    ready: !!window.__app && h1s.some((h) => text(h)),
+    h1: h1s.map(text),
+    h1InTitleBlock: h1s.length > 0 && h1s.every((h) => block?.contains(h)),
+    shellRegions,
+    crumbsShown: shown(document.querySelector('#subtabs')),
+    tabs,
+    all: allButton ? text(allButton) : null,
+    neighbours: shell ? 'shell' : legacy ? 'legacy' : 'none',
+    titleBlockHeight: rect && rect.bottom > rect.top ? Math.round(rect.bottom - rect.top) : 0,
+    scrollX: document.documentElement.scrollWidth > innerWidth + 1,
+    tools,
+    rightButton: shown(right) ? text(right) : null,
+    leftButton: shown(left) ? text(left) : null,
+    panelTitle: text(document.querySelector('#panel-title')),
+    canvasLabel: document.querySelector('#stage')?.getAttribute('aria-label') ?? '',
+    hint: text(document.querySelector('#hint')),
+  };
+})()`;
+
+/** The phone's right-panel buttons the plan allows: «Про …» on a catalogue page, «Параметри» in a designer. */
+const RIGHT_LABELS = /^(Про |About |Параметри$|Parameters$|Settings$)/;
+
+interface Result {
+  screen: string;
+  size: string;
+  hard: string[];
+  soft: string[];
+  regions: Regions | null;
+  errors: string[];
+}
+
+function judge(screen: Screen, [width, height]: [number, number], r: Regions): { hard: string[]; soft: string[] } {
+  const hard: string[] = [];
+  const soft: string[] = [];
+  if (screen.kind === null) return { hard, soft };
+  const phone = width <= 860;
+  if (r.h1.length !== 1) hard.push(`${r.h1.length} visible h1 (${r.h1.join(' | ')})`);
+  if (!r.h1InTitleBlock) hard.push('the h1 is not in the TitleBlock');
+  if (!phone && r.tabs > 1 && !r.crumbsShown) hard.push('the Crumbs are hidden on a desktop');
+  if (!r.all || !/^(Усі |All )/.test(r.all)) hard.push('no «Усі …» button');
+  if (screen.kind === 'catalogue' && r.neighbours === 'none') hard.push('no previous and next on a catalogue page');
+  if (phone && r.titleBlockHeight > height * 0.34) hard.push(`TitleBlock ${r.titleBlockHeight}px, over 34 % of ${height}px`);
+  if (r.scrollX) hard.push('the page scrolls sideways');
+  const order = ['crumbs', 'title', 'sub', 'item-nav', 'variants', 'modes', 'actions'];
+  const drawn = r.shellRegions.filter((x) => order.includes(x));
+  if (drawn.join() !== order.filter((x) => drawn.includes(x)).join()) hard.push(`TitleBlock rows out of order: ${drawn.join(', ')}`);
+  if (r.neighbours === 'legacy') soft.push('neighbours drawn by the section, not the shell yet');
+  const view = r.tools.findIndex((x) => /^(Вигляд|View)$/.test(x));
+  const speed = r.tools.findIndex((x) => /^(Швидкість|Motion speed|Speed)/.test(x));
+  if (r.tools.length && (view < 0 || speed < 0 || view > speed)) soft.push(`tool row: ${r.tools.join(' → ')}`);
+  if (phone && r.rightButton && !RIGHT_LABELS.test(r.rightButton)) soft.push(`phone right button «${r.rightButton}»`);
+  if (phone && r.leftButton && !/^(Показники|Performance)$/.test(r.leftButton)) soft.push(`phone left button «${r.leftButton}»`);
+  return { hard, soft };
+}
+
+async function main(): Promise<void> {
+  const options = parseArgs(process.argv.slice(2));
+  mkdirSync(options.out, { recursive: true });
+  const profile = join(options.out, `chrome-${options.port || 'auto'}-${process.pid}`);
+  const browser = await launchChrome(options.chrome, profile, options.port);
+  const results: Result[] = [];
+  try {
+    for (const screen of options.screens) {
+      for (const size of options.sizes) {
+        const [width, height] = size;
+        const name = `${screen.id}@${width}x${height}`;
+        const tab = await openTab(browser.cdp);
+        try {
+          await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 860 });
+          await tab.send('Page.navigate', { url: new URL(`?lang=${screen.lang ?? 'uk'}${screen.hash}`, options.url).href });
+          let regions: Regions | null = null;
+          for (let i = 0; i < 80; i++) {
+            await sleep(250);
+            const { result } = await tab.send<{ result: { value?: Regions } }>('Runtime.evaluate', { expression: PROBE, returnByValue: true });
+            regions = result.value ?? null;
+            if (screen.kind === null || regions?.ready) break;
+          }
+          // The page settles: lazy chunks, the panel's slide, the catalogue's count.
+          await sleep(1500);
+          const { result } = await tab.send<{ result: { value?: Regions } }>('Runtime.evaluate', { expression: PROBE, returnByValue: true });
+          regions = result.value ?? regions;
+          const { data } = await tab.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
+          writeFileSync(join(options.out, `${name}.png`), Buffer.from(data, 'base64'));
+          const verdict = regions ? judge(screen, size, regions) : { hard: ['the page did not answer'], soft: [] };
+          if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
+          const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, errors: tab.errors };
+          writeFileSync(join(options.out, `${name}.json`), JSON.stringify(entry, null, 2));
+          results.push(entry);
+          const mark = verdict.hard.length ? 'FAIL' : 'ok  ';
+          console.log(`${mark} ${name}${verdict.hard.length ? `: ${verdict.hard.join('; ')}` : ''}${verdict.soft.length ? `  (${verdict.soft.join('; ')})` : ''}`);
+          for (const error of tab.errors) console.log(`       ${error.slice(0, 300)}`);
+        } finally {
+          await tab.close();
+        }
+      }
+    }
+  } finally {
+    browser.stop();
+  }
+  writeFileSync(join(options.out, 'report.json'), JSON.stringify(results, null, 2));
+  const failed = results.filter((r) => r.hard.length);
+  console.log(`\n${results.length - failed.length} of ${results.length} shots keep the contract; shots in ${options.out}`);
+  process.exitCode = failed.length ? 1 : 0;
+}
+
+await main();
