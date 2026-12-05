@@ -1,0 +1,1095 @@
+/* The home page (home.ts). It comes before the shell, so it styles all it shows itself, with the colours and type of
+ * src/shell/base.css. It scrolls inside its own box: the shell keeps the body still. */
+
+.home {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse 70% 46% at 72% 18%, #2a6271 0%, rgba(31, 79, 93, 0.55) 36%, transparent 70%),
+    linear-gradient(180deg, var(--petrol) 0%, var(--petrol-deep) 62%);
+  background-attachment: local;
+  color: var(--bone);
+  --home-w: 1240px;
+  --pad: clamp(16px, 4vw, 40px);
+}
+
+.home a {
+  text-decoration: none;
+}
+
+/* A link followed: the page it leads to is coming. */
+.home.leaving::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--ignition), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: home-loading 1.1s linear infinite;
+}
+
+.home.leaving {
+  cursor: progress;
+}
+
+@keyframes home-loading {
+  from {
+    background-position: -40% 0;
+  }
+
+  to {
+    background-position: 140% 0;
+  }
+}
+
+/* Top bar */
+.home-top {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: calc(var(--home-w) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 12px var(--pad);
+  min-height: var(--top-h);
+}
+
+.home-brand {
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+
+.home-nav {
+  display: flex;
+  gap: 18px;
+  flex: 1;
+}
+
+.home-nav a {
+  color: var(--bone-dim);
+  white-space: nowrap;
+}
+
+.home-nav a:hover {
+  color: var(--bone);
+}
+
+.home-lang {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-left: auto;
+}
+
+.home-lang button {
+  border: 0;
+  background: transparent;
+  color: var(--bone-dim);
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.home-lang button.active {
+  background: var(--petrol-up);
+  color: var(--bone);
+  cursor: default;
+}
+
+.home-main,
+.home-foot {
+  max-width: calc(var(--home-w) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+
+/* The lead and the big car */
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 56px);
+  padding: clamp(18px, 5vh, 56px) 0 clamp(28px, 6vh, 64px);
+}
+
+.hero-kicker {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ignition);
+}
+
+.home-hero h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(44px, 5.6vw, 82px);
+  line-height: 0.95;
+  letter-spacing: -0.005em;
+  margin: 0 0 18px;
+  outline: none;
+}
+
+.hero-lead {
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.5;
+  color: var(--bone-dim);
+  margin: 0 0 26px;
+  max-width: 34em;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cta {
+  display: inline-block;
+  padding: 10px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--petrol);
+  font-weight: 500;
+}
+
+.cta:hover {
+  background: var(--petrol-up);
+}
+
+.cta.primary {
+  background: var(--ignition);
+  border-color: var(--ignition);
+  color: var(--ignition-ink);
+  font-weight: 600;
+}
+
+.cta.primary:hover {
+  background: #ff8f3d;
+}
+
+.hero-art {
+  position: relative;
+}
+
+.hero-art .art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero-tag {
+  --stem: 30px;
+  position: absolute;
+  transform: translate(-50%, calc(-100% - var(--stem)));
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 3px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(11, 36, 44, 0.88);
+  white-space: nowrap;
+}
+
+/* The stem from the label down to the point it names, and a dot there. */
+.hero-tag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  height: var(--stem);
+  border-left: 1px solid rgba(236, 230, 214, 0.45);
+}
+
+.hero-tag::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 3px);
+  top: calc(100% + var(--stem) - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bone);
+}
+
+.hero-tag:hover {
+  border-color: var(--ignition);
+}
+
+.tag-engine {
+  --stem: 44px;
+}
+
+.tag-gearbox {
+  --stem: 22px;
+}
+
+.tag-suspension {
+  --stem: 40px;
+}
+
+/* Blocks */
+.home-block {
+  padding: clamp(22px, 4vh, 40px) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.home-block h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1;
+  margin: 0 0 8px;
+}
+
+.block-lead {
+  color: var(--bone-dim);
+  max-width: 52em;
+  margin: 0 0 18px;
+}
+
+.home-block h2 + .home-grid,
+.home-block h2 + .home-demos {
+  margin-top: 18px;
+}
+
+.home-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.sections-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.designers-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Cards */
+.home-card {
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 54, 66, 0.72);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    transform 0.15s;
+}
+
+.home-card:hover,
+.home-card:focus-visible {
+  border-color: rgba(255, 122, 26, 0.7);
+  background: rgba(28, 73, 87, 0.8);
+}
+
+.home-card:hover {
+  transform: translateY(-2px);
+}
+
+.card-art {
+  position: relative;
+  aspect-ratio: 240 / 140;
+  background: radial-gradient(ellipse 70% 80% at 50% 70%, #2a6271 0%, #1c4957 45%, #143642 100%);
+  border-bottom: 1px solid var(--rule);
+}
+
+.card-art .art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.card-body {
+  padding: 12px 16px 16px;
+}
+
+.card-where {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+  margin-bottom: 2px;
+}
+
+.home-card h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.05;
+  margin: 0 0 6px;
+}
+
+.home-card p {
+  margin: 0;
+  color: var(--bone-dim);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+/* The whole car: two columns wide, its picture beside its text. */
+.home-card.wide {
+  grid-column: span 2;
+  flex-direction: row;
+}
+
+.home-card.wide .card-art {
+  flex: 1.5;
+  aspect-ratio: auto;
+  min-height: 220px;
+  border-bottom: 0;
+  border-right: 1px solid var(--rule);
+}
+
+.home-card.wide .card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 22px;
+}
+
+.home-card.wide h3 {
+  font-size: 34px;
+}
+
+.home-card.wide p {
+  font-size: 15.5px;
+}
+
+.designers-grid .home-card h3 {
+  font-size: 23px;
+}
+
+/* Ready cars */
+.home-cars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-car {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgba(20, 54, 66, 0.5);
+}
+
+a.home-car:hover {
+  border-color: rgba(255, 122, 26, 0.7);
+  background: rgba(28, 73, 87, 0.7);
+}
+
+.home-car .art {
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+}
+
+.car-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.car-years {
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.car-line {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--bone-dim);
+}
+
+.parts-car {
+  border-style: dashed;
+}
+
+.car-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.car-links a {
+  font-size: 12.5px;
+  padding: 1px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--petrol);
+}
+
+.car-links a:hover {
+  border-color: var(--ignition);
+}
+
+/* Where to start */
+.home-demos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-demo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgba(20, 54, 66, 0.5);
+}
+
+.home-demo:hover {
+  border-color: rgba(255, 122, 26, 0.7);
+  background: rgba(28, 73, 87, 0.7);
+}
+
+.demo-n {
+  grid-row: span 2;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--ignition);
+}
+
+.demo-title {
+  font-weight: 600;
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+
+.demo-text {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--bone-dim);
+}
+
+/* How the models are made */
+.models-lead {
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 500;
+  max-width: 54em;
+  margin: 10px 0 20px;
+}
+
+.models-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 28px;
+}
+
+.models-parts h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.1;
+  margin: 0 0 6px;
+  padding-top: 10px;
+  border-top: 2px solid var(--ignition);
+}
+
+.models-parts p {
+  margin: 0;
+  color: var(--bone-dim);
+  font-size: 14.5px;
+}
+
+.home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  padding-top: 20px;
+  padding-bottom: 36px;
+  border-top: 1px solid var(--rule);
+  color: var(--bone-dim);
+  font-size: 13.5px;
+}
+
+.home-foot .home-brand {
+  font-size: 20px;
+  color: var(--bone);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * The pictures (home-art.ts) */
+
+.art * {
+  transform-box: view-box;
+  vector-effect: non-scaling-stroke;
+}
+
+.art path,
+.art circle,
+.art rect {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art .a-line {
+  stroke: rgba(236, 230, 214, 0.55);
+}
+
+.art .a-strong {
+  stroke: rgba(236, 230, 214, 0.92);
+}
+
+.art .a-ghost {
+  stroke: rgba(236, 230, 214, 0.18);
+}
+
+.art .a-grid {
+  stroke: rgba(98, 198, 236, 0.09);
+  stroke-width: 1;
+}
+
+.art .a-hot {
+  stroke: var(--ignition);
+}
+
+.art .a-cool {
+  stroke: var(--intake);
+}
+
+.art .a-hot-fill {
+  fill: var(--ignition);
+}
+
+.art .a-hot-soft {
+  fill: rgba(255, 122, 26, 0.22);
+}
+
+.art .a-fill-dark {
+  fill: #0f2c35;
+}
+
+.art .a-fill-dim {
+  fill: rgba(236, 230, 214, 0.08);
+}
+
+.art .a-fill-body {
+  fill: rgba(98, 198, 236, 0.07);
+}
+
+.art .a-oil {
+  fill: rgba(255, 176, 60, 0.55);
+  stroke: #ffb03c;
+  stroke-width: 1.5;
+}
+
+.art .a-exhaust {
+  stroke: rgba(255, 176, 60, 0.75);
+  stroke-width: 2.5;
+}
+
+.art .focus-ring {
+  stroke-dasharray: 3 3;
+}
+
+.art .dashed {
+  stroke-dasharray: 4 3;
+}
+
+.art .flash {
+  fill: var(--ignition);
+  stroke: none;
+  opacity: 0;
+}
+
+/* Cars on a box 220 × 84: their strokes stay thin at the cards' small sizes. */
+.art-car path,
+.art-car circle,
+.art-car rect {
+  stroke-width: 1.6;
+}
+
+.art-hero path,
+.art-hero circle,
+.art-hero rect {
+  stroke-width: 2.2;
+}
+
+/* Motion: every moving part has its animation from the start, paused, so it stands at its own phase; hovering or
+ * focusing its card plays it. */
+.art .spin-crank,
+.art .move-piston,
+.art .move-rod,
+.art .spin-a,
+.art .spin-b,
+.art .move-wheel,
+.art .move-spring,
+.art .move-arm,
+.art .move-bump,
+.art .move-oil,
+.art .move-g,
+.art .move-knob,
+.art .bar,
+.art .move-upper,
+.art .drop,
+.art .car-wheel,
+.art .move-road,
+.art .flash {
+  animation-duration: 2.4s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-play-state: paused;
+}
+
+.art .spin-crank {
+  animation-name: art-spin;
+  animation-delay: -0.35s;
+}
+
+.art .move-piston {
+  animation-name: art-piston;
+  animation-delay: -0.35s;
+}
+
+.art .move-rod {
+  animation-name: art-rod;
+  animation-delay: -0.35s;
+}
+
+.art .flash {
+  animation-name: art-flash;
+}
+
+.art .spin-a {
+  animation-name: art-spin;
+  animation-duration: 7.2s;
+}
+
+.art .spin-b {
+  animation-name: art-spin-back;
+  animation-duration: 4.8s;
+}
+
+.art .move-wheel,
+.art .move-spring,
+.art .move-arm {
+  animation-timing-function: ease-in-out;
+}
+
+.art .move-wheel {
+  animation-name: art-bump-wheel;
+}
+
+.art .move-spring {
+  animation-name: art-bump-spring;
+}
+
+.art .move-arm {
+  animation-name: art-bump-arm;
+}
+
+.art .move-bump {
+  animation-name: art-bump-road;
+}
+
+.art .move-oil {
+  animation-name: art-slosh;
+  animation-duration: 3s;
+  animation-timing-function: ease-in-out;
+  animation-delay: -0.75s;
+}
+
+.art .move-g {
+  animation-name: art-g;
+  animation-duration: 3s;
+  animation-timing-function: ease-in-out;
+  animation-delay: -0.75s;
+}
+
+.art .move-knob {
+  animation-name: art-knob;
+  animation-duration: 3.2s;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+
+.art .knob-1 {
+  animation-delay: -1.1s;
+  animation-direction: alternate-reverse;
+}
+
+.art .knob-2 {
+  animation-delay: -2.3s;
+}
+
+.art .bar {
+  animation-name: art-bar;
+  animation-duration: 3.2s;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+
+.art .bar-1,
+.art .bar-4 {
+  animation-delay: -1.2s;
+}
+
+.art .bar-2,
+.art .bar-5 {
+  animation-delay: -2.1s;
+}
+
+.art .move-upper {
+  animation-name: art-upper;
+  animation-duration: 3.2s;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+
+.art .drop {
+  animation-name: art-drop;
+  animation-duration: 3.6s;
+  animation-timing-function: ease-in-out;
+  animation-delay: -1.8s;
+}
+
+.art .drop-1 {
+  animation-delay: -1.5s;
+}
+
+.art .drop-2 {
+  animation-delay: -1.2s;
+}
+
+.art .car-wheel {
+  animation-name: art-spin;
+  animation-duration: 0.8s;
+}
+
+.art .move-road {
+  animation-name: art-road;
+  animation-duration: 0.6s;
+}
+
+.home-card:hover .art *,
+.home-card:focus-visible .art *,
+.home-car:hover .art *,
+.hero-art:hover .art * {
+  animation-play-state: running;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-card:hover .art *,
+  .home-card:focus-visible .art *,
+  .home-car:hover .art *,
+  .hero-art:hover .art * {
+    animation-play-state: paused;
+  }
+
+  .home-card,
+  .home-card:hover {
+    transform: none;
+  }
+}
+
+@keyframes art-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes art-spin-back {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes art-flash {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  10% {
+    opacity: 0.1;
+  }
+
+  20% {
+    opacity: 0;
+  }
+}
+
+@keyframes art-bump-wheel {
+  0%,
+  30%,
+  70%,
+  100% {
+    transform: none;
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes art-bump-spring {
+  0%,
+  30%,
+  70%,
+  100% {
+    transform: none;
+  }
+
+  50% {
+    transform: scaleY(0.62);
+  }
+}
+
+@keyframes art-bump-arm {
+  0%,
+  30%,
+  70%,
+  100% {
+    transform: none;
+  }
+
+  50% {
+    transform: rotate(7.8deg);
+  }
+}
+
+@keyframes art-bump-road {
+  from {
+    transform: translateX(110px);
+  }
+
+  to {
+    transform: translateX(-110px);
+  }
+}
+
+@keyframes art-slosh {
+  0%,
+  100% {
+    transform: rotate(-14deg) translateX(-6px);
+  }
+
+  50% {
+    transform: rotate(14deg) translateX(6px);
+  }
+}
+
+@keyframes art-g {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  50% {
+    transform: translateX(-26px) scaleX(-1);
+  }
+}
+
+@keyframes art-knob {
+  to {
+    transform: translateX(26px);
+  }
+}
+
+@keyframes art-bar {
+  to {
+    transform: scaleY(0.7);
+  }
+}
+
+@keyframes art-upper {
+  to {
+    transform: rotate(-9deg);
+  }
+}
+
+@keyframes art-drop {
+  0%,
+  40%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+
+  60% {
+    transform: translateY(-14px);
+    opacity: 0.3;
+  }
+
+  80% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+
+@keyframes art-road {
+  to {
+    transform: translateX(-20px);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Narrower screens */
+
+@media (max-width: 1100px) {
+  .home-cars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* The car shown by its parts takes the room of two, its picture beside its words. */
+  .parts-car {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 14px;
+    align-content: start;
+  }
+
+  .parts-car .art {
+    grid-row: span 5;
+    align-self: center;
+  }
+
+  .home-demos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .designers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .sections-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .models-parts {
+    grid-template-columns: 1fr;
+  }
+
+  .home-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-top {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .home-brand {
+    font-size: 24px;
+  }
+
+  .sections-grid,
+  .designers-grid,
+  .home-demos {
+    grid-template-columns: 1fr;
+  }
+
+  .home-cars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .home-card.wide {
+    grid-column: auto;
+    flex-direction: column;
+  }
+
+  .home-card.wide .card-art {
+    flex: none;
+    min-height: 0;
+    aspect-ratio: 240 / 120;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .home-card.wide .card-body {
+    padding: 12px 16px 16px;
+  }
+
+  .home-card.wide h3 {
+    font-size: 26px;
+  }
+
+  /* On a phone a card is its picture beside its words, so the list stays short. */
+  .sections-grid .home-card:not(.wide),
+  .designers-grid .home-card {
+    flex-direction: row;
+  }
+
+  .sections-grid .home-card:not(.wide) .card-art,
+  .designers-grid .home-card .card-art {
+    flex: 0 0 38%;
+    aspect-ratio: auto;
+    border-bottom: 0;
+    border-right: 1px solid var(--rule);
+  }
+
+  .home-card .card-body {
+    padding: 10px 12px 12px;
+  }
+
+  .home-card h3,
+  .designers-grid .home-card h3 {
+    font-size: 21px;
+  }
+
+  .home-card p {
+    font-size: 13.5px;
+  }
+
+  .car-name {
+    font-size: 18px;
+  }
+
+  .car-line {
+    font-size: 12.5px;
+  }
+
+  .hero-tag {
+    font-size: 11.5px;
+    padding: 2px 7px;
+  }
+}

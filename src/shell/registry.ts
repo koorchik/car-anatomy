@@ -42,7 +42,7 @@ export interface SectionEntry {
   tab?(route: Route): string;
 }
 
-/** The first is the home of every address no other section claims. */
+/** The first is the section under the card of every address no other section claims. */
 export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'engines',
@@ -71,7 +71,7 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
-  // The overview of a car (stage C1c gives it the menu's item; stage C7 makes it the root behind a flag, routes.ts HOME).
+  // The overview of a car (stage C1c gives it the menu's item; `?home=car` still opens it at the root, routes.ts homeFor).
   // The car builder (stage C5) is its second tab.
   {
     id: 'car',

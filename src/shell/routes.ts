@@ -5,8 +5,9 @@
 export type SectionId = 'car' | 'engines' | 'gearboxes' | 'suspensions';
 
 export interface Route {
-  section: SectionId | 'not-found';
-  /** The page of the section: 'catalogue', 'designer', 'sump' or 'overview'. Empty for an address nobody knows. */
+  /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
+  section: SectionId | 'home' | 'not-found';
+  /** The page of the section: 'catalogue', 'designer', 'sump' or 'overview'; 'home' on the home page; empty for an address nobody knows. */
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
@@ -36,30 +37,29 @@ export const PATTERNS: readonly Pattern[] = [
 
 /** A page the empty address may open. */
 export interface Home {
-  readonly section: SectionId;
+  readonly section: SectionId | 'home';
   readonly page: string;
 }
 
+/** The site's front page: what the empty address and `#/` open. */
+export const HOME_PAGE: Home = { section: 'home', page: 'home' };
 const ENGINES_HOME: Home = { section: 'engines', page: 'catalogue' };
 const CAR_HOME: Home = { section: 'car', page: 'overview' };
 
 /**
- * Whether the empty address opens the overview of a car instead of the engines (stage C7 of the whole-car plan). The
- * switch waits for the owner's decision; until then `?home=car` in the real query, before `#`, shows the site with the
- * overview at its root, and `?home=engines` shows the old root once the switch has flipped. The query stays on every
- * link of the site, as the language's does, so the whole visit keeps the root it asked for.
+ * What the empty address opens on a page whose real query is `search`: the home page. Two older aliases stay for the
+ * links that carry them: `?home=car` in the real query, before `#`, opens the overview of a car there (stage C7 of the
+ * whole-car plan showed the overview at the root so), and `?home=engines` the engine catalogue, the root before it.
+ * The query stays on every link of the site, as the language's does, so the whole visit keeps the root it asked for.
  */
-export const OVERVIEW_IS_HOME = false;
-
-/** What the empty address opens on a page whose real query is `search`: the flag above unless the query asks. */
-export function homeFor(search: string, overviewIsHome: boolean = OVERVIEW_IS_HOME): Home {
+export function homeFor(search: string): Home {
   const asked = new URLSearchParams(search).get('home');
   if (asked === 'car') return CAR_HOME;
   if (asked === 'engines') return ENGINES_HOME;
-  return overviewIsHome ? CAR_HOME : ENGINES_HOME;
+  return HOME_PAGE;
 }
 
-/** What the empty address opens on this page. Without a browser (tests, scripts) the flag alone decides. */
+/** What the empty address opens on this page. Without a browser (tests, scripts) it is the home page. */
 export const HOME: Home = homeFor(globalThis.location?.search ?? '');
 
 /** Words a section's own addresses use, so no id in its paths may be one of them. */

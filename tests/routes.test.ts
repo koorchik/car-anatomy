@@ -169,8 +169,9 @@ describe('routes', () => {
     expect(formatRoute({ section: 'engines', page: 'catalogue', path: ['i4'], query: {} })).toBe('#/engines/i4');
   });
 
-  it('opens the engines on the empty address and nothing on an unknown one', () => {
-    for (const hash of ['', '#', '#/', '#?lang=en']) expect(parseRoute(hash)).toMatchObject({ section: HOME.section, page: HOME.page, path: [] });
+  it('opens the home page on the empty address and nothing on an unknown one', () => {
+    for (const hash of ['', '#', '#/', '#?lang=en']) expect(parseRoute(hash)).toMatchObject({ section: 'home', page: 'home', path: [] });
+    expect(HOME).toEqual({ section: 'home', page: 'home' });
     expect(parseRoute('#/no-such-section/x?y=1')).toEqual({ section: 'not-found', page: '', path: ['no-such-section', 'x'], query: { y: '1' } });
     expect(parseRoute('#/gearboxes/designer/abc')).toMatchObject({ section: 'gearboxes', page: 'designer', path: ['abc'] });
     expect(parseRoute('#/suspensions/designer')).toMatchObject({ section: 'suspensions', page: 'designer', path: [] });

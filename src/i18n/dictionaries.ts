@@ -14,6 +14,8 @@ export interface DictionaryModule {
 }
 
 export const DICTIONARIES = {
+  /** The home page: its lead, cards, cars and demonstrations (src/home/). */
+  home: { module: 'src/i18n/en/home.ts', load: () => import('./en/home.ts').then((m) => m.HOME_EN) },
   /** The engine pages: catalogue, article, dash, systems card, and what the lazy features show before they load. */
   engines: { module: 'src/i18n/en/engine-ui.ts', load: () => import('./en/engine-ui.ts').then((m) => m.ENGINE_UI_EN) },
   designer: { module: 'src/i18n/en/designer.ts', load: () => import('./en/designer.ts').then((m) => m.DESIGNER_EN) },

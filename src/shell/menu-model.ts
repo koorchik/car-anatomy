@@ -102,7 +102,7 @@ export function routeEntry(route: Route, sections: readonly SectionEntry[]): Sec
  * builder with its kept build when they came from there (ret=car). Null without car= or ret=.
  */
 export function backToCar(route: Route): string | null {
-  if (route.section === 'car' || route.section === 'not-found') return null;
+  if (route.section === 'car' || route.section === 'home' || route.section === 'not-found') return null;
   if (route.query.ret === 'car') return formatRoute({ section: 'car', page: 'designer', path: [], query: {} });
   const car = route.query.car;
   if (!car) return null;

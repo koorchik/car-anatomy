@@ -1,6 +1,7 @@
 // The shell: the page's skeleton and its layout, the stage, the frame loop, the address, the menu, the keys and their
 // help, the time and the parts' cards. Sections (section.ts) fill the skeleton and draw their pages; the shell hands
-// them the context. An address no section shows gets the card 'no such page' instead of a page.
+// them the context. An address no section shows gets the card 'no such page' instead of a page, and the empty address
+// the home page (src/home/), which comes in its own chunk and covers the skeleton the same way.
 
 import './shell.css';
 import { locale, switchLocale, type Locale } from '../i18n/locale.ts';
@@ -46,6 +47,12 @@ const PHONE_WIDTH = 860;
 /** A stage narrower than this between the panels leaves the page's name no room for the tabs: the sheet holds them. */
 const TABS_STAGE_WIDTH = 720;
 
+/** What the shell needs of the home page (src/home/home.ts). */
+export interface HomeView {
+  /** Shows the page over the shell, or hides it. */
+  show(on: boolean): void;
+}
+
 /** What the time control offers before any section is shown. */
 const NO_SECTION: TimeCapabilities = { modes: ['slow', 'readable', 'real'] };
 
@@ -73,8 +80,13 @@ export class Shell {
   /** The sections made so far, by id (window.__app.sections). */
   private readonly made: Record<string, Section> = {};
   private shown: Section | null = null;
-  /** True while the card 'no such page' stands in for a page: the section shown has been left. */
+  /** True while the card 'no such page' or the home page stands in for a page: the section shown has been left. */
   private away = false;
+  /** Fetches the home page's chunk; made once and kept. */
+  private readonly loadHome: () => Promise<HomeView>;
+  private homeView: Promise<HomeView> | null = null;
+  /** True while the home page covers the shell. */
+  private atHome = false;
   /** Where focus was before the help of the keys or the card about the models opened, to go back to when it closes. */
   private focusBeforeHelp: HTMLElement | null = null;
   private route: Route | null = null;
@@ -84,10 +96,14 @@ export class Shell {
   private wasSmall: boolean;
   private lastFrame = performance.now();
 
-  /** Builds the skeleton in `root`. The first section is the home of every address no other section claims. */
-  constructor(root: HTMLElement, sections: readonly SectionEntry[]) {
+  /**
+   * Builds the skeleton in `root`. The first section is the one under the card of every address no other section
+   * claims; `home` fetches the home page, the first time the empty address is gone to.
+   */
+  constructor(root: HTMLElement, sections: readonly SectionEntry[], home: () => Promise<HomeView>) {
     this.root = root;
     this.sections = sections;
+    this.loadHome = home;
     document.documentElement.lang = locale;
     document.title = t('Анатомія авто');
     document.querySelector('meta[name="description"]')?.setAttribute('content', t('Інтерактивна база знань про будову автомобіля: ціле авто в рентгені, двигуни, коробки передач і підвіски в 3D. Моделі можна крутити, заводити й слухати, а в конструкторах зібрати власні.'));
@@ -227,9 +243,16 @@ export class Shell {
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
     this.mark(route);
-    section.enter(route, null);
-    // The home section came because nobody else claims the address; it waits behind the card, ready for a link.
-    if (!routeEntry(route, this.sections)) this.lose(route);
+    if (route.section === 'home') {
+      // The loader brought this section for the page the visitor was leaving the home page for, and Back came first:
+      // the section waits, mounted but not entered, behind the home page.
+      this.away = true;
+      this.goHome(route);
+    } else {
+      section.enter(route, null);
+      // The first section came because nobody else claims the address; it waits behind the card, ready for a link.
+      if (!routeEntry(route, this.sections)) this.lose(route);
+    }
     requestAnimationFrame(this.frame);
   }
 
@@ -278,6 +301,10 @@ export class Shell {
   /** Another address. A section not shown yet loads first; the page stays as it is until then. */
   private go(route: Route): void {
     const ticket = ++this.navigation;
+    if (route.section === 'home') {
+      this.goHome(route);
+      return;
+    }
     if (!routeEntry(route, this.sections)) {
       this.lose(route);
       return;
@@ -300,11 +327,12 @@ export class Shell {
     const from = this.route;
     this.route = route;
     this.mark(route);
-    // The card of a lost address has already left the section under it (lose).
+    // The card of a lost address and the home page have already left the section under them (leaveForCover).
     const left = this.away;
     if (this.away) {
       this.away = false;
       this.lost.show(null);
+      this.showHome(false);
     }
     if (section !== this.shown) {
       if (this.shown) {
@@ -321,18 +349,54 @@ export class Shell {
 
   /** No section shows this address: the card says so, and the page under it is left as on going to another section. */
   private lose(route: Route): void {
-    this.route = route;
-    this.mark(route);
-    if (!this.away) {
-      this.away = true;
-      this.showHelp(false);
-      this.showAbout(false);
-      this.context.slots.table.open(false);
-      this.shown?.leave(route);
-      this.audio.release();
-    }
+    this.leaveForCover(route);
+    this.showHome(false);
     // After the page under it has left: a page gives back the tab's title it borrowed as it leaves.
     this.lost.show(route, this.menu.items);
+  }
+
+  /** The empty address: the home page covers the shell, and the page under it is left as for the card of a lost address. */
+  private goHome(route: Route): void {
+    this.leaveForCover(route);
+    this.lost.show(null);
+    const ticket = this.navigation;
+    this.homeView ??= this.loadHome();
+    this.homeView.then(
+      (home) => {
+        // Another address came while the home page was loading.
+        if (ticket === this.navigation && this.away) {
+          this.atHome = true;
+          home.show(true);
+        }
+      },
+      (error: unknown) => {
+        // A failed download may work on the next visit to the address.
+        this.homeView = null;
+        console.error(error);
+      },
+    );
+    this.root.inert = true;
+  }
+
+  /** Leaves the page shown for a cover over it: the card of a lost address or the home page. */
+  private leaveForCover(route: Route): void {
+    this.route = route;
+    this.mark(route);
+    if (this.away) return;
+    this.away = true;
+    this.showHelp(false);
+    this.showAbout(false);
+    this.context.slots.table.open(false);
+    this.shown?.leave(route);
+    this.audio.release();
+  }
+
+  private showHome(on: boolean): void {
+    this.root.inert = on;
+    if (!on && this.atHome) {
+      this.atHome = false;
+      void this.homeView?.then((home) => home.show(false));
+    }
   }
 
   /** The menu and the body's attributes follow the address, before the section draws the page. */
