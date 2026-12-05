@@ -8,6 +8,9 @@ import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { CornerSolver } from '../src/suspension/solve.ts';
 import { macphersonJtekt } from '../src/suspension/templates/macpherson.ts';
+import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
+import { pageCar, suspensionPage } from '../src/data/suspensions.ts';
+import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 
 const DEG = Math.PI / 180;
 
@@ -58,5 +61,27 @@ describe('rear strut', () => {
     expect(rods.some((r) => r.steer)).toBe(false);
     // Driven: the half-shaft reaches the body's differential.
     expect(spec.rear.axle.halfshaft).not.toBeNull();
+  });
+
+  it('takes its static toe and camber from the setup: the toe link sets the toe, as the tie rod does at the front', () => {
+    // The 718's sheet: "Adjustable sports suspension (toe, camber, anti-roll bars)". Camber plates turn the knuckle
+    // against the toe link, so the toe is set again after them.
+    const page = suspensionPage('macpherson')!;
+    const corner = pageCorner(page, pageCar(page, 'porsche-718-cayman-gt4')!);
+    expect(corner.axle.linkage.rods.map((r) => r.id)).toEqual(['toe-link']);
+    const at = (s: { toeDeg?: number; camberDeg?: number }): { toe: number; camber: number; toeSet: boolean } => {
+      const r = resolveCorner(corner, { ...factorySetup(corner), ...s });
+      const pose = CornerSolver.identity();
+      expect(r.axle.solver.solve(pose, r.staticTravelM, 0, 40).ok).toBe(true);
+      const m = newCornerSample();
+      r.axle.measure(pose, r.staticTravelM, 0, m);
+      return { toe: m.toe / DEG, camber: m.camber / DEG, toeSet: r.toeSet };
+    };
+    const toe = at({ toeDeg: 0.25 });
+    expect(toe.toeSet).toBe(true);
+    expect(toe.toe).toBeCloseTo(0.25, 6);
+    const both = at({ camberDeg: -1.8, toeDeg: 0.1 });
+    expect(both.camber).toBeCloseTo(-1.8, 6);
+    expect(both.toe).toBeCloseTo(0.1, 6);
   });
 });
