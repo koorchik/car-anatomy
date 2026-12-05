@@ -350,6 +350,12 @@ a.cat-card-link:hover {
 }
 
 @media (max-width: 860px) {
+  /* The block takes the screen's width, so ItemNav's arrows stand at its edges on every page and in every mode, not
+   * only where a wide row (the car's chips) stretches the block; the lap of a car has none. */
+  .engine-name:has(> .title-shared:not([hidden])) {
+    width: calc(100vw - 24px);
+  }
+
   .item-nav {
     flex-wrap: nowrap;
     align-self: stretch;
