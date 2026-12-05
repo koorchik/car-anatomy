@@ -36,8 +36,12 @@ describe('the suspension pages', () => {
     expect(resolveChassis(car.design)).toEqual(car.design);
     const page = suspensionPage(link.page)!;
     const corner = pageCorner(page, car);
-    // A solid-axle page's corner is its comparison, the same car on an independent axle (page-cars.ts).
-    if (page.solid) {
+    // A twist-beam page's corner is the beam's heave twin, the same car on trailing arms (beam-page.ts); a solid-axle
+    // page's is its comparison, the same car on an independent axle (page-cars.ts).
+    if (page.beam) {
+      expect(axleOf(car.design, link.end).layout).toBe(link.page);
+      expect(corner.axle.layout).toBe('trailing-arm');
+    } else if (page.solid) {
       expect(axleOf(car.design, link.end).layout).toBe(link.page);
       expect(corner.axle.layout).toBe(link.end === 'R' ? 'multilink' : 'double-wishbone');
     } else expect(corner.axle.layout).toBe(link.page);

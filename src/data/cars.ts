@@ -9,7 +9,9 @@ import { CAR as civicTypeRFk8 } from './cars/civic-type-r-fk8.ts';
 import { CAR as porsche911CarreraT992 } from './cars/porsche-911-carrera-t-992.ts';
 import { CAR as porsche911Gt3_991_2 } from './cars/porsche-911-gt3-991-2.ts';
 import { CAR as porscheCaymanS981 } from './cars/porsche-cayman-s-981.ts';
+import { CAR as subaruForesterSj } from './cars/subaru-forester-sj.ts';
 import { CAR as subaruWrxStiVa } from './cars/subaru-wrx-sti-va.ts';
+import { CAR as toyotaGrSupraA90 } from './cars/toyota-gr-supra-a90.ts';
 import { CAR as toyotaPriusXw30 } from './cars/toyota-prius-xw30.ts';
 
 export const CAR_LIST: readonly CarRecord[] = [
@@ -20,7 +22,9 @@ export const CAR_LIST: readonly CarRecord[] = [
   porsche911CarreraT992,
   porsche911Gt3_991_2,
   porscheCaymanS981,
+  subaruForesterSj,
   subaruWrxStiVa,
+  toyotaGrSupraA90,
   toyotaPriusXw30,
 ];
 

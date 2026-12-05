@@ -2,13 +2,16 @@
 // 3D draws, the masses and the tyre the scenes take, the four curves of the travel scene at a few points of the travel
 // and the halfshaft's joints. If this fails, visitors get another suspension. Update a snapshot only for an intended
 // change (vitest -u) and list it in the commit. Each page has its own file under __snapshots__/suspension-catalog/, so
-// pages built in parallel do not touch one file (build order, shared files). A solid-axle page pins its solid axle as
-// the rig takes it (the rods, the lateral locator, the half-shafts, its numbers at a few rig states) beside the corner
-// it compares with.
+// pages built in parallel do not touch one file (build order, shared files). A twist-beam page pins its beam (the bush,
+// the shear centre, the torsion, its numbers at a few pairs of travels) beside the heave twin its corner scenes take. A
+// solid-axle page pins its solid axle as the rig takes it (the rods, the lateral locator, the half-shafts, its numbers at
+// a few rig states) beside the corner it compares with.
 
 import { describe, expect, it } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { choiceDesign, pageCorner, solidSpec, type PageCar, type SuspensionPage } from '../src/suspension-designer/page-cars.ts';
+import { beamSpec } from '../src/suspension-designer/beam-page.ts';
+import { newBeamSample, TwistBeamAxle } from '../src/suspension/beam-kinematics.ts';
 import { SolidRig } from '../src/suspension/solid-rig.ts';
 import type { AxleSpec, SolidAxleLinkage } from '../src/suspension/spec.ts';
 import { buildAxle } from '../src/suspension/kinematics.ts';
@@ -43,6 +46,29 @@ function shown(corner: CornerSpec) {
     curves: Object.fromEntries(CURVE_IDS.map((id) => [id, TRAVELS.map((q) => r(curveAt(curves, id, q), 3))])),
     camberReversal: camberReversal(curves),
     joints: joints && { plungeMm: joints.plunge.map((v) => r(v * 1000, 1)), innerDeg: r(joints.innerDeg, 1), outerDeg: r(joints.outerDeg, 1) },
+  };
+}
+
+/** A twist beam as its page shows it: the points the 3D draws and its numbers at a few pairs of travels. */
+function beamShown(page: SuspensionPage, car: PageCar | null) {
+  const design = car?.design ?? page.base.design!();
+  const { axle: spec, bar } = beamSpec(design, car ? car.link.end : page.base.end);
+  const axle = new TwistBeamAxle(spec);
+  const s = newBeamSample();
+  const states = [[0, 0], [0.04, 0], [0.04, 0.04], [0.08, -0.04]].map(([zL, zR]) => {
+    axle.measureAt(zL!, zR!, 'left', s);
+    return { travel: [zL, zR], twistDeg: r((s.beamTwist * 180) / Math.PI, 3), camberDeg: r((s.camber * 180) / Math.PI, 3), toeDeg: r((s.toe * 180) / Math.PI, 3), rcMm: r(s.rcHeight * 1000, 1) };
+  });
+  return {
+    layout: spec.layout,
+    track: r(spec.track),
+    wheelCentre: p(spec.wheelCentre),
+    bush: p(spec.linkage.bush),
+    shearCentre: p(spec.linkage.shearCentre),
+    torsionNmRad: spec.linkage.torsionNmPerRad,
+    bar,
+    spring: { rate: r(spec.spring.rate, 0), body: p(spec.spring.body), wheel: p(spec.spring.wheel as Vec3) },
+    states,
   };
 }
 
@@ -82,7 +108,14 @@ function solidShown(page: SuspensionPage, car: PageCar | null) {
 describe.each(SUSPENSION_PAGES.map((page) => [page.id, page] as const))('the suspension page %s', (id, page) => {
   it('shows its corners as pinned', async () => {
     const corners = Object.fromEntries(
-      [null, ...page.cars].map((car) => [car?.link.car ?? 'page', page.solid ? { solid: solidShown(page, car), comparison: shown(pageCorner(page, car)) } : shown(pageCorner(page, car))]),
+      [null, ...page.cars].map((car) => [
+        car?.link.car ?? 'page',
+        page.beam
+          ? { beam: beamShown(page, car), heaveTwin: shown(pageCorner(page, car)) }
+          : page.solid
+            ? { solid: solidShown(page, car), comparison: shown(pageCorner(page, car)) }
+            : shown(pageCorner(page, car)),
+      ]),
     );
     // Arrays of numbers on one line each, so a changed point reads as one line of the diff.
     const text = JSON.stringify(corners, null, 1).replace(/\[\s+([^[\]{}]*?)\s+\]/g, (_m, inner: string) => `[${inner.replace(/\s+/g, ' ')}]`);

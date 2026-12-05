@@ -11,7 +11,7 @@
 // road. Scene = (y, z, x)·10. An axle view's origin is on the road under the middle of that axle; the chassis's is under
 // the centre of mass, as ChassisModel's.
 //
-// A SceneModel<RollState>; the axles are any AxleModel: two corners, or a solid axle (stage P6b). The roll centre lines need the axle's travels-to-numbers of the
+// A SceneModel<RollState>; the axles are any AxleModel: two corners, a twist beam (stage P6a) or a solid axle (stage P6b). The roll centre lines need the axle's travels-to-numbers of the
 // simulation (ChassisAxle.sample), so they work on any axle; the instant centres only on an axle of corners.
 
 import * as THREE from 'three';
@@ -27,6 +27,7 @@ import type { ResolvedCorner } from '../../suspension/setup.ts';
 import type { AxleSpec } from '../../suspension/spec.ts';
 import { axleFrame, IndependentAxleModel, type AxleFrame, type AxleModel } from './axle-model.ts';
 import { SolidAxleModel, type SolidAxleModelOptions } from './solid-axle-model.ts';
+import { TwistBeamModel, type TwistBeamModelOptions } from './twist-beam-model.ts';
 import { bodySection, sectionTopM } from './body-section.ts';
 import { ChassisModel } from './chassis-model.ts';
 import { spacedKey } from './corner-model.ts';
@@ -50,13 +51,24 @@ export interface RollSolidAxle {
   tyre: { freeRadiusM: number; widthM: number };
 }
 
+/** A twist beam of the car, drawn whole; its tyre's free radius and width, m. */
+export interface RollBeamAxle {
+  which: 'front' | 'rear';
+  beam: Omit<TwistBeamModelOptions, 'which'>;
+  tyre: { freeRadiusM: number; widthM: number };
+}
+
 export interface RollModelOptions {
   view: RollView;
   /** The chassis the simulation runs: corner positions, static loads and the axles' numbers. */
   chassis: Chassis;
-  axles: readonly [RollAxle | RollSolidAxle, RollAxle | RollSolidAxle];
+  axles: readonly [RollAxle | RollBeamAxle | RollSolidAxle, RollAxle | RollBeamAxle | RollSolidAxle];
   /** A real car's chassis from P7-geom: the whole-chassis view then has its glass shell. */
   shell?: CarChassis | null;
+  /** The strip of road under the car; false when the car drives on a ground of its own (handling-model.ts). */
+  road?: boolean;
+  /** Whether the arrow of the body's rise shows (the roll scene's jacking); true when left out. */
+  jack?: boolean;
 }
 
 /** How much the jacking arrow exaggerates the body's rise, and what it takes to show. */
@@ -91,7 +103,8 @@ export class RollModel implements SceneModel<RollState> {
   /** The roll centre of each shown axle above the road, m, and across from the middle (NaN when none). */
   readonly rollCentres: Array<{ which: 'front' | 'rear'; y: number; z: number }> = [];
   private readonly chassis: Chassis;
-  private readonly body = new THREE.Group();
+  /** The body's group, which heaves, rolls and pitches: another scene's overlays that move with the body go in it. */
+  readonly body = new THREE.Group();
   private readonly axes: Axis[] = [];
   private readonly sections: THREE.Mesh[] = [];
   private readonly chassisModel: ChassisModel | null;
@@ -114,15 +127,24 @@ export class RollModel implements SceneModel<RollState> {
   private readonly rcOut = { y: 0, z: 0 };
   private readonly v = new THREE.Vector3();
   private construction = true;
+  /** The front rack and each wheel's angle turned forward, rad, that update() draws (setSteer). */
+  private rack = 0;
+  private readonly spin = new Float64Array(4);
+  private readonly showJack: boolean;
   private readonly loads = { staticN: 0, geometric: 0, elastic: 0, unsprung: 0 };
 
   constructor(options: RollModelOptions) {
     const { chassis, view } = options;
     this.chassis = chassis;
     this.view = view;
+    this.showJack = options.jack ?? true;
     const shown: Array<0 | 1> = view === 'front' ? [0] : view === 'rear' ? [1] : [0, 1];
     const models = options.axles.map((a): AxleModel =>
-      'solid' in a ? new SolidAxleModel({ ...a.solid, which: a.which }) : new IndependentAxleModel({ which: a.which, corner: a.corner, antiRollBar: a.antiRollBar, barStripe: true }),
+      'solid' in a
+        ? new SolidAxleModel({ ...a.solid, which: a.which })
+        : 'beam' in a
+          ? new TwistBeamModel({ ...a.beam, which: a.which, partSpace: a.which })
+          : new IndependentAxleModel({ which: a.which, corner: a.corner, antiRollBar: a.antiRollBar, barStripe: true }),
     );
     const shell = view === 'car' ? (options.shell ?? null) : null;
     this.chassisModel = shell ? new ChassisModel(shell, { axles: { front: models[0]!, rear: models[1]! } }) : null;
@@ -132,8 +154,8 @@ export class RollModel implements SceneModel<RollState> {
     for (const k of shown) {
       const model = models[k]!;
       const shownAxle = options.axles[k]!;
-      const spec = ('solid' in shownAxle ? shownAxle.solid.spec : shownAxle.corner.axle.spec) as AxleSpec;
-      const tyre = 'solid' in shownAxle ? shownAxle.tyre : shownAxle.corner.tyre;
+      const spec = ('solid' in shownAxle ? shownAxle.solid.spec : 'beam' in shownAxle ? shownAxle.beam.spec : shownAxle.corner.axle.spec) as AxleSpec;
+      const tyre = 'corner' in shownAxle ? shownAxle.corner.tyre : shownAxle.tyre;
       const holder = new THREE.Group();
       // In the chassis view each axle sits on its axle line (ChassisModel puts its own there already).
       const xScene = view === 'car' ? (this.chassisModel ? model.group.position.z : chassis.axleX[k] * 10) : 0;
@@ -196,6 +218,7 @@ export class RollModel implements SceneModel<RollState> {
     const length = view === 'car' ? chassis.wheelbaseM + 3 : 2.4;
     const roadGeo = new THREE.BoxGeometry((track + 1.6) * 10, 0.2, length * 10).translate(0, -0.1, view === 'car' ? ((chassis.axleX[0] + chassis.axleX[1]) / 2) * 10 : 0);
     this.road = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ color: '#2b3438', roughness: 0.95, metalness: 0 }));
+    this.road.visible = options.road ?? true;
     this.road.receiveShadow = true;
     this.road.userData.noFit = true;
     this.road.raycast = () => {};
@@ -232,6 +255,9 @@ export class RollModel implements SceneModel<RollState> {
       const f = a.frame;
       f.travel[0] = s.travel[iL]!;
       f.travel[1] = s.travel[iR]!;
+      f.rack = a.k === 0 ? this.rack : 0;
+      f.spin[0] = this.spin[iL]!;
+      f.spin[1] = this.spin[iR]!;
       // The road under each patch in the body's frame: as far down as the body rose there.
       const lift = (f.roadLift ??= [0, 0]);
       const cl = c.corners[iL]!;
@@ -256,11 +282,18 @@ export class RollModel implements SceneModel<RollState> {
     }
     // Jacking: from where the body's top stood at rest, exaggerated.
     const dz = jack - this.restRiseM;
-    if (Math.abs(dz) >= JACK_MIN_M) {
+    if (this.showJack && Math.abs(dz) >= JACK_MIN_M) {
       const z0 = this.view === 'car' ? ((c.axleX[0] + c.axleX[1]) / 2) * 10 : 0;
       this.jack.set(0, 0, (jackTop + 0.05) * 10, z0, 0, dz * JACK_SCALE * 10, 0);
     } else this.jack.hide(0);
     this.jack.commit();
+  }
+
+  /** The front axle's rack travel (m, toward a left turn as AxleFrame.rack) and each wheel's angle turned forward (rad,
+   *  FL, FR, RL, RR) for the next update: the car driving in the handling scene. */
+  setSteer(rack: number, spin: ArrayLike<number>): void {
+    this.rack = rack;
+    for (let i = 0; i < 4; i++) this.spin[i] = spin[i]!;
   }
 
   /** The body's rise at the shown axles when the car stands still: a lowered chassis stands below design. */

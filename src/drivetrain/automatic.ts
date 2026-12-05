@@ -35,6 +35,16 @@ const wetPack = (plates: number, rIn: number, rOut: number, clampN: number): Fri
  * lock torques with the output held.
  */
 export function elementTorquePerInput(spec: GearboxSpec): Map<string, number> {
+  const out = new Map(spec.elements.map((e) => [e.id, 0]));
+  for (const held of elementTorquesByState(spec).values()) for (const [id, t] of held) out.set(id, Math.max(out.get(id)!, t));
+  return out;
+}
+
+/**
+ * The torque each closed element holds in each gear of the matrix, per N·m on the input, by gear name and element id:
+ * the static lock torques with the output held (magnitudes). The shift control takes over a gear's torque from these.
+ */
+export function elementTorquesByState(spec: GearboxSpec): Map<string, Map<string, number>> {
   const packs = new Map((spec.packs ?? []).map((p) => [p.element, p]));
   const placeholder = { ...spec, elements: spec.elements.map((e): ElementDef => {
     const p = packs.get(e.id);
@@ -44,7 +54,7 @@ export function elementTorquePerInput(spec: GearboxSpec): Map<string, number> {
   const core = buildCore(gearboxDraft(box));
   const input = core.members.indexOf(spec.input);
   const output = core.members.indexOf(spec.output);
-  const out = new Map(spec.elements.map((e) => [e.id, 0]));
+  const out = new Map<string, Map<string, number>>();
   for (const state of box.states) {
     if (state.kind !== 'gear') continue;
     const s = new DrivetrainSolver(core);
@@ -52,7 +62,7 @@ export function elementTorquePerInput(spec: GearboxSpec): Map<string, number> {
     s.memberTorque[input] = 1;
     s.drive[output] = 0;
     s.step(1e-3);
-    core.elements.ids.forEach((id, e) => out.set(id, Math.max(out.get(id)!, Math.abs(s.torque[e]!))));
+    out.set(state.name, new Map(state.closed.map((id) => [id, Math.abs(s.torque[core.elements.ids.indexOf(id)]!)])));
   }
   return out;
 }

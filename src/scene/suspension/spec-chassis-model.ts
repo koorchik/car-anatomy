@@ -1,9 +1,10 @@
 // The suspension designer's chassis in 3D (stage P8c): its two axles from the design's ChassisSpec, standing at their
 // places along the wheelbase, without a body (a design has no record to build one from). An axle on links without a
-// rocker (a strut, double wishbones, a multilink) is the IndependentAxleModel of the catalogue's chassis; an axle the 3D
-// does not draw yet (a pivot arm, a twist beam, a solid axle, a pushrod's rocker) stands as its two plain wheels at the
-// design's track, so the car keeps its footprint, and `axles` says which axles are whole. The axle model seats an
-// anti-roll bar only on a strut or a rod, so an axle on wishbones stands without its bar rather than as wheels.
+// rocker (a strut, double wishbones, a multilink) is the IndependentAxleModel of the catalogue's chassis, a twist beam its
+// TwistBeamModel (stage P6a); an axle the 3D does not draw yet (a pivot arm, a solid axle, a pushrod's rocker) stands as
+// its two plain wheels at the design's track, so the car keeps its footprint, and `axles` says which axles are whole.
+// The axle model seats an anti-roll bar only on a strut or a rod, so an axle on wishbones stands without its bar rather
+// than as wheels.
 //
 // Frames as in ChassisModel: the origin on the road under the centre of mass (CG frame, ISO 8855), scene = (y, z, x)·10.
 
@@ -11,8 +12,9 @@ import * as THREE from 'three';
 import { tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
-import type { AxleSpec, ChassisAxleSpec, ChassisSpec, CornerSpec } from '../../suspension/spec.ts';
+import type { AxleSpec, ChassisAxleSpec, ChassisSpec, CornerSpec, TwistBeamLinkage } from '../../suspension/spec.ts';
 import { axleFrame, IndependentAxleModel, type AxleModel } from './axle-model.ts';
+import { TwistBeamModel } from './twist-beam-model.ts';
 
 /** The wheel of one axle as the 3D draws it, m. */
 export interface DrawnWheel {
@@ -28,9 +30,10 @@ export interface SpecChassisInput {
   sprungKg: { front: number; rear: number };
 }
 
-/** Whether the 3D draws this axle whole: an independent corner on links whose spring the knuckle or an arm works. */
+/** Whether the 3D draws this axle whole: a twist beam, or an independent corner on links whose spring the knuckle or an
+ *  arm works. */
 export function drawsAxle(axle: AxleSpec<ChassisAxleSpec['axle']['linkage']>): boolean {
-  return axle.linkage.kind === 'links' && !axle.spring.rocker && !axle.damper.rocker;
+  return axle.linkage.kind === 'twist-beam' || (axle.linkage.kind === 'links' && !axle.spring.rocker && !axle.damper.rocker);
 }
 
 /** Two plain wheels for an axle the 3D does not draw yet. */
@@ -94,7 +97,9 @@ export class SpecChassisModel implements SceneModel<null> {
     const build = (which: 'front' | 'rear'): AxleModel | null => {
       const axleSpec = spec[which];
       let model: AxleModel | null = null;
-      if (drawsAxle(axleSpec.axle)) {
+      if (axleSpec.axle.linkage.kind === 'twist-beam') {
+        model = new TwistBeamModel({ which, spec: axleSpec.axle as AxleSpec<TwistBeamLinkage>, wheel: input.wheels[which], bar: axleSpec.swayBar !== null, partSpace: which });
+      } else if (drawsAxle(axleSpec.axle)) {
         const corner: CornerSpec = {
           axle: axleSpec.axle as AxleSpec,
           sprungKg: input.sprungKg[which],

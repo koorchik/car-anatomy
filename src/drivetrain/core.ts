@@ -20,7 +20,12 @@ export const FRICTION = 0;
 export const SYNCHRO = 1;
 export const DOG = 2;
 export const ONEWAY = 3;
-export type CoreElementKind = typeof FRICTION | typeof SYNCHRO | typeof DOG | typeof ONEWAY;
+/**
+ * A belt or chain variator (variator.ts, stage K14): its row is ω_primary − i·ω_secondary with the ratio i the solver
+ * holds (DrivetrainSolver.ratio), and it holds like a friction element whose capacity in N·m is its command.
+ */
+export const VARIATOR = 4;
+export type CoreElementKind = typeof FRICTION | typeof SYNCHRO | typeof DOG | typeof ONEWAY | typeof VARIATOR;
 
 export interface DraftMember {
   id: string;
@@ -79,7 +84,9 @@ export interface DraftLoss {
 export type DraftElement =
   | { id: string; kind: 'friction'; a: string; b: string | null; friction: FrictionDef; heated?: boolean }
   | { id: string; kind: 'synchro'; a: string; b: string | null; synchro: SynchroDef }
-  | { id: string; kind: 'dog' | 'oneway'; a: string; b: string | null };
+  | { id: string; kind: 'dog' | 'oneway'; a: string; b: string | null }
+  /** a: the primary pulley, b: the secondary. */
+  | { id: string; kind: 'variator'; a: string; b: string };
 
 export interface CoreDraft {
   members: DraftMember[];
@@ -143,8 +150,10 @@ export interface CoreElements {
   /** Member indices on each side; −1 is the case. */
   a: Int32Array;
   b: Int32Array;
-  /** count × n, row-major: Δω = ω_a − ω_b in base coordinates. */
+  /** count × n, row-major: Δω = ω_a − ω_b in base coordinates. A variator's holds ω_a alone (see `second`). */
   rows: Float64Array;
+  /** count × n: a variator's secondary member row (its slip is rows − i·second); zeros for every other element. */
+  second: Float64Array;
   /** Friction: F·r_m·z at full clamp, N·m per unit μ. Synchro: cone torque per newton of sleeve force, N·m/N. */
   scale: Float64Array;
   muStatic: Float64Array;
@@ -424,6 +433,7 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
     a: new Int32Array(ne),
     b: new Int32Array(ne),
     rows: new Float64Array(ne * n),
+    second: new Float64Array(ne * n),
     scale: new Float64Array(ne),
     muStatic: new Float64Array(ne),
     muKinetic: new Float64Array(ne),
@@ -435,7 +445,9 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
   draft.elements.forEach((e, j) => {
     if (seen.has(e.id)) throw new Error(`drivetrain: element ${e.id} appears twice`);
     seen.add(e.id);
-    const row = relRow(e.a, e.b, `element ${e.id}`);
+    // A variator's slip is ω_a − i·ω_b with i changing as it runs: its row keeps ω_a, and ω_b goes to `second`.
+    const row = e.kind === 'variator' ? relRow(e.a, null, `element ${e.id}`) : relRow(e.a, e.b, `element ${e.id}`);
+    if (e.kind === 'variator') elements.second.set(memberRow(e.b, `element ${e.id}`), j * n);
     let rmr = 0;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) rmr += row[r]! * massInverse[r * n + c]! * row[c]!;
     if (!(rmr > 1e-12)) throw new Error(`drivetrain: element ${e.id} joins members that can never slip against each other`);
@@ -465,6 +477,13 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
         break;
       case 'oneway':
         elements.kind[j] = ONEWAY;
+        break;
+      case 'variator':
+        // Torque units, as the plate differential's: μ 1 on a unit scale, so the command is the capacity in N·m.
+        elements.kind[j] = VARIATOR;
+        elements.scale[j] = 1;
+        elements.muStatic[j] = 1;
+        elements.muKinetic[j] = 1;
         break;
     }
   });

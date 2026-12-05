@@ -9,6 +9,9 @@ import { gearboxById } from '../src/data/gearboxes.ts';
 import { buildCarDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
 import { hybridLoadSpec } from '../src/drivetrain/power-split-car.ts';
 import { hybridRun } from '../src/drivetrain/power-split-runs.ts';
+import { buildCvtDrive } from '../src/data/car-drive.ts';
+import { cvtLoadSpec } from '../src/drivetrain/cvt-car.ts';
+import { cvtRun } from '../src/drivetrain/cvt-runs.ts';
 import { carVehicle, CLUTCH, CRANK, type CarDrive } from '../src/drivetrain/car-model.ts';
 import { buildCore, elementIndex, memberIndex } from '../src/drivetrain/core.ts';
 import { nullSpace } from '../src/drivetrain/linalg.ts';
@@ -309,4 +312,36 @@ describe('2–4. the Prius on its power-split box', () => {
     const epaN = (20.234 + 0.01993 * mph + 0.01874 * mph * mph) * 4.4482216152605;
     expect(Math.abs(roadLoadN(rl, 100 / KMH, 0) - epaN)).toBeLessThan(1);
   });
+});
+
+// Stage K14: the Forester SJ 2.5i on its Lineartronic TR580, the real engine at 1 ms. Two minutes of road take several
+// seconds on a busy machine.
+describe('1–3. the Forester on its CVT', () => {
+  const car = CARS['subaru-forester-sj']!;
+  const cd = buildCvtDrive(car.id);
+
+  it('1. takes the EPA row (decision 13, the first rule): C_dA is never solved from its top speed', () => {
+    expect(roadLoadRule(car)).toBe('epa');
+    expect(cvtLoadSpec(cd).chassis.core.roadLoad).toEqual(roadLoadCoeffs(car));
+    // Vehicle EBF-RE15: 34.26 + 0.129·v + 0.02487·v² lbf, ±1 N at 100 km/h.
+    const mph = 100 / 1.609344;
+    const epaN = (34.26 + 0.129 * mph + 0.02487 * mph * mph) * 4.4482216152605;
+    expect(Math.abs(roadLoadN(roadLoadCoeffs(car), 100 / KMH, 0) - epaN)).toBeLessThan(1);
+  });
+
+  it('2. is not limited: the limited-car rule does not apply, and a limited copy would not be solved from v_max either', () => {
+    expect(car.published.vmaxLimited).toBe(false);
+    expect(nonEpaRule({ ...car, published: { ...car.published, vmaxLimited: true } })).not.toBe('vmax');
+  });
+
+  it('3. 0–100 km/h within ±25 % of the published 9.9 s, and the top speed within ±7 % of the published 196 km/h', () => {
+    const run = cvtRun(cd, { mode: 'sport', seconds: 110, every: 0.5 });
+    expect(Math.abs(run.zeroTo100S! / car.published.zeroTo100S! - 1)).toBeLessThan(0.25);
+    const end = run.samples[run.samples.length - 1]!;
+    const before = run.samples.find((x) => x.t >= end.t - 10)!;
+    // Settled: less than 1 km/h gained over the last 10 s, the engine still at its peak power.
+    expect(end.kmh - before.kmh).toBeLessThan(1);
+    expect(Math.abs(end.kmh / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
+    expect(Math.abs(end.rpm - end.targetRpm)).toBeLessThan(150);
+  }, 120_000);
 });

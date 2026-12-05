@@ -5,7 +5,8 @@
 // drive in its case.
 // For a gearbox in a car: the natural frequencies of the drivetrain with each damper, from the car's engine; for a car
 // that drives (its DriveCar has dynamics, stage K2b), its road load, top speed, 0–100 km/h and 0–400 m by the
-// quasi-static and the whole model, and the shunt in every gear.
+// quasi-static and the whole model, and the shunt in every gear; then (stage K7) the car on the canonical lap with
+// its real gearbox against the stand-in box: lap times, sectors, the drive at a few speeds and the lap's top speed.
 // `--designer` prints the gearbox designer's model instead (stage K9a): for each copy of a catalogue gearbox in its
 // car (and the odd presets with `--designer all`), the teeth it picks, the ratios against their targets and the
 // published ones, and the quasi-static figures: v_max, revs in top, the rev drops and synchronisers on the upshifts,
@@ -14,6 +15,13 @@
 // with the bending calibration on the TR-6060 MZ6 and the rough check of Tremec's sets A–F, whose teeth the designer
 // reconstructs.
 import { carById } from '../src/data/cars.ts';
+import { engineFacts } from '../src/data/engines.ts';
+import { designFromSpec } from '../src/designer/presets.ts';
+import { DRIVELINE, lapFor, lapPowertrain, lapTopSpeed, testTrack } from '../src/lubrication/scenario.ts';
+import { vehicleSpec } from '../src/vehicle/car.ts';
+import { simulateLap, type LapTrace } from '../src/vehicle/lap.ts';
+import type { DriveSample } from '../src/vehicle/powertrain.ts';
+import { TYRES } from '../src/vehicle/vehicle.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { ALL_GEARBOXES, gearboxById } from '../src/data/gearboxes.ts';
@@ -95,7 +103,10 @@ function print(record: GearboxRecord, car: DriveCar | null): void {
   if (record.unverified.length) console.log(`unverified: ${record.unverified.join(', ')}`);
   if (spec.kind === 'power-split') printPowerSplit(record, box);
   if (car) printModes(box, car);
-  if (car?.dynamics) printDrive(car);
+  if (car?.dynamics) {
+    printDrive(car);
+    printLap(car);
+  }
 }
 
 /**
@@ -182,6 +193,63 @@ function printDrive(drive: DriveCar): void {
   }
   const estimates = drive.unverified.filter((p) => p.startsWith('dynamics.'));
   if (estimates.length) console.log(`estimates: ${estimates.join(', ')}`);
+}
+
+/** Time spent in each named sector of a lap, s. */
+function sectorTimes(trace: LapTrace): Map<string, number> {
+  const { track } = trace;
+  const out = new Map<string, number>();
+  for (let i = 0; i < track.n; i++) {
+    const k = track.sector[i]!;
+    if (k < 0) continue;
+    const dt = (i + 1 < track.n ? trace.t[i + 1]! : trace.lapTime) - trace.t[i]!;
+    const id = track.sectors[k]!.id;
+    out.set(id, (out.get(id) ?? 0) + dt);
+  }
+  return out;
+}
+
+/**
+ * The car on the canonical point lap (level L1, its own tyres) with its real gearbox (drivetrainPowertrain), against
+ * the same car on the stand-in six-speed box the lap gives a car without a gearbox record: the difference stage K7
+ * makes.
+ */
+function printLap(drive: DriveCar): void {
+  const car = carById(drive.car)!;
+  const engine = engineById(car.engine);
+  if (!engine) return;
+  const design = designFromSpec(engine);
+  const hp = engineFacts(car.engine)?.powerHp ?? null;
+  const real = vehicleSpec(car);
+  const { carId: _, ...generic } = real;
+  const tyre = car.tyre.id;
+  const realPt = lapPowertrain(design, hp, real);
+  const idealPt = lapPowertrain(design, hp, generic);
+  const withReal = lapFor(design, hp, real, tyre);
+  const withIdeal = simulateLap(testTrack(), generic, TYRES[tyre], idealPt);
+  const gears = (trace: LapTrace) => [...new Set(trace.gear)].sort().join('');
+  const vmax = (trace: LapTrace) => (Math.max(...trace.v) * 3.6).toFixed(1);
+  console.log(`
+on the canonical lap (L1, ${tyre} tyres): real gearbox ${withReal.lapTime.toFixed(2)} s, stand-in box ${withIdeal.lapTime.toFixed(2)} s, ` +
+    `difference ${(withReal.lapTime - withIdeal.lapTime).toFixed(2)} s`);
+  console.log(`  fastest on the lap ${vmax(withReal)} / ${vmax(withIdeal)} km/h, gears used ${gears(withReal)} / ${gears(withIdeal)}`);
+  const a = sectorTimes(withReal);
+  const b = sectorTimes(withIdeal);
+  console.log('  sector                         real s  stand-in s  difference');
+  for (const [id, t] of a) console.log(`  ${id.padEnd(28)} ${t.toFixed(2).padStart(8)} ${b.get(id)!.toFixed(2).padStart(11)} ${(t - b.get(id)!).toFixed(2).padStart(11)}`);
+  const out: DriveSample = { forceN: 0, rpm: 0, gear: 0 };
+  console.log('  km/h  drive at full load, N (gear): real gearbox  stand-in box');
+  for (const kmh of [30, 60, 100, 150, 200, 250]) {
+    realPt.maxDrive(kmh / 3.6, out);
+    const r = `${out.forceN.toFixed(0)} (${out.gear})`;
+    idealPt.maxDrive(kmh / 3.6, out);
+    console.log(`  ${String(kmh).padStart(4)}  ${r.padStart(43)}  ${`${out.forceN.toFixed(0)} (${out.gear})`.padStart(12)}`);
+  }
+  const top = lapTopSpeed(real, realPt);
+  const steady = steadyTopSpeed(buildCarDrive(drive.car));
+  const efficiency = buildCarDrive(drive.car).gears.map((g) => g.efficiency.toFixed(3)).join(' ');
+  console.log(`  top speed of the lap's drive ${(top.v * 3.6).toFixed(1)} km/h in ${top.gear} (gearbox page ${(steady.v * 3.6).toFixed(1)} km/h in ${steady.gear}); ` +
+    `stand-in ${(lapTopSpeed(generic, idealPt).v * 3.6).toFixed(1)} km/h; gear efficiencies ${efficiency}, stand-in ${DRIVELINE.efficiency}`);
 }
 
 /**

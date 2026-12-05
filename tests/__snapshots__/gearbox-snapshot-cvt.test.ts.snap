@@ -1,0 +1,164 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the gearbox page cvt > replays the same sport run: revs, ratio and speed every second of the first ten 1`] = `
+[
+  {
+    "kmh": 0,
+    "overall": 3.581,
+    "rpm": 737,
+    "t": -1,
+  },
+  {
+    "kmh": 0,
+    "overall": 3.581,
+    "rpm": 805,
+    "t": 0,
+  },
+  {
+    "kmh": 18.8,
+    "overall": 3.581,
+    "rpm": 2340,
+    "t": 1,
+  },
+  {
+    "kmh": 33,
+    "overall": 3.581,
+    "rpm": 3486,
+    "t": 2,
+  },
+  {
+    "kmh": 46.4,
+    "overall": 3.581,
+    "rpm": 4866,
+    "t": 3,
+  },
+  {
+    "kmh": 58.6,
+    "overall": 3.458,
+    "rpm": 5924,
+    "t": 4,
+  },
+  {
+    "kmh": 70.2,
+    "overall": 2.901,
+    "rpm": 5969,
+    "t": 5,
+  },
+  {
+    "kmh": 79.9,
+    "overall": 2.554,
+    "rpm": 5959,
+    "t": 6,
+  },
+  {
+    "kmh": 88.4,
+    "overall": 2.314,
+    "rpm": 5959,
+    "t": 7,
+  },
+  {
+    "kmh": 95.9,
+    "overall": 2.136,
+    "rpm": 5962,
+    "t": 8,
+  },
+  {
+    "kmh": 102.6,
+    "overall": 1.998,
+    "rpm": 5964,
+    "t": 9,
+  },
+  {
+    "kmh": 108.8,
+    "overall": 1.886,
+    "rpm": 5966,
+    "t": 10,
+  },
+]
+`;
+
+exports[`the gearbox page cvt > shows the Subaru Lineartronic TR580 of the Forester as pinned 1`] = `
+{
+  "axes": [
+    {
+      "id": "primary",
+      "x": 0,
+      "y": 0,
+    },
+    {
+      "id": "secondary",
+      "x": -165,
+      "y": 0,
+    },
+    {
+      "id": "output",
+      "x": -197.077,
+      "y": -88.131,
+    },
+  ],
+  "control": {
+    "lockupKmh": 18,
+    "powerRpm": 5975,
+    "reduction": 1.428571,
+    "steps": [
+      3.581,
+      2.6361,
+      1.9406,
+      1.4286,
+      1.0516,
+      0.7742,
+      0.5699,
+    ],
+  },
+  "gears": [
+    {
+      "faceWidth": 24,
+      "helix": 25,
+      "id": "reduction-drive",
+      "member": "secondary",
+      "module": 2.5,
+      "teeth": 28,
+      "z": 240,
+    },
+    {
+      "faceWidth": 24,
+      "helix": -25,
+      "id": "reduction-driven",
+      "member": "output",
+      "module": 2.5,
+      "teeth": 40,
+      "z": 240,
+    },
+  ],
+  "kStall": 158.468,
+  "length": 672.956844,
+  "pulleyRange": [
+    2.506667,
+    0.398936,
+  ],
+  "states": [
+    {
+      "dof": 3,
+      "kind": "neutral",
+      "name": "N",
+    },
+    {
+      "dof": 2,
+      "kind": "neutral",
+      "name": "D",
+    },
+  ],
+  "variator": {
+    "centre": 165,
+    "kind": "chain",
+    "maxRate": 2,
+    "mu": 0.09,
+    "primary": "primary",
+    "rMax": 75.2,
+    "rMin": 30,
+    "safety": 1.3,
+    "secondary": "secondary",
+    "sheaveHalfAngle": 11,
+  },
+}
+`;

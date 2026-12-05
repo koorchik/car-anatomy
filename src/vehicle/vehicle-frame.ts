@@ -43,6 +43,25 @@ export interface VehicleFrame {
   /** The drivetrain's base coordinates, rad, unwrapped, and their speeds, rad/s: a member turns by P·φ. */
   phi: Float64Array;
   phiDot: Float64Array;
+  /** A car with an automatic (stage K12b, automatic-load.ts): the selector, the shift and the elements. */
+  auto?: AutoFrame;
+}
+
+/** What an automatic adds to the frame: the dash's selector and shift, the 3D's turbine and closed elements. */
+export interface AutoFrame {
+  /** 'P', 'R', 'N', 'D' or 'M'. */
+  selector: string;
+  /** The shift's phase (control/automatic.ts), 'engaged' between shifts. */
+  phase: string;
+  /** The gear the shift comes from (the gear in, between shifts) and the one it goes to. */
+  from: string;
+  target: string;
+  kickdown: boolean;
+  turbineRpm: number;
+  /** The engine's torque is held back (a shift's cut, the traction control, the limiter). */
+  cut: boolean;
+  /** Clamp share of each clutch and brake, in AutomaticSpec.elements order. */
+  elements: Float64Array;
 }
 
 /**

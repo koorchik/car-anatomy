@@ -41,6 +41,9 @@ import { gearboxKeys } from '../keys.ts';
 import { SLOW_RPM_DEFAULT, SVG_SOUND_OFF, SVG_SOUND_ON } from '../markup.ts';
 import { automaticArticleHtml } from './article.ts';
 import { ConverterLabUi } from './converter-lab-ui.ts';
+import { automaticShiftCases, shiftLabHtml, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
+import type { KeyBinding } from '../../../shell/section.ts';
+import { AutomaticCarMode } from './car-mode.ts';
 import { matrixSteps, shiftChange, type MatrixStep } from './demo.ts';
 import { dashHtml, labHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
 import { nomogramSvg } from './nomogram-svg.ts';
@@ -61,6 +64,11 @@ const LAB_ID = 'converter';
 const LAB_SLOWDOWN = [0.5, 0.25, 0.1] as const;
 const LAB_START = 0.25;
 const loadLabRun = (): Promise<typeof import('./converter-lab-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./converter-lab-run.ts'));
+const SHIFT_ID = 'shift';
+/** The car's keys over the table's: the selector, the − and + of M, the brake (stage K12b). */
+const DRIVE_CONTEXT = 'gearboxes/automatic/drive';
+const loadCar = (): Promise<typeof import('./car-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./car-run.ts'));
+const loadShiftRun = (): Promise<typeof import('./shift-lab-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./shift-lab-run.ts'));
 const FIT = 0.82;
 const FIT_PHONE = 0.9;
 /** The output's speed while the input is held (A+C+E), as a share of the shown input speed: a car rolling. */
@@ -93,6 +101,13 @@ export class AutomaticSection implements Section {
   private homedFor: FreezeOptions | null = null;
   private demo: { steps: MatrixStep[]; at: number } | null = null;
   private lab: ConverterLabUi | null = null;
+  /** The shift-quality lab (demonstration 10), and whether it was asked for while its chunk loads. */
+  private shift: ShiftQualityLab | null = null;
+  private shiftWanted = false;
+  /** On the table or in the car (stage K12b), the car mode, and a ticket against a stale load of its chunk. */
+  private mode: 'table' | 'drive' = 'table';
+  private car: AutomaticCarMode | null = null;
+  private modeTicket = 0;
   private labRun: ConverterLabRun | null = null;
   /** The elements closed before the lab put the box in first. */
   private beforeLab: string[] | null = null;
@@ -134,6 +149,7 @@ export class AutomaticSection implements Section {
     slots.tools.add(toolsHtml());
     slots.status.add(statusHtml());
     slots.status.add(labHtml());
+    slots.status.add(shiftLabHtml());
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml(this.box.spec.elements.map((e) => e.id)));
@@ -160,6 +176,7 @@ export class AutomaticSection implements Section {
       clutch: () => {},
     });
     ctx.keys.bind(KEY_CONTEXT, keys.gearboxes);
+    ctx.keys.bind(DRIVE_CONTEXT, this.driveKeys());
     // The row of view tools wraps on a phone and in the longer language; the first-visit callout and the scale bar stand
     // above it through --tools-h, as on the manual page.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
@@ -172,15 +189,23 @@ export class AutomaticSection implements Section {
     if (from === null || route.query.demo !== from.query.demo) {
       if (route.query.demo === LAB_ID) this.openLab();
       else if (this.lab) this.closeLab();
+      if (route.query.demo === SHIFT_ID) this.openShift();
+      else if (this.shift || this.shiftWanted) this.closeShift();
       if (route.query.demo === DEMO_ID) this.startDemo();
       else if (this.demo) this.closeDemo();
     }
+    const mode = route.query.m === 'drive' && !route.query.demo ? 'drive' : 'table';
+    if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
   }
 
   leave(): void {
     this.away = true;
     this.closeDemo();
     this.closeLab();
+    this.closeShift();
+    this.modeTicket++;
+    this.car?.leave();
+    this.mode = 'table';
     this.pedal.reset();
     const drive = this.drive;
     drive.lock(null);
@@ -221,7 +246,11 @@ export class AutomaticSection implements Section {
   }
 
   time(): TimeCapabilities {
-    if (this.lab) return { modes: ['slowdown', 'real'], slowdown: LAB_SLOWDOWN };
+    if (this.lab || this.shift) return { modes: ['slowdown', 'real'], slowdown: LAB_SLOWDOWN };
+    if (this.mode === 'drive') {
+      const reason = t('В авто час іде справжній');
+      return { modes: ['slow', 'readable', 'real'], unavailable: { slow: reason, readable: reason } };
+    }
     return { modes: ['slow', 'readable', 'real'] };
   }
 
@@ -272,7 +301,7 @@ export class AutomaticSection implements Section {
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
-    this.ctx.keys.use([KEY_CONTEXT]);
+    this.ctx.keys.use(this.mode === 'drive' ? [DRIVE_CONTEXT, KEY_CONTEXT] : [KEY_CONTEXT]);
   }
 
   private buildModel(): void {
@@ -309,7 +338,8 @@ export class AutomaticSection implements Section {
     for (const b of this.el('gba-gears').querySelectorAll<HTMLButtonElement>('button')) {
       b.setAttribute('aria-pressed', String(b.dataset.gear === (gear ?? (closed.length ? '' : 'N'))));
     }
-    for (const b of this.el('gba-elements').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(closed.includes(b.dataset.element!)));
+    // In the car the elements light as the control clamps them (car-mode.ts).
+    if (this.mode !== 'drive') for (const b of this.el('gba-elements').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(closed.includes(b.dataset.element!)));
     for (const row of this.el('gba-matrix').querySelectorAll<HTMLElement>('tr[data-gear]')) row.classList.toggle('on', row.dataset.gear === gear);
     const key = closed.join('+');
     if (key !== this.drawnFor) {
@@ -348,8 +378,10 @@ export class AutomaticSection implements Section {
   }
 
   private select(gear: string): void {
+    if (this.mode === 'drive') return;
     // The lab plays its run in first; a gear or an element chosen by hand belongs to the table, so the lab closes.
     if (this.lab) this.routeLab(false);
+    if (this.shift) this.routeShift(false);
     const before = this.table.gear;
     this.table.select(gear);
     this.lastShift = before && before !== gear && gear !== 'N' ? { from: before, to: gear } : null;
@@ -357,7 +389,9 @@ export class AutomaticSection implements Section {
   }
 
   private toggleElement(id: string): void {
+    if (this.mode === 'drive') return;
     if (this.lab) this.routeLab(false);
+    if (this.shift) this.routeShift(false);
     this.table.toggle(id);
     this.lastShift = null;
     this.stateChanged();
@@ -409,9 +443,15 @@ export class AutomaticSection implements Section {
       this.syncSound();
     });
     this.el('gba-levers-toggle').addEventListener('click', () => this.toggleLevers());
+    this.el('gba-modes').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
+      if (button) this.routeMode(button.dataset.mode === 'drive' ? 'drive' : 'table');
+    });
     this.el('gba-demo-open').addEventListener('click', () => this.routeDemo(true));
     this.el('gba-lab-open').addEventListener('click', () => this.routeLab(true));
     this.el('gba-lab-close').addEventListener('click', () => this.routeLab(false));
+    this.el('gba-shift-open').addEventListener('click', () => this.routeShift(true));
+    this.el('sq-close').addEventListener('click', () => this.routeShift(false));
     this.el('gba-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -420,6 +460,7 @@ export class AutomaticSection implements Section {
         this.ctx.panels.relayout();
       }
       if (button.dataset.demo === LAB_ID) this.routeLab(true);
+      else if (button.dataset.demo === SHIFT_ID) this.routeShift(true);
       else this.routeDemo(true);
     });
     this.el('gba-demo-close').addEventListener('click', () => this.routeDemo(false));
@@ -446,11 +487,17 @@ export class AutomaticSection implements Section {
   private async toggleIgnition(): Promise<void> {
     // The lab replays its own engine; the live one starts only once it is closed.
     if (this.lab) this.routeLab(false);
+    if (this.shift) this.routeShift(false);
     const drive = this.drive;
     const state = drive.snapshot().state;
     if (state === 'running' || state === 'cranking') {
       drive.stop();
       this.ignition.show(false);
+      return;
+    }
+    const blocked = this.mode === 'drive' ? this.car?.startBlocked() : null;
+    if (blocked) {
+      this.car!.say(blocked);
       return;
     }
     this.demoMode = false;
@@ -461,7 +508,7 @@ export class AutomaticSection implements Section {
     await drive.ensureAudio();
     // The input cannot turn while the elements hold it: the engine would not even crank.
     const kind = this.table.state.kind;
-    if (kind === 'input-locked' || kind === 'locked') {
+    if (this.mode === 'table' && (kind === 'input-locked' || kind === 'locked')) {
       this.starting = false;
       this.ignition.show(false);
       this.stalled = true;
@@ -480,16 +527,196 @@ export class AutomaticSection implements Section {
   // ---- Demonstration 8 ----
 
   private routeDemo(on: boolean): void {
+    if (on) this.leaveCar();
     this.ctx.router.replace({ query: { demo: on ? DEMO_ID : null } });
     if (on) {
       this.closeLab();
+      this.closeShift();
       this.startDemo();
     } else this.closeDemo();
+  }
+
+  // ---- The car (stage K12b) ----
+
+  private routeMode(mode: 'table' | 'drive'): void {
+    this.ctx.router.replace({ query: { m: mode === 'drive' ? 'drive' : null, demo: null } });
+    if (mode !== this.mode) void this.setMode(mode);
+  }
+
+  /** A demonstration or a lab takes the page back to the table. */
+  private leaveCar(): void {
+    if (this.mode === 'drive') {
+      this.ctx.router.replace({ query: { m: null } });
+      void this.setMode('table');
+    }
+  }
+
+  private async setMode(mode: 'table' | 'drive'): Promise<void> {
+    const ticket = ++this.modeTicket;
+    const { time, panels } = this.ctx;
+    if (mode === 'drive') {
+      this.closeDemo();
+      this.closeLab();
+      this.closeShift();
+      const { automaticCar } = await loadCar();
+      if (ticket !== this.modeTicket || this.away) return;
+      this.car ??= new AutomaticCarMode(this.root, () => this.drive);
+      const { ad, spec } = automaticCar();
+      this.mode = 'drive';
+      this.pedal.reset();
+      this.drive.lock(null);
+      this.ignition.show(false);
+      this.car.enter(ad, spec);
+      this.demoMode = false;
+      this.stalled = false;
+    } else {
+      this.mode = 'table';
+      this.car?.leave();
+      this.pedal.reset();
+      this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+      this.readoutsFor.key = '';
+      this.stateChanged();
+    }
+    time.refresh();
+    if (mode === 'drive' && time.mode !== 'real') time.set('real');
+    this.ctx.keys.use(mode === 'drive' ? [DRIVE_CONTEXT, KEY_CONTEXT] : [KEY_CONTEXT]);
+    for (const button of this.el('gba-modes').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    this.el('gba-mode-text').textContent = mode === 'drive' ? t('двигун через гідротрансформатор і коробку везе авто, передачі вибирає керування') : t('двигун крутить вхідний вал, вихід вільний');
+    this.el('gba-slow-tool').hidden = mode === 'drive' || time.mode !== 'slow';
+    panels.relayout();
+  }
+
+  private driveKeys(): KeyBinding[] {
+    const select = (selector: 'P' | 'R' | 'N' | 'D') => () => this.car?.select(selector);
+    return [
+      { codes: ['KeyP'], label: t('Селектор: P'), down: select('P') },
+      { codes: ['KeyR'], label: t('Селектор: R'), down: select('R') },
+      { codes: ['KeyN'], label: t('Селектор: N'), down: select('N') },
+      { codes: ['KeyD'], label: t('Селектор: D'), down: select('D') },
+      { codes: ['Equal', 'NumpadAdd'], label: t('Передача вище'), down: () => this.car?.tap(1) },
+      { codes: ['Minus', 'NumpadSubtract'], label: t('Передача нижче'), down: () => this.car?.tap(-1) },
+      {
+        codes: ['KeyB'],
+        label: t('Педаль гальма'),
+        down: (event) => {
+          event.preventDefault();
+          if (!event.repeat) this.car?.holdBrakeKey(true);
+        },
+        up: (event) => {
+          event.preventDefault();
+          this.car?.holdBrakeKey(false);
+        },
+      },
+    ];
+  }
+
+  /** A frame in the car: the dash, the box turned by the drivetrain, the tacho. */
+  private carFrame(dt: number): void {
+    const snap = this.ctx.audio.snapshot;
+    const pose = this.car!.frame(dt, snap);
+    if (pose && this.model) {
+      if (!this.glow) {
+        this.unlit.angles = pose.angles;
+        this.unlit.closed = pose.closed;
+        this.model.update(this.unlit);
+      } else this.model.update(pose);
+    }
+    // The lever diagram and the matrix follow the gear the car holds.
+    const gear = snap?.vehicle?.gear;
+    if (gear && gear !== 'N' && gear !== this.table.gear) {
+      this.table.select(gear);
+      this.stateChanged();
+    }
+    const running = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
+    this.tacho.update(snap?.rpm ?? 0, running && snap!.fuelCut && (snap?.rpm ?? 0) > this.engine.spec.redlineRpm - 200);
+    if (running !== this.ignition.on && !this.starting) this.ignition.show(running);
+  }
+
+  // ---- Demonstration 10: the shift-quality lab ----
+
+  private routeShift(on: boolean): void {
+    if (on) this.leaveCar();
+    this.ctx.router.replace({ query: { demo: on ? SHIFT_ID : null } });
+    if (on) this.openShift();
+    else this.closeShift();
+  }
+
+  private openShift(): void {
+    if (this.shift || this.shiftWanted) return;
+    this.shiftWanted = true;
+    void loadShiftRun().then(({ automaticShiftRun }) => {
+      if (!this.shiftWanted || this.away) {
+        this.shiftWanted = false;
+        return;
+      }
+      this.closeDemo();
+      this.closeLab();
+      // The lab replays its own run: the live engine stops, the box shows the shift's gears.
+      this.pedal.reset();
+      const drive = this.drive;
+      drive.lock(null);
+      drive.stop();
+      this.ignition.show(false);
+      this.beforeLab = [...this.table.closed];
+      this.lastShift = null;
+      this.el('sq-lab').hidden = false;
+      this.labRpmShown = Number.NaN;
+      this.shift = new ShiftQualityLab(this.root, automaticShiftCases(), automaticShiftRun);
+      const { time } = this.ctx;
+      time.refresh();
+      time.set('slowdown', LAB_START);
+      this.stateChanged();
+    });
+  }
+
+  private closeShift(): void {
+    this.shiftWanted = false;
+    if (!this.shift) return;
+    this.readoutsFor.key = '';
+    this.shift = null;
+    this.el('sq-lab').hidden = true;
+    if (this.beforeLab) this.table.set(this.beforeLab);
+    this.beforeLab = null;
+    const { time } = this.ctx;
+    time.clock(null);
+    time.refresh();
+    this.stateChanged();
+  }
+
+  /** A frame of the shift lab: the box in the gear the shift is in, turned at the engine's speed (the lock-up shut). */
+  private shiftFrame(dt: number): void {
+    const shown = this.shift!.frame(dt);
+    if (this.table.gear !== shown.gear) {
+      this.table.select(shown.gear);
+      this.stateChanged();
+    }
+    this.table.step(shown.moved, shown.engineRpm);
+    if (this.model) {
+      const pose = this.table.frame();
+      this.labPose.angles = pose.angles;
+      this.labPose.closed = pose.closed;
+      this.labPose.meshPower = this.glow ? pose.meshPower : this.unlit.meshPower;
+      this.labPose.converter = undefined;
+      this.model.update(this.labPose);
+    }
+    this.tacho.update(shown.engineRpm, false);
+    this.ctx.time.clock(this.shift!.seconds);
+    const whole = Math.round(shown.engineRpm);
+    if (whole === this.labRpmShown) return;
+    this.labRpmShown = whole;
+    const s = this.shown;
+    const input = t('{rpm} об/хв', { rpm: num(shown.engineRpm) });
+    const output = t('{rpm} об/хв', { rpm: num(shown.engineRpm / (this.table.state.ratio ?? 1)) });
+    const note = t('Лабораторія перемикання: муфта блокування замкнена, вхідний вал крутиться з двигуном');
+    if (input !== s.input) this.el('gba-input-rpm').textContent = s.input = input;
+    if (output !== s.output) this.el('gba-output-rpm').textContent = s.output = output;
+    if (note !== s.note) this.el('gba-note').textContent = s.note = note;
   }
 
   // ---- Demonstration 9: the torque converter's lab ----
 
   private routeLab(on: boolean): void {
+    if (on) this.leaveCar();
     this.ctx.router.replace({ query: { demo: on ? LAB_ID : null } });
     if (on) this.openLab();
     else this.closeLab();
@@ -497,6 +724,7 @@ export class AutomaticSection implements Section {
 
   private openLab(): void {
     if (this.lab || this.labWanted) return;
+    this.closeShift();
     this.labWanted = true;
     if (this.labRun) {
       this.showLab(this.labRun);
@@ -589,6 +817,22 @@ export class AutomaticSection implements Section {
     this.pedal.frame(dt);
     const { stage, time } = this.ctx;
     const frozen = time.frozen;
+    if (this.mode === 'drive' && this.car?.on) {
+      this.carFrame(dt);
+      if (frozen && frozen !== this.homedFor) {
+        this.homedFor = frozen;
+        stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+      } else if (!frozen) this.homedFor = null;
+      return;
+    }
+    if (this.shift) {
+      this.shiftFrame(frozen ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1));
+      if (frozen && frozen !== this.homedFor) {
+        this.homedFor = frozen;
+        stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+      } else if (!frozen) this.homedFor = null;
+      return;
+    }
     if (this.lab) {
       this.labFrame(frozen ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1));
       if (frozen && frozen !== this.homedFor) {

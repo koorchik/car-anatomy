@@ -2,6 +2,7 @@
 // could not be verified. The data lives in src/data/gearboxes/<page>.ts, one file per page, so parallel work on
 // different pages does not touch the same file.
 
+import { cvtSpec, type CvtDesc } from './layouts/cvt.ts';
 import { layshaftSpec, type LayshaftDesc } from './layouts/layshaft.ts';
 import { planetarySpec, type PlanetaryDesc } from './layouts/planetary.ts';
 import { powerSplitSpec, type PowerSplitDesc } from './layouts/power-split.ts';
@@ -13,7 +14,8 @@ export type GearboxLayout =
   | { kind: 'layshaft'; desc: LayshaftDesc }
   | { kind: 'transaxle'; desc: TransaxleDesc }
   | { kind: 'planetary'; desc: PlanetaryDesc }
-  | { kind: 'power-split'; desc: PowerSplitDesc };
+  | { kind: 'power-split'; desc: PowerSplitDesc }
+  | { kind: 'cvt'; desc: CvtDesc };
 
 /** Figures as published, to compare with what the teeth give. */
 export interface PublishedGearbox {
@@ -75,5 +77,7 @@ export function gearboxSpec(record: GearboxRecord): GearboxSpec {
       return planetarySpec(record.layout.desc);
     case 'power-split':
       return powerSplitSpec(record.layout.desc);
+    case 'cvt':
+      return cvtSpec(record.layout.desc);
   }
 }

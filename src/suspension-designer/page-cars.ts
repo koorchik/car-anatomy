@@ -14,6 +14,7 @@ import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarRecord } from '../vehicle/
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { CARS } from '../data/cars.ts';
 import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
+import { heaveTwin } from './beam-page.ts';
 import { cornerSprungKg, resolveChassis } from './constraints.ts';
 import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
 import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
@@ -136,17 +137,25 @@ export interface SuspensionPage {
     design?: () => ChassisDesign;
   };
   cars: readonly PageCar[];
+  /** A twist-beam page (stage P6a): the axle shown is its design's twist beam (beam-page.ts), and the corner scenes give
+   *  way to the beam's own travel scene and the roll scene. */
+  beam?: true;
   /** A solid-axle page (live axle, de Dion; stage P6b): the axle shown is its design's solid one, and the corner
    *  scenes give way to the solid axle's rig (src/ui/suspensions/solid-scene.ts). */
   solid?: true;
 }
 
-/** The corner a page shows: its own, or the axle of one of its cars. A solid-axle page has no corner of its own: the
- *  corner it gives is its comparison, the same car on a typical independent axle (independentTwin). */
+/** The corner a page shows: its own, or the axle of one of its cars. A twist-beam page's corner is the beam's heave
+ *  twin, the same car on trailing arms with the beam's bushes (beam-page.ts). A solid-axle page has no corner of its
+ *  own: the corner it gives is its comparison, the same car on a typical independent axle (independentTwin). */
 export function pageCorner(page: SuspensionPage, car: PageCar | null): CornerSpec {
+  if (car && page.beam) return designCorner(heaveTwin(car.design, car.link.end), car.link.end);
   if (car && page.solid) return designCorner(independentTwin(car.design, car.link.end), car.link.end);
   return car ? designCorner(car.design, car.link.end) : page.base.corner();
 }
+
+/** The name a page's car shows to the visitor: its link's (src/data/suspension-links.ts). */
+export const carName = (car: PageCar): string => car.link.name;
 
 /**
  * The same car with its solid axle at `end` swapped for the typical independent one of that end (a multilink at the
@@ -196,6 +205,10 @@ export const TYPICAL_RWD_SEMI: ChassisDesign = Object.freeze(
 export const TYPICAL_REAR_ENGINE: ChassisDesign = Object.freeze(
   designOf({ ...DEFAULT_CAR, massKg: 1000, drive: 'rwd', frontShare: 0.42 }, typicalAxle('macpherson', 'F'), typicalAxle('swing-axle', 'R')),
 );
+
+/** The typical car of the twist-beam page: the default compact front-driven car on a twist beam at the rear, with a bar
+ *  inside the beam. Estimates throughout. */
+export const TYPICAL_FWD_TWIST: ChassisDesign = Object.freeze(designOf(DEFAULT_CAR, typicalAxle('macpherson', 'F'), typicalAxle('twist-beam', 'R')));
 
 /** The typical car of the live-axle page: the default rear-driven car with a live axle on four parallel links and a
  *  Panhard rod (the template's typical intent), a strut in front. Estimates throughout. */

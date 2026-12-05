@@ -13,6 +13,7 @@ import { pushrodArticleHtml } from './articles/pushrod.ts';
 import { semiTrailingArticleHtml } from './articles/semi-trailing.ts';
 import { swingAxleArticleHtml } from './articles/swing-axle.ts';
 import { trailingArmArticleHtml } from './articles/trailing-arm.ts';
+import { twistBeamArticleHtml } from './articles/twist-beam.ts';
 import { carBlockHtml, type PageChoice } from './pages.ts';
 
 const source = (href: string, text: string): string => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
@@ -44,6 +45,7 @@ export function pageArticleHtml(c: PageChoice): string {
     'trailing-arm': trailingArmArticleHtml,
     'semi-trailing': semiTrailingArticleHtml,
     'swing-axle': swingAxleArticleHtml,
+    'twist-beam': twistBeamArticleHtml,
     'live-axle': liveAxleArticleHtml,
     'de-dion': deDionArticleHtml,
     pushrod: pushrodArticleHtml,

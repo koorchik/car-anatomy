@@ -286,9 +286,13 @@ describe('"what this changes"', () => {
   it('runs in slices to the end and names what each control moves', () => {
     const b = factoryBuild('civic-type-r-fk8');
     const pass = sensitivityPass(b);
+    // A clock that moves a millisecond a reading: the slices depend on the pass's steps, not on how fast the machine is
+    // (a warm JIT ran the whole pass in two 20 ms slices).
+    let ms = 0;
+    const clock = () => ms++;
     let result = null;
     let slices = 0;
-    while (!(result = runPass(pass, 20))) slices++;
+    while (!(result = runPass(pass, 20, clock))) slices++;
     expect(slices).toBeGreaterThan(2);
     const tyre = result.find((c) => c.id === 'tyre')!;
     expect(tyre.effects.map((e) => e.id)).toContain('lap');

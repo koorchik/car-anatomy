@@ -18,6 +18,7 @@ import type { DesignerPage } from './ui/designer/designer-page.ts';
 import type { DynoPanel } from './ui/dyno/dyno-panel.ts';
 import type { EnginesSection } from './ui/engines/section.ts';
 import type { AutomaticSection } from './ui/gearboxes/automatic/section.ts';
+import type { CvtSection } from './ui/gearboxes/cvt/section.ts';
 import type { GearboxPages } from './ui/gearboxes/pages.ts';
 import type { GearboxSection } from './ui/gearboxes/section.ts';
 import type { SumpPage } from './ui/sump/sump-page.ts';
@@ -54,8 +55,8 @@ declare global {
       systems: SystemsView;
       readonly dyno: DynoPanel | null;
       readonly sump: SumpPage | null;
-      /** The gearbox page while it is shown: the manual pages' section or the automatic's (pages.ts). */
-      readonly gearbox: GearboxSection | AutomaticSection | null;
+      /** The gearbox page while it is shown: the manual pages' section, the automatic's or the CVT's (pages.ts). */
+      readonly gearbox: GearboxSection | AutomaticSection | CvtSection | null;
       freeze: (options: FreezeOptions | null) => void;
       loadAll: () => Promise<void>;
     };
@@ -84,7 +85,7 @@ if (first.id === 'engines' || first.id === 'gearboxes') window.__engine = {
   },
   get gearbox() {
     const shown = shell.section;
-    return shown?.id === 'gearboxes' ? ((shown as GearboxPages).page as GearboxSection | AutomaticSection | null) : null;
+    return shown?.id === 'gearboxes' ? ((shown as GearboxPages).page as GearboxSection | AutomaticSection | CvtSection | null) : null;
   },
   freeze: (options) => shell.freeze(options),
   loadAll: () => (first.id === 'engines' ? engines.loadAll() : Promise.resolve()),

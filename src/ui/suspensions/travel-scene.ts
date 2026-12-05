@@ -17,6 +17,7 @@ import {
 import { pivotLayout } from '../../suspension/templates/pivot.ts';
 import { frontViewSvg } from './front-view.ts';
 import { pageName, type PageChoice } from './pages.ts';
+import { carName } from '../../suspension-designer/page-cars.ts';
 import { TravelChart, type ChartSeries } from './travel-chart.ts';
 
 /** What the lowering button takes off the ride height, m. */
@@ -31,6 +32,7 @@ export const PAGE_COLORS: Record<SuspensionPageId, string> = {
   'trailing-arm': '#f4a3c8',
   'semi-trailing': '#c9a8ff',
   'swing-axle': '#ffe066',
+  'twist-beam': '#ff9f7a',
   'live-axle': '#ff8a80',
   'de-dion': '#a7c4ff',
   pushrod: '#5eead4',
@@ -73,7 +75,7 @@ export const travelControlsHtml = (): string => `<section class="susp-travel-con
       <div class="susp-ctl">
         <span class="susp-ctl-head"><span>${t('Накласти криві')}</span></span>
         <div class="susp-overlays" id="susp-overlays">
-          ${SUSPENSION_PAGES.filter((p) => !p.solid).map((p) => `<label class="check" data-page="${p.id}"><input type="checkbox" value="${p.id}" /> <i style="--c: ${PAGE_COLORS[p.id]}"></i>${pageName(p.id)}</label>`).join('')}
+          ${SUSPENSION_PAGES.filter((p) => !p.solid && !p.beam).map((p) => `<label class="check" data-page="${p.id}"><input type="checkbox" value="${p.id}" /> <i style="--c: ${PAGE_COLORS[p.id]}"></i>${pageName(p.id)}</label>`).join('')}
         </div>
       </div>
       <section class="susp-links" id="susp-links">
@@ -224,7 +226,7 @@ export class TravelScene {
     const series: ChartSeries[] = [{ curves: this.own.curves, color: PAGE_COLORS[id], faint: false }];
     if (this.before) series.push({ curves: this.before, color: TOE_BEFORE, faint: true, only: ['toe'] });
     for (const other of SUSPENSION_PAGES) {
-      if (other.id === id || other.solid || !this.overlays.has(other.id)) continue;
+      if (other.id === id || other.solid || other.beam || !this.overlays.has(other.id)) continue;
       let curves = this.overlayCache.get(other.id);
       if (!curves) {
         curves = travelCurves(new Axle(other.base.corner().axle));
@@ -235,7 +237,7 @@ export class TravelScene {
     this.chart.set(series, this.resolved.staticTravelM);
     const key = (color: string, text: string, faint = false): string => `<span class="${faint ? 'faint' : ''}" style="--c: ${color}">${text}</span>`;
     this.$('susp-curve-legend').innerHTML = [
-      key(PAGE_COLORS[id], this.choice.car ? this.choice.car.link.name : pageName(id)),
+      key(PAGE_COLORS[id], this.choice.car ? carName(this.choice.car) : pageName(id)),
       ...(this.before ? [key(TOE_BEFORE, t('сходження до зсуву тяги'), true)] : []),
       ...SUSPENSION_PAGES.filter((p) => p.id !== id && this.overlays.has(p.id)).map((p) => key(PAGE_COLORS[p.id], pageName(p.id), true)),
       `<span class="susp-legend-dot">${t('крапка — авто в спокої')}</span>`,
