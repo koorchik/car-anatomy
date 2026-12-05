@@ -12,7 +12,9 @@
 //   two output shafts, 1-4 on the first and 5, 6, R on the second; a reverse shaft; shared gears 1/R and 4/6; triple-
 //   cone synchronisers on 1-3, single on 4-6, double on reverse; 350 N·m: VW's self-study programme 308 (primary).
 //   The ratios 3.46 / 2.05 / 1.30 / 0.90 / 0.91 / 0.76 with final drives 4.12 (1-4) and 3.04 (5, 6, R) are secondary
-//   and tied to no particular car: SSP 308 has no ratios, and no ETKA or service data was at hand.
+//   and tied to no particular car: SSP 308 has no ratios, and no ETKA or service data was at hand. Reverse 3.987 with
+//   the same set (3.462 / 2.050 / 1.300 / 0.902 / 0.914 / 0.756, finals 4.118 / 3.043) for a Passat B6 2.0 TDI: gearbox
+//   catalogues seen only as search snippets (gearboxlist.com did not answer), so reverse is unverified too.
 // - 718 Cayman GT4 PDK: seventh 0.71 (shorter than the 0.62 of the other 718 PDKs) and the 430 N·m: Porsche's 2020
 //   releases (primary). First to sixth 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88, reverse 3.55 and the overall final
 //   drive 3.62 come from an owners' forum quoting Porsche's data (secondary); first to sixth and reverse equal the 991
@@ -63,7 +65,7 @@ const PDK_992: GearboxRecord = {
       ],
       sleeveWidth: 18,
       stack: [2, '2-4', 4, 6, '6-8', 8, 'R-N', 'R', 1, '1-3', 3, 5, '5-7', 7],
-      clutches: { odd: { rIn: 85, rOut: 110, faces: 8, clampN: 7100 }, even: { rIn: 62, rOut: 84, faces: 10, clampN: 7600 } },
+      clutches: { odd: { rIn: 85, rOut: 110.5, faces: 8, clampN: 7100 }, even: { rIn: 62, rOut: 84, faces: 10, clampN: 7600 } },
       final: {
         kind: 'bevel', teeth: [18, 61], module: 3.5, faceWidth: 30, shift: 0.3, side: 1,
         transfer: { teeth: [25, 23], module: 3.5, helix: 25, faceWidth: 24, side: 1 },
@@ -104,7 +106,7 @@ const DQ250_GOLF_GTD: GearboxRecord = {
         { teeth: [35, 32], module: 2, faceWidth: 16, output: 1 },
         { teeth: [41, 31], module: 1.75, faceWidth: 15, output: 1, shares: 4 },
       ],
-      reverse: { shares: 1, teeth: [22, 17, 40], output: 1, module: 2, faceWidth: 16, side: -1, cones: 2 },
+      reverse: { shares: 1, teeth: [27, 25, 48], output: 1, module: 2, faceWidth: 16, side: -1, cones: 2 },
       sleeves: [
         { id: '2-4', output: 0, front: 2, back: 4 },
         { id: '6-R', output: 1, front: 6, back: 'R' },
@@ -118,11 +120,11 @@ const DQ250_GOLF_GTD: GearboxRecord = {
       meshEfficiency: 0.99,
     },
   },
-  published: { ratios: [3.46, 2.05, 1.3, 0.9, 0.91, 0.76], reverse: null, ratedTorqueNm: 350, centreMm: null },
+  published: { ratios: [3.46, 2.05, 1.3, 0.9, 0.91, 0.76], reverse: 3.99, ratedTorqueNm: 350, centreMm: null },
   verifyNote:
     'Будову взято з програми самонавчання VW 308: два концентричні мокрі зчеплення, K1 на суцільному валу з 1-ю, 3-ю, 5-ю й задньою, K2 на порожнистому з 2-ю, 4-ю й 6-ю; два вторинні вали (1–4 на першому, 5, 6 і задня на другому); окремий вал заднього ходу; спільні шестерні 1/R і 4/6; триконусні синхронізатори на 1–3, одноконусні на 4–6, двоконусний на задній; 350 Н·м. ' +
     'Передаточних чисел у програмі 308 немає. Числа 3,46 / 2,05 / 1,30 / 0,90 / 0,91 / 0,76 і дві головні передачі 4,12 (для 1–4) і 3,04 (для 5, 6 і задньої) — із вторинних джерел і не прив’язані до конкретного авто; з ETKA чи сервісними даними VW для Golf GTD ми їх не звірили. ' +
-    'Число заднього ходу ми не знайшли: наша пара дає 3,98. ' +
+    'Задній хід 3,987 разом із цими ж числами передач (3,462 / 2,050 / 1,300 / 0,902 / 0,914 / 0,756) і головними 4,118 і 3,043 наводять каталоги коробок для Passat B6 2.0 TDI, але ми бачили лише їхні анотації в пошуку, а не самі сторінки; наші пари дають 3,99. ' +
     'Зубці, модулі, кути нахилу, міжосьові, кути валів, порядок шестерень уздовж валів, диски зчеплень і сила їх стиснення — наша реконструкція. Спільна шестерня 4/6 має 41 зубець: тоді 37/41 дає 0,90, а 31/41 дає 0,76, і друга пара доходить до свого вала зі зміщенням профілю.',
   sources: ['https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_851403_DSG.pdf', 'https://en.wikipedia.org/wiki/Direct-shift_gearbox'],
   unverified: ['ratios', 'finalDrive', 'reverse', 'teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'outputs', 'stack', 'sleeves', 'clutches', 'final.teeth', 'final.module'],

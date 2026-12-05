@@ -14,7 +14,7 @@ export const GEARBOX_DCT_EN: Record<string, GearboxTextEn> = {
     verifyNote:
       'The layout comes from VW\'s self-study program 308: two concentric wet clutches, K1 on the solid shaft with 1st, 3rd, 5th and reverse, K2 on the hollow shaft with 2nd, 4th and 6th; two output shafts (1–4 on the first, 5, 6 and reverse on the second); a separate reverse shaft; shared gears 1/R and 4/6; triple-cone synchronizers on 1–3, single-cone on 4–6, double-cone on reverse; 350 N·m. ' +
       'Program 308 gives no ratios. The ratios 3.46 / 2.05 / 1.30 / 0.90 / 0.91 / 0.76 and the two final drives 4.12 (for 1–4) and 3.04 (for 5, 6 and reverse) come from secondary sources and are tied to no particular car; we did not check them against ETKA or VW service data for the Golf GTD. ' +
-      'We found no reverse ratio: our pair gives 3.98. ' +
+      'Gearbox catalogues give reverse as 3.987, with this same set of ratios (3.462 / 2.050 / 1.300 / 0.902 / 0.914 / 0.756) and the final drives 4.118 and 3.043, for a Passat B6 2.0 TDI, but we saw only their search snippets, not the pages themselves; our pairs give 3.99. ' +
       'The teeth, modules, helix angles, centre distances, shaft angles, the order of the gears along the shafts, the clutch plates and their clamping force are our reconstruction. The shared 4/6 gear has 41 teeth: then 37/41 gives 0.90 and 31/41 gives 0.76, and the second pair reaches its shaft through a profile shift.',
   },
   'dct/porsche-718-cayman-gt4': {
