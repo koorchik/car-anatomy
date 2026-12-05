@@ -146,6 +146,17 @@ describe('the skidpad', () => {
     }
   });
 
+  it('rises slowly enough to be nearly a steady turn', () => {
+    // The speed on the circle grows as √a_y, so the slow rise also accelerates the car along (0.17 g at 0.1 g): half
+    // the rate moves the gradient and the limit by a few per cent (docs/suspension-model.md), and no more.
+    for (const name of ['rwd', 'hot hatch'] as const) {
+      const fast = skidpad(name).result;
+      const slow = runSkidpad(name === 'rwd' ? rwd : hotHatch, { rampGPerS: 0.025 }).result;
+      expect(Math.abs(fast.gradient / slow.gradient - 1), name).toBeLessThan(0.07);
+      expect(Math.abs(fast.limitAy / slow.limitAy - 1), name).toBeLessThan(0.06);
+    }
+  });
+
   it('turns as a steady turn of the prescribed mode does', () => {
     // On the way up the car is in a steady turn at each moment: its roll and loads are settle()'s.
     const { run } = skidpad('rwd');
