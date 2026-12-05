@@ -42,6 +42,20 @@ describe('the car builder in 3D', () => {
     if (p.engine.catalogueId === p.donor.engine && p.gearboxKind === 'donor' && build.finalDrive === null && !build.lubrication) expect(inputs.joint).toEqual(recorded);
   });
 
+  it('draws an engine with a shallower pan as much lower as the figures put it, its gearbox with it', () => {
+    // The Civic with a dry sump: the figures lower the crank (EngineFit.crankDropMm), and so does the 3D.
+    const wet = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8' }));
+    const dry = evaluateBuild(oddPresets().find((x) => x.id === 'civic-slicks-dry')!.build);
+    expect(dry.fit.crankDropMm).toBeGreaterThan(10);
+    const anchors = (p: typeof wet) => new CarAssembly(assemblyInputs(p)!).anchors();
+    const a = anchors(wet);
+    const b = anchors(dry);
+    // Scene units are 100 mm and scene y is the car's z (up).
+    expect((a.crankFront!.y - b.crankFront!.y) * 100).toBeCloseTo(dry.fit.crankDropMm, 0);
+    // The bellhousing still meets the flywheel.
+    expect(b.bellhousing!.distanceTo(b.flywheel!)).toBeLessThan(0.05);
+  });
+
   it('rebuilds only when what it draws changes', () => {
     const civic = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8' }));
     const w16 = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'w16' } }));
