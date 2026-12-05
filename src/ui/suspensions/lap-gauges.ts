@@ -43,6 +43,8 @@ export class LapGg extends Canvas {
   private readonly trailY = new Float32Array(90);
   private head = 0;
   private count = 0;
+  private label = '';
+  private labelOf = NaN;
 
   constructor() {
     super(t('Діаграма перевантажень: гальмування й розгін угору-вниз, повороти вліво-вправо'));
@@ -80,13 +82,15 @@ export class LapGg extends Canvas {
       this.head = (this.head + 1) % this.trailX.length;
       this.count = Math.min(this.trailX.length, this.count + 1);
     }
+    // The trail fades by its age through the alpha, so a frame makes no colour strings.
+    c.fillStyle = DOT;
     for (let k = 0; k < this.count; k++) {
       const i = (this.head - 1 - k + this.trailX.length) % this.trailX.length;
-      c.fillStyle = `rgba(255, 210, 61, ${(1 - k / this.trailX.length) * 0.7})`;
+      c.globalAlpha = (1 - k / this.trailX.length) * 0.7;
       // A left turn to the left of the dial, braking at the bottom.
       c.fillRect(cx - this.trailX[i]! * scale - 1, cy - this.trailY[i]! * scale - 1, 2, 2);
     }
-    c.fillStyle = DOT;
+    c.globalAlpha = 1;
     c.beginPath();
     c.arc(cx - (ay / G) * scale, cy - (ax / G) * scale, 4, 0, Math.PI * 2);
     c.fill();
@@ -94,7 +98,13 @@ export class LapGg extends Canvas {
     c.font = '10px Fira Sans, sans-serif';
     c.textAlign = 'right';
     c.textBaseline = 'top';
-    c.fillText(`${FORMAT.format(Math.hypot(ax, ay) / G)} g`, w - 3, 2);
+    // The figure is formatted only when its last digit changes.
+    const hundredths = Math.round((Math.hypot(ax, ay) / G) * 100);
+    if (hundredths !== this.labelOf) {
+      this.labelOf = hundredths;
+      this.label = `${FORMAT.format(hundredths / 100)} g`;
+    }
+    c.fillText(this.label, w - 3, 2);
   }
 }
 
@@ -103,6 +113,9 @@ export class LapMap extends Canvas {
   private trace: LapTrace | null = null;
   private marks: Uint8Array | null = null;
   private readonly transform = { s: 1, ox: 0, oy: 0 };
+  /** The lap itself, drawn once per lap and size: a frame copies it and adds the car. */
+  private readonly layer = document.createElement('canvas');
+  private layerDirty = true;
 
   constructor() {
     super(t('Мапа кола з автомобілем'));
@@ -111,6 +124,12 @@ export class LapMap extends Canvas {
   setLap(trace: LapTrace | null, marks: Uint8Array | null): void {
     this.trace = trace;
     this.marks = marks;
+    this.layerDirty = true;
+  }
+
+  override resize(width: number, height: number): void {
+    super.resize(width, height);
+    this.layerDirty = true;
   }
 
   /** Lap time of the track point nearest a click, or null. */
@@ -134,6 +153,28 @@ export class LapMap extends Canvas {
     const tr = this.trace;
     if (!tr) return;
     const track = tr.track;
+    if (this.layerDirty) this.drawLayer(tr);
+    c.drawImage(this.layer, 0, 0, w, h);
+    const { s, ox, oy } = this.transform;
+    const i = Math.max(0, Math.min(track.n - 1, index));
+    c.fillStyle = BONE;
+    c.strokeStyle = '#0e2a33';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(ox + track.x[i]! * s, oy - track.y[i]! * s, 5, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+  }
+
+  /** The lap coloured by speed and the marks, into the layer, at the canvas' own resolution. */
+  private drawLayer(tr: LapTrace): void {
+    this.layerDirty = false;
+    const { w, h } = this;
+    this.layer.width = this.element.width;
+    this.layer.height = this.element.height;
+    const c = this.layer.getContext('2d')!;
+    c.setTransform(this.element.width / w, 0, 0, this.element.height / h, 0, 0);
+    const track = tr.track;
     let x0 = Infinity;
     let x1 = -Infinity;
     let y0 = Infinity;
@@ -155,7 +196,8 @@ export class LapMap extends Canvas {
     c.lineWidth = 3;
     c.lineCap = 'round';
     for (let i = 0; i < track.n; i += 3) {
-      const j = Math.min(track.n - 1, i + 3);
+      // The circuit is closed: the last stroke runs on to the start.
+      const j = (i + 3) % track.n;
       const share = tr.v[i]! / vMax;
       c.strokeStyle = this.marks?.[i] ? RED : `rgba(${Math.round(98 + 140 * share)}, ${Math.round(198 - 30 * share)}, ${Math.round(236 - 180 * share)}, 0.9)`;
       c.beginPath();
@@ -163,13 +205,5 @@ export class LapMap extends Canvas {
       c.lineTo(ox + track.x[j]! * s, oy - track.y[j]! * s);
       c.stroke();
     }
-    const i = Math.max(0, Math.min(track.n - 1, index));
-    c.fillStyle = BONE;
-    c.strokeStyle = '#0e2a33';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.arc(ox + track.x[i]! * s, oy - track.y[i]! * s, 5, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
   }
 }

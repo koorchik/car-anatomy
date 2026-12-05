@@ -35,6 +35,8 @@ const AHEAD_M = 240;
 const DASH_EVERY_M = 6;
 
 const COLOR = { calm: '#ece6d6', limit: '#ffffff', over: '#ff3b30', force: SUSPENSION_FORCE.tyre } as const;
+/** The circle colours parsed once: Color.set of a string parses it, which a frame should not. */
+const CIRCLE = { calm: new THREE.Color(COLOR.calm), limit: new THREE.Color(COLOR.limit), over: new THREE.Color(COLOR.over) } as const;
 
 export interface LapModelOptions {
   massKg: number;
@@ -278,8 +280,8 @@ export class LapModel implements SceneModel<LapFrame> {
       c.circle.scale.set(Math.max(1e-3, w.dy[i]! * k), 1, Math.max(1e-3, w.dx[i]! * k));
       const u = w.usage[i]!;
       const state = !f.calm && u > OVERFULL ? 'over' : u >= AT_LIMIT ? 'limit' : 'calm';
-      c.fill.color.set(COLOR[state]);
-      c.line.color.set(COLOR[state]);
+      c.fill.color.copy(CIRCLE[state]);
+      c.line.color.copy(CIRCLE[state]);
       c.fill.opacity = state === 'over' ? 0.3 : state === 'limit' ? 0.2 : 0.1;
       this.arrows.set(i, c.x, 0.25, c.z, w.fy[i]! * k, 0, w.fx[i]! * k);
     }
