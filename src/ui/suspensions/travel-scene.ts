@@ -11,7 +11,7 @@ import { Axle, newCornerSample } from '../../suspension/kinematics.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
 import { POSE_SIZE } from '../../suspension/solve.ts';
 import {
-  bumpSteerPer25, camberGainLeft, camberReversal, curveAt, freeMotions, jackingLift, jointRange, linkRows, sceneRackRange, travelCurves,
+  bumpSteerPer25, camberFlat, camberGainLeft, camberReversal, curveAt, freeMotions, jackingLift, jointRange, linkRows, sceneRackRange, travelCurves,
   type JointRange, type TravelCurves,
 } from '../../suspension/travel-curves.ts';
 import { pivotLayout } from '../../suspension/templates/pivot.ts';
@@ -41,7 +41,9 @@ const WOBBLE_LEVER_M = 0.3;
 const TRAIL = 24;
 
 // A typographic minus, as the rest of the page writes it.
-const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
+// No minus on a value that rounds to zero: a trailing arm's roll centre reads 0, not −0.
+const fmt = (v: number, digits: number): string =>
+  (Math.abs(v) < 0.5 / 10 ** digits ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 const signed = (v: number, digits: number): string => {
   const r = Number(v.toFixed(digits));
   return r > 0 ? `+${fmt(r, digits)}` : r < 0 ? `−${fmt(-r, digits)}` : fmt(0, digits);
@@ -248,8 +250,9 @@ export class TravelScene {
     const rc = (q: number): string => fmt(curveAt(c, 'rcHeight', q), 0);
     const gain = (q: number): string => signed(camberGainLeft(c, q), 2);
     const turn = camberReversal(c, from);
-    const caption =
-      turn === null
+    const caption = camberFlat(c)
+      ? t('Занижене авто стоїть на 40 мм вище по кривих. Центр крену: {from} → {to} мм. Розвал на ході не змінюється, тож заниження його не зачіпає.', { from: rc(from), to: rc(to) })
+      : turn === null
         ? t('Занижене авто стоїть на 40 мм вище по кривих. Центр крену: {from} → {to} мм. Набір розвалу до відбійника: {g0}° → {g1}°, розвороту немає.', { from: rc(from), to: rc(to), g0: gain(from), g1: gain(to) })
         : t('Занижене авто стоїть на 40 мм вище по кривих. Центр крену: {from} → {to} мм. Розвал набирається ще {g0}°, а заниженому лишається {g1}°: далі він повертає назад.', { from: rc(from), to: rc(to), g0: gain(from), g1: gain(to) });
     this.$('susp-lower-caption').textContent = caption;
@@ -293,11 +296,15 @@ export class TravelScene {
       [t('Центр крену в спокої'), t('{value} мм', { value: fmt(curveAt(c, 'rcHeight', q0), 0) }), false],
     ];
     const turn = camberReversal(c, q0);
-    rows.push([
-      t('Розвал набирається'),
-      turn === null ? t('до відбійника') : t('до {value} мм ходу, далі назад', { value: signed(turn * 1000, 0) }),
-      false,
-    ]);
+    // A flat curve gains nothing, so 'up to the bump stop' would say nothing true.
+    if (camberFlat(c)) rows.push([t('Розвал на ході'), t('не змінюється'), false]);
+    else {
+      rows.push([
+        t('Розвал набирається'),
+        turn === null ? t('до відбійника') : t('до {value} мм ходу, далі назад', { value: signed(turn * 1000, 0) }),
+        false,
+      ]);
+    }
     const j = this.joints;
     // A swing axle's shaft is its arm: one joint by the differential, which neither plunges nor has an outer partner.
     if (j && this.own.axle.spec.halfshaft?.outer === 'none') {

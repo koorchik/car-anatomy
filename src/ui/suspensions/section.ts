@@ -1,11 +1,12 @@
 // The suspensions section (`#/suspensions/<page>/<car>`): the corner of a suspension page (macpherson, double-wishbone,
-// multilink; stage P4) or of one of its real cars, in five scenes. The bump scene (stage P1d) rolls the corner over an
+// multilink; stage P4) or of one of its real cars, in six scenes. The bump scene (stage P1d) rolls the corner over an
 // obstacle and plays the run back with its strip chart and numbers; the rough road and the shaker (stage P3,
 // road-scene.ts and shaker-scene.ts) drive it along an ISO 8608 road and shake it on a stand; the travel scene (stages
 // P1b and P4) holds the wheel on a rig at the travel a slider picks, with the corner's curves, its front view, the
 // lowering, the tie-rod pad and the five links taken away (travel-scene.ts). The Setup panel (build order, A3) edits
 // the corner's setup in all of them, and every change shows at once on the arrows, the lasers, the tyre and the numbers. The
-// roll scene (stage P7, roll-scene.ts) turns the page's whole car on its own model with its own panel. There
+// roll scene (stage P7, roll-scene.ts) turns the page's whole car on its own model with its own panel; the tyre scene
+// (stage P11, tyre-scene.ts) puts one tyre on the stage in place of the corner. There
 // is no engine here, so the sound is suspended while the section is shown (the plan of the whole car, its amendments to
 // the suspensions plan, item 9).
 //
@@ -17,6 +18,7 @@ import { t } from '../../i18n/t.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { CornerModel, cornerFrame, cornerGeometryKey } from '../../scene/suspension/corner-model.ts';
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
+import { TYRE_PARTS } from '../../scene/suspension/tyre-parts.ts';
 import { rigFrame, rigTravelRange } from '../../scene/suspension/rig-frame.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
@@ -52,10 +54,13 @@ import type { RollModel, RollView } from '../../scene/suspension/roll-model.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { ThirdSpringPanel } from './third-spring-panel.ts';
 import { StripChart } from './strip-chart.ts';
+import { TYRE_HEADING, TyreScene, tyreDashHtml } from './tyre-scene.ts';
 import './suspensions.css';
 
 /** The corner seen from the inboard side and a little from the front: the strut, the arm, the rack and the shaft. */
 const HOME: readonly [number, number, number] = [-0.72, 0.42, 0.8];
+/** The tyre from its outboard side, a little from the front and from below the glass road, where the patch shows. */
+const TYRE_HOME: readonly [number, number, number] = [0.62, -0.5, 0.6];
 /** The class on <body> that the section's styles live under (suspensions plan, what the section needs of the shell). */
 const BODY_CLASS = 'section-suspensions';
 /** The shell's class for a closed right panel, which its layout keeps on <body> whatever the section. */
@@ -72,6 +77,8 @@ const TRAVEL_DASH_PX = { wide: 188, small: 210 };
 const RIDE_DASH_PX = { road: { wide: 176, small: 300 }, shaker: { wide: 200, small: 230 } };
 /** Height of the roll scene's dash, px; suspensions.css gives --dash-h the same. */
 const ROLL_DASH_PX = { wide: 188, small: 196 };
+/** Height of the tyre scene's dash, px; suspensions.css gives --dash-h the same. */
+const TYRE_DASH_PX = { wide: 190, small: 200 };
 /** Where the camera looks at the roll scene's model from: an axle head-on, a little from above; the chassis from ahead. */
 const ROLL_HOME: Record<RollView, readonly [number, number, number]> = { front: [0, 0.2, 1], rear: [0, 0.2, -1], car: [0.8, 0.5, 1] };
 /** Real seconds between two writes of the clock. */
@@ -112,7 +119,11 @@ export class SuspensionSection implements Section {
   private sweep: { design: ChassisDesign; deg: number } | null = null;
   private rollScene!: RollScene;
   /** Which model the stage holds while the section is shown. */
-  private onStage: 'corner' | 'roll' = 'corner';
+  private onStage: 'corner' | 'roll' | 'tyre' = 'corner';
+  /** The tyre scene (stage P11): its own tyre model, panel and dash. */
+  private tyre!: TyreScene;
+  /** The page's heading as the corner's scenes have it; the tyre scene names its tyre instead. */
+  private heading = { title: '', sub: '' };
   /** The geometry of the model on the stage, and the choice it was made for. */
   private modelKey = '';
   private modelPage: PageChoice | null = null;
@@ -175,7 +186,7 @@ export class SuspensionSection implements Section {
     slots.title.add(titleHtml());
     slots.tools.add(toolsHtml(Math.round(range.min * 1000), Math.round(range.max * 1000)));
     slots.panel.add(panelHtml());
-    slots.afterDash.add(dashHtml() + travelDashHtml() + rollDashHtml());
+    slots.afterDash.add(dashHtml() + travelDashHtml() + rollDashHtml() + tyreDashHtml());
     slots.table.head.add(allTableHeadHtml());
     this.strip = new StripChart(this.$<HTMLCanvasElement>('susp-strip'));
     this.setupPanel = new SetupPanel(this.$('susp-panel'), factory, () => (this.dirty = true));
@@ -204,6 +215,17 @@ export class SuspensionSection implements Section {
       frozen: () => !!this.ctx.time.frozen,
       clock: (seconds) => this.ctx.time.clock(seconds),
     });
+    registerParts(TYRE_PARTS);
+    // The tyre scene's pressure is the corner's, as a change from the nominal of the page's tyre.
+    const nominalBar = (): number => factorySetup(this.pageCorner).pressureBar;
+    this.tyre = new TyreScene(
+      slots.root,
+      {
+        get: () => (this.setupPanel.current.pressureBar / nominalBar() - 1) * 100,
+        set: (pct) => this.setupPanel.edit({ pressureBar: nominalBar() * (1 + pct / 100) }),
+      },
+      () => ctx.view.set('xray'),
+    );
     this.listen();
     ctx.keys.bind(
       SUSPENSION_KEY_CONTEXTS[0],
@@ -234,9 +256,8 @@ export class SuspensionSection implements Section {
   private setChoice(choice: PageChoice): void {
     const same = this.choice && choice.page === this.choice.page && choice.car === this.choice.car;
     this.choice = choice;
-    const { title, sub } = titleOf(choice);
-    this.$('susp-title').textContent = title;
-    this.$('susp-sub').textContent = sub;
+    this.heading = titleOf(choice);
+    this.writeHeading();
     const cars = this.$('susp-cars');
     cars.innerHTML = carsHtml(choice);
     // On a phone the list scrolls sideways: the car shown is brought into it.
@@ -324,6 +345,11 @@ export class SuspensionSection implements Section {
     return { scene: this.scene, tau: this.tau, paused: this.paused, run: this.run, resolved: this.resolved, setup: this.setupPanel.current };
   }
 
+  /** The tyre scene, for checks in the browser (its `current` state and `edit`). */
+  get tyreScene(): TyreScene {
+    return this.tyre;
+  }
+
   /** The section's own frame time over the last frames, ms (not the drawing: the stage's render is the shell's). */
   frameStats(): { mean: number; max: number; frames: number } {
     const n = Math.min(this.frames, FRAME_WINDOW);
@@ -361,7 +387,7 @@ export class SuspensionSection implements Section {
       this.openDesigner();
     });
     this.$<HTMLInputElement>('susp-travel').addEventListener('input', (event) => this.setTravel(Number((event.target as HTMLInputElement).value)));
-    this.$<HTMLInputElement>('susp-explode').addEventListener('input', (event) => this.model.setExplode(Number((event.target as HTMLInputElement).value)));
+    this.$<HTMLInputElement>('susp-explode').addEventListener('input', (event) => (this.onStage === 'tyre' ? this.tyre.model : this.model).setExplode(Number((event.target as HTMLInputElement).value)));
     const overlays = (): void => this.model.setOverlays({ forces: !this.removed.length && this.$<HTMLInputElement>('susp-forces').checked, laser: this.$<HTMLInputElement>('susp-laser').checked });
     this.$('susp-forces').addEventListener('change', overlays);
     this.$('susp-laser').addEventListener('change', overlays);
@@ -389,6 +415,7 @@ export class SuspensionSection implements Section {
     view.onChange((mode) => {
       if (!this.shown) return;
       if (this.onStage === 'roll') this.rollScene.current?.setView(mode);
+      else if (this.onStage === 'tyre') this.tyre.model.setView(mode);
       else this.model.setView(mode);
     });
   }
@@ -577,44 +604,41 @@ export class SuspensionSection implements Section {
     body.classList.toggle('susp-scene-shaker', scene === 'shaker');
     body.classList.toggle('susp-scene-travel', scene === 'travel');
     body.classList.toggle('susp-scene-roll', scene === 'roll');
+    body.classList.toggle('susp-scene-tyre', scene === 'tyre');
     setSegment(this.$('susp-scene'), scene);
     this.$('susp-dash').hidden = scene !== 'bump';
     this.$('susp-travel-dash').hidden = scene !== 'travel';
     this.$('susp-roll-dash').hidden = scene !== 'roll';
     this.$('susp-road-dash').hidden = scene !== 'road';
     this.$('susp-shaker-dash').hidden = scene !== 'shaker';
+    this.$('tyre-dash').hidden = scene !== 'tyre';
+    this.writeHeading();
     if (record) this.ctx.router.replace({ query: { s: scene === DEFAULT_SCENE ? null : scene } });
     if (!changed) return;
     // Each scene resolves the corner its own way (the bump's wheels, the ride scenes' mass): again on the next frame.
     this.dirty = true;
-    // The roll scene has a model of its own: the corner waits off the stage, not disposed.
-    if (scene === 'roll' && this.onStage === 'corner') {
-      this.ctx.stage.release(this.model);
-      this.onStage = 'roll';
-      this.rollScene.enter();
-    } else if (scene !== 'roll' && this.onStage === 'roll') {
-      this.dropRollModel();
-      this.ctx.stage.setModel(this.model, { home: HOME });
-      this.model.setView(this.ctx.view.mode);
-    }
+    // The roll and tyre scenes have models of their own: the corner waits off the stage, not disposed.
+    this.putOnStage(scene === 'roll' ? 'roll' : scene === 'tyre' ? 'tyre' : 'corner');
+    // One explode slider serves the corner and the tyre: a new scene starts both assembled, so the slider never shows
+    // what the model on the stage does not.
+    this.$<HTMLInputElement>('susp-explode').value = '0';
+    this.model.setExplode(0);
+    this.tyre.model.setExplode(0);
     // The links taken away belong to the travel scene: the obstacle, the rough road and the shaker need the whole linkage.
     if (scene !== 'travel' && this.removed.length) this.setLinks([]);
     if (scene === 'roll') {
       // The roll scene plays in true time; its sudden turn may be slowed down.
     } else if (scene === 'bump') {
-      this.model.setExplode(0);
-      this.$<HTMLInputElement>('susp-explode').value = '0';
       this.model.setRoad(new EventRoad(this.run.trace.events));
       this.restart();
     } else if (scene === 'road') {
-      this.model.setExplode(0);
-      this.$<HTMLInputElement>('susp-explode').value = '0';
       this.model.setRoad(this.road.road);
       this.road.restart();
     } else if (scene === 'shaker') {
-      this.model.setExplode(0);
-      this.$<HTMLInputElement>('susp-explode').value = '0';
       this.model.setRoad(null);
+    } else if (scene === 'tyre') {
+      this.model.setRoad(null);
+      this.tyre.show();
     } else {
       this.model.setRoad(null);
       this.readout();
@@ -637,6 +661,29 @@ export class SuspensionSection implements Section {
     const before = get();
     set(value);
     return () => set(before);
+  }
+
+  /** The page's heading, or the tyre's in the tyre scene. */
+  private writeHeading(): void {
+    const { title, sub } = this.scene === 'tyre' ? TYRE_HEADING : this.heading;
+    this.$('susp-title').textContent = title;
+    this.$('susp-sub').textContent = sub;
+  }
+
+  /** Gives the stage to the corner, the roll scene or the tyre; the model leaving it waits, not disposed (but a roll model). */
+  private putOnStage(want: 'corner' | 'roll' | 'tyre'): void {
+    if (want === this.onStage) return;
+    const { stage, view, slots } = this.ctx;
+    if (this.onStage === 'roll') this.dropRollModel();
+    else stage.release(this.onStage === 'tyre' ? this.tyre.model : this.model);
+    slots.partCard.hidden = true;
+    this.onStage = want;
+    if (want === 'roll') this.rollScene.enter();
+    else {
+      const model = want === 'tyre' ? this.tyre.model : this.model;
+      stage.setModel(model, { home: want === 'tyre' ? TYRE_HOME : HOME });
+      model.setView(view.mode);
+    }
   }
 
   /** Puts the roll scene's model on the stage in place of whatever roll model was there. */
@@ -662,7 +709,8 @@ export class SuspensionSection implements Section {
     this.shown = false;
     const { stage, slots, time } = this.ctx;
     if (this.onStage === 'roll') this.dropRollModel();
-    stage.release(this.model);
+    else stage.release(this.onStage === 'tyre' ? this.tyre.model : this.model);
+    this.onStage = 'corner';
     slots.partCard.hidden = true;
     time.clock(null);
     this.clockShown = Number.NaN;
@@ -677,6 +725,7 @@ export class SuspensionSection implements Section {
     const frozen = time.frozen;
     if (this.scene === 'bump') this.bumpFrame(frozen ? null : dt);
     else if (this.scene === 'roll') this.rollScene.frame(frozen ? 0 : dt);
+    else if (this.scene === 'tyre') this.tyre.frame();
     else if (isRideScene(this.scene)) this.rideFrame(this.scene, frozen ? null : dt);
     else {
       rigFrame(this.resolved, this.travel, this.frameData);
@@ -766,7 +815,8 @@ export class SuspensionSection implements Section {
   }
 
   layout(viewport: Viewport): PanelSizes {
-    const px = this.scene === 'bump' ? DASH_PX : this.scene === 'roll' ? ROLL_DASH_PX : isRideScene(this.scene) ? RIDE_DASH_PX[this.scene] : TRAVEL_DASH_PX;
+    const px =
+      this.scene === 'bump' ? DASH_PX : this.scene === 'roll' ? ROLL_DASH_PX : this.scene === 'tyre' ? TYRE_DASH_PX : isRideScene(this.scene) ? RIDE_DASH_PX[this.scene] : TRAVEL_DASH_PX;
     const dash = viewport.small ? px.small : px.wide;
     return { right: 380, left: 0, dash, rightLabel: t('Налаштувати') };
   }
@@ -777,6 +827,7 @@ export class SuspensionSection implements Section {
     this.road.resize();
     this.shaker.resize();
     this.rollScene.resize();
+    this.tyre.resize();
     this.measureTools();
   }
 
