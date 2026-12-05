@@ -23,7 +23,7 @@ import { donorById } from '../../car-designer/build.ts';
 import { carById } from '../../data/cars.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
-import { CarAssembly, carFrame, carInputs } from '../../scene/car/assembly.ts';
+import { CarAssembly, carFrame, carInputs, type CarInputs } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { PartInfo } from '../../scene/parts-info.ts';
@@ -35,7 +35,6 @@ import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, View
 import type { LiftMode } from './lift-mode.ts';
 import type { DriveChoice, DriveMode } from './drive-mode.ts';
 import type { DriveBuild } from '../../car-designer/drive.ts';
-import type { Engine } from '../../engine/kinematics.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
@@ -371,9 +370,8 @@ export class CarSection implements Section {
       }
       if (ticket !== this.liftTicket || !this.shown) return;
       // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
-      const donor = built.perf.donor;
-      const own = built.perf.engine.catalogueId === donor.engine;
-      this.showCar(donor.id, own ? undefined : { key: JSON.stringify(built.build.engine), engine: built.engine });
+      // A ready car is the overview's own model; a build is drawn as the car builder draws it (driveAssembly).
+      this.showCar(built.perf.donor.id, choice.kind === 'car' ? undefined : m.driveAssembly(built.perf));
       drive.enter(this.model!, built, choice, fell, this.driveRoad);
       this.afterLift();
     })();
@@ -507,12 +505,12 @@ export class CarSection implements Section {
   }
 
   /** Puts a car on the stage, built the first time it is shown. True when it arrived now. */
-  private showCar(carId: string, swap?: { key: string; engine: Engine }): boolean {
+  private showCar(carId: string, swap?: { key: string; inputs: () => CarInputs }): boolean {
     const car = carById(carId)!;
     const key = swap ? `${carId}|${swap.key}` : carId;
     let built = this.built.get(key);
     if (!built) {
-      const model = new CarAssembly(carInputs(carId, swap?.engine));
+      const model = new CarAssembly(swap ? swap.inputs() : carInputs(carId));
       const cards = systemCards(car, model);
       const hover = Object.fromEntries(
         CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),

@@ -13,7 +13,7 @@ import { gearboxById } from '../data/gearboxes.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import { buildGearbox } from '../drivetrain/topology.ts';
 import { designBuild, geometryKey as gearboxGeometryKey } from '../gearbox-designer/to-spec.ts';
-import { missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
+import { carInputs, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
 import { carChassis } from '../suspension/car-chassis.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { transaxleDiffOutput } from '../vehicle/gearbox-place.ts';
@@ -68,4 +68,14 @@ export function assemblyInputs(p: CarPerformance): CarInputs | null {
  *  body on its wheels. */
 export function assemblyKey(p: CarPerformance): string {
   return JSON.stringify([p.donor.id, p.engine.spec, ownBox(p) ? 'own' : gearboxGeometryKey(p.gearboxDesign), p.car.tyre, p.car.body, p.car.massKg]);
+}
+
+/**
+ * What the drive draws of a build (src/ui/car/section.ts): what this page draws, so a swapped engine or box moves the
+ * gearbox and the halfshafts' inner joints there too, keyed by assemblyKey. A rotary engine is not drawn in a car yet:
+ * the donor stands there as made, and the drive's caption says so.
+ */
+export function driveAssembly(p: CarPerformance): { key: string; inputs: () => CarInputs } {
+  if (p.engine.engine.isRotary) return { key: `${p.donor.id}|as-made`, inputs: () => carInputs(p.donor.id) };
+  return { key: assemblyKey(p), inputs: () => assemblyInputs(p)! };
 }

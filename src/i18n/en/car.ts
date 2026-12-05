@@ -407,6 +407,7 @@ export const CAR_EN: Record<string, string> = {
   '{s} с, {m} м': '{s} s, {m} m',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
   'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
+  'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
   'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
     'Launch: the throttle floored, but the engine gives no more torque than the tires take, and the clutch slips to hold the revs until the input shaft catches up.',

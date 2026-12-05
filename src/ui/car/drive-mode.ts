@@ -31,6 +31,8 @@ import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
+// The car section loads this chunk for the drive, and builds the 3D of a build with it.
+export { driveAssembly } from '../../car-designer/assembly-inputs.ts';
 import { lapDriveSpec } from '../../car-designer/drive-lap.ts';
 import { resolveBuild } from '../../car-designer/resolve.ts';
 import { driveRoute } from '../../car-designer/routes.ts';
@@ -552,7 +554,9 @@ export class DriveMode {
     const perf = d.perf;
     const base = t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
     if (this.choice?.kind !== 'build') return base;
-    return `${t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) })} ${base}`;
+    const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
+    const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
+    return `${build}${shown} ${base}`;
   }
 
   gear(name: string): void {

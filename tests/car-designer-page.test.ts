@@ -13,7 +13,8 @@ const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), s
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
 const { CarAssembly } = await import('../src/scene/car/assembly.ts');
-const { assemblyGap, assemblyInputs, assemblyKey } = await import('../src/car-designer/assembly-inputs.ts');
+const { assemblyGap, assemblyInputs, assemblyKey, driveAssembly } = await import('../src/car-designer/assembly-inputs.ts');
+const { carInputs } = await import('../src/scene/car/assembly.ts');
 
 const BUILDS = [
   ...factoryPresets().map((p) => [p.id, p.build] as const),
@@ -81,6 +82,19 @@ describe('the car builder in 3D', () => {
     expect(assemblyKey(evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8' })))).toBe(assemblyKey(civic));
     expect(assemblyKey(w16)).not.toBe(assemblyKey(civic));
     expect(assemblyKey(tyres)).not.toBe(assemblyKey(civic));
+  });
+
+  it('drives a build in the 3D this page draws, a rotary engine in the donor as made', () => {
+    // The W16 in the Civic pushes its gearbox past the Civic's own halfshaft joints: the overview's inputs with only
+    // the engine swapped put a stub inside the differential case, which once broke «Поїхати».
+    const w16 = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'w16' } }));
+    expect(() => new CarAssembly(carInputs('civic-type-r-fk8', w16.engine.engine))).toThrow(/stub/);
+    const drawn = driveAssembly(w16);
+    expect(drawn.key).toBe(assemblyKey(w16));
+    expect(new CarAssembly(drawn.inputs()).engine).toBe(w16.engine.engine);
+    const rotary = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'r2' } }));
+    expect(assemblyGap(rotary)).toBe('rotary');
+    expect(new CarAssembly(driveAssembly(rotary).inputs()).car.id).toBe('civic-type-r-fk8');
   });
 
   it('works out oil and wear in slices exactly as in one go', () => {
