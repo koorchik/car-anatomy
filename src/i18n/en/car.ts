@@ -8,7 +8,7 @@ export const CAR_EN: Record<string, string> = {
   'Тривимірна модель авто. Перетягуй, щоб обертати, коліщатком наближай, клацни частину, щоб побачити її систему.':
     '3D model of the car. Drag to turn it, scroll to zoom, click a part to see its system.',
   'Довжина цього відрізка в натурі': 'The real length of this bar',
-  'Про це авто': 'About this car',
+  'Про авто': 'About the car',
   'Передній привід': 'Front-wheel drive',
   'Задній привід': 'Rear-wheel drive',
   'Повний привід': 'All-wheel drive',
@@ -236,7 +236,6 @@ export const CAR_EN: Record<string, string> = {
   'Колія спереду, ззаду': 'Track front, rear',
   '{front} мм, {rear} мм': '{front} mm, {rear} mm',
   'Дорожній просвіт': 'Ground clearance',
-  'Авто огляду': 'Overview cars',
   'Системи авто': 'Car systems',
   'Відкрити розділ': 'Open the section',
   'Назад до авто': 'Back to the car',
@@ -266,11 +265,11 @@ export const CAR_EN: Record<string, string> = {
   '{litres} л': '{litres} L',
   'Картер': 'Sump',
   'Наддув': 'Boost',
-  'Зібрати своє на цій основі': 'Build your own on this base',
   // «On the lift» (src/ui/car/lift-mode.ts, lift-keys.ts).
-  'На підйомник': 'On the lift',
-  'Зняти з підйомника': 'Off the lift',
   'На підйомнику': 'On the lift',
+  'Цей привід на підйомнику ще не змодельовано': 'This drive is not modelled on the lift yet',
+  'Їзду з цим приводом ще не змодельовано': 'Driving with this drive is not modelled yet',
+  'Цього авто ще немає на сторінці «Олива на треку», тож і кола немає': 'This car is not on the “Oil on track” page yet, so it has no lap',
   'км/год': 'km/h',
   'якби колеса торкались дороги': 'if the wheels touched the road',
   'Передача': 'Gear',
@@ -343,7 +342,6 @@ export const CAR_EN: Record<string, string> = {
   'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, головна передача, диференціал, піввісі, колеса.':
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the final drive, the differential, the halfshafts, the wheels.',
   // The car's lap (stage C3b: src/ui/car/lap-mode.ts, friction-circles.ts).
-  'Коло на треку': 'Lap of the track',
   'Про коло': 'About the lap',
   '{sector}: тиск оливи падає до {p} бар, а вкладишам треба {need}, {s} с': '{sector}: the oil pressure falls to {p} bar where the bearings need {need}, {s} s',
   '{sector}: {wheel} колесо бере {u} % свого кола тертя': '{sector}: the {wheel} wheel uses {u}% of its friction circle',
@@ -423,7 +421,6 @@ export const CAR_EN: Record<string, string> = {
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
   // «The drive» (stage C6a).
   'Поїхати': 'Drive',
-  'Зупинитися': 'Stop driving',
   'Їзда: пряма': 'The drive: the straight',
   'Авто й збірки': 'Cars and builds',
   'Моя збірка': 'My build',

@@ -1,0 +1,83 @@
+// The car's modes as tabs (stage U9a, the plan of one layout, ModeTabs): the overview, the lift, the drive and the lap
+// of one car under its `?m=`, in one order in the page's ModeTabs and in the section's tabs of the menu (the whole-car
+// plan, navigation); a tab leads to the mode of the car shown, and the cars' catalogue keeps the mode from car to car.
+
+import { describe, expect, it } from 'vitest';
+import { menuItems } from '../src/shell/menu-model.ts';
+import { itemNavModel } from '../src/shell/nav.ts';
+import { SECTIONS } from '../src/shell/registry.ts';
+import { parseRoute } from '../src/shell/routes.ts';
+import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
+import { hasCarLap } from '../src/ui/car/lap-cars.ts';
+import { CAR_MODES, carHasMode, carMode, carModeHref } from '../src/ui/car/modes.ts';
+import { hasDrive, hasLift, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+
+const car = SECTIONS.find((s) => s.id === 'car')!;
+const carTabs = (hash: string) => menuItems(SECTIONS, parseRoute(hash)).find((item) => item.id === 'car')!.tabs;
+
+describe('the car’s modes', () => {
+  it('knows which car has which mode as the lift, the drive and the lap themselves do', () => {
+    for (const id of OVERVIEW_CARS) {
+      expect(carHasMode(id, 'overview'), id).toBe(true);
+      expect(carHasMode(id, 'lift'), id).toBe(hasLift(id));
+      expect(carHasMode(id, 'drive'), id).toBe(hasDrive(id));
+      // The menu's light answer (no chassis data in the shell's chunk) is the lap's own.
+      expect(carHasMode(id, 'lap'), id).toBe(hasCarLap(id));
+    }
+  });
+
+  it('reads the mode an address shows: the one asked for when the car has it, else the overview', () => {
+    expect(carMode(parseRoute('#/car/civic-type-r-fk8'))).toBe('overview');
+    for (const mode of CAR_MODES) expect(carMode(parseRoute(carModeHref('civic-type-r-fk8', mode))), mode).toBe(mode);
+    // The M3 E30 is not on the oil page yet, so it has no lap; the WRX STI's drive is not modelled on the lift.
+    expect(carMode(parseRoute('#/car/bmw-m3-e30?m=lap'))).toBe('overview');
+    expect(carMode(parseRoute('#/car/subaru-wrx-sti-va?m=lift'))).toBe('overview');
+    // A link's build drives on the overview's page; the builder itself is no mode.
+    expect(carMode(parseRoute('#/car/designer/abc?m=drive'))).toBe('drive');
+    expect(carMode(parseRoute('#/car/designer'))).toBeNull();
+  });
+
+  it('gives the section the tabs of the whole-car plan, the modes in the ModeTabs’ order and the builder last', () => {
+    expect(carTabs('#/car/civic-type-r-fk8').map((tab) => [tab.key, tab.label])).toEqual([
+      ['overview', 'Огляд'],
+      ['lift', 'На підйомнику'],
+      ['drive', 'Їзда'],
+      ['lap', 'Коло'],
+      ['designer', 'Зібрати авто'],
+    ]);
+    expect(car.pages!.slice(0, CAR_MODES.length).map((p) => p.key)).toEqual([...CAR_MODES]);
+  });
+
+  it('marks the mode shown and leads each tab to that mode of the car shown, or of a car that has it', () => {
+    const tabs = carTabs('#/car/bmw-m3-e30?m=lift&focus=engine');
+    expect(tabs.filter((tab) => tab.current).map((tab) => tab.key)).toEqual(['lift']);
+    expect(tabs.find((tab) => tab.key === 'overview')!.href).toBe('#/car/bmw-m3-e30');
+    expect(tabs.find((tab) => tab.key === 'drive')!.href).toBe('#/car/bmw-m3-e30?m=drive');
+    // The M3 has no lap: its tab leads to the first car's.
+    expect(tabs.find((tab) => tab.key === 'lap')!.href).toBe(`#/car/${OVERVIEW_CARS.find((id) => hasCarLap(id))}?m=lap`);
+    expect(carTabs('#/car/designer').filter((tab) => tab.current).map((tab) => tab.key)).toEqual(['designer']);
+    expect(carTabs('#/car/designer/abc?m=drive').filter((tab) => tab.current).map((tab) => tab.key)).toEqual(['drive']);
+    // From another section the tabs lead to the first car's modes, as the registry lists them.
+    expect(menuItems(SECTIONS, parseRoute('#/engines/i4')).find((item) => item.id === 'car')!.tabs.map((tab) => tab.href)).toEqual(car.pages!.map((p) => p.href));
+  });
+
+  it('finds the car on every mode’s address, and ← → keep the mode', () => {
+    for (const mode of CAR_MODES) {
+      const route = parseRoute(carModeHref('porsche-718-cayman-gt4', mode));
+      expect(CAR_CATALOGUE.locate(route), mode).toEqual({ item: 'porsche-718-cayman-gt4' });
+      const { nav } = itemNavModel(car, CAR_CATALOGUE, route);
+      const keep = mode === 'overview' ? '' : `?m=${mode}`;
+      expect(nav!.prev!.href, mode).toBe(`#/car/porsche-911-carrera-t-992${keep}`);
+      expect(nav!.next!.href, mode).toBe(`#/car/bmw-m3-e30${keep}`);
+    }
+  });
+
+  it('leads «✎ Змінити в конструкторі» to the car builder started from the car shown', () => {
+    for (const id of OVERVIEW_CARS) {
+      const { nav } = itemNavModel(car, CAR_CATALOGUE, parseRoute(`#/car/${id}?m=lift`));
+      if (nav!.designer) expect(nav!.designer.href, id).toBe(`#/car/designer/from/${id}`);
+    }
+    expect(itemNavModel(car, CAR_CATALOGUE, parseRoute('#/car/civic-type-r-fk8')).nav!.designer?.href).toBe('#/car/designer/from/civic-type-r-fk8');
+    expect(itemNavModel(car, CAR_CATALOGUE, parseRoute('#/car/designer')).nav!.designer).toBeUndefined();
+  });
+});

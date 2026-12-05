@@ -13,7 +13,7 @@ import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from '../src/ui/suspensions/keys.ts';
 import { GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
-import { OVERVIEW_KEY_CONTEXT } from '../src/ui/car/overview-keys.ts';
+import { OVERVIEW_KEY_CONTEXT, overviewKeys } from '../src/ui/car/overview-keys.ts';
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 
@@ -41,7 +41,7 @@ function siteKeys(): ShellKeys {
   keys.bind('gearboxes', gearboxes.gearboxes);
   keys.bind('gearboxes/drive', gearboxes.drive);
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
-  keys.bind(OVERVIEW_KEY_CONTEXT, []);
+  keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
   return keys;
 }
 
@@ -80,6 +80,8 @@ describe('keys of the site', () => {
         if ((GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT) && /^Digit/.test(code)) continue;
         // The oil page's lap seeks on ← → until U4b moves it to , and . (the plan's table of keys).
         if (context === 'engines/sump' && code.startsWith('Arrow')) continue;
+        // Esc closes the topmost thing, and in the car overview that is the system in focus (the plan's table of keys).
+        if (context === OVERVIEW_KEY_CONTEXT && code === 'Escape') continue;
         if (shell.has(code) && code !== 'Digit1') expect(binding.label, `${context} ${code}`).toBe(shell.get(code));
       }
     }
@@ -186,6 +188,25 @@ describe('keys of the site', () => {
     }
     // A page without modes or demonstrations leaves [ ] and D out of its help.
     expect(navLabels(ENGINE_CATALOGUE, true, { title: 'V8' })).toMatchObject({ mode: null, demos: null });
+  });
+
+  it('leaves the car overview only Esc, back from a system in focus; the cars, the table and the modes are the shell’s', () => {
+    const keys = siteKeys();
+    expect(keys.of(OVERVIEW_KEY_CONTEXT).map((b) => b.codes)).toEqual([['Escape']]);
+    let focused = true;
+    const [esc] = overviewKeys(() => {
+      const was = focused;
+      focused = false;
+      return was;
+    });
+    const event = {} as KeyboardEvent;
+    // Esc leaves the focus first, then goes on to the shell (the part's card, the table).
+    expect(esc!.down!(event)).toBe(true);
+    expect(esc!.down!(event)).toBe(false);
+    const help = keyHelp([OVERVIEW_KEY_CONTEXT, SHELL_KEYS], (context) => keys.of(context));
+    const caps = help.flatMap((g) => g.rows.flatMap((row) => row.caps));
+    for (const cap of ['←', '→', 'T', '[', ']']) expect(caps, cap).toContain(cap);
+    expect(help.find((g) => g.context === OVERVIEW_KEY_CONTEXT)!.rows.flatMap((row) => row.caps)).toEqual(['Esc']);
   });
 
   it('binds ← → T [ ] D only in the shell, from the registry', () => {

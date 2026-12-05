@@ -283,7 +283,7 @@ export class CarLapMode {
     if (this.model) this.rest(this.model);
     this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
-    this.name(t('Про це авто'));
+    this.name(t('Про авто'));
     this.dash.hidden = true;
     this.panel.hidden = true;
     this.ctx.audio.suspend();
