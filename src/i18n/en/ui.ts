@@ -80,6 +80,7 @@ export const UI_EN: Record<string, string> = {
   'Зібрати авто': 'Build a car',
   'Сторінки розділу': 'Section pages',
   '← До авто': '← Back to the car',
+  '← До конструктора авто': '← Back to the car builder',
   'На авто: {car} · ціле авто': 'In the car: {car} · whole car',
   'Клавіші': 'Keys',
   'На кожній сторінці': 'On every page',
