@@ -344,4 +344,26 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Середня кількість пар у контакті — коефіцієнт перекриття. У прямозубої пари він зазвичай від 1,3 до 1,7. Косий зубець заходить у зачеплення поступово, від одного торця до другого, і на всій ширині вінця пар у контакті більше: ε_γ = ε_α + ε_β. Тому косозубі пари тихіші.':
     'The average number of pairs in contact is the contact ratio. On a spur pair it is usually 1.3 to 1.7. A helical tooth comes into mesh gradually, from one face to the other, and across the face width more pairs are in contact: ε_γ = ε_α + ε_β. That is why helical pairs are quieter.',
   'Відкрити лабораторію зубця': 'Open the tooth lab',
+  // The table of all the gearboxes (all-gearboxes.ts) and its button and key.
+  'Усі коробки': 'All transmissions',
+  'Кожна коробка передач сайту з її типом, передачами й авто. Діапазон чисел — число першої передачі, поділене на число найвищої: що він ширший, то легше рушати й тихіше їхати на трасі.':
+    'Every transmission on the site with its type, speeds and cars. The ratio spread is first gear\'s ratio divided by the top gear\'s: the wider it is, the easier the car pulls away and the quieter it cruises on the highway.',
+  'Механічна з проміжним валом': 'Manual with a countershaft',
+  'Механічна двовальна': 'Two-shaft manual',
+  'Планетарний автомат': 'Planetary automatic',
+  'Гібрид із розподілом потужності': 'Power-split hybrid',
+  'Варіатор': 'CVT',
+  'Кулачкова послідовна': 'Sequential dog box',
+  'З двома зчепленнями': 'Dual-clutch',
+  '{type}, також робот': '{type}, also as an automated manual',
+  'Повний привід із муфтою': 'All-wheel drive with a coupling',
+  'Повний привід із міжосьовим диференціалом': 'All-wheel drive with a center differential',
+  'Диференціал і кардан': 'Differential and driveshaft',
+  'Задній міст': 'Rear axle',
+  'Тип': 'Type',
+  'Діапазон чисел': 'Ratio spread',
+  'Сконструюй свою коробку': 'Design your own transmission',
+  'Обери тип, число передач і зубці шестерень, а тоді подивись, як вона працює в авто.': 'Pick the type, the number of speeds and the gear teeth, then see how it works in a car.',
+  'Момент — той, на який виробник розраховує вхідний вал; прочерк, де він його не публікує. У варіатора й гібрида немає сталих передач.':
+    'Torque is what the maker rates the input shaft for; a dash where it is not published. A CVT and a hybrid have no fixed speeds.',
 };
