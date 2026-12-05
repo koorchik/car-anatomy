@@ -1,7 +1,9 @@
 // The oil-on-track page (#/sump): a real engine in its car laps the test circuit while the oil sloshes in its pan.
 // The lap and the oil are worked out ahead (src/vehicle, src/lubrication) and played back here, so the 3D, the gauges,
 // the comparison table and the tests all see the same numbers. The engine on stage, the sound and the systems layers
-// belong to the engines section (src/ui/engines/sump-host.ts) and are reached through SumpHost.
+// belong to the engines section (src/ui/engines/sump-host.ts) and are reached through SumpHost. The lap is the site's
+// canonical one (L2); an address opens it at ls= (metres from the start, from another page) or lt= (seconds into this
+// page's own lap), and the sound follows it with the engine under load (src/vehicle/lap-trace-load.ts), boost and all.
 
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { DEFAULT_SUMP_CAR, genericCar, SUMP_CARS, sumpCarFor, type SumpCar } from '../../data/sump-cars.ts';
@@ -20,7 +22,9 @@ import { ACCUMULATOR_DEAD_L, ACCUMULATOR_L } from '../../lubrication/constants.t
 import { buildersRule } from '../../lubrication/bearings.ts';
 import { worstMoments, type OilMoment, type Phase } from '../../lubrication/events.ts';
 import type { LubeRun, LubeRunner, RiskBand } from '../../lubrication/run.ts';
-import { DRIVELINE, lapFor, lapGearbox, lapZeroTo100, oilRunner, setupFor, systemsWith, type OilChoice } from '../../lubrication/scenario.ts';
+import { DRIVELINE, lapFor, lapGearbox, lapLevelOf, lapZeroTo100, oilRunner, setupFor, systemsWith, type OilChoice } from '../../lubrication/scenario.ts';
+import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
+import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { EngineModel } from '../../scene/model-types.ts';
 import { router } from '../../shell/router.ts';
 import { formatRoute } from '../../shell/routes.ts';
@@ -29,19 +33,34 @@ import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-sce
 import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../../systems/oil.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
+import { lapMomentTime } from '../../vehicle/lap-moment.ts';
+import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { nextTask } from '../next-task.ts';
 import { sumpArticleHtml } from './article.ts';
 import { GgMeter, PressureGauge, StripChart, TrackMap } from './gauges.ts';
+import { suspensionLapTarget } from './lap-links.ts';
+
+/** The lap's engine at a moment, for the sound: the lap-trace load's command and the engine's torque map. */
+export interface LapSound {
+  rpm: number;
+  /** rpm/s. */
+  rate: number;
+  throttle: number;
+  map: EngineTorqueMap;
+}
 
 export interface SumpHost {
   /** Puts this engine on stage and gives back its model. */
   showEngine(engine: Engine, keepCamera: boolean): EngineModel;
   /** Title and line under it. */
   heading(title: string, sub: string): void;
-  /** Starts the engine's sound on the first call; then follows the lap's speed and throttle. 'idle' lets it idle with the pedal up, null stops it. */
-  sound(rpm: number | 'idle' | null, throttle: number): void;
+  /**
+   * Starts the engine's sound on the first call; then the lap drives the engine under load (lap-trace-load.ts), so a
+   * turbo engine keeps its boost. 'idle' lets it idle with the pedal up, null stops it.
+   */
+  sound(s: LapSound | 'idle' | null): void;
   /** The share of oil the pump gets, for the oil layer's flow. */
   oilSupply(share: number): void;
   showFailure(part: string | null): void;
@@ -199,6 +218,9 @@ export class SumpPage {
   private geometryKey = '';
   private lastAnnounce = '';
   private readonly sample: LapSample = newLapSample();
+  private readonly follow = newLapFollow();
+  /** The engine's torque map for the lap's sound, and the source it is for. */
+  private soundMap: { key: string; map: EngineTorqueMap } | null = null;
   private readonly sceneFrame: SumpSceneFrame = { levelOut: 0, levelBox: 0, slopeX: 0, slopeZ: 0, pickupOil: 1, pumpSupply: 1, boxFlow: 0, heads: new Float32Array(4), tankShare: 0, accumulatorShare: 0, dt: 0, tubeSpeed: 0 };
   // Widgets.
   private readonly tacho = new Tacho();
@@ -227,6 +249,8 @@ export class SumpPage {
   private readonly rpmText: HTMLElement;
   /** Which gearbox the lap drives and the car's top speed and 0–100 (stage K7). */
   private readonly gearboxNote: HTMLElement;
+  /** The same place of the lap in the suspensions' lap scene, for a car the suspension pages show. */
+  private readonly lapLink: HTMLAnchorElement;
 
   constructor(host: SumpHost) {
     this.host = host;
@@ -243,6 +267,9 @@ export class SumpPage {
     this.carSelect.addEventListener('change', () => this.pickCar(this.carSelect.value));
     carField.append(this.carSelect);
     this.gearboxNote = el('p', 'note small sump-gearbox');
+    this.lapLink = el('a', 'btn sump-to-lap', t('Що тут із підвіскою'));
+    this.lapLink.title = t('Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах');
+    this.lapLink.hidden = true;
     this.kindField = segmented(t('Картер'), SUMP_KINDS.map((k) => [k, KIND_SHORT[k]]), (v) => this.choose({ kind: v as SumpKind }), 'sump-two');
     this.tyreField = segmented(t('Шини'), TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
     this.oilField = segmented(t('Олива'), OIL_LEVELS.map(([v, text]) => [String(v), text]), (v) => this.choose({ oil: Number(v) }), 'sump-oil');
@@ -256,7 +283,7 @@ export class SumpPage {
     this.momentsList = el('div', 'sump-moments');
     const article = el('div', 'sump-article');
     article.innerHTML = sumpArticleHtml();
-    this.panel.append(carField, this.gearboxNote, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList, article);
+    this.panel.append(carField, this.gearboxNote, this.lapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList, article);
 
     // Dash: playback, tachometer, pressure, g-g, map, strip chart and the bearings.
     const controls = el('section', 'sump-play');
@@ -320,7 +347,7 @@ export class SumpPage {
     this.summary.setAttribute('aria-live', 'off');
   }
 
-  /** The route's choices: #/sump/<engine id>?k=&t=&o=&a=&w= or #/sump/design/<code>?... */
+  /** The route's choices: #/sump/<engine id>?k=&t=&o=&a=&w=&ls=&lt= or #/sump/design/<code>?... */
   static parse(route: Route): { source: Source | null; params: URLSearchParams } {
     const path = route.path.join('/');
     const params = new URLSearchParams(route.query);
@@ -366,6 +393,9 @@ export class SumpPage {
     this.place = (WELL_PLACES as readonly string[]).includes(w ?? '') ? (w as WellPlace) : changedEngine ? factoryPlace : this.place;
     this.fillCarSelect();
     this.rebuild(changedEngine);
+    // A link's moment: the same place of the track (ls=) on this page's own lap, whatever its settings.
+    const at = this.trace ? lapMomentTime(this.trace, route.query) : null;
+    if (at !== null) this.seek(at);
     if (changedEngine) this.freshBearings();
   }
 
@@ -381,7 +411,7 @@ export class SumpPage {
     this.syncPlay();
     if (this.soundOn) {
       this.soundOn = false;
-      this.host.sound(null, 0);
+      this.host.sound(null);
     }
     this.host.showFailure(null);
     this.host.oilSupply(1);
@@ -482,6 +512,14 @@ export class SumpPage {
     this.startRun();
   }
 
+  /** The engine's torque map for the lap's sound: the catalogue's, brought to its published figures, or the design's. */
+  private torqueMap(): EngineTorqueMap {
+    const s = this.source;
+    const key = this.sourceKey(s);
+    if (this.soundMap?.key !== key) this.soundMap = { key, map: s.kind === 'car' ? catalogueTorqueMap(engineById(s.car.engineId)!) : torqueMapFor(s.design) };
+    return this.soundMap.map;
+  }
+
   /**
    * The lap's gearbox under the car's name: a car the gearbox section drives laps on its real gears (stage K7), with
    * the gearbox page's top speed and 0–100; the others on the stand-in box. The 0–100 run comes a task later.
@@ -489,7 +527,9 @@ export class SumpPage {
   private renderGearbox(): void {
     const s = this.source;
     const box = lapGearbox(this.designOf(s), this.publishedHp(s), this.car);
-    const level = t('Модель кола: точкова маса з опором руху цього авто, перемикання без втрати часу.');
+    const level = lapLevelOf(this.car) === 'L2'
+      ? t('Модель кола: точкова маса з перенесенням ваги, шиною Magic Formula й опором руху цього авто, перемикання без втрати часу.')
+      : t('Модель кола: точкова маса без перенесення ваги, бо в умовного авто немає центру мас і колії, перемикання без втрати часу.');
     // The stand-in box knows no rev limiter of a governed car and no real gears: its top speed is not offered.
     if (!box.gearbox) {
       this.gearboxNote.textContent = `${t('На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, яке їздить у розділі «Коробки передач».', { gears: box.gears, eff: fmt(DRIVELINE.efficiency, 2) })} ${level}`;
@@ -628,14 +668,14 @@ export class SumpPage {
   private setSpeed(speed: number): void {
     this.speed = speed;
     this.speedButton.textContent = speed === 1 ? '×1' : '×¼';
-    if (speed !== 1 && this.soundOn) this.host.sound(null, 0);
+    if (speed !== 1 && this.soundOn) this.host.sound(null);
     this.idling = false;
   }
 
   private toggleSound(): void {
     this.soundOn = !this.soundOn;
     this.soundButton.setAttribute('aria-pressed', String(this.soundOn));
-    if (!this.soundOn) this.host.sound(null, 0);
+    if (!this.soundOn) this.host.sound(null);
     this.lastSound = 0;
     this.idling = false;
   }
@@ -731,13 +771,14 @@ export class SumpPage {
         if (now - this.lastSound > 50) {
           this.lastSound = now;
           this.idling = false;
-          this.host.sound(smp.rpm, smp.throttle);
+          lapFollowAt(trace, this.time, this.follow);
+          this.host.sound({ rpm: this.follow.rpm, rate: this.follow.rate, throttle: this.follow.throttle, map: this.torqueMap() });
         }
       } else if (!this.idling) {
         // Paused, the car stands and the engine idles rather than holding the lap's revs over a still picture.
         this.idling = true;
         this.lastSound = 0;
-        this.host.sound('idle', 0);
+        this.host.sound('idle');
       }
     }
     const now = performance.now();
@@ -755,7 +796,7 @@ export class SumpPage {
     this.failure.hidden = false;
     this.failure.textContent = `${t('Провернуло шатунний вкладиш: олива не дійшла до підшипника.')} ${t('Інший картер, шини чи олива цьому двигуну вже не допоможуть: спершу ремонт.')}`;
     this.host.showFailure('bearing');
-    if (this.soundOn) this.host.sound(null, 0);
+    if (this.soundOn) this.host.sound(null);
     this.idling = false;
     this.live.textContent = this.failure.textContent;
     this.syncPlay();
@@ -772,6 +813,9 @@ export class SumpPage {
     const sector = smp.sector >= 0 ? sectorName(this.trace!.track.sectors[smp.sector]!.id) : '';
     this.rpmText.textContent = t('{rpm} об/хв, {gear}-а', { rpm: fmt(Math.round(smp.rpm), 0), gear: smp.gear });
     this.status.textContent = run ? `${sector ? `${sector} · ` : ''}${t('{v} км/год', { v: Math.round(smp.v * 3.6) })}` : t('Рахую коло…');
+    const lapTarget = suspensionLapTarget(this.car.carId, smp.s, this.tyre);
+    this.lapLink.hidden = !lapTarget;
+    if (lapTarget) this.lapLink.href = router.href(lapTarget);
     if (!run) {
       for (const line of this.lines) line.textContent = '';
       this.flags.textContent = '';

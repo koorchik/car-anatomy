@@ -22,6 +22,7 @@ import { newWheelGrip, OVERFULL, wheelGrip, type WheelGrip, type WheelSplit } fr
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
+import { lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../../vehicle/track.ts';
 import { TYRE_IDS, TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 import { LapGg, LapMap } from './lap-gauges.ts';
@@ -448,7 +449,7 @@ export class LapScene {
       this.$('susp-lap-live').textContent = live;
     }
     const engine = LAP_CARS.find((c) => c.id === this.car)!.engineId;
-    this.$<HTMLAnchorElement>('susp-lap-oil').href = this.host.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: String(Math.round(smp.s)), t: this.tyre } });
+    this.$<HTMLAnchorElement>('susp-lap-oil').href = this.host.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: lapDistanceParam(smp.s), t: this.tyre } });
   }
 
   resize(): void {
