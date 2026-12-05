@@ -325,12 +325,27 @@ body.section-car .dash > .car-dash-tacho {
   justify-content: center;
 }
 
+/* One width whatever the speed column says: the lift's line under the speed wraps, and the gear waiting in a
+ * dual-clutch box («1, чекає 2») stands under the word «Передача» instead of moving every column after it. */
 body.section-car .dash > .speedo-col {
-  min-width: 128px;
-  /* The lift's line under the speed wraps instead of widening the column: the mode's own column needs the room. */
-  max-width: 140px;
+  flex: 0 0 140px;
   justify-content: center;
   text-align: center;
+}
+
+body.section-car .dash > .speedo-col .speedo-gear {
+  line-height: 1.1;
+}
+
+body.section-car .dash > .speedo-col .speedo-gear b {
+  font-size: 26px;
+  white-space: nowrap;
+}
+
+/* Without the lift's line there is room for the gear under its word on every gear, so the figures do not jump. */
+body.section-car .dash > .speedo-col:not(:has(.speedo-note)) .speedo-gear b {
+  display: block;
+  margin: 0;
 }
 
 .speedo-note {
@@ -369,6 +384,15 @@ body.section-car .dash > .car-dash-pedals {
   grid-column: 2;
   grid-row: 2;
   margin: 0;
+}
+
+/* A dual-clutch box has no clutch pedal: the gas and the brake share the column, the latch under the gas. */
+body.section-car .dash > .car-dash-pedals:has(> .car-clutch[hidden]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.car-dash-pedals:has(> .car-clutch[hidden]) .latch {
+  grid-column: 1;
 }
 
 .car-brake .pedal-fill {
@@ -486,7 +510,7 @@ body.section-car .dash > .car-dash-extra {
   }
 
   body.section-car .dash > .speedo-col {
-    min-width: 112px;
+    flex-basis: 124px;
   }
 
   body.section-car .dash > .car-dash-pedals {
