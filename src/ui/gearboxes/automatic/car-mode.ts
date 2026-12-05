@@ -23,6 +23,8 @@ const RPM = 30 / Math.PI;
 const KEY_BRAKE = 0.6;
 const KEY_RATE_ON = 5;
 const KEY_RATE_OFF = 12;
+/** How long a selector move waits for a frame that shows it, s. */
+const ASKED_S = 1;
 /** An element counts as closed in the picture above this clamp share. */
 const CLOSED = 0.5;
 
@@ -57,6 +59,11 @@ export class AutomaticCarMode {
   private brakeSent = -1;
   private shown = { kmh: '', gear: '', speed: '', lockup: '', shift: '', selector: '', elements: '' };
   private note: { text: string; left: number } | null = null;
+  /**
+   * The selector the visitor last moved to, until a frame shows it (or for ASKED_S): the frames come from the audio
+   * thread or a slow main-thread step, so a start right after a move would otherwise read the old lever.
+   */
+  private asked: { selector: Selector; left: number } | null = null;
 
   constructor(root: HTMLElement, drive: () => Drive) {
     this.root = root;
@@ -116,6 +123,7 @@ export class AutomaticCarMode {
     this.brakeSent = -1;
     this.shown = { kmh: '', gear: '', speed: '', lockup: '', shift: '', selector: '', elements: '' };
     this.note = null;
+    this.asked = null;
     this.show(true);
   }
 
@@ -136,12 +144,17 @@ export class AutomaticCarMode {
     if (!this.ad) return;
     const snap = this.drive().snapshot();
     const moving = Math.abs(snap.vehicle?.speed ?? 0) > 1.5;
+    const refused = moving && (selector === 'P' || selector === 'R' || (snap.vehicle?.auto?.selector === 'R' && (selector === 'D' || selector === 'M')));
     if (moving && (selector === 'P' || selector === 'R')) this.say(t('На ходу P і R не вмикаються: спершу зупиніться.'));
+    if (!refused) this.asked = { selector, left: ASKED_S };
     this.drive().loadCommand({ kind: 'automatic', action: 'select', selector });
   }
 
   tap(direction: 1 | -1): void {
-    if (this.ad) this.drive().loadCommand({ kind: 'automatic', action: 'tap', direction });
+    if (!this.ad) return;
+    // From D a tap moves the lever to M, as the paddles do.
+    if ((this.asked?.selector ?? this.drive().snapshot().vehicle?.auto?.selector) === 'D') this.asked = { selector: 'M', left: ASKED_S };
+    this.drive().loadCommand({ kind: 'automatic', action: 'tap', direction });
   }
 
   holdBrakeKey(on: boolean): void {
@@ -150,8 +163,9 @@ export class AutomaticCarMode {
 
   /** Why the engine cannot be started now, or null: only in P or N, as in the car. */
   startBlocked(): string | null {
-    const lever = this.drive().snapshot().vehicle?.auto?.selector;
-    if (!this.ad || !lever || lever === 'P' || lever === 'N') return null;
+    // Before the first frame the car stands in P, where enter() put it.
+    const lever = this.asked?.selector ?? this.drive().snapshot().vehicle?.auto?.selector ?? 'P';
+    if (!this.ad || lever === 'P' || lever === 'N') return null;
     return t('Двигун заводиться лише в P або N: поставте селектор туди.');
   }
 
@@ -174,6 +188,7 @@ export class AutomaticCarMode {
     }
     const v = snap?.vehicle;
     const auto = v?.auto;
+    if (this.asked && ((this.asked.left -= dt) <= 0 || auto?.selector === this.asked.selector)) this.asked = null;
     if (!v || !auto || !this.spec) return null;
     const s = this.shown;
     const kmh = num(Math.abs(v.speed) * 3.6);
