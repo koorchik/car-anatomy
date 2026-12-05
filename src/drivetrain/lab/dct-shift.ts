@@ -9,7 +9,7 @@
 // the gear the case names waiting on the other side; the shift is asked for at REQUEST_S.
 // Cases: the upshift 1→2 to the waiting gear as the control does it, released early and late, comfortable and quick,
 // without the engine's cut; and the kickdown 4→3, once with third waiting (the control expected it) and once with
-// fifth waiting, so the sleeves must change first (demonstration 11).
+// fifth waiting, so the sleeves must change first; and the upshift 2→3 of demonstration 11.
 
 import { DMF_DAMPER } from '../elements.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
@@ -46,7 +46,7 @@ export const DCT_LAB_STEP_S = 0.00025;
 export const DCT_LAB_FRAME_S = 0.0025;
 export const DCT_LAB = { requestS: 0.5, durationS: 1.7 };
 
-export type DctCaseId = 'normal' | 'early' | 'late' | 'comfort' | 'fast' | 'no-cut' | 'kick-ready' | 'kick-cold';
+export type DctCaseId = 'normal' | 'early' | 'late' | 'comfort' | 'fast' | 'no-cut' | 'up-2-3' | 'kick-ready' | 'kick-cold';
 
 export interface DctLabCase {
   id: DctCaseId;
@@ -69,6 +69,8 @@ export const DCT_LAB_CASES: readonly DctLabCase[] = [
   { id: 'fast', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.06, inertiaS: 0.12 } },
   // The physics without the engine's torque cut (drivetrain-dynamics 12); not a button of the page.
   { id: 'no-cut', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { reduce: false } },
+  // Demonstration 11: in 2nd with 3rd waiting, the swap.
+  { id: 'up-2-3', kind: 'dct', from: 2, to: 3, waiting: 3, startShare: 0.6, pedal: 0.8, tuning: {} },
   { id: 'kick-ready', kind: 'dct', from: 4, to: 3, waiting: 3, startShare: 0.4, pedal: 1, tuning: {} },
   { id: 'kick-cold', kind: 'dct', from: 4, to: 3, waiting: 5, startShare: 0.4, pedal: 1, tuning: {} },
 ];

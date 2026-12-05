@@ -42,6 +42,10 @@ export const DICTIONARIES = {
   'gearbox-synchro': { module: 'src/i18n/en/gearbox-synchro.ts', load: () => import('./en/gearbox-synchro.ts').then((m) => m.GEARBOX_SYNCHRO_EN) },
   /** The CVT's page: its dash, the run's chart and figures, demonstration 12 and the part cards of its model. */
   'gearbox-cvt': { module: 'src/i18n/en/gearbox-cvt-ui.ts', load: () => import('./en/gearbox-cvt-ui.ts').then((m) => m.GEARBOX_CVT_UI_EN) },
+  /** The shift-quality lab's card (demonstration 10) with the cases of every box it runs: the automatic's and the dual-clutch box's. */
+  'gearbox-shift-lab': { module: 'src/i18n/en/gearbox-shift-lab.ts', load: () => import('./en/gearbox-shift-lab.ts').then((m) => m.GEARBOX_SHIFT_LAB_EN) },
+  /** The dual-clutch page: its dash, scenes and chart, demonstration 11, the shift lab's cases and its part cards. */
+  'gearbox-dct': { module: 'src/i18n/en/gearbox-dct-ui.ts', load: () => import('./en/gearbox-dct-ui.ts').then((m) => m.GEARBOX_DCT_UI_EN) },
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },

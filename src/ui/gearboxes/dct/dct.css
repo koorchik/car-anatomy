@@ -1,0 +1,149 @@
+/* The dual-clutch page: its scene buttons, the chart of the clutches, the dash's clutch bars. The odd side is blue and
+ * the even amber, the colours of DCT_SIDE (src/scene/palette.ts). Everything else is styled as on the other gearbox
+ * pages (gearboxes.css, automatic.css, cvt.css). */
+
+.gbd-scenes {
+  grid-template-columns: 1fr;
+}
+
+.gbd-scenes button {
+  font-size: 14px;
+  padding: 5px 8px;
+  text-align: left;
+}
+
+.gbd-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.gbd-chart path {
+  fill: none;
+  stroke-width: 1.6;
+}
+
+.gbd-chart .gbd-k1 {
+  stroke: #3f8fe0;
+}
+
+.gbd-chart .gbd-k2 {
+  stroke: #e0a030;
+}
+
+.gbd-chart .gbd-rpm {
+  stroke: var(--bone);
+}
+
+.gbd-chart .gbd-sync {
+  stroke: var(--bone);
+  stroke-dasharray: 3 3;
+  opacity: 0.5;
+}
+
+.gbd-chart .gbd-select {
+  fill: rgba(200, 120, 220, 0.16);
+}
+
+.gbd-legend {
+  font-size: 12px;
+  margin: 4px 0 8px;
+}
+
+.gbd-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px solid;
+  margin: 0 4px 3px 8px;
+  vertical-align: middle;
+}
+
+.gbd-legend i.k1 {
+  border-color: #3f8fe0;
+}
+
+.gbd-legend i.k2 {
+  border-color: #e0a030;
+}
+
+.gbd-legend i.rpm {
+  border-color: var(--bone);
+}
+
+.gbd-legend i.sync {
+  border-color: var(--bone);
+  border-top-style: dashed;
+  opacity: 0.6;
+}
+
+.gbd-gears-col h4 small {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.8;
+  margin-left: 6px;
+}
+
+.gbd-clutches {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 6px;
+}
+
+.gbd-clutch {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 2px;
+  font-size: 13px;
+}
+
+.gbd-clutch span {
+  font-weight: 700;
+}
+
+.gbd-clutch i {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: block;
+  min-width: 60px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.gbd-clutch b {
+  display: block;
+  height: 100%;
+  width: 0;
+}
+
+.gbd-clutch.odd span,
+.gbd-clutch.odd em {
+  color: #6fb0f0;
+}
+
+.gbd-clutch.odd b {
+  background: #3f8fe0;
+}
+
+.gbd-clutch.even span,
+.gbd-clutch.even em {
+  color: #f0c060;
+}
+
+.gbd-clutch.even b {
+  background: #e0a030;
+}
+
+.gbd-clutch em {
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbd-gears-col .gbd-clutches {
+  max-width: 320px;
+}

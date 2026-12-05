@@ -17,7 +17,7 @@ export const PAGE_AWAY = 'data-gbx-page-away';
 /** Pages with a section of their own, by the id in `#/gearboxes/<page>`. */
 const OWN_PAGES: Record<string, () => Promise<GearboxPage>> = {
   automatic: async () => {
-    const { AutomaticSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-automatic'], () => import('./automatic/section.ts'));
+    const { AutomaticSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-automatic', 'gearbox-shift-lab'], () => import('./automatic/section.ts'));
     return new AutomaticSection();
   },
   'power-split': async () => {
@@ -27,6 +27,10 @@ const OWN_PAGES: Record<string, () => Promise<GearboxPage>> = {
   cvt: async () => {
     const { CvtSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-cvt', 'presets'], () => import('./cvt/section.ts'));
     return new CvtSection();
+  },
+  dct: async () => {
+    const { DctSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-dct', 'gearbox-shift-lab', 'presets'], () => import('./dct/section.ts'));
+    return new DctSection();
   },
 };
 
