@@ -38,7 +38,7 @@ import { paramRange, resolveGearboxDesign } from '../gearbox-designer/constraint
 import { DEFAULT_GEARBOX_DESIGN, type GearboxDesign, type GearboxType } from '../gearbox-designer/design.ts';
 import { drivenGripN, evaluateGearbox, type GearboxPerformance } from '../gearbox-designer/evaluate.ts';
 import { gearboxMass } from '../gearbox-designer/mass.ts';
-import { designFromRecord } from '../gearbox-designer/presets.ts';
+import { designFromRecord, withGearboxType } from '../gearbox-designer/presets.ts';
 import { assessGearbox, type GearboxReliability, type GearboxVerdictId } from '../gearbox-designer/reliability.ts';
 import { designBuild } from '../gearbox-designer/to-spec.ts';
 import { designVehicle, type DesignEngine, type DesignVehicle } from '../gearbox-designer/vehicle.ts';
@@ -198,8 +198,12 @@ export const donorGearbox = (car: CarRecord): GearboxDesign | null => (car.gearb
  * An ideal box as a gearbox design with top gear at `overallTop` (engine speed per wheel speed): the gear count and
  * spread in a geometric ladder, teeth picked by the designer.
  */
-function idealDesign(car: CarRecord, type: GearboxType, ideal: IdealGearbox, overallTop: number): GearboxDesign {
-  const base = donorGearbox(car) ?? { ...DEFAULT_GEARBOX_DESIGN, type };
+function idealDesign(car: CarRecord, donorType: GearboxType, ideal: IdealGearbox, overallTop: number): GearboxDesign {
+  // The stand-in box takes any gear count from three to ten (IDEAL_GEARS), which a dual-clutch box does not (six to
+  // eight): behind a dual-clutch donor's engine it is a transaxle, the other box with its final drive inside.
+  const type: GearboxType = donorType === 'dct' ? 'transaxle' : donorType;
+  const own = donorGearbox(car);
+  const base = own ? (own.type === type ? own : withGearboxType(own, type)) : { ...DEFAULT_GEARBOX_DESIGN, type };
   let finalDrive = base.finalDrive;
   let topRatio = overallTop / finalDrive;
   // Keep the top gear where boxes have it, and low enough that first gear stays within the designer's range at this

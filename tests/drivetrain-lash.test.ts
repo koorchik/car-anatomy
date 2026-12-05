@@ -171,7 +171,9 @@ describe('the shunt after the gas goes down at once', () => {
 });
 
 describe('the shunt on every car the gearbox pages drive', () => {
-  const cars = [...new Set(GEARBOX_PAGES.flatMap((p) => [p.base, ...p.variants]).flatMap((g) => (g.car && driveCarById(g.car)?.dynamics ? [g.car] : [])))];
+  // The pages that put their box in a car (the car mode of the layshaft and two-shaft pages); the dual-clutch page shows its
+  // boxes on the table and in their lab, so the 718 Cayman GT4, whose PDK it is, drives in the overview instead.
+  const cars = [...new Set(GEARBOX_PAGES.flatMap((p) => [p.base, ...p.variants]).flatMap((g) => (g.car && g.layout.kind !== 'dct' && driveCarById(g.car)?.dynamics ? [g.car] : [])))];
 
   it('covers the cars of the pages', () => {
     expect(cars).toEqual(expect.arrayContaining([CAR, 'civic-type-r-fk8', 'porsche-911-carrera-t-992']));

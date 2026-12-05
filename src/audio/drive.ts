@@ -486,6 +486,7 @@ export class Drive {
     shown.crunchHz = at.crunchHz;
     shown.crunches = at.crunches;
     shown.auto = at.auto;
+    shown.dct = at.dct;
     shown.body = at.body;
     shown.launch = at.launch;
     shown.straight = at.straight;

@@ -1,6 +1,6 @@
-// The Porsche 718 Cayman GT4 with the PDK (stage C8c, the owner's car): one record for the suspension page, the oil
-// page and, once the dual-clutch page has its PDK, the overview and the drive. Its own facts are Porsche's US
-// technical specifications.
+// The Porsche 718 Cayman GT4 with the PDK (stage C8c, a ready car the owner asked for): one record for the suspension
+// page, the oil page, the overview, the drive, the lap and the car builder, its seven-speed PDK the dual-clutch page's.
+// Its own facts are Porsche's US technical specifications; the PDK's ratios Porsche's data of the 718 Spyder with PDK.
 
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
@@ -18,6 +18,18 @@ import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
 import { roadLoadRule } from '../src/vehicle/road-load.ts';
+import { DCT_CARS } from '../src/data/gearboxes/dct.ts';
+import { driveCarById } from '../src/data/drive-cars.ts';
+import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
+import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
+import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
+import { evaluateBuild } from '../src/car-designer/evaluate.ts';
+import { driveProblem, driveRoute } from '../src/car-designer/routes.ts';
+import { lapCarDrive } from '../src/data/car-drive.ts';
+import { lapGearbox } from '../src/lubrication/scenario.ts';
+import { carInputs, missingForAssembly } from '../src/scene/car/assembly.ts';
+import { hasCarLap } from '../src/ui/car/lap-cars.ts';
+import { hasDrive, hasLift, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 
@@ -56,23 +68,33 @@ describe('the 718 Cayman GT4 record', () => {
     expect(roadLoadRule(car)).toBe('brochure');
   });
 
-  it('has the dual-clutch page\'s PDK waiting for it, linked both ways once the GT4 has a DriveCar', () => {
-    // K13 built the seven-speed PDK as the variant dct/porsche-718-cayman-gt4. A car that names its gearbox needs a
-    // DriveCar (vehicle-cars, drivetrain-topology), and a DriveCar puts the car in front of the gearbox designer's
-    // presets, the car builder's donors and the lap's real gearbox, none of which takes a dual-clutch box yet (K10b).
-    // The stage that teaches them links both ways here, adds the DriveCar and the GT4 to the overview (OVERVIEW_CARS),
-    // and turns this test around.
+  it('drives the dual-clutch page\'s PDK, linked both ways, through its DriveCar', () => {
     const pdk = gearboxById(PDK)!;
     expect(pdk.layout.kind).toBe('dct');
-    expect(car.gearbox).toBeNull();
-    expect(pdk.car).toBeNull();
+    expect(car.gearbox).toBe(PDK);
+    expect(pdk.car).toBe(ID);
+    expect(DCT_CARS[PDK]!.car).toBe(ID);
+    const drive = driveCarById(ID)!;
+    expect(drive.gearbox).toBe(PDK);
+    // Porsche's July 2020 release: the PDK cars' mechanical locking differential locks 30 % on drive, 37 % on overrun.
+    expect(drive.differential).toEqual({ kind: 'plate', lockDrive: 0.3, lockCoast: 0.37 });
+    // The final drive is the box's own (a constant pair and a crown wheel): RA 3.62, the 718 Spyder PDK's sheet.
+    expect(drive.finalDrive.ratio).toBe(pdk.published.finalDrive);
+    // Its two wet clutches are the gearbox record's, not a dry plate of the DriveCar's.
+    expect(drive.dynamics!.clutch).toBeNull();
   });
 
-  it('puts the engine between the cabin and the rear axle, its flywheel end ahead of the axle', () => {
-    const box = engineBoxInCar(car, buildEngine(engineById(ENGINE)!));
+  it('puts the engine between the cabin and the rear axle, the PDK behind it with its crown wheel on the axle\'s line', () => {
+    const engine = buildEngine(engineById(ENGINE)!);
+    const box = engineBoxInCar(car, engine);
     const L = car.body.wheelbaseM;
-    expect(box.min[0]).toBeGreaterThan(-L);
+    // The block's back face meets the PDK's bellhousing a few centimetres behind the axle's line, where the crown wheel,
+    // beside the clutch packs below them, sits.
+    expect(box.min[0]).toBeGreaterThan(-L - 0.05);
     expect(box.max[0]).toBeLessThan(car.dimensions!.profile.roofX[0]);
+    const joint = transaxleDiffOutput(car, engine, gearboxSpec(gearboxById(PDK)!));
+    expect(joint[0]).toBeCloseTo(-L, 2);
+    expect(driveCarById(ID)!.driveline.diffOutputs.rear!.map((v) => Math.round(v * 1000) / 1000)).toEqual(joint.map((v) => Math.round(v * 1000) / 1000));
   });
 });
 
@@ -118,5 +140,35 @@ describe('the same record on every page', () => {
     const lap = lapFor(designFromSpec(spec), engineFacts(ENGINE)?.powerHp ?? null, c.vehicle, 'street');
     const run = oilRun(buildEngine(spec), systemsOf(spec), c.vehicle, lap, { kind: 'integrated-dry', oilDeltaL: 0, accumulator: false, place: c.well });
     expect(run.summary.belowNeedS).toBe(0);
+  });
+});
+
+describe('a ready car of the site', () => {
+  it('is in the overview, assembled with its PDK, on the lift, in the drive and on the lap', () => {
+    expect(OVERVIEW_CARS).toContain(ID);
+    expect(missingForAssembly(car)).toBeNull();
+    const inputs = carInputs(ID);
+    expect(inputs.gearbox.spec.kind).toBe('dct');
+    expect(inputs.dct?.id).toBe(PDK);
+    expect(hasLift(ID)).toBe(true);
+    expect(hasDrive(ID)).toBe(true);
+    expect(hasCarLap(ID)).toBe(true);
+  });
+
+  it('is a donor of the car builder that drives as made, as the overview\'s own car', () => {
+    expect(DONORS.map((c) => c.id)).toContain(ID);
+    const p = evaluateBuild(factoryBuild(ID));
+    expect(p.gearboxDesign.type).toBe('dct');
+    expect(p.gearboxDesign.factory).toEqual({ gearbox: PDK });
+    expect(driveProblem(p)).toBeNull();
+    expect(driveRoute(factoryBuild(ID))).toMatchObject({ page: 'overview', path: [ID], query: { m: 'drive' } });
+  });
+
+  it('laps the oil page on its PDK, not on the stand-in box', () => {
+    expect(lapCarDrive(ID)?.gearbox.id).toBe(PDK);
+    const c = sumpCarFor(ENGINE)!;
+    const box = lapGearbox(designFromSpec(engineById(ENGINE)!), engineFacts(ENGINE)?.powerHp ?? null, c.vehicle);
+    expect(box.gearbox).toBe(PDK);
+    expect(box.gears).toBe(7);
   });
 });

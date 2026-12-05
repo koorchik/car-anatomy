@@ -42,6 +42,7 @@ function layoutText(car: CarRecord): string {
 const unverifiedName = (path: string): string =>
   ({
     years: t('роки випуску'),
+    massKg: t('маса авто'),
     massBasis: t('що саме включає маса'),
     mount: t('куди дивиться двигун'),
     'body.frontShare': t('розподіл ваги між осями'),
@@ -52,6 +53,7 @@ const unverifiedName = (path: string): string =>
     'aero.areaM2': t('площа лобової проєкції'),
     'body.trackFrontM': t('колія спереду'),
     'body.trackRearM': t('колія ззаду'),
+    'dimensions.widthM': t('ширина без дзеркал'),
     'dimensions.frontOverhangM': t('звис спереду'),
     'dimensions.rearOverhangM': t('звис ззаду'),
     'dimensions.groundClearanceM': t('дорожній просвіт'),

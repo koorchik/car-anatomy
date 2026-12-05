@@ -61,12 +61,26 @@ export class DrivePose {
         if (at) target[at.sleeve.id] = at.side * (frame.gear === lever.name ? 1 : BLOCKED_AT);
       }
     }
+    // A dual-clutch box: the gear waiting on the free side has its sleeve in too, and each clutch lights as it clamps.
+    const dct = frame.dct;
+    const waiting = dct ? this.gears.get(dct.waiting) : undefined;
+    if (waiting) {
+      for (const id of waiting.closed) {
+        const at = this.sides.get(id);
+        if (at && target[at.sleeve.id] === 0) target[at.sleeve.id] = at.side;
+      }
+    }
+    if (dct) {
+      const c = (pose.clutch ??= [0, 0]);
+      c[0] = dct.clutch[0];
+      c[1] = dct.clutch[1];
+    }
     const reach = dt / SLEEVE_TRAVEL_S;
     for (const id of this.sleeveIds) {
       const p = pose.sleeves[id]!;
       const to = target[id]!;
       // Out of the old gear before into the new one, as the interlock has it.
-      const leaving = this.sleeveIds.some((other) => other !== id && pose.sleeves[other] !== 0 && target[other] === 0);
+      const leaving = !dct && this.sleeveIds.some((other) => other !== id && pose.sleeves[other] !== 0 && target[other] === 0);
       const goal = leaving && Math.sign(to) !== Math.sign(p) ? 0 : to;
       pose.sleeves[id] = p < goal ? Math.min(goal, p + reach) : Math.max(goal, p - reach);
     }

@@ -126,6 +126,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'W16 у Civic': 'W16 in the Civic',
   'BMW M3 E30 з двигуном Civic Type R': 'BMW M3 E30 with the Civic Type R engine',
   'Civic на сліках із сухим картером': 'Civic on slicks with a dry sump',
+  '718 Cayman GT4 на сліках': '718 Cayman GT4 on slicks',
 
   // The page (src/ui/car-designer/)
   'Зібрати авто': 'Build a car',

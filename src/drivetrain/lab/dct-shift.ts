@@ -14,7 +14,7 @@
 import { DMF_DAMPER } from '../elements.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import { labEngineTorque } from '../converter-lab.ts';
-import { DctControl, type DctControlSpec, type DctPhase, type DctTuning } from '../control/dct.ts';
+import { DCT_SLEEVE_N, DctControl, type DctControlSpec, type DctPhase, type DctTuning } from '../control/dct.ts';
 import { buildCore, CRANK, DISC_HUB_MEMBER, elementIndex, gearboxDraft, gearLossDraft, launchDraft, memberIndex, mergeDrafts, type CoreDraft, type DrivetrainCore } from '../core.ts';
 import { clutchOf, elementId, reverseSide, sideOf, type DctDesc } from '../layouts/dct.ts';
 import { nullSpace, type Matrix } from '../linalg.ts';
@@ -30,8 +30,7 @@ export const DCT_WHEELS = 'wheels';
 export const KAIST_CAR = { massKg: 1600, radiusM: 0.312, wheelInertia: 1.77, halfshaftNmPerRad: 9520, halfshaftDamping: 591 } as const;
 /** The axle between the final drive and the car, kg·m² [estimate, as shift-quality.ts]. */
 const AXLE_INERTIA = 0.08;
-/** The shift actuator's push on a sleeve, N [estimate: a hydraulic piston at 20 bar on about 3 cm²]. */
-export const DCT_SLEEVE_N = 600;
+export { DCT_SLEEVE_N };
 
 export interface DctLabInput {
   desc: DctDesc;

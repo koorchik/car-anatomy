@@ -6,7 +6,9 @@
 // and the clutch torque rising over LAUNCH_RAMP_S to what the tyres can take, full load after the clutch locks, the
 // driver easing off so the driven tyres pull GRIP_TARGET of their peak; at the rev limit an upshift: the foot comes
 // off over TORQUE_RAMP_S, the clutch stays open for SHIFT_S while the engine is matched to the new gear, and the
-// torque comes back over TORQUE_RAMP_S. The dynamic driver also feels the wheels: when the
+// torque comes back over TORQUE_RAMP_S. A dual-clutch box shifts without a break: the quasi-static car takes the next
+// gear at once, the dynamic one hands the torque from one clutch to the other (control/dct.ts), asked for so early that
+// the swap's torque phase ends at the rev limit, as the box's unit plans it. The dynamic driver also feels the wheels: when the
 // driven tyres slip past their peak slip it eases off, as a driver would; a run that keeps it at that is a sign the
 // two models disagree. The protocol is ours [estimate]; the figures it gives are checked against the maker's 0–100
 // within ±25 % (drivetrain-vehicle 3).
@@ -21,7 +23,8 @@ import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-
 import { longitudinalOf, mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
-import { carVehicle, CLUTCH, CRANK, modalCore, rigidMass, type CarDrive, type CarGear } from './car-model.ts';
+import { carVehicle, CRANK, dctControlSpecOf, gearHeld, isDualClutch, modalCore, rigidMass, rollingSpeeds, type CarDrive, type CarGear } from './car-model.ts';
+import { DCT_TUNING, DctControl } from './control/dct.ts';
 import { elementIndex, memberIndex } from './core.ts';
 import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
@@ -198,8 +201,8 @@ export function runMasses(cd: CarDrive): { locked: number[]; down: number[]; bod
   const core = modalCore(cd);
   const undriven = [FL, FR, RL, RR].filter((i) => !cd.driven.includes(i));
   return {
-    locked: cd.gears.map((g) => rigidMass(cd, core, [CLUTCH, g.element])),
-    down: cd.gears.map((g) => rigidMass(cd, core, [g.element], [CRANK])),
+    locked: cd.gears.map((_, k) => rigidMass(cd, core, gearHeld(cd, k))),
+    down: cd.gears.map((_, k) => rigidMass(cd, core, gearHeld(cd, k, false), [CRANK])),
     body: drivingMassKg(cd.car) + undriven.reduce((s, i) => s + cd.wheelInertia[i]! / cd.radius[i]! ** 2, 0),
   };
 }
@@ -240,6 +243,7 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   const fz = new Float64Array(WHEELS);
   const dry = Float64Array.of(1, 1, 1, 1);
   const omegaL = launchOmega(cd);
+  const dual = isDualClutch(cd.box);
   let phase: 'launch' | 'drive' | 'lift' | 'shift' = 'launch';
   let g = 0;
   let shiftT = 0;
@@ -266,8 +270,11 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
       if (omegaIn >= omegaL) phase = 'drive';
     } else if (phase === 'drive' || phase === 'lift') {
       if (phase === 'drive' && omegaIn >= shiftOmega(cd) && g < cd.gears.length - 1) {
-        phase = 'lift';
-        liftT = t;
+        if (dual) g++;
+        else {
+          phase = 'lift';
+          liftT = t;
+        }
       }
       const ramp = phase === 'lift' ? Math.max(0, 1 - (t - liftT) / RUN.torqueRampS) : Math.min(1, (t - backT) / RUN.torqueRampS);
       const engine = forceFromInput(cd, gear, ramp * fullLoadTorque(cd.map, omegaIn), omegaIn);
@@ -302,6 +309,13 @@ export function setRolling(cd: CarDrive, veh: VehicleStep, v: number, g: CarGear
   ch.v = v;
   for (let i = 0; i < WHEELS; i++) veh.bus.omega[i] = v / cd.radius[i]!;
   const wheel = v / drivenRadius(cd);
+  if (isDualClutch(cd.box)) {
+    // Two input shafts and loose gears on two output shafts: the rigid motion of the core with the gear locked.
+    veh.solver.phiDot.set(rollingSpeeds(cd, gearHeld(cd, cd.gears.indexOf(g)), wheel));
+    veh.solver.command[elementIndex(veh.solver.core, g.clutch)] = 1;
+    veh.solver.command[elementIndex(veh.solver.core, g.element)] = RUN.sleeveN;
+    return;
+  }
   // A transaxle's output shaft turns at the case times its final drive; its states' ratios are overall already.
   const output = wheel * (cd.axle.inBox ? finalRatio(cd.box.spec)! : cd.axle.ratio);
   const input = wheel * cd.axle.ratio * g.ratio;
@@ -315,7 +329,7 @@ export function setRolling(cd: CarDrive, veh: VehicleStep, v: number, g: CarGear
     if (s === undefined) throw new Error(`setRolling: no speed for coordinate ${id}`);
     veh.solver.phiDot[k] = s;
   });
-  veh.solver.command[elementIndex(core, CLUTCH)] = 1;
+  veh.solver.command[elementIndex(core, g.clutch)] = 1;
   veh.solver.command[elementIndex(core, g.element)] = RUN.sleeveN;
 }
 
@@ -329,10 +343,15 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   const rec = new Recorder(o.sampleS ?? 0.1);
   const masses = runMasses(cd);
   const crank = memberIndex(core, CRANK);
-  const clutch = elementIndex(core, CLUTCH);
+  // The clutch first gear drives through: the one clutch, or a dual-clutch box's odd one.
+  const clutch = elementIndex(core, cd.gears[0]!.clutch);
   const E = core.elements;
   const omegaL = launchOmega(cd);
-  let phase: 'launch' | 'drive' | 'lift' | 'shift' | 'close' = 'launch';
+  const dct = isDualClutch(cd.box) ? new DctControl(dctControlSpecOf(cd, core)) : null;
+  /** The swap's torque phase ends this long after it is asked for: the box asks that much before the limit. */
+  const swapLead = DCT_TUNING.fillS + DCT_TUNING.torqueS;
+  let lastOmega = 0;
+  let phase: 'launch' | 'drive' | 'lift' | 'shift' | 'close' | 'swap' = 'launch';
   let g = 0;
   let shiftT = 0;
   let liftT = 0;
@@ -360,6 +379,8 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   });
   const sleeveN = o.sleeveN ?? RUN.sleeveN;
   s.command[elementIndex(core, cd.gears[0]!.element)] = sleeveN;
+  // A dual-clutch box has second waiting on the free side from the start.
+  if (dct && cd.gears[1]) s.command[elementIndex(core, cd.gears[1].element)] = dct.spec.sleeveN;
   while (veh.time < (o.maxS ?? 60)) {
     feel += (dt / (RUN.feelS + dt)) * (ch.ax - feel);
     feelSlip();
@@ -379,13 +400,35 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
         s.drive[crank] = Number.NaN;
         s.command[clutch] = 1;
         phase = 'drive';
+        if (dct) dct.place(s, 0, cd.gears.length > 1 ? 1 : -1);
+      }
+    } else if (phase === 'swap') {
+      // The clutches swap under full load; the engine's torque only as low as the box's cut asks, and once the
+      // oncoming clutch carries the drive (past the torque phase) as much as the tyres take through the new gear.
+      const k = dct!.phase === 'inertia' || dct!.phase === 'finish' ? g + 1 : g;
+      const carrying = cd.gears[k]!;
+      const want = easing() * Math.min(fullLoadTorque(cd.map, omegaE), inputForForce(cd, carrying, grip + (masses.locked[k]! - masses.body) * feel, wheel * overall(cd, carrying)));
+      dct!.step(s, s.memberTorque[crank]!, dt);
+      s.memberTorque[crank] = omegaE * RPM > cd.map.limitRpm ? stubTorque(cd.map, omegaE, 1) : Math.min(want, dct!.maxNm);
+      if (dct!.phase === 'engaged' && dct!.gear === g + 1) {
+        g++;
+        phase = 'drive';
+        backT = Number.NEGATIVE_INFINITY;
       }
     } else if (phase === 'drive' || phase === 'lift') {
-      if (phase === 'drive' && omegaE >= shiftOmega(cd) && g < cd.gears.length - 1) {
+      const rising = Math.max(0, (omegaE - lastOmega) / dt);
+      // Between shifts the box keeps the next gear waiting on the free side.
+      if (dct && phase === 'drive') dct.step(s, s.memberTorque[crank]!, dt);
+      if (dct && phase === 'drive' && omegaE + rising * swapLead >= shiftOmega(cd) && g < cd.gears.length - 1) {
+        dct.request(s, g + 1, s.memberTorque[crank]!);
+        phase = 'swap';
+      } else if (phase === 'drive' && omegaE >= shiftOmega(cd) && g < cd.gears.length - 1) {
         phase = 'lift';
         liftT = veh.time;
       }
-      if (phase === 'lift' && veh.time - liftT >= RUN.torqueRampS) {
+      if (phase === 'swap') {
+        // Asked for above: the swap's first step comes on the next round.
+      } else if (phase === 'lift' && veh.time - liftT >= RUN.torqueRampS) {
         phase = 'shift';
         shiftT = veh.time;
         s.memberTorque[crank] = 0;
@@ -413,6 +456,7 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
         backT = veh.time;
       }
     }
+    lastOmega = omegaE;
     o.observe?.(veh, phase, g);
     const [t0, v0, x0] = [veh.time, ch.v, ch.x];
     veh.step(dt);

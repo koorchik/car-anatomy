@@ -23,6 +23,7 @@ import { ACCUMULATOR_DEAD_L, ACCUMULATOR_L } from '../../lubrication/constants.t
 import { buildersRule } from '../../lubrication/bearings.ts';
 import { worstMoments, type OilMoment, type Phase } from '../../lubrication/events.ts';
 import type { LubeRun, LubeRunner, RiskBand } from '../../lubrication/run.ts';
+import { lapCarDrive } from '../../data/car-drive.ts';
 import { DRIVELINE, lapFor, lapGearbox, lapLevelOf, lapZeroTo100, oilRunner, setupFor, systemsWith, type OilChoice } from '../../lubrication/scenario.ts';
 import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
@@ -538,14 +539,24 @@ export class SumpPage {
       return;
     }
     const [page, ...path] = box.gearbox.split('/');
-    const href = formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: { m: 'drive' } });
+    // A dual-clutch box shifts with no break in the pull, and its page shows it on the table and in its lab: the car
+    // drives it in the overview, not in a car mode of that page.
+    const dual = lapCarDrive(this.car.carId!)?.box.spec.kind === 'dct';
+    const href = formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
     const car = this.car;
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
     // The model's figures beside the maker's: the gearbox section's standing start is tyre-limited and slower.
     const p = box.published;
     const maker = !p ? '' : p.zeroTo100S === null ? t('Виробник заявляє {kmh} км/год.', { kmh: fmt(p.vmaxKmh, 0) }) : t('Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.', { kmh: fmt(p.vmaxKmh, 0), s: fmt(p.zeroTo100S, 1) });
     const render = (zeroTo100: number | null | undefined): void => {
-      const start = zeroTo100 === undefined ? t('0–100 км/год: рахую…') : zeroTo100 === null ? '' : t('0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.', { s: fmt(zeroTo100, 1) });
+      const start =
+        zeroTo100 === undefined
+          ? t('0–100 км/год: рахую…')
+          : zeroTo100 === null
+            ? ''
+            : dual
+              ? t('0–100 км/год за {s} с: розгін з місця, як у конструкторі коробки; перемикання тут без розриву тяги.', { s: fmt(zeroTo100, 1) })
+              : t('0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.', { s: fmt(zeroTo100, 1) });
       this.gearboxNote.innerHTML = `${t('На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.', { name: box.name ?? '', gears: box.gears, href })} ${vmax} ${start} ${maker} ${level}`;
     };
     render(undefined);

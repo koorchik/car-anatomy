@@ -77,6 +77,8 @@ export interface WhineSpec {
   force: number[];
   /** The driver's clutch, an element index: the torque it passes is the gearbox's input torque. −1: none. */
   clutch: number;
+  /** A dual-clutch box: the clutch of each gear of ManualSpec.gears, in its order (the side the gear drives through). */
+  gearClutch?: number[];
   /** The gearbox input member, for the sign of the power (drive or coast). */
   input: number;
   /** The car's loudness trim (gear-trim.ts), 1 before calibration. */
@@ -87,7 +89,7 @@ export interface WhineSpec {
  * The whine data of a derived gearbox on its core: `gears` are the gear states in the order the manual control lists
  * them (car-load.ts manualSpec), each with its shift element.
  */
-export function whineSpec(box: Gearbox, core: DrivetrainCore, gears: readonly string[], clutch: number, trim: number): WhineSpec {
+export function whineSpec(box: Gearbox, core: DrivetrainCore, gears: readonly string[], clutch: number, trim: number, gearClutch?: number[]): WhineSpec {
   const teeth = new Map(box.spec.gears.map((g) => [g.id, g]));
   const meshes = box.meshes;
   const count = meshes.length;
@@ -95,6 +97,7 @@ export function whineSpec(box: Gearbox, core: DrivetrainCore, gears: readonly st
     count,
     memberA: [], memberB: [], carrier: [], teethA: [], umPerN: [], umPerNSpur: [], errorUm: [], force: [],
     clutch,
+    ...(gearClutch && gearClutch.some((c) => c !== clutch) ? { gearClutch } : {}),
     input: memberIndex(core, box.spec.input),
     trim,
   };
@@ -157,7 +160,8 @@ export class GearWhine {
   update(s: DrivetrainSolver, gear: number): MeshWhine {
     const sp = this.spec;
     const out = this.out;
-    const inputNm = sp.clutch >= 0 ? -s.torque[sp.clutch]! : 0;
+    const clutch = gear >= 0 && sp.gearClutch ? sp.gearClutch[gear]! : sp.clutch;
+    const inputNm = clutch >= 0 ? -s.torque[clutch]! : 0;
     const power = inputNm * s.memberSpeed(sp.input);
     if (Math.abs(inputNm) > COAST_DEADBAND) out.coast = power < 0 ? 1 : 0;
     const perN = this.spur ? sp.umPerNSpur : sp.umPerN;

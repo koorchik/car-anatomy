@@ -102,8 +102,8 @@ describe('the oil page and the gearbox page', () => {
   };
   const geared = SUMP_CARS.filter((c) => c.car && lapCarDrive(c.car)).map((c) => c.car!);
 
-  it('drive the Civic Type R FK8 and the 911 Carrera T on their real gearboxes and the other cars on the stand-in box', () => {
-    expect(geared).toEqual(['civic-type-r-fk8', 'porsche-911-carrera-t-992']);
+  it('drive the Civic Type R FK8, the 911 Carrera T and the 718 Cayman GT4 (its PDK) on their real gearboxes and the other cars on the stand-in box', () => {
+    expect([...geared].sort()).toEqual(['civic-type-r-fk8', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992']);
     for (const c of SUMP_CARS) {
       const box = lapGearbox(page(c.car!).design, page(c.car!).hp, c.vehicle);
       expect(box.gearbox, c.car).toBe(geared.includes(c.car!) ? driveCarById(c.car!)!.gearbox : null);

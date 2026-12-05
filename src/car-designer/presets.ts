@@ -1,4 +1,5 @@
-// Starting points of the car builder: every donor as made, and a few deliberately odd builds from the plan. The plan's
+// Starting points of the car builder: every donor as made, a few deliberately odd builds from the plan, and the 718
+// Cayman GT4 on slicks for a track day. The plan's
 // Russian saloon with a Civic Type R engine is a BMW M3 E30 with one (the build order's A1: no Russian cars).
 
 import { t } from '../i18n/t.ts';
@@ -34,6 +35,12 @@ export function oddPresets(): BuildPreset[] {
       id: 'civic-slicks-dry',
       name: t('Civic на сліках із сухим картером'),
       build: resolveBuild({ donor: 'civic-type-r-fk8', tyre: { id: 'slick', size: '245/30 R20' }, lubrication: { sump: 'dry', oilL: 7 } }),
+    },
+    {
+      // The GT4 on a track day: slicks on its 295/30 R20 rears, its own integrated dry sump and its PDK.
+      id: 'gt4-slicks',
+      name: t('718 Cayman GT4 на сліках'),
+      build: resolveBuild({ donor: 'porsche-718-cayman-gt4', tyre: { id: 'slick', size: '295/30 R20' } }),
     },
   ];
 }

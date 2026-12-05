@@ -9,7 +9,7 @@
 
 import { torqueMapFor } from '../designer/torque-map.ts';
 import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
-import type { CarDrive } from '../drivetrain/car-model.ts';
+import { isDualClutch, type CarDrive } from '../drivetrain/car-model.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import { launchOmega, runMasses, slipFor } from '../drivetrain/runs.ts';
@@ -70,7 +70,10 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const spec: VehicleLoadSpec = {
     ...base0,
     chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: cd.tyre, radius: Array.from(cd.radius) } },
-    launch: { driven: [cd.driven[0], cd.driven[1]], axleRatio: cd.axle.ratio, gears, launchOmega: launchOmega(cd), peakSlip: slipFor(cd, Number.POSITIVE_INFINITY, staticLoad) },
+    launch: {
+      driven: [cd.driven[0], cd.driven[1]], axleRatio: cd.axle.ratio, gears, launchOmega: launchOmega(cd), peakSlip: slipFor(cd, Number.POSITIVE_INFINITY, staticLoad),
+      ...(isDualClutch(cd.box) ? { powerShift: true } : {}),
+    },
   };
   return { build: perf.build, perf, engine: perf.engine.engine, map: cd.map, cd, spec };
 }

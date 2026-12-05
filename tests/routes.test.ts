@@ -211,7 +211,7 @@ describe('routes', () => {
       expect(overviewCarId(route.path), id).toBe(id);
       expect(CAR_LIST.some((car) => car.id === id), id).toBe(true);
     }
-    for (const hash of ['#/car', '#/car/no-such-car', '#/car/porsche-718-cayman-gt4', '#/car/__proto__']) {
+    for (const hash of ['#/car', '#/car/no-such-car', '#/car/toyota-gr-supra-a90', '#/car/__proto__']) {
       const route = parseRoute(hash);
       expect(sectionEntry(route).id, hash).toBe('car');
       expect(overviewCarId(route.path), hash).toBe(DEFAULT_CAR);

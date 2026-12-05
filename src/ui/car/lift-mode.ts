@@ -308,6 +308,12 @@ export class LiftMode {
     this.clutchKey = this.clutchPointer = false;
     this.clutchValue = 0;
     this.clutchSent = this.clutchFilled = -1;
+    // A dual-clutch box has no clutch pedal: its unit works both clutches (control/dct-car.ts).
+    const dual = !!spec.control.dct;
+    this.$('lift-clutch').hidden = dual;
+    this.$('lift-auto-clutch').hidden = dual;
+    // On the lift the undriven wheels stand, so the box's map reads no road speed: the visitor's gear buttons shift (M).
+    if (dual) drive.loadCommand({ kind: 'vehicle', action: 'dctAuto', on: false });
     this.drawAutoClutch();
     this.wasRunning = this.stopAsked = false;
     this.note = '';
@@ -378,7 +384,7 @@ export class LiftMode {
 
   /** The auto clutch on or off; taken off, the driver's clutch starts where the auto clutch had it, so it does not slam. */
   private setAutoClutch(on: boolean): void {
-    if (!this.spec || on === this.autoClutch) return;
+    if (!this.spec || this.spec.control.dct || on === this.autoClutch) return;
     if (!on) {
       const f = this.drive?.snapshot().vehicle;
       this.clutchValue = Math.max(this.clutchValue, f ? clampPedal(f.clutch) : 0);
@@ -396,6 +402,7 @@ export class LiftMode {
 
   /** The driver's foot on the clutch, by the key or the pointer: the auto clutch lets go of it. */
   private holdClutch(on: boolean, by: 'key' | 'pointer'): void {
+    if (this.spec?.control.dct) return;
     if (on) this.setAutoClutch(false);
     if (by === 'key') this.clutchKey = on;
     else this.clutchPointer = on;
@@ -564,6 +571,7 @@ export class LiftMode {
     shown.angles = view.angles;
     shown.sleeves = pose.sleeves;
     shown.meshPower = pose.meshPower;
+    if (pose.clutch) shown.clutch = pose.clutch;
     frame.gearbox = shown;
     // In place: the axles copy the values, and a frame of the lift allocates nothing for them.
     const { front, rear } = frame.chassis;

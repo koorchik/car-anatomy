@@ -58,6 +58,8 @@ import { AwdModel, CENTRE_AHEAD_MM, type AwdFrame } from '../gearbox/awd-model.t
 import { AxleModel, type AxleFrame } from '../gearbox/axle-model.ts';
 import { GearboxModel, type GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
+import { DctModel } from '../gearbox/dct-model.ts';
+import type { DctDesc } from '../../drivetrain/layouts/dct.ts';
 import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
 import { HIGHLIGHT, POWER } from '../palette.ts';
 import type { PartInfo } from '../parts-info.ts';
@@ -170,6 +172,8 @@ export interface CarInputs {
   chassis: CarChassis;
   /** The left inner joint of the driven axle's halfshafts (DriveCar.driveline.diffOutputs). */
   joint: Vec3;
+  /** A dual-clutch box's description (layouts/dct.ts), which its 3D draws from beside the derived box. */
+  dct?: DctDesc;
 }
 
 /** The device of the differential page's axle that stands for a car's own differential. */
@@ -178,8 +182,11 @@ const deviceOf = (drive: DriveCar): DiffDevice => {
   return kind === 'plate' || kind === 'locked' ? kind : kind === 'helical' || kind === 'torsen' ? 'helical' : 'open';
 };
 
+/** A box with its final drive in its own case: a transaxle, or a dual-clutch box (its crown wheel behind the clutches). */
+export const finalDriveInBox = (spec: Gearbox['spec']): boolean => !!spec.finalDrive || spec.kind === 'dct';
+
 /** A car whose gearbox leaves its final drive to a separate axle behind a propshaft (stage C8a). */
-export const hasPropshaft = (gearbox: Gearbox): boolean => !gearbox.spec.finalDrive;
+export const hasPropshaft = (gearbox: Gearbox): boolean => !finalDriveInBox(gearbox.spec);
 
 /** The AWD record of a four-wheel-drive car the overview assembles (stage C8b). */
 const awdOf = (car: CarRecord): AwdCar | undefined => (car.drive === 'awd' ? awdCarById(car.id) : undefined);
@@ -210,9 +217,10 @@ export function missingForAssembly(car: CarRecord): string | null {
   if (!spec) return 'its engine';
   if (spec.layout.kind === 'wankel') return 'a piston engine';
   const box = gearboxSpec(gearboxById(car.gearbox)!);
-  if (!box.finalDrive && !(box.kind === 'layshaft' && driveline.propshaft && driveline.diffOutputs.rear)) {
-    return 'a transaxle, or a layshaft gearbox with a propshaft to a rear axle';
+  if (!finalDriveInBox(box) && !(box.kind === 'layshaft' && driveline.propshaft && driveline.diffOutputs.rear)) {
+    return 'a transaxle or a dual-clutch box, or a layshaft gearbox with a propshaft to a rear axle';
   }
+  if (box.kind === 'dct' && car.drive === 'awd') return 'four-wheel drive behind a dual-clutch box';
   // Four-wheel drive as the WRX STI has it: a longitudinal transaxle with the front final drive, a centre differential
   // behind it and a propshaft to the rear axle (a transfer case or a coupling is drawn on the awd page only).
   if (car.drive === 'awd') {
@@ -233,10 +241,12 @@ export function carInputs(carId: string, engine?: Engine): CarInputs {
   const missing = missingForAssembly(car);
   if (missing) throw new Error(`${car.id} cannot be assembled yet: it has no ${missing}`);
   const driveline = drivelineOf(car)!;
+  const record = gearboxById(car.gearbox!)!;
   return {
     car,
     engine: engine ?? buildEngine(engineById(car.engine)!),
-    gearbox: buildGearbox(gearboxSpec(gearboxById(car.gearbox!)!)),
+    gearbox: buildGearbox(gearboxSpec(record)),
+    ...(record.layout.kind === 'dct' ? { dct: record.layout.desc } : {}),
     chassis: carChassis(car, CHASSIS_CARS[car.id]!, driveline.diffOutputs),
     joint: (driveline.diffOutputs.front ?? driveline.diffOutputs.rear)!,
   };
@@ -253,7 +263,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
   readonly car: CarRecord;
   readonly engine: Engine;
   readonly engineModel: PistonEngineModel;
-  readonly gearboxModel: TransaxleModel | GearboxModel;
+  readonly gearboxModel: TransaxleModel | GearboxModel | DctModel;
   /** The rear axle with its propshaft, for a gearbox without a final drive; null for a transaxle. */
   readonly axleModel: AxleModel | null;
   /** The gearbox output's member: it turns the propshaft. */
@@ -297,7 +307,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
   readonly detail = new CarDetail(this.group);
 
   constructor(inputs: CarInputs) {
-    const { car, engine, gearbox, chassis, joint } = inputs;
+    const { car, engine, gearbox, chassis, joint, dct } = inputs;
     this.car = car;
     this.engine = engine;
     const packaging = car.packaging!;
@@ -306,9 +316,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.engineModel = new PistonEngineModel(engine);
     // The gearbox is a hand's width across in a car several metres long: its teeth are cut at the low detail.
     const propshaft = hasPropshaft(gearbox);
+    if (gearbox.spec.kind === 'dct' && !dct) throw new Error(`${car.id}: a dual-clutch box needs its description to be drawn`);
     this.gearboxModel = propshaft
       ? new GearboxModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), quality: 'low' })
-      : new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs: transaxleStubs(car, engine, gearbox.spec, joint), quality: 'low' });
+      : dct
+        ? new DctModel(gearbox, dct, { stubs: transaxleStubs(car, engine, gearbox.spec, joint), quality: 'low' })
+        : new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs: transaxleStubs(car, engine, gearbox.spec, joint), quality: 'low' });
     this.outputIndex = gearbox.members.indexOf(gearbox.spec.output);
     const toMetres = new THREE.Matrix4().makeScale(0.1, 0.1, 0.1);
     const mount = new THREE.Matrix4().fromArray(mountMatrix(car.mount, packaging, crankFrontZMm(engine) / 1000));

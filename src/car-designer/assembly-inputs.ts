@@ -13,7 +13,7 @@ import { gearboxById } from '../data/gearboxes.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import { buildGearbox } from '../drivetrain/topology.ts';
 import { designBuild, geometryKey as gearboxGeometryKey } from '../gearbox-designer/to-spec.ts';
-import { carInputs, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
+import { carInputs, finalDriveInBox, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
 import { carChassis } from '../suspension/car-chassis.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { transaxleSwapJoint } from '../vehicle/gearbox-place.ts';
@@ -46,7 +46,10 @@ export function assemblyInputs(p: CarPerformance): CarInputs | null {
   if (assemblyGap(p)) return null;
   const donor = p.donor;
   const drive = DRIVE_CARS[donor.id]!;
-  const gearbox = ownBox(p) ? buildGearbox(gearboxSpec(gearboxById(donor.gearbox!)!)) : designBuild(p.gearboxDesign).box;
+  const record = gearboxById(donor.gearbox!)!;
+  const design = ownBox(p) ? null : designBuild(p.gearboxDesign);
+  const gearbox = design ? design.box : buildGearbox(gearboxSpec(record));
+  const layout = design ? design.layout : record.layout;
   const own = drive.driveline.diffOutputs;
   const axle = own.front ? 'front' : 'rear';
   // The halfshafts start where this gearbox behind this engine puts its differential's stubs: another engine or box
@@ -54,11 +57,12 @@ export function assemblyInputs(p: CarPerformance): CarInputs | null {
   // without a final drive (the E30's): its rear axle stays put and the propshaft reaches the moved gearbox.
   const asMade = p.engine.catalogueId === donor.engine && !p.build.lubrication && ownBox(p);
   const car = lowered(p);
-  const joint = asMade || !gearbox.spec.finalDrive ? own[axle]! : transaxleSwapJoint(car, p.engine.engine, gearbox.spec);
+  const joint = asMade || !finalDriveInBox(gearbox.spec) ? own[axle]! : transaxleSwapJoint(car, p.engine.engine, gearbox.spec);
   return {
     car,
     engine: p.engine.engine,
     gearbox,
+    ...(layout.kind === 'dct' ? { dct: layout.desc } : {}),
     chassis: carChassis(car, CHASSIS_CARS[donor.id]!, { [axle]: joint }),
     joint,
   };
