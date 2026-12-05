@@ -89,7 +89,7 @@ export class Shell {
     this.sections = sections;
     document.documentElement.lang = locale;
     document.title = t('Анатомія авто');
-    document.querySelector('meta[name="description"]')?.setAttribute('content', t('Інтерактивна база знань про будову автомобіля: 3D-моделі двигунів, які можна крутити, запускати і слухати.'));
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t('Інтерактивна база знань про будову автомобіля: ціле авто в рентгені, двигуни, коробки передач і підвіски в 3D. Моделі можна крутити, заводити й слухати, а в конструкторах зібрати власні.'));
     root.innerHTML = skeletonHtml();
     const { slots, elements } = skeletonOf(root);
     this.elements = elements;
@@ -198,6 +198,13 @@ export class Shell {
     this.loaded.set(section.id, Promise.resolve(section));
     this.show(section);
     new ResizeObserver(() => this.relayout()).observe(this.root);
+    // On a phone the scale bar stands under the page's title block, whose height each page's buttons, cars and chips
+    // decide (a variant list, the way back to the car, a row of demonstrations): a fixed place crossed them.
+    const title = this.root.querySelector<HTMLElement>('.engine-name');
+    if (title) {
+      const css = document.documentElement.style;
+      new ResizeObserver(() => css.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`)).observe(title);
+    }
     this.relayout();
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
@@ -298,13 +305,15 @@ export class Shell {
   private lose(route: Route): void {
     this.route = route;
     this.mark(route);
+    if (!this.away) {
+      this.away = true;
+      this.showHelp(false);
+      this.context.slots.table.open(false);
+      this.shown?.leave(route);
+      this.audio.release();
+    }
+    // After the page under it has left: a page gives back the tab's title it borrowed as it leaves.
     this.lost.show(route, this.menu.items);
-    if (this.away) return;
-    this.away = true;
-    this.showHelp(false);
-    this.context.slots.table.open(false);
-    this.shown?.leave(route);
-    this.audio.release();
   }
 
   /** The menu and the body's attributes follow the address, before the section draws the page. */

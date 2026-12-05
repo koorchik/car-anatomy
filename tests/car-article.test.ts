@@ -1,11 +1,13 @@
 // The overview's words about a car (stage C1d): the article's «Як ще буває» leads from each overview car to every other
 // one with another layout, the «Не звірено» line names every unverified field in words instead of printing the
-// record's path, and a system card marks a figure the record could not verify as an estimate.
+// record's path, a system card marks a figure the record could not verify as an estimate, and the oil card says where
+// the pump draws from in the car's own sump.
 
 import { describe, expect, it, vi } from 'vitest';
 import { carById } from '../src/data/cars.ts';
 import { pageIndex } from '../src/vehicle/links.ts';
 import { carArticleHtml } from '../src/ui/car/article.ts';
+import { systemsOf } from '../src/engine/systems-spec.ts';
 import { summaryLine } from '../src/ui/car/markup.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 
@@ -39,6 +41,14 @@ describe('the article beside the overview', () => {
     const verify = carArticleHtml(car, NO_PAGES).match(/<p class="verify">([^<]*)<\/p>/)?.[1] ?? '';
     expect(verify).not.toBe('');
     for (const path of car.unverified) expect(verify, path).not.toContain(path);
+  });
+
+  it.each(OVERVIEW_CARS)('%s: tells the sources apart when several come from one site', (id) => {
+    const car = carById(id)!;
+    const line = carArticleHtml(car, NO_PAGES).split('Джерела: ')[1] ?? '';
+    const names = [...line.matchAll(/rel="noopener">([^<]*)<\/a>/g)].map((m) => m[1]);
+    expect(names.length, id).toBe(car.sources.length);
+    expect(new Set(names).size, id).toBe(names.length);
   });
 });
 
@@ -78,5 +88,17 @@ describe('the M3 E30 behind its propshaft (stage C8a)', () => {
     expect(cards.body.rows.find(([k]) => k.startsWith('Моменти інерції'))![1]).toContain('(оцінка)');
     expect(carArticleHtml(car, NO_PAGES)).toContain('BMW 325i (E30), 1986');
     expect(cards['rear-suspension'].kind).toBe('косі важелі');
+  });
+});
+
+describe('the oil card', () => {
+  // A dry sump's pressure pump draws from a tank or a deaeration chamber, not through a pickup in the pan under the crank.
+  it.each(OVERVIEW_CARS)('%s: says where the pump takes the oil from for its own sump', (id) => {
+    const car = carById(id)!;
+    const assembly = new CarAssembly(carInputs(id));
+    const text = systemCards(car, assembly).oil.text;
+    const sump = systemsOf(assembly.engine.spec).sump;
+    if (sump === 'wet' || sump === 'baffled') expect(text, id).toContain('забірник');
+    else expect(text, id).toContain('насос тиску');
   });
 });

@@ -109,6 +109,8 @@ export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
       failure: t('Зчеплення ковзає й горить на повному газу.'),
     },
   ];
+  // A dog box has no synchroniser to judge.
+  if (!Number.isFinite(perf.synchro.blocking)) items.splice(items.findIndex((i) => i.id === 'synchro'), 1);
   const fatal = items.filter((i) => i.load > i.fatalAt);
   const worst = fatal[0] ?? items.reduce((w, i) => (i.load > w.load ? i : w), items[0]!);
   const starts = startsAt(weakest.bending);

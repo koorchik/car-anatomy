@@ -112,6 +112,30 @@ describe('ratios from teeth', () => {
     }
   });
 
+  // Stage K16b: the boxes of the four-wheel-drive page. The STI's third and fourth and the GR Yaris's third are the
+  // nearest pairs a 15–35° helix allows (the records' notes), so every figure holds to 0.001, reverse to the pair found.
+  it.each([
+    ['subaru-ty856', 0.001],
+    ['toyota-h151f', 0.001],
+    ['toyota-gr-yaris-6mt', 0.001],
+  ] as const)('%s (awd page): the overall ratios from the teeth match the published ones', (id, tol) => {
+    const record = gearboxById(id)!;
+    const box = buildGearbox(gearboxSpec(record));
+    const p = record.published;
+    const final = finalRatio(box.spec) ?? 1;
+    if (p.finalDrive !== undefined) expect(Math.abs(final - p.finalDrive)).toBeLessThan(tol);
+    // A speed on the second output shaft is toothed for its overall ratio over the first final drive.
+    const own = (speed: number | 'R'): number => (p.secondFinalDrive?.speeds.includes(speed) ? p.secondFinalDrive.ratio / p.finalDrive! : 1);
+    p.ratios.forEach((r, i) => {
+      const s = stateByName(box, String(i + 1));
+      const ratio = Math.abs(finalRatio(box.spec) ? speedRatio(box, s)! : s.ratio!);
+      expect(Math.abs(ratio - r * own(i + 1)), `${id} ${i + 1}`).toBeLessThan(tol);
+    });
+    const rev = stateByName(box, 'R');
+    const revRatio = Math.abs(finalRatio(box.spec) ? speedRatio(box, rev)! : rev.ratio!);
+    expect(Math.abs(revRatio - p.reverse! * own('R')), `${id} R`).toBeLessThan(0.0015);
+  });
+
   it('TR-6060 MZ6: first gear 2.9655 from the real teeth 29/38 and 19/43', () => {
     const first = stateByName(mz6, '1').ratio!;
     expect(first).toBeCloseTo((38 * 43) / (29 * 19), 12);

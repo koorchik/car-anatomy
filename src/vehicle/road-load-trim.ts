@@ -12,5 +12,6 @@ export const ROAD_LOAD_TRIM: RoadLoadTrim = {
     'bmw-m3-e46': { rule: 'brochure', cdA: 0.7216 },
     'porsche-718-cayman-gt4': { rule: 'brochure', cdA: 0.7187 },
     'porsche-cayman-s-981': { rule: 'vmax', cdA: 0.6035 },
+    'toyota-gr-yaris': { rule: 'brochure', cdA: 0.8284 },
   },
 };

@@ -277,6 +277,18 @@
   margin: 0;
 }
 
+.sheet-home {
+  display: block;
+  /* A finger's height to tap, as the sheet's other links have. */
+  padding: 10px 0;
+  margin: -10px 0 0;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--bone-dim);
+  text-decoration: none;
+}
+
 .sheet-back {
   display: inline-block;
   margin: 4px 0 14px;
@@ -1137,9 +1149,9 @@ input[type='range']::-moz-range-thumb {
 
 @media (max-width: 860px) {
 
-  /* Above the view buttons, whose row is full on a phone. */
+  /* Above the view buttons, whose row is full on a phone: under the title block, whose bottom the shell measures. */
   .scale-bar {
-    top: 176px;
+    top: calc(var(--title-bottom, 166px) + 10px);
     bottom: auto;
   }
 }

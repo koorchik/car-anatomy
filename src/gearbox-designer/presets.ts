@@ -1,5 +1,7 @@
-// Starting points of the gearbox designer: a copy of every catalogue gearbox that sits in a car of the site, and a few
-// deliberately odd boxes from the plan (a straight-cut racing box, ten speeds, a single cone on first).
+// Starting points of the gearbox designer: a copy of every catalogue gearbox that sits in a car of the site, boxes
+// with a real box's published ratios whose teeth the designer picks (Porsche's PDK, stage K10b), and a few
+// deliberately odd boxes from the plan (a straight-cut racing box, ten speeds, a single cone on first) with a
+// front-drive dual-clutch box and a racing dog box of the designer's own.
 //
 // A copy keeps the record's teeth as pairs set by hand, so it is the catalogue box tooth for tooth, and the record's
 // car as its car: the same engine, mass, tyre and road load (drivetrain-vehicle 7 drives both). Its ladder is fitted
@@ -19,8 +21,9 @@ import { t } from '../i18n/t.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { AIR_DENSITY, G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
-import { drivenSize, resolveGearboxDesign } from './constraints.ts';
-import { DEFAULT_GEARBOX_DESIGN, ladder, type GearboxDesign, type GearboxType, type PairSetting } from './design.ts';
+import { DCT_CARS } from '../data/gearboxes/dct.ts';
+import { drivenSize, resolveGearboxDesign, typeStart } from './constraints.ts';
+import { axleOutside, DEFAULT_GEARBOX_DESIGN, GEAR_COUNTS, ladder, type GearboxDesign, type GearboxType, type PairSetting } from './design.ts';
 
 /** Porsche's US specifications give the 911 Carrera T's manual a 9.0 in (229 mm) clutch; the others take the core's 228 mm. */
 const PUBLISHED_CLUTCH_MM: Readonly<Record<string, number>> = { 'porsche-911-carrera-t-992': 229 };
@@ -54,8 +57,9 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
   if (layout.kind === 'planetary') throw new Error(`${record.id}: the designer has no planetary type`);
   if (layout.kind === 'power-split') throw new Error(`${record.id}: the designer has no power-split type`);
   if (layout.kind === 'cvt') throw new Error(`${record.id}: the designer has no CVT type`);
-  if (layout.kind === 'sequential') throw new Error(`${record.id}: the designer's dog box comes with stage K10b`);
-  if (layout.kind === 'dct') throw new Error(`${record.id}: the designer has no dual-clutch type yet (stage K10b)`);
+  // Neither sits in a car of the site: the dog box is a motorcycle's, a dual-clutch box comes in through its ratios.
+  if (layout.kind === 'sequential') throw new Error(`${record.id}: a motorcycle's dog box sits in no car`);
+  if (layout.kind === 'dct') throw new Error(`${record.id}: a dual-clutch record comes in through publishedRatioPresets`);
   const alpha = layout.desc.pressureAngle;
   const a = layout.desc.centreMm;
   const pair = (p: { teeth: [number, number]; module: number; faceWidth: number; shift?: [number, number] }): PairSetting => ({
@@ -132,6 +136,10 @@ export interface GearboxPreset {
   id: string;
   name: string;
   design: GearboxDesign;
+  /** The catalogue record whose published figures the preset follows, when it is not a copy (scripts/gearbox-table.ts). */
+  record?: string;
+  /** What in it is published and what is not, shown under the presets while the design is the preset's. */
+  note?: string;
 }
 
 /** Copies of the catalogue: every gearbox record that sits in a car of the site. */
@@ -144,23 +152,82 @@ export const catalogueGearboxPresets = (): GearboxPreset[] =>
 /**
  * Moves a design to another type with what that type usually has: a layshaft box drives the rear wheels through a
  * propshaft and may have a direct gear; a transaxle has neither, and its final drive's module is a crown wheel's on a
- * rear-wheel-drive car. Hand-set teeth belong to the old shafts and go back to the picker.
+ * rear-wheel-drive car; a dual-clutch box has six to eight speeds and two wet clutches; a dog box four to six speeds, a
+ * propshaft to the rear axle and spur pairs. Hand-set teeth belong to the old shafts and go back to the picker.
  */
 export function withGearboxType(d: GearboxDesign, type: GearboxType): GearboxDesign {
-  const drive = type === 'layshaft' ? 'rwd' : d.drive;
+  const drive = axleOutside(type) ? 'rwd' : d.drive;
+  const counts = GEAR_COUNTS[type];
+  const n = Math.min(counts.max, Math.max(counts.min, d.gears));
+  const start = typeStart(type, drive);
+  const mainModule: Record<GearboxType, number> = { layshaft: 2, transaxle: drive === 'rwd' ? 6.5 : 2.5, dct: drive === 'rwd' ? 3.5 : 2.5, dog: d.mainModule };
   return resolveGearboxDesign({
     ...d,
+    // A catalogue copy's name ("box · car") names the box of the old type.
+    name: d.factory || d.name.includes(' · ') ? '' : d.name,
     type,
     drive,
-    directGear: type === 'layshaft' ? (d.topRatio >= 0.999 ? d.gears : 0) : 0,
-    pairs: d.pairs.map(() => null),
+    gears: n,
+    ratios: Array(n).fill(null),
+    directGear: type === 'layshaft' ? (d.topRatio >= 0.999 ? n : 0) : 0,
+    pairs: Array(n).fill(null),
+    cones: Array.from({ length: n }, (_, i) => d.cones[i] ?? 1),
     mainPair: null,
     reverse: null,
     finalPair: null,
-    mainModule: type === 'transaxle' && drive === 'rwd' ? 6.5 : type === 'transaxle' ? 2.5 : 2,
+    mainModule: mainModule[type],
+    // Out of a dual-clutch box comes the starting design's dry clutch; into one, its wet packs.
+    clutch: type === 'dct' ? 'wet' : d.type === 'dct' ? DEFAULT_GEARBOX_DESIGN.clutch : d.clutch,
+    // A dog box comes with straight-cut teeth; out of one, the helix of its type's start.
+    helix: d.type === 'dog' && type !== 'dog' ? start.helix : d.helix,
     tyreSize: drivenSize(d.car, drive),
     factory: null,
   });
+}
+
+/**
+ * Boxes with a real box's published ratios in the car it sits in. Porsche's eight-speed PDK of the 911 Carrera T
+ * (992): its ratios, reverse, final drive and K1's 8.7 in (221 mm) clutch are Porsche's (src/data/gearboxes/dct.ts,
+ * primary). First to fourth keep the record's reconstructed teeth at its first output shaft's 82 mm; the designer
+ * picks the rest at the same centre (the record has 78 mm for the second shaft, which the designer does not have), and
+ * lays the box out by its own rules (dct-layout.ts). The car is the site's 911 Carrera T record, whose mass is the
+ * manual car's: the PDK car's extra weight is not in it. Not a copy of the record, so no factory figures.
+ */
+export function publishedRatioPresets(): GearboxPreset[] {
+  const pdk = ALL_GEARBOXES.find((g) => g.id === 'dct')!;
+  const car = DCT_CARS['dct']!;
+  const manual = ALL_GEARBOXES.find((g) => g.car === car.car && g.layout.kind === 'transaxle')!;
+  const body = designFromRecord(manual);
+  const ratios = pdk.published.ratios;
+  const desc = pdk.layout.kind === 'dct' ? pdk.layout.desc : null;
+  if (!desc) throw new Error('the dct record is a dual-clutch box');
+  const name = `${pdk.name} · ${CARS[car.car!]!.name}`;
+  const d: GearboxDesign = {
+    ...withGearboxType(body, 'dct'),
+    name,
+    gears: ratios.length,
+    firstRatio: ratios[0]!,
+    topRatio: ratios[ratios.length - 1]!,
+    ratios: [...ratios],
+    pairs: desc.speeds.map((p, i) => (i < 4 ? { teeth: [p.teeth[0], p.teeth[1]], module: p.module, faceWidth: p.faceWidth, shift: p.shift ? [p.shift[0], p.shift[1]] : [0, 0] } : null)),
+    cones: desc.speeds.map((p) => p.cones ?? 1),
+    reverseRatio: pdk.published.reverse!,
+    finalDrive: pdk.published.finalDrive!,
+    engine: car.engine,
+    // The upper speeds' module and width as the record's 2-2.25 mm pairs; the crown wheel's module as the record's.
+    module: 2.25,
+    lowModule: desc.speeds[0]!.module,
+    mainModule: desc.final.module,
+    faceWidth: 18,
+    centreMm: desc.outputs[0]!.centreMm,
+    clutchMm: car.clutchMm![0],
+    // The record's reconstructed clamp of K1 (src/data/gearboxes/dct.ts).
+    clampN: 7100,
+    factory: null,
+  };
+  d.progression = fitProgression(d, ratios);
+  const note = t('Числа передач, задній хід, головна передача й діаметр зовнішнього зчеплення — опубліковані Porsche. Зубці 1–4-ї передач реконструйовано, решту підібрав конструктор, а маса авто взята з версії з механічною коробкою.');
+  return [{ id: 'pdk-992', name, design: resolveGearboxDesign(d), record: pdk.id, note }];
 }
 
 /** The odd boxes of the plan. Their numbers are the designer's own, not a real car's. */
@@ -182,6 +249,27 @@ export function oddGearboxPresets(): GearboxPreset[] {
       id: 'ten-speed',
       name: t('Десять передач'),
       design: generic({ name: t('Десять передач'), firstRatio: 5, topRatio: 0.75, directGear: 0, progression: 0.3, centreMm: 84 }, 10),
+    },
+    {
+      // A dual-clutch box beside a transverse engine: seven speeds on two output shafts, a pinion on each driving one
+      // ring gear, as VW's boxes do; the numbers are the designer's.
+      id: 'dct-fwd',
+      name: t('Два зчеплення, передній привід'),
+      design: resolveGearboxDesign({
+        ...withGearboxType(civicCar, 'dct'), name: t('Два зчеплення, передній привід'), gears: 7, ratios: Array(7).fill(null), pairs: Array(7).fill(null),
+        firstRatio: 3.6, topRatio: 0.75, progression: 0.45, finalDrive: 4.1, module: 2.5, lowModule: 3, mainModule: 2.5, faceWidth: 20, centreMm: 84,
+        clutchMm: 210, clampN: 6500, cones: [3, 3, 2, 2, 1, 1, 1],
+      }),
+    },
+    {
+      // A racing dog box: few big dogs with a wide free angle, straight-cut teeth on a coarse module, close ratios, flat
+      // shifts with the ignition cut (research §5); the numbers are the designer's.
+      id: 'dog-race',
+      name: t('Кулачкова гоночна'),
+      design: resolveGearboxDesign({
+        ...withGearboxType(D, 'dog'), name: t('Кулачкова гоночна'), gears: 6, ratios: Array(6).fill(null), pairs: Array(6).fill(null), cones: Array(6).fill(1),
+        firstRatio: 2.6, topRatio: 1, progression: 0.5, finalDrive: 4.1, module: 2.75, faceWidth: 22, centreMm: 86, dogs: 5, dogBacklashDeg: 30,
+      }),
     },
     {
       // Triple cones where the speed gaps are widest, as on the DQ250's 1–3 (research §4.1), but a single one on first:

@@ -213,20 +213,48 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   // Demonstration 16, first half: why a dual-mass flywheel (stage K18a).
   'Навіщо двомасовий маховик': 'Why a dual-mass flywheel',
   'З демпфером у диску': 'With the disc damper',
-  'Холості {idle} об/хв, нейтраль, зчеплення відпущене. Спалах кожні {deg}° колінвала, {hz} Гц: він підганяє колінвал, а стиснення в наступному циліндрі гальмує. Пружини диска зчеплення жорсткі: власна частота {mode} Гц вища за частоту спалахів, тож первинний вал повторює ривки й навіть підсилює їх. На графіку модель цього авто, два цикли двигуна.':
-    'Idle at {idle} rpm, neutral, the clutch up. A firing every {deg}° of the crankshaft, {hz} Hz: it speeds the crankshaft up, and the compression in the next cylinder slows it down. The clutch disc\'s springs are stiff: the natural frequency of {mode} Hz is above the firing frequency, so the input shaft follows the jerks and even magnifies them. The chart is this car\'s model, two engine cycles.',
-  'Колінвал: ±{crank} об/хв (±{deg}°), первинний вал: ±{input} об/хв. Від таких ривків вільні шестерні б’ються в зазорах, і коробка деренчить.':
-    'Crankshaft: ±{crank} rpm (±{deg}°), input shaft: ±{input} rpm. Jerks like these knock the loose gears about in their backlash, and the transmission rattles.',
+  'Холості {idle} об/хв, нейтраль, зчеплення відпущене. Спалах кожні {deg}° колінвала, {hz} Гц: він підганяє колінвал, а стиснення в наступному циліндрі гальмує. Пружини диска зчеплення жорсткі: власна частота {mode} Гц вища за частоту спалахів, тож первинний вал повторює ривки й навіть підсилює їх. Послухайте: вільні шестерні б’ються в зазорах, і коробка деренчить. На графіку модель цього авто, два цикли двигуна.':
+    'Idle at {idle} rpm, neutral, the clutch up. A firing every {deg}° of the crankshaft, {hz} Hz: it speeds the crankshaft up, and the compression in the next cylinder slows it down. The clutch disc\'s springs are stiff: the natural frequency of {mode} Hz is above the firing frequency, so the input shaft follows the jerks and even magnifies them. Listen: the loose gears knock about in their backlash, and the transmission rattles. The chart is this car\'s model, two engine cycles.',
+  'Колінвал: ±{crank} об/хв (±{deg}°), первинний вал: ±{input} об/хв. Вільні шестерні відриваються від зубців, що їх крутять, і б’ються в зазорах. Ударів за секунду на всі шестерні: {strikes}.':
+    'Crankshaft: ±{crank} rpm (±{deg}°), input shaft: ±{input} rpm. The loose gears lift off the teeth that turn them and strike across their backlash. Strikes a second, all the gears together: {strikes}.',
   'колінвал': 'crankshaft',
   'первинний вал': 'input shaft',
   'З двомасовим маховиком': 'With a dual-mass flywheel',
-  'Маховик поділено надвоє: первинна маса на колінвалі, вторинна зі зчепленням, між ними м’які дугові пружини. Власна частота падає до {mode} Гц, нижче за частоту спалахів {hz} Гц, і вторинна маса з первинним валом крутиться майже рівно. На графіку модель того самого авто з диском і з маховиком.':
-    'The flywheel is split in two: the primary mass on the crankshaft, the secondary with the clutch, and soft arc springs between them. The natural frequency drops to {mode} Hz, below the firing frequency of {hz} Hz, and the secondary mass turns almost steadily, the input shaft with it. The chart is the model of the same car with the disc and with the flywheel.',
+  'Те саме авто, але з двомасовим маховиком. Маховик поділено надвоє: первинна маса на колінвалі, вторинна зі зчепленням, між ними м’які дугові пружини. Власна частота падає до {mode} Гц, нижче за частоту спалахів {hz} Гц, і вторинна маса з первинним валом крутиться майже рівно. Деренчання зникає. На графіку модель того самого авто з диском і з маховиком.':
+    'The same car, with a dual-mass flywheel. The flywheel is split in two: the primary mass on the crankshaft, the secondary with the clutch, and soft arc springs between them. The natural frequency drops to {mode} Hz, below the firing frequency of {hz} Hz, and the secondary mass turns almost steadily, the input shaft with it. The rattle stops. The chart is the model of the same car with the disc and with the flywheel.',
   'Первинний вал: ±{disc} → ±{dmf} об/хв, на {pct} % рівніше (LuK: 93–95 %).': 'Input shaft: ±{disc} → ±{dmf} rpm, {pct}% steadier (LuK: 93–95%).',
   'Колінвал без вторинної маси хитається більше: ±{crank} об/хв.': 'Without the secondary mass the crankshaft swings more: ±{crank} rpm.',
   'первинний вал з диском': 'input shaft with the disc',
   'з маховиком': 'with the flywheel',
   'мс': 'ms',
+  'Ударів шестерень за секунду: {disc} → {dmf}.': 'Gear strikes a second: {disc} → {dmf}.',
+  // Demonstration 16, second half: feel the shunt (stage K18b).
+  'Відчути ривок': 'Feel the shunt',
+  'Ривок у першій': 'The shunt in first',
+  'Перша передача, близько {rpm} об/хв, газ відпущено: двигун гальмує авто, і всі зазори в трансмісії вибрано в бік гальмування. Люфт усієї трансмісії, приведений до коліс, у легковика близько {lash}° (Лагерберг і Егардт). Тепер газ різко на {pedal} %. Момент змінює знак: спершу шестерні й шліци проходять люфт і стукають, потім піввісі й гумова муфта кардана закручуються, як пружини, і авто кілька разів хитається вперед і назад. На графіку модель цього авто: закрутка піввісі й муфти в справжньому масштабі.':
+    'First gear, about {rpm} rpm, foot off the gas: the engine is braking the car, and every clearance in the drivetrain is taken up on the braking side. The backlash of a passenger car\'s whole drivetrain, referred to the wheels, is about {lash}° (Lagerberg and Egardt). Now the gas goes down sharply to {pedal}%. The torque changes sign: first the gears and splines cross the backlash and knock, then the halfshafts and the propshaft\'s rubber coupling wind up like springs, and the car rocks back and forth a few times. The chart is this car\'s model: the twist of the halfshaft and the coupling at true scale.',
+  'Стук люфту через {knock} мс після газу, перший мах через {peak} мс. Піввісь закрутилася до {half}°, муфта до {coupling}°. Ривки {hz} Гц.':
+    'The backlash knocks {knock} ms after the gas, the first swing peaks at {peak} ms. The halfshaft wound up to {half}°, the coupling to {coupling}°. The shunt is {hz} Hz.',
+  'Перша передача, близько {rpm} об/хв, газ відпущено: двигун гальмує авто, і всі зазори в трансмісії вибрано в бік гальмування. Люфт усієї трансмісії, приведений до коліс, у легковика близько {lash}° (Лагерберг і Егардт). Тепер газ різко на {pedal} %. Момент змінює знак: спершу шестерні й шліци проходять люфт і стукають, потім піввісі закручуються, як пружини, і авто кілька разів хитається вперед і назад. На графіку модель цього авто: закрутка піввісі в справжньому масштабі.':
+    'First gear, about {rpm} rpm, foot off the gas: the engine is braking the car, and every clearance in the drivetrain is taken up on the braking side. The backlash of a passenger car\'s whole drivetrain, referred to the wheels, is about {lash}° (Lagerberg and Egardt). Now the gas goes down sharply to {pedal}%. The torque changes sign: first the gears and splines cross the backlash and knock, then the halfshafts wind up like springs, and the car rocks back and forth a few times. The chart is this car\'s model: the twist of the halfshaft at true scale.',
+  'Стук люфту через {knock} мс після газу, перший мах через {peak} мс. Піввісь закрутилася до {half}°. Ривки {hz} Гц.':
+    'The backlash knocks {knock} ms after the gas, the first swing peaks at {peak} ms. The halfshaft wound up to {half}°. The shunt is {hz} Hz.',
+  'Ривки {hz} Гц проти {hz1} Гц у першій. Піввісь до {half}°. Стук люфту через {knock} мс.':
+    'The shunt is {hz} Hz against {hz1} Hz in first. Halfshaft up to {half}°. The backlash knocks after {knock} ms.',
+  'піввісь': 'halfshaft',
+  'муфта кардана': 'propshaft coupling',
+  'Ривок у четвертій': 'The shunt in fourth',
+  'Те саме в четвертій, теж близько {rpm} об/хв. Коробка тепер множить момент двигуна менше, тож піввісі закручуються слабше. А маховик і все, що крутиться з двигуном, колеса відчувають у {ratio} раза легшим, ніж у першій: інерція перераховується через квадрат передаточного числа. На піввісях хитається менша маса, тому ривки частіші й м’якші.':
+    'The same in fourth, again at about {rpm} rpm. The transmission now multiplies the engine\'s torque less, so the halfshafts wind up less. And the wheels feel the flywheel and everything turning with the engine {ratio} times lighter than in first: inertia is referred through the square of the ratio. A smaller mass swings on the halfshafts, so the shunt is quicker and softer.',
+  'Ривки {hz} Гц проти {hz1} Гц у першій. Піввісь до {half}°, муфта до {coupling}°. Стук люфту через {knock} мс.':
+    'The shunt is {hz} Hz against {hz1} Hz in first. Halfshaft up to {half}°, coupling up to {coupling}°. The backlash knocks after {knock} ms.',
+  'Більший люфт': 'More backlash',
+  'Знову перша, але люфт утричі більший, як у зношеної трансмісії: {worn}° на колесах замість {lash}°. Поки зазор відкритий, момент до коліс не йде і бік двигуна розганяється вільно, тож зазор закривається пізніше й з сильнішим стуком, а вже потім ідуть ривки.':
+    'First gear again, but with three times the backlash, as in a worn drivetrain: {worn}° at the wheels instead of {lash}°. While the gap is open no torque reaches the wheels and the engine side speeds up freely, so the gap closes later and with a harder knock, and only then does the shunt follow.',
+  'Стук через {knock} мс замість {knock1} мс, удар {j} Дж замість {j1} Дж. Частота ривків та сама: {hz} Гц.':
+    'The knock comes after {knock} ms instead of {knock1} ms, a {j} J impact instead of {j1} J. The shunt\'s frequency is the same: {hz} Hz.',
+  'звичайний люфт': 'usual backlash',
+  'утричі більший': 'three times as much',
   // The sound of the gears (stage K5): the drive panel's sound block and demonstration 5.
   'Звук': 'Sound',
   'Лише коробка': 'Gearbox only',

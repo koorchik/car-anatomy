@@ -15,6 +15,8 @@ import { designBuild } from './to-spec.ts';
 const STEEL = 7850;
 /** Share of a gear's reference disc that is metal: webs, bores and tooth gaps take the rest [estimate]. */
 const GEAR_FILL = 0.6;
+/** A dual-clutch pack's plate per friction face, mm [estimate, as dct-model.ts draws them]. */
+const CLUTCH_PLATE_MM = 2.4;
 /** Tremec TR-6060 with oil, kg (Tremec, research §3.3). */
 export const TR6060_MASS_KG = 66.3;
 
@@ -34,7 +36,13 @@ function parts(spec: GearboxSpec, centreMm: number): { gearsKg: number; shaftsKg
     gears += (Math.PI / 4) * d * d * (g.faceWidth / 1000) * STEEL * GEAR_FILL;
   }
   const lengthMm = stackLength(spec);
-  const shafts = spec.kind === 'layshaft' ? 3 : 2;
+  // A dual-clutch box: two output shafts, the solid input and the hollow one round it counted as one more.
+  const shafts = spec.kind === 'layshaft' ? 3 : spec.kind === 'dct' ? 4 : 2;
+  // Its clutch packs: a steel plate 2.4 mm thick per friction face over the facing's ring [estimate, the 3D's plates].
+  for (const e of spec.elements) {
+    const f = e.kind === 'clutch' ? e.friction : undefined;
+    if (f) gears += Math.PI * ((f.rOut / 1000) ** 2 - (f.rIn / 1000) ** 2) * f.faces * (CLUTCH_PLATE_MM / 1000) * STEEL;
+  }
   const r = shaftRadius(centreMm) / 1000;
   const shaftsKg = shafts * Math.PI * r * r * (lengthMm / 1000) * STEEL;
   return { gearsKg: gears, shaftsKg, lengthMm, caseUnit: (centreMm / 1000) ** 2 * (lengthMm / 1000) };

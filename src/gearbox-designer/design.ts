@@ -13,8 +13,27 @@
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
 
-export type GearboxType = 'layshaft' | 'transaxle';
-export const GEARBOX_TYPES: readonly GearboxType[] = ['layshaft', 'transaxle'];
+/**
+ * Layshaft and transaxle (stage K9a); a dual-clutch box on layouts/dct.ts and a sequential dog box on
+ * layouts/sequential.ts (stage K10b).
+ */
+export type GearboxType = 'layshaft' | 'transaxle' | 'dct' | 'dog';
+export const GEARBOX_TYPES: readonly GearboxType[] = ['layshaft', 'transaxle', 'dct', 'dog'];
+
+/** Forward gears each type may have (gearbox plan: 3–8, the odd preset ten; a DCT 6–8; a dog box 4–6). */
+export const GEAR_COUNTS: Readonly<Record<GearboxType, { min: number; max: number }>> = {
+  layshaft: { min: 3, max: 10 },
+  transaxle: { min: 3, max: 10 },
+  dct: { min: 6, max: 8 },
+  dog: { min: 4, max: 6 },
+};
+
+/** The final drive sits outside the box, in the rear axle behind a propshaft: a layshaft box's, and a dog box's. */
+export const axleOutside = (type: GearboxType): boolean => type === 'layshaft' || type === 'dog';
+/** A dog box's pairs are all spur and share one module, as on a motorcycle (layouts/sequential.ts). */
+export const helixOf = (d: Pick<GearboxDesign, 'type' | 'helix'>): number => (d.type === 'dog' ? 0 : d.helix);
+/** The module first gear's pair is cut with: a dog box has one module for every pair. */
+export const firstModuleOf = (d: Pick<GearboxDesign, 'type' | 'module' | 'lowModule'>): number => (d.type === 'dog' ? d.module : d.lowModule);
 
 export type SynchroMaterial = 'brass' | 'molybdenum' | 'carbon';
 export const SYNCHRO_MATERIALS: readonly SynchroMaterial[] = ['brass', 'molybdenum', 'carbon'];
@@ -123,6 +142,10 @@ export interface GearboxDesign {
   roofAngle: number;
   /** Sleeve force the driver gives through the lever, N. */
   shiftForceN: number;
+  /** Dog box: dogs on each face of a dog ring (research §5: racing boxes have 3–6 big ones). */
+  dogs: number;
+  /** Dog box: free angle between a dog and the window it drops into, degrees. */
+  dogBacklashDeg: number;
 
   // Clutch.
   clutch: ClutchKind;
@@ -258,6 +281,9 @@ export const DEFAULT_GEARBOX_DESIGN: GearboxDesign = {
   coneAngle: 6.5,
   roofAngle: 120,
   shiftForceN: 600,
+  // The Honda CG125's reconstructed rings (src/data/gearboxes/sequential.ts).
+  dogs: 4,
+  dogBacklashDeg: 25,
   clutch: 'single-dry',
   clutchMm: 228,
   clampN: 5900,

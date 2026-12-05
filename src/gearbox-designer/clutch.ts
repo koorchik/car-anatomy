@@ -2,7 +2,8 @@
 // the engine's peak torque, the work of a standard launch and how far it heats the pressure plate, and the damper's
 // mode at idle against the firing frequency. Plain maths: no DOM, no text.
 //
-// - Margin: T_static/T_peak with T_static = μ_s·F·r_m·z (research §6), where 1.2–1.5 is usual.
+// - Margin: T_static/T_peak with T_static = μ_s·F·r_m·z (research §6), where 1.2–1.5 is usual; of a dual-clutch box
+//   the weaker of its two clutches.
 // - Standard launch: the engine held at 2000 rpm on the level at full load, the clutch passing that torque (no more than
 //   its kinetic capacity, nor than the driven tyres take) until the input reaches the engine's speed. The car's
 //   acceleration is then constant, the slip falls linearly and the work is T_c·ω_e·t/2.
@@ -19,7 +20,7 @@ import { G } from '../vehicle/constants.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { GearboxDesign } from './design.ts';
-import { clutchKineticNm, type DesignVehicle } from './vehicle.ts';
+import { clutchKineticNm, designClutches, type DesignVehicle } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
 /** Engine speed of the standard launch, rpm (gearbox plan). */
@@ -54,7 +55,8 @@ export function clutchFigures(
   const map = v.map;
   const f = v.clutch;
   const peak = peakTorque(map).nm;
-  const staticNm = staticCapacity(f);
+  // A dual-clutch box carries the full torque on either clutch: the weaker one counts.
+  const staticNm = Math.min(...designClutches(d).map(staticCapacity));
   const omegaE = LAUNCH_RPM / RPM;
   const eff = first.efficiency * v.axleEfficiency;
   const grip = 2 * longitudinalPeakN(v.tyre.set, (v.massKg * G * (v.drive === 'rwd' ? 1 - v.frontShare : v.frontShare)) / 2);

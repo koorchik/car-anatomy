@@ -10,6 +10,7 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { carLinks, type PageIndex } from '../../vehicle/links.ts';
+import { sourceLinks } from '../source-links.ts';
 import { summaryLine } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
@@ -63,11 +64,6 @@ const unverifiedName = (path: string): string =>
     'published.zeroTo100S': t('розгін 0–100 км/год'),
   })[path] ?? path;
 
-const source = (href: string): string => {
-  const host = href.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]!;
-  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(host)}</a>`;
-};
-
 /** The pages of this car in the sections, as links. */
 export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   // The differential page's car has its rear axle and propshaft there, after its gearbox.
@@ -112,5 +108,5 @@ export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
     <p class="note">${t('Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.')}</p>
     ${car.body.measuredOn ? `<p class="note">${t('Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.', { car: escapeHtml(car.body.measuredOn) })}</p>` : ''}
     ${car.unverified.length ? `<p class="verify">${t('Не звірено: {list}.', { list: car.unverified.map(unverifiedName).join(', ') })}</p>` : ''}
-    ${car.sources.length ? `<p class="note small">${t('Джерела: {list}.', { list: car.sources.map(source).join(', ') })}</p>` : ''}`;
+    ${car.sources.length ? `<p class="note small">${t('Джерела: {list}.', { list: sourceLinks(car.sources) })}</p>` : ''}`;
 }

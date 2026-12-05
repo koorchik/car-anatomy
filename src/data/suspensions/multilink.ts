@@ -15,8 +15,13 @@
 //   (Volkswagen's 2012 launch text; another page of it puts the line
 //   at 110 kW, which the 2.0 TDI's 110 kW meets either way); wheelbase 2637 mm (Wikipedia). The mass is a value inside
 //   Wikipedia's 1205–1500 kg range, the weight split the Mk6 GTI's from Car and Driver; tracks and tyres not checked.
+// - Honda Civic Type R (FK8): the car of the overview, so that its rear suspension leads here. Its design is the
+//   catalogue's own, as on the macpherson page. The rear multi-link with upper, lower and trailing arms unique to the
+//   Type R, and the stability under braking with less roll, are Honda Europe's 2017 press text; the hardpoints are the
+//   template's, as for every car of this page.
 
 import { t } from '../../i18n/t.ts';
+import { catalogueEntry } from '../../suspension-designer/catalogue.ts';
 import { figuresDesign, TYPICAL_RWD, designCorner, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
@@ -84,8 +89,20 @@ const GOLF_7: PageCar = {
   unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size'],
 };
 
+const CIVIC_FK8: PageCar = {
+  link: suspensionCarLink('multilink', 'civic-type-r-fk8')!,
+  design: catalogueEntry('civic-type-r-fk8')!.design,
+  facts: [
+    t('Ззаду нова для Type R багаторичажна вісь: верхні, нижні й поздовжні важелі — жорсткі деталі, зроблені лише для цього авто.'),
+    t('За словами Honda, ця вісь робить авто стійкішим на гальмуванні й зменшує загальний крен кузова, а разом із нижчим центром мас і ширшою колією дає змогу гальмувати пізніше й проходити повороти швидше.'),
+  ],
+  sources: ['https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1'],
+  // The shared record's own: the weight split and the centre of mass.
+  unverified: ['frontShare', 'cgHeightMm'],
+};
+
 export const MULTILINK_PAGE: SuspensionPage = {
   id: 'multilink',
   base: { end: 'R', corner: () => designCorner(TYPICAL_RWD, 'R'), geometry: 'typical' },
-  cars: [W201, SUPRA_A90, GOLF_7],
+  cars: [W201, SUPRA_A90, GOLF_7, CIVIC_FK8],
 };

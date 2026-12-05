@@ -36,6 +36,15 @@
 // a variator's from the core's two member rows; locked, it holds d(ω_p − i·ω_s)/dt = 0, which puts di/dt·ω_s on the
 // right-hand side, and it moves the ratio on by h·di/dt with the speeds, so the slip it reports is the new row's.
 // Otherwise it is a friction element with its capacity, N·m, as command.
+//
+// A spring may have backlash in series (stage K18b, CoreSprings.lash): Lagerberg and Egardt's shaft (ECC 2003, eq. 4
+// and 5), T = k(θ_d − θ_b) + c(ω_d − θ̇_b), where θ_d is the twist and θ_b the position in the gap, |θ_b| ≤ α. In
+// contact θ_b sits at ±α and the spring is the usual one about that offset; it lets go when its torque would pull
+// the other way. In the gap the spring passes nothing, and θ̇_b = ω_d + (k/c)(θ_d − θ_b) carries θ_b along with the
+// twist, integrated implicitly after the step; when it reaches the other edge the gap closes. The impact's energy,
+// ½·J·ω_d² with J the inertia the spring's row sees in the bare mass matrix, goes to lashEnergy for the knock; only
+// after a flight across a tenth of the gap (LASH_KNOCK_TRAVEL), and with the wheel's angle carried on by its speed
+// over the step, since an anchor moves only after it.
 
 import { DOG, type DrivetrainCore, FRICTION, ONEWAY, SYNCHRO, VARIATOR } from './core.ts';
 import { converterTorques, newConverterPoint, type ConverterPoint } from './converter.ts';
@@ -59,6 +68,11 @@ const NEGATIVE_SLOPE_SHARE = 0.5;
 const REGULARISE = 1e-12;
 /** A dog that closes with less slip than this makes no knock, rad/s. */
 const KNOCK_SLIP = 0.01;
+/**
+ * A backlash closes with a knock only after its gap has opened by this share of the whole gap [estimate: below it the
+ * contact merely let go for a step or two near zero torque; on the E30 such flights stay under 1 %].
+ */
+const LASH_KNOCK_TRAVEL = 0.1;
 
 export interface DrivetrainEvent {
   /** 'knock': a dog clutch closed with a speed difference; the energy went into the impact. */
@@ -99,6 +113,11 @@ export class DrivetrainSolver {
   readonly anchorSpeed: Float64Array;
   /** Torque each spring passed to its b end (an anchor: the wheel) in the last step, implicit damping included, N·m. */
   readonly springApplied: Float64Array;
+  /** Position in each spring's backlash, θ_b, rad, within ±α (CoreSprings.lash); 0 for a spring without one. */
+  readonly backlash: Float64Array;
+  /** Energy of the backlash impacts since the reader last took it, J, and their number; the reader sets both to 0. */
+  lashEnergy = 0;
+  lashHits = 0;
   /** Energy the spin loss and the torque-proportional losses have taken, J, cumulative. */
   lossEnergy = 0;
   /** The converter at the start of the last step (core.converter), torques and speed ratio. */
@@ -149,6 +168,13 @@ export class DrivetrainSolver {
   private readonly slipInertia: Float64Array;
   /** Indices of the variators, so the stepped boxes without one pay nothing for them. */
   private readonly variators: Int32Array;
+  /** Indices of the springs with backlash, whether each is in contact this step (1) or open (0), and its impact inertia. */
+  private readonly lashSprings: Int32Array;
+  private readonly engaged: Float64Array;
+  private readonly lashInertia: Float64Array;
+  /** The lowest and the highest place each open gap has reached since it left its last edge, rad. */
+  private readonly lashLow: Float64Array;
+  private readonly lashHigh: Float64Array;
 
   constructor(core: DrivetrainCore) {
     this.core = core;
@@ -201,6 +227,21 @@ export class DrivetrainSolver {
     this.variators = Int32Array.from(core.elements.ids.keys()).filter((e) => core.elements.kind[e] === VARIATOR);
     this.slipInertia = Float64Array.from(core.elements.slipInertia);
     this.updateVariators();
+    const S = core.springs;
+    // A core from before stage K18b, sent by an older page: no backlash anywhere.
+    const lash = S.lash ?? new Float64Array(S.ids.length);
+    this.backlash = new Float64Array(S.ids.length);
+    this.engaged = new Float64Array(S.ids.length).fill(1);
+    this.lashSprings = Int32Array.from(S.ids.keys()).filter((j) => lash[j]! > 0);
+    this.lashInertia = new Float64Array(S.ids.length);
+    this.lashLow = new Float64Array(S.ids.length);
+    this.lashHigh = new Float64Array(S.ids.length);
+    for (let q = 0; q < this.lashSprings.length; q++) {
+      const j = this.lashSprings[q]!;
+      let rmr = 0;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) rmr += S.rows[j * n + r]! * core.massInverse[r * n + c]! * S.rows[j * n + c]!;
+      this.lashInertia[j] = rmr > 1e-12 ? 1 / rmr : 0;
+    }
   }
 
   /** Rewrites each variator's row, ω_a − i·ω_b, and the inertia its slip sees, for the ratio now in `ratio`. */
@@ -241,10 +282,73 @@ export class DrivetrainSolver {
     return this.dotRow(this.core.springs.rows, j, this.phiDot) - (slot >= 0 ? this.anchorSpeed[slot]! : 0);
   }
 
-  /** Torque a spring puts on its member b (what it passes on) in the present state, N·m. */
+  /** Torque a spring puts on its member b (what it passes on) in the present state, N·m; none while its backlash is open. */
   springTorque(j: number): number {
     const { springs } = this.core;
-    return springs.stiffness[j]! * this.springTwist(j) + springs.damping[j]! * this.springRate(j);
+    return this.engaged[j]! * (springs.stiffness[j]! * (this.springTwist(j) - this.backlash[j]!) + springs.damping[j]! * this.springRate(j));
+  }
+
+  /** Whether a spring's backlash is closed this step (always for a spring without one). */
+  inContact(j: number): boolean {
+    return this.engaged[j] === 1;
+  }
+
+  /**
+   * Which springs with backlash are in contact for this step (Lagerberg's eq. 5): one at an edge stays in contact
+   * while its torque pushes into that edge; one in the gap stays open until it reaches an edge (afterLash).
+   */
+  private classifyLash(): void {
+    const S = this.core.springs;
+    for (let q = 0; q < this.lashSprings.length; q++) {
+      const j = this.lashSprings[q]!;
+      const a = S.lash[j]!;
+      const b = this.backlash[j]!;
+      let on = 0;
+      if (b >= a || b <= -a) {
+        const t = S.stiffness[j]! * (this.springTwist(j) - b) + S.damping[j]! * this.springRate(j);
+        on = b > 0 ? (t > 0 ? 1 : 0) : t < 0 ? 1 : 0;
+      }
+      this.engaged[j] = on;
+    }
+  }
+
+  /**
+   * After the step: the open gaps move with the twist, θ̇_b = ω_d + (k/c)(θ_d − θ_b), implicitly; an edge reached closes
+   * the gap. It knocks only after a flight across at least LASH_KNOCK_TRAVEL of the gap: near zero torque a contact
+   * lets go for a step and comes straight back while the steel swings, and that is no impact.
+   */
+  private afterLash(h: number): void {
+    const S = this.core.springs;
+    for (let q = 0; q < this.lashSprings.length; q++) {
+      const j = this.lashSprings[q]!;
+      if (this.engaged[j] === 1) {
+        this.lashLow[j] = this.lashHigh[j] = this.backlash[j]!;
+        continue;
+      }
+      const a = S.lash[j]!;
+      // The members have moved on by the step but an anchor (a wheel) only moves after it, so its angle is taken where
+      // its speed carries it: otherwise a halfshaft's gap would drift by h·ω, half the gap at 50 rad/s.
+      const slot = S.anchor[j]!;
+      const twist = this.springTwist(j) - (slot >= 0 ? h * this.anchorSpeed[slot]! : 0);
+      const rate = this.springRate(j);
+      const kc = S.damping[j]! > 0 ? S.stiffness[j]! / S.damping[j]! : Number.POSITIVE_INFINITY;
+      // Without damping θ_b follows the twist at once: the plain dead zone.
+      let b = Number.isFinite(kc) ? (this.backlash[j]! + h * rate + h * kc * twist) / (1 + h * kc) : twist;
+      if (b >= a || b <= -a) {
+        b = b > 0 ? a : -a;
+        // Closing toward the edge after a flight: the impact, at the twist's rate.
+        const travel = b > 0 ? a - this.lashLow[j]! : this.lashHigh[j]! + a;
+        if (rate * b > 0 && travel >= LASH_KNOCK_TRAVEL * 2 * a) {
+          this.lashEnergy += (this.lashInertia[j]! * rate * rate) / 2;
+          this.lashHits++;
+        }
+        this.lashLow[j] = this.lashHigh[j] = b;
+      } else {
+        if (b < this.lashLow[j]!) this.lashLow[j] = b;
+        if (b > this.lashHigh[j]!) this.lashHigh[j] = b;
+      }
+      this.backlash[j] = b;
+    }
   }
 
   /** Kinetic energy of the whole drivetrain, J. */
@@ -258,7 +362,7 @@ export class DrivetrainSolver {
   /** Numbers in a snapshot (snapshot, restore). */
   snapshotSize(): number {
     const { n } = this.core;
-    return 2 * n + 10 * this.core.elements.ids.length + 2 * this.core.members.length + 2;
+    return 2 * n + 10 * this.core.elements.ids.length + 2 * this.core.members.length + 2 + this.backlash.length;
   }
 
   /**
@@ -287,6 +391,7 @@ export class DrivetrainSolver {
     put(this.ratioRate);
     out[o++] = this.time;
     out[o++] = this.lossEnergy;
+    put(this.backlash);
   }
 
   /** Takes the state of snapshot() back, from a solver of the same core. */
@@ -312,6 +417,13 @@ export class DrivetrainSolver {
     this.updateVariators();
     this.time = from[o++]!;
     this.lossEnergy = from[o++]!;
+    take(this.backlash);
+    this.lashLow.set(this.backlash);
+    this.lashHigh.set(this.backlash);
+    // Contact is decided afresh at the next step from where each gap stands.
+    this.engaged.fill(1);
+    this.lashEnergy = 0;
+    this.lashHits = 0;
     this.events = [];
   }
 
@@ -329,6 +441,7 @@ export class DrivetrainSolver {
     const { cls, crossed } = this;
     if (this.variators.length) this.updateVariators();
 
+    if (this.lashSprings.length) this.classifyLash();
     // 0. Differentials take their capacity from the torque on the case (the two halfshafts) at the start of the step.
     const D = core.diffs;
     for (let d = 0; d < D.element.length; d++) {
@@ -419,7 +532,7 @@ export class DrivetrainSolver {
     // What each spring passed on with the final accelerations: the explicit stiffness and the implicit damping.
     const S = core.springs;
     for (let j = 0; j < S.ids.length; j++) {
-      this.springApplied[j] = S.stiffness[j]! * this.springTwist(j) + S.damping[j]! * (this.springRate(j) + h * this.dotRow(S.rows, j, this.acc));
+      this.springApplied[j] = this.engaged[j]! * (S.stiffness[j]! * (this.springTwist(j) - this.backlash[j]!) + S.damping[j]! * (this.springRate(j) + h * this.dotRow(S.rows, j, this.acc)));
     }
 
     // 3. Newly locked elements: project the speeds onto the locks (an inelastic impact for a dog).
@@ -435,6 +548,7 @@ export class DrivetrainSolver {
       this.phi[k]! += h * this.phiDot[k]!;
     }
     this.time += h;
+    if (this.lashSprings.length) this.afterLash(h);
     if (this.variators.length) {
       for (let v = 0; v < this.variators.length; v++) {
         const e = this.variators[v]!;
@@ -512,7 +626,9 @@ export class DrivetrainSolver {
     // Springs: explicit stiffness, implicit damping; an anchored one against its outside angle and speed.
     const S = core.springs;
     for (let j = 0; j < S.ids.length; j++) {
-      const t = -(S.stiffness[j]! * this.springTwist(j) + S.damping[j]! * this.springRate(j));
+      const on = this.engaged[j]!;
+      if (on === 0) continue;
+      const t = -(S.stiffness[j]! * (this.springTwist(j) - this.backlash[j]!) + S.damping[j]! * this.springRate(j));
       this.addRank1(S.rows, j, t, h * S.damping[j]!);
     }
     // Spin loss at the input: a·sat(ω/ω₀) + b·ω against the rotation.

@@ -189,7 +189,10 @@ export class EnginesSection implements Section {
     this.dash.firing.resize(fb.clientWidth, fb.clientHeight);
     const sb = $('spectrum-body');
     this.dash.spectrum.resize(sb.clientWidth, sb.clientHeight);
-    if (this.sump.on) this.sump.page?.resize();
+    if (this.sump.on) {
+      this.sump.page?.resize();
+      this.sump.placeSummary();
+    }
     this.catalogue.fitVariants();
   }
 

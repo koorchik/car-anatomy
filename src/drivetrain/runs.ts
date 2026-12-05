@@ -89,7 +89,7 @@ export function gripForce(cd: CarDrive, fz: ArrayLike<number>, surfaceMu: ArrayL
 const mf = newMfForces();
 const peaks = new WeakMap<object, Map<number, number>>();
 /** Steady longitudinal slip at which one tyre at load fz pulls `force` on a dry road; the peak slip if it cannot. */
-export function slipFor(cd: CarDrive, force: number, fz: number): number {
+export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: number, fz: number): number {
   const set = cd.tyre.set;
   const at = (k: number) => {
     mfEval(set, k, 0, 0, fz, 1, mf);
