@@ -431,4 +431,7 @@ export const CAR_EN: Record<string, string> = {
   'Передній диференціал': 'Front differential',
   'Міжосьовий диференціал': 'Center differential',
   'Задній диференціал': 'Rear differential',
+  'Двигун стоїть уздовж спереду, перед передньою віссю, а коробка позаду нього. У картері коробки стоїть передня головна передача з диференціалом, а з хвоста коробки міжосьовий диференціал через кардан крутить задній міст. Тягнуть усі чотири колеса, тож на слизькій дорозі й на виході з повороту авто втрачає зчеплення пізніше, але три диференціали й кардан додають маси й тертя.':
+    'The engine sits lengthwise at the front, ahead of the front axle, and the gearbox behind it. The front final drive and its differential sit in the gearbox case, and from the gearbox’s tail the center differential turns the rear axle through the driveshaft. All four wheels pull, so on a slippery road and out of a turn the car loses grip later, but the three differentials and the driveshaft add mass and friction.',
+  'Сторінка повного приводу з цим авто.': 'The all-wheel drive page with this car.',
 };

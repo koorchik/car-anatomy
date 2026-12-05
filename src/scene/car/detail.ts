@@ -17,6 +17,14 @@
 
 import * as THREE from 'three';
 
+/**
+ * A four-wheel-drive car's centre gears and lock and its rear axle's gears (awd-model.ts, stage C8b): in the X-ray and
+ * the solid view the centre drum and both differentials' cases stay, so the three differentials still show. The
+ * mechanism view hides those cases, and with them the glass's second draws, so there the gears are drawn anyway.
+ */
+const AWD_GEARS = ['gbx-awd-centre-gears', 'gbx-awd-centre-lock', 'gbx-awd-crown', 'gbx-awd-pinion', 'gbx-awd-side-gear'];
+const IN_MECHANISM: ReadonlySet<string> = new Set(AWD_GEARS);
+
 /** Gearbox parts drawn only in focus. */
 const GEARBOX_FOCUS_ONLY: ReadonlySet<string> = new Set([
   'gbx-synchro-sleeve',
@@ -27,13 +35,7 @@ const GEARBOX_FOCUS_ONLY: ReadonlySet<string> = new Set([
   'gbx-rail',
   'gbx-dog-ring',
   'gbx-bearing',
-  // A four-wheel-drive car's centre gears and lock and its rear axle's gears (awd-model.ts, stage C8b): the centre
-  // drum and both differentials' cases stay, so the three differentials still show.
-  'gbx-awd-centre-gears',
-  'gbx-awd-centre-lock',
-  'gbx-awd-crown',
-  'gbx-awd-pinion',
-  'gbx-awd-side-gear',
+  ...AWD_GEARS,
 ]);
 
 /**
@@ -85,6 +87,10 @@ export function bigBody(mesh: THREE.Mesh): boolean {
 export class CarDetail {
   /** Each model's focus-only meshes, by the model's root. */
   private readonly focusOnly = new Map<object, THREE.Mesh[]>();
+  /** The focus-only meshes the mechanism view draws anyway (IN_MECHANISM). */
+  private readonly mechanismToo = new WeakSet<THREE.Mesh>();
+  private mechanism = false;
+  private full: ReadonlySet<object> = new Set();
   private readonly big = new WeakMap<THREE.Mesh, boolean>();
   private readonly root: THREE.Object3D;
 
@@ -97,17 +103,26 @@ export class CarDetail {
     const meshes: THREE.Mesh[] = [];
     group.traverse((o) => {
       const key = (o.userData.part as string | undefined) ?? (o.userData.partOf as string[] | undefined)?.[0];
-      if ((o as THREE.Mesh).isMesh && key && focusOnly(key)) meshes.push(o as THREE.Mesh);
+      if ((o as THREE.Mesh).isMesh && key && focusOnly(key)) {
+        meshes.push(o as THREE.Mesh);
+        if (IN_MECHANISM.has(key)) this.mechanismToo.add(o as THREE.Mesh);
+      }
     });
     if (meshes.length) this.focusOnly.set(model, meshes);
   }
 
   /** Full detail for the models in `full`, the overview's for every other one. */
   set(full: ReadonlySet<object>): void {
+    this.full = full;
     for (const [model, meshes] of this.focusOnly) {
-      const layer = full.has(model) ? 0 : LEFT_OUT_LAYER;
-      for (const mesh of meshes) mesh.layers.set(layer);
+      for (const mesh of meshes) mesh.layers.set(full.has(model) || (this.mechanism && this.mechanismToo.has(mesh)) ? 0 : LEFT_OUT_LAYER);
     }
+  }
+
+  /** The view changed: the mechanism view draws a few focus-only parts anyway (IN_MECHANISM). */
+  setMechanism(on: boolean): void {
+    this.mechanism = on;
+    this.set(this.full);
   }
 
   /** Takes the shadow off every caster that is not a big body; call after every change of view. */

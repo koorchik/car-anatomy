@@ -585,6 +585,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     for (const m of [this.exhaust, this.radiator, this.intercooler, this.fuelTank]) m?.setView(view);
     // The models cast shadows by their views; only the big bodies keep theirs.
     this.detail.limitShadows();
+    this.detail.setMechanism(view === 'mechanism');
     // Views swap materials, so a highlight and a focus are laid on again.
     this.highlightSystem(this.highlighted);
     this.focusSystem(this.focused);

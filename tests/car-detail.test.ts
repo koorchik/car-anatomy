@@ -153,3 +153,30 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     rig.dispose();
   });
 });
+
+describe('a four-wheel-drive car’s centre unit and rear axle (stage C8b)', () => {
+  const car = new CarAssembly(carInputs('subaru-wrx-sti-va'));
+  const gears = (): THREE.Mesh[] => meshesUnder(car.awdModel!.group).filter((m) => focusOnly(keyOf(m) ?? ''));
+
+  it('leaves their gears out of the overview, keeping the centre drum and both cases, and brings them in focus', () => {
+    car.setView('xray');
+    expect(gears().length).toBeGreaterThan(4);
+    for (const mesh of gears()) expect(mesh.layers.isEnabled(0), keyOf(mesh)).toBe(false);
+    for (const key of ['gbx-awd-centre', 'gbx-awd-diff-case', 'gbx-awd-rear-diff']) {
+      expect(meshesUnder(car.awdModel!.group).some((m) => keyOf(m) === key && drawn(m)), key).toBe(true);
+    }
+    car.focusSystem('final-drive');
+    for (const mesh of gears()) expect(mesh.layers.isEnabled(0), keyOf(mesh)).toBe(true);
+    car.focusSystem(null);
+    for (const mesh of gears()) expect(mesh.layers.isEnabled(0), keyOf(mesh)).toBe(false);
+  });
+
+  it('draws their gears in the mechanism view, where the cases are hidden, within the phone’s calls', () => {
+    car.setView('mechanism');
+    for (const mesh of gears().filter((m) => keyOf(m) !== 'gbx-awd-centre-lock')) expect(mesh.layers.isEnabled(0), keyOf(mesh)).toBe(true);
+    const { calls } = frameCount(car.group);
+    expect(calls + 1 + RENDERER_SLACK).toBeLessThanOrEqual(BUDGET.phoneCalls);
+    car.setView('xray');
+    for (const mesh of gears()) expect(mesh.layers.isEnabled(0), keyOf(mesh)).toBe(false);
+  });
+});

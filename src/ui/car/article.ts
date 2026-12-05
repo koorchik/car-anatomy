@@ -5,7 +5,7 @@
 import { awdCarById } from '../../data/awd-cars.ts';
 import { carById } from '../../data/cars.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
-import { engineFacts } from '../../data/engines.ts';
+import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGE_NAMES } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -27,6 +27,8 @@ function layoutText(car: CarRecord): string {
   const { position, axis } = car.mount;
   if (position === 'front' && axis === 'transverse' && car.drive === 'fwd')
     return t('Двигун стоїть поперек над передніми колесами, коробка поруч із ним, а головна передача в тому самому картері, тож від коробки одразу йдуть піввісі. Увесь силовий агрегат уміщується між передніми колесами, тому салон виходить довгим при короткому кузові, а карданного вала й заднього моста немає зовсім. Плата за це — тіснота спереду: двигун із коробкою займають ширину, куди мали б повертатися колеса, тож кут повороту коліс обмежений. Передні колеса водночас тягнуть і кермують, тож потужне авто відчуває тягу на кермі.');
+  if (position === 'front' && axis === 'longitudinal' && car.drive === 'awd')
+    return t('Двигун стоїть уздовж спереду, перед передньою віссю, а коробка позаду нього. У картері коробки стоїть передня головна передача з диференціалом, а з хвоста коробки міжосьовий диференціал через кардан крутить задній міст. Тягнуть усі чотири колеса, тож на слизькій дорозі й на виході з повороту авто втрачає зчеплення пізніше, але три диференціали й кардан додають маси й тертя.');
   if (position === 'front' && axis === 'longitudinal')
     return t('Двигун стоїть уздовж спереду, коробка позаду нього, а кардан несе обертання до заднього моста. Так маса розподіляється між осями рівніше, а передні колеса лише кермують, але кардан забирає місце в салоні.');
   if (position === 'rear')
@@ -79,7 +81,8 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
     .filter((link) => link.section !== 'car')
     .map((link) => {
       const text = {
-        engines: () => t('Двигун: {name}', { name: escapeHtml(engineFacts(car.engine)?.engineCode ?? car.engine) }),
+        // A catalogue page without a variant (the WRX STI's b4) has no engine code: its example names the engine.
+        engines: () => t('Двигун: {name}', { name: escapeHtml(engineFacts(car.engine)?.engineCode ?? engineById(car.engine)?.example ?? car.engine) }),
         sump: () => t('Олива на треку'),
         gearboxes: () => t('Коробка: {name}', { name: escapeHtml(GEARBOX_PAGE_NAMES[link.target] ?? link.target) }),
         suspensions: () => `${link.target === car.suspension?.front ? t('Підвіска спереду') : t('Підвіска ззаду')}: ${escapeHtml(suspensionPageName(link.target))}`,
