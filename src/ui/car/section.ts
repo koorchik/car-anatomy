@@ -303,11 +303,13 @@ export class CarSection implements Section {
         () => import('./drive-mode.ts'),
       );
       if (ticket !== this.liftTicket || !this.shown) return;
-      const choice = 'car' in wanted ? m.carChoice(wanted.car) : m.linkChoice(wanted.code, OVERVIEW_CARS);
+      let choice = 'car' in wanted ? m.carChoice(wanted.car) : m.linkChoice(wanted.code, OVERVIEW_CARS);
       if (!choice) {
-        // A link that is no build, or a build on a donor the drive cannot show yet: the first car's drive instead.
+        // A link that is no build, or a build on a donor the drive cannot show yet: the first car's drive instead,
+        // under its own address (replace opens nothing by itself).
         this.ctx.router.replace({ section: 'car', page: 'overview', path: [DEFAULT_CAR], query: { m: 'drive' } });
-        return;
+        this.driveWanted = { car: DEFAULT_CAR };
+        choice = m.carChoice(DEFAULT_CAR);
       }
       const drive = (this.drive ??= new m.DriveMode(this.ctx));
       const built = await m.prepareDrive(m.choiceBuild(choice));

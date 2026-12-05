@@ -27,6 +27,7 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
+import type { RouteTarget } from '../../shell/router.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import type { LaunchPhase } from '../../vehicle/launch-driver.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
@@ -84,8 +85,11 @@ export function storedBuild(): CarBuild | null {
   }
 }
 
-/** The address of a choice's drive. */
-export const driveHref = (c: DriveChoice): string => (c.kind === 'car' ? `#/car/${c.id}?m=drive` : `#/car/designer/${encodeBuild(c.build)}?m=drive`);
+/** The route of a choice's drive. */
+export const driveTarget = (c: DriveChoice): RouteTarget =>
+  c.kind === 'car'
+    ? { section: 'car', page: 'overview', path: [c.id], query: { m: 'drive' } }
+    : { section: 'car', page: 'designer', path: [encodeBuild(c.build)], query: { m: 'drive' } };
 
 /** The build's drive in portions over frames, so the page does not stall on the builder's evaluation. */
 export async function prepareDrive(build: CarBuild): Promise<DriveBuild> {
@@ -236,7 +240,7 @@ export class DriveMode {
       const value = (event.target as HTMLSelectElement).value;
       const build = value === 'build' ? storedBuild() : null;
       const choice: DriveChoice | null = value === 'build' ? (build ? { kind: 'build', build } : null) : { kind: 'car', id: value };
-      if (choice) location.hash = driveHref(choice);
+      if (choice) this.ctx.router.push(driveTarget(choice));
     });
     const clutch = this.$('drive-clutch');
     clutch.addEventListener('pointerdown', (event) => {
