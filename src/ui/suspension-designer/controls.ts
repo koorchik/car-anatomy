@@ -24,6 +24,8 @@ export interface PanelHandlers {
   random(): void;
   reset(): void;
   copy(button: HTMLButtonElement): void;
+  /** 'Save for comparison': the design shown becomes the graphs' ghost. */
+  pin(): void;
 }
 
 const SLIDER_STEPS = 1000;
@@ -145,6 +147,7 @@ export class ControlsPanel {
       button(t('Випадкова'), () => this.handlers.random(), 'sd-random'),
       button(t('Скинути'), () => this.handlers.reset(), 'sd-reset'),
       button(t('Копіювати посилання'), (b) => this.handlers.copy(b), 'sd-copy'),
+      button(t('Зафіксувати для порівняння'), () => this.handlers.pin(), 'sd-pin'),
     );
     this.note.className = 'sd-note';
     this.note.id = 'sd-note';

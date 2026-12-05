@@ -163,6 +163,23 @@ describe('ShellTime', () => {
     expect(time.mode).toBe('slow');
   });
 
+  it('takes the factor list and clock of the slow-down away on a page where the model stands still', () => {
+    const buttons = TIME_MODES.map((v) => ({ dataset: { v }, hidden: false, title: '', textContent: '', setAttribute: () => undefined, removeAttribute: () => undefined }));
+    const group = { addEventListener: () => undefined, querySelectorAll: () => buttons } as unknown as HTMLElement;
+    // A list already holding two factors, as the catalogue of suspensions leaves it.
+    const factor = { hidden: true, value: '', options: { length: 2 }, addEventListener: () => undefined, replaceChildren: () => undefined } as unknown as HTMLSelectElement;
+    const clock = { hidden: true, textContent: '' } as unknown as HTMLElement;
+    const state: { offer: TimeCapabilities } = { offer: { modes: ['real', 'slowdown'] } };
+    const time = new ShellTime(group, () => state.offer, { factor, clock });
+    time.set('slowdown', 0.1);
+    time.clock(0.25);
+    expect([factor.hidden, clock.hidden]).toEqual([false, false]);
+    // The suspension designer: nothing moves, so nothing of the slow-down stays in sight.
+    state.offer = { modes: [] };
+    time.refresh();
+    expect([factor.hidden, clock.hidden, clock.textContent]).toEqual([true, true, '']);
+  });
+
   it('keeps a valid mode through every refresh, whatever the page offers next', () => {
     const offers: TimeCapabilities[] = [
       { modes: ['slow', 'readable', 'real'] },

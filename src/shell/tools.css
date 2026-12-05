@@ -79,7 +79,8 @@
 .status-cards {
   position: absolute;
   z-index: 5;
-  top: calc(var(--hint-bottom, 120px) + var(--s-3));
+  /* A page that hides the hint (the suspensions) leaves it at 0: the cards still keep under the top bar. */
+  top: calc(max(var(--hint-bottom, 120px), var(--top-h)) + var(--s-3));
   right: calc(var(--panel-w) + 18px);
   width: min(280px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
   display: flex;
