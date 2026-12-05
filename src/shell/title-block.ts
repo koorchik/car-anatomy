@@ -27,6 +27,8 @@ export interface PageAction {
   label: string;
   run(): void;
   pressed?: boolean;
+  /** The page's main action, drawn orange (.btn.primary): a designer's 'Put in the car'. */
+  primary?: boolean;
   /** The id of the menu the button opens (the demonstrations'): a screen reader hears that it opens one, and whether it is open. */
   menu?: string;
 }
@@ -116,7 +118,7 @@ export function modesHtml(modes: readonly PageMode[], label = t('Режим')): 
 export function actionsHtml(actions: readonly PageAction[]): string {
   if (!actions.length) return '';
   const buttons = actions
-    .map((a) => `<button class="btn" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}>${esc(a.label)}</button>`)
+    .map((a) => `<button class="btn${a.primary ? ' primary' : ''}" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}>${esc(a.label)}</button>`)
     .join('');
   return `<div class="page-actions" data-region="actions">${buttons}</div>`;
 }
