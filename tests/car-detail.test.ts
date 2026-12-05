@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { hasCarLap } from '../src/ui/car/lap-cars.ts';
 import { hasLift, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import type { CarSystem } from '../src/vehicle/car-systems.ts';
 
@@ -13,12 +14,12 @@ const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), s
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
 const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
-const { bigBody, drawn, focusOnly, LEFT_OUT_LAYER } = await import('../src/scene/car/detail.ts');
+const { bigBody, drawCalls, drawn, focusOnly, LEFT_OUT_LAYER } = await import('../src/scene/car/detail.ts');
+const { roadFitsPhone, PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
 const { LiftRig } = await import('../src/scene/car/lift-model.ts');
 const { RoadModel } = await import('../src/scene/car/road-model.ts');
 const { TrackModel } = await import('../src/scene/car/track-model.ts');
 const { buildTrack, TEST_CIRCUIT } = await import('../src/vehicle/track.ts');
-const { trackPathSpec } = await import('../src/vehicle/track-path.ts');
 
 /** The plan's budget for the overview of a car in the X-ray: a desktop with shadows, a phone without. */
 const BUDGET = { meshes: 450, callsWithShadows: 600, phoneCalls: 250 };
@@ -57,6 +58,13 @@ function frameCount(root: THREE.Object3D): { meshes: number; casters: number; ca
   });
   return { meshes, casters, calls };
 }
+
+describe('the road\'s phone rule', () => {
+  it('keeps the same calls in hand as this check: the floor and the renderer\'s slack, of the same 250', () => {
+    expect(PHONE_DRAWS.budget).toBe(BUDGET.phoneCalls);
+    expect(PHONE_DRAWS.reserve).toBe(1 + RENDERER_SLACK);
+  });
+});
 
 describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
   const car = new CarAssembly(carInputs(id));
@@ -133,6 +141,28 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     car.setView('xray');
   });
 
+  it.runIf(hasCarLap(id))('stays within them on the car\'s lap, with the circuit under the car (stage C3b), in every view', () => {
+    const track = new TrackModel(buildTrack(TEST_CIRCUIT, 1));
+    // The circuit is one mesh and casts no shadow: one call more.
+    expect(track.meshCount).toBe(1);
+    track.group.traverse((o) => expect((o as THREE.Mesh).castShadow ?? false).toBe(false));
+    for (const view of ['xray', 'solid', 'mechanism'] as const) {
+      car.setView(view);
+      track.setView(view);
+      const { calls, casters } = frameCount(car.group);
+      // The road's own count of the car's calls (RoadRoom) is this test's.
+      expect(drawCalls(car.group), view).toBe(calls);
+      expect(calls + track.meshCount + casters + 1, view).toBeLessThanOrEqual(BUDGET.callsWithShadows);
+      // A phone draws the road only where the car leaves it its call (roadFitsPhone), and stays within its calls.
+      const road = roadFitsPhone(calls) ? track.meshCount : 0;
+      expect(calls + road + 1 + RENDERER_SLACK, view).toBeLessThanOrEqual(BUDGET.phoneCalls);
+      // Every car but the WRX STI in the X-ray (whose overview fills the phone's calls already) has the road there.
+      if (!(id === 'subaru-wrx-sti-va' && view === 'xray')) expect(road, view).toBe(1);
+    }
+    car.setView('xray');
+    track.dispose();
+  });
+
   it.runIf(hasLift(id))('stays within them on the lift too, with the power\'s way glowing (stage C2), and on the drive\'s road (stages C6a, C6b)', () => {
     // The lift's five meshes and the glow's second draws come on top of the overview's car.
     const rig = new LiftRig(car.car);
@@ -157,14 +187,14 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     }
     car.glowPower(false);
     rig.dispose();
-    // The drive's road adds its three meshes to the overview's car and nothing else.
+    // The drive's road adds its one mesh (grass, asphalt and paint in it) to the overview's car and nothing else.
     const road = new RoadModel();
-    expect(road.meshCount).toBe(3);
+    expect(road.meshCount).toBe(1);
     expect(frameCount(car.group).meshes + road.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
     road.dispose();
-    // So does the lap's circuit (stage C6b), with two.
-    const track = new TrackModel(trackPathSpec(buildTrack(TEST_CIRCUIT, 1)));
-    expect(track.meshCount).toBe(2);
+    // So does the circuit of the drive's lap (stage C6b) and the car's lap (stage C3b).
+    const track = new TrackModel(buildTrack(TEST_CIRCUIT, 1));
+    expect(track.meshCount).toBe(1);
     expect(frameCount(car.group).meshes + track.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
     track.dispose();
   });

@@ -64,6 +64,23 @@ export function drawn(object: THREE.Object3D): boolean {
   return true;
 }
 
+/**
+ * The draw calls of what `root` draws now without shadows: one a mesh's material, two for a transparent double-sided
+ * one (three.js draws its back faces, then its front), one a line. What the phone's budget is counted in
+ * (tests/car-detail counts the same).
+ */
+export function drawCalls(root: THREE.Object3D): number {
+  let calls = 0;
+  root.traverse((o) => {
+    if (!drawn(o)) return;
+    if ((o as THREE.Line).isLine) calls++;
+    if (!(o as THREE.Mesh).isMesh) return;
+    const material = (o as THREE.Mesh).material;
+    for (const m of Array.isArray(material) ? material : [material]) calls += m.transparent && m.side === THREE.DoubleSide && !m.forceSinglePass ? 2 : 1;
+  });
+  return calls;
+}
+
 /** How big a body must be to cast a shadow, mm (1 scene unit = 100 mm). */
 export const BIG_BODY = { middleMm: 120, thinMm: 20 } as const;
 

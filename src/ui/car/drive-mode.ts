@@ -44,6 +44,7 @@ import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
+import { RoadRoom } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
 import { TrackModel } from '../../scene/car/track-model.ts';
 import type { RouteTarget } from '../../shell/router.ts';
@@ -51,7 +52,6 @@ import type { SectionContext } from '../../shell/section.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../../vehicle/lap-driver.ts';
 import type { LaunchPhase } from '../../vehicle/launch-driver.ts';
 import type { LapFrame, VehicleFrame } from '../../vehicle/vehicle-frame.ts';
-import { trackPathSpec } from '../../vehicle/track-path.ts';
 import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
@@ -233,6 +233,7 @@ export class DriveMode {
   private pose: DrivePose | null = null;
   private road: RoadModel | null = null;
   private track: TrackModel | null = null;
+  private readonly roadRoom = new RoadRoom();
   /** The road the car is on, and the lap's pace the slider holds. */
   private roadKind: DriveRoad = 'straight';
   private pace = DEFAULT_PACE;
@@ -275,6 +276,11 @@ export class DriveMode {
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
+    // The road dims in the X-ray and the mechanism, so the car's systems stay in front of it.
+    ctx.view.onChange((mode) => {
+      this.road?.setView(mode);
+      this.track?.setView(mode);
+    });
     const { slots } = ctx;
     const before = slots.dash.parent.children.length;
     slots.dash.add(dashHtml());
@@ -490,14 +496,9 @@ export class DriveMode {
   private placeRoad(): void {
     this.removeRoad();
     const stage = this.ctx.stage;
-    const spec = this.roadKind === 'lap' ? trackPathSpec(this.drive!.perf.lap.track) : null;
-    if (spec) {
-      this.track = new TrackModel(spec);
-      stage.scene.add(this.track.group);
-    } else {
-      this.road = new RoadModel();
-      stage.scene.add(this.road.group);
-    }
+    const model = this.roadKind === 'lap' ? (this.track = new TrackModel(this.drive!.perf.lap.track)) : (this.road = new RoadModel());
+    model.setView(this.ctx.view.mode);
+    stage.scene.add(model.group);
     this.rest = null;
   }
 
@@ -798,8 +799,12 @@ export class DriveMode {
       this.turned.copy(this.cg).applyEuler(group.rotation);
       group.position.copy(this.cg).sub(this.turned);
       group.position.y += (body.heave - rest.heave) * 10;
+      // On a phone the road comes only where the car leaves it its draw.
+      const road = this.road ?? this.track;
+      if (road) road.group.visible = this.roadRoom.check(group, this.ctx.view.mode, this.ctx.stage.shadows);
       this.road?.setDistance(body.x, body.y);
-      this.track?.setPose(body.x, body.y, body.yaw);
+      // The circuit's (x, y) is the car's centre of mass, which stands at the scene's cg.
+      this.track?.setPose(body.x, body.y, body.yaw, this.cg.x, this.cg.z);
       this.oil.frame(v.time, running ? snap.rpm : 0, snap.load, body.ax, body.ay, body.roll - rest.roll, body.pitch - rest.pitch, performance.now());
     }
   }
