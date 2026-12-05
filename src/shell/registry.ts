@@ -70,7 +70,7 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
-  // The overview of a car (stage C1c gives it the menu's item; the root of the site stays the engines until stage C7).
+  // The overview of a car (stage C1c gives it the menu's item; stage C7 makes it the root behind a flag, routes.ts HOME).
   // The car builder (stage C5) is its second tab.
   {
     id: 'car',
