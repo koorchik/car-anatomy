@@ -11,7 +11,7 @@
 // wheel rate scales with the spring's rate along its axis (the motion ratio does not change with the load, the stand
 // holds the wheel at its travel). Pure: no DOM, no text.
 
-import { bumpStopForce, coilForce, G, gasSpringFor, gasSpringForce, P_ATM_PA } from './forces.ts';
+import { bumpStopForce, coilForce, G, gasSpringFor, gasSpringForce, levelGasSpring, P_ATM_PA, type GasSpring } from './forces.ts';
 import type { ResolvedCorner } from './setup.ts';
 import { springUnderLoad, type SpringAtDesign, type SpringType } from './spring-types.ts';
 
@@ -138,30 +138,38 @@ export interface StandPose {
   onStop: boolean;
 }
 
+/** The support the corner gives the body at wheel travel `q` on the stand, N: the spring through its varying motion
+ *  ratio and the bump stop through the damper's, with the forces along each. `gas` null: the corner's own coil. */
+function standForces(rc: ResolvedCorner, gas: GasSpring | null, q: number): { springN: number; stopN: number; support: number } {
+  const axle = rc.axle;
+  const sp = rc.spring;
+  const bs = rc.bumpStop;
+  const len = axle.value('springLen', q);
+  const springN = gas ? gasSpringForce(gas, len) : coilForce(sp.rate, sp.freeM, len, sp.rate2, sp.fromM);
+  const dl = axle.value('damperLen', q);
+  const stopN = dl < bs.contactM ? bumpStopForce(bs.contactM - dl, bs.rate, bs.lengthM) : 0;
+  return { springN, stopN, support: springN * axle.value('mrSpring', q) + stopN * axle.value('mrDamper', q) };
+}
+
+/** The gas spring of `id` built for the corner at rest (null for the linear kinds). */
+const standGas = (rc: ResolvedCorner, id: ElementId): GasSpring | null => {
+  const type = lawOf(id);
+  return type === 'coil' ? null : gasSpringFor(type, rc.spring.staticN, rc.spring.rate, rc.axle.value('springLen', rc.staticTravelM));
+};
+
 /**
  * The corner's equilibrium with `loadKg` on it, on its real tables: the spring through its varying motion ratio and
  * the bump stop, which takes over when a steel spring (or an unlevelled gas spring) sinks onto it. A levelled spring
  * stays at the corner's ride height with the force the load asks for.
  */
 export function standPose(rc: ResolvedCorner, id: ElementId, levelled: boolean, loadKg: number): StandPose {
-  const axle = rc.axle;
-  const type = lawOf(id);
   const q0 = rc.staticTravelM;
-  const len0 = axle.value('springLen', q0);
-  const gas = type === 'coil' ? null : gasSpringFor(type, rc.spring.staticN, rc.spring.rate, len0);
-  const sp = rc.spring;
-  const bs = rc.bumpStop;
-  const forces = (q: number): { springN: number; stopN: number; support: number } => {
-    const len = axle.value('springLen', q);
-    const springN = gas ? gasSpringForce(gas, len) : coilForce(sp.rate, sp.freeM, len, sp.rate2, sp.fromM);
-    const dl = axle.value('damperLen', q);
-    const stopN = dl < bs.contactM ? bumpStopForce(bs.contactM - dl, bs.rate, bs.lengthM) : 0;
-    return { springN, stopN, support: springN * axle.value('mrSpring', q) + stopN * axle.value('mrDamper', q) };
-  };
+  const gas = standGas(rc, id);
+  const forces = (q: number) => standForces(rc, gas, q);
   const rest = forces(q0);
   const target = rest.support + loadKg * G;
   if (levelled && gas) {
-    const mr = axle.value('mrSpring', q0);
+    const mr = rc.axle.value('mrSpring', q0);
     return { travel: q0, springN: rest.springN + (target - rest.support) / mr, stopN: rest.stopN, onStop: rest.stopN > 0 };
   }
   let lo = q0;
@@ -178,4 +186,41 @@ export function standPose(rc: ResolvedCorner, id: ElementId, levelled: boolean, 
   const q = (lo + hi) / 2;
   const f = forces(q);
   return { travel: q, springN: f.springN, stopN: f.stopN, onStop: f.stopN > 0 };
+}
+
+/**
+ * The body's frequency as the stand really holds it, Hz: the local rate of the support at the pose (the spring and,
+ * once it touches, the bump stop) in series with the tyre. Off the stop it is the chart's value up to the motion
+ * ratio's change with travel; on the stop the rubber, several times stiffer than the spring, takes it far above the
+ * spring's own curve, which the chart draws dotted from there.
+ */
+export function poseHz(rc: ResolvedCorner, id: ElementId, levelled: boolean, loadKg: number): number {
+  const pose = standPose(rc, id, levelled, loadKg);
+  const built = standGas(rc, id);
+  // A levelled spring holds the pose with the gas its levelling put in (air added, or oil that shrank the nitrogen).
+  const gas = built && levelled ? levelGasSpring(built, pose.springN) : built;
+  const h = 2e-4;
+  const top = rc.corner.axle.travel.bumpM;
+  // The pose lies between rest and the bump end, well inside the tables either way.
+  const a = pose.travel - h;
+  const b = Math.min(top, pose.travel + h);
+  const rate = (standForces(rc, gas, b).support - standForces(rc, gas, a).support) / (b - a);
+  const ride = (rate * rc.tyre.kt) / (rate + rc.tyre.kt);
+  return Math.sqrt(Math.max(0, ride) / (rc.sprungKg + loadKg)) / (2 * Math.PI);
+}
+
+/** The lightest load that puts the body on its bump stop on the real tables, kg (Infinity: none in LOAD_KG). The chart
+ *  dots the spring's curve from here, where the readouts say «on the bump stop». */
+export function standStopKg(rc: ResolvedCorner, id: ElementId, levelled: boolean): number {
+  const on = (kg: number): boolean => standPose(rc, id, levelled, kg).onStop;
+  if (on(LOAD_KG[0])) return LOAD_KG[0];
+  if (!on(LOAD_KG[1])) return Infinity;
+  let lo: number = LOAD_KG[0];
+  let hi: number = LOAD_KG[1];
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (on(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }

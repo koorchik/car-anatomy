@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { G } from '../src/suspension/forces.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
-import { ELEMENTS, LOAD_KG, loadCurve, loadState, standPose, standSpring } from '../src/suspension/springs-scene.ts';
+import { ELEMENTS, LOAD_KG, loadCurve, loadState, poseHz, standPose, standSpring, standStopKg } from '../src/suspension/springs-scene.ts';
+import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 import { ACTIVE_MODES, ActiveRun, activeCurves, clampActive, ACTIVE_DEFAULT, modeLinear } from '../src/suspension/active-scene.ts';
 import { newQuarterGains, quarterGains } from '../src/suspension/evaluate.ts';
 import { postAmplitude } from '../src/suspension/shaker-scene.ts';
@@ -132,5 +134,39 @@ describe('the springs stand on the corner\'s tables', () => {
       expect(p.springN).toBeGreaterThan(rc.spring.staticN);
     }
     expect(standPose(rc, 'air', false, 100).travel).toBeGreaterThan(rc.staticTravelM);
+  });
+});
+
+describe('on the bump stop the body leaves the spring\'s curve', () => {
+  it('the stand\'s own frequency is the spring\'s off the stop and far above it on the stop', () => {
+    expect(poseHz(rc, 'coil', false, 0) / rc.bodyHz).toBeCloseTo(1, 3);
+    const stopKg = standStopKg(rc, 'coil', false);
+    expect(stopKg).toBeGreaterThan(LOAD_KG[0]);
+    expect(stopKg).toBeLessThan(LOAD_KG[1]);
+    expect(standPose(rc, 'coil', false, stopKg - 1).onStop).toBe(false);
+    expect(standPose(rc, 'coil', false, stopKg + 1).onStop).toBe(true);
+    // Off the stop only the motion ratio's change with travel parts them (the strut's grows from 0.94 to 0.98 over the
+    // 60 mm down to the stop); on it the rubber (81 N/mm at contact, several times the wheel rate) lifts the body's
+    // frequency well above the empty corner's even with the load on.
+    for (const kg of [50, stopKg - 20]) expect(Math.abs(poseHz(rc, 'coil', false, kg) / loadState(s, 'coil', false, kg).hz - 1)).toBeLessThan(0.15);
+    for (const kg of [stopKg + 50, LOAD_KG[1]]) {
+      expect(poseHz(rc, 'coil', false, kg)).toBeGreaterThan(1.3 * loadState(s, 'coil', false, kg).hz);
+      expect(poseHz(rc, 'coil', false, kg)).toBeGreaterThan(rc.bodyHz);
+    }
+    // A levelled spring never sinks onto it.
+    for (const id of ['air', 'hydro'] as const) expect(standStopKg(rc, id, true)).toBe(Infinity);
+  });
+
+  it('every page shows the three behaviours in the same order', () => {
+    for (const page of SUSPENSION_PAGES) {
+      const c = pageCorner(page, null);
+      const st = standSpring(resolveCorner(c, factorySetup(c)));
+      const at = (id: 'coil' | 'air' | 'hydro', kg: number): number => loadState(st, id, true, kg).hz;
+      const empty = at('coil', 0);
+      expect(at('coil', LOAD_KG[1]) / empty, page.id).toBeLessThan(0.7);
+      expect(at('hydro', LOAD_KG[1]), page.id).toBeGreaterThan(empty);
+      expect(at('air', LOAD_KG[1]), page.id).toBeGreaterThan(at('coil', LOAD_KG[1]));
+      expect(at('air', LOAD_KG[1]), page.id).toBeLessThan(at('hydro', LOAD_KG[1]));
+    }
   });
 });
