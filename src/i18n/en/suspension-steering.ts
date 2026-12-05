@@ -85,8 +85,8 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Це туди ж, куди розвертають гальма: водію треба втримати кермо.': 'That is the way the brakes yaw the car: the driver has to hold the steering wheel.',
   'Це проти розвороту: від’ємне плече саме трохи підрулює проти заносу, тому його й роблять.':
     'That is against the yaw: a negative scrub radius steers a little against the slide by itself, which is why cars are built with one.',
-  'З плечем того самого розміру, але іншого знака колеса повернуло б {side}. Тут плече задають точки кріплення стійки чи моста; повзунок є на подвійних важелях і багаторичажній.':
-    'With a scrub radius of the same size but the other sign the wheels would turn {side}. Here the scrub radius is set by the strut’s or the axle’s hardpoints; double wishbones and multilinks have a slider for it.',
+  'З плечем того самого розміру, але іншого знака колеса повернуло б {side}. Тут плече задають точки кріплення стійки чи моста; повзунок є на подвійних важелях, багаторичажній і підвісці зі штовхачем.':
+    'With a scrub radius of the same size but the other sign the wheels would turn {side}. Here the scrub radius is set by the strut’s or the axle’s hardpoints; double wishbones, multilinks and pushrod suspensions have a slider for it.',
   'Гальма стоять біля диференціала, тож сила приходить на маточину, і важіль — плече на осі колеса.':
     'The brakes sit by the differential, so the force arrives at the hub and its lever is the spindle offset.',
   'Як у типового авто': 'As on the typical car',
