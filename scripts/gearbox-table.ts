@@ -362,15 +362,20 @@ function printAwd(id: string): void {
   for (const range of awd.transfer ? (['high', 'low'] as const) : (['high'] as const)) {
     console.log(`  overall, ${range}: ${ad.gears.map((g) => `${g.name} ${overallRatio(ad, g.name, range).toFixed(3)}`).join(', ')}`);
   }
+  // In first with the engine at its peak torque: the same crank torque in each range, so the forces differ by the
+  // range's own ratio, at road speeds that differ by it as well (a fixed road speed would put the engine below idle).
   const first = ad.gears[0]!;
   const r = ad.radius[RL]!;
   const peak = peakTorque(ad.map);
-  const omega = (5 / 3.6 / r) * overallRatio(ad, first.name);
-  if (omega * 30 / Math.PI <= ad.map.limitRpm) console.log(`  force at the wheels in first at 5 km/h: ${awdWheelForceN(ad, first, 5 / 3.6)!.toFixed(0)} N (peak torque ${peak.nm.toFixed(0)} N·m)`);
+  const atPeak = (range: 'high' | 'low') => {
+    const v = ((peak.rpm * Math.PI) / 30 / overallRatio(ad, first.name, range)) * r;
+    return { kmh: v * 3.6, force: awdWheelForceN(ad, first, v, range)! };
+  };
+  const high = atPeak('high');
+  console.log(`  force at the wheels in first at peak torque (${peak.nm.toFixed(0)} N·m at ${peak.rpm.toFixed(0)} rpm): ${high.force.toFixed(0)} N at ${high.kmh.toFixed(1)} km/h`);
   if (awd.transfer) {
-    const low = awdWheelForceN(ad, first, 2 / 3.6, 'low');
-    const high = awdWheelForceN(ad, first, 2 / 3.6, 'high');
-    if (low !== null && high !== null) console.log(`  low range at 2 km/h in first: ${low.toFixed(0)} N against ${high.toFixed(0)} N in high, ×${(low / high).toFixed(3)}`);
+    const low = atPeak('low');
+    console.log(`  the same in low range: ${low.force.toFixed(0)} N at ${low.kmh.toFixed(1)} km/h, ×${(low.force / high.force).toFixed(3)}`);
   }
   if (centre.device.kind !== 'coupling') {
     const limit = iceFrontLimitGrade(ad);
