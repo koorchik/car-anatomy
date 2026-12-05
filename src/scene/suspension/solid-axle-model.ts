@@ -46,6 +46,9 @@ export interface SolidAxleModelOptions {
   wheel: { rimRadiusM: number; rimWidthM: number; tyreWidthM: number };
   /** A space put into every part key (corner-model.ts' partSpace), or none on a page of its own. */
   partSpace?: string;
+  /** The brakes sit by the differential on the body (a de Dion's, ChassisSpec.longitudinal.brakeInboard), not in the
+   *  wheels: the discs and calipers are drawn at the differential's outputs. Only with half-shafts. */
+  brakeInboard?: boolean;
 }
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -309,6 +312,7 @@ export class SolidAxleModel implements AxleModel {
     this.state = this.axle.rest();
     this.residuals = new Float64Array(this.axle.solver.rows.length);
     const deDion = spec.diff === 'body' || link.axlePart === 'susp.de-dion-tube';
+    const inboard = !!options.brakeInboard && !!spec.halfshaft;
     const W = spec.wheelCentre;
     const zW = W[2];
     const half = W[1];
@@ -413,13 +417,16 @@ export class SolidAxleModel implements AxleModel {
       const caliper = tag(new THREE.Mesh(caliperGeo, m.caliper), key('susp.caliper'));
       const hubMesh = tag(new THREE.Mesh(hubGeo, m.steel), key('susp.hub'));
       for (const o of [tyre, wheel, disc, caliper, hubMesh]) o.castShadow = true;
-      // The caliper stays on the axle end; the rest turns with the wheel.
+      // The caliper stays on the axle end; the rest turns with the wheel. Inboard brakes leave the wheel end bare.
       const spin = new THREE.Group();
-      spin.add(tyre, wheel, disc, hubMesh);
-      hub.add(spin, caliper);
+      spin.add(tyre, wheel, hubMesh);
+      if (!inboard) spin.add(disc);
+      hub.add(spin);
+      if (!inboard) hub.add(caliper);
       this.spinners.push(spin);
       this.shells.push({ mesh: tyre, solid: m.tyre, glass: m.tyreGlass }, { mesh: wheel, solid: m.wheel, glass: m.wheelGlass });
-      this.notMechanism.push(tyre, wheel, disc, caliper);
+      this.notMechanism.push(tyre, wheel);
+      if (!inboard) this.notMechanism.push(disc, caliper);
       this.wheels.push(hub);
       this.axleGroup.add(hub);
     }
@@ -568,6 +575,27 @@ export class SolidAxleModel implements AxleModel {
         this.group.add(shaftMesh, innerJoint, outerJoint);
         this.shafts.push({ shaft: shaftMesh, inner, outer, joint: outerJoint });
       }
+      if (inboard) {
+        // The disc on the differential's output flange, just clear of the case, and its caliper on the case: both on
+        // the body, so they stay put while the tube moves. Their hub frame is the wheel's, +X outboard.
+        const ringOut = DRAWING.wheelOffsetM * 10 - DRAWING.hatDepthM * 10;
+        const ringIn = ringOut - DRAWING.discThickM * 10;
+        const shift = -(ringIn + ringOut) / 2;
+        const discGeo = discGeometry(DRAWING.wheelOffsetM * 10, ringIn, ringOut).translate(shift, 0, 0);
+        const caliperGeo = caliperGeometry(ringIn, ringOut, Math.PI - 0.5).translate(shift, 0, 0);
+        const planeY = SIZE.diffR + DRAWING.discThickM / 2 + 0.005;
+        for (const s of [1, -1]) {
+          const at = new THREE.Group();
+          at.position.copy(toScene([shaft.diffOutput[0], s * planeY, shaft.diffOutput[2]]));
+          if (s < 0) at.rotation.y = Math.PI;
+          const disc = tag(new THREE.Mesh(discGeo, m.disc), key('susp.inboard-brake'));
+          const caliper = tag(new THREE.Mesh(caliperGeo, m.caliper), key('susp.inboard-brake'));
+          disc.castShadow = true;
+          caliper.castShadow = true;
+          at.add(disc, caliper);
+          this.group.add(at);
+        }
+      }
     }
 
     // ---- The body: a glass floor over the axle, a hanger down to each body point ----
@@ -601,7 +629,7 @@ export class SolidAxleModel implements AxleModel {
     this.notMechanism.push(this.floor);
     this.group.add(this.floor);
 
-    this.parts = solidAxleParts(spec, key);
+    this.parts = solidAxleParts(spec, key, inboard);
     this.group.traverse((o) => {
       if (!this.orders.has(o)) this.orders.set(o, o.renderOrder);
     });

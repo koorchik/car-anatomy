@@ -18,7 +18,6 @@ import { buildCore, gearboxDraft, gearLossDraft, launchDraft, memberIndex, merge
 import type { DriveCar } from '../drivetrain/drive-car.ts';
 import { axleDraft, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts } from '../drivetrain/final-drive.ts';
 import { dynamicRun, type RunResult } from '../drivetrain/runs.ts';
-import type { DifferentialDef } from '../drivetrain/spec.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { tyreAt } from '../vehicle/tyre.ts';
@@ -35,15 +34,6 @@ const KMH = 3.6;
 const HALFSHAFT_ESTIMATE = { diameterMm: 24, lengthM: 0.47 };
 /** Propshaft of a layshaft design in a car whose record has none [estimate, the E30's tube; as vehicle.ts]. */
 const PROPSHAFT_ESTIMATE = { outerMm: 70, wallMm: 1.6, wheelbaseShare: 0.5 };
-
-/** The differential the core drives: a helical one as the plate one of the same torque split. */
-export function runDifferential(d: GearboxDesign): DifferentialDef {
-  const diff = designDifferential(d);
-  if (diff.kind !== 'helical') return diff;
-  const tbr = diff.tbr ?? d.tbr;
-  const s = (tbr - 1) / (tbr + 1);
-  return { kind: 'plate', lockDrive: s, lockCoast: s, preloadNm: diff.preloadNm ?? 0 };
-}
 
 /** The base car as the design changes it: mass, weight split, drive, driven tyres and the road load of vehicle.ts. */
 function designCar(d: GearboxDesign): CarRecord {
@@ -94,7 +84,7 @@ export function designCarDrive(d: GearboxDesign): CarDrive {
   const axle: AxleParts = {
     ratio: v.axleRatio,
     efficiency: v.axleEfficiency,
-    differential: runDifferential(d),
+    differential: designDifferential(d),
     propshaft,
     halfshaftStiffness: shaftTorsion(half.diameterMm, half.lengthM),
     wheelInertia: v.wheelInertia,

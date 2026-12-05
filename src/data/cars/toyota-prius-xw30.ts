@@ -5,8 +5,8 @@
 // rating (ORNL), so the car is taken as limited, and that is listed as unverified. The weight split is an estimate for
 // a front-engined hatchback. The road load is the EPA coast-down of the US car: the test car list prints the same row
 // for every model year from 2010 to 2015.
-// The car drives on its power-split box through src/data/hybrid-cars/ (stage K15a); `gearbox` links it once the page
-// and the car's place in the gearbox section's records come (stage K15b).
+// The car drives on its power-split box through src/data/hybrid-cars/ (stage K15a); `gearbox` links it to the page
+// power-split (stage K15b).
 
 import type { CarRecord } from '../../vehicle/car.ts';
 
@@ -15,7 +15,7 @@ export const CAR: CarRecord = {
   name: 'Toyota Prius',
   years: '2009-2015',
   engine: 'i4/prius-2zr-fxe',
-  gearbox: null,
+  gearbox: 'power-split',
   suspension: null,
   mount: { axis: 'transverse', front: 'right', position: 'front' },
   massKg: 1380,

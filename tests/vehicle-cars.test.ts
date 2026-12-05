@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { calibrateRoadLoad, drives, epaForceN, K_EPA_LIST, type EpaRow } from '../scripts/calibrate-road-load.ts';
 import { CAR_LIST, carById, CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
+import { hybridCarById } from '../src/data/hybrid-cars.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
@@ -530,12 +531,13 @@ describe('gearbox links', () => {
     '%s names a gearbox of its own, and its drive car names the same one',
     (_id, car) => {
       expect(gearboxById(car.gearbox!)?.car).toBe(car.id);
-      expect(DRIVE_CARS[car.id]?.gearbox).toBe(car.gearbox);
+      // A power-split car has no clutch and so no DriveCar: its hybrid record names the box (stage K15b).
+      expect(DRIVE_CARS[car.id]?.gearbox ?? hybridCarById(car.id)?.gearbox).toBe(car.gearbox);
     },
   );
 
   it("the drive car of every linked car has its driven axle's inner joints, a transaxle its final drive", () => {
-    for (const car of CAR_LIST.filter((c) => c.gearbox !== null)) {
+    for (const car of CAR_LIST.filter((c) => c.gearbox !== null && !hybridCarById(c.id))) {
       const drive = DRIVE_CARS[car.id]!;
       const axle = car.drive === 'fwd' ? 'front' : 'rear';
       expect(drive.driveline.diffOutputs[axle], car.id).toBeDefined();

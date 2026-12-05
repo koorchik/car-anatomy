@@ -11,6 +11,11 @@ body.section-suspensions.susp-scene-bump {
   --dash-h: 156px;
 }
 
+/* The tyre scene's dash: the patch and the side force (TYRE_DASH_PX in section.ts). */
+body.section-suspensions.susp-scene-tyre {
+  --dash-h: 190px;
+}
+
 /* The travel scene's dash: curves, front view, numbers (travel-scene.ts). */
 body.section-suspensions.susp-scene-travel {
   --dash-h: 188px;
@@ -36,18 +41,27 @@ body.section-suspensions.susp-scene-handling {
 /* No shared dash and no engine hints; the rig holds the wheel still, so it offers no choice of time. */
 body.section-suspensions .dash,
 body.section-suspensions #hint,
-body.section-suspensions.susp-scene-travel .view-tools .tool:has(#speed) {
+body.section-suspensions.susp-scene-travel .view-tools .tool:has(#speed),
+body.section-suspensions.susp-scene-tyre .view-tools .tool:has(#speed) {
   display: none;
 }
 
 /* What belongs to one scene only; the ride (susp-only-ride) is the rough road and the shaker together. */
-body.section-suspensions:not(.susp-scene-travel) .susp-only-travel,
+body.section-suspensions:not(.susp-scene-travel) .susp-only-travel:not(.susp-also-tyre),
 body.section-suspensions:not(.susp-scene-bump) .susp-only-bump,
 body.section-suspensions:not(.susp-scene-road) .susp-only-road,
 body.section-suspensions:not(.susp-scene-shaker) .susp-only-shaker,
 body.section-suspensions:not(.susp-scene-road):not(.susp-scene-shaker) .susp-only-ride,
 body.section-suspensions:not(.susp-scene-roll) .susp-only-roll,
-body.section-suspensions:not(.susp-scene-handling) .susp-only-handling {
+body.section-suspensions:not(.susp-scene-handling) .susp-only-handling,
+body.section-suspensions:not(.susp-scene-lap) .susp-only-lap {
+  display: none;
+}
+
+/* The tyre scene: its own controls only, the explode slider kept, no corner setup. */
+body.section-suspensions:not(.susp-scene-tyre) .susp-only-tyre,
+body.section-suspensions:not(.susp-scene-travel):not(.susp-scene-tyre) .susp-also-tyre,
+body.susp-scene-tyre .susp-not-tyre {
   display: none;
 }
 
@@ -55,7 +69,9 @@ body.section-suspensions:not(.susp-scene-handling) .susp-only-handling {
 body.susp-scene-roll .susp-checks,
 body.susp-scene-roll .susp-setup,
 body.susp-scene-handling .susp-checks,
-body.susp-scene-handling .susp-setup {
+body.susp-scene-handling .susp-setup,
+body.susp-scene-lap .susp-checks,
+body.susp-scene-lap .susp-setup {
   display: none;
 }
 
@@ -276,6 +292,37 @@ body.section-suspensions.susp-scene-shaker {
     --dash-h: 230px;
   }
 
+  body.section-suspensions.susp-scene-tyre {
+    --dash-h: 200px;
+  }
+
+  .susp-tyre-dash {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .susp-tyre-dash > section {
+    padding: 6px 6px;
+  }
+
+  .susp-tyre-dash > section + section {
+    border-left: 1px solid var(--rule);
+  }
+
+  /* The bump dash puts its chart in the first cell; here the two pictures sit side by side. */
+  .susp-tyre-dash > .susp-dash-chart:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .susp-tyre-dash > .susp-dash-chart + .susp-dash-chart {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .tyre-dash-note {
+    margin-left: 0;
+  }
 
   /* The scene switch scrolls sideways (suspensions plan, the phone): six scenes do not fit across. */
   .susp-scene-tool {
@@ -1136,8 +1183,341 @@ body.section-suspensions.susp-scene-shaker {
   }
 }
 
+/* The lap scene (lap-scene.ts): its dash with the g-g diagram and the map, and its panel. */
+body.section-suspensions.susp-scene-lap {
+  --dash-h: 188px;
+}
+
+.susp-lap-dash {
+  grid-template-columns: 170px minmax(150px, 200px) minmax(200px, 1fr) minmax(250px, 320px);
+}
+
+.susp-lap-dash h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.susp-lap-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.susp-lap-canvas canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.susp-lap-map-box canvas {
+  cursor: pointer;
+}
+
+.susp-lap-dash .susp-number dt {
+  white-space: normal;
+}
+
+.susp-lap-dash .susp-number dd {
+  white-space: nowrap;
+}
+
+.susp-lap-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.susp-lap-controls h3,
+.susp-lap-controls h4 {
+  margin-bottom: 0;
+}
+
+.susp-lap-controls select {
+  background: rgba(11, 34, 42, 0.6);
+  color: var(--bone);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font: inherit;
+}
+
+.susp-lap-controls > .btn {
+  align-self: flex-start;
+}
+
+.susp-lap-controls .btn[aria-pressed='true'] {
+  background: var(--bone);
+  color: #0b222a;
+}
+
+.susp-lap-moments {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.susp-lap-moments .btn {
+  padding: 1px 8px;
+  font-size: 13px;
+}
+
+.susp-lap-legend {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.susp-lap-legend .swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+}
+
+.susp-lap-legend .swatch.calm {
+  --c: #ece6d6;
+}
+
+.susp-lap-legend .swatch.limit {
+  --c: #ffffff;
+  background: color-mix(in srgb, #ffffff 40%, transparent);
+}
+
+.susp-lap-legend .swatch.over {
+  --c: #ff3b30;
+}
+
+.susp-lap-legend .swatch.force {
+  --c: #ffd23d;
+  border-radius: 2px;
+  height: 4px;
+  border-width: 0;
+  background: var(--c);
+  vertical-align: 3px;
+}
+
+.susp-lap-numbers-phone {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body.section-suspensions.susp-scene-lap {
+    --dash-h: 196px;
+  }
+
+  /* The g-g diagram and the map over the buttons; the numbers go to the panel. */
+  .susp-lap-dash {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: minmax(0, 1fr) 44px;
+  }
+
+  .susp-lap-dash > .susp-lap-gg-box {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .susp-lap-dash > .susp-lap-map-box {
+    grid-column: 2;
+    grid-row: 1;
+    border-left: 1px solid var(--rule);
+  }
+
+  .susp-lap-dash > .susp-dash-numbers {
+    display: none;
+  }
+
+  .susp-lap-numbers-phone {
+    display: flex;
+    margin: 0;
+    font-size: 13px;
+    gap: 3px;
+  }
+
+  .susp-lap-numbers-phone .susp-number {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .susp-lap-numbers-phone .susp-number dt {
+    white-space: normal;
+  }
+
+  .susp-lap-numbers-phone .susp-number dd {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
 /* What one page of the section (the catalogue or the designer) put into the shared places, while the other is shown
  * (SuspensionsHost, PAGE_AWAY). */
 [data-susp-away] {
   display: none !important;
+}
+
+/* The tyre scene (tyre-scene.ts): two pictures in the dash, charts and the sidewall code in the panel. */
+.susp-dash.susp-tyre-dash {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.tyre-dash-note {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.tyre-dash-note::before {
+  display: none !important;
+}
+
+.tyre-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.tyre-charts h3 {
+  margin-bottom: 0;
+}
+
+.tyre-chart {
+  display: block;
+  width: 100%;
+  height: 170px;
+}
+
+.tyre-chart-square {
+  height: 260px;
+}
+
+.tyre-code input[type='text'] {
+  font: inherit;
+  font-size: 16px;
+  padding: 6px 8px;
+  color: var(--bone);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.tyre-code-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.tyre-code-samples .btn {
+  font-size: 12.5px;
+  padding: 3px 8px;
+}
+
+.tyre-code-bad {
+  grid-column: 1 / -1;
+  color: #ffb36b !important;
+}
+
+.susp-ev {
+  font-size: 11.5px;
+  color: var(--bone-dim);
+  white-space: nowrap;
+  cursor: help;
+}
+
+.susp-tyre-article h3:first-child {
+  margin-top: 6px;
+}
+
+/* The four tyres fit one row of the 380 px panel when their buttons share it. */
+#tyre-choice {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+#tyre-choice button {
+  flex: 1 1 auto;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+/* The tyre scene's tyre belongs to no page: the way to the other pages and their cars wait for the corner's scenes. */
+body.susp-scene-tyre .susp-nav,
+body.susp-scene-tyre .susp-cars {
+  display: none;
+}
+
+/* The lap scene's car has no parts to ask about: the shell's first-visit hint would promise cards it has not got. */
+body.susp-scene-lap .parts-callout {
+  display: none;
+}
+/* The springs and the active suspension (stage P14, springs-scene.ts and active-scene.ts): a chart and a drawing, or a
+ * strip and a chart, side by side; on a phone one above the other. SuspensionSection.layout gives the same heights. */
+body.section-suspensions:not(.susp-scene-springs) .susp-only-springs,
+body.section-suspensions:not(.susp-scene-active) .susp-only-active,
+body.section-suspensions:not(.susp-scene-springs):not(.susp-scene-active) .susp-only-stand {
+  display: none;
+}
+
+/* The loaded rig holds the corner still: true time is all it offers. */
+body.section-suspensions.susp-scene-springs .view-tools .tool:has(#speed) {
+  display: none;
+}
+
+body.section-suspensions.susp-scene-springs,
+body.section-suspensions.susp-scene-active {
+  --dash-h: 200px;
+}
+
+.susp-pair-dash {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+.susp-pair-dash.stale canvas {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+@media (max-width: 860px) {
+  body.section-suspensions.susp-scene-springs,
+  body.section-suspensions.susp-scene-active {
+    --dash-h: 330px;
+  }
+
+  .susp-pair-dash {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .susp-pair-dash > .susp-dash-chart {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .susp-pair-dash > section {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+}
+
+/* Nine scenes no longer fit one row of a phone: the switch wraps onto a second row inside the screen. */
+@media (max-width: 860px) {
+  body.section-suspensions .susp-scene-tool {
+    max-width: calc(100vw - 24px);
+  }
+
+  body.section-suspensions #susp-scene {
+    flex-wrap: wrap;
+  }
 }

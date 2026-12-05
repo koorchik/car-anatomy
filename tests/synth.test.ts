@@ -147,7 +147,8 @@ describe('designed engines sound sane', () => {
     }
     expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(14);
     expect(Math.min(...levels)).toBeGreaterThan(-32);
-  });
+    // Twelve evaluations and twelve seconds of sound: past the default 5 s on a busy machine.
+  }, 30_000);
 });
 
 describe('a turbine softens the exhaust pulses', () => {

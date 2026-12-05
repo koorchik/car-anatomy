@@ -30,7 +30,7 @@ import { CornerSteering } from '../../suspension/steering.ts';
 import { axleRange } from '../../suspension-designer/constraints.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { designCorner } from '../../suspension-designer/page-cars.ts';
-import { inertiaSource, rollBaseDesign, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
+import { handlingCarOf, inertiaSource, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
 import type { TyreChoice } from '../../vehicle/tyre-data.ts';
 import { HANDLING_COLORS, HandlingChart, type SteerSeries } from './handling-chart.ts';
 import type { PageChoice } from './pages.ts';
@@ -272,7 +272,7 @@ export class HandlingScene {
    *  where it has one) when there is no car or the 3D cannot draw it. */
   private shownCar(): ReturnType<typeof sceneCarOf> {
     const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
-    return sceneCarOf(choice.page, choice.car, choice.page.base.design?.() ?? rollBaseDesign(choice.page));
+    return handlingCarOf(choice.page, choice.car);
   }
 
   private clamp(design: ChassisDesign, end: AxleEnd, key: 'camberDeg' | 'toeDeg', v: number): number {

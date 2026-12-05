@@ -63,6 +63,11 @@ export class EngineSim {
   crank: LoadedCrank<AnyLoadReadings> | null = null;
   /** Engine's share of what the free path turns: below 1 while a load only adds its inertia. */
   inertiaShare = 1;
+  /**
+   * Set by the loaded crank on a step where it gave the crank the torque of each firing (torque-ripple.ts): the speed
+   * then ripples by itself, and the angle moves with it alone.
+   */
+  physicalRipple = false;
   /** Cam phasers, cam profiles and resting cylinders, as the engine computer sets them. */
   readonly valves = new ValveControl();
 
@@ -184,6 +189,7 @@ export class EngineSim {
     this.stateTime += dt;
     // Pedal response is quick but not instantaneous, like a real butterfly and manifold.
     const pedal = this.crank ? this.crank.pedal(this) : this.pedal;
+    this.physicalRipple = false;
     const pedalRate = pedal > this.throttle ? 18 : 9;
     this.throttle += (pedal - this.throttle) * Math.min(1, pedalRate * dt);
 
@@ -277,7 +283,7 @@ export class EngineSim {
     // Crank speed ripples with the firing pulses, more so with fewer cylinders and at low speed.
     const speedShare = clamp(1.4 - this.rpm / (p.idleRpm * 4), 0.05, 1);
     const baseRipple = this.state === 'cranking' ? 0.32 : 0.16;
-    const ripple = (baseRipple / Math.sqrt(p.cylinders * firing)) * speedShare * (0.5 + 0.5 * p.rough);
+    const ripple = this.physicalRipple ? 0 : (baseRipple / Math.sqrt(p.cylinders * firing)) * speedShare * (0.5 + 0.5 * p.rough);
     const inst = this.rpm * (1 + ripple * Math.sin(this.angle * (Math.PI / 180) * p.firesPerRev * firing));
     this.angle = (this.angle + inst * 6 * dt) % p.cycle;
   }

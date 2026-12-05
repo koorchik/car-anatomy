@@ -49,6 +49,7 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block">
       <p class="note" id="gbx-auto-clutch-note">${t('Вимкніть його, щоб рушати самому педаллю зчеплення (C) і газом.')}</p>
       <label class="check"><input type="checkbox" id="gbx-rev-match" /> ${t('Підгазовка')}</label>
       <p class="note">${t('Перемикаючи вниз, система піднімає оберти до тих, які матиме нижча передача, і зчеплення замикається без ривка.')}</p>
+      <p class="note" id="gbx-rev-match-factory" hidden>${t('У цього авто підгазовка заводська: виробник ставить її в коробку, і її можна вимкнути в налаштуваннях авто.')}</p>
       <label class="check"><input type="checkbox" id="gbx-hints" checked /> ${t('Підказки перемикання')}</label>
     </section>
     <section class="gbx-drive-block">
@@ -160,6 +161,7 @@ export class DrivePanel {
   /** A car on the crank: its curves, and the counters from zero. */
   enter(cd: CarDrive): void {
     this.cd = cd;
+    this.el('gbx-rev-match-factory').hidden = !cd.drive.revMatch;
     this.meter.reset();
     this.strip.clear();
     this.builtFor = { run: undefined, grade: Number.NaN };

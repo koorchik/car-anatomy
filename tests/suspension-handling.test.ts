@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pageCar, suspensionPage, SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
-import { ROLL_HOT_HATCH, rollBaseDesign, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
+import { drawsBothAxles, handlingCarOf, ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { CirclePath, PathFollower, SpeedController } from '../src/suspension/driver.ts';
 import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, FreeCar, type LinearTyres } from '../src/suspension/free-car.ts';
@@ -301,8 +301,9 @@ describe('the handling scene', () => {
     const { steadyRoll } = await import('../src/suspension/roll.ts');
     for (const page of SUSPENSION_PAGES) {
       for (const choice of [null, ...page.cars]) {
-        const shown = sceneCarOf(page, choice, page.base.design?.() ?? rollBaseDesign(page));
-        expect(shown.substituted === null, choice?.link.car).toBe(choice === null || choice.link.car !== 'tatra-11');
+        const shown = handlingCarOf(page, choice);
+        expect(shown.substituted === null, choice?.link.car).toBe(choice === null || drawsBothAxles(choice.design));
+        if (choice?.link.car === 'tatra-11') expect(shown.substituted).not.toBeNull();
         const id = shown.car?.link.car ?? null;
         const chassis = rollChassis(rollSpec(shown.design, id));
         const corner = (end: 'F' | 'R') => {

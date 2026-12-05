@@ -39,8 +39,9 @@ export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   ),
 );
 
-/** The car of a page's own corner in the roll scene. */
-export const rollBaseDesign = (page: SuspensionPage): ChassisDesign => (page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD);
+/** The car of a page's own corner in the roll scene; a solid-axle page's own typical car (stage P6b). */
+export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
+  page.solid && page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
 
 /** The design the scene turns for a page and car, before its bars change. */
 export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): ChassisDesign => (car ? car.design : rollBaseDesign(page));
@@ -74,6 +75,13 @@ export function sceneCarOf(
 ): { design: ChassisDesign; car: PageCar | null; substituted: PageCar | null } {
   if (car && drawsBothAxles(car.design)) return { design: car.design, car, substituted: null };
   return { design: typical, car: null, substituted: car };
+}
+
+/** The car the handling scene drives for a page and car: as sceneCarOf, with the page's own corner (its base design)
+ *  as the typical car; a page whose base the 3D cannot draw (a solid axle) falls back to the typical rear-driven car. */
+export function handlingCarOf(page: SuspensionPage, car: PageCar | null): ReturnType<typeof sceneCarOf> {
+  const base = page.base.design?.() ?? rollBaseDesign(page);
+  return sceneCarOf(page, car, drawsBothAxles(base) ? base : TYPICAL_RWD);
 }
 
 /** The diameter a choice gives on one end of a design, mm (0: none). */

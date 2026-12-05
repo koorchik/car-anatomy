@@ -136,6 +136,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Підгазовка': 'Rev matching',
   'Перемикаючи вниз, система піднімає оберти до тих, які матиме нижча передача, і зчеплення замикається без ривка.':
     'On a downshift the system raises the revs to what the lower gear will need, and the clutch engages without a jolt.',
+  'У цього авто підгазовка заводська: виробник ставить її в коробку, і її можна вимкнути в налаштуваннях авто.':
+    'This car has rev matching from the factory: the maker fits it to the gearbox, and it can be switched off in the car\'s settings.',
   'Підказки перемикання': 'Shift hints',
   'Дорога': 'Road',
   'Ухил': 'Grade',
@@ -204,4 +206,21 @@ export const GEARBOX_UI_EN: Record<string, string> = {
     'The same shift with rev matching: while the clutch is disengaged, the system opens the throttle and brings the engine up to the input shaft\'s revs in second. The clutch engages with almost no slip, and there is no jolt.',
   'Провал прискорення {a} м/с², у диск {kj} кДж, оберти піднялися до {rpm} об/хв ще до замикання.':
     'Acceleration dip {a} m/s²; {kj} kJ into the disc; the revs rose to {rpm} rpm before the clutch engaged.',
+  // Demonstration 16, first half: why a dual-mass flywheel (stage K18a).
+  'Навіщо двомасовий маховик': 'Why a dual-mass flywheel',
+  'З демпфером у диску': 'With the disc damper',
+  'Холості {idle} об/хв, нейтраль, зчеплення відпущене. Спалах кожні {deg}° колінвала, {hz} Гц: він підганяє колінвал, а стиснення в наступному циліндрі гальмує. Пружини диска зчеплення жорсткі: власна частота {mode} Гц вища за частоту спалахів, тож первинний вал повторює ривки й навіть підсилює їх. На графіку модель цього авто, два цикли двигуна.':
+    'Idle at {idle} rpm, neutral, the clutch up. A firing every {deg}° of the crankshaft, {hz} Hz: it speeds the crankshaft up, and the compression in the next cylinder slows it down. The clutch disc\'s springs are stiff: the natural frequency of {mode} Hz is above the firing frequency, so the input shaft follows the jerks and even magnifies them. The chart is this car\'s model, two engine cycles.',
+  'Колінвал: ±{crank} об/хв (±{deg}°), первинний вал: ±{input} об/хв. Від таких ривків вільні шестерні б’ються в зазорах, і коробка деренчить.':
+    'Crankshaft: ±{crank} rpm (±{deg}°), input shaft: ±{input} rpm. Jerks like these knock the loose gears about in their backlash, and the transmission rattles.',
+  'колінвал': 'crankshaft',
+  'первинний вал': 'input shaft',
+  'З двомасовим маховиком': 'With a dual-mass flywheel',
+  'Маховик поділено надвоє: первинна маса на колінвалі, вторинна зі зчепленням, між ними м’які дугові пружини. Власна частота падає до {mode} Гц, нижче за частоту спалахів {hz} Гц, і вторинна маса з первинним валом крутиться майже рівно. На графіку модель того самого авто з диском і з маховиком.':
+    'The flywheel is split in two: the primary mass on the crankshaft, the secondary with the clutch, and soft arc springs between them. The natural frequency drops to {mode} Hz, below the firing frequency of {hz} Hz, and the secondary mass turns almost steadily, the input shaft with it. The chart is the model of the same car with the disc and with the flywheel.',
+  'Первинний вал: ±{disc} → ±{dmf} об/хв, на {pct} % рівніше (LuK: 93–95 %).': 'Input shaft: ±{disc} → ±{dmf} rpm, {pct}% steadier (LuK: 93–95%).',
+  'Колінвал без вторинної маси хитається більше: ±{crank} об/хв.': 'Without the secondary mass the crankshaft swings more: ±{crank} rpm.',
+  'первинний вал з диском': 'input shaft with the disc',
+  'з маховиком': 'with the flywheel',
+  'мс': 'ms',
 };

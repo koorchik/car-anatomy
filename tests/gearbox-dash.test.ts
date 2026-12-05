@@ -1,7 +1,8 @@
 // The full dash of the car mode (stage K3b): the clutch's heat the dash shows is the core's, the rev matching takes the
 // jolt out of a downshift, a clutch dropped without gas stalls the engine, the E30 pulls away up a 15 % grade and rolls
-// back without gas, demonstration 3 tells and shows the classic drop on the E30's ratios, the gate is the dogleg of the
-// Getrag 265, and the traction chart and the hints read the same force the core applies. The drives step the solver in
+// back without gas (and so do the Civic and the 911 on their transaxles, stage K6a), demonstration 3 tells and shows the
+// classic drop on the E30's ratios, the gate is the dogleg of the Getrag 265, and the traction chart and the hints read
+// the same force the core applies. The drives step the solver in
 // Node for tens of simulated seconds, so they get the time the sound tests get on a busy machine.
 
 import { describe, expect, it } from 'vitest';
@@ -13,6 +14,7 @@ import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { DriveStory, runStory } from '../src/drivetrain/drive-story.ts';
 import { clampPedal, pedalClamp } from '../src/drivetrain/elements.ts';
+import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { forceFromInput } from '../src/drivetrain/runs.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
@@ -30,10 +32,10 @@ import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 const CAR = 'bmw-m3-e30';
 const DT = 1 / 3000;
 
-function rig() {
-  const cd = buildCarDrive(CAR);
+function rig(car: string = CAR) {
+  const cd = buildCarDrive(car);
   const load = new VehicleLoad(vehicleLoadSpec(cd));
-  const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(CAR)!.engine)!)).sim);
+  const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(car)!.engine)!)).sim);
   sim.attach(new LoadedCrank(cd.map, load));
   const command = (c: Record<string, unknown>) => load.command({ kind: 'vehicle', ...c } as Parameters<VehicleLoad['command']>[0]);
   const run = (seconds: number, each?: () => void) => {
@@ -46,8 +48,8 @@ function rig() {
 }
 
 /** Runs one step of a demonstration on a fresh car the way the page does, a frame every 1/30 s; its result. */
-function runDemoStep(make: (cd: ReturnType<typeof buildCarDrive>) => CarDemo, at: number, maxS = 40): { done: boolean; result: string; r: ReturnType<typeof rig> } {
-  const r = rig();
+function runDemoStep(make: (cd: ReturnType<typeof buildCarDrive>) => CarDemo, at: number, maxS = 40, car: string = CAR): { done: boolean; result: string; r: ReturnType<typeof rig> } {
+  const r = rig(car);
   const settings = { ...DEFAULT_DRIVE_SETTINGS };
   const meter = new DriveMeter();
   const controls: DemoControls = {
@@ -238,6 +240,27 @@ describe('the full dash in the car', () => {
     const level = runDemoStep(() => pullAwayDemo(), 0);
     expect(kj(up.result)).toBeGreaterThan(1.2 * kj(level.result));
   }, 120_000);
+
+  it.each(['civic-type-r-fk8', 'porsche-911-carrera-t-992'])('demonstration 2 on %s (a transaxle, stage K6a): stalls when dropped, and pulls up its hill with gas', (car) => {
+    const stall = runDemoStep(() => pullAwayDemo(), 1, 40, car);
+    expect(stall.r.sim.state).toBe('off');
+    // The Civic's clutch is sized for 400 N·m: on the same pedal it takes hold faster than the E30's, so the foot waits
+    // while the engine labours instead of stalling it on the hill.
+    const up = runDemoStep(() => pullAwayDemo(), 4, 40, car);
+    expect(up.done).toBe(true);
+    expect(up.r.sim.state).toBe('running');
+    expect(up.r.load.chassis.x).toBeGreaterThan(5);
+    expect(up.result).toMatch(/вгору/);
+  }, 120_000);
+
+  it('demonstration 3 on a transaxle prints the speeds\' own ratios, not the overall ones its states carry', () => {
+    const cd = buildCarDrive('civic-type-r-fk8');
+    const fd = finalRatio(cd.box.spec)!;
+    const own = (i: number) => (cd.gears[i]!.ratio / fd).toFixed(3).replace('.', ',');
+    const text = shiftingDemo(cd).steps[0]!.text.replace(/\s/g, '');
+    expect(text).toContain(`${own(1)}/${own(0)}`);
+    expect(text).not.toContain(cd.gears[0]!.ratio.toFixed(3).replace('.', ','));
+  });
 
   it('demonstration 3 on the E30: 1→2 at 6750 rpm drops the engine to 6750·2.404/3.717 ≈ 4366, as the model drives it', () => {
     const cd = buildCarDrive(CAR);
