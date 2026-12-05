@@ -1,13 +1,15 @@
 // What the car builder says of its page to the shell's TitleBlock (stage U9c, the plan of one layout): the h1, the line
 // under it with the donor, the engine and the gearbox, then the few figures that say most and the diagnoses' verdict,
-// and 'Drive' as the page's primary action when the build can go on the straight. The shell adds the Crumbs (the car
+// and 'Drive' as the page's primary action when the build can go on the straight (driveProblem). The shell adds the Crumbs (the car
 // section's tabs) and the designer form of ItemNav ('All cars: N', T) from the section's catalogue. Pure, so the tests
 // read it in Node.
 
 import type { CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance } from '../../car-designer/evaluate.ts';
+import { driveProblem, driveRoute } from '../../car-designer/routes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import type { RouteTarget } from '../../shell/router.ts';
 import type { PageAction, TitleState } from '../../shell/title-block.ts';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -15,6 +17,9 @@ const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale
 
 /** The figures the line under the title needs. */
 export type TitlePerformance = Pick<CarPerformance, 'donor' | 'engine' | 'gearboxKind' | 'zeroTo100S' | 'vmaxKmh' | 'lapTimeS' | 'massKg'>;
+
+/** And what 'Drive' needs: whether the straight can take the build, and the build itself. */
+export type DrivePerformance = TitlePerformance & Pick<CarPerformance, 'build' | 'chassisDesign' | 'gearboxDesign'>;
 
 /** A lap time as m:ss.ss. */
 export function lapText(s: number): string {
@@ -45,16 +50,16 @@ export function headlineHtml(p: TitlePerformance, diagnoses: readonly Pick<CarDi
 
 export interface CarDesignerTitleInput {
   /** The build's figures; null while the models have given none yet (the line waits for them). */
-  perf: TitlePerformance | null;
+  perf: DrivePerformance | null;
   diagnoses: readonly Pick<CarDiagnostic, 'severity'>[];
-  /** 'Drive': the build onto the straight; null when it cannot go (the results say why). */
-  drive: (() => void) | null;
+  /** 'Drive': opens the build's drive. Offered only when the straight can take the build; else the results say why. */
+  drive(target: RouteTarget): void;
 }
 
 /** The page's TitleState: the name, the line with the figures, and 'Drive' when the build can go. */
 export function carDesignerTitle(input: CarDesignerTitleInput): TitleState {
   const p = input.perf;
   const sub = p ? `<span class="cd-summary">${esc(summaryOf(p))}</span><span class="cd-headline">${headlineHtml(p, input.diagnoses)}</span>` : undefined;
-  const actions: PageAction[] = input.drive ? [{ key: 'drive', label: t('Поїхати'), primary: true, run: input.drive }] : [];
+  const actions: PageAction[] = p && !driveProblem(p) ? [{ key: 'drive', label: t('Поїхати'), primary: true, run: () => input.drive(driveRoute(p.build)) }] : [];
   return { title: t('Зібрати авто'), sub, actions };
 }

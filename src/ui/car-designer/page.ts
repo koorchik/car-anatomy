@@ -24,7 +24,7 @@ import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostic
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
-import { buildFromRoute, carDesignerRoute, driveProblem, driveRoute, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
+import { buildFromRoute, carDesignerRoute, driveProblem, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
 import { keepBuild, takePut, type CarUnitKind } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
@@ -417,19 +417,16 @@ export class CarDesignerPage {
   /** The shell's TitleBlock: the name, the line with the figures, 'Drive' when the build can go. */
   private writeTitle(): void {
     if (!this.shown) return;
-    const p = this.perf;
-    const drive = p && !driveProblem(p) ? driveRoute(p.build) : null;
     this.ctx.title.set(
       carDesignerTitle({
-        perf: p,
+        perf: this.perf,
         diagnoses: this.diagnoses,
-        drive: drive
-          ? () => {
-              // The address this page has yet to write would land over the drive's once the push is made: drop it.
-              window.clearTimeout(this.urlTimer);
-              this.ctx.router.push(drive);
-            }
-          : null,
+        drive: (target) => {
+          // The address this page has yet to write goes in first, so Back from the drive brings the build as left.
+          window.clearTimeout(this.urlTimer);
+          if (this.build) this.ctx.router.replace(carDesignerRoute(this.build));
+          this.ctx.router.push(target);
+        },
       }),
     );
   }

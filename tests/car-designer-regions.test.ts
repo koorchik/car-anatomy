@@ -12,7 +12,7 @@ import { diagnoseBuild } from '../src/car-designer/diagnostics.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { oddPresets } from '../src/car-designer/presets.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
-import { carDesignerRoute, driveProblem, engineJump, gearboxJump, suspensionJump } from '../src/car-designer/routes.ts';
+import { carDesignerRoute, driveProblem, driveRoute, engineJump, gearboxJump, suspensionJump } from '../src/car-designer/routes.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { backLabel, backToCar } from '../src/shell/menu-model.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
@@ -29,6 +29,11 @@ const catalogue = await car.catalogue();
 const civic = evaluateBuild(factoryBuild('civic-type-r-fk8'));
 
 /** A hash the way a link on the page writes it. */
+/** A page that would never drive: the title must not offer it. */
+const noDrive = (): void => {
+  throw new Error('drove');
+};
+
 const hashOf = (target: RouteTarget): string => formatRoute({ ...target, query: Object.fromEntries(Object.entries(target.query ?? {}).filter((e): e is [string, string] => e[1] !== null)) });
 
 describe('the car builder in the TitleBlock', () => {
@@ -48,8 +53,8 @@ describe('the car builder in the TitleBlock', () => {
 
   it('draws the name, the line with the figures, ItemNav and «Поїхати» as the primary action when the build can go', () => {
     const route = parseRoute('#/car/designer');
-    let drove = 0;
-    const state = carDesignerTitle({ perf: civic, diagnoses: diagnoseBuild(civic), drive: () => drove++ });
+    const drove: RouteTarget[] = [];
+    const state = carDesignerTitle({ perf: civic, diagnoses: diagnoseBuild(civic), drive: (target) => drove.push(target) });
     const html = titleBlockHtml({ ...state, ...itemNavModel(car, catalogue, route) });
     expect(regionsOf(html)).toEqual(['title', 'sub', 'item-nav', 'actions']);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
@@ -57,31 +62,32 @@ describe('the car builder in the TitleBlock', () => {
     expect(html.match(/<nav class="item-nav"[^>]*>(.*?)<\/nav>/)![1]).not.toMatch(/item-(prev|next|designer)/);
     expect(html).toContain('<button class="btn primary" type="button" data-action="drive">Поїхати</button>');
     state.actions![0]!.run();
-    expect(drove).toBe(1);
+    // The drive of the build shown, the address the overview's drive mode reads.
+    expect(drove).toEqual([driveRoute(civic.build)]);
   });
 
   it('offers no «Поїхати» for a build the drive cannot take', () => {
-    // The straight's driver cannot shift a dog box yet (driveProblem): the page then passes no drive.
+    // The straight's driver cannot shift a dog box yet (driveProblem): the title then offers no drive.
     const dog = { ...civic, gearboxDesign: { ...civic.gearboxDesign, type: 'dog' as const } };
     expect(driveProblem(dog)).toBe('gearbox');
-    const html = titleBlockHtml({ ...carDesignerTitle({ perf: dog, diagnoses: diagnoseBuild(civic), drive: null }), ...itemNavModel(car, catalogue, parseRoute('#/car/designer')) });
+    const html = titleBlockHtml({ ...carDesignerTitle({ perf: dog, diagnoses: diagnoseBuild(civic), drive: noDrive }), ...itemNavModel(car, catalogue, parseRoute('#/car/designer')) });
     expect(regionsOf(html)).toEqual(['title', 'sub', 'item-nav']);
   });
 
   it('says the donor, the engine and the gearbox, then the figures that say most and the verdict', () => {
-    const state = carDesignerTitle({ perf: civic, diagnoses: diagnoseBuild(civic), drive: null });
+    const state = carDesignerTitle({ perf: civic, diagnoses: diagnoseBuild(civic), drive: noDrive });
     expect(state.sub).toContain(summaryOf(civic));
     for (const label of ['0–100', 'Макс.', 'Коло', 'Маса']) expect(state.sub).toContain(`<small>${label}</small>`);
     // A build the diagnoses call dangerous says so in the line: the W16 in the Civic breaks its gearbox.
     const odd = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'w16' } }));
-    expect(carDesignerTitle({ perf: odd, diagnoses: diagnoseBuild(odd), drive: null }).sub).toMatch(/cd-hl-fatal"><small>Небезпечно<\/small> [1-9]/);
+    expect(carDesignerTitle({ perf: odd, diagnoses: diagnoseBuild(odd), drive: noDrive }).sub).toMatch(/cd-hl-fatal"><small>Небезпечно<\/small> [1-9]/);
     // Before the models have given a figure, the name stands alone.
-    expect(regionsOf(titleBlockHtml(carDesignerTitle({ perf: null, diagnoses: [], drive: null })))).toEqual(['title']);
+    expect(regionsOf(titleBlockHtml(carDesignerTitle({ perf: null, diagnoses: [], drive: noDrive })))).toEqual(['title']);
   });
 
   it('escapes the names it puts into the line', () => {
     const named = { ...civic, engine: { ...civic.engine, name: 'Мій <двигун>' } };
-    expect(carDesignerTitle({ perf: named, diagnoses: [], drive: null }).sub).toContain('Мій &lt;двигун&gt;');
+    expect(carDesignerTitle({ perf: named, diagnoses: [], drive: noDrive }).sub).toContain('Мій &lt;двигун&gt;');
   });
 
   it('draws no title, navigation or «Поїхати» of its own: the shell has them (the plan of one layout, rule 4)', () => {
