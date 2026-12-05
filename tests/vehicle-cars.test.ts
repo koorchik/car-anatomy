@@ -30,6 +30,8 @@ import {
   type Vec3,
 } from '../src/vehicle/car.ts';
 import { carLinks, carsWithEngine, pageIndex } from '../src/vehicle/links.ts';
+import { suspensionCarLink } from '../src/data/suspension-links.ts';
+import { pageHasCar } from '../src/shell/registry.ts';
 import { AIR_DENSITY } from '../src/vehicle/constants.ts';
 import { carToEngine } from '../src/vehicle/mount.ts';
 import {
@@ -512,11 +514,25 @@ describe('links between sections', () => {
     // No gearbox link while the record has none, even if the page exists; the E30 has one since stage K2b.
     expect(carLinks({ ...e30, gearbox: null }, pageIndex({ gearboxes: () => true }))).toEqual([]);
     expect(carLinks(e30, pageIndex({ gearboxes: () => true })).map((l) => l.href)).toEqual(['#/gearboxes/manual-rwd']);
+    // The semi-trailing page lists the 325i (E30), not the M3: the M3 is linked to the page of its type, since an id
+    // the page does not list would open its typical axle under the M3's name.
     const linked: CarRecord = { ...e30, gearbox: 'manual-rwd', suspension: { front: 'macpherson', rear: 'semi-trailing' } };
-    expect(carLinks(linked, pageIndex({ gearboxes: () => true, suspensions: (type) => type === 'semi-trailing' })).map((l) => l.href)).toEqual([
+    const lists = { suspensions: (page: string, carId: string) => suspensionCarLink(page, carId) !== undefined };
+    expect(carLinks(linked, pageIndex({ gearboxes: () => true, suspensions: (type) => type === 'semi-trailing' }, lists)).map((l) => l.href)).toEqual([
       '#/gearboxes/manual-rwd',
-      '#/suspensions/semi-trailing/bmw-m3-e30',
+      '#/suspensions/semi-trailing',
     ]);
+    const listed: CarRecord = { ...linked, id: 'bmw-325i-e30' };
+    expect(carLinks(listed, pageIndex({ suspensions: (type) => type === 'semi-trailing' }, lists)).map((l) => l.href)).toEqual(['#/suspensions/semi-trailing/bmw-325i-e30']);
+  });
+
+  // With the shell's own test, as the overview's article and its «Усі авто» table build their links.
+  it.each(CAR_LIST.map((c) => [c.id, c] as const))('%s: a suspension link names the car only on a page that lists it', (_id, car) => {
+    const pages = pageIndex({ suspensions: () => true }, { suspensions: (page, carId) => pageHasCar('suspensions', page, carId) });
+    for (const link of carLinks(car, pages)) {
+      const [page, id] = link.href.replace('#/suspensions/', '').split('/');
+      if (id !== undefined) expect(suspensionCarLink(page!, id), link.href).toBeDefined();
+    }
   });
 
   it('links every car of the oil page to its engine and its oil', () => {

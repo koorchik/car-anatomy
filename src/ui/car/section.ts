@@ -60,7 +60,7 @@ const PAGES: PageIndex = pageIndex({
   sump: () => true,
   gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
   suspensions: (target) => pageShown('suspensions', target),
-});
+}, { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) });
 
 declare global {
   interface Window {
