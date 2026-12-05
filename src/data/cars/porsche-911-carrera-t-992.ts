@@ -45,7 +45,8 @@ export const CAR: CarRecord = {
     bay: { min: [-3.32, -0.65, 0.14], max: [-2.45, 0.65, 0.92] },
     exhaustExit: { at: [-3.5, 0.1, 0.3], side: 'both' },
     fuelTank: [0.05, 0, 0.4],
-    radiator: { at: [0.8, 0.6, 0.35], side: 'both' },
+    // Low enough for the hoses, high enough to stay inside the nose, whose underside rises towards the front.
+    radiator: { at: [0.72, 0.6, 0.38], side: 'both' },
     intercooler: { at: [-2.85, 0.2, 0.72], side: 'both' },
   },
   published: { vmaxKmh: 291, vmaxLimited: false, vmaxGear: null, zeroTo100S: 4.5 },

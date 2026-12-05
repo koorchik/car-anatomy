@@ -5,6 +5,7 @@
 
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { DEFAULT_SUMP_CAR, genericCar, SUMP_CARS, sumpCarFor, type SumpCar } from '../../data/sump-cars.ts';
+import { carEngineName } from './car-name.ts';
 import { sectorName, TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { isRotary, type Design } from '../../designer/design.ts';
@@ -106,16 +107,6 @@ const PLACE_TEXT: Record<WellPlace, string> = {
 };
 
 /** Letters and digits only, for comparing names that differ in punctuation: "Civic Type R (FK8)" and "Civic Type R FK8". */
-const bare = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
-/** The car and its engine in one name, without saying the car twice when the engine's name already does. */
-const carEngineName = (car: string, engine: string): string => {
-  const e = bare(engine);
-  // The engine's name names the car when it carries the car's model words, whatever the brackets: "Chevrolet Corvette Z06 (C8)".
-  const model = bare(car).split(' ').filter((w) => w.length > 1);
-  return model.every((w) => e.includes(w)) || e.includes(bare(car)) ? engine : `${car} · ${engine}`;
-};
-
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -473,7 +464,9 @@ export class SumpPage {
     this.accToggle.disabled = this.sumpKind === 'dry';
     this.accRow.classList.toggle('dimmed', this.sumpKind === 'dry');
     const title = t('Олива на треку');
-    const name = s.kind === 'car' ? (engineFacts(s.car.engineId)?.name ?? spec.example) : s.design.name;
+    // A car of the selection is named as its option is; any other engine by its own name.
+    const engineName = s.kind === 'car' ? (engineFacts(s.car.engineId)?.name ?? spec.example) : s.design.name;
+    const name = s.kind === 'car' && sumpCarFor(s.car.engineId) ? carEngineName(s.car.vehicle.name, engineName) : engineName;
     this.host.heading(title, t('{car} · {sump} · {mass} кг', { car: name, sump: SUMP_NAMES[this.sumpKind], mass: Math.round(this.car.massKg) }));
     this.trace = lapFor(this.designOf(s), this.publishedHp(s), this.car, this.tyre);
     if (newEngine) this.renderGearbox();

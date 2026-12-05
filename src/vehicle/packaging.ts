@@ -66,6 +66,21 @@ export const containsPoint = (box: Box3, p: Vec3): boolean => [0, 1, 2].every((k
 
 export const containsBox = (outer: Box3, inner: Box3): boolean => containsPoint(outer, inner.min) && containsPoint(outer, inner.max);
 
+/**
+ * Layout questions the overview's bodies and their cards both ask (stage C1d), so the picture and the words agree. A
+ * radiator this far along the car from the engine (a rear engine's, in the nose) takes its hoses under the floor.
+ */
+export const UNDERFLOOR_FROM_M = 1.5;
+
+/** The radiator is a car's length from the engine: its hoses cross the car under the floor. */
+export const radiatorFarFromEngine = (car: CarRecord): boolean => {
+  const p = car.packaging;
+  return !!p?.radiator && Math.abs(p.radiator.at[0] - p.crankFront[0]) > UNDERFLOOR_FROM_M;
+};
+
+/** The tank sits ahead of the middle of the wheelbase (a rear-engined car's, in the nose), not under the rear seat. */
+export const tankAhead = (car: CarRecord): boolean => !!car.packaging?.fuelTank && car.packaging.fuelTank[0] > -car.body.wheelbaseM / 2;
+
 /** Does the engine fit the car's bay? The shell builds its bonnet from the same bay, so the picture agrees. */
 export const fitsBay = (car: CarRecord, engine: Engine): boolean => containsBox(packagingOf(car).bay, engineBoxInCar(car, engine));
 

@@ -22,8 +22,8 @@ export const CAR_EN: Record<string, string> = {
 
   // The car's own bodies (CAR_PARTS).
   'Вихлопна труба': 'Exhaust pipe',
-  'Труба від турбіни (або від колектора в двигуна без турбіни) під днищем до зрізу ззаду. Її шлях задає компоновка авто, а не звук: довжину для звуку підібрано окремо, тож глушник стоїть там, куди її доводить звук, якщо лінія це дозволяє.':
-    'The pipe from the turbine (or from the manifold on an engine without one) under the floor to the tailpipe at the back. Its path is set by the layout of the car, not by the sound: the length for the sound is tuned separately, so the muffler sits where the sound puts it, if the line has room.',
+  'Труба від турбіни (або від колектора в двигуна без турбіни) до зрізу ззаду. Її шлях задає компоновка авто, а не звук: довжину для звуку підібрано окремо, тож глушник стоїть там, куди її доводить звук, якщо лінія це дозволяє.':
+    'The pipe from the turbine (or from the manifold on an engine without one) to the tailpipe at the back. Its path is set by the layout of the car, not by the sound: the length for the sound is tuned separately, so the muffler sits where the sound puts it, if the line has room.',
   'Каталізатор': 'Catalytic converter',
   'Кераміка з тонкими каналами, вкритими платиною, паладієм і родієм, допалює те, що не згоріло в циліндрах, і розкладає оксиди азоту. Стоїть одразу за двигуном, бо працює лише гарячим. Розмір тут типовий.':
     'A ceramic block of fine channels coated with platinum, palladium and rhodium burns what did not burn in the cylinders and breaks up nitrogen oxides. It sits right behind the engine because it only works hot. The size here is typical.',
@@ -37,13 +37,15 @@ export const CAR_EN: Record<string, string> = {
   'Верхній патрубок несе гарячу рідину від термостата в радіатор, нижній повертає охолоджену до насоса.':
     'The upper hose carries hot coolant from the thermostat to the radiator, the lower one brings it back cooled to the pump.',
   'Інтеркулер': 'Intercooler',
-  'Повітря після компресора турбіни гаряче. Інтеркулер охолоджує його зустрічним потоком, тож у циліндри заходить щільніше повітря і більше кисню. Розмір тут типовий.':
-    'Air leaving the turbo’s compressor is hot. The intercooler cools it with the oncoming flow, so denser air with more oxygen goes into the cylinders. The size here is typical.',
+  'Повітря після компресора турбіни гаряче. Інтеркулер охолоджує його потоком зовнішнього повітря, тож у циліндри заходить щільніше повітря і більше кисню. Розмір тут типовий.':
+    'Air leaving the turbo’s compressor is hot. The intercooler cools it with outside air flowing through it, so denser air with more oxygen goes into the cylinders. The size here is typical.',
   'Труба, якою стиснене повітря йде від компресора до інтеркулера, а охолоджене повертається до дросельної заслінки.':
     'The pipe that takes compressed air from the compressor to the intercooler and the cooled air back to the throttle.',
   'Паливний бак': 'Fuel tank',
   'Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Форма тут умовна.':
     'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and moves the center of mass least as it empties. Its shape here is schematic.',
+  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.':
+    'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. Its shape here is schematic.',
 
   // The systems (SYSTEM_CARDS).
   'Той самий двигун, що на його сторінці, у тому самому масштабі: тут видно, як він стоїть в авто і як з’єднується з коробкою передач.':
@@ -91,11 +93,14 @@ export const CAR_EN: Record<string, string> = {
   'Двигун стоїть ззаду, за задньою віссю, а коробка перед ним. Вага над ведучими колесами дає добре зчеплення на розгоні, але перед легкий, і авто вимагає уважності на межі.': 'The engine sits at the back, behind the rear axle, with the transmission ahead of it. The weight over the driven wheels gives good traction when accelerating, but the front is light, and the car asks for care at the limit.',
   'Двигун стоїть між салоном і задньою віссю. Найважча частина авто ближче до центра мас, тож авто легко повертає, але місця для людей і багажу менше.': 'The engine sits between the cabin and the rear axle. The heaviest part of the car is close to its center of mass, so it turns in easily, but there is less room for people and luggage.',
   'Компоновка авто: де стоїть двигун і які колеса він крутить.': 'The car’s layout: where the engine sits and which wheels it drives.',
+  'роки випуску': 'production years',
   'що саме включає маса': 'what exactly the weight includes',
   'куди дивиться двигун': 'which way the engine faces',
   'звис спереду': 'front overhang',
   'звис ззаду': 'rear overhang',
+  'дорожній просвіт': 'ground clearance',
   'профіль кузова': 'body profile',
+  'розгін 0–100 км/год': '0–100 km/h time',
   'де стоїть двигун': 'where the engine sits',
   'межі моторного відсіку': 'the edges of the engine bay',
   'де зріз вихлопу': 'where the exhaust exits',
@@ -178,6 +183,22 @@ export const CAR_EN: Record<string, string> = {
   'Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.': 'The caliper squeezes the disc, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The disc and caliper sizes here are typical.',
   'Окремого розділу про гальма на сайті поки немає.': 'The site does not have a section on brakes yet.',
   'від турбіни до зрізу': 'from the turbo to the exit',
+  'від турбін до зрізу': 'from the turbos to the exit',
+  'Двигун стоїть над самим зрізом, тож лінія коротка: від двигуна вниз, назад уздовж його боку, через каталізатор у глушник, що лежить поперек авто між двигуном і зрізом. Довжину труб у синтезі звуку підібрано під звук двигуна, а не під це авто, тож вона розходиться з лінією, яку задає компоновка.':
+    'The engine sits right over the exit, so the line is short: down from the engine, back along its side, through the catalytic converter into a muffler lying across the car between the engine and the exit. The pipe lengths in the sound synthesis are tuned to the engine’s sound, not to this car, so they differ from the line the layout sets.',
+  'поперек авто за двигуном': 'across the car behind the engine',
+  'Той самий двигун, що на його сторінці, у тому самому масштабі. Він стоїть уздовж за задньою віссю, шківом назад, а коробка прикручена перед ним, між задніми колесами, на одній лінії з колінвалом.':
+    'The same engine as on its page, at the same scale. It sits lengthwise behind the rear axle, pulley rearward, and the transmission is bolted ahead of it, between the rear wheels, in line with the crankshaft.',
+  'Підвіска передніх коліс: геометрія та сама, що на сторінці підвісок. Колеса тут лише кермують, піввісей до них немає.':
+    'The suspension of the front wheels: the same geometry as on the suspension page. These wheels only steer, and no halfshafts reach them.',
+  'Радіатори стоять у носі, де повітря найбільше, а двигун ззаду, тож рідина йде до них і назад трубами під днищем через усе авто. Розмір радіаторів і те, як проходять труби, тут типові.':
+    'The radiators sit in the nose, where there is the most air, and the engine is at the back, so the coolant goes to them and back through pipes under the floor along the whole car. The radiators’ size and the pipes’ path here are typical.',
+  'Стиснене турбінами повітря гаряче. Інтеркулери лежать над двигуном під решіткою кришки моторного відсіку, і повітря крізь неї охолоджує їх, тож у циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулерів тут типовий, а патрубки до них ще не намальовано.':
+    'Air compressed by the turbos is hot. The intercoolers lie over the engine under the grille of the engine lid, and air through it cools them, so denser air with more oxygen goes into the cylinders. The intercoolers’ size here is typical, and their pipes are not drawn yet.',
+  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.':
+    'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. The tank’s shape here is schematic, and the fuel line to the engine is not drawn yet.',
+  'Оболонка за розмірами справжнього авто. Кришку двигуна ззаду побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.':
+    'A shell to the real car’s dimensions. The engine lid at the back is built from the same engine bay the fit check uses, so the picture and the check always agree. There are no doors, handles or lights: the body here only shows where everything sits.',
   'від колектора до зрізу': 'from the manifold to the exit',
   'Лінія від двигуна під днищем до зрізу ззаду: каталізатор одразу за двигуном, далі глушник. Довжину труб у синтезі звуку підібрано під звук двигуна, а не під це авто, тож вона розходиться з лінією, яку задає компоновка.': 'The line from the engine under the floor to the exit at the back: the catalytic converter right behind the engine, then the muffler. The pipe lengths in the sound synthesis are tuned to the engine’s sound, not to this car, so they differ from the line the layout sets.',
   'Лінія в авто': 'Line in the car',

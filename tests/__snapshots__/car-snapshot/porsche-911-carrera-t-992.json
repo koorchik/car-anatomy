@@ -1,0 +1,304 @@
+{
+  "car": {
+    "id": "porsche-911-carrera-t-992",
+    "name": "Porsche 911 Carrera T (992)",
+    "engine": "b6/porsche-992-carrera-3-0",
+    "gearbox": "manual-transaxle/porsche-911-carrera-t-992",
+    "suspension": {
+      "front": "macpherson",
+      "rear": "multilink"
+    },
+    "mount": {
+      "axis": "longitudinal",
+      "front": "rearward",
+      "position": "rear"
+    },
+    "drive": "rwd"
+  },
+  "massKg": 1476,
+  "drivingMassKg": 1551,
+  "body": {
+    "frontShare": 0.38,
+    "cgHeightM": null,
+    "wheelbaseM": 2.45,
+    "trackFrontM": 1.589,
+    "trackRearM": 1.557,
+    "inertia": null,
+    "seat": null
+  },
+  "tyreRadiiM": {
+    "front": 0.3296,
+    "rear": 0.3475
+  },
+  "dimensions": {
+    "lengthM": 4.53,
+    "widthM": 1.852,
+    "heightM": 1.291,
+    "frontOverhangM": 0.98,
+    "rearOverhangM": 1.1,
+    "groundClearanceM": 0.1,
+    "shape": "coupe",
+    "profile": {
+      "bonnetFront": [
+        0.85,
+        0.64
+      ],
+      "cowl": [
+        -0.75,
+        0.86
+      ],
+      "roofX": [
+        -1.3,
+        -1.8
+      ]
+    }
+  },
+  "packaging": {
+    "crankFront": [
+      -3.19,
+      0,
+      0.4
+    ],
+    "bay": {
+      "min": [
+        -3.32,
+        -0.65,
+        0.14
+      ],
+      "max": [
+        -2.45,
+        0.65,
+        0.92
+      ]
+    },
+    "exhaustExit": {
+      "at": [
+        -3.5,
+        0.1,
+        0.3
+      ],
+      "side": "both"
+    },
+    "fuelTank": [
+      0.05,
+      0,
+      0.4
+    ],
+    "radiator": {
+      "at": [
+        0.72,
+        0.6,
+        0.38
+      ],
+      "side": "both"
+    },
+    "intercooler": {
+      "at": [
+        -2.85,
+        0.2,
+        0.72
+      ],
+      "side": "both"
+    }
+  },
+  "engineBox": {
+    "min": [
+      -3.19,
+      -0.3277,
+      0.1876
+    ],
+    "max": [
+      -2.6591,
+      0.3277,
+      0.5128
+    ]
+  },
+  "overflow": {
+    "fits": true,
+    "past": {
+      "front": 0,
+      "rear": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "bottom": 0
+    },
+    "throughLid": null
+  },
+  "anchors": {
+    "bellhousing": [
+      -2.6819,
+      0,
+      0.4
+    ],
+    "cg": [
+      -1.519,
+      0,
+      0
+    ],
+    "crankFront": [
+      -3.19,
+      0,
+      0.4
+    ],
+    "exhaustEnd": [
+      -3.5,
+      0.1,
+      0.3
+    ],
+    "flywheel": [
+      -2.6819,
+      0,
+      0.4
+    ],
+    "front.left.contact": [
+      0,
+      0.7945,
+      0
+    ],
+    "front.left.rackEnd": [
+      0.077,
+      0.3445,
+      0.3776
+    ],
+    "front.left.strutTop": [
+      -0.057,
+      0.6245,
+      0.7996
+    ],
+    "front.left.wheelCentre": [
+      0,
+      0.7945,
+      0.3296
+    ],
+    "front.right.contact": [
+      0,
+      -0.7945,
+      0
+    ],
+    "front.right.rackEnd": [
+      0.077,
+      -0.3445,
+      0.3776
+    ],
+    "front.right.strutTop": [
+      -0.057,
+      -0.6245,
+      0.7996
+    ],
+    "front.right.wheelCentre": [
+      0,
+      -0.7945,
+      0.3296
+    ],
+    "rear.left.contact": [
+      -2.45,
+      0.7785,
+      0
+    ],
+    "rear.left.damperTop": [
+      -2.5212,
+      0.4726,
+      0.5131
+    ],
+    "rear.left.diffOutput": [
+      -2.449,
+      0.145,
+      0.315
+    ],
+    "rear.left.wheelCentre": [
+      -2.45,
+      0.7785,
+      0.3475
+    ],
+    "rear.right.contact": [
+      -2.45,
+      -0.7785,
+      0
+    ],
+    "rear.right.damperTop": [
+      -2.5212,
+      -0.4726,
+      0.5131
+    ],
+    "rear.right.diffOutput": [
+      -2.449,
+      -0.145,
+      0.315
+    ],
+    "rear.right.wheelCentre": [
+      -2.45,
+      -0.7785,
+      0.3475
+    ]
+  },
+  "exhaust": {
+    "points": [
+      [
+        -2.6427,
+        -0.2836,
+        0.2413
+      ],
+      [
+        -2.7027,
+        -0.2836,
+        0.15
+      ],
+      [
+        -2.9514,
+        -0.3977,
+        0.15
+      ],
+      [
+        -3.19,
+        -0.24,
+        0.21
+      ],
+      [
+        -3.36,
+        -0.24,
+        0.21
+      ],
+      [
+        -3.36,
+        0.1,
+        0.255
+      ],
+      [
+        -3.5,
+        0.1,
+        0.3
+      ]
+    ],
+    "lengthM": 1.3636,
+    "catalyst": {
+      "s": 0.35,
+      "at": [
+        -2.9112,
+        -0.3929,
+        0.145
+      ]
+    },
+    "muffler": {
+      "s": 0.8584,
+      "at": [
+        -3.36,
+        0,
+        0.21
+      ],
+      "alongPipe": false
+    }
+  },
+  "systems": [
+    "air",
+    "body",
+    "cooling",
+    "engine",
+    "exhaust",
+    "front-suspension",
+    "fuel",
+    "gearbox",
+    "rear-suspension"
+  ],
+  "trackLengthM": 2167.627
+}
