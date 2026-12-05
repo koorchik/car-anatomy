@@ -17,7 +17,6 @@ body.susp-scene-steering .view-tools .tool:has(#speed) {
   display: none;
 }
 
-
 .susp-steer-tool input[type='range'] {
   width: 180px;
 }
