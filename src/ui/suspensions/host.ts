@@ -3,7 +3,8 @@
 // of its own: it fills the slots, borrows the shared page while shown and gives it back on leaving. This host mounts a
 // page the first time its address is opened (the designer's code comes as a chunk of its own), leaves one page before
 // entering the other, and hides what the page not shown put into the shared places, the way the shell does between
-// sections (section-dom.ts): each page's elements are claimed right after it mounts.
+// sections (section-dom.ts): each page's elements are claimed right after it mounts. The shell's TitleBlock and the
+// panels' frame are kept per section, so the host clears them between the pages and each page sets its own on enter.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
@@ -108,6 +109,10 @@ export class SuspensionsHost implements Section {
     const page = this.page(id)!;
     if (this.shown !== id) {
       if (this.shown) this.page(this.shown)!.leave(route);
+      // The shared TitleBlock and panels' frame are the section's in the shell: a page on them says its own on every
+      // enter, so what the other page said goes first (a page not on them draws its own name again).
+      this.ctx.title.set(null);
+      this.ctx.panels.frame(null);
       this.mountPage(id, page);
       this.shown = id;
       this.reveal(id);
