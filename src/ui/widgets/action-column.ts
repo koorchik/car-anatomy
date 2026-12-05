@@ -24,6 +24,10 @@ export interface ActionColumnModel {
   status?: string;
   /** The volume to start at, 0–1. */
   volume?: number;
+  /** The primary button's own id, where scripts and the page's tests find it by one (the engines' `ignition`). */
+  primaryId?: string;
+  /** The page's own markup between the sound and the line of state: the engine's condition and where to listen from. */
+  extra?: string;
 }
 
 /** The column's markup: the button, then the sound, then the line of state. */
@@ -31,7 +35,8 @@ export function actionColumnHtml(model: ActionColumnModel): string {
   const sound = model.sound
     ? `<div class="action-sound"><button class="btn icon-btn action-mute" type="button" aria-label="${esc(t('Вимкнути звук'))}" aria-pressed="false">${SOUND_ON}</button><input class="action-volume" type="range" min="0" max="1" step="0.01" value="${model.volume ?? 0.8}" aria-label="${esc(t('Гучність'))}" /></div>`
     : '';
-  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary" type="button">${esc(model.label)}</button>${sound}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
+  const primaryId = model.primaryId ? ` id="${esc(model.primaryId)}"` : '';
+  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary"${primaryId} type="button">${esc(model.label)}</button>${sound}${model.extra ?? ''}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
 }
 
 export interface ActionHandlers {
