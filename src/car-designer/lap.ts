@@ -1,8 +1,9 @@
 // The build on the canonical lap (whole-car plan, the car builder: lap time, "without shift time and downforce"). The
 // lap is the oil page's own (lubrication/scenario.ts), at the level CANONICAL_LAP_LEVEL names, so a ready car's build
 // laps in exactly the canonical time. Its powertrain:
-// - the donor's gearbox: the oil page's own (lapPowertrain): the real gearbox for a donor the gearbox section drives
-//   (stage K7), the stand-in box for the others;
+// - the donor's gearbox with its own final drive: the oil page's own (lapPowertrain): the real gearbox for a donor the
+//   gearbox section drives (stage K7), the stand-in box for the others; with another final drive it is "any other
+//   gearbox" below, because neither of those knows the build's final drive;
 // - an ideal box: the same stand-in with the visitor's gear count and spread;
 // - any other gearbox: its real overall ratios and efficiencies, the driver in the gear that pulls hardest, shifts that
 //   take no time, the clutch slipping at launch as the stand-in's does.

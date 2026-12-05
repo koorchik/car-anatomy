@@ -39,6 +39,23 @@ describe('the car builder against the sections', () => {
     expect(p.lapTimeS).toBe(oil.lapTime);
   });
 
+  it.each(['civic-type-r-fk8', 'bmw-m3-e30'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
+    const base = evaluateBuild(factoryBuild(id));
+    const own = base.gearboxDesign.finalDrive;
+    // The panel rounds to 0.01: the donor's own figure typed in is still the donor's box.
+    expect(evaluateBuild(resolveBuild({ ...factoryBuild(id), finalDrive: own })).lapTimeS).toBe(base.lapTimeS);
+    const p = evaluateBuild(resolveBuild({ ...factoryBuild(id), finalDrive: own * 1.2 }));
+    expect(p.lapTimeS).not.toBe(base.lapTimeS);
+    // Every sample above the launch in a gear past first: engine speed = road speed × the new overall ratio.
+    const r = p.vehicle.tyreRadiusM;
+    for (let i = 0; i < p.lap.v.length; i++) {
+      const g = p.lap.gear[i]!;
+      if (g === 1) continue;
+      const overall = p.gearbox.gears[g - 1]!.overall;
+      expect(p.lap.rpm[i]!, `${id} sample ${i} in ${g}`).toBeCloseTo(((p.lap.v[i]! / r) * overall * 30) / Math.PI, 0);
+    }
+  });
+
   const builds: Array<[string, CarPerformance]> = [
     ...DONORS.map((c): [string, CarPerformance] => [c.id, evaluateBuild(factoryBuild(c.id))]),
     ...oddPresets().map((p): [string, CarPerformance] => [p.id, evaluateBuild(p.build)]),
