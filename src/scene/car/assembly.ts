@@ -34,7 +34,7 @@ import { sumpLayout } from '../../systems/sump.ts';
 import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { transaxleStubs } from '../../vehicle/gearbox-place.ts';
 import { mountMatrix } from '../../vehicle/mount.ts';
-import { bayOverflow, crankFrontZMm, engineBoxInCar, flywheelRadiusMm, tankAhead, type BayOverflow } from '../../vehicle/packaging.ts';
+import { bayOverflow, crankFrontZMm, engineBoxInCar, flywheelRadiusMm, tankAhead, wheelCentre, type BayOverflow } from '../../vehicle/packaging.ts';
 import type { GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
 import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
@@ -233,7 +233,11 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.exhaust = new ExhaustModel(exhaustRoute(car, inCar(anchors.exhaust!), engine.spec.exhaust.pipeM, engineBoxInCar(car, engine)), ancillary);
     this.group.add(this.exhaust.group);
     const ends = this.hoseEnds();
-    const underfloor = { engine: engineBoxInCar(car, engine), laneZ: car.dimensions!.groundClearanceM + 0.04 };
+    // An engine behind the rear axle sends its hoses over the axle, a hand above the halfshafts at the wheel centres.
+    const engineBox = engineBoxInCar(car, engine);
+    const rearAxle = wheelCentre(car, 'rear', 'left');
+    const behindAxle = (engineBox.min[0] + engineBox.max[0]) / 2 < rearAxle[0];
+    const underfloor = { engine: engineBox, laneZ: car.dimensions!.groundClearanceM + 0.04, axle: behindAxle ? { x: rearAxle[0], passZ: rearAxle[2] + 0.035 } : null };
     this.radiator = packaging.radiator ? new RadiatorModel(packaging.radiator, ends.coolant, ancillary, underfloor) : null;
     this.intercooler = packaging.intercooler ? new IntercoolerModel(packaging.intercooler, ends.air, ancillary, this.radiator?.boxes ?? []) : null;
     const tunnel = this.exhaust.route.tunnel;

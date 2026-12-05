@@ -75,25 +75,35 @@ function hoseCurve(from: HoseEnd, to: Vec3): THREE.Vector3[] {
 }
 
 
-/** What a hose from a distant engine goes round: the engine's box and the height of its lane under the floor. */
+/**
+ * What a hose from a distant engine goes round: the engine's box, the height of its lane under the floor and, for an
+ * engine behind an axle (a rear one), that axle: its line and the height the hose crosses it at, over the halfshafts
+ * and under the upper links, since at the floor's height the subframe and the lower links stand in the way.
+ */
 export interface Underfloor {
   engine: Box3;
   laneZ: number;
+  axle: { x: number; passZ: number } | null;
 }
 
+/** How far ahead of the axle's line the hose stays at the crossing height: the subframe reaches about this far. */
+const AXLE_PASS_AHEAD_M = 0.3;
+
 /**
- * A hose from a distant engine (a rear one) to a port in the nose: out of the stub, round beside the engine, down to a
- * lane under the floor on the port's side, forward along it, and up into the port from behind.
+ * A hose from a distant engine (a rear one) to a port in the nose: out of the stub, round beside the engine, over the
+ * rear axle if the engine is behind it, down to a lane under the floor on the port's side, forward along it, and up
+ * into the port from behind.
  */
 function underfloorCurve(from: HoseEnd, to: Vec3, under: Underfloor): THREE.Vector3[] {
   const a = from.at;
   const lead: Vec3 = [a[0] + from.out[0] * 0.08, a[1] + from.out[1] * 0.08, a[2] + from.out[2] * 0.08];
-  const { engine, laneZ } = under;
+  const { engine, laneZ, axle } = under;
   const y = (Math.sign(to[1]) || 1) * (Math.max(Math.abs(engine.min[1]), Math.abs(engine.max[1])) + 0.06);
-  const ahead = engine.max[0] + 0.1;
-  // Two points at each end of the lane keep it level: a curve through one would sag under the floor between them.
+  // Two points at each end of a level run keep it level: a curve through one would sag between them.
+  const over: Vec3[] = axle ? [[lead[0] + 0.2, y, axle.passZ], [axle.x - AXLE_PASS_AHEAD_M, y, axle.passZ], [axle.x + AXLE_PASS_AHEAD_M, y, axle.passZ]] : [];
+  const ahead = axle ? axle.x + AXLE_PASS_AHEAD_M + 0.3 : engine.max[0] + 0.1;
   const lane: Vec3[] = [ahead, ahead + 0.2, to[0] - 0.55, to[0] - 0.35].map((x) => [x, y, laneZ]);
-  const points: Vec3[] = [a, lead, [lead[0], y, lead[2]], ...lane, [to[0] - 0.08, to[1], to[2]], to];
+  const points: Vec3[] = [a, lead, [lead[0], y, lead[2]], ...over, ...lane, [to[0] - 0.08, to[1], to[2]], to];
   return points.map((p) => toScene(p));
 }
 

@@ -207,6 +207,49 @@ describe('the car as the overview assembles it', () => {
       expect(pipes).toBeGreaterThan(0);
     });
 
+    it(`${id}: runs no coolant hose through the suspension, the gearbox or the engine`, () => {
+      // Inside a closed mesh a ray crosses its surface an odd number of times, both upward and downward.
+      assembly.group.updateMatrixWorld(true);
+      const solids: THREE.Mesh[] = [];
+      for (const root of [assembly.chassisModel.group, assembly.gearboxModel.group, assembly.engineModel.group]) {
+        root.traverse((o) => {
+          const m = o as THREE.Mesh;
+          const key = (o.userData.part ?? o.userData.partOf?.[0]) as string | undefined;
+          // The body, its lid and the bulkhead are shells the hoses run inside of; instanced valve gear is far above.
+          if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && key && !key.startsWith('car.')) solids.push(m);
+        });
+      }
+      const boxes = solids.map((m) => new THREE.Box3().setFromObject(m));
+      const ray = new THREE.Raycaster();
+      const crossings = (m: THREE.Mesh, p: THREE.Vector3, dir: THREE.Vector3): number => {
+        ray.set(p, dir);
+        const sides = [m.material].flat().map((mat) => mat.side);
+        for (const mat of [m.material].flat()) mat.side = THREE.DoubleSide;
+        const n = ray.intersectObject(m, false).length;
+        [m.material].flat().forEach((mat, i) => (mat.side = sides[i]!));
+        return n;
+      };
+      const up = new THREE.Vector3(0, 1, 0);
+      const down = new THREE.Vector3(0, -1, 0);
+      let hoses = 0;
+      assembly.radiator?.group.traverse((o) => {
+        const hose = o as THREE.Mesh;
+        if (!hose.isMesh || hose.userData.part !== 'car.coolant-hose') return;
+        hoses++;
+        const pos = hose.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const p = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i += 7) {
+          hose.localToWorld(p.fromBufferAttribute(pos, i));
+          solids.forEach((m, k) => {
+            if (!boxes[k]!.containsPoint(p)) return;
+            const inside = crossings(m, p, up) % 2 === 1 && crossings(m, p, down) % 2 === 1;
+            expect(inside, `hose in ${(m.userData.part ?? m.userData.partOf?.[0]) as string} at ${fromScene(p).join(', ')}`).toBe(false);
+          });
+        }
+      });
+      expect(hoses).toBeGreaterThan(0);
+    });
+
     it(`${id}: hangs nothing of the exhaust, the coolers or the tank under the car's ground clearance`, () => {
       const floor = car.dimensions!.groundClearanceM;
       for (const model of [assembly.exhaust, assembly.radiator, assembly.intercooler, assembly.fuelTank]) {
