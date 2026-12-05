@@ -58,9 +58,13 @@ const unverifiedName = (path: string): string =>
     'published.zeroTo100S': t('розгін 0–100 км/год'),
   })[path] ?? path;
 
-const source = (href: string): string => {
-  const host = href.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]!;
-  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(host)}</a>`;
+const hostOf = (href: string): string => href.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]!;
+
+/** A source as a link named by its site; a site's second and later documents carry their number, (2), (3). */
+const source = (href: string, i: number, all: readonly string[]): string => {
+  const host = hostOf(href);
+  const nth = all.slice(0, i + 1).filter((other) => hostOf(other) === host).length;
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(nth > 1 ? `${host} (${nth})` : host)}</a>`;
 };
 
 /** The pages of this car in the sections, as links. */
