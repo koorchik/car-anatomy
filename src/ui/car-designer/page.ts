@@ -49,6 +49,8 @@ const SLICE_MS = { now: 12, now_gap: 4, later: 8, later_gap: 16 } as const;
 const HOME: readonly [number, number, number] = [0.82, 0.42, 0.92];
 const FIT = { wide: 0.8, phone: 0.95 } as const;
 const BODY_CLASS = 'section-car car-designer';
+/** The shell's phone width (src/shell/app.ts): at or below it the panels are sheets with their own buttons. */
+const PHONE_WIDTH = 860;
 const PANEL_CLOSED = 'panel-closed';
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -220,6 +222,9 @@ export class CarDesignerPage {
     keys.use(['car/designer']);
     this.ctx.time.refresh();
     this.builtKey = '';
+    // The results are half of the page, and outside a phone the shell has no button that brings the left panel back:
+    // a page that closed it (the gearbox designer below 1280 px does) must not take them away here.
+    if (window.innerWidth > PHONE_WIDTH) panels.setOpen('left', true);
     panels.relayout();
   }
 
