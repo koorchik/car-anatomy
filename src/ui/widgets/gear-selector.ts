@@ -1,5 +1,5 @@
 // The gear lever of a dash (the plan of one layout, dash widgets): one selector for every gearbox. The manual's gate
-// R N 1…8, the automatic's P R N D (with Q ▼ / E ▲ for its manual mode), and the sequential's Q ▼ / E ▲ with the gear
+// R N 1…10, the automatic's P R N D (with Q ▼ / E ▲ for its manual mode), and the sequential's Q ▼ / E ▲ with the gear
 // engaged between them. The keys come from the widget, so that one key means one thing on every page: the digits are
 // the gears, R reverse, N neutral, E a gear up and Q a gear down. P and D of the automatic stay its page's own, since D
 // opens the demonstrations everywhere else.
@@ -14,8 +14,10 @@ const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&a
 
 export type GearVariant = 'manual' | 'auto' | 'sequential';
 
-/** The most forward gears a gate shows. */
-export const MAX_GEARS = 8;
+/** The most forward gears a gate shows: the gearbox designer's ten-speed box. */
+export const MAX_GEARS = 10;
+/** The digits go up to 9: a tenth gear is picked on the gate. */
+const MAX_DIGIT = 9;
 
 export interface GearSelectorModel {
   variant: GearVariant;
@@ -74,7 +76,7 @@ export function gearSelectorHtml(model: GearSelectorModel, id = 'gear-selector')
 export function gearSelectorKeys(model: GearSelectorModel, actions: GearActions): KeyBinding[] {
   const keys: KeyBinding[] = [];
   if (model.variant === 'manual') {
-    const digits = Array.from({ length: forward(model) }, (_, i) => `Digit${i + 1}`);
+    const digits = Array.from({ length: Math.min(MAX_DIGIT, forward(model)) }, (_, i) => `Digit${i + 1}`);
     keys.push({ codes: digits, label: t('Передача'), down: (event) => actions.select(event.code.slice(5)) });
   }
   if (model.variant !== 'sequential') {

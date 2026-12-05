@@ -37,6 +37,7 @@ import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 import type { GearboxDesign } from '../../gearbox-designer/design.ts';
 import type { DesignRun } from '../../gearbox-designer/drive-run.ts';
+import type { GearboxDesignerDash } from '../gearbox-designer/dash.ts';
 import type { GearboxDesignerPage } from '../gearbox-designer/page.ts';
 import { Ignition } from '../widgets/ignition.ts';
 import { Pedal } from '../widgets/pedal.ts';
@@ -48,7 +49,7 @@ import { CAR_DEMO_IDS, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId,
 import type { CarMode } from './car-mode.ts';
 import type { PageLab, PageLabModule } from './page-lab.ts';
 import { alwaysTurningSteps, type DemoStep } from './demo.ts';
-import { GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
+import { designerDogKeys, GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
 import { dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOUND_OFF, SVG_SOUND_ON, titleHtml, toolsHtml } from './markup.ts';
 import { pageStepsHtml, variantListHtml } from './page-nav.ts';
@@ -137,7 +138,8 @@ export class GearboxSection implements Section {
   setup!: SetupPanel<TableDesc>;
   private tacho!: Tacho;
   private pedal!: Pedal;
-  private ignition!: Ignition;
+  /** The start button, and the designer's action column beside it while the designer shows (stage U6). */
+  private ignition!: Pick<Ignition, 'on' | 'show'>;
   private away = false;
   /** The box was changed on the panel and its model waits to be rebuilt. */
   private rebuildDue = false;
@@ -195,6 +197,8 @@ export class GearboxSection implements Section {
   /** The designer's code and page once loaded; `onDesigner` while its address is shown. */
   private designerModule: DesignerModule | null = null;
   designer: GearboxDesignerPage | null = null;
+  /** The designer's dash on the shared widgets, made with its page. */
+  private designerDash: GearboxDesignerDash | null = null;
   onDesigner = false;
   /** Counts designer entries, so a chunk that loads late does not open the designer over a later address. */
   private designerTicket = 0;
@@ -231,7 +235,16 @@ export class GearboxSection implements Section {
         void this.pressThrottle();
       },
     });
-    this.ignition = new Ignition(this.el('gbx-control'), () => void this.toggleIgnition());
+    const ignition = new Ignition(this.el('gbx-control'), () => void this.toggleIgnition());
+    this.ignition = {
+      get on() {
+        return ignition.on;
+      },
+      show: (on) => {
+        ignition.show(on);
+        this.designerDash?.engine(on);
+      },
+    };
     this.listen();
     const keys = gearboxKeys({
       gas: (on) => {
@@ -250,6 +263,7 @@ export class GearboxSection implements Section {
     });
     ctx.keys.bind('gearboxes', keys.gearboxes);
     ctx.keys.bind('gearboxes/drive', keys.drive);
+    ctx.keys.bind(GEARBOX_KEY_CONTEXTS.designerDog[0], designerDogKeys((direction) => this.designerDash?.shift(direction)));
     // The row of view tools wraps on a phone and in the longer language; the first-visit callout and the scale bar stand
     // above it through --tools-h, which on the engine pages their systems view measures.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
@@ -313,6 +327,7 @@ export class GearboxSection implements Section {
     this.designerTicket++;
     this.stopPlayback();
     this.designer?.leave();
+    if (this.onDesigner) document.body.classList.remove('gbd-on');
     this.closeDemo();
     this.closeCarDemo();
     this.closeLab(false);
@@ -484,7 +499,7 @@ export class GearboxSection implements Section {
     const { slots, view, time, panels, stage } = this.ctx;
     const designer = this.onDesigner;
     // The left panel: the designer's results, the drive panel in the car, the settings on the table.
-    const panelName = designer ? t('Результати') : this.mode === 'drive' ? t('Дорога й графіки') : t('Налаштувати');
+    const panelName = designer ? t('Показники') : this.mode === 'drive' ? t('Дорога й графіки') : t('Налаштувати');
     this.lend('#results-open', panelName);
     this.lend('.results-head h2', panelName);
     this.lend('#panel-toggle-closed', designer ? t('Параметри') : t('Про коробку'));
@@ -505,9 +520,10 @@ export class GearboxSection implements Section {
     this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
     const small = window.innerWidth <= PHONE;
     panels.setOpen('right', !small);
-    panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS && this.mode === 'table');
+    // The designer's figures stay open beside its parameters on every desktop (the plan of one layout, LeftPanel).
+    panels.setOpen('left', !small && (designer || window.innerWidth >= BOTH_PANELS) && this.mode === 'table');
     panels.relayout();
-    this.ctx.keys.use(this.mode === 'drive' ? GEARBOX_KEY_CONTEXTS.drive : GEARBOX_KEY_CONTEXTS.table);
+    this.ctx.keys.use(this.keyContexts());
   }
 
   /** On a phone the list of variants is a row: the chosen one may be out of sight. */
@@ -597,13 +613,23 @@ export class GearboxSection implements Section {
 
   /** The gear buttons: R, N and every forward speed of the box. */
   private renderGears(): void {
-    const names = ['R', 'N', ...this.box.states.filter((s) => s.kind === 'gear' && s.name !== 'R').map((s) => s.name)];
+    const names = ['R', 'N', ...this.box.states.filter((s) => s.kind === 'gear' && s.name !== 'R').map((s) => s.name)].filter(
+      (name) => name === 'N' || this.box.states.some((s) => s.name === name),
+    );
     const selected = this.table.selected;
-    this.el('gbx-gears').innerHTML = names
-      .filter((name) => name === 'N' || this.box.states.some((s) => s.name === name))
-      .map((name) => `<button type="button" data-gear="${name}" aria-pressed="${name === selected}">${name}</button>`)
-      .join('');
+    this.el('gbx-gears').innerHTML = names.map((name) => `<button type="button" data-gear="${name}" aria-pressed="${name === selected}">${name}</button>`).join('');
     this.pressedGear = selected;
+    if (!this.designerDash) return;
+    const sequential = this.designerDash.sequential;
+    this.designerDash.gears(names, selected);
+    // The dog box's drum has the keys E and Q while the designer shows it (keyContexts).
+    if (sequential !== this.designerDash.sequential && this.onDesigner && !this.away && this.mode === 'table') this.ctx.keys.use(this.keyContexts());
+  }
+
+  /** The key contexts in use: the car's, the table's, and the designer's dog box on top of the table's. */
+  private keyContexts(): readonly string[] {
+    if (this.mode === 'drive') return GEARBOX_KEY_CONTEXTS.drive;
+    return this.onDesigner && this.designerDash?.sequential ? GEARBOX_KEY_CONTEXTS.designerDog : GEARBOX_KEY_CONTEXTS.table;
   }
 
   private selectGear(name: string): void {
@@ -621,6 +647,7 @@ export class GearboxSection implements Section {
     if (name === this.pressedGear) return;
     this.pressedGear = name;
     for (const button of this.el('gbx-gears').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.gear === name));
+    this.designerDash?.gear(name);
   }
 
   // ---- The car ----
@@ -666,7 +693,7 @@ export class GearboxSection implements Section {
       time.set(this.timeBefore);
       this.timeBefore = null;
     }
-    keys.use(mode === 'drive' ? GEARBOX_KEY_CONTEXTS.drive : GEARBOX_KEY_CONTEXTS.table);
+    keys.use(this.keyContexts());
     for (const button of this.el('gbx-modes').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     this.el('gbx-mode-text').textContent = mode === 'drive' ? t('двигун через зчеплення й коробку везе авто, зчеплення працює саме') : t('двигун крутить первинний вал, вихід вільний');
     // In the car the left panel is the drive panel: the box is set up on the table, and the car drives with it.
@@ -715,10 +742,12 @@ export class GearboxSection implements Section {
     if (this.mode === 'drive') void this.setMode('table');
     const page = (this.designer ??= this.makeDesigner(module));
     const wanted = module.GearboxDesignerPage.designFromRoute(route);
-    if (!this.onDesigner) {
+    // Back from another section the page was left (leave()): it comes back on the stage as on a first visit.
+    if (!this.onDesigner || !page.isActive) {
       this.onDesigner = true;
       this.designerChrome(true);
       page.enter(wanted);
+      this.ctx.title.set(page.titleState());
       this.present();
     } else if (wanted && module.gearboxDesignerRoute(page.current).path[0] !== route.path[0]) {
       // Another design's link opened over this one.
@@ -730,11 +759,8 @@ export class GearboxSection implements Section {
     const page = new module.GearboxDesignerPage({
       showBox: (d) => this.useDesign(d),
       soundEngine: (d) => this.designEngine(d),
-      heading: (title, sub) => {
-        this.el('gbx-title').textContent = title;
-        this.el('gbx-sub').textContent = sub;
-        document.title = t('{title}. Анатомія авто', { title });
-      },
+      // The shell's TitleBlock names the page (and the tab's title) from what the designer says.
+      heading: (state) => this.ctx.title.set(state),
       startEngine: () => void this.pressThrottle(),
       play: (run, at) => {
         this.stopPlayback();
@@ -745,6 +771,25 @@ export class GearboxSection implements Section {
     });
     this.el('gbd-params').append(page.controlsHost);
     this.el('gbd-results').append(page.results.root);
+    this.designerDash = new module.GearboxDesignerDash(
+      this.ctx.slots.dash.parent,
+      {
+        ignition: () => void this.toggleIgnition(),
+        mute: (muted) => {
+          this.muted = muted;
+          this.syncSound();
+        },
+        volume: (value) => {
+          this.volume = value;
+          this.muted = value === 0;
+          this.el<HTMLInputElement>('gbx-volume').value = String(value);
+          this.syncSound();
+        },
+        gear: (name) => this.selectGear(name),
+      },
+      this.volume,
+    );
+    this.designerDash.engine(this.ignition.on);
     return page;
   }
 
@@ -753,10 +798,23 @@ export class GearboxSection implements Section {
     this.designer?.leave();
     this.onDesigner = false;
     this.designerChrome(false);
+    if (!this.away) this.ctx.keys.use(this.keyContexts());
   }
 
-  /** What the catalogue shows and the designer does not, and the other way round. */
+  /**
+   * What the catalogue shows and the designer does not, and the other way round. The designer is on the shared regions
+   * (stage U6): the shell's TitleBlock names it, its panels are the frame's 'Performance' and 'Parameters', and its dash
+   * has the shared action column and gear selector in place of the table's start button and gear buttons.
+   */
   private designerChrome(on: boolean): void {
+    const { panels, title } = this.ctx;
+    this.el('gbx-title-block').hidden = on;
+    this.el('gbx-control').hidden = on;
+    this.el('gbx-gears').hidden = on;
+    document.body.classList.toggle('gbd-on', on);
+    this.designerDash?.show(on, this.el('gbx-gears').parentElement);
+    panels.frame(on ? { kind: 'designer', left: true } : null);
+    if (!on) title.set(null);
     this.el('gbd-params').hidden = !on;
     this.el('gbd-results').hidden = !on;
     this.el('gbx-article').hidden = on;
@@ -768,7 +826,7 @@ export class GearboxSection implements Section {
     this.el('gbx-demo-open').hidden = on || !this.data.layout.demo;
     this.el('gbx-lab-open').hidden = on || !this.data.layout.demo;
     this.el('gbx-teeth-open').hidden = on || !this.data.layout.demo;
-    this.el('gbx-setup-toggle').textContent = on ? t('Результати') : t('Налаштувати');
+    this.el('gbx-setup-toggle').textContent = t('Налаштувати');
   }
 
   /** A design whose geometry changed: its box on the table, rebuilt in 3D on the next rebuild. */
@@ -954,6 +1012,8 @@ export class GearboxSection implements Section {
     button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
     button.setAttribute('aria-pressed', String(this.muted));
     button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.designerDash?.muted(this.muted);
+    this.designerDash?.volume(this.volume);
   }
 
   private async toggleIgnition(): Promise<void> {

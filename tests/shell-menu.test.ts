@@ -2,7 +2,7 @@
 // a page and says «готуємо» until then, every engine page has a tab, and «← До авто» follows car= on any page.
 
 import { describe, expect, it } from 'vitest';
-import { backToCar, backToCarLabel, menuItems, routeEntry } from '../src/shell/menu-model.ts';
+import { backToCar, backLabel, menuItems, routeEntry } from '../src/shell/menu-model.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { enginesPage } from '../src/ui/engines/routes.ts';
@@ -72,8 +72,8 @@ describe('menu', () => {
   });
 
   it('says where the way back leads: the car builder from a build (ret=car), else the car', () => {
-    expect(backToCarLabel(parseRoute('#/designer/abc?car=civic-type-r-fk8&ret=car'))).toBe('← До конструктора авто');
-    expect(backToCarLabel(parseRoute('#/designer?car=civic-type-r-fk8'))).toBe('← До авто');
+    expect(backLabel(parseRoute('#/designer/abc?car=civic-type-r-fk8&ret=car'))).toBe('← До конструктора авто');
+    expect(backLabel(parseRoute('#/designer?car=civic-type-r-fk8'))).toBe('← До авто');
   });
 
   it('finds no section for an unknown address or for a section not built yet, so the card shows instead', () => {

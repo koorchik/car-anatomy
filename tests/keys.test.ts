@@ -8,16 +8,16 @@ import { contextTitle, keyCap, keyHelp, knownKey } from '../src/shell/key-help.t
 import { keyHintHtml } from '../src/shell/key-hint.ts';
 import { navBindings, navLabels } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
+import { parseRoute } from '../src/shell/routes.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from '../src/ui/suspensions/keys.ts';
 import { SCENES } from '../src/ui/suspensions/scenes.ts';
-import { GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
+import { designerDogKeys, GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
 import { OVERVIEW_KEY_CONTEXT } from '../src/ui/car/overview-keys.ts';
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
 import { designerTitle } from '../src/ui/engines/designer-title.ts';
-import { parseRoute } from '../src/shell/routes.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 
 const noop = (): void => undefined;
@@ -43,6 +43,7 @@ function siteKeys(): ShellKeys {
   const gearboxes = gearboxKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop });
   keys.bind('gearboxes', gearboxes.gearboxes);
   keys.bind('gearboxes/drive', gearboxes.drive);
+  keys.bind(GEARBOX_KEY_CONTEXTS.designerDog[0], designerDogKeys(noop));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
   keys.bind(OVERVIEW_KEY_CONTEXT, []);
   return keys;
@@ -202,6 +203,27 @@ describe('keys of the site', () => {
       const labels = navLabels(ENGINE_CATALOGUE, walks, designerTitle('Мій двигун', '2,0 л', false));
       expect(labels, hash).toEqual({ step: null, table: 'Усі двигуни', mode: 'Попередній або наступний режим', demos: null });
     }
+  });
+
+  it('gives the gearbox designer «Усі коробки» on T and no neighbours on ← →, with the table\'s keys of its own', async () => {
+    const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
+    const route = parseRoute('#/gearboxes/designer?ret=car');
+    expect(entry.kind(route)).toBe('designer');
+    const labels = navLabels(await entry.catalogue(), entry.kind(route) === 'catalogue', { title: 'Своя коробка', actions: [{ key: 'put-in-car', label: 'Поставити в авто', run: () => undefined }] });
+    expect(labels).toEqual({ step: null, table: 'Усі коробки', mode: null, demos: null });
+    // The designer's dash is the shared widgets', its keys the table's: S starts, M mutes, Space and ↑ are the gas.
+    const keys = siteKeys();
+    const table = new Map(keys.of('gearboxes').flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
+    expect([...table.keys()]).toEqual(expect.arrayContaining(['KeyS', 'KeyM', 'Space', 'ArrowUp']));
+    expect(table.get('KeyM')).toBe('Вимкнути звук');
+    // Its dog box shows Q ▼ / E ▲ on the lever, so the help lists E and Q under «Своя коробка», with the same words as
+    // the sequential page's, over the table's keys.
+    const shifted: number[] = [];
+    for (const b of designerDogKeys((direction) => shifted.push(direction))) b.down({ code: b.codes[0] } as unknown as KeyboardEvent);
+    expect(shifted).toEqual([1, -1]);
+    const help = keyHelp([...GEARBOX_KEY_CONTEXTS.designerDog, SHELL_KEYS], (context) => keys.of(context));
+    expect(help[0]).toMatchObject({ title: 'Своя коробка', rows: [{ caps: ['E'], label: 'Передача вгору' }, { caps: ['Q'], label: 'Передача вниз' }] });
+    expect(help[1]!.rows.map((r) => r.label)).toContain('Запустити двигун');
   });
 
   it('binds ← → T [ ] D only in the shell, from the registry', () => {
