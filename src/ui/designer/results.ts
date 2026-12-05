@@ -6,6 +6,7 @@ import { FUELS } from '../../designer/fuels.ts';
 import { brakeEfficiency, type Performance, type RpmPoint } from '../../designer/physics.ts';
 import { SAFE_LOAD, type Reliability } from '../../designer/reliability.ts';
 import { causesOf, type Cause, type Probe } from '../../designer/sensitivity.ts';
+import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { publishedText } from '../published.ts';
@@ -263,7 +264,7 @@ export class DesignerResults {
     this.heroCauses.hidden = !heroOpen;
     this.heroCauses.innerHTML = heroOpen ? this.causesHtml() : '';
     this.verdict.innerHTML = this.reliabilityHtml();
-    this.compareButton.textContent = baseline ? t('Прибрати порівняння') : t('Зафіксувати для порівняння');
+    this.compareButton.textContent = baseline ? DESIGNER_ACTIONS.unpin() : DESIGNER_ACTIONS.pin();
     this.legend.hidden = !baseline;
     if (baseline) {
       this.legend.innerHTML = `<span class="legend-item"><i class="swatch-now"></i>${t('Зараз')}</span><span class="legend-item"><i class="swatch-then"></i>${escapeHtml(this.baselineName)}</span>`;

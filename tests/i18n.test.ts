@@ -19,7 +19,9 @@ const walk = (dir: string): string[] =>
 const SOURCE_DATA = ['src/data/engines.ts', 'src/data/engine-variants.ts'];
 // So are the gearbox pages, one data file per page with its English in src/i18n/en/gearbox-<page>.ts.
 const SOURCE_DATA_DIRS = ['src/data/gearboxes/'];
-const files = walk('src').filter((f) => !f.startsWith('src/i18n/') && !SOURCE_DATA.includes(f) && !SOURCE_DATA_DIRS.some((d) => f.startsWith(d)));
+// The words the designers share are code in src/i18n/, not a dictionary: they are checked as the pages are.
+const SHARED_WORDS = ['src/i18n/designer-actions.ts'];
+const files = walk('src').filter((f) => (!f.startsWith('src/i18n/') || SHARED_WORDS.includes(f)) && !SOURCE_DATA.includes(f) && !SOURCE_DATA_DIRS.some((d) => f.startsWith(d)));
 const CALL = /\bt\(\s*(['"])((?:\\.|(?!\1).)*)\1/gs;
 const unescape = (text: string): string => text.replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n');
 const placeholders = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();

@@ -57,6 +57,16 @@ export const UI_EN: Record<string, string> = {
   'Гібрид із розподілом потужності': 'Power-split hybrid',
   'Кулачкова коробка': 'Dog box',
 
+  // The actions every designer shares (src/i18n/designer-actions.ts)
+  'Почати з': 'Start from',
+  'Випадковий': 'Random',
+  'Скинути': 'Reset',
+  'Копіювати посилання': 'Copy link',
+  'Посилання скопійовано': 'Link copied',
+  'Скопіюй з адресного рядка': 'Copy it from the address bar',
+  'Зафіксувати для порівняння': 'Save for comparison',
+  'Прибрати порівняння': 'Remove comparison',
+
   // Menu, keys, time and the lost address (src/shell/menu-model.ts, key-help.ts, time.ts, not-found.ts)
   'Авто': 'Cars',
   'В авто': 'In the car',
