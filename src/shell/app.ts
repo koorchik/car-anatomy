@@ -93,6 +93,8 @@ export class Shell {
   /** The panels' frame each section on it asked for (panels.ts), and the right panel's tab it shows. */
   private readonly frames = new Map<string, PanelFrameSpec>();
   private readonly panelTab = new Map<string, PanelTab>();
+  /** The panel's bodies the frame's tabs hide now, to be shown again when the tab or the page changes. */
+  private readonly frameHidden = new Set<HTMLElement>();
   /** The timer that shows a section's loading, and the address it is loading for. */
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly lost: NotFound;
@@ -372,10 +374,12 @@ export class Shell {
     const el = this.elements;
     const spec = this.shown ? this.frames.get(this.shown.id) : undefined;
     const words = this.nav.words;
+    // A page that leaves the frame, or a tab chosen anew, shows again the bodies the frame's tabs hid; a body its section
+    // hid itself (another page of the section) stays hidden.
+    for (const body of this.frameHidden) body.hidden = false;
+    this.frameHidden.clear();
     if (!spec || !words) {
       el.panelTabs.hidden = true;
-      // A page that leaves the frame shows all its panel's bodies again: the frame's tabs hid one of them.
-      for (const body of el.panel.querySelectorAll<HTMLElement>('[data-panel-tab]')) body.hidden = false;
       return;
     }
     const tabs = panelTabs(spec, words);
@@ -383,7 +387,12 @@ export class Shell {
     el.panelTabs.hidden = tabs.length === 0;
     el.panelTabs.innerHTML = panelTabsHtml(tabs, chosen);
     this.context.slots.panelTitle.textContent = rightLabel(spec, words);
-    for (const body of el.panel.querySelectorAll<HTMLElement>('[data-panel-tab]')) body.hidden = tabs.length > 0 && body.dataset.panelTab !== chosen;
+    if (!tabs.length) return;
+    for (const body of el.panel.querySelectorAll<HTMLElement>('[data-panel-tab]')) {
+      if (body.hidden || body.dataset.panelTab === chosen) continue;
+      body.hidden = true;
+      this.frameHidden.add(body);
+    }
   }
 
   /** The hint over the stage, from the keys the page has in use (key-hint.ts); empty until it has put any in use. */

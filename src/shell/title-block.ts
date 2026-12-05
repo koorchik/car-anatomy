@@ -140,6 +140,12 @@ export function titleBlockHtml(model: TitleBlockModel): string {
   return `<div class="title-block" data-region="title-block">${REGIONS.map((r) => rows[r]).join('')}</div>`;
 }
 
+/** On a phone the chips are one row that scrolls sideways: the current one is brought into sight. */
+function scrollToCurrent(list: HTMLElement): void {
+  const current = list.querySelector<HTMLElement>('[aria-current]');
+  if (current && list.scrollWidth > list.clientWidth) list.scrollLeft = current.offsetLeft - list.offsetLeft - 8;
+}
+
 /**
  * The block on the page: the rows after the Crumbs (which the menu keeps, menu.ts) in a container of the skeleton. Only
  * a row whose markup changed is written again, so a link under the pointer or in focus stays put when another row
@@ -208,6 +214,7 @@ export class TitleBlock {
         if (node) {
           if (after) after.after(node);
           else this.el.prepend(node);
+          if (region === 'variants') scrollToCurrent(node as HTMLElement);
         }
       }
       this.drawn.set(region, { html, node });

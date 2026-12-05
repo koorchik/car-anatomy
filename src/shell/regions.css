@@ -45,6 +45,12 @@
   gap: var(--s-2);
 }
 
+/* The designer's link lies over the model like the buttons beside it: it gets their backing, so the model does not show
+ * through its words. */
+.title-shared .item-nav .btn.link {
+  background: var(--tools-glass);
+}
+
 /* The chips wrap onto two rows at most; the rest scroll inside them. */
 .variant-chips {
   display: flex;
