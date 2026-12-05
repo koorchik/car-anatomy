@@ -4,12 +4,14 @@
 // link steers the wheels in heave unless it is parallel to the track bar, and neither the W201 nor the Wrangler gets a
 // rack.
 
+import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES, suspensionPage, pageCar } from '../src/data/suspensions.ts';
 import { SteeringModel } from '../src/scene/suspension/steering-model.ts';
 import { solidWheel } from '../src/scene/suspension/solid-rig-model.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { turningCircleM } from '../src/suspension/steering.ts';
+import type { SolidAxleLinkage } from '../src/suspension/spec.ts';
 import { splitMuPull, splitMuWith, SteeringRig, turnCentres } from '../src/suspension/steering-rig.ts';
 import { axleOf } from '../src/suspension-designer/design.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
@@ -148,6 +150,37 @@ describe('the Wrangler YJ\'s steered axle', () => {
     });
     expect([...keys].filter((k) => k.includes('rack'))).toEqual([]);
     for (const k of ['susp.box-ball', 'susp.pitman-arm', 'susp.drag-link', 'susp.beam-tie-rod', 'susp.axle-knuckle', 'susp.hps-pump']) expect(keys.has(k), k).toBe(true);
+    model.dispose();
+  });
+
+  it('draws in the mechanism view the arcs each rod\'s end runs on, and the ends stay on them in heave', () => {
+    const design = editChassis(yj.design, { dragLinkDegF: 12 });
+    const rig = rigOf(design);
+    const model = new SteeringModel({ rig, corner: null, wheel: solidWheel(axleOf(design, 'F')), assist: 'none', gear: 'recirculating-ball' });
+    const internal = model as unknown as { dragArc: THREE.Mesh; trackArc: THREE.Mesh; dragLink: THREE.Mesh };
+    // Distance in the front view (scene x, y) from a point to an arc's tube, scene units.
+    const off = (arc: THREE.Mesh, x: number, y: number): number => {
+      const a = arc.geometry.getAttribute('position');
+      let best = Infinity;
+      for (let i = 0; i < a.count; i++) best = Math.min(best, Math.hypot(a.getX(i) - x, a.getY(i) - y));
+      return best;
+    };
+    const lateral = (rig.spec.front.axle.linkage as SolidAxleLinkage).lateral;
+    if (lateral.kind !== 'panhard') throw new Error('The YJ in the scene has a track bar');
+    const p = new Float64Array(3);
+    for (const heave of [-0.06, 0, 0.06]) {
+      model.update({ theta: 1, heaveM: heave });
+      const d = internal.dragLink;
+      const end = new THREE.Vector3(0, 1, 0).applyQuaternion(d.quaternion).multiplyScalar(d.scale.y).add(d.position);
+      // Within 3 mm: the tube's radius and its facets, and the drag link's ball joints let its end leave the plane.
+      expect(off(internal.dragArc, end.x, end.y)).toBeLessThan(0.3);
+      rig.beam!.axle.solver.point(rig.beamAt(1, heave)!.state, lateral.axle, p);
+      expect(off(internal.trackArc, p[1] * 10, p[2] * 10)).toBeLessThan(0.3);
+    }
+    for (const view of ['solid', 'xray', 'mechanism'] as const) {
+      model.setView(view);
+      expect(internal.dragArc.visible && internal.trackArc.visible).toBe(view === 'mechanism');
+    }
     model.dispose();
   });
 });

@@ -71,8 +71,8 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Звідси передатне число керма {centre} : 1 у центрі й {lock} : 1 на упорі: механізм, помножений на важелі й тяги. Змінне передатне число робить механізм швидшим (більше 1) або повільнішим до упору; форма його кривої — вибір моделі.':
     'Hence a steering ratio of {centre} : 1 on center and {lock} : 1 at full lock: the gear times the arms and links. A variable ratio makes the gear quicker (above 1) or slower toward the lock; the shape of its curve is the model’s choice.',
   'паралельна поперечній': 'parallel to the track bar',
-  'Поздовжня тяга тягнеться від сошки на рамі до кулака, поперечна від рами до моста. На ході моста кожен кінець описує дугу своєї тяги. Коли тяги паралельні й однакові, дуги збігаються й колеса не підрулюють; нахили тягу, і різниця дуг поверне колеса без руху керма.':
-    'The drag link runs from the pitman arm on the frame to the knuckle, the track bar from the frame to the axle. As the axle travels, each end follows the arc of its own link. When the two are parallel and equal the arcs coincide and the wheels do not steer; tilt the drag link and the difference between the arcs turns the wheels with the steering wheel still.',
+  'Поздовжня тяга тягнеться від сошки на рамі до кулака, поперечна від рами до моста. На ході моста кожен кінець описує дугу своєї тяги; у виді «Механізм» обидві дуги намальовано. Коли тяги паралельні й однакові, дуги збігаються й колеса не підрулюють; нахили тягу, і різниця дуг поверне колеса без руху керма.':
+    'The drag link runs from the pitman arm on the frame to the knuckle, the track bar from the frame to the axle. As the axle travels, each end follows the arc of its own link; the “Mechanism” view draws both arcs. When the two are parallel and equal the arcs coincide and the wheels do not steer; tilt the drag link and the difference between the arcs turns the wheels with the steering wheel still.',
   'вправо': 'to the right',
   'вліво': 'to the left',
   'Праві колеса гальмують сильніше, тож авто розвертає вправо. Плеча обкатки немає: гальмівна сила проходить через вісь повороту, і кермо не тягне.':

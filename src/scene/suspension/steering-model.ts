@@ -28,6 +28,8 @@ import { axleFrame, IndependentAxleModel } from './axle-model.ts';
 import { boss, latheAlong, rodBetween, slab, toScene } from './geometry.ts';
 import { SolidAxleModel, type SteerAxis } from './solid-axle-model.ts';
 import { STEERING_PARTS } from './steering-parts.ts';
+import { STEER_ARC } from '../palette.ts';
+import { RIG_HEAVE_M } from '../../suspension/steering-rig.ts';
 
 export interface SteeringFrame {
   /** Steering-wheel angle, rad, positive to the left. */
@@ -119,6 +121,37 @@ const unitRod = (r: number): THREE.BufferGeometry => new THREE.CylinderGeometry(
 /** A hose bent through the points (scene units). */
 const hose = (points: THREE.Vector3[], r: number): THREE.BufferGeometry => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, r * 10, 8, false);
 
+/** Points of an arc line, and how far up and down the axle's heave it reaches, m (a little past the rig's slider). */
+const ARC_POINTS = 41;
+const ARC_REACH_M = RIG_HEAVE_M + 0.03;
+const LONG_AXIS: Vec3 = [1, 0, 0];
+
+/** Radius of an arc's thin tube, m: a line one pixel wide is lost beside the rods. */
+const ARC_TUBE_M = 0.004;
+
+/** An empty arc (writeArc gives it its shape), drawn over the parts, shown in the mechanism view only. */
+function arcLine(color: string): THREE.Mesh {
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 }));
+  mesh.renderOrder = 3;
+  mesh.visible = false;
+  return mesh;
+}
+
+/** The arc the end `end` of a rod from `centre` runs on (both body points at design, ISO) as the axle rises and falls:
+ *  `end` turned about the car's long axis through `centre`. Built anew: only when the steering wheel or the axle
+ *  moves, not every frame. */
+function writeArc(mesh: THREE.Mesh, centre: Vec3, end: Vec3): void {
+  const r = Math.hypot(end[1] - centre[1], end[2] - centre[2]);
+  const reach = Math.asin(Math.min(1, ARC_REACH_M / Math.max(r, 1e-6)));
+  const points: THREE.Vector3[] = [];
+  for (let i = 0; i < ARC_POINTS; i++) {
+    const p = rotateAbout(end, centre, LONG_AXIS, -reach + (2 * reach * i) / (ARC_POINTS - 1));
+    points.push(new THREE.Vector3(p[1] * 10, p[2] * 10, p[0] * 10));
+  }
+  mesh.geometry.dispose();
+  mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), ARC_POINTS, ARC_TUBE_M * 10, 6, false);
+}
+
 export class SteeringModel implements SceneModel<SteeringFrame> {
   readonly group = new THREE.Group();
   readonly parts: Record<string, PartInfo>;
@@ -140,6 +173,10 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
   private readonly dragLink: THREE.Mesh | null = null;
   private readonly pitman: THREE.Mesh | null = null;
   private readonly axes: [SteerAxis, SteerAxis] | null = null;
+  /** A steered solid axle's arcs in the mechanism view: the drag link's knuckle end about the pitman ball (redrawn as
+   *  the pitman arm swings) and the track bar's axle end about its body mount (fixed). */
+  private readonly dragArc: THREE.Mesh | null = null;
+  private readonly trackArc: THREE.Mesh | null = null;
   private readonly frame: SteeringFrame = { theta: 0, heaveM: 0 };
   private readonly axleFrame = axleFrame();
   private readonly p = new Float64Array(3);
@@ -202,8 +239,8 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
       const box = tag(new THREE.Mesh(mergeAll([boxGeo, boss(shaft.clone().add(new THREE.Vector3(0, 0, -0.1)), FORWARD, 0.35, 0.5)]), m.dark), boxKey);
       box.castShadow = true;
       this.own.add(box);
+      // The gear is the mechanism: it stays in that view, or the column and the pitman arm would hang in the air.
       this.shells.push({ mesh: box, solid: m.dark, glass: m.darkGlass });
-      this.housings.push(box);
       // Frame rails either side, the box bolted to the outside of the left one.
       const railY = shaft.x - (bw / 2 + DRAW.railW / 2) * 10;
       const railZ0 = shaft.z - 0.7 * 10;
@@ -215,6 +252,16 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
         this.housings.push(rail);
       }
       pinionTop = new THREE.Vector3(shaft.x, shaft.y + bh * 5, shaft.z - (bl + 0.02) * 10);
+      // The arcs (the plan's step 8). Both rods' joints turn about the car's long axis in the front view, so in heave
+      // each end runs on its own rod's arc; where the arcs part, the knuckle turns with the steering wheel held.
+      this.dragArc = arcLine(STEER_ARC.dragLink);
+      this.own.add(this.dragArc);
+      const lateral = spec.linkage.lateral;
+      if (lateral.kind === 'panhard') {
+        this.trackArc = arcLine(STEER_ARC.trackBar);
+        writeArc(this.trackArc, lateral.body, lateral.axle);
+        this.own.add(this.trackArc);
+      }
     } else {
       if (!options.corner) throw new Error('An independent axle needs its corner');
       this.independent = new IndependentAxleModel({ which: 'front', corner: options.corner, wheel: options.wheel, antiRollBar: false });
@@ -258,7 +305,8 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
       // Steer by wire: the shaft ends in the feedback motor; the pinion's stub is all that is left below.
       shafts.push(rodBetween(input, input.clone().addScaledVector(up, 0.3), DRAW.shaftR * 10, 10));
     } else {
-      shafts.push(rodBetween(input, joint, DRAW.shaftR * 10, 10), rodBetween(joint, tubeTo, DRAW.shaftR * 10, 10));
+      // Up to the wheel's hub: the tube hides it in the solid view, and the mechanism view shows it whole.
+      shafts.push(rodBetween(input, joint, DRAW.shaftR * 10, 10), rodBetween(joint, sw, DRAW.shaftR * 10, 10));
       shafts.push(new THREE.SphereGeometry(0.22, 12, 8).translate(joint.x, joint.y, joint.z));
     }
     const tube = tag(new THREE.Mesh(mergeAll(geos), m.dark), 'susp.steering-column');
@@ -451,6 +499,12 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
     const ball = S(b.pitmanBall(phi));
     const knuckleEnd = this.axlePoint(at.state, rotateAbout(b.beam.dragKnuckle, axes[1].point, axes[1].dir, at.turn[1]), new THREE.Vector3());
     this.pointRod(this.dragLink!, ball, knuckleEnd);
+    // The drag link's arc through its knuckle end at rest (the axle in heave keeps it on the arc).
+    const rest = f.heaveM === 0 ? at : rig.beamAt(theta, 0);
+    if (rest) {
+      this.axlePoint(rest.state, rotateAbout(b.beam.dragKnuckle, axes[1].point, axes[1].dir, rest.turn[1]), this.v1);
+      writeArc(this.dragArc!, b.pitmanBall(phi), [this.v1.z / 10, this.v1.x / 10, this.v1.y / 10]);
+    }
     this.pointRod(this.pitman!, S(b.beam.pitmanShaft), ball);
   }
 
@@ -459,6 +513,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
     this.solid?.setView(view);
     for (const s of this.shells) s.mesh.material = view === 'xray' ? s.glass : s.solid;
     for (const h of this.housings) h.visible = view !== 'mechanism';
+    for (const arc of [this.dragArc, this.trackArc]) if (arc) arc.visible = view === 'mechanism';
   }
 
   setExplode(amount: number): void {
