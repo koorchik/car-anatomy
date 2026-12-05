@@ -144,6 +144,7 @@ export const drivenTyreRadiusM = (car: CarRecord): number => (car.drive === 'fwd
 export function vehicleSpec(car: CarRecord): VehicleSpec {
   return {
     name: car.name,
+    carId: car.id,
     massKg: drivingMassKg(car),
     roadLoad: roadLoadCoeffs(car),
     clA: 0,

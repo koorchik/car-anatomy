@@ -1,7 +1,9 @@
 // One engine in one car on the test circuit: the lap, the oil model's setup, and the run. Shared by the page, the
 // comparison table, the designer's track widget, the tests and scripts/sump-table.ts, so all of them agree.
 
+import { lapCarDrive } from '../data/car-drive.ts';
 import type { Design } from '../designer/design.ts';
+import { drivetrainPowertrain } from '../drivetrain/powertrain.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
@@ -23,15 +25,19 @@ export const testTrack = (): Track => (track ??= buildTrack(TEST_CIRCUIT, 1));
 const laps = new Map<string, LapTrace>();
 
 /**
- * The stand-in powertrain of this engine in this car: the one the oil page's lap drives, and the lap with weight transfer.
- * `perf` saves a caller that already ran the model the second run: only its points are read, and they do not depend on
- * the factory calibration.
+ * The powertrain of this engine in this car: the one the oil page's lap drives, and the lap with weight transfer. A car
+ * whose record the gearbox section can drive (lapCarDrive) laps on its real gearbox (stage K7, lap level L1); every
+ * other car on the stand-in box. `perf` saves a caller that already ran the model the second run: only its points are
+ * read, and they do not depend on the factory calibration.
  */
 export function lapPowertrain(design: Design, publishedHp: number | null, car: VehicleSpec, perf: Pick<Performance, 'points'> = evaluate({ ...design, factory: null })): Powertrain {
   const torque = lapTorqueCurve(perf.points, publishedHp);
+  const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800);
+  const drive = car.carId ? lapCarDrive(car.carId) : null;
+  if (drive) return drivetrainPowertrain(drive, { torqueAt: torque.at, idleRpm, redlineRpm: design.rpmLimit, tyreRadiusM: car.tyreRadiusM });
   return idealGearbox({
     torqueAt: torque.at,
-    idleRpm: Math.max(600, design.factory?.idleRpm ?? 800),
+    idleRpm,
     redlineRpm: design.rpmLimit,
     gears: DRIVELINE.gears,
     spread: DRIVELINE.spread,
