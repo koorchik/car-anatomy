@@ -2,9 +2,10 @@
 // it is so, the facts of the record with its sources, what could not be verified, where else on the site this car is,
 // and "Other layouts": the other cars of the overview with another layout. Every figure is the record's own.
 
+import { awdCarById } from '../../data/awd-cars.ts';
 import { carById } from '../../data/cars.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
-import { engineFacts } from '../../data/engines.ts';
+import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGE_NAMES } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -26,6 +27,8 @@ function layoutText(car: CarRecord): string {
   const { position, axis } = car.mount;
   if (position === 'front' && axis === 'transverse' && car.drive === 'fwd')
     return t('Двигун стоїть поперек над передніми колесами, коробка поруч із ним, а головна передача в тому самому картері, тож від коробки одразу йдуть піввісі. Увесь силовий агрегат уміщується між передніми колесами, тому салон виходить довгим при короткому кузові, а карданного вала й заднього моста немає зовсім. Плата за це — тіснота спереду: двигун із коробкою займають ширину, куди мали б повертатися колеса, тож кут повороту коліс обмежений. Передні колеса водночас тягнуть і кермують, тож потужне авто відчуває тягу на кермі.');
+  if (position === 'front' && axis === 'longitudinal' && car.drive === 'awd')
+    return t('Двигун стоїть уздовж спереду, перед передньою віссю, а коробка позаду нього. У картері коробки стоїть передня головна передача з диференціалом, а з хвоста коробки міжосьовий диференціал через кардан крутить задній міст. Тягнуть усі чотири колеса, тож на слизькій дорозі й на виході з повороту авто втрачає зчеплення пізніше, але три диференціали й кардан додають маси й тертя.');
   if (position === 'front' && axis === 'longitudinal')
     return t('Двигун стоїть уздовж спереду, коробка позаду нього, а кардан несе обертання до заднього моста. Так маса розподіляється між осями рівніше, а передні колеса лише кермують, але кардан забирає місце в салоні.');
   if (position === 'rear')
@@ -62,17 +65,24 @@ const unverifiedName = (path: string): string =>
     'packaging.intercooler': t('де інтеркулер'),
     'packaging.intercooler.at': t('де інтеркулер'),
     'published.zeroTo100S': t('розгін 0–100 км/год'),
+    'published.vmaxKmh': t('максимальна швидкість'),
+    'published.vmaxLimited': t('чи обмежено максимальну швидкість'),
   })[path] ?? path;
 
 /** The pages of this car in the sections, as links. */
 export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   // The differential page's car has its rear axle and propshaft there, after its gearbox.
   const axle = car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential') ? [`<a class="sibling" href="#/gearboxes/differential">${t('Задній міст і кардан')}</a>`] : [];
+  // A car of the awd page has its gearbox, centre unit, propshaft and both axles there (stage C8b).
+  if (car.drive === 'awd' && awdCarById(car.id) && pages.has('gearboxes', 'awd')) {
+    axle.push(`<a class="sibling" href="#/gearboxes/awd/${escapeHtml(car.id)}">${t('Повний привід: коробка, міжосьовий диференціал і мости')}</a>`);
+  }
   const links = carLinks(car, pages)
     .filter((link) => link.section !== 'car')
     .map((link) => {
       const text = {
-        engines: () => t('Двигун: {name}', { name: escapeHtml(engineFacts(car.engine)?.engineCode ?? car.engine) }),
+        // A catalogue page without a variant (the WRX STI's b4) has no engine code: its example names the engine.
+        engines: () => t('Двигун: {name}', { name: escapeHtml(engineFacts(car.engine)?.engineCode ?? engineById(car.engine)?.example ?? car.engine) }),
         sump: () => t('Олива на треку'),
         gearboxes: () => t('Коробка: {name}', { name: escapeHtml(GEARBOX_PAGE_NAMES[link.target] ?? link.target) }),
         suspensions: () => `${link.target === car.suspension?.front ? t('Підвіска спереду') : t('Підвіска ззаду')}: ${escapeHtml(suspensionPageName(link.target))}`,
@@ -80,8 +90,10 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
       }[link.section]();
       return `<a class="sibling" href="${escapeHtml(link.href)}">${text}</a>`;
     });
-  const after = links.findIndex((l) => l.includes('#/gearboxes/')) + 1;
-  return after > 0 ? [...links.slice(0, after), ...axle, ...links.slice(after)] : [...links, ...axle];
+  // After the gearbox's link, or after the engine's and the oil's when the gearbox has no page of its own.
+  const gearbox = links.findIndex((l) => l.includes('#/gearboxes/')) + 1;
+  const after = gearbox > 0 ? gearbox : links.filter((l) => l.includes('#/engines/') || l.includes('#/sump/')).length;
+  return [...links.slice(0, after), ...axle, ...links.slice(after)];
 }
 
 export function carArticleHtml(car: CarRecord, pages: PageIndex): string {

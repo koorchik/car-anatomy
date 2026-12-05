@@ -1,0 +1,346 @@
+{
+  "car": {
+    "id": "subaru-wrx-sti-va",
+    "name": "Subaru WRX STI",
+    "engine": "b4",
+    "gearbox": "subaru-ty856",
+    "suspension": {
+      "front": "macpherson",
+      "rear": "double-wishbone"
+    },
+    "mount": {
+      "axis": "longitudinal",
+      "front": "forward",
+      "position": "front"
+    },
+    "drive": "awd"
+  },
+  "massKg": 1536,
+  "drivingMassKg": 1611,
+  "body": {
+    "frontShare": 0.6,
+    "cgHeightM": null,
+    "wheelbaseM": 2.65,
+    "trackFrontM": 1.529,
+    "trackRearM": 1.539,
+    "inertia": null,
+    "seat": null
+  },
+  "tyreRadiiM": {
+    "front": 0.3168,
+    "rear": 0.3168
+  },
+  "dimensions": {
+    "lengthM": 4.595,
+    "widthM": 1.796,
+    "heightM": 1.476,
+    "frontOverhangM": 0.93,
+    "rearOverhangM": 1.015,
+    "groundClearanceM": 0.124,
+    "shape": "sedan",
+    "profile": {
+      "bonnetFront": [
+        0.88,
+        0.68
+      ],
+      "cowl": [
+        -0.58,
+        0.96
+      ],
+      "roofX": [
+        -1.25,
+        -2.1
+      ]
+    }
+  },
+  "packaging": {
+    "crankFront": [
+      0.6,
+      0,
+      0.4
+    ],
+    "bay": {
+      "min": [
+        -0.5,
+        -0.62,
+        0.14
+      ],
+      "max": [
+        0.78,
+        0.62,
+        0.69
+      ]
+    },
+    "exhaustExit": {
+      "at": [
+        -3.6,
+        0.42,
+        0.3
+      ],
+      "side": "both"
+    },
+    "fuelTank": [
+      -2,
+      0,
+      0.4
+    ],
+    "radiator": {
+      "at": [
+        0.85,
+        0,
+        0.44
+      ],
+      "side": "centre"
+    },
+    "intercooler": {
+      "at": [
+        0.3,
+        0,
+        0.7
+      ],
+      "side": "centre"
+    }
+  },
+  "engineBox": {
+    "min": [
+      0.151,
+      -0.3434,
+      0.1871
+    ],
+    "max": [
+      0.6,
+      0.3434,
+      0.539
+    ]
+  },
+  "overflow": {
+    "fits": true,
+    "past": {
+      "front": 0,
+      "rear": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "bottom": 0
+    },
+    "throughLid": null
+  },
+  "anchors": {
+    "bellhousing": [
+      0.1759,
+      0,
+      0.4
+    ],
+    "cg": [
+      -1.06,
+      0,
+      0
+    ],
+    "crankFront": [
+      0.6,
+      0,
+      0.4
+    ],
+    "exhaustEnd": [
+      -3.6,
+      0.42,
+      0.3
+    ],
+    "flywheel": [
+      0.1759,
+      0,
+      0.4
+    ],
+    "front.left.contact": [
+      0,
+      0.7645,
+      0
+    ],
+    "front.left.diffOutput": [
+      -0.0501,
+      0.1217,
+      0.32
+    ],
+    "front.left.rackEnd": [
+      0.077,
+      0.3145,
+      0.3648
+    ],
+    "front.left.strutTop": [
+      -0.057,
+      0.5945,
+      0.7868
+    ],
+    "front.left.wheelCentre": [
+      0,
+      0.7645,
+      0.3168
+    ],
+    "front.right.contact": [
+      0,
+      -0.7645,
+      0
+    ],
+    "front.right.diffOutput": [
+      -0.0501,
+      -0.1217,
+      0.32
+    ],
+    "front.right.rackEnd": [
+      0.077,
+      -0.3145,
+      0.3648
+    ],
+    "front.right.strutTop": [
+      -0.057,
+      -0.5945,
+      0.7868
+    ],
+    "front.right.wheelCentre": [
+      0,
+      -0.7645,
+      0.3168
+    ],
+    "rear.left.contact": [
+      -2.65,
+      0.7695,
+      0
+    ],
+    "rear.left.damperTop": [
+      -2.65,
+      0.5244,
+      0.5139
+    ],
+    "rear.left.diffOutput": [
+      -2.65,
+      0.16,
+      0.32
+    ],
+    "rear.left.wheelCentre": [
+      -2.65,
+      0.7695,
+      0.3168
+    ],
+    "rear.right.contact": [
+      -2.65,
+      -0.7695,
+      0
+    ],
+    "rear.right.damperTop": [
+      -2.65,
+      -0.5244,
+      0.5139
+    ],
+    "rear.right.diffOutput": [
+      -2.65,
+      -0.16,
+      0.32
+    ],
+    "rear.right.wheelCentre": [
+      -2.65,
+      -0.7695,
+      0.3168
+    ]
+  },
+  "exhaust": {
+    "points": [
+      [
+        0.1268,
+        0.3043,
+        0.2204
+      ],
+      [
+        0.0668,
+        0.3043,
+        0.174
+      ],
+      [
+        -0.2732,
+        0.3621,
+        0.174
+      ],
+      [
+        -0.6732,
+        0.42,
+        0.174
+      ],
+      [
+        -2.9,
+        0.42,
+        0.174
+      ],
+      [
+        -3.4,
+        0.42,
+        0.237
+      ],
+      [
+        -3.6,
+        0.42,
+        0.3
+      ]
+    ],
+    "lengthM": 3.7689,
+    "catalyst": {
+      "s": 0.35,
+      "at": [
+        -0.2015,
+        0.35,
+        0.172
+      ]
+    },
+    "muffler": {
+      "s": 1.7,
+      "at": [
+        -1.5457,
+        0.4335,
+        0.165
+      ],
+      "alongPipe": true
+    }
+  },
+  "awd": {
+    "centre": [
+      -0.6381,
+      0,
+      0.32
+    ],
+    "propshaft": [
+      [
+        -1.6,
+        0,
+        0.3
+      ],
+      [
+        -2.45,
+        0,
+        0.32
+      ]
+    ],
+    "diffOutputs": {
+      "front": [
+        -0.0501,
+        0.1217,
+        0.32
+      ],
+      "rear": [
+        -2.65,
+        0.16,
+        0.32
+      ]
+    }
+  },
+  "systems": [
+    "air",
+    "body",
+    "cooling",
+    "engine",
+    "exhaust",
+    "final-drive",
+    "front-suspension",
+    "fuel",
+    "gearbox",
+    "rear-suspension"
+  ],
+  "trackLengthM": 2167.627
+}

@@ -46,7 +46,7 @@ import { overviewFrameScale } from './frame.ts';
 import { carLapTarget, hasCarLap, LAP_HOME } from './lap-cars.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine, titleHtml } from './markup.ts';
-import { DEFAULT_CAR, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
+import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import './car.css';
 
 /** From the front left and a little above: the nose, the side and the engine under the bonnet. */
@@ -310,10 +310,11 @@ export class CarSection implements Section {
     // the sound back on the way from the lap to the lift.
     const lap = route.query.m === 'lap' && hasCarLap(carId);
     if (!lap) this.closeLap();
-    // So does the drive, before the lift takes the engine's load and sound, and the lift before the drive does.
-    const drive = route.query.m === 'drive' ? (linked !== null ? { code: linked } : { car: carId }) : null;
+    // So does the drive, before the lift takes the engine's load and sound, and the lift before the drive does. A car
+    // the drive or the lift does not take (a four-wheel-drive car) stays on the overview.
+    const drive = route.query.m === 'drive' ? (linked !== null ? { code: linked } : hasDrive(carId) ? { car: carId } : null) : null;
     if (!drive) this.setDrive(null);
-    this.setLift(route.query.m === 'lift');
+    this.setLift(route.query.m === 'lift' && hasLift(carId));
     if (drive) this.setDrive(drive);
     if (lap) this.openLap(route);
   }
@@ -445,12 +446,16 @@ export class CarSection implements Section {
   private drawLiftLink(): void {
     const link = this.$<HTMLAnchorElement>('car-lift-toggle');
     if (!this.car) return;
+    // A car whose drive the lift does not model has no button to it.
+    link.hidden = !hasLift(this.car.id);
     const on = this.liftWanted;
     link.href = formatRoute({ section: 'car', page: 'overview', path: [this.car.id], query: on ? {} : { m: 'lift' } });
     link.textContent = on ? t('Зняти з підйомника') : t('На підйомник');
     link.setAttribute('aria-pressed', String(on));
     const go = this.$<HTMLAnchorElement>('car-drive-toggle');
     const driving = this.driveWanted !== null;
+    // Nor does a car the drive cannot take have one to the drive, unless it is already on the road (a link's build).
+    go.hidden = !driving && !hasDrive(this.car.id);
     go.href = formatRoute({ section: 'car', page: 'overview', path: [this.car.id], query: driving ? {} : { m: 'drive' } });
     go.textContent = driving ? t('Зупинитися') : t('Поїхати');
     go.setAttribute('aria-pressed', String(driving));
@@ -784,6 +789,7 @@ function whereText(target: SystemTarget): string {
     if (target.page === 'sump') return t('Сторінка «Олива на треку» з двигуном цього авто.');
     return target.query.l ? t('Сторінка двигуна цього авто з увімкненим шаром системи.') : t('Сторінка двигуна цього авто.');
   }
+  if (target.section === 'gearboxes' && target.path[0] === 'awd') return t('Сторінка повного приводу з цим авто.');
   if (target.section === 'gearboxes') return target.path[0] === 'differential' ? t('Сторінка диференціала з заднім мостом цього авто.') : t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');

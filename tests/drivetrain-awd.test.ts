@@ -78,6 +78,17 @@ describe('18. four-wheel drive', () => {
     }
   });
 
+  it('gives the rear propshaft the length of its own points, which the 3D draws (to 6 %)', () => {
+    // The shaft's stiffness and inertia come from lengthM; the awd page and the overview draw the points. When the
+    // overview moved the STI's centre unit forward (stage C8b) the two parted by a fifth.
+    for (const awd of AWD_CARS) {
+      const p = awd.driveline.propshaft!.points;
+      let drawn = 0;
+      for (let i = 1; i < p.length; i++) drawn += Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1], p[i]![2] - p[i - 1]![2]);
+      expect(Math.abs(awd.rear.shaft.lengthM - drawn) / drawn, awd.car).toBeLessThan(0.06);
+    }
+  });
+
   it("the STI's transaxle gives its gears without its final drive, which goes behind the centre; forward stays forward", () => {
     const record = gearboxById('subaru-ty856')!;
     const whole = buildGearbox(gearboxSpec(record));

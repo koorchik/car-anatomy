@@ -147,3 +147,29 @@ describe('«На авто»', () => {
     expect(onCar(parseRoute('#/engines/v8-cross'))).toBeNull();
   });
 });
+
+describe('the WRX STI and the awd page (stage C8b)', () => {
+  const sti = carById('subaru-wrx-sti-va')!;
+
+  it('takes its gearbox, its three differentials and its propshaft to the awd page with this car', () => {
+    for (const system of ['gearbox', 'final-drive', 'halfshafts'] as const) {
+      const target = drillTarget(sti, system, shown)!;
+      expect(target.path, system).toEqual(['awd', sti.id]);
+      expect(target.query.car).toBe(sti.id);
+      // «← До авто» from there brings back the system the visitor went in from.
+      expect(back(formatRoute(target), sti.id, system), system).toBe(system);
+    }
+    // The engine and the rear double wishbones lead to their own pages.
+    expect(drillTarget(sti, 'engine', shown)!.path).toEqual(['b4']);
+    expect(drillTarget(sti, 'rear-suspension', shown)!.path[0]).toBe('double-wishbone');
+  });
+
+  it('is the car «На авто» names on the awd page, with or without its id in the address', () => {
+    for (const hash of ['#/gearboxes/awd', `#/gearboxes/awd/${sti.id}`]) {
+      const on = onCar(parseRoute(hash));
+      expect(on?.name, hash).toBe(sti.name);
+      expect(parseRoute(on!.href).query.focus).toBe('gearbox');
+    }
+    expect(onCar(parseRoute('#/gearboxes/awd/toyota-gr-yaris'))).toBeNull();
+  });
+});

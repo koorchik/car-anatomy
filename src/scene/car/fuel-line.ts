@@ -4,7 +4,7 @@
 // the engine's own fuel system instead: the inlet of the high-pressure pump, the end of the rail, the carburettor's
 // lift pump (fuelAnchor). From there the line runs the way real feed lines do: off the pump module on the tank's top,
 // over the tank's edge, along the floor beside the tunnel, over the rear axle if the engine is behind it, and up the
-// bulkhead or beside the engine to its inlet.
+// bulkhead or beside the engine to its inlet (behind the front axle, when the inlet stands ahead of it).
 //
 // With the engine (or the fuel) in focus the line carries the fuel layer's dashes in the layer's colour, standing still:
 // the car stands with its engine off, and so does its pump.
@@ -140,6 +140,14 @@ export function fuelLineRoute(tank: Vec3, inlet: HoseEnd, space: FuelLineSpace):
     if (axle) {
       const ahead = axle.x - toward * AXLE_PASS_AHEAD_M;
       points.push([ahead - toward * 0.3, laneY, laneZ], [ahead - toward * 0.1, laneY, axle.passZ], [ahead, laneY, axle.passZ], [axle.x + toward * AXLE_PASS_AHEAD_M, laneY, axle.passZ]);
+    } else if (toward > 0 && lead[0] - 0.35 > -AXLE_PASS_AHEAD_M) {
+      // An inlet ahead of the front axle (the WRX STI's boxer stands in front of it): the axle's subframe and anti-roll
+      // bar stand at the floor run's height, so the line climbs behind them, inside the bay, and runs on forward beside
+      // the engine just under the inlet's height, as it does over a rear axle. Only a line running forward meets the
+      // front axle (x = 0): from a front tank to an engine ahead of the rear axle (a mid engine) it never does.
+      const climb = -AXLE_PASS_AHEAD_M;
+      points.push(...hopOverExhaust(space.exhaust, laneY, laneZ, runFrom, climb - 0.2, toward));
+      points.push([climb - 0.2, laneY, laneZ], [climb, laneY, lead[2] - 0.06]);
     } else {
       points.push(...hopOverExhaust(space.exhaust, laneY, laneZ, runFrom, lead[0] - toward * 0.35, toward));
       points.push([lead[0] - toward * 0.35, laneY, laneZ], [lead[0] - toward * 0.15, laneY, laneZ + 0.06]);

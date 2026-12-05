@@ -10,6 +10,7 @@ import { drivingMassKg, tyreRadiiM, type Vec3 } from '../src/vehicle/car.ts';
 import { buildTrack, TEST_CIRCUIT } from '../src/vehicle/track.ts';
 import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -56,6 +57,14 @@ describe('the cars of the overview', () => {
               points: [flange, bearing, centreJoint, rearJoint, pinionFlange].map(rv),
               anglesDeg: angles.map((a) => r((a * 180) / Math.PI)),
             }))(assembly.axleModel.layout)
+          : undefined,
+        // A four-wheel-drive car (stage C8b): its centre unit behind the transaxle and the propshaft from there to the
+        // rear pinion; absent for one driven axle, so the other files are as before.
+        awd: assembly.awdModel
+          ? (() => {
+              const awd = awdCarById(car.id)!;
+              return { centre: rv(assembly.awdCentrePoint()), propshaft: awd.driveline.propshaft!.points.slice(1).map(rv), diffOutputs: awd.driveline.diffOutputs };
+            })()
           : undefined,
         systems: Object.keys(assembly.systems).sort(),
         trackLengthM: r(buildTrack(TEST_CIRCUIT).length),

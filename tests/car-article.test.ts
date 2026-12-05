@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { carById } from '../src/data/cars.ts';
 import { pageIndex } from '../src/vehicle/links.ts';
-import { carArticleHtml } from '../src/ui/car/article.ts';
+import { carArticleHtml, sectionLinks } from '../src/ui/car/article.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { summaryLine } from '../src/ui/car/markup.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
@@ -62,18 +62,6 @@ describe('the body card', () => {
   });
 });
 
-describe('the oil card', () => {
-  // A dry sump's pressure pump draws from a tank or a deaeration chamber, not through a pickup in the pan under the crank.
-  it.each(OVERVIEW_CARS)('%s: says where the pump takes the oil from for its own sump', (id) => {
-    const car = carById(id)!;
-    const assembly = new CarAssembly(carInputs(id));
-    const text = systemCards(car, assembly).oil.text;
-    const sump = systemsOf(assembly.engine.spec).sump;
-    if (sump === 'wet' || sump === 'baffled') expect(text, id).toContain('забірник');
-    else expect(text, id).toContain('насос тиску');
-  });
-});
-
 describe('the M3 E30 behind its propshaft (stage C8a)', () => {
   const car = carById('bmw-m3-e30')!;
   const assembly = new CarAssembly(carInputs(car.id));
@@ -100,5 +88,57 @@ describe('the M3 E30 behind its propshaft (stage C8a)', () => {
     expect(cards.body.rows.find(([k]) => k.startsWith('Моменти інерції'))![1]).toContain('(оцінка)');
     expect(carArticleHtml(car, NO_PAGES)).toContain('BMW 325i (E30), 1986');
     expect(cards['rear-suspension'].kind).toBe('косі важелі');
+  });
+});
+
+describe('the oil card', () => {
+  // A dry sump's pressure pump draws from a tank or a deaeration chamber, not through a pickup in the pan under the crank.
+  it.each(OVERVIEW_CARS)('%s: says where the pump takes the oil from for its own sump', (id) => {
+    const car = carById(id)!;
+    const assembly = new CarAssembly(carInputs(id));
+    const text = systemCards(car, assembly).oil.text;
+    const sump = systemsOf(assembly.engine.spec).sump;
+    if (sump === 'wet' || sump === 'baffled') expect(text, id).toContain('забірник');
+    else expect(text, id).toContain('насос тиску');
+  });
+});
+
+describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
+  const car = carById('subaru-wrx-sti-va')!;
+  const assembly = new CarAssembly(carInputs(car.id));
+  const cards = systemCards(car, assembly);
+
+  it('tells its three differentials and the centre split in the final drive’s card', () => {
+    const final = cards['final-drive'];
+    expect(final.kind).toBe('три диференціали');
+    const rows = Object.fromEntries(final.rows);
+    expect(rows['Розподіл моменту між осями']).toBe('41 : 59');
+    expect(rows['Головна передача']).toBe('3,90 спереду й ззаду');
+    expect(rows['Передній диференціал']).toBe('гвинтовий самоблок');
+    expect(rows['Міжосьовий диференціал']).toBe('планетарний, з блокуванням');
+    expect(rows['Задній диференціал']).toBe('самоблок Torsen');
+    expect(final.text).toContain('41 %');
+    expect(final.note).not.toBeNull();
+  });
+
+  it('names its propshaft with the halfshafts, gives both axles’ shafts, and its gearbox the front final drive', () => {
+    expect(cards.halfshafts.name).toBe('Кардан і піввісі');
+    const keys = cards.halfshafts.rows.map(([k]) => k);
+    expect(keys.some((k) => k.startsWith('Кардан'))).toBe(true);
+    expect(keys.some((k) => k.startsWith('Передні'))).toBe(true);
+    expect(keys.some((k) => k.startsWith('Задні'))).toBe(true);
+    for (const [, v] of cards.halfshafts.rows) expect(v).toContain('(оцінка)');
+    expect(cards.gearbox.text).toContain('міжосьовий');
+    expect(cards.gearbox.kind).toBe('механічна, 6-ступенева');
+    expect(cards['rear-suspension'].kind).toBe('подвійні поперечні важелі');
+    expect(cards.air.text).toContain('повітрозабірником');
+  });
+
+  it('leads from the article to the awd page with this car, after the engine and the oil', () => {
+    const pages = pageIndex({ engines: () => true, sump: () => true, gearboxes: (target) => target.split('/')[0] === 'awd', suspensions: () => true });
+    const links = sectionLinks(car, pages);
+    const awd = links.findIndex((l) => l.includes(`#/gearboxes/awd/${car.id}`));
+    expect(awd).toBeGreaterThan(0);
+    expect(links.slice(0, awd).every((l) => l.includes('#/engines/') || l.includes('#/sump/'))).toBe(true);
   });
 });

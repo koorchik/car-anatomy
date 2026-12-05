@@ -5,9 +5,10 @@
 // Subaru TY856 of the WRX STI (VA, MY2015–2018), a longitudinal two-shaft transaxle with the front final drive in its
 // case and the centre differential behind the gears (Subaru of America's 2015 press kit, primary: a "specially
 // reinforced 6-speed manual", planetary centre differential 41:59). Ratios 3.636 / 2.235 / 1.521 / 1.137 / 0.971 /
-// 0.756, reverse 3.545 and final drive 3.900 from Wikipedia's list of Subaru transmissions for the TY856UW6AA
-// (secondary; the same list gives third as 1.590 for MY2019–2021). The final drive 3.90 is also the EPA test car
-// list's axle ratio of the 2015 car (primary). Reconstructed (ours): every tooth, module and helix at an estimated
+// 0.756, reverse 3.545 and final drive 3.90 from the same press kit's specifications sheet (primary,
+// media.subaru.com download 559), as Wikipedia's list of Subaru transmissions gives them for the TY856UW6AA (which
+// gives third as 1.590 for MY2019–2021). The final drive 3.90 is also the EPA test car list's axle ratio of the 2015
+// car (primary). Reconstructed (ours): every tooth, module and helix at an estimated
 // 80 mm between the shafts; third 23/35 = 1.5217 and fourth 29/33 = 1.1379 are the nearest pairs with 15–35° helix,
 // since 1.521 and 1.137 themselves need more than 70 teeth on a gear; first 11/40 needs a profile shift against
 // undercut. The front pinion and crown wheel 10/39 give 3.900 exactly; their module, the reverse's compound idler,
@@ -58,10 +59,11 @@ export const SUBARU_TY856: GearboxRecord = {
   published: { ratios: [3.636, 2.235, 1.521, 1.137, 0.971, 0.756], reverse: 3.545, ratedTorqueNm: null, centreMm: null, finalDrive: 3.9 },
   sources: [
     'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
+    'https://media.subaru.com/download.do?id=559',
     'https://en.wikipedia.org/wiki/List_of_Subaru_transmissions',
     'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
   ],
-  unverified: ['published.ratios', 'published.reverse', 'teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
+  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
 };
 
 export const TOYOTA_H151F: GearboxRecord = {

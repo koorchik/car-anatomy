@@ -24,6 +24,8 @@ export const ANCILLARY = {
   radiatorPair: { width: 0.36, height: 0.36, depth: 0.04, tank: 0.04 },
   intercooler: { width: 0.62, height: 0.16, depth: 0.065, tank: 0.07 },
   intercoolerPair: { width: 0.3, height: 0.08, depth: 0.25, tank: 0.05 },
+  /** One core lying over the engine under a bonnet scoop (the WRX STI's). */
+  intercoolerTop: { width: 0.56, height: 0.07, depth: 0.3, tank: 0.06 },
   fuelTank: { width: 0.72, height: 0.22, depth: 0.46 },
   coolantHoseR: 0.016,
   chargePipeR: 0.028,
@@ -74,6 +76,15 @@ function hoseCurve(from: HoseEnd, to: Vec3): THREE.Vector3[] {
   return [a, lead, middle, approach, to].map((p) => toScene(p));
 }
 
+
+/** A pipe from an open end on the engine up into a port under a core lying above it: out of the stub, then straight up. */
+function upCurve(from: HoseEnd, to: Vec3): THREE.Vector3[] {
+  const a = from.at;
+  const lead: Vec3 = [a[0] + from.out[0] * 0.08, a[1] + from.out[1] * 0.08, a[2] + from.out[2] * 0.08];
+  const below: Vec3 = [to[0], to[1], to[2] - 0.08];
+  const middle: Vec3 = [(lead[0] + below[0]) / 2, (lead[1] + below[1]) / 2, Math.min(lead[2], below[2])];
+  return [a, lead, middle, below, to].map((p) => toScene(p));
+}
 
 /**
  * What a hose from a distant engine goes round: the engine's box, the height of its lane under the floor and, for an
@@ -192,15 +203,18 @@ export class RadiatorModel extends ExchangerModel {
 /**
  * The intercooler and the charge pipes from the air layer's open ends: the end nearer the car's left goes to the left
  * tank, the other to the right, so the air crosses the core. `keepOut` are the cores behind it (the radiator): the pipes
- * leave from under the end tanks and pass beneath them.
+ * leave from under the end tanks and pass beneath them. One `overEngine` lies flat on top of the engine.
  */
 export class IntercoolerModel extends ExchangerModel {
   /** Each core's outer box, front-axle frame. */
   readonly boxes: Box3[];
+  /** One core lying flat on top of the engine (the WRX STI's, under the bonnet's scoop). */
+  readonly overEngine: boolean;
 
-  constructor(part: PlacedPart, ends: HoseEnd[], highlight: THREE.ColorRepresentation, keepOut: readonly Box3[] = []) {
+  constructor(part: PlacedPart, ends: HoseEnd[], highlight: THREE.ColorRepresentation, keepOut: readonly Box3[] = [], overEngine = false) {
     super(highlight);
-    const size = part.side === 'both' ? ANCILLARY.intercoolerPair : ANCILLARY.intercooler;
+    this.overEngine = overEngine;
+    const size = part.side === 'both' ? ANCILLARY.intercoolerPair : overEngine ? ANCILLARY.intercoolerTop : ANCILLARY.intercooler;
     const cores = placedPoints(part);
     for (const at of cores) this.core(at, size, 'car.intercooler');
     this.boxes = cores.map((at) => coreBox(at, size));
@@ -213,7 +227,12 @@ export class IntercoolerModel extends ExchangerModel {
     sorted.forEach((end, i) => {
       const side = i === 0 ? ports.left : ports.right;
       const under: Vec3 = [at[0], side.middle[1], at[2] - size.height / 2 - 0.01];
-      const curve = behind.length > 0 ? underCurve(end, under, this.boxes[0]!, behind, ANCILLARY.chargePipeR) : hoseCurve(end, side.middle);
+      // A core lying on the engine takes its pipes from below its end tanks, straight up into them.
+      const curve = overEngine
+        ? upCurve(end, under)
+        : behind.length > 0
+          ? underCurve(end, under, this.boxes[0]!, behind, ANCILLARY.chargePipeR)
+          : hoseCurve(end, side.middle);
       this.hose(curve, ANCILLARY.chargePipeR, metal, 'car.charge-pipe');
     });
   }

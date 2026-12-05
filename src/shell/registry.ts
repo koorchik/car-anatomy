@@ -7,6 +7,7 @@
 import { DEFAULT_ENGINE } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
+import { awdCarById } from '../data/awd-cars.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
@@ -93,7 +94,11 @@ export function pageShown(section: SectionId, page: string): boolean {
   return entry !== undefined && (entry.openPages === undefined || entry.openPages.includes(page));
 }
 
-/** Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts). */
+/**
+ * Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts),
+ * the awd page the cars of its AWD records (stage C8b).
+ */
 export function pageHasCar(section: SectionId, page: string, car: string): boolean {
+  if (section === 'gearboxes' && page === 'awd') return awdCarById(car) !== undefined;
   return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
 }

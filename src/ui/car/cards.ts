@@ -2,6 +2,7 @@
 // three sentences and the key figures from its section's data, the same records the section's page reads. A figure
 // resting on a field the record marks unverified says so. Every text goes through t(); the English is in en/car.ts.
 
+import { awdCarById } from '../../data/awd-cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { CATALOGUE, engineFacts } from '../../data/engines.ts';
@@ -129,11 +130,15 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const packaging = car.packaging;
   const farRadiator = radiatorFarFromEngine(car);
   const rearIntercooler = packaging?.intercooler ? packaging.intercooler.at[0] < -car.body.wheelbaseM : false;
+  // One intercooler lying on the engine under the bonnet's scoop (the WRX STI's), as the assembly draws it.
+  const topIntercooler = assembly.intercooler?.overEngine ?? false;
   const frontTank = tankAhead(car);
   // A gearbox without a final drive sends the power on by a propshaft to a separate rear axle (the E30, stage C8a).
   const axle = assembly.axleModel;
+  // Four-wheel drive: a centre unit behind the transaxle and a propshaft to the rear axle (the WRX STI, stage C8b).
+  const awd = assembly.awdModel ? awdCarById(car.id) : undefined;
   const card = (system: CarSystem, kind: string | null, text: string, rows: Array<[string, string]> = [], note: string | null = null): SystemCard => ({
-    name: system === 'halfshafts' && axle ? t('Кардан і піввісі') : systemName(system),
+    name: system === 'halfshafts' && (axle || awd) ? t('Кардан і піввісі') : systemName(system),
     kind,
     text,
     rows,
@@ -243,6 +248,57 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
         : null,
   );
 
+  // ---- Four-wheel drive: the gearbox with the front final drive, three differentials, the propshaft ----
+  const fourWheel = awd
+    ? (() => {
+        const front = awd.centre.frontShare;
+        const pct = (share: number): string => num(share * 100);
+        const centreKind = front === 0.5 ? t('конічний') : t('планетарний');
+        const gearboxCard = card(
+          'gearbox',
+          gearbox.kind,
+          t('Зчеплення сидить на маховику, за ним двовальна коробка. У тому самому картері стоїть передня головна пара з диференціалом, тож від коробки йдуть піввісі до передніх коліс, а з її хвоста обертання йде через міжосьовий диференціал карданом до заднього моста.'),
+          gearbox.rows,
+        );
+        const finalCard = card(
+          'final-drive',
+          t('три диференціали'),
+          t('Диференціалів три. Передній стоїть у картері коробки, задній в окремому картері заднього моста, а міжосьовий за коробкою ділить момент між осями: його шестерні дають передній осі {front} %, задній {rear} %. Як і мостові, він дає валам крутитися з різною швидкістю, тож у повороті нічого не закручується. Самоблоки подають більше моменту туди, де зчеплення краще.', { front: pct(front), rear: pct(1 - front) }),
+          [
+            [t('Головна передача'), awd.front.finalDrive.ratio === awd.rear.finalDrive.ratio ? t('{ratio} спереду й ззаду', { ratio: ratio(awd.front.finalDrive.ratio) }) : t('{front} спереду, {rear} ззаду', { front: ratio(awd.front.finalDrive.ratio), rear: ratio(awd.rear.finalDrive.ratio) })],
+            [t('Розподіл моменту між осями'), t('{front} : {rear}', { front: pct(front), rear: pct(1 - front) })],
+            [t('Передній диференціал'), DIFFERENTIAL[awd.front.differential.kind]()],
+            [t('Міжосьовий диференціал'), awd.centre.lock ? t('{kind}, з блокуванням', { kind: centreKind }) : centreKind],
+            [t('Задній диференціал'), DIFFERENTIAL[awd.rear.differential.kind]()],
+          ],
+          awd.unverified.includes('centre.lock')
+            ? t('Коефіцієнти блокування самоблоків і проміжні рівні блокування міжосьового виробник не публікує, тож міжосьовий тут — шестерні й повне блокування.')
+            : t('Коефіцієнти блокування самоблоків виробник не публікує.'),
+        );
+        // The propshaft as drawn: from the centre unit over the record's bearing to the rear pinion's flange.
+        const line = [assembly.awdCentrePoint(), ...awd.driveline.propshaft!.points.slice(1)];
+        const propM = line.reduce((sum, p, i) => (i ? sum + Math.hypot(p[0] - line[i - 1]![0], p[1] - line[i - 1]![1], p[2] - line[i - 1]![2]) : 0), 0);
+        const axleShaft = (which: 'front' | 'rear'): number | null => {
+          const inner = anchors[`${which}.left.diffOutput`];
+          const wheel = anchors[`${which}.left.wheelCentre`];
+          return inner && wheel ? inner.distanceTo(wheel) * 100 : null;
+        };
+        const [frontShaft, rearShaft] = [axleShaft('front'), axleShaft('rear')];
+        const shaftCard = card(
+          'halfshafts',
+          t('кардан і чотири піввісі'),
+          t('Кардан несе обертання від міжосьового диференціала за коробкою до заднього моста: посередині його тримає проміжна опора, а карданні шарніри дають валу згинатися. До всіх чотирьох коліс ідуть піввісі з шарнірами рівних кутових швидкостей: передні від диференціала в коробці, задні від заднього моста.'),
+          [
+            [t('Кардан, від міжосьового до головної передачі заднього моста'), estimate(t('{m} м', { m: num(propM, 2) }))],
+            ...(frontShaft !== null ? [[t('Передні піввісі, від шарніра до колеса'), estimate(t('{mm} мм', { mm: num(frontShaft) }))] as [string, string]] : []),
+            ...(rearShaft !== null ? [[t('Задні піввісі, від шарніра до колеса'), estimate(t('{mm} мм', { mm: num(rearShaft) }))] as [string, string]] : []),
+          ],
+          t('Розміри кардана, де стоять його опора й шарніри і де внутрішні шарніри піввісей, виробник не публікує: їх оцінено за тим, де стоять коробка й мости.'),
+        );
+        return { gearbox: gearboxCard, 'final-drive': finalCard, halfshafts: shaftCard };
+      })()
+    : null;
+
   // ---- Suspension, steering, wheels, brakes ----
   const front = car.suspension?.front;
   const rear = car.suspension?.rear;
@@ -274,11 +330,17 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     rearKind,
     rear === 'multilink'
       ? t('Кожне колесо тримають кілька окремих тяг, і кожна задає свій рух: одні тримають розвал, інша сходження. Так можна налаштувати, як колесо повертається на ході й під бічною силою, окремо від того, як воно ходить угору й униз.')
+      : rear === 'double-wishbone'
+        ? t('Кожне колесо тримають два поперечні важелі, верхній коротший за нижній, тож на ході колесо нахиляється верхом усередину й у повороті тримає шину рівніше на дорозі. Сходження задає окрема тяга, а піввісь проходить між важелями.')
       : rear === 'semi-trailing'
         ? t('Кожне колесо тримає один важіль, що хитається на осі, повернутій під кутом до поперечної осі авто. Схема компактна й лишає місце для заднього сидіння й багажника, але на ході колесо трохи змінює розвал і сходження, тож у різкому повороті воно саме підрулює. Піввісь іде від диференціала до колеса поруч із важелем.')
         : t('Підвіска задніх коліс: геометрія та сама, що на сторінці підвісок.'),
     [...(rearKind ? [[t('Тип'), rearKind] as [string, string]] : []), ...(chassis ? [[t('Стабілізатор'), chassis.antiRollBars.rear ? t('є') : t('немає')] as [string, string]] : [])],
-    rear === 'semi-trailing' ? t('Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці косих важелів.') : null,
+    rear === 'semi-trailing'
+      ? t('Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці косих важелів.')
+      : rear === 'double-wishbone'
+        ? t('Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці подвійних важелів.')
+        : null,
   );
   const lock = assembly.chassisModel.chassis.front.lock;
   const turning = chassis?.turning;
@@ -359,7 +421,9 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     systems.intercooler > 0 ? t('з інтеркулером') : null,
     rearIntercooler
       ? t('Стиснене турбінами повітря гаряче. Інтеркулери лежать над двигуном під решіткою кришки моторного відсіку, і повітря крізь неї охолоджує їх, тож у циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулерів тут типовий, а патрубки до них ще не намальовано.')
-      : t('Стиснене турбіною повітря гаряче. Інтеркулер перед радіатором охолоджує його зустрічним потоком, і в циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулера тут типовий.'),
+      : topIntercooler
+        ? t('Стиснене турбіною повітря гаряче. Інтеркулер лежить на двигуні під повітрозабірником капота, і зустрічний потік крізь нього охолоджує повітря, тож у циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулера тут типовий.')
+        : t('Стиснене турбіною повітря гаряче. Інтеркулер перед радіатором охолоджує його зустрічним потоком, і в циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулера тут типовий.'),
     systems.boostBar > 0 ? [[t('Наддув'), t('{bar} бар', { bar: num(systems.boostBar, 1) })]] : [],
   );
   const fuel = card(
@@ -395,9 +459,9 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   );
   return {
     engine,
-    gearbox,
-    'final-drive': finalDrive,
-    halfshafts,
+    gearbox: fourWheel?.gearbox ?? gearbox,
+    'final-drive': fourWheel?.['final-drive'] ?? finalDrive,
+    halfshafts: fourWheel?.halfshafts ?? halfshafts,
     'front-suspension': frontSuspension,
     'rear-suspension': rearSuspension,
     steering,

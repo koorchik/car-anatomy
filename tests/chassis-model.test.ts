@@ -65,8 +65,8 @@ function topOfSection(half: Array<[number, number]>, y: number): number | null {
 const LAYOUTS: readonly LayoutId[] = ['macpherson', 'double-wishbone', 'multilink', 'pushrod', 'trailing-arm', 'semi-trailing', 'swing-axle', 'twist-beam', 'live-axle', 'de-dion'];
 
 describe('chassis records', () => {
-  it('the M3 E30, the Civic FK8, the 718 Cayman GT4 and the 911 Carrera T have one', () => {
-    expect(IDS.sort()).toEqual(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992']);
+  it('the M3 E30, the Civic FK8, the 718 Cayman GT4, the 911 Carrera T and the WRX STI have one', () => {
+    expect(IDS.sort()).toEqual(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992', 'subaru-wrx-sti-va']);
     expect(chassisCarById('constructor')).toBeUndefined();
   });
 

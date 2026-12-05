@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { cgPoint, type Vec3 } from '../src/vehicle/car.ts';
@@ -20,12 +21,12 @@ import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const { CarAssembly, CAR_BANDS, carFrame, carInputs } = await import('../src/scene/car/assembly.ts');
+const { CarAssembly, CAR_BANDS, awdCentrePoint, carFrame, carInputs, drivelineOf } = await import('../src/scene/car/assembly.ts');
 const { lidZ } = await import('../src/scene/car/body-shell.ts');
 const { SYSTEM_CARDS } = await import('../src/scene/car/parts.ts');
 const { PistonEngineModel } = await import('../src/scene/piston-engine.ts');
 const { MM } = await import('../src/scene/geometry.ts');
-const { FUEL_LINE_R, roundedPath } = await import('../src/scene/car/fuel-line.ts');
+const { FUEL_LINE_R, fuelLineRoute, roundedPath } = await import('../src/scene/car/fuel-line.ts');
 const { ANCILLARY, FuelTankModel } = await import('../src/scene/car/ancillaries.ts');
 const { fuelPlan } = await import('../src/scene/systems/routes-fuel.ts');
 const { systemsOf } = await import('../src/engine/systems-spec.ts');
@@ -127,10 +128,16 @@ describe('the car as the overview assembles it', () => {
     });
 
     it(`${id}: ends the gearbox's stubs (or the rear axle's outputs) where the chassis's halfshafts start`, () => {
-      const drive = DRIVE_CARS[id]!;
+      const drive = { driveline: drivelineOf(car)! };
       const joint = (drive.driveline.diffOutputs.front ?? drive.driveline.diffOutputs.rear)!;
       const axle = drive.driveline.diffOutputs.front ? 'front' : 'rear';
       const a = assembly.anchors();
+      // Four-wheel drive: the rear axle's halfshafts start on the AWD record's rear joints too.
+      if (assembly.awdModel) {
+        const rear = drive.driveline.diffOutputs.rear!;
+        near(fromScene(a['rear.left.diffOutput']!), rear, 0.001, 'rear left inner joint');
+        near(fromScene(a['rear.right.diffOutput']!), [rear[0], -rear[1], rear[2]], 0.001, 'rear right inner joint');
+      }
       near(fromScene(a[`${axle}.left.diffOutput`]!), joint, 0.001, 'left inner joint');
       near(fromScene(a[`${axle}.right.diffOutput`]!), [joint[0], -joint[1], joint[2]], 0.001, 'right inner joint');
       // A gearbox without a final drive leaves the halfshafts to the rear axle, which stands on the same joints.
@@ -148,7 +155,7 @@ describe('the car as the overview assembles it', () => {
     it(`${id}: joins the gearbox's output flange to the final drive's pinion with the propshaft, the record's own`, () => {
       const axle = assembly.axleModel;
       if (!axle) {
-        expect(DRIVE_CARS[id]!.driveline.propshaft).toBeNull();
+        if (!assembly.awdModel) expect(DRIVE_CARS[id]!.driveline.propshaft).toBeNull();
         return;
       }
       assembly.group.updateMatrixWorld(true);
@@ -174,6 +181,57 @@ describe('the car as the overview assembles it', () => {
       // The drawn parts follow it: the gearbox's flange and the pinion's in the scene where the layout puts them.
       const drawnFlange = new THREE.Box3().setFromObject(partMesh(axle.group, 'gbx-axle-flex-disc'));
       expect(Math.abs(fromScene(drawnFlange.getCenter(new THREE.Vector3()))[0] - flange[0])).toBeLessThan(0.05);
+    });
+
+    it(`${id}: puts a four-wheel-drive car's centre unit right behind its transaxle and runs the propshaft to the rear pinion`, () => {
+      const awdModel = assembly.awdModel;
+      if (!awdModel) {
+        expect(car.drive === 'awd').toBe(false);
+        return;
+      }
+      const awd = awdCarById(id)!;
+      assembly.group.updateMatrixWorld(true);
+      // The gearbox keeps the front final drive: three differentials in all, the front one in the transaxle's case.
+      expect(assembly.gearboxModel.box.spec.finalDrive).toBeTruthy();
+      const box = (key: string): THREE.Box3 => {
+        const b = new THREE.Box3();
+        awdModel.group.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh && o.userData.part === key) b.union(new THREE.Box3().setFromObject(o));
+        });
+        if (b.isEmpty()) throw new Error(`no ${key}`);
+        return b;
+      };
+      // The centre unit's housing starts where the gearbox's case ends, on its output axis.
+      const gearboxBox = new THREE.Box3().setFromObject(assembly.gearboxModel.group);
+      const housing = box('gbx-awd-centre-housing');
+      const caseBack = fromScene(gearboxBox.min)[0];
+      expect(Math.abs(fromScene(housing.max)[0] - caseBack), 'housing against the case').toBeLessThan(0.03);
+      // Where the housing is hidden (the mechanism view) a stub on the centre gears meets the gearbox's output shaft.
+      const output = new THREE.Box3();
+      assembly.gearboxModel.group.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && o.userData.part === 'gbx-ta-output') output.union(new THREE.Box3().setFromObject(o));
+      });
+      expect(fromScene(box('gbx-awd-centre-gears').max)[0], 'centre gears reach the output shaft').toBeGreaterThanOrEqual(fromScene(output.min)[0]);
+      const centre = awdCentrePoint(car, assembly.engine, assembly.gearboxModel.box.spec);
+      // The record's propshaft starts at that centre unit (to 5 mm), so the page and the car draw one shaft.
+      near(awd.driveline.propshaft!.points[0]!, centre, 0.005, 'record centre');
+      // The propshaft reaches from the centre unit to the rear final drive, whose case stands on the rear joints' axle.
+      const prop = box('gbx-awd-prop-rear');
+      const [pf, pr] = [fromScene(prop.max), fromScene(prop.min)];
+      expect(pf[0]).toBeGreaterThan(centre[0] - 0.01);
+      const rearCase = box('gbx-awd-diff-case');
+      const rearJoint = awd.driveline.diffOutputs.rear!;
+      const middle = fromScene(rearCase.getCenter(new THREE.Vector3()));
+      near([middle[0], middle[1], middle[2]], [rearJoint[0], 0, rearJoint[2]], 0.01, 'rear case on the axle');
+      expect(pr[0]).toBeLessThan(rearJoint[0] + 0.25);
+      // Each differential once: the front in the transaxle, the centre unit and the rear in the awd model.
+      expect(() => box('gbx-awd-front-diff')).toThrow();
+      expect(() => box('gbx-awd-halfshaft')).toThrow();
+      expect(() => box('gbx-awd-wheel')).toThrow();
+      expect(assembly.partSystems.get('gbx-awd-centre')).toBe('final-drive');
+      expect(assembly.partSystems.get('gbx-awd-rear-diff')).toBe('final-drive');
+      expect(assembly.partSystems.get('gbx-diff-case')).toBe('final-drive');
+      expect(assembly.partSystems.get('gbx-awd-prop-rear')).toBe('halfshafts');
     });
 
     it(`${id}: turns the crown wheel by the pinion through its teeth, whatever the wheels' angles say`, () => {
@@ -208,7 +266,7 @@ describe('the car as the overview assembles it', () => {
     });
 
     it(`${id}: keeps the propshaft and the rear axle above the floor and inside the body`, () => {
-      const axle = assembly.axleModel;
+      const axle = assembly.axleModel ?? assembly.awdModel;
       if (!axle) return;
       const shape = assembly.chassisModel.shell!.shape;
       let points = 0;
@@ -241,6 +299,27 @@ describe('the car as the overview assembles it', () => {
         if (x >= shape.lid.x0 && x <= shape.lid.x1 && Math.abs(y) <= shape.lid.halfY) worst = Math.max(worst, z - lidZ(shape, x, y));
       });
       expect(worst).toBeLessThan(0);
+      // So do the radiator and the intercooler with their hoses (the WRX STI's intercooler lies on the engine under the
+      // bonnet's scoop, which the body does not draw), and their cores' flat tops between the vertices too: the lid
+      // dips between the wings.
+      const underLid = (x: number, y: number): boolean => x >= shape.lid.x0 && x <= shape.lid.x1 && Math.abs(y) <= shape.lid.halfY;
+      for (const model of [assembly.radiator, assembly.intercooler]) {
+        if (!model) continue;
+        let over = -Infinity;
+        eachVertex(assembly, model.group, ([x, y, z]) => {
+          if (underLid(x, y)) over = Math.max(over, z - lidZ(shape, x, y));
+        });
+        for (const core of model.boxes) {
+          for (let i = 0; i <= 10; i++) {
+            for (let j = 0; j <= 10; j++) {
+              const x = core.min[0] + ((core.max[0] - core.min[0]) * i) / 10;
+              const y = core.min[1] + ((core.max[1] - core.min[1]) * j) / 10;
+              if (underLid(x, y)) over = Math.max(over, core.max[2] - lidZ(shape, x, y));
+            }
+          }
+        }
+        expect(over, model === assembly.radiator ? 'radiator' : 'intercooler').toBeLessThan(0);
+      }
       // Nowhere does the lid dip under the bay's top: an engine that fits the bay never comes through it.
       for (let i = 0; i <= 40; i++) {
         for (let j = -40; j <= 40; j++) {
@@ -312,7 +391,7 @@ describe('the car as the overview assembles it', () => {
       // Inside a closed mesh a ray crosses its surface an odd number of times, both upward and downward.
       assembly.group.updateMatrixWorld(true);
       const solids: THREE.Mesh[] = [];
-      for (const root of [assembly.chassisModel.group, assembly.gearboxModel.group, assembly.engineModel.group, assembly.axleModel?.group]) {
+      for (const root of [assembly.chassisModel.group, assembly.gearboxModel.group, assembly.engineModel.group, assembly.axleModel?.group, assembly.awdModel?.group]) {
         root?.traverse((o) => {
           const m = o as THREE.Mesh;
           const key = (o.userData.part ?? o.userData.partOf?.[0]) as string | undefined;
@@ -379,7 +458,7 @@ describe('the car as the overview assembles it', () => {
       const up = new THREE.Vector3(0, 1, 0);
       const v = new THREE.Vector3();
       let near = 0;
-      const under = [assembly.exhaust.group, ...(assembly.axleModel ? [assembly.axleModel.group] : [])];
+      const under = [assembly.exhaust.group, ...(assembly.axleModel ? [assembly.axleModel.group] : []), ...(assembly.awdModel ? [assembly.awdModel.group] : [])];
       for (const root of under) root.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh || (root !== assembly.exhaust.group && !/prop|ujoint|flex|centre-bearing/.test(String(mesh.userData.part)))) return;
@@ -443,7 +522,7 @@ describe('the car as the overview assembles it', () => {
       // Nothing comes within 2 mm of the line's wall: no surface it could fight with. The tank is left out near the
       // outlet the line leaves it by; the body shell is a glass skin round everything.
       const start = samples[0]!;
-      const others = [assembly.engineModel.group, assembly.gearboxModel.group, assembly.axleModel?.group, assembly.chassisModel.front.group, assembly.chassisModel.rear.group, assembly.exhaust.group, assembly.radiator?.group, assembly.intercooler?.group];
+      const others = [assembly.engineModel.group, assembly.gearboxModel.group, assembly.axleModel?.group, assembly.awdModel?.group, assembly.chassisModel.front.group, assembly.chassisModel.rear.group, assembly.exhaust.group, assembly.radiator?.group, assembly.intercooler?.group];
       let checked = 0;
       for (const root of others) {
         if (!root) continue;
@@ -554,7 +633,7 @@ describe('the car as the overview assembles it', () => {
     });
 
     it(`${id}: gives every part a system, and every system its card`, () => {
-      const own = [...(assembly.intercooler ? ['air'] : []), ...(assembly.axleModel ? ['final-drive'] : [])];
+      const own = [...(assembly.intercooler ? ['air'] : []), ...(assembly.axleModel || assembly.awdModel ? ['final-drive'] : [])];
       expect(Object.keys(assembly.systems).sort()).toEqual([...own, 'body', 'cooling', 'engine', 'exhaust', 'front-suspension', 'fuel', 'gearbox', 'rear-suspension'].sort());
       for (const [system, root] of Object.entries(assembly.systems)) {
         expect(root.userData.system).toBe(system);
@@ -690,5 +769,26 @@ describe('the fuel tank over what runs under it', () => {
     const inner = 2 * (narrow.halfWidth + gap) * (narrow.top - wide.top);
     expect(sectionArea([wide, narrow])).toBeCloseTo(width * height - notch(wide) - inner, 9);
     expect(sectionArea([narrow, wide])).toBeCloseTo(sectionArea([wide, narrow]), 9);
+  });
+});
+
+describe('the fuel line of an engine between the axles', () => {
+  it('runs back from a front tank to a mid engine without turning to the front axle', () => {
+    // A mid engine (the 718 Cayman's layout) and its tank ahead of the cabin: the line runs rearward all the way, so
+    // nothing of the climb behind the front axle (an inlet ahead of it, the WRX STI's) applies.
+    const tank: Vec3 = [0.35, 0, 0.32];
+    const route = fuelLineRoute(tank, { at: [-1.55, 0.3, 0.6], out: [0, 0, 1] }, {
+      engine: { min: [-2.1, -0.4, 0.2], max: [-1.3, 0.4, 0.7] },
+      laneZ: 0.15,
+      tunnelY: 0,
+      bulkheadX: null,
+      axle: null,
+      coolantY: null,
+    });
+    // Off the pump module and over the tank's rear edge, then never forward again until the inlet.
+    const edge = route.findIndex((p) => p[0] < tank[0] - ANCILLARY.fuelTank.depth / 2);
+    expect(edge).toBeGreaterThan(0);
+    for (let i = edge + 1; i < route.length; i++) expect(route[i]![0], `point ${i}`).toBeLessThanOrEqual(route[i - 1]![0] + 1e-9);
+    expect(route.at(-1)).toEqual([-1.55, 0.3, 0.6]);
   });
 });

@@ -102,9 +102,14 @@ export class FiringDiagram {
     this.background = null;
   }
 
+  /** Whether the canvas has pixels to paint: a panel laid out at no height has none, and drawImage throws on that. */
+  private get empty(): boolean {
+    return this.element.width === 0 || this.element.height === 0;
+  }
+
   private paintBackground(): void {
     const engine = this.engine;
-    if (!engine || this.width <= 0) return;
+    if (!engine || this.width <= 0 || this.empty) return;
     const canvas = document.createElement('canvas');
     canvas.width = this.element.width;
     canvas.height = this.element.height;
@@ -237,7 +242,7 @@ export class FiringDiagram {
 
   draw(theta: number): void {
     const engine = this.engine;
-    if (!engine || this.width <= 0) return;
+    if (!engine || this.width <= 0 || this.empty) return;
     if (!this.background) this.paintBackground();
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
