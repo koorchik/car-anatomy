@@ -33,7 +33,12 @@ import { naturalModes } from '../src/drivetrain/modes.ts';
 import type { DamperDef } from '../src/drivetrain/spec.ts';
 import { type Gearbox, buildGearbox } from '../src/drivetrain/topology.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
-import { buildCarDrive } from '../src/data/car-drive.ts';
+import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
+import { AWD_CARS, awdCarById } from '../src/data/awd-cars.ts';
+import { peakTorque } from '../src/engine/torque-map.ts';
+import { RL } from '../src/vehicle/wheel-bus.ts';
+import { overallRatio } from '../src/drivetrain/awd.ts';
+import { awdWheelForceN, iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
 import { modalCore, type CarDrive } from '../src/drivetrain/car-model.ts';
 import { dynamicRun, dynamicTopSpeed, quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
@@ -334,9 +339,44 @@ if (ids[0] === '--designer') {
 const targets: Array<[GearboxRecord, DriveCar | null]> = ids.length
   ? ids.map((id) => {
       const car = driveCarById(id);
-      const record = gearboxById(car ? car.gearbox : id);
-      if (!record) throw new Error(`no car or gearbox ${id}; cars: ${Object.keys(DRIVE_CARS).join(', ')}; gearboxes: ${ALL_GEARBOXES.map((g) => g.id).join(', ')}`);
+      const record = gearboxById(car ? car.gearbox : (awdCarById(id)?.gearbox ?? id));
+      if (!record) throw new Error(`no car or gearbox ${id}; cars: ${[...Object.keys(DRIVE_CARS), ...AWD_CARS.map((a) => a.car)].join(', ')}; gearboxes: ${ALL_GEARBOXES.map((g) => g.id).join(', ')}`);
       return [record, car ?? null];
     })
   : ALL_GEARBOXES.map((record) => [record, Object.values(DRIVE_CARS).find((c) => c.gearbox === record.id) ?? null]);
 for (const [record, car] of targets) print(record, car);
+
+// Four-wheel-drive cars (stage K16a): the transfer case and the centre device, the overall ratios, and the grade the
+// car still climbs with its front axle on ice behind the open centre, as tests/drivetrain-awd.test.ts holds the
+// dynamics to it.
+function printAwd(id: string): void {
+  const ad = buildAwdDrive(id);
+  const { awd, centre } = ad;
+  const device = centre.device.kind === 'coupling' ? `${centre.device.kind} ${centre.device.maxNm} N·m, lag ${centre.device.lagS} s` : centre.device.kind;
+  console.log(`\n${ad.car.name} (${id}): four-wheel drive, gearbox ${awd.gearbox}`);
+  console.log(
+    `  centre: ${device}, front share ${centre.frontShare}${centre.lock ? ', driver\'s lock' : ''}${centre.clutchNm ? `, clutch ${centre.clutchNm} N·m` : ''}; ` +
+      `transfer case ${awd.transfer ? `high ${awd.transfer.high.toFixed(3)}, low ${awd.transfer.low.toFixed(3)}` : 'none'}; ` +
+      `final drives ${awd.front.finalDrive.ratio} front, ${awd.rear.finalDrive.ratio} rear`,
+  );
+  for (const range of awd.transfer ? (['high', 'low'] as const) : (['high'] as const)) {
+    console.log(`  overall, ${range}: ${ad.gears.map((g) => `${g.name} ${overallRatio(ad, g.name, range).toFixed(3)}`).join(', ')}`);
+  }
+  const first = ad.gears[0]!;
+  const r = ad.radius[RL]!;
+  const peak = peakTorque(ad.map);
+  const omega = (5 / 3.6 / r) * overallRatio(ad, first.name);
+  if (omega * 30 / Math.PI <= ad.map.limitRpm) console.log(`  force at the wheels in first at 5 km/h: ${awdWheelForceN(ad, first, 5 / 3.6)!.toFixed(0)} N (peak torque ${peak.nm.toFixed(0)} N·m)`);
+  if (awd.transfer) {
+    const low = awdWheelForceN(ad, first, 2 / 3.6, 'low');
+    const high = awdWheelForceN(ad, first, 2 / 3.6, 'high');
+    if (low !== null && high !== null) console.log(`  low range at 2 km/h in first: ${low.toFixed(0)} N against ${high.toFixed(0)} N in high, ×${(low / high).toFixed(3)}`);
+  }
+  if (centre.device.kind !== 'coupling') {
+    const limit = iceFrontLimitGrade(ad);
+    console.log(`  front axle on ice, open centre ${(centre.frontShare * 100).toFixed(0)}:${((1 - centre.frontShare) * 100).toFixed(0)}: climbs at most ${(limit * 100).toFixed(1)} % (${(Math.atan(limit) * 180 / Math.PI).toFixed(1)}°)`);
+  }
+}
+
+const awdTargets = ids.length ? AWD_CARS.filter((a) => ids.includes(a.car) || ids.includes(a.gearbox)) : AWD_CARS;
+for (const a of awdTargets) printAwd(a.car);
