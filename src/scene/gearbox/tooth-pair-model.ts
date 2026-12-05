@@ -57,6 +57,9 @@ export class ToothPairModel extends GearboxSceneBase {
   private readonly v = new THREE.Vector3();
   private readonly up = new THREE.Vector3(0, 1, 0);
   private readonly dir = new THREE.Vector3();
+  private readonly pa = new THREE.Vector3();
+  private readonly pb = new THREE.Vector3();
+  private readonly scale = new THREE.Vector3(1, 1, 1);
   /** Everything drawn; the stage frames the invisible box round the mesh instead (userData.noFit). */
   private readonly content = new THREE.Group();
   private jammed = false;
@@ -149,11 +152,11 @@ export class ToothPairModel extends GearboxSceneBase {
     return new THREE.Mesh(geometry, material);
   }
 
-  /** The point at distance s from T1 along the line of action, in the front plane, scene units. */
-  private onLine(s: number): THREE.Vector3 {
+  /** The point at distance s from T1 along the line of action, in the front plane, scene units (into `out`). */
+  private onLine(s: number, out = new THREE.Vector3()): THREE.Vector3 {
     const g = this.lab.pinion.geometry;
     const t1 = -this.lab.pair.alphaWt;
-    return new THREE.Vector3((g.rb * Math.sin(t1) + s * Math.cos(t1)) * MM, (g.rb * Math.cos(t1) - s * Math.sin(t1)) * MM, this.front);
+    return out.set((g.rb * Math.sin(t1) + s * Math.cos(t1)) * MM, (g.rb * Math.cos(t1) - s * Math.sin(t1)) * MM, this.front);
   }
 
   private bar(a: THREE.Vector3, b: THREE.Vector3, radiusMm: number, material: THREE.Material): THREE.Mesh {
@@ -178,7 +181,10 @@ export class ToothPairModel extends GearboxSceneBase {
     this.wheel.rotation.z = -wheelAngle(lab, frame.theta);
     if (frame.jammed !== this.jammed) {
       this.jammed = frame.jammed;
-      for (const m of this.gearSolids) m.emissive.copy(frame.jammed ? JAM : new THREE.Color(0)).multiplyScalar(frame.jammed ? 0.35 : 0);
+      for (const m of this.gearSolids) {
+        if (frame.jammed) m.emissive.copy(JAM).multiplyScalar(0.35);
+        else m.emissive.setRGB(0, 0, 0);
+      }
     }
     this.showContacts(frame.theta, frame.jammed);
     if (frame.overlap !== this.overlapShown) {
@@ -234,17 +240,18 @@ export class ToothPairModel extends GearboxSceneBase {
           u1 = Math.min(u1, Math.max(a, c));
           if (u0 >= u1) continue;
         }
-        const pa = this.onLine(sf + ds * u0);
+        const pa = this.onLine(sf + ds * u0, this.pa);
         pa.z = (half - b * u0) * MM;
-        const pb = this.onLine(sf + ds * u1);
+        const pb = this.onLine(sf + ds * u1, this.pb);
         pb.z = (half - b * u1) * MM;
         const length = pa.distanceTo(pb);
         this.v.copy(pa).add(pb).multiplyScalar(0.5);
         this.q.setFromUnitVectors(this.up, this.dir.copy(pb).sub(pa).normalize());
-        this.m.compose(this.v, this.q, new THREE.Vector3(1, Math.max(length, 1e-4), 1));
+        this.scale.y = Math.max(length, 1e-4);
+        this.m.compose(this.v, this.q, this.scale);
         this.lines.setMatrixAt(lines++, this.m);
         if (sf >= lo && sf <= hi) {
-          this.m.makeTranslation(this.onLine(sf));
+          this.m.makeTranslation(this.onLine(sf, this.v));
           this.dots.setMatrixAt(dots++, this.m);
         }
       }

@@ -33,6 +33,9 @@ const SETTLE_REVS = 10;
 const TAU = Math.PI * 2;
 const RPM_TO_RAD = TAU / 60;
 
+/** The old model waits for its rebuild without the new pair's overlap. */
+const NO_OVERLAP: ReadonlyArray<readonly [number, number]> = [];
+
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
 interface LabStep {
@@ -69,7 +72,7 @@ export class TeethLab {
   private pending = 0;
   private audio: AudioContext | null = null;
   private source: AudioBufferSourceNode | null = null;
-  private soundKey = '';
+  private readonly soundKey = { on: false, teeth: 0, shift: 0, helix: 0, volume: 0 };
   /** The level of the default pair's whine before the trim, to scale every other pair against. */
   private readonly reference: number;
 
@@ -337,7 +340,7 @@ export class TeethLab {
     f.overlap = this.overlap;
     if (this.model && this.model.lab === this.lab) this.model.update(f);
     else if (this.model) {
-      f.overlap = [];
+      f.overlap = NO_OVERLAP;
       f.jammed = false;
       this.model.update(f);
     }
@@ -352,9 +355,16 @@ export class TeethLab {
 
   /** Plays the pair's whine in a loop while `on`, rendered again when the pair changes. */
   private sound(on: boolean): void {
-    const key = on ? JSON.stringify([this.settings.teeth, this.settings.shift, this.settings.helix, this.host.volume()]) : '';
-    if (key === this.soundKey) return;
-    this.soundKey = key;
+    // Checked every frame: compared field by field, without building a key.
+    const k = this.soundKey;
+    const s = this.settings;
+    const volume = this.host.volume();
+    if (on === k.on && (!on || (s.teeth === k.teeth && s.shift === k.shift && s.helix === k.helix && volume === k.volume))) return;
+    k.on = on;
+    k.teeth = s.teeth;
+    k.shift = s.shift;
+    k.helix = s.helix;
+    k.volume = volume;
     this.source?.stop();
     this.source = null;
     if (!on) return;
