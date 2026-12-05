@@ -1,7 +1,9 @@
 // What the crank can drive: a dyno absorber now, a clutch, gearbox and car later. Described by plain data so the
 // same load can be built on the audio thread and in the main-thread copy of the simulation.
 
+import type { GearSound } from '../drivetrain/synchro.ts';
 import type { VehicleFrame } from '../vehicle/vehicle-frame.ts';
+import type { AutomaticCommand, AutomaticLoadSpec, AutomaticReadings, AutomaticSnapshot } from '../vehicle/automatic-load.ts';
 import type { HybridCommand, HybridLoadSpec, HybridReadings, HybridSnapshot } from '../vehicle/hybrid-load.ts';
 import type { VehicleCommand, VehicleLoadSpec, VehicleReadings, VehicleSnapshot } from '../vehicle/vehicle-load.ts';
 import type { DynoCommand, DynoReadings, DynoSpec } from './dyno-load.ts';
@@ -79,17 +81,28 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
    * or `into` filled in place when it is a frame of this load (the main-thread copy reuses one).
    */
   frame?(into?: LoadFrame): LoadFrame;
+  /**
+   * True: the crank turns with the torque of each firing and of the pistons' inertia (torque-ripple.ts, stage 18a), as a
+   * dual-mass flywheel or gear rattle needs, when the torque map carries its table. Absent or false: the mean torque, as
+   * before, and the angle ripples only for the sound and the picture.
+   */
+  wantsRipple?(): boolean;
+  /** What the gears sound like on this step, for a load with gears (gear-voice.ts); the voice takes the knocks out. */
+  gearSound?(): GearSound | null;
 }
 
-/** The car on its drivetrain (stage K2c) and the power-split hybrid (stage K15a) add their kinds to these unions. */
-export type LoadSpec = DynoSpec | VehicleLoadSpec | HybridLoadSpec;
-export type LoadCommand = DynoCommand | VehicleCommand | HybridCommand;
+/**
+ * The car on its drivetrain (stage K2c), the power-split hybrid (stage K15a) and the car with an automatic (stage K12b)
+ * add their kinds to these unions.
+ */
+export type LoadSpec = DynoSpec | VehicleLoadSpec | HybridLoadSpec | AutomaticLoadSpec;
+export type LoadCommand = DynoCommand | VehicleCommand | HybridCommand | AutomaticCommand;
 /**
  * The dyno's readings: what a reader gets unless it names another kind (CrankReadings, LoadedCrank and
  * Drive.takeReadings default to it, so the dyno's code reads its fields directly).
  */
 export type LoadReadings = DynoReadings;
 /** Readings of any load; a page reads the kind it put on the crank. */
-export type AnyLoadReadings = DynoReadings | VehicleReadings | HybridReadings;
-export type LoadSnapshot = VehicleSnapshot | HybridSnapshot;
+export type AnyLoadReadings = DynoReadings | VehicleReadings | HybridReadings | AutomaticReadings;
+export type LoadSnapshot = VehicleSnapshot | HybridSnapshot | AutomaticSnapshot;
 export type LoadFrame = VehicleFrame;

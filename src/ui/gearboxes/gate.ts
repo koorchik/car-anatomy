@@ -27,8 +27,14 @@ export interface GateLayout {
 
 const speedName = (s: number | 'R'): string => (s === 'R' ? 'R' : String(s));
 
-/** The gate of a box with these sleeves. */
-export function gateLayout(sleeves: readonly SleeveDesc[]): GateLayout {
+/**
+ * The gate of a box with these sleeves. `forward`: which of a sleeve's speeds sits forward on the gate. The layshaft
+ * box's lever reaches the rails through its pivot, so its back speed does (above). A transaxle is shifted through
+ * cables or rods and a bell crank at the case, which set the pattern on their own; there it is the standard H with
+ * each sleeve's lower speed forward, 1 forward on the left [estimate: the Civic's and the 911's knobs are not in the
+ * sources; where their reverse sits is ours].
+ */
+export function gateLayout(sleeves: readonly SleeveDesc[], forward: 'back' | 'front' = 'back'): GateLayout {
   const lowest = (s: SleeveDesc): number => {
     const forward = [s.front, s.back].filter((v): v is number => typeof v === 'number');
     return forward.length ? Math.min(...forward) : Number.POSITIVE_INFINITY;
@@ -36,8 +42,10 @@ export function gateLayout(sleeves: readonly SleeveDesc[]): GateLayout {
   const planes = [...sleeves].sort((a, b) => lowest(a) - lowest(b));
   const slots: GateSlot[] = [];
   planes.forEach((s, plane) => {
-    if (s.back !== null) slots.push({ name: speedName(s.back), plane, up: true });
-    if (s.front !== null) slots.push({ name: speedName(s.front), plane, up: false });
+    const up = forward === 'back' ? s.back : s.front;
+    const down = forward === 'back' ? s.front : s.back;
+    if (up !== null) slots.push({ name: speedName(up), plane, up: true });
+    if (down !== null) slots.push({ name: speedName(down), plane, up: false });
   });
   return { planes: planes.length, slots };
 }

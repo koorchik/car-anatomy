@@ -975,6 +975,85 @@ body.gbx-car .gbx-pedal .pedal-text {
   display: none;
 }
 
+/* A card with a chart is the tallest: wider where there is room, and it scrolls rather than run off the top. */
+body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
+  max-height: calc(100vh - var(--top-h) - var(--dash-h) - var(--tools-h, 74px) - 16px);
+  overflow-y: auto;
+}
+
+@media (min-width: 861px) {
+  body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
+    width: min(430px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+  }
+}
+
+/* The dual-mass flywheel's chart on the light card (trace-chart.ts): the line that matters is the warm one. */
+.gbx-demo-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gbx-trace {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.gbx-trace-main {
+  stroke: #c4520d;
+  stroke-width: 2;
+}
+
+.gbx-trace-second {
+  stroke: var(--petrol-lit);
+}
+
+.gbx-trace-faint {
+  stroke: rgba(14, 42, 51, 0.4);
+  stroke-dasharray: 3 2;
+}
+
+.gbx-trace-grid {
+  stroke: rgba(14, 42, 51, 0.14);
+}
+
+.gbx-trace-label {
+  font-size: 9px;
+  fill: rgba(14, 42, 51, 0.7);
+}
+
+.gbx-demo p.gbx-trace-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 2px 0;
+  font-size: 12px;
+}
+
+.gbx-trace-key::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 2px solid #c4520d;
+}
+
+.gbx-trace-key-second::before {
+  border-top-color: var(--petrol-lit);
+}
+
+.gbx-trace-key-faint::before {
+  border-top: 2px dashed rgba(14, 42, 51, 0.4);
+}
+
+.gbx-demo p.gbx-trace-note {
+  font-size: 11.5px;
+  opacity: 0.75;
+  margin: 0 0 6px;
+}
+
 @media (max-width: 860px) {
   .gbx-car-demos-label {
     display: none;
@@ -1029,5 +1108,234 @@ body.gbx-car .gbx-demo p {
 
   body.gbx-car .topbar #results-open {
     flex-shrink: 4;
+  }
+}
+
+/* The synchroniser's lab (stage K4, demonstration 4): a card at the left of the stage with the steps, the run's time,
+   the bars of the blocking inequality and the settings. */
+.gbx-lab {
+  left: calc(var(--left-w) + 18px);
+  right: auto;
+  width: min(380px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 18px);
+  /* Below the catalogue's sub-tabs at the top of the stage. */
+  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 112px);
+  overflow-y: auto;
+}
+
+.gbx-lab #gbx-lab-text {
+  font-size: 13px;
+}
+
+.gbx-lab .small {
+  font-size: 12.5px;
+  margin: 0 0 4px;
+}
+
+.gbx-lab-play-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 4px;
+}
+
+.gbx-lab-play-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.gbx-lab-play-row .btn {
+  min-width: 64px;
+}
+
+.gbx-lab-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+}
+
+.gbx-lab-figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gbx-lab-figures dt {
+  opacity: 0.75;
+}
+
+.gbx-lab-figures dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.gbx-lab-bars {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 4px;
+}
+
+.gbx-lab-bar {
+  display: grid;
+  grid-template-columns: 112px 1fr 64px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.gbx-lab-bar i {
+  position: relative;
+  height: 12px;
+  background: rgba(14, 42, 51, 0.08);
+  border-radius: 2px;
+}
+
+.gbx-lab-bar b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+}
+
+.gbx-lab-bar b.max {
+  border: 1px dashed rgba(14, 42, 51, 0.45);
+  box-sizing: border-box;
+}
+
+.gbx-lab-bar b.cone {
+  background: #c98a2b;
+}
+
+.gbx-lab-bar b.index {
+  background: #1d6f9f;
+}
+
+.gbx-lab-bar em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gbx-lab-bad {
+  color: #b0472d;
+  font-weight: 600;
+}
+
+.gbx-lab-crunch {
+  min-height: 1.3em;
+  color: #b0472d;
+  font-weight: 700;
+}
+
+.gbx-lab-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 2px 0 4px;
+}
+
+.gbx-lab-dir {
+  margin: 0 0 6px;
+}
+
+.gbx-lab-range {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 4px;
+  font-size: 12.5px;
+}
+
+.gbx-lab input[type='range'] {
+  width: 100%;
+}
+
+.gbx-lab input[type='range']::-webkit-slider-runnable-track {
+  background: rgba(14, 42, 51, 0.35);
+}
+
+.gbx-lab input[type='range']::-moz-range-track {
+  background: rgba(14, 42, 51, 0.35);
+}
+
+.gbx-lab input[type='range']::-webkit-slider-thumb {
+  background: var(--petrol-deep);
+}
+
+.gbx-lab input[type='range']::-moz-range-thumb {
+  background: var(--petrol-deep);
+}
+
+.gbx-lab .segmented {
+  background: transparent;
+  border-color: var(--petrol-deep);
+}
+
+.gbx-lab .segmented button {
+  color: var(--petrol-deep);
+  border-right-color: var(--petrol-deep);
+}
+
+.gbx-lab .segmented button[aria-pressed='true'] {
+  background: var(--petrol-deep);
+  color: var(--bone);
+}
+
+.gbx-lab footer {
+  gap: 6px;
+  position: sticky;
+  bottom: -12px;
+  margin: 0 -12px -12px;
+  padding: 8px 12px 12px;
+  background: var(--bone);
+}
+
+@media (max-width: 860px) {
+  /* On a phone the card stands over the title, so the close-up has the middle of the screen. */
+  .gbx-lab {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    top: 52px;
+    bottom: auto;
+    max-height: 34dvh;
+  }
+
+  .gbx-lab #gbx-lab-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .gbx-lab #gbx-lab-text.open {
+    display: block;
+  }
+
+  .gbx-lab h3 {
+    font-size: 17px;
+  }
+
+  .gbx-lab-quiet {
+    display: none;
+  }
+
+  .gbx-lab footer {
+    bottom: -10px;
+    margin: 0 -10px -10px;
+    padding: 6px 10px 10px;
+  }
+
+  .gbx-lab #gbx-lab-text {
+    font-size: 12.5px;
+  }
+
+  .gbx-lab-bar {
+    grid-template-columns: 96px 1fr 58px;
   }
 }

@@ -46,7 +46,7 @@
    "halfTrack": [0, 0, 0, 0, 0],
    "rcHeight": [0, 0, 0, 0, 0]
   },
-  "camberReversal": 0.011999999999999997,
+  "camberReversal": null,
   "joints": null
  },
  "citroen-2cv": {
@@ -96,7 +96,7 @@
    "halfTrack": [0, 0, 0, 0, 0],
    "rcHeight": [0, 0, 0, 0, 0]
   },
-  "camberReversal": 0,
+  "camberReversal": null,
   "joints": null
  }
 }

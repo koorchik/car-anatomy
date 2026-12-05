@@ -1,5 +1,6 @@
 // Builds a load from its description, the same way on the audio thread and the main thread.
 
+import { AutomaticLoad } from '../vehicle/automatic-load.ts';
 import { HybridLoad } from '../vehicle/hybrid-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { DynoLoad } from './dyno-load.ts';
@@ -13,5 +14,7 @@ export function createLoad(spec: LoadSpec): CrankLoad {
       return new VehicleLoad(spec);
     case 'hybrid':
       return new HybridLoad(spec);
+    case 'automatic':
+      return new AutomaticLoad(spec);
   }
 }

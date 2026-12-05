@@ -9,18 +9,26 @@
 //   ratios to the last place (−464/125, 21/4, 84/25, 63/29, 43/25, 6371/4841, 1, 208/253, 16/25);
 // - the 500 N·m rating: the same article (secondary); ZF's brochure gives 220–1000 N·m for the family (primary).
 //
-// The car's engine is the catalogue's B58 (i6/toyota-supra-b58). The car itself has no shared record yet: the drive
-// comes with stage K12b, so the record names no car and the page names its engine (AUTOMATIC_CAR).
+// The car's engine is the catalogue's B58 (i6/toyota-supra-b58). The car's shared record and its drivetrain record
+// came with stage K12b (src/data/cars/, src/data/automatic-cars/); the page reads its name, engine and final drive from
+// them (AUTOMATIC_CAR), and the gearbox record names no car until the car links it (`gearbox: null` there).
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { GEARBOX_AUTOMATIC_ARTICLE_EN, GEARBOX_AUTOMATIC_EN } from '../../i18n/en/gearbox-automatic.ts';
 import { locale } from '../../i18n/locale.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { TOYOTA_GR_SUPRA_A90 as SUPRA_DRIVE } from '../automatic-cars/toyota-gr-supra-a90.ts';
+import { CAR as SUPRA } from '../cars/toyota-gr-supra-a90.ts';
 import { zf8hpDesc } from './zf-8hp.ts';
 
-/** The car on the page until it has a shared record: its name, its engine in the catalogue and its final drive. */
-export const AUTOMATIC_CAR = { name: 'Toyota GR Supra A90', years: '2019–', engine: 'i6/toyota-supra-b58', finalDrive: 3.15 } as const;
+/** The page's car from its records: its name with the chassis code, its engine in the catalogue and its final drive. */
+export const AUTOMATIC_CAR = {
+  name: `${SUPRA.name} A90`,
+  years: SUPRA.years.replace(/-$/, '–'),
+  engine: SUPRA.engine,
+  finalDrive: SUPRA_DRIVE.finalDrive.ratio,
+} as const;
 
 const ZF_8HP51_SUPRA: GearboxRecord = {
   id: 'automatic',

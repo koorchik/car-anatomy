@@ -27,10 +27,12 @@ export const titleHtml = (): string => `<div class="gbx-title" id="gbx-title-blo
       <button class="btn" id="gbx-setup-toggle" type="button" aria-controls="results-panel">${t('Налаштувати')}</button>
       <a class="btn" id="gbx-designer-link" href="#/gearboxes/designer">${t('Своя коробка')}</a>
       <button class="btn" id="gbx-demo-open" type="button">${t('Демонстрація')}<span class="gbx-long">: ${t('чому шестерні крутяться завжди')}</span></button>
+      <button class="btn" id="gbx-lab-open" type="button">${t('Синхронізатор')}<span class="gbx-long"> ${t('у повільному русі')}</span></button>
       <span class="gbx-car-demos" id="gbx-car-demos" hidden>
         <span class="gbx-car-demos-label">${t('Демонстрації')}:</span>
         <button class="btn" id="gbx-demo-pull" type="button" data-car-demo="pull-away">${t('Рушаємо')}</button>
         <button class="btn" id="gbx-demo-shift" type="button" data-car-demo="shifting">${t('Перемикання і оберти')}</button>
+        <button class="btn" id="gbx-demo-dmf" type="button" data-car-demo="dmf">${t('Навіщо двомасовий маховик')}</button>
       </span>
       <span class="gbx-steps" id="gbx-steps"></span>
     </div>
@@ -59,13 +61,15 @@ export const statusHtml = (): string => `${wheelRoadHtml()}
     <header><span id="gbx-demo-count"></span><button class="btn" id="gbx-demo-close" type="button">${t('Закрити')}</button></header>
     <h3 id="gbx-demo-title"></h3>
     <p id="gbx-demo-text"></p>
+    <div class="gbx-demo-chart" id="gbx-demo-chart" hidden></div>
     <p class="gbx-demo-result" id="gbx-demo-result" hidden></p>
     <footer>
       <button class="btn" id="gbx-demo-again" type="button" hidden>${t('Ще раз')}</button>
       <button class="btn" id="gbx-demo-prev" type="button">${t('Назад')}</button>
       <button class="btn" id="gbx-demo-next" type="button">${t('Далі')}</button>
     </footer>
-  </section>`;
+  </section>
+  <section class="gbx-demo gbx-lab" id="gbx-lab" role="region" aria-live="polite" aria-label="${t('Лабораторія синхронізатора')}" hidden></section>`;
 
 // The designer's hosts (#/gearboxes/designer) stand beside the catalogue's article and panel; one pair shows at a time.
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbx-article" tabindex="0"></div>

@@ -22,7 +22,6 @@ import { driveCarById } from '../../data/drive-cars.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import type { GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
-import type { LayshaftDesc } from '../../drivetrain/layouts/layshaft.ts';
 import { TableDrive } from '../../drivetrain/table-drive.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
@@ -45,8 +44,9 @@ import { Tacho } from '../widgets/tacho.ts';
 import { gearboxArticleHtml } from './article.ts';
 import type { EngineWithGearbox } from '../../scene/gearbox/engine-with-gearbox.ts';
 import type { FrameState } from '../../scene/model-types.ts';
-import { CAR_DEMO_IDS, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId } from './car-demos.ts';
+import { CAR_DEMO_IDS, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId, type CarDemoStep } from './car-demos.ts';
 import type { CarMode } from './car-mode.ts';
+import type { SynchroLab } from './synchro-lab.ts';
 import { alwaysTurningSteps, type DemoStep } from './demo.ts';
 import { GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
@@ -54,6 +54,7 @@ import { dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOU
 import { pageStepsHtml, variantListHtml } from './page-nav.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { tableLayout, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
+import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
 
@@ -83,6 +84,13 @@ const loadEngineView = (): Promise<typeof import('./engine-view.ts')> => withDic
 export const loadDesigner = (): Promise<typeof import('../gearbox-designer/page.ts')> =>
   withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'presets'], () => import('../gearbox-designer/page.ts'));
 type DesignerModule = Awaited<ReturnType<typeof loadDesigner>>;
+
+/** The synchroniser's lab (stage K4, demonstration 4), fetched the first time it is opened. */
+const loadSynchroLab = (): Promise<typeof import('./synchro-lab.ts')> =>
+  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-synchro'], () => import('./synchro-lab.ts'));
+const LAB_ID = 'synchro';
+/** Narrower than this, px, the lab closes the article on a desktop: card, close-up and article do not fit side by side. */
+const LAB_BOTH_PANELS = 1280;
 
 /** The car mode, fetched with the catalogue's torque maps the first time a visitor gets in. */
 const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./car-mode.ts'));
@@ -144,6 +152,9 @@ export class GearboxSection implements Section {
   /** A demonstration in the car (2 and 3): which, the step shown, and one asked for before the car was on the crank. */
   private carDemo: { id: CarDemoId; at: number; count: number; result: string } | null = null;
   private pendingCarDemo: CarDemoId | null = null;
+  /** The synchroniser's lab while it is open, and whether it was asked for while its chunk loads. */
+  private lab: SynchroLab | null = null;
+  private labWanted = false;
   /** On the table or in the car, as the address has it (m=drive). */
   mode: GearboxMode = 'table';
   /** The car mode once loaded; `car.on` while the car is on the crank. */
@@ -255,7 +266,8 @@ export class GearboxSection implements Section {
       id = page ?? GEARBOX_PAGES_SHOWN[0]!;
       this.ctx.router.replace({ section: 'gearboxes', page: 'catalogue', path: [id] });
     }
-    if (id !== this.data.record.id) {
+    const otherPage = id !== this.data.record.id;
+    if (otherPage) {
       this.data = this.pageData(id);
       // Another car of the page or another page: its own engine turns the box, running on if it ran.
       this.drive.setEngine(this.data.engine);
@@ -266,8 +278,12 @@ export class GearboxSection implements Section {
     const carDemo = (CAR_DEMO_IDS as readonly string[]).includes(route.query.demo ?? '') ? (route.query.demo as CarDemoId) : null;
     // A demonstration in the car takes the page into the car.
     const mode: GearboxMode = route.query.m === 'drive' || carDemo ? 'drive' : 'table';
-    if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
+    // Another page or variant in the car puts its own car on the crank (or goes to the table if it has none to drive):
+    // the old one would drive on under the new page's engine, box and gate.
+    if (mode !== this.mode || (mode === 'drive' && (!this.car?.on || otherPage))) void this.setMode(mode);
     if (from === null || route.query.demo !== from.query.demo) {
+      if (route.query.demo === LAB_ID && mode === 'table') this.openLab();
+      else this.closeLab(true);
       if (route.query.demo === DEMO_ID && this.mode === 'table') this.startDemo();
       else if (carDemo) {
         if (this.car?.on && this.mode === 'drive') this.startCarDemo(carDemo, 0);
@@ -275,7 +291,7 @@ export class GearboxSection implements Section {
       } else {
         this.closeDemo();
         this.closeCarDemo();
-        // One asked for on a page without the car (the transaxle) is dropped with the address, not run later.
+        // One asked for on a page without a car to drive is dropped with the address, not run later.
         this.pendingCarDemo = null;
       }
     }
@@ -288,6 +304,7 @@ export class GearboxSection implements Section {
     this.designer?.leave();
     this.closeDemo();
     this.closeCarDemo();
+    this.closeLab(false);
     this.pendingCarDemo = null;
     this.modeTicket++;
     this.car?.leave();
@@ -327,18 +344,23 @@ export class GearboxSection implements Section {
     if (!this.onDesigner) this.present();
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
+    // The lab's card stands over the stage, at its left on a desktop and over its top on a phone: the close-up is
+    // framed beside it.
+    const card = this.lab ? this.el('gbx-lab').getBoundingClientRect() : null;
     return {
       right: narrow ? 360 : 400,
       // In the car the left panel holds the drive panel instead of the settings.
       left: narrow ? 300 : 340,
       dash: this.ctx.slots.dash.parent.offsetHeight,
       rightLabel: this.onDesigner ? t('Параметри') : t('Про коробку'),
+      ...(card && card.height > 0 ? { cover: small ? { top: Math.round(card.bottom + 8) } : { left: Math.round(card.right + 8) } } : {}),
     };
   }
 
   time(): TimeCapabilities {
+    if (this.lab) return { modes: ['slowdown', 'real'], slowdown: this.labSlowdown };
     if (this.mode === 'drive') {
       const reason = t('В авто час іде справжній');
       return { modes: ['slow', 'readable', 'real'], unavailable: { slow: reason, readable: reason } };
@@ -395,6 +417,9 @@ export class GearboxSection implements Section {
     this.el('gbx-nav').innerHTML = variantListHtml(d.page, record.id);
     this.showVariant();
     this.el('gbx-demo-open').hidden = !layout.demo;
+    this.el('gbx-lab-open').hidden = !layout.demo || this.mode === 'drive';
+    // Another page or car closes the lab: it plays the box it was opened on.
+    if (this.lab || this.labWanted) this.routeLab(false);
     this.el('gbx-sub').innerHTML = car
       ? t('{gearbox} · на авто {car} · {engine}', {
           gearbox: record.name,
@@ -402,8 +427,7 @@ export class GearboxSection implements Section {
           engine: `<a href="#/engines/${car.engine}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0) })}</a>`,
         })
       : record.name;
-    // The car mode drives the page's car: a box without one stays on the table, and so does a transaxle, whose final
-    // drive is in its own case and not yet on the car's drivetrain.
+    // The car mode drives the page's car: a box without one, or a car without dynamics, stays on the table.
     this.el('gbx-modes').querySelector<HTMLElement>('[data-mode="drive"]')!.hidden = !this.carModeOffered();
     // A new panel in a fresh element: the last page's panel leaves with its listeners.
     const host = this.el('gbx-setup');
@@ -510,6 +534,11 @@ export class GearboxSection implements Section {
   }
 
   private buildModel(keepCamera: boolean): void {
+    // The lab has the stage; the box comes back when it closes.
+    if (this.lab) {
+      this.rebuildDue = false;
+      return;
+    }
     const model = this.data.layout.model(this.box, window.innerWidth <= PHONE ? 'low' : 'high');
     // With the engine in front only in the car: the table turns the box alone.
     const engineShown = this.withEngine && this.mode === 'drive' && this.engineView !== null;
@@ -566,13 +595,14 @@ export class GearboxSection implements Section {
     const { time, panels, keys } = this.ctx;
     if (mode === 'drive') {
       this.closeDemo();
+      this.closeLab(true);
       const module = await loadCarMode();
       const { record } = this.data;
       if (ticket !== this.modeTicket || this.away || !record.car || !this.carModeOffered()) return;
       this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`);
       if (this.mode !== 'drive') this.timeBefore = time.mode;
       this.mode = 'drive';
-      this.car.enter(module.pageCarRecords(record.car, record, this.desc as LayshaftDesc, this.setup.finalDrive));
+      this.car.enter(module.pageCarRecords(record.car, record, this.desc, this.setup.finalDrive));
       this.demoMode = false;
       if (this.pendingCarDemo) {
         this.startCarDemo(this.pendingCarDemo, 0);
@@ -607,6 +637,7 @@ export class GearboxSection implements Section {
     this.lend('#results-open', panelName);
     this.lend('.results-head h2', panelName);
     this.el<HTMLButtonElement>('gbx-demo-open').hidden = mode === 'drive' || !this.data.layout.demo;
+    this.el('gbx-lab-open').hidden = mode === 'drive' || !this.data.layout.demo;
     this.el('gbx-car-demos').hidden = mode !== 'drive';
     this.el('gbx-engine-tool').hidden = mode !== 'drive';
     // The engine stands in front of the box only in the car.
@@ -615,11 +646,12 @@ export class GearboxSection implements Section {
   }
 
   /**
-   * The car mode drives the page's car through its box. The car model applies the car's final drive on the axle, so a
-   * transaxle (its final drive in the box) stays on the table until the car model learns it.
+   * The car mode drives the page's car through its box: a layshaft box with the car's final drive on the axle, or a
+   * transaxle with its own in the case (stage K6a). A car whose drive record has no dynamics yet stays on the table.
    */
   private carModeOffered(): boolean {
-    return !this.onDesigner && !!this.data.record.car && this.data.layout.kind === 'layshaft';
+    const carId = this.data.record.car;
+    return !this.onDesigner && !!carId && !!driveCarById(carId)?.dynamics;
   }
 
   /** A click on the mode buttons: the address changes, and enter() switches. */
@@ -640,6 +672,7 @@ export class GearboxSection implements Section {
     }
     const module = this.designerModule;
     this.closeDemo();
+    this.closeLab(false);
     if (this.mode === 'drive') void this.setMode('table');
     const page = (this.designer ??= this.makeDesigner(module));
     const wanted = module.GearboxDesignerPage.designFromRoute(route);
@@ -694,6 +727,7 @@ export class GearboxSection implements Section {
     this.el('gbx-steps').hidden = on;
     this.el('gbx-designer-link').hidden = on;
     this.el('gbx-demo-open').hidden = on || !this.data.layout.demo;
+    this.el('gbx-lab-open').hidden = on || !this.data.layout.demo;
     this.el('gbx-setup-toggle').textContent = on ? t('Результати') : t('Налаштувати');
   }
 
@@ -780,7 +814,9 @@ export class GearboxSection implements Section {
   private listen(): void {
     const { view, time } = this.ctx;
     view.onChange((mode) => {
-      if (!this.away) (this.composite ?? this.model)?.setView(mode);
+      if (this.away) return;
+      (this.composite ?? this.model)?.setView(mode);
+      this.lab?.setView(mode);
     });
     time.onChange((mode) => {
       if (this.away) return;
@@ -822,6 +858,7 @@ export class GearboxSection implements Section {
     });
     this.el('gbx-setup-toggle').addEventListener('click', () => this.toggleSetup());
     this.el('gbx-demo-open').addEventListener('click', () => this.routeDemo(true));
+    this.el('gbx-lab-open').addEventListener('click', () => this.routeLab(true));
     this.el('gbx-article').addEventListener('click', (event) => {
       if (!(event.target as HTMLElement).closest('[data-demo]')) return;
       if (window.innerWidth <= PHONE) {
@@ -830,7 +867,7 @@ export class GearboxSection implements Section {
       }
       this.routeDemo(true);
     });
-    for (const id of ['gbx-demo-pull', 'gbx-demo-shift']) {
+    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf']) {
       this.el(id).addEventListener('click', (event) => {
         const demo = (event.currentTarget as HTMLElement).dataset.carDemo as CarDemoId;
         this.ctx.router.replace({ query: { m: 'drive', demo } });
@@ -891,6 +928,8 @@ export class GearboxSection implements Section {
       this.car!.say(blocked);
       return;
     }
+    // The engine is the box's: starting it closes the lab, which plays a shift of its own.
+    if (this.lab) this.routeLab(false);
     this.demoMode = false;
     this.starting = true;
     this.ignition.show(true);
@@ -916,9 +955,110 @@ export class GearboxSection implements Section {
     }
   }
 
+  // ---- Demonstration 4: the synchroniser's lab ----
+
+  private labSlowdown: readonly number[] = [0.1];
+  /** The settings panel and the article were open when the lab came. */
+  private leftBeforeLab = false;
+  private rightBeforeLab = false;
+
+  private routeLab(on: boolean): void {
+    this.ctx.router.replace({ query: { demo: on ? LAB_ID : null, m: null } });
+    if (on) this.openLab();
+    else this.closeLab(true);
+  }
+
+  private openLab(): void {
+    if (this.lab || this.labWanted || !this.data.layout.demo) return;
+    this.labWanted = true;
+    void loadSynchroLab().then((module) => {
+      if (!this.labWanted || this.away || this.mode !== 'table' || !module.SynchroLab.offered(this.box)) {
+        this.labWanted = false;
+        return;
+      }
+      this.labWanted = false;
+      this.closeDemo();
+      // The lab plays its own shift: the live engine stops, the box leaves the stage to the close-up.
+      this.pedal.reset();
+      const drive = this.drive;
+      drive.lock(null);
+      drive.stop();
+      this.ignition.show(false);
+      this.demoMode = true;
+      const staged = this.composite ?? this.model;
+      if (staged) {
+        this.ctx.stage.release(staged);
+        staged.dispose();
+      }
+      this.model = null;
+      this.composite = null;
+      this.mark(null);
+      this.ctx.slots.partCard.hidden = true;
+      this.labSlowdown = module.LAB_SLOWDOWN;
+      const host = this.el('gbx-lab');
+      host.hidden = false;
+      const { time } = this.ctx;
+      this.timeBefore ??= time.mode;
+      // The close-up needs the middle of the stage beside the card: the settings make room on a desktop.
+      const { panels } = this.ctx;
+      this.leftBeforeLab = panels.isOpen('left');
+      this.rightBeforeLab = panels.isOpen('right');
+      if (window.innerWidth > PHONE) {
+        panels.setOpen('left', false);
+        // Beside the card the close-up needs the room of a phone's screen at least: on a narrow desktop the article
+        // makes way too.
+        if (window.innerWidth < LAB_BOTH_PANELS) panels.setOpen('right', false);
+      }
+      this.lab = new module.SynchroLab(host, this.box, {
+        stage: this.ctx.stage,
+        time,
+        view: () => this.ctx.view.mode,
+        muted: () => this.muted,
+        volume: () => this.volume,
+        close: () => this.routeLab(false),
+      });
+      // The card stands where the page's title is: the title goes while the lab is open.
+      this.el('gbx-title-block').style.visibility = 'hidden';
+      time.refresh();
+      this.lab.begin();
+      panels.relayout();
+    });
+  }
+
+  /** Closes the lab; `rebuild` puts the box back on the stage (not when the section leaves). */
+  private closeLab(rebuild: boolean): void {
+    this.labWanted = false;
+    const lab = this.lab;
+    if (!lab) return;
+    this.lab = null;
+    lab.dispose();
+    const host = this.el('gbx-lab');
+    host.hidden = true;
+    host.innerHTML = '';
+    this.el('gbx-title-block').style.visibility = '';
+    if (!rebuild) {
+      this.timeBefore = null;
+      const model = lab.sceneModel;
+      if (model) {
+        this.ctx.stage.release(model);
+        model.dispose();
+      }
+      return;
+    }
+    this.buildModel(false);
+    const { time, panels } = this.ctx;
+    if (this.leftBeforeLab && this.mode === 'table') panels.setOpen('left', true);
+    if (this.rightBeforeLab) panels.setOpen('right', true);
+    panels.relayout();
+    time.refresh();
+    if (this.timeBefore && this.mode === 'table') time.set(this.timeBefore);
+    this.timeBefore = null;
+  }
+
   // ---- Demonstrations 2 and 3, in the car ----
 
   private makeCarDemo(id: CarDemoId): CarDemo {
+    if (id === 'dmf') return this.car!.dmfDemo();
     return id === 'pull-away' ? pullAwayDemo() : shiftingDemo(this.car!.carDrive!);
   }
 
@@ -945,6 +1085,22 @@ export class GearboxSection implements Section {
     this.el('gbx-demo-again').hidden = false;
     this.el<HTMLButtonElement>('gbx-demo-prev').disabled = at === 0;
     this.el<HTMLButtonElement>('gbx-demo-next').disabled = at === demo.steps.length - 1;
+    this.showDemoChart(step);
+  }
+
+  /** A step's chart (stage K18a), drawn once the card has painted: the model takes a moment to compute it. */
+  private showDemoChart(step: CarDemoStep | null): void {
+    const el = this.el('gbx-demo-chart');
+    el.replaceChildren();
+    el.hidden = !step?.chart;
+    const chart = step?.chart;
+    if (!chart) return;
+    const demo = this.carDemo;
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (this.carDemo === demo) el.innerHTML = traceChartHtml(chart());
+      }, 0),
+    );
   }
 
   private stepCarDemo(delta: number): void {
@@ -956,6 +1112,7 @@ export class GearboxSection implements Section {
     this.carDemo = null;
     this.car?.stopDemo();
     this.drive.setPedal(0);
+    this.showDemoChart(null);
     this.el('gbx-demo').hidden = true;
     this.el('gbx-demo-again').hidden = true;
     this.el('gbx-demo-result').hidden = true;
@@ -1039,6 +1196,14 @@ export class GearboxSection implements Section {
     this.pedal.frame(dt);
     const { stage, time } = this.ctx;
     const frozen = time.frozen;
+    if (this.lab) {
+      this.lab.update(frozen ? 0 : dt);
+      if (frozen && frozen !== this.homedFor) {
+        this.homedFor = frozen;
+        stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+      } else if (!frozen) this.homedFor = null;
+      return;
+    }
     if (this.playback) this.stepPlayback(frozen ? 0 : dt);
     const snap = this.ctx.audio.snapshot;
     const spec = this.data.engine.spec;

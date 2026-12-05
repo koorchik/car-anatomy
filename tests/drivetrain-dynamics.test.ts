@@ -14,7 +14,7 @@ import {
 import { DISC_DAMPER, DMF_DAMPER, ESTIMATED_SYNCHRO, STIFF_DISC_HZ, dryClutch, pedalClamp, plateHeatCapacity, stiffDisc } from '../src/drivetrain/elements.ts';
 import { naturalModes, stableStep } from '../src/drivetrain/modes.ts';
 import { DrivetrainSolver, LOCKED, OPEN, SLIP } from '../src/drivetrain/solver.ts';
-import type { DamperDef, FrictionDef } from '../src/drivetrain/spec.ts';
+import type { DamperDef, DifferentialDef, FrictionDef } from '../src/drivetrain/spec.ts';
 import { coneTorque, syncTime } from '../src/drivetrain/synchro-math.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
@@ -24,7 +24,7 @@ import { carVehicle, type CarDrive } from '../src/drivetrain/car-model.ts';
 import { DISC } from '../src/drivetrain/core.ts';
 import { stribeckMu } from '../src/drivetrain/elements.ts';
 import { stubTorque } from '../src/drivetrain/engine-stub.ts';
-import { DIFF_CASE, LSD, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
+import { DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, lockOfTbr, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { dynamicRun, inputForForce, setRolling } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
 import { G } from '../src/vehicle/constants.ts';
@@ -45,6 +45,10 @@ import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts
 import type { MotorLimits } from '../src/drivetrain/control/ths.ts';
 import { ENGINE_CARRIER, MG1_ROTOR, RING } from '../src/drivetrain/layouts/power-split.ts';
 import { hybridRig, hybridRun, mg1Crossing, runRig } from '../src/drivetrain/power-split-runs.ts';
+import { COLD_OIL_DRAG, DriverSynchro, LAB_SYNCHRO, SLEEVE_AT, SYNCHRO_PHASES, runSynchroLab, type SynchroLabCase } from '../src/drivetrain/synchro.ts';
+import { blocks, blockingMargin, crunchHz } from '../src/drivetrain/synchro-math.ts';
+import { DriveStory } from '../src/drivetrain/drive-story.ts';
+import { SYNC_WINDOW } from '../src/drivetrain/elements.ts';
 
 const STEPS = [1 / 3000, 16 / 44100, 32 / 48000, 0.001, 0.005];
 const box = buildGearbox(gearboxSpec(gearboxById('manual-rwd')!));
@@ -540,6 +544,176 @@ describe('6. the step does not matter', () => {
   });
 });
 
+describe('8. the synchroniser', () => {
+  // The research example (§4.2): 2→3 at 6000 rpm, i₂ 2.05, i₃ 1.30, J_in 0.010 kg·m², 600 N, a spin loss of 1 N·m.
+  const OUT = (6000 * Math.PI) / 30 / 2.05;
+  const base: SynchroLabCase = {
+    def: LAB_SYNCHRO, forceN: 600, inputInertia: 0.01, ratio: 1.3, outputOmega: OUT, inputOmega: OUT * 2.05, spinLoss: { a: 1, b: 0 }, dragScale: 1,
+  };
+  /** The same gap and gear, closed from above (upshift) or from below (downshift). */
+  const both = (c: Partial<SynchroLabCase> = {}) => {
+    const up = runSynchroLab({ ...base, ...c });
+    const gap = base.inputOmega - base.outputOmega * base.ratio;
+    const down = runSynchroLab({ ...base, ...c, inputOmega: base.outputOmega * base.ratio - gap });
+    return { up, down };
+  };
+  const blockingS = (r: ReturnType<typeof runSynchroLab>) => r.starts.unblock - r.starts.blocking;
+  const analytic = (r: ReturnType<typeof runSynchroLab>, direction: 'up' | 'down', c: SynchroLabCase = base) =>
+    syncTime({
+      inputInertia: c.inputInertia, inputSpeedChange: Math.abs(r.slipAtBlock) * c.ratio, ratio: c.ratio, coneNm: coneTorque(c.def, c.forceN),
+      dragNm: c.spinLoss.a * c.dragScale, direction,
+    });
+
+  it('goes through every phase in order, the sleeve standing at the ring while the cone works, home at the end', () => {
+    const r = runSynchroLab(base);
+    const order = ['neutral', 'presync', 'blocking', 'unblock', 'flight', 'engage', 'engaged'] as const;
+    for (let k = 1; k < order.length; k++) expect(r.starts[order[k]!], order[k]).toBeGreaterThan(r.starts[order[k - 1]!]);
+    expect(Number.isNaN(r.starts.crunch)).toBe(true);
+    for (let i = 0; i < r.length; i++) if (SYNCHRO_PHASES[r.phase[i]!] === 'blocking') expect(r.x[i]).toBeCloseTo(SLEEVE_AT.chamfers, 6);
+    expect(r.x[r.length - 1]).toBe(1);
+    // The ring turns half a pitch in presync and stands there while it blocks.
+    const mid = Math.round((r.starts.blocking + r.starts.unblock) / 2 / r.dt);
+    expect(Math.abs(r.ring[mid]!)).toBeCloseTo(0.5, 6);
+    expect(r.ring[r.length - 1]).toBe(0);
+  });
+
+  it('takes the analytic time J·Δω·i/(T_C ± i·T_drag) to 5 %, up and down', () => {
+    const { up, down } = both();
+    expect(Math.abs(blockingS(up) / analytic(up, 'up') - 1)).toBeLessThan(0.05);
+    expect(Math.abs(blockingS(down) / analytic(down, 'down') - 1)).toBeLessThan(0.05);
+    // The research example's 0.15 s.
+    expect(blockingS(up)).toBeGreaterThan(0.13);
+    expect(blockingS(up)).toBeLessThan(0.17);
+  });
+
+  it('is quicker up than down at the same speeds with a spin loss, and cold oil widens the difference', () => {
+    const warm = both();
+    expect(blockingS(warm.up)).toBeLessThan(blockingS(warm.down));
+    const cold = both({ dragScale: COLD_OIL_DRAG });
+    expect(blockingS(cold.down) / blockingS(cold.up)).toBeGreaterThan(blockingS(warm.down) / blockingS(warm.up));
+    // Without a spin loss the two are the same.
+    const none = both({ spinLoss: { a: 0, b: 0 } });
+    expect(blockingS(none.down) / blockingS(none.up)).toBeCloseTo(1, 2);
+  });
+
+  it('three times the force synchronises sooner but never lets the sleeve past the ring before the speeds match', () => {
+    const r1 = runSynchroLab(base);
+    const r3 = runSynchroLab({ ...base, forceN: 1800 });
+    expect(blocks(base.def)).toBe(true);
+    expect(blockingS(r3)).toBeLessThan(blockingS(r1) / 2);
+    for (const r of [r1, r3]) {
+      // Where the sleeve first gets past the ring's chamfers, read from its position alone: the speeds match there.
+      let past = -1;
+      for (let i = 0; i < r.length && past < 0; i++) if (r.x[i]! > SLEEVE_AT.chamfers + 1e-6) past = i;
+      expect(past).toBeGreaterThan(0);
+      expect(Math.abs(r.slip[past]!)).toBeLessThan(SYNC_WINDOW);
+      // Until then the sleeve stood at the ring while the slip fell from where it started.
+      expect(Math.abs(r.slip[past]!)).toBeLessThan(Math.abs(r.slipAtBlock) / 100);
+      expect(Number.isNaN(r.starts.crunch)).toBe(true);
+    }
+  });
+
+  it('a 100° roof breaks the inequality: the sleeve gets through early and crunches at z·|Δω|/2π, the pitch falling', () => {
+    const def = { ...base.def, chamfer: 50 };
+    expect(blockingMargin(base.def)).toBeGreaterThan(1.3);
+    expect(blockingMargin(def)).toBeLessThan(1);
+    const r = runSynchroLab({ ...base, def });
+    expect(Number.isNaN(r.starts.blocking)).toBe(true);
+    expect(r.starts.crunch).toBeGreaterThan(0);
+    let last = Infinity;
+    let heard = 0;
+    for (let i = 0; i < r.length; i++) {
+      if (!(r.crunchHz[i]! > 0)) continue;
+      heard++;
+      expect(r.crunchHz[i]!).toBeCloseTo(crunchHz(def, r.slip[i]!), 3);
+      expect(r.crunchHz[i]!).toBeCloseTo((def.dogTeeth * Math.abs(r.slip[i]!)) / (2 * Math.PI), 3);
+      expect(r.crunchHz[i]!).toBeLessThanOrEqual(last + 1e-3);
+      last = r.crunchHz[i]!;
+    }
+    expect(heard).toBeGreaterThan(100);
+    // It does go in once the knocks have brought the speeds together, later than a sound ring would.
+    expect(r.doneS).toBeGreaterThan(runSynchroLab(base).doneS);
+  });
+
+  it('three cones at the same force synchronise about 2.6 times as fast', () => {
+    const one = runSynchroLab({ ...base, spinLoss: { a: 0, b: 0 } });
+    const three = runSynchroLab({ ...base, spinLoss: { a: 0, b: 0 }, def: { ...base.def, cones: 3 } });
+    const ratio = blockingS(one) / blockingS(three);
+    expect(ratio).toBeGreaterThan(2.45);
+    expect(ratio).toBeLessThan(2.75);
+  });
+
+  describe('in the car, without the clutch', () => {
+    // The E30 in third at a light throttle, then the driver's own pedal (auto clutch off) left up for a shift.
+    function cruising() {
+      const cd = buildCarDrive('bmw-m3-e30');
+      const load = new VehicleLoad(vehicleLoadSpec(cd));
+      const sim = new EngineSim(synthConfig(buildEngine(engineById(carById('bmw-m3-e30')!.engine)!)).sim);
+      sim.attach(new LoadedCrank(cd.map, load));
+      const story = new DriveStory(cd, load, sim);
+      const h = 1 / 3000;
+      while (!story.shifts.some((s) => s.to === '3' && s.tLocked !== null) && story.time < 30) {
+        story.drive(h);
+        sim.step(h);
+      }
+      for (let i = 0; i < 1500; i++) {
+        story.drive(h);
+        sim.step(h);
+      }
+      load.command({ kind: 'vehicle', action: 'autoClutch', on: false });
+      sim.pedal = 0.15;
+      for (let i = 0; i < 3000; i++) sim.step(h);
+      return { load, sim, h };
+    }
+    function shift(gear: string, revMatch: boolean, pedal: number) {
+      const { load, sim, h } = cruising();
+      load.command({ kind: 'vehicle', action: 'revMatch', on: revMatch });
+      sim.pedal = pedal;
+      load.command({ kind: 'vehicle', action: 'gear', gear });
+      let heard = 0;
+      let inAt = Number.NaN;
+      for (let i = 0; i < 4500; i++) {
+        sim.step(h);
+        if (load.control.synchro.sound.crunchHz > 0) heard++;
+        if (Number.isNaN(inAt) && load.control.gearIn(load.vehicle.solver) === gear) inAt = i * h;
+      }
+      return { load, heard, inAt, gear: load.control.gearIn(load.vehicle.solver) };
+    }
+
+    it('the driver pushes harder only once the lever has stood longer than an ordinary synchronisation', () => {
+      // With the clutch open the cone matches the speeds within a reaction time: that shift runs at the nominal force.
+      const driver = new DriverSynchro();
+      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBe(600);
+      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBe(600);
+      for (let i = 0; i < 5; i++) driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1);
+      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBeGreaterThan(900);
+    });
+
+    it('a downshift without a blip crunches, and the driver gives up to neutral', () => {
+      const r = shift('2', false, 0);
+      expect(r.load.control.synchro.crunches).toBe(1);
+      expect(r.heard).toBeGreaterThan(100);
+      expect(r.gear).toBe('N');
+    }, 60_000);
+
+    it('the same downshift with the rev matching\'s blip goes in without a crunch', () => {
+      const r = shift('2', true, 0);
+      expect(r.load.control.synchro.crunches).toBe(0);
+      expect(r.gear).toBe('2');
+      expect(r.inAt).toBeLessThan(0.6);
+    }, 60_000);
+
+    it('an upshift with the foot off goes in as the engine slows; with the throttle held it crunches', () => {
+      const lifted = shift('4', false, 0);
+      expect(lifted.load.control.synchro.crunches).toBe(0);
+      expect(lifted.gear).toBe('4');
+      const held = shift('4', false, 1);
+      expect(held.load.control.synchro.crunches).toBe(1);
+      expect(held.gear).toBe('N');
+    }, 60_000);
+  });
+});
+
 describe('9. differentials', () => {
   const open = buildCarDrive('bmw-m3-e30', { differential: { kind: 'open' } });
   /**
@@ -645,6 +819,74 @@ describe('9. differentials', () => {
   it('the E30\'s plate differential splits the torque (1 + S)/(1 − S) = 1.67 with one wheel on ice', () => {
     const veh = iceRun(buildCarDrive('bmw-m3-e30'), 0, 4);
     expect(veh.bus.driveNm[RR]! / veh.bus.driveNm[RL]!).toBeCloseTo(1.25 / 0.75, 2);
+  });
+
+  // Stage K6a: the helical (Torsen), viscous and locked differentials on the same axle.
+  const withDiff = (differential: DifferentialDef) => buildCarDrive('bmw-m3-e30', { differential });
+
+  it('helical with a torque bias ratio of 3, one wheel on ice: the right wheel gets three times the left one\'s torque', () => {
+    const veh = iceRun(withDiff({ kind: 'helical', tbr: 3 }), 0, 4);
+    expect(veh.bus.driveNm[RR]! / veh.bus.driveNm[RL]!).toBeCloseTo(3, 1);
+    expect(veh.solver.state[elementIndex(veh.solver.core, LSD)]).toBe(SLIP);
+  });
+
+  it('a Torsen follows the same law as a helical one: T_f = k·|T_case|, k = (TBR − 1)/(TBR + 1)', () => {
+    expect(lockOfTbr(3)).toBeCloseTo(0.5, 12);
+    expect(lockOfTbr(1)).toBe(0);
+    const veh = iceRun(withDiff({ kind: 'torsen', tbr: 4 }), 0, 4);
+    expect(veh.bus.driveNm[RR]! / veh.bus.driveNm[RL]!).toBeCloseTo(4, 1);
+  });
+
+  it('a wheel in the air: helical without preload gives nothing (TBR × 0 = 0), with a preload preload/(1 − k)', () => {
+    expect(Math.abs(hoisted(withDiff({ kind: 'helical', tbr: 3 })).bus.driveNm[RR]!)).toBeLessThan(1);
+    const pre = hoisted(withDiff({ kind: 'helical', tbr: 3, preloadNm: 40 }));
+    expect(Math.abs(pre.bus.driveNm[RR]! / (40 / (1 - lockOfTbr(3))) - 1)).toBeLessThan(0.02);
+  });
+
+  it('viscous: the coupling between the side gears holds c·Δω, so the halfshafts differ by 2c·Δω, the wheel in the air spinning', () => {
+    const c = 15;
+    const veh = hoisted(withDiff({ kind: 'viscous', nmPerRadS: c }));
+    const b = veh.bus;
+    const dw = b.omega[RL]! - b.omega[RR]!;
+    expect(dw).toBeGreaterThan(10);
+    // The coupling's torque goes to one side gear and against the other, as a plate pack's does: the wheel in the air
+    // takes almost nothing, the one on the ground twice the coupling's torque.
+    expect(Math.abs(b.driveNm[RL]!)).toBeLessThan(1);
+    expect(Math.abs(b.driveNm[RR]! / (2 * c * dw) - 1)).toBeLessThan(0.03);
+    // On ice the same: the difference between the two halfshafts is twice the coupling's torque.
+    const ice = iceRun(withDiff({ kind: 'viscous', nmPerRadS: c }), 0, 4).bus;
+    expect(Math.abs((ice.driveNm[RR]! - ice.driveNm[RL]!) / (2 * c * (ice.omega[RL]! - ice.omega[RR]!)) - 1)).toBeLessThan(0.03);
+  });
+
+  it('locked: both wheels turn as one and the wheel on the ground takes everything the wheel in the air does not', () => {
+    const veh = hoisted(withDiff({ kind: 'locked' }));
+    const b = veh.bus;
+    expect(Math.abs(b.omega[RL]! - b.omega[RR]!)).toBeLessThan(1e-6);
+    expect(b.driveNm[RR]!).toBeGreaterThan(200);
+    expect(Math.abs(b.driveNm[RL]!)).toBeLessThan(0.02 * b.driveNm[RR]!);
+  });
+
+  it('a Haldex-type coupling is not an axle differential, and a bias ratio below 1 does not build', () => {
+    expect(() => withDiff({ kind: 'coupling', maxNm: 1000, lagS: 0.1, control: 'slip' })).toThrow(/centre/);
+    expect(() => withDiff({ kind: 'helical', tbr: 0.5 })).toThrow(/below 1/);
+  });
+
+  it('the Civic Type R\'s helical differential in its transaxle, front-left wheel on ice: the estimated bias ratio', () => {
+    const cd = buildCarDrive('civic-type-r-fk8');
+    expect(cd.axle.inBox).toBe(true);
+    const veh = heldEngine(cd, 2000);
+    const ch = chassisOf(veh);
+    ch.surfaceMu[FL] = SURFACE_MU.ice;
+    const clutch = elementIndex(veh.solver.core, CLUTCH);
+    while (veh.time < 4) {
+      veh.solver.command[clutch] = Math.min(1, veh.time / 1.5);
+      veh.step(H);
+    }
+    expect(veh.bus.driveNm[FR]! / veh.bus.driveNm[FL]!).toBeCloseTo(HELICAL_TBR_ESTIMATE, 1);
+    // The side gears turn about the gearbox's own output, the case: ω_case = (ω_l + ω_r)/2.
+    const s = veh.solver;
+    const [l, r, c] = [SIDE_LEFT, SIDE_RIGHT, cd.box.spec.output].map((id) => s.memberSpeed(memberIndex(s.core, id)));
+    expect(Math.abs(c! - (l! + r!) / 2)).toBeLessThan(1e-9 * Math.max(1, Math.abs(c!)));
   });
 });
 

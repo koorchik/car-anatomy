@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { calibrateRoadLoad, drives, epaForceN, K_EPA_LIST, type EpaRow } from '../scripts/calibrate-road-load.ts';
 import { CAR_LIST, carById, CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
+import { hybridCarById } from '../src/data/hybrid-cars.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
@@ -221,6 +222,7 @@ describe('road load', () => {
     'porsche-911-carrera-t-992': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: 'FE-992-MT-23', etwLb: 3750, A: 41.927, B: 0.58973, C: 0.015162 },
     'porsche-911-gt3-991-2': { list: '18tstcar-2018-10-24.xlsx', vehicle: 'FE-991IIGT3-MT-18', etwLb: 3625, A: 34.396, B: 0.43415, C: 0.016303 },
     'subaru-wrx-sti-va': { list: '15tstcar.csv', vehicle: 'FBE-UG74', etwLb: 3750, A: 41, B: 0.5674, C: 0.01874 },
+    'toyota-gr-supra-a90': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: 'W047372', etwLb: 3750, A: 46.2, B: 0, C: 0.01991 },
     'toyota-prius-xw30': { list: '10tstcar.csv', vehicle: '10-ZW1H', etwLb: 3375, A: 20.234, B: 0.01993, C: 0.01874 },
   };
 
@@ -530,12 +532,13 @@ describe('gearbox links', () => {
     '%s names a gearbox of its own, and its drive car names the same one',
     (_id, car) => {
       expect(gearboxById(car.gearbox!)?.car).toBe(car.id);
-      expect(DRIVE_CARS[car.id]?.gearbox).toBe(car.gearbox);
+      // A power-split car has no clutch and so no DriveCar: its hybrid record names the box (stage K15b).
+      expect(DRIVE_CARS[car.id]?.gearbox ?? hybridCarById(car.id)?.gearbox).toBe(car.gearbox);
     },
   );
 
   it("the drive car of every linked car has its driven axle's inner joints, a transaxle its final drive", () => {
-    for (const car of CAR_LIST.filter((c) => c.gearbox !== null)) {
+    for (const car of CAR_LIST.filter((c) => c.gearbox !== null && !hybridCarById(c.id))) {
       const drive = DRIVE_CARS[car.id]!;
       const axle = car.drive === 'fwd' ? 'front' : 'rear';
       expect(drive.driveline.diffOutputs[axle], car.id).toBeDefined();

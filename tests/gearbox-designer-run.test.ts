@@ -1,10 +1,11 @@
 // The gearbox designer's "Drive" (gearbox plan, stage 10): the whole core drives the design, and its standing start
-// lands within 3 % of the panel's quasi-static figure. The rear-engined 911 is left out: in first gear it is held by
-// its tyres, and the scripted driver of runs.ts lets the rear wheels hop there (open issue of stage K10).
+// lands within 3 % of the panel's quasi-static figure. The rear-engined 911 is in since stage K6a: the scripted driver of
+// runs.ts felt the rear wheels swinging on their halfshafts without a lag and shook its clutch shut in first gear.
 import { describe, expect, it } from 'vitest';
 import { resolveGearboxDesign } from '../src/gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../src/gearbox-designer/design.ts';
-import { designCarDrive, designRun, runDifferential } from '../src/gearbox-designer/drive-run.ts';
+import { designCarDrive, designRun } from '../src/gearbox-designer/drive-run.ts';
+import { lockOfTbr } from '../src/drivetrain/final-drive.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { catalogueGearboxPresets } from '../src/gearbox-designer/presets.ts';
@@ -17,6 +18,7 @@ const cases = [
   ['the starting design with a longer first', editGearboxDesign(own, { firstRatio: 3 })],
   ['the E30 copy', copies.find((c) => c.id === 'manual-rwd')!.design],
   ['the Civic copy (a front-wheel-drive transaxle)', copies.find((c) => c.id === 'manual-transaxle')!.design],
+  ['the 911 copy (a rear-engined transaxle held by its tyres in first)', copies.find((c) => c.id === 'manual-transaxle/porsche-911-carrera-t-992')!.design],
 ] as const;
 
 describe('«Проїхати»: the whole core against the panel', () => {
@@ -60,7 +62,10 @@ describe('«Проїхати»: the whole core against the panel', () => {
     }
   });
 
-  it('drives a helical differential as the plate one of the same torque split', () => {
-    expect(runDifferential({ ...own, diff: 'helical', tbr: 3 })).toEqual({ kind: 'plate', lockDrive: 0.5, lockCoast: 0.5, preloadNm: 0 });
+  it('drives a helical differential by the core\'s own helical law (stage K6a), with the design\'s bias ratio', () => {
+    const cd = designCarDrive({ ...own, diff: 'helical', tbr: 3 });
+    expect(cd.axle.differential).toEqual({ kind: 'helical', tbr: 3, preloadNm: 0 });
+    expect(cd.core.diffs.drive[0]).toBeCloseTo(lockOfTbr(3), 12);
+    expect(cd.core.diffs.coast[0]).toBeCloseTo(lockOfTbr(3), 12);
   });
 });

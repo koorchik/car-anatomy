@@ -11,7 +11,7 @@
 // road. Scene = (y, z, x)·10. An axle view's origin is on the road under the middle of that axle; the chassis's is under
 // the centre of mass, as ChassisModel's.
 //
-// A SceneModel<RollState>; the axles are any AxleModel. The roll centre lines need the axle's travels-to-numbers of the
+// A SceneModel<RollState>; the axles are any AxleModel: two corners, or a solid axle (stage P6b). The roll centre lines need the axle's travels-to-numbers of the
 // simulation (ChassisAxle.sample), so they work on any axle; the instant centres only on an axle of corners.
 
 import * as THREE from 'three';
@@ -24,7 +24,9 @@ import { newWheelSample, type WheelSample } from '../../suspension/chassis-axle.
 import type { CarChassis } from '../../suspension/car-chassis.ts';
 import { rollCentre, type RollState } from '../../suspension/roll.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
+import type { AxleSpec } from '../../suspension/spec.ts';
 import { axleFrame, IndependentAxleModel, type AxleFrame, type AxleModel } from './axle-model.ts';
+import { SolidAxleModel, type SolidAxleModelOptions } from './solid-axle-model.ts';
 import { bodySection, sectionTopM } from './body-section.ts';
 import { ChassisModel } from './chassis-model.ts';
 import { spacedKey } from './corner-model.ts';
@@ -41,11 +43,18 @@ export interface RollAxle {
   antiRollBar: boolean;
 }
 
+/** A solid axle of the car (a live axle or a de Dion tube), drawn whole; its tyre's free radius and width, m. */
+export interface RollSolidAxle {
+  which: 'front' | 'rear';
+  solid: Omit<SolidAxleModelOptions, 'which'>;
+  tyre: { freeRadiusM: number; widthM: number };
+}
+
 export interface RollModelOptions {
   view: RollView;
   /** The chassis the simulation runs: corner positions, static loads and the axles' numbers. */
   chassis: Chassis;
-  axles: readonly [RollAxle, RollAxle];
+  axles: readonly [RollAxle | RollSolidAxle, RollAxle | RollSolidAxle];
   /** A real car's chassis from P7-geom: the whole-chassis view then has its glass shell. */
   shell?: CarChassis | null;
 }
@@ -112,7 +121,9 @@ export class RollModel implements SceneModel<RollState> {
     this.chassis = chassis;
     this.view = view;
     const shown: Array<0 | 1> = view === 'front' ? [0] : view === 'rear' ? [1] : [0, 1];
-    const models = options.axles.map((a) => new IndependentAxleModel({ which: a.which, corner: a.corner, antiRollBar: a.antiRollBar, barStripe: true }));
+    const models = options.axles.map((a): AxleModel =>
+      'solid' in a ? new SolidAxleModel({ ...a.solid, which: a.which }) : new IndependentAxleModel({ which: a.which, corner: a.corner, antiRollBar: a.antiRollBar, barStripe: true }),
+    );
     const shell = view === 'car' ? (options.shell ?? null) : null;
     this.chassisModel = shell ? new ChassisModel(shell, { axles: { front: models[0]!, rear: models[1]! } }) : null;
     if (this.chassisModel) this.body.add(this.chassisModel.group);
@@ -120,8 +131,9 @@ export class RollModel implements SceneModel<RollState> {
     const color = new THREE.Color();
     for (const k of shown) {
       const model = models[k]!;
-      const spec = options.axles[k]!.corner.axle.spec;
-      const tyre = options.axles[k]!.corner.tyre;
+      const shownAxle = options.axles[k]!;
+      const spec = ('solid' in shownAxle ? shownAxle.solid.spec : shownAxle.corner.axle.spec) as AxleSpec;
+      const tyre = 'solid' in shownAxle ? shownAxle.tyre : shownAxle.corner.tyre;
       const holder = new THREE.Group();
       // In the chassis view each axle sits on its axle line (ChassisModel puts its own there already).
       const xScene = view === 'car' ? (this.chassisModel ? model.group.position.z : chassis.axleX[k] * 10) : 0;
@@ -269,6 +281,7 @@ export class RollModel implements SceneModel<RollState> {
     const L = this.sL;
     const R = this.sR;
     axle.sample(qL, qR, L, R);
+    // On a beam each wheel's force line takes the other wheel's slope too (rollCentre).
     const rc = rollCentre(L, R, this.rcOut);
     const out = this.rollCentres[n]!;
     const rcOn = !!rc && Math.abs(rc.y) < IC_FAR_M;

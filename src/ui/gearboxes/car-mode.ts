@@ -23,6 +23,7 @@ import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { LayshaftDesc } from '../../drivetrain/layouts/layshaft.ts';
+import type { TransaxleDesc } from '../../drivetrain/layouts/transaxle.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -31,8 +32,10 @@ import type { DynoRuns } from '../dyno/dyno-panel.ts';
 import type { CarDemo, CarDemoStep, DemoControls, DemoView } from './car-demos.ts';
 import { carReadings, type ClutchState } from './car-readings.ts';
 import { DrivePanel, gradeRad, type DriveSettings } from './drive-panel.ts';
+import { dmfDemo } from './dmf-demo.ts';
 import { Gate, gateLayout } from './gate.ts';
 import { DYNO_RUNS_KEY, shiftHint } from './traction.ts';
+import type { TableDesc } from './table-layouts.ts';
 import { WheelRoad, wheelSlip } from './wheel-road.ts';
 
 /** The brake key eases the pedal toward this far, of floored [estimate: a firm stop that does not lock dry tyres]. */
@@ -58,17 +61,21 @@ const CLUTCH_TEXT: Record<ClutchState, () => string> = {
 
 /**
  * The records of a page's car with the box and the final drive the panel has set: the car drives what the visitor sees
- * on the table. The engine's torque map is the catalogue's, as on the dyno.
+ * on the table. The engine's torque map is the catalogue's, as on the dyno. A transaxle (stage K6a) holds its final
+ * drive in its own description, so the axle's figure is the layshaft box's only.
  */
-export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: LayshaftDesc, finalDrive: number): CarDriveRecords {
+export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: TableDesc, finalDrive: number): CarDriveRecords {
   const car = carById(carId);
   const drive = driveCarById(carId);
   const engine = car && engineById(car.engine);
   if (!car || !drive || !engine) throw new Error(`${carId}: the car mode needs the car, its drive record and its engine`);
+  const kind = gearbox.layout.kind;
+  if (kind !== 'layshaft' && kind !== 'transaxle') throw new Error(`${carId}: the car mode drives a layshaft box or a transaxle, not a ${kind} one`);
+  const layout: GearboxRecord['layout'] = kind === 'transaxle' ? { kind, desc: desc as TransaxleDesc } : { kind, desc: desc as LayshaftDesc };
   return {
     car,
-    drive: { ...drive, finalDrive: { ...drive.finalDrive, ratio: finalDrive } },
-    gearbox: { ...gearbox, layout: { kind: 'layshaft', desc } },
+    drive: layout.kind === 'layshaft' ? { ...drive, finalDrive: { ...drive.finalDrive, ratio: finalDrive } } : drive,
+    gearbox: { ...gearbox, layout },
     map: catalogueTorqueMap(engine),
   };
 }
@@ -78,6 +85,8 @@ export class CarMode {
   private readonly drive: () => Drive;
   readonly inset: WheelRoad;
   private cd: CarDrive | null = null;
+  /** The car last on the crank: its helpers stay as the visitor left them until another car comes. */
+  private lastCar = '';
   private pose: DrivePose | null = null;
   /** The driven wheel the inset shows. */
   private wheel = 2;
@@ -87,6 +96,8 @@ export class CarMode {
   private brakeKeyValue = 0;
   private brakeSent = -1;
   private shown = { kmh: '', gear: '', speed: '', clutch: '', disc: '', hint: '' };
+  /** The synchroniser's crunches the hint has told of (stage K4). */
+  private crunchesSeen = 0;
   /** The clutch pedal: from the pointer, from the key (held, and where it has got to), and what was last sent. */
   private clutchPointer: number | null = null;
   private clutchKey = false;
@@ -248,6 +259,12 @@ export class CarMode {
     return step;
   }
 
+  /** Demonstration 16's first half for the car on the crank (dmf-demo.ts): in this chunk, with the drivetrain model. */
+  dmfDemo(): CarDemo {
+    if (!this.cd) throw new Error('the dual-mass flywheel demonstration needs the car on the crank');
+    return dmfDemo(this.cd);
+  }
+
   /** The demonstration lets go of the pedals; the car stays as it is. */
   stopDemo(): void {
     if (!this.demo) return;
@@ -305,7 +322,11 @@ export class CarMode {
     this.note = null;
     this.stopAsked = false;
     this.wasRunning = drive.snapshot().state === 'running';
-    this.gate.setLayout(gateLayout(records.gearbox.layout.kind === 'layshaft' ? records.gearbox.layout.desc.sleeves : []));
+    const layout = records.gearbox.layout;
+    this.gate.setLayout(layout.kind === 'layshaft' ? gateLayout(layout.desc.sleeves) : layout.kind === 'transaxle' ? gateLayout(layout.desc.sleeves, 'front') : gateLayout([]));
+    // Another car brings its own helpers: rev matching starts on where the maker fits it (the Civic's Rev-Match).
+    if (cd.car.id !== this.lastCar) this.panel.set({ revMatch: cd.drive.revMatch ?? false });
+    this.lastCar = cd.car.id;
     this.panel.enter(cd);
     // The car is new on the crank, standing in neutral: the visitor's helpers and road go on it.
     this.applySettings(this.panel.settings);
@@ -431,6 +452,9 @@ export class CarMode {
     if (running) this.stopAsked = false;
     this.wasRunning = running;
     this.stalledFor = Math.max(0, this.stalledFor - dt);
+    const crunches = snap.vehicle?.crunches ?? 0;
+    if (crunches > this.crunchesSeen) this.say(t('Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.'), 5);
+    this.crunchesSeen = crunches;
     if (this.note && (this.note.left -= dt) <= 0) this.note = null;
     let text = '';
     if (this.note) text = this.note.text;
