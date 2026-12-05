@@ -100,6 +100,9 @@ const PROPSHAFT_REACH_M = 0.04;
 /** The parts of a rear axle's propshaft (axle-model.ts), from the gearbox's flange to the pinion's. */
 const PROPSHAFT_PARTS: ReadonlySet<string> = new Set(['gbx-axle-flex-disc', 'gbx-axle-prop-front', 'gbx-axle-centre-bearing', 'gbx-axle-ujoint', 'gbx-axle-prop-rear']);
 
+/** The gears of a separate rear axle (axle-model.ts): the crown wheel and the pinion. */
+const AXLE_GEARS: ReadonlySet<string> = new Set(['gbx-axle-crown', 'gbx-axle-pinion']);
+
 /** Systems whose models tint themselves (setHighlight): each is a whole model. The others are tinted part by part. */
 const MODEL_TINTED: readonly CarSystem[] = ['engine', 'exhaust', 'cooling', 'air', 'fuel', 'body'];
 
@@ -536,7 +539,9 @@ export class CarAssembly implements SceneModel<CarFrame> {
    * nothing), the instanced arms and bushes the halfshafts' system also holds (their other instances would draw too),
    * and with `light` (a phone, on the plan's 250 draws and 300 thousand triangles, which the overview's car nearly
    * fills) all but the halfshafts themselves: a transaxle (the 911) draws its shafts twice, the box's stubs and the
-   * axle's, each with its joints, and those joints alone would take the phone past its draws.
+   * axle's, each with its joints, and those joints alone would take the phone past its draws. A separate rear axle
+   * (the E30's) has no meshPower, so on a phone its crown wheel and pinion glow here with the halfshafts and the
+   * propshaft: the lift's caption names the final drive among the glowing parts.
    */
   glowPower(on: boolean, light = false): void {
     this.powerGlow?.dispose();
@@ -545,15 +550,15 @@ export class CarAssembly implements SceneModel<CarFrame> {
     const axle = this.car.drive === 'rwd' ? 'rear' : 'front';
     const driven = (key: string): boolean => this.car.drive === 'awd' || key.startsWith(`susp.${axle}.`) || key.startsWith('gbx-');
     const keyOf = (p: SystemPart): string => (p.mesh.userData.part as string | undefined) ?? '';
-    const skip = (key: string): boolean =>
-      key === 'gbx-final-drive' || /\.tyre$/.test(key) || (light && /cv-/.test(key));
+    const skip = (key: string, system: CarSystem): boolean =>
+      key === 'gbx-final-drive' || /\.tyre$/.test(key) || (light && (/cv-/.test(key) || (system === 'final-drive' && !AXLE_GEARS.has(key))));
     const parts: SystemPart[] = [];
-    const systems: CarSystem[] = light ? ['halfshafts'] : ['final-drive', 'halfshafts', 'wheels'];
+    const systems: CarSystem[] = light ? ['halfshafts', 'final-drive'] : ['final-drive', 'halfshafts', 'wheels'];
     for (const system of systems) {
       for (const part of this.systemParts.get(system) ?? []) {
         if (part.instances || (part.mesh as THREE.InstancedMesh).isInstancedMesh) continue;
         const key = keyOf(part);
-        if (driven(key) && !skip(key) && part.mesh.layers.isEnabled(0)) parts.push(part);
+        if (driven(key) && !skip(key, system) && part.mesh.layers.isEnabled(0)) parts.push(part);
       }
     }
     if (parts.length) this.powerGlow = new HighlightOverlay(parts, POWER);

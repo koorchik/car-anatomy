@@ -140,6 +140,15 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     expect(desk.meshes + rig.meshCount + desk.casters + 1).toBeLessThanOrEqual(BUDGET.callsWithShadows);
     car.glowPower(true, true);
     expect(frameCount(car.group).meshes + rig.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
+    // A separate rear axle has no meshPower: on a phone its crown wheel and pinion glow by the overlay, with the
+    // propshaft, as the lift's caption says.
+    if (car.axleModel) {
+      const glowing = new Set<string>();
+      car.axleModel.group.traverse((o) => {
+        if (o.userData.noFit && o.parent) glowing.add(keyOf(o.parent) ?? '');
+      });
+      for (const key of ['gbx-axle-crown', 'gbx-axle-pinion', 'gbx-axle-prop-front', 'gbx-axle-prop-rear']) expect(glowing, key).toContain(key);
+    }
     car.glowPower(false);
     rig.dispose();
   });
