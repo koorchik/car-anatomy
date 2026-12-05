@@ -174,7 +174,9 @@ export class GearVoice {
     const s2 = Math.sin(COAST_PHASE[0] * this.coast);
     const c3 = Math.cos(COAST_PHASE[1] * this.coast);
     const s3 = Math.sin(COAST_PHASE[1] * this.coast);
-    const [a1, a2, a3] = WHINE_HARMONICS;
+    const a1 = WHINE_HARMONICS[0];
+    const a2 = WHINE_HARMONICS[1];
+    const a3 = WHINE_HARMONICS[2];
     const nyquist = 0.45 * fs;
     let sum = 0;
     let any = false;
@@ -206,7 +208,8 @@ export class GearVoice {
       sum += tone * (1 + WHINE_MODULATION * Math.cos(TAU * q)) * level;
     }
     let y = sum * flank;
-    for (const mode of this.caseModes) y = mode.process(y);
+    const modes = this.caseModes;
+    for (let m = 0; m < modes.length; m++) y = modes[m]!.process(y);
     if (!any && Math.abs(y) < 1e-7) this.whineAwake = false;
     return y;
   }
