@@ -24,8 +24,9 @@ import {
   withAntiDive, type PitchState,
 } from '../../suspension/pitch.ts';
 import { isDriven, type ChassisDesign } from '../../suspension-designer/design.ts';
+import { TYPICAL_FINAL_DRIVE } from '../../suspension/templates/typical-chassis.ts';
 import type { PageCar } from '../../suspension-designer/page-cars.ts';
-import { canInboardRear, liveRear, pitchCamaro, withRearBrakes } from '../../suspension-designer/pitch-cars.ts';
+import { canInboardRear, hasPropshaft, liveRear, ownInboardRear, pitchCamaro, withRearBrakes } from '../../suspension-designer/pitch-cars.ts';
 import { inertiaSource, rollChassis, rollDesignOf, rollSpec } from '../../suspension-designer/roll-cars.ts';
 import { pageName, type PageChoice } from './pages.ts';
 import { PitchChart, type PitchSeries } from './pitch-chart.ts';
@@ -56,6 +57,13 @@ const VIEWS: readonly PitchView[] = ['side', 'rear'];
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const viewLabel = (v: PitchView): string => ({ side: t('Збоку'), rear: t('Ззаду') })[v];
 const antiLabel = (a: AntiChoice): string => (a === 'car' ? t('Як в авто') : `${a} %`);
+
+/** Whether the shown state is as good as the target: well under a pixel and a newton. */
+function closeStates(a: PitchState, b: PitchState): boolean {
+  if (Math.abs(a.pitch - b.pitch) > 1e-6 || Math.abs(a.roll - b.roll) > 1e-6 || Math.abs(a.z - b.z) > 1e-6 || Math.abs(a.ax - b.ax) > 1e-4) return false;
+  for (let i = 0; i < 4; i++) if (Math.abs(a.fz[i]! - b.fz[i]!) > 0.05 || Math.abs(a.travel[i]! - b.travel[i]!) > 1e-6) return false;
+  return true;
+}
 
 /** The live-axle page's Mustang, the start's live axle. */
 function mustang(): PageCar | null {
@@ -142,6 +150,8 @@ interface Built {
   ownAnti: AntiGeometry;
   limits: { brake: number; drive: number };
   sim: ChassisSim;
+  /** Whether a propshaft runs along the car (pitch-cars.ts, hasPropshaft): the torque of steps 6 and 7. */
+  propshaft: boolean;
   /** The same car with no anti-dive, for the caption of step 3. */
   none: Chassis;
   noneSim: ChassisSim;
@@ -155,7 +165,8 @@ export class PitchScene {
   private choice: PageChoice | null = null;
   private car: CarPick = 'page';
   private anti: AntiChoice = 'car';
-  private inboard = false;
+  /** The rear brakes by the differential; null: as on the car (the Alfa Romeo 75 has them there). */
+  private inboard: boolean | null = null;
   private pedal = 0;
   private view: PitchView = 'side';
   private built: Built | null = null;
@@ -168,6 +179,8 @@ export class PitchScene {
   private readonly none = newPitchState();
   private dirty = true;
   private targetDirty = true;
+  /** The shown state has reached the target: the model, the chart and the numbers stand still until it moves. */
+  private settled = false;
   private active = false;
   private writeAge = Infinity;
   private shownShaft = '';
@@ -197,7 +210,7 @@ export class PitchScene {
     this.choice = choice;
     this.car = 'page';
     this.anti = 'car';
-    this.inboard = false;
+    this.inboard = null;
     this.pedal = 0;
     this.dirty = true;
   }
@@ -224,7 +237,7 @@ export class PitchScene {
   }
 
   /** For checks in the browser console. */
-  get debug(): { target: PitchState; shown: PitchState; built: Built | null; car: CarPick; anti: AntiChoice; inboard: boolean; pedal: number; view: PitchView } {
+  get debug(): { target: PitchState; shown: PitchState; built: Built | null; car: CarPick; anti: AntiChoice; inboard: boolean | null; pedal: number; view: PitchView } {
     return { target: this.target, shown: this.shown, built: this.built, car: this.car, anti: this.anti, inboard: this.inboard, pedal: this.pedal, view: this.view };
   }
 
@@ -250,7 +263,7 @@ export class PitchScene {
     if (car === this.car) return;
     this.car = car;
     this.anti = 'car';
-    this.inboard = false;
+    this.inboard = null;
     this.dirty = true;
   }
 
@@ -278,23 +291,26 @@ export class PitchScene {
   }
 
   /** The design and record id of the car picked, before the rear brakes move. */
-  private base(): { design: ChassisDesign; carId: string | null; name: string } {
+  private base(): { design: ChassisDesign; carId: string | null; name: string; propshaft: boolean } {
     const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
     if (this.car === 'mustang') {
       const m = mustang();
-      if (m) return { design: m.design, carId: m.link.car, name: m.link.name };
+      if (m) return { design: m.design, carId: m.link.car, name: m.link.name, propshaft: true };
     }
-    if (this.car === 'camaro') return { design: pitchCamaro(), carId: null, name: CAMARO_NAME };
+    if (this.car === 'camaro') return { design: pitchCamaro(), carId: null, name: CAMARO_NAME, propshaft: true };
+    const design = rollDesignOf(choice.page, choice.car);
+    const carId = choice.car ? choice.car.link.car : null;
     return {
-      design: rollDesignOf(choice.page, choice.car),
-      carId: choice.car ? choice.car.link.car : null,
+      design,
+      carId,
       name: choice.car ? choice.car.link.name : pageName(choice.page.id),
+      propshaft: hasPropshaft(design, carId, choice.car ? null : choice.page.id),
     };
   }
 
   /** Builds (or finds) a car with its anti-dive and everything the scene reads from it. */
-  private build(design: ChassisDesign, carId: string | null, anti: AntiChoice): Built {
-    const key = JSON.stringify([carId, design, anti]);
+  private build(design: ChassisDesign, carId: string | null, anti: AntiChoice, propshaft: boolean): Built {
+    const key = JSON.stringify([carId, design, anti, propshaft]);
     const hit = this.cache.get(key);
     if (hit) return hit;
     const own = rollChassis(rollSpec(design, carId));
@@ -310,7 +326,7 @@ export class PitchScene {
       if (Math.abs(anti0 - ref) < 1) continue;
       sweeps.push({ sweep: new PitchSweep(ref === 0 ? none : withAntiDive(own, ref), limits), label: t('анти-клювання {pct} %', { pct: String(ref) }), color: ref === 0 ? '#9aa4a8' : '#ece6d6', faint: true });
     }
-    const built: Built = { key, design, carId, own, chassis, anti: antiGeometry(chassis), ownAnti, limits, sim, none, noneSim: new ChassisSim(none), sweeps };
+    const built: Built = { key, design, carId, own, chassis, anti: antiGeometry(chassis), ownAnti, limits, sim, propshaft, none, noneSim: new ChassisSim(none), sweeps };
     if (this.cache.size > 12) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(key, built);
     return built;
@@ -325,9 +341,10 @@ export class PitchScene {
   private apply(): void {
     this.dirty = false;
     const base = this.base();
-    if (!canInboardRear(base.design)) this.inboard = false;
+    const canInboard = canInboardRear(base.design);
+    if (this.inboard === null || !canInboard) this.inboard = ownInboardRear(base.design);
     const design = withRearBrakes(base.design, this.inboard);
-    const built = this.build(design, base.carId, this.anti);
+    const built = this.build(design, base.carId, this.anti, base.propshaft);
     this.built = built;
     const modelKey = JSON.stringify([base.carId, this.car, this.choice?.page.id, this.anti, this.inboard]);
     if (modelKey !== this.modelKey || !this.model) {
@@ -350,8 +367,8 @@ export class PitchScene {
     this.$('susp-pitch-anti-value').textContent = `${fmt(Math.round(built.anti.braking[0]), 0)} %`;
     const inboard = this.$<HTMLInputElement>('susp-pitch-inboard');
     inboard.checked = this.inboard;
-    inboard.disabled = !canInboardRear(base.design);
-    this.$('susp-pitch-inboard-line').textContent = canInboardRear(base.design) ? this.inboardLine(base.design, base.carId) : t('Задня вісь не ведуча: диференціала, біля якого стояли б гальма, немає.');
+    inboard.disabled = !canInboard;
+    this.$('susp-pitch-inboard-line').textContent = canInboard ? this.inboardLine(base.design, base.carId, base.propshaft) : t('Задня вісь не ведуча: диференціала, біля якого стояли б гальма, немає.');
     this.$('susp-pitch-car-line').textContent = this.carLine(base, built);
     this.startText = null;
     this.$('susp-pitch-start').textContent = this.car !== 'page' || base.carId === MUSTANG_ID ? this.startComparison() : '';
@@ -360,21 +377,29 @@ export class PitchScene {
   }
 
   /** What car this is, in one line. */
-  private carLine(base: { carId: string | null; name: string; design: ChassisDesign }, b: Built): string {
+  private carLine(base: { carId: string | null; name: string; design: ChassisDesign; propshaft: boolean }, b: Built): string {
     const who = this.car === 'camaro'
       ? t('Chevrolet Camaro SS (2016–2024): маса, розподіл ваги, база, колії й шини з даних авто; спереду стійки, ззаду незалежна п’ятиважільна підвіска на типовій геометрії, пружини й стабілізатори типові.')
       : base.carId
         ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: base.name })
         : t('Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.', { page: base.name });
-    const brakes = t('Частка гальм спереду 70 % (оцінка; виробники її не публікують).');
-    return `${who} ${brakes} ${inertiaNote(inertiaSource(b.own.spec))}`;
+    const brakes = t('Частка гальм спереду {pct} % (оцінка; виробники її не публікують).', { pct: fmt(Math.round(b.own.spec.longitudinal.brakeFront * 100), 0) });
+    // The propshaft's torque is the drive force over the final drive: say where its ratio comes from.
+    const ratio = !base.propshaft
+      ? ''
+      : this.car === 'camaro'
+        ? t('Головна передача {ratio}, як в авто, яке випробовувала EPA.', { ratio: fmt(base.design.finalDrive, 2) })
+        : base.design.finalDrive === TYPICAL_FINAL_DRIVE
+          ? t('Головна передача {ratio} — типова оцінка, від неї залежить момент карданного вала.', { ratio: fmt(base.design.finalDrive, 2) })
+          : '';
+    return [who, brakes, ratio, inertiaNote(inertiaSource(b.own.spec))].filter(Boolean).join(' ');
   }
 
   /** Step 4's caption: the rear anti-lift with the brakes in the wheels and by the differential. */
-  private inboardLine(design: ChassisDesign, carId: string | null): string {
-    const out = this.build(withRearBrakes(design, false), carId, this.anti);
-    const inb = this.build(withRearBrakes(design, true), carId, this.anti);
-    return inboardCaption({ live: liveRear(design), inboard: this.inboard, outboardPct: out.anti.braking[1], inboardPct: inb.anti.braking[1] });
+  private inboardLine(design: ChassisDesign, carId: string | null, propshaft: boolean): string {
+    const out = this.build(withRearBrakes(design, false), carId, this.anti, propshaft);
+    const inb = this.build(withRearBrakes(design, true), carId, this.anti, propshaft);
+    return inboardCaption({ live: liveRear(design), inboard: !!this.inboard, outboardPct: out.anti.braking[1], inboardPct: inb.anti.braking[1] });
   }
 
   /** The start's comparison of the Mustang and the Camaro at START_G (steps 6 and 7), built once. */
@@ -383,7 +408,7 @@ export class PitchScene {
     const m = mustang();
     if (!m) return (this.startText = '');
     const split = (design: ChassisDesign, carId: string | null): number => {
-      const b = this.build(design, carId, 'car');
+      const b = this.build(design, carId, 'car', true);
       const s = steadyPitch(b.chassis, START_G * G, b.sim);
       return s ? rearSplitN(s) : Number.NaN;
     };
@@ -431,19 +456,26 @@ export class PitchScene {
     if (this.targetDirty) {
       this.targetDirty = false;
       const ax = this.axOf(b);
-      if (!steadyPitch(b.chassis, ax, b.sim, this.target)) copyPitchState(this.shown, this.target);
-      if (!steadyPitch(b.none, ax, b.noneSim, this.none)) copyPitchState(this.target, this.none);
+      if (!steadyPitch(b.chassis, ax, b.sim, this.target, b.propshaft)) copyPitchState(this.shown, this.target);
+      if (!steadyPitch(b.none, ax, b.noneSim, this.none, b.propshaft)) copyPitchState(this.target, this.none);
       this.writeAge = Infinity;
+      this.settled = false;
     }
-    // A frozen page shows where the body settles.
-    easePitchState(this.shown, this.target, this.host.frozen() ? 1 : 1 - Math.exp(-step / EASE_S));
     this.host.clock(null);
-    this.model.update(this.shown);
-    this.chart.draw(this.shown.ax);
-    this.writeAge += dt;
-    if (this.writeAge >= WRITE_EVERY_S) {
-      this.writeAge = 0;
-      this.write();
+    if (!this.settled) {
+      // A frozen page shows where the body settles.
+      easePitchState(this.shown, this.target, this.host.frozen() ? 1 : 1 - Math.exp(-step / EASE_S));
+      if (closeStates(this.shown, this.target)) {
+        copyPitchState(this.target, this.shown);
+        this.settled = true;
+      }
+      this.model.update(this.shown);
+      this.chart.draw(this.shown.ax);
+      this.writeAge += dt;
+      if (this.writeAge >= WRITE_EVERY_S || this.settled) {
+        this.writeAge = 0;
+        this.write();
+      }
     }
     this.advanceSweeps();
   }
@@ -479,7 +511,7 @@ export class PitchScene {
       ax < -0.005 * G
         ? antiCaption({ pct: b.anti.braking[0], pitch: s.pitch, pitchNone: this.none.pitch, transferN: s.transferN, transferNoneN: this.none.transferN })
         : t('Анти-клювання діє на гальмах: натисніть гальмо, щоб побачити, що воно змінює тангаж, а перенесення ваги ні.');
-    const shaft = shaftCaption(s);
+    const shaft = shaftCaption(s, !b.propshaft && spec.rear.axle.driven && !spec.front.axle.driven);
     const el = this.$('susp-pitch-shaft');
     if (el.textContent !== shaft) el.textContent = shaft;
     // A live axle's unloaded wheel is the alarm; the independent rear's cancelling torque is not.

@@ -99,9 +99,16 @@ export function inboardCaption(a: { live: boolean; inboard: boolean; outboardPct
     : t('Гальма в колесах тримаються кулаком, тож їхня сила йде від плями контакту: анти-підйом ззаду {now} %. Біля диференціала було б {other} %.', { now: pct(a.outboardPct), other: pct(a.inboardPct) });
 }
 
-/** Steps 6 and 7: what the propshaft's torque does to the rear wheels of the car shown, under drive. */
-export function shaftCaption(s: PitchState): string {
-  if (s.ax <= 0.005 * G || s.shaftNm <= 1) return '';
+/** Steps 6 and 7: what the propshaft's torque does to the rear wheels of the car shown, under drive. `noShaft`: a
+ *  rear-driven car with its engine by the driven axle, where no shaft runs along the car. */
+export function shaftCaption(s: PitchState, noShaft = false): string {
+  if (s.ax <= 0.005 * G) return '';
+  if (noShaft) {
+    return t('Двигун стоїть біля ведучих коліс, карданного вала вздовж авто немає: двигун і головна передача в одному агрегаті на кузові, і їхні реакції гасять одна одну там само. Ліве й праве заднє колесо навантажені однаково (різниця {n} Н).', {
+      n: fmt(Math.abs(rearSplitN(s)), 0),
+    });
+  }
+  if (s.shaftNm <= 1) return '';
   const split = rearSplitN(s);
   if (s.shaftOnAxle) {
     return t('Двигун крутить кардан за годинниковою стрілкою, якщо дивитися спереду. Його реакція ({nm} Н·м) кренить кузов в один бік, а шестерня головної передачі крутить балку моста в інший: праве заднє колесо легше за ліве на {n} Н. На мосту момент іде в балку.', {

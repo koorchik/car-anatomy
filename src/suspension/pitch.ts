@@ -40,8 +40,9 @@ export interface PitchState {
   unsprung: Float64Array;
   /** The front axle's load over its static load (positive in braking). */
   transferN: number;
-  /** Torque in the propshaft of a rear-driven car with its engine in front (Σ F_drive·r / i), N·m; 0 otherwise. Where
-   *  it reacts: on the axle's beam when the differential sits on a live axle, inside the body when it sits on the body. */
+  /** Torque in the propshaft of a rear-driven car with its engine in front (Σ F_drive·r / i), N·m; 0 otherwise, and 0
+   *  when the caller says the car has no propshaft (its engine by the driven axle). Where it reacts: on the axle's beam
+   *  when the differential sits on a live axle, inside the body when it sits on the body. */
   shaftNm: number;
   shaftOnAxle: boolean;
   /** The tyres could not make these forces: they stand at their limits. */
@@ -88,18 +89,26 @@ export function easePitchState(out: PitchState, to: PitchState, w: number): Pitc
 }
 
 /** The torque in the propshaft from the drive forces, and whether a live axle takes its reaction (see PitchState). */
-function shaftOf(chassis: Chassis, driveN: ArrayLike<number>): { nm: number; onAxle: boolean } {
+function shaftOf(chassis: Chassis, driveN: ArrayLike<number>, propshaft: boolean): { nm: number; onAxle: boolean } {
   const spec = chassis.spec;
   const front = spec.front.axle;
   const rear = spec.rear.axle;
-  if (front.driven || !rear.driven) return { nm: 0, onAxle: false };
+  if (!propshaft || front.driven || !rear.driven) return { nm: 0, onAxle: false };
   const r = chassis.corners[2].tyre.freeRadiusM;
   return { nm: ((driveN[2]! + driveN[3]!) * r) / spec.longitudinal.finalDrive, onAxle: rear.diff === 'axle' };
 }
 
 /** The car settled at `ax` from a standstill (no drag, so the transfer is the textbook one less the CG's shift), or
- *  null where it has no steady state. */
-export function steadyPitch(chassis: Chassis, ax: number, sim: ChassisSim = new ChassisSim(chassis), out: PitchState = newPitchState()): PitchState | null {
+ *  null where it has no steady state. `propshaft` false: a rear-driven car with its engine by the driven axle (mid or
+ *  rear), whose engine and final drive react inside one unit with no shaft between them. The chassis cannot tell, and
+ *  only a live axle's differential turns its torque into wheel loads, which the core keeps to front-engined cars. */
+export function steadyPitch(
+  chassis: Chassis,
+  ax: number,
+  sim: ChassisSim = new ChassisSim(chassis),
+  out: PitchState = newPitchState(),
+  propshaft = true,
+): PitchState | null {
   let s;
   try {
     s = settleAt(chassis, { ax, v: 0 }, sim);
@@ -120,7 +129,7 @@ export function steadyPitch(chassis: Chassis, ax: number, sim: ChassisSim = new 
     out.unsprung[i] = s.unsprungN[i]!;
   }
   out.transferN = s.longitudinalTransfer;
-  const shaft = shaftOf(chassis, o.driveN);
+  const shaft = shaftOf(chassis, o.driveN, propshaft);
   out.shaftNm = shaft.nm;
   out.shaftOnAxle = shaft.onAxle;
   out.impossible = s.impossible;

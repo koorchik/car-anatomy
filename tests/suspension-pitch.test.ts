@@ -11,8 +11,9 @@ import { G } from '../src/suspension/forces.ts';
 import {
   pitchLimits, rearSplitN, sideView, steadyPitch, textbookTransfer, withAntiDive, PitchSweep,
 } from '../src/suspension/pitch.ts';
-import { pitchCamaro, withRearBrakes } from '../src/suspension-designer/pitch-cars.ts';
-import { rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
+import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { hasPropshaft, ownInboardRear, pitchCamaro, withRearBrakes } from '../src/suspension-designer/pitch-cars.ts';
+import { rollBaseDesign, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { antiCaption, shaftCaption } from '../src/ui/suspensions/pitch-text.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
 import { sceneAxles } from '../src/ui/suspensions/roll-scene.ts';
@@ -102,6 +103,38 @@ describe('the pitch scene', () => {
     expect(inb.braking[1]).not.toBeCloseTo(out.braking[1], 3);
     const mustangIn = rollChassis(rollSpec(withRearBrakes(mustangCar.design, true), mustangCar.link.car));
     expect(antiGeometry(mustangIn).braking[1]).toBeCloseTo(antiGeometry(mustang).braking[1], 9);
+  });
+
+  it('a car with its engine by the driven axle has no propshaft torque to show, and its rear wheels stay level', () => {
+    const page = (id: string) => SUSPENSION_PAGES.find((p) => p.id === id)!;
+    const car = (pageId: string, carId: string) => page(pageId).cars.find((c) => c.link.car === carId)!;
+    const c8 = car('double-wishbone', 'chevrolet-corvette-z06-c8');
+    expect(hasPropshaft(c8.design, c8.link.car, null)).toBe(false);
+    expect(hasPropshaft(car('swing-axle', 'vw-beetle').design, 'vw-beetle', null)).toBe(false);
+    expect(hasPropshaft(car('semi-trailing', 'bmw-325i-e30').design, 'bmw-325i-e30', null)).toBe(true);
+    expect(hasPropshaft(mustangCar.design, mustangCar.link.car, null)).toBe(true);
+    expect(hasPropshaft(pitchCamaro(), null, null)).toBe(true);
+    expect(hasPropshaft(rollBaseDesign(page('swing-axle')), null, 'swing-axle')).toBe(false);
+    expect(hasPropshaft(car('macpherson', 'civic-type-r-fk8').design, 'civic-type-r-fk8', null)).toBe(false);
+    const chassis = rollChassis(rollSpec(c8.design, c8.link.car));
+    const s = steadyPitch(chassis, 0.4 * G, undefined, undefined, false)!;
+    expect(s.shaftNm).toBe(0);
+    expect(Math.abs(rearSplitN(s))).toBeLessThan(1);
+    expect(shaftCaption(s, true)).toContain('0');
+  });
+
+  it('starts every car with its own rear brakes: the Alfa Romeo 75 has them by the differential', () => {
+    const page = SUSPENSION_PAGES.find((p) => p.id === 'de-dion')!;
+    expect(ownInboardRear(page.cars.find((c) => c.link.car === 'alfa-romeo-75')!.design)).toBe(true);
+    expect(ownInboardRear(mustangCar.design)).toBe(false);
+    expect(ownInboardRear(pitchCamaro())).toBe(false);
+  });
+
+  it('a page with a typical car of its own drives that car, not the generic rear-driven one', () => {
+    for (const page of SUSPENSION_PAGES) {
+      if (!page.base.design) continue;
+      expect(rollBaseDesign(page)).toEqual(page.base.design());
+    }
   });
 
   it('a sweep runs from the braking limit to the drive limit, the pitch falling as the car accelerates', () => {

@@ -859,7 +859,11 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Chevrolet Camaro SS (2016–2024): маса, розподіл ваги, база, колії й шини з даних авто; спереду стійки, ззаду незалежна п’ятиважільна підвіска на типовій геометрії, пружини й стабілізатори типові.':
     "Chevrolet Camaro SS (2016–2024): mass, weight distribution, wheelbase, tracks and tires from the car's data; struts in front and an independent five-link rear on typical geometry, typical springs and anti-roll bars.",
   'Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.': 'A typical car of the “{page}” page (an estimate): typical mass, center of mass and geometry.',
-  'Частка гальм спереду 70 % (оцінка; виробники її не публікують).': 'Front brake share 70% (an estimate; makers do not publish it).',
+  'Частка гальм спереду {pct} % (оцінка; виробники її не публікують).': 'Front brake share {pct}% (an estimate; makers do not publish it).',
+  'Головна передача {ratio}, як в авто, яке випробовувала EPA.': 'Final drive {ratio}, as on the car the EPA tested.',
+  'Головна передача {ratio} — типова оцінка, від неї залежить момент карданного вала.': 'Final drive {ratio}: a typical estimate, and the propshaft torque depends on it.',
+  'Двигун стоїть біля ведучих коліс, карданного вала вздовж авто немає: двигун і головна передача в одному агрегаті на кузові, і їхні реакції гасять одна одну там само. Ліве й праве заднє колесо навантажені однаково (різниця {n} Н).':
+    'The engine sits by the driven wheels, so no propshaft runs along the car: the engine and the final drive are one unit on the body, and their reactions cancel right there. The left and right rear wheels carry the same load (a difference of {n} N).',
   'Гальмо до межі шин: {value} g.': 'Brake to the limit of the tires: {value} g.',
   'Гальмування: {value} g.': 'Braking: {value} g.',
   'Газ до межі зчеплення: {value} g.': 'Throttle to the grip limit: {value} g.',

@@ -39,11 +39,31 @@ export const PITCH_CAMARO_SOURCES: readonly string[] = [
 /** Whether the scene can put the rear brakes by the differential: only a driven rear has one (to-spec.ts). */
 export const canInboardRear = (design: ChassisDesign): boolean => isDriven(design.drive, 'R');
 
+/** Rear-driven cars of the suspension pages with the engine by the driven axle, so no propshaft runs along the car:
+ *  the 911 GT3 (rear), the Corvette C8 (mid, its record's mount), the Corvair, the Beetle and the Fortwo (rear, as
+ *  their pages say) and the Formula 1 car (mid). Their engine and final drive react inside one unit (step 7 without a
+ *  shaft). The typical cars of the swing-axle page (rear-engined, TYPICAL_REAR_ENGINE) and of the pushrod page (the
+ *  designer's mid-engined racer) are the same. */
+const ENGINE_AT_DRIVEN_AXLE_CARS: ReadonlySet<string> = new Set([
+  'porsche-911-gt3-992', 'chevrolet-corvette-z06-c8', 'chevrolet-corvair', 'vw-beetle', 'smart-fortwo-451', 'formula-1-2022',
+]);
+const ENGINE_AT_DRIVEN_AXLE_PAGES: ReadonlySet<string> = new Set(['swing-axle', 'pushrod']);
+
+/** Whether a rear-driven car of the scene has a propshaft: a page's car by its id, a page's typical car by the page. */
+export function hasPropshaft(design: ChassisDesign, carId: string | null, typicalOfPage: string | null): boolean {
+  if (!isDriven(design.drive, 'R') || isDriven(design.drive, 'F')) return false;
+  if (carId) return !ENGINE_AT_DRIVEN_AXLE_CARS.has(carId);
+  return !(typicalOfPage && ENGINE_AT_DRIVEN_AXLE_PAGES.has(typicalOfPage));
+}
+
 /** Whether the rear is a live axle, whose differential (and brakes on it) turn with the axle. */
 export const liveRear = (design: ChassisDesign): boolean => {
   const a = axleOf(design, 'R');
   return isSolid(a.layout) && a.layout === 'live-axle';
 };
+
+/** Whether the car itself has its rear brakes by the differential (the Alfa Romeo 75): where the scene starts. */
+export const ownInboardRear = (design: ChassisDesign): boolean => canInboardRear(design) && axleOf(design, 'R').brakeInboard;
 
 /** The design with the rear brakes in the wheels or by the differential. */
 export function withRearBrakes(design: ChassisDesign, inboard: boolean): ChassisDesign {
