@@ -148,6 +148,8 @@ export class DriveMode {
   private readonly ctx: SectionContext;
   private readonly dash: HTMLElement[];
   private readonly caption: HTMLElement;
+  /** The elements $ found, so a frame does not search the page again. */
+  private readonly found = new Map<string, HTMLElement>();
   private readonly tacho = new Tacho();
   private readonly pedal: Pedal;
   private readonly ignition: Ignition;
@@ -164,6 +166,7 @@ export class DriveMode {
   private brakeKey = false;
   private brakeValue = 0;
   private brakeSent = -1;
+  private brakeFilled = -1;
   private autoClutch = true;
   private clutchKey = false;
   private clutchPointer = false;
@@ -223,10 +226,14 @@ export class DriveMode {
 
   /** An element of the mode's own, found in its dash and caption even while they are out of the page (show). */
   private $<T extends HTMLElement = HTMLElement>(id: string): T {
+    const known = this.found.get(id);
+    if (known) return known as T;
     for (const root of [...this.dash, this.caption]) {
-      if (root.id === id) return root as T;
-      const el = root.querySelector<T>(`#${id}`);
-      if (el) return el;
+      const el = root.id === id ? root : root.querySelector<HTMLElement>(`#${id}`);
+      if (el) {
+        this.found.set(id, el);
+        return el as T;
+      }
     }
     throw new Error(`drive: no #${id}`);
   }
@@ -300,7 +307,7 @@ export class DriveMode {
     // Scene frame (car-frame.ts): x the car's left, y up, z forward, 10 units a metre; the centre of mass lies `a`
     // behind the front axle at its height.
     this.cg.set(0, (chassis?.cgHeightM ?? 0) * 10, -(chassis?.a ?? 0) * 10);
-    this.brakeSent = -1;
+    this.brakeSent = this.brakeFilled = -1;
     this.brakeValue = 0;
     this.shown = { kmh: '', gear: '', caption: '', pressed: '', to100: '', stop: '', launch: '' };
     this.$('drive-gears').innerHTML = ['R', 'N', ...drive.spec.control.gears.map((g) => g.name).filter((n) => n !== 'R')]
@@ -396,6 +403,11 @@ export class DriveMode {
     }
     this.pedal.reset();
     this.brakeSent = -1;
+    // The run gives the car back with the auto clutch on (launch-driver.ts): the dash says so from the start.
+    this.autoClutch = true;
+    this.clutchKey = this.clutchPointer = false;
+    this.clutchSent = -1;
+    this.drawAutoClutch();
     drive.loadCommand({ kind: 'vehicle', action: 'launch', on: true });
   }
 
@@ -508,8 +520,11 @@ export class DriveMode {
     if (running !== this.ignition.on && !this.starting) this.ignition.show(running);
     if (this.autoClutch) this.fillClutch(1 - v.clutch);
     const shownBrake = Math.round(v.brake * 100);
-    this.$('drive-brake-fill').style.height = `${shownBrake}%`;
-    this.$('drive-brake').setAttribute('aria-valuenow', String(shownBrake));
+    if (shownBrake !== this.brakeFilled) {
+      this.brakeFilled = shownBrake;
+      this.$('drive-brake-fill').style.height = `${shownBrake}%`;
+      this.$('drive-brake').setAttribute('aria-valuenow', String(shownBrake));
+    }
     const st = v.straight;
     const known = (x: number | undefined): number | null => (x === undefined || Number.isNaN(x) ? null : x);
     this.drawDash(v, running, known(st?.to100), known(st?.stopS), known(st?.stopM));

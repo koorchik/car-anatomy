@@ -125,6 +125,8 @@ export class LiftMode {
   private readonly ctx: SectionContext;
   private readonly dash: HTMLElement[];
   private readonly caption: HTMLElement;
+  /** The elements $ found, so a frame does not search the page again. */
+  private readonly found = new Map<string, HTMLElement>();
   private readonly tacho = new Tacho();
   private readonly pedal: Pedal;
   private readonly ignition: Ignition;
@@ -207,10 +209,14 @@ export class LiftMode {
 
   /** An element of the lift's own, found in its dash and caption even while they are out of the page (show). */
   private $<T extends HTMLElement = HTMLElement>(id: string): T {
+    const known = this.found.get(id);
+    if (known) return known as T;
     for (const root of [...this.dash, this.caption]) {
-      if (root.id === id) return root as T;
-      const el = root.querySelector<T>(`#${id}`);
-      if (el) return el;
+      const el = root.id === id ? root : root.querySelector<HTMLElement>(`#${id}`);
+      if (el) {
+        this.found.set(id, el);
+        return el as T;
+      }
     }
     throw new Error(`lift: no #${id}`);
   }
