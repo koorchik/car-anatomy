@@ -268,7 +268,7 @@ export function automaticShiftCases(): ShiftLabCaseView[] {
       label: t('Рано'),
       text: (r, plain) =>
         t(
-          '{off} відпускає на початку фази моменту, поки {on} ще не тримає. Двигун нічим не тримається і злітає на {flare} об/хв понад оберти {from}-ї передачі, а момент на виході провалюється до {dip} Н·м замість {plainDip}. Потім {on} мусить погасити злет ковзанням: {heat} кДж тепла замість {plainHeat}.',
+          '{off} відпускає на початку фази моменту, поки {on} ще не тримає. Двигун нічим не тримається і злітає на {flare} об/хв понад оберти {from}-ї передачі, а момент на виході провалюється на {dip} Н·м замість {plainDip}. Потім {on} мусить погасити злет ковзанням: {heat} кДж тепла замість {plainHeat}.',
           { off: r.offElement, on: r.onElement, from: r.from, flare: num(r.figures.flareRpm), dip: num(r.figures.dipNm), plainDip: num(plain.figures.dipNm), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) },
         ),
     },
