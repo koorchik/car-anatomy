@@ -49,7 +49,7 @@ import { CAR_DEMO_IDS, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId,
 import type { CarMode } from './car-mode.ts';
 import type { PageLab, PageLabModule } from './page-lab.ts';
 import { alwaysTurningSteps, type DemoStep } from './demo.ts';
-import { GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
+import { designerDogKeys, GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
 import { dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOUND_OFF, SVG_SOUND_ON, titleHtml, toolsHtml } from './markup.ts';
 import { pageStepsHtml, variantListHtml } from './page-nav.ts';
@@ -263,6 +263,7 @@ export class GearboxSection implements Section {
     });
     ctx.keys.bind('gearboxes', keys.gearboxes);
     ctx.keys.bind('gearboxes/drive', keys.drive);
+    ctx.keys.bind(GEARBOX_KEY_CONTEXTS.designerDog[0], designerDogKeys((direction) => this.designerDash?.shift(direction)));
     // The row of view tools wraps on a phone and in the longer language; the first-visit callout and the scale bar stand
     // above it through --tools-h, which on the engine pages their systems view measures.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
@@ -522,7 +523,7 @@ export class GearboxSection implements Section {
     // The designer's figures stay open beside its parameters on every desktop (the plan of one layout, LeftPanel).
     panels.setOpen('left', !small && (designer || window.innerWidth >= BOTH_PANELS) && this.mode === 'table');
     panels.relayout();
-    this.ctx.keys.use(this.mode === 'drive' ? GEARBOX_KEY_CONTEXTS.drive : GEARBOX_KEY_CONTEXTS.table);
+    this.ctx.keys.use(this.keyContexts());
   }
 
   /** On a phone the list of variants is a row: the chosen one may be out of sight. */
@@ -612,14 +613,23 @@ export class GearboxSection implements Section {
 
   /** The gear buttons: R, N and every forward speed of the box. */
   private renderGears(): void {
-    const names = ['R', 'N', ...this.box.states.filter((s) => s.kind === 'gear' && s.name !== 'R').map((s) => s.name)];
+    const names = ['R', 'N', ...this.box.states.filter((s) => s.kind === 'gear' && s.name !== 'R').map((s) => s.name)].filter(
+      (name) => name === 'N' || this.box.states.some((s) => s.name === name),
+    );
     const selected = this.table.selected;
-    this.el('gbx-gears').innerHTML = names
-      .filter((name) => name === 'N' || this.box.states.some((s) => s.name === name))
-      .map((name) => `<button type="button" data-gear="${name}" aria-pressed="${name === selected}">${name}</button>`)
-      .join('');
+    this.el('gbx-gears').innerHTML = names.map((name) => `<button type="button" data-gear="${name}" aria-pressed="${name === selected}">${name}</button>`).join('');
     this.pressedGear = selected;
-    this.designerDash?.gears(names.filter((name) => name === 'N' || this.box.states.some((s) => s.name === name)), selected);
+    if (!this.designerDash) return;
+    const sequential = this.designerDash.sequential;
+    this.designerDash.gears(names, selected);
+    // The dog box's drum has the keys E and Q while the designer shows it (keyContexts).
+    if (sequential !== this.designerDash.sequential && this.onDesigner && !this.away && this.mode === 'table') this.ctx.keys.use(this.keyContexts());
+  }
+
+  /** The key contexts in use: the car's, the table's, and the designer's dog box on top of the table's. */
+  private keyContexts(): readonly string[] {
+    if (this.mode === 'drive') return GEARBOX_KEY_CONTEXTS.drive;
+    return this.onDesigner && this.designerDash?.sequential ? GEARBOX_KEY_CONTEXTS.designerDog : GEARBOX_KEY_CONTEXTS.table;
   }
 
   private selectGear(name: string): void {
@@ -683,7 +693,7 @@ export class GearboxSection implements Section {
       time.set(this.timeBefore);
       this.timeBefore = null;
     }
-    keys.use(mode === 'drive' ? GEARBOX_KEY_CONTEXTS.drive : GEARBOX_KEY_CONTEXTS.table);
+    keys.use(this.keyContexts());
     for (const button of this.el('gbx-modes').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     this.el('gbx-mode-text').textContent = mode === 'drive' ? t('двигун через зчеплення й коробку везе авто, зчеплення працює саме') : t('двигун крутить первинний вал, вихід вільний');
     // In the car the left panel is the drive panel: the box is set up on the table, and the car drives with it.
@@ -788,6 +798,7 @@ export class GearboxSection implements Section {
     this.designer?.leave();
     this.onDesigner = false;
     this.designerChrome(false);
+    if (!this.away) this.ctx.keys.use(this.keyContexts());
   }
 
   /**

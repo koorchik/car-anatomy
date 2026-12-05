@@ -105,11 +105,21 @@ export class GearboxDesignerDash {
       this.gearEl = fromHtml(gearSelectorHtml(model, 'gbd-gears'));
       this.selector = new GearSelector(this.gearEl, {
         select: (gear) => this.handlers.gear(gear),
-        shift: (direction) => this.handlers.gear(sequentialStep(this.names, this.current, direction)),
+        shift: (direction) => this.shift(direction),
       });
       this.placeSelector();
     }
     this.gear(current);
+  }
+
+  /** Whether the selector is the dog box's Q ▼ / E ▲, whose keys the section then puts in use. */
+  get sequential(): boolean {
+    return this.drawnGears.startsWith('sequential:');
+  }
+
+  /** A gear up (1) or down (-1) on the dog box's drum: its taps and its keys E and Q. */
+  shift(direction: 1 | -1): void {
+    if (this.sequential) this.handlers.gear(sequentialStep(this.names, this.current, direction));
   }
 
   /** The volume the section plays at, set elsewhere too (the table's own slider on a catalogue page). */

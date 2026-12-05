@@ -23,6 +23,8 @@ export interface GearboxKeyActions {
 export const GEARBOX_KEY_CONTEXTS = {
   table: ['gearboxes'],
   drive: ['gearboxes/drive', 'gearboxes'],
+  /** The gearbox designer showing a dog box: its drum's E and Q over the table's keys. */
+  designerDog: ['gearboxes/designer', 'gearboxes'],
 } as const satisfies Record<string, readonly string[]>;
 
 /** Contexts where the digits are gears and not the views. */
@@ -61,4 +63,15 @@ export function gearboxKeys(actions: GearboxKeyActions): { gearboxes: KeyBinding
     { codes: ['KeyC'], label: t('Педаль зчеплення'), ...held((on) => actions.clutch(on)) },
   ];
   return { gearboxes, drive };
+}
+
+/**
+ * The gearbox designer's dog box: E a gear up and Q a gear down, as its Q ▼ / E ▲ taps say and as on the sequential
+ * page. Only in its own context, since the boxes with a gate take their gears by a click on the table.
+ */
+export function designerDogKeys(shift: (direction: 1 | -1) => void): KeyBinding[] {
+  return [
+    { codes: ['KeyE'], label: t('Передача вгору'), down: () => shift(1) },
+    { codes: ['KeyQ'], label: t('Передача вниз'), down: () => shift(-1) },
+  ];
 }

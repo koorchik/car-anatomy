@@ -13,7 +13,7 @@ import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from '../src/ui/suspensions/keys.ts';
-import { GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
+import { designerDogKeys, GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
 import { OVERVIEW_KEY_CONTEXT } from '../src/ui/car/overview-keys.ts';
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
@@ -41,6 +41,7 @@ function siteKeys(): ShellKeys {
   const gearboxes = gearboxKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop });
   keys.bind('gearboxes', gearboxes.gearboxes);
   keys.bind('gearboxes/drive', gearboxes.drive);
+  keys.bind(GEARBOX_KEY_CONTEXTS.designerDog[0], designerDogKeys(noop));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
   keys.bind(OVERVIEW_KEY_CONTEXT, []);
   return keys;
@@ -200,6 +201,14 @@ describe('keys of the site', () => {
     const table = new Map(keys.of('gearboxes').flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
     expect([...table.keys()]).toEqual(expect.arrayContaining(['KeyS', 'KeyM', 'Space', 'ArrowUp']));
     expect(table.get('KeyM')).toBe('Вимкнути звук');
+    // Its dog box shows Q ▼ / E ▲ on the lever, so the help lists E and Q under «Своя коробка», with the same words as
+    // the sequential page's, over the table's keys.
+    const shifted: number[] = [];
+    for (const b of designerDogKeys((direction) => shifted.push(direction))) b.down({ code: b.codes[0] } as unknown as KeyboardEvent);
+    expect(shifted).toEqual([1, -1]);
+    const help = keyHelp([...GEARBOX_KEY_CONTEXTS.designerDog, SHELL_KEYS], (context) => keys.of(context));
+    expect(help[0]).toMatchObject({ title: 'Своя коробка', rows: [{ caps: ['E'], label: 'Передача вгору' }, { caps: ['Q'], label: 'Передача вниз' }] });
+    expect(help[1]!.rows.map((r) => r.label)).toContain('Запустити двигун');
   });
 
   it('binds ← → T [ ] D only in the shell, from the registry', () => {
