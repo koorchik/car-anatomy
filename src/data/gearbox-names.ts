@@ -9,4 +9,7 @@ export const GEARBOX_PAGE_NAMES: Readonly<Record<string, string>> = {
   automatic: 'ZF 8HP51',
   'power-split': 'Toyota P410',
   cvt: 'Subaru Lineartronic TR580',
+  dct: 'Porsche PDK (8)',
+  'dct/vw-dq250-golf-gtd': 'VW DSG DQ250',
+  'dct/porsche-718-cayman-gt4': 'Porsche PDK (7)',
 };

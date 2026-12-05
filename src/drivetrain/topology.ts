@@ -184,7 +184,8 @@ export function buildGearbox(spec: GearboxSpec): Gearbox {
     const b = gearOf(mesh.b);
     const internal = !!(a.internal || b.internal);
     const row = new Array<number>(members.length).fill(0);
-    const sign = internal ? -1 : 1;
+    const sign = internal || mesh.flip ? -1 : 1;
+    if (mesh.flip && a.cone === undefined && b.cone === undefined) throw new Error(`${spec.id}: mesh ${mesh.a}/${mesh.b}: only a bevel pair turns the other way by its side`);
     row[at(a.member, `mesh ${mesh.a}`)]! += a.teeth;
     row[at(b.member, `mesh ${mesh.b}`)]! += sign * b.teeth;
     if (mesh.carrier) row[at(mesh.carrier, `mesh carrier`)]! -= a.teeth + sign * b.teeth;

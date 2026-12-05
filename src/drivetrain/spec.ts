@@ -63,6 +63,11 @@ export interface MeshDef {
   a: string;
   b: string;
   carrier?: string;
+  /**
+   * A crown wheel on the other side of its pinion turns the other way: the bevel row's sign flips (z_a·ω_a − z_b·ω_b
+   * = 0). Only for a bevel pair; a dual-clutch box whose pinion shaft turns with the crank needs it (layouts/dct.ts).
+   */
+  flip?: boolean;
 }
 
 export type ElementKind = 'clutch' | 'brake' | 'synchro' | 'dog' | 'oneway' | 'variator';

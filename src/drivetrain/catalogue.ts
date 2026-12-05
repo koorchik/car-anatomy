@@ -3,6 +3,7 @@
 // different pages does not touch the same file.
 
 import { cvtSpec, type CvtDesc } from './layouts/cvt.ts';
+import { dctSpec, type DctDesc } from './layouts/dct.ts';
 import { layshaftSpec, type LayshaftDesc } from './layouts/layshaft.ts';
 import { planetarySpec, type PlanetaryDesc } from './layouts/planetary.ts';
 import { powerSplitSpec, type PowerSplitDesc } from './layouts/power-split.ts';
@@ -15,7 +16,8 @@ export type GearboxLayout =
   | { kind: 'transaxle'; desc: TransaxleDesc }
   | { kind: 'planetary'; desc: PlanetaryDesc }
   | { kind: 'power-split'; desc: PowerSplitDesc }
-  | { kind: 'cvt'; desc: CvtDesc };
+  | { kind: 'cvt'; desc: CvtDesc }
+  | { kind: 'dct'; desc: DctDesc };
 
 /** Figures as published, to compare with what the teeth give. */
 export interface PublishedGearbox {
@@ -79,5 +81,7 @@ export function gearboxSpec(record: GearboxRecord): GearboxSpec {
       return powerSplitSpec(record.layout.desc);
     case 'cvt':
       return cvtSpec(record.layout.desc);
+    case 'dct':
+      return dctSpec(record.layout.desc);
   }
 }
