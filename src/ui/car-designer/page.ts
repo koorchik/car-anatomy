@@ -234,9 +234,10 @@ export class CarDesignerPage {
     window.clearTimeout(this.hintsTimer);
     window.clearTimeout(this.pumpTimer);
     this.later = null;
-    const { stage, slots } = this.ctx;
-    if (this.model) stage.release(this.model);
-    this.model = null;
+    const { slots } = this.ctx;
+    // The builder keeps no assembly for coming back (it rebuilds from the build), so the one shown is disposed: the
+    // stage's release only takes it off.
+    this.dropModel();
     this.builtKey = '';
     slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
@@ -419,13 +420,12 @@ export class CarDesignerPage {
     }
     this.builtKey = key;
     if (!model) {
-      if (this.model) stage.release(this.model);
-      this.model = null;
+      this.dropModel();
       this.write3dNote();
       return;
     }
     const first = !this.model;
-    if (this.model) stage.release(this.model);
+    // setModel disposes the assembly it replaces; releasing it first would leave its geometry on the GPU.
     this.model = model;
     this.rebuilds++;
     stage.fitScale = this.small ? FIT.phone : FIT.wide;
@@ -433,6 +433,14 @@ export class CarDesignerPage {
     model.setView(view.mode);
     model.update(this.frameState);
     this.write3dNote();
+  }
+
+  /** Takes the assembly off the stage and frees its geometry and materials. */
+  private dropModel(): void {
+    if (!this.model) return;
+    this.ctx.stage.release(this.model);
+    this.model.dispose();
+    this.model = null;
   }
 
   /** Says what the 3D cannot show of this build. */
