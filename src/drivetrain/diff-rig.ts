@@ -203,6 +203,8 @@ export class DiffRig {
   private goneAt = 0;
   private holdS = 0;
   private readonly roads: [number, number] = [0, 0];
+  /** Time asked for that did not make a whole step yet, s. */
+  private carryS = 0;
   private ix!: { prop: number; pinion: number; diffCase: number; left: number; right: number; clutch: number; lsd: number };
 
   constructor(o: DiffRigOptions) {
@@ -274,9 +276,14 @@ export class DiffRig {
     if (wasGoing) this.go(true);
   }
 
-  /** Steps the scene by `seconds` at the fixed step. */
+  /**
+   * Steps the scene by `seconds` at the fixed step. What does not make a whole step is kept for the next call, so a
+   * frame rate that is no divisor of 3000 neither slows nor speeds the scene.
+   */
   advance(seconds: number): void {
-    const n = Math.round(seconds / RIG_STEP);
+    this.carryS += seconds;
+    const n = Math.floor(this.carryS / RIG_STEP + 1e-6);
+    this.carryS = Math.max(0, this.carryS - n * RIG_STEP);
     for (let k = 0; k < n; k++) this.step();
   }
 
@@ -382,6 +389,7 @@ export class DiffRig {
     this.goneAt = 0;
     this.holdS = 0;
     this.roads[0] = this.roads[1] = 0;
+    this.carryS = 0;
     this.applyRoad();
   }
 
