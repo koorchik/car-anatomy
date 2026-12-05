@@ -60,6 +60,7 @@ const SLOWDOWN = [0.5, 0.25, 0.1] as const;
 /** How long the end of the run stays before it plays again by itself, s. */
 const END_PAUSE_S = 3;
 
+const lerp = (p: number, q: number, w: number): number => p + (q - p) * w;
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
 export class CvtSection implements Section {
@@ -97,6 +98,8 @@ export class CvtSection implements Section {
   private readonly shown: Record<string, string> = {};
   private pump: ReturnType<typeof setTimeout> | null = null;
   private readonly frameState: CvtFrame = { ratio: 1, primaryAngle: 0, secondaryAngle: 0, outputAngle: 0, chainTravel: 0, glow: 0 };
+  /** The sample the frame shows, interpolated into this one object. */
+  private readonly shownSample = {} as CvtSample;
 
   get drive(): Drive {
     return this.ctx.audio.drive(this.engine);
@@ -419,7 +422,10 @@ export class CvtSection implements Section {
     if (el) el.textContent = t('Модель розганяється до 100 км/год за {model} с; опубліковано {published} с, але для європейського авто з іншою головною передачею.', { model: num(s, 1), published: num(car.published.zeroTo100S ?? 0, 1) });
   }
 
-  /** The sample at time `at`, the angles and the chain's travel interpolated between the two around it. */
+  /**
+   * The sample at time `at`, the angles and the chain's travel interpolated between the two around it, written into
+   * one object the page keeps (a frame allocates nothing).
+   */
   private sampleAt(at: number): CvtSample {
     const samples = this.run.samples;
     const f = (at + HOLD_S) / SAMPLE_S;
@@ -427,24 +433,22 @@ export class CvtSection implements Section {
     const a = samples[k]!;
     const b = samples[Math.min(samples.length - 1, k + 1)]!;
     const w = Math.max(0, Math.min(1, f - k));
-    if (a === b || w === 0) return a;
-    const mix = (p: number, q: number) => p + (q - p) * w;
-    return {
-      ...a,
-      t: mix(a.t, b.t),
-      kmh: mix(a.kmh, b.kmh),
-      rpm: mix(a.rpm, b.rpm),
-      ratio: mix(a.ratio, b.ratio),
-      overall: mix(a.overall, b.overall),
-      rp: mix(a.rp, b.rp),
-      rs: mix(a.rs, b.rs),
-      primaryShift: mix(a.primaryShift, b.primaryShift),
-      secondaryShift: mix(a.secondaryShift, b.secondaryShift),
-      primaryAngle: mix(a.primaryAngle, b.primaryAngle),
-      secondaryAngle: mix(a.secondaryAngle, b.secondaryAngle),
-      outputAngle: mix(a.outputAngle, b.outputAngle),
-      chainTravel: mix(a.chainTravel, b.chainTravel),
-    };
+    const x = Object.assign(this.shownSample, a);
+    if (a === b || w === 0) return x;
+    x.t = lerp(a.t, b.t, w);
+    x.kmh = lerp(a.kmh, b.kmh, w);
+    x.rpm = lerp(a.rpm, b.rpm, w);
+    x.ratio = lerp(a.ratio, b.ratio, w);
+    x.overall = lerp(a.overall, b.overall, w);
+    x.rp = lerp(a.rp, b.rp, w);
+    x.rs = lerp(a.rs, b.rs, w);
+    x.primaryShift = lerp(a.primaryShift, b.primaryShift, w);
+    x.secondaryShift = lerp(a.secondaryShift, b.secondaryShift, w);
+    x.primaryAngle = lerp(a.primaryAngle, b.primaryAngle, w);
+    x.secondaryAngle = lerp(a.secondaryAngle, b.secondaryAngle, w);
+    x.outputAngle = lerp(a.outputAngle, b.outputAngle, w);
+    x.chainTravel = lerp(a.chainTravel, b.chainTravel, w);
+    return x;
   }
 
   private draw(x: CvtSample): void {
