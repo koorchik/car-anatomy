@@ -54,6 +54,7 @@ export class BuildPanel {
   private readonly note = document.createElement('p');
   private readonly body = document.createElement('div');
   private readonly handlers: PanelHandlers;
+  /** The build the controls stand for: the last one asked for, until the figures of a newer one are in (sync). */
   private build: CarBuild | null = null;
   private controls: BuildControl[] = [];
   private shape = '';
@@ -167,17 +168,22 @@ export class BuildPanel {
     if (!box || !b) return;
     const control = this.controls.find((c) => c.id === box.dataset.control);
     if (!control) return;
+    // Each change builds on the last one asked for, not on the last one whose figures are in: two quick changes keep
+    // both, and a slider dragged away and back asks for the build it ends on.
+    let next: CarBuild;
     if (control.kind === 'choice') {
       if (event.type !== 'change') return;
       const value = (target as HTMLSelectElement).value;
       if (value === control.get(b)) return;
-      this.handlers.edit(control.id, control.set(b, value));
+      next = control.set(b, value);
     } else {
       const value = Number((target as HTMLInputElement).value);
       box.querySelector('output')!.textContent = numberText(value, control.step);
       if (value === control.get(b)) return;
-      this.handlers.edit(control.id, control.set(b, value));
+      next = control.set(b, value);
     }
+    this.build = next;
+    this.handlers.edit(control.id, next);
   }
 
   /** What moving a control did, under it. */
