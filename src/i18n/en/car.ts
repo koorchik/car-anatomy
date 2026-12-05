@@ -335,6 +335,7 @@ export const CAR_EN: Record<string, string> = {
   'Відкрити на сторінці оливи': 'Open on the oil page',
   'Відкрити на сцені підвісок': 'Open in the suspension scene',
   'Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.': 'Both buttons open the same place of the track: the link carries the distance from the start, not the time.',
+  'Кнопка відкриває те саме місце траси: посилання несе відстань від старту, а не час.': 'The button opens the same place of the track: the link carries the distance from the start, not the time.',
   'Що модель не знає': 'What the model does not know',
   'Назад до огляду авто': 'Back to the car overview',
   'Коло не вдалося порахувати. Відкрий сторінку ще раз.': 'The lap could not be worked out. Open the page again.',

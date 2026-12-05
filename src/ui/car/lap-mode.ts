@@ -175,7 +175,7 @@ export class CarLapMode {
         <a class="btn" id="car-lap-oil-link" href="#/sump">${t('Відкрити на сторінці оливи')}</a>
         <a class="btn" id="car-lap-susp-link" href="#/suspensions">${t('Відкрити на сцені підвісок')}</a>
       </div>
-      <p class="car-note">${t('Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.')}</p>
+      <p class="car-note" id="car-lap-links-note"></p>
       <details class="car-lap-limits" id="car-lap-limits">
         <summary>${t('Що модель не знає')}</summary>
         <ul id="car-lap-limits-list"></ul>
@@ -585,6 +585,12 @@ export class CarLapMode {
     const link = this.$<HTMLAnchorElement>('car-lap-susp-link');
     link.hidden = !susp;
     if (susp) link.href = this.ctx.router.href(susp);
+    // A car no suspension page lists has the oil page's button alone.
+    const note = susp
+      ? t('Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.')
+      : t('Кнопка відкриває те саме місце траси: посилання несе відстань від старту, а не час.');
+    const noteEl = this.$('car-lap-links-note');
+    if (noteEl.textContent !== note) noteEl.textContent = note;
     this.$<HTMLAnchorElement>('car-lap-back').href = this.ctx.router.href({ section: 'car', page: 'overview', path: [d.car], query: { m: null, ls: null } });
     this.syncButtons();
   }
