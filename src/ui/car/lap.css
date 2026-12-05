@@ -6,7 +6,8 @@ body.section-car.car-lap {
 
 body.section-car.car-lap .car-chips,
 body.section-car.car-lap #car-article,
-body.section-car.car-lap #car-lap-open {
+body.section-car.car-lap #car-lap-open,
+body.section-car.car-lap #car-lift-toggle {
   display: none;
 }
 

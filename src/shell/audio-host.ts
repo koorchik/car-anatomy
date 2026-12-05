@@ -28,7 +28,9 @@ export class ShellAudio implements AudioHost {
   }
 
   resume(): void {
-    if (this.suspended) this.release();
+    if (!this.suspended) return;
+    this.suspended = false;
+    this.current?.pause(false);
   }
 
   /**

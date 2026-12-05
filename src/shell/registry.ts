@@ -7,7 +7,7 @@
 import { DEFAULT_ENGINE } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
-import { SUSPENSION_PAGE_IDS } from '../data/suspension-links.ts';
+import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
@@ -91,4 +91,9 @@ export function sectionEntry(route: Route): SectionEntry {
 export function pageShown(section: SectionId, page: string): boolean {
   const entry = SECTIONS.find((s) => s.id === section);
   return entry !== undefined && (entry.openPages === undefined || entry.openPages.includes(page));
+}
+
+/** Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts). */
+export function pageHasCar(section: SectionId, page: string, car: string): boolean {
+  return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
 }

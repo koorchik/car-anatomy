@@ -10,6 +10,9 @@
 // active() is always true: the pedal asks the engine for torque, as an electronic throttle does, so in neutral a
 // floored pedal takes it to the limiter.
 //
+// The chassis is the road's (longitudinal.ts) or the lift's (lift.ts, stage C2: the wheels hang, and one wheel may be
+// braked on its own for the differential's demonstration); the rest of the step is the same on both.
+//
 // Everything comes in as plain data (VehicleLoadSpec, built on the main thread by car-load.ts), so the audio thread
 // derives nothing. snapshot() and restore() carry the whole state between the worklet and the main-thread copy. No DOM
 // and no text.
@@ -20,6 +23,7 @@ import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/c
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import { LiftChassis, type LiftSpec } from './lift.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { vehicleFrame, type VehicleFrame } from './vehicle-frame.ts';
 import { longitudinalOf, type Tyre } from './tyre.ts';
@@ -33,7 +37,8 @@ export interface VehicleLoadSpec {
   kind: 'vehicle';
   /** The drivetrain with the crank outside it: its damper spring ends on CRANK_SLOT. */
   drivetrain: DrivetrainCore;
-  chassis: { kind: 'longitudinal'; core: LongitudinalSpec };
+  /** On the road (the gearbox pages), or hanging on a lift (the car's «On the lift», lift.ts). */
+  chassis: { kind: 'longitudinal'; core: LongitudinalSpec } | { kind: 'lift'; core: LiftSpec };
   /** Each wheel's tyre, FL, FR, RL, RR. */
   tyres: Tyre[];
   /** Each wheel with its tyre, hub and brake disc, kg·m². */
@@ -61,6 +66,8 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'brake'; value: number }
   /** Demonstration 5's switch: the same box with its teeth cut straight, for the whine only (gear-whine.ts). */
   | { kind: 'vehicle'; action: 'teeth'; spur: boolean }
+  /** One wheel's own brake, 0…1 of its floored torque, on top of the pedal (the lift's differential demonstration). */
+  | { kind: 'vehicle'; action: 'wheelBrake'; wheel: number; value: number }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -102,7 +109,7 @@ const HEAD = 4;
 export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly spec: VehicleLoadSpec;
   readonly vehicle: VehicleStep;
-  readonly chassis: LongitudinalChassis;
+  readonly chassis: LongitudinalChassis | LiftChassis;
   readonly control: ManualControl;
   /** The automated manual's actuator, on a box that has one (ManualSpec.amt); it drives `control` (control/amt.ts). */
   readonly amt: AmtControl | null;
@@ -111,6 +118,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   crankSpeed = 0;
   /** Seconds the car has been on the crank, by the simulation's own clock: the dash times 0–100 km/h by it. */
   time = 0;
+  /** Each wheel's own brake, 0…1 (the 'wheelBrake' command): it travels in the snapshot, as the pedal does. */
+  readonly wheelBrake = new Float64Array(WHEELS);
   private readonly damper: number;
   private readonly torque: LoadTorque = { torqueNm: 0, dTorque: 0 };
   private readonly request: EngineRequest = {};
@@ -122,7 +131,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
 
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
-    this.chassis = new LongitudinalChassis(spec.chassis.core);
+    this.chassis = spec.chassis.kind === 'lift' ? new LiftChassis(spec.chassis.core) : new LongitudinalChassis(spec.chassis.core);
     const tyres = spec.tyres.map(longitudinalOf);
     this.vehicle = new VehicleStep({ core: spec.drivetrain, chassis: this.chassis, tyres, wheelInertia: spec.wheelInertia, propshaft: spec.propshaft });
     this.damper = spec.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
@@ -161,6 +170,12 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     s.anchorSpeed[CRANK_SLOT] = input.omega;
     if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
+    const bus = veh.bus;
+    const floored = this.control.spec.brakeNm;
+    for (let i = 0; i < WHEELS; i++) {
+      const own = this.wheelBrake[i]! * floored[i]!;
+      if (own > bus.brakeNm[i]!) bus.brakeNm[i] = own;
+    }
     veh.step(dt);
     const S = s.core.springs;
     // springApplied is what the damper passed to its anchor, the crank; braking the crank is positive here.
@@ -224,7 +239,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       case 'teeth':
         if (this.whine) this.whine.spur = cmd.spur;
         break;
+      case 'wheelBrake':
+        if (cmd.wheel >= 0 && cmd.wheel < WHEELS) this.wheelBrake[cmd.wheel] = Math.min(1, Math.max(0, cmd.value));
+        break;
       case 'road':
+        // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.
         this.chassis.gradeRad = cmd.gradeRad;
         this.chassis.surfaceMu.set(cmd.surfaceMu);
         break;
@@ -266,7 +285,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -277,7 +296,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     values[3] = this.whine?.spur ? 1 : 0;
     this.vehicle.snapshot(values, HEAD);
     this.control.snapshot(values, HEAD + this.vehicle.snapshotSize());
-    this.amt?.snapshot(values, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
+    const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
+    values.set(this.wheelBrake, o);
+    this.amt?.snapshot(values, o + WHEELS);
     return { kind: 'vehicle', values };
   }
 
@@ -291,8 +312,10 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.whine) this.whine.spur = v[3] === 1;
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
+    const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
+    this.wheelBrake.set(v.subarray(o, o + WHEELS));
     if (this.amt) {
-      this.amt.restore(v, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
+      this.amt.restore(v, o + WHEELS);
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);
     }
   }

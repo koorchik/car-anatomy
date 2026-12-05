@@ -1,6 +1,7 @@
 // The wheels' spin, for every chassis (whole-car plan, step 4): J_w·ω̇ = driveNm − brake − fx·r, linear-implicit in
 // the tyre force through dFxdOmega, so a stiff tyre at low speed is stable at any step. The brake is Coulomb friction
-// with a static hold: a wheel it can stop stands still. No DOM: the worklet runs it.
+// with a static hold: a wheel it can stop stands still. The hub's own drag (WheelBus.dragNm, the lift's) adds to it the
+// same way. No DOM: the worklet runs it.
 
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -11,7 +12,7 @@ export function stepWheels(bus: WheelBus, inertia: ArrayLike<number>, dt: number
     // fx(ω + Δω) ≈ fx + (∂fx/∂ω)·Δω: the tyre's slope joins the inertia.
     const jEff = inertia[i]! + dt * r * Math.max(0, bus.dFxdOmega[i]!);
     const free = bus.omega[i]! + (dt * (bus.driveNm[i]! - bus.fx[i]! * r)) / jEff;
-    const hold = (dt * Math.max(0, bus.brakeNm[i]!)) / jEff;
+    const hold = (dt * (Math.max(0, bus.brakeNm[i]!) + Math.max(0, bus.dragNm[i]!))) / jEff;
     const w = Math.abs(free) <= hold ? 0 : free - Math.sign(free) * hold;
     bus.omega[i] = w;
     bus.angle[i]! += dt * w;
