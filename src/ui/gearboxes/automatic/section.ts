@@ -34,18 +34,19 @@ import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
-import { Ignition } from '../../widgets/ignition.ts';
+import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
-import { gearboxKeys } from '../keys.ts';
-import { SLOW_RPM_DEFAULT, SVG_SOUND_OFF, SVG_SOUND_ON } from '../markup.ts';
+import { EngineColumn } from '../engine-column.ts';
+import { automaticDriveKeys, gearboxKeys, OWN_KEY_CONTEXTS } from '../keys.ts';
+import { SLOW_RPM_DEFAULT } from '../markup.ts';
+import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame, tableDriveModes, type GearboxDemo } from '../page-frame.ts';
 import { automaticArticleHtml } from './article.ts';
 import { ConverterLabUi } from './converter-lab-ui.ts';
 import { automaticShiftCases, shiftLabHtml, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
-import type { KeyBinding } from '../../../shell/section.ts';
 import { AutomaticCarMode } from './car-mode.ts';
 import { matrixSteps, shiftChange, type MatrixStep } from './demo.ts';
-import { dashHtml, labHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
+import { dashHtml, labHtml, panelHtml, resultsHtml, slowToolHtml, statusHtml, toolsHtml } from './markup.ts';
 import { nomogramSvg } from './nomogram-svg.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
@@ -54,7 +55,7 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const PAGE_ID = 'automatic';
 /** The key context of this page (the shell's KeyMap): its own, so that the manual page's bindings never reach it. */
-const KEY_CONTEXT = 'gearboxes/automatic';
+const KEY_CONTEXT = OWN_KEY_CONTEXTS.automatic;
 const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front left and above, so the sets show one behind another. */
@@ -67,7 +68,7 @@ const LAB_START = 0.25;
 const loadLabRun = (): Promise<typeof import('./converter-lab-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./converter-lab-run.ts'));
 const SHIFT_ID = 'shift';
 /** The car's keys over the table's: the selector, the − and + of M, the brake (stage K12b). */
-const DRIVE_CONTEXT = 'gearboxes/automatic/drive';
+const DRIVE_CONTEXT = OWN_KEY_CONTEXTS.automaticDrive;
 const loadCar = (): Promise<typeof import('./car-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./car-run.ts'));
 const loadShiftRun = (): Promise<typeof import('./shift-lab-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./shift-lab-run.ts'));
 const FIT = 0.82;
@@ -90,7 +91,14 @@ export class AutomaticSection implements Section {
   private model: PlanetaryModel | null = null;
   private tacho!: Tacho;
   private pedal!: Pedal;
-  private ignition!: Ignition;
+  private ignition!: EngineColumn;
+  /** The table's gears R N 1…8, and the car's lever P R N D with Q ▼ / E ▲ (the shared gear selector). */
+  private gears!: GearSelector;
+  private lever!: GearSelector;
+  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'). */
+  private demoMenu!: GearboxDemoMenu;
+  /** The line under the page's name, markup. */
+  private sub = '';
   private away = false;
   private demoMode = true;
   private starting = false;
@@ -146,21 +154,38 @@ export class AutomaticSection implements Section {
     this.unlit.meshPower = this.box.meshes.map(() => 0);
     this.engine = buildEngine(engineById(AUTOMATIC_CAR.engine)!);
     const { slots } = ctx;
-    slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
+    ctx.tools.add(toolsHtml());
+    ctx.tools.addSpeed(slowToolHtml());
     slots.status.add(statusHtml());
     slots.status.add(labHtml());
     slots.status.add(shiftLabHtml());
+    this.demoMenu = new GearboxDemoMenu(slots.status, 'gba-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
-    slots.dash.add(dashHtml(this.box.spec.elements.map((e) => e.id)));
+    slots.dash.add(dashHtml(this.box.spec.elements.map((e) => e.id), this.box.spec.states.filter((s) => /^\d+$/.test(s.name)).length));
     const drive = ctx.audio.drive(this.engine);
     drive.setEngine(this.engine);
     this.tacho = new Tacho();
     this.el('gba-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
     this.pedal = new Pedal(this.el('gba-pedal-col'), { setThrottle: (value) => this.drive.setPedal(value), press: () => void this.pressThrottle() });
-    this.ignition = new Ignition(this.el('gba-control'), () => void this.toggleIgnition());
+    this.ignition = new EngineColumn(this.el('gba-action'), {
+      primary: () => void this.toggleIgnition(),
+      mute: (muted) => {
+        this.muted = muted;
+        this.syncSound();
+      },
+      volume: (value) => {
+        this.volume = value;
+        this.muted = value === 0;
+        this.syncSound();
+      },
+    });
+    this.gears = new GearSelector(this.el('gba-gears'), { select: (gear) => this.select(gear) });
+    this.lever = new GearSelector(this.el('gba-selector'), {
+      select: (selector) => this.car?.select(selector as 'P' | 'R' | 'N' | 'D'),
+      shift: (direction) => this.car?.tap(direction),
+    });
     this.listen();
     // The table's keys of the manual pages (gas, start, mute) under a context of its own: the manual page's bindings
     // reach its own pedal and ignition. The digits stay the views, as on the manual table.
@@ -177,7 +202,10 @@ export class AutomaticSection implements Section {
       clutch: () => {},
     });
     ctx.keys.bind(KEY_CONTEXT, keys.gearboxes);
-    ctx.keys.bind(DRIVE_CONTEXT, this.driveKeys());
+    ctx.keys.bind(
+      DRIVE_CONTEXT,
+      automaticDriveKeys({ select: (selector) => this.car?.select(selector), tap: (direction) => this.car?.tap(direction), brake: (on) => this.car?.holdBrakeKey(on) }),
+    );
     // The row of view tools wraps on a phone and in the longer language; the first-visit callout and the scale bar stand
     // above it through --tools-h, as on the manual page.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
@@ -186,6 +214,12 @@ export class AutomaticSection implements Section {
   }
 
   enter(route: Route, from: Route | null): void {
+    // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
+    if (from === null) this.explode = 0;
+    this.ctx.tools.explode((x) => {
+      this.explode = x;
+      this.model?.setExplode(x);
+    });
     if (this.away) this.resume();
     if (from === null || route.query.demo !== from.query.demo) {
       if (route.query.demo === LAB_ID) this.openLab();
@@ -197,6 +231,35 @@ export class AutomaticSection implements Section {
     }
     const mode = route.query.m === 'drive' && !route.query.demo ? 'drive' : 'table';
     if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
+    this.showTitle();
+  }
+
+  /** What the page says of itself in the shared TitleBlock: its name and line, its modes and its demonstrations. */
+  private showTitle(): void {
+    if (this.away) return;
+    this.demoMenu.set(this.demos());
+    const demos = this.demoMenu.action();
+    const figures = figuresAction(this.ctx.panels, BOTH_PANELS);
+    this.ctx.title.set({
+      title: t('Гідромеханічний автомат'),
+      sub: this.sub,
+      modes: tableDriveModes(this.ctx.router.current, this.mode, true),
+      actions: demos ? [demos, figures] : [figures],
+    });
+  }
+
+  /** The demonstrations and labs the menu offers. */
+  private demos(): GearboxDemo[] {
+    return [
+      { id: DEMO_ID, title: t('Матриця перемикань'), run: () => this.routeDemo(true) },
+      { id: LAB_ID, title: t('Лабораторія гідротрансформатора'), run: () => this.routeLab(true) },
+      { id: SHIFT_ID, title: t('Якість перемикання'), run: () => this.routeShift(true) },
+    ];
+  }
+
+  /** The line at the top of 'Performance' that says what the mode shown does. */
+  private showModeNote(): void {
+    this.el('gba-mode-note').textContent = this.mode === 'drive' ? t('двигун через гідротрансформатор і коробку везе авто, передачі вибирає керування') : t('двигун крутить вхідний вал, вихід вільний');
   }
 
   leave(): void {
@@ -212,6 +275,7 @@ export class AutomaticSection implements Section {
     drive.lock(null);
     drive.stop();
     this.ctx.keys.use([]);
+    this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
@@ -262,12 +326,7 @@ export class AutomaticSection implements Section {
     const facts = engineFacts(AUTOMATIC_CAR.engine);
     const engineName = facts?.engineCode ? facts.engineCode : this.engine.spec.example;
     const href = `#/engines/${AUTOMATIC_CAR.engine}`;
-    this.el('gba-title').textContent = t('Гідромеханічний автомат');
-    this.el('gba-sub').innerHTML = t('{gearbox} · на авто {car} · {engine}', {
-      gearbox: record.name,
-      car: AUTOMATIC_CAR.name,
-      engine: `<a href="${href}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0) })}</a>`,
-    });
+    this.sub = gearboxSubHtml(record.name, AUTOMATIC_CAR.name, { href, name: engineName, powerHp: facts?.powerHp ?? 0 }, (v) => num(v));
     const gears = this.box.states.filter((s) => s.kind === 'gear');
     this.el('gba-article').innerHTML = automaticArticleHtml({
       page: this.page,
@@ -277,19 +336,17 @@ export class AutomaticSection implements Section {
       car: AUTOMATIC_CAR,
       engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
     });
-    this.renderGears();
     this.renderMatrix();
     this.stateChanged();
   }
 
   private present(): void {
     const { view, time, panels, stage } = this.ctx;
-    this.lend('#results-open', t('Номограма'));
-    this.lend('.results-head h2', t('Номограма'));
+    // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
+    panels.frame(ownPageFrame());
     this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    this.ctx.slots.panelTitle.textContent = t('Про коробку');
     document.title = t('{title}. Анатомія авто', { title: t('Гідромеханічний автомат') });
     this.fitScaleBefore = stage.fitScale;
     this.toolsHBefore = document.documentElement.style.getPropertyValue('--tools-h');
@@ -303,6 +360,8 @@ export class AutomaticSection implements Section {
     panels.setOpen('left', !small);
     panels.relayout();
     this.ctx.keys.use(this.mode === 'drive' ? [DRIVE_CONTEXT, KEY_CONTEXT] : [KEY_CONTEXT]);
+    this.showModeNote();
+    this.showTitle();
   }
 
   private buildModel(): void {
@@ -312,11 +371,6 @@ export class AutomaticSection implements Section {
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
     this.ctx.slots.partCard.hidden = true;
-  }
-
-  private renderGears(): void {
-    const names = this.box.spec.states.map((s) => s.name);
-    this.el('gba-gears').innerHTML = names.map((name) => `<button type="button" data-gear="${name}" aria-pressed="false">${name}</button>`).join('');
   }
 
   private renderMatrix(): void {
@@ -336,9 +390,7 @@ export class AutomaticSection implements Section {
   private stateChanged(): void {
     const closed = this.table.closed;
     const gear = this.table.gear;
-    for (const b of this.el('gba-gears').querySelectorAll<HTMLButtonElement>('button')) {
-      b.setAttribute('aria-pressed', String(b.dataset.gear === (gear ?? (closed.length ? '' : 'N'))));
-    }
+    this.gears.set(gear ?? (closed.length ? '' : 'N'));
     // In the car the elements light as the control clamps them (car-mode.ts).
     if (this.mode !== 'drive') for (const b of this.el('gba-elements').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(closed.includes(b.dataset.element!)));
     for (const row of this.el('gba-matrix').querySelectorAll<HTMLElement>('tr[data-gear]')) row.classList.toggle('on', row.dataset.gear === gear);
@@ -410,10 +462,6 @@ export class AutomaticSection implements Section {
       this.el('gba-slow-tool').hidden = mode !== 'slow';
       this.drive.lock(mode === 'slow' ? this.slowRpm : null);
     });
-    this.el('gba-gears').addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-gear]');
-      if (button) this.select(button.dataset.gear!);
-    });
     this.el('gba-elements').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-element]');
       if (button) this.toggleElement(button.dataset.element!);
@@ -427,31 +475,10 @@ export class AutomaticSection implements Section {
       this.el('gba-slow-value').textContent = String(this.slowRpm);
       if (time.mode === 'slow') this.drive.lock(this.slowRpm);
     });
-    this.el<HTMLInputElement>('gba-explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
-      this.model?.setExplode(this.explode);
-    });
     this.el<HTMLInputElement>('gba-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el<HTMLInputElement>('gba-volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.muted = this.volume === 0;
-      this.syncSound();
-    });
-    this.el('gba-mute').addEventListener('click', () => {
-      this.muted = !this.muted;
-      this.syncSound();
-    });
-    this.el('gba-levers-toggle').addEventListener('click', () => this.toggleLevers());
-    this.el('gba-modes').addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
-      if (button) this.routeMode(button.dataset.mode === 'drive' ? 'drive' : 'table');
-    });
-    this.el('gba-demo-open').addEventListener('click', () => this.routeDemo(true));
-    this.el('gba-lab-open').addEventListener('click', () => this.routeLab(true));
     this.el('gba-lab-close').addEventListener('click', () => this.routeLab(false));
-    this.el('gba-shift-open').addEventListener('click', () => this.routeShift(true));
     this.el('sq-close').addEventListener('click', () => this.routeShift(false));
     this.el('gba-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
@@ -469,20 +496,9 @@ export class AutomaticSection implements Section {
     this.el('gba-demo-next').addEventListener('click', () => this.stepDemo(1));
   }
 
-  private toggleLevers(): void {
-    const { panels } = this.ctx;
-    const open = !panels.isOpen('left');
-    panels.setOpen('left', open);
-    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
-    panels.relayout();
-  }
-
   private syncSound(): void {
     this.drive.setVolume(this.volume, this.muted);
-    const button = this.el('gba-mute');
-    button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.ignition.setMuted(this.muted);
   }
 
   private async toggleIgnition(): Promise<void> {
@@ -539,11 +555,6 @@ export class AutomaticSection implements Section {
 
   // ---- The car (stage K12b) ----
 
-  private routeMode(mode: 'table' | 'drive'): void {
-    this.ctx.router.replace({ query: { m: mode === 'drive' ? 'drive' : null, demo: null } });
-    if (mode !== this.mode) void this.setMode(mode);
-  }
-
   /** A demonstration or a lab takes the page back to the table. */
   private leaveCar(): void {
     if (this.mode === 'drive') {
@@ -561,7 +572,7 @@ export class AutomaticSection implements Section {
       this.closeShift();
       const { automaticCar } = await loadCar();
       if (ticket !== this.modeTicket || this.away) return;
-      this.car ??= new AutomaticCarMode(this.root, () => this.drive);
+      this.car ??= new AutomaticCarMode(this.root, () => this.drive, (selector) => this.lever.set(selector));
       const { ad, spec } = automaticCar();
       this.mode = 'drive';
       this.pedal.reset();
@@ -581,34 +592,10 @@ export class AutomaticSection implements Section {
     time.refresh();
     if (mode === 'drive' && time.mode !== 'real') time.set('real');
     this.ctx.keys.use(mode === 'drive' ? [DRIVE_CONTEXT, KEY_CONTEXT] : [KEY_CONTEXT]);
-    for (const button of this.el('gba-modes').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-    this.el('gba-mode-text').textContent = mode === 'drive' ? t('двигун через гідротрансформатор і коробку везе авто, передачі вибирає керування') : t('двигун крутить вхідний вал, вихід вільний');
+    this.showModeNote();
+    this.showTitle();
     this.el('gba-slow-tool').hidden = mode === 'drive' || time.mode !== 'slow';
     panels.relayout();
-  }
-
-  private driveKeys(): KeyBinding[] {
-    const select = (selector: 'P' | 'R' | 'N' | 'D') => () => this.car?.select(selector);
-    return [
-      { codes: ['KeyP'], label: t('Селектор: P'), down: select('P') },
-      { codes: ['KeyR'], label: t('Селектор: R'), down: select('R') },
-      { codes: ['KeyN'], label: t('Селектор: N'), down: select('N') },
-      { codes: ['KeyD'], label: t('Селектор: D'), down: select('D') },
-      { codes: ['Equal', 'NumpadAdd'], label: t('Передача вище'), down: () => this.car?.tap(1) },
-      { codes: ['Minus', 'NumpadSubtract'], label: t('Передача нижче'), down: () => this.car?.tap(-1) },
-      {
-        codes: ['KeyB'],
-        label: t('Педаль гальма'),
-        down: (event) => {
-          event.preventDefault();
-          if (!event.repeat) this.car?.holdBrakeKey(true);
-        },
-        up: (event) => {
-          event.preventDefault();
-          this.car?.holdBrakeKey(false);
-        },
-      },
-    ];
   }
 
   /** A frame in the car: the dash, the box turned by the drivetrain, the tacho. */

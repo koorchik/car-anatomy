@@ -65,10 +65,16 @@ export class AutomaticCarMode {
    * thread or a slow main-thread step, so a start right after a move would otherwise read the old lever.
    */
   private asked: { selector: Selector; left: number } | null = null;
+  private readonly showSelector: (selector: string) => void;
 
-  constructor(root: PageLookup, drive: () => Drive) {
+  /**
+   * `showSelector` shows the lever's position on the page's gear selector (P R N D, or M from a tap), whose clicks the
+   * page sends to select() and tap().
+   */
+  constructor(root: PageLookup, drive: () => Drive, showSelector: (selector: string) => void) {
     this.root = root;
     this.drive = drive;
+    this.showSelector = showSelector;
     const pedal = this.el('gba-brake');
     const fromPointer = (event: PointerEvent): void => {
       const box = pedal.getBoundingClientRect();
@@ -89,12 +95,6 @@ export class AutomaticCarMode {
     window.addEventListener('blur', () => {
       this.brakePointer = 0;
       this.brakeKey = false;
-    });
-    this.el('gba-selector').addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
-      if (!button) return;
-      if (button.dataset.selector) this.select(button.dataset.selector as Selector);
-      else if (button.dataset.tap) this.tap(button.dataset.tap === 'up' ? 1 : -1);
     });
   }
 
@@ -208,7 +208,7 @@ export class AutomaticCarMode {
     if (shift !== s.shift) this.el('gba-car-shift').textContent = s.shift = shift;
     if (auto.selector !== s.selector) {
       s.selector = auto.selector;
-      for (const b of this.el('gba-selector').querySelectorAll<HTMLButtonElement>('button[data-selector]')) b.setAttribute('aria-pressed', String(b.dataset.selector === auto.selector));
+      this.showSelector(auto.selector);
     }
     this.hint(dt);
     return this.posed(v.phi, v.gear, auto.elements, auto.turbineRpm, snap!.rpm, dt);

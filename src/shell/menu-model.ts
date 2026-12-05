@@ -48,6 +48,8 @@ const TAB_LABELS: Record<string, () => string> = {
 const KEY_CONTEXT_LABELS: Record<string, () => string> = {
   'gearboxes/automatic': () => t('Гідромеханічний автомат'),
   'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
+  'gearboxes/cvt': () => t('Варіатор'),
+  'gearboxes/dct': () => t('Коробка з двома зчепленнями'),
   'gearboxes/power-split': () => t('Гібрид із розподілом потужності'),
   'gearboxes/sequential': () => t('Кулачкова коробка'),
 };

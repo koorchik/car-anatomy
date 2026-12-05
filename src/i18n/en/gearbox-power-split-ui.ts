@@ -5,7 +5,6 @@
 
 export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
   // Shared with the automatic's page, the same English.
-  'Номограма': 'Lever diagram',
   'Номограма швидкостей': 'Speed lever diagram',
   'Сонячна шестерня': 'Sun gear',
   'Сателіт': 'Planet gear',
@@ -48,7 +47,6 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
   'Двигун і мотори': 'Engine and motors',
   'Зупинка двигуна': 'Engine stopping',
   'Стоїть': 'Standing',
-  'двигун, який не залежить від швидкості': 'an engine independent of speed',
   'Номограма: три осі ряду розподілу (MG1 на сонячній, двигун на водилі, коронна до коліс) на відстанях, пропорційних зубцям 30 і 78, і праворуч редукторний ряд MG2, водило якого стоїть на картері, тож MG2 крутиться в інший бік, ніж коронна. Висота точки — оберти, тож точки кожного ряду завжди на одній прямій. Порожня точка лежить за межами шкали, риски на осі MG1 — межа його обертів. Стрілки — моменти моторів і двигуна: угору — у бік додатних обертів. Стрілка від нуля в бік точки означає, що деталь розганяє інших (мотор), до нуля — що її гальмують (генератор).':
     'Lever diagram: the three axes of the power-split gearset (MG1 on the sun, the engine on the carrier, the ring to the wheels) at distances proportional to the 30 and 78 teeth, and on the right MG2\'s reduction gearset, whose carrier stands on the case, so MG2 turns the other way from the ring. A point\'s height is its speed, so each gearset\'s points always lie on one straight line. A hollow point lies beyond the scale; the dashes on MG1\'s axis are its speed limit. The arrows are the torques of the motors and the engine: up is toward positive speed. An arrow pointing away from zero, the way the point lies, means the part drives the others (a motor); toward zero, that it is being braked (a generator).',
   'Коронна': 'Ring',
@@ -148,4 +146,5 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
     'Springs between the engine\'s flywheel and the input shaft soak up the firing pulses. There is no clutch here: the engine is always joined to the transaxle.',
   'Литий алюмінієвий корпус коробки, моторів і диференціала. У ньому стоять статори, і до нього прикручене водило редукторного ряду.':
     'The cast aluminum housing of the gears, the motors and the differential. The stators sit in it, and the reduction carrier is bolted to it.',
+  'Двигун, який не залежить від швидкості': 'An engine independent of speed',
 };

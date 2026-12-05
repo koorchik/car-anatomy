@@ -56,6 +56,8 @@ export const UI_EN: Record<string, string> = {
   'Гідромеханічний автомат в авто': 'Torque-converter automatic in the car',
   'Гібрид із розподілом потужності': 'Power-split hybrid',
   'Кулачкова коробка': 'Dog box',
+  'Варіатор': 'CVT',
+  'Коробка з двома зчепленнями': 'Dual-clutch transmission',
 
   // The actions every designer shares (src/i18n/designer-actions.ts), and the engine's modes on the designer's page
   'Почати з': 'Start from',

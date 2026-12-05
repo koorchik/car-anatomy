@@ -5,6 +5,7 @@
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';
+import { gearName, gearSelectorKeys } from '../widgets/gear-selector.ts';
 
 export interface GearboxKeyActions {
   /** The gas held down by a key, and let go. */
@@ -73,5 +74,95 @@ export function designerDogKeys(shift: (direction: 1 | -1) => void): KeyBinding[
   return [
     { codes: ['KeyE'], label: t('Передача вгору'), down: () => shift(1) },
     { codes: ['KeyQ'], label: t('Передача вниз'), down: () => shift(-1) },
+  ];
+}
+
+// ---- The pages with a section of their own (stage U5b) ----
+
+/** Their key contexts, each its own, so that the manual page's bindings never reach them. */
+export const OWN_KEY_CONTEXTS = {
+  automatic: 'gearboxes/automatic',
+  /** The automatic in the car: its lever over the table's keys. */
+  automaticDrive: 'gearboxes/automatic/drive',
+  cvt: 'gearboxes/cvt',
+  dct: 'gearboxes/dct',
+  powerSplit: 'gearboxes/power-split',
+  sequential: 'gearboxes/sequential',
+} as const;
+
+/** A key held down: `act(true)` once as it goes down, `act(false)` as it comes up. */
+const heldKey = (act: (on: boolean) => void): Pick<KeyBinding, 'down' | 'up'> => ({
+  down: (event) => {
+    event.preventDefault();
+    if (!event.repeat) act(true);
+  },
+  up: (event) => {
+    event.preventDefault();
+    act(false);
+  },
+});
+
+export interface AutomaticDriveActions {
+  select(selector: 'P' | 'R' | 'N' | 'D'): void;
+  /** A gear up (1) or down (-1): from D the lever goes to M, as the paddles take it. */
+  tap(direction: 1 | -1): void;
+  brake(on: boolean): void;
+}
+
+/**
+ * The automatic in the car: the lever's P R N D, E a gear up and Q a gear down (the gear selector's keys, with the
+ * same names as on the sequential page), B the brake. The + and − it once had are gone: one key, one meaning.
+ */
+export function automaticDriveKeys(actions: AutomaticDriveActions): KeyBinding[] {
+  const lever = gearSelectorKeys({ variant: 'auto', taps: true, current: 'P' }, { select: (gear) => actions.select(gear as 'R' | 'N'), shift: (direction) => actions.tap(direction) });
+  return [
+    { codes: ['KeyP'], label: gearName('P'), down: () => actions.select('P') },
+    ...lever,
+    // D is the demonstrations' everywhere else; on the automatic's lever it is Drive, as the plan's table of keys has it.
+    { codes: ['KeyD'], label: gearName('D'), down: () => actions.select('D') },
+    { codes: ['KeyB'], label: t('Педаль гальма'), ...heldKey((on) => actions.brake(on)) },
+  ];
+}
+
+export interface PlaybackKeyActions {
+  /** The gas pressed or let go: the run plays again from the driver's request, a silent engine starting first. */
+  gas(on: boolean): void;
+  ignition(): void;
+  mute(): void;
+}
+
+/**
+ * The pages that play a run the model computed ahead (the dual-clutch's shifts, the CVT's standing start): the gas on
+ * Space and ↑, S the start, M the sound, as on every page with an engine. The gas asks for the run again.
+ */
+export function playbackKeys(actions: PlaybackKeyActions): KeyBinding[] {
+  return [
+    { codes: ['Space'], reach: 'controls', label: t('Газ'), ...heldKey((on) => actions.gas(on)) },
+    { codes: ['ArrowUp'], label: t('Газ'), ...heldKey((on) => actions.gas(on)) },
+    { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => actions.ignition() },
+    { codes: ['KeyM'], label: t('Вимкнути звук'), down: () => actions.mute() },
+  ];
+}
+
+export interface SequentialKeyActions {
+  gas(on: boolean): void;
+  shift(direction: 1 | -1): void;
+  neutral(): void;
+  brake(on: boolean): void;
+  ignition(): void;
+  mute(): void;
+}
+
+/** The sequential page: the gas, the lever's E and Q and N from the gear selector, B the brake, S and M. */
+export function sequentialKeys(actions: SequentialKeyActions): KeyBinding[] {
+  // A tap of the lever is one gear, however long the key is held.
+  const lever = gearSelectorKeys({ variant: 'sequential', current: 'N' }, { select: () => actions.neutral(), shift: (direction) => actions.shift(direction) });
+  return [
+    { codes: ['Space'], reach: 'controls', label: t('Газ'), ...heldKey((on) => actions.gas(on)) },
+    { codes: ['ArrowUp'], label: t('Газ'), ...heldKey((on) => actions.gas(on)) },
+    ...lever.map((b): KeyBinding => ({ ...b, down: (event) => (event.repeat ? undefined : b.down(event)) })),
+    { codes: ['KeyB'], label: t('Педаль гальма'), ...heldKey((on) => actions.brake(on)) },
+    { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => actions.ignition() },
+    { codes: ['KeyM'], label: t('Вимкнути звук'), down: () => actions.mute() },
   ];
 }

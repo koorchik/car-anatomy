@@ -1658,3 +1658,52 @@ body.gbx-car .gbx-demo p {
     max-height: 120px;
   }
 }
+
+/* The dash of a page with a section of its own (stage U5b): the shared action column (engine-column.ts) makes it a row
+ * of columns (widgets.css), in which the tachometer, the pedals and the page's figures keep their widths. A grid dash
+ * (the manual pages) ignores these. A widget column hidden by its page stays hidden in the row. */
+.dash > .dash-col[hidden] {
+  display: none;
+}
+
+.dash > .gbx-tacho {
+  flex: 0 0 212px;
+}
+
+.dash > .gbx-speedo {
+  flex: 0 0 150px;
+}
+
+.dash > .gbx-pedal {
+  flex: 0 0 auto;
+  min-width: 108px;
+}
+
+.dash > .gbx-gears-col {
+  flex: 1 1 0;
+  min-width: 200px;
+}
+
+@media (max-width: 1240px) {
+  .dash > .gbx-tacho {
+    flex-basis: 200px;
+  }
+}
+
+@media (max-width: 860px) {
+  .dash > .gbx-pedal {
+    flex: 0 0 auto;
+    min-width: 76px;
+  }
+
+  /* In the row the columns keep the dash's order (the manual's grid places its own). */
+  .dash > .gbx-gears-col {
+    order: 0;
+    flex: 0 0 auto;
+    min-width: 170px;
+  }
+
+  .dash > .gbx-speedo {
+    flex: 0 0 110px;
+  }
+}

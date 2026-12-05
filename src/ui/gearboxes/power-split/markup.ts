@@ -4,34 +4,14 @@
 
 import { t } from '../../../i18n/t.ts';
 import { POWER_SPLIT_COLORS } from '../../../scene/gearbox/power-split-colors.ts';
-import { ignitionHtml } from '../../widgets/ignition.ts';
 import { pedalHtml } from '../../widgets/pedal.ts';
-import { SVG_SOUND_ON } from '../markup.ts';
+import { engineColumnHtml } from '../engine-column.ts';
 
 /** The table's speed slider reaches the car's limited top speed, km/h. */
 export const TABLE_MAX_KMH = 180;
 
-export const titleHtml = (): string => `<div class="gbx-title" id="gbp-title-block">
-    <h1 id="gbp-title"></h1>
-    <p class="gbx-sub" id="gbp-sub"></p>
-    <div class="gbx-mode-row">
-      <div class="segmented gbx-modes" role="group" aria-label="${t('Режим')}" id="gbp-modes">
-        <button type="button" data-mode="table" aria-pressed="true">${t('На столі')}</button>
-        <button type="button" data-mode="drive" aria-pressed="false">${t('В авто')}</button>
-      </div>
-      <p class="gbx-mode" id="gbp-mode-text"></p>
-    </div>
-    <div class="gbx-title-row">
-      <button class="btn" id="gbp-levers-toggle" type="button" aria-controls="results-panel">${t('Номограма')}</button>
-      <button class="btn" id="gbp-demo-open" type="button">${t('Демонстрація')}<span class="gbx-long">: ${t('двигун, який не залежить від швидкості')}</span></button>
-    </div>
-  </div>`;
-
-export const toolsHtml = (): string => `<label class="tool tool-explode" id="gbp-explode-tool">
-      <span class="tool-label">${t('Розібрати')}</span>
-      <input type="range" id="gbp-explode" min="0" max="1" step="0.01" value="0" />
-    </label>
-    <label class="check" id="gbp-glow-tool">
+// The page's switch in the shared tool row (ctx.tools.add), after the shell's 'Take apart'.
+export const toolsHtml = (): string => `<label class="check" id="gbp-glow-tool">
       <input type="checkbox" id="gbp-glow" checked />
       ${t('Шлях потужності')}
     </label>`;
@@ -48,11 +28,13 @@ export const statusHtml = (): string => `<section class="gbx-demo" id="gbp-demo"
     </footer>
   </section>`;
 
-export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbp-article" tabindex="0"></div>`;
+export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbp-article" data-panel-tab="about" tabindex="0"></div>`;
 
 const swatch = (color: string): string => `<i class="gbp-swatch" style="background:${color}"></i>`;
 
-export const resultsHtml = (): string => `<div class="panel-scroll gbp-levers" id="gbp-levers" tabindex="0">
+// 'Performance': what the mode shown does, then the nomogram and the motors' figures.
+export const resultsHtml = (): string => `<p class="gbx-mode-note" id="gbp-mode-note"></p>
+  <div class="panel-scroll gbp-levers" id="gbp-levers" tabindex="0">
     <p class="gbp-state" id="gbp-state"></p>
     <div class="gbp-nomogram" id="gbp-nomogram"></div>
     <p class="note small">${t('Номограма: три осі ряду розподілу (MG1 на сонячній, двигун на водилі, коронна до коліс) на відстанях, пропорційних зубцям 30 і 78, і праворуч редукторний ряд MG2, водило якого стоїть на картері, тож MG2 крутиться в інший бік, ніж коронна. Висота точки — оберти, тож точки кожного ряду завжди на одній прямій. Порожня точка лежить за межами шкали, риски на осі MG1 — межа його обертів. Стрілки — моменти моторів і двигуна: угору — у бік додатних обертів. Стрілка від нуля в бік точки означає, що деталь розганяє інших (мотор), до нуля — що її гальмують (генератор).')}</p>
@@ -66,13 +48,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll gbp-levers" i
     <p class="note" id="gbp-still"></p>
   </div>`;
 
-export const dashHtml = (): string => `<section class="control-col gbx-control" id="gbp-control">
-      ${ignitionHtml()}
-      <div class="volume-row">
-        <button class="btn icon-btn" id="gbp-mute" type="button" aria-label="${t('Вимкнути звук')}" aria-pressed="false">${SVG_SOUND_ON}</button>
-        <input type="range" id="gbp-volume" min="0" max="1" step="0.01" value="0.8" aria-label="${t('Гучність')}" />
-      </div>
-    </section>
+export const dashHtml = (): string => `${engineColumnHtml('gbp-action')}
     <section class="tacho-wrap gbx-tacho" id="gbp-tacho"></section>
     <section class="pedal-col gbx-pedal gbp-pedals" id="gbp-pedal-col">${pedalHtml()}
       <div class="pedal gbx-brake" id="gbp-brake" role="slider" tabindex="0" aria-label="${t('Педаль гальма')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>

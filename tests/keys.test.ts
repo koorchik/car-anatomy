@@ -14,7 +14,7 @@ import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from '../src/ui/suspensions/keys.ts';
 import { SCENES } from '../src/ui/suspensions/scenes.ts';
-import { designerDogKeys, GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
+import { automaticDriveKeys, playbackKeys, designerDogKeys, GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys, OWN_KEY_CONTEXTS, sequentialKeys } from '../src/ui/gearboxes/keys.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from '../src/ui/car/overview-keys.ts';
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
 import { designerTitle } from '../src/ui/engines/designer-title.ts';
@@ -44,6 +44,13 @@ function siteKeys(): ShellKeys {
   keys.bind('gearboxes', gearboxes.gearboxes);
   keys.bind('gearboxes/drive', gearboxes.drive);
   keys.bind(GEARBOX_KEY_CONTEXTS.designerDog[0], designerDogKeys(noop));
+  // The pages with a section of their own, as their sections bind them (src/ui/gearboxes/<page>/section.ts).
+  keys.bind(OWN_KEY_CONTEXTS.automatic, gearboxes.gearboxes);
+  keys.bind(OWN_KEY_CONTEXTS.automaticDrive, automaticDriveKeys({ select: noop, tap: noop, brake: noop }));
+  keys.bind(OWN_KEY_CONTEXTS.dct, playbackKeys({ gas: noop, ignition: noop, mute: noop }));
+  keys.bind(OWN_KEY_CONTEXTS.cvt, playbackKeys({ gas: noop, ignition: noop, mute: noop }));
+  keys.bind(OWN_KEY_CONTEXTS.sequential, sequentialKeys({ gas: noop, shift: noop, neutral: noop, brake: noop, ignition: noop, mute: noop }));
+  keys.bind(OWN_KEY_CONTEXTS.powerSplit, [...gearboxes.gearboxes, ...gearboxes.drive.filter((k) => k.codes.includes('KeyB'))]);
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
   keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
   return keys;
@@ -54,6 +61,12 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   ...Object.values(ENGINE_KEY_CONTEXTS).map((contexts) => [...contexts, SHELL_KEYS]),
   // Every gearbox page has the section's own context under its own (src/ui/gearboxes/pages.ts), a page without keys too.
   ...[...Object.values(GEARBOX_KEY_CONTEXTS), []].map((contexts) => [...contexts, SHELL_KEYS]),
+  [OWN_KEY_CONTEXTS.automatic, SHELL_KEYS],
+  [OWN_KEY_CONTEXTS.automaticDrive, OWN_KEY_CONTEXTS.automatic, SHELL_KEYS],
+  [OWN_KEY_CONTEXTS.dct, SHELL_KEYS],
+  [OWN_KEY_CONTEXTS.cvt, SHELL_KEYS],
+  [OWN_KEY_CONTEXTS.sequential, SHELL_KEYS],
+  [OWN_KEY_CONTEXTS.powerSplit, SHELL_KEYS],
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
@@ -84,6 +97,8 @@ describe('keys of the site', () => {
         if ((GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT) && /^Digit/.test(code)) continue;
         // Esc closes the topmost thing, and in the car overview that is the system in focus (the plan's table of keys).
         if (context === OVERVIEW_KEY_CONTEXT && code === 'Escape') continue;
+        // The automatic's lever has D for Drive (the plan's table of keys), over the demonstrations' D.
+        if (context === OWN_KEY_CONTEXTS.automaticDrive && code === 'KeyD') continue;
         if (shell.has(code) && code !== 'Digit1') expect(binding.label, `${context} ${code}`).toBe(shell.get(code));
       }
     }
@@ -278,7 +293,7 @@ describe('keys of the site', () => {
 
   it('binds ← → T [ ] D only in the shell, from the registry', () => {
     // The automatic's lever has D for Drive, as the plan's table of keys has it.
-    const ALLOWED = ['src/ui/gearboxes/automatic/section.ts KeyD'];
+    const ALLOWED = ['src/ui/gearboxes/keys.ts KeyD'];
     const SHELL_ONLY = ['ArrowLeft', 'ArrowRight', 'KeyT', 'BracketLeft', 'BracketRight', 'KeyD'];
     const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : name.endsWith('.ts') ? [join(dir, name)] : []));
     const found: string[] = [];
@@ -323,6 +338,7 @@ describe('keys of the site', () => {
         // The digits are the views in the shell and the gears where there are gears (the views go by V there).
         if (/^Digit/.test(code) && (GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT)) continue;
         if (code === 'Digit1') continue;
+        if (context === OWN_KEY_CONTEXTS.automaticDrive && code === 'KeyD') continue;
         names.set(code, (names.get(code) ?? new Set()).add(binding.label));
       }
     }
@@ -331,8 +347,6 @@ describe('keys of the site', () => {
   });
 
   it('gives one key and name one short hint over the stage, wherever it is bound', () => {
-    // The sequential page binds its own keys in its section; they go in with the rest.
-    const sequential = readFileSync('src/ui/gearboxes/sequential/section.ts', 'utf8');
     const keys = siteKeys();
     const hints = new Map<string, Set<string>>();
     const add = (code: string, label: string, hint: string | undefined) => {
@@ -340,7 +354,6 @@ describe('keys of the site', () => {
       hints.set(key, (hints.get(key) ?? new Set()).add(hint ?? label.toLocaleLowerCase()));
     };
     for (const { binding } of keys.bindings()) if (binding.label) for (const code of binding.codes) add(code, binding.label, binding.hint);
-    for (const m of sequential.matchAll(/codes: \['(Key[A-Z])'\], label: t\('([^']+)'\)(?:, hint: t\('([^']+)'\))?/g)) add(m[1]!, m[2]!, m[3]);
     expect([...hints].filter(([, set]) => set.size > 1).map(([key, set]) => `${key}: ${[...set].join(' / ')}`)).toEqual([]);
   });
 
@@ -368,6 +381,41 @@ describe('keys of the site', () => {
     // A suspension page has no start: its hint does not offer one.
     expect(hint([...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS])).not.toContain('<kbd>S</kbd>');
     expect(keyHintHtml(null)).toBe('');
+  });
+
+  it('shifts the automatic in the car on E and Q, as the sequential, and never on + or −', () => {
+    const keys = siteKeys();
+    const drive = keys.of(OWN_KEY_CONTEXTS.automaticDrive);
+    const codes = drive.flatMap((b) => b.codes);
+    expect(codes).toEqual(expect.arrayContaining(['KeyP', 'KeyR', 'KeyN', 'KeyD', 'KeyE', 'KeyQ', 'KeyB']));
+    // No key anywhere shifts on + or −.
+    for (const { binding } of keys.bindings()) for (const code of ['Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']) expect(binding.codes, code).not.toContain(code);
+    const label = (context: string, code: string) => keys.of(context).find((b) => b.codes.includes(code))?.label;
+    for (const code of ['KeyE', 'KeyQ', 'KeyN']) expect(label(OWN_KEY_CONTEXTS.automaticDrive, code), code).toBe(label(OWN_KEY_CONTEXTS.sequential, code));
+    const taps: number[] = [];
+    const lever = automaticDriveKeys({ select: noop, tap: (d) => taps.push(d), brake: noop });
+    for (const code of ['KeyE', 'KeyQ']) lever.find((b) => b.codes.includes(code))!.down({ code, preventDefault: noop } as unknown as KeyboardEvent);
+    expect(taps).toEqual([1, -1]);
+    // The help names the automatic's lever under its page.
+    const help = keyHelp([OWN_KEY_CONTEXTS.automaticDrive, OWN_KEY_CONTEXTS.automatic, SHELL_KEYS], (context) => keys.of(context));
+    expect(help[0]!.title).toBe('Гідромеханічний автомат в авто');
+    expect(help[0]!.rows.map((row) => row.caps.join(' '))).toEqual(expect.arrayContaining(['E', 'Q', 'P', 'D']));
+  });
+
+  it('gives the dual-clutch page the gas on Space and ↑, the start on S and the sound on M', () => {
+    const keys = siteKeys();
+    const dct = new Map(keys.of(OWN_KEY_CONTEXTS.dct).flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
+    expect(dct.get('Space')).toBe('Газ');
+    expect(dct.get('ArrowUp')).toBe('Газ');
+    expect(dct.get('KeyS')).toBe('Запустити двигун');
+    expect(dct.get('KeyM')).toBe('Вимкнути звук');
+    const help = keyHelp([OWN_KEY_CONTEXTS.dct, SHELL_KEYS], (context) => keys.of(context));
+    expect(help[0]).toMatchObject({ title: 'Коробка з двома зчепленнями' });
+    const gas: boolean[] = [];
+    const space = playbackKeys({ gas: (on) => gas.push(on), ignition: noop, mute: noop }).find((b) => b.codes.includes('Space'))!;
+    space.down({ code: 'Space', repeat: false, preventDefault: noop } as unknown as KeyboardEvent);
+    space.up!({ code: 'Space', preventDefault: noop } as unknown as KeyboardEvent);
+    expect(gas).toEqual([true, false]);
   });
 });
 

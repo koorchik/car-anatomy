@@ -11,7 +11,7 @@
 import { t } from '../../i18n/t.ts';
 import { demoMenuLabel } from '../../shell/demos.ts';
 import { CONTEXT_KEYS, formatRoute, type Route } from '../../shell/routes.ts';
-import type { PanelFrameSpec, Slot } from '../../shell/section.ts';
+import type { PanelControl, PanelFrameSpec, Slot } from '../../shell/section.ts';
 import type { PageAction, PageMode } from '../../shell/title-block.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -148,4 +148,29 @@ export class GearboxDemoMenu {
     button?.setAttribute('aria-expanded', 'true');
     el.querySelector<HTMLElement>('[data-demo]')?.focus();
   }
+}
+
+/**
+ * A page with a section of its own (automatic, CVT, DCT, hybrid, sequential, AWD, differential) in the shared panels: its
+ * article under 'About …' on the right, what it computes and shows ('Performance': the nomogram, the chart, the figures)
+ * on the left. Its own settings stay in its dash, so the right panel has no second tab. `about` names the article when
+ * the page shows something other than a gearbox ('About the axle').
+ */
+export function ownPageFrame(about?: string): PanelFrameSpec {
+  return about ? { kind: 'catalogue', left: true, about } : { kind: 'catalogue', left: true };
+}
+
+/** The TitleBlock's button that brings 'Performance' back on a desktop (a phone has it in the top bar). */
+export function figuresAction(panels: PanelControl, bothPanels: number): PageAction {
+  return {
+    key: 'gbx-figures',
+    label: t('Показники'),
+    run: () => {
+      const open = !panels.isOpen('left');
+      panels.setOpen('left', open);
+      // A narrow desktop has room for one side panel beside the stage.
+      if (open && window.innerWidth < bothPanels) panels.setOpen('right', false);
+      panels.relayout();
+    },
+  };
 }

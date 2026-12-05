@@ -15,7 +15,6 @@ export const GEARBOX_DCT_UI_EN: Dictionary = {
   // The title, the scenes and the dash (src/ui/gearboxes/dct/markup.ts).
   'Коробка з двома зчепленнями': 'Dual-clutch transmission',
   'перемикання пораховано моделлю наперед, сторінка його програє': 'the model computes the shift ahead, the page plays it back',
-  'наступна передача вже крутиться': 'the next gear is already turning',
   'Що показати': 'What to show',
   'Угору 2 → 3': 'Upshift 2 → 3',
   'Кікдаун 4 → 3, третя чекає': 'Kickdown 4 → 3, third waiting',
@@ -101,4 +100,5 @@ export const GEARBOX_DCT_UI_EN: Dictionary = {
   'Стала пара': 'Constant pair',
   'Шестерні обох вторинних валів крутять одне колесо на валу конічної шестерні. Porsche публікує число цієї пари окремо від головної передачі.':
     'The gears of both output shafts turn one wheel on the pinion shaft. Porsche publishes this pair\'s ratio apart from the final drive.',
+  'Наступна передача вже крутиться': 'The next gear is already turning',
 };
