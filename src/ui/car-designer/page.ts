@@ -170,8 +170,12 @@ export class CarDesignerPage {
     if (first) this.present();
     const { raw, source } = buildFromRoute(route);
     // The page's own address coming back (its code rewritten after a change) keeps what it shows.
+    // A broken link that falls back on the build already shown still says so, and every address that names this build
+    // some other way (a broken link, from/<car>, none) gets its code.
     if (this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
       if (first) this.refresh();
+      if (source === 'broken-link') this.panel.setNote(SOURCE_NOTES['broken-link']!());
+      this.scheduleUrl();
       this.pump();
       return;
     }
