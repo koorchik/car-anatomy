@@ -292,7 +292,8 @@ body.gbx-car .gbx-pedal .latch {
   color: #f08a3c;
 }
 
-/* A short stage: the inset keeps its wheel and the slip, and gives up its caption and the two speeds. */
+/* A short stage: the inset keeps its wheel and the slip, and gives up its caption and the two speeds. A title block
+   long enough to reach the full inset (section.ts fitInset) does the same. */
 @media (max-height: 820px), (max-width: 860px) {
   .gbx-wheel-road {
     width: 132px;
@@ -309,12 +310,41 @@ body.gbx-car .gbx-pedal .latch {
   }
 }
 
+.gbx-wheel-road.compact {
+  width: 132px;
+  padding: 5px 6px 4px;
+}
+
+.gbx-wheel-road.compact figcaption,
+.gbx-wheel-road.compact .gbx-wheel-speeds {
+  display: none;
+}
+
+.gbx-wheel-road.compact canvas {
+  height: 58px;
+}
+
+/* Still in the way of the title block: the inset crosses to the stage's right end, above the scale bar. */
+.gbx-wheel-road.aside {
+  left: auto;
+  right: calc(var(--panel-w) + 18px);
+  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 44px);
+}
+
+.panel-closed .gbx-wheel-road.aside {
+  right: 18px;
+}
+
 /* On a short or narrow stage the first-visit note about parts stands where the inset does, as on the dyno: the car keeps
    the inset. */
 @media (max-height: 820px), (max-width: 860px) {
   body.gbx-car .parts-callout {
     display: none;
   }
+}
+
+body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
+  display: none;
 }
 
 /* A line of the figures can be a hair wider than the panel. */
