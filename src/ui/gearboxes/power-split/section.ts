@@ -103,11 +103,15 @@ export class PowerSplitSection implements Section {
   private brakeKey = false;
   private brakeKeyValue = 0;
   private brakeSent = -1;
+  /** The visitor's gas pedal, 0–1, resent to every fresh car: a pedal held while the system comes on is not lost. */
+  private pedalValue = 0;
   private demo: { steps: SplitDemoStep[]; at: number; done: boolean } | null = null;
   private readonly demoControls: SplitControls;
   private readonly demoView: SplitView = { engineRpm: 0, running: false, speed: 0, mg1Rpm: 0, mg2Rpm: 0, ringRpm: 0 };
   private sinceNomogram = Number.POSITIVE_INFINITY;
   private readonly meshPower: number[] = [];
+  /** The motors' and the engine's torques of the latest reading, N·m: one object, filled each frame. */
+  private readonly torqueNow = { mg1: 0, engine: 0, mg2: 0 };
   private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
@@ -358,6 +362,7 @@ export class PowerSplitSection implements Section {
     drive.setLoad(this.spec);
     this.brakeSent = -1;
     this.latest = null;
+    if (!(this.demo && !this.demo.done) && this.pedalValue > 0) drive.loadCommand({ kind: 'hybrid', action: 'pedal', value: this.pedalValue });
   }
 
   private takeCarOff(): void {
@@ -453,6 +458,7 @@ export class PowerSplitSection implements Section {
   }
 
   private setPedal(value: number): void {
+    this.pedalValue = value;
     if (this.mode === 'table') {
       this.drive.setPedal(value);
       return;
@@ -613,7 +619,12 @@ export class PowerSplitSection implements Section {
       this.sendBrake(dt);
       const r = this.ready ? this.latest?.load : undefined;
       outputOmega = r ? r.mg2Rpm / RPM / kin.mg2 : 0;
-      if (r) torques = { mg1: r.mg1Nm, engine: running ? this.latest!.engineNm : 0, mg2: r.mg2Nm };
+      if (r) {
+        torques = this.torqueNow;
+        torques.mg1 = r.mg1Nm;
+        torques.engine = running ? this.latest!.engineNm : 0;
+        torques.mg2 = r.mg2Nm;
+      }
       this.demoFrame(carDt, engineRpm, running, outputOmega);
     } else {
       outputOmega = outputOfRoad(this.tableKmh / 3.6, this.radius);
