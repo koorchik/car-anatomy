@@ -12,9 +12,10 @@ import type { Stage } from '../scene/stage.ts';
 import type { FreezeOptions } from './freeze.ts';
 import type { Router } from './router.ts';
 import type { Route, SectionId } from './routes.ts';
+import type { PanelFrameSpec } from './panels.ts';
 import type { TitleState } from './title-block.ts';
 
-export type { Route, SectionId, TitleState };
+export type { PanelFrameSpec, Route, SectionId, TitleState };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Places in the skeleton
@@ -112,6 +113,12 @@ export interface PanelControl {
   setOpen(side: PanelSide, open: boolean): void;
   /** Lays the page out again: the panels from Section.layout, the stage's insets, then Section.laidOut. */
   relayout(): void;
+  /**
+   * Puts the page's panels into the shared frame (panels.ts): 380 px on the right with 'About …' and 'Setup' or
+   * 'Parameters', 320 px 'Performance' on the left, and the same names on a phone's buttons. The panel's bodies carry
+   * data-panel-tab="about" or "settings". Null gives the page its own sizes and names from Section.layout again.
+   */
+  frame(spec: PanelFrameSpec | null): void;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

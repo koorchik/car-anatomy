@@ -18,6 +18,7 @@ import { routeEntry, sectionLabel } from './menu-model.ts';
 import { ShellMenu } from './menu.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
 import { ShellNav } from './nav.ts';
+import { framedSizes, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
 import { NotFound } from './not-found.ts';
 import { partUi } from './part-ui.ts';
 import type { SectionEntry } from './registry.ts';
@@ -80,6 +81,9 @@ export class Shell {
   private readonly keys: ShellKeys;
   /** The shared navigation: 'All …', ItemNav, VariantList, the table and the keys ← → T [ ] D (nav.ts). */
   private readonly nav: ShellNav;
+  /** The panels' frame each section on it asked for (panels.ts), and the right panel's tab it shows. */
+  private readonly frames = new Map<string, PanelFrameSpec>();
+  private readonly panelTab = new Map<string, PanelTab>();
   /** The timer that shows a section's loading, and the address it is loading for. */
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly lost: NotFound;
@@ -149,8 +153,29 @@ export class Shell {
         this.open[side] = open;
       },
       relayout: () => this.relayout(),
+      frame: (spec) => {
+        const id = this.shown?.id;
+        if (!id) return;
+        if (spec) this.frames.set(id, spec);
+        else this.frames.delete(id);
+        this.applyFrame();
+        this.relayout();
+      },
     };
-    this.nav = new ShellNav({ topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table }, router, () => this.refreshHint());
+    elements.panelTabs.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLElement>('[data-panel-tab-button]');
+      if (!button || !this.shown) return;
+      this.panelTab.set(this.shown.id, button.dataset.panelTabButton as PanelTab);
+      this.applyFrame();
+    });
+    this.nav = new ShellNav({ topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table }, router, () => {
+      this.refreshHint();
+      // The frame names the panel after the section's words, which come with its catalogue.
+      if (this.shown && this.frames.has(this.shown.id)) {
+        this.applyFrame();
+        this.relayout();
+      }
+    });
     keys.onUse(() => this.refreshHint());
     this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title };
 
@@ -307,6 +332,27 @@ export class Shell {
     this.elements.canvas.setAttribute('aria-label', t('Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.', { name: section.solidLabel.toLocaleLowerCase() }));
     this.time.showSection();
     this.refreshHint();
+    this.applyFrame();
+  }
+
+  /**
+   * The right panel's tabs and heading for a section on the shared frame (panels.ts): the chosen tab's bodies shown,
+   * the other's hidden. Nothing for a section that has not asked for the frame.
+   */
+  private applyFrame(): void {
+    const el = this.elements;
+    const spec = this.shown ? this.frames.get(this.shown.id) : undefined;
+    const words = this.nav.words;
+    if (!spec || !words) {
+      el.panelTabs.hidden = true;
+      return;
+    }
+    const tabs = panelTabs(spec, words);
+    const chosen = this.panelTab.get(this.shown!.id) ?? 'about';
+    el.panelTabs.hidden = tabs.length === 0;
+    el.panelTabs.innerHTML = panelTabsHtml(tabs, chosen);
+    this.context.slots.panelTitle.textContent = rightLabel(spec, words);
+    for (const body of el.panel.querySelectorAll<HTMLElement>('[data-panel-tab]')) body.hidden = tabs.length > 0 && body.dataset.panelTab !== chosen;
   }
 
   /** The hint over the stage, from the keys the page has in use (key-hint.ts); empty until it has put any in use. */
@@ -502,7 +548,10 @@ export class Shell {
       this.open.right = !small;
       this.open.left = !small;
     }
-    const sizes = section.layout({ width, height, small });
+    const asked = section.layout({ width, height, small });
+    const frame = this.frames.get(section.id);
+    const words = this.nav.words;
+    const sizes = frame && words ? framedSizes(frame, asked, words) : asked;
     const panelW = this.open.right && !small ? sizes.right : 0;
     const leftW = this.open.left && !small ? sizes.left : 0;
     const el = this.elements;

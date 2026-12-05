@@ -71,6 +71,7 @@ export function skeletonHtml(): string {
       <h2 id="panel-title"></h2>
       <button class="btn" id="panel-close" type="button">${t('Сховати')}</button>
     </div>
+    <div class="segmented panel-tabs shared-ui" id="panel-tabs" role="tablist" hidden></div>
     <div class="panel-loading" id="panel-loading" hidden><h2 id="panel-loading-title"></h2></div>
     ${modelNoteHtml()}
     </aside>
@@ -165,6 +166,7 @@ export interface SkeletonElements {
   stageLoading: HTMLElement;
   panelLoading: HTMLElement;
   panelLoadingTitle: HTMLElement;
+  panelTabs: HTMLElement;
   view: HTMLElement;
   speed: HTMLElement;
   tools: HTMLElement;
@@ -251,6 +253,7 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     stageLoading: $('#stage-loading'),
     panelLoading: $('#panel-loading'),
     panelLoadingTitle: $('#panel-loading-title'),
+    panelTabs: $('#panel-tabs'),
     view: $('#view'),
     speed: $('#speed'),
     tools: $('.view-tools'),

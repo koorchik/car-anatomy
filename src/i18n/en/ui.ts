@@ -51,6 +51,8 @@ export const UI_EN: Record<string, string> = {
   'Не вдалося завантажити розділ': 'Could not load the section',
   'Спробувати ще раз': 'Try again',
   'Ця сторінка': 'This page',
+  'Налаштувати': 'Setup',
+  'Параметри': 'Parameters',
   'Гідромеханічний автомат': 'Torque-converter automatic',
   'Гідромеханічний автомат в авто': 'Torque-converter automatic in the car',
   'Гібрид із розподілом потужності': 'Power-split hybrid',

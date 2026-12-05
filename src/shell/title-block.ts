@@ -83,7 +83,7 @@ export function crumbsHtml(crumbs: NonNullable<TitleBlockModel['crumbs']>): stri
 
 export function itemNavHtml(nav: ItemNavModel): string {
   const step = (side: 'prev' | 'next', link: NonNullable<ItemNavModel['prev']>): string =>
-    `<a class="btn item-${side}" href="${esc(link.href)}" rel="${side}" aria-label="${esc(link.label)}" title="${esc(link.label)}">${side === 'prev' ? '‹ ' : ''}${esc(link.text)}${side === 'next' ? ' ›' : ''}</a>`;
+    `<a class="btn item-${side}" href="${esc(link.href)}" rel="${side}" aria-label="${esc(link.label)}" title="${esc(link.label)}">${side === 'prev' ? '‹ ' : ''}<span class="item-word">${esc(link.text)}</span>${side === 'next' ? ' ›' : ''}</a>`;
   const parts = [
     nav.prev ? step('prev', nav.prev) : '',
     `<button class="btn btn-catalogue item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,

@@ -77,6 +77,16 @@
   gap: var(--s-2);
 }
 
+/* The right panel's tabs (panels.ts): «Про …» and «Налаштувати», under its head. */
+.panel-tabs {
+  display: flex;
+  margin: 0 var(--s-4) var(--s-2);
+}
+
+.panel-tabs button {
+  flex: 1;
+}
+
 /* The Crumbs never hide on a desktop: tabs that do not fit scroll sideways in their row. */
 .title-nav {
   flex-wrap: nowrap;
@@ -306,6 +316,7 @@ a.cat-card-link:hover {
 @media (max-width: 860px) {
   .item-nav {
     flex-wrap: nowrap;
+    align-self: stretch;
   }
 
   .item-nav .btn {
@@ -313,8 +324,16 @@ a.cat-card-link:hover {
     min-height: 40px;
   }
 
-  .item-nav .item-designer {
+  .item-nav .item-designer,
+  .item-nav .item-word {
     display: none;
+  }
+
+  /* Three buttons in a row: the arrows, and 'All …' between them taking the rest. */
+  .item-nav .item-prev,
+  .item-nav .item-next {
+    flex: 0 0 44px;
+    text-align: center;
   }
 
   .variant-chips,

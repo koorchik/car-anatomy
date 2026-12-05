@@ -169,6 +169,11 @@ export class ShellNav {
     );
   }
 
+  /** The words of the section shown, once its catalogue is here. */
+  get words(): SectionCatalogue['words'] | null {
+    return this.catalogue?.words ?? null;
+  }
+
   private get catalogue(): SectionCatalogue | null {
     return this.entry ? (this.catalogues.get(this.entry.id) ?? null) : null;
   }
