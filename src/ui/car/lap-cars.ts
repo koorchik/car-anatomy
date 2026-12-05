@@ -1,8 +1,10 @@
-// Which cars the car lap plays (stage C3b) and the way to it from another page: a car of the overview whose chassis the
-// suspension catalogue builds (every car of the overview laps on the oil page, tests/car-lap.test.ts). The lap runs on the car's own tyres, so a link from a page
+// Which cars the car lap plays (stage C3b) and the way to it from another page: a car of the overview that is also a car
+// of the oil page (the lap and its oil run are that page's) and whose chassis the suspension catalogue builds
+// (tests/car-lap.test.ts). The M3 E30 (stage C8a) is not on the oil page yet, so its overview has no lap. The lap runs on the car's own tyres, so a link from a page
 // on other tyres lands on the same place of the track (ls=), not the same time. No DOM: the routes test builds the links.
 
 import { chassisCarById } from '../../data/chassis.ts';
+import { SUMP_CARS } from '../../data/sump-cars.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
@@ -12,7 +14,7 @@ export const LAP_HOME: readonly [number, number, number] = [0.35, 0.38, -1];
 
 /** Whether the car lap plays car `carId`. */
 export const hasCarLap = (carId: string | undefined): boolean =>
-  !!carId && OVERVIEW_CARS.includes(carId) && !!chassisCarById(carId);
+  !!carId && OVERVIEW_CARS.includes(carId) && SUMP_CARS.some((c) => c.car === carId) && !!chassisCarById(carId);
 
 /** The car lap of `carId` at `s` metres from the start, or null when the car lap does not play that car. */
 export function carLapTarget(carId: string | undefined, s?: number): RouteTarget | null {
