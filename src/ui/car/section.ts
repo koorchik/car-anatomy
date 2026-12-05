@@ -40,8 +40,13 @@ import './car.css';
 
 /** From the front left and a little above: the nose, the side and the engine under the bonnet. */
 const HOME: readonly [number, number, number] = [0.82, 0.42, 0.92];
-/** How far back the camera stands for the car (Stage.fitScale, 1 frames its whole sphere), wide and on a phone. */
-const FIT = { wide: 0.74, phone: 0.95 } as const;
+/**
+ * How far back the camera stands for the whole car (Stage.fitScale, 1 frames its whole sphere). In a wide free area the
+ * car's height meets the top and the bottom first, so the camera comes close (`wide`); in a narrow one (a phone, a small
+ * laptop beside the open panel) its length meets the sides, at nearly the whole sphere (`narrow`). Between the two the
+ * fit follows the area's shape (wholeFit): a car framed for the height alone reached past both sides at 1024 px.
+ */
+const FIT = { wide: 0.74, narrow: 0.95 } as const;
 /** How far back the camera stands for a system in focus: a little room round it. */
 const FOCUS_FIT = { wide: 1.15, phone: 1.25 } as const;
 /** The class on <body> that the section's styles live under. */
@@ -287,7 +292,7 @@ export class CarSection implements Section {
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про це авто')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель авто. Перетягуй, щоб обертати, коліщатком наближай, клацни частину, щоб побачити її систему.')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), true),
-      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), FIT.wide),
+      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.wholeFit()),
       // The car turns slowly on show, as an engine does.
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), true),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.
@@ -342,7 +347,7 @@ export class CarSection implements Section {
     this.drawPage(car, model);
     // Every car of the overview is framed for the longest of them, so cars opened one after another show true size.
     const longest = Math.max(...OVERVIEW_CARS.map((id) => carById(id)!.dimensions!.lengthM));
-    this.ctx.stage.fitScale = this.small ? FIT.phone : FIT.wide;
+    this.ctx.stage.fitScale = this.wholeFit();
     this.ctx.stage.setModel(model, { home: HOME, frameScale: longest / car.dimensions!.lengthM });
     model.setView(this.ctx.view.mode);
     this.posed = null;
@@ -408,7 +413,7 @@ export class CarSection implements Section {
         stage.fitScale = this.small ? FOCUS_FIT.phone : FOCUS_FIT.wide;
         stage.focus(model.systemBox(system), options);
       } else {
-        stage.fitScale = this.small ? FIT.phone : FIT.wide;
+        stage.fitScale = this.wholeFit();
         stage.focusWhole(options);
       }
     }
@@ -495,11 +500,23 @@ export class CarSection implements Section {
     }
   }
 
+  /**
+   * The whole car's fit for the free area now (FIT): the sides come sooner than the top and the bottom by about
+   * freeH / freeW, and the car's length needs `narrow` of them, its height `wide` of the top and bottom.
+   */
+  private wholeFit(): number {
+    const panel = !this.small && this.ctx.panels.isOpen('right') ? PANEL_W : 0;
+    const freeW = Math.max(120, window.innerWidth - panel);
+    // The shell's insets: the top bar and title, and a little over the view buttons.
+    const freeH = Math.max(120, window.innerHeight - (this.small ? 90 : 60) - 30);
+    return Math.min(FIT.narrow, Math.max(FIT.wide, (FIT.narrow * freeH) / freeW));
+  }
+
   layout(viewport: Viewport): PanelSizes {
     this.small = viewport.small;
     if (this.shown) this.ctx.stage.setShadows(!viewport.small);
     // A long car seen from three quarters reaches past a phone's narrow sides at the engines' fit.
-    if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : viewport.small ? FIT.phone : FIT.wide;
+    if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : this.wholeFit();
     // The card of the system in focus: at the top of the right panel on a wide screen, at the bottom of the stage on a
     // phone, where the model is framed above it.
     const home = viewport.small ? this.ctx.slots.root : this.$('car-panel');
