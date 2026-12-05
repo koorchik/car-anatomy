@@ -88,7 +88,7 @@
  * The bar spans the stage only, so beside the side panel a desktop runs out of room before a phone does. Then the bar
  * gives up, in turn, the sections still to come (without their note they would pass for links), the engine count, the
  * brand and at last the section links, as the phone does; the language switch and the engine list stay in sight.
- * Widths are for English, the longer of the two.
+ * Widths are for the fullest bar: the engine page in Ukrainian, with the sheet's button beside the links between two panels.
  */
 @container topbar (max-width: 960px) {
   .sections > span {
@@ -96,7 +96,7 @@
   }
 }
 
-@container topbar (min-width: 680px) and (max-width: 735px) {
+@container topbar (min-width: 680px) and (max-width: 785px) {
   .brand {
     display: none;
   }
