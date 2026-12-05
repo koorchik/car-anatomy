@@ -23,3 +23,23 @@ export const REAL_SKIDPADS: readonly RealSkidpad[] = [
     source: 'https://integrityexports.com/wp-content/uploads/2015/06/2016-mazda-mx-5-miata-club-test-review',
   },
 ];
+
+export interface RealBraking {
+  page: string;
+  car: string;
+  /** The speed braked from, m/s, and the distance to rest, m. */
+  fromMs: number;
+  distanceM: number;
+  source: string;
+}
+
+export const REAL_BRAKING: readonly RealBraking[] = [
+  // The same Car and Driver test as the skidpad above: 70–0 mph in 158 ft (level X, the reprint).
+  {
+    page: 'double-wishbone',
+    car: 'mazda-mx5-nd',
+    fromMs: 70 * 0.44704,
+    distanceM: 158 * 0.3048,
+    source: 'https://integrityexports.com/wp-content/uploads/2015/06/2016-mazda-mx-5-miata-club-test-review',
+  },
+];

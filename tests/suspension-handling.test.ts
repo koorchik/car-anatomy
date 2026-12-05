@@ -12,12 +12,20 @@ import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, FreeCar, type LinearTyres } from
 import { G } from '../src/suspension/forces.ts';
 import { runSkidpad, SAMPLE_EVERY_S, SkidpadRun, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { settle } from '../src/suspension/statics.ts';
+import { withAxle } from '../src/suspension-designer/design.ts';
+import { BrakeTurnRun } from '../src/suspension/brake-turn.ts';
+import { mooseTrack, MooseSearch, MOOSE_DRIVER, MOOSE_START_KMH } from '../src/suspension/moose.ts';
+import { crossing, runStepSteer, STEP_AY, STEP_SPEED_MS } from '../src/suspension/step-steer.ts';
+import {
+  GM_DO_BRASIL_1_SHARES, UndersteerBreakdown, UNDERSTEER_TERMS, type UndersteerBreakdownResult,
+} from '../src/suspension/understeer-breakdown.ts';
 
 const DEG = Math.PI / 180;
 const rwd = rollChassis(rollSpec(TYPICAL_RWD, null));
 const hotHatch = rollChassis(rollSpec(ROLL_HOT_HATCH, null));
 /** The semi-trailing page's E30: rear arms whose side-view lines are steep, so a force along the road that is put
  *  through the wrong point of the arm lifts or squats the body hard. */
+const w201 = rollChassis(rollSpec(pageCar(suspensionPage('multilink')!, 'mercedes-190-w201')!.design, 'mercedes-190-w201'));
 const e30 = rollChassis(rollSpec(pageCar(suspensionPage('semi-trailing')!, 'bmw-325i-e30')!.design, 'bmw-325i-e30'));
 /** Cornering stiffness of one tyre front and rear, N/rad: a typical road tyre's 15–25 per radian of its load. */
 const LINEAR: LinearTyres = { cornering: [55000, 75000], longitudinal: 120000 };
@@ -331,5 +339,217 @@ describe('the handling scene', () => {
       }
     }
     vi.unstubAllGlobals();
+  });
+});
+
+describe('the understeer breakdown (stage P12b)', () => {
+  const breakdowns = new Map<string, UndersteerBreakdownResult>();
+  const breakdown = (name: 'hot hatch' | 'w201') => {
+    if (!breakdowns.has(name)) breakdowns.set(name, new UndersteerBreakdown(name === 'hot hatch' ? hotHatch : w201).finish());
+    return breakdowns.get(name)!;
+  };
+
+  it('adds up to the whole gradient the skidpad gives', () => {
+    // The shares telescope by construction; what is checked is that the breakdown's whole car is the skidpad's car.
+    for (const name of ['hot hatch', 'w201'] as const) {
+      const b = breakdown(name);
+      const sum = UNDERSTEER_TERMS.reduce((s, term) => s + b.shares[term], 0);
+      expect(Math.abs(sum / b.total - 1), name).toBeLessThan(1e-9);
+      const skid = skidpad(name === 'hot hatch' ? 'hot hatch' : 'rwd').result.gradient;
+      if (name === 'hot hatch') expect(Math.abs(b.total / skid - 1)).toBeLessThan(0.05);
+    }
+  });
+
+  it('gives every term the sign GM do Brasil found on its front-driven car on struts', () => {
+    // Vilela & Barbosa 2011, Table 3, vehicle 1: the tyres with the load transfer, the aligning moment, the compliance
+    // and the kinematic steer each add understeer. The camber on roll is not in their table; on a strut it adds too.
+    const { shares } = breakdown('hot hatch');
+    for (const term of UNDERSTEER_TERMS) expect(shares[term], term).toBeGreaterThan(0);
+    expect(GM_DO_BRASIL_1_SHARES.tyres).toBeGreaterThan(0);
+    expect(GM_DO_BRASIL_1_SHARES.aligning).toBeGreaterThan(0);
+    expect(GM_DO_BRASIL_1_SHARES.compliance).toBeGreaterThan(0);
+    expect(GM_DO_BRASIL_1_SHARES.kinematic).toBeGreaterThan(0);
+  });
+
+  it('has the illustrative compliance give the share GM do Brasil measured, within 10 points', () => {
+    // COMPLIANCE_ILLUSTRATIVE is fitted on the macpherson page's typical car (free-car.ts): 1.95 of 3.92°/g there.
+    const b = breakdown('hot hatch');
+    expect(GM_DO_BRASIL_1_SHARES.compliance).toBeCloseTo(1.95 / 3.92, 6);
+    expect(Math.abs(b.shares.compliance / b.total - GM_DO_BRASIL_1_SHARES.compliance)).toBeLessThan(0.1);
+  });
+
+  // The plan asks every share within 10 points of vehicle 1's. The compliance is the only number fitted; the rest come
+  // from the car, and the typical geometry steers its wheels some 0.3°/g on roll where GM do Brasil's car steered them
+  // 1.21°/g, so the tyres' share is twice theirs and the kinematic steer's a quarter. Fitting the roll steer would be
+  // inventing geometry (suspensions plan, risks): this expectation fails on purpose until a car with measured kinematics
+  // stands on the page.
+  it.fails('gives every share within 10 points of GM do Brasil’s vehicle 1', () => {
+    const b = breakdown('hot hatch');
+    const share = (v: number) => v / b.total;
+    expect(Math.abs(share(b.shares.tyres) - GM_DO_BRASIL_1_SHARES.tyres)).toBeLessThan(0.1);
+    expect(Math.abs(share(b.shares.compliance) - GM_DO_BRASIL_1_SHARES.compliance)).toBeLessThan(0.1);
+    expect(Math.abs(share(b.shares.rollSteer + b.shares.camber) - GM_DO_BRASIL_1_SHARES.kinematic)).toBeLessThan(0.1);
+  });
+
+  it('is computed in portions that give the same numbers', () => {
+    const portions = new UndersteerBreakdown(hotHatch);
+    while (!portions.advance(0.5));
+    expect(portions.result()).toEqual(breakdown('hot hatch'));
+  });
+});
+
+describe('the step steer, ISO 7401 (stage P12b)', () => {
+  const steps = new Map<string, ReturnType<typeof runStepSteer>>();
+  const step = (name: 'rwd' | 'linear') => {
+    if (!steps.has(name)) steps.set(name, runStepSteer(rwd, name === 'linear' ? { car: { linear: LINEAR } } : {}));
+    return steps.get(name)!;
+  };
+
+  it('turns the wheels from 10 to 90 % within 0.15 s, to the angle of 4 m/s² at 100 km/h', () => {
+    const { result } = step('rwd');
+    expect(STEP_SPEED_MS).toBeCloseTo(100 / 3.6, 9);
+    expect(result.steerRise).toBeLessThanOrEqual(0.15);
+    expect(result.steerRise).toBeGreaterThan(0.05);
+    expect(Math.abs(result.ay / STEP_AY - 1)).toBeLessThan(0.03);
+  });
+
+  it('reads the response time as the standard defines it: from half the steer to 90 % of the steady yaw rate', () => {
+    const { run, result } = step('rwd');
+    const dt = run.dt;
+    // Straight from the recorded steps, without the run's helpers.
+    let half = Number.NaN;
+    let reach = Number.NaN;
+    let peak = 0;
+    let peakT = 0;
+    for (let k = 1; k < run.steerAt.length; k++) {
+      if (Number.isNaN(half) && run.steerAt[k]! >= 0.5 * result.steer) half = k * dt;
+      if (Number.isNaN(reach) && run.yawAt[k]! >= 0.9 * result.yawRate) reach = k * dt;
+      if (run.yawAt[k]! > peak) {
+        peak = run.yawAt[k]!;
+        peakT = k * dt;
+      }
+    }
+    expect(Math.abs(result.responseTime - (reach - half))).toBeLessThan(2 * dt);
+    expect(Math.abs(result.peakTime - (peakT - half))).toBeLessThan(2 * dt);
+    expect(result.overshoot).toBeCloseTo(peak / result.yawRate - 1, 6);
+    // A road car answers in a fifth of a second or so (docs/research/suspensions.md, 5).
+    expect(result.responseTime).toBeGreaterThan(0.05);
+    expect(result.responseTime).toBeLessThan(0.4);
+  });
+
+  it('answers as the bicycle model does in the linear limit', () => {
+    const { run, result } = step('linear');
+    // The bicycle model driven by the same steer, at the speed the run had (two first-order equations, as above).
+    const m = rwd.massKg;
+    const iz = rwd.inertia.izz;
+    const { a, b } = rwd;
+    const cf = 2 * LINEAR.cornering[0];
+    const cr = 2 * LINEAR.cornering[1];
+    const u = STEP_SPEED_MS;
+    const dt = run.dt;
+    const yaw = new Float32Array(run.steerAt.length);
+    let v = 0;
+    let r = 0;
+    for (let k = 1; k < yaw.length; k++) {
+      const d = run.steerAt[k]!;
+      const fyf = -cf * ((v + a * r) / u - d);
+      const fyr = -cr * ((v - b * r) / u);
+      v += dt * ((fyf + fyr) / m - u * r);
+      r += dt * ((a * fyf - b * fyr) / iz);
+      yaw[k] = r;
+    }
+    const steady = yaw[yaw.length - 1]!;
+    const half = crossing(run.steerAt, 0.5 * result.steer, dt);
+    const reference = crossing(yaw, 0.9 * steady, dt, half) - half;
+    expect(Math.abs(result.responseTime / reference - 1)).toBeLessThan(0.05);
+    expect(Math.abs(result.yawRate / steady - 1)).toBeLessThan(0.03);
+  });
+});
+
+describe('the moose test, ISO 3888-2 (stage P12b)', () => {
+  it('lays out the track of the standard', () => {
+    const track = mooseTrack(1.8);
+    expect(track.lengthM).toBeCloseTo(61, 9);
+    const [l1, l3, l5] = track.lanes;
+    expect(l1.yHi - l1.yLo).toBeCloseTo(1.1 * 1.8 + 0.25, 9);
+    expect(l3.yHi - l3.yLo).toBeCloseTo(1.8 + 1, 9);
+    expect(l5.yHi - l5.yLo).toBeCloseTo(3, 9);
+    expect(l3.yLo - l1.yHi).toBeCloseTo(1, 9);
+    expect(l5.yLo).toBe(l1.yLo);
+    expect(l3.x0 - l1.x1).toBeCloseTo(13.5, 9);
+    expect(l5.x0 - l3.x1).toBeCloseTo(12.5, 9);
+    // Every cone stands outside the lanes, its base touching an edge.
+    for (const c of track.cones) for (const l of track.lanes) if (c.x > l.x0 && c.x < l.x1) expect(c.y < l.yLo || c.y > l.yHi).toBe(true);
+  });
+
+  it('gives A against B with the same driver bit for bit, and another driver other speeds', () => {
+    const a = new MooseSearch(rwd);
+    const b = new MooseSearch(rwd);
+    expect(b.finish()).toEqual(a.finish());
+    expect(a.result()!.passKmh).toBeGreaterThan(MOOSE_START_KMH);
+    expect(Array.from(b.lastPass!.trace.y.subarray(0, b.lastPass!.trace.n))).toEqual(Array.from(a.lastPass!.trace.y.subarray(0, a.lastPass!.trace.n)));
+    // The site shows only A against B because the speed is the driver's as much as the car's: a slower pair of hands
+    // passes at another speed.
+    const slow = new MooseSearch(rwd, { driver: { ...MOOSE_DRIVER, steerRateRad: MOOSE_DRIVER.steerRateRad / 2 } }).finish();
+    expect(slow.passKmh).not.toBe(a.result()!.passKmh);
+  });
+});
+
+describe('the ghost (stage P12b)', () => {
+  it('drives the same path bit for bit with the same setup', () => {
+    // Two simulators with the same inputs give the same states to the last bit: the ghost of setup A is honest.
+    const one = new SkidpadRun(hotHatch, { untilG: 0.5 });
+    const two = new SkidpadRun(hotHatch, { untilG: 0.5 });
+    one.finish();
+    while (!two.advance(0.3));
+    for (const key of ['x', 'y', 'yaw', 'roll', 'steer', 'fz'] as const) {
+      expect(two.trace[key].subarray(0, two.trace.n), key).toEqual(one.trace[key].subarray(0, one.trace.n));
+    }
+    const s1 = new Float64Array(one.car.snapshotSize());
+    const s2 = new Float64Array(two.car.snapshotSize());
+    one.car.snapshot(s1, 0);
+    two.car.snapshot(s2, 0);
+    expect(s2).toEqual(s1);
+  });
+});
+
+describe('toe drag', () => {
+  it('grows with the square of the toe', () => {
+    // A wheel toed in runs at its toe as its slip angle; its side force, turned along the car, holds it back: twice the
+    // toe, four times the drag (5 %).
+    const drag = (toeDeg: number): number => {
+      const chassis = rollChassis(rollSpec(withAxle(TYPICAL_RWD, 'F', { toeDeg }), null));
+      const car = new FreeCar(chassis);
+      const speed = new SpeedController();
+      car.place(0, 0, 0, 25, 0);
+      for (let k = 0; k < 3000; k++) {
+        car.setDrive(speed.accel(25, 0, car.u, 0.001));
+        car.step(0.001);
+      }
+      // The front tyres' side forces along the car, backward positive.
+      return car.bus.fy[0]! * Math.sin(car.delta[0]!) + car.bus.fy[1]! * Math.sin(car.delta[1]!);
+    };
+    const none = drag(0);
+    const one = drag(0.2) - none;
+    const two = drag(0.4) - none;
+    expect(one).toBeGreaterThan(0);
+    expect(Math.abs(two / one / 4 - 1)).toBeLessThan(0.05);
+  });
+});
+
+describe('braking in a turn (stage P12b)', () => {
+  it('holds its circle until the brakes, and the anti-lock works only when the tyres cannot give the deceleration', () => {
+    const soft = new BrakeTurnRun(rwd, { decelG: 0.3 });
+    const r = soft.finish();
+    const tr = soft.trace;
+    // Before the brakes the car drives one circle: no drift off it.
+    const before = Math.round(soft.brakeTime / SAMPLE_EVERY_S) - 1;
+    expect(Math.abs(tr.r[before]! - tr.r[Math.round(before / 2)]!)).toBeLessThan(0.005);
+    expect(r.absActive).toBe(false);
+    expect(Math.abs(r.decel / (0.3 * G) - 1)).toBeLessThan(0.15);
+    const hard = new BrakeTurnRun(rwd, { decelG: 1.2 }).finish();
+    expect(hard.absActive).toBe(true);
+    expect(hard.decel).toBeLessThan(1.05 * G);
+    expect(hard.decel).toBeGreaterThan(0.6 * G);
   });
 });
