@@ -50,19 +50,6 @@ body.section-car.car-designer .view-tools .tool:has(#speed) {
 }
 
 /* Panel */
-/* The designers' shared row (src/ui/widgets/designer-actions.ts) as the engine designer draws it, whichever section's
- * stylesheet came first. */
-.cd-panel .designer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.cd-panel .designer-actions .btn {
-  font-size: 13.5px;
-  padding: 5px 9px;
-}
-
 .cd-head {
   display: flex;
   flex-direction: column;
