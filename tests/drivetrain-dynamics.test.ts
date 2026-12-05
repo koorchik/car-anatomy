@@ -14,7 +14,7 @@ import {
 import { DISC_DAMPER, DMF_DAMPER, ESTIMATED_SYNCHRO, STIFF_DISC_HZ, dryClutch, pedalClamp, plateHeatCapacity, stiffDisc } from '../src/drivetrain/elements.ts';
 import { naturalModes, stableStep } from '../src/drivetrain/modes.ts';
 import { DrivetrainSolver, LOCKED, OPEN, SLIP } from '../src/drivetrain/solver.ts';
-import type { DamperDef, FrictionDef } from '../src/drivetrain/spec.ts';
+import type { DamperDef, DifferentialDef, FrictionDef } from '../src/drivetrain/spec.ts';
 import { coneTorque, syncTime } from '../src/drivetrain/synchro-math.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
@@ -24,7 +24,7 @@ import { carVehicle, type CarDrive } from '../src/drivetrain/car-model.ts';
 import { DISC } from '../src/drivetrain/core.ts';
 import { stribeckMu } from '../src/drivetrain/elements.ts';
 import { stubTorque } from '../src/drivetrain/engine-stub.ts';
-import { DIFF_CASE, LSD, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
+import { DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, lockOfTbr, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { dynamicRun, inputForForce, setRolling } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
 import { G } from '../src/vehicle/constants.ts';
@@ -645,6 +645,74 @@ describe('9. differentials', () => {
   it('the E30\'s plate differential splits the torque (1 + S)/(1 − S) = 1.67 with one wheel on ice', () => {
     const veh = iceRun(buildCarDrive('bmw-m3-e30'), 0, 4);
     expect(veh.bus.driveNm[RR]! / veh.bus.driveNm[RL]!).toBeCloseTo(1.25 / 0.75, 2);
+  });
+
+  // Stage K6a: the helical (Torsen), viscous and locked differentials on the same axle.
+  const withDiff = (differential: DifferentialDef) => buildCarDrive('bmw-m3-e30', { differential });
+
+  it('helical with a torque bias ratio of 3, one wheel on ice: the right wheel gets three times the left one\'s torque', () => {
+    const veh = iceRun(withDiff({ kind: 'helical', tbr: 3 }), 0, 4);
+    expect(veh.bus.driveNm[RR]! / veh.bus.driveNm[RL]!).toBeCloseTo(3, 1);
+    expect(veh.solver.state[elementIndex(veh.solver.core, LSD)]).toBe(SLIP);
+  });
+
+  it('a Torsen follows the same law as a helical one: T_f = k·|T_case|, k = (TBR − 1)/(TBR + 1)', () => {
+    expect(lockOfTbr(3)).toBeCloseTo(0.5, 12);
+    expect(lockOfTbr(1)).toBe(0);
+    const veh = iceRun(withDiff({ kind: 'torsen', tbr: 4 }), 0, 4);
+    expect(veh.bus.driveNm[RR]! / veh.bus.driveNm[RL]!).toBeCloseTo(4, 1);
+  });
+
+  it('a wheel in the air: helical without preload gives nothing (TBR × 0 = 0), with a preload preload/(1 − k)', () => {
+    expect(Math.abs(hoisted(withDiff({ kind: 'helical', tbr: 3 })).bus.driveNm[RR]!)).toBeLessThan(1);
+    const pre = hoisted(withDiff({ kind: 'helical', tbr: 3, preloadNm: 40 }));
+    expect(Math.abs(pre.bus.driveNm[RR]! / (40 / (1 - lockOfTbr(3))) - 1)).toBeLessThan(0.02);
+  });
+
+  it('viscous: the coupling between the side gears holds c·Δω, so the halfshafts differ by 2c·Δω, the wheel in the air spinning', () => {
+    const c = 15;
+    const veh = hoisted(withDiff({ kind: 'viscous', nmPerRadS: c }));
+    const b = veh.bus;
+    const dw = b.omega[RL]! - b.omega[RR]!;
+    expect(dw).toBeGreaterThan(10);
+    // The coupling's torque goes to one side gear and against the other, as a plate pack's does: the wheel in the air
+    // takes almost nothing, the one on the ground twice the coupling's torque.
+    expect(Math.abs(b.driveNm[RL]!)).toBeLessThan(1);
+    expect(Math.abs(b.driveNm[RR]! / (2 * c * dw) - 1)).toBeLessThan(0.03);
+    // On ice the same: the difference between the two halfshafts is twice the coupling's torque.
+    const ice = iceRun(withDiff({ kind: 'viscous', nmPerRadS: c }), 0, 4).bus;
+    expect(Math.abs((ice.driveNm[RR]! - ice.driveNm[RL]!) / (2 * c * (ice.omega[RL]! - ice.omega[RR]!)) - 1)).toBeLessThan(0.03);
+  });
+
+  it('locked: both wheels turn as one and the wheel on the ground takes everything the wheel in the air does not', () => {
+    const veh = hoisted(withDiff({ kind: 'locked' }));
+    const b = veh.bus;
+    expect(Math.abs(b.omega[RL]! - b.omega[RR]!)).toBeLessThan(1e-6);
+    expect(b.driveNm[RR]!).toBeGreaterThan(200);
+    expect(Math.abs(b.driveNm[RL]!)).toBeLessThan(0.02 * b.driveNm[RR]!);
+  });
+
+  it('a Haldex-type coupling is not an axle differential, and a bias ratio below 1 does not build', () => {
+    expect(() => withDiff({ kind: 'coupling', maxNm: 1000, lagS: 0.1, control: 'slip' })).toThrow(/centre/);
+    expect(() => withDiff({ kind: 'helical', tbr: 0.5 })).toThrow(/below 1/);
+  });
+
+  it('the Civic Type R\'s helical differential in its transaxle, front-left wheel on ice: the estimated bias ratio', () => {
+    const cd = buildCarDrive('civic-type-r-fk8');
+    expect(cd.axle.inBox).toBe(true);
+    const veh = heldEngine(cd, 2000);
+    const ch = chassisOf(veh);
+    ch.surfaceMu[FL] = SURFACE_MU.ice;
+    const clutch = elementIndex(veh.solver.core, CLUTCH);
+    while (veh.time < 4) {
+      veh.solver.command[clutch] = Math.min(1, veh.time / 1.5);
+      veh.step(H);
+    }
+    expect(veh.bus.driveNm[FR]! / veh.bus.driveNm[FL]!).toBeCloseTo(HELICAL_TBR_ESTIMATE, 1);
+    // The side gears turn about the gearbox's own output, the case: ω_case = (ω_l + ω_r)/2.
+    const s = veh.solver;
+    const [l, r, c] = [SIDE_LEFT, SIDE_RIGHT, cd.box.spec.output].map((id) => s.memberSpeed(memberIndex(s.core, id)));
+    expect(Math.abs(c! - (l! + r!) / 2)).toBeLessThan(1e-9 * Math.max(1, Math.abs(c!)));
   });
 });
 

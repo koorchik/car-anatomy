@@ -1,7 +1,9 @@
 // The axle behind the gearbox as one more draft of the core (gearbox plan, the final drive, differential and
 // halfshafts): the propshaft as a spring with its rubber coupling in series, the final drive as a mesh with its
-// loaded loss, the differential as a Willis row with equal side gears (ω_l + ω_r = 2·ω_case) and, for a plate
-// limited-slip differential, a friction element between the side gears whose capacity follows the case torque. The
+// loaded loss, the differential as a Willis row with equal side gears (ω_l + ω_r = 2·ω_case) and, for a plate or a
+// helical (Torsen) limited-slip differential, a friction element between the side gears whose capacity follows the
+// case torque; a viscous one is a damper between them, a locked one a link (stage K6a). In a transaxle the case is the
+// gearbox's own output and the axle starts at the side gears. The
 // drivetrain ends on the halfshaft springs: they are anchored to the wheels, which belong to the chassis
 // (src/vehicle/wheel.ts).
 //
@@ -21,6 +23,18 @@ export const PROPSHAFT = 'propshaft';
 export const HALFSHAFT_LEFT = 'halfshaft-left';
 export const HALFSHAFT_RIGHT = 'halfshaft-right';
 export const LSD = 'lsd';
+/** A viscous differential's coupling: a damper between the side gears. */
+export const VISCOUS = 'viscous';
+
+/**
+ * Torque bias ratio of a helical (Torsen-type) differential whose maker publishes none, as for the Civic Type R
+ * [estimate: research §13 gives Torsen T-2 2–2.5:1 and community estimates of 2–4:1 for helical ones like the
+ * Quaife ATB; 2.5 sits at the low end of both].
+ */
+export const HELICAL_TBR_ESTIMATE = 2.5;
+
+/** Locking value S = (TBR − 1)/(TBR + 1) of a torque bias ratio: T_high − T_low = S·(T_high + T_low). */
+export const lockOfTbr = (tbr: number): number => (tbr - 1) / (tbr + 1);
 
 /** Shear modulus and density of steel, Pa and kg/m³. */
 export const STEEL_G = 80e9;
@@ -57,9 +71,14 @@ export const tubeInertia = (outerMm: number, wallMm: number, lengthM: number): n
 export const seriesStiffness = (...k: number[]): number => 1 / k.reduce((s, v) => s + 1 / v, 0);
 
 export interface AxleParts {
-  /** Pinion to case, as published. */
+  /** Pinion to case, as published; 1 when the final drive is the gearbox's (`inBox`). */
   ratio: number;
   efficiency: number;
+  /**
+   * The gearbox's output is the differential case (a transaxle, GearboxSpec.finalDrive): the final drive's mesh and
+   * its loss are the gearbox's, so the axle adds no pinion, ratio 1 and efficiency 1.
+   */
+  inBox?: boolean;
   differential: DifferentialDef;
   /**
    * Tube and coupling in series, N·m/rad, and the whole shaft's inertia with its fittings, split between its ends,
@@ -85,13 +104,14 @@ const PLATE_UNIT: FrictionDef = { faces: 1, rIn: 1000, rOut: 1000, muStatic: 1.1
 export function axleDraft(output: string, parts: AxleParts): CoreDraft {
   const d: CoreDraft = { members: [], links: [], springs: [], elements: [], prefer: [], drag: null, meshes: [], diffs: [], losses: [] };
   const sideShare = (parts.propshaft?.inertia ?? 0) / 2;
-  d.members.push(
-    { id: PINION, inertia: PINION_INERTIA + sideShare },
-    { id: DIFF_CASE, inertia: CASE_INERTIA },
-    { id: SIDE_LEFT, inertia: SIDE_INERTIA },
-    { id: SIDE_RIGHT, inertia: SIDE_INERTIA },
-  );
-  if (parts.propshaft) {
+  if (parts.inBox && (parts.propshaft || parts.ratio !== 1 || parts.efficiency !== 1)) throw new Error('axle: a final drive in the gearbox takes no propshaft, ratio or efficiency of its own');
+  // In a transaxle the case is the gearbox's output member, its ring gear on it; the side gears turn about it.
+  const caseId = parts.inBox ? output : DIFF_CASE;
+  if (!parts.inBox) d.members.push({ id: PINION, inertia: PINION_INERTIA + sideShare }, { id: DIFF_CASE, inertia: CASE_INERTIA });
+  d.members.push({ id: SIDE_LEFT, inertia: SIDE_INERTIA }, { id: SIDE_RIGHT, inertia: SIDE_INERTIA });
+  if (parts.inBox) {
+    // Nothing between the box and the case.
+  } else if (parts.propshaft) {
     // The front half of the shaft turns with the gearbox output; the spring joins it to the pinion.
     d.members.push({ id: PROP_FRONT, inertia: sideShare });
     d.links.push([[PROP_FRONT, 1], [output, -1]]);
@@ -102,8 +122,8 @@ export function axleDraft(output: string, parts: AxleParts): CoreDraft {
     d.links.push([[PINION, 1], [output, -1]]);
   }
   // Final drive ω_pinion = i·ω_case, with the sign that keeps forward forward; Willis with equal side gears.
-  d.links.push([[PINION, 1], [DIFF_CASE, -parts.ratio]]);
-  d.links.push([[SIDE_LEFT, 1], [SIDE_RIGHT, 1], [DIFF_CASE, -2]]);
+  if (!parts.inBox) d.links.push([[PINION, 1], [DIFF_CASE, -parts.ratio]]);
+  d.links.push([[SIDE_LEFT, 1], [SIDE_RIGHT, 1], [caseId, -2]]);
   // The halfshaft's damping is rated on the wheel swinging on it: the one mode the tyre does not damp when it slides
   // (a wheel spinning on ice), so the shaft's own ζ is all it has.
   const k = parts.halfshaftStiffness;
@@ -128,9 +148,27 @@ export function axleDraft(output: string, parts: AxleParts): CoreDraft {
       d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: diff.lockDrive, lockCoast: diff.lockCoast, preloadNm: diff.preloadNm ?? 0 });
       break;
     }
-    default:
-      throw new Error(`axle: a ${diff.kind} differential comes with stage K6a`);
+    case 'torsen':
+    case 'helical': {
+      // The worm or helical gears' friction grows with the case torque, the same law as the plates' with
+      // S = (TBR − 1)/(TBR + 1) both ways: T_f = T_pre + k·|T_case| (research §13). No preload published: none.
+      const tbr = diff.tbr ?? HELICAL_TBR_ESTIMATE;
+      if (!(tbr >= 1)) throw new Error(`axle: a torque bias ratio of ${tbr} is below 1`);
+      const lock = lockOfTbr(tbr);
+      d.elements.push({ id: LSD, kind: 'friction', a: SIDE_LEFT, b: SIDE_RIGHT, friction: PLATE_UNIT });
+      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: lock, lockCoast: lock, preloadNm: diff.preloadNm ?? 0 });
+      break;
+    }
+    case 'viscous':
+      // The silicone between the plates shears: T = c·Δω between the side gears, a damper with no spring, so the
+      // solver takes it implicitly with the other dampings.
+      if (!(diff.nmPerRadS > 0)) throw new Error('axle: a viscous differential needs a positive coefficient');
+      d.springs.push({ id: VISCOUS, a: SIDE_LEFT, b: SIDE_RIGHT, stiffness: 0, damping: diff.nmPerRadS });
+      break;
+    case 'coupling':
+      throw new Error('axle: a Haldex-type coupling is a centre device (stage K16a), not an axle differential');
   }
+  if (parts.inBox) return d;
   // The loaded loss (1 − η)·P on the torque the case passes on: share (1 − η)/η of the halfshafts' torque over the
   // ratio, so that in steady drive T_case = η·i·T_pinion exactly.
   d.losses!.push({ member: PINION, source: [[HALFSHAFT_LEFT, 1 / parts.ratio], [HALFSHAFT_RIGHT, 1 / parts.ratio]], share: (1 - parts.efficiency) / parts.efficiency });

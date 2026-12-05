@@ -99,9 +99,14 @@ export function carDriveOf(records: CarDriveRecords, o: CarDriveOptions = {}): C
     };
   }
   const driven: [number, number] = car.drive === 'fwd' ? [FL, FR] : [RL, RR];
+  // A transaxle's final drive is in its case (spec.finalDrive): its states' ratios are overall already and its mesh
+  // loss is the gearbox's, so the axle starts at the side gears with ratio and efficiency 1.
+  const inBox = !!box.spec.finalDrive;
+  if (inBox && prop) throw new Error(`${carId}: a transaxle drives its wheels without a propshaft`);
   const axle: AxleParts = {
-    ratio: drive.finalDrive.ratio,
-    efficiency: FINAL_DRIVE_EFFICIENCY[drive.finalDrive.kind],
+    ratio: inBox ? 1 : drive.finalDrive.ratio,
+    efficiency: inBox ? 1 : FINAL_DRIVE_EFFICIENCY[drive.finalDrive.kind],
+    ...(inBox ? { inBox } : {}),
     differential: o.differential ?? drive.differential,
     propshaft,
     halfshaftStiffness: shaftTorsion(dyn.halfshaft.diameterMm, dyn.halfshaft.lengthM),
