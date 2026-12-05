@@ -9,6 +9,7 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { carLinks, type PageIndex } from '../../vehicle/links.ts';
+import { sourceLinks } from '../source-links.ts';
 import { summaryLine } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
@@ -58,15 +59,6 @@ const unverifiedName = (path: string): string =>
     'published.zeroTo100S': t('розгін 0–100 км/год'),
   })[path] ?? path;
 
-const hostOf = (href: string): string => href.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]!;
-
-/** A source as a link named by its site; a site's second and later documents carry their number, (2), (3). */
-const source = (href: string, i: number, all: readonly string[]): string => {
-  const host = hostOf(href);
-  const nth = all.slice(0, i + 1).filter((other) => hostOf(other) === host).length;
-  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(nth > 1 ? `${host} (${nth})` : host)}</a>`;
-};
-
 /** The pages of this car in the sections, as links. */
 export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   return carLinks(car, pages)
@@ -106,5 +98,5 @@ export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
     ${others.length ? `<h3>${t('Як ще буває')}</h3><ul class="car-links">${others.map((o) => `<li><a class="sibling" href="#/car/${escapeHtml(o.id)}">${escapeHtml(o.name)}</a>: ${summaryLine(o)}</li>`).join('')}</ul>` : ''}
     <p class="note">${t('Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.')}</p>
     ${car.unverified.length ? `<p class="verify">${t('Не звірено: {list}.', { list: car.unverified.map(unverifiedName).join(', ') })}</p>` : ''}
-    ${car.sources.length ? `<p class="note small">${t('Джерела: {list}.', { list: car.sources.map(source).join(', ') })}</p>` : ''}`;
+    ${car.sources.length ? `<p class="note small">${t('Джерела: {list}.', { list: sourceLinks(car.sources) })}</p>` : ''}`;
 }
