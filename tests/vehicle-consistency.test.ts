@@ -1,7 +1,8 @@
 // One car is one car in every section (whole-car plan, tests between the sections). Stage C4's part: a donor as made in
 // the car builder gives the gearbox section's 0–100 km/h and v_max for that car within 3 % and the oil page's lap
 // time; and in any build the gearbox model, the chassis model and the lap carry the same mass, tyre, tyre radius and
-// road load.
+// road load. Stage K7's part: a car the gearbox section drives laps on the oil page on its real gearbox (lap level
+// L1), and the oil page gives that gearbox page's top speed and 0–100.
 
 import { describe, expect, it } from 'vitest';
 import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
@@ -9,12 +10,19 @@ import { evaluateBuild, type CarPerformance } from '../src/car-designer/evaluate
 import { oddPresets } from '../src/car-designer/presets.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
+import { driveCarById } from '../src/data/drive-cars.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
-import { lapFor } from '../src/lubrication/scenario.ts';
+import { lapFor, lapGearbox, lapPowertrain, lapZeroTo100, testTrack } from '../src/lubrication/scenario.ts';
+import { lapCarDrive } from '../src/data/car-drive.ts';
+import { SUMP_CARS } from '../src/data/sump-cars.ts';
+import { drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
+import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
+import { simulateLap } from '../src/vehicle/lap.ts';
+import { TYRES } from '../src/vehicle/vehicle.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
@@ -58,5 +66,63 @@ describe('the car builder against the sections', () => {
         expect(roadLoadN(spec.longitudinal.roadLoad, ms, 0)).toBeCloseTo(roadLoadN(p.vehicle.roadLoad, ms, 0), 6);
       }
     }
+  });
+});
+
+describe('the oil page and the gearbox page', () => {
+  const page = (id: string) => {
+    const c = SUMP_CARS.find((x) => x.car === id)!;
+    const design = designFromSpec(engineById(c.engineId)!);
+    const hp = engineFacts(c.engineId)?.powerHp ?? null;
+    return { c, design, hp };
+  };
+  const geared = SUMP_CARS.filter((c) => c.car && lapCarDrive(c.car)).map((c) => c.car!);
+
+  it('drive the Civic Type R FK8 on its real gearbox and the other cars on the stand-in box', () => {
+    expect(geared).toEqual(['civic-type-r-fk8']);
+    for (const c of SUMP_CARS) {
+      const box = lapGearbox(page(c.car!).design, page(c.car!).hp, c.vehicle);
+      expect(box.gearbox, c.car).toBe(geared.includes(c.car!) ? driveCarById(c.car!)!.gearbox : null);
+    }
+  });
+
+  it.each(geared)('%s: every sample of the lap turns the engine at the speed of its real gear', (id) => {
+    const { c, design, hp } = page(id);
+    const cd = lapCarDrive(id)!;
+    const pt = lapPowertrain(design, hp, c.vehicle);
+    const real = drivetrainPowertrain(cd, { torqueAt: () => 0, idleRpm: pt.idleRpm, redlineRpm: pt.redlineRpm, tyreRadiusM: c.vehicle.tyreRadiusM });
+    const trace = lapFor(design, hp, c.vehicle, 'street');
+    const used = new Set<number>();
+    for (let i = 0; i < trace.v.length; i++) {
+      const g = trace.gear[i]!;
+      used.add(g);
+      const rpm = real.gearRpm(g - 1, trace.v[i]!);
+      expect(trace.rpm[i]!).toBeCloseTo(g === 1 ? Math.max(rpm, real.launchRpm) : rpm, 0);
+    }
+    // The circuit's slow corners and its straights: most of the gears.
+    expect(used.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(geared)('%s: the oil page\'s top speed and 0–100 are the gearbox page\'s', (id) => {
+    const { c, design, hp } = page(id);
+    const cd = lapCarDrive(id)!;
+    const box = lapGearbox(design, hp, c.vehicle);
+    const gearboxPage = evaluateGearbox(designFromRecord(gearboxById(driveCarById(id)!.gearbox)!));
+    // The lap's drive has no tyre slip in the engine's speed; the gearbox page's steady top speed has: within 1 %.
+    expect(Math.abs(box.vmaxKmh / (steadyTopSpeed(cd).v * 3.6) - 1)).toBeLessThan(0.01);
+    expect(Math.abs(box.vmaxKmh / gearboxPage.vmaxKmh - 1)).toBeLessThan(0.01);
+    expect(String(box.vmaxGear)).toBe(steadyTopSpeed(cd).gear);
+    // 0–100 is the gearbox section's own standing start, so the two pages give one figure.
+    const start = lapZeroTo100(c.vehicle);
+    expect(start).toBe(quasiStaticRun(cd).zeroTo100S);
+    expect(Math.abs(start! / gearboxPage.zeroTo100S! - 1)).toBeLessThan(0.01);
+  });
+
+  it.each(geared)('%s: the real gearbox changes the lap', (id) => {
+    const { c, design, hp } = page(id);
+    const { carId: _, ...generic } = c.vehicle;
+    const ideal = simulateLap(testTrack(), generic, TYRES.street, lapPowertrain(design, hp, generic));
+    const real = lapFor(design, hp, c.vehicle, 'street');
+    expect(Math.abs(real.lapTime - ideal.lapTime)).toBeGreaterThan(0.2);
   });
 });

@@ -4,14 +4,15 @@
 import { lapCarDrive } from '../data/car-drive.ts';
 import type { Design } from '../designer/design.ts';
 import { drivetrainPowertrain } from '../drivetrain/powertrain.ts';
+import { quasiStaticRun } from '../drivetrain/runs.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
 import type { WellPlace } from '../systems/sump.ts';
 import { simulateLap, type LapTrace } from '../vehicle/lap.ts';
-import { idealGearbox, topSpeed, type Powertrain } from '../vehicle/powertrain.ts';
+import { idealGearbox, topSpeed, type DriveSample, type Powertrain } from '../vehicle/powertrain.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../vehicle/track.ts';
-import { TYRES, type TyreId, type VehicleSpec } from '../vehicle/vehicle.ts';
+import { dragForce, TYRES, type TyreId, type VehicleSpec } from '../vehicle/vehicle.ts';
 import { LubeRunner, runLubrication, type LubeRun } from './run.ts';
 import { lubeSetup, type LubeSetup } from './setup.ts';
 import { lapTorqueCurve } from './torque.ts';
@@ -56,6 +57,67 @@ export function lapFor(design: Design, publishedHp: number | null, car: VehicleS
   if (laps.size > 24) laps.clear();
   laps.set(key, lap);
   return lap;
+}
+
+/** The gearbox the lap drives, as the oil page names it. */
+export interface LapGearbox {
+  /** Record id of the car's real gearbox (page or page/variant); null on the stand-in box. */
+  gearbox: string | null;
+  /** The maker's name of the real gearbox; null on the stand-in box. */
+  name: string | null;
+  gears: number;
+  /** Where the lap's full-load drive meets the car's road load, km/h, and the gear it is in. */
+  vmaxKmh: number;
+  vmaxGear: number;
+}
+
+/** Top speed of this powertrain in this car on the level: where its best drive meets the road load, m/s. */
+export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear: number } {
+  const out: DriveSample = { forceN: 0, rpm: 0, gear: 1 };
+  const surplus = (v: number): number => {
+    pt.maxDrive(v, out);
+    return out.forceN - dragForce(car, v);
+  };
+  let lo = 5;
+  let hi = 150;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (surplus(mid) > 0) lo = mid;
+    else hi = mid;
+  }
+  pt.maxDrive(lo, out);
+  return { v: lo, gear: out.gear };
+}
+
+/** Which gearbox the lap of this engine in this car drives, and its top speed. */
+export function lapGearbox(design: Design, publishedHp: number | null, car: VehicleSpec): LapGearbox {
+  const drive = car.carId ? lapCarDrive(car.carId) : null;
+  const top = lapTopSpeed(car, lapPowertrain(design, publishedHp, car));
+  return {
+    gearbox: drive?.gearbox.id ?? null,
+    name: drive?.gearbox.name ?? null,
+    gears: drive?.gears.length ?? DRIVELINE.gears,
+    vmaxKmh: top.v * 3.6,
+    vmaxGear: top.gear,
+  };
+}
+
+const standingStarts = new Map<string, number | null>();
+
+/**
+ * 0–100 km/h of a car with a real gearbox: the gearbox section's standing start (runs.ts quasiStaticRun, its shifts
+ * taking their time, which the lap's do not), so the oil page gives the gearbox page's figure. Null for a car on the
+ * stand-in box. Cached: the run takes a few hundred milliseconds.
+ */
+export function lapZeroTo100(car: VehicleSpec): number | null {
+  const id = car.carId;
+  if (!id) return null;
+  const hit = standingStarts.get(id);
+  if (hit !== undefined) return hit;
+  const drive = lapCarDrive(id);
+  const s = drive ? quasiStaticRun(drive).zeroTo100S : null;
+  standingStarts.set(id, s);
+  return s;
 }
 
 export interface OilChoice {

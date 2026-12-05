@@ -202,4 +202,13 @@ export const LUBRICATION_EN: Record<string, string> = {
   'тиск тримається': 'pressure holds',
   'короткі провали до {s} с': 'short dips up to {s} s',
   'голодування: вкладиші витримають {band}': 'starving: the bearings last {band}',
+  // The lap's gearbox under the car (src/ui/sump/sump-page.ts, stage K7)
+  'Модель кола: точкова маса з опором руху цього авто, перемикання без втрати часу.': 'Lap model: a point mass with this car’s road load; shifts take no time.',
+  'Максимальна швидкість {kmh} км/год ({gear}-а передача).': 'Top speed {kmh} km/h (gear {gear}).',
+  'На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, яке їздить у розділі «Коробки передач».':
+    'The lap uses a stand-in {gears}-speed transmission with an efficiency of {eff}. It takes a real transmission only for a car that drives in the Transmissions section.',
+  'На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.':
+    'The lap uses this car’s real {gears}-speed transmission, the {name}, as on <a href="{href}">the transmission page</a>.',
+  '0–100 км/год: рахую…': '0–100 km/h: working it out…',
+  '0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.': '0–100 km/h in {s} s: a standing start as on the transmission page, with time for the shifts.',
 };
