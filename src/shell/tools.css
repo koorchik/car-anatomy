@@ -175,9 +175,10 @@
   position: absolute;
   z-index: 6;
   left: calc(var(--left-w, 0px) + 18px);
-  top: calc(var(--title-bottom, 200px) + var(--s-3));
+  /* Under the TitleBlock, down to the tool row. A TitleBlock that reaches far down (a long list of variants) lifts the
+   * card over its foot, so that at least 180 px of it stay above the row rather than slide under the dash. */
+  top: min(calc(var(--title-bottom, 200px) + var(--s-3)), calc(100vh - var(--dash-h) - var(--tool-row-h, 60px) - 180px - var(--s-6)));
   width: min(360px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 36px));
-  /* Down to the tool row; a page whose TitleBlock reaches far down still gets a readable card, over the row. */
   max-height: max(180px, calc(100vh - var(--title-bottom, 200px) - var(--dash-h) - var(--tool-row-h, 60px) - var(--s-6)));
   overflow-y: auto;
   padding: var(--s-3);
