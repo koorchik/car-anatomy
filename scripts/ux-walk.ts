@@ -1,10 +1,11 @@
 // Walks the screens of the audit (docs/superpowers/plans/2026-12-05-ux-unify.md, «Матриця екранів») in headless
 // Chromium and checks the shared layout's contract on each, at a desktop's and a phone's width: one h1 in the
 // TitleBlock, the Crumbs in sight on a desktop, «Усі …» on every page of a section, both neighbours on a catalogue
-// page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console. On the
-// home page it checks the top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of
-// it fitting) and a count on every section's card. It reports the tool row's order and the panels' names too, which
-// later stages bring in line. Shots and the regions' contents land in .tmp/ux-walk/.
+// page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, and the
+// ToolRow's groups in the order View → Speed → Tools with the four speeds always there. On the home page it checks the
+// top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
+// on every section's card. It reports the tools a section still draws outside the ToolRow and the panels' names too,
+// which later stages bring in line. Shots and the regions' contents land in .tmp/ux-walk/.
 //
 //   npx vite --port 5200 --strictPort &
 //   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 1440x900,390x844] [--out dir] [screen...]
@@ -118,7 +119,14 @@ interface Regions {
   neighbours: 'shell' | 'legacy' | 'none';
   titleBlockHeight: number;
   scrollX: boolean;
+  /** The tool row's labels and, on a phone, its menu buttons, in their order on the page. */
   tools: string[];
+  /** The ToolRow's groups shown, in their order: view, time, more. */
+  toolGroups: string[];
+  /** The speeds in the row, 'mode' or 'mode:off' for an inactive one. */
+  timeModes: string[];
+  /** How many of a section's own tools stand in the row outside the ToolRow's groups (slots.tools). */
+  legacyTools: number;
   rightButton: string | null;
   leftButton: string | null;
   panelTitle: string;
@@ -138,7 +146,13 @@ const PROBE = `(() => {
   const shell = shown(document.querySelector('.item-prev')) && shown(document.querySelector('.item-next'));
   const tabs = document.querySelectorAll('#subtabs a').length;
   const rect = block ? [...block.children].filter(shown).reduce((r, el) => { const b = el.getBoundingClientRect(); return { top: Math.min(r.top, b.top), bottom: Math.max(r.bottom, b.bottom) }; }, { top: Infinity, bottom: -Infinity }) : null;
-  const tools = [...document.querySelectorAll('.view-tools .tool-label, .view-tools .check')].filter(shown).map(text);
+  const toolRow = document.querySelector('[data-region="tool-row"]');
+  const tools = toolRow ? [...toolRow.querySelectorAll('.tool-label, .check, .tool-menu-open')].filter(shown).map(text) : [];
+  // On a desktop the groups dissolve into the row: a group is shown when its menu button or anything in it is.
+  const groupShown = (g) => shown(g.querySelector('.tool-menu-open')) || [...g.querySelectorAll('.tool-group-body *')].some((el) => shown(el) && el.getBoundingClientRect().width > 0);
+  const toolGroups = toolRow ? [...toolRow.querySelectorAll(':scope > .tool-group')].filter(groupShown).map((g) => g.dataset.group) : [];
+  const timeModes = [...document.querySelectorAll('#speed button')].map((b) => b.dataset.v + (b.getAttribute('aria-disabled') === 'true' ? ':off' : ''));
+  const legacyTools = toolRow ? [...toolRow.children].filter((c) => !c.classList.contains('tool-group') && shown(c)).length : 0;
   const right = document.querySelector('#panel-open');
   const left = document.querySelector('#results-open');
   return {
@@ -154,6 +168,9 @@ const PROBE = `(() => {
     titleBlockHeight: rect && rect.bottom > rect.top ? Math.round(rect.bottom - rect.top) : 0,
     scrollX: document.documentElement.scrollWidth > innerWidth + 1,
     tools,
+    toolGroups,
+    timeModes,
+    legacyTools,
     rightButton: shown(right) ? text(right) : null,
     leftButton: shown(left) ? text(left) : null,
     panelTitle: text(document.querySelector('#panel-title')),
@@ -257,9 +274,11 @@ function judge(screen: Screen, [width, height]: [number, number], r: Regions): {
   const drawn = r.shellRegions.filter((x) => order.includes(x));
   if (drawn.join() !== order.filter((x) => drawn.includes(x)).join()) hard.push(`TitleBlock rows out of order: ${drawn.join(', ')}`);
   if (r.neighbours === 'legacy') soft.push('neighbours drawn by the section, not the shell yet');
-  const view = r.tools.findIndex((x) => /^(Вигляд|View)$/.test(x));
-  const speed = r.tools.findIndex((x) => /^(Швидкість|Motion speed|Speed)/.test(x));
-  if (r.tools.length && (view < 0 || speed < 0 || view > speed)) soft.push(`tool row: ${r.tools.join(' → ')}`);
+  const groups = ['view', 'time', 'more'];
+  if (r.toolGroups.join() !== groups.filter((g) => r.toolGroups.includes(g)).join()) hard.push(`ToolRow groups out of order: ${r.toolGroups.join(' → ')}`);
+  if (r.toolGroups.includes('time') && r.timeModes.map((m) => m.split(':')[0]).join() !== 'slow,readable,real,slowdown') hard.push(`speeds: ${r.timeModes.join(', ')}`);
+  if (!r.toolGroups.includes('view') || !r.toolGroups.includes('time')) soft.push(`tool row: ${r.toolGroups.join(' → ') || 'none'}`);
+  if (r.legacyTools) soft.push(`${r.legacyTools} tool(s) drawn by the section outside the ToolRow`);
   if (phone && r.rightButton && !RIGHT_LABELS.test(r.rightButton)) soft.push(`phone right button «${r.rightButton}»`);
   if (phone && r.leftButton && !/^(Показники|Performance)$/.test(r.leftButton)) soft.push(`phone left button «${r.leftButton}»`);
   return { hard, soft };
@@ -311,6 +330,7 @@ async function main(): Promise<void> {
           results.push(entry);
           const mark = verdict.hard.length ? 'FAIL' : 'ok  ';
           console.log(`${mark} ${name}${verdict.hard.length ? `: ${verdict.hard.join('; ')}` : ''}${verdict.soft.length ? `  (${verdict.soft.join('; ')})` : ''}`);
+          if (regions?.tools.length) console.log(`       tools: ${regions.tools.join(' → ')}`);
           for (const error of tab.errors) console.log(`       ${error.slice(0, 300)}`);
         } finally {
           await tab.close();

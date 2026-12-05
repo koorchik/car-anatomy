@@ -1,6 +1,7 @@
-// The time controls (TimeControl in section.ts): a button per mode, shown when the page offers it and greyed out, with
-// the reason in its hint, when the page offers it but not now. The slow-down ×k has its factors beside it and a clock
-// of the simulated time, which the page sets.
+// The time controls (TimeControl in section.ts): always the same four buttons in the same order, 'Slow · Visual ·
+// Real · Slow motion ×k' (the plan of one layout, TimeControl). A mode the page lacks, or cannot take now, stays in
+// its place inactive, with the reason in its hint; a page without motion in time shows the whole group inactive with
+// 'The model stands still here'. The slow-down ×k has its factors beside it and a clock of the simulated time, which the page sets.
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
@@ -21,6 +22,21 @@ export function readableDegreesPerSecond(rpm: number, idleRpm: number, redlineRp
 /** Where a visitor goes on from a mode the page does not offer, in this order. */
 const FALLBACK: readonly TimeMode[] = ['readable', 'real'];
 
+/** The modes in the order the control always shows them. */
+export const TIME_MODES: readonly TimeMode[] = ['slow', 'readable', 'real', 'slowdown'];
+
+/** A time button as the control draws it (timeButtons). */
+export interface TimeButtonState {
+  mode: TimeMode;
+  label: string;
+  pressed: boolean;
+  /** Why the mode cannot be chosen here or now; absent on a mode that can. */
+  reason?: string;
+}
+
+/** What a page without motion in time says beside its inactive group. */
+export const STILL_REASON = (): string => t('Тут модель стоїть');
+
 /** A factor of the slow-down as the control prints it: ×¼, ×½ or ×0,1. */
 export function factorLabel(factor: number): string {
   const fractions: Record<number, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
@@ -38,11 +54,46 @@ export interface TimeExtras {
   factor?: HTMLSelectElement | null;
   /** The simulated time, shown while the slow-down is on and the page sets it. */
   clock?: HTMLElement | null;
+  /** 'The model stands still here', shown while the page has no motion in time. */
+  note?: HTMLElement | null;
 }
 
 /** Whether the page offers `mode` and it can be chosen now. */
 function choosable(offered: TimeCapabilities, mode: TimeMode): boolean {
   return offered.modes.includes(mode) && offered.unavailable?.[mode] === undefined;
+}
+
+/** How long the reason for a mode clicked that cannot be chosen stays beside the buttons, ms. */
+const WHY_MS = 6000;
+
+/** The reason in the hint of a mode the page lacks and gives no reason for. */
+function lackReason(): string {
+  return t('На цій сторінці цього режиму немає');
+}
+
+/**
+ * The four buttons for a page's capabilities and the mode shown: every mode, in TIME_MODES order. One that cannot be
+ * chosen carries the page's reason (TimeCapabilities.unavailable), else a plain one; with no mode at all, every button
+ * says the model stands still. Pure, for the tests and the tool row's markup.
+ */
+export function timeButtons(offered: TimeCapabilities, mode: TimeMode): TimeButtonState[] {
+  const still = offered.modes.length === 0;
+  const factors = offered.slowdown ?? [];
+  return TIME_MODES.map((m) => {
+    const reason = still ? STILL_REASON() : choosable(offered, m) ? undefined : (offered.unavailable?.[m] ?? lackReason());
+    // With one factor the button names it; with more, the list beside it does.
+    const k = m === 'slowdown' && offered.modes.includes(m) && factors.length === 1 ? ` ${factorLabel(factors[0]!)}` : '';
+    const label = { slow: t('Повільно'), readable: t('Наочно'), real: t('Реально'), slowdown: t('Уповільнення') }[m] + k;
+    return { mode: m, label, pressed: !still && m === mode && reason === undefined, ...(reason === undefined ? {} : { reason }) };
+  });
+}
+
+/** The buttons' markup, for the tool row (tool-row.ts). */
+export function timeButtonsHtml(buttons: readonly TimeButtonState[]): string {
+  const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  return buttons
+    .map((b) => `<button type="button" data-v="${b.mode}" aria-pressed="${b.pressed}"${b.reason === undefined ? '' : ` aria-disabled="true" title="${esc(b.reason)}"`}>${esc(b.label)}</button>`)
+    .join('');
 }
 
 export class ShellTime implements TimeControl {
@@ -58,14 +109,39 @@ export class ShellTime implements TimeControl {
   /** The factors the list holds now, so that it is rebuilt only when a page offers others. */
   private listed = '';
   private seconds: number | null = null;
+  /** Takes away the reason shown for a mode clicked that cannot be chosen. */
+  private whyTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** `group` is the segmented control with a button per mode (data-v). */
   constructor(group: HTMLElement, capabilities: () => TimeCapabilities, extras: TimeExtras = {}) {
     this.group = group;
     this.capabilities = capabilities;
     this.extras = extras;
-    onSegment(group, (value) => this.set(value as TimeMode));
+    onSegment(group, (value) => {
+      // An inactive mode says why beside the buttons: its hint shows only under a mouse, never on a phone.
+      if (!this.set(value as TimeMode)) this.explain(value as TimeMode);
+    });
     extras.factor?.addEventListener('change', () => this.set('slowdown', Number(extras.factor!.value)));
+  }
+
+  /**
+   * The line beside the buttons: why `mode` cannot be chosen, for a few seconds, or (null) what the page says without
+   * a choice ('The model stands still here').
+   */
+  private explain(mode: TimeMode | null): void {
+    const note = this.extras.note;
+    if (!note) return;
+    if (this.whyTimer !== null) clearTimeout(this.whyTimer);
+    this.whyTimer = null;
+    const offered = this.capabilities();
+    const still = offered.modes.length === 0;
+    const reason = mode === null ? undefined : timeButtons(offered, this.mode).find((b) => b.mode === mode)?.reason;
+    const why = reason !== undefined && !still;
+    const text = reason ?? (still ? STILL_REASON() : '');
+    if (note.textContent !== text) note.textContent = text;
+    note.hidden = text === '';
+    note.classList.toggle('why', why);
+    if (why) this.whyTimer = setTimeout(() => this.explain(null), WHY_MS);
   }
 
   set(mode: TimeMode, factor?: number): boolean {
@@ -84,6 +160,7 @@ export class ShellTime implements TimeControl {
     this.factor = mode !== 'slowdown' ? 1 : keep(factor) ? factor : this.mode === 'slowdown' && keep(this.factor) ? this.factor : (factors[0] ?? 1);
     this.mode = mode;
     setSegment(this.group, mode);
+    this.explain(null);
     this.showExtras();
     for (const listener of this.listeners) listener(mode);
     return true;
@@ -96,23 +173,30 @@ export class ShellTime implements TimeControl {
 
   refresh(): void {
     const offered = this.capabilities();
+    const states = timeButtons(offered, this.mode);
     for (const button of this.group.querySelectorAll<HTMLButtonElement>('button[data-v]')) {
-      const mode = button.dataset.v as TimeMode;
-      const reason = offered.unavailable?.[mode];
-      button.hidden = !offered.modes.includes(mode);
-      button.disabled = reason !== undefined;
-      // The hint beside a mode that cannot be chosen says why.
-      button.title = reason ?? '';
+      const state = states.find((s) => s.mode === button.dataset.v);
+      if (!state) continue;
+      // Every mode keeps its place: one that cannot be chosen stays reachable, inactive, and its hint says why.
+      button.hidden = false;
+      if (state.reason === undefined) button.removeAttribute('aria-disabled');
+      else button.setAttribute('aria-disabled', 'true');
+      button.title = state.reason ?? '';
+      if (button.textContent !== state.label) button.textContent = state.label;
     }
+    this.explain(null);
     this.listFactors(offered.slowdown ?? []);
     // A page never runs in a mode it does not offer, such as the readable mode carried over from another section,
     // or slow motion once the dyno is on: the visitor goes on in the readable or the real mode, else the page's first.
     if (choosable(offered, this.mode)) {
+      setSegment(this.group, this.mode);
       this.showExtras();
       return;
     }
     const next = FALLBACK.find((mode) => choosable(offered, mode)) ?? offered.modes.find((mode) => choosable(offered, mode));
     if (next) this.apply(next);
+    // A page without motion in time: no mode is pressed, and the one chosen waits for the next page.
+    else setSegment(this.group, '');
   }
 
   /**

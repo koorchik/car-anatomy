@@ -489,4 +489,5 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Скручувана балка': 'Twist beam',
   'спереду': 'at the front',
   'ззаду': 'at the rear',
+  'Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».': 'The crankshaft turns together with the sound, so true physics cannot be slowed down here. For slow motion use Slow and Visual.',
 };

@@ -40,6 +40,11 @@
   --z-dialog: 50;
   --panel-right-w: 380px;
   --panel-left-w: 320px;
+  /* The backings of the tool row and the status cards, so that their labels never lie on the model, and the shadow of a
+   * light card over the stage (the demonstration's step). */
+  --tools-glass: rgba(14, 42, 51, 0.78);
+  --status-glass: rgba(14, 42, 51, 0.85);
+  --card-shadow: 0 4px 14px rgba(0, 15, 20, 0.35);
   color-scheme: dark;
 }
 

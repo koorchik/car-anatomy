@@ -4,6 +4,7 @@
 import type { Engine } from '../engine/kinematics.ts';
 import { isDieselSystem } from '../engine/systems-spec.ts';
 import { LAYER_CODE } from './engines/chunks.ts';
+import { rowItems } from '../shell/tool-row.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import type { EngineModel, ViewMode } from '../scene/model-types.ts';
@@ -126,16 +127,19 @@ export class SystemsView {
     // Where the row of view options has no room for the switches, they move to the top right of the stage with the
     // card under them, so the row keeps to one line. Whatever the row takes, the card, the first-visit hint and the
     // scale bar stay above it.
-    const row = tool.parentElement;
+    // The shell's tool row, whose groups dissolve into it on a desktop (tool-row.ts): the switches stand among its items.
+    const row = tool.closest<HTMLElement>('.view-tools') ?? tool.parentElement;
     if (row && typeof ResizeObserver !== 'undefined') {
       const root = document.documentElement;
       const phone = window.matchMedia?.('(max-width: 860px)');
       const place = (): void => {
         const style = getComputedStyle(row);
-        const others = [...row.children].filter((c): c is HTMLElement => c !== tool && c instanceof HTMLElement && c.offsetParent !== null);
+        const others = rowItems(row).filter((c) => c !== tool && c.offsetParent !== null);
         const gap = parseFloat(style.columnGap) || 0;
         const needed = others.reduce((sum, c) => sum + c.offsetWidth + gap, tool.offsetWidth);
-        const aside = !phone?.matches && needed > parseFloat(style.maxWidth);
+        // The row's backing takes its padding and border out of its width.
+        const room = parseFloat(style.maxWidth) - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderLeftWidth) || 0) - (parseFloat(style.borderRightWidth) || 0);
+        const aside = !phone?.matches && needed > room;
         tool.classList.toggle('aside', aside);
         readout.classList.toggle('aside', aside);
         // The row's own --dash-h: the dyno sets a taller one on the body, which the root does not see.

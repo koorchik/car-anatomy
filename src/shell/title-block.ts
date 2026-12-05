@@ -27,6 +27,8 @@ export interface PageAction {
   label: string;
   run(): void;
   pressed?: boolean;
+  /** The id of the menu the button opens (the demonstrations'): a screen reader hears that it opens one, and whether it is open. */
+  menu?: string;
 }
 
 /** What a section says about the page it shows (SectionContext.title). */
@@ -113,7 +115,9 @@ export function modesHtml(modes: readonly PageMode[], label = t('Режим')): 
 
 export function actionsHtml(actions: readonly PageAction[]): string {
   if (!actions.length) return '';
-  const buttons = actions.map((a) => `<button class="btn" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}>${esc(a.label)}</button>`).join('');
+  const buttons = actions
+    .map((a) => `<button class="btn" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}>${esc(a.label)}</button>`)
+    .join('');
   return `<div class="page-actions" data-region="actions">${buttons}</div>`;
 }
 

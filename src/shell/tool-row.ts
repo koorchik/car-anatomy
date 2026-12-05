@@ -1,0 +1,207 @@
+// The row of tools under the stage (the plan of one layout, ToolRow): 'View', 'Speed', 'Take apart', then the
+// section's own switches (systems, forces, lasers, the power's path, vibrations), always in that order, on a backing of
+// its own so that no label lies on the model. On a phone the three groups are three menu buttons in one row:
+// 'View ▾', 'Speed ▾', '⋯ Tools'.
+//
+// The shell owns the first three: the view (view.ts), the time (time.ts) and the explode slider, which a section asks
+// for with ctx.tools.explode(onChange) and which keeps each section's value. The section's switches go in through
+// ctx.tools.add, into the third group. A section not on the shared regions yet still writes into the title slot's
+// sibling, slots.tools, which puts its markup after the three groups.
+//
+// toolRowHtml() is pure for the tests; ShellToolRow works it on the page.
+
+import { t } from '../i18n/t.ts';
+import type { ToolsControl } from './section.ts';
+import { timeButtonsHtml, type TimeButtonState } from './time.ts';
+
+/** The groups in their fixed order. */
+export const TOOL_GROUPS = ['view', 'time', 'more'] as const;
+export type ToolGroup = (typeof TOOL_GROUPS)[number];
+
+export interface ToolRowModel {
+  /** The first view's name on the section shown (Section.solidLabel). */
+  solid: string;
+  /** The four time buttons (time.ts, timeButtons). */
+  time: readonly TimeButtonState[];
+}
+
+/** The name of each group, as its label on a desktop and its menu button on a phone says it. */
+export function toolGroupLabel(group: ToolGroup): string {
+  return { view: t('Вигляд'), time: t('Швидкість'), more: t('Інструменти') }[group];
+}
+
+/** A phone's menu button of a group: 'View ▾', 'Speed ▾', '⋯ Tools'. */
+function menuButtonHtml(group: ToolGroup): string {
+  const text = group === 'more' ? `⋯ ${toolGroupLabel(group)}` : `${toolGroupLabel(group)} ▾`;
+  return `<button class="btn tool-menu-open" type="button" data-tool-menu="${group}" aria-expanded="false" aria-controls="tool-${group}">${text}</button>`;
+}
+
+/** The whole row. The ids are those the page has always had (#view, #speed, #slowdown-factor, #time-clock, #explode). */
+export function toolRowHtml(model: ToolRowModel): string {
+  const view = t('Вигляд');
+  return `<div class="view-tools tool-row" data-region="tool-row">
+    <div class="tool tool-group" data-group="view">${menuButtonHtml('view')}
+      <div class="tool-group-body" id="tool-view">
+        <span class="tool-label">${view}</span>
+        <div class="segmented" role="group" aria-label="${view}" id="view"><button type="button" data-v="solid" aria-pressed="false">${model.solid}</button><button type="button" data-v="xray" aria-pressed="true">${t('Рентген')}</button><button type="button" data-v="mechanism" aria-pressed="false">${t('Механізм')}</button></div>
+      </div>
+    </div>
+    <div class="tool tool-group" data-group="time">${menuButtonHtml('time')}
+      <div class="tool-group-body" id="tool-time">
+        <div class="tool tool-speed">
+          <span class="tool-label">${toolGroupLabel('time')}</span>
+          <div class="time-row">
+            <div class="segmented" role="group" aria-label="${toolGroupLabel('time')}" id="speed">${timeButtonsHtml(model.time)}</div>
+            <select class="slowdown-factor" id="slowdown-factor" aria-label="${t('Уповільнення')}" hidden></select>
+            <span class="time-clock" id="time-clock" hidden></span>
+            <span class="time-note" id="time-note" role="status" hidden></span>
+          </div>
+        </div>
+        <div class="tool-speed-extra" id="tool-speed-extra"></div>
+      </div>
+    </div>
+    <div class="tool tool-group" data-group="more">${menuButtonHtml('more')}
+      <div class="tool-group-body" id="tool-more">
+        <label class="tool tool-explode-shared" id="explode-tool" hidden>
+          <span class="tool-label">${t('Розібрати')}</span>
+          <input type="range" id="explode" min="0" max="1" step="0.01" value="0" />
+        </label>
+        <div class="tool-section" id="tool-section"></div>
+      </div>
+    </div>
+    </div>`;
+}
+
+/**
+ * The row's items as its flex layout places them: the groups and the section's box dissolve into the row on a desktop
+ * (display: contents), so what wraps is each tool. For what measures whether the row keeps to one line.
+ */
+export function rowItems(row: HTMLElement): HTMLElement[] {
+  return [...row.children].flatMap((child) => {
+    if (!(child instanceof HTMLElement)) return [];
+    return getComputedStyle(child).display === 'contents' ? rowItems(child) : [child];
+  });
+}
+
+/** What the row needs of the page. */
+export interface ToolRowElements {
+  row: HTMLElement;
+  explodeTool: HTMLElement;
+  explode: HTMLInputElement;
+  /** Where ctx.tools.add puts a section's switches. */
+  section: HTMLElement;
+  /** Where ctx.tools.addSpeed puts a section's controls of its speed, in the speed's group. */
+  speedExtra: HTMLElement;
+}
+
+/** Whether an element is a section's that is shown now: section-dom.ts marks another section's away. */
+const present = (el: Element): boolean => !el.hasAttribute('data-section-away');
+
+export class ShellToolRow implements ToolsControl {
+  private readonly el: ToolRowElements;
+  /** The section shown, whose explode slider and switches the row has. */
+  private shown: string | null = null;
+  private readonly explodes = new Map<string, { onChange: (x: number) => void; value: number }>();
+
+  constructor(el: ToolRowElements) {
+    this.el = el;
+    el.explode.addEventListener('input', () => {
+      const entry = this.shown ? this.explodes.get(this.shown) : undefined;
+      if (!entry) return;
+      entry.value = Number(el.explode.value);
+      entry.onChange(entry.value);
+    });
+    el.row.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      const button = target.closest<HTMLElement>('[data-tool-menu]');
+      if (button) {
+        const group = button.dataset.toolMenu as ToolGroup;
+        this.openMenu(this.openGroup === group ? null : group);
+        return;
+      }
+      // A choice of view or speed closes its menu; the tools' menu stays open for its sliders, and so does the speed's
+      // while it shows a control of the mode just chosen (the slow mode's revs) or why a mode cannot be chosen.
+      const choice = target.closest('.segmented button');
+      const open = this.openGroup;
+      if (!choice || !open || open === 'more') return;
+      if (open === 'time' && (choice.getAttribute('aria-disabled') === 'true' || this.speedExtraShown())) return;
+      this.openMenu(null);
+    });
+    // What stands over the row (the status strip, a demonstration's sheet) keeps clear of it.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => document.documentElement.style.setProperty('--tool-row-h', `${el.row.offsetHeight}px`)).observe(el.row);
+    // A tap anywhere else closes the menu, as a menu does.
+    el.row.ownerDocument.addEventListener('pointerdown', (event) => {
+      if (this.openGroup && !el.row.contains(event.target as Node)) this.openMenu(null);
+    });
+  }
+
+  /** The section `id` is shown: its explode slider (or none) and its switches. Called before the section mounts. */
+  show(id: string): void {
+    const was = this.shown ? this.explodes.get(this.shown) : undefined;
+    // A section may set the slider itself (back to assembled for a layer): its value is what the slider says.
+    if (was) was.value = Number(this.el.explode.value);
+    this.shown = id;
+    this.openMenu(null);
+    this.refresh();
+  }
+
+  explode(onChange: ((x: number) => void) | null): void {
+    const id = this.shown;
+    if (!id) return;
+    if (onChange) this.explodes.set(id, { onChange, value: this.explodes.get(id)?.value ?? 0 });
+    else this.explodes.delete(id);
+    this.refresh();
+  }
+
+  add(...content: Array<string | Node>): void {
+    this.put(this.el.section, content);
+  }
+
+  addSpeed(...content: Array<string | Node>): void {
+    this.put(this.el.speedExtra, content);
+  }
+
+  private put(box: HTMLElement, content: ReadonlyArray<string | Node>): void {
+    for (const item of content) {
+      if (typeof item === 'string') box.insertAdjacentHTML('beforeend', item);
+      else box.append(item);
+    }
+    this.refresh();
+  }
+
+  /** Whether the section shown has a control of its speed in sight now. */
+  private speedExtraShown(): boolean {
+    return Array.from(this.el.speedExtra.children).some((el) => present(el) && !(el as HTMLElement).hidden);
+  }
+
+  /** The group whose menu is open on a phone, or null. */
+  get openGroup(): ToolGroup | null {
+    return (this.el.row.querySelector<HTMLElement>('.tool-group.open')?.dataset.group as ToolGroup | undefined) ?? null;
+  }
+
+  /** Opens one group's menu on a phone and closes the others; null closes them all. */
+  openMenu(group: ToolGroup | null): void {
+    for (const box of this.el.row.querySelectorAll<HTMLElement>('.tool-group')) {
+      const open = box.dataset.group === group;
+      box.classList.toggle('open', open);
+      box.querySelector('[data-tool-menu]')?.setAttribute('aria-expanded', String(open));
+    }
+  }
+
+  /** Closes an open menu: Esc. False when none was open. */
+  closeMenu(): boolean {
+    if (!this.openGroup) return false;
+    this.openMenu(null);
+    return true;
+  }
+
+  /** The slider and the tools' group as the section shown has them; again once the shell has shown its elements. */
+  refresh(): void {
+    const entry = this.shown ? this.explodes.get(this.shown) : undefined;
+    this.el.explodeTool.hidden = !entry;
+    if (entry) this.el.explode.value = String(entry.value);
+    // The tools' menu is offered only where there is something in it.
+    const more = this.el.row.querySelector<HTMLElement>('.tool-group[data-group="more"]');
+    if (more) more.classList.toggle('empty', !entry && !Array.from(this.el.section.children).some(present));
+  }
+}
