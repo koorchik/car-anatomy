@@ -1,6 +1,6 @@
 // A box that stands over the stage at a fixed place (the oil page's summary at the top right) and the page's name at
-// the top left meet where the free area is narrow: a small laptop beside the open panel, or a phone once «← До авто»
-// pushes the name down. The box then steps down under the name instead of covering it.
+// the top left meet where the free area is narrow: a small laptop beside the open panel, or a phone once the link
+// back to the car pushes the name down. The box then steps down under the name instead of covering it.
 
 /** Gap under the page's name, px. */
 const GAP = 8;

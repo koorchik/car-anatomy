@@ -29,7 +29,7 @@ export class SumpMode {
   private soundWanted = false;
   /** The torque map the lap-trace load on the crank was built for, or null while none is on it. */
   private lapMap: EngineTorqueMap | null = null;
-  /** Watches the page's name, whose height the car, the sump and «← До авто» change, for placeSummary. */
+  /** Watches the page's name, whose height the car, the sump and the link back to the car change, for placeSummary. */
   private titleWatch: ResizeObserver | null = null;
 
   constructor(section: EnginesSection) {
