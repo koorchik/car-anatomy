@@ -63,6 +63,9 @@ import type { PitchModel, PitchView } from '../../scene/suspension/pitch-model.t
 import { LapScene, lapDashHtml } from './lap-scene.ts';
 import type { LapModel } from '../../scene/suspension/lap-model.ts';
 import { SolidScene, solidDashHtml } from './solid-scene.ts';
+import { SteeringScene, steeringDashHtml } from './steering-scene.ts';
+import type { SteeringModel } from '../../scene/suspension/steering-model.ts';
+import { STEERING_PARTS } from '../../scene/suspension/steering-parts.ts';
 import type { SolidRigModel } from '../../scene/suspension/solid-rig-model.ts';
 import type { RollModel, RollView } from '../../scene/suspension/roll-model.ts';
 import { HandlingScene, handlingDashHtml } from './handling-scene.ts';
@@ -107,6 +110,12 @@ const SOLID_DASH_PX = { wide: 196, small: 200 };
 const SOLID_HOME: readonly [number, number, number] = [-0.45, 0.4, -1];
 /** The class on <body> of a solid-axle page: its scene switch offers the rig and the roll scene only. */
 const SOLID_PAGE_CLASS = 'susp-solid-page';
+/** The class on <body> of a page whose car has no steering scene (steering-cars.ts): the switch leaves it out. */
+const NO_STEERING_CLASS = 'susp-no-steering';
+/** The steering scene's dash, px (steering-scene.css gives --dash-h the same), and its front axle seen from ahead and
+ *  above, a little from the driver's side. */
+const STEER_DASH_PX = { wide: 210, small: 230 };
+const STEER_HOME: readonly [number, number, number] = [0.35, 0.8, 1];
 /** Where the camera looks at the roll scene's model from: an axle head-on, a little from above; the chassis from ahead. */
 const ROLL_HOME: Record<RollView, readonly [number, number, number]> = { front: [0, 0.2, 1], rear: [0, 0.2, -1], car: [0.8, 0.5, 1] };
 /** The pitch scene's dash, px (suspensions.css gives --dash-h the same), and the car seen from its left side, or from
@@ -163,8 +172,10 @@ export class SuspensionSection implements Section {
   private handlingScene!: HandlingScene;
   /** A twist-beam page's travel scene (stage P6a): the beam on the stage in place of the corner. */
   private beamScene!: BeamScene;
+  /** The steering scene (stage P13): the front axle of the page's car with what steers it. */
+  private steeringScene!: SteeringScene;
   /** Which model the stage holds while the section is shown. */
-  private onStage: 'corner' | 'roll' | 'pitch' | 'tyre' | 'lap' | 'axle' | 'handling' | 'beam' = 'corner';
+  private onStage: 'corner' | 'roll' | 'pitch' | 'tyre' | 'lap' | 'axle' | 'handling' | 'beam' | 'steering' = 'corner';
   /** Whether the shell last laid the page out for a phone. */
   private small = false;
   /** The tyre scene (stage P11): its own tyre model, panel and dash. */
@@ -238,7 +249,7 @@ export class SuspensionSection implements Section {
     slots.title.add(titleHtml());
     slots.tools.add(toolsHtml(Math.round(range.min * 1000), Math.round(range.max * 1000)));
     slots.panel.add(panelHtml());
-    slots.afterDash.add(dashHtml() + travelDashHtml() + beamDashHtml() + rollDashHtml() + pitchDashHtml() + tyreDashHtml() + lapDashHtml() + solidDashHtml() + handlingDashHtml());
+    slots.afterDash.add(dashHtml() + travelDashHtml() + beamDashHtml() + rollDashHtml() + pitchDashHtml() + tyreDashHtml() + lapDashHtml() + solidDashHtml() + handlingDashHtml() + steeringDashHtml());
     slots.table.head.add(allTableHeadHtml());
     this.strip = new StripChart(this.$<HTMLCanvasElement>('susp-strip'));
     this.setupPanel = new SetupPanel(this.$('susp-panel'), factory, () => (this.dirty = true));
@@ -320,6 +331,15 @@ export class SuspensionSection implements Section {
       frozen: () => !!this.ctx.time.frozen,
       clock: (seconds) => this.ctx.time.clock(seconds),
     });
+    registerParts(STEERING_PARTS);
+    this.steeringScene = new SteeringScene((id) => this.$(id), {
+      viewMode: () => this.ctx.view.mode,
+      showModel: (model, keep) => this.showSteeringModel(model, keep),
+      openDesigner: (design) => {
+        handNote('');
+        this.ctx.router.push({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
+      },
+    });
     this.listen();
     ctx.keys.bind(
       SUSPENSION_KEY_CONTEXTS[0],
@@ -353,7 +373,7 @@ export class SuspensionSection implements Section {
           this.restart();
           return true;
         },
-        scene: (direction) => this.setScene(stepScene(this.scene, direction, scenesOf(this.pageScenes))),
+        scene: (direction) => this.setScene(stepScene(this.scene, direction, scenesOf(this.pageScenes, this.steeringScene.available))),
         page: (direction) => this.ctx.router.push({ section: 'suspensions', page: 'catalogue', path: [stepPage(this.choice.page.id, direction).id], query: this.sceneQuery() }),
       }),
     );
@@ -377,12 +397,14 @@ export class SuspensionSection implements Section {
     this.rollScene.setChoice(choice);
     this.pitchScene.setChoice(choice);
     this.solidScene.setChoice(choice);
+    this.steeringScene.setChoice(choice);
     document.body.classList.toggle(SOLID_PAGE_CLASS, !!choice.page.solid && this.shown);
     this.handlingScene.setChoice(choice);
+    document.body.classList.toggle(NO_STEERING_CLASS, !this.steeringScene.available && this.shown);
     if (this.ctx.slots.table.isOpen) this.ctx.slots.table.body.innerHTML = allTableHtml(choice);
     if (choice.page.beam) this.beamScene.setChoice(choice);
     // A twist-beam or solid-axle page has its own scenes (scenes.ts): the others' buttons hide.
-    const scenes = scenesOf(this.pageScenes);
+    const scenes = scenesOf(this.pageScenes, this.steeringScene.available);
     for (const b of this.$('susp-scene').querySelectorAll<HTMLButtonElement>('button')) b.hidden = !scenes.includes(b.dataset.v as SceneId);
     if (same) return;
     this.pageCorner = pageCorner(choice.page, choice.car);
@@ -575,6 +597,7 @@ export class SuspensionSection implements Section {
       else if (this.onStage === 'lap') this.lapScene.current?.setView(mode);
       else if (this.onStage === 'axle') this.solidScene.current?.setView(mode);
       else if (this.onStage === 'handling') this.handlingScene.current?.setView(mode);
+      else if (this.onStage === 'steering') this.steeringScene.current?.setView(mode);
       else this.stagedModel()?.setView(mode);
     });
   }
@@ -624,8 +647,8 @@ export class SuspensionSection implements Section {
    */
   private apply(): void {
     this.dirty = false;
-    // The rig drives a solid axle of its own: the comparison corner waits, unrun.
-    if (this.scene === 'axle') return;
+    // The rig and the steering drive axles of their own: the comparison corner waits, unrun.
+    if (this.scene === 'axle' || this.scene === 'steering') return;
     if (isRideScene(this.scene)) {
       this.applyRide(this.scene);
       return;
@@ -742,7 +765,7 @@ export class SuspensionSection implements Section {
   enter(route: Route, _from: Route | null): void {
     const choice = choiceOf(route.path);
     const asked = sceneOf(route.query);
-    const scene = sceneOn(asked, pageScenesOf(choice.page));
+    const scene = sceneOn(asked, pageScenesOf(choice.page), SteeringScene.offered(choice));
     // A scene this page does not have (a corner scene on a twist-beam or solid-axle page) leaves the address for the
     // page's own.
     const fix = scene !== asked && 's' in route.query;
@@ -759,6 +782,7 @@ export class SuspensionSection implements Section {
     }
     this.shown = true;
     document.body.classList.toggle(SOLID_PAGE_CLASS, !!choice.page.solid);
+    document.body.classList.toggle(NO_STEERING_CLASS, !this.steeringScene.available);
     const { stage, slots, audio, keys, view } = this.ctx;
     audio.suspend();
     const canvas = stage.renderer.domElement;
@@ -785,7 +809,7 @@ export class SuspensionSection implements Section {
     }
     // The body's classes are another section's modes (the engine designer's, the dyno's) but for the shell's own.
     const body = document.body;
-    const own = [BODY_CLASS, ...[PANEL_CLOSED, SOLID_PAGE_CLASS].filter((c) => body.classList.contains(c))].join(' ');
+    const own = [BODY_CLASS, ...[PANEL_CLOSED, SOLID_PAGE_CLASS, NO_STEERING_CLASS].filter((c) => body.classList.contains(c))].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));
     // The shared first-visit hint stands above the tools row by --tools-h, which the engine pages measure for theirs.
     const rootStyle = document.documentElement.style;
@@ -802,7 +826,11 @@ export class SuspensionSection implements Section {
   private setScene(scene: SceneId, record = true): void {
     const beam = this.isBeam;
     const want =
-      scene === 'roll' || scene === 'pitch' || scene === 'tyre' || scene === 'lap' || scene === 'axle' || scene === 'handling' ? scene : scene === 'travel' && beam ? 'beam' : 'corner';
+      scene === 'roll' || scene === 'pitch' || scene === 'tyre' || scene === 'lap' || scene === 'axle' || scene === 'handling' || scene === 'steering'
+        ? scene
+        : scene === 'travel' && beam
+          ? 'beam'
+          : 'corner';
     const changed = scene !== this.scene || !document.body.classList.contains(`susp-scene-${scene}`) || want !== this.onStage;
     const time = this.ctx.time;
     if (changed && this.scene === 'bump' && scene !== 'bump') this.bumpTime = { mode: time.mode, factor: time.factor };
@@ -821,6 +849,7 @@ export class SuspensionSection implements Section {
     body.classList.toggle('susp-scene-axle', scene === 'axle');
     body.classList.toggle('susp-scene-handling', scene === 'handling');
     body.classList.toggle('susp-beam', beam);
+    body.classList.toggle('susp-scene-steering', scene === 'steering');
     setSegment(this.$('susp-scene'), scene);
     // On a phone the switch scrolls sideways: the scene shown is brought into it.
     const switcher = this.$('susp-scene');
@@ -839,16 +868,21 @@ export class SuspensionSection implements Section {
     this.$('tyre-dash').hidden = scene !== 'tyre';
     this.$('susp-springs-dash').hidden = scene !== 'springs';
     this.$('susp-active-dash').hidden = scene !== 'active';
+    this.$('susp-steer-dash').hidden = scene !== 'steering';
     this.writeHeading();
     if (record) {
       const s = scene === defaultSceneOf(this.pageScenes) ? null : scene;
       this.ctx.router.replace({ query: { s, ...(scene === 'lap' ? this.lapScene.addressKeys() : {}) } });
     }
     this.syncTravelSlider();
+    // Another page keeps the scene and the dash but not always the tools row (a solid-axle page's steering scene has
+    // one line, a corner page's three): the hint above the row is placed again even when no size changes, once the
+    // scene has written its tools (its next frame).
+    requestAnimationFrame(() => this.measureTools());
     if (!changed) return;
     // Each scene resolves the corner its own way (the bump's wheels, the ride scenes' mass): again on the next frame.
     this.dirty = true;
-    // The roll, pitch, tyre, lap and handling scenes, the solid axle's rig and the twist beam have models of their own:
+    // The roll, pitch, tyre, lap, handling and steering scenes, the solid axle's rig and the twist beam have models of their own:
     // the corner waits off the stage, not disposed.
     this.putOnStage(want);
     this.syncTravelSlider();
@@ -860,8 +894,9 @@ export class SuspensionSection implements Section {
     this.beamScene.model?.setExplode(0);
     // The links taken away belong to the travel scene: the obstacle, the rough road and the shaker need the whole linkage.
     if (scene !== 'travel' && this.removed.length) this.setLinks([]);
-    if (scene === 'roll' || scene === 'pitch' || scene === 'lap' || scene === 'axle' || scene === 'handling') {
-      // The roll, pitch, lap and handling scenes play in true time and may be slowed down. The rig stands still.
+    if (scene === 'roll' || scene === 'pitch' || scene === 'lap' || scene === 'axle' || scene === 'handling' || scene === 'steering') {
+      // The roll, pitch, lap and handling scenes play in true time and may be slowed down. The rig and the steering
+      // stand still.
     } else if (scene === 'bump') {
       this.model.setRoad(new EventRoad(this.run.trace.events));
       this.restart();
@@ -919,7 +954,7 @@ export class SuspensionSection implements Section {
    * solid axle's rig or the twist beam; the model leaving it waits, not disposed (but a roll, pitch, lap, handling or
    * rig model).
    */
-  private putOnStage(want: 'corner' | 'roll' | 'pitch' | 'tyre' | 'lap' | 'axle' | 'handling' | 'beam'): void {
+  private putOnStage(want: 'corner' | 'roll' | 'pitch' | 'tyre' | 'lap' | 'axle' | 'handling' | 'beam' | 'steering'): void {
     if (want === this.onStage) return;
     const { stage, view, slots } = this.ctx;
     if (this.onStage === 'roll') this.dropRollModel();
@@ -927,6 +962,7 @@ export class SuspensionSection implements Section {
     else if (this.onStage === 'lap') this.dropLapModel();
     else if (this.onStage === 'axle') this.dropSolidModel();
     else if (this.onStage === 'handling') this.dropHandlingModel();
+    else if (this.onStage === 'steering') this.dropSteeringModel();
     else {
       const leaving = this.stagedModel();
       if (leaving) stage.release(leaving);
@@ -938,6 +974,7 @@ export class SuspensionSection implements Section {
     else if (want === 'lap') this.lapScene.enter();
     else if (want === 'axle') this.solidScene.enter();
     else if (want === 'handling') this.handlingScene.enter();
+    else if (want === 'steering') this.steeringScene.enter();
     else {
       const model = want === 'tyre' ? this.tyre.model : want === 'beam' ? this.beamScene.model : this.model;
       if (!model) return;
@@ -1016,6 +1053,30 @@ export class SuspensionSection implements Section {
     model.setView(this.ctx.view.mode);
   }
 
+  /** Puts the steering scene's model on the stage in place of whatever was there. */
+  private showSteeringModel(model: SteeringModel, keep: boolean): void {
+    if (!this.shown || this.onStage !== 'steering') return;
+    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    this.ctx.stage.setModel(model, { home: STEER_HOME, keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.4 : 1 });
+    model.setView(this.ctx.view.mode);
+  }
+
+  /** Takes the steering model off the stage and frees it. */
+  private dropSteeringModel(): void {
+    const model = this.steeringScene.current;
+    if (model) {
+      this.ctx.stage.release(model);
+      model.dispose();
+    }
+    this.steeringScene.leave();
+    this.onStage = 'corner';
+  }
+
+  /** The steering scene, for checks in the browser. */
+  get steering(): SteeringScene {
+    return this.steeringScene;
+  }
+
   /** Takes the rig's model off the stage and frees it. */
   private dropSolidModel(): void {
     const model = this.solidScene.current;
@@ -1065,6 +1126,7 @@ export class SuspensionSection implements Section {
     else if (this.onStage === 'lap') this.dropLapModel();
     else if (this.onStage === 'axle') this.dropSolidModel();
     else if (this.onStage === 'handling') this.dropHandlingModel();
+    else if (this.onStage === 'steering') this.dropSteeringModel();
     else {
       const leaving = this.stagedModel();
       if (leaving) stage.release(leaving);
@@ -1089,6 +1151,7 @@ export class SuspensionSection implements Section {
     else if (this.scene === 'lap') this.lapScene.frame(frozen ? 0 : dt);
     else if (this.scene === 'axle') this.solidScene.frame(frozen ? 0 : dt);
     else if (this.scene === 'handling') this.handlingScene.frame(frozen ? 0 : dt);
+    else if (this.scene === 'steering') this.steeringScene.frame(frozen ? 0 : dt);
     else if (isRideScene(this.scene)) this.rideFrame(this.scene, frozen ? null : dt);
     else if (this.scene === 'springs') {
       if (!this.springs.frame(this.frameData)) rigFrame(this.resolved, this.resolved.staticTravelM, this.frameData);
@@ -1215,6 +1278,8 @@ export class SuspensionSection implements Section {
           ? PITCH_DASH_PX
           : this.scene === 'axle'
             ? SOLID_DASH_PX
+            : this.scene === 'steering'
+              ? STEER_DASH_PX
             : this.scene === 'tyre'
               ? TYRE_DASH_PX
               : this.scene === 'lap'
@@ -1245,6 +1310,7 @@ export class SuspensionSection implements Section {
     this.solidScene.resize();
     this.handlingScene.resize();
     this.beamScene.resize();
+    this.steeringScene.resize();
     this.measureTools();
   }
 

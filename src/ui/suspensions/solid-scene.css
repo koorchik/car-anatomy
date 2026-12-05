@@ -16,7 +16,7 @@ body.susp-scene-axle .susp-setup {
 }
 
 /* The solid-axle page's scenes are scenesOf(true) in scenes.ts: every other button of the switch goes. */
-body.susp-solid-page #susp-scene button:not([data-v='axle']):not([data-v='roll']):not([data-v='pitch']),
+body.susp-solid-page #susp-scene button:not([data-v='axle']):not([data-v='roll']):not([data-v='pitch']):not([data-v='steering']),
 body.section-suspensions:not(.susp-solid-page) #susp-scene button[data-v='axle'] {
   display: none;
 }

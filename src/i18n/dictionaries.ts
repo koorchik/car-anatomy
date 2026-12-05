@@ -49,6 +49,8 @@ export const DICTIONARIES = {
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },
   /** The tyre scene of the suspension page and the cards of the cut tyre. */
   'suspension-tyre': { module: 'src/i18n/en/suspension-tyre.ts', load: () => import('./en/suspension-tyre.ts').then((m) => m.SUSPENSION_TYRE_EN) },
+  /** The steering scene of the suspension page and the cards of the steering's parts. */
+  'suspension-steering': { module: 'src/i18n/en/suspension-steering.ts', load: () => import('./en/suspension-steering.ts').then((m) => m.SUSPENSION_STEERING_EN) },
 } satisfies Record<string, DictionaryModule>;
 
 export type DictionaryName = keyof typeof DICTIONARIES;
