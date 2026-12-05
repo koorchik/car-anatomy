@@ -579,6 +579,42 @@ describe('gearbox links', () => {
   });
 });
 
+describe('the M3 E30 behind its propshaft (stage C8a)', () => {
+  const car = CARS['bmw-m3-e30']!;
+  const drive = DRIVE_CARS['bmw-m3-e30']!;
+
+  it('runs its propshaft from behind the engine to just ahead of the rear axle, the pinion at the joints\' height', () => {
+    const points = drive.driveline.propshaft!.points;
+    const engine = engineBoxInCar(car, buildEngine(engineById(car.engine)!));
+    // The gearbox's flange behind the engine, the pinion's flange ahead of the axle, all on the centre line.
+    expect(points[0]![0]).toBeLessThan(engine.min[0] - 0.4);
+    const joint = drive.driveline.diffOutputs.rear!;
+    expect(points[points.length - 1]![0]).toBeGreaterThan(joint[0]);
+    expect(points[points.length - 1]![0] - joint[0]).toBeLessThan(0.3);
+    expect(points[points.length - 1]![2]).toBeCloseTo(joint[2], 9);
+    for (const p of points) expect(p[1]).toBe(0);
+    // The front tube level on the gearbox's axis, at the crank's height: the engine is not tilted.
+    expect(points[0]![2]).toBeCloseTo(car.packaging!.crankFront[2], 9);
+    expect(points[1]![2]).toBeCloseTo(points[0]![2], 9);
+  });
+
+  it('has its chassis in the suspension section and its gearbox without a final drive of its own', () => {
+    expect(car.suspension).toEqual({ front: 'macpherson', rear: 'semi-trailing' });
+    expect(gearboxSpec(gearboxById(car.gearbox!)!).finalDrive).toBeFalsy();
+  });
+});
+
+describe('figures measured on another car', () => {
+  it.each(CAR_LIST.filter((c) => c.body.measuredOn).map((c) => [c.id, c] as const))(
+    '%s: names the measured car, which is not itself, and leaves the figures from it unverified',
+    (_id, car) => {
+      expect(car.body.measuredOn).not.toBe(car.name);
+      expect(car.body.inertia?.source).toBe('nhtsa');
+      for (const path of ['body.frontShare', 'body.cgHeightM', 'body.inertia']) expect(car.unverified, path).toContain(path);
+    },
+  );
+});
+
 /** The final drive inside a transaxle's case, from its teeth. */
 function stateRatioFinal(gearbox: string): number {
   const spec = gearboxSpec(gearboxById(gearbox)!);
