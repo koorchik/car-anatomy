@@ -32,7 +32,8 @@
   white-space: normal;
 }
 
-.action-primary.on {
+/* Over .shared-ui .btn.primary (shell.css): the running engine's button is outlined, not filled. */
+.action-col .btn.action-primary.on {
   background: transparent;
   color: var(--bone);
   border-color: var(--bone-dim);
