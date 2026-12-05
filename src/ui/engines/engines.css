@@ -2349,8 +2349,8 @@ body.dyno-mode {
   position: absolute;
   z-index: 4;
   right: calc(var(--panel-w) + 18px);
-  /* Above the scale bar, clear of the view tools along the bottom, and above the systems card when it sits here. */
-  bottom: calc(var(--dash-h) + max(116px, var(--tools-h, 74px) + 42px + var(--systems-readout-h, 0px)));
+  /* Above the scale bar, clear of the view tools along the bottom. */
+  bottom: calc(var(--dash-h) + max(116px, var(--tools-h, 74px) + 42px));
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;

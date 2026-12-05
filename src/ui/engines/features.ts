@@ -67,8 +67,9 @@ export class EngineFeatures {
       placeLive: (live) => slots.status.add(live),
     });
     this.dynoButton = dynoToggle();
+    // Once the dyno's code is here it listens to its button itself.
     this.dynoButton.addEventListener('click', () => {
-      if (!this.dyno) void this.loadDyno().then((dyno) => dyno.setActive(true));
+      if (!this.dyno) this.toggleDyno();
     });
     // The dyno's own button stands in the tab 'Setup'; the TitleBlock's modes and the designer's action work it too.
     $('settings-dyno').append(this.dynoButton);
@@ -124,10 +125,17 @@ export class EngineFeatures {
     return (this.dyno?.isActive ?? false) || this.dynoAsked !== null;
   }
 
-  /** Puts the engine on the dyno or takes it off, loading the dyno if need be: the designer's action. */
+  /**
+   * Puts the engine on the dyno or takes it off, loading the dyno if need be: the designer's action and the dyno's
+   * button before its code is here. While an address's m=dyno is still loading it, the dyno shows as on, so a press
+   * takes that back rather than asking for the dyno a second time.
+   */
   toggleDyno(): void {
     if (this.dyno) this.dyno.setActive(!this.dyno.isActive);
-    else void this.loadDyno().then((dyno) => dyno.setActive(true));
+    else if (this.dynoAsked) {
+      this.dynoAsked = null;
+      this.toRoute();
+    } else void this.loadDyno().then((dyno) => dyno.setActive(true));
   }
 
   /** Whether the force arrows' switch is on. */
