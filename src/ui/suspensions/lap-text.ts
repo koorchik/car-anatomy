@@ -47,9 +47,24 @@ export const levelLine = (point: boolean): string =>
     ? t('Модель кола: точкова маса з μ шин, як на сторінці «Олива на треку» (канонічне коло сайту). Вона не знає перенесення ваги.')
     : t('Модель кола: перенесення ваги й шина Magic Formula, у якої пік сили росте повільніше за навантаження. Кожна вісь не виходить за свої кола тертя.');
 
-/** The red circle's caption: the point lap asks wheel `i` for `over` (share) more than it can give. */
-export const overCaption = (i: number, ay: number, over: number): string =>
-  t('Точкова модель кола не знає перенесення ваги: тут вона вимагає від {wheel} колеса на {pct} % більше, ніж воно може дати.', { wheel: wheelOf(i, ay), pct: num(over * 100, 0) });
+/** Usages closer than this to the worst count as the same: braking straight, a whole axle or all four wheels are over. */
+const SAME_USAGE = 0.005;
+
+/**
+ * The red circle's caption: the point lap asks wheel `i` for `over` (share) more than it can give. `usage` holds the four
+ * wheels' usages: when the others of the axle, or all four, are as full (braking straight), the caption names them.
+ */
+export function overCaption(i: number, ay: number, over: number, usage: ArrayLike<number>): string {
+  const pct = num(over * 100, 0);
+  const worst = usage[i]!;
+  const full = [0, 1, 2, 3].filter((k) => worst - usage[k]! <= SAME_USAGE);
+  const axle = full.length === 2 && full[0]! >> 1 === full[1]! >> 1;
+  if (full.length === 4 || axle) {
+    const wheels = full.length === 4 ? t('усіх чотирьох коліс') : full[0]! < 2 ? t('обох передніх коліс') : t('обох задніх коліс');
+    return t('Точкова модель кола не знає перенесення ваги: тут вона вимагає від {wheels} на {pct} % більше, ніж вони можуть дати.', { wheels, pct });
+  }
+  return t('Точкова модель кола не знає перенесення ваги: тут вона вимагає від {wheel} колеса на {pct} % більше, ніж воно може дати.', { wheel: wheelOf(i, ay), pct });
+}
 
 /** On the point lap at a moment without red: where on the lap it asks the most. */
 export const worstCaption = (i: number, ay: number, over: number, sector: string): string =>

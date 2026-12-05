@@ -211,7 +211,7 @@ export class LapScene {
       this.land();
       return;
     }
-    if (this.data && this.pendingS === null) this.pendingS = this.sample.s;
+    if (this.pendingS === null) this.pendingS = this.distance();
     this.car = car;
     this.tyre = tyre;
     this.data = null;
@@ -223,9 +223,9 @@ export class LapScene {
   /** The point-lap toggle: the point lap in place of the lap with transfer, at the same place on the track. */
   setPoint(on: boolean): void {
     if (on === this.point) return;
-    const s = this.data ? this.sample.s : null;
+    const s = this.distance();
     this.point = on;
-    if (this.data && s !== null) this.tau = timeAtDistance(this.lap()!.trace, s);
+    if (s !== null) this.tau = timeAtDistance(this.lap()!.trace, s);
     this.showLap();
   }
 
@@ -270,6 +270,17 @@ export class LapScene {
     this.tau = (timeAtDistance(lap.trace, s) - MOMENT_LEAD_S + T) % T;
     this.host.slowDown(MOMENT_FACTOR);
     this.setPlaying(true);
+  }
+
+  /**
+   * Distance from the start at the time shown, m, or null before the laps come. Read from the lap itself, not from the
+   * last frame's sample: a click can come between the laps' arrival (or a jump) and the next frame.
+   */
+  private distance(): number | null {
+    const lap = this.lap();
+    if (!lap) return null;
+    sampleLap(lap.trace, this.tau, this.sample);
+    return this.sample.s;
   }
 
   private lap(): SceneLap | null {
@@ -421,7 +432,7 @@ export class LapScene {
     this.$('susp-lap-what').textContent = `${this.point ? t('Точкове коло') : t('Коло з перенесенням ваги')} · ${sector}`;
     let red = '';
     if (this.point) {
-      if (w.worst > OVERFULL) red = overCaption(w.worstWheel, smp.ay, w.worst - 1);
+      if (w.worst > OVERFULL) red = overCaption(w.worstWheel, smp.ay, w.worst - 1, w.usage);
       else {
         let at = 0;
         for (let i = 1; i < lap.worst.length; i++) if (lap.worst[i]! > lap.worst[at]!) at = i;
