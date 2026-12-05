@@ -78,6 +78,8 @@ describe('the overview drills into the sections', () => {
     expect(focusForRoute(parseRoute('#/engines/i4/civic-type-r-k20c1?car=civic-type-r-fk8&l=coolant,oil'), civic)).toBe('engine');
     expect(focusForRoute(parseRoute('#/sump/i4?car=civic-type-r-fk8'), civic)).toBe('oil');
     expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.rear}?car=civic-type-r-fk8`), civic)).toBe('rear-suspension');
+    // A layer the engines do not have is no layer: not a key the object inherits.
+    expect(focusForRoute(parseRoute('#/engines/i4/civic-type-r-k20c1?car=civic-type-r-fk8&l=toString'), civic)).toBe('engine');
     expect(back('#/designer?car=civic-type-r-fk8', civic.id, 'gearbox')).toBe('engine');
   });
 });

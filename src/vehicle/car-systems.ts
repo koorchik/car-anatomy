@@ -138,7 +138,7 @@ export function focusForRoute(route: RouteLike, car: CarRecord | undefined): Car
   switch (route.section) {
     case 'engines': {
       if (route.page === 'sump') return 'oil';
-      const layers = (route.query.l ?? '').split(',').filter((l) => l in LAYER_SYSTEM);
+      const layers = (route.query.l ?? '').split(',').filter((l) => Object.hasOwn(LAYER_SYSTEM, l));
       return layers.length === 1 ? LAYER_SYSTEM[layers[0]!]! : 'engine';
     }
     case 'gearboxes':
