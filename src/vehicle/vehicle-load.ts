@@ -269,6 +269,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.time = v[2]!;
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
-    this.amt?.restore(v, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
+    if (this.amt) {
+      this.amt.restore(v, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
+      this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);
+    }
   }
 }

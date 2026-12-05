@@ -18,7 +18,7 @@ export const GEARBOX_MANUAL_RWD_EN: Record<string, GearboxTextEn> = {
       'The same training says that SMG II is the same S6S420G transmission with a hydraulic unit, a shift actuator on the back of the case and a clutch slave cylinder with a travel sensor, and describes a shift: the clutch disengages while the engine drops its torque, the actuator changes gear through the synchronizer, the clutch engages and the engine brings its torque back. It gives no times. ' +
       'The 80 ms for the fastest SMG II shift comes from BMW\'s 2001 press release as a search engine quotes it and from the motoring press; we could not open the release itself. How these 80 ms split between the steps is our estimate. ' +
       'The tooth counts, modules and helix angles are our reconstruction: with a 29/39 constant-mesh pair every ratio matches BMW\'s three places at any center distance from 80 to 90 mm, and 84 mm is an estimate. ' +
-      'Reverse 14/39 through a straight-cut idler gives 3.746 too, and the 14-tooth gear has a profile shift so that it is not undercut. The face widths, the helix hand, the order of the sleeves and the shift pattern are estimates.',
+      'Reverse 14/39 through an idler gives 3.746 too; with a 25° helix the 14-tooth gear is not undercut, so reverse is taken as helical. The face widths, the helix hand, the order of the sleeves and the shift pattern are estimates.',
   },
 };
 

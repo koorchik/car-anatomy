@@ -13,7 +13,8 @@
 //
 // Reconstructed (ours): with the main pair 29/39 every ratio is met to the three places BMW prints, on any centre
 // distance from 80 to 90 mm (gear-pick.ts over modules of 1.75–3.5 mm and helices of 15–35°); 84 mm is an estimate.
-// Reverse 14/39 through a spur idler gives 3.746 too; the 14-tooth gear needs a profile shift against undercut. Face widths, hands, the sleeves' order and the gate are
+// Reverse 14/39 through an idler gives 3.746 too; at a 25° helix the 14-tooth gear is not undercut (a spur one would
+// be), so reverse is taken as helical and synchronised, as in many six-speeds. Face widths, hands, the sleeves' order and the gate are
 // estimates, and so is how the seven steps share the 80 ms (control/amt.ts).
 
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
@@ -32,14 +33,14 @@ export const GETRAG_420G_M3_E46: GearboxRecord = {
       counterHand: 'right',
       main: { teeth: [29, 39], module: 2.25, faceWidth: 22 },
       speeds: [
-        { teeth: [21, 66], module: 1.75, faceWidth: 26 },
+        { teeth: [21, 66], module: 1.75, faceWidth: 24 },
         { teeth: [25, 47], module: 2, faceWidth: 24 },
         { teeth: [29, 36], module: 2.25, faceWidth: 21 },
         { teeth: [34, 31], module: 2.25, faceWidth: 19 },
         'direct',
         { teeth: [52, 32], module: 1.75, faceWidth: 17 },
       ],
-      reverse: { teeth: [14, 22, 39], module: 2.5, helix: 0, faceWidth: 18, shift: [0.25, 0, 0], side: 1, engage: 'synchro' },
+      reverse: { teeth: [14, 22, 39], module: 2.5, helix: 25, faceWidth: 18, side: 1, engage: 'synchro' },
       sleeves: [
         { id: '5-6', front: 5, back: 6 },
         { id: '3-4', front: 3, back: 4 },
@@ -63,7 +64,7 @@ export const GETRAG_420G_M3_E46: GearboxRecord = {
     'Ті самі матеріали кажуть, що SMG II — це та сама коробка S6S420G з гідравлічним блоком, приводом перемикання ззаду на картері й робочим циліндром зчеплення з датчиком ходу, і описують перемикання: зчеплення розмикається, поки двигун скидає момент, привід перемикає передачу через синхронізатор, зчеплення замикається, і двигун повертає момент. Часу вони не дають. ' +
     '80 мс на найшвидше перемикання SMG II наводять пресреліз BMW 2001 року за переказом пошуковика й автомобільна преса; сам реліз ми відкрити не змогли. Як ці 80 мс діляться між кроками — наша оцінка. ' +
     'Зубці, модулі й кути нахилу — наша реконструкція: з головною парою 29/39 усі числа збігаються з трьома знаками BMW на будь-якій міжосьовій від 80 до 90 мм, а 84 мм — оцінка. ' +
-    'Задній хід 14/39 через прямозубу проміжну шестерню теж дає 3,746, а шестерня на 14 зубців має зміщення профілю, щоб її не підрізало. Ширини вінців, напрям нахилу, порядок муфт і схема куліси — оцінка.',
+    'Задній хід 14/39 через проміжну шестерню теж дає 3,746; з нахилом зубців 25° шестерню на 14 зубців не підрізає, тож задній хід узято косозубим. Ширини вінців, напрям нахилу, порядок муфт і схема куліси — оцінка.',
   sources: [
     'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/1%20M3%20Complete%20Vehicle.pdf',
     'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/5%20SMG.pdf',

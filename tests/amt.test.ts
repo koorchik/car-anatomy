@@ -14,6 +14,12 @@ import { shiftComparison, type ShiftRun } from '../src/drivetrain/amt-lab.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { AMT_STEPS, shiftTimeS, tractionGapS } from '../src/drivetrain/control/amt.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+import { synthConfig } from '../src/audio/synth.ts';
+import { DriveStory, defaultStory } from '../src/drivetrain/drive-story.ts';
+import type { CrankInput } from '../src/engine/load.ts';
+import { buildEngine } from '../src/engine/kinematics.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { EngineSim } from '../src/engine/sim.ts';
 
 const CAR = 'bmw-m3-e46';
 const BOX = 'manual-rwd/bmw-m3-e46';
@@ -72,6 +78,36 @@ describe('the SMG II record', () => {
     // The E30's box has no actuator, and its car no AMT.
     expect(new VehicleLoad(vehicleLoadSpec(buildCarDrive('bmw-m3-e30'))).amt).toBeNull();
   });
+});
+
+describe('the actuator across threads', () => {
+  it('goes on bit for bit from a snapshot taken in the middle of a shift', () => {
+    const cd = buildCarDrive(CAR);
+    const spec = vehicleLoadSpec(cd);
+    const load = new VehicleLoad(spec);
+    const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(CAR)!.engine)!)).sim);
+    sim.attach(new LoadedCrank(cd.map, load));
+    load.command({ kind: 'vehicle', action: 'amt', on: true });
+    const story = new DriveStory(cd, load, sim, { ...defaultStory(cd), idleS: 0.3, keepFoot: true });
+    const dt = 1 / 2000;
+    while (!(load.amt!.phase === 'sync' && story.shifts.length === 1) && story.time < 30) {
+      story.drive(dt);
+      sim.step(dt);
+    }
+    expect(load.amt!.phase).toBe('sync');
+    const copy = new VehicleLoad(spec);
+    copy.restore(structuredClone(load.snapshot()));
+    expect(copy.engineRequest()).toEqual(load.engineRequest());
+    const input: CrankInput = { omega: 0, pedal: 1, engineNm: 0, engineInertia: cd.map.inertia, state: 'running' };
+    for (let i = 0; i < 600; i++) {
+      input.omega = load.crankSpeed - 0.3 * i * dt * 100;
+      const a = load.step(input, dt);
+      const b = copy.step(input, dt);
+      expect(b.torqueNm).toBe(a.torqueNm);
+      expect(copy.engineRequest()).toEqual(load.engineRequest());
+    }
+    expect(copy.snapshot().values).toEqual(load.snapshot().values);
+  }, 60_000);
 });
 
 describe('a 2→3 at full throttle', () => {

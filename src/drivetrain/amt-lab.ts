@@ -41,7 +41,7 @@ export interface ShiftRun {
   /** Engine speed when the clutch locked, rpm, and the gearbox output's speed times the new gear's ratio then, rpm. */
   rpmLocked: number;
   rpmGearLocked: number;
-  /** Road speed one second after the start of the shift, m/s. */
+  /** Road speed at the end of the window (afterS from the start of the shift), m/s. */
   speedAfter: number;
   /** For the actuator's run: how long each step of its shift lasted, s, in order. */
   steps: Array<{ phase: AmtPhase; s: number }>;
@@ -133,7 +133,7 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
         run.accel.push(load.chassis.ax);
         run.rpm.push(sim.rpm);
       }
-      if (since >= 1 && Number.isNaN(run.speedAfter)) run.speedAfter = load.chassis.v;
+      if (since >= after && Number.isNaN(run.speedAfter)) run.speedAfter = load.chassis.v;
       if (since >= after && !Number.isNaN(run.locked)) break;
     } else if (n++ % every === 0) {
       ring.push({ time, accel: load.chassis.ax, rpm: sim.rpm });

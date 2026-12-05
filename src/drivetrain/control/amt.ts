@@ -114,7 +114,6 @@ export class AmtControl {
       m.step(s, bus, input, dt);
       return;
     }
-    m.autoClutch = true;
     const gears = m.spec.gears;
     if (this.phase === 'idle') {
       const startable =
@@ -122,7 +121,12 @@ export class AmtControl {
         s.state[gears[m.sleeve]!.element] === LOCKED && s.state[m.spec.clutch] === LOCKED && input.state === 'running' &&
         Math.sign(gears[m.target]!.ratio) === Math.sign(gears[m.sleeve]!.ratio);
       if (!startable) {
+        // The actuator works the clutch at a pull-away and a stop too: the manual control's auto clutch, whatever the
+        // driver's own setting is.
+        const own = m.autoClutch;
+        m.autoClutch = true;
         m.step(s, bus, input, dt);
+        m.autoClutch = own;
         this.lastOmega = input.omega;
         this.plan(m, s, input.omega, dt);
         return;
@@ -239,8 +243,11 @@ export class AmtControl {
     return this.on && this.phase !== 'idle' ? this.request : null;
   }
 
-  /** Works out engineRequest() for the step after this one, from the state this step left. */
-  private plan(m: ManualControl, s: DrivetrainSolver, omega: number, dt: number): void {
+  /**
+   * Works out engineRequest() for the step after this one, from the state this step left; VehicleLoad calls it after
+   * a restore too, since the request is derived and not in the snapshot.
+   */
+  plan(m: ManualControl, s: DrivetrainSolver, omega: number, dt: number): void {
     const r = this.request;
     r.throttle = undefined;
     r.cutFuel = undefined;
