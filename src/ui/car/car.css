@@ -298,6 +298,16 @@ body.section-car.car-lap .dash {
   display: flex;
 }
 
+/* The drive's cards (its words, the lap's map, the live oil) stack taller than a laptop's stage: the column stops above
+ * the dash and scrolls, instead of running under it. */
+@media (min-width: 861px) {
+  body.section-car.car-lift .status-cards {
+    max-height: max(200px, calc(100dvh - max(var(--hint-bottom, 120px), var(--top-h), var(--status-clear, 0px)) - var(--dash-h) - 2 * var(--s-3)));
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
 /* The scenario's card takes the place of the first visit's note about the parts. */
 body.section-car.car-lift #parts-callout {
   display: none;
@@ -317,6 +327,8 @@ body.section-car .dash > .car-dash-tacho {
 
 body.section-car .dash > .speedo-col {
   min-width: 128px;
+  /* The lift's line under the speed wraps instead of widening the column: the mode's own column needs the room. */
+  max-width: 140px;
   justify-content: center;
   text-align: center;
 }
@@ -328,14 +340,15 @@ body.section-car .dash > .speedo-col {
   color: var(--bone-dim);
 }
 
+/* Three pedals wide enough for «Зчеплення» in one line (English «Clutch» is shorter). */
 body.section-car .dash > .car-dash-pedals {
-  flex: 0 0 216px;
+  flex: 0 0 228px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr) auto;
   justify-items: stretch;
   gap: var(--s-1) 6px;
-  padding: 10px var(--s-2);
+  padding: 10px 6px;
 }
 
 .car-dash-pedals .pedal {
@@ -369,6 +382,7 @@ body.section-car .dash > .car-dash-pedals {
 body.section-car .dash > .car-dash-extra {
   flex: 1 1 280px;
   gap: 6px;
+  container-type: inline-size;
 }
 
 .lift-buttons {
@@ -408,17 +422,56 @@ body.section-car .dash > .car-dash-extra {
   display: none;
 }
 
+/* A laptop's narrow column: the wheel brake's short name, so both buttons stand in one row, and the figures in two
+ * columns, without the case's speed, which the card names (as on a phone). */
+@container (max-width: 380px) {
+  .lift-long {
+    display: none;
+  }
+
+  .lift-short {
+    display: inline;
+  }
+
+  .lift-buttons .btn {
+    padding: 4px 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .lift-wheels {
+    grid-template-columns: max-content max-content;
+    font-size: 12.5px;
+    gap: 0 10px;
+  }
+
+  .lift-wheels > div:has(#lift-case) {
+    display: none;
+  }
+}
+
 @media (max-width: 1240px) {
   body.section-car .dash > .car-dash-tacho {
     flex-basis: 150px;
   }
 
   body.section-car .dash > .car-dash-pedals {
-    flex-basis: 190px;
+    flex-basis: 200px;
+    gap: var(--s-1) 4px;
+    padding: 10px 4px;
   }
 
   .car-dash-pedals .pedal-text {
-    font-size: 11.5px;
+    font-size: 11px;
+  }
+
+  /* The gate in three rows of three: the mode's own column keeps its room on a laptop. */
+  body.section-car .dash > .gear-col .gear-gate {
+    grid-template-columns: repeat(3, 38px);
+  }
+
+  body.section-car .dash > .gear-col .gear-pos {
+    height: 38px;
   }
 }
 
