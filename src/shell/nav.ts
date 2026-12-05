@@ -249,7 +249,9 @@ export class ShellNav {
     const modes = this.entry ? this.states.get(this.entry.id)?.modes?.filter((m) => !m.disabled) : undefined;
     if (!modes || modes.length < 2) return false;
     const i = Math.max(0, modes.findIndex((m) => m.current));
-    this.router.push(parseRoute(modes[(i + direction + modes.length) % modes.length]!.href));
+    const next = modes[(i + direction + modes.length) % modes.length]!;
+    if (next.replace) this.router.swap(parseRoute(next.href));
+    else this.router.push(parseRoute(next.href));
     return true;
   }
 

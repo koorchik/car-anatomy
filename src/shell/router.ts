@@ -18,7 +18,7 @@ export type RoutePatch = Partial<RouteTarget>;
 
 /** What the router needs of the browser, so that tests can hand it a stand-in. */
 export interface RouterWindow {
-  location: { hash: string; readonly origin: string; readonly pathname: string; readonly search: string };
+  location: { hash: string; readonly origin: string; readonly pathname: string; readonly search: string; replace(url: string): void };
   history: { replaceState(data: unknown, unused: string, url?: string | null): void };
 }
 
@@ -61,6 +61,15 @@ export class Router {
   /** Goes to a route: a new history entry, and the hashchange that opens it. */
   push(target: RouteTarget): void {
     this.win().location.hash = this.href(target);
+  }
+
+  /**
+   * Goes to a route in place of the current history entry: the hashchange opens it as push() would, but Back skips it.
+   * For a page's mode that changes the page in place (a designer's 'Overview / On the dyno'), where an entry of its own
+   * would hold the design as it was and Back would undo the visitor's changes.
+   */
+  swap(target: RouteTarget): void {
+    this.win().location.replace(this.href(target));
   }
 
   /** The hash of a target with the visitor's context kept, for links within the site. */

@@ -271,6 +271,12 @@ export class Shell {
       const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#/"]');
       if (!link || link.target) return;
       const written = link.getAttribute('href')!;
+      // A mode that changes the page in place takes the place of the current history entry (Router.swap).
+      if (link.hasAttribute('data-replace')) {
+        event.preventDefault();
+        router.swap(parseRoute(written));
+        return;
+      }
       if (router.link(written) === written) return;
       event.preventDefault();
       router.push(parseRoute(written));

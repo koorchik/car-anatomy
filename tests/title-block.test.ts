@@ -89,8 +89,8 @@ describe('the title block', () => {
       expect(html).not.toMatch(/item-prev|item-next|rel="(?:prev|next)"/);
     }
     const dyno = titleBlockHtml(designerTitle('Мій двигун', 'x', true));
-    expect(dyno).toMatch(/<a href="#\/designer\?m=dyno" aria-current="page">На стенді<\/a>/);
-    expect(dyno).toMatch(/<a href="#\/designer">Огляд<\/a>/);
+    expect(dyno).toMatch(/<a href="#\/designer\?m=dyno" aria-current="page" data-replace>На стенді<\/a>/);
+    expect(dyno).toMatch(/<a href="#\/designer" data-replace>Огляд<\/a>/);
     // The design's name is the visitor's own text, the h1 shows it as text.
     expect(titleBlockHtml(designerTitle('<b>V12</b>', 'x & y', false))).toContain('<h1 data-region="title">&lt;b&gt;V12&lt;/b&gt;</h1><p class="title-sub" data-region="sub">x &amp; y</p>');
   });

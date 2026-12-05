@@ -7,11 +7,15 @@ import type { PageMode, TitleState } from '../../shell/title-block.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** The designer's modes: the address of each says only the mode, the design stays the one on the page (DesignerHost.enter). */
+/**
+ * The designer's modes: the address of each says only the mode, the design stays the one on the page (DesignerHost.enter).
+ * They make no history entry: the designer's edits make none, so an older entry would hold the design as it was before
+ * them, and Back from the dyno would undo them.
+ */
 export function designerModes(onDyno: boolean): PageMode[] {
   return [
-    { key: 'overview', label: t('Огляд'), href: '#/designer', current: !onDyno },
-    { key: 'dyno', label: t('На стенді'), href: '#/designer?m=dyno', current: onDyno },
+    { key: 'overview', label: t('Огляд'), href: '#/designer', current: !onDyno, replace: true },
+    { key: 'dyno', label: t('На стенді'), href: '#/designer?m=dyno', current: onDyno, replace: true },
   ];
 }
 

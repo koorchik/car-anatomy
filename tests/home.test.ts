@@ -98,7 +98,7 @@ describe('home', () => {
   });
 
   it('starts a visit afresh: a link home carries no visitor context', () => {
-    const win: RouterWindow = { location: { hash: '#/designer?car=civic-type-r-fk8&ret=car', origin: 'https://example.org', pathname: '/', search: '' }, history: { replaceState() {} } };
+    const win: RouterWindow = { location: { hash: '#/designer?car=civic-type-r-fk8&ret=car', origin: 'https://example.org', pathname: '/', search: '', replace() {} }, history: { replaceState() {} } };
     const router = new Router(() => win);
     expect(router.link('#/')).toBe('#/');
     // Other pages keep it, as before.
