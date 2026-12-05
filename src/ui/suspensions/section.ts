@@ -759,6 +759,10 @@ export class SuspensionSection implements Section {
       const s = scene === defaultSceneOf(!!this.choice.page.solid) ? null : scene;
       this.ctx.router.replace({ query: { s, ...(scene === 'lap' ? this.lapScene.addressKeys() : {}) } });
     }
+    // Another page keeps the scene and the dash but not always the tools row (a solid-axle page's steering scene has
+    // one line, a corner page's three): the hint above the row is placed again even when no size changes, once the
+    // scene has written its tools (its next frame).
+    requestAnimationFrame(() => this.measureTools());
     if (!changed) return;
     // Each scene resolves the corner its own way (the bump's wheels, the ride scenes' mass): again on the next frame.
     this.dirty = true;
