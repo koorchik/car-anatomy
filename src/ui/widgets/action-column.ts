@@ -1,0 +1,89 @@
+// The action column of a dash (the plan of one layout, dash widgets): the same everywhere, first in the dash. A big
+// primary button ('Start the engine', 'Drive off', 'Drive over'), the sound and its volume, and a line of state under them
+// that a screen reader hears once per change. What the button does is the page's.
+
+import { t } from '../../i18n/t.ts';
+import type { KeyBinding } from '../../shell/section.ts';
+import './widgets.css';
+
+const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+const SOUND_ON =
+  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6c1.5 1.6 1.5 4.4 0 6M14.2 3.8c2.8 3 2.8 7.4 0 10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const SOUND_OFF =
+  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+
+export interface ActionColumnModel {
+  /** The column's id; its parts are found inside it, so two pages' columns do not meet. */
+  id: string;
+  /** The primary button's words. */
+  label: string;
+  /** Whether the page has sound: the mute button and the volume. */
+  sound?: boolean;
+  /** The line of state under the button. */
+  status?: string;
+  /** The volume to start at, 0–1. */
+  volume?: number;
+}
+
+/** The column's markup: the button, then the sound, then the line of state. */
+export function actionColumnHtml(model: ActionColumnModel): string {
+  const sound = model.sound
+    ? `<div class="action-sound"><button class="btn icon-btn action-mute" type="button" aria-label="${esc(t('Вимкнути звук'))}" aria-pressed="false">${SOUND_ON}</button><input class="action-volume" type="range" min="0" max="1" step="0.01" value="${model.volume ?? 0.8}" aria-label="${esc(t('Гучність'))}" /></div>`
+    : '';
+  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary" type="button">${esc(model.label)}</button>${sound}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
+}
+
+export interface ActionHandlers {
+  primary(): void;
+  /** The sound went off (true) or on. */
+  mute?(muted: boolean): void;
+  volume?(value: number): void;
+}
+
+export class ActionColumn {
+  private readonly root: HTMLElement;
+  private readonly handlers: ActionHandlers;
+  muted = false;
+
+  /** Works the column of actionColumnHtml that is `root`. */
+  constructor(root: HTMLElement, handlers: ActionHandlers) {
+    this.root = root;
+    this.handlers = handlers;
+    root.querySelector('.action-primary')!.addEventListener('click', () => handlers.primary());
+    root.querySelector('.action-mute')?.addEventListener('click', () => this.toggleMute());
+    root.querySelector<HTMLInputElement>('.action-volume')?.addEventListener('input', (event) => handlers.volume?.(Number((event.target as HTMLInputElement).value)));
+  }
+
+  /** The button's words, and whether it shows the thing running (the engine on, the car moving). */
+  setLabel(label: string, on = false): void {
+    const button = this.root.querySelector<HTMLElement>('.action-primary')!;
+    if (button.textContent !== label) button.textContent = label;
+    button.classList.toggle('on', on);
+  }
+
+  /** The line of state; written only when it changes, so that a screen reader hears it once. */
+  setStatus(text: string): void {
+    const line = this.root.querySelector<HTMLElement>('.action-status')!;
+    if (line.textContent !== text) line.textContent = text;
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    const button = this.root.querySelector<HTMLElement>('.action-mute');
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(muted));
+    button.setAttribute('aria-label', muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    button.innerHTML = muted ? SOUND_OFF : SOUND_ON;
+  }
+
+  toggleMute(): void {
+    this.setMuted(!this.muted);
+    this.handlers.mute?.(this.muted);
+  }
+}
+
+/** M switches the sound off and on, as on every page with sound. */
+export function actionColumnKeys(column: Pick<ActionColumn, 'toggleMute'>): KeyBinding[] {
+  return [{ codes: ['KeyM'], label: t('Вимкнути звук'), down: () => column.toggleMute() }];
+}

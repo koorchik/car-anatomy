@@ -208,4 +208,17 @@ export const UI_EN: Record<string, string> = {
   'Ще раз': 'Again',
   'Далі': 'Next',
   'Попередній або наступний крок': 'Previous or next step',
+  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts)
+  'Вимкнути звук': 'Mute',
+  'Увімкнути звук': 'Unmute',
+  'Гучність': 'Volume',
+  'Передача': 'Gear',
+  'Передача {n}': 'Gear {n}',
+  'Задній хід': 'Reverse',
+  'Нейтраль': 'Neutral',
+  'Паркування': 'Park',
+  'Рух уперед': 'Drive',
+  'Передача вгору': 'Shift up',
+  'Передача вниз': 'Shift down',
+  'км/год': 'km/h',
 };

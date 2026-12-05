@@ -1,0 +1,165 @@
+/* The shared widgets of the dash (src/ui/widgets/): the action column, the speed and the gear selector, and the dash
+ * they make. Only tokens here: tests/ui-tokens.test.ts allows this file no literal colour or radius. */
+
+/* A dash built from the widgets: its columns in a row, always action → instruments → pedals → lever → charts. */
+.dash:has(> .dash-col:not([data-section-away])) {
+  display: flex;
+}
+
+.dash > .dash-col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dash > .action-col {
+  order: -1;
+  flex: 0 0 172px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.dash > .speedo-col,
+.dash > .gear-col {
+  flex: 0 0 auto;
+}
+
+.action-primary {
+  width: 100%;
+  min-height: 44px;
+  font-size: 17px;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.action-primary.on {
+  background: transparent;
+  color: var(--bone);
+  border-color: var(--bone-dim);
+}
+
+.action-sound {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.action-volume {
+  flex: 1;
+  min-width: 0;
+}
+
+.action-status {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--bone-dim);
+}
+
+.action-status:empty {
+  display: none;
+}
+
+.speedo {
+  margin: 0;
+}
+
+.speedo-value {
+  display: block;
+  font-family: var(--display);
+  font-size: 54px;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedo span,
+.speedo-gear {
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.speedo-gear {
+  margin: var(--s-2) 0 0;
+}
+
+.speedo-gear b {
+  font-family: var(--display);
+  font-size: 30px;
+  color: var(--bone);
+  margin-left: var(--s-1);
+}
+
+.gear-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.gear-gate {
+  display: grid;
+  grid-template-columns: repeat(5, 40px);
+  gap: var(--s-1);
+}
+
+.gear-gate.gear-auto {
+  grid-template-columns: repeat(4, 40px);
+}
+
+.gear-pos {
+  height: 40px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--petrol);
+  font-family: var(--display);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.gear-pos[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
+  font-weight: 600;
+}
+
+.gear-taps {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.gear-tap {
+  min-height: 40px;
+}
+
+.gear-now {
+  min-width: 32px;
+  font-family: var(--display);
+  font-size: 34px;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  /* The phone's dash: one height, its columns scroll sideways, the action column first. */
+  .dash:has(> .dash-col:not([data-section-away])) {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  .dash > .dash-col {
+    flex: 0 0 auto;
+    min-width: 140px;
+    scroll-snap-align: start;
+  }
+
+  .dash > .action-col {
+    flex: 0 0 150px;
+  }
+
+  .action-primary {
+    font-size: 15px;
+  }
+
+  .speedo-value {
+    font-size: 40px;
+  }
+}
