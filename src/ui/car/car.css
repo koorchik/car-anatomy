@@ -738,3 +738,142 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
     display: none;
   }
 }
+
+/* The drive's lap (stage C6b): the road switch and the pace in the caption, the map and the live oil over the stage. */
+
+.drive-roads {
+  display: flex;
+  gap: 4px;
+  margin: 2px 0 6px;
+}
+
+.drive-roads .btn {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.drive-roads .btn[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
+  border-color: var(--bone);
+}
+
+.drive-pace {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.drive-pace[hidden] {
+  display: none;
+}
+
+.drive-pace input {
+  flex: 1;
+  min-width: 0;
+}
+
+.drive-pace output {
+  min-width: 3.2em;
+  text-align: right;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.drive-lap-gears[aria-pressed='false'] {
+  background: var(--ignition);
+  border-color: var(--ignition);
+  color: var(--petrol-deep);
+}
+
+.drive-gauges {
+  position: absolute;
+  z-index: 6;
+  right: calc(var(--panel-w) + 16px);
+  top: calc(var(--top-h) + 52px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(8, 28, 35, 0.86);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  pointer-events: auto;
+}
+
+.panel-closed .drive-gauges {
+  right: 16px;
+}
+
+.drive-gauges[hidden],
+.drive-map[hidden] {
+  display: none;
+}
+
+.drive-lap-note {
+  margin: 4px 0 0;
+  max-width: 252px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--bone-dim);
+}
+
+.drive-oil h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.drive-oil-row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.drive-oil-row canvas[hidden] {
+  display: none;
+}
+
+.drive-oil-line {
+  margin: 4px 0 0;
+  max-width: 252px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--bone);
+}
+
+@media (max-width: 860px) {
+  /* On a phone the instruments sit small at the stage's top, the map beside the oil. */
+  .drive-gauges {
+    right: 8px;
+    top: calc(var(--top-h) + 6px);
+    flex-direction: row;
+    gap: 6px;
+    padding: 4px 6px;
+  }
+
+  .drive-map canvas {
+    width: 96px !important;
+    height: 68px !important;
+  }
+
+  .drive-oil h4,
+  .drive-oil-line,
+  .drive-lap-note {
+    display: none;
+  }
+
+  .drive-roads .btn {
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+
+  .drive-pace {
+    margin-bottom: 2px;
+    font-size: 12px;
+  }
+}

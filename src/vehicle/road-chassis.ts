@@ -44,6 +44,9 @@ export interface BodyPose {
   steer: number;
   /** Each wheel's travel from design, bump positive, m, FL, FR, RL, RR. */
   travel: Float64Array;
+  /** The car's accelerations, m/s², forward and to the left (the live oil reads them, stage C6b). */
+  ax: number;
+  ay: number;
 }
 
 /**
@@ -54,7 +57,7 @@ export interface BodyPose {
  */
 export const LAP_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, previewS: 0.7, yawIntegral: 0.2, pathIntegral: 0, steerLeak: 1 });
 
-export const newBodyPose = (): BodyPose => ({ x: 0, y: 0, yaw: 0, heave: 0, roll: 0, pitch: 0, steer: 0, travel: new Float64Array(WHEELS) });
+export const newBodyPose = (): BodyPose => ({ x: 0, y: 0, yaw: 0, heave: 0, roll: 0, pitch: 0, steer: 0, travel: new Float64Array(WHEELS), ax: 0, ay: 0 });
 
 export class RoadChassis implements ChassisPort {
   readonly spec: RoadSpec;
@@ -130,6 +133,8 @@ export class RoadChassis implements ChassisPort {
     out.roll = p[1]!;
     out.pitch = p[2]!;
     out.steer = car.steer;
+    out.ax = car.ax;
+    out.ay = car.ay;
     const o = car.sim.out;
     for (let i = 0; i < WHEELS; i++) out.travel[i] = o.travel[i]!;
     return out;

@@ -125,6 +125,8 @@ export class CarSection implements Section {
    */
   private drive: DriveMode | null = null;
   private driveWanted: { car: string } | { code: string } | null = null;
+  /** The drive's road the address asks for (`road=lap`: the test circuit, stage C6b). */
+  private driveRoad: 'straight' | 'lap' = 'straight';
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -314,7 +316,9 @@ export class CarSection implements Section {
     const drive = route.query.m === 'drive' ? (linked !== null ? { code: linked } : { car: carId }) : null;
     if (!drive) this.setDrive(null);
     this.setLift(route.query.m === 'lift');
+    this.driveRoad = route.query.road === 'lap' ? 'lap' : 'straight';
     if (drive) this.setDrive(drive);
+    if (drive && this.drive?.on) this.drive.setRoad(this.driveRoad);
     if (lap) this.openLap(route);
   }
 
@@ -368,7 +372,7 @@ export class CarSection implements Section {
       const donor = built.perf.donor;
       const own = built.perf.engine.catalogueId === donor.engine;
       this.showCar(donor.id, own ? undefined : { key: JSON.stringify(built.build.engine), engine: built.engine });
-      drive.enter(this.model!, built, choice, fell);
+      drive.enter(this.model!, built, choice, fell, this.driveRoad);
       this.afterLift();
     })();
   }

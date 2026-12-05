@@ -16,6 +16,9 @@ const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { bigBody, drawn, focusOnly, LEFT_OUT_LAYER } = await import('../src/scene/car/detail.ts');
 const { LiftRig } = await import('../src/scene/car/lift-model.ts');
 const { RoadModel } = await import('../src/scene/car/road-model.ts');
+const { TrackModel } = await import('../src/scene/car/track-model.ts');
+const { buildTrack, TEST_CIRCUIT } = await import('../src/vehicle/track.ts');
+const { trackPathSpec } = await import('../src/vehicle/track-path.ts');
 
 /** The plan's budget for the overview of a car in the X-ray: a desktop with shadows, a phone without. */
 const BUDGET = { meshes: 450, callsWithShadows: 600, phoneCalls: 250 };
@@ -130,7 +133,7 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     car.setView('xray');
   });
 
-  it('stays within them on the lift too, with the power\'s way glowing (stage C2), and on the drive\'s road (stage C6a)', () => {
+  it('stays within them on the lift too, with the power\'s way glowing (stage C2), and on the drive\'s road (stages C6a, C6b)', () => {
     // The lift's five meshes and the glow's second draws come on top of the overview's car.
     const rig = new LiftRig(car.car);
     expect(rig.meshCount).toBe(5);
@@ -159,5 +162,10 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     expect(road.meshCount).toBe(3);
     expect(frameCount(car.group).meshes + road.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
     road.dispose();
+    // So does the lap's circuit (stage C6b), with two.
+    const track = new TrackModel(trackPathSpec(buildTrack(TEST_CIRCUIT, 1)));
+    expect(track.meshCount).toBe(2);
+    expect(frameCount(car.group).meshes + track.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
+    track.dispose();
   });
 });

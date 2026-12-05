@@ -21,7 +21,7 @@ export const trackPathSpec = (track: Track): TrackPathSpec => ({ x: track.x, y: 
 
 /**
  * The circuit's width as the drive draws it and judges the car on it, m [illustration: the test circuit has only a
- * centre line; 12 m is the least width the FIA asks of a new permanent circuit (перевірити), so a car is off the track
+ * centre line; 12 m is the least width the FIA asks of a new permanent circuit (to be checked against Appendix O), so a car is off the track
  * once its side is past 6 m from the line].
  */
 export const LAP_TRACK_WIDTH_M = 12;
