@@ -10,7 +10,7 @@ import type { GearboxPerformance } from '../../gearbox-designer/evaluate.ts';
 import { previewGearboxEffects, type GearboxEffect } from '../../gearbox-designer/sensitivity.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { GROUP_INTRO, HELP, NUMBER_LOOK, OPEN_GROUPS } from './params.ts';
+import { DOG_GROUP, GROUP_INTRO, HELP, NUMBER_LOOK, OPEN_GROUPS } from './params.ts';
 
 export type GearboxPatch = Partial<GearboxDesign>;
 
@@ -251,7 +251,7 @@ class GearTable {
 
 export class GearboxControlsPanel {
   readonly root = el('div', 'designer-controls gbd-controls');
-  private readonly groups = new Map<ControlGroup, { node: HTMLDetailsElement; body: HTMLElement; rows: Row[]; signature: string }>();
+  private readonly groups = new Map<ControlGroup, { node: HTMLDetailsElement; summary: HTMLElement; intro: HTMLElement; body: HTMLElement; rows: Row[]; signature: string }>();
   private readonly gearTable: GearTable;
   private effectsNode: HTMLElement | null = null;
   private readonly onChange: (patch: GearboxPatch, id: string) => void;
@@ -265,12 +265,14 @@ export class GearboxControlsPanel {
       const node = el('details', 'param-group');
       node.open = OPEN_GROUPS.has(g.id);
       node.dataset.group = g.id;
-      node.append(el('summary', undefined, g.label), el('p', 'group-intro', GROUP_INTRO[g.id]));
+      const summary = el('summary', undefined, g.label);
+      const intro = el('p', 'group-intro', GROUP_INTRO[g.id]);
+      node.append(summary, intro);
       const body = el('div');
       node.append(body);
       if (g.id === 'ratios') node.append(this.gearTable.root);
       this.root.append(node);
-      this.groups.set(g.id, { node, body, rows: [], signature: '' });
+      this.groups.set(g.id, { node, summary, intro, body, rows: [], signature: '' });
     }
   }
 
@@ -285,6 +287,11 @@ export class GearboxControlsPanel {
         group.body.replaceChildren(...group.rows.map((r) => r.root));
         group.signature = signature;
         this.effectsNode?.remove();
+        if (id === 'synchro') {
+          const dogs = d.type === 'dog';
+          group.summary.textContent = dogs ? DOG_GROUP.label : CONTROL_GROUPS.find((g) => g.id === id)!.label;
+          group.intro.textContent = dogs ? DOG_GROUP.intro : GROUP_INTRO[id];
+        }
       }
       for (const row of group.rows) row.sync(d);
     }

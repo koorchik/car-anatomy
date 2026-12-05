@@ -89,6 +89,9 @@ export const HELP: Partial<Record<keyof GearboxDesign, string>> = {
   crr: t('Опір кочення шин: забирає частину тяги на будь-якій швидкості.'),
 };
 
+/** A dog box's synchroniser group holds its dogs instead: its heading and line say so (controls-panel.ts). */
+export const DOG_GROUP = { label: t('Кулачкові кільця'), intro: t('Кулачки вмикають передачу ударом, без синхронізаторів: оберти мають лише бути близькими.') };
+
 /** The groups open when the page first shows. */
 export const OPEN_GROUPS: ReadonlySet<ControlGroup> = new Set(['type', 'ratios']);
 
@@ -96,7 +99,7 @@ export const GROUP_INTRO: Record<ControlGroup, string> = {
   type: t('Як вали стоять у картері.'),
   ratios: t('Числа передач. Зубці під них підбирає конструктор, а будь-яке число можна задати вручну.'),
   teeth: t('Розмір і форма зубців. Від них залежать міцність, шум і те, які числа взагалі можна отримати.'),
-  synchro: t('Конуси, що вирівнюють оберти перед увімкненням передачі, а в кулачковій коробці — кулачки, що вмикають її ударом.'),
+  synchro: t('Конуси, що вирівнюють оберти перед увімкненням передачі.'),
   clutch: t('Зчеплення між двигуном і коробкою та демпфер.'),
   diff: t('Диференціал ведучої осі.'),
   car: t('Авто, у якому стоїть коробка.'),
