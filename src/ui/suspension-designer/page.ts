@@ -301,9 +301,10 @@ export class SuspensionDesignerPage {
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.urlTimer);
     const { stage, slots, tools } = this.ctx;
-    // The page's tools leave the row with it: the catalogue's pages have tools of their own.
-    tools.explode(null);
+    // The page's tools leave the row with it: the catalogue's pages have tools of their own. The switch goes first, so
+    // that the row's refresh in explode(null) finds the phone's menu '⋯ Tools' empty and hides it.
     this.axleTool.remove();
+    tools.explode(null);
     this.note3d?.show(false);
     if (this.model) stage.release(this.model);
     this.model?.dispose();
