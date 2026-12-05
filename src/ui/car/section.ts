@@ -192,6 +192,7 @@ export class CarSection implements Section {
       if (event.pointerType !== 'mouse' && !this.focused && this.touched !== system) {
         this.touched = system;
         this.tint(system);
+        this.nameTouched(system, event.clientX, event.clientY);
         return;
       }
       this.touched = null;
@@ -218,6 +219,19 @@ export class CarSection implements Section {
       table.body.innerHTML = allCarsHtml(this.car?.id ?? '', PAGES);
       table.open(true);
     });
+  }
+
+  /**
+   * Names the system a first touch tinted, where the mouse would have its tip: a touch has no hover, so without it the
+   * visitor would not know what the second touch opens.
+   */
+  private nameTouched(system: CarSystem, x: number, y: number): void {
+    const card = this.ctx.slots.partCard;
+    card.innerHTML = `<strong>${this.hoverCards[system]?.name ?? ''}</strong><p>${t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.')}</p>`;
+    card.hidden = false;
+    const rect = card.getBoundingClientRect();
+    card.style.left = `${Math.min(window.innerWidth - rect.width - 12, Math.max(12, x - rect.width / 2))}px`;
+    card.style.top = `${Math.max(60, y - rect.height - 18)}px`;
   }
 
   /** The system the visitor last went into a section from, for this car. */

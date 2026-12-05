@@ -208,6 +208,7 @@ export const CAR_EN: Record<string, string> = {
   'Сторінка двигуна цього авто.': 'This car’s engine page.',
   'Сторінка коробки цього авто.': 'This car’s transmission page.',
   'Сторінка підвіски цього авто.': 'This car’s suspension page.',
+  'Торкнись ще раз, щоб наблизити систему й відкрити її картку.': 'Tap again to zoom in on the system and open its card.',
   'Сторінка цього типу підвіски: самого авто на ній ще немає.': 'The page of this type of suspension: the car itself is not on it yet.',
   'Гальмівна система': 'Brakes',
   'Компоновка': 'Layout',
