@@ -41,13 +41,16 @@ body.section-suspensions:not(.susp-scene-bump) .susp-only-bump,
 body.section-suspensions:not(.susp-scene-road) .susp-only-road,
 body.section-suspensions:not(.susp-scene-shaker) .susp-only-shaker,
 body.section-suspensions:not(.susp-scene-road):not(.susp-scene-shaker) .susp-only-ride,
-body.section-suspensions:not(.susp-scene-roll) .susp-only-roll {
+body.section-suspensions:not(.susp-scene-roll) .susp-only-roll,
+body.section-suspensions:not(.susp-scene-lap) .susp-only-lap {
   display: none;
 }
 
 /* The roll scene turns the whole car on its own model: the corner's overlays and setup are not its. */
 body.susp-scene-roll .susp-checks,
-body.susp-scene-roll .susp-setup {
+body.susp-scene-roll .susp-setup,
+body.susp-scene-lap .susp-checks,
+body.susp-scene-lap .susp-setup {
   display: none;
 }
 
@@ -1030,6 +1033,184 @@ body.section-suspensions.susp-scene-shaker {
 
   .susp-bars-foot {
     font-size: 11px;
+  }
+}
+
+/* The lap scene (lap-scene.ts): its dash with the g-g diagram and the map, and its panel. */
+body.section-suspensions.susp-scene-lap {
+  --dash-h: 188px;
+}
+
+.susp-lap-dash {
+  grid-template-columns: 170px minmax(150px, 200px) minmax(200px, 1fr) minmax(250px, 320px);
+}
+
+.susp-lap-dash h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.susp-lap-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.susp-lap-canvas canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.susp-lap-map-box canvas {
+  cursor: pointer;
+}
+
+.susp-lap-dash .susp-number dt {
+  white-space: normal;
+}
+
+.susp-lap-dash .susp-number dd {
+  white-space: nowrap;
+}
+
+.susp-lap-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.susp-lap-controls h3,
+.susp-lap-controls h4 {
+  margin-bottom: 0;
+}
+
+.susp-lap-controls select {
+  background: rgba(11, 34, 42, 0.6);
+  color: var(--bone);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font: inherit;
+}
+
+.susp-lap-controls > .btn {
+  align-self: flex-start;
+}
+
+.susp-lap-controls .btn[aria-pressed='true'] {
+  background: var(--bone);
+  color: #0b222a;
+}
+
+.susp-lap-moments {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.susp-lap-moments .btn {
+  padding: 1px 8px;
+  font-size: 13px;
+}
+
+.susp-lap-legend {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.susp-lap-legend .swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+}
+
+.susp-lap-legend .swatch.calm {
+  --c: #ece6d6;
+}
+
+.susp-lap-legend .swatch.limit {
+  --c: #ffffff;
+  background: color-mix(in srgb, #ffffff 40%, transparent);
+}
+
+.susp-lap-legend .swatch.over {
+  --c: #ff3b30;
+}
+
+.susp-lap-legend .swatch.force {
+  --c: #ffd23d;
+  border-radius: 2px;
+  height: 4px;
+  border-width: 0;
+  background: var(--c);
+  vertical-align: 3px;
+}
+
+.susp-lap-numbers-phone {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body.section-suspensions.susp-scene-lap {
+    --dash-h: 196px;
+  }
+
+  /* The g-g diagram and the map over the buttons; the numbers go to the panel. */
+  .susp-lap-dash {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: minmax(0, 1fr) 44px;
+  }
+
+  .susp-lap-dash > .susp-lap-gg-box {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .susp-lap-dash > .susp-lap-map-box {
+    grid-column: 2;
+    grid-row: 1;
+    border-left: 1px solid var(--rule);
+  }
+
+  .susp-lap-dash > .susp-dash-numbers {
+    display: none;
+  }
+
+  .susp-lap-numbers-phone {
+    display: flex;
+    margin: 0;
+    font-size: 13px;
+    gap: 3px;
+  }
+
+  .susp-lap-numbers-phone .susp-number {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .susp-lap-numbers-phone .susp-number dt {
+    white-space: normal;
+  }
+
+  .susp-lap-numbers-phone .susp-number dd {
+    text-align: right;
+    white-space: nowrap;
   }
 }
 

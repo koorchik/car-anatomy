@@ -15,6 +15,7 @@ import { stripLegendHtml } from './strip-chart.ts';
 import { thirdSpringHtml } from './third-spring-panel.ts';
 import { travelControlsHtml } from './travel-scene.ts';
 import { rollPanelHtml, rollToolsHtml } from './roll-scene.ts';
+import { lapPanelHtml } from './lap-scene.ts';
 
 export const titleHtml = (): string => `<div class="susp-title">
     <h1 id="susp-title"></h1>
@@ -129,6 +130,7 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
       ${rideWheelHtml()}
       ${thirdSpringHtml()}
       ${rollPanelHtml()}
+      ${lapPanelHtml()}
       ${setupPanelHtml()}
       ${rideArticleHtml()}
       <div id="susp-article"></div>

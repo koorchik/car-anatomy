@@ -1,0 +1,435 @@
+// The lap scene (suspensions plan, the lap scene, steps 1–6; stage P10): a car of the oil page laps the test circuit,
+// with the friction circle and the tyre force under each wheel (lap-model.ts), the g-g diagram and the map. It shows the
+// lap with weight transfer (L2) by default; the point-lap toggle puts the oil page's point lap in its place, whose red
+// circles mark where it asks a wheel for more than the tyre has. The line under the controls says what the transfer
+// costs, the list of the largest transfers jumps to them slowed down, and the link takes the moment to the oil page by
+// its distance from the start (ls=) with the same tyres (t=).
+//
+// The laps come from a worker (lap-runner.ts): the page never waits for them, and a line says so until they come.
+// The section owns the stage and the time; this module owns the lap model while its scene is shown.
+
+import { t } from '../../i18n/t.ts';
+import { CARS } from '../../data/cars.ts';
+import { SUMP_CARS } from '../../data/sump-cars.ts';
+import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import type { ViewMode } from '../../scene/model-types.ts';
+import { LapModel, newLapFrame, type LapFrame } from '../../scene/suspension/lap-model.ts';
+import { onSegment, setSegment } from '../../shell/segmented.ts';
+import type { RouteTarget } from '../../shell/router.ts';
+import { gripChassisFor, type GripChassis } from '../../suspension/lap.ts';
+import { newWheelGrip, OVERFULL, wheelGrip, type WheelGrip, type WheelSplit } from '../../suspension/lap-wheels.ts';
+import { tyreRadiiM } from '../../vehicle/car.ts';
+import { G } from '../../vehicle/constants.ts';
+import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
+import { buildTrack, TEST_CIRCUIT, type Track } from '../../vehicle/track.ts';
+import { TYRE_IDS, TYRES, type TyreId } from '../../vehicle/vehicle.ts';
+import { LapGg, LapMap } from './lap-gauges.ts';
+import type { LapSceneData, SceneLap } from './lap-job.ts';
+import { LapRunner } from './lap-runner.ts';
+import {
+  lapArticleHtml, lapLegendHtml, levelLine, momentLine, num, overCaption, sectorOf, timesLine, worstCaption,
+} from './lap-text.ts';
+
+/** The cars of the scene: the oil page's, by record id. */
+const LAP_CARS = SUMP_CARS.map((c) => ({ id: c.car!, name: c.vehicle.name, engineId: c.engineId }));
+export const DEFAULT_LAP_CAR = LAP_CARS[0]!.id;
+export const isLapCar = (id: string): boolean => LAP_CARS.some((c) => c.id === id);
+
+/** Real seconds between two writes of the numbers. */
+const WRITE_EVERY_S = 0.2;
+/** The slow-down a moment of the largest transfer is shown in. */
+const MOMENT_FACTOR = 0.25;
+/** A moment is shown from this many seconds before it. */
+const MOMENT_LEAD_S = 1.5;
+
+let track: Track | null = null;
+/** The test circuit for the road before the laps come: the same definition and step as the laps', so the same road. */
+const lapTrack = (): Track => (track ??= buildTrack(TEST_CIRCUIT, 1));
+
+/** The scene's dash: go and pause, the g-g diagram, the map, the numbers. */
+export const lapDashHtml = (): string => `<footer class="susp-dash susp-lap-dash" id="susp-lap-dash" hidden>
+      <section class="susp-dash-event">
+        <button type="button" class="btn primary" id="susp-lap-go">${t('Поїхали')}</button>
+        <button type="button" class="btn" id="susp-lap-pause" aria-pressed="false">${t('Пауза')}</button>
+        <p class="susp-dash-what" id="susp-lap-what"></p>
+      </section>
+      <section class="susp-lap-gg-box">
+        <h4>${t('Перевантаження')}</h4>
+        <div class="susp-lap-canvas" id="susp-lap-gg"></div>
+      </section>
+      <section class="susp-lap-map-box">
+        <h4>${t('Коло')}</h4>
+        <div class="susp-lap-canvas" id="susp-lap-map"></div>
+      </section>
+      <section class="susp-dash-numbers">
+        <dl class="susp-numbers" id="susp-lap-numbers"></dl>
+      </section>
+      <p class="visually-hidden" id="susp-lap-live" aria-live="polite"></p>
+    </footer>`;
+
+/** The scene's part of the panel. */
+export const lapPanelHtml = (): string => `<section class="susp-lap-controls susp-only-lap">
+      <h3>${t('Коло')}</h3>
+      <label class="susp-ctl">
+        <span class="susp-ctl-head"><span>${t('Автомобіль')}</span></span>
+        <select id="susp-lap-car">${LAP_CARS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
+      </label>
+      <div class="susp-ctl">
+        <span class="susp-ctl-head"><span>${t('Шини')}</span></span>
+        <div class="segmented" role="group" aria-label="${t('Шини')}" id="susp-lap-tyre">
+          ${TYRE_IDS.map((id) => `<button type="button" data-v="${id}" aria-pressed="false">${TYRE_NAMES[id]}</button>`).join('')}
+        </div>
+      </div>
+      <button type="button" class="btn" id="susp-lap-point" aria-pressed="false">${t('Як на сторінці оливи')}</button>
+      <p class="susp-caption" id="susp-lap-level"></p>
+      <p class="susp-caption" id="susp-lap-times"></p>
+      <p class="susp-caption alarm" id="susp-lap-red"></p>
+      <dl class="susp-numbers susp-lap-numbers-phone" id="susp-lap-numbers-phone"></dl>
+      <h4>${t('Найбільше перенесення')}</h4>
+      <ol class="susp-lap-moments" id="susp-lap-moments"></ol>
+      <a class="btn" id="susp-lap-oil" href="#/sump">${t('Що в цей момент з оливою')}</a>
+      ${lapLegendHtml()}
+      ${lapArticleHtml()}
+    </section>`;
+
+/** What the section lends the scene. */
+export interface LapHost {
+  viewMode(): ViewMode;
+  /** The lap model changed: the section puts it on the stage, keeping the camera when `keepCamera`. */
+  showModel(model: LapModel, keepCamera: boolean): void;
+  timeFactor(): number;
+  frozen(): boolean;
+  clock(seconds: number | null): void;
+  /** Slows the page down by `factor` (a moment of the largest transfer). */
+  slowDown(factor: number): void;
+  /** The address of a target, with the visitor's context; and the scene's own keys written into the current one. */
+  href(target: RouteTarget): string;
+  record(query: Record<string, string | null>): void;
+}
+
+export class LapScene {
+  private readonly $: <T extends HTMLElement = HTMLElement>(id: string) => T;
+  private readonly host: LapHost;
+  private readonly runner = new LapRunner();
+  private readonly gg = new LapGg();
+  private readonly map = new LapMap();
+  private car = DEFAULT_LAP_CAR;
+  private tyre: TyreId = 'street';
+  private point = false;
+  private playing = false;
+  /** Time on the lap shown, s. */
+  private tau = 0;
+  private data: LapSceneData | null = null;
+  /** The chassis of the car and tyre chosen, for the circles before the laps come. */
+  private gc: GripChassis;
+  /** A distance from the start to land on when the laps come (ls= of a link). */
+  private pendingS: number | null = null;
+  private model: LapModel | null = null;
+  private modelCar = '';
+  private active = false;
+  private writeAge = Infinity;
+  private shownLive = '';
+  private readonly sample = newLapSample();
+  private readonly wheels = newWheelGrip();
+  private readonly lapFrame: LapFrame = newLapFrame(this.wheels);
+  /** The request whose answer the scene waits for: a later choice makes an earlier answer stale. */
+  private asked = '';
+
+  constructor($: <T extends HTMLElement = HTMLElement>(id: string) => T, host: LapHost) {
+    this.$ = $;
+    this.host = host;
+    this.gc = gripChassisFor(CARS[this.car]!, TYRES[this.tyre]);
+    $('susp-lap-gg').append(this.gg.element);
+    $('susp-lap-map').append(this.map.element);
+    $<HTMLSelectElement>('susp-lap-car').addEventListener('change', (e) => this.choose({ car: (e.target as HTMLSelectElement).value }));
+    onSegment($('susp-lap-tyre'), (v) => this.choose({ tyre: v as TyreId }));
+    $('susp-lap-point').addEventListener('click', () => this.setPoint(!this.point));
+    $('susp-lap-go').addEventListener('click', () => this.go());
+    $('susp-lap-pause').addEventListener('click', () => this.setPlaying(!this.playing));
+    $('susp-lap-moments').addEventListener('click', (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-s]');
+      if (button) this.showMoment(Number(button.dataset.s));
+    });
+    this.map.element.addEventListener('click', (e) => {
+      const rect = this.map.element.getBoundingClientRect();
+      const at = this.map.timeAt(e.clientX - rect.left, e.clientY - rect.top);
+      if (at !== null) {
+        this.tau = at;
+        this.writeAge = Infinity;
+      }
+    });
+  }
+
+  /**
+   * The page's car and the address's keys, as the scene is opened: the page's car when it is one of the oil page's,
+   * its tyres (t=) and a distance from the start to land on (ls=).
+   */
+  open(pageCar: string | null, query: Record<string, string>): void {
+    const tyre = (TYRE_IDS as readonly string[]).includes(query.t ?? '') ? (query.t as TyreId) : undefined;
+    const car = pageCar && isLapCar(pageCar) ? pageCar : undefined;
+    const s = Number(query.ls);
+    if (query.ls !== undefined && Number.isFinite(s)) this.pendingS = s;
+    this.choose({ car, tyre }, false);
+  }
+
+  /** The scene is shown: puts its model on the stage and asks for the laps. */
+  enter(): void {
+    this.active = true;
+    this.modelCar = '';
+    this.apply();
+  }
+
+  leave(): void {
+    this.active = false;
+    this.model = null;
+    this.modelCar = '';
+    this.playing = false;
+    this.host.clock(null);
+  }
+
+  /** The scene's own keys of the address: the tyres, when not the street ones. */
+  addressKeys(): Record<string, string | null> {
+    return { t: this.tyre === 'street' ? null : this.tyre };
+  }
+
+  get current(): LapModel | null {
+    return this.model;
+  }
+
+  /** For checks in the browser console. */
+  get debug(): { car: string; tyre: TyreId; point: boolean; playing: boolean; tau: number; data: LapSceneData | null; wheels: WheelGrip } {
+    return { car: this.car, tyre: this.tyre, point: this.point, playing: this.playing, tau: this.tau, data: this.data, wheels: this.wheels };
+  }
+
+  /** Another car or tyre: the laps are asked for again, the place on the lap kept by its distance. */
+  choose(c: { car?: string; tyre?: TyreId }, record = true): void {
+    const car = c.car && isLapCar(c.car) ? c.car : this.car;
+    const tyre = c.tyre ?? this.tyre;
+    if (car === this.car && tyre === this.tyre && this.data) return;
+    if (this.data && this.pendingS === null) this.pendingS = this.sample.s;
+    this.car = car;
+    this.tyre = tyre;
+    this.data = null;
+    this.gc = gripChassisFor(CARS[car]!, TYRES[tyre]);
+    if (record) this.host.record({ s: 'lap', ...this.addressKeys() });
+    this.apply();
+  }
+
+  /** The point-lap toggle: the point lap in place of the lap with transfer, at the same place on the track. */
+  setPoint(on: boolean): void {
+    if (on === this.point) return;
+    const s = this.data ? this.sample.s : null;
+    this.point = on;
+    if (this.data && s !== null) this.tau = timeAtDistance(this.lap()!.trace, s);
+    this.showLap();
+  }
+
+  /** The go button: the lap from the start, in the time the page is in. */
+  go(): void {
+    this.tau = 0;
+    this.setPlaying(true);
+  }
+
+  setPlaying(on: boolean): void {
+    this.playing = on;
+    const pause = this.$('susp-lap-pause');
+    pause.setAttribute('aria-pressed', String(!on && this.tau > 0));
+    pause.textContent = !on && this.tau > 0 ? t('Продовжити') : t('Пауза');
+    this.writeAge = Infinity;
+  }
+
+  /** A moment of the largest transfer: from a little before it, slowed down four times. */
+  showMoment(s: number): void {
+    const lap = this.lap();
+    if (!lap) return;
+    const T = lap.trace.lapTime;
+    this.tau = (timeAtDistance(lap.trace, s) - MOMENT_LEAD_S + T) % T;
+    this.host.slowDown(MOMENT_FACTOR);
+    this.setPlaying(true);
+  }
+
+  private lap(): SceneLap | null {
+    return this.data ? (this.point ? this.data.point : this.data.transfer) : null;
+  }
+
+  /** The model for the car, the controls, and the laps asked for. */
+  private apply(): void {
+    setSegment(this.$('susp-lap-tyre'), this.tyre);
+    const select = this.$<HTMLSelectElement>('susp-lap-car');
+    if (select.value !== this.car) select.value = this.car;
+    if (!this.active) return;
+    if (this.modelCar !== this.car || !this.model) {
+      const keep = !!this.model;
+      const record = CARS[this.car]!;
+      const radii = tyreRadiiM(record);
+      this.model = new LapModel({
+        massKg: this.gc.massKg,
+        frontShare: this.gc.frontShare,
+        wheelbaseM: this.gc.wheelbaseM,
+        tracks: this.gc.tracks,
+        tyreRadii: [radii.front, radii.rear],
+        track: lapTrack(),
+      });
+      this.modelCar = this.car;
+      this.model.setView(this.host.viewMode());
+      this.host.showModel(this.model, keep);
+    }
+    if (!this.data) this.ask();
+    this.showLap();
+  }
+
+  private ask(): void {
+    const key = `${this.car}/${this.tyre}`;
+    if (this.asked === key) return;
+    this.asked = key;
+    this.$('susp-lap-what').textContent = t('Рахую коло…');
+    this.runner.get(this.car, this.tyre).then(
+      (data) => {
+        if (this.asked !== key) return;
+        this.asked = '';
+        this.data = data;
+        const lap = this.lap()!;
+        if (this.pendingS !== null) {
+          this.tau = timeAtDistance(lap.trace, this.pendingS);
+          this.pendingS = null;
+        }
+        this.showLap();
+      },
+      () => {
+        if (this.asked !== key) return;
+        this.asked = '';
+        this.$('susp-lap-what').textContent = t('Коло не вдалося порахувати. Вибери авто ще раз.');
+      },
+    );
+  }
+
+  /** The lap shown: its map, its times, its moments, its level, the toggle. */
+  private showLap(): void {
+    const toggle = this.$('susp-lap-point');
+    toggle.setAttribute('aria-pressed', String(this.point));
+    this.$('susp-lap-level').textContent = levelLine(this.point);
+    const lap = this.lap();
+    const d = this.data;
+    if (!lap || !d) {
+      this.$('susp-lap-times').textContent = '';
+      this.$('susp-lap-red').textContent = '';
+      this.$('susp-lap-moments').innerHTML = '';
+      this.map.setLap(null, null);
+      return;
+    }
+    this.$('susp-lap-times').textContent = timesLine(d.point.trace.lapTime, d.transfer.trace.lapTime);
+    const marks = new Uint8Array(lap.worst.length);
+    if (this.point) for (let i = 0; i < marks.length; i++) marks[i] = lap.worst[i]! > OVERFULL ? 1 : 0;
+    this.map.setLap(lap.trace, this.point ? marks : null);
+    this.gg.clear();
+    const track = lap.trace.track;
+    this.$('susp-lap-moments').innerHTML = lap.moments
+      .map((m) => `<li><span>${momentLine(m, track)}</span> <button type="button" class="btn small" data-s="${m.s}">${t('Показати')}</button></li>`)
+      .join('');
+    this.writeAge = Infinity;
+  }
+
+  frame(dt: number): void {
+    const lap = this.lap();
+    const model = this.model;
+    if (!model) return;
+    const split: WheelSplit = this.point ? 'load' : 'grip';
+    const f = this.lapFrame;
+    if (!lap) {
+      // Waiting for the laps: the car stands on the start line, its circles at rest.
+      const tr = lapTrack();
+      wheelGrip(this.gc, 0, 0, 0, G, 'grip', this.wheels);
+      f.index = 0;
+      f.x = tr.x[0]!;
+      f.y = tr.y[0]!;
+      f.heading = tr.heading[0]!;
+      f.s = 0;
+      f.axF = 0;
+      f.ayF = 0;
+      f.steer = 0;
+      f.calm = true;
+      model.update(f);
+      return;
+    }
+    const trace = lap.trace;
+    if (this.playing && !this.host.frozen()) {
+      this.tau += dt * this.host.timeFactor();
+      if (this.tau >= trace.lapTime) this.tau -= trace.lapTime;
+    }
+    const smp = this.sample;
+    sampleLap(trace, this.tau, smp);
+    wheelGrip(this.data!.gc, smp.v, smp.ax, smp.ay, G + smp.av, split, this.wheels);
+    f.index = smp.index;
+    f.x = smp.x;
+    f.y = smp.y;
+    f.heading = smp.heading;
+    f.s = smp.s;
+    f.axF = smp.axF;
+    f.ayF = smp.ayF;
+    f.steer = Math.atan(this.gc.wheelbaseM * trace.track.kappa[smp.index]!);
+    f.calm = !this.point;
+    model.update(f);
+    this.gg.draw(smp.axF, smp.ayF, TYRES[this.tyre].mu, this.playing);
+    this.map.draw(smp.index);
+    this.writeAge += dt;
+    if (this.writeAge >= WRITE_EVERY_S) {
+      this.writeAge = 0;
+      this.write(lap);
+    }
+  }
+
+  /** The numbers, the line in the dash, the red caption and the oil link, for the moment shown. */
+  private write(lap: SceneLap): void {
+    const smp = this.sample;
+    const w = this.wheels;
+    const trace = lap.trace;
+    this.host.clock(Math.round(this.tau * 10) / 10);
+    const loads = (a: number, b: number): string => `${num(w.fz[a]! / 1000, 1)} · ${num(w.fz[b]! / 1000, 1)}`;
+    const rows: Array<{ id: string; label: string; value: string; alarm?: boolean }> = [
+      { id: 'time', label: t('Час'), value: t('{now} з {lap} с', { now: num(this.tau, 1), lap: num(trace.lapTime, 1) }) },
+      { id: 'speed', label: t('Швидкість'), value: t('{value} км/год', { value: num(smp.v * 3.6, 0) }) },
+      { id: 'ay', label: t('Бокове'), value: t('{value} g', { value: num(Math.abs(smp.ay) / G, 2) }) },
+      { id: 'ax', label: t('Поздовжнє'), value: t('{value} g', { value: num(smp.ax / G, 2) }) },
+      { id: 'front', label: t('Передні колеса, кН'), value: loads(0, 1) },
+      { id: 'rear', label: t('Задні колеса, кН'), value: loads(2, 3) },
+      { id: 'grip', label: t('Найбільша частка зчеплення колеса'), value: `${num(w.worst * 100, 0)} %`, alarm: this.point && w.worst > OVERFULL },
+    ];
+    const html = rows.map((r) => `<div class="susp-number${r.alarm ? ' alarm' : ''}" data-row="${r.id}"><dt>${r.label}</dt><dd>${r.value}</dd></div>`).join('');
+    this.$('susp-lap-numbers').innerHTML = html;
+    this.$('susp-lap-numbers-phone').innerHTML = html;
+    const sector = sectorOf(trace.track, smp.sector);
+    this.$('susp-lap-what').textContent = `${this.point ? t('Точкове коло') : t('Коло з перенесенням ваги')} · ${sector}`;
+    let red = '';
+    if (this.point) {
+      if (w.worst > OVERFULL) red = overCaption(w.worstWheel, smp.ay, w.worst - 1);
+      else {
+        let at = 0;
+        for (let i = 1; i < lap.worst.length; i++) if (lap.worst[i]! > lap.worst[at]!) at = i;
+        red = worstCaption(lap.wheel[at]!, trace.ay[at]!, lap.worst[at]! - 1, sectorOf(trace.track, trace.track.sector[at]!));
+      }
+    }
+    const redEl = this.$('susp-lap-red');
+    if (redEl.textContent !== red) redEl.textContent = red;
+    const live = this.point && w.worst > OVERFULL ? red : '';
+    if (live !== this.shownLive) {
+      this.shownLive = live;
+      this.$('susp-lap-live').textContent = live;
+    }
+    const engine = LAP_CARS.find((c) => c.id === this.car)!.engineId;
+    this.$<HTMLAnchorElement>('susp-lap-oil').href = this.host.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: String(Math.round(smp.s)), t: this.tyre } });
+  }
+
+  resize(): void {
+    for (const [box, widget] of [
+      ['susp-lap-gg', this.gg],
+      ['susp-lap-map', this.map],
+    ] as const) {
+      const el = this.$(box);
+      widget.resize(el.clientWidth, el.clientHeight);
+    }
+  }
+
+  dispose(): void {
+    this.runner.dispose();
+  }
+}

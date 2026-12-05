@@ -105,13 +105,16 @@ describe('the lap scene', () => {
     }
   });
 
-  it('finds three moments of the largest transfer, far apart, the largest first, in the corners of the lap', () => {
+  it('finds three moments of the largest transfer in three sectors, far apart, the largest first', () => {
     for (const c of SUMP_CARS) {
       const d = data(c.car!, 'street');
       for (const lap of [d.point, d.transfer]) {
         const m = lap.moments;
         expect(m).toHaveLength(3);
-        const moved = m.map((x) => Math.abs(x.fz - x.staticFz));
+        const moved = m.map((x) => x.moved);
+        expect(new Set(m.map((x) => x.sector)).size).toBe(3);
+        // The wheel named gained load, but over the crest, where every wheel loses.
+        for (const x of m) if (x.kind !== 'crest') expect(x.fz).toBeGreaterThan(x.staticFz);
         expect(moved[0]!).toBeGreaterThanOrEqual(moved[1]!);
         expect(moved[1]!).toBeGreaterThanOrEqual(moved[2]!);
         const length = lap.trace.track.length;
@@ -134,5 +137,6 @@ describe('the lap scene', () => {
     expect(momentKind(0.5, 9)).toBe('turn');
     expect(momentKind(-5, 6)).toBe('brake-turn');
     expect(momentKind(4, -5)).toBe('accel-turn');
+    expect(momentKind(3, 0, -4)).toBe('crest');
   });
 });

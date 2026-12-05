@@ -111,7 +111,7 @@ export function traceWheelUsage(gc: GripChassis, trace: LapTrace, split: WheelSp
 }
 
 /** What a moment of the lap does to the car, by its accelerations. */
-export type MomentKind = 'brake' | 'accel' | 'turn' | 'brake-turn' | 'accel-turn';
+export type MomentKind = 'brake' | 'accel' | 'turn' | 'brake-turn' | 'accel-turn' | 'crest';
 
 /** One of the moments of a lap that move the most weight. */
 export interface LapMoment {
@@ -121,16 +121,22 @@ export interface LapMoment {
   /** Index into track.sectors, or -1. */
   sector: number;
   kind: MomentKind;
-  /** The wheel whose load moved the most, its load and its static load, N. */
+  /** The wheel that gained the most load there (over a crest the one that lost the most), its load and its static load, N. */
   wheel: number;
   fz: number;
   staticFz: number;
+  /** The largest change of any wheel's load from static there, N: what the moments are ranked by. */
+  moved: number;
   /** Lateral and longitudinal acceleration there, m/s². */
   ax: number;
   ay: number;
 }
 
-export const momentKind = (ax: number, ay: number): MomentKind => {
+/** Vertical acceleration below which a moment is the crest's, whatever else the car does, m/s². */
+const CREST_AV = -1.5;
+
+export const momentKind = (ax: number, ay: number, av = 0): MomentKind => {
+  if (av < CREST_AV) return 'crest';
   const lat = Math.abs(ay);
   const lon = Math.abs(ax);
   if (lat > 2 * lon) return 'turn';
@@ -139,8 +145,9 @@ export const momentKind = (ax: number, ay: number): MomentKind => {
 };
 
 /**
- * The `count` moments of a trace where one wheel's load moves furthest from its static load, at least `gapM` apart
- * along the track (the lap wraps), the largest first.
+ * The `count` moments of a trace where one wheel's load moves furthest from its static load, each in a sector of its
+ * own (a stretch between named corners counts as one) and at least `gapM` apart along the track (the lap wraps), the
+ * largest first.
  */
 export function transferMoments(gc: GripChassis, trace: LapTrace, count = 3, gapM = 150): LapMoment[] {
   const n = trace.t.length;
@@ -151,18 +158,11 @@ export function transferMoments(gc: GripChassis, trace: LapTrace, count = 3, gap
   wheelGrip(gc, 0, 0, 0, G, 'grip', w);
   rest.set(w.fz);
   const moved = new Float32Array(n);
-  const which = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     wheelGripAt(gc, trace, i, 'grip', w);
     fz.set(w.fz);
     let best = 0;
-    for (let k = 0; k < 4; k++) {
-      const d = Math.abs(fz[k]! - rest[k]!);
-      if (d > best) {
-        best = d;
-        which[i] = k;
-      }
-    }
+    for (let k = 0; k < 4; k++) best = Math.max(best, Math.abs(fz[k]! - rest[k]!));
     moved[i] = best;
   }
   const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => moved[b]! - moved[a]!);
@@ -170,23 +170,28 @@ export function transferMoments(gc: GripChassis, trace: LapTrace, count = 3, gap
   const length = n * ds;
   for (const i of order) {
     if (picked.length >= count) break;
+    const sector = trace.track.sector[i]!;
     const far = picked.every((j) => {
       const d = Math.abs(i - j) * ds;
-      return Math.min(d, length - d) >= gapM;
+      return Math.min(d, length - d) >= gapM && trace.track.sector[j] !== sector;
     });
     if (far) picked.push(i);
   }
   return picked.map((i) => {
     wheelGripAt(gc, trace, i, 'grip', w);
-    const k = which[i]!;
+    // The wheel that gained the most, whose circle grows; over a crest, where every wheel loses, the one that lost most.
+    let k = 0;
+    for (let j = 1; j < 4; j++) if (w.fz[j]! - rest[j]! > w.fz[k]! - rest[k]!) k = j;
+    if (w.fz[k]! <= rest[k]!) for (let j = 0; j < 4; j++) if (Math.abs(w.fz[j]! - rest[j]!) > Math.abs(w.fz[k]! - rest[k]!)) k = j;
     return {
       s: i * ds,
       time: trace.t[i]!,
       sector: trace.track.sector[i]!,
-      kind: momentKind(trace.ax[i]!, trace.ay[i]!),
+      kind: momentKind(trace.ax[i]!, trace.ay[i]!, trace.av[i]!),
       wheel: k,
       fz: w.fz[k]!,
       staticFz: rest[k]!,
+      moved: moved[i]!,
       ax: trace.ax[i]!,
       ay: trace.ay[i]!,
     };
