@@ -9,6 +9,7 @@ import { AUTOMATIC } from './gearboxes/automatic.ts';
 import { ZF_8HP45, ZF_8HP50, ZF_8HP70 } from './gearboxes/zf-8hp.ts';
 import { CVT } from './gearboxes/cvt.ts';
 import { POWER_SPLIT } from './gearboxes/power-split.ts';
+import { SEQUENTIAL } from './gearboxes/sequential.ts';
 
 export const GEARBOX_PAGES: GearboxPage[] = [
   MANUAL_RWD,
@@ -16,6 +17,7 @@ export const GEARBOX_PAGES: GearboxPage[] = [
   AUTOMATIC,
   CVT,
   POWER_SPLIT,
+  SEQUENTIAL,
 ];
 
 /** Records without a page: real tooth counts the derivation and the designer are calibrated on. */
