@@ -661,6 +661,21 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
     font-size: 20px;
   }
 
+  /* The speed and the gear fit the dash's 84 px row: the gear on one line, the labels a size smaller. */
+  .lift-speedo {
+    gap: 2px !important;
+  }
+
+  .lift-gear-now {
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+
+  .lift-kmh span,
+  .lift-gear-now span {
+    font-size: 11px;
+  }
+
   /* The case's speed is the wheels' mean, which the caption names: two columns of three rows on a phone. */
   .lift-wheels {
     grid-template-columns: max-content max-content;
