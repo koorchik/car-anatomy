@@ -267,8 +267,8 @@ export const CAR_EN: Record<string, string> = {
   'Наддув': 'Boost',
   // «On the lift» (src/ui/car/lift-mode.ts, lift-keys.ts).
   'На підйомнику': 'On the lift',
-  'Цей привід на підйомнику ще не змодельовано': 'This drive is not modelled on the lift yet',
-  'Їзду з цим приводом ще не змодельовано': 'Driving with this drive is not modelled yet',
+  'Цей привід на підйомнику ще не змодельовано': 'This drivetrain is not modelled on the lift yet',
+  'Їзду з цим приводом ще не змодельовано': 'Driving with this drivetrain is not modelled yet',
   'Цього авто ще немає на сторінці «Олива на треку», тож і кола немає': 'This car is not on the “Oil on track” page yet, so it has no lap',
   'км/год': 'km/h',
   'якби колеса торкались дороги': 'if the wheels touched the road',
