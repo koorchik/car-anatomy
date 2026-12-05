@@ -106,6 +106,11 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
   private readonly gearMaterial: THREE.MeshStandardMaterial;
   /** Each speed pair's own material, by gear name, so only the pair that carries the power glows. */
   private readonly pairMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  /** The same pairs as arrays, for the frame (no iterator per frame). */
+  private readonly pairNames: string[] = [];
+  private readonly pairList: THREE.MeshStandardMaterial[] = [];
+  /** Index of the countershaft in the frame's angles (the chain runs with it). */
+  private readonly outputIndex: number;
   private readonly dummy = new THREE.Object3D();
   private readonly a: number;
 
@@ -138,6 +143,7 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
       this.members.push({ index, spin });
     });
     const member = (id: string) => this.members[spec.members.findIndex((m) => m.id === id)]!;
+    this.outputIndex = spec.members.findIndex((m) => m.id === COUNTERSHAFT);
 
     try {
       // Gears: fixed on the mainshaft, loose (with a bore) on the countershaft.
@@ -152,6 +158,8 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
         if (!pairMaterial) {
           pairMaterial = steel();
           this.pairMaterials.set(speed, pairMaterial);
+          this.pairNames.push(speed);
+          this.pairList.push(pairMaterial);
         }
         const mesh = tag(new THREE.Mesh(geometry, pairMaterial), loose ? 'gbx-seq-gear-loose' : 'gbx-seq-gear-fixed');
         mesh.userData.gear = def.id;
@@ -391,14 +399,15 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
       r.fork.position.z = z;
     }
     // The chain runs with the sprocket: along the top run, round the sprocket's front half and back along the bottom.
-    const output = this.members[this.box.spec.members.findIndex((m) => m.id === COUNTERSHAFT)]!;
-    const travel = (frame.angles[output.index] ?? 0) * this.sprocketR;
+    const travel = (frame.angles[this.outputIndex] ?? 0) * this.sprocketR;
     const d = this.dummy;
     const R = this.sprocketR + 1;
     const arc = Math.PI * R;
     const loop = 2 * CHAIN_RUN + arc;
+    // The links spread evenly round the open loop, so none overlaps another where the loop's ends meet.
+    const spacing = loop / this.chainLinks;
     for (let k = 0; k < this.chainLinks; k++) {
-      let s = (k * this.chainPitch + travel) % loop;
+      let s = (k * spacing + travel) % loop;
       if (s < 0) s += loop;
       if (s < CHAIN_RUN) {
         // Top run: from the rear toward the sprocket (a forward-turning sprocket pulls the top run forward).
@@ -417,7 +426,7 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
     }
     this.chain.instanceMatrix.needsUpdate = true;
     this.setGlow(this.gearMaterial, frame.path === null ? 0 : frame.glow);
-    for (const [speed, material] of this.pairMaterials) this.setGlow(material, speed === frame.path ? frame.glow : 0);
+    for (let i = 0; i < this.pairList.length; i++) this.setGlow(this.pairList[i]!, this.pairNames[i] === frame.path ? frame.glow : 0);
   }
 
   /** Centre distance, mm (for the page's scale). */
