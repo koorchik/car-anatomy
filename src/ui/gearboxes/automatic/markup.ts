@@ -11,11 +11,18 @@ import { SLOW_RPM_DEFAULT, SVG_SOUND_ON } from '../markup.ts';
 export const titleHtml = (): string => `<div class="gbx-title" id="gba-title-block">
     <h1 id="gba-title"></h1>
     <p class="gbx-sub" id="gba-sub"></p>
-    <p class="gbx-mode"><b>${t('На столі')}</b> <span>${t('двигун крутить вхідний вал, вихід вільний')}</span></p>
+    <div class="gbx-mode-row">
+      <div class="segmented gbx-modes" role="group" aria-label="${t('Режим')}" id="gba-modes">
+        <button type="button" data-mode="table" aria-pressed="true">${t('На столі')}</button>
+        <button type="button" data-mode="drive" aria-pressed="false">${t('В авто')}</button>
+      </div>
+      <p class="gbx-mode" id="gba-mode-text">${t('двигун крутить вхідний вал, вихід вільний')}</p>
+    </div>
     <div class="gbx-title-row">
       <button class="btn" id="gba-levers-toggle" type="button" aria-controls="results-panel">${t('Номограма')}</button>
       <button class="btn" id="gba-demo-open" type="button">${t('Демонстрація')}<span class="gbx-long">: ${t('матриця 8HP')}</span></button>
       <button class="btn" id="gba-lab-open" type="button">${t('Лабораторія')}<span class="gbx-long">: ${t('гідротрансформатор')}</span></button>
+      <button class="btn" id="gba-shift-open" type="button">${t('Якість перемикання')}</button>
     </div>
   </div>`;
 
@@ -82,16 +89,36 @@ export const dashHtml = (elements: readonly string[]): string => `<section class
       </div>
     </section>
     <section class="tacho-wrap gbx-tacho" id="gba-tacho"></section>
-    <section class="pedal-col gbx-pedal" id="gba-pedal-col">${pedalHtml()}</section>
+    <section class="gbx-speedo" id="gba-speedo" hidden>
+      <p class="gbx-kmh"><b id="gba-kmh">0</b> <span>${t('км/год')}</span></p>
+      <p class="gbx-gear-now" aria-live="polite"><span>${t('Селектор')}</span> <b id="gba-gear-now">P</b></p>
+    </section>
+    <section class="pedal-col gbx-pedal" id="gba-pedal-col">${pedalHtml()}
+      <div class="pedal gbx-brake" id="gba-brake" role="slider" tabindex="0" aria-label="${t('Педаль гальма')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <div class="pedal-fill" id="gba-brake-fill"></div>
+        <div class="pedal-text">${t('Гальма')}<small>B</small></div>
+      </div>
+    </section>
     <section class="gbx-gears-col gba-gears-col">
       <h4>${t('Передача')} <span id="gba-gear-text"></span></h4>
       <div class="gba-gears" role="group" aria-label="${t('Передача')}" id="gba-gears"></div>
+      <div class="gba-selector" role="group" aria-label="${t('Селектор')}" id="gba-selector" hidden>
+        ${['P', 'R', 'N', 'D', 'M'].map((p) => `<button type="button" data-selector="${p}" aria-pressed="false">${p}</button>`).join('')}
+        <button type="button" data-tap="down" aria-label="${t('Передача нижче')}" title="${t('Передача нижче')}">−</button>
+        <button type="button" data-tap="up" aria-label="${t('Передача вище')}" title="${t('Передача вище')}">+</button>
+      </div>
       <div class="gba-elements" role="group" aria-label="${t('Муфти й гальма')}" id="gba-elements">
         ${elements.map((id, i) => `<button type="button" data-element="${id}" aria-pressed="false" style="--el:${elementColor(id, i)}">${id}</button>`).join('')}
       </div>
-      <dl class="gbx-shafts">
+      <dl class="gbx-shafts" id="gba-shaft-figures">
         <div><dt>${t('Вхідний вал')}</dt><dd id="gba-input-rpm"></dd></div>
         <div><dt>${t('Вихідний вал')}</dt><dd id="gba-output-rpm"></dd></div>
       </dl>
+      <dl class="gbx-shafts" id="gba-car-figures" hidden>
+        <div><dt>${t('Швидкість')}</dt><dd id="gba-car-speed"></dd></div>
+        <div><dt>${t('Перемикання')}</dt><dd id="gba-car-shift"></dd></div>
+        <div><dt>${t('Муфта блокування')}</dt><dd id="gba-car-lockup"></dd></div>
+      </dl>
+      <p class="gbx-hint" id="gba-hint" aria-live="polite" hidden></p>
       <p class="gbx-gear-note" id="gba-note"></p>
     </section>`;

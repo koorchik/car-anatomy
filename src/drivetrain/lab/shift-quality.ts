@@ -127,6 +127,9 @@ export interface ShiftLabRun {
   to: string;
   ratioFrom: number;
   ratioTo: number;
+  /** The elements that open and close, by id. */
+  offElement: string;
+  onElement: string;
   /** Spans of the phases, s; null when the run has none. */
   torquePhase: [number, number] | null;
   inertiaPhase: [number, number] | null;
@@ -258,7 +261,7 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
   const f32 = () => new Float32Array(frames);
   const run: ShiftLabRun = {
     id: which.id, frameS: SHIFT_LAB_FRAME_S, frames, durationS: SHIFT_LAB.durationS, from: first.name, to: second.name,
-    ratioFrom: first.ratio, ratioTo: second.ratio, torquePhase: null, inertiaPhase: null, requestS: SHIFT_LAB.shiftAtS, endS: Number.NaN,
+    ratioFrom: first.ratio, ratioTo: second.ratio, offElement: core.elements.ids[swapOff]!, onElement: core.elements.ids[swapOn]!, torquePhase: null, inertiaPhase: null, requestS: SHIFT_LAB.shiftAtS, endS: Number.NaN,
     outputNm: f32(), jerk: f32(), slipRpm: f32(), engineRpm: f32(), oldSyncRpm: f32(), newSyncRpm: f32(), engineNm: f32(),
     offNm: f32(), onNm: f32(), offClamp: f32(), onClamp: f32(),
     figures: { accel: 0, jerk: 0, dipNm: 0, timeS: 0, heatKJ: 0, flareRpm: 0, torqueEndNm: Number.NaN, beyondNm: 0 },
