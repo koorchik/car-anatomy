@@ -92,8 +92,15 @@ describe('demonstration 6', () => {
     const model = new AxleModel(car, drive, { quality: 'low' });
     const angles: RigAngles = rig.angles();
     model.update({ angles, device: 'open', grounds: ['dry', 'dry'], glow: [0, 0] });
-    const drawn = (angles.sides[0] - angles.sides[1]) / 2;
-    expect(Math.abs(drawn)).toBeGreaterThan(0.5);
+    const half = (angles.sides[0] - angles.sides[1]) / 2;
+    expect(Math.abs(half)).toBeGreaterThan(0.5);
+    // Each spider as drawn turns on its pin by half the side gears' difference times the teeth ratio, and a moment
+    // later it has turned on.
+    const before = model.spiderAngles();
+    for (const a of before) expect(Math.abs(unwrap(a - half * SIDE_TO_SPIDER))).toBeLessThan(1e-9);
+    rig.advance(0.2);
+    model.update({ angles: rig.angles(), device: 'open', grounds: ['dry', 'dry'], glow: [0, 0] });
+    model.spiderAngles().forEach((a, k) => expect(Math.abs(unwrap(a - before[k]!))).toBeGreaterThan(0.05));
     model.dispose();
   });
 
@@ -143,7 +150,7 @@ describe('demonstration 17 as drawn', () => {
   const bench = new CardanBenchModel();
   const samples = Array.from({ length: 360 }, (_, i) => (i * TAU) / 360);
   /** The output shaft's drawn angle minus the input's, over a turn. */
-  function lag(mode: 'single' | 'double', beta: number): number[] {
+  function lag(mode: 'single' | 'double' | 'double-90', beta: number): number[] {
     return samples.map((theta) => {
       bench.update({ theta, beta, mode });
       const a = bench.shaftAngles();
@@ -170,6 +177,19 @@ describe('demonstration 17 as drawn', () => {
   it('a second joint at 30° in phase: the output as drawn keeps the input\'s angle exactly', () => {
     const l = lag('double', 30 * DEG);
     for (const v of l) expect(Math.abs(unwrap(v - l[0]!))).toBeLessThan(1e-9);
+    expect(bench.intermediatePhase()).toBe(0);
+  });
+
+  it('the yokes at 90°: drawn so, and the output as drawn then swings about twice one joint\'s', () => {
+    const one = lag('single', 30 * DEG);
+    const ninety = lag('double-90', 30 * DEG);
+    expect(bench.intermediatePhase()).toBeCloseTo(Math.PI / 2, 12);
+    const swing = (l: number[]) => {
+      const mean = Math.atan2(l.reduce((s, v) => s + Math.sin(v), 0), l.reduce((s, v) => s + Math.cos(v), 0));
+      return Math.max(...l.map((v) => unwrap(v - mean))) - Math.min(...l.map((v) => unwrap(v - mean)));
+    };
+    expect(swing(ninety) / swing(one)).toBeGreaterThan(1.8);
+    expect(swing(ninety) / swing(one)).toBeLessThan(2.2);
   });
 
   it('has five steps over the bench and the real propshaft, the last one with the E30\'s joint angles from the scene', () => {

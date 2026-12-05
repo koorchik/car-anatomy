@@ -24,6 +24,11 @@ export interface BenchFrame {
   mode: BenchMode;
 }
 
+/** Disposes the geometry of every mesh under `root` (none of the bench's comes from the shared cache). */
+function disposeGeometry(root: THREE.Object3D): void {
+  root.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+}
+
 /** Lengths as drawn, mm. */
 const INPUT = 420;
 const MIDDLE = 380;
@@ -42,15 +47,27 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
   private readonly steel: THREE.MeshStandardMaterial;
   private readonly dark: THREE.MeshStandardMaterial;
   private readonly mark: THREE.MeshStandardMaterial;
+  private readonly bellGlass: THREE.MeshStandardMaterial;
   private built: { mode: BenchMode; beta: number } | null = null;
   /** The output's mean angle minus the input's: where the even needle stands. */
   private offset = 0;
+  /** The intermediate shaft's second yoke as drawn, when there are two joints. */
+  private backYoke: THREE.Mesh | null = null;
+  /** The shafts' axes as laid out (bench frame), and scratch for the crosses and the balls: update allocates nothing. */
+  private axes: Vec3[] = [];
+  private readonly vx = new THREE.Vector3();
+  private readonly vy = new THREE.Vector3();
+  private readonly vz = new THREE.Vector3();
+  private readonly basis = new THREE.Matrix4();
+  private readonly ballNormal = new THREE.Vector3();
+  private readonly ballStart = new THREE.Vector3();
 
   constructor() {
     super();
     this.steel = this.own(new THREE.MeshStandardMaterial({ color: '#a9adb1', metalness: 1, roughness: 0.32 }));
     this.dark = this.own(new THREE.MeshStandardMaterial({ color: '#5d6268', metalness: 0.9, roughness: 0.4 }));
     this.mark = this.own(new THREE.MeshStandardMaterial({ color: '#f2c14e', metalness: 0.2, roughness: 0.6 }));
+    this.bellGlass = this.glass('#c8c2b6', 0.06, 0.5);
     // The bench frame in the scene: bench z → scene X, bench x → scene Y, bench y → scene Z; lifted off the floor.
     this.mounted.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
     this.mounted.position.set(-2.5, 2.2, 0);
@@ -63,15 +80,21 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
 
   /** Lays the shafts out again for a mode and a bend. */
   private build(mode: BenchMode, beta: number): void {
-    for (const g of [...this.shafts, ...this.crosses]) g.removeFromParent();
+    // The old layout's geometry is this model's own: the β slider rebuilds many times a second, so it goes back now.
+    // The dial is kept (it moves to the new output), the materials are shared.
+    this.dial.removeFromParent();
+    for (const g of [...this.shafts.map((s) => s.parent!), ...this.crosses, this.cv]) {
+      g.removeFromParent();
+      disposeGeometry(g);
+    }
     this.shafts.length = 0;
     this.crosses.length = 0;
-    this.cv.removeFromParent();
+    this.backYoke = null;
     this.cv.clear();
     this.balls.clear();
-    this.dial.removeFromParent();
     const joints = mode === 'single' || mode === 'cv' ? 1 : 2;
     const axes = benchAxes(beta, joints);
+    this.axes = axes;
     const refs = axes.map((a) => across(a, [1, 0, 0]));
     const starts: Vec3[] = [[0, 0, -INPUT * MM], [0, 0, 0]];
     const lengths = [INPUT, joints === 1 ? OUTPUT : MIDDLE, OUTPUT];
@@ -91,7 +114,13 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
       spin.add(markMesh);
       if (mode !== 'cv') {
         if (k > 0) spin.add(this.yoke(0, -1));
-        if (k < axes.length - 1) spin.add(this.yoke(len, 1));
+        if (k < axes.length - 1) {
+          // The intermediate shaft's second yoke turned by 90° in that mode, as the kinematics has it (jointChain).
+          const back = this.yoke(len, 1);
+          if (k === 1 && mode === 'double-90') back.rotation.z = Math.PI / 2;
+          if (k === 1) this.backYoke = back;
+          spin.add(back);
+        }
       }
       this.mounted.add(frame);
       this.shafts.push(spin);
@@ -124,8 +153,7 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
     } else {
       // The bell on the output, the inner race on the input, six balls in the plane that halves the bend.
       const bell = tag(new THREE.Mesh(lathe([[0, -6], [44, -6], [48, 20], [40, 46], [20, 52], [20, 80]], 32), this.steel), 'gbx-bench-cv');
-      const glassBell = this.glass('#c8c2b6', 0.06, 0.5);
-      bell.material = glassBell;
+      bell.material = this.bellGlass;
       const holder = new THREE.Group();
       const z = new THREE.Vector3(...axes[1]!);
       holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), z.clone().negate());
@@ -172,6 +200,11 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
     return tag(new THREE.Mesh(merge(parts), this.steel), 'gbx-bench-ujoint');
   }
 
+  /** How far the intermediate shaft's second yoke is turned from its first as drawn, rad; null with one joint. */
+  intermediatePhase(): number | null {
+    return this.backYoke ? this.backYoke.rotation.z : null;
+  }
+
   /** Each shaft's angle about its own axis as drawn, input first, rad: what the visitor sees turn. */
   shaftAngles(): number[] {
     return this.shafts.map((s) => s.rotation.z);
@@ -183,26 +216,26 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
     if (mode === 'cv') {
       // Both shafts turn alike; the balls ride round the plane that halves the bend.
       for (const s of this.shafts) s.rotation.z = theta;
-      const axes = benchAxes(beta, 1);
-      const n = new THREE.Vector3(axes[0]![0] + axes[1]![0], 0, axes[0]![2] + axes[1]![2]).normalize();
-      const start = new THREE.Vector3(1, 0, 0).sub(n.clone().multiplyScalar(n.x)).normalize();
-      this.balls.children.forEach((b, k) => {
-        b.position.copy(start).applyAxisAngle(n, theta + (k * Math.PI) / 3).multiplyScalar(34 * MM);
-      });
+      const axes = this.axes;
+      const n = this.ballNormal.set(axes[0]![0] + axes[1]![0], 0, axes[0]![2] + axes[1]![2]).normalize();
+      const start = this.ballStart.set(1, 0, 0).addScaledVector(n, -n.x).normalize();
+      const balls = this.balls.children;
+      for (let k = 0; k < balls.length; k++) balls[k]!.position.copy(start).applyAxisAngle(n, theta + (k * Math.PI) / 3).multiplyScalar(34 * MM);
       this.needle.rotation.z = theta;
       this.ghost.rotation.z = theta;
       return;
     }
     const joints = mode === 'single' ? 1 : 2;
     const pose = benchPose(beta, joints, mode === 'double-90' ? Math.PI / 2 : 0, theta);
-    pose.angles.forEach((a, k) => (this.shafts[k]!.rotation.z = a));
-    const axes = benchAxes(beta, joints);
+    for (let k = 0; k < pose.angles.length; k++) this.shafts[k]!.rotation.z = pose.angles[k]!;
+    const axes = this.axes;
     for (let j = 0; j < joints; j++) {
       // A cross's arms: along the yoke in front (shaft j's pins, turned by the phase on the intermediate) and the one behind.
       const front = j === 1 && mode === 'double-90' ? rotate(pose.pins[1]!, axes[1]!, Math.PI / 2) : pose.pins[j]!;
-      const x = new THREE.Vector3(...front);
-      const y = new THREE.Vector3(...pose.pins[j + 1]!);
-      this.crosses[j]!.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
+      const x = this.vx.set(front[0], front[1], front[2]);
+      const behind = pose.pins[j + 1]!;
+      const y = this.vy.set(behind[0], behind[1], behind[2]);
+      this.crosses[j]!.quaternion.setFromRotationMatrix(this.basis.makeBasis(x, y, this.vz.crossVectors(x, y)));
     }
     this.needle.rotation.z = pose.angles[joints]!;
     // The even needle keeps the output's mean lead over the input (a quarter turn per joint).

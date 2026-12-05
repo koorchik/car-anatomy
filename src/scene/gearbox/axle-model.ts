@@ -101,6 +101,11 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
   private readonly tyreR: number;
   private device: DiffDevice | null = null;
   private readonly grounds: [WheelGround | null, WheelGround | null] = [null, null];
+  /** Scratch for the crosses' poses: update allocates no THREE objects. */
+  private readonly vx = new THREE.Vector3();
+  private readonly vy = new THREE.Vector3();
+  private readonly vz = new THREE.Vector3();
+  private readonly basis = new THREE.Matrix4();
 
   constructor(car: CarRecord, drive: DriveCar, options: AxleModelOptions = {}) {
     super();
@@ -138,9 +143,9 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     return new THREE.Vector3(-p[1] * M, p[2] * M, -(p[0] - this.axleX) * M);
   }
 
-  /** A direction of the car's frame in the scene. */
-  private dir(v: Vec3): THREE.Vector3 {
-    return new THREE.Vector3(-v[1], v[2], -v[0]).normalize();
+  /** A direction of the car's frame in the scene, into `out` when given. */
+  private dir(v: Vec3, out = new THREE.Vector3()): THREE.Vector3 {
+    return out.set(-v[1], v[2], -v[0]).normalize();
   }
 
   /** A group at `origin` whose local Z runs along `axis` and local X along `ref` (car frame). */
@@ -543,6 +548,11 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     return this.shafts.map((s) => s.rotation.z);
   }
 
+  /** Each spider gear's angle on its pin as drawn, relative to the case, rad. */
+  spiderAngles(): number[] {
+    return this.spiders.map((s) => s.rotation.z);
+  }
+
   update(frame: AxleFrame): void {
     const a = frame.angles;
     if (frame.device !== this.device) {
@@ -554,12 +564,12 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     this.flangeSpin.rotation.z = wrap(a.propFront);
     const pose = propshaftPose(this.layout, wrap(a.pinion));
     for (let k = 0; k < 3; k++) this.shafts[k]!.rotation.z = pose.angles[k]!;
-    pose.crosses.forEach(([p, q], k) => {
-      const x = this.dir(p);
-      const y = this.dir(q);
-      const z = new THREE.Vector3().crossVectors(x, y);
-      this.crosses[k]!.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-    });
+    for (let k = 0; k < 2; k++) {
+      const [p, q] = pose.crosses[k]!;
+      const x = this.dir(p, this.vx);
+      const y = this.dir(q, this.vy);
+      this.crosses[k]!.quaternion.setFromRotationMatrix(this.basis.makeBasis(x, y, this.vz.crossVectors(x, y)));
+    }
     // The case and everything on it turn about −X when the car goes forward.
     this.caseSpin.rotation.x = -wrap(a.diffCase);
     this.sideSpins[0].rotation.x = -wrap(a.sides[0]);
