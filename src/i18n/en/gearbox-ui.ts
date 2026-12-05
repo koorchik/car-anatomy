@@ -274,7 +274,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Нитка змотується з основного кола, і її кінець малює евольвенту.': 'The string unwinds from the base circle, and its end draws the involute.',
   'Зубці двох шестерень торкаються лише на спільній дотичній до їхніх основних кіл. Це лінія зачеплення: точка контакту біжить нею від вершини зубця колеса до вершини зубця шестірні. Поки одна пара не вийшла, наступна вже має ввійти, тож у контакті то одна, то дві пари.':
     'The teeth of two gears touch only on the common tangent of their base circles. That is the line of action: the contact point runs along it from the tip of the wheel\'s tooth to the tip of the pinion\'s. Before one pair leaves, the next must already have come in, so one pair or two are in contact.',
-  'Середня кількість пар у контакті — коефіцієнт перекриття. У прямозубої пари він зазвичай від 1,3 до 1,8. Косий зубець заходить у зачеплення поступово, від одного торця до другого, і на всій ширині вінця пар у контакті більше: ε_γ = ε_α + ε_β. Тому косозубі пари тихіші.':
-    'The average number of pairs in contact is the contact ratio. On a spur pair it is usually 1.3 to 1.8. A helical tooth comes into mesh gradually, from one face to the other, and across the face width more pairs are in contact: ε_γ = ε_α + ε_β. That is why helical pairs are quieter.',
+  'Середня кількість пар у контакті — коефіцієнт перекриття. У прямозубої пари він зазвичай від 1,3 до 1,7. Косий зубець заходить у зачеплення поступово, від одного торця до другого, і на всій ширині вінця пар у контакті більше: ε_γ = ε_α + ε_β. Тому косозубі пари тихіші.':
+    'The average number of pairs in contact is the contact ratio. On a spur pair it is usually 1.3 to 1.7. A helical tooth comes into mesh gradually, from one face to the other, and across the face width more pairs are in contact: ε_γ = ε_α + ε_β. That is why helical pairs are quieter.',
   'Відкрити лабораторію зубця': 'Open the tooth lab',
 };
