@@ -14,7 +14,7 @@ import { PistonEngineModel } from '../../scene/piston-engine.ts';
 import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import type { PanelSizes, Route, Section, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
 import { CataloguePage } from './catalogue-page.ts';
@@ -24,9 +24,11 @@ import type { DesignerHost } from './designer-host.ts';
 import { $ } from './dom.ts';
 import { EngineFeatures } from './features.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from './keys.ts';
-import { afterDashHtml, badgeHtml, dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, slowToolHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
+import { afterDashHtml, badgeHtml, dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, slowToolHtml, systemsReadoutHtml, toolsHtml } from './markup.ts';
 import { enginesPage, type EnginesPage } from './routes.ts';
+import { EngineSettings, type SettingsState } from './settings.ts';
 import { SumpMode } from './sump-host.ts';
+import { engineModes } from './title.ts';
 import './engines.css';
 
 /** No cylinder resting, shared so that the frame does not make a new list each time. */
@@ -34,6 +36,11 @@ const NONE_RESTING: number[] = [];
 
 /** The classes on <body> with which the engine pages and features style the shared skeleton. */
 const BODY_CLASSES = ['sump-mode', 'designer-mode', 'dyno-mode', 'forces-on'];
+
+const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** Which page of the section the panels and the TitleBlock are laid out for now. */
+type ShownPage = 'catalogue' | 'designer' | 'sump';
 
 export class EnginesSection implements Section {
   readonly id = 'engines' as const;
@@ -45,6 +52,10 @@ export class EnginesSection implements Section {
   dash!: EngineDash;
   features!: EngineFeatures;
   catalogue!: CataloguePage;
+  /** The right panel's tab 'Setup' on a catalogue page. */
+  settings!: EngineSettings;
+  /** The section's live cards over the stage: the designer's breakdown and wear, the systems' readout. */
+  cards!: { wreck: StatusCard; strain: StatusCard; systems: StatusCard };
   /** Null until the designer's code has loaded. */
   designer: DesignerHost | null = null;
   sump!: SumpMode;
@@ -66,6 +77,17 @@ export class EnginesSection implements Section {
   private leftBodyClasses: string[] = [];
   /** The panel's heading and the document's title as this section left them. */
   private leftTitles = { panel: '', document: '' };
+  /** The page's name and the line under it, for the shell's TitleBlock (publishTitle). */
+  private heading: { title: string; sub: string } | null = null;
+  /** The page the panels' frame was last set for. */
+  private framed: ShownPage | null = null;
+  /**
+   * Set on the first enter: the shell's panels follow the section it shows, which is still the one before while this
+   * one mounts, so the frame waits for it.
+   */
+  private entered = false;
+  /** What the tab 'Setup' follows, reused every frame. */
+  private readonly settingsState: SettingsState = { layer: (id) => this.features.systems.isOn(id), forces: false, shake: false };
   /** Reused every frame: the systems step allocates nothing. */
   private readonly systemsFrame: SystemsFrame = { theta: 0, advance: 0, rpm: 0, load: 0, throttle: 0, boost: 0, running: false, cranking: false, fuelCut: true, live: false, dt: 0, timeScale: 1 };
   /** Valve events and firing cylinders for the systems layers, written in place each frame. */
@@ -84,12 +106,15 @@ export class EnginesSection implements Section {
     registerParts(PARTS);
     const { slots } = ctx;
     slots.backdrop.add(badgeHtml());
-    slots.title.add(titleHtml());
+    // The page's name, neighbours, variants and modes are the shell's TitleBlock (publishTitle).
     // The shell's tool row: the slow mode's revs go beside the speeds; 'Take apart' is its slider, the layers and the
     // vibrations go after it.
     ctx.tools.addSpeed(slowToolHtml());
     ctx.tools.add(toolsHtml());
-    slots.status.add(statusHtml());
+    // The status cards stand in the shell's column over the stage, in this order.
+    this.cards = { wreck: ctx.status.card('wreck'), strain: ctx.status.card('strain'), systems: ctx.status.card('systems') };
+    this.cards.systems.set({ title: t('Системи') });
+    this.cards.systems.el.insertAdjacentHTML('beforeend', systemsReadoutHtml());
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -97,6 +122,15 @@ export class EnginesSection implements Section {
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.catalogue = new CataloguePage(this);
+    this.settings = new EngineSettings($('engine-settings'), {
+      layer: (id) => this.features.systems.toggle(id),
+      forces: (on) => this.features.setForces(on),
+      shake: (on) => {
+        const box = $<HTMLInputElement>('shake');
+        box.checked = on;
+        box.dispatchEvent(new Event('change'));
+      },
+    });
     this.engine = this.catalogue.resolveEngine();
     this.drive = ctx.audio.drive(this.engine);
     this.dash = new EngineDash(this);
@@ -108,10 +142,70 @@ export class EnginesSection implements Section {
   }
 
   enter(route: Route, from: Route | null): void {
+    this.entered = true;
     if (this.away) this.resume();
     if (from === null || this.page() !== 'catalogue' || this.onDesigner || this.sump.on) this.applyRoute();
     else this.catalogue.enter();
     this.features.fromRoute(route);
+    this.publishTitle();
+  }
+
+  /** The page shown now, which may still be the one before while the next one's code loads. */
+  private shownPage(): ShownPage {
+    return this.sump.on ? 'sump' : this.onDesigner ? 'designer' : 'catalogue';
+  }
+
+  /**
+   * A catalogue page has the shared frame: 'About the engine' and 'Setup' in the right panel (panels.ts). The designer
+   * stands on a frame of its own (DesignerHost.regions), the oil page on none for now; neither shows the catalogue's
+   * article or setup.
+   */
+  private syncPanel(): void {
+    const page = this.shownPage();
+    if (!this.entered || page === this.framed) return;
+    this.framed = page;
+    const { panels, slots } = this.ctx;
+    if (page === 'catalogue') {
+      // Both tabs' bodies first: the frame then hides the one not chosen.
+      $('article').hidden = false;
+      this.settings.root.hidden = false;
+      slots.panelTitle.textContent = t('Про двигун');
+      panels.frame({ kind: 'catalogue', settings: true });
+    } else {
+      // Out of the catalogue's frame first: it shows again the body its tabs hid. The designer's frame is already set.
+      if (page === 'sump') panels.frame(null);
+      $('article').hidden = true;
+      this.settings.root.hidden = true;
+    }
+  }
+
+  /** The page's name and the line under it: the catalogue's engine, the design, the oil page's engine and car. */
+  setHeading(title: string, sub: string): void {
+    this.heading = { title, sub };
+    this.publishTitle();
+  }
+
+  /**
+   * What the page says of itself in the shell's TitleBlock: its name and line, and on a catalogue page the modes
+   * 'Overview / On the dyno'. The designer names itself (DesignerHost.syncHeading: the design, its modes). The panels'
+   * frame follows the page first: the TitleBlock redrawn under a stale frame would name the panel after the catalogue
+   * on the designer (the shell names a framed panel on every redraw).
+   */
+  publishTitle(): void {
+    if (this.away) return;
+    this.syncPanel();
+    const page = this.shownPage();
+    if (page === 'designer') {
+      this.designer?.syncHeading();
+      return;
+    }
+    if (!this.heading) return;
+    const { title, sub } = this.heading;
+    const route = this.ctx.router.current;
+    const dyno = this.features.dynoShown;
+    const state: Parameters<SectionContext['title']['set']>[0] = { title, sub: esc(sub) };
+    if (page === 'catalogue' && enginesPage(route) === 'catalogue') state.modes = engineModes(route, dyno);
+    this.ctx.title.set(state);
   }
 
   /** The page the address opens now. Read afresh, because leaving a page may rewrite the address in place. */
@@ -195,7 +289,6 @@ export class EnginesSection implements Section {
       this.sump.page?.resize();
       this.sump.placeSummary();
     }
-    this.catalogue.fitVariants();
   }
 
   time(): TimeCapabilities {
@@ -264,7 +357,7 @@ export class EnginesSection implements Section {
     }
     this.demoMode = false;
     this.starting = true;
-    $('wreck').hidden = true;
+    this.cards.wreck.show(false);
     if (this.onDesigner && this.designer?.page.isBroken) this.designer.page.repair();
     ignition.show(true);
     await this.drive.ensureAudio();
@@ -300,7 +393,9 @@ export class EnginesSection implements Section {
     if (this.page() === 'designer' && !this.designerHost()) {
       DESIGNER.load().then(
         () => {
-          if (!this.away && this.page() === 'designer') this.applyRoute();
+          if (this.away || this.page() !== 'designer') return;
+          this.applyRoute();
+          this.publishTitle();
         },
         (error: unknown) => console.error(error),
       );
@@ -327,19 +422,17 @@ export class EnginesSection implements Section {
       this.onDesigner = on;
       document.body.classList.toggle('designer-mode', on);
       stage.fitScale = on ? 0.82 : 0.68;
-      $('article').hidden = on;
       $('designer-host').hidden = !on;
       $('results-panel').hidden = !on;
-      for (const id of ['prev', 'next', 'to-designer']) $(id).hidden = on;
-      if (on) $('variants').hidden = true;
       $('health').hidden = !on;
-      $('strain').hidden = true;
-      $('to-catalog').hidden = !on;
-      $('wreck').hidden = true;
+      this.cards.strain.show(false);
+      this.cards.wreck.show(false);
       if (on) {
         panels.setOpen('right', !small);
         panels.setOpen('left', !small);
         designer?.regions(true);
+        // The designer's frame shows again the catalogue's bodies its tabs hid: they go now, not at the next title.
+        this.syncPanel();
       } else {
         designer?.page.leave();
         designer?.regions(false);
@@ -411,6 +504,12 @@ export class EnginesSection implements Section {
 
   frame(dt: number): void {
     this.dash.pedal.frame(dt);
+    if (this.settings.shown) {
+      const state = this.settingsState;
+      state.forces = this.features.forcesOn;
+      state.shake = this.shake > 1;
+      this.settings.sync(state);
+    }
     const { stage, time } = this.ctx;
     const frozen = time.frozen;
     const drive = this.drive;

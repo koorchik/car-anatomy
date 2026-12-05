@@ -24,6 +24,16 @@ export interface SystemsHost {
   markers?(markers: CycleMarkers | null): void;
   /** After a layer was switched on or off, so the address can say which are on. */
   switched?(): void;
+  /**
+   * Shows or hides the readout, for a page that holds it in a card of its own (a status card). Left out, the readout
+   * element itself is shown and hidden.
+   */
+  showReadout?(on: boolean): void;
+  /**
+   * Puts the announcements' live region where it stays rendered, for a page whose readout card can hide while the
+   * layers still announce (the oil page hides the card but not the oil's warnings). Left out, it follows the readout.
+   */
+  placeLive?(live: HTMLElement): void;
 }
 
 /** Layers in the order of their keys, 4 to 7. */
@@ -88,6 +98,8 @@ export class SystemsView {
   private pendingAnnounce = '';
   private pendingSince = 0;
   private readonly reducedMotion: boolean;
+  /** Whether the readout is in sight: a layer is on and shows. */
+  private readoutShown = false;
 
   constructor(tool: HTMLElement, readout: HTMLElement, host: SystemsHost) {
     this.tool = tool;
@@ -123,10 +135,10 @@ export class SystemsView {
     readout.append(warm);
     this.live = el('div', 'visually-hidden');
     this.live.setAttribute('aria-live', 'polite');
-    readout.after(this.live);
-    // Where the row of view options has no room for the switches, they move to the top right of the stage with the
-    // card under them, so the row keeps to one line. Whatever the row takes, the card, the first-visit hint and the
-    // scale bar stay above it.
+    if (host.placeLive) host.placeLive(this.live);
+    else readout.after(this.live);
+    // Where the row of view options has no room for the switches, they move to the top right of the stage, so the row
+    // keeps to one line. Whatever the row takes, the first-visit hint and the scale bar stay above it.
     // The shell's tool row, whose groups dissolve into it on a desktop (tool-row.ts): the switches stand among its items.
     const row = tool.closest<HTMLElement>('.view-tools') ?? tool.parentElement;
     if (row && typeof ResizeObserver !== 'undefined') {
@@ -141,18 +153,13 @@ export class SystemsView {
         const room = parseFloat(style.maxWidth) - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderLeftWidth) || 0) - (parseFloat(style.borderRightWidth) || 0);
         const aside = !phone?.matches && needed > room;
         tool.classList.toggle('aside', aside);
-        readout.classList.toggle('aside', aside);
         // The row's own --dash-h: the dyno sets a taller one on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
         root.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
-        // The card's height at the bottom right, so what else sits there (the valve gear's labels) goes above it.
-        const below = !aside && !phone?.matches && !readout.hidden && readout.offsetParent !== null;
-        root.style.setProperty('--systems-readout-h', below ? `${readout.offsetHeight + 6}px` : '0px');
       };
       const observer = new ResizeObserver(place);
       observer.observe(row);
       observer.observe(root);
-      observer.observe(readout);
       // Hidden while another section is shown, the switches measure nothing; they place themselves again on coming back.
       observer.observe(tool);
     }
@@ -283,7 +290,9 @@ export class SystemsView {
     this.tool.classList.toggle('dimmed', !showing);
     this.tool.title = showing ? '' : t('Шари систем видно в рентгені');
     this.tool.querySelectorAll<HTMLButtonElement>('button[data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(this.on.has(b.dataset.layer as LayerId))));
-    this.readout.hidden = !showing || this.on.size === 0;
+    this.readoutShown = showing && this.on.size > 0;
+    if (this.host.showReadout) this.host.showReadout(this.readoutShown);
+    else this.readout.hidden = !this.readoutShown;
     // With three or four layers the card keeps to one line each, so it doesn't cover the engine.
     this.readout.classList.toggle('compact', this.on.size > 2);
     for (const [id, section] of this.sections) section.root.hidden = !this.on.has(id);
@@ -332,7 +341,7 @@ export class SystemsView {
   frame(frame: SystemsFrame): void {
     const state = this.sim.step(frame);
     this.layers?.update(state, frame.theta, frame.dt, frame.hold);
-    if (this.readout.hidden) return;
+    if (!this.readoutShown) return;
     const now = performance.now();
     if (now - this.lastText < 200) return;
     this.lastText = now;

@@ -276,6 +276,13 @@ describe('keys of the site', () => {
     expect(new Set(named.map((s) => sceneEventLabel(s))).size, 'each event its own name but the restarts').toBe(named.length - 1);
   });
 
+  it('leaves ← → T [ ] D to the shell on the engine pages, which keep their own Space, ↑, S, M and 4–7', () => {
+    const keys = siteKeys();
+    const codes = keys.of('engines').flatMap((b) => b.codes);
+    for (const code of ['ArrowLeft', 'ArrowRight', 'KeyT', 'BracketLeft', 'BracketRight', 'KeyD']) expect(codes, code).not.toContain(code);
+    expect(codes).toEqual(expect.arrayContaining(['Space', 'ArrowUp', 'KeyS', 'KeyM', 'Digit4', 'Digit5', 'Digit6', 'Digit7']));
+  });
+
   it('gives one key one name in every context that binds it', () => {
     // Space is the gas where there is an engine and the scene's event where there is none (the plan's table of keys);
     // Esc goes back from a car's system.

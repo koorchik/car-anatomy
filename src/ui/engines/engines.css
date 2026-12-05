@@ -21,13 +21,6 @@
   pointer-events: none;
 }
 
-.engine-nav {
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-  pointer-events: auto;
-}
-
 .lead {
   font-size: 19px;
   line-height: 1.32;
@@ -467,16 +460,6 @@
 
   .firing-col {
     display: none !important;
-  }
-
-  .engine-nav {
-    margin-top: 6px;
-    max-width: calc(100vw - 24px);
-    overflow-x: auto;
-  }
-
-  .engine-nav > * {
-    flex: none;
   }
 
   .listen-select {
@@ -949,21 +932,6 @@
   stroke: var(--bone-dim);
 }
 
-.wreck {
-  position: absolute;
-  left: calc(var(--left-w) + (100vw - var(--left-w) - var(--panel-w)) / 2);
-  top: 34%;
-  transform: translateX(-50%);
-  z-index: 9;
-  max-width: min(420px, calc(100vw - 32px));
-  background: var(--ignition);
-  color: var(--ignition-ink);
-  font-weight: 600;
-  padding: 12px 16px;
-  border-radius: 4px;
-  text-align: center;
-}
-
 @media (max-width: 860px) {
 
   .designer-mode .engine-name p {
@@ -1323,21 +1291,6 @@
   padding: 0 6px;
 }
 
-.strain {
-  position: absolute;
-  left: calc(var(--left-w) + (100vw - var(--left-w) - var(--panel-w)) / 2);
-  top: calc(var(--top-h) + 64px);
-  transform: translateX(-50%);
-  z-index: 8;
-  background: rgba(14, 42, 51, 0.92);
-  border: 1px solid var(--ignition);
-  color: var(--bone);
-  border-radius: 3px;
-  padding: 3px 9px;
-  font-size: 13.5px;
-  white-space: nowrap;
-}
-
 .tacho-wear {
   fill: none;
   stroke: #b9702f;
@@ -1414,13 +1367,6 @@
   font-size: 20px;
 }
 
-.variant-own {
-  margin-top: 6px;
-  color: var(--bone);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* Engine systems layers in the X-ray: switches, readout card */
 .tool-systems.dimmed .systems-toggles {
   opacity: 0.5;
@@ -1439,9 +1385,8 @@
 }
 
 /*
- * Where the row of view options has no room for them (SystemsView), the switches and the card sit top right. The full
- * force card takes the top of that corner (--forces-card-h, BalancePanel), so they go under it, and the card stops
- * above the valve gear's labels.
+ * Where the row of view options has no room for them (SystemsView), the switches sit top right. The full force card
+ * takes the top of that corner (--forces-card-h, BalancePanel), so they go under it.
  */
 .tool-systems.aside {
   position: fixed;
@@ -1451,11 +1396,27 @@
   align-items: flex-end;
 }
 
-.systems-readout.aside {
-  bottom: auto;
-  top: calc(var(--top-h) + max(140px, var(--forces-card-h, 0px) + 80px));
-  /* Down to the valve gear's labels, however many rows they take, or to the scale bar. */
-  max-height: calc(100vh - var(--top-h) - var(--dash-h) - max(116px, var(--tools-h, 74px) + 42px) - max(var(--valve-state-h, 0px), 26px) - 8px - max(140px, var(--forces-card-h, 0px) + 80px));
+/*
+ * The status cards (the systems' readout, the designer's breakdown and wear) stand in the shell's column at the top
+ * right, under the full force card and under the systems' switches when those sit there too, and stop above the valve
+ * gear's labels or the scale bar. A phone keeps the shell's strip over the tool row.
+ */
+@media (min-width: 861px) {
+  /* --cards-top: where the column starts, which the systems' card measures its room from. */
+  body[data-section='engines'] .status-cards {
+    --cards-top: max(calc(var(--hint-bottom, 120px) + var(--s-3)), calc(var(--top-h) + var(--forces-card-h, 0px) + 18px));
+    top: var(--cards-top);
+    width: min(330px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+  }
+
+  body[data-section='engines']:has(.tool-systems.aside:not([data-section-away])) .status-cards {
+    --cards-top: calc(var(--top-h) + max(140px, var(--forces-card-h, 0px) + 80px));
+  }
+
+  body[data-section='engines'] .status-card[data-card='systems'] {
+    max-height: calc(100vh - var(--cards-top) - var(--dash-h) - max(116px, var(--tools-h, 74px) + 42px) - max(var(--valve-state-h, 0px), 26px) - 8px);
+    overflow-y: auto;
+  }
 }
 
 /* Below this width the switches keep only their pictures, so the view options stay on one row. */
@@ -1470,19 +1431,7 @@
 }
 
 .systems-readout {
-  position: absolute;
-  right: calc(var(--panel-w) + 18px);
-  /* Above the view options and the scale bar, however many rows the options take. */
-  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 42px);
-  z-index: 5;
-  /* Clear of the compact force card at the bottom left, down to a width the lines still fit in. */
-  width: min(330px, calc(100vw - var(--panel-w) - var(--left-w) - 36px), max(230px, calc(100vw - var(--stage-left, 0px) - var(--stage-right, 0px) - var(--forces-compact-w, 0px) - 48px)));
-  max-height: calc(100vh - var(--top-h) - var(--dash-h) - 300px);
-  overflow-y: auto;
-  padding: 8px 11px 9px;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: rgba(14, 42, 51, 0.88);
+  margin-top: var(--s-1);
   font-size: 13px;
   line-height: 1.35;
 }
@@ -1605,15 +1554,7 @@
 }
 
 @media (max-width: 860px) {
-  /* Under the list of engines, left of the scale bar. */
   .systems-readout {
-    left: 10px;
-    right: auto;
-    bottom: auto;
-    top: calc(var(--top-h) + 122px);
-    width: calc(100vw - 160px);
-    max-height: 30vh;
-    padding: 5px 8px;
     font-size: 12.5px;
   }
 
@@ -1657,9 +1598,6 @@
 /* Oil on track (#/sump): its own dash, panel and summary over the X-ray. */
 .sump-mode .dash,
 .sump-mode .view-tools,
-.sump-mode .engine-nav,
-.sump-mode .variant-list,
-.sump-mode .systems-readout,
 .sump-mode .hint,
 .sump-mode .parts-callout,
 .sump-mode .badge {
@@ -2413,8 +2351,8 @@ body.dyno-mode {
   position: absolute;
   z-index: 4;
   right: calc(var(--panel-w) + 18px);
-  /* Above the scale bar, clear of the view tools along the bottom, and above the systems card when it sits here. */
-  bottom: calc(var(--dash-h) + max(116px, var(--tools-h, 74px) + 42px + var(--systems-readout-h, 0px)));
+  /* Above the scale bar, clear of the view tools along the bottom. */
+  bottom: calc(var(--dash-h) + max(116px, var(--tools-h, 74px) + 42px));
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -2550,4 +2488,51 @@ body.dyno-mode {
 
 .forces-show {
   margin-top: 8px;
+}
+
+/* The right panel's tab 'Setup' on a catalogue page (settings.ts): the page's switches, one group under another. */
+.engine-settings .settings-group h3 {
+  margin: 0 0 var(--s-2);
+  font-size: 20px;
+}
+
+.settings-group + .settings-group {
+  margin-top: var(--s-5);
+}
+
+.settings-group .check {
+  display: flex;
+  min-height: 40px;
+  height: auto;
+}
+
+.settings-group .check kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 13px;
+  padding: 0 5px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  color: var(--bone-dim);
+}
+
+/* A phone has no keys to name. */
+@media (max-width: 860px) {
+  .settings-group .check kbd {
+    display: none;
+  }
+}
+
+.settings-dyno .btn {
+  min-height: 40px;
+}
+
+.engine-settings > .btn.link {
+  display: inline-block;
+  margin-top: var(--s-5);
+}
+
+/* The systems' readout inside its status card: the card gives the frame, the readout only its lines. */
+.status-card[data-card='systems'] .status-title {
+  margin-bottom: 0;
 }

@@ -59,3 +59,20 @@ describe('markup ids', () => {
     expect(repeated).toEqual([]);
   });
 });
+
+/**
+ * The sections whose pages have moved onto the shared regions (the plan of one layout, «Правила для всіх етапів», 4): the
+ * shell draws their name, neighbours, «Усі …», variants and modes, so their markup has none of its own. The list grows
+ * with each section's stage.
+ */
+const ON_REGIONS = ['engines'];
+
+/** The ids of a section's own navigation, as the pages drew it before the shared regions. */
+const OWN_NAVIGATION = ['prev', 'next', 'open-table', 'variants', 'to-designer', 'to-catalog', 'engine-title', 'engine-sub'];
+
+describe('a section on the shared regions', () => {
+  it.each(ON_REGIONS)('the %s section draws no navigation of its own', (section) => {
+    const own = [...idsOf(SECTIONS[section]!)].filter(([id, files]) => OWN_NAVIGATION.includes(id) && files.some((f) => !f.startsWith('src/shell/'))).map(([id, files]) => `${id}: ${files.join(', ')}`);
+    expect(own).toEqual([]);
+  });
+});

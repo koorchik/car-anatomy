@@ -13,9 +13,6 @@ import { designerTitle } from './designer-title.ts';
 import { $ } from './dom.ts';
 import type { EnginesSection } from './section.ts';
 
-/** The section's own name, line and buttons over the stage, which the shell's TitleBlock stands in for on this page. */
-const OWN_TITLE = ['#engine-title', '#engine-sub', '.engine-nav'];
-
 export { DesignerPage };
 
 export class DesignerHost {
@@ -60,9 +57,10 @@ export class DesignerHost {
         s.drive.stop();
         // A repaired engine must not start at the throttle that just killed it.
         s.dash.pedal.letGo();
-        $('wreck').textContent = this.page.wreckMessage;
-        $('wreck').hidden = false;
-        $('strain').hidden = true;
+        // A title, so the phone's collapsed strip names the breakdown instead of repeating its whole sentence.
+        s.cards.wreck.set({ title: t('Двигун зламався'), text: this.page.wreckMessage, tone: 'bad' });
+        s.cards.wreck.show(true);
+        s.cards.strain.show(false);
       },
       zones: (safe, failure, cut) => {
         this.lastZones = { safe, failure, cut };
@@ -74,13 +72,13 @@ export class DesignerHost {
         $('health-bar').classList.toggle('low', share < 0.35);
         $('health-value').textContent = `${percent}%`;
         $('health').setAttribute('aria-valuenow', String(percent));
-        $('strain').hidden = !suffering;
-        if (suffering) $('strain').textContent = t('Зношується: {part}', { part: suffering.toLowerCase() });
+        if (suffering) s.cards.strain.set({ text: t('Зношується: {part}', { part: suffering.toLowerCase() }), tone: 'warn' });
+        s.cards.strain.show(!!suffering);
         if (distress !== this.lastDistress) {
           this.lastDistress = distress;
           s.drive.setDistress(distress);
         }
-        if (share === 1) $('wreck').hidden = true;
+        if (share === 1) s.cards.wreck.show(false);
       },
       showFailure(part) {
         s.model?.setFailure(part);
@@ -105,16 +103,12 @@ export class DesignerHost {
 
   /**
    * Puts the page onto the shared regions (on) or takes it off them, as the designer is opened or left for another page
-   * of the section: the panels' frame, and the TitleBlock in place of the section's own name and buttons.
+   * of the section: the panels' frame, and the design's name and modes in the TitleBlock.
    */
   regions(on: boolean): void {
     const { ctx } = this.section;
     if (on === this.framed) return;
     this.framed = on;
-    for (const selector of OWN_TITLE) {
-      const el = ctx.slots.title.parent.querySelector<HTMLElement>(selector);
-      if (el) el.hidden = on;
-    }
     this.titleShown = '';
     if (!on) ctx.title.set(null);
     // The frame names the panel once the section's words are here (the catalogue's chunk); until then it would still

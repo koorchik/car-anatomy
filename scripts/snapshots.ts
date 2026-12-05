@@ -52,7 +52,8 @@ const PAGES: ShotPage[] = [
   { id: 'v8-mechanism', hash: '#/engines/v8-cross', prepare: click('#view [data-v="mechanism"]') },
   { id: 'variant', hash: '#/engines/b6/porsche-cayman-981-3-4' },
   { id: 'designer', hash: '#/designer' },
-  { id: 'dyno', hash: '#/engines/v8-cross', prepare: click('#dyno-toggle') },
+  // The address puts the engine on the dyno, as the page's mode «На стенді» does.
+  { id: 'dyno', hash: '#/engines/v8-cross?m=dyno' },
   // The fuel layer is left out: its sparks and injections are events of a moving crank.
   { id: 'systems', hash: '#/engines/v8-cross', prepare: `${click('#systems-tool [data-layer="oil"]')}; ${click('#systems-tool [data-layer="coolant"]')}` },
   {

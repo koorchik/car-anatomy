@@ -43,9 +43,7 @@ export class SumpMode {
         return s.model!;
       },
       heading(title, sub) {
-        $('engine-title').textContent = title;
-        $('engine-sub').textContent = sub;
-        document.title = t('{title}. Анатомія авто', { title });
+        s.setHeading(title, sub);
       },
       // The lap drives the engine under load (lap-trace-load.ts), not through drive.lock: the locked path has no boost.
       sound: (lap) => {
@@ -130,12 +128,8 @@ export class SumpMode {
         $('designer-host').hidden = true;
         $('results-panel').hidden = true;
         $('health').hidden = true;
-        $('to-catalog').hidden = true;
       }
-      $('article').hidden = true;
-      $('variants').hidden = true;
       s.ctx.slots.panelTitle.textContent = t('Олива на треку');
-      for (const id of ['prev', 'next', 'to-designer']) $(id).hidden = true;
       // The lap puts its own load on the crank (lap-trace-load.ts), in place of the dyno's.
       dyno?.setActive(false);
       this.forcesBefore = balance?.isOn ?? false;
@@ -172,8 +166,6 @@ export class SumpMode {
       if (!this.oilLayerBefore && systems.isOn('oil')) systems.toggle('oil', false);
       systems.sim.oilSupply = 1;
       if (this.forcesBefore) balance?.show(true);
-      $('article').hidden = false;
-      for (const id of ['prev', 'next', 'to-designer']) $(id).hidden = false;
       stage.fitScale = 0.68;
       stage.setOrbit(!s.reducedMotion);
     }
