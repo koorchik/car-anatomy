@@ -1084,4 +1084,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Стовпчик над колесом — навантаження шини: 1 кН = 40 мм. Лінії стоять збоку від лівих коліс. Сила від плями контакту йде вздовж першої лінії, коли її момент тримає кулак або балка моста (гальма в колесах, диференціал на мосту), а від центра колеса, коли момент іде в кузов (гальма біля диференціала, диференціал на кузові).':
     "The bar over a wheel is the tire's load: 1 kN = 40 mm. The lines stand beside the left wheels. A force acts along the line from the contact patch when the knuckle or the axle housing holds its torque (brakes in the wheels, a differential on the axle), and along the line from the wheel center when its torque goes into the body (inboard brakes, a differential on the body).",
   'Тангаж кузова, ° (угорі ніс униз)': 'Body pitch, ° (up is nose down)',
+  // The table of all the suspensions (all-table.ts): the designer first.
+  'Сконструюй свою підвіску': 'Design your own suspension',
+  'Обери компоновку осей, пружини, амортизатори й шини і подивись, як авто поводиться на дорозі.':
+    'Pick the layout of each axle, the springs, the shocks and the tires, and see how the car behaves on the road.',
 };

@@ -38,7 +38,9 @@ import type { DriveBuild } from '../../car-designer/drive.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
-import { allCarsHeadHtml, allCarsHtml, allCarsLabel } from './all-cars.ts';
+import { allCarsHeadHtml, allCarsHtml, carCount } from './all-cars.ts';
+import { overviewKeys } from './overview-keys.ts';
+import { catalogueButtonHtml } from '../../shell/catalogue-button.ts';
 import { carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
 import { overviewFrameScale } from './frame.ts';
@@ -132,6 +134,8 @@ export class CarSection implements Section {
     // The car's own cards, for when a system in focus answers part by part.
     registerParts(BODY_PARTS);
     registerParts(CAR_PARTS);
+    ctx.slots.actions.add(`${catalogueButtonHtml('car-open-table', t('Усі авто'), carCount())}
+    `);
     ctx.slots.title.add(titleHtml());
     ctx.slots.panel.add(panelHtml());
     ctx.slots.status.add(focusCardHtml());
@@ -154,8 +158,14 @@ export class CarSection implements Section {
           return true;
         },
       },
+      ...overviewKeys({ table: () => this.openTable() }),
     ]);
     window.__car = { stage: ctx.stage, section: this };
+  }
+
+  /** The table of all the cars, the one shown marked. */
+  private openTable(): void {
+    this.ctx.slots.table.show(t('Усі авто'), allCarsHtml(this.car?.id ?? '', PAGES));
   }
 
   /** The assembly on the stage now. */
@@ -246,11 +256,7 @@ export class CarSection implements Section {
         // Storage can be blocked: the way back then names the page's own system.
       }
     });
-    this.$('car-all').addEventListener('click', () => {
-      const table = this.ctx.slots.table;
-      table.body.innerHTML = allCarsHtml(this.car?.id ?? '', PAGES);
-      table.open(true);
-    });
+    this.$('car-open-table').addEventListener('click', () => this.openTable());
   }
 
   /**
@@ -566,7 +572,6 @@ export class CarSection implements Section {
           }).join('')
         : '';
     list.hidden = OVERVIEW_CARS.length < 2;
-    this.$('car-all').textContent = allCarsLabel();
     const lap = carLapTarget(car.id);
     const lapLink = this.$<HTMLAnchorElement>('car-lap-open');
     lapLink.hidden = !lap;
