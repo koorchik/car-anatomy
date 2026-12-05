@@ -45,6 +45,11 @@ export interface DraftSpring {
   anchor?: number;
   stiffness: number;
   damping: number;
+  /**
+   * Backlash in series with the spring, the whole gap 2α, rad (stage K18b): Lagerberg's model, in which the spring
+   * passes no torque while the gap is open (solver.ts). Absent or 0: none.
+   */
+  lash?: number;
 }
 
 /**
@@ -121,6 +126,8 @@ export interface CoreSprings {
   damping: Float64Array;
   /** Anchor slot of each spring's b end, −1 for a member or the case. */
   anchor: Int32Array;
+  /** Half the backlash in series with each spring, α, rad; 0 none (DraftSpring.lash). */
+  lash: Float64Array;
 }
 
 /** Differentials with a torque-dependent capacity (DraftDiff), as indices. */
@@ -413,6 +420,7 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
     stiffness: Float64Array.from(draft.springs, (s) => s.stiffness),
     damping: Float64Array.from(draft.springs, (s) => s.damping),
     anchor: Int32Array.from(draft.springs, (s) => s.anchor ?? -1),
+    lash: Float64Array.from(draft.springs, (s) => Math.max(0, s.lash ?? 0) / 2),
   };
   draft.springs.forEach((s, j) => {
     if (s.anchor !== undefined && (s.b !== null || !(Number.isInteger(s.anchor) && s.anchor >= 0))) {
