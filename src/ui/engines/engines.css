@@ -2514,6 +2514,13 @@ body.dyno-mode {
   color: var(--bone-dim);
 }
 
+/* A phone has no keys to name. */
+@media (max-width: 860px) {
+  .settings-group .check kbd {
+    display: none;
+  }
+}
+
 .settings-dyno .btn {
   min-height: 40px;
 }
