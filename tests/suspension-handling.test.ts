@@ -360,7 +360,7 @@ describe('the understeer breakdown (stage P12b)', () => {
     }
   });
 
-  it('gives every term the sign GM do Brasil found on its front-driven car on struts', () => {
+  it('gives every term the sign GM do Brasil found on its vehicle 1', () => {
     // Vilela & Barbosa 2011, Table 3, vehicle 1: the tyres with the load transfer, the aligning moment, the compliance
     // and the kinematic steer each add understeer. The camber on roll is not in their table; on a strut it adds too.
     const { shares } = breakdown('hot hatch');
