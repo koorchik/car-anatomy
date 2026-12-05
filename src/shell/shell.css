@@ -1082,7 +1082,8 @@ input[type='range']::-moz-range-thumb {
 .parts-callout {
   position: absolute;
   z-index: 5;
-  left: calc((100vw - var(--panel-w)) / 2);
+  /* In the middle of the stage, between the left panel (the designers', the gearbox labs') and the right one. */
+  left: calc(var(--left-w, 0px) + (100vw - var(--panel-w) - var(--left-w, 0px)) / 2);
   bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 12px);
   transform: translateX(-50%);
   max-width: min(440px, calc(100vw - 32px));
