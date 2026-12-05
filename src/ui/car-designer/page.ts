@@ -465,6 +465,8 @@ export class CarDesignerPage {
     else if (p.build.suspension) text = t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.');
     note.textContent = text;
     note.hidden = !text;
+    // A phone shows only the note that explains an empty stage (car-designer.css).
+    note.classList.toggle('cd-3d-gap', !this.model);
   }
 
   private scheduleUrl(): void {

@@ -335,8 +335,10 @@ body.car-designer .view-tools .tool:has(#speed) {
 /* Charts: the gearbox designer's traction chart and the lap's speed, with the axes the engine pages draw. */
 .cd-results svg {
   width: 100%;
+  max-width: 480px;
   height: auto;
   display: block;
+  margin: 0 auto;
 }
 
 .cd-results .axis {
@@ -392,8 +394,12 @@ body.car-designer .view-tools .tool:has(#speed) {
     font-size: 12.5px;
     gap: 2px 10px;
   }
+}
 
-  .cd-title .cd-3d-note {
-    display: none;
+/* The shell hides the title's lines at its phone width (.engine-name p); the note that explains an empty stage stays,
+ * the suspension's can wait for a wider screen. */
+@media (max-width: 860px) {
+  .engine-name .cd-title .cd-3d-note.cd-3d-gap {
+    display: block;
   }
 }
