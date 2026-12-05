@@ -1,26 +1,60 @@
-// The home page: the front door of the site. A lead about what the site is, a card for every page of the menu, the
-// ready cars, demonstrations to start from and how the models are made. It is plain HTML and SVG over the page, with
+// The home page: the front door of the site. The top bar every screen has, a lead about what the site is, a card for
+// every section of the menu and for its designers and tools, the ready cars, demonstrations to start from and how the
+// models are made. It is plain HTML and SVG over the page, with
 // no 3D: a first visit to the empty address downloads the loader and this chunk, and the shell with Three.js comes
 // only once a card is opened (src/main.ts). With the shell running, the shell shows and hides it (HomeView in app.ts).
 
 import './home.css';
-import { LANGUAGE_GROUP_LABEL, LANGUAGE_LABELS, locale, switchLocale, type Locale } from '../i18n/locale.ts';
+import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { modelsAbout } from '../shell/model-note.ts';
+import { SECTIONS } from '../shell/registry.ts';
+import type { SectionId } from '../shell/routes.ts';
 import { artHtml, carArt, crankKeyframes, HERO_POINTS, heroArt } from './home-art.ts';
-import { demos, designerCards, menuHref, partsCars, readyCars, sectionCards, type HomeCard } from './home-cards.ts';
+import { catalogueSummary, demos, designerCards, menuHref, partsCars, readyCars, sectionCards, toolCards, type CatalogueSummary, type HomeCard, type SectionCard } from './home-cards.ts';
+import { homeOverlaysHtml, HomeTopBar, homeTopBarHtml } from './home-top-bar.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`);
 
+function cardArtHtml(art: HomeCard['art']): string {
+  return art ? `<div class="card-art art-${art}">${artHtml(art)}</div>` : '';
+}
+
 function cardHtml(card: HomeCard): string {
-  return `<a class="home-card${card.wide ? ' wide' : ''}" href="${esc(menuHref(card.section, card.page))}">
-        <div class="card-art art-${card.art}">${artHtml(card.art)}</div>
+  return `<a class="home-card" href="${esc(menuHref(card.section, card.page))}">
+        ${cardArtHtml(card.art)}
         <div class="card-body">
           <span class="card-where">${esc(card.where)}</span>
           <h3>${esc(card.title)}</h3>
-          <p>${esc(card.text)}</p>
+          ${card.text ? `<p>${esc(card.text)}</p>` : ''}
         </div>
       </a>`;
+}
+
+/** The link to the item a section opens on: its tab's name until the catalogue names the item. */
+const firstText = (card: SectionCard, summary: CatalogueSummary | undefined): string => (summary?.first ? t('Відкрити: {item}', { item: summary.first }) : card.first!.label);
+
+/**
+ * A section's card: its catalogue's count over its name, what it holds, the item it opens on and its other pages. The
+ * name leads where the menu's item does and covers the card; the count and the item's name come with the catalogue
+ * (HomePage fills them in), and `summary` gives them at once.
+ */
+export function sectionCardHtml(card: SectionCard, summary?: CatalogueSummary, wide = false): string {
+  const title = card.href ? `<a class="card-title" href="${esc(card.href)}">${esc(card.title)}</a>` : esc(card.title);
+  const count = card.href ? (summary?.all ?? '') : t('готуємо');
+  const links = [
+    card.first ? `<a class="card-first" href="${esc(card.first.href)}">${esc(firstText(card, summary))}</a>` : '',
+    ...card.links.map((link) => `<a href="${esc(link.href)}">${esc(link.label)}</a>`),
+  ].join('');
+  return `<article class="home-card section-card${wide ? ' wide' : ''}${card.href ? '' : ' soon'}" data-section="${card.section}">
+        ${cardArtHtml(card.art)}
+        <div class="card-body">
+          <span class="card-where card-count">${esc(count)}</span>
+          <h3>${title}</h3>
+          ${card.text ? `<p>${esc(card.text)}</p>` : ''}
+          ${links ? `<p class="card-links">${links}</p>` : ''}
+        </div>
+      </article>`;
 }
 
 /** A label over the hero's car, its stem down to the point it names (HERO_POINTS). */
@@ -29,19 +63,9 @@ function tag(point: keyof typeof HERO_POINTS, label: string, href: string): stri
   return `<a class="hero-tag tag-${point}" style="left:${((x / 220) * 100).toFixed(2)}%;top:${((y / 84) * 100).toFixed(2)}%" href="${esc(href)}">${esc(label)}</a>`;
 }
 
-export function homeHtml(): string {
+/** The page. `summaries` gives the sections' catalogues at once (the tests); in the browser they come later. */
+export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>> = {}): string {
   const about = modelsAbout();
-  const nav = [
-    [t('Авто'), menuHref('car', 'overview')],
-    [t('Двигуни'), menuHref('engines', 'catalogue')],
-    [t('Коробки передач'), menuHref('gearboxes', 'catalogue')],
-    [t('Підвіски'), menuHref('suspensions', 'catalogue')],
-  ]
-    .map(([label, href]) => `<a href="${esc(href!)}">${esc(label!)}</a>`)
-    .join('');
-  const languages = (['uk', 'en'] as const)
-    .map((language) => `<button type="button" data-lang="${language}" lang="${language}" aria-pressed="${language === locale}"${language === locale ? ' class="active"' : ''}>${LANGUAGE_LABELS[language]}</button>`)
-    .join('');
   const cars = readyCars()
     .map(
       (car) => `<a class="home-car" href="#/car/${car.id}">
@@ -73,11 +97,7 @@ export function homeHtml(): string {
     )
     .join('');
   return `
-  <header class="home-top">
-    <a class="home-brand" href="#/" aria-current="page">${t('Анатомія авто')}</a>
-    <nav class="home-nav" aria-label="${t('Розділи')}">${nav}</nav>
-    <div class="home-lang" role="group" aria-label="${LANGUAGE_GROUP_LABEL}">${languages}</div>
-  </header>
+  ${homeTopBarHtml()}
   <main class="home-main">
     <section class="home-hero">
       <div class="hero-text">
@@ -99,7 +119,9 @@ export function homeHtml(): string {
 
     <section class="home-block" aria-labelledby="home-sections">
       <h2 id="home-sections">${t('Розділи')}</h2>
-      <div class="home-grid sections-grid">${sectionCards().map(cardHtml).join('')}</div>
+      <div class="home-grid sections-grid">${sectionCards()
+        .map((card, i) => sectionCardHtml(card, summaries[card.section], i === 0))
+        .join('')}${toolCards().map(cardHtml).join('')}</div>
     </section>
 
     <section class="home-block" aria-labelledby="home-designers">
@@ -128,12 +150,14 @@ export function homeHtml(): string {
   <footer class="home-foot">
     <span class="home-brand">${t('Анатомія авто')}</span>
     <span>${t('Інтерактивна база знань про будову автомобіля. Без записів і готових 3D-файлів: рух, звук і цифри рахує модель просто в браузері.')}</span>
-  </footer>`;
+  </footer>
+  ${homeOverlaysHtml()}`;
 }
 
 /** The page over the site. `warm` is called when a link of the page is about to be followed: the shell can start coming. */
 export class HomePage {
   readonly root: HTMLElement;
+  private readonly bar: HomeTopBar;
   private scroll = 0;
 
   constructor(warm: () => void) {
@@ -144,10 +168,8 @@ export class HomePage {
     root.innerHTML = `<style>${crankKeyframes()}</style>${homeHtml()}`;
     document.body.append(root);
     this.root = root;
-    for (const button of root.querySelectorAll<HTMLButtonElement>('.home-lang button')) {
-      const language = button.dataset.lang as Locale;
-      if (language !== locale) button.addEventListener('click', () => switchLocale(language));
-    }
+    this.bar = new HomeTopBar(root);
+    this.fillCatalogues();
     // A pointer over a link, a touch or the keyboard's focus on one: the visitor is about to leave for a page.
     const intent = (event: Event): void => {
       if ((event.target as Element | null)?.closest?.('a[href^="#/"]:not([href="#/"])')) warm();
@@ -169,6 +191,33 @@ export class HomePage {
 
   /** A link was followed and the page it leads to is loading: the page says so until it is hidden. */
   leaving(): void {
+    this.bar.close();
     this.root.classList.add('leaving');
+  }
+
+  /**
+   * The sections' counts and the items they open on, from their catalogues. Those come with the sections' chunks, which
+   * the page they lead to needs anyway, so they are fetched once the page is idle; a card whose catalogue fails to come
+   * keeps its name and links.
+   */
+  private fillCatalogues(): void {
+    const fill = (): void => {
+      for (const card of this.root.querySelectorAll<HTMLElement>('.section-card[data-section]')) {
+        const entry = SECTIONS.find((s) => s.id === card.dataset.section);
+        const model = sectionCards().find((c) => c.section === card.dataset.section);
+        if (!entry || !model?.href) continue;
+        entry.catalogue().then(
+          (catalogue) => {
+            const summary = catalogueSummary(entry, catalogue);
+            card.querySelector('.card-count')!.textContent = summary.all;
+            const first = card.querySelector('.card-first');
+            if (first) first.textContent = firstText(model, summary);
+          },
+          () => {},
+        );
+      }
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(fill, { timeout: 1200 });
+    else setTimeout(fill, 200);
   }
 }

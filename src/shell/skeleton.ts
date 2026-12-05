@@ -2,31 +2,25 @@
 // fill (ShellSlots). The ids and classes are the ones the page has always had, and the snapshots of the engine pages
 // compare the DOM exactly, whitespace included: a section's markup carries the whitespace up to the next element of
 // the skeleton, which is why some closing tags here look indented one step too far. The menu, its tabs and the sheet
-// of sections on a phone are empty here: menu.ts fills them from the sections' registry.
+// of sections on a phone are empty here: menu.ts fills them from the sections' registry. The top bar, the sheet and the
+// help of the keys come from top-bar.ts, which the home page draws too.
 
-import { LANGUAGE_GROUP_LABEL, LANGUAGE_LABELS } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { modelNoteHtml, modelsAboutHtml } from './model-note.ts';
 import type { ShellSlots, Slot, TableOverlay } from './section.ts';
+import { keysHelpHtml, sectionsSheetHtml, topBarHtml } from './top-bar.ts';
 
 export function skeletonHtml(): string {
   return `
   <div class="backdrop"></div>
   <canvas class="stage-canvas" id="stage" aria-label="${t('Тривимірна модель. Перетягуй, щоб обертати, коліщатком наближай.')}"></canvas>
 
-  <header class="topbar">
-    <a class="brand" href="#/">${t('Анатомія авто')}</a>
-    <button class="btn" id="sections-open" type="button" aria-haspopup="dialog" aria-controls="sections-sheet" aria-label="${t('Розділи')}"><svg class="menu-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12" /></svg><span class="menu-word">${t('Розділи')}</span></button>
-    <nav class="sections" id="sections-nav" aria-label="${t('Розділи')}"></nav>
-    <div class="grow"></div>
-    <div class="lang-switch" role="group" aria-label="${LANGUAGE_GROUP_LABEL}">
-      <button type="button" data-lang="uk" lang="uk">${LANGUAGE_LABELS.uk}</button>
-      <button type="button" data-lang="en" lang="en">${LANGUAGE_LABELS.en}</button>
-    </div>
+  ${topBarHtml({
+    end: `
     <button class="btn btn-catalogue" id="open-table" type="button" aria-haspopup="dialog" aria-controls="table-overlay" hidden><span class="btn-word"></span><span class="btn-count"></span></button>
     <button class="btn" id="results-open" type="button" hidden>${t('Показники')}</button>
-    <button class="btn" id="panel-open" type="button" hidden>${t('Про двигун')}</button>
-  </header>
+    <button class="btn" id="panel-open" type="button" hidden>${t('Про двигун')}</button>`,
+  })}
 
   <div class="engine-name" data-region="title-block"><div class="title-nav" data-region="crumbs"><a class="back-to-car" id="back-to-car" hidden></a><nav class="subtabs" id="subtabs" aria-label="${t('Сторінки розділу')}"></nav></div><div class="title-shared shared-ui" id="title-shared" hidden></div><div class="section-loading" id="section-loading" role="status" hidden></div></div>
 
@@ -93,23 +87,9 @@ export function skeletonHtml(): string {
     <div class="table-scroll" id="table-body"></div>
   </div>
 
-  <div class="sections-sheet" id="sections-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sections-sheet-title">
-    <div class="sheet-head">
-      <h2 id="sections-sheet-title">${t('Розділи')}</h2>
-      <button class="btn" id="sections-close" type="button">${t('Закрити')}</button>
-    </div>
-    <nav class="sheet-body" id="sections-sheet-body" aria-labelledby="sections-sheet-title"></nav>
-  </div>
+  ${sectionsSheetHtml()}
 
-  <div class="keys-help" id="keys-help" hidden role="dialog" aria-modal="true" aria-labelledby="keys-help-title">
-    <div class="keys-help-card">
-      <div class="sheet-head">
-        <h2 id="keys-help-title">${t('Клавіші')}</h2>
-        <button class="btn" id="keys-help-close" type="button">${t('Закрити')}</button>
-      </div>
-      <div class="keys-help-body" id="keys-help-body"></div>
-    </div>
-  </div>
+  ${keysHelpHtml()}
 
   <div class="keys-help models-about" id="models-about" hidden role="dialog" aria-modal="true" aria-labelledby="models-about-title">
     <div class="keys-help-card models-about-card">

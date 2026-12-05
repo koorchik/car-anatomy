@@ -17,7 +17,7 @@ import { beamAt, beamIntent, beamSpec, heaveTwin, rollCentreByBeamPos, withBeamP
 import { axleOf } from '../src/suspension-designer/design.ts';
 import { carName, designCorner, TYPICAL_FWD_TWIST } from '../src/suspension-designer/page-cars.ts';
 import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
-import { beamChartSvg, beamRearSvg } from '../src/ui/suspensions/beam-scene.ts';
+import { beamChartSvg, beamRearSvg } from '../src/ui/suspensions/beam-svg.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
 
 const WHEEL = { rimRadiusM: 0.1905, rimWidthM: 0.17, tyreWidthM: 0.205 };

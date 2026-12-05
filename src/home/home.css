@@ -50,61 +50,48 @@
   }
 }
 
-/* Top bar */
-.home-top {
-  display: flex;
-  align-items: center;
-  gap: 24px;
+/* The top bar: the shell's own (src/shell/top-bar.ts, styled in shell.css), here in the page's flow over its column
+ * rather than over a stage, with nothing beside it to make room for. */
+.home .topbar {
+  position: relative;
+  right: auto;
   max-width: calc(var(--home-w) + 2 * var(--pad));
   margin: 0 auto;
-  padding: 12px var(--pad);
-  min-height: var(--top-h);
+  padding: 0 var(--pad);
+  height: var(--top-h);
 }
 
-.home-brand {
-  font-family: var(--display);
-  font-size: 27px;
-  font-weight: 700;
-  letter-spacing: 0.005em;
-  white-space: nowrap;
+/* The bar of a section gives up the name first for the page's buttons; this one has none, so the name stays. */
+.home .topbar .brand {
+  display: inline;
 }
 
-.home-nav {
-  display: flex;
-  gap: 18px;
-  flex: 1;
+/* Nor does ☰ need to give up its word for them, while the bar has the room (the container's queries are shell.css's). */
+@container topbar (min-width: 340px) {
+  .home .topbar .sections-open .menu-word {
+    display: inline;
+  }
+
+  .home .topbar .sections-open .menu-icon {
+    display: none;
+  }
 }
 
-.home-nav a {
+@container topbar (max-width: 260px) {
+  .home .topbar .brand {
+    display: none;
+  }
+}
+
+/* The page scrolls under its sheet and its help: they stand over the window, not at the page's top. */
+.home .sections-sheet,
+.home .keys-help {
+  position: fixed;
+}
+
+.keys-help-lead {
+  margin: 0 0 12px;
   color: var(--bone-dim);
-  white-space: nowrap;
-}
-
-.home-nav a:hover {
-  color: var(--bone);
-}
-
-.home-lang {
-  display: inline-flex;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  overflow: hidden;
-  margin-left: auto;
-}
-
-.home-lang button {
-  border: 0;
-  background: transparent;
-  color: var(--bone-dim);
-  padding: 4px 10px;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.home-lang button.active {
-  background: var(--petrol-up);
-  color: var(--bone);
-  cursor: default;
 }
 
 .home-main,
@@ -346,6 +333,62 @@
   line-height: 1.45;
 }
 
+/* A section's card holds several links: its name covers the card, the links under its text stand over that. */
+.section-card {
+  position: relative;
+}
+
+.section-card .card-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.section-card:focus-within {
+  border-color: color-mix(in srgb, var(--ignition) 70%, transparent);
+}
+
+.section-card .card-title:focus-visible {
+  outline: none;
+}
+
+.section-card.soon {
+  opacity: 0.75;
+}
+
+.section-card.soon:hover {
+  transform: none;
+}
+
+/* The count comes with the section's catalogue: its line keeps its room until then. */
+.card-count {
+  min-height: 1.5em;
+}
+
+.home-card .card-links {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+}
+
+.card-links a {
+  color: var(--bone);
+  font-size: 14px;
+  font-weight: 500;
+  border-bottom: 1px solid color-mix(in srgb, var(--ignition) 55%, transparent);
+}
+
+.card-links a:hover {
+  border-bottom-color: var(--ignition);
+}
+
+.card-links a::after {
+  content: ' ›';
+  color: var(--ignition);
+}
+
 /* The whole car: two columns wide, its picture beside its text. */
 .home-card.wide {
   grid-column: span 2;
@@ -540,6 +583,10 @@ a.home-car:hover {
 }
 
 .home-foot .home-brand {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
   font-size: 20px;
   color: var(--bone);
 }
@@ -1006,21 +1053,9 @@ a.home-car:hover {
     grid-template-columns: 1fr;
   }
 
-  .home-nav {
-    display: none;
-  }
 }
 
 @media (max-width: 600px) {
-  .home-top {
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-
-  .home-brand {
-    font-size: 24px;
-  }
-
   .sections-grid,
   .designers-grid,
   .home-demos {
