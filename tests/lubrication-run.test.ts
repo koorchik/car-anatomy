@@ -8,6 +8,7 @@ import { worstMoments } from '../src/lubrication/events.ts';
 import { LubeRunner, runLubrication, type LubeRun } from '../src/lubrication/run.ts';
 import { lapFor, oilRun, setupFor } from '../src/lubrication/scenario.ts';
 import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
+import { carEngineName } from '../src/ui/sump/car-name.ts';
 
 const ID = 'v8-cross/camaro-ss-lt1';
 const spec = engineById(ID)!;
@@ -215,6 +216,12 @@ describe('the 911 Carrera T (992), the car the overview and the oil page share (
     expect(c.vehicle.mount).toEqual({ axis: 'longitudinal', front: 'rearward', position: 'rear' });
     // Porsche's US technical specifications: "Lubrication: Integrated dry-sump".
     expect(systemsOf(engineById(ID)!).sump).toBe('integrated-dry');
+  });
+
+  it('is named a Carrera T in the selection, not a plain Carrera, while the engines that name their car stay alone', () => {
+    const names = SUMP_CARS.map((c) => carEngineName(c.vehicle.name, engineFacts(c.engineId)!.name));
+    expect(names[6]).toBe('Porsche 911 Carrera T (992) · Porsche 911 Carrera (992) 3.0 твін-турбо');
+    expect(names.slice(0, 6)).toEqual(SUMP_CARS.slice(0, 6).map((c) => engineFacts(c.engineId)!.name));
   });
 
   it('never drops below the need with its factory integrated dry sump and full oil on street tyres', () => {
