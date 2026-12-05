@@ -128,7 +128,17 @@ export function generateTooth(g: GearGeometry, thinning = 0): GeneratedTooth {
   const ys = new Float64Array(rack.length);
   const rs = new Float64Array(rack.length);
   const step = (g.ra - g.rf) / (n - 1);
-  for (let u = -reach; u <= reach; u += du) {
+  // Only rack points inside the tip circle cut, and none of them lies nearer the axis than the root circle, so they
+  // stand within ±√(r_a² − r_f²) of the centre line (a module more for the length of a rack segment); the rack half
+  // reaches xMax right of its own middle. Outside that stretch of travel the rack cuts nothing.
+  const across = Math.sqrt(Math.max(0, g.ra * g.ra - g.rf * g.rf)) + g.module;
+  let xMax = 0;
+  for (const [x] of rack) xMax = Math.max(xMax, x);
+  const kFrom = Math.max(0, Math.floor((reach - across - xMax) / du));
+  const kTo = Math.ceil((reach + across) / du);
+  for (let k0 = kFrom; k0 <= kTo; k0++) {
+    const u = -reach + k0 * du;
+    if (u > reach) break;
     const turn = u / g.r;
     for (let k = 0; k < rack.length; k++) {
       const x = rack[k]![0] + u;
@@ -156,7 +166,9 @@ export function generateTooth(g: GearGeometry, thinning = 0): GeneratedTooth {
         const disc = B * B - 4 * A * C;
         if (A === 0 || disc < 0) continue;
         const root = Math.sqrt(disc);
-        for (const s of [(-B - root) / (2 * A), (-B + root) / (2 * A)]) {
+        // Both crossings, without an array per crossing: this loop runs millions of times per gear.
+        for (let side = -1; side <= 1; side += 2) {
+          const s = (-B + side * root) / (2 * A);
           if (s < -1e-9 || s > 1 + 1e-9) continue;
           // Clockwise from +Y in the world, less the gear's own turn: the angle in the gear's frame.
           const a = Math.atan2(xs[k]! + s * dx, ys[k]! + s * dy) - turn;
