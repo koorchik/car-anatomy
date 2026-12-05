@@ -1,0 +1,196 @@
+// The free car and its driver (stage P12a; suspensions plan, tests of suspension-handling): the linear limit against the
+// bicycle model, the skidpad's understeer gradient and limit, the step, the compliance, and the free car settling where
+// the prescribed mode says a steady turn settles.
+
+import { describe, expect, it } from 'vitest';
+import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
+import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
+import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
+import { CirclePath, PathFollower, SpeedController } from '../src/suspension/driver.ts';
+import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, FreeCar, type LinearTyres } from '../src/suspension/free-car.ts';
+import { G } from '../src/suspension/forces.ts';
+import { runSkidpad, SAMPLE_EVERY_S, SkidpadRun, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
+import { settle } from '../src/suspension/statics.ts';
+
+const DEG = Math.PI / 180;
+const rwd = rollChassis(rollSpec(TYPICAL_RWD, null));
+const hotHatch = rollChassis(rollSpec(ROLL_HOT_HATCH, null));
+/** Cornering stiffness of one tyre front and rear, N/rad: a typical road tyre's 15–25 per radian of its load. */
+const LINEAR: LinearTyres = { cornering: [55000, 75000], longitudinal: 120000 };
+
+const skidpads = new Map<string, ReturnType<typeof runSkidpad>>();
+const skidpad = (name: 'rwd' | 'hot hatch', dt = 0.001) => {
+  const key = `${name} ${dt}`;
+  if (!skidpads.has(key)) skidpads.set(key, runSkidpad(name === 'rwd' ? rwd : hotHatch, { dt }));
+  return skidpads.get(key)!;
+};
+
+describe('the linear limit', () => {
+  it('has the understeer gradient of the bicycle model, W_f/C_f − W_r/C_r', () => {
+    const { result } = runSkidpad(rwd, { car: { linear: LINEAR }, maxG: 0.5 });
+    const k = bicycleModel(rwd, LINEAR, 20).gradient;
+    expect(k).toBeGreaterThan(0.5 * DEG);
+    expect(result.gradient / k).toBeGreaterThan(0.95);
+    expect(result.gradient / k).toBeLessThan(1.05);
+    // The understeer angle starts from nothing: δ = L/R + K·a_y.
+    expect(Math.abs(result.intercept)).toBeLessThan(0.05 * k);
+  });
+
+  it('turns into a step of steer at 100 km/h as the characteristic polynomial says', () => {
+    const u = 100 / 3.6;
+    const bm = bicycleModel(rwd, LINEAR, u);
+    // About 1 Hz of yaw at 100 km/h, damped (docs/research/suspensions.md, 5).
+    expect(bm.omegaN / (2 * Math.PI)).toBeGreaterThan(0.7);
+    expect(bm.omegaN / (2 * Math.PI)).toBeLessThan(2);
+    const car = new FreeCar(rwd, { linear: LINEAR });
+    car.place(0, 0, 0, u, 0);
+    const speed = new SpeedController();
+    // The bicycle model in time: ṙ + B·ṙ… written as its two first-order equations.
+    const m = rwd.massKg;
+    const iz = rwd.inertia.izz;
+    const { a, b } = rwd;
+    const cf = 2 * LINEAR.cornering[0];
+    const cr = 2 * LINEAR.cornering[1];
+    const steer = 0.5 * DEG;
+    const dt = 0.001;
+    let v = 0;
+    let r = 0;
+    let worst = 0;
+    let peakFree = 0;
+    let peakRef = 0;
+    for (let k = 0; k < 3000; k++) {
+      const d = k * dt >= 0.2 ? steer : 0;
+      car.steer = d;
+      car.setDrive(speed.accel(u, 0, car.u, dt));
+      car.step(dt);
+      const fyf = -cf * ((v + a * r) / u - d);
+      const fyr = -cr * ((v - b * r) / u);
+      v += dt * ((fyf + fyr) / m - u * r);
+      r += dt * ((a * fyf - b * fyr) / iz);
+      worst = Math.max(worst, Math.abs(car.r - r));
+      peakFree = Math.max(peakFree, car.r);
+      peakRef = Math.max(peakRef, r);
+    }
+    const steady = bm.yawGain * steer;
+    // The closed-form steady gain is the one the integrated model reaches.
+    expect(r / steady).toBeCloseTo(1, 3);
+    expect(worst / steady).toBeLessThan(0.05);
+    expect(Math.abs(car.r / steady - 1)).toBeLessThan(0.05);
+    // The overshoot of a car with this damping ratio, in both.
+    expect(Math.abs(peakFree / peakRef - 1)).toBeLessThan(0.05);
+  });
+});
+
+describe('the skidpad', () => {
+  it('drives Car and Driver’s 300 ft circle', () => {
+    expect(SKIDPAD_RADIUS_M).toBeCloseTo(45.72, 2);
+    const { run, result } = skidpad('rwd');
+    // The driver holds the circle while the tyres can: up to 0.6 g, on the way to the limit.
+    const tr = run.trace;
+    for (let k = 0; k * SAMPLE_EVERY_S < result.limitT; k++) if (tr.ay[k]! < 0.6 * G) expect(Math.abs(tr.offset[k]!)).toBeLessThan(0.5);
+  });
+
+  it('gives an understeer gradient and a limit', () => {
+    for (const name of ['rwd', 'hot hatch'] as const) {
+      const { result } = skidpad(name);
+      const chassis = name === 'rwd' ? rwd : hotHatch;
+      expect(result.gradient).toBeGreaterThan(0);
+      expect(result.gradient).toBeLessThan(6 * DEG);
+      expect(result.end === 'wide' || result.end === 'spin').toBe(true);
+      // The limit is below the steady estimate of the designer, which takes each axle's peak side force with nothing
+      // asked of the tyres along the road: on the skidpad they also drive the car against the cornering drag.
+      const estimate = evaluateChassis(chassis.spec).skidpadAcc;
+      expect(result.limitAy).toBeLessThan(estimate);
+      expect(result.limitAy).toBeGreaterThan(0.75 * estimate);
+    }
+    // The hot hatch with 62 % in front understeers more than the typical rear-driven car with 52 %.
+    expect(skidpad('hot hatch').result.gradient).toBeGreaterThan(skidpad('rwd').result.gradient);
+  });
+
+  it('gives the same run at 1/3000 and 1/1000 s', () => {
+    for (const name of ['rwd', 'hot hatch'] as const) {
+      const fine = skidpad(name, 1 / 3000).result;
+      const coarse = skidpad(name, 1 / 1000).result;
+      expect(Math.abs(fine.gradient / coarse.gradient - 1)).toBeLessThan(0.01);
+      expect(Math.abs(fine.limitAy / coarse.limitAy - 1)).toBeLessThan(0.01);
+    }
+  });
+
+  it('turns as a steady turn of the prescribed mode does', () => {
+    // On the way up the car is in a steady turn at each moment: its roll and loads are settle()'s.
+    const { run } = skidpad('rwd');
+    const tr = run.trace;
+    const k = Array.from(tr.ay.subarray(0, tr.n)).findIndex((a) => a > 0.4 * G);
+    const s = settle(rwd, tr.ay[k]!);
+    expect(tr.roll[k]! / s.roll).toBeGreaterThan(0.95);
+    expect(tr.roll[k]! / s.roll).toBeLessThan(1.05);
+    // Each axle's lateral load transfer; the loads themselves differ by the fore-aft transfer of the drive the free car
+    // needs against its cornering drag, which a steady turn of the prescribed mode has not.
+    for (const axle of [0, 2]) {
+      const free = (tr.fz[4 * k + axle + 1]! - tr.fz[4 * k + axle]!) / 2;
+      const steady = (s.fz[axle + 1]! - s.fz[axle]!) / 2;
+      expect(free / steady).toBeGreaterThan(0.96);
+      expect(free / steady).toBeLessThan(1.04);
+    }
+  });
+
+  it('adds understeer through the compliance as much as the front wheels’ side force turns them', () => {
+    const without = runSkidpad(hotHatch, { car: { compliance: null } }).result.gradient;
+    const added = skidpad('hot hatch').result.gradient - without;
+    // Each front wheel takes about half the front axle's side force: δ_c = C·m·a_y·(b/L)/2.
+    const expected = (COMPLIANCE_ILLUSTRATIVE.steerPerN[0] * hotHatch.massKg * G * hotHatch.frontShare) / 2;
+    expect(added).toBeGreaterThan(0.6 * expected);
+    expect(added).toBeLessThan(1.2 * expected);
+  });
+
+  it('steers the rear wheels as the share asks', () => {
+    // Rear wheels turned with the front ones (in phase) take understeer in; against them, oversteer.
+    const base = skidpad('rwd').result.gradient;
+    const inPhase = runSkidpad(rwd, { car: { rearSteerShare: 0.1 }, maxG: 0.45 }).result.gradient;
+    const against = runSkidpad(rwd, { car: { rearSteerShare: -0.1 }, maxG: 0.45 }).result.gradient;
+    expect(inPhase).toBeGreaterThan(base);
+    expect(against).toBeLessThan(base);
+  });
+
+  it('is computed in portions that give the same run', () => {
+    const run = new SkidpadRun(rwd);
+    while (!run.advance(0.5));
+    const whole = skidpad('rwd').run;
+    expect(run.trace.n).toBe(whole.trace.n);
+    expect(run.result()).toEqual(whole.result());
+    expect(run.seconds).toBeCloseTo((run.trace.n - 1) * SAMPLE_EVERY_S, 9);
+  });
+
+  it('runs fast enough for the main thread', () => {
+    // Suspensions plan, the time budget: the free mode with four Magic Formula tyres ≤ 8 µs a step (with margin here).
+    const car = new FreeCar(rwd);
+    car.place(0, 0, 0, 20, 0.3);
+    car.steer = 0.06;
+    for (let k = 0; k < 2000; k++) car.step(0.001);
+    const n = 20000;
+    const t0 = performance.now();
+    for (let k = 0; k < n; k++) car.step(0.001);
+    const us = ((performance.now() - t0) / n) * 1000;
+    expect(us).toBeLessThan(30);
+  });
+});
+
+describe('the driver', () => {
+  it('finds where a car stands off a circle', () => {
+    const path = new CirclePath(0, 10, 10);
+    const at = path.locate(0, -1, { s: 0, offset: 0 });
+    expect(at.s).toBeCloseTo(0, 9);
+    expect(at.offset).toBeCloseTo(1, 9);
+    const p = path.point(Math.PI * 5, new Float64Array(2));
+    expect(p[0]).toBeCloseTo(10, 9);
+    expect(p[1]).toBeCloseTo(10, 9);
+  });
+
+  it('steers no faster than its hands', () => {
+    const f = new PathFollower(2.6, 1.3);
+    f.reset(0);
+    const path = new CirclePath(0, 5, 5);
+    const steer = f.update(path, 0, 0, 0, 10, 0, 0.01);
+    expect(Math.abs(steer)).toBeLessThanOrEqual(f.params.steerRateRad * 0.01 + 1e-12);
+  });
+});
