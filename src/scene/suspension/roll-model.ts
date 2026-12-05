@@ -67,6 +67,8 @@ export interface RollModelOptions {
   shell?: CarChassis | null;
   /** The strip of road under the car; false when the car drives on a ground of its own (handling-model.ts). */
   road?: boolean;
+  /** Whether the arrow of the body's rise shows (the roll scene's jacking); true when left out. */
+  jack?: boolean;
 }
 
 /** How much the jacking arrow exaggerates the body's rise, and what it takes to show. */
@@ -101,7 +103,8 @@ export class RollModel implements SceneModel<RollState> {
   /** The roll centre of each shown axle above the road, m, and across from the middle (NaN when none). */
   readonly rollCentres: Array<{ which: 'front' | 'rear'; y: number; z: number }> = [];
   private readonly chassis: Chassis;
-  private readonly body = new THREE.Group();
+  /** The body's group, which heaves, rolls and pitches: another scene's overlays that move with the body go in it. */
+  readonly body = new THREE.Group();
   private readonly axes: Axis[] = [];
   private readonly sections: THREE.Mesh[] = [];
   private readonly chassisModel: ChassisModel | null;
@@ -127,12 +130,14 @@ export class RollModel implements SceneModel<RollState> {
   /** The front rack and each wheel's angle turned forward, rad, that update() draws (setSteer). */
   private rack = 0;
   private readonly spin = new Float64Array(4);
+  private readonly showJack: boolean;
   private readonly loads = { staticN: 0, geometric: 0, elastic: 0, unsprung: 0 };
 
   constructor(options: RollModelOptions) {
     const { chassis, view } = options;
     this.chassis = chassis;
     this.view = view;
+    this.showJack = options.jack ?? true;
     const shown: Array<0 | 1> = view === 'front' ? [0] : view === 'rear' ? [1] : [0, 1];
     const models = options.axles.map((a): AxleModel =>
       'solid' in a
@@ -277,7 +282,7 @@ export class RollModel implements SceneModel<RollState> {
     }
     // Jacking: from where the body's top stood at rest, exaggerated.
     const dz = jack - this.restRiseM;
-    if (Math.abs(dz) >= JACK_MIN_M) {
+    if (this.showJack && Math.abs(dz) >= JACK_MIN_M) {
       const z0 = this.view === 'car' ? ((c.axleX[0] + c.axleX[1]) / 2) * 10 : 0;
       this.jack.set(0, 0, (jackTop + 0.05) * 10, z0, 0, dz * JACK_SCALE * 10, 0);
     } else this.jack.hide(0);
@@ -382,6 +387,18 @@ export class RollModel implements SceneModel<RollState> {
   setFailure(part: string | null): void {
     if (this.chassisModel) this.chassisModel.setFailure(part);
     else for (const a of this.axes) a.model.setFailure(part);
+  }
+
+  /** Draws the car as a faint glass ghost at `alpha` (the handling scene's setup A, stage P12b): its overlays, load bars,
+   *  jacking arrow and body slices go, since they belong to the car the numbers are about. */
+  setGhost(alpha: number): void {
+    if (this.chassisModel) this.chassisModel.setGhost(alpha);
+    else for (const a of this.axes) a.model.setGhost(alpha);
+    const ghost = alpha < 1;
+    this.bars.group.visible = !ghost;
+    this.jack.shafts.visible = this.jack.heads.visible = !ghost;
+    for (const s of this.sections) s.visible = !ghost;
+    if (ghost) this.setConstruction(false);
   }
 
   anchors(): Record<string, THREE.Vector3> {

@@ -39,6 +39,7 @@ const CITROEN_2CV: PageCar = {
     'https://www.citroenet.org.uk/foreign/latin-america/argentina/argentina8.html',
   ],
   unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size', 'barMmF', 'barMmR'],
+  frontStandIn: true,
 };
 
 export const TRAILING_ARM_PAGE: SuspensionPage = {

@@ -301,6 +301,7 @@ export class IndependentAxleModel implements AxleModel {
     // A single-axis arm (pivot-links.ts) may have no inner point under the wheel centre: the subframe then carries the
     // arm's own bushes, as the semi-trailing cars' crossmember does (with none, the rail's ends came out NaN).
     if (pivots.length === 0) for (const w of link.wishbones) pivots.push(w.front, w.rear);
+    if (!pivots.length) pivots.push([0, 0.3, wheelZ - 0.1]);
     const xs = pivots.map((p) => p[0]);
     const x0 = Math.min(...xs) - 0.08;
     const x1 = Math.max(...xs) + 0.08;

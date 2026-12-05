@@ -38,6 +38,12 @@ import { caliperGeometry, discGeometry, wheelGeometry } from './wheel-geometry.t
 /** A rod's stretch that turns its bushes fully red, m: half a millimetre of rubber squeezed along the rod. */
 export const BIND_FULL_M = 0.0005;
 
+/** A steered axle's kingpin: a point on it and its unit direction, the axle's design frame (ISO), m. */
+export interface SteerAxis {
+  point: Vec3;
+  dir: Vec3;
+}
+
 export interface SolidAxleModelOptions {
   which: 'front' | 'rear';
   spec: AxleSpec<SolidAxleLinkage>;
@@ -261,8 +267,11 @@ export class SolidAxleModel implements AxleModel {
   readonly residuals: Float64Array;
   private readonly m = materials();
   private readonly key: (k: string) => string;
-  /** The rigid axle: housing or tube, wheels, brakes, brackets, seats. Posed by the solved state. */
-  private readonly axleGroup = new THREE.Group();
+  /** The rigid axle: housing or tube, wheels, brakes, brackets, seats. Posed by the solved state; a steered axle's
+   *  knuckles join it (steering-model.ts). */
+  readonly axleGroup = new THREE.Group();
+  /** A steered axle's wheels turned about their kingpins (setSteer); null: straight on the axle. */
+  private steer: { axes: [SteerAxis, SteerAxis]; turns: [number, number] } | null = null;
   private readonly wheels: THREE.Group[] = [];
   /** The turning parts of each wheel (tyre, wheel, disc, hub), left then right, turned by the frame's spin. */
   private readonly spinners: THREE.Group[] = [];
@@ -695,6 +704,35 @@ export class SolidAxleModel implements AxleModel {
     this.pose();
   }
 
+  /**
+   * Turns each wheel of a steered axle about its kingpin, a point and unit direction in the axle's design frame (ISO),
+   * by its knuckle's turn (rad, positive to the left), left then right (steering.ts, SteeredBeam); null sets them
+   * straight on the axle again.
+   */
+  setSteer(axes: [SteerAxis, SteerAxis] | null, turns: [number, number] = [0, 0]): void {
+    this.steer = axes ? { axes, turns: [turns[0], turns[1]] } : null;
+    this.pose();
+  }
+
+  /** The hubs at their straight place and turn (pose()), then turned about the kingpins. */
+  private steerWheels(): void {
+    for (let i = 0; i < 2; i++) {
+      const hub = this.wheels[i]!;
+      // The right hub is the left one turned half round about the vertical (see the wheels).
+      hub.quaternion.setFromAxisAngle(UP, i === 0 ? 0 : Math.PI);
+      hub.position.y = this.spec.wheelCentre[2] * 10;
+      hub.position.z = this.spec.wheelCentre[0] * 10;
+      const st = this.steer;
+      if (!st) continue;
+      const a = st.axes[i]!;
+      const k = this.v3.set(a.point[1] * 10, a.point[2] * 10, a.point[0] * 10);
+      const u = this.d.set(a.dir[1], a.dir[2], a.dir[0]).normalize();
+      this.q.setFromAxisAngle(u, st.turns[i]!);
+      hub.position.sub(k).applyQuaternion(this.q).add(k);
+      hub.quaternion.premultiply(this.q);
+    }
+  }
+
   private pose(): void {
     this.dirty = false;
     const s = this.state;
@@ -711,6 +749,7 @@ export class SolidAxleModel implements AxleModel {
     // Exploded, the wheels come off outward along the axle.
     this.wheels[0]!.position.x = this.spec.wheelCentre[1] * 10 + e * 3.5;
     this.wheels[1]!.position.x = -this.spec.wheelCentre[1] * 10 - e * 3.5;
+    this.steerWheels();
     const drop = this.v1.set(0, -e * 1.5, 0);
 
     if (this.rocker) {

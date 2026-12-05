@@ -143,3 +143,8 @@ export const MEASURE = {
   /** The wheel's circle in the schematic. */
   wheel: '#9fb6bf',
 } as const;
+
+/** A steered solid axle's arcs in the steering scene's mechanism view (suspensions plan, the steering scene, step 8):
+ *  the drag link's knuckle end about the pitman ball, as orange as its line on the bump-steer chart, and the track
+ *  bar's axle end about its body mount. */
+export const STEER_ARC = { dragLink: '#ffb36b', trackBar: '#d8e2e6' } as const;

@@ -93,6 +93,36 @@ const barControlHtml = (end: 'F' | 'R'): string => `<div class="susp-ctl">
       </div>
     </div>`;
 
+/** One axle of a whole-car model: its two corners, a twist beam or a solid axle. */
+export type SceneAxle = RollAxle | RollBeamAxle | RollSolidAxle;
+
+/** The two axles of a design as the whole-car models draw them (the roll and the pitch scenes): a twist beam (stage
+ *  P6a) or a solid axle (stage P6b) whole, an independent one as its two corners. */
+export function sceneAxles(design: ChassisDesign): [SceneAxle, SceneAxle] {
+  const axle = (end: 'F' | 'R', which: 'front' | 'rear'): SceneAxle => {
+    const a = axleOf(design, end);
+    if (isSolid(a.layout)) {
+      return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
+    }
+    if (a.layout === 'twist-beam') {
+      const { axle: spec, bar } = beamSpec(design, end);
+      const widthM = a.tyreWidthMm / 1000;
+      const freeRadiusM = (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5;
+      return { which, beam: { spec, bar, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
+    }
+    const c = designCorner(design, end);
+    const corner = resolveCorner(c, factorySetup(c));
+    return { which, corner, antiRollBar: a.barMm > 0 && barSeat(corner) };
+  };
+  return [axle('F', 'front'), axle('R', 'rear')];
+}
+
+/** A real car's glass shell from P7-geom for the whole-car view, where the car has one. */
+export function sceneShell(carId: string | null): CarChassis | null {
+  if (!carId || !Object.hasOwn(CHASSIS_CARS, carId) || !Object.hasOwn(CARS, carId)) return null;
+  return carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+}
+
 /** The scene's tools under the stage: the lateral acceleration, the view, the construction. */
 export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp-only-roll">
       <span class="tool-label">${t('Бокове прискорення')}: <output id="susp-ay-value" for="susp-ay"></output></span>
@@ -408,34 +438,11 @@ export class RollScene {
   }
 
   private newModel(design: ChassisDesign, carId: string | null, chassis: Chassis): RollModel {
-    const corner = (end: 'F' | 'R') => {
-      const c = designCorner(design, end);
-      return resolveCorner(c, factorySetup(c));
-    };
-    // A twist beam (stage P6a) or a solid axle (stage P6b) is drawn whole; an independent axle as its two corners.
-    const axle = (end: 'F' | 'R', which: 'front' | 'rear'): RollAxle | RollBeamAxle | RollSolidAxle => {
-      const a = axleOf(design, end);
-      if (isSolid(a.layout)) {
-        return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
-      }
-      if (a.layout === 'twist-beam') {
-        const { axle: spec, bar } = beamSpec(design, end);
-        const widthM = a.tyreWidthMm / 1000;
-        const freeRadiusM = (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5;
-        return { which, beam: { spec, bar, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
-      }
-      const c = corner(end);
-      return { which, corner: c, antiRollBar: a.barMm > 0 && barSeat(c) };
-    };
-    let shell: CarChassis | null = null;
-    if (this.view === 'car' && carId && Object.hasOwn(CHASSIS_CARS, carId) && Object.hasOwn(CARS, carId)) {
-      shell = carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
-    }
     return new RollModel({
       view: this.view,
       chassis,
-      axles: [axle('F', 'front'), axle('R', 'rear')],
-      shell,
+      axles: sceneAxles(design),
+      shell: this.view === 'car' ? sceneShell(carId) : null,
     });
   }
 
@@ -447,6 +454,8 @@ export class RollScene {
         ? t('Типове задньопривідне авто (оцінка): 1400 кг, стійки спереду й цей міст ззаду на типовій геометрії сторінки.')
         : choice.page.beam
         ? t('Типове компактне передньопривідне авто (оцінка): 1400 кг, 60 % ваги спереду, стійки спереду й ця балка ззаду, зі стабілізатором у балці.')
+        : choice.page.base.design
+        ? t('Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.', { page: pageName(choice.page.id) })
         : choice.page.id === 'macpherson'
         ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT, ззаду типова скручувана балка без окремого стабілізатора.')
         : t('Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багаторичажна ззаду.');
