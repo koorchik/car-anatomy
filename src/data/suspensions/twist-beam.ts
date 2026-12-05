@@ -86,7 +86,6 @@ const GOLF_3: PageCar = {
 
 const TAVRIA: PageCar = {
   link: suspensionCarLink('twist-beam', 'zaz-1102')!,
-  name: t('ЗАЗ-1102 «Таврія»'),
   design: figuresDesign({
     car: 'zaz-1102',
     massKg: 745 + DRIVER_KG,

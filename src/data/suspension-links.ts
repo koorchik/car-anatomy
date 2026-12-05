@@ -1,8 +1,11 @@
 // The real cars of the suspension pages as other sections link to them: which page shows which car, its name (the
-// maker's, the same in every language), the axle the page shows and the catalogue engine the car has on this site. An
-// engine article names its car's suspension from here (src/ui/article.ts), without loading the suspension data, its
-// designs and its text; the pages' own records (src/data/suspensions/<page>.ts) take these lines, so the two cannot
-// differ. One line per car, in the order of the page's list. Nothing here but plain data: the shell's registry loads it.
+// maker's, the same in every language; a Cyrillic one goes through t()), the axle the page shows and the catalogue
+// engine the car has on this site. An engine article names its car's suspension from here (src/ui/article.ts), without
+// loading the suspension data, its designs and its text; the pages' own records (src/data/suspensions/<page>.ts) take
+// these lines, so the two cannot differ. One line per car, in the order of the page's list. Nothing here but plain data
+// and t(): the shell's registry loads it.
+
+import { t } from '../i18n/t.ts';
 
 /** The suspension pages, in the order of the catalogue. The shell's registry takes them from here: a link from another
  *  section may lead to these and no others. */
@@ -38,7 +41,7 @@ export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'swing-axle', car: 'tatra-11', name: 'Tatra 11', years: '1923–1927', end: 'R', engine: 'b2/tatra-11' },
   { page: 'twist-beam', car: 'vw-golf-7-12-tsi', name: 'Volkswagen Golf 7 1.2 TSI', years: '2012–2020', end: 'R', engine: null },
   { page: 'twist-beam', car: 'vw-golf-3', name: 'Volkswagen Golf 3 1.4', years: '1991–1998', end: 'R', engine: null },
-  { page: 'twist-beam', car: 'zaz-1102', name: 'ZAZ-1102 Tavria', years: '1987–1997', end: 'R', engine: 'i4/zaz-1102-memz-245' },
+  { page: 'twist-beam', car: 'zaz-1102', name: t('ЗАЗ-1102 «Таврія»'), years: '1987–1997', end: 'R', engine: 'i4/zaz-1102-memz-245' },
   { page: 'pushrod', car: 'formula-1-2022', name: 'Formula 1', years: '2022–2025', end: 'F', engine: null },
 ];
 

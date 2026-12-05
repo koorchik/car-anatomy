@@ -121,8 +121,6 @@ export interface PageCar {
   sources: string[];
   /** Figures not confirmed by a source, as the design's keys ('trackMmF', 'frontShare') or a fact's subject. */
   unverified: string[];
-  /** The car's name in the visitor's language where it is not the link's (a Cyrillic name: the link is plain data). */
-  name?: string;
 }
 
 /** A suspension page: its own corner (typical geometry, or the JTEKT's measured one) and its real cars. */
@@ -149,8 +147,8 @@ export function pageCorner(page: SuspensionPage, car: PageCar | null): CornerSpe
   return car ? designCorner(car.design, car.link.end) : page.base.corner();
 }
 
-/** The name a page's car shows to the visitor. */
-export const carName = (car: PageCar): string => car.name ?? car.link.name;
+/** The name a page's car shows to the visitor: its link's (src/data/suspension-links.ts). */
+export const carName = (car: PageCar): string => car.link.name;
 
 /** The typical car of the double wishbone and multilink pages: the default design driven at the rear, with a double
  *  wishbone in front and a multilink at the back, and a little more of its weight at the rear. Estimates throughout. */

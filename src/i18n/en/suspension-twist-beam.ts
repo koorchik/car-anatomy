@@ -12,7 +12,6 @@ export const SUSPENSION_TWIST_BEAM_EN: Record<string, string> = {
     'MacPherson struts in front and a twist beam on coil springs at the rear. The all-wheel-drive Golf Syncro had semi-trailing arms instead.',
   'Регулювати балку нічим: розвал і сходження задано кутом цапф, приварених до важелів. За таблицею керівництва з ремонту розвал −1°30′ ±10′, сумарне сходження +20′ ±10′ (порядок колонок таблиці ще не звірено). У моделі сайту цапфи стоять рівно, тож цей розвал вона не показує.':
     'There is nothing to adjust on the beam: camber and toe are set by the angle of the stub axles welded to the arms. By the workshop manual’s table, camber −1°30′ ±10′ and total toe +20′ ±10′ (the table’s column order is not checked yet). The site’s model has the stubs square, so it does not show this camber.',
-  'ЗАЗ-1102 «Таврія»': 'ZAZ-1102 Tavria',
   'Спереду стійки Макферсон і рейкове кермо, ззаду напівнезалежна підвіска з поперечною балкою, що працює стабілізатором.':
     'MacPherson struts and rack-and-pinion steering in front, and at the rear a semi-independent suspension with a cross beam that works as an anti-roll bar.',
   'Окремого стабілізатора поперечної стійкості з заводу немає: дослідники Запорізької політехніки випробовували на стенді стабілізатор від іншого авто як доробку.':
