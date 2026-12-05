@@ -17,6 +17,7 @@
 // What the section borrows from the shared page (the tab's title, the canvas's label, the stage's fit) it gives back
 // exactly on leaving; what it put into the shared places the shell hides itself (section-dom.ts).
 
+import { donorById } from '../../car-designer/build.ts';
 import { carById } from '../../data/cars.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
@@ -400,6 +401,10 @@ export class CarSection implements Section {
     const lapLink = this.$<HTMLAnchorElement>('car-lap-open');
     lapLink.hidden = !lap;
     if (lap) lapLink.href = this.ctx.router.href(lap);
+    // The car builder starts from this car as made (#/car/designer/from/<car>).
+    const build = this.$<HTMLAnchorElement>('car-build');
+    build.hidden = !donorById(car.id);
+    build.href = `#/car/designer/from/${encodeURIComponent(car.id)}`;
     this.$('car-chips').innerHTML = CAR_SYSTEMS.filter((s) => model.has(s))
       .map((s) => `<button class="car-chip" type="button" data-system="${s}" aria-pressed="false">${escapeHtml(this.cards![s].name)}</button>`)
       .join('');

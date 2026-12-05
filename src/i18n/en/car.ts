@@ -246,6 +246,7 @@ export const CAR_EN: Record<string, string> = {
   '{litres} л': '{litres} L',
   'Картер': 'Sump',
   'Наддув': 'Boost',
+  'Зібрати своє на цій основі': 'Build your own on this base',
   // The car's lap (stage C3b: src/ui/car/lap-mode.ts, friction-circles.ts).
   'Коло на треку': 'Lap of the track',
   'Про коло': 'About the lap',

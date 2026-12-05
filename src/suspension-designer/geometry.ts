@@ -84,8 +84,9 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
   const which = end === 'F' ? 'front' : 'rear';
   switch (a.layout) {
     case 'macpherson': {
-      if (end === 'R') throw new Error('A rear strut needs a toe link in place of the tie rod, which the designer does not build');
-      const jtekt = macphersonJtekt({ wheelCentreZM: zW, knuckle: a.knuckle, kingpinOffsetM: a.kingpinOffsetMm / 1000, kpiDeg: a.kpiDeg });
+      // A rear strut is unsteered: its tie rod is a toe link, its knuckle plain (the template's).
+      const rear = end === 'R';
+      const jtekt = macphersonJtekt({ wheelCentreZM: zW, knuckle: rear ? 'plain' : a.knuckle, kingpinOffsetM: a.kingpinOffsetMm / 1000, kpiDeg: a.kpiDeg, steered: !rear });
       const spec = widenCorner(jtekt, trackM / 2 - jtekt.wheelCentre[1]);
       return driven ? withDiffOutput(spec, a, zW) : { ...spec, driven: false, diff: 'none', halfshaft: null };
     }

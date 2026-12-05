@@ -28,6 +28,12 @@ export const SUSPENSION_MACPHERSON_EN: Record<string, string> = {
   'Плече обкатки на осі колеса через це менше, ніж у звичайної стійки, і кермо менше смикає, коли 320 к.с. ідуть на передні колеса.':
     'The kingpin offset at the hub is smaller than a plain strut’s for it, and the steering tugs less when 320 hp go to the front wheels.',
   'Ззаду багаторичажна підвіска, на обох осях стабілізатори.': 'A multi-link suspension at the rear, sway bars on both axles.',
+  'Стійки Макферсон на обох осях. Задні колеса не повертаються, тож замість рульової тяги кожне тримає тяга сходження, закріплена на кузові.':
+    'MacPherson struts on both axles. The rear wheels do not steer, so in place of a tie rod each is held by a toe link fixed to the body.',
+  'Двигун стоїть між салоном і задньою віссю, а задня стійка займає мало місця впоперек і лишає йому простір.':
+    'The engine sits between the cabin and the rear axle, and the rear strut takes little room across the car, leaving space for it.',
+  'Амортизатори перевернуті (upside-down), а поздовжні й поперечні важелі взято з 911 GT3. Кузов на 30 мм нижчий, ніж в інших 718.':
+    'The shocks are upside-down, and the longitudinal and transverse control arms come from the 911 GT3. The body sits 30 mm lower than on the other 718s.',
   'Розворот розвалу': 'Camber reversal',
   'Сцена «Хід колеса» показує головну слабкість стійки. Розвал набирається лише до певного ходу, тут близько +60 мм, а далі нижній важіль і стійка розходяться, і розвал повертає назад: це видно і на кривій, і на лазері розвалу. «Занизити на 40 мм» з’їдає більшу частину цього запасу, а центр крену опускається майже до дороги. Тому заниженій стійці часто ставлять подовжені кульові опори або проставки під важіль.':
     'The “Wheel travel” scene shows the strut’s main weakness. Camber builds only up to a certain travel, about +60 mm here, and past it the lower arm and the strut swing apart and the camber turns back: you see it on the curve and on the camber laser. “Lower by 40 mm” eats most of that margin, and the roll center drops almost to the road. That is why a lowered strut often gets extended ball joints or spacers under the arm.',

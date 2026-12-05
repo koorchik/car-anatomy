@@ -545,3 +545,8 @@ function labHtml(): string {
       <button class="btn" id="gbx-lab-next" type="button">${t('Далі')}</button>
     </footer>`;
 }
+
+/** The section's way in (page-lab.ts): the lab on this box, or null when its gears 2 and 3 have no synchronisers. */
+export function openPageLab(root: HTMLElement, box: Gearbox, host: SynchroLabHost): SynchroLab | null {
+  return SynchroLab.offered(box) ? new SynchroLab(root, box, host) : null;
+}

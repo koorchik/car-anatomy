@@ -41,6 +41,8 @@ export const DICTIONARIES = {
   'gearbox-power-split': { module: 'src/i18n/en/gearbox-power-split-ui.ts', load: () => import('./en/gearbox-power-split-ui.ts').then((m) => m.GEARBOX_POWER_SPLIT_UI_EN) },
   /** The synchronizer's lab on the manual page (demonstration 4). */
   'gearbox-synchro': { module: 'src/i18n/en/gearbox-synchro.ts', load: () => import('./en/gearbox-synchro.ts').then((m) => m.GEARBOX_SYNCHRO_EN) },
+  /** The tooth lab on the manual page (demonstration 7) and the article's tooth figures. */
+  'gearbox-teeth': { module: 'src/i18n/en/gearbox-teeth.ts', load: () => import('./en/gearbox-teeth.ts').then((m) => m.GEARBOX_TEETH_EN) },
   /** The CVT's page: its dash, the run's chart and figures, demonstration 12 and the part cards of its model. */
   'gearbox-cvt': { module: 'src/i18n/en/gearbox-cvt-ui.ts', load: () => import('./en/gearbox-cvt-ui.ts').then((m) => m.GEARBOX_CVT_UI_EN) },
   /** The sequential page: its dash with the lever, the ride's chart and figures, demonstration 15 and the part cards. */

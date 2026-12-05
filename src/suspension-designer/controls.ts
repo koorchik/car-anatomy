@@ -76,7 +76,7 @@ interface AxleControl {
   kind: ChassisControl['kind'];
   options?: (d: ChassisDesign, end: AxleEnd) => readonly string[];
   applies?: AxleRule;
-  /** The one end whose layouts have this parameter (the front has only steered corners, the rear no strut). */
+  /** The one end whose layouts have this parameter (the front has only steered corners, the rear's strut no split knuckle). */
   end?: AxleEnd;
 }
 

@@ -221,7 +221,7 @@ describe('the catalogue', () => {
     expect(spec.tyre).toBe(car.tyre.id);
     // The 3D chassis (carChassis) builds the same corners from the same record: same hardpoints of the links, same
     // wheel centre, same free tyre radius, and the half-shaft from the same inner joint.
-    const three = carChassis(car, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {});
+    const three = carChassis(car, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
     for (const [mine, theirs] of [[spec.front, three.front], [spec.rear, three.rear]] as const) {
       const a = mine.axle as AxleSpec;
       const b = theirs.corner.axle;

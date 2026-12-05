@@ -34,7 +34,7 @@ export const GEARBOX_MANUAL_RWD_ARTICLE_EN: GearboxArticle = {
     'In the BMW M3 E30\'s Getrag 265, fifth is direct and first sits to the left and back on the shift gate, apart from the rest (a dogleg pattern), so second and third lie on one straight line.',
   sound:
     'The speed gears are helical: a tooth comes into mesh gradually instead of striking across its whole width, so such pairs are quieter than straight-cut ones. On a NASA test rig a helical pair was about 9 dB quieter than a straight-cut one on average. ' +
-    'Direct drive is the quietest: no pair carries torque. For now this page plays only the engine; the sound of the gears comes later.',
+    'Direct drive is the quietest: no pair carries torque. The gears\' whine plays in the car (the demonstration "The sound of the teeth"), and a single pair on its own in the "Make a gear" lab.',
   pros: [
     'Direct drive needs no mesh: the lowest losses and the quietest running',
     'The shafts are coaxial, so the transmission is narrow and fits the tunnel behind a longitudinal engine',

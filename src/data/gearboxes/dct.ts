@@ -134,7 +134,8 @@ const DQ250_GOLF_GTD: GearboxRecord = {
 const PDK_718_GT4: GearboxRecord = {
   id: 'dct/porsche-718-cayman-gt4',
   name: GEARBOX_PAGE_NAMES['dct/porsche-718-cayman-gt4']!,
-  // The 718 Cayman GT4 has no car record yet: stage C8c adds it and links it here.
+  // The 718 Cayman GT4's record (stage C8c) is not linked yet: a linked car needs a DriveCar, and the gearbox designer,
+  // the car builder and the lap take no dual-clutch box yet (tests/porsche-718-gt4.test.ts).
   car: null,
   layout: {
     kind: 'dct',

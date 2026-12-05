@@ -26,6 +26,7 @@ export interface SuspensionCarLink {
 
 export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'macpherson', car: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', years: '2017–2021', end: 'F', engine: 'i4/civic-type-r-k20c1' },
+  { page: 'macpherson', car: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4 (982)', years: '2020–2023', end: 'R', engine: 'b6/porsche-718-gt4-4-0' },
   { page: 'double-wishbone', car: 'mazda-mx5-nd', name: 'Mazda MX-5 (ND)', years: '2015–', end: 'F', engine: null },
   { page: 'double-wishbone', car: 'porsche-911-gt3-992', name: 'Porsche 911 GT3 (992)', years: '2021–', end: 'F', engine: null },
   { page: 'double-wishbone', car: 'chevrolet-corvette-z06-c8', name: 'Chevrolet Corvette Z06 (C8)', years: '2023–', end: 'F', engine: 'v8-flat/corvette-z06-c8-lt6' },
