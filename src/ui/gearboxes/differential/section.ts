@@ -81,6 +81,13 @@ export class DifferentialSection implements Section {
   private readonly angles: RigAngles = { propFront: 0, pinion: 0, diffCase: 0, sides: [0, 0], wheels: [0, 0], roads: [0, 0] };
   private readings: RigReadings | null = null;
   private readonly glow: [number, number] = [0, 0];
+  /** The axle's frame, filled in place each frame. */
+  private readonly axleFrame: { angles: RigAngles; device: DiffDevice; grounds: [WheelGround, WheelGround]; glow: [number, number] } = {
+    angles: this.angles,
+    device: 'plate',
+    grounds: ['dry', 'dry'],
+    glow: this.glow,
+  };
   private benchMode: BenchMode = 'single';
   private beta = 30 * DEG;
   private benchRpm = 20;
@@ -501,7 +508,11 @@ export class DifferentialSection implements Section {
     const r = this.readings;
     this.glow[0] = r ? Math.min(1, Math.abs(r.torque[0]) / this.glowScaleNm) : 0;
     this.glow[1] = r ? Math.min(1, Math.abs(r.torque[1]) / this.glowScaleNm) : 0;
-    this.axle.update({ angles: this.angles, device: this.rig.device, grounds: [this.rig.ground(0), this.rig.ground(1)], glow: this.glow });
+    const f = this.axleFrame;
+    f.device = this.rig.device;
+    f.grounds[0] = this.rig.ground(0);
+    f.grounds[1] = this.rig.ground(1);
+    this.axle.update(f);
   }
 
   private demoFrame(): void {
@@ -525,7 +536,7 @@ export class DifferentialSection implements Section {
     // Each figure on its own unbroken span, so a narrow panel wraps between them, not inside one.
     const nw = (part: string): string => `<span class="gbd-nw">${part}</span>`;
     const wheel = (i: 0 | 1): string =>
-      [rpm(r.omega[i]), t('{nm} Н·м', { nm: num(r.torque[i]) }), t('{n} Н', { n: num(r.force[i]) }), ...(Math.abs(r.wheelSlip[i]) > 0.3 ? [t('ковзає {v} м/с', { v: num(r.wheelSlip[i], 1) })] : [])]
+      [rpm(r.omega[i]), t('{nm} Н·м', { nm: num(r.torque[i]) }), t('{n} Н', { n: num(r.force[i]) }), ...(Math.abs(r.wheelSlip[i]) > 0.3 && this.rig.ground(i) !== 'air' ? [t('ковзає {v} м/с', { v: num(r.wheelSlip[i], 1) })] : [])]
         .map(nw)
         .join(' · ');
     this.put('gbd-fig-car', `${nw(t('{kmh} км/год', { kmh: num(r.v * 3.6, 1) }))} · ${nw(t('{a} м/с²', { a: num(r.ax, 2) }))}`, true);
