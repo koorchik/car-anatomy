@@ -186,7 +186,9 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
       member(MAINSHAFT).spin.add(tag(new THREE.Mesh(main, shaftSteel), 'gbx-seq-mainshaft'));
       this.sprocketZ = back + SPROCKET_GAP;
       const counter = zCylinder(SHAFT_R * MM, (this.sprocketZ + 12) * MM, segments, 0, 0, -((this.sprocketZ + 12) / 2) * MM);
-      member(COUNTERSHAFT).spin.add(tag(new THREE.Mesh(counter, shaftSteel), 'gbx-seq-countershaft'));
+      // Its card names the sprocket on a bike and the propshaft in a car.
+      if (bike) member(COUNTERSHAFT).spin.add(tag(new THREE.Mesh(counter, shaftSteel), 'gbx-seq-countershaft'));
+      else member(COUNTERSHAFT).spin.add(tag(new THREE.Mesh(counter, shaftSteel), 'gbx-seq-output'));
 
       if (bike) {
         // Front sprocket and a run of chain toward the rear wheel (−X).
@@ -322,7 +324,8 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
       shellGeometry.translate(0, 0, -(depth / 2 - 6) * MM);
       const solid = this.own(castAluminiumMaterial());
       const glass = this.glass('#9fb3c8', 0.04, 0.4);
-      const shell = tag(new THREE.Mesh(shellGeometry, glass), 'gbx-seq-case');
+      // A bike's box sits in the engine's crankcase; a car's has a case of its own.
+      const shell = bike ? tag(new THREE.Mesh(shellGeometry, glass), 'gbx-seq-case') : tag(new THREE.Mesh(shellGeometry, glass), 'gbx-seq-gearcase');
       shell.userData.ownOrder = 2;
       this.shells.push({ mesh: shell, solid, glass });
       this.mounted.add(shell);

@@ -58,6 +58,19 @@ describe('the dog box model', () => {
     low.dispose();
   });
 
+  it('in a car (the gearbox designer) leaves out the bike\'s parts and names its own shaft and case', () => {
+    const car = new SequentialModel(box, desc, { bikeParts: false });
+    const keys = new Set<string>();
+    car.group.traverse((o) => {
+      if (o.userData.part) keys.add(o.userData.part as string);
+    });
+    for (const key of keys) expect(SEQUENTIAL_PARTS[key], key).toBeDefined();
+    for (const bike of ['gbx-seq-sprocket', 'gbx-seq-chain', 'gbx-seq-primary', 'gbx-seq-crank', 'gbx-seq-clutch', 'gbx-seq-countershaft', 'gbx-seq-case']) expect(keys.has(bike), bike).toBe(false);
+    expect([...keys].filter((k) => k === 'gbx-seq-output' || k === 'gbx-seq-gearcase').sort()).toEqual(['gbx-seq-gearcase', 'gbx-seq-output']);
+    expect(() => car.update({ angles: new Float64Array(box.members.length).fill(0.3), crank: 1, drum: 2.5, glow: 1, path: '2' })).not.toThrow();
+    car.dispose();
+  });
+
   it('draws a frame mid-shift and gives back what it took', () => {
     const angles = new Float64Array(box.members.length).fill(0.3);
     expect(() => model.update({ angles, crank: 1, drum: 2.5, glow: 1, path: '2' })).not.toThrow();

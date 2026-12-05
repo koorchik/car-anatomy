@@ -37,6 +37,10 @@ export const GEARBOX_SEQUENTIAL_UI_EN: Dictionary = {
     'A roller chain to the rear wheel. It does not reverse the rotation, so both sprockets turn the same way.',
   'Картер двигуна й коробки': 'Engine and gearbox crankcase',
   'Коробка мотоцикла сидить у картері двигуна й змащується тією самою оливою.': 'A motorcycle\'s gearbox sits in the engine\'s crankcase and runs in the same oil.',
+  'Виходить із картера назад, до карданного вала. Шестерні на ньому крутяться вільно, доки кулачкове кільце не з’єднає одну з них із валом.':
+    'It leaves the case at the back for the propshaft. Its gears turn free until a dog ring locks one of them to the shaft.',
+  'В авто кулачкова коробка стоїть за зчепленням у власному картері й має свою оливу, а не ділить оливу з двигуном, як у мотоцикла.':
+    'In a car a dog box sits behind the clutch in a case of its own with its own oil, rather than sharing the engine\'s oil as on a motorcycle.',
 
   // Article (src/ui/gearboxes/sequential/article.ts).
   'Передачі': 'Gears',
