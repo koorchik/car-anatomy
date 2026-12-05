@@ -4,7 +4,7 @@
 import { lapCarDrive } from '../data/car-drive.ts';
 import type { Design } from '../designer/design.ts';
 import { drivetrainPowertrain } from '../drivetrain/powertrain.ts';
-import { quasiStaticRun } from '../drivetrain/runs.ts';
+import { quasiStaticRun, steadyTopSpeed } from '../drivetrain/runs.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
@@ -66,9 +66,16 @@ export interface LapGearbox {
   /** The maker's name of the real gearbox; null on the stand-in box. */
   name: string | null;
   gears: number;
-  /** Where the lap's full-load drive meets the car's road load, km/h, and the gear it is in. */
+  /**
+   * Top speed on the level, km/h, and its gear. With a real gearbox it is the gearbox section's (runs.ts
+   * steadyTopSpeed), the figure its pages and the car builder give, so one car has one top speed on the site; the lap's
+   * own drive meets the road load within 1 % of it (it has no tyre slip, tests/vehicle-consistency.test.ts). On the
+   * stand-in box, where its drive meets the road load.
+   */
   vmaxKmh: number;
   vmaxGear: number;
+  /** The maker's top speed and 0–100 km/h from the car's record, for a car on its real gearbox; null otherwise. */
+  published: { vmaxKmh: number; zeroTo100S: number | null } | null;
 }
 
 /** Top speed of this powertrain in this car on the level: where its best drive meets the road load, m/s. */
@@ -89,16 +96,25 @@ export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear
   return { v: lo, gear: out.gear };
 }
 
-/** Which gearbox the lap of this engine in this car drives, and its top speed. */
+/**
+ * Which gearbox the lap of this engine in this car drives, and its top speed. A car on its real gearbox is the car of
+ * its record, engine included (the oil page's catalogue cars), so its top speed is the gearbox section's.
+ */
 export function lapGearbox(design: Design, publishedHp: number | null, car: VehicleSpec): LapGearbox {
   const drive = car.carId ? lapCarDrive(car.carId) : null;
-  const top = lapTopSpeed(car, lapPowertrain(design, publishedHp, car));
+  if (!drive) {
+    const top = lapTopSpeed(car, lapPowertrain(design, publishedHp, car));
+    return { gearbox: null, name: null, gears: DRIVELINE.gears, vmaxKmh: top.v * 3.6, vmaxGear: top.gear, published: null };
+  }
+  const top = steadyTopSpeed(drive, car.roadLoad);
+  const p = drive.car.published;
   return {
-    gearbox: drive?.gearbox.id ?? null,
-    name: drive?.gearbox.name ?? null,
-    gears: drive?.gears.length ?? DRIVELINE.gears,
+    gearbox: drive.gearbox.id,
+    name: drive.gearbox.name,
+    gears: drive.gears.length,
     vmaxKmh: top.v * 3.6,
-    vmaxGear: top.gear,
+    vmaxGear: drive.gears.findIndex((g) => g.name === top.gear) + 1,
+    published: { vmaxKmh: p.vmaxKmh, zeroTo100S: p.zeroTo100S },
   };
 }
 

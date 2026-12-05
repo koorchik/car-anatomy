@@ -211,4 +211,6 @@ export const LUBRICATION_EN: Record<string, string> = {
     'The lap uses this car’s real {gears}-speed transmission, the {name}, as on <a href="{href}">the transmission page</a>.',
   '0–100 км/год: рахую…': '0–100 km/h: working it out…',
   '0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.': '0–100 km/h in {s} s: a standing start as on the transmission page, with time for the shifts.',
+  'Виробник заявляє {kmh} км/год.': 'The maker claims {kmh} km/h.',
+  'Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.': 'The maker claims {kmh} km/h and 0–100 km/h in {s} s.',
 };

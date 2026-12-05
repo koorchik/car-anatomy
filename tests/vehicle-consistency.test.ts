@@ -16,7 +16,7 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
-import { lapFor, lapGearbox, lapPowertrain, lapZeroTo100, testTrack } from '../src/lubrication/scenario.ts';
+import { lapFor, lapGearbox, lapPowertrain, lapTopSpeed, lapZeroTo100, testTrack } from '../src/lubrication/scenario.ts';
 import { lapCarDrive } from '../src/data/car-drive.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
@@ -125,10 +125,17 @@ describe('the oil page and the gearbox page', () => {
     const cd = lapCarDrive(id)!;
     const box = lapGearbox(design, hp, c.vehicle);
     const gearboxPage = evaluateGearbox(designFromRecord(gearboxById(driveCarById(id)!.gearbox)!));
-    // The lap's drive has no tyre slip in the engine's speed; the gearbox page's steady top speed has: within 1 %.
-    expect(Math.abs(box.vmaxKmh / (steadyTopSpeed(cd).v * 3.6) - 1)).toBeLessThan(0.01);
-    expect(Math.abs(box.vmaxKmh / gearboxPage.vmaxKmh - 1)).toBeLessThan(0.01);
-    expect(String(box.vmaxGear)).toBe(steadyTopSpeed(cd).gear);
+    const builder = evaluateBuild(factoryBuild(id));
+    // The figure the oil page prints is the one the gearbox designer and the car builder print.
+    expect(Math.round(box.vmaxKmh)).toBe(Math.round(gearboxPage.vmaxKmh));
+    expect(Math.round(builder.vmaxKmh)).toBe(Math.round(box.vmaxKmh));
+    expect(box.vmaxGear).toBe(gearboxPage.vmaxGear);
+    // And the lap really drives that car: its own drive, which has no tyre slip in the engine's speed, meets the road
+    // load within 1 % of the gearbox page's steady top speed, in the same gear.
+    const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, hp, c.vehicle));
+    expect(Math.abs((lapTop.v * 3.6) / (steadyTopSpeed(cd).v * 3.6) - 1)).toBeLessThan(0.01);
+    expect(String(lapTop.gear)).toBe(steadyTopSpeed(cd).gear);
+    expect(box.published).toEqual({ vmaxKmh: cd.car.published.vmaxKmh, zeroTo100S: cd.car.published.zeroTo100S });
     // 0–100 is the gearbox section's own standing start, so the two pages give one figure.
     const start = lapZeroTo100(c.vehicle);
     expect(start).toBe(quasiStaticRun(cd).zeroTo100S);

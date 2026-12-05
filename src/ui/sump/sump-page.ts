@@ -499,9 +499,12 @@ export class SumpPage {
     const href = formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: { m: 'drive' } });
     const car = this.car;
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
+    // The model's figures beside the maker's: the gearbox section's standing start is tyre-limited and slower.
+    const p = box.published;
+    const maker = !p ? '' : p.zeroTo100S === null ? t('Виробник заявляє {kmh} км/год.', { kmh: fmt(p.vmaxKmh, 0) }) : t('Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.', { kmh: fmt(p.vmaxKmh, 0), s: fmt(p.zeroTo100S, 1) });
     const render = (zeroTo100: number | null | undefined): void => {
       const start = zeroTo100 === undefined ? t('0–100 км/год: рахую…') : zeroTo100 === null ? '' : t('0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.', { s: fmt(zeroTo100, 1) });
-      this.gearboxNote.innerHTML = `${t('На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.', { name: box.name ?? '', gears: box.gears, href })} ${vmax} ${start} ${level}`;
+      this.gearboxNote.innerHTML = `${t('На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.', { name: box.name ?? '', gears: box.gears, href })} ${vmax} ${start} ${maker} ${level}`;
     };
     render(undefined);
     nextTask(() => {
