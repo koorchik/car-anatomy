@@ -98,5 +98,58 @@ export const TOYOTA_H151F: GearboxRecord = {
   unverified: ['teeth', 'module', 'helix', 'faceWidth', 'shift', 'counterHand', 'centreMm', 'reverse', 'sleeves'],
 };
 
-/** The AWD cars' gearboxes, until stage K16b gives them a page. */
-export const AWD_GEARBOXES: GearboxRecord[] = [SUBARU_TY856, TOYOTA_H151F];
+// Toyota GR Yaris six-speed manual (2020, the 261 PS car), a transverse box with two output shafts, each with its own
+// pinion on the one ring gear: 3.941 for first to fourth, 3.350 for fifth, sixth and reverse. Ratios 3.538 / 2.238 /
+// 1.535 / 1.162 / 1.081 / 0.902, reverse 3.831 and both final drives from Toyota (GB)'s specifications of the 2024
+// facelift (primary); the 2020 launch release gives none, so for the 2020 car they wait for its own sheet. The
+// record draws one output shaft: fifth, sixth and reverse are toothed for their overall ratios over 3.941
+// (secondFinalDrive), so the core and the 3D see the real overall ratios. Reconstructed (ours): every tooth, module
+// and helix at an estimated 78 mm between the shafts; third 43/28 = 1.5357 is the nearest pair with a 15–35° helix;
+// the final pair 17/67 = 3.9412; reverse through a compound idler 17 → 29 and 22 → 42.
+
+export const TOYOTA_GR_YARIS_6MT: GearboxRecord = {
+  id: 'toyota-gr-yaris-6mt',
+  name: 'Toyota GR Yaris 6MT',
+  car: 'toyota-gr-yaris',
+  layout: {
+    kind: 'transaxle',
+    desc: {
+      id: 'toyota-gr-yaris-6mt',
+      centreMm: 78,
+      outputDeg: 216,
+      pressureAngle: 20,
+      inputHand: 'right',
+      speeds: [
+        { teeth: [13, 46], module: 2.5, faceWidth: 22, shift: [0.3, -0.3] },
+        { teeth: [21, 47], module: 2, faceWidth: 20 },
+        { teeth: [28, 43], module: 2, faceWidth: 18 },
+        { teeth: [37, 43], module: 1.75, faceWidth: 17 },
+        { teeth: [37, 34], module: 2, faceWidth: 16 },
+        { teeth: [30, 23], module: 2.75, faceWidth: 15 },
+      ],
+      reverse: { teeth: [17, 29, 22, 42], module: 2.25, helix: 0, faceWidth: 16, side: 1, engage: 'synchro' },
+      sleeves: [
+        { id: '1-2', shaft: 'output', front: 1, back: 2 },
+        { id: '3-4', shaft: 'input', front: 3, back: 4 },
+        { id: '5-6', shaft: 'input', front: 5, back: 6 },
+        { id: 'R', shaft: 'output', front: 'R', back: null },
+      ],
+      sleeveWidth: 18,
+      final: { kind: 'helical', teeth: [17, 67], module: 2.75, faceWidth: 26, centreMm: 128, deg: 261 },
+      meshEfficiency: 0.99,
+    },
+  },
+  published: {
+    ratios: [3.538, 2.238, 1.535, 1.162, 1.081, 0.902],
+    reverse: 3.831,
+    ratedTorqueNm: null,
+    centreMm: null,
+    finalDrive: 3.941,
+    secondFinalDrive: { ratio: 3.35, speeds: [5, 6, 'R'] },
+  },
+  sources: ['https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf', 'https://media.toyota.co.uk/?p=11533'],
+  unverified: ['published.ratios', 'published.reverse', 'published.finalDrive', 'teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.centreMm'],
+};
+
+/** The AWD cars' gearboxes: the awd page (stage K16b) shows their cars. */
+export const AWD_GEARBOXES: GearboxRecord[] = [SUBARU_TY856, TOYOTA_H151F, TOYOTA_GR_YARIS_6MT];

@@ -31,6 +31,12 @@ export interface PublishedGearbox {
   centreMm: number | null;
   /** A transaxle's final drive, inside the case. */
   finalDrive?: number;
+  /**
+   * A box with two output shafts, each with its own pinion on the one ring gear (the GR Yaris's): the second pinion's
+   * final drive and the speeds it carries. The record's teeth then give those speeds over `finalDrive`, so that a
+   * single output shaft has the same overall ratios (published ratio × this final drive / `finalDrive`).
+   */
+  secondFinalDrive?: { ratio: number; speeds: Array<number | 'R'> };
 }
 
 export interface GearboxRecord {
