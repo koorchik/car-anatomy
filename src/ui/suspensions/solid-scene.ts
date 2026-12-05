@@ -119,6 +119,7 @@ export const solidDashHtml = (): string => `<footer class="susp-dash susp-solid-
         <button type="button" class="btn primary" id="susp-solid-bind">${t('Показати закушування')}</button>
         <button type="button" class="btn" id="susp-solid-level">${t('Рівно')}</button>
         <p class="susp-dash-what" id="susp-solid-what"></p>
+        <span class="susp-solid-bind-short" id="susp-solid-bind-short"></span>
       </section>
       <section class="susp-dash-chart">
         <div class="susp-strip-legend" id="susp-solid-legend"></div>
@@ -478,6 +479,8 @@ export class SolidScene {
     $('susp-solid-what').textContent = tilt
       ? t('Горб нахиляє міст з обома колесами.')
       : t('Крен не нахиляє коліс: вони стоять на мосту.');
+    // The phone keeps the numbers in the panel: the binding stays in sight next to its button.
+    $('susp-solid-bind-short').textContent = binding ? `${t('Закушування')}: ${t('{value} мм', { value: fmt(out.bindM * 1000, 2) })}` : '';
     const live = binding ? t('Тяги закушують.') : '';
     if (live !== this.shownLive) {
       this.shownLive = live;

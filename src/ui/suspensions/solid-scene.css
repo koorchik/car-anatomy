@@ -62,7 +62,8 @@ body.section-suspensions:not(.susp-solid-page) #susp-scene button[data-v='axle']
   flex-wrap: wrap;
 }
 
-dl.susp-solid-numbers-phone {
+dl.susp-solid-numbers-phone,
+.susp-solid-bind-short {
   display: none;
 }
 
@@ -105,6 +106,15 @@ dl.susp-solid-numbers-phone {
 
   .susp-solid-dash .susp-dash-what {
     display: none;
+  }
+
+  .susp-solid-bind-short {
+    display: inline;
+    margin-left: auto;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: #ffb36b;
+    white-space: nowrap;
   }
 
   .susp-solid-dash > .susp-dash-numbers {
