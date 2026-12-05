@@ -1,0 +1,190 @@
+/* The steering scene (steering-scene.ts), under body.section-suspensions like suspensions.css. A page whose car has no
+ * steering scene (body.susp-no-steering: its gear is not confirmed) does not offer the button. */
+
+body.section-suspensions.susp-scene-steering {
+  --dash-h: 210px;
+}
+
+body.section-suspensions:not(.susp-scene-steering) .susp-only-steering {
+  display: none;
+}
+
+/* The scene shows the whole front axle on its own model: the corner's overlays and its setup are not its; the steering
+ * wheel stands still unless the visitor turns it. */
+body.susp-scene-steering .susp-checks,
+body.susp-scene-steering .susp-setup,
+body.susp-scene-steering .view-tools .tool:has(#speed) {
+  display: none;
+}
+
+body.susp-no-steering #susp-scene button[data-v='steering'] {
+  display: none;
+}
+
+.susp-steer-tool input[type='range'] {
+  width: 180px;
+}
+
+.susp-steer-tool output {
+  font-variant-numeric: tabular-nums;
+}
+
+.susp-dash.susp-steer-dash {
+  grid-template-columns: minmax(260px, 1.15fr) minmax(260px, 1fr) minmax(280px, 360px);
+}
+
+.susp-steer-dash .susp-numbers {
+  gap: 1px;
+  font-size: 12px;
+}
+
+.susp-steer-dash .susp-number dt {
+  white-space: normal;
+}
+
+.susp-steer-dash .susp-number dd {
+  white-space: nowrap;
+}
+
+.susp-steer-dash > .susp-dash-numbers {
+  overflow-y: auto;
+}
+
+.susp-steer-chart button {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.susp-steer-legend-note {
+  color: var(--bone-dim);
+  font-style: italic;
+}
+
+.susp-steer-legend-note::before {
+  display: none !important;
+}
+
+.susp-steer-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.susp-steer-controls h3 {
+  margin-bottom: 0;
+}
+
+.susp-steer-controls > .btn {
+  align-self: flex-start;
+}
+
+.susp-steer-assist {
+  flex-wrap: wrap;
+}
+
+.susp-steer-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.susp-steer-table th,
+.susp-steer-table td {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+}
+
+.susp-steer-table th[scope='row'],
+.susp-steer-table thead th:first-child {
+  text-align: left;
+}
+
+.susp-steer-table thead th {
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.susp-steer-table tr.current {
+  color: #ffb36b;
+}
+
+.susp-steer-knuckles:empty {
+  display: none;
+}
+
+.susp-steer-article h3 {
+  margin-top: 14px;
+}
+
+dl.susp-steer-numbers-phone {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body.section-suspensions.susp-scene-steering {
+    --dash-h: 230px;
+  }
+
+  .susp-steer-tool .tool-label {
+    display: inline;
+  }
+
+  .susp-steer-tool input[type='range'] {
+    width: min(170px, calc(100vw - 200px));
+  }
+
+  /* The plan and the chart side by side; the numbers go to the panel. */
+  .susp-dash.susp-steer-dash {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* The bump dash puts its chart in the first cell; here the plan and the chart sit side by side. */
+  .susp-steer-dash > .susp-dash-chart:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .susp-steer-dash > .susp-dash-chart + .susp-dash-chart {
+    grid-column: 2;
+    grid-row: 1;
+    border-left: 1px solid var(--rule);
+  }
+
+  .susp-steer-chart button {
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+
+  .susp-steer-dash > .susp-dash-numbers {
+    display: none;
+  }
+
+  .susp-steer-dash > section {
+    padding: 6px 8px;
+  }
+
+  dl.susp-steer-numbers-phone {
+    display: flex;
+    margin: 0;
+    font-size: 13px;
+    gap: 3px;
+  }
+
+  .susp-steer-numbers-phone .susp-number {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .susp-steer-numbers-phone .susp-number dt {
+    white-space: normal;
+  }
+
+  .susp-steer-numbers-phone .susp-number dd {
+    text-align: right;
+    white-space: nowrap;
+  }
+}

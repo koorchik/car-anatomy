@@ -38,7 +38,7 @@ describe('the solid-axle pages', () => {
 
   it('open on the rig and offer the roll scene beside it; the corner pages do not offer the rig', () => {
     expect(defaultSceneOf(true)).toBe('axle');
-    expect(scenesOf(true)).toEqual(['axle', 'roll']);
+    expect(scenesOf(true)).toEqual(['axle', 'roll', 'steering']);
     expect(scenesOf(false)).not.toContain('axle');
     expect(sceneOn('bump', true)).toBe('axle');
     expect(sceneOn('roll', true)).toBe('roll');
