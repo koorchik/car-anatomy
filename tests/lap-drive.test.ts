@@ -19,7 +19,7 @@ import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { carById } from '../src/data/cars.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../src/vehicle/lap-driver.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
-import { LAP_TRACK_WIDTH_M } from '../src/vehicle/track-path.ts';
+import { LAP_TRACK_WIDTH_M, TrackPath } from '../src/vehicle/track-path.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const DT = 1 / 1000;
@@ -178,5 +178,37 @@ describe('the lap driver', () => {
     const felt = bodyFelt(0, ay, 0, roll, 0, { ax: 0, ay: 0, av: 0 });
     const turn = Math.atan2(felt.ay, 9.81 + felt.av) - Math.atan2(ay, 9.81);
     expect(turn).toBeCloseTo(roll, 6);
+  });
+});
+
+describe('the circuit as a path', () => {
+  const d = driveOf(factoryBuild('civic-type-r-fk8'));
+  const spec = lapDriveSpec(d);
+  const track = spec.chassis.kind === 'road' ? spec.chassis.core.track! : null!;
+
+  it('keeps a car far off the line beside the stretch it was on, not on one that passes closer', () => {
+    // The hairpin's two legs run about 40 m apart: a car 30 m off one leg toward the other is nearer the other.
+    const path = new TrackPath(track);
+    const out = { s: 0, offset: 0 };
+    const at = new Float64Array(2);
+    const s0 = 515;
+    path.point(s0, at);
+    const h = path.heading(s0);
+    path.locate(at[0]!, at[1]!, out);
+    let side = 0;
+    for (const sign of [1, -1]) {
+      const probe = new TrackPath(track);
+      probe.locate(at[0]! - sign * 30 * Math.sin(h), at[1]! + sign * 30 * Math.cos(h), out);
+      if (Math.abs(out.s - s0) > 50) side = sign;
+    }
+    expect(side).not.toBe(0);
+    // Walked out there sideways a metre at a time, the path keeps the leg it started on.
+    for (let k = 1; k <= 30; k++) path.locate(at[0]! - side * k * Math.sin(h), at[1]! + side * k * Math.cos(h), out);
+    expect(Math.abs(out.s - s0)).toBeLessThan(2);
+    expect(Math.abs(out.offset)).toBeCloseTo(30, 0);
+    // Forgotten, it finds the nearest stretch on the whole loop.
+    path.forget();
+    path.locate(at[0]! - side * 30 * Math.sin(h), at[1]! + side * 30 * Math.cos(h), out);
+    expect(Math.abs(out.s - s0)).toBeGreaterThan(50);
   });
 });

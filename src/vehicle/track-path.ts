@@ -1,8 +1,8 @@
 // The test circuit as a path the automatic driver follows (stage C6b): the circuit's centre line, sampled every metre
 // by buildTrack, as plain data so it crosses to the audio thread with the rest of the drive. A closed loop: distance
 // along it wraps at the lap's length. The nearest point is searched near the last one found, so a step costs a few
-// dozen distances, and over the whole loop only when the car is far from where it was or the path has forgotten it (a
-// restored copy, a new drive).
+// dozen distances, and over the whole loop only when the car is far from the line and past the window's ends, or the
+// path has forgotten it (a restored copy, a new drive).
 // No DOM, nothing allocated per step.
 
 import type { Path, PathPoint } from '../suspension/driver.ts';
@@ -30,7 +30,7 @@ export const LAP_TRACK_WIDTH_M = 12;
 /** Samples searched behind and ahead of the last one found. */
 const BEHIND = 30;
 const AHEAD = 60;
-/** Farther from the line than this, m, the search goes round the whole loop. */
+/** Farther from the line than this, m, with the nearest at an end of the window, the search goes round the whole loop. */
 const LOST_M = 25;
 
 export class TrackPath implements Path {
@@ -71,6 +71,9 @@ export class TrackPath implements Path {
 
   private readonly seg = { t: 0, d2: 0, cross: 0 };
 
+  /** Where in the last search's window the nearest segment was: 0 at its first, 1 at its last, between inside. */
+  private edge = 0;
+
   /** The nearest segment from `from` to `to` (sample indices, unwrapped). */
   private search(x: number, y: number, from: number, to: number, out: PathPoint): number {
     let best = Infinity;
@@ -79,6 +82,7 @@ export class TrackPath implements Path {
       this.toSegment(i, x, y, this.seg);
       if (this.seg.d2 < best) {
         best = this.seg.d2;
+        this.edge = k === from ? 0 : k === to ? 1 : 0.5;
         this.hint = i;
         out.s = (i + this.seg.t) * this.spec.ds;
         out.offset = -this.seg.cross;
@@ -96,8 +100,11 @@ export class TrackPath implements Path {
   }
 
   locate(x: number, y: number, out: PathPoint): PathPoint {
-    const near = this.hint < 0 ? Infinity : this.search(x, y, this.hint - BEHIND, this.hint + AHEAD, out);
-    if (near > LOST_M * LOST_M) this.search(x, y, 0, this.n - 1, out);
+    // Far off the line but nearest inside the window, the car is still beside the stretch it was on: it stays there
+    // rather than jumping to another stretch that passes closer, and the step does not go round the whole loop (on
+    // the audio thread, each step for as long as the car is off).
+    if (this.hint < 0) this.search(x, y, 0, this.n - 1, out);
+    else if (this.search(x, y, this.hint - BEHIND, this.hint + AHEAD, out) > LOST_M * LOST_M && this.edge !== 0.5) this.search(x, y, 0, this.n - 1, out);
     if (out.s >= this.spec.length) out.s -= this.spec.length;
     return out;
   }
