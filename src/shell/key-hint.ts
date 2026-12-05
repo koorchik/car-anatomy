@@ -1,0 +1,33 @@
+// The line of hints over the stage (the plan of one layout, KeyHint): how to turn the model and the page's main keys,
+// read from the KeyMap of the page shown rather than written for one section, so a gearbox page never offers another
+// engine on its arrows. Empty until the page has put its keys in use. Pure, so the test of the keys checks it.
+
+import { t } from '../i18n/t.ts';
+import { keyCap } from './key-help.ts';
+import type { KeyBinding } from './section.ts';
+
+/** The keys the hint names, in its order, when the page binds them: the gas or the scene's event, the start, the neighbours. */
+const HINTED = ['Space', 'KeyS', 'ArrowLeft'] as const;
+
+const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** The label in the middle of a sentence: 'Gas' to 'gas'. */
+const inLine = (label: string): string => label.charAt(0).toLocaleLowerCase() + label.slice(1);
+
+/**
+ * The hint as markup: two lines on turning the model, then the page's keys and '? all keys'. A key goes to the first
+ * context of `stack` that binds it, as a press does; a binding without a label holds it back and names nothing.
+ */
+export function keyHintHtml(stack: readonly string[] | null, bindingsOf: (context: string) => readonly KeyBinding[] = () => []): string {
+  if (!stack) return '';
+  const named: string[] = [];
+  for (const code of HINTED) {
+    const binding = stack.flatMap((context) => bindingsOf(context)).find((b) => b.codes.includes(code));
+    if (!binding?.label) continue;
+    // ← and → bound together are named together.
+    const caps = code === 'ArrowLeft' && binding.codes.includes('ArrowRight') ? ['ArrowLeft', 'ArrowRight'] : [code];
+    named.push(`${caps.map((c) => `<kbd>${esc(keyCap(c))}</kbd>`).join(' ')} ${esc(binding.hint ?? inLine(binding.label))}`);
+  }
+  named.push(`<kbd>?</kbd> ${esc(t('усі клавіші'))}`);
+  return `${esc(t('Перетягни модель, щоб покрутити'))}<br />${esc(t('Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше'))}<br />${named.join(', ')}`;
+}

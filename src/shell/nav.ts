@@ -1,0 +1,240 @@
+// The shared navigation of every section (the plan of one layout): 'All …: N' and its table, ItemNav and VariantList
+// in the TitleBlock, and the keys ← → T [ ] D. All of it comes from the section's catalogue in the registry and from
+// what the section says of its page (ctx.title.set); no section draws or binds any of it.
+//
+// A section that has not moved onto the shared regions yet still draws its own name, neighbours and variants into the
+// title slot: for it the shell draws no ItemNav, only the 'All …' button in the top bar, and the keys still work.
+
+import { numberLocale } from '../i18n/locale.ts';
+import { t } from '../i18n/t.ts';
+import { neighbourHref, neighbours, type SectionCatalogue } from './catalogue.ts';
+import { allLabel, catalogueBodyHtml, catalogueHeadHtml } from './catalogue-table.ts';
+import { sectionLabel } from './menu-model.ts';
+import type { SectionEntry } from './registry.ts';
+import type { Router } from './router.ts';
+import { parseRoute, type Route, type SectionId } from './routes.ts';
+import type { KeyBinding, TableOverlay } from './section.ts';
+import { TitleBlock, type TitleBlockModel, type TitleState } from './title-block.ts';
+
+/** What the shell's navigation keys do (nav.ts wires them to the catalogue shown). */
+export interface NavKeyActions {
+  /** The previous (-1) or the next (1) item; false when the page walks no catalogue. */
+  step(direction: -1 | 1): boolean;
+  table(): void;
+  /** The previous (-1) or the next (1) mode of the page; false when it has no modes. */
+  mode(direction: -1 | 1): boolean;
+  /** Opens the page's demonstrations; false when it has none. */
+  demos(): boolean;
+}
+
+/** Whether a key went to something that takes the arrows itself: the panel's article, which scrolls on them. */
+const inScroller = (target: EventTarget | null): boolean => {
+  const el = target as { closest?: (selector: string) => unknown } | null;
+  return typeof el?.closest === 'function' && el.closest('.panel-scroll') !== null;
+};
+
+/**
+ * The shell's navigation keys. The labels are the section's (its catalogue's words), so the shell writes them on each
+ * page; a key the page has no use for has no label and stays out of the help.
+ */
+export function navBindings(actions: NavKeyActions): KeyBinding[] {
+  return [
+    {
+      codes: ['ArrowLeft', 'ArrowRight'],
+      label: null,
+      down: (event) => {
+        if (inScroller(event.target)) return false;
+        if (!actions.step(event.code === 'ArrowLeft' ? -1 : 1)) return false;
+        event.preventDefault();
+        return true;
+      },
+    },
+    { codes: ['KeyT'], label: null, down: () => actions.table() },
+    { codes: ['BracketLeft', 'BracketRight'], label: null, down: (event) => actions.mode(event.code === 'BracketLeft' ? -1 : 1) },
+    { codes: ['KeyD'], label: null, down: () => actions.demos() },
+  ];
+}
+
+/** The labels of the navigation keys on a page: from the catalogue's words, null where the page has no such thing. */
+export function navLabels(catalogue: SectionCatalogue | null, walks: boolean, state: TitleState | null): Record<'step' | 'table' | 'mode' | 'demos', string | null> {
+  const words = catalogue?.words;
+  return {
+    step: words && walks ? words.either() : null,
+    table: words ? words.all() : null,
+    mode: (state?.modes?.length ?? 0) > 1 ? t('Попередній або наступний режим') : null,
+    demos: state?.actions?.some((a) => a.key === 'demos') ? t('Демонстрації') : null,
+  };
+}
+
+/**
+ * ItemNav and VariantList for a route of a section: the neighbours and variants on a catalogue page, 'All …: N' and the
+ * designer's link on every page that has them. `link` writes a page's `#/…` as the router would, with the visitor's
+ * context (car=, ret=) kept. Pure, so the test of the registry walks every page with it.
+ */
+export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, route: Route, link: (hash: string) => string = (hash) => hash): Pick<TitleBlockModel, 'nav' | 'variants'> {
+  const words = catalogue.words;
+  const kind = entry.kind(route);
+  const at = kind === 'catalogue' ? neighbours(catalogue, route) : null;
+  const step = (side: 'prev' | 'next') => {
+    const item = at![side];
+    return {
+      href: link(neighbourHref(catalogue, route, item)),
+      text: side === 'prev' ? words.prev() : words.next(),
+      label: `${side === 'prev' ? words.prevItem() : words.nextItem()}: ${item.title()}`,
+    };
+  };
+  const designer = catalogue.designerHref?.(route) ?? null;
+  const nav = {
+    kind,
+    label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: words.prev().toLocaleLowerCase(), next: words.next().toLocaleLowerCase() }),
+    prev: at ? step('prev') : undefined,
+    next: at ? step('next') : undefined,
+    all: { text: allLabel(words, catalogue.count()) },
+    designer: designer ? { href: link(designer) } : undefined,
+  };
+  const variants =
+    at && at.item.variants.length > 1
+      ? { label: t('Реальні приклади: {title}', { title: at.item.title() }), list: at.item.variants.map((v) => ({ href: link(v.href), title: v.title(), current: v.id === at.variant })) }
+      : undefined;
+  return { nav, variants };
+}
+
+export interface NavElements {
+  /** The 'All …' button of the top bar, for a section still drawing its own name. */
+  topButton: HTMLButtonElement;
+  /** The TitleBlock's rows after the Crumbs. */
+  title: HTMLElement;
+  /** The words of the table's head. */
+  tableHead: HTMLElement;
+  table: TableOverlay;
+}
+
+export class ShellNav {
+  private readonly el: NavElements;
+  private readonly router: Router;
+  private readonly block: TitleBlock;
+  private readonly catalogues = new Map<SectionId, SectionCatalogue>();
+  private readonly states = new Map<SectionId, TitleState>();
+  private entry: SectionEntry | null = null;
+  private route: Route | null = null;
+  readonly keys: KeyBinding[];
+  /** What each section says of its page (SectionContext.title); set while that section is shown. */
+  readonly title: { set(state: TitleState | null): void };
+
+  /** Called after each drawing: the hint over the stage names the keys anew. */
+  private readonly rendered: () => void;
+
+  constructor(el: NavElements, router: Router, rendered: () => void = () => undefined) {
+    this.el = el;
+    this.router = router;
+    this.rendered = rendered;
+    this.block = new TitleBlock(el.title);
+    this.keys = navBindings({
+      step: (direction) => this.step(direction),
+      table: () => void this.openTable(),
+      mode: (direction) => this.stepMode(direction),
+      demos: () => this.block.run('demos'),
+    });
+    this.title = {
+      set: (state) => {
+        const id = this.entry?.id;
+        if (!id) return;
+        if (state) this.states.set(id, state);
+        else this.states.delete(id);
+        if (state) document.title = t('{title}. Анатомія авто', { title: state.title });
+        this.render();
+      },
+    };
+    el.topButton.addEventListener('click', () => void this.openTable());
+    el.title.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('[data-open-table]')) void this.openTable();
+    });
+  }
+
+  /** The address shown, in the section of `entry`. Its catalogue is fetched the first time, then drawn from. */
+  update(entry: SectionEntry, route: Route): void {
+    this.entry = entry;
+    this.route = route;
+    if (this.catalogues.has(entry.id)) {
+      this.render();
+      return;
+    }
+    this.render();
+    entry.catalogue().then(
+      (catalogue) => {
+        this.catalogues.set(entry.id, catalogue);
+        if (this.entry === entry) this.render();
+      },
+      (error: unknown) => console.error(error),
+    );
+  }
+
+  private get catalogue(): SectionCatalogue | null {
+    return this.entry ? (this.catalogues.get(this.entry.id) ?? null) : null;
+  }
+
+  /** The block's model for the page shown, from the section's catalogue and what it said of its page. */
+  model(state: TitleState): TitleBlockModel {
+    const model: TitleBlockModel = { title: state.title, sub: state.sub, modes: state.modes, modeLabel: state.modeLabel, actions: state.actions };
+    const catalogue = this.catalogue;
+    if (!catalogue) return model;
+    return { ...model, ...itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash)) };
+  }
+
+  /** Draws the block and the top bar's button for the page shown, and names the keys after its catalogue. */
+  private render(): void {
+    const entry = this.entry;
+    const route = this.route;
+    if (!entry || !route) return;
+    const catalogue = this.catalogue;
+    const state = this.states.get(entry.id) ?? null;
+    this.block.render(state ? this.model(state) : null);
+    const button = this.el.topButton;
+    // A section on the shared regions has 'All …' in its ItemNav; another one keeps the top bar's.
+    button.hidden = !catalogue || state !== null;
+    if (catalogue) {
+      // The count hides where the bar is narrow (shell.css), the word stays.
+      button.querySelector('.btn-word')!.textContent = catalogue.words.all();
+      button.querySelector('.btn-count')!.textContent = `: ${catalogue.count().toLocaleString(numberLocale)}`;
+    }
+    const labels = navLabels(catalogue, entry.kind(route) === 'catalogue', state);
+    const [step, table, mode, demos] = this.keys;
+    step!.label = labels.step;
+    step!.hint = catalogue?.words.other();
+    table!.label = labels.table;
+    mode!.label = labels.mode;
+    demos!.label = labels.demos;
+    this.rendered();
+  }
+
+  private step(direction: -1 | 1): boolean {
+    const catalogue = this.catalogue;
+    const route = this.route;
+    if (!catalogue || !route || this.entry?.kind(route) !== 'catalogue') return false;
+    const at = neighbours(catalogue, route);
+    if (!at) return false;
+    this.router.push(parseRoute(neighbourHref(catalogue, route, direction < 0 ? at.prev : at.next)));
+    return true;
+  }
+
+  private stepMode(direction: -1 | 1): boolean {
+    const modes = this.entry ? this.states.get(this.entry.id)?.modes?.filter((m) => !m.disabled) : undefined;
+    if (!modes || modes.length < 2) return false;
+    const i = Math.max(0, modes.findIndex((m) => m.current));
+    this.router.push(parseRoute(modes[(i + direction + modes.length) % modes.length]!.href));
+    return true;
+  }
+
+  /** The table 'All …' of the section shown, the item shown marked. */
+  async openTable(): Promise<void> {
+    const catalogue = this.catalogue;
+    const route = this.route;
+    if (!catalogue || !route) return;
+    const data = await catalogue.table();
+    // Another page came while the cards were being made.
+    if (this.catalogue !== catalogue) return;
+    const words = catalogue.words;
+    this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count(), data);
+    this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, catalogue.locate(route)));
+  }
+}

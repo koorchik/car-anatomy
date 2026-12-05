@@ -122,16 +122,6 @@
   stroke-linecap: round;
 }
 
-/* Between two panels the page's name keeps its place: the tabs go to the sheet. */
-.narrow-stage .subtabs,
-.narrow-stage .title-nav:has(> .back-to-car[hidden]) {
-  display: none;
-}
-
-.narrow-stage #sections-open {
-  display: inline-block;
-}
-
 /* The narrowest phones keep the word's room for the page's own buttons. */
 @container topbar (max-width: 380px) {
   #sections-open .menu-icon {
@@ -158,6 +148,101 @@
 
 .btn:hover {
   background: var(--petrol-up);
+}
+
+/* The shared buttons (the plan of one layout, visual tokens): the main action in orange (start, «Поїхали»), a link to
+ * another page underlined (the designer, «Усі …» in a designer), a pressed button on bone. Scoped to the regions the
+ * shell draws (.shared-ui) while sections still give `btn primary` their own looks; a section that moves onto the
+ * shared regions gets them there. */
+.shared-ui .btn {
+  border-radius: var(--r-2);
+}
+
+.shared-ui .btn.primary {
+  background: var(--ignition);
+  border-color: var(--ignition);
+  color: var(--ignition-ink);
+  font-weight: 600;
+}
+
+.shared-ui .btn.primary:hover {
+  background: color-mix(in srgb, var(--ignition) 85%, white);
+}
+
+.shared-ui .btn.link {
+  background: none;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.shared-ui .btn.link:hover {
+  background: color-mix(in srgb, var(--bone) 8%, transparent);
+}
+
+.shared-ui .btn[aria-pressed='true'] {
+  background: var(--bone);
+  border-color: var(--bone);
+  color: var(--petrol-deep);
+}
+
+.shared-ui a.btn {
+  text-decoration: none;
+}
+
+.shared-ui a.btn.link {
+  text-decoration: underline;
+}
+
+.chip {
+  display: inline-block;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-pill);
+  padding: 2px var(--s-3);
+  background: color-mix(in srgb, var(--petrol-deep) 72%, transparent);
+  color: var(--bone);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+
+.chip:hover {
+  background: var(--petrol-up);
+}
+
+.chip[aria-current='true'],
+.chip[aria-current='page'] {
+  background: var(--bone);
+  border-color: var(--bone);
+  color: var(--petrol-deep);
+  font-weight: 600;
+}
+
+/* A segmented control of links (ModeTabs): the same look as its buttons, the page's own mode marked. */
+.segmented a {
+  padding: 5px 11px;
+  border-right: 1px solid var(--rule);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.segmented a:last-child {
+  border-right: 0;
+}
+
+.segmented a:hover {
+  background: color-mix(in srgb, var(--bone) 8%, transparent);
+}
+
+.segmented a[aria-current='page'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
+  font-weight: 600;
+}
+
+.segmented a[aria-disabled='true'] {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .icon-btn {
@@ -940,78 +1025,6 @@ input[type='range']::-moz-range-thumb {
   font-size: 14px;
 }
 
-.cat-table th,
-.cat-table td {
-  text-align: left;
-  vertical-align: top;
-  padding: 7px 12px 7px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.cat-table th {
-  color: var(--bone-dim);
-  font-weight: 500;
-}
-
-.cat-table .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.cat-table tbody tr {
-  position: relative;
-}
-
-.cat-table tbody tr:has(.cat-row-link):hover td {
-  background: var(--petrol-up);
-}
-
-.cat-table tr.current td {
-  background: rgba(236, 230, 214, 0.08);
-}
-
-.cat-table tr.current .cat-name {
-  box-shadow: inset 3px 0 var(--bone);
-}
-
-.cat-table .cat-name {
-  padding-left: 8px;
-  font-weight: 600;
-}
-
-.cat-row-link {
-  color: var(--bone);
-  text-decoration: none;
-}
-
-.cat-row-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.cat-row-link:focus-visible {
-  outline: none;
-}
-
-.cat-table tbody tr:has(.cat-row-link:focus-visible) {
-  outline: 2px solid var(--bone);
-  outline-offset: -2px;
-}
-
-.cat-table td a:not(.cat-row-link) {
-  position: relative;
-  z-index: 1;
-  color: var(--intake);
-}
-
-.cat-table small {
-  display: block;
-  color: var(--bone-dim);
-  font-weight: 400;
-}
-
 .cat-none {
   color: var(--bone-dim);
 }
@@ -1143,56 +1156,6 @@ input[type='range']::-moz-range-thumb {
     display: none;
   }
 
-  .cat-table,
-  .cat-table tbody,
-  .cat-table tr {
-    display: block;
-  }
-
-  .cat-table tbody tr {
-    padding: 8px 8px 10px;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .cat-table td {
-    display: grid;
-    grid-template-columns: minmax(7.5em, 38%) 1fr;
-    column-gap: 12px;
-    padding: 1px 0;
-    border: 0;
-  }
-
-  .cat-table td.cat-name {
-    display: block;
-    grid-column: 1 / -1;
-    padding: 0 0 4px;
-    border: 0;
-    font-size: 16px;
-  }
-
-  .cat-table td::before {
-    content: attr(data-label);
-    color: var(--bone-dim);
-  }
-
-  .cat-table td.num {
-    text-align: left;
-    white-space: normal;
-  }
-
-  .cat-table tbody tr:hover td,
-  .cat-table tr.current td {
-    background: none;
-  }
-
-  .cat-table tr.current {
-    background: rgba(236, 230, 214, 0.08);
-    box-shadow: inset 3px 0 var(--bone);
-  }
-
-  .cat-table tr.current .cat-name {
-    box-shadow: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

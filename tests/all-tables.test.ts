@@ -1,6 +1,7 @@
 // The tables "All …" of the gearbox, suspension and car sections, as the engines have "All engines": each lists every
 // page and variant its registry has, so a new one joins by itself, the count on the button is the table's own, and a
-// click on a row opens the address that shows that very item.
+// click on a card's link opens the address that shows that very item. The shell draws every table the same way
+// (src/shell/catalogue-table.ts) from the cards each section's catalogue gives.
 
 import { describe, expect, it } from 'vitest';
 import { AWD_CARS } from '../src/data/awd-cars.ts';
@@ -8,24 +9,27 @@ import { CAR_LIST } from '../src/data/cars.ts';
 import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import { SUSPENSION_CAR_LINKS, SUSPENSION_PAGE_IDS } from '../src/data/suspension-links.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
-import { pageHasCar, pageShown } from '../src/shell/registry.ts';
+import type { CatalogueTableData } from '../src/shell/catalogue.ts';
+import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
+import { pageShown } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
-import { allCarsHtml, carCount } from '../src/ui/car/all-cars.ts';
+import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
 import { OVERVIEW_CARS, overviewCarId } from '../src/ui/car/overview-cars.ts';
-import { allGearboxesHtml, gearboxCount, gearboxRows } from '../src/ui/gearboxes/all-gearboxes.ts';
+import { gearboxCount, gearboxRows } from '../src/ui/gearboxes/all-gearboxes.ts';
+import { GEARBOX_CATALOGUE } from '../src/ui/gearboxes/catalogue.ts';
 import { GEARBOX_PAGES_SHOWN } from '../src/ui/gearboxes/load.ts';
-import { allTableHtml, suspensionCount } from '../src/ui/suspensions/all-table.ts';
+import { suspensionCount } from '../src/ui/suspensions/all-table.ts';
+import { SUSPENSION_CATALOGUE } from '../src/ui/suspensions/catalogue.ts';
 import { choiceOf } from '../src/ui/suspensions/pages.ts';
-import { pageIndex } from '../src/vehicle/links.ts';
 
-/** Every `href` of a piece of markup, in order. */
-const hrefs = (html: string): string[] => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]!);
-/** The rows of a table: each `<tr>` of its body. */
-const rows = (html: string): string[] => html.split('<tbody>')[1]!.split('</tbody>')[0]!.split('<tr').slice(1);
-/** What a click on a row opens: its first link, the one that covers the row. */
-const rowLink = (row: string): string | undefined => row.match(/class="cat-row-link" href="([^"]*)"/)?.[1];
+/** Every link of a table's cards, in order. */
+const links = (data: CatalogueTableData) => data.cards.flatMap((card) => card.links ?? []);
+/** What the table marks as shown on an address: the links with aria-current. */
+const marked = (html: string): string[] => [...html.matchAll(/<a class="cat-card-link active" href="([^"]*)" aria-current="page">/g)].map((m) => m[1]!);
 
-describe('the table of all the gearboxes', () => {
+describe('the table of all the gearboxes', async () => {
+  const data = await GEARBOX_CATALOGUE.table();
+
   it('has a row for every page shown and every gearbox of it, and no other', () => {
     const paths = gearboxRows().map((r) => r.path);
     for (const id of GEARBOX_PAGES_SHOWN) expect(paths.some((p) => p === id || p.startsWith(`${id}/`)), id).toBe(true);
@@ -37,12 +41,12 @@ describe('the table of all the gearboxes', () => {
     expect(gearboxCount()).toBe(paths.length);
   });
 
-  it('opens from each row the gearbox page of that row', () => {
-    const html = allGearboxesHtml('');
-    const table = rows(html);
-    expect(table).toHaveLength(gearboxCount());
+  it('gives each page a card and opens from each row the gearbox page of that row', () => {
+    expect(data.cards.map((c) => c.id)).toEqual([...GEARBOX_PAGES_SHOWN]);
+    const all = links(data);
+    expect(all).toHaveLength(gearboxCount());
     gearboxRows().forEach((row, i) => {
-      const href = rowLink(table[i]!)!;
+      const href = all[i]!.href!;
       expect(href).toBe(`#/gearboxes/${row.path}`);
       const route = parseRoute(href);
       expect(route.section).toBe('gearboxes');
@@ -50,12 +54,13 @@ describe('the table of all the gearboxes', () => {
       expect(route.path.join('/')).toBe(row.path);
       expect(pageShown('gearboxes', route.path[0]!), href).toBe(true);
     });
-    expect(hrefs(html)[0]).toBe('#/gearboxes/designer');
+    expect(data.banner?.href).toBe('#/gearboxes/designer');
   });
 
   it('marks the gearbox shown, and a page’s first row for the page’s own address', () => {
-    expect(rows(allGearboxesHtml('dct/porsche-718-cayman-gt4')).filter((r) => r.includes('class="current"')).map(rowLink)).toEqual(['#/gearboxes/dct/porsche-718-cayman-gt4']);
-    expect(rows(allGearboxesHtml('awd')).filter((r) => r.includes('class="current"')).map(rowLink)).toEqual([`#/gearboxes/awd/${AWD_CARS[0]!.car}`]);
+    const at = (hash: string) => marked(catalogueBodyHtml(data, GEARBOX_CATALOGUE.locate(parseRoute(hash))));
+    expect(at('#/gearboxes/dct/porsche-718-cayman-gt4')).toEqual(['#/gearboxes/dct/porsche-718-cayman-gt4']);
+    expect(at('#/gearboxes/awd')).toEqual([`#/gearboxes/awd/${AWD_CARS[0]!.car}`]);
   });
 
   it('gives each row a type, and speeds and a spread where the box has fixed ratios', () => {
@@ -69,15 +74,16 @@ describe('the table of all the gearboxes', () => {
   });
 });
 
-describe('the table of all the suspensions', () => {
-  const html = allTableHtml(choiceOf([]));
+describe('the table of all the suspensions', async () => {
+  const data = await SUSPENSION_CATALOGUE.table();
+  const hrefs = links(data).map((l) => l.href!);
 
   it('lists every page and every car of it, and the count on the button is theirs', () => {
-    const links = hrefs(html);
-    for (const id of SUSPENSION_PAGE_IDS) expect(links, id).toContain(`#/suspensions/${id}`);
-    for (const car of SUSPENSION_CAR_LINKS) expect(links, `${car.page}/${car.car}`).toContain(`#/suspensions/${car.page}/${car.car}`);
+    expect(data.cards.map((c) => c.href)).toEqual(SUSPENSION_PAGE_IDS.map((id) => `#/suspensions/${id}`));
+    for (const id of SUSPENSION_PAGE_IDS) expect(hrefs, id).toContain(`#/suspensions/${id}`);
+    for (const car of SUSPENSION_CAR_LINKS) expect(hrefs, `${car.page}/${car.car}`).toContain(`#/suspensions/${car.page}/${car.car}`);
     expect(suspensionCount()).toBe(SUSPENSION_PAGES.length + SUSPENSION_CAR_LINKS.length);
-    expect(links.filter((l) => l.startsWith('#/suspensions/') && l !== '#/suspensions/designer')).toHaveLength(suspensionCount() + SUSPENSION_PAGES.length);
+    expect(hrefs).toHaveLength(suspensionCount());
   });
 
   it('opens each car on its page with that car chosen', () => {
@@ -90,52 +96,43 @@ describe('the table of all the suspensions', () => {
   });
 
   it('shows the 718 Cayman GT4 and the ZAZ-1102 with their axle and years', () => {
-    expect(html).toMatch(/Porsche 718 Cayman GT4 \(982\)<\/span><small>Задня підвіска · 2020–2023/);
-    expect(html).toMatch(/ЗАЗ-1102 «Таврія»<\/span><small>Задня підвіска · 1987–1997/);
+    const line = (name: string) => links(data).find((l) => l.title === name);
+    expect(line('Porsche 718 Cayman GT4 (982)')?.sub).toBe('Задня підвіска · 2020–2023');
+    expect(line('ЗАЗ-1102 «Таврія»')?.sub).toBe('Задня підвіска · 1987–1997');
   });
 });
 
-describe('the table of all the cars', () => {
-  const pages = pageIndex(
-    {
-      engines: () => true,
-      sump: () => true,
-      gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
-      suspensions: (target) => pageShown('suspensions', target),
-    },
-    { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) },
-  );
-  const html = allCarsHtml(OVERVIEW_CARS[0]!, pages);
-  const table = rows(html);
+describe('the table of all the cars', async () => {
+  const data = await CAR_CATALOGUE.table();
 
-  it('has a row for every car record, as many as the button says', () => {
-    expect(table).toHaveLength(CAR_LIST.length);
-    expect(carCount()).toBe(CAR_LIST.length);
-    CAR_LIST.forEach((car, i) => expect(table[i], car.id).toContain(car.name));
+  it('has a card for every car record, as many as the button says', () => {
+    expect(data.cards).toHaveLength(CAR_LIST.length);
+    expect(CAR_CATALOGUE.count()).toBe(CAR_LIST.length);
+    CAR_LIST.forEach((car, i) => expect(data.cards[i]!.title, car.id).toBe(car.name));
   });
 
   it('opens a car of the overview whole, and leads any other one to its sections', () => {
     CAR_LIST.forEach((car, i) => {
-      const href = rowLink(table[i]!);
+      const card = data.cards[i]!;
       if (OVERVIEW_CARS.includes(car.id)) {
-        expect(href).toBe(`#/car/${car.id}`);
-        expect(overviewCarId(parseRoute(href!).path)).toBe(car.id);
+        expect(card.href).toBe(`#/car/${car.id}`);
+        expect(overviewCarId(parseRoute(card.href!).path)).toBe(car.id);
       } else {
-        expect(href, car.id).toBeUndefined();
-        expect(table[i]).not.toContain(`#/car/${car.id}"`);
-        expect(hrefs(table[i]!), car.id).toContain(`#/engines/${car.engine}`);
+        expect(card.href, car.id).toBeNull();
+        expect((card.links ?? []).map((l) => l.href), car.id).toContain(`#/engines/${car.engine}`);
       }
     });
-    expect(table.filter((r) => r.includes('class="current"')).map(rowLink)).toEqual([`#/car/${OVERVIEW_CARS[0]}`]);
+    const html = catalogueBodyHtml(data, CAR_CATALOGUE.locate(parseRoute(`#/car/${OVERVIEW_CARS[0]}`)));
+    expect([...html.matchAll(/class="cat-card current"><a class="cat-card-head" href="([^"]*)"/g)].map((m) => m[1])).toEqual([`#/car/${OVERVIEW_CARS[0]}`]);
   });
 
   it('leads from the 718 Cayman GT4 to its engine, its oil and both its suspensions', () => {
     const i = CAR_LIST.findIndex((c) => c.id === 'porsche-718-cayman-gt4');
-    const links = hrefs(table[i]!);
-    expect(links).toContain('#/engines/b6/porsche-718-gt4-4-0');
-    expect(links).toContain('#/sump/b6/porsche-718-gt4-4-0');
-    expect(links.filter((l) => l === '#/suspensions/macpherson/porsche-718-cayman-gt4')).toHaveLength(2);
+    const hrefs = (data.cards[i]!.links ?? []).map((l) => l.href);
+    expect(hrefs).toContain('#/engines/b6/porsche-718-gt4-4-0');
+    expect(hrefs).toContain('#/sump/b6/porsche-718-gt4-4-0');
+    expect(hrefs.filter((l) => l === '#/suspensions/macpherson/porsche-718-cayman-gt4')).toHaveLength(2);
     const gearbox = CAR_LIST[i]!.gearbox;
-    if (gearbox) expect(links).toContain(`#/gearboxes/${gearbox}`);
+    if (gearbox) expect(hrefs).toContain(`#/gearboxes/${gearbox}`);
   });
 });

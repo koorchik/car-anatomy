@@ -18,7 +18,7 @@ export function itemHtml(item: MenuItem): string {
   return `<a href="${esc(item.href)}"${current}>${esc(item.label)}</a>`;
 }
 
-export function tabsHtml(item: MenuItem): string {
+export function tabsHtml(item: Pick<MenuItem, 'tabs'>): string {
   return item.tabs.map((tab) => `<a href="${esc(tab.href)}"${tab.current ? ' class="current" aria-current="page"' : ''}>${esc(tab.label)}</a>`).join('');
 }
 

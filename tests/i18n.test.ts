@@ -125,7 +125,6 @@ describe('the site running in English', () => {
       await registerAll();
       const { ENGINES, engineById, pageChoices } = await import('../src/data/engines.ts');
       const { articleHtml } = await import('../src/ui/article.ts');
-      const { tableHtml } = await import('../src/ui/table.ts');
       const { buildEngine } = await import('../src/engine/kinematics.ts');
       const { PARAM_GROUPS } = await import('../src/ui/designer/params.ts');
       const { designFromSpec, ODD_PRESETS } = await import('../src/designer/presets.ts');
@@ -135,7 +134,6 @@ describe('the site running in English', () => {
       const clean = (text: string, where: string): void => {
         expect(CYRILLIC.test(text), `${where}: ${text.match(/.{0,40}[\u0400-\u04FF].{0,40}/)?.[0]}`).toBe(false);
       };
-      clean(tableHtml(''), 'catalog');
       for (const page of ENGINES) {
         for (const choice of pageChoices(page.id)) {
           const spec = engineById(choice.id)!;
@@ -165,23 +163,22 @@ describe('the site running in English', () => {
   });
 });
 
-describe('the tables of all the gearboxes, suspensions and cars running in English', () => {
+describe('the catalogues and their tables «All …» running in English', () => {
   it('have no Ukrainian left', async () => {
     vi.resetModules();
     vi.stubGlobal('location', { search: '?lang=en' });
     try {
       await registerAll();
-      const { allGearboxesHtml, allGearboxesHeadHtml } = await import('../src/ui/gearboxes/all-gearboxes.ts');
-      const { allTableHtml, allTableHeadHtml } = await import('../src/ui/suspensions/all-table.ts');
-      const { choiceOf } = await import('../src/ui/suspensions/pages.ts');
-      const { allCarsHtml, allCarsHeadHtml } = await import('../src/ui/car/all-cars.ts');
-      const { pageIndex } = await import('../src/vehicle/links.ts');
-      const everything = pageIndex({ engines: () => true, sump: () => true, gearboxes: () => true, suspensions: () => true });
-      const tables = {
-        gearboxes: allGearboxesHeadHtml() + allGearboxesHtml(''),
-        suspensions: allTableHeadHtml() + allTableHtml(choiceOf([])),
-        cars: allCarsHeadHtml() + allCarsHtml('', everything),
-      };
+      const { SECTIONS } = await import('../src/shell/registry.ts');
+      const { catalogueBodyHtml, catalogueHeadHtml } = await import('../src/shell/catalogue-table.ts');
+      const tables: Record<string, string> = {};
+      for (const entry of SECTIONS) {
+        const catalogue = await entry.catalogue();
+        const words = catalogue.words;
+        const data = await catalogue.table();
+        const items = catalogue.items().flatMap((item) => [item.title(), item.group?.() ?? '', ...item.variants.map((v) => v.title())]);
+        tables[entry.id] = [catalogueHeadHtml(words, catalogue.count(), data), catalogueBodyHtml(data, null), ...Object.values(words).map((word) => word()), ...items].join(' ');
+      }
       for (const [name, html] of Object.entries(tables)) {
         const text = html.replace(/href="[^"]*"/g, '');
         expect(CYRILLIC.test(text), `${name}: ${text.match(/.{0,40}[\u0400-\u04FF].{0,40}/)?.[0]}`).toBe(false);

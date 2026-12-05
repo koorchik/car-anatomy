@@ -1,7 +1,8 @@
 // The table "All transmissions", as the engines have "All engines": every gearbox page a visitor can open
 // (GEARBOX_PAGES_SHOWN) with every real gearbox of it, the differential page and each car of the four-wheel-drive page,
-// one row each, with its type, speeds, ratio spread, rated torque and cars. Drawn from the records, so a new page or
-// variant joins the table by itself. Without the DOM: the test reads the rows and the markup.
+// one row each, with its type, speeds, ratio spread, rated torque and cars; the shell's table (CatalogueTable) shows a
+// card a page with its rows as links. Drawn from the records, so a new page or variant joins the table by itself.
+// Without the DOM: the test reads the rows and the cards.
 
 import { AWD_CARS } from '../../data/awd-cars.ts';
 import { BIKES } from '../../data/bikes.ts';
@@ -11,12 +12,12 @@ import { AUTOMATIC_CAR } from '../../data/gearboxes/automatic.ts';
 import { CVT_PAGE_CAR } from '../../data/gearboxes/cvt.ts';
 import { DCT_CARS } from '../../data/gearboxes/dct.ts';
 import type { GearboxLayout, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import type { CatalogueCardData, CatalogueTableData } from '../../shell/catalogue.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
 
-const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** One row of the table: what a click opens and what the row says. */
@@ -112,39 +113,39 @@ export function gearboxRows(): GearboxRow[] {
 /** How many rows the table has, for the button. */
 export const gearboxCount = (): number => gearboxRows().length;
 
-export const allGearboxesHeadHtml = (): string => `<div>
-        <h2>${t('Усі коробки')}</h2>
-        <p>${t('Кожна коробка передач сайту з її типом, передачами й авто. Діапазон чисел — число першої передачі, поділене на число найвищої: що він ширший, то легше рушати й тихіше їхати на трасі.')}</p>
-      </div>
-      `;
+const none = '—';
 
-const dash = '<span class="cat-none">—</span>';
+/** The card of a page: its own gearbox's type and numbers, and a link to each gearbox of it with its cars. */
+function pageCard(id: string, title: string, rows: readonly GearboxRow[]): CatalogueCardData {
+  const base = rows[0];
+  const numbers = base
+    ? [
+        { label: t('Передач'), value: base.speeds === null ? none : num(base.speeds) },
+        { label: t('Діапазон чисел'), value: base.spread === null ? none : num(base.spread, 2) },
+        { label: t('Розрахунковий момент'), value: base.ratedTorqueNm === null ? none : t('{nm} Н·м', { nm: num(base.ratedTorqueNm) }) },
+      ]
+    : [];
+  return {
+    id,
+    href: `#/gearboxes/${id}`,
+    title,
+    sub: base?.type,
+    numbers,
+    links: rows.map((row) => ({ id: row.path, href: `#/gearboxes/${row.path}`, title: row.name, sub: row.cars.join(', ') || undefined })),
+  };
+}
 
-/** The table; `current` is the path of the page shown (`manual-rwd`, `awd`), whose row is marked. */
-export function allGearboxesHtml(current: string): string {
+/** The table: a card for every page shown, each with every gearbox of it. `titleOf` names a page as its item does. */
+export function allGearboxesTable(titleOf: (page: string) => string): CatalogueTableData {
   const rows = gearboxRows();
-  // A page's own address (`awd`) shows its first row.
-  const marked = rows.find((r) => r.path === current) ?? rows.find((r) => r.path.startsWith(`${current}/`));
-  const body = rows
-    .map((row) => {
-      const cell = (label: string, value: string, cls = ''): string => `<td data-label="${escapeHtml(label)}"${cls ? ` class="${cls}"` : ''}><div>${value}</div></td>`;
-      return `<tr${row === marked ? ' class="current"' : ''}>
-        <td class="cat-name"><a class="cat-row-link" href="#/gearboxes/${row.path}"${row === marked ? ' aria-current="page"' : ''}>${escapeHtml(row.name)}</a></td>
-        ${cell(t('Тип'), escapeHtml(row.type))}
-        ${cell(t('Передач'), row.speeds === null ? dash : num(row.speeds), 'num')}
-        ${cell(t('Діапазон чисел'), row.spread === null ? dash : num(row.spread, 2), 'num')}
-        ${cell(t('Розрахунковий момент'), row.ratedTorqueNm === null ? dash : t('{nm} Н·м', { nm: num(row.ratedTorqueNm) }), 'num')}
-        ${cell(t('Авто'), row.cars.map(escapeHtml).join('<br />') || dash)}
-      </tr>`;
-    })
-    .join('');
-  const own = `<a class="table-own" href="#/gearboxes/designer">
-    <strong>${t('Сконструюй свою коробку')}</strong>
-    <span>${t('Обери тип, число передач і зубці шестерень, а тоді подивись, як вона працює в авто.')}</span>
-  </a>`;
-  return `${own}<table class="cat-table">
-      <thead><tr><th>${t('Коробка')}</th><th>${t('Тип')}</th><th class="num">${t('Передач')}</th><th class="num">${t('Діапазон чисел')}</th><th class="num">${t('Розрахунковий момент')}</th><th>${t('Авто')}</th></tr></thead>
-      <tbody>${body}</tbody>
-    </table>
-    <p class="cat-note">${t('Момент — той, на який виробник розраховує вхідний вал; прочерк, де він його не публікує. У варіатора й гібрида немає сталих передач.')}</p>`;
+  return {
+    intro: t('Кожна коробка передач сайту з її типом, передачами й авто. Діапазон чисел — число першої передачі, поділене на число найвищої: що він ширший, то легше рушати й тихіше їхати на трасі.'),
+    banner: {
+      href: '#/gearboxes/designer',
+      title: t('Сконструюй свою коробку'),
+      text: t('Обери тип, число передач і зубці шестерень, а тоді подивись, як вона працює в авто.'),
+    },
+    cards: GEARBOX_PAGES_SHOWN.map((id) => pageCard(id, titleOf(id), rows.filter((r) => r.path === id || r.path.startsWith(`${id}/`)))),
+    note: t('Момент — той, на який виробник розраховує вхідний вал; прочерк, де він його не публікує. У варіатора й гібрида немає сталих передач.'),
+  };
 }

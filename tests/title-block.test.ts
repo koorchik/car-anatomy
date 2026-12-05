@@ -1,0 +1,83 @@
+// The block over the stage (src/shell/title-block.ts, the plan of one layout, TitleBlock): its rows come in one order
+// on every page (Crumbs, h1, sub, ItemNav, VariantList, ModeTabs, PageActions), a row with nothing to show is left out,
+// ItemNav reads «‹ Попередня», «Усі …», «Наступна ›» with the neighbours' names for a screen reader, and a page has
+// exactly one h1.
+
+import { describe, expect, it } from 'vitest';
+import { itemNavModel } from '../src/shell/nav.ts';
+import { SECTIONS } from '../src/shell/registry.ts';
+import { parseRoute } from '../src/shell/routes.ts';
+import { MAX_MODE_TABS, REGIONS, titleBlockHtml, type TitleBlockModel } from '../src/shell/title-block.ts';
+
+const regionsOf = (html: string): string[] => [...html.matchAll(/data-region="([a-z-]+)"/g)].map((m) => m[1]!).filter((r) => r !== 'title-block');
+
+const engines = SECTIONS.find((s) => s.id === 'engines')!;
+const catalogue = await engines.catalogue();
+
+/** A whole engine page, as the shell would draw it for a section on the shared regions. */
+function full(hash = '#/engines/b6/porsche-cayman-981-3-4'): TitleBlockModel {
+  return {
+    crumbs: { back: { href: '#/car/bmw-m3-e30', label: '← До авто' }, tabs: [{ key: 'catalogue', label: 'Каталог', href: '#/engines/v8-cross', current: true }, { key: 'designer', label: 'Свій двигун', href: '#/designer', current: false }] },
+    title: 'Опозитна шістка',
+    sub: 'Porsche Cayman (981)',
+    ...itemNavModel(engines, catalogue, parseRoute(hash)),
+    modes: [
+      { key: 'overview', label: 'Огляд', href: '#/engines/b6', current: true },
+      { key: 'dyno', label: 'Стенд', href: '#/engines/b6?m=dyno', current: false },
+    ],
+    actions: [{ key: 'demos', label: 'Демонстрації: 4', run: () => undefined }],
+  };
+}
+
+describe('the title block', () => {
+  it('draws its rows in the one order', () => {
+    expect(regionsOf(titleBlockHtml(full()))).toEqual([...REGIONS]);
+  });
+
+  it('leaves out a row with nothing to show', () => {
+    expect(regionsOf(titleBlockHtml({ title: 'Свій двигун' }))).toEqual(['title']);
+    const designer = { title: 'Свій двигун', ...itemNavModel(engines, catalogue, parseRoute('#/designer')) };
+    expect(regionsOf(titleBlockHtml(designer))).toEqual(['title', 'item-nav']);
+    // One mode is no choice, and one variant no list.
+    expect(regionsOf(titleBlockHtml({ title: 'x', modes: [{ key: 'a', label: 'a', href: '#/', current: true }], actions: [] }))).toEqual(['title']);
+  });
+
+  it('has exactly one h1', () => {
+    for (const model of [full(), { title: 'x' }]) expect(titleBlockHtml(model).match(/<h1\b/g)).toHaveLength(1);
+  });
+
+  it('gives ItemNav «Попередній», «Усі …», «Наступний» in that order, each neighbour named for a screen reader', () => {
+    const html = titleBlockHtml(full('#/engines/v8-cross'));
+    const nav = html.match(/<nav class="item-nav"[^>]*>(.*?)<\/nav>/)![1]!;
+    const order = [...nav.matchAll(/class="btn (?:[a-z-]+ )*(item-[a-z]+)/g)].map((m) => m[1]);
+    expect(order).toEqual(['item-prev', 'item-all', 'item-next', 'item-designer']);
+    const items = catalogue.items();
+    const at = items.findIndex((i) => i.id === 'v8-cross');
+    expect(nav).toContain(`aria-label="Попередній двигун: ${items[at - 1]!.title()}"`);
+    expect(nav).toContain(`aria-label="Наступний двигун: ${items[at + 1]!.title()}"`);
+    expect(nav).toMatch(/>Усі двигуни: \d+</);
+    expect(html).toMatch(/<nav class="item-nav" data-region="item-nav" aria-label="Двигуни: попередній і наступний">/);
+    // The neighbours are links, so a key, a click and a new tab all work.
+    expect(nav).toMatch(/<a class="btn item-prev" href="#\/engines\//);
+  });
+
+  it('marks the variant shown, and the mode shown', () => {
+    const html = titleBlockHtml(full());
+    expect([...html.matchAll(/<a class="chip" href="([^"]*)" aria-current="true">/g)].map((m) => m[1])).toEqual(['#/engines/b6/porsche-cayman-981-3-4']);
+    expect(html).toMatch(/<a href="#\/engines\/b6" aria-current="page">Огляд<\/a>/);
+  });
+
+  it('turns more than six modes into one list behind a button', () => {
+    const modes = Array.from({ length: MAX_MODE_TABS + 1 }, (_, i) => ({ key: `s${i}`, label: `Сцена ${i}`, href: `#/suspensions/macpherson?s=${i}`, current: i === 2 }));
+    const html = titleBlockHtml({ title: 'Стійка Макферсон', modes, modeLabel: 'Сцена' });
+    expect(html).toContain('aria-haspopup="listbox"');
+    expect(html).toContain('Сцена: Сцена 2 ▾');
+    expect(html.match(/role="option"/g)).toHaveLength(MAX_MODE_TABS + 1);
+    expect(titleBlockHtml({ title: 'x', modes: modes.slice(0, MAX_MODE_TABS) })).toContain('class="segmented mode-tabs"');
+  });
+
+  it('shows an inactive mode without a link, with its reason', () => {
+    const html = titleBlockHtml({ title: 'x', modes: [{ key: 'a', label: 'Огляд', href: '#/a', current: true }, { key: 'b', label: 'Стенд', href: '#/b', current: false, disabled: 'Не тут' }] });
+    expect(html).toContain('<a aria-disabled="true" title="Не тут">Стенд</a>');
+  });
+});

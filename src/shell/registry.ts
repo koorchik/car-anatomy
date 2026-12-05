@@ -3,7 +3,11 @@
 //
 // The menu is built from this list too (menu.ts): a section's item is a link once its entry lists a page, and says
 // 'coming soon' until then. A section that registers here never edits the menu.
+//
+// Each entry declares its catalogue too (catalogue.ts): what the shell's ItemNav, VariantList, 'All …' button, table
+// and the keys ← → T walk. The catalogue's data is the section's, so it comes with the section's chunk.
 
+import { withDictionaries } from '../i18n/dictionaries.ts';
 import { DEFAULT_ENGINE } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
@@ -12,6 +16,7 @@ import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
+import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { Section } from './section.ts';
 
@@ -40,13 +45,23 @@ export interface SectionEntry {
   readonly pages?: readonly MenuPage[];
   /** Which of `pages` a route of this section shows, by key. Left out: the route's page. */
   tab?(route: Route): string;
+  /** The section's catalogue, fetched with its words the first time the shell needs it (it is the section's chunk). */
+  catalogue(): Promise<SectionCatalogue>;
+  /** What kind a page of the section is: a catalogue page has the whole ItemNav, a designer and a tool 'All …' only. */
+  kind(route: Route): PageKind;
 }
+
+/** A designer's page is a designer; every other page of a section is its catalogue's, unless the entry says. */
+const designerOr = (route: Route): PageKind => (route.page === 'designer' ? 'designer' : 'catalogue');
 
 /** The first is the section under the card of every address no other section claims. */
 export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'engines',
     load: loadEngines,
+    catalogue: () => withDictionaries(['engines'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
+    // The oil on track walks its own list of engines and cars.
+    kind: (route) => (route.page === 'sump' ? 'tool' : designerOr(route)),
     pages: [
       { key: 'catalogue', href: `#/engines/${DEFAULT_ENGINE}` },
       { key: 'designer', href: '#/designer' },
@@ -57,6 +72,8 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'gearboxes',
     load: loadGearboxes,
     openPages: GEARBOX_PAGES_SHOWN,
+    catalogue: () => withDictionaries(['engines', 'gearboxes', 'gearbox-parts'], () => import('../ui/gearboxes/catalogue.ts')).then((m) => m.GEARBOX_CATALOGUE),
+    kind: designerOr,
     pages: [
       { key: 'catalogue', href: `#/gearboxes/${GEARBOX_PAGES_SHOWN[0]!}` },
       { key: 'designer', href: '#/gearboxes/designer' },
@@ -66,6 +83,12 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'suspensions',
     load: loadSuspensions,
     openPages: SUSPENSION_PAGE_IDS,
+    catalogue: () =>
+      withDictionaries(
+        ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-tyre', 'suspension-steering', 'lubrication'],
+        () => import('../ui/suspensions/catalogue.ts'),
+      ).then((m) => m.SUSPENSION_CATALOGUE),
+    kind: designerOr,
     pages: [
       { key: 'catalogue', href: '#/suspensions' },
       { key: 'designer', href: '#/suspensions/designer' },
@@ -76,6 +99,9 @@ export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'car',
     load: loadCar,
+    catalogue: () => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
+    // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it.
+    kind: designerOr,
     pages: [
       { key: 'overview', href: `#/car/${DEFAULT_CAR}` },
       { key: 'designer', href: '#/car/designer' },

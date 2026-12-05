@@ -1,0 +1,331 @@
+/* The regions the shell draws on every page (docs/superpowers/plans/2026-12-05-ux-unify.md, the layout's regions):
+ * the TitleBlock's rows after the Crumbs (ItemNav, VariantList, ModeTabs, PageActions), the loading states and the
+ * table «Усі …». Only tokens here: tests/ui-tokens.test.ts allows this file no literal colour or radius. */
+
+/* TitleBlock: the rows the shell draws, under the Crumbs, over whatever a section not yet on the regions draws. */
+.title-shared {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+
+.title-shared h1 {
+  margin: 0;
+}
+
+.title-shared .title-sub a {
+  pointer-events: auto;
+}
+
+.item-nav,
+.variant-chips,
+.mode-tabs,
+.mode-menu,
+.page-actions {
+  pointer-events: auto;
+}
+
+.item-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* The chips wrap onto two rows at most; the rest scroll inside them. */
+.variant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  max-height: 64px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.mode-menu {
+  position: relative;
+}
+
+.mode-menu-list {
+  position: absolute;
+  z-index: var(--z-tools);
+  top: calc(100% + var(--s-1));
+  left: 0;
+  margin: 0;
+  padding: var(--s-1) 0;
+  list-style: none;
+  min-width: 220px;
+  background: var(--petrol);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.mode-menu-list a {
+  display: block;
+  padding: var(--s-2) var(--s-3);
+  text-decoration: none;
+}
+
+.mode-menu-list a:hover,
+.mode-menu-list [aria-selected='true'] a {
+  background: var(--petrol-up);
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* The Crumbs never hide on a desktop: tabs that do not fit scroll sideways in their row. */
+.title-nav {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+
+.subtabs {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+
+/* A section being fetched: its name and two grey lines over the stage, its head in the panel, «Завантажую…». */
+.engine-name.loading > :not(.title-nav):not(.section-loading) {
+  visibility: hidden;
+}
+
+.section-loading {
+  pointer-events: auto;
+}
+
+.section-loading p {
+  margin: 0 0 var(--s-2);
+}
+
+.section-loading .loading-name {
+  font-family: var(--display);
+  font-size: clamp(30px, 3.1vw, 46px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--bone);
+}
+
+.loading-bars i {
+  display: block;
+  height: 12px;
+  margin-bottom: var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--petrol-lit);
+  opacity: 0.6;
+}
+
+.loading-bars i:first-child {
+  width: 280px;
+}
+
+.loading-bars i:last-child {
+  width: 180px;
+}
+
+.stage-loading {
+  position: absolute;
+  z-index: var(--z-tools);
+  left: var(--stage-x, 50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--bone-dim);
+  pointer-events: none;
+}
+
+.panel-loading {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-tools);
+  padding: var(--s-3) var(--s-4);
+  background: var(--petrol);
+}
+
+.panel-loading h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 26px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The table «Усі …» (catalogue-table.ts): one grid of cards for every section. */
+.cat-more {
+  margin-top: var(--s-2);
+}
+
+.cat-more a {
+  color: var(--bone);
+}
+
+.cat-group {
+  margin: var(--s-5) 0 var(--s-3);
+  font-family: var(--display);
+  font-size: 24px;
+  color: var(--bone);
+}
+
+.cat-group:first-of-type {
+  margin-top: 0;
+}
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--s-3);
+}
+
+.cat-card {
+  padding: var(--s-2) var(--s-3) var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.cat-card.current {
+  border-color: var(--bone);
+}
+
+.cat-card-head {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: var(--s-2);
+  align-items: center;
+  text-decoration: none;
+  color: var(--bone);
+}
+
+/* A small sketch stands beside the name and the line under it. */
+.cat-card-head:has(.glyph) {
+  grid-template-columns: auto 1fr;
+}
+
+.cat-card-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cat-card-head:has(.glyph) .cat-card-glyph {
+  grid-row: span 2;
+}
+
+.cat-card-glyph .susp-glyph {
+  width: 150px;
+  height: 130px;
+}
+
+.cat-card-title {
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.cat-card-sub {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--bone-dim);
+}
+
+a.cat-card-head:hover .cat-card-title {
+  text-decoration: underline;
+}
+
+.cat-card-numbers {
+  margin: var(--s-2) 0 0;
+  font-size: 13px;
+}
+
+.cat-card-numbers div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.cat-card-numbers dt {
+  color: var(--bone-dim);
+}
+
+.cat-card-numbers dd {
+  margin: 0;
+  text-align: right;
+}
+
+.cat-card-links {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+}
+
+.cat-card-link {
+  display: block;
+  padding: var(--s-1) 6px;
+  border-radius: var(--r-1);
+  font-size: 14px;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.cat-card-link small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+a.cat-card-link:hover {
+  background: var(--petrol-up);
+}
+
+.cat-card-link.active {
+  background: var(--bone);
+  color: var(--petrol-deep);
+}
+
+.cat-card-link.active small {
+  color: var(--petrol-up);
+}
+
+.cat-card-none {
+  color: var(--bone-dim);
+}
+
+@media (max-width: 860px) {
+  .item-nav {
+    flex-wrap: nowrap;
+  }
+
+  .item-nav .btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+
+  .item-nav .item-designer {
+    display: none;
+  }
+
+  .variant-chips,
+  .mode-tabs {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    max-height: none;
+  }
+
+  .section-loading .loading-name {
+    font-size: 26px;
+  }
+}

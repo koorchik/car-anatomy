@@ -5,7 +5,6 @@ import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { ASPIRATION_NAMES } from '../../data/engine-names.ts';
 import { t } from '../../i18n/t.ts';
 import { articleHtml } from '../article.ts';
-import { tableHtml } from '../table.ts';
 import { $ } from './dom.ts';
 import { catalogueEngineId, DEFAULT_ENGINE } from './routes.ts';
 import type { EnginesSection } from './section.ts';
@@ -52,7 +51,6 @@ export class CataloguePage {
     $('article').innerHTML = articleHtml(s.engine);
     $('article').scrollTop = 0;
     document.title = t('{title}. Анатомія авто', { title: spec.title });
-    slots.table.body.innerHTML = tableHtml(spec.id);
     slots.table.open(false);
     $<HTMLAnchorElement>('to-designer').href = `#/designer/from/${spec.id}`;
     $<HTMLAnchorElement>('to-catalog').href = `#/engines/${spec.id}`;

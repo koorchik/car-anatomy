@@ -4,6 +4,7 @@
 // the home page (src/home/), which comes in its own chunk and covers the skeleton the same way.
 
 import './shell.css';
+import './regions.css';
 import { locale, switchLocale, type Locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
@@ -11,10 +12,12 @@ import { ShellAudio } from './audio-host.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { ShellIdle } from './idle.ts';
 import { helpHtml, keyHelp } from './key-help.ts';
+import { keyHintHtml } from './key-hint.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
-import { routeEntry } from './menu-model.ts';
+import { routeEntry, sectionLabel } from './menu-model.ts';
 import { ShellMenu } from './menu.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
+import { ShellNav } from './nav.ts';
 import { NotFound } from './not-found.ts';
 import { partUi } from './part-ui.ts';
 import type { SectionEntry } from './registry.ts';
@@ -44,8 +47,8 @@ declare global {
 /** Below this width the side panels are sheets over the stage. */
 const PHONE_WIDTH = 860;
 
-/** A stage narrower than this between the panels leaves the page's name no room for the tabs: the sheet holds them. */
-const TABS_STAGE_WIDTH = 720;
+/** A section that takes longer than this to load shows that it is loading. */
+const LOADING_DELAY_MS = 150;
 
 /** What the shell needs of the home page (src/home/home.ts). */
 export interface HomeView {
@@ -75,6 +78,10 @@ export class Shell {
   private readonly sectionDom: SectionDom;
   private readonly menu: ShellMenu;
   private readonly keys: ShellKeys;
+  /** The shared navigation: 'All …', ItemNav, VariantList, the table and the keys ← → T [ ] D (nav.ts). */
+  private readonly nav: ShellNav;
+  /** The timer that shows a section's loading, and the address it is loading for. */
+  private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly lost: NotFound;
   private readonly mounted = new Set<Section>();
   /** The sections made so far, by id (window.__app.sections). */
@@ -143,7 +150,9 @@ export class Shell {
       },
       relayout: () => this.relayout(),
     };
-    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels };
+    this.nav = new ShellNav({ topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table }, router, () => this.refreshHint());
+    keys.onUse(() => this.refreshHint());
+    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title };
 
     const shellKeys = shellBindings({
       // Esc closes what is on top: the help, the sheet, the table, then the part's card.
@@ -159,7 +168,7 @@ export class Shell {
       help: () => this.showHelp(true),
     });
     this.solidKey = shellKeys[0]!;
-    keys.bind(SHELL_KEYS, shellKeys);
+    keys.bind(SHELL_KEYS, [...shellKeys, ...this.nav.keys]);
     elements.keysHelpClose.addEventListener('click', () => this.showHelp(false));
     help.addEventListener('click', (event) => {
       if (event.target === help) this.showHelp(false);
@@ -295,7 +304,41 @@ export class Shell {
     this.shown = section;
     this.view.name(section.solidLabel);
     this.solidKey.label = section.solidLabel;
+    this.elements.canvas.setAttribute('aria-label', t('Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.', { name: section.solidLabel.toLocaleLowerCase() }));
     this.time.showSection();
+    this.refreshHint();
+  }
+
+  /** The hint over the stage, from the keys the page has in use (key-hint.ts); empty until it has put any in use. */
+  private refreshHint(): void {
+    const keys = this.keys;
+    this.elements.hint.innerHTML = keyHintHtml(keys.used ? keys.stack : null, (context) => keys.of(context));
+  }
+
+  /**
+   * A section being fetched (the plan of one layout, loading states): the TitleBlock names it and says it is loading,
+   * the panel shows its head, the stage 'Loading…'; a failure says so and offers to try again. Null hides it all.
+   */
+  private showLoading(state: { entry: SectionEntry; route: Route; failed: boolean } | null): void {
+    const el = this.elements;
+    if (this.loadingTimer !== null) clearTimeout(this.loadingTimer);
+    this.loadingTimer = null;
+    el.titleBlock.classList.toggle('loading', state !== null);
+    el.sectionLoading.hidden = state === null;
+    el.stageLoading.hidden = state === null || state.failed;
+    el.panelLoading.hidden = state === null;
+    // The hint names the keys of the page in use; the coming section's are not in use yet.
+    if (!state) {
+      this.refreshHint();
+      return;
+    }
+    el.hint.innerHTML = '';
+    const name = sectionLabel(state.entry.id);
+    el.panelLoadingTitle.textContent = name;
+    el.sectionLoading.innerHTML = state.failed
+      ? `<p class="loading-name">${name}</p><p>${t('Не вдалося завантажити розділ')}</p><button class="btn" type="button" id="section-retry">${t('Спробувати ще раз')}</button>`
+      : `<p class="loading-name">${name}</p><p class="loading-bars" aria-hidden="true"><i></i><i></i></p><p class="sr-only">${t('Завантажую…')}</p>`;
+    el.sectionLoading.querySelector('#section-retry')?.addEventListener('click', () => this.go(state.route));
   }
 
   /** Another address. A section not shown yet loads first; the page stays as it is until then. */
@@ -311,15 +354,25 @@ export class Shell {
     }
     const entry = this.entryFor(route);
     if (this.shown?.id === entry.id) {
+      this.showLoading(null);
       this.enter(this.shown, route);
       return;
     }
+    if (this.loadingTimer !== null) clearTimeout(this.loadingTimer);
+    this.loadingTimer = setTimeout(() => {
+      if (ticket === this.navigation) this.showLoading({ entry, route, failed: false });
+    }, LOADING_DELAY_MS);
     this.load(entry, route).then(
       (section) => {
         // Another address came while this one's section was loading: that one is shown instead.
-        if (ticket === this.navigation) this.enter(section, route);
+        if (ticket !== this.navigation) return;
+        this.showLoading(null);
+        this.enter(section, route);
       },
-      (error: unknown) => console.error(error),
+      (error: unknown) => {
+        console.error(error);
+        if (ticket === this.navigation) this.showLoading({ entry, route, failed: true });
+      },
     );
   }
 
@@ -408,6 +461,8 @@ export class Shell {
     this.menu.update(route);
     document.body.dataset.section = route.section;
     document.body.dataset.page = route.page;
+    const entry = routeEntry(route, this.sections);
+    if (entry) this.nav.update(entry, route);
   }
 
   /** The help of the keys: what each key does on the page shown now. */
@@ -470,7 +525,6 @@ export class Shell {
     css.setProperty('--stage-left', `${leftW}px`);
     css.setProperty('--panel-w', `${panelW}px`);
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
-    document.body.classList.toggle('narrow-stage', !small && width - leftW - panelW < TABS_STAGE_WIDTH);
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
     const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);

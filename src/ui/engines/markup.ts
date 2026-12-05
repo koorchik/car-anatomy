@@ -1,15 +1,12 @@
 // What the engine pages put into the shell's slots. Each piece carries the whitespace up to the next element of the
 // skeleton, so that the page's DOM stays exactly what it was before the shell (the snapshots compare it).
 
-import { ENGINES, pageChoices } from '../../data/engines.ts';
 import { t } from '../../i18n/t.ts';
-import { catalogueButtonHtml } from '../../shell/catalogue-button.ts';
 import { legendHtml } from '../firing-diagram.ts';
 import { ignitionHtml } from '../widgets/ignition.ts';
 import { pedalHtml } from '../widgets/pedal.ts';
 import { DEFAULT_ENGINE } from './routes.ts';
 
-const ENGINE_COUNT = ENGINES.reduce((count, page) => count + pageChoices(page.id).length, 0);
 export const SLOW_RPM_DEFAULT = 40;
 
 export const SVG_SOUND_ON =
@@ -18,9 +15,6 @@ export const SVG_SOUND_OFF =
   '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
 export const badgeHtml = (): string => '<div class="badge" id="badge" aria-hidden="true"></div>';
-
-export const actionsHtml = (): string => `${catalogueButtonHtml('open-table', t('Усі двигуни'), ENGINE_COUNT)}
-    `;
 
 export const titleHtml = (): string => `
     <h1 id="engine-title"></h1>
@@ -96,9 +90,3 @@ export const afterDashHtml = (): string => `<footer class="sump-dash" id="sump-d
 
   `;
 
-export const tableHeadHtml = (): string => `<div>
-        <h2>${t('Усі двигуни')}</h2>
-        <p>${t('Кожна компоновка зі своїми реальними двигунами. На значках видно напрям циліндрів, якщо дивитись на двигун спереду.')}</p>
-        <p><a class="sibling" href="#/sump">${t('Олива на треку: як картер тримає оливу в поворотах')}</a></p>
-      </div>
-      `;
