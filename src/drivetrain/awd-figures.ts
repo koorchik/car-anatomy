@@ -7,6 +7,7 @@ import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.t
 import { SURFACE_MU } from '../vehicle/surface.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import { G } from '../vehicle/constants.ts';
+import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { overallRatio, type AwdDrive, type Range } from './awd.ts';
 import type { CarGear } from './car-model.ts';
@@ -39,6 +40,19 @@ export function awdBestWheelForce(ad: AwdDrive, v: number, range: Range = 'high'
     if (f !== null && (!best || f > best.force)) best = { force: f, gear: g };
   }
   return best;
+}
+
+/** Steady top speed with this road load, m/s, and the gear it is reached in: runs.ts's steadyTopSpeed on four wheels. */
+export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(ad.car)): { v: number; gear: string } {
+  const surplus = (v: number) => (awdBestWheelForce(ad, v)?.force ?? 0) - roadLoadN(rl, v, 0);
+  let lo = 5;
+  let hi = 150;
+  for (let i = 0; i < 80; i++) {
+    const mid = (lo + hi) / 2;
+    if (surplus(mid) > 0) lo = mid;
+    else hi = mid;
+  }
+  return { v: lo, gear: awdBestWheelForce(ad, lo)?.gear.name ?? '' };
 }
 
 /**

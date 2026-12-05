@@ -182,6 +182,20 @@ describe('18. four-wheel drive', () => {
     expect(overallRatio(ad, '1', 'low') / overallRatio(ad, '1', 'high')).toBeCloseTo(2.488, 12);
   });
 
+  it("Toyota's own top speeds per gear and range (NCF147E) are one engine speed across the model's overall ratios", () => {
+    // The appendix's "max. permissible speed" of the HDJ100R-GNMEZW, km/h, low and high range: independent of the
+    // ratio rows, so the gears, the low range and the final drive are checked together; each figure is rounded to 1.
+    const toyota: Record<string, { low: number; high: number }> = { 1: { low: 14, high: 36 }, 2: { low: 26, high: 64 }, 3: { low: 40, high: 98 }, 4: { low: 59, high: 147 } };
+    const ad = buildAwdDrive('toyota-land-cruiser-100');
+    const products = Object.entries(toyota).flatMap(([gear, v]) => (['low', 'high'] as const).map((range) => ({ k: v[range] * overallRatio(ad, gear, range), tol: 0.5 / v[range] })));
+    const mean = products.reduce((s, p) => s + p.k, 0) / products.length;
+    for (const p of products) expect(Math.abs(p.k / mean - 1)).toBeLessThanOrEqual(p.tol + 0.01);
+    // That engine speed on the model's rolling radius: a little below the map's rev limit.
+    const rpm = (mean / 3.6 / ad.radius[RL]!) * (30 / Math.PI);
+    expect(rpm).toBeGreaterThan(0.9 * ad.map.limitRpm);
+    expect(rpm).toBeLessThanOrEqual(ad.map.limitRpm);
+  });
+
   it('a centre Torsen 50:50, front axle on ice: the rear shaft carries TBR times the front one', () => {
     // The rear brakes hold the car, so the front spins all the time.
     const veh = frontIceRun(sti({ centre: { device: { kind: 'torsen', tbr: 3 }, frontShare: 0.5, lock: false } }), 0, 4, undefined, 4);
