@@ -200,8 +200,9 @@ export class ShellToolRow implements ToolsControl {
     const entry = this.shown ? this.explodes.get(this.shown) : undefined;
     this.el.explodeTool.hidden = !entry;
     if (entry) this.el.explode.value = String(entry.value);
-    // The tools' menu is offered only where there is something in it.
+    // The tools' menu is offered only where there is something in it: a page may hide the section's switches (the oil
+    // on track), and then calls explode() or add(), which come here.
     const more = this.el.row.querySelector<HTMLElement>('.tool-group[data-group="more"]');
-    if (more) more.classList.toggle('empty', !entry && !Array.from(this.el.section.children).some(present));
+    if (more) more.classList.toggle('empty', !entry && !Array.from(this.el.section.children).some((el) => present(el) && !(el as HTMLElement).hidden));
   }
 }

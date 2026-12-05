@@ -20,6 +20,11 @@ export interface PanelFrameSpec {
   settings?: boolean;
   /** The page has a left panel, 'Performance'. */
   left?: boolean;
+  /**
+   * What 'About …' is about on this page, through t(), when it is not the section's item: a tool page's 'About oil'.
+   * Left out, the section's words name it ('About the engine').
+   */
+  about?: string;
 }
 
 export type PanelTab = 'about' | 'settings';
@@ -28,7 +33,7 @@ export type PanelTab = 'about' | 'settings';
 export function panelTabs(spec: PanelFrameSpec, words: Pick<CatalogueWords, 'about'>): Array<{ tab: PanelTab; label: string }> {
   if (spec.kind !== 'catalogue' || !spec.settings) return [];
   return [
-    { tab: 'about', label: words.about() },
+    { tab: 'about', label: spec.about ?? words.about() },
     { tab: 'settings', label: t('Налаштувати') },
   ];
 }
@@ -37,7 +42,7 @@ export function panelTabs(spec: PanelFrameSpec, words: Pick<CatalogueWords, 'abo
 export const leftLabel = (): string => t('Показники');
 
 /** The right panel's heading and its button on a phone: 'About the transmission', or 'Parameters' in a designer. */
-export const rightLabel = (spec: PanelFrameSpec, words: Pick<CatalogueWords, 'about'>): string => (spec.kind === 'designer' ? t('Параметри') : words.about());
+export const rightLabel = (spec: PanelFrameSpec, words: Pick<CatalogueWords, 'about'>): string => (spec.kind === 'designer' ? t('Параметри') : (spec.about ?? words.about()));
 
 /** The sizes and names of a framed page, over what its section asked for (the dash, a card over the stage). */
 export function framedSizes(spec: PanelFrameSpec, asked: PanelSizes, words: Pick<CatalogueWords, 'about'>): PanelSizes {
