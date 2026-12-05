@@ -34,6 +34,7 @@ export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'multilink', car: 'mercedes-190-w201', name: 'Mercedes-Benz 190 (W201)', years: '1982–1993', end: 'R', engine: null },
   { page: 'multilink', car: 'toyota-gr-supra-a90', name: 'Toyota GR Supra (A90)', years: '2019–', end: 'R', engine: 'i6/toyota-supra-b58' },
   { page: 'multilink', car: 'vw-golf-7', name: 'Volkswagen Golf 7 2.0 TDI', years: '2012–2020', end: 'R', engine: 'i4d/vw-20-tdi-ea288' },
+  { page: 'multilink', car: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', years: '2017–2021', end: 'R', engine: 'i4/civic-type-r-k20c1' },
   { page: 'trailing-arm', car: 'citroen-2cv', name: 'Citroën 2CV', years: '1948–1990', end: 'R', engine: 'b2' },
   { page: 'semi-trailing', car: 'bmw-325i-e30', name: 'BMW 325i (E30)', years: '1985–1993', end: 'R', engine: null },
   { page: 'semi-trailing', car: 'porsche-944', name: 'Porsche 944', years: '1982–1991', end: 'R', engine: null },

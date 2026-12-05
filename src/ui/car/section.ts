@@ -28,7 +28,7 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import type { PartInfo } from '../../scene/parts-info.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import { pageShown } from '../../shell/registry.ts';
+import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
@@ -45,8 +45,13 @@ import './car.css';
 
 /** From the front left and a little above: the nose, the side and the engine under the bonnet. */
 const HOME: readonly [number, number, number] = [0.82, 0.42, 0.92];
-/** How far back the camera stands for the car (Stage.fitScale, 1 frames its whole sphere), wide and on a phone. */
-const FIT = { wide: 0.74, phone: 0.95 } as const;
+/**
+ * How far back the camera stands for the whole car (Stage.fitScale, 1 frames its whole sphere). In a wide free area the
+ * car's height meets the top and the bottom first, so the camera comes close (`wide`); in a narrow one (a phone, a small
+ * laptop beside the open panel) its length meets the sides, at nearly the whole sphere (`narrow`). Between the two the
+ * fit follows the area's shape (wholeFit): a car framed for the height alone reached past both sides at 1024 px.
+ */
+const FIT = { wide: 0.74, narrow: 0.95 } as const;
 /** How far back the camera stands for a system in focus: a little room round it. */
 const FOCUS_FIT = { wide: 1.15, phone: 1.25 } as const;
 /** The class on <body> that the section's styles live under. */
@@ -59,13 +64,13 @@ const PANEL_W = 380;
 const CAME_KEY = 'car-anatomy.car-came';
 
 /** Pages the overview may lead to. */
-const shown: PageShown = (section, page) => pageShown(section, page);
+const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
 const PAGES: PageIndex = pageIndex({
   engines: () => true,
   sump: () => true,
   gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
   suspensions: (target) => pageShown('suspensions', target),
-});
+}, { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) });
 
 declare global {
   interface Window {
@@ -201,6 +206,7 @@ export class CarSection implements Section {
       if (event.pointerType !== 'mouse' && !this.focused && this.touched !== system) {
         this.touched = system;
         this.tint(system);
+        this.nameTouched(system, event.clientX, event.clientY);
         return;
       }
       this.touched = null;
@@ -227,6 +233,19 @@ export class CarSection implements Section {
       table.body.innerHTML = allCarsHtml(this.car?.id ?? '', PAGES);
       table.open(true);
     });
+  }
+
+  /**
+   * Names the system a first touch tinted, where the mouse would have its tip: a touch has no hover, so without it the
+   * visitor would not know what the second touch opens.
+   */
+  private nameTouched(system: CarSystem, x: number, y: number): void {
+    const card = this.ctx.slots.partCard;
+    card.innerHTML = `<strong>${this.hoverCards[system]?.name ?? ''}</strong><p>${t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.')}</p>`;
+    card.hidden = false;
+    const rect = card.getBoundingClientRect();
+    card.style.left = `${Math.min(window.innerWidth - rect.width - 12, Math.max(12, x - rect.width / 2))}px`;
+    card.style.top = `${Math.max(60, y - rect.height - 18)}px`;
   }
 
   /** The system the visitor last went into a section from, for this car. */
@@ -326,7 +345,7 @@ export class CarSection implements Section {
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про це авто')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель авто. Перетягуй, щоб обертати, коліщатком наближай, клацни частину, щоб побачити її систему.')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), true),
-      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), FIT.wide),
+      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.wholeFit()),
       // The car turns slowly on show, as an engine does.
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), true),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.
@@ -386,7 +405,7 @@ export class CarSection implements Section {
     model.setCards(hover, null);
     this.drawPage(car, model);
     // Every car of the overview is framed for one sphere, so cars opened one after another show true size (frame.ts).
-    this.ctx.stage.fitScale = this.small ? FIT.phone : FIT.wide;
+    this.ctx.stage.fitScale = this.wholeFit();
     this.ctx.stage.setModel(model, { home: HOME, frameScale: overviewFrameScale(model.group) });
     model.setView(this.ctx.view.mode);
     this.posed = null;
@@ -457,7 +476,7 @@ export class CarSection implements Section {
         stage.fitScale = this.small ? FOCUS_FIT.phone : FOCUS_FIT.wide;
         stage.focus(model.systemBox(system), options);
       } else {
-        stage.fitScale = this.small ? FIT.phone : FIT.wide;
+        stage.fitScale = this.wholeFit();
         stage.focusWhole(options);
       }
     }
@@ -556,11 +575,23 @@ export class CarSection implements Section {
     }
   }
 
+  /**
+   * The whole car's fit for the free area now (FIT): the sides come sooner than the top and the bottom by about
+   * freeH / freeW, and the car's length needs `narrow` of them, its height `wide` of the top and bottom.
+   */
+  private wholeFit(): number {
+    const panel = !this.small && this.ctx.panels.isOpen('right') ? PANEL_W : 0;
+    const freeW = Math.max(120, window.innerWidth - panel);
+    // The shell's insets: the top bar and title, and a little over the view buttons.
+    const freeH = Math.max(120, window.innerHeight - (this.small ? 90 : 60) - 30);
+    return Math.min(FIT.narrow, Math.max(FIT.wide, (FIT.narrow * freeH) / freeW));
+  }
+
   layout(viewport: Viewport): PanelSizes {
     this.small = viewport.small;
     if (this.shown) this.ctx.stage.setShadows(!viewport.small);
     // A long car seen from three quarters reaches past a phone's narrow sides at the engines' fit.
-    if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : viewport.small ? FIT.phone : FIT.wide;
+    if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : this.wholeFit();
     // The card of the system in focus: at the top of the right panel on a wide screen, at the bottom of the stage on a
     // phone, where the model is framed above it.
     const home = viewport.small ? this.ctx.slots.root : this.$('car-panel');
@@ -600,5 +631,9 @@ function whereText(target: SystemTarget): string {
     return target.query.l ? t('Сторінка двигуна цього авто з увімкненим шаром системи.') : t('Сторінка двигуна цього авто.');
   }
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
+  // A suspension page that does not list this car yet shows the layout on its typical axle.
+  if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
+  if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
+  if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
   return t('Сторінка підвіски цього авто.');
 }

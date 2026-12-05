@@ -180,6 +180,13 @@ body.section-car .view-tools .tool:has(#speed) {
   opacity: 0.6;
 }
 
+/* A touch screen has no Esc key to point at. */
+@media (hover: none) and (pointer: coarse) {
+  .car-focus kbd {
+    display: none;
+  }
+}
+
 /* The article "About this car". */
 .car-panel {
   padding: 14px 16px 24px;
@@ -310,6 +317,27 @@ body.section-car .view-tools .tool:has(#speed) {
     overflow-y: auto;
     border-radius: 6px 6px 0 0;
     box-shadow: 0 -6px 18px rgba(0, 15, 20, 0.35);
+  }
+
+  /* The buttons stay at the sheet's bottom edge while its text scrolls: on a phone the text alone fills the sheet, and
+     the way into the section would sit below it. */
+  .car-focus-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 12px -14px 0;
+    padding: 10px 14px;
+    background: var(--bone);
+    box-shadow: 0 -8px 10px -6px rgba(14, 42, 51, 0.25);
+  }
+
+  /* A sticky bar stays inside its card's content box: the room under it is the note's, not the card's padding. */
+  .car-focus {
+    padding-bottom: 0;
+  }
+
+  .car-focus #car-focus-where {
+    margin: 0;
+    padding: 2px 0 14px;
   }
 
   body.section-car.car-focused .view-tools {
