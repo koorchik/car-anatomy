@@ -27,6 +27,8 @@ interface Tone {
   order: number;
   /** Tangential force per N·m of input torque, N. */
   force: number;
+  /** Straight-cut: no axial overlap (a crown wheel does not count). */
+  spur: boolean;
 }
 
 /** The meshes that carry a gear's torque, from the shift matrix. */
@@ -39,12 +41,17 @@ export function loadedTones(box: Gearbox, gear: string): Tone[] {
     const force = Math.abs(state.meshLoads![j]!.force);
     if (force === 0) return [];
     const shaft = Math.abs(state.speeds![at.get(m.memberA)!]! - (m.carrier ? state.speeds![at.get(m.carrier)!]! : 0));
-    return [{ teethA: teeth.get(m.a)!, teethB: teeth.get(m.b)!, order: teeth.get(m.a)! * shaft, force }];
+    return [{ teethA: teeth.get(m.a)!, teethB: teeth.get(m.b)!, order: teeth.get(m.a)! * shaft, force, spur: !m.bevel && m.geometry.epsBeta === 0 }];
   });
 }
 
 /** The gear holds with the clutch closed: the pull-away's slip is over. */
 const held = (v: DemoView, gear: string): boolean => v.gear === gear && v.shift === 'engaged';
+
+/** Items joined with commas and the word for "and" before the last. */
+const list = (items: string[]): string => (items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')}${t(' і ')}${items.at(-1)}`);
+
+const pairsText = (tones: Tone[]): string => list(tones.map((x) => `${x.teethA}/${x.teethB}`));
 
 const tonesText = (tones: Tone[], rpm: number): string =>
   tones.map((x) => t('{a}/{b} — {hz} Гц', { a: x.teethA, b: x.teethB, hz: num((x.order * rpm) / 60) })).join(', ');
@@ -85,8 +92,8 @@ export function gearSoundDemo(cd: CarDrive): CarDemo {
     {
       title: t('Лише коробка: друга передача'),
       text: t(
-        'Двигун прибрано зі звуку, тож чути саму коробку, як в електромобілі. Повний газ у другій. Момент несуть пари {pairs}, і кожна завиває на частоті своїх зубців: число зубців, помножене на оберти вала за секунду. На {rpm} об/хв це {tones}, і тон росте разом з обертами. Пари інших передач крутяться вхолосту й ледь чутні.',
-        { pairs: second.map((x) => `${x.teethA}/${x.teethB}`).join(t(' і ')), rpm: num(TONE_RPM), tones: tonesText(second, TONE_RPM) },
+        'Двигун прибрано зі звуку, тож чути саму коробку, як в електромобілі. Повний газ у другій. Момент несуть пари {pairs}, і кожна завиває на частоті своїх зубців: число зубців, помножене на оберти вала за секунду. На {rpm} об/хв це {tones}, і тон росте разом з обертами. Пари інших передач крутяться вхолосту й звучать тихіше.',
+        { pairs: pairsText(second), rpm: num(TONE_RPM), tones: tonesText(second, TONE_RPM) },
       ),
       frame: pullInSecond({ gearOnly: true, spur: false }),
       result: atTop,
@@ -106,26 +113,29 @@ export function gearSoundDemo(cd: CarDrive): CarDemo {
   steps.push(liftStep(), {
     title: t('Двигун повертається'),
     text: t(
-      'Двигун знову чути. Біля вихлопу на розгоні в другій шестерні на {db} дБА тихіші за нього, і випуск їх майже повністю маскує. У салоні їхня частка більша: перегородка моторного відсіку глушить двигун, а коробка стоїть під підлогою. В електромобілі маскувати нічому, тому саме завивання шестерень там і чути.',
+      'Двигун знову чути. Біля вихлопу на розгоні в другій шестерні на {db} дБА тихіші за нього, і випуск їх майже повністю маскує. У салоні їхня частка більша: перегородка моторного відсіку глушить двигун, а коробка стоїть під підлогою. В електромобілі двигуна, що маскує шестерні, немає, лишається шум дороги, тому завивання там помітніше.',
       { db: num(GEAR_MARGIN_DB) },
     ),
-    frame: pullInSecond({ gearOnly: false, spur: false }),
-    result: () => (heard.rpm > 0 ? t('Шестерні на {db} дБА тихіші за двигун біля вихлопу: на цьому розгоні їх налаштовано саме так, за вимірами SMT для авто з ДВЗ (20 дБА і більше).', { db: num(GEAR_MARGIN_DB) }) : ''),
+    frame: pullInSecond({ gearOnly: false, spur: false, listen: 'exhaust' }),
+    result: () => (heard.rpm > 0 ? t('Шестерні на {db} дБА тихіші за двигун біля вихлопу: на цьому розгоні їх налаштовано саме так. Це оцінка: SMT виміряв, що навіть в електромобілі біля вуха водія порядки шестерень більш ніж на 20 дБА тихіші за загальний шум, а двигун маскує їх ще сильніше.', { db: num(GEAR_MARGIN_DB) }) : ''),
   });
   return { id: 'gear-sound', title: t('Звук зубців'), steps };
 }
 
-/** Reverse: straight teeth under load, three meshes, and the idler between them. */
+/** Reverse: the loaded meshes, the idler between its pairs, and whether they are cut straight. */
 function reverseStep(box: Gearbox): CarDemoStep {
   const tones = loadedTones(box, 'R');
+  const straight = tones.filter((x) => x.spur);
   const back = { kmh: 0, rpm: 0 };
   const hold = (v: DemoView, c: DemoControls): void => c.gas(Math.min(0.5, Math.max(0, (3000 - v.rpm) / 1500)));
   return {
     title: t('Задній хід'),
-    text: t(
-      'Задній хід: тягнуть пари {pairs}, з проміжною шестернею між ними, і зубці в них прямі, як у більшості механічних коробок. Тож задній хід завиває голосніше за будь-яку передачу вперед, хоч їде повільно.',
-      { pairs: tones.map((x) => `${x.teethA}/${x.teethB}`).join(t(' і ')) },
-    ),
+    text: straight.length
+      ? t(
+          'Задній хід: момент іде через пари заднього ходу {pairs} з проміжною шестернею між ними, і зубці в них прямі, як у більшості механічних коробок. Тож задній хід під навантаженням завиває голосніше за передачі вперед, хоч їде повільно.',
+          { pairs: pairsText(straight) },
+        )
+      : t('Задній хід: момент іде через пари {pairs} з проміжною шестернею. Зубці заднього ходу в цій коробці косі, як і в передач уперед.', { pairs: pairsText(tones) }),
     frame: scripted([
       ...standStill({ autoClutch: true, gradePct: 0, gearOnly: true, spur: false }),
       (_v, c) => (c.brake(0), c.clutch(0), c.gear('R'), true),
@@ -168,7 +178,7 @@ function directStep(name: string, belowName: string, box: Gearbox, torque: numbe
   return {
     title: t('{n}-а, пряма', { n: name }),
     text: t(
-      'Розгін до {below}-ї і далі в пряму {n}-у. У {below}-й пара цієї передачі несе на повному газу до {kn} кН. У прямій первинний вал з’єднано з вторинним напряму, і жодна пара моменту не несе: завивання майже зникає, лишається тихий шелест шестерень, що крутяться вхолосту.',
+      'Розгін до {below}-ї і далі в пряму {n}-у. У {below}-й найбільш навантажена пара несе на повному газу до {kn} кН. У прямій первинний вал з’єднано з вторинним напряму, і жодна пара моменту не несе: завивання майже зникає, лишається тихий шелест шестерень, що крутяться вхолосту.',
       { below: belowName, n: name, kn: num(belowForce / 1000, 1) },
     ),
     frame: scripted(phases),
@@ -197,6 +207,9 @@ function liftStep(): CarDemoStep {
       (v, c, time, dt) => (foot(v, c, dt), time >= 1.5),
       (_v, c) => (c.gas(0), c.brake(0.5), (done = true), true),
     ]),
-    result: () => (done ? t('На скиданні газу рівень завивання 0,7 від того, що на тязі, і друга й третя гармоніки зсуваються.') : ''),
+    result: () =>
+      done
+        ? t('Без газу через коробку йде лише гальмування двигуном, у кілька разів менший момент, тож завивання тихшає насамперед від меншого навантаження. Бік гальмування модель ще множить на 0,7 і зсуває фазу другої й третьої гармонік (це оцінка).')
+        : '',
   };
 }
