@@ -23,9 +23,11 @@
 // and the carrier's hold, the sleeve joint taken as turning about the arm's axis.
 //
 // A rear strut (Porsche 718 Boxster and Cayman, stage C8c) is the same corner unsteered: the tie rod becomes a toe link
-// whose inner end is fixed to the body where the rack's ball joint would be, so the wheel keeps the steered strut's
-// bump-steer curve and only loses the rack. Porsche publishes no hardpoints for its rear axle, so this is typical
-// geometry, as the front is for any car but JTEKT's.
+// whose inner end is fixed to the body, and it moves behind the axle, mirrored fore and aft about the wheel centre.
+// Ahead of the axle, as JTEKT's rack has it, the rising wheel toes out, so the outer rear wheel would steer out of a
+// turn and the body's roll would add oversteer; behind it the wheel toes in as it rises, the roll understeer a rear
+// axle is laid out for. Porsche publishes no hardpoints for its rear axle, so this is typical geometry, as the front
+// is for any car but JTEKT's.
 
 import type { AxleSpec, CornerSpec, KnuckleKind, SplitKnuckle, Vec3 } from '../spec.ts';
 import { add, cross, dist, dot, scale, sub, unit } from '../vec.ts';
@@ -55,6 +57,9 @@ export const JTEKT_TABLE1 = {
 /** The paper's right-front point (mm) as an ISO 8855 left-corner point (m), the wheel centre `h` above the road. */
 export const fromJtekt = (p: Mm, h: number): Vec3 => [p[1] / 1000, p[0] / 1000, p[2] / 1000 + h];
 
+/** A point as it is on a steered strut, or mirrored behind the axle (x = 0 is the wheel centre's) for a rear one. */
+const aft = (p: Vec3, steered: boolean): Vec3 => (steered ? p : [-p[0], p[1], p[2]]);
+
 export interface MacphersonIntent {
   /** Wheel centre height above the road at design ride height, m: the loaded radius of the tyre. */
   wheelCentreZM: number;
@@ -63,7 +68,8 @@ export interface MacphersonIntent {
   /** Split axis only: kingpin offset at the hub (m, inboard) and KPI (degrees); defaults per variant. */
   kingpinOffsetM?: number;
   kpiDeg?: number;
-  /** False for a rear strut: the tie rod is a toe link fixed to the body (plain knuckle only). Default true. */
+  /** False for a rear strut: the tie rod is a toe link fixed to the body, behind the axle (plain knuckle only). Default
+   *  true. */
   steered?: boolean;
 }
 
@@ -124,8 +130,8 @@ export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
           // Where JTEKT measured it on every knuckle. Moved outboard with a split axis, the steering arm's joint would
           // sit 4 mm outboard of the wheel's centre plane, 120 mm from the hub axis: inside the brake disc.
           id: steered ? 'tie-rod' : 'toe-link',
-          body: fromJtekt(J.tieRodInner, h),
-          knuckle: fromJtekt(J.tieRodOuter, h),
+          body: aft(fromJtekt(J.tieRodInner, h), steered),
+          knuckle: aft(fromJtekt(J.tieRodOuter, h), steered),
           part: steered ? 'susp.tie-rod' : 'susp.toe-link',
           steer: steered,
         },

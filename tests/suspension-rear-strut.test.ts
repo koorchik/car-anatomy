@@ -15,20 +15,22 @@ describe('rear strut', () => {
   const front = macphersonJtekt({ wheelCentreZM: 0.33 });
   const rear = macphersonJtekt({ wheelCentreZM: 0.33, steered: false });
 
-  it('turns the tie rod into a toe link fixed to the body, on the same points', () => {
+  it('turns the tie rod into a toe link fixed to the body, mirrored behind the axle', () => {
     const rod = rear.linkage.rods[0]!;
+    const tie = front.linkage.rods[0]!;
     expect(rod.id).toBe('toe-link');
     expect(rod.part).toBe('susp.toe-link');
     expect(rod.steer).toBe(false);
-    expect(rod.body).toEqual(front.linkage.rods[0]!.body);
-    expect(rod.knuckle).toEqual(front.linkage.rods[0]!.knuckle);
+    expect(tie.knuckle[0]).toBeGreaterThan(0);
+    expect(rod.body).toEqual([-tie.body[0], tie.body[1], tie.body[2]]);
+    expect(rod.knuckle).toEqual([-tie.knuckle[0], tie.knuckle[1], tie.knuckle[2]]);
   });
 
   it('refuses a split steering axis', () => {
     expect(() => macphersonJtekt({ wheelCentreZM: 0.33, steered: false, knuckle: 'dual-axis' })).toThrow();
   });
 
-  it('travels through bump and droop with the steered strut\'s toe curve', () => {
+  it('travels through bump and droop, toeing in as the wheel rises where the steered strut toes out', () => {
     const toe = (spec: typeof rear, travel: number): number => {
       const axle = new Axle(spec, { table: false });
       const pose = CornerSolver.identity();
@@ -38,10 +40,11 @@ describe('rear strut', () => {
       axle.measure(pose, travel, 0, s);
       return s.toe;
     };
-    for (const travel of [-0.08, -0.04, 0, 0.04, 0.08]) {
-      expect(toe(rear, travel)).toBeCloseTo(toe(front, travel), 9);
-      expect(Math.abs(toe(rear, travel))).toBeLessThan(2 * DEG);
-    }
+    for (const travel of [-0.08, -0.04, 0, 0.04, 0.08]) expect(Math.abs(toe(rear, travel))).toBeLessThan(2 * DEG);
+    // Toe-in positive: the rear wheel toes in on bump (roll understeer), the steered strut toes out.
+    expect(toe(rear, 0.03)).toBeGreaterThan(0);
+    expect(toe(front, 0.03)).toBeLessThan(0);
+    expect(toe(rear, 0)).toBeCloseTo(0, 6);
   });
 
   it('is a rear layout of the designer, plain and unsteered', () => {
