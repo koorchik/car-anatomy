@@ -18,7 +18,7 @@ import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/c
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
-import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { vehicleFrame, type VehicleFrame } from './vehicle-frame.ts';
 import { longitudinalOf, type Tyre } from './tyre.ts';
@@ -237,8 +237,29 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     }
   }
 
-  /** Nothing to catch up: the crank angle moves on every step, on the engine's free path too. */
-  engage(): void {}
+  /**
+   * The crank angle moves on every step, on the engine's free path too, so there is nothing to catch up, except for a
+   * car never stepped put on a crank already turning (the car mode entered with the engine running, a demonstration's
+   * variant, stage K18b): what turns with the damper's far end starts at the crank's speed rather than at rest, so a
+   * dual-mass flywheel's secondary does not drag the idling engine down to a few hundred rpm.
+   */
+  engage(state: Engagement): void {
+    if (this.time !== 0 || !(state.omega > 0)) return;
+    const s = this.vehicle.solver;
+    const n = s.core.n;
+    const row = s.core.springs.rows;
+    const o = this.damper * n;
+    let k = -1;
+    for (let i = 0; i < n; i++) {
+      if (row[o + i] === 0) continue;
+      // Only a damper whose far end is a coordinate of its own: anything else is left as it is.
+      if (k >= 0) return;
+      k = i;
+    }
+    if (k < 0) return;
+    s.phiDot[k] = state.omega / row[o + k]!;
+    this.crankSpeed = state.omega;
+  }
 
   readings(): VehicleReadings {
     const s = this.vehicle.solver;

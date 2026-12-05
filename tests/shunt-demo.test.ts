@@ -124,3 +124,20 @@ describe('«Навіщо двомасовий маховик» on the E30', () =
     expect(dmf.result).toMatch(/→ 0\./);
   }, 120_000);
 });
+
+describe('a variant put on the idling crank', () => {
+  it('starts what the damper turns at the crank\'s speed, so a dual-mass flywheel does not drag the engine down', () => {
+    const r = pageCar();
+    r.sim.start();
+    r.run(4);
+    const idle = r.sim.rpm;
+    r.attach({ ripple: true, flywheel: 'dmf' });
+    let low = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < 60; i++) {
+      r.run(1 / 30);
+      low = Math.min(low, r.sim.rpm);
+    }
+    expect(r.sim.state).toBe('running');
+    expect(low).toBeGreaterThan(0.8 * idle);
+  });
+});
