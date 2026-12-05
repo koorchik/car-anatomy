@@ -190,12 +190,13 @@
   }
 
   .gba-col-centre #gba-mode {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .gba-col-centre #gba-mode button {
-    font-size: 10.5px;
-    padding: 3px 3px;
+  .gba-choices button,
+  .gba-wheel {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .gba-choices button,
