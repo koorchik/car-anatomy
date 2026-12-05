@@ -5,14 +5,15 @@
 // handling scene (stage P12a) drives the page's car on the skidpad. The springs and the active suspension (stage P14)
 // stand the corner on a loaded rig and drive it with a controlled damper (springs-scene.ts, active-scene.ts). The axle
 // scene (stage P6b) is a solid axle's rig, on the solid-axle pages only, where it opens by default and stands beside the
-// roll scene alone. A twist-beam page (stage P6a) has no corner to run over an obstacle, a rough road or a stand
-// either: it opens on its travel scene, which drives the beam, beside the roll and the tyre scenes. More scenes come
+// whole car's scenes alone. A twist-beam page (stage P6a) has no corner to run over an obstacle, a rough road or a stand
+// either: it opens on its travel scene, which drives the beam, beside the whole car's and the tyre scenes. The pitch
+// scene (stage P9) brakes and accelerates the page's whole car, on every page. More scenes come
 // with their stages and join this list; ↑ and ↓ go through a page's own.
 
 import { t } from '../../i18n/t.ts';
 
-export type SceneId = 'bump' | 'road' | 'shaker' | 'travel' | 'roll' | 'tyre' | 'lap' | 'handling' | 'springs' | 'active' | 'axle';
-export const SCENES: readonly SceneId[] = ['bump', 'road', 'shaker', 'travel', 'roll', 'tyre', 'lap', 'handling', 'springs', 'active', 'axle'];
+export type SceneId = 'bump' | 'road' | 'shaker' | 'travel' | 'roll' | 'pitch' | 'tyre' | 'lap' | 'handling' | 'springs' | 'active' | 'axle';
+export const SCENES: readonly SceneId[] = ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'tyre', 'lap', 'handling', 'springs', 'active', 'axle'];
 export const DEFAULT_SCENE: SceneId = 'bump';
 
 /** What a page has in place of an independent corner, which decides its scenes: nothing (`corner`), a twist beam
@@ -20,12 +21,12 @@ export const DEFAULT_SCENE: SceneId = 'bump';
 export type PageScenes = 'corner' | 'beam' | 'solid';
 export const pageScenesOf = (page: { beam?: true; solid?: true }): PageScenes => (page.solid ? 'solid' : page.beam ? 'beam' : 'corner');
 
-/** The scenes of a page: a twist-beam page's are the beam's travel, the roll and the tyre; a solid-axle page has no
- *  corner to drive, so it has the axle's rig and the roll scene. */
+/** The scenes of a page: a twist-beam page's are the beam's travel, the whole car's and the tyre; a solid-axle page has
+ *  no corner to drive, so it has the axle's rig and the whole car's scenes. */
 const SCENES_OF: Record<PageScenes, readonly SceneId[]> = {
   corner: SCENES.filter((s) => s !== 'axle'),
-  beam: ['travel', 'roll', 'tyre'],
-  solid: ['axle', 'roll'],
+  beam: ['travel', 'roll', 'pitch', 'tyre'],
+  solid: ['axle', 'roll', 'pitch'],
 };
 export const scenesOf = (kind: PageScenes): readonly SceneId[] => SCENES_OF[kind];
 /** The scene a page opens with. */
@@ -40,6 +41,7 @@ export const sceneLabel = (id: SceneId): string =>
     shaker: t('Стенд'),
     travel: t('Хід колеса'),
     roll: t('Крен'),
+    pitch: t('Гальмування й розгін'),
     tyre: t('Шина'),
     lap: t('Коло'),
     handling: t('Поворот на швидкості'),

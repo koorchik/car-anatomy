@@ -31,6 +31,11 @@ body.section-suspensions.susp-scene-handling {
   --dash-h: 188px;
 }
 
+/* The pitch scene's dash: the pedal's events, the chart, the numbers (pitch-scene.ts). */
+body.section-suspensions.susp-scene-pitch {
+  --dash-h: 188px;
+}
+
 /* A control or block the page hides keeps hidden whatever its display. */
 .susp-panel [hidden],
 .susp-title [hidden],
@@ -54,6 +59,7 @@ body.section-suspensions:not(.susp-scene-shaker) .susp-only-shaker,
 body.section-suspensions:not(.susp-scene-road):not(.susp-scene-shaker) .susp-only-ride,
 body.section-suspensions:not(.susp-scene-roll) .susp-only-roll,
 body.section-suspensions:not(.susp-scene-handling) .susp-only-handling,
+body.section-suspensions:not(.susp-scene-pitch) .susp-only-pitch,
 body.section-suspensions:not(.susp-scene-lap) .susp-only-lap {
   display: none;
 }
@@ -68,6 +74,8 @@ body.susp-scene-tyre .susp-not-tyre {
 /* The roll scene turns the whole car on its own model: the corner's overlays and setup are not its. */
 body.susp-scene-roll .susp-checks,
 body.susp-scene-roll .susp-setup,
+body.susp-scene-pitch .susp-checks,
+body.susp-scene-pitch .susp-setup,
 body.susp-scene-lap .susp-checks,
 body.susp-scene-lap .susp-setup,
 body.susp-scene-handling .susp-checks,
@@ -716,6 +724,40 @@ body.section-suspensions.susp-scene-shaker {
   white-space: nowrap;
 }
 
+/* The pitch scene: its pedal, dash and car buttons (pitch-scene.ts); the panel shares the roll scene's look. */
+.susp-ax-tool input[type='range'] {
+  width: 220px;
+}
+
+.susp-ax-tool output {
+  font-variant-numeric: tabular-nums;
+}
+
+.susp-pitch-dash {
+  grid-template-columns: 180px minmax(260px, 1fr) minmax(250px, 340px);
+}
+
+.susp-pitch-dash .susp-dash-event {
+  gap: 5px;
+}
+
+.susp-pitch-dash .susp-dash-event .btn {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.susp-pitch-dash .susp-number dt {
+  white-space: normal;
+}
+
+.susp-pitch-dash .susp-number dd {
+  white-space: nowrap;
+}
+
+.susp-pitch-cars {
+  flex-wrap: wrap;
+}
+
 /* The roll scene: its tools, dash and panel (roll-scene.ts). */
 .susp-ay-tool input[type='range'] {
   width: 200px;
@@ -902,8 +944,37 @@ body.section-suspensions.susp-scene-shaker {
     padding: 3px 10px;
   }
 
-  body.section-suspensions.susp-scene-roll {
+  body.section-suspensions.susp-scene-roll,
+  body.section-suspensions.susp-scene-pitch {
     --dash-h: 196px;
+  }
+
+  .susp-ax-tool .tool-label {
+    display: inline;
+  }
+
+  .susp-ax-tool input[type='range'] {
+    width: min(200px, calc(100vw - 190px));
+  }
+
+  /* The chart over the buttons; the numbers go to the panel. */
+  .susp-pitch-dash {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 44px;
+  }
+
+  .susp-pitch-dash > .susp-dash-chart {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .susp-pitch-dash > .susp-dash-numbers {
+    display: none;
+  }
+
+  /* Three buttons fill the phone's row: the line beside them goes, the numbers in the panel say the same. */
+  .susp-pitch-dash .susp-dash-what {
+    display: none;
   }
 
   .susp-ay-tool .tool-label {

@@ -125,7 +125,7 @@ describe('the twist-beam page', () => {
 
   it('is a beam page with its own scenes, opening on the beam’s travel', () => {
     expect(page.beam).toBe(true);
-    expect(scenesOf('beam')).toEqual(['travel', 'roll', 'tyre']);
+    expect(scenesOf('beam')).toEqual(['travel', 'roll', 'pitch', 'tyre']);
     expect(sceneOn('bump', 'beam')).toBe('travel');
     expect(sceneOn('roll', 'beam')).toBe('roll');
     expect(sceneOn('bump', 'corner')).toBe('bump');
