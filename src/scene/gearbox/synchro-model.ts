@@ -14,7 +14,6 @@ import * as THREE from 'three';
 import type { SynchroDef } from '../../drivetrain/spec.ts';
 import { SLEEVE_AT } from '../../drivetrain/synchro.ts';
 import { MM } from '../geometry.ts';
-import type { PartDictionary } from '../parts-registry.ts';
 import { brassMaterial } from '../materials.ts';
 import { tag } from '../model-types.ts';
 import { GearboxSceneBase, lathe } from './scene-base.ts';
@@ -110,8 +109,6 @@ const inCut = (a: number): boolean => Math.abs(Math.atan2(Math.sin(a - CUT_AT), 
 
 export class SynchroModel extends GearboxSceneBase {
   readonly def: SynchroDef;
-  /** Cards of the parts only this close-up draws (the struts), in the words of the page that shows it. */
-  readonly parts?: PartDictionary;
   private readonly sleeve = new THREE.Group();
   private readonly fork = new THREE.Group();
   private readonly struts = new THREE.Group();
@@ -130,10 +127,9 @@ export class SynchroModel extends GearboxSceneBase {
   readonly roofShare: number;
   private arcLength = -1;
 
-  constructor(def: SynchroDef, parts?: PartDictionary) {
+  constructor(def: SynchroDef) {
     super();
     this.def = def;
-    this.parts = parts;
     const z = def.dogTeeth;
     this.pitch = TAU / z;
     this.travelMm = def.travel;

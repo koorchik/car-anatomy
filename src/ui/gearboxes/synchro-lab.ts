@@ -20,7 +20,6 @@ import {
 import { stateByName, type Gearbox } from '../../drivetrain/topology.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { PartDictionary } from '../../scene/parts-registry.ts';
 import { SYNCHRO_HOME, SynchroModel, type SynchroFrame } from '../../scene/gearbox/synchro-model.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { Stage } from '../../scene/stage.ts';
@@ -97,14 +96,6 @@ const phaseName = (p: SynchroPhase): string =>
 
 /** A start that is NaN (a phase the run did not have) gives way to the run's start or end. */
 const at = (v: number, fallback: number): number => (Number.isNaN(v) ? fallback : v);
-
-/** The lab's own part card: the struts are only drawn here. */
-const LAB_PARTS: PartDictionary = {
-  'gbx-synchro-strut': {
-    name: t('Сухар синхронізатора'),
-    text: t('Підпружинений сухар у пазу маточини. Муфта, сходячи з нейтралі, штовхає ним кільце до конуса, і кільце повертається в блокувальне положення ще до того, як фаски муфти дійдуть до нього.'),
-  },
-};
 
 export interface SynchroLabHost {
   stage: Stage;
@@ -286,7 +277,7 @@ export class SynchroLab {
       // A new roof or cone angle redraws the teeth; the camera stays where the visitor put it.
       const keep = this.model !== null;
       this.modelKey = key;
-      this.model = new SynchroModel(c.def, LAB_PARTS);
+      this.model = new SynchroModel(c.def);
       this.host.stage.setModel(this.model, { home: SYNCHRO_HOME, keepCamera: keep, keepScale: keep, fitScale: window.innerWidth <= 860 ? 1.3 : 0.85 });
       this.model.setView(this.host.view());
     }

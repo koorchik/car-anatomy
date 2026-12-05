@@ -1,5 +1,5 @@
-// The synchronizer's lab on the manual gearbox page (stage K4, demonstration 4, src/ui/gearboxes/synchro-lab.ts) and
-// the card of its struts. Loaded with the lab's chunk.
+// The synchronizer's lab on the manual gearbox page (stage K4, demonstration 4, src/ui/gearboxes/synchro-lab.ts).
+// Loaded with the lab's chunk.
 
 export const GEARBOX_SYNCHRO_EN: Record<string, string> = {
   'Синхронізатор у повільному русі · {n} з {count}': 'The synchronizer in slow motion · {n} of {count}',
@@ -64,8 +64,4 @@ export const GEARBOX_SYNCHRO_EN: Record<string, string> = {
   'Сильніше, гостріше, холодніше': 'Harder, sharper, colder',
   'Спробуйте самі. Сильніший поштовх лише прискорює синхронізацію: сила є в обох моментах нерівності й скорочується, тож раніше кільце не пустить. Гостріший дах фасок (100°) порушує нерівність: кільце відходить одразу, муфта проскакує по вінцю й хрустить, і тон падає разом із Δω. Униз синхронізація довша, ніж угору: опір оливи допомагає гальмувати вал і заважає його розганяти, а холодна олива посилює різницю.':
     'Try it yourself. A harder push only speeds up the synchronizing: the force is in both torques of the inequality and cancels, so the ring does not let go any earlier. A sharper chamfer roof (100°) breaks the inequality: the ring turns aside at once, the sleeve skips over the dog ring and grinds, and the pitch falls with Δω. Down takes longer than up: the oil\'s drag helps to slow the shaft and works against speeding it up, and cold oil widens the difference.',
-  // The struts' card.
-  'Сухар синхронізатора': 'Synchronizer strut',
-  'Підпружинений сухар у пазу маточини. Муфта, сходячи з нейтралі, штовхає ним кільце до конуса, і кільце повертається в блокувальне положення ще до того, як фаски муфти дійдуть до нього.':
-    'A spring-loaded key in a slot of the hub. As the sleeve leaves neutral it pushes the ring onto the cone with it, and the ring turns into its blocking position before the sleeve\'s chamfers reach it.',
 };
