@@ -34,7 +34,7 @@ import { sumpLayout } from '../../systems/sump.ts';
 import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { transaxleStubs } from '../../vehicle/gearbox-place.ts';
 import { mountMatrix } from '../../vehicle/mount.ts';
-import { bayOverflow, crankFrontZMm, engineBoxInCar, flywheelRadiusMm, type BayOverflow } from '../../vehicle/packaging.ts';
+import { bayOverflow, crankFrontZMm, engineBoxInCar, flywheelRadiusMm, tankAhead, type BayOverflow } from '../../vehicle/packaging.ts';
 import type { GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
 import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
@@ -238,7 +238,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.intercooler = packaging.intercooler ? new IntercoolerModel(packaging.intercooler, ends.air, ancillary, this.radiator?.boxes ?? []) : null;
     const tunnel = this.exhaust.route.tunnel;
     // A tank ahead of the cabin (a rear engine's) has a card of its own.
-    const tankPart = packaging.fuelTank && packaging.fuelTank[0] > -car.body.wheelbaseM / 2 ? 'car.fuel-tank-front' : 'car.fuel-tank';
+    const tankPart = tankAhead(car) ? 'car.fuel-tank-front' : 'car.fuel-tank';
     this.fuelTank = packaging.fuelTank ? new FuelTankModel(packaging.fuelTank, ancillary, { y: tunnel.y, halfWidth: EXHAUST.pipeR, top: tunnel.z + EXHAUST.pipeR }, tankPart) : null;
     for (const m of [this.radiator, this.intercooler, this.fuelTank]) if (m) this.group.add(m.group);
 

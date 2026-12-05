@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import type { PlacedPart, Vec3 } from '../../vehicle/car.ts';
-import { placedPoints, type Box3 } from '../../vehicle/packaging.ts';
+import { placedPoints, UNDERFLOOR_FROM_M, type Box3 } from '../../vehicle/packaging.ts';
 import { merge, tubeAlong } from '../geometry.ts';
 import { toScene } from './car-frame.ts';
 import { SimpleModel } from './simple-model.ts';
@@ -74,8 +74,6 @@ function hoseCurve(from: HoseEnd, to: Vec3): THREE.Vector3[] {
   return [a, lead, middle, approach, to].map((p) => toScene(p));
 }
 
-/** A hose this much longer along the car than this crosses the car under the floor. */
-const UNDERFLOOR_FROM_M = 1.5;
 
 /** What a hose from a distant engine goes round: the engine's box and the height of its lane under the floor. */
 export interface Underfloor {

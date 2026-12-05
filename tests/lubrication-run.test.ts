@@ -218,7 +218,8 @@ describe('the 911 Carrera T (992), the car the overview and the oil page share (
   });
 
   it('never drops below the need with its factory integrated dry sump and full oil on street tyres', () => {
-    expect(pageRun(ID, 'integrated-dry', 'street', 0).summary.belowNeedS).toBe(0);
-    expect(pageRun(ID, 'integrated-dry', 'street', 0).summary.wearPerLap).toBeLessThanOrEqual(0.001);
+    const { summary } = pageRun(ID, 'integrated-dry', 'street', 0);
+    expect(summary.belowNeedS).toBe(0);
+    expect(summary.wearPerLap).toBeLessThanOrEqual(0.001);
   });
 });

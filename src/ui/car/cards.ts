@@ -16,6 +16,7 @@ import type { CarAssembly } from '../../scene/car/assembly.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../../suspension/templates/macpherson.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
+import { radiatorFarFromEngine, tankAhead } from '../../vehicle/packaging.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 
 export interface SystemCard {
@@ -113,10 +114,9 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   // away, the intercoolers under the engine lid, the tank in the nose.
   const rearward = car.mount.axis === 'longitudinal' && car.mount.front === 'rearward';
   const packaging = car.packaging;
-  const engineX = packaging?.crankFront[0] ?? 0;
-  const farRadiator = packaging?.radiator ? Math.abs(packaging.radiator.at[0] - engineX) > 1.5 : false;
+  const farRadiator = radiatorFarFromEngine(car);
   const rearIntercooler = packaging?.intercooler ? packaging.intercooler.at[0] < -car.body.wheelbaseM : false;
-  const frontTank = packaging?.fuelTank ? packaging.fuelTank[0] > -car.body.wheelbaseM / 2 : false;
+  const frontTank = tankAhead(car);
   const card = (system: CarSystem, kind: string | null, text: string, rows: Array<[string, string]> = [], note: string | null = null): SystemCard => ({ name: systemName(system), kind, text, rows, note });
 
   // ---- Engine ----
