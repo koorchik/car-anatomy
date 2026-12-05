@@ -32,6 +32,7 @@ export const titleHtml = (): string => `<div class="gbx-title" id="gbx-title-blo
         <span class="gbx-car-demos-label">${t('Демонстрації')}:</span>
         <button class="btn" id="gbx-demo-pull" type="button" data-car-demo="pull-away">${t('Рушаємо')}</button>
         <button class="btn" id="gbx-demo-shift" type="button" data-car-demo="shifting">${t('Перемикання і оберти')}</button>
+        <button class="btn" id="gbx-demo-dmf" type="button" data-car-demo="dmf">${t('Навіщо двомасовий маховик')}</button>
       </span>
       <span class="gbx-steps" id="gbx-steps"></span>
     </div>
@@ -60,6 +61,7 @@ export const statusHtml = (): string => `${wheelRoadHtml()}
     <header><span id="gbx-demo-count"></span><button class="btn" id="gbx-demo-close" type="button">${t('Закрити')}</button></header>
     <h3 id="gbx-demo-title"></h3>
     <p id="gbx-demo-text"></p>
+    <div class="gbx-demo-chart" id="gbx-demo-chart" hidden></div>
     <p class="gbx-demo-result" id="gbx-demo-result" hidden></p>
     <footer>
       <button class="btn" id="gbx-demo-again" type="button" hidden>${t('Ще раз')}</button>

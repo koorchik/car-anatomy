@@ -4,10 +4,15 @@
 // Engine torque comes from the absolute map: full load from the performance model, part load on the Willans line,
 // boost held back by the turbo's spool. Idle control, the rev limiter and the overrun fuel cut work as on the free
 // path. A load can also cut fuel, cap the torque, stall the engine or drag it while it is stopping.
+//
+// A load that wants it (CrankLoad.wantsRipple) gets the torque of each firing and of the pistons' inertia on top of the
+// mean (torque-ripple.ts): the crank then speeds up and slows down within the cycle by itself, and EngineSim leaves out
+// the made-up ripple it otherwise gives the angle.
 
 import type { AnyLoadReadings, CrankLoad, EngineRequest } from './load.ts';
 import type { EngineSim } from './sim.ts';
 import {
+  ATM_BAR,
   brakeTorque,
   chargeLimit,
   holdCharge,
@@ -21,6 +26,7 @@ import {
   type EngineTorqueMap,
 } from './torque-map.ts';
 import type { LoadReadings } from './load.ts';
+import { exhaustBarFor, heatFor, rippleTorque, type RippleLoad, type RippleTable } from './torque-ripple.ts';
 
 export interface CrankReadings<R extends AnyLoadReadings = LoadReadings> {
   /** Steps averaged. */
@@ -71,6 +77,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
   private engineNm = 0;
   private request: EngineRequest | null = null;
   private charge = 0;
+  private readonly rippleLoad: RippleLoad = { intakeBar: ATM_BAR, exhaustBar: ATM_BAR, heatJ: 0, omega: 0 };
   private sum = { samples: 0, coupled: 0, engineNm: 0, manifold: 0, spool: 0, spoolS: 0 };
 
   constructor(map: EngineTorqueMap, load: CrankLoad<R>) {
@@ -170,8 +177,12 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     let engineNm = fuelOn ? brakeTorque(map, rpm, charge) : -motoringTorque(map, rpm, charge);
     if (fuelOn && request?.maxNm !== undefined) engineNm = Math.min(engineNm, request.maxNm);
 
+    const table = map.ripple && load.wantsRipple?.() === true ? map.ripple : null;
+    const ripple = table ? this.rippleNm(table, sim, omega, dt, fuelOn ? engineNm : null, charge) : 0;
+    sim.physicalRipple = table !== null;
+
     const torque = load.step({ omega, pedal: sim.pedal, engineNm: this.engineNm, engineInertia: map.inertia, state: sim.state }, dt);
-    const next = omega + (dt * (engineNm - torque.torqueNm)) / (inertia + dt * Math.max(0, torque.dTorque));
+    const next = omega + (dt * (engineNm + ripple - torque.torqueNm)) / (inertia + dt * Math.max(0, torque.dTorque));
     sim.rpm = Math.max(0, next) / RAD;
     this.engineNm = engineNm;
 
@@ -192,6 +203,21 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     sim.boost = turboShaft(map, this.pressure);
     this.accumulate(true, engineNm, this.manifold(sim, charge, this.pressure), this.pressure, sim.rpm);
     return true;
+  }
+
+  /**
+   * The crank torque over the mean on this step, N·m: the gas of the manifold's charge (or a diesel's boost) through the
+   * loop, a burn that gives the map's gross torque, brake plus motoring at this charge (none with the fuel off), and the
+   * pistons' inertia, averaged over the angle the crank covers in the step.
+   */
+  private rippleNm(table: RippleTable, sim: EngineSim, omega: number, dt: number, engineNm: number | null, charge: number): number {
+    const map = this.map;
+    const r = this.rippleLoad;
+    r.intakeBar = ATM_BAR * (map.diesel ? chargeLimit(map, sim.rpm, this.pressure) : Math.max(charge, 0.05));
+    r.exhaustBar = exhaustBarFor(r.intakeBar, map.boostKind === 'turbo');
+    r.heatJ = engineNm === null ? 0 : heatFor(table, engineNm + motoringTorque(map, sim.rpm, charge));
+    r.omega = omega;
+    return rippleTorque(table, sim.angle, sim.angle + (omega * dt * 180) / Math.PI, r);
   }
 
   /** Takes over from the free path without a jolt: the charge that held the engine, the boost it had. */

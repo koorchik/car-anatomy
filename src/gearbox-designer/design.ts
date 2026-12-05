@@ -11,6 +11,7 @@
 // Plain data and maths: no DOM. The visitor-facing names live in presets.ts.
 
 import type { TyreId } from '../vehicle/vehicle.ts';
+import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
 
 export type GearboxType = 'layshaft' | 'transaxle';
 export const GEARBOX_TYPES: readonly GearboxType[] = ['layshaft', 'transaxle'];
@@ -266,7 +267,7 @@ export const DEFAULT_GEARBOX_DESIGN: GearboxDesign = {
   lockDrive: 0.25,
   lockCoast: 0.25,
   preloadNm: 0,
-  tbr: 2.5,
+  tbr: HELICAL_TBR_ESTIMATE,
   car: 'bmw-m3-e30',
   engine: 'i4/bmw-m3-e30-s14',
   massKg: 1275,

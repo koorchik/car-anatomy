@@ -82,6 +82,12 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   frame?(into?: LoadFrame): LoadFrame;
   /** What the gears sound like on this step, for a load with gears (gear-voice.ts); the voice takes the knocks out. */
   gearSound?(): GearSound | null;
+  /**
+   * True: the crank turns with the torque of each firing and of the pistons' inertia (torque-ripple.ts, stage 18a), as a
+   * dual-mass flywheel or gear rattle needs, when the torque map carries its table. Absent or false: the mean torque, as
+   * before, and the angle ripples only for the sound and the picture.
+   */
+  wantsRipple?(): boolean;
 }
 
 /** The car on its drivetrain (stage K2c) and the power-split hybrid (stage K15a) add their kinds to these unions. */

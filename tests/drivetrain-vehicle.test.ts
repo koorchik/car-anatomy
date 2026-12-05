@@ -32,8 +32,8 @@ const models = Object.fromEntries(driven.map((car) => [car.id, buildCarDrive(car
 const ids = driven.map((c) => c.id);
 const chassisOf = (veh: VehicleStep) => veh.chassis as LongitudinalChassis;
 
-it('drives at least the BMW M3 E30', () => {
-  expect(ids).toContain('bmw-m3-e30');
+it('drives at least the BMW M3 E30, the Civic Type R FK8 and the 911 Carrera T (stage K6a: the transaxles)', () => {
+  expect(ids).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992']));
 });
 
 describe('1. calibration of v_max', () => {
@@ -66,10 +66,19 @@ describe('3. independent checks', () => {
     expect(Math.abs(run.zeroTo100S! / car.published.zeroTo100S! - 1)).toBeLessThan(0.25);
   });
 
-  it('checks the top speed of every driven car with an EPA row and no limiter within ±7 % (none yet)', () => {
-    for (const car of driven.filter((c) => c.roadLoad && !c.published.vmaxLimited)) {
-      expect(Math.abs((steadyTopSpeed(models[car.id]!).v * KMH) / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
-    }
+  // Decision 13: with an EPA coast-down the road load is the EPA's, and v_max is a check of the model, not a fit.
+  const epa = driven.filter((c) => c.roadLoad && !c.published.vmaxLimited);
+  it('has driven cars with an EPA row and no limiter: the Civic Type R and the 911 Carrera T', () => {
+    expect(epa.map((c) => c.id)).toEqual(expect.arrayContaining(['civic-type-r-fk8', 'porsche-911-carrera-t-992']));
+  });
+  it.each(epa.map((c) => [c.id, c] as const))('%s: with the EPA road load the whole model settles within ±7 % of the published v_max', (id, car) => {
+    const cd = models[id]!;
+    const steady = steadyTopSpeed(cd);
+    expect(Math.abs((steady.v * KMH) / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
+    // The whole model, rolling at full load in that gear, holds the quasi-static figure.
+    const { v, drift } = dynamicTopSpeed(cd, cd.gears.find((x) => x.name === steady.gear)!, steady.v, 60);
+    expect(Math.abs(drift)).toBeLessThan(0.05);
+    expect(Math.abs(v / steady.v - 1)).toBeLessThan(0.01);
   });
 });
 

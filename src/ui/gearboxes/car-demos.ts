@@ -6,11 +6,13 @@
 
 import type { CarDrive } from '../../drivetrain/car-model.ts';
 import type { ShiftPhase } from '../../drivetrain/control/manual.ts';
+import { finalRatio } from '../../drivetrain/layouts/transaxle.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { DriveSettings } from './drive-panel.ts';
+import type { TraceChart } from './trace-chart.ts';
 
-export const CAR_DEMO_IDS = ['pull-away', 'shifting'] as const;
+export const CAR_DEMO_IDS = ['pull-away', 'shifting', 'dmf'] as const;
 export type CarDemoId = (typeof CAR_DEMO_IDS)[number];
 
 /** What a step's driver sees each frame. */
@@ -50,6 +52,8 @@ export interface CarDemoStep {
   frame(view: DemoView, controls: DemoControls, dt: number): boolean;
   /** What came of it, once done (and as it goes), in numbers. */
   result(): string;
+  /** A chart beside the words, computed when the step is shown (the dual-mass flywheel's, stage K18a). */
+  chart?(): TraceChart;
 }
 
 export interface CarDemo {
@@ -73,9 +77,9 @@ export const shiftDrop = (rpm: number, from: number, to: number): number => (rpm
  * A driver's script as phases: each runs every frame until it returns true, then the next one starts. The time in the
  * phase, s, is passed along.
  */
-type Phase = (view: DemoView, c: DemoControls, t: number, dt: number) => boolean;
+export type Phase = (view: DemoView, c: DemoControls, t: number, dt: number) => boolean;
 
-function scripted(phases: Phase[]): (view: DemoView, c: DemoControls, dt: number) => boolean {
+export function scripted(phases: Phase[]): (view: DemoView, c: DemoControls, dt: number) => boolean {
   let at = 0;
   let time = 0;
   return (view, c, dt) => {
@@ -92,7 +96,7 @@ function scripted(phases: Phase[]): (view: DemoView, c: DemoControls, dt: number
 }
 
 /** Phases that bring the car to rest in neutral with the engine running and the clutch down, on the level or a grade. */
-function standStill(patch: Partial<DriveSettings>): Phase[] {
+export function standStill(patch: Partial<DriveSettings>): Phase[] {
   return [
     (_v, c) => {
       c.settings({ revMatch: false, ...patch });
@@ -110,7 +114,7 @@ function standStill(patch: Partial<DriveSettings>): Phase[] {
 }
 
 /** Waits `s` seconds. */
-const wait = (s: number): Phase => (_v, _c, time) => time >= s;
+export const wait = (s: number): Phase => (_v, _c, time) => time >= s;
 
 /**
  * The driver's foot on the gas holding the engine near `rpm`, never past `most`: the pedal asks for torque, so a fixed
@@ -129,6 +133,33 @@ export function bitePedal(time: number, s: number): number {
   if (time < 0.2) return 1 - ((1 - BITE[0]) * time) / 0.2;
   if (time < 0.2 + s) return BITE[0] - ((BITE[0] - BITE[1]) * (time - 0.2)) / s;
   return Math.max(0, BITE[1] * (1 - (time - 0.2 - s) / 0.25));
+}
+
+/** Below these revs the careful foot stops lifting the pedal until the engine comes back [estimate: a driver hears it labour]. */
+const SAG_RPM = 1200;
+
+/**
+ * bitePedal with the driver's ear: while the engine labours below SAG_RPM the foot holds the pedal where it is, and
+ * the schedule carries on once the revs recover. A clutch sized for a strong engine (the Civic's for 400 N·m) takes
+ * hold faster on the same pedal than a small one, and a foot on a clock alone stalled it on the hill. `done()` is true
+ * once the pedal is all the way up.
+ */
+function carefulClutch(s: number): { step(v: DemoView, c: DemoControls, time: number): void; done(): boolean; held(): number } {
+  let waited = 0;
+  let last = 0;
+  let up = false;
+  return {
+    step(v, c, time) {
+      const dt = Math.max(0, time - last);
+      last = time;
+      if (time > 0.2 && v.running && v.rpm < SAG_RPM) waited += dt;
+      const pedal = bitePedal(time - waited, s);
+      up = pedal <= 0;
+      c.clutch(pedal);
+    },
+    done: () => up,
+    held: () => waited,
+  };
 }
 
 /** The slip a quick driver allows the driven tyres under power, and how fast the foot moves, 1/s [estimates]. */
@@ -166,13 +197,16 @@ export function pullAwayDemo(): CarDemo {
           ...standStill({ autoClutch: false, gradePct: 0 }),
           (_v, c) => (c.gear('1'), c.brake(0), true),
           (v, c, time) => (gasFor(v, c, 2000, 0.7), time >= 0.8),
-          (v, c, time) => {
-            gasFor(v, c, 2000, 0.7);
-            c.clutch(bitePedal(time, 2.5));
-            if (time > 0.4) slow.minRpm = Math.min(slow.minRpm, v.rpm);
-            slow.kj = v.launchJ / 1000;
-            return time >= 3.5;
-          },
+          (() => {
+            const foot = carefulClutch(2.5);
+            return (v: DemoView, c: DemoControls, time: number) => {
+              gasFor(v, c, 2000, 0.7);
+              foot.step(v, c, time);
+              if (time > 0.4) slow.minRpm = Math.min(slow.minRpm, v.rpm);
+              slow.kj = v.launchJ / 1000;
+              return time - foot.held() >= 3.5 || time >= 10;
+            };
+          })(),
         ]),
         result: () =>
           Number.isFinite(slow.minRpm) ? t('Оберти просіли до {rpm} об/хв, у диск пішло {kj} кДж.', { rpm: num(slow.minRpm), kj: num(slow.kj, 1) }) : '',
@@ -239,13 +273,16 @@ export function pullAwayDemo(): CarDemo {
           ...standStill({ autoClutch: false, gradePct: 15 }),
           (_v, c) => (c.gear('1'), true),
           (v, c, time) => (gasFor(v, c, 2000, 0.7), time >= 0.8),
-          (v, c, time) => {
+          (() => {
             // The same foot through the bite as on the level (the first step), so the two heats compare.
-            gasFor(v, c, 2000, 0.8);
-            c.clutch(bitePedal(time, 2.5));
-            if (time > 1.2) c.brake(0);
-            return time >= 2.95;
-          },
+            const foot = carefulClutch(2.5);
+            return (v: DemoView, c: DemoControls, time: number) => {
+              gasFor(v, c, 2000, 0.8);
+              foot.step(v, c, time);
+              if (time > 1.2) c.brake(0);
+              return foot.done() || time >= 10;
+            };
+          })(),
           (v, c, time) => {
             gasFor(v, c, 3500, 0.7);
             up.kmh = v.speed * 3.6;
@@ -263,8 +300,11 @@ export function pullAwayDemo(): CarDemo {
 /** Shifting and revs: 1→2 at the power peak, then a downshift without and with rev matching. */
 export function shiftingDemo(cd: CarDrive): CarDemo {
   // The ratios as the text prints them, to three places, so the sum the visitor reads is the sum the text works out:
-  // the E30's teeth give 3.71739 and 2.40373, whose own quotient would print 4365 under «6 750 · 2,404/3,717».
-  const ratio = (name: string): number => Math.round((cd.gears.find((g) => g.name === name)?.ratio ?? Number.NaN) * 1000) / 1000;
+  // the E30's teeth give 3.71739 and 2.40373, whose own quotient would print 4365 under «6 750 · 2,404/3,717». A
+  // transaxle's gears are overall (its final drive is in the case), so the text takes the speed's own figure, the one
+  // the maker publishes and the article lists: the Civic's 3,625 and 2,115, not 14,903 and 8,697.
+  const inBox = cd.axle.inBox ? finalRatio(cd.box.spec)! : 1;
+  const ratio = (name: string): number => Math.round(((cd.gears.find((g) => g.name === name)?.ratio ?? Number.NaN) / inBox) * 1000) / 1000;
   const r1 = ratio('1');
   const r2 = ratio('2');
   const r3 = ratio('3');

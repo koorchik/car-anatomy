@@ -113,6 +113,18 @@ export const DISC_HUB = 0.003;
 /** Dual-mass flywheel of KAIST (research §15.1): arc springs 215 N·m/rad, 10 N·m·s/rad, secondary 0.086 kg·m². */
 export const DMF_DAMPER: DamperDef = { kind: 'dmf', stiffness: 215, damping: 10, inertia: 0.086 };
 
+/** Damping ratio of a dual-mass flywheel's arc springs at idle [estimate, see DMF_IDLE_DAMPER]. */
+const DMF_IDLE_ZETA = 0.05;
+
+/**
+ * The dual-mass flywheel at idle (stage 18a). The arc springs' friction is very low for the small angles of the firing
+ * pulses and high only for the large ones of tip-in, back-out and the resonance at a start (LuK 1994, figures 5, 8 and
+ * 10). A linear damper holds one value: the KAIST damping of DMF_DAMPER, chosen for shifts, stands for the large angles,
+ * and with it a fifth of the firing pulses would get through at idle. This one is for idle [estimate: ζ 0.05 between
+ * the KAIST engine and the secondary].
+ */
+export const DMF_IDLE_DAMPER: DamperDef = { ...DMF_DAMPER, damping: dampingFor(DMF_IDLE_ZETA, DMF_DAMPER.stiffness, REFERENCE_ENGINE, DMF_DAMPER.inertia) };
+
 /** Highest mode a damper may have, Hz: the step budget leaves the worklet a sixfold margin above it (gearbox plan). */
 export const STIFF_DISC_HZ = 150;
 

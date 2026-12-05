@@ -1,0 +1,108 @@
+// Demonstration 16 of the gearboxes plan, first half (stage K18a): why a dual-mass flywheel. The car on the page idles in
+// neutral with the clutch up, and the card shows the crank's and the input shaft's speed over two engine cycles, once
+// with the clutch disc's damper and once with a dual-mass flywheel, from the same engine, crank and car stepped with the
+// torque of each firing (src/drivetrain/dmf-lab.ts). The rattle the pulses cause comes with stage K18b. No DOM.
+
+import { engineById } from '../../data/engines.ts';
+import type { CarDrive } from '../../drivetrain/car-model.ts';
+import { damperModeHz, firingHz, idleTrace, type IdleTrace } from '../../drivetrain/dmf-lab.ts';
+import { DISC_DAMPER, DMF_IDLE_DAMPER } from '../../drivetrain/elements.ts';
+import { numberLocale } from '../../i18n/locale.ts';
+import { t } from '../../i18n/t.ts';
+import { scripted, standStill, wait, type CarDemo, type CarDemoStep } from './car-demos.ts';
+import type { TraceChart, TraceLine } from './trace-chart.ts';
+
+const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+
+/** Engine cycles the chart shows. */
+const CYCLES = 2;
+
+type Runs = { disc: IdleTrace; dmf: IdleTrace };
+
+/**
+ * The two idle runs of a car, kept for as long as its drive lives: every step, Again and Next builds the
+ * demonstration anew, and each would otherwise spend the few hundred milliseconds again.
+ */
+const RUNS = new WeakMap<CarDrive, Runs>();
+
+export function dmfDemo(cd: CarDrive): CarDemo {
+  const spec = engineById(cd.car.engine);
+  if (!spec) throw new Error(`${cd.car.id}: no engine ${cd.car.engine}`);
+  const records = { car: cd.car, drive: cd.drive, gearbox: cd.gearbox, map: cd.map };
+  // A few hundred milliseconds of model on the main thread: only once the card asks for it.
+  const lab = (): Runs => {
+    let runs = RUNS.get(cd);
+    if (!runs) {
+      runs = { disc: idleTrace(records, spec, DISC_DAMPER, { cycles: CYCLES }), dmf: idleTrace(records, spec, DMF_IDLE_DAMPER, { cycles: CYCLES }) };
+      RUNS.set(cd, runs);
+    }
+    return runs;
+  };
+
+  const idle = cd.map.idleRpm;
+  const cylinders = spec.firingOrder.length;
+  const hz = firingHz(idle, cylinders);
+  const every = 720 / cylinders;
+
+  const chart = (lines: (r: Runs) => TraceLine[]): TraceChart => {
+    const r = lab();
+    const half = Math.max(r.disc.crankSwingRpm, r.disc.inputSwingRpm, r.dmf.crankSwingRpm) * 1.6;
+    const centre = Math.round(r.disc.meanRpm / 10) * 10;
+    return {
+      t: r.disc.t,
+      lines: lines(r),
+      centre,
+      half: Math.ceil(half / 10) * 10,
+      unit: t('об/хв'),
+      timeUnit: t('мс'),
+    };
+  };
+
+  // The car itself: the engine idling, neutral, the clutch pedal up, as on the chart.
+  const idleInNeutral = () =>
+    scripted([...standStill({ autoClutch: false, gradePct: 0 }), (_v, c) => (c.clutch(0), true), wait(1.2)]);
+
+  const disc: CarDemoStep = {
+    title: t('З демпфером у диску'),
+    text: t(
+      'Холості {idle} об/хв, нейтраль, зчеплення відпущене. Спалах кожні {deg}° колінвала, {hz} Гц: він підганяє колінвал, а стиснення в наступному циліндрі гальмує. Пружини диска зчеплення жорсткі: власна частота {mode} Гц вища за частоту спалахів, тож первинний вал повторює ривки й навіть підсилює їх. На графіку модель цього авто, два цикли двигуна.',
+      { idle: num(idle), deg: num(every), hz: num(hz, 1), mode: num(damperModeHz(cd, DISC_DAMPER)) },
+    ),
+    frame: idleInNeutral(),
+    result: () => {
+      const r = lab().disc;
+      return t('Колінвал: ±{crank} об/хв (±{deg}°), первинний вал: ±{input} об/хв. Від таких ривків вільні шестерні б’ються в зазорах, і коробка деренчить.', {
+        crank: num(r.crankSwingRpm), deg: num(r.crankDeg, 2), input: num(r.inputSwingRpm),
+      });
+    },
+    chart: () =>
+      chart((r) => [
+        { label: t('колінвал'), tone: 'faint', values: r.disc.crankRpm },
+        { label: t('первинний вал'), tone: 'main', values: r.disc.inputRpm },
+      ]),
+  };
+
+  const dmf: CarDemoStep = {
+    title: t('З двомасовим маховиком'),
+    text: t(
+      'Маховик поділено надвоє: первинна маса на колінвалі, вторинна зі зчепленням, між ними м’які дугові пружини. Власна частота падає до {mode} Гц, нижче за частоту спалахів {hz} Гц, і вторинна маса з первинним валом крутиться майже рівно. На графіку модель того самого авто з диском і з маховиком.',
+      { mode: num(damperModeHz(cd, DMF_IDLE_DAMPER), 1), hz: num(hz, 1) },
+    ),
+    frame: idleInNeutral(),
+    result: () => {
+      const r = lab();
+      const better = t('Первинний вал: ±{disc} → ±{dmf} об/хв, на {pct} % рівніше (LuK: 93–95 %).', {
+        disc: num(r.disc.inputSwingRpm), dmf: num(r.dmf.inputSwingRpm, 1), pct: num(100 * (1 - r.dmf.inputSwingRpm / r.disc.inputSwingRpm)),
+      });
+      if (r.dmf.crankSwingRpm <= r.disc.crankSwingRpm) return better;
+      return `${better} ${t('Колінвал без вторинної маси хитається більше: ±{crank} об/хв.', { crank: num(r.dmf.crankSwingRpm) })}`;
+    },
+    chart: () =>
+      chart((r) => [
+        { label: t('первинний вал з диском'), tone: 'second', values: r.disc.inputRpm },
+        { label: t('з маховиком'), tone: 'main', values: r.dmf.inputRpm },
+      ]),
+  };
+
+  return { id: 'dmf', title: t('Навіщо двомасовий маховик'), steps: [disc, dmf] };
+}
