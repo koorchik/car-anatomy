@@ -202,7 +202,9 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
   // 4. MG1 changes direction where the teeth say: the engine held, the car gathering speed.
   const calcKmh = mg1StillKmh(f.kin, HOLD_RPM, f.radiusM);
   const ringStill = (-f.kin.mg1[0] / f.kin.mg1[1]) * f.kin.ring * HOLD_RPM;
-  const cross = { kmh: Number.NaN, last: Number.NaN, lastKmh: 0, mg1: 0 };
+  // Where MG1 crossed zero, and the engine's speed there: the teeth's answer is taken at that speed, so what is left
+  // between the two is the tyres' slip alone, not the hold's small error.
+  const cross = { kmh: Number.NaN, engine: HOLD_RPM, last: Number.NaN, lastKmh: 0, lastEngine: HOLD_RPM, mg1: 0 };
   const crossStep: SplitDemoStep = {
     title: t('MG1 змінює напрям'),
     text: t('Тепер двигун тримаємо на {hold} об/хв і рушаємо з місця. Пряма номограми повертається навколо точки двигуна: що швидше коронна, то нижче MG1. Коли коронна крутиться в (30 + 78)/78 раза швидше за двигун, тобто на {ring} об/хв, MG1 стоїть: це {kmh} км/год. Далі він крутиться назад і вже не дає струм, а бере його.', {
@@ -221,9 +223,11 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
         if (settled && cross.last > 0 && v.mg1Rpm <= 0) {
           const share = cross.last / (cross.last - v.mg1Rpm);
           cross.kmh = cross.lastKmh + share * (kmh - cross.lastKmh);
+          cross.engine = cross.lastEngine + share * (v.engineRpm - cross.lastEngine);
         }
         cross.last = settled ? v.mg1Rpm : Number.NaN;
         cross.lastKmh = kmh;
+        cross.lastEngine = v.engineRpm;
         cross.mg1 = v.mg1Rpm;
         return !Number.isNaN(cross.kmh) || kmh > 150;
       },
@@ -237,7 +241,10 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
     result: () =>
       Number.isNaN(cross.kmh)
         ? ''
-        : t('MG1 зупинився й пішов назад на {kmh} км/год; за зубцями — {calc} км/год. Різниця — ковзання шин, які тягнуть.', { kmh: num(cross.kmh, 1), calc: num(calcKmh, 1) }),
+        : t('MG1 зупинився й пішов назад на {kmh} км/год; за зубцями — {calc} км/год. Різниця — ковзання шин, які тягнуть.', {
+            kmh: num(cross.kmh, 1),
+            calc: num(mg1StillKmh(f.kin, cross.engine, f.radiusM), 1),
+          }),
   };
 
   // 5. Hard acceleration: the engine goes to high revs at once and holds them while the car gathers speed.
