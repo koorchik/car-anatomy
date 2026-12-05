@@ -2,6 +2,7 @@
 // could not be verified. The data lives in src/data/gearboxes/<page>.ts, one file per page, so parallel work on
 // different pages does not touch the same file.
 
+import type { AmtDesc } from './control/amt.ts';
 import { cvtSpec, type CvtDesc } from './layouts/cvt.ts';
 import { layshaftSpec, type LayshaftDesc } from './layouts/layshaft.ts';
 import { planetarySpec, type PlanetaryDesc } from './layouts/planetary.ts';
@@ -45,6 +46,11 @@ export interface GearboxRecord {
   sources: string[];
   /** Field names not confirmed against a source. */
   unverified: string[];
+  /**
+   * The same box also built as an automated manual (SMG II on the M3 E46's Getrag): one record with two controls, the
+   * driver's lever and pedal or the actuator (control/amt.ts, stage K17b).
+   */
+  amt?: AmtDesc;
 }
 
 /** A page's article about its layout, in the source language (English per page, src/i18n/en/gearbox-<page>.ts). */

@@ -2,6 +2,7 @@
 // from the car's records, so the audio thread derives nothing. The same CarDrive as the tables and the runs, with the
 // crank taken out of the drivetrain: LoadedCrank owns it.
 
+import { peakTorque } from '../engine/torque-map.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -51,6 +52,7 @@ export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
     sleeveN: RUN.sleeveN,
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
+    ...(cd.gearbox.amt ? { amt: { ...cd.gearbox.amt, peakNm: peakTorque(cd.map).nm } } : {}),
   };
 }
 

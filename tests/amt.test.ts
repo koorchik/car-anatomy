@@ -1,0 +1,119 @@
+// The automated manual (stage K17b): SMG II on the M3 E46's Getrag S6S420G, one record with two controls. The torque
+// gap of a shift is the sum of the actuator's steps with the clutch open, the engine turns with the new gear once the
+// clutch holds, and the same box shifted by the driver loses traction for several times longer. The runs step the
+// engine and the car in Node for a few simulated seconds each.
+
+import { describe, expect, it } from 'vitest';
+import { buildCarDrive } from '../src/data/car-drive.ts';
+import { carById } from '../src/data/cars.ts';
+import { driveCarById } from '../src/data/drive-cars.ts';
+import { engineById } from '../src/data/engines.ts';
+import { gearboxById, GEARBOX_PAGES } from '../src/data/gearboxes.ts';
+import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
+import { shiftComparison, type ShiftRun } from '../src/drivetrain/amt-lab.ts';
+import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
+import { AMT_STEPS, shiftTimeS, tractionGapS } from '../src/drivetrain/control/amt.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+
+const CAR = 'bmw-m3-e46';
+const BOX = 'manual-rwd/bmw-m3-e46';
+
+const records = () => {
+  const car = carById(CAR)!;
+  const drive = driveCarById(CAR)!;
+  const engine = engineById(car.engine)!;
+  return { records: { car, drive, gearbox: gearboxById(drive.gearbox)!, map: catalogueTorqueMap(engine) }, engine };
+};
+
+let runs: { manual: ShiftRun; amt: ShiftRun } | null = null;
+const comparison = () => {
+  if (!runs) {
+    const { records: r, engine } = records();
+    runs = shiftComparison(r, engine, { from: '2' });
+  }
+  return runs;
+};
+
+describe('the SMG II record', () => {
+  it('is a variant of manual-rwd with two controls, on the M3 E46 with its S54', () => {
+    const page = GEARBOX_PAGES.find((p) => p.id === 'manual-rwd')!;
+    const box = page.variants.find((v) => v.id === BOX)!;
+    expect(box.car).toBe(CAR);
+    expect(box.amt?.name).toBe('SMG II');
+    expect(carById(CAR)!.engine).toBe('i6/bmw-m3-e46-s54');
+    expect(carById(CAR)!.gearbox).toBe(BOX);
+    expect(driveCarById(CAR)!.gearbox).toBe(BOX);
+  });
+
+  it("gives BMW's ratios to the three places BMW prints them", () => {
+    const cd = buildCarDrive(CAR);
+    const published = gearboxById(BOX)!.published;
+    expect(cd.gears.map((g) => Math.round(g.ratio * 1000) / 1000)).toEqual(published.ratios);
+    const reverse = cd.box.states.find((s) => s.name === 'R')!;
+    expect(Math.round(Math.abs(reverse.ratio!) * 1000) / 1000).toBe(published.reverse);
+  });
+
+  it('adds up its steps: the traction gap is neutral, sync and engage, the shift all seven', () => {
+    const t = gearboxById(BOX)!.amt!.timing;
+    expect(tractionGapS(t)).toBeCloseTo(t.neutralS + t.syncS + t.engageS, 12);
+    expect(shiftTimeS(t)).toBeCloseTo(AMT_STEPS.reduce((s, step) => s + t[step.time], 0), 12);
+    // The fastest SMG II shift BMW gives: 80 ms.
+    expect(tractionGapS(t)).toBeCloseTo(0.08, 9);
+  });
+
+  it('puts the actuator in the car: a spec with the AMT, a snapshot that carries it', () => {
+    const spec = vehicleLoadSpec(buildCarDrive(CAR));
+    expect(spec.control.amt?.timing).toEqual(gearboxById(BOX)!.amt!.timing);
+    const load = new VehicleLoad(spec);
+    load.command({ kind: 'vehicle', action: 'amt', on: true });
+    const copy = new VehicleLoad(spec);
+    copy.restore(load.snapshot());
+    expect(copy.amt!.on).toBe(true);
+    // The E30's box has no actuator, and its car no AMT.
+    expect(new VehicleLoad(vehicleLoadSpec(buildCarDrive('bmw-m3-e30'))).amt).toBeNull();
+  });
+});
+
+describe('a 2→3 at full throttle', () => {
+  it('runs the seven steps in order, each for its time, the cone and the clutch as long as they need', () => {
+    const { amt } = comparison();
+    const t = gearboxById(BOX)!.amt!.timing;
+    expect(amt.steps.map((s) => s.phase)).toEqual(AMT_STEPS.map((s) => s.phase));
+    const dt = 1 / 2000;
+    for (const [i, step] of AMT_STEPS.entries()) {
+      const ran = amt.steps[i]!.s;
+      if (step.phase === 'sync' || step.phase === 'clutch-close') expect(ran, step.phase).toBeGreaterThanOrEqual(t[step.time] - dt);
+      else expect(Math.abs(ran - t[step.time]), step.phase).toBeLessThanOrEqual(dt * 1.01);
+    }
+  }, 60_000);
+
+  it('loses traction for exactly the actuator steps with the clutch open, 80 ms when the cone is in time', () => {
+    const { amt } = comparison();
+    const t = gearboxById(BOX)!.amt!.timing;
+    const open = amt.steps.filter((s) => s.phase === 'neutral' || s.phase === 'sync' || s.phase === 'engage').reduce((s, x) => s + x.s, 0);
+    const gap = amt.gapEnd - amt.gapStart;
+    // The clutch carries nothing from the end of clutch-open until clutch-close has raised its clamp a little.
+    const before = amt.steps.slice(0, 2).reduce((s, x) => s + x.s, 0);
+    expect(Math.abs(amt.gapStart - before)).toBeLessThanOrEqual(0.003);
+    expect(Math.abs(gap - open)).toBeLessThanOrEqual(0.003);
+    expect(Math.abs(gap - tractionGapS(t))).toBeLessThanOrEqual(0.003);
+  }, 60_000);
+
+  it('turns the engine with the new gear once the clutch holds', () => {
+    const { amt, manual } = comparison();
+    for (const run of [amt, manual]) {
+      expect(Number.isFinite(run.rpmLocked), run.control).toBe(true);
+      expect(Math.abs(run.rpmLocked - run.rpmGearLocked) / run.rpmGearLocked, run.control).toBeLessThan(0.01);
+      // Down from the shift speed to about the classic drop: 2.528 → 1.669.
+      expect(run.rpmLocked).toBeLessThan(run.rpmBefore * 0.75);
+    }
+  }, 60_000);
+
+  it('beats the driver on the same box: a shorter gap, the clutch holding sooner, more speed a second later', () => {
+    const { amt, manual } = comparison();
+    expect(manual.gapEnd - manual.gapStart).toBeGreaterThan(3 * (amt.gapEnd - amt.gapStart));
+    expect(amt.locked).toBeLessThan(manual.locked);
+    expect(amt.speedAfter).toBeGreaterThan(manual.speedAfter);
+    expect(amt.t.length).toBe(manual.t.length);
+  }, 60_000);
+});

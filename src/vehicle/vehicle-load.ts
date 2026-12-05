@@ -3,7 +3,8 @@
 // spring alone, so inertia() is 0 and the crank is an outside angle of the drivetrain (anchorCrank, slot CRANK_SLOT),
 // as the wheels are. One step:
 //   1. the crank angle moves on with the crank speed of this step (symplectic, as the drivetrain's own angles);
-//   2. the controls set the clutch, the sleeves and the brakes (control/manual.ts);
+//   2. the controls set the clutch, the sleeves and the brakes (control/manual.ts, or control/amt.ts during an
+//      automated manual's shift);
 //   3. VehicleStep steps the chassis, the tyres, the drivetrain and the wheels against that angle and speed;
 //   4. the torque the damper passed to the crank goes back, with its slope c + k·dt for the semi-implicit crank.
 // active() is always true: the pedal asks the engine for torque, as an electronic throttle does, so in neutral a
@@ -14,6 +15,7 @@
 // and no text.
 
 import type { DrivetrainCore } from '../drivetrain/core.ts';
+import { AmtControl } from '../drivetrain/control/amt.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
@@ -51,6 +53,8 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'autoClutch'; on: boolean }
   /** Rev matching: the control blips the throttle for a gear that needs the engine faster (stage K3b). */
   | { kind: 'vehicle'; action: 'revMatch'; on: boolean }
+  /** A box with an automated manual (ManualSpec.amt): the actuator shifts (on) or the driver does (stage K17b). */
+  | { kind: 'vehicle'; action: 'amt'; on: boolean }
   | { kind: 'vehicle'; action: 'brake'; value: number }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
@@ -92,6 +96,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly vehicle: VehicleStep;
   readonly chassis: LongitudinalChassis;
   readonly control: ManualControl;
+  /** The automated manual's actuator, on a box that has one (ManualSpec.amt); it drives `control` (control/amt.ts). */
+  readonly amt: AmtControl | null;
   /** The crank as the drivetrain sees it: angle, rad, unwrapped, and speed, rad/s. */
   crankAngle = 0;
   crankSpeed = 0;
@@ -112,6 +118,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.damper = spec.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
     if (this.damper < 0) throw new Error('vehicle: the drivetrain has no spring on the crank slot (anchorCrank)');
     this.control = new ManualControl(spec.control);
+    this.amt = spec.control.amt ? new AmtControl(spec.control.amt) : null;
   }
 
   active(): boolean {
@@ -141,7 +148,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.pedal = input.pedal;
     s.anchorAngle[CRANK_SLOT] = this.crankAngle;
     s.anchorSpeed[CRANK_SLOT] = input.omega;
-    this.control.step(s, veh.bus, input, dt);
+    if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
+    else this.control.step(s, veh.bus, input, dt);
     veh.step(dt);
     const S = s.core.springs;
     // springApplied is what the damper passed to its anchor, the crank; braking the crank is positive here.
@@ -163,6 +171,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
 
   /** The rev matching's blip, when it asks for more than the driver's pedal (control/manual.ts). */
   engineRequest(): EngineRequest | null {
+    const shift = this.amt?.engineRequest();
+    if (shift) return shift;
     const blip = this.control.blip;
     if (!(blip > this.pedal)) return null;
     this.request.throttle = blip;
@@ -187,6 +197,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       case 'revMatch':
         c.revMatch = cmd.on;
         if (!cmd.on) c.blip = 0;
+        break;
+      case 'amt':
+        if (this.amt && !this.amt.active) this.amt.on = cmd.on;
         break;
       case 'brake':
         c.brake = Math.min(1, Math.max(0, cmd.value));
@@ -233,7 +246,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -243,6 +256,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     values[2] = this.time;
     this.vehicle.snapshot(values, HEAD);
     this.control.snapshot(values, HEAD + this.vehicle.snapshotSize());
+    this.amt?.snapshot(values, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
     return { kind: 'vehicle', values };
   }
 
@@ -255,5 +269,6 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.time = v[2]!;
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
+    this.amt?.restore(v, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
   }
 }
