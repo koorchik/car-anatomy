@@ -47,8 +47,8 @@ export const SUSPENSION_TYRE_EN: Record<string, string> = {
   'M_z, Н·м': 'M_z, N·m',
   'пік моменту': 'torque peak',
   'пік сили': 'force peak',
-  'Момент досягає піку на {mz}°, а бічна сила лише на {fy}°. Далі момент падає, і кермо легшає ще до того, як шина зірветься: так водій відчуває межу.':
-    'The torque peaks at {mz}°, the lateral force only at {fy}°. Past its peak the torque falls, and the steering goes light before the tire lets go: this is how a driver feels the limit.',
+  'Без поздовжнього ковзання момент досягає піку на {mz}°, а бічна сила лише на {fy}°. Далі момент падає, і кермо легшає ще до того, як шина зірветься: так водій відчуває межу.':
+    'With no slip ratio the torque peaks at {mz}°, the lateral force only at {fy}°. Past its peak the torque falls, and the steering goes light before the tire lets go: this is how a driver feels the limit.',
   'Розвал у числах моделі': 'Camber in the model’s numbers',
   '1° розвалу дає стільки ж бічної сили, скільки {slip}° кута відведення. −2° на зовнішньому колесі, тобто нахил у бік сили: пік бічної сили {gain} %. Ті самі 2° від сили, як у внутрішнього колеса: {loss} %. На {load} кН, шина «{tyre}».':
     '1° of camber makes as much lateral force as {slip}° of slip angle. −2° on the outer wheel, a lean toward the force: peak lateral force {gain}%. The same 2° away from the force, as on the inner wheel: {loss}%. At {load} kN, “{tyre}” tires.',

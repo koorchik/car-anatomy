@@ -23,17 +23,17 @@ export function tyrePoint(set: MfSet, fz: number, alpha: number, kappa: number, 
   return { fx: o.fx, fy: -o.fy, mz: o.mz };
 }
 
-/** Side force over slip angles `alphasDeg`, N (positive). */
-export const lateralCurve = (set: MfSet, fz: number, camber: number, alphasDeg: readonly number[]): number[] =>
-  alphasDeg.map((a) => tyrePoint(set, fz, a * DEG, 0, camber).fy);
+/** Side force over slip angles `alphasDeg`, N (positive), with the slip along held at `kappa`. */
+export const lateralCurve = (set: MfSet, fz: number, camber: number, alphasDeg: readonly number[], kappa = 0): number[] =>
+  alphasDeg.map((a) => tyrePoint(set, fz, a * DEG, kappa, camber).fy);
 
-/** Force along over slips `kappas`, N. */
-export const longitudinalCurve = (set: MfSet, fz: number, camber: number, kappas: readonly number[]): number[] =>
-  kappas.map((k) => tyrePoint(set, fz, 0, k, camber).fx);
+/** Force along over slips `kappas`, N, with the slip angle held at `alpha` rad. */
+export const longitudinalCurve = (set: MfSet, fz: number, camber: number, kappas: readonly number[], alpha = 0): number[] =>
+  kappas.map((k) => tyrePoint(set, fz, alpha, k, camber).fx);
 
-/** Aligning moment over slip angles `alphasDeg`, N·m. */
-export const aligningCurve = (set: MfSet, fz: number, camber: number, alphasDeg: readonly number[]): number[] =>
-  alphasDeg.map((a) => tyrePoint(set, fz, a * DEG, 0, camber).mz);
+/** Aligning moment over slip angles `alphasDeg`, N·m, with the slip along held at `kappa`. */
+export const aligningCurve = (set: MfSet, fz: number, camber: number, alphasDeg: readonly number[], kappa = 0): number[] =>
+  alphasDeg.map((a) => tyrePoint(set, fz, a * DEG, kappa, camber).mz);
 
 /** Evenly spaced values from a to b, `n` of them. */
 export const span = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
@@ -48,15 +48,15 @@ export function peakOf(xs: readonly number[], ys: readonly number[]): { x: numbe
 /** Slip angles of the search for a peak, deg: fine enough for 0.05°, up to 30° (P2 found peaks as late as 20°). */
 const SEARCH_DEG = span(0, 30, 601);
 
-/** Peak side force and its slip angle, deg. */
-export function lateralPeak(set: MfSet, fz: number, camber = 0): { alphaDeg: number; fy: number } {
-  const p = peakOf(SEARCH_DEG, lateralCurve(set, fz, camber, SEARCH_DEG));
+/** Peak side force and its slip angle, deg, at slip along `kappa`. */
+export function lateralPeak(set: MfSet, fz: number, camber = 0, kappa = 0): { alphaDeg: number; fy: number } {
+  const p = peakOf(SEARCH_DEG, lateralCurve(set, fz, camber, SEARCH_DEG, kappa));
   return { alphaDeg: p.x, fy: p.y };
 }
 
-/** Peak aligning moment and its slip angle, deg. */
-export function aligningPeak(set: MfSet, fz: number, camber = 0): { alphaDeg: number; mz: number } {
-  const p = peakOf(SEARCH_DEG, aligningCurve(set, fz, camber, SEARCH_DEG));
+/** Peak aligning moment and its slip angle, deg, at slip along `kappa`. */
+export function aligningPeak(set: MfSet, fz: number, camber = 0, kappa = 0): { alphaDeg: number; mz: number } {
+  const p = peakOf(SEARCH_DEG, aligningCurve(set, fz, camber, SEARCH_DEG, kappa));
   return { alphaDeg: p.x, mz: p.y };
 }
 

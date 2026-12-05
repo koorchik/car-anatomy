@@ -13,7 +13,8 @@ const { TYRE_PARTS } = await import('../src/scene/suspension/tyre-parts.ts');
 const { decodeSidewall } = await import('../src/vehicle/tyre-sidewall.ts');
 const { contactPatch } = await import('../src/vehicle/tyre-patch.ts');
 const { tyreAt } = await import('../src/vehicle/tyre.ts');
-const { readTyre, TYRE_DEFAULT } = await import('../src/ui/suspensions/tyre-scene.ts');
+const { editTyreState, patchCaption, readTyre, TYRE_DEFAULT } = await import('../src/ui/suspensions/tyre-scene.ts');
+const { lateralCurve, longitudinalCurve } = await import('../src/vehicle/tyre-curves.ts');
 
 const patch = contactPatch({ set: tyreAt('street', 4000).set, fz: 4000, alpha: 0.07, kappa: 0, camber: 0, freeRadiusM: 0.3266, ktNm: 280835, widthM: 0.196 });
 
@@ -118,6 +119,33 @@ describe('the tyre scene numbers', () => {
     expect(pumped.patch.lengthM).toBeLessThan(base.patch.lengthM);
     // A code that is not one falls back to the default wheel rather than breaking the scene.
     expect(readTyre({ ...TYRE_DEFAULT, code: 'nonsense' }).code.outerDiameterMm).toBeCloseTo(653.2, 6);
+  });
+
+  it('keeps the corner’s pressure beyond its own slider until the visitor moves that slider', () => {
+    // 3.5 bar in the Setup panel on a 2.3 bar tyre is +52 %: another slider must not cut it to the scene's +30 %.
+    const fromCorner = { ...TYRE_DEFAULT, pressurePct: 52 };
+    expect(editTyreState(fromCorner, { alphaDeg: 6 }).pressurePct).toBe(52);
+    expect(editTyreState(fromCorner, { pressurePct: 52 }).pressurePct).toBe(30);
+    expect(editTyreState(fromCorner, { alphaDeg: 99, loadKn: Number.NaN })).toMatchObject({ alphaDeg: 15, loadKn: 2 });
+  });
+
+  it('captions the patch by the shares the readout rounds to', () => {
+    expect(patchCaption(0.004)).toBe(patchCaption(0));
+    expect(patchCaption(0.976)).toBe(patchCaption(1));
+    expect(patchCaption(0.594)).toContain('59');
+    expect(patchCaption(0.594)).toContain('41');
+  });
+
+  it('draws the slip charts through the readout, so slip along takes side force away and slip angle force along', () => {
+    const r = readTyre({ ...TYRE_DEFAULT, alphaDeg: 8, kappaPct: 10 });
+    const set = tyreAt('street', 4000).set;
+    const [fy] = lateralCurve(set, 4000, 0, [8], 0.1);
+    const [fx] = longitudinalCurve(set, 4000, 0, [0.1], 8 * (Math.PI / 180));
+    expect(fy).toBeCloseTo(r.fy, 6);
+    expect(fx).toBeCloseTo(r.fx, 6);
+    // The friction ellipse: each slip leaves the other force less than it has alone.
+    expect(fy).toBeLessThan(lateralCurve(set, 4000, 0, [8])[0]!);
+    expect(fx).toBeLessThan(longitudinalCurve(set, 4000, 0, [0.1])[0]!);
   });
 
   it('slides more of the patch at a larger slip angle', () => {

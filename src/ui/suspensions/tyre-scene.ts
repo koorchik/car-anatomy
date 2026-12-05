@@ -72,6 +72,31 @@ export interface TyreState {
 
 export const TYRE_DEFAULT: TyreState = { tyre: 'street', loadKn: 4, alphaDeg: 4, kappaPct: 0, camberDeg: 0, code: DEFAULT_CODE, carcass: 'radial', pressurePct: 0 };
 
+/**
+ * A state after an edit from the panel. Slider values are held inside their ranges, but the pressure only when the edit
+ * sets it: the corner's pressure, which the scene takes on show, may lie outside the slider (the Setup panel reaches
+ * 1.2–3.5 bar), and another slider must not cut it without writing to the corner.
+ */
+export function editTyreState(state: TyreState, patch: Partial<TyreState>): TyreState {
+  const clamp = (v: number, [a, b]: readonly [number, number]): number => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : a);
+  const next = { ...state, ...patch };
+  next.loadKn = clamp(next.loadKn, TYRE_RANGES.loadKn);
+  next.alphaDeg = clamp(next.alphaDeg, TYRE_RANGES.alphaDeg);
+  next.kappaPct = clamp(next.kappaPct, TYRE_RANGES.kappaPct);
+  next.camberDeg = clamp(next.camberDeg, TYRE_RANGES.camberDeg);
+  if (patch.pressurePct !== undefined) next.pressurePct = clamp(patch.pressurePct, TYRE_RANGES.pressurePct);
+  if (!TYRE_CHOICES.includes(next.tyre)) next.tyre = state.tyre;
+  return next;
+}
+
+/** The caption under the readout, chosen by the shares as the readout rounds them, so the two never disagree. */
+export function patchCaption(adhesion: number): string {
+  const stick = Math.round(adhesion * 100);
+  if (stick <= 0) return t('Ковзає вся пляма: шина на межі, і більший кут уже не дає більшої сили.');
+  if (stick >= 98) return t('Протектор майже всюди прилиплий: шина котиться без помітного ковзання.');
+  return t('Протектор прилип у передніх {stick} % плями й ковзає в задніх {slide} %. З ростом кута червона зона росте від задньої кромки.', { stick: fmt(stick, 0), slide: fmt(100 - stick, 0) });
+}
+
 /** What the panel's numbers and the dash's picture need, for one state of the sliders. */
 export interface TyreReading {
   fx: number;
@@ -202,8 +227,9 @@ export class TyreScene {
   private patchSize = { w: 0, h: 0 };
   private dirty = true;
   private reading!: TyreReading;
-  /** Curves and peaks of the current tyre, load and camber: the slip sliders move only the point on them. */
+  /** Curves and peaks of the current tyre, load and camber: the slip sliders move only the point and its own curves. */
   private curves: Curves | null = null;
+  private slipCurves: SlipCurves | null = null;
 
   /**
    * `root` holds tyrePanelHtml() and tyreDashHtml(); `pressure` reads and writes the corner's pressure as a change
@@ -214,6 +240,10 @@ export class TyreScene {
     this.pressure = pressure;
     const code = decodeSidewall(DEFAULT_CODE)!;
     this.model = new TyreModel({ size: code.size, carcass: 'radial' });
+    // Posed at once, standing on the road at its loaded height: the stage frames a model by its bounds when it gets
+    // it, before the scene's first frame, and an unposed wheel has its centre on the road.
+    const start = readTyre(TYRE_DEFAULT, this.fitted);
+    this.model.update({ alpha: TYRE_DEFAULT.alphaDeg * DEG, camber: TYRE_DEFAULT.camberDeg * DEG, patch: start.patch });
     this.charts = {
       patch: this.$<HTMLCanvasElement>('tyre-patch'),
       lateral: new Chart(this.$<HTMLCanvasElement>('tyre-lateral')),
@@ -256,14 +286,7 @@ export class TyreScene {
 
   /** Changes the scene as the panel would. Out-of-range numbers are held at the ends. */
   edit(patch: Partial<TyreState>): void {
-    const clamp = (v: number, [a, b]: readonly [number, number]): number => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : a);
-    const next = { ...this.state, ...patch };
-    next.loadKn = clamp(next.loadKn, TYRE_RANGES.loadKn);
-    next.alphaDeg = clamp(next.alphaDeg, TYRE_RANGES.alphaDeg);
-    next.kappaPct = clamp(next.kappaPct, TYRE_RANGES.kappaPct);
-    next.camberDeg = clamp(next.camberDeg, TYRE_RANGES.camberDeg);
-    next.pressurePct = clamp(next.pressurePct, TYRE_RANGES.pressurePct);
-    if (!TYRE_CHOICES.includes(next.tyre)) next.tyre = this.state.tyre;
+    const next = editTyreState(this.state, patch);
     if (next.tyre !== this.fitted.id) this.fitted = tyreAt(next.tyre, FIT_LOAD_N);
     this.state = next;
     this.dirty = true;
@@ -278,10 +301,13 @@ export class TyreScene {
     this.edit(c?.construction === 'radial' ? { code, carcass: 'radial' } : c?.construction === 'bias' ? { code, carcass: 'bias' } : { code });
   }
 
-  /** The scene comes on: it takes the corner's pressure, which the Setup panel may have changed meanwhile. */
+  /**
+   * The scene comes on: it takes the corner's pressure, which the Setup panel may have changed meanwhile, as it is,
+   * even beyond the scene's slider, so the two never show different pressures.
+   */
   show(): void {
     const pct = Math.round(this.pressure.get());
-    if (pct !== this.state.pressurePct) this.edit({ pressurePct: pct });
+    if (Number.isFinite(pct)) this.state = { ...this.state, pressurePct: pct };
     this.dirty = true;
   }
 
@@ -343,18 +369,13 @@ export class TyreScene {
     text('tyre-r-fy', t('{value} кН', { value: signed(r.fy / 1000, 2) }));
     text('tyre-r-fx', t('{value} кН', { value: signed(r.fx / 1000, 2) }));
     text('tyre-r-mz', t('{value} Н·м', { value: signed(r.mz, 0) }));
-    text('tyre-r-stick', `${fmt(p.adhesion * 100, 0)} %`);
+    text('tyre-r-stick', `${fmt(Math.round(p.adhesion * 100), 0)} %`);
     text('tyre-r-patch', t('{length} × {width} мм', { length: fmt(p.lengthM * 1000, 0), width: fmt(p.widthM * 1000, 0) }));
     text('tyre-r-kt', t('{value} кН/м', { value: fmt(r.ktNm / 1000, 0) }));
     text('tyre-r-defl', t('{value} мм', { value: fmt(p.deflectionM * 1000, 1) }));
     text('tyre-r-len', t('{value} мм', { value: fmt(p.lengthM * 1000, 0) }));
-    const caption = p.adhesion <= 0
-      ? t('Ковзає вся пляма: шина на межі, і більший кут уже не дає більшої сили.')
-      : p.adhesion > 0.97
-        ? t('Протектор майже всюди прилиплий: шина котиться без помітного ковзання.')
-        : t('Протектор прилип у передніх {stick} % плями й ковзає в задніх {slide} %. З ростом кута червона зона росте від задньої кромки.', { stick: fmt(p.adhesion * 100, 0), slide: fmt((1 - p.adhesion) * 100, 0) });
-    text('tyre-caption', caption);
-    text('tyre-patch-note', t('Ковзає {slide} % плями', { slide: fmt((1 - p.adhesion) * 100, 0) }));
+    text('tyre-caption', patchCaption(p.adhesion));
+    text('tyre-patch-note', t('Ковзає {slide} % плями', { slide: fmt(100 - Math.round(p.adhesion * 100), 0) }));
     // Camber in the model's numbers at this load.
     const cam = this.curvesNow().camber;
     text('tyre-camber-note', t('1° розвалу дає стільки ж бічної сили, скільки {slip}° кута відведення. −2° на зовнішньому колесі, тобто нахил у бік сили: пік бічної сили {gain} %. Ті самі 2° від сили, як у внутрішнього колеса: {loss} %. На {load} кН, шина «{tyre}».', {
@@ -429,15 +450,13 @@ export class TyreScene {
     const set = this.fitted.set;
     const camber = s.camberDeg * DEG;
     const fz = s.loadKn * 1000;
-    const kn = (ys: number[]): number[] => ys.map((y) => y / 1000);
-    // Side force at the four loads, with the current load on top in white.
+    // Side force at the four loads, rolling without slip along: the load sensitivity of the tyre.
     const lateral: Series[] = LOADS_KN.map((l, i) => ({ xs: ALPHAS, ys: kn(lateralCurve(set, l * 1000, camber, ALPHAS)), color: LOAD_COLORS[i]!, width: 1.6 }));
-    lateral.push({ xs: ALPHAS, ys: kn(lateralCurve(set, fz, camber, ALPHAS)), color: '#f1efe6', width: 2.2 });
     this.curves = {
       key,
       lateral,
-      longitudinal: kn(longitudinalCurve(set, fz, camber, KAPPAS)),
       envelope: frictionEnvelope(set, fz, camber, 48),
+      // The moment's lesson is the cornering wheel's, without slip along: with it the side force has no peak to quote.
       aligning: aligningCurve(set, fz, camber, ALPHAS),
       aligningPeak: aligningPeak(set, fz, camber),
       lateralPeak: lateralPeak(set, fz, camber),
@@ -446,15 +465,35 @@ export class TyreScene {
     return this.curves;
   }
 
-  private drawCharts(): void {
+  /**
+   * The curves the readout's point lies on: side force against slip angle at the slip along, force along against slip
+   * at the slip angle. With both slips they show what the other slip takes away; each is computed again only when its
+   * own key changes.
+   */
+  private slipCurvesNow(): SlipCurves {
     const s = this.state;
+    const base = `${s.tyre}|${s.loadKn}|${s.camberDeg}`;
+    const alongKey = `${base}|${s.kappaPct}`;
+    const acrossKey = `${base}|${s.alphaDeg}`;
+    const c = this.slipCurves;
+    if (c?.alongKey === alongKey && c.acrossKey === acrossKey) return c;
     const set = this.fitted.set;
     const camber = s.camberDeg * DEG;
     const fz = s.loadKn * 1000;
+    const kappa = s.kappaPct / 100;
+    const lateral = c?.alongKey === alongKey ? c.lateral : kn(lateralCurve(set, fz, camber, ALPHAS, kappa));
+    const longitudinal = c?.acrossKey === acrossKey ? c.longitudinal : kn(longitudinalCurve(set, fz, camber, KAPPAS, s.alphaDeg * DEG));
+    this.slipCurves = { alongKey, acrossKey, lateral, longitudinal };
+    return this.slipCurves;
+  }
+
+  private drawCharts(): void {
+    const s = this.state;
     const r = this.reading;
     const c = this.curvesNow();
-    // Side force at the four loads and the point the sliders pick.
-    const series = c.lateral;
+    const w = this.slipCurvesNow();
+    // Side force at the four loads, the current load (white) at the slip along, and the point the sliders pick.
+    const series: Series[] = [...c.lateral, { xs: ALPHAS, ys: w.lateral, color: '#f1efe6', width: 2.2 }];
     const top = Math.max(...series.flatMap((x) => x.ys)) * 1.08;
     this.charts.lateral.draw({
       x: [0, 15],
@@ -464,10 +503,10 @@ export class TyreScene {
       xTitle: t('α, °'),
       yTitle: t('F_y, кН'),
       series,
-      marks: [{ kind: 'dot', x: s.alphaDeg, y: tyrePoint(set, fz, s.alphaDeg * DEG, 0, camber).fy / 1000, color: '#f1efe6' }],
+      marks: [{ kind: 'dot', x: s.alphaDeg, y: r.fy / 1000, color: '#f1efe6' }],
     });
-    // Force along against slip.
-    const longYs = c.longitudinal;
+    // Force along against slip, at the slip angle.
+    const longYs = w.longitudinal;
     const lt = Math.max(...longYs.map(Math.abs)) * 1.1;
     this.charts.long.draw({
       x: [-30, 30],
@@ -477,7 +516,7 @@ export class TyreScene {
       xTitle: t('κ, %'),
       yTitle: t('F_x, кН'),
       series: [{ xs: KAPPAS.map((k) => k * 100), ys: longYs, color: '#7fd3ff', width: 2 }],
-      marks: [{ kind: 'dot', x: s.kappaPct, y: tyrePoint(set, fz, 0, s.kappaPct / 100, camber).fx / 1000, color: '#f1efe6' }],
+      marks: [{ kind: 'dot', x: s.kappaPct, y: r.fx / 1000, color: '#f1efe6' }],
     });
     // The friction ellipse with the point of both slips together.
     const env = c.envelope;
@@ -495,7 +534,7 @@ export class TyreScene {
       centred: true,
       square: true,
     });
-    // Aligning moment, with the angles of its peak and of the side force's.
+    // Aligning moment without slip along, with the angles of its peak and of the side force's.
     const mz = c.aligning;
     const mzTop = Math.max(10, Math.max(...mz) * 1.15);
     const mzPeak = c.aligningPeak;
@@ -511,26 +550,36 @@ export class TyreScene {
       marks: [
         { kind: 'vline', x: mzPeak.alphaDeg, y: 0, color: '#c39bd3', label: t('пік моменту'), row: 0 },
         { kind: 'vline', x: Math.min(15, fyPeak.alphaDeg), y: 0, color: '#f1efe6', label: t('пік сили'), row: 1 },
-        { kind: 'dot', x: s.alphaDeg, y: tyrePoint(set, fz, s.alphaDeg * DEG, 0, camber).mz, color: '#f1efe6' },
+        { kind: 'dot', x: s.alphaDeg, y: tyrePoint(this.fitted.set, s.loadKn * 1000, s.alphaDeg * DEG, 0, s.camberDeg * DEG).mz, color: '#f1efe6' },
       ],
     });
-    this.$('tyre-mz-note').textContent = t('Момент досягає піку на {mz}°, а бічна сила лише на {fy}°. Далі момент падає, і кермо легшає ще до того, як шина зірветься: так водій відчуває межу.', {
+    this.$('tyre-mz-note').textContent = t('Без поздовжнього ковзання момент досягає піку на {mz}°, а бічна сила лише на {fy}°. Далі момент падає, і кермо легшає ще до того, як шина зірветься: так водій відчуває межу.', {
       mz: fmt(mzPeak.alphaDeg, 1),
       fy: fmt(fyPeak.alphaDeg, 1),
     });
   }
 }
 
+/** Newtons to kilonewtons, for the charts. */
+const kn = (ys: number[]): number[] => ys.map((y) => y / 1000);
+
 /** What the charts and the camber note draw for one tyre, load and camber. */
 interface Curves {
   key: string;
   lateral: Series[];
-  longitudinal: number[];
   envelope: Array<[number, number]>;
   aligning: number[];
   aligningPeak: { alphaDeg: number; mz: number };
   lateralPeak: { alphaDeg: number; fy: number };
   camber: CamberNumbers;
+}
+
+/** The curves through the readout's point: keyed by the slip along (side force) and by the slip angle (force along). */
+interface SlipCurves {
+  alongKey: string;
+  acrossKey: string;
+  lateral: number[];
+  longitudinal: number[];
 }
 
 /** A few round ticks from 0 (or from −top) to `top`. */
