@@ -113,7 +113,7 @@ export function modesHtml(modes: readonly PageMode[], label = t('Режим')): 
   if (modes.length < 2) return '';
   const link = (m: PageMode, attrs = ''): string =>
     m.disabled
-      ? `<a aria-disabled="true" title="${esc(m.disabled)}"${attrs}>${esc(m.label)}</a>`
+      ? `<a role="link" aria-disabled="true" tabindex="0" title="${esc(m.disabled)}"${attrs}>${esc(m.label)}</a>`
       : `<a href="${esc(m.href)}"${m.current ? ' aria-current="page"' : ''}${attrs}>${esc(m.label)}</a>`;
   if (modes.length <= MAX_MODE_TABS) return `<div class="segmented mode-tabs" data-region="modes" role="group" aria-label="${esc(label)}">${modes.map((m) => link(m)).join('')}</div>`;
   const current = modes.find((m) => m.current) ?? modes[0]!;
@@ -191,9 +191,17 @@ export class TitleBlock {
       if (open) this.openModes(open.getAttribute('aria-expanded') !== 'true');
       else if (target.closest('.mode-menu-list a')) this.openModes(false);
     });
-    // The list of modes is a listbox: ↑ ↓ go through it, Esc closes it back onto its button. Taken here, before the
-    // shell's keys (on the window) would give ↑ to the gas and Esc to the part's card.
+    // An inactive tab stays reachable from the keyboard, and Enter or Space says why, as a tap does. The list of modes
+    // is a listbox: ↑ ↓ go through it, Esc closes it back onto its button. Both are taken here, before the shell's keys
+    // (on the window) would give Space and ↑ to the gas and Esc to the part's card.
     el.addEventListener('keydown', (event) => {
+      const off = (event.target as HTMLElement).closest?.<HTMLElement>('.mode-tabs a[aria-disabled="true"]');
+      if (off && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.explainMode(off);
+        return;
+      }
       const list = this.el.querySelector<HTMLElement>('.mode-menu-list');
       if (!list || list.hidden || !list.contains(event.target as Node)) return;
       if (event.key === 'Escape') {

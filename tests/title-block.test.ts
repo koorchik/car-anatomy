@@ -76,9 +76,9 @@ describe('the title block', () => {
     expect(titleBlockHtml({ title: 'x', modes: modes.slice(0, MAX_MODE_TABS) })).toContain('class="segmented mode-tabs"');
   });
 
-  it('shows an inactive mode without a link, with its reason', () => {
+  it('shows an inactive mode without a link, with its reason, still reachable from the keyboard', () => {
     const html = titleBlockHtml({ title: 'x', modes: [{ key: 'a', label: 'Огляд', href: '#/a', current: true }, { key: 'b', label: 'Стенд', href: '#/b', current: false, disabled: 'Не тут' }] });
-    expect(html).toContain('<a aria-disabled="true" title="Не тут">Стенд</a>');
+    expect(html).toContain('<a role="link" aria-disabled="true" tabindex="0" title="Не тут">Стенд</a>');
   });
 
   it('draws the actions that name a row of chips as one group of chips, after the buttons before them', () => {
