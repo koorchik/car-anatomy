@@ -1,6 +1,6 @@
-// What the car overview puts into the shell's slots: the car's name, the line under it, the cars of the overview and
-// the chips of the systems; the card of the system in focus over the stage; and the panel with
-// the article "About this car".
+// What the car overview puts into the shell's slots: the card of the system in focus over the stage, and the panel
+// with the article "About the car". Its name, the line under it (summaryLine), its modes and the chips of the systems
+// go to the shell's TitleBlock (section.ts, publishTitle).
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -23,19 +23,6 @@ export function summaryLine(car: CarRecord): string {
   const mass = t('{value} кг', { value: car.massKg.toLocaleString(numberLocale) });
   return [DRIVE[car.drive](), LAYOUT[car.mount.position][car.mount.axis](), mass].join(' · ');
 }
-
-export const titleHtml = (): string => `<div class="car-title">
-    <h1 id="car-title"></h1>
-    <p id="car-sub"></p>
-    <div class="car-nav">
-      <nav class="car-list" id="car-list" aria-label="${t('Авто огляду')}"></nav>
-      <a class="btn" id="car-lap-open" href="#/car" hidden>${t('Коло на треку')}</a>
-      <a class="btn" id="car-build" href="#/car/designer">${t('Зібрати своє на цій основі')}</a>
-      <a class="btn primary" id="car-lift-toggle" href="#/car" aria-pressed="false">${t('На підйомник')}</a>
-      <a class="btn primary" id="car-drive-toggle" href="#/car" aria-pressed="false">${t('Поїхати')}</a>
-    </div>
-    <div class="car-chips" id="car-chips" role="group" aria-label="${t('Системи авто')}"></div>
-  </div>`;
 
 /** The card of the system in focus, over the stage on the right (a sheet at the bottom on a phone). */
 export const focusCardHtml = (): string => `<section class="car-focus" id="car-focus" hidden aria-labelledby="car-focus-name">

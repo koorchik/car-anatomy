@@ -1,7 +1,9 @@
 // The cars' catalogue as the shell walks it (src/shell/catalogue.ts): the cars the overview shows, in OVERVIEW_CARS's
 // order, and the cards of the table 'All cars', which lists every car record. ← → keep the car's mode, so from the
-// lift of one car the visitor goes to the lift of the next. Comes with the section's chunk (registry.ts).
+// lift of one car the visitor goes to the lift of the next; every mode of a car is its item's page (locate). Comes with
+// the section's chunk (registry.ts).
 
+import { donorById } from '../../car-designer/build.ts';
 import { CAR_LIST, carById } from '../../data/cars.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
@@ -27,13 +29,17 @@ export const CAR_CATALOGUE: SectionCatalogue = {
     nextItem: () => t('Наступне авто'),
     either: () => t('Попереднє або наступне авто'),
     other: () => t('інше авто'),
-    about: () => t('Про це авто'),
+    about: () => t('Про авто'),
   },
   items: () => ITEMS,
   locate,
   count: () => CAR_LIST.length,
   keep: ['m'],
-  designerHref: (route) => (locate(route) ? '#/car/designer' : null),
+  // The car builder starts from the car shown as made, when the builder takes it as a donor.
+  designerHref: (route) => {
+    const at = locate(route);
+    return at && donorById(at.item) ? `#/car/designer/from/${encodeURIComponent(at.item)}` : null;
+  },
   table: async () =>
     allCarsTable(
       pageIndex(

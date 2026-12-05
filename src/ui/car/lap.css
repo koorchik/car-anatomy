@@ -4,10 +4,7 @@ body.section-car.car-lap {
   --dash-h: 196px;
 }
 
-body.section-car.car-lap .car-chips,
-body.section-car.car-lap #car-article,
-body.section-car.car-lap #car-lap-open,
-body.section-car.car-lap #car-lift-toggle {
+body.section-car.car-lap #car-article {
   display: none;
 }
 

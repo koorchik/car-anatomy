@@ -6,6 +6,12 @@ import { driveCarById } from '../../data/drive-cars.ts';
 
 export const OVERVIEW_CARS: readonly string[] = ['civic-type-r-fk8', 'porsche-911-carrera-t-992', 'porsche-718-cayman-gt4', 'bmw-m3-e30', 'subaru-wrx-sti-va'];
 
+/**
+ * Overview cars that are not cars of the oil page yet, so the car lap cannot play them (lap-cars.ts). Here, in the
+ * shell's chunk, so the menu knows which cars have a lap without the chassis data.
+ */
+export const NOT_ON_OIL_PAGE: readonly string[] = ['bmw-m3-e30'];
+
 /** What `#/car` and an address with a car the overview does not show open. */
 export const DEFAULT_CAR = OVERVIEW_CARS[0]!;
 

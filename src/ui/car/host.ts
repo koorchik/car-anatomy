@@ -115,6 +115,9 @@ export class CarHost implements Section {
       return;
     }
     const page = this.pageOf(id)!;
+    // The overview says what its page is through the shell's TitleBlock (ctx.title); the builder draws its own name
+    // still, so the block gives the row back to it.
+    if (id === 'designer') this.ctx.title.set(null);
     if (this.shown !== id) {
       if (this.shown) this.pageOf(this.shown)!.leave(route);
       this.mountPage(id, page);
