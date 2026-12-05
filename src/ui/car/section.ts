@@ -39,6 +39,8 @@ import { allCarsHeadHtml, allCarsHtml, allCarsLabel } from './all-cars.ts';
 import { carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
 import { overviewFrameScale } from './frame.ts';
+import { carLapTarget, hasCarLap, LAP_HOME } from './lap-cars.ts';
+import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine, titleHtml } from './markup.ts';
 import { OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import './car.css';
@@ -105,6 +107,10 @@ export class CarSection implements Section {
   private focusCard!: HTMLElement;
   /** True while setFocus lays the page out, so laidOut leaves the camera to it. */
   private relaying = false;
+  /** The car's lap (`?m=lap`, stage C3b), a chunk of its own loaded the first time; the model its camera was set for. */
+  private lap: CarLapMode | null = null;
+  private lapLoading: Promise<CarLapMode> | null = null;
+  private lapViewFor: CarAssembly | null = null;
   /** «On the lift» once its chunk has loaded, whether the address asks for it, and a count against late loads. */
   private lift: LiftMode | null = null;
   private liftWanted = false;
@@ -193,7 +199,8 @@ export class CarSection implements Section {
       if (!this.shown || !down) return;
       const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
       down = null;
-      if (moved > 5) return;
+      // The lap has no focus: a click there only names the part (the shell's card), it does not leave the lap.
+      if (moved > 5 || this.lap?.isActive) return;
       const system = systemAt(event.clientX, event.clientY);
       if (system && system === this.focused) return;
       slots.partCard.hidden = true;
@@ -286,7 +293,47 @@ export class CarSection implements Section {
     } else if (this.focused || route.query.focus !== undefined) {
       this.setFocus(null, first || placed ? 0 : undefined);
     }
+    // The lap lets go first: leaving it silences the overview (audio.suspend), which must come before the lift takes
+    // the sound back on the way from the lap to the lift.
+    const lap = route.query.m === 'lap' && hasCarLap(carId);
+    if (!lap) this.closeLap();
     this.setLift(route.query.m === 'lift');
+    if (lap) this.openLap(route);
+  }
+
+  /** Into the car's lap, or another car or place in it: the mode's chunk first, then the camera behind the car. */
+  private openLap(route: Route): void {
+    if (this.focused) this.setFocus(null, 0);
+    const go = (mode: CarLapMode): void => {
+      if (!this.shown || !this.model || !this.car || this.ctx.router.current.query.m !== 'lap') return;
+      if (this.lapViewFor !== this.model) {
+        const stage = this.ctx.stage;
+        stage.release(this.model);
+        stage.setModel(this.model, { home: LAP_HOME, frameScale: overviewFrameScale(this.model.group) });
+        stage.setOrbit(false);
+        this.lapViewFor = this.model;
+      }
+      mode.enter(this.car, this.model, route.query);
+      this.ctx.panels.relayout();
+    };
+    if (this.lap) return go(this.lap);
+    this.lapLoading ??= withDictionaries(['lubrication', 'presets', 'systems'], () => import('./lap-mode.ts')).then((m) => (this.lap = new m.CarLapMode(this.ctx)));
+    void this.lapLoading.then(go);
+  }
+
+  /** Back to the overview from the lap: the car level and turning slowly from the overview's side again. */
+  private closeLap(): void {
+    if (!this.lap?.isActive) return;
+    this.lap.leave();
+    if (this.model && this.lapViewFor === this.model) {
+      const stage = this.ctx.stage;
+      stage.release(this.model);
+      stage.setModel(this.model, { home: HOME, frameScale: overviewFrameScale(this.model.group) });
+      stage.setOrbit(true);
+    }
+    this.lapViewFor = null;
+    this.posed = null;
+    this.ctx.panels.relayout();
   }
 
   /** On the lift or back on the floor, as the address asks; the lift's code loads the first time. */
@@ -429,6 +476,10 @@ export class CarSection implements Section {
         : '';
     list.hidden = OVERVIEW_CARS.length < 2;
     this.$('car-all').textContent = allCarsLabel();
+    const lap = carLapTarget(car.id);
+    const lapLink = this.$<HTMLAnchorElement>('car-lap-open');
+    lapLink.hidden = !lap;
+    if (lap) lapLink.href = this.ctx.router.href(lap);
     // The car builder starts from this car as made (#/car/designer/from/<car>).
     const build = this.$<HTMLAnchorElement>('car-build');
     build.hidden = !donorById(car.id);
@@ -484,6 +535,7 @@ export class CarSection implements Section {
 
   /** A relayout (a resized window, a panel opened) framed the whole car again: a system in focus is framed back. */
   laidOut(): void {
+    if (this.lap?.isActive) this.lap.resize();
     if (!this.shown || this.relaying || !this.focused || !this.model) return;
     this.ctx.stage.focus(this.model.systemBox(this.focused), { durationS: 0 });
   }
@@ -526,6 +578,8 @@ export class CarSection implements Section {
 
   leave(_to: Route): void {
     if (!this.shown) return;
+    this.lap?.leave();
+    this.lapViewFor = null;
     this.shown = false;
     const { stage, slots } = this.ctx;
     // Leaving on the lift: the car comes down, and coming back to `?m=lift` puts it up again.
@@ -552,6 +606,11 @@ export class CarSection implements Section {
   frame(_dt: number): void {
     const model = this.model;
     if (!model) return;
+    if (this.lap?.isActive) {
+      this.lap.frame(_dt);
+      this.posed = null;
+      return;
+    }
     const frozen = this.ctx.time.frozen;
     if (this.lift?.on) {
       // On the lift everything turns: the car is posed every frame.
@@ -600,6 +659,7 @@ export class CarSection implements Section {
       else home.prepend(this.focusCard);
     }
     const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) : 0;
+    if (this.lap?.isActive) return { right: PANEL_W, left: 0, dash: this.lap.layout(viewport), rightLabel: t('Про коло') };
     const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : 0;
     return { right: PANEL_W, left: 0, dash: Math.max(sheet, dash), rightLabel: t('Про це авто') };
   }

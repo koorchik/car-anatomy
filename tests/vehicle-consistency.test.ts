@@ -3,7 +3,8 @@
 // time; and in any build the gearbox model, the chassis model and the lap carry the same mass, tyre, tyre radius and
 // road load. Stage K7's part: a car the gearbox section drives laps on the oil page on its real gearbox, and the oil
 // page gives that gearbox page's top speed and 0–100. Stage C3a's part: the canonical lap is L2, the oil page and the
-// suspensions' lap scene show one time for one car, and on that lap no wheel leaves its friction circle.
+// suspensions' lap scene show one time for one car, and on that lap no wheel leaves its friction circle. Stage C3b's
+// part: the car's lap shows that same time.
 
 import { describe, expect, it } from 'vitest';
 import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
@@ -26,6 +27,8 @@ import { CANONICAL_LAP_LEVEL, simulateLap } from '../src/vehicle/lap.ts';
 import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
 import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
 import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
+import { carLapData } from '../src/ui/car/lap-job.ts';
+import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
@@ -179,6 +182,17 @@ describe('the canonical lap (L2) across the pages', () => {
       const oil = lapFor(designOf(donor.engine), hpOf(donor.engine), vehicleSpec(donor), donor.tyre.id);
       expect(evaluateBuild(factoryBuild(id)).lapTimeS).toBe(oil.lapTime);
     }
+  });
+
+  it.each(OVERVIEW_CARS)('%s: one lap time on the car\'s lap, the oil page and the lap scene', (id) => {
+    const car = carLapData(id);
+    const c = SUMP_CARS.find((x) => x.car === id)!;
+    const oil = lapFor(designOf(c.engineId), hpOf(c.engineId), c.vehicle, car.tyre);
+    expect(car.level).toBe(CANONICAL_LAP_LEVEL);
+    expect(car.trace.lapTime).toBe(oil.lapTime);
+    expect(car.trace.lapTime).toBe(lapSceneData(id, car.tyre).transfer.trace.lapTime);
+    // The replay covers that lap and nothing else.
+    expect(car.replay.lapTime).toBe(oil.lapTime);
   });
 
   it.each(SUMP_CARS.map((c) => c.car!))('%s: the loads rebuilt from the L2 trace keep every wheel in its friction circle within 1e-3', (id) => {

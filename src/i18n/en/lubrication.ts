@@ -208,6 +208,8 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Модель кола: точкова маса з перенесенням ваги, шиною Magic Formula й опором руху цього авто, перемикання без втрати часу.': 'Lap model: a point mass with load transfer, a Magic Formula tire and this car’s road load; shifts take no time.',
   'Модель кола: точкова маса без перенесення ваги, бо в умовного авто немає центру мас і колії, перемикання без втрати часу.': 'Lap model: a point mass without load transfer, since the generic car has no center of mass or track width; shifts take no time.',
   'Що тут із підвіскою': 'What the suspension does here',
+  'Те саме місце на колі авто': 'The same place on the car’s lap',
+  'Ціле авто на тому самому місці траси, на його заводських шинах': 'The whole car at the same place of the track, on its factory tires',
   'Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах': 'The same place of the lap in the suspensions’ “Lap” scene, on the same tires',
   'Максимальна швидкість {kmh} км/год ({gear}-а передача).': 'Top speed {kmh} km/h (gear {gear}).',
   'На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, яке їздить у розділі «Коробки передач».':

@@ -317,7 +317,27 @@ const usageGrip = newAxleGrip();
  * more than the tyres have in its limit corners; an L2 lap never. Allocates nothing.
  */
 export function axleUsage(gc: GripChassis, v: number, ax: number, ay: number, n = G, out: AxleUsage = newAxleUsage()): AxleUsage {
-  const g = axleGripLimit(gc, v, ax, ay, n, usageGrip);
+  return usageOfGrip(gc, axleGripLimit(gc, v, ax, ay, n, usageGrip), v, ax, ay, out);
+}
+
+/**
+ * The same as axleUsage, with the wheel loads given (FL, FR, RL, RR, N) instead of the quasi-static ones: what the lap's
+ * state asks of each axle at the loads a dynamic chassis has at that moment (the car's lap replay, lap-replay.ts).
+ * Allocates nothing.
+ */
+export function axleUsageAtLoads(gc: GripChassis, fz: ArrayLike<number>, v: number, ax: number, ay: number, out: AxleUsage = newAxleUsage()): AxleUsage {
+  const g = usageGrip;
+  const p = gc.tyre.set;
+  for (let i = 0; i < 4; i++) g.fz[i] = Math.max(0, fz[i]!);
+  g.lateralN[0] = lateralPeakN(p, g.fz[0]!) + lateralPeakN(p, g.fz[1]!);
+  g.lateralN[1] = lateralPeakN(p, g.fz[2]!) + lateralPeakN(p, g.fz[3]!);
+  g.longitudinalN[0] = longitudinalPeakN(p, g.fz[0]!) + longitudinalPeakN(p, g.fz[1]!);
+  g.longitudinalN[1] = longitudinalPeakN(p, g.fz[2]!) + longitudinalPeakN(p, g.fz[3]!);
+  return usageOfGrip(gc, g, v, ax, ay, out);
+}
+
+/** What the state asks of each axle with these peak forces (axleUsage's rules). */
+function usageOfGrip(gc: GripChassis, g: AxleGrip, v: number, ax: number, ay: number, out: AxleUsage): AxleUsage {
   const m = gc.massKg;
   for (let i = 0; i < 4; i++) out.fz[i] = g.fz[i]!;
   out.fy[0] = m * ay * gc.frontShare;

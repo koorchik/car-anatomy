@@ -42,6 +42,7 @@ import { nextTask } from '../next-task.ts';
 import { sumpArticleHtml } from './article.ts';
 import { GgMeter, PressureGauge, StripChart, TrackMap } from './gauges.ts';
 import { suspensionLapTarget } from './lap-links.ts';
+import { carLapTarget } from '../car/lap-cars.ts';
 
 /** The lap's engine at a moment, for the sound: the lap-trace load's command and the engine's torque map. */
 export interface LapSound {
@@ -242,6 +243,8 @@ export class SumpPage {
   private readonly gearboxNote: HTMLElement;
   /** The same place of the lap in the suspensions' lap scene, for a car the suspension pages show. */
   private readonly lapLink: HTMLAnchorElement;
+  /** The same place of the lap on the car's own lap (stage C3b), for a car the overview shows. */
+  private readonly carLapLink: HTMLAnchorElement;
 
   constructor(host: SumpHost) {
     this.host = host;
@@ -261,6 +264,9 @@ export class SumpPage {
     this.lapLink = el('a', 'btn sump-to-lap', t('Що тут із підвіскою'));
     this.lapLink.title = t('Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах');
     this.lapLink.hidden = true;
+    this.carLapLink = el('a', 'btn sump-to-lap', t('Те саме місце на колі авто'));
+    this.carLapLink.title = t('Ціле авто на тому самому місці траси, на його заводських шинах');
+    this.carLapLink.hidden = true;
     this.kindField = segmented(t('Картер'), SUMP_KINDS.map((k) => [k, KIND_SHORT[k]]), (v) => this.choose({ kind: v as SumpKind }), 'sump-two');
     this.tyreField = segmented(t('Шини'), TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
     this.oilField = segmented(t('Олива'), OIL_LEVELS.map(([v, text]) => [String(v), text]), (v) => this.choose({ oil: Number(v) }), 'sump-oil');
@@ -274,7 +280,7 @@ export class SumpPage {
     this.momentsList = el('div', 'sump-moments');
     const article = el('div', 'sump-article');
     article.innerHTML = sumpArticleHtml();
-    this.panel.append(carField, this.gearboxNote, this.lapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList, article);
+    this.panel.append(carField, this.gearboxNote, this.lapLink, this.carLapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList, article);
 
     // Dash: playback, tachometer, pressure, g-g, map, strip chart and the bearings.
     const controls = el('section', 'sump-play');
@@ -809,6 +815,9 @@ export class SumpPage {
     const lapTarget = suspensionLapTarget(this.car.carId, smp.s, this.tyre);
     this.lapLink.hidden = !lapTarget;
     if (lapTarget) this.lapLink.href = router.href(lapTarget);
+    const carLap = carLapTarget(this.car.carId, smp.s);
+    this.carLapLink.hidden = !carLap;
+    if (carLap) this.carLapLink.href = router.href(carLap);
     if (!run) {
       for (const line of this.lines) line.textContent = '';
       this.flags.textContent = '';

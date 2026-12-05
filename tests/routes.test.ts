@@ -14,6 +14,8 @@ import { designerAddress, designerRoute, DesignerPage } from '../src/ui/designer
 import { catalogueEngineId, enginesPage, featureQuery, routeLayers } from '../src/ui/engines/routes.ts';
 import { SumpPage } from '../src/ui/sump/sump-page.ts';
 import { suspensionLapTarget } from '../src/ui/sump/lap-links.ts';
+import { carLapTarget } from '../src/ui/car/lap-cars.ts';
+import { carLapData } from '../src/ui/car/lap-job.ts';
 import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import { engineFacts } from '../src/data/engines.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
@@ -407,6 +409,33 @@ describe('the moment of the lap between pages (ls=)', () => {
     expect(lapDistanceOf({ ls: '' })).toBeNull();
     expect(lapDistanceOf({ ls: 'x' })).toBeNull();
     expect(lapDistanceOf({ ls: '1200' })).toBe(1200);
+  });
+
+  it('leads from the oil page on semi-slicks to the same place of the car\'s lap on its own tyres, and back', () => {
+    const oil = lapFor(design, hp, CIVIC.vehicle, 'semi');
+    const car = carLapData('civic-type-r-fk8');
+    expect(car.tyre).toBe('street');
+    for (const time of moments(oil)) {
+      const s = distanceAt(oil, time);
+      const target = carLapTarget('civic-type-r-fk8', s)!;
+      const route = parseRoute(formatRoute({ ...target, query: Object.fromEntries(Object.entries(target.query!).map(([k, v]) => [k, v!])) }));
+      expect(route.section).toBe('car');
+      expect(route.path).toEqual(['civic-type-r-fk8']);
+      expect(route.query.m).toBe('lap');
+      const at = lapMomentTime(car.trace, route.query)!;
+      expect(apart(car.trace, distanceAt(car.trace, at), s), `${time} s`).toBeLessThanOrEqual(1);
+      // The car's lap sends that place on to the oil page (its own tyres) and the lap scene.
+      const back = distanceAt(car.trace, at);
+      const hash = formatRoute({ section: 'engines', page: 'sump', path: car.engineId.split('/'), query: { ls: lapDistanceParam(back), t: car.tyre } });
+      const street = lapFor(design, hp, CIVIC.vehicle, 'street');
+      const oilAt = lapMomentTime(street, parseRoute(hash).query)!;
+      expect(apart(street, distanceAt(street, oilAt), s), `${time} s`).toBeLessThanOrEqual(1);
+      const scene = suspensionLapTarget(car.car, back, car.tyre)!;
+      const sceneLap = lapSceneData('civic-type-r-fk8', 'street').transfer.trace;
+      expect(apart(sceneLap, distanceAt(sceneLap, lapMomentTime(sceneLap, { ls: scene.query!.ls! })!), s)).toBeLessThanOrEqual(1);
+    }
+    expect(carLapTarget('chevrolet-camaro-ss-gen6', 100)).toBeNull();
+    expect(carLapTarget('porsche-911-carrera-t-992')!.query).toEqual({ m: 'lap' });
   });
 
   it('offers the suspension only for a car the suspension pages show', () => {
