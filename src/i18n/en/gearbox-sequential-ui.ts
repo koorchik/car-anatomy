@@ -7,10 +7,10 @@ export const GEARBOX_SEQUENTIAL_UI_EN: Dictionary = {
     'The shaft behind the clutch. Its gears are fixed to it and always in mesh with the gears on the countershaft.',
   'Вал із ведучою зірочкою ланцюга. Шестерні на ньому крутяться вільно, доки кулачкове кільце не з’єднає одну з них із валом.':
     'The shaft with the chain\'s front sprocket. Its gears spin freely until a dog ring locks one of them to the shaft.',
-  'Шестерня первинного вала': 'Mainshaft gear',
+  'Шестерня первинного вала': 'Input shaft gear',
   'Шестерня, зроблена разом із валом або посаджена на шліци. У коробках мотоциклів шестерні зазвичай прямозубі: осьової сили немає, а їхній шум під двигуном не чути.':
     'A gear cut on the shaft or fitted on its splines. Motorcycle gearboxes usually have spur gears: there is no axial force, and their noise is lost under the engine.',
-  'Вільна шестерня': 'Free-spinning gear',
+  'Вільна шестерня': 'Loose gear',
   'Крутиться на валу, доки в її вікна не зайдуть кулачки кільця. Без синхронізатора: швидкості вирівнює сам удар кулачків.':
     'It spins on the shaft until the ring\'s dogs drop into its windows. No synchronizer: the dogs\' impact itself matches the speeds.',
   'Кулачкове кільце': 'Dog ring',
