@@ -1,0 +1,178 @@
+// The driver of the free car (suspensions plan, the free car; stage P12a): a speed controller and a path follower.
+//
+// Speed: a PI controller on the speed error with the target's own acceleration fed forward, its output the acceleration
+// asked of the car (FreeCar.setDrive), held within ±ACCEL_LIMIT_G with the integral frozen while it is held.
+//
+// Path: pure pursuit (Coulter, CMU-RI-TR-92-01): from the rear axle, the arc tangent to the heading through the point
+// of the path one look-ahead distance ahead has curvature κ = 2·y_l/ℓ², with y_l that point's offset across the car
+// and ℓ its distance; the kinematic steer for it is atan(L·κ). A car that needs more steer than the kinematic one (any
+// car that understeers) would settle outside the path with pure pursuit alone and weave about it, so an integral of the
+// yaw-rate error u·κ − r adds what the tyres ask for: the car turns at the curvature pure pursuit wants as soon as it
+// can, without first running wide; a slower integral of the cross-track error takes out the offset that a steadily
+// rising demand (the skidpad's) would leave. The steer is held to a largest angle and a largest rate, as a human's
+// hands are.
+//
+// The driver's parameters are part of the scenario (look-ahead time, its least distance, the steer rate, the gains)
+// and are the same for every car it drives. No DOM, nothing allocated per step.
+
+import { G } from './forces.ts';
+
+export interface DriverParams {
+  /** Look-ahead as time at the present speed, s, and its least distance, m. */
+  previewS: number;
+  previewMinM: number;
+  /** Largest road-wheel steer, rad, and its largest rate, rad/s. */
+  maxSteerRad: number;
+  steerRateRad: number;
+  /** Integral gains on the yaw-rate error, rad of steer per rad of yaw, and on the cross-track error, rad per (m·s). */
+  yawIntegral: number;
+  pathIntegral: number;
+  /** Speed controller: proportional gain, 1/s, and integral gain, 1/s². */
+  speedGain: number;
+  speedIntegral: number;
+}
+
+/** The driver of the scenes [our choice, not a measured driver]: 1 s of look-ahead and at least 6 m, 30° of road-wheel
+ *  steer at 25°/s, the yaw rate caught up in about half a second, the speed held within a few tenths of a metre per
+ *  second. */
+export const DEFAULT_DRIVER: DriverParams = Object.freeze({
+  previewS: 1,
+  previewMinM: 6,
+  maxSteerRad: (30 * Math.PI) / 180,
+  steerRateRad: (25 * Math.PI) / 180,
+  yawIntegral: 0.3,
+  pathIntegral: 0.08,
+  speedGain: 1.5,
+  speedIntegral: 0.5,
+});
+
+/** The acceleration the speed controller may ask, as a share of g either way. */
+export const ACCEL_LIMIT_G = 0.6;
+
+export class SpeedController {
+  readonly params: DriverParams;
+  private integral = 0;
+
+  constructor(params: DriverParams = DEFAULT_DRIVER) {
+    this.params = params;
+  }
+
+  reset(): void {
+    this.integral = 0;
+  }
+
+  /** Acceleration to ask, m/s², for target speed `target` (m/s, rising at `targetRate` m/s²) at speed `v`. */
+  accel(target: number, targetRate: number, v: number, dt: number): number {
+    const p = this.params;
+    const e = target - v;
+    const limit = ACCEL_LIMIT_G * G;
+    const raw = targetRate + p.speedGain * e + this.integral;
+    // The integral grows only while the output is free: no wind-up against the limit.
+    if (Math.abs(raw) < limit || Math.sign(e) !== Math.sign(raw)) this.integral += dt * p.speedIntegral * e;
+    return Math.max(-limit, Math.min(limit, targetRate + p.speedGain * e + this.integral));
+  }
+}
+
+/** Where a car stands relative to a path. */
+export interface PathPoint {
+  /** Distance along the path, m, and the signed distance off it, m (positive to the right of the path's direction). */
+  s: number;
+  offset: number;
+}
+
+/** A path on the plane, followed in the direction of growing s. */
+export interface Path {
+  /** The nearest point to (x, y), into `out`. */
+  locate(x: number, y: number, out: PathPoint): PathPoint;
+  /** The point at distance s along the path, into `out` as [x, y]. */
+  point(s: number, out: Float64Array): Float64Array;
+}
+
+/** A circle of radius R about (cx, cy), driven anticlockwise (a left turn) from its point at angle `start`. */
+export class CirclePath implements Path {
+  readonly cx: number;
+  readonly cy: number;
+  readonly radius: number;
+  readonly start: number;
+
+  constructor(cx: number, cy: number, radius: number, start = -Math.PI / 2) {
+    this.cx = cx;
+    this.cy = cy;
+    this.radius = radius;
+    this.start = start;
+  }
+
+  locate(x: number, y: number, out: PathPoint): PathPoint {
+    const dx = x - this.cx;
+    const dy = y - this.cy;
+    let a = Math.atan2(dy, dx) - this.start;
+    a -= 2 * Math.PI * Math.floor(a / (2 * Math.PI));
+    out.s = a * this.radius;
+    // Outside an anticlockwise circle is to the right of its direction.
+    out.offset = Math.sqrt(dx * dx + dy * dy) - this.radius;
+    return out;
+  }
+
+  point(s: number, out: Float64Array): Float64Array {
+    const a = this.start + s / this.radius;
+    out[0] = this.cx + this.radius * Math.cos(a);
+    out[1] = this.cy + this.radius * Math.sin(a);
+    return out;
+  }
+}
+
+/** Pure pursuit with an integral of the cross-track error, a steer limit and a steer rate limit. */
+export class PathFollower {
+  readonly params: DriverParams;
+  readonly wheelbaseM: number;
+  /** Distance from the centre of mass back to the rear axle, m: pure pursuit steers the rear axle along the path. */
+  readonly rearM: number;
+  /** The road-wheel steer it holds, rad. */
+  steer = 0;
+  /** The last cross-track error, m (positive: right of the path). */
+  offset = 0;
+  private integral = 0;
+  private readonly at: PathPoint = { s: 0, offset: 0 };
+  private readonly p = new Float64Array(2);
+
+  constructor(wheelbaseM: number, rearM: number, params: DriverParams = DEFAULT_DRIVER) {
+    this.params = params;
+    this.wheelbaseM = wheelbaseM;
+    this.rearM = rearM;
+  }
+
+  /** Starts holding `steer` with nothing integrated. */
+  reset(steer = 0): void {
+    this.steer = steer;
+    this.integral = 0;
+    this.offset = 0;
+  }
+
+  /** The steer for a car at (x, y) heading `yaw` at speed `u` turning at `yawRate`, after `dt` seconds of steering
+   *  toward it. */
+  update(path: Path, x: number, y: number, yaw: number, u: number, yawRate: number, dt: number): number {
+    const p = this.params;
+    const cy = Math.cos(yaw);
+    const sy = Math.sin(yaw);
+    const rx = x - this.rearM * cy;
+    const ry = y - this.rearM * sy;
+    path.locate(rx, ry, this.at);
+    this.offset = this.at.offset;
+    const ahead = Math.max(p.previewMinM, p.previewS * Math.abs(u));
+    path.point(this.at.s + ahead, this.p);
+    const dx = this.p[0]! - rx;
+    const dy = this.p[1]! - ry;
+    const lateral = -sy * dx + cy * dy;
+    const l2 = dx * dx + dy * dy;
+    const curvature = (2 * lateral) / Math.max(l2, 1e-6);
+    const kinematic = Math.atan(this.wheelbaseM * curvature);
+    // Turning slower than the curvature asks, steer more; the integral stops growing while the steer is held at its
+    // limit.
+    const want = kinematic + this.integral;
+    if (Math.abs(want) < p.maxSteerRad) this.integral += dt * (p.yawIntegral * (u * curvature - yawRate) + p.pathIntegral * this.offset);
+    const target = Math.max(-p.maxSteerRad, Math.min(p.maxSteerRad, kinematic + this.integral));
+    const step = p.steerRateRad * dt;
+    this.steer += Math.max(-step, Math.min(step, target - this.steer));
+    return this.steer;
+  }
+}

@@ -17,8 +17,8 @@ import { NHTSA_CARS } from '../vehicle/body-estimate.ts';
 import { catalogueChassis } from './catalogue.ts';
 import { resolveChassis } from './constraints.ts';
 import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
-import { axleOf, designOf, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
-import { TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
+import { axleOf, designOf, isSolid, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
+import { designCorner, TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
 
 /** A bar as the scene offers it: none, the car's own, a thick one (THICK_BAR_MM), or a diameter in mm. */
 export type BarChoice = 'none' | 'factory' | 'thick' | number;
@@ -45,6 +45,49 @@ export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
 
 /** The design the scene turns for a page and car, before its bars change. */
 export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): ChassisDesign => (car ? car.design : rollBaseDesign(page));
+
+/** How each end of a design can be drawn: as an independent corner, as a solid axle (stage P6b), or not at all (a
+ *  beam on a transverse leaf, as the Tatra 11's front). */
+type EndDrawing = 'corner' | 'solid' | 'none';
+
+function endDrawing(design: ChassisDesign, end: AxleEnd): EndDrawing {
+  if (isSolid(axleOf(design, end).layout)) return 'solid';
+  try {
+    designCorner(design, end);
+    return 'corner';
+  } catch {
+    return 'none';
+  }
+}
+
+/**
+ * Whether a whole-chassis 3D draws both axles of a design. The roll scene's model (roll-model.ts) takes independent
+ * corners and solid axles (`solid`); the handling scene's free car takes independent corners only. A beam (the Tatra
+ * 11's front) has no model in either yet.
+ */
+export function drawsBothAxles(design: ChassisDesign, solid = false): boolean {
+  let ends = DRAWS.get(design);
+  if (ends === undefined) {
+    ends = [endDrawing(design, 'F'), endDrawing(design, 'R')];
+    DRAWS.set(design, ends);
+  }
+  return ends.every((e) => e === 'corner' || (solid && e === 'solid'));
+}
+
+/** How the ends draw, by design (the page cars' designs are frozen objects; building their corners takes a few ms). */
+const DRAWS = new WeakMap<ChassisDesign, readonly EndDrawing[]>();
+
+/** The car a whole-chassis scene shows for a page and car: the car itself when the 3D draws it (solid axles too, with
+ *  `solid`), otherwise `typical` in its place (and `substituted` names the car left out, for the caption). */
+export function sceneCarOf(
+  page: SuspensionPage,
+  car: PageCar | null,
+  typical: ChassisDesign = rollBaseDesign(page),
+  solid = false,
+): { design: ChassisDesign; car: PageCar | null; substituted: PageCar | null } {
+  if (car && drawsBothAxles(car.design, solid)) return { design: car.design, car, substituted: null };
+  return { design: typical, car: null, substituted: car };
+}
 
 /** The diameter a choice gives on one end of a design, mm (0: none). */
 export function barMmOf(design: ChassisDesign, end: AxleEnd, choice: BarChoice): number {

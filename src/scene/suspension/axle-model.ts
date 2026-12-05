@@ -276,6 +276,9 @@ export class IndependentAxleModel implements AxleModel {
     const pivots: Vec3[] = [];
     for (const w of link.wishbones) if (w.ball[2] < wheelZ) pivots.push(w.front, w.rear);
     for (const r of link.rods) if (!r.steer && r.body[2] < wheelZ) pivots.push(r.body);
+    // A single-axis arm (pivot-links.ts) may have no inner point under the wheel centre: the subframe then carries the
+    // arm's own bushes, as the semi-trailing cars' crossmember does (with none, the rail's ends came out NaN).
+    if (pivots.length === 0) for (const w of link.wishbones) pivots.push(w.front, w.rear);
     const xs = pivots.map((p) => p[0]);
     const x0 = Math.min(...xs) - 0.08;
     const x1 = Math.max(...xs) + 0.08;

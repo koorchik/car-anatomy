@@ -31,7 +31,7 @@ import { brakeInboardAt, designCorner, solidSpec, TYPICAL_RWD, type SuspensionPa
 import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import type { RollAxle, RollSolidAxle } from '../../scene/suspension/roll-model.ts';
 import {
-  BAR_RANGE_MM, barMmOf, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollDesignOf, rollSpec, withBars, type BarChoice,
+  BAR_RANGE_MM, barMmOf, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice,
   type InertiaSource,
 } from '../../suspension-designer/roll-cars.ts';
 import { pageName, type PageChoice } from './pages.ts';
@@ -61,7 +61,7 @@ const REFERENCES: ReadonlyArray<{ id: 'macpherson' | 'double-wishbone'; design: 
  * Whether the axle's 3D has a place for the bar's link (axle-model.ts, barLayout): a strut, a link the spring sits on
  * or that does not steer, or a wishbone. An axle with none of them turns with its bar in the numbers only.
  */
-function barSeat(corner: ReturnType<typeof resolveCorner>): boolean {
+export function barSeat(corner: ReturnType<typeof resolveCorner>): boolean {
   const spec = corner.axle.spec;
   const link = spec.linkage;
   if (link.strut || link.wishbones.length > 0) return true;
@@ -350,9 +350,12 @@ export class RollScene {
   /** Rebuilds what the choice, the bars, the lowering or the view changed. */
   private apply(): void {
     this.dirty = false;
-    const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
+    const picked = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
+    // A car whose axle the 3D cannot draw yet (a beam) gives way to the page's typical car; a solid axle it draws.
+    const shown = sceneCarOf(picked.page, picked.car, undefined, true);
+    const choice: PageChoice = { ...picked, car: shown.car };
     const carId = choice.car ? choice.car.link.car : null;
-    const base = rollDesignOf(choice.page, choice.car);
+    const base = shown.design;
     const design = withBars(base, this.bars[0], this.bars[1]);
     let built: Built;
     try {
@@ -389,7 +392,10 @@ export class RollScene {
       this.$(`susp-bar-${end}-value`).textContent = mm > 0 ? t('{value} мм', { value: fmt(mm, 0) }) : t('немає');
     }
     this.$('susp-roll-lower').setAttribute('aria-pressed', String(this.lowered));
-    this.$('susp-roll-car').textContent = this.carLine(choice, built);
+    const left = shown.substituted
+      ? `${t('{car} має міст або балку, яких ця сцена ще не малює, тож тут типове авто.', { car: shown.substituted.link.name })} `
+      : '';
+    this.$('susp-roll-car').textContent = left + this.carLine(choice, built);
     const changed = fBar !== axleOf(base, 'F').barMm || rBar !== axleOf(base, 'R').barMm || this.lowered;
     this.$('susp-roll-understeer').textContent = Number.isFinite(built.understeer)
       ? understeerCaption({ now: built.understeer, factory: factory.understeer, share: built.share, factoryShare: factory.share, changed })
