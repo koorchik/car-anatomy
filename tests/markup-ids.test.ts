@@ -1,10 +1,12 @@
-// A page's markup gives each id once. Pages find their elements by id (`this.$('…')`, getElementById), which returns the
-// first one, so a second element with the same id is never reached: the lap scene's link to the car lap once shared its
-// id with the scene's car list, and the link stayed hidden while the list was shown and hidden in its place. The test
-// reads every module's literal `id="…"` and wants each once per module; two pages that are never shown together may
-// reuse ids across modules.
+// A page's markup gives each id once. Pages find their elements by id (`this.$('…')`, getElementById, querySelector),
+// which returns the first one, so a second element with the same id is never reached: the lap scene's link to the car
+// lap once shared its id with the scene's car list, and the link stayed hidden while the list was shown and hidden in
+// its place; the gearbox drive panel's SMG block once shared its id with the dash's ignition column, and only the order
+// of the two in the page kept the ignition from being hidden. The test reads every module's literal `id="…"` and wants
+// each once per folder, since a folder's modules build one page together; pages in different folders are never shown
+// together and may reuse ids.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const files = (dir: string): string[] =>
@@ -14,13 +16,15 @@ const files = (dir: string): string[] =>
   });
 
 describe('markup ids', () => {
-  it('no module gives one id to two elements', () => {
+  it('no folder gives one id to two elements', () => {
+    const seen = new Map<string, string>();
     const repeated: string[] = [];
     for (const file of files('src')) {
-      const seen = new Set<string>();
       for (const m of readFileSync(file, 'utf8').matchAll(/\bid="([A-Za-z][\w-]*)"/g)) {
-        if (seen.has(m[1]!)) repeated.push(`${file}: ${m[1]}`);
-        seen.add(m[1]!);
+        const key = `${dirname(file)} #${m[1]!}`;
+        const first = seen.get(key);
+        if (first) repeated.push(`${m[1]}: ${first} and ${file}`);
+        else seen.set(key, file);
       }
     }
     expect(repeated).toEqual([]);
