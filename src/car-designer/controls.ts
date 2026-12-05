@@ -22,6 +22,7 @@ import { DEFAULT_GEARBOX_DESIGN } from '../gearbox-designer/design.ts';
 import { designFromRecord } from '../gearbox-designer/presets.ts';
 import { donorById, FINAL_DRIVE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
 import { drivenTyreSize, engineDesignOf, gearboxChoices, resolveBuild } from './resolve.ts';
+import { patchBuild } from './store.ts';
 
 export type ControlGroup = 'car' | 'engine' | 'gearbox' | 'suspension' | 'tyres';
 
@@ -60,20 +61,11 @@ export type BuildControl = ChoiceControl | NumberControl;
 
 /**
  * One change to a build, with what it takes along: another donor brings its own tyres and final drive, another engine
- * its own sump, another gearbox its own final drive and differential. The result is resolved.
+ * its own sump, another gearbox its own final drive and differential (patchBuild, shared with the designers'
+ * "Put in the car"). The result is resolved.
  */
 export function editBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
-  const out: CarBuild = { ...b, ...patch };
-  if (patch.donor !== undefined && patch.donor !== b.donor) {
-    if (!('tyre' in patch)) out.tyre = null;
-    if (!('finalDrive' in patch)) out.finalDrive = null;
-  }
-  if (patch.engine !== undefined && JSON.stringify(patch.engine) !== JSON.stringify(b.engine) && !('lubrication' in patch)) out.lubrication = null;
-  if (patch.gearbox !== undefined && JSON.stringify(patch.gearbox) !== JSON.stringify(b.gearbox)) {
-    if (!('finalDrive' in patch)) out.finalDrive = null;
-    if (!('differential' in patch)) out.differential = null;
-  }
-  return resolveBuild(out);
+  return resolveBuild(patchBuild(b, patch));
 }
 
 const designs = new Map<string, GearboxDesign>();

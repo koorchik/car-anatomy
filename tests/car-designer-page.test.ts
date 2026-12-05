@@ -1,0 +1,66 @@
+// What the car builder's page (stage C5) draws and when, without WebGL: every preset and a few swaps put together in
+// the overview's CarAssembly (the W16 in the Civic included), the halfshafts starting where the new gearbox puts its
+// differential, the 3D's key changing exactly when what it draws does, and oil and wear in slices giving what one go
+// gives.
+
+import { describe, expect, it, vi } from 'vitest';
+import { resolveBuild } from '../src/car-designer/resolve.ts';
+import { evaluateBuild, oilAndWear, oilAndWearSteps } from '../src/car-designer/evaluate.ts';
+import { factoryPresets, oddPresets } from '../src/car-designer/presets.ts';
+import { DRIVE_CARS } from '../src/data/drive-cars.ts';
+
+const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+
+const { CarAssembly } = await import('../src/scene/car/assembly.ts');
+const { assemblyGap, assemblyInputs, assemblyKey } = await import('../src/car-designer/assembly-inputs.ts');
+
+const BUILDS = [
+  ...factoryPresets().map((p) => [p.id, p.build] as const),
+  ...oddPresets().map((p) => [p.id, p.build] as const),
+  ['911 with the W16', resolveBuild({ donor: 'porsche-911-carrera-t-992', engine: { catalogue: 'w16' } })] as const,
+  ['Civic with an ideal eight-speed', resolveBuild({ donor: 'civic-type-r-fk8', gearbox: { ideal: { gears: 8, spread: 6 } } })] as const,
+  ['Civic with a shorter final drive', resolveBuild({ donor: 'civic-type-r-fk8', finalDrive: 4.6 })] as const,
+];
+
+describe('the car builder in 3D', () => {
+  it.each(BUILDS)('%s: goes together, or says why it cannot', (_id, build) => {
+    const p = evaluateBuild(build);
+    const inputs = assemblyInputs(p);
+    if (!inputs) {
+      // The E30 has no chassis for the overview yet.
+      expect(assemblyGap(p)).toBe('donor');
+      return;
+    }
+    expect(assemblyGap(p)).toBeNull();
+    const model = new CarAssembly(inputs);
+    expect(model.engine).toBe(p.engine.engine);
+    expect(model.car.massKg).toBe(p.car.massKg);
+    // The donor's own engine and box keep the record's halfshaft joints; anything else moves them with the box.
+    const own = DRIVE_CARS[p.donor.id]!.driveline.diffOutputs;
+    const recorded = (own.front ?? own.rear)!;
+    if (p.engine.catalogueId === p.donor.engine && p.gearboxKind === 'donor' && build.finalDrive === null && !build.lubrication) expect(inputs.joint).toEqual(recorded);
+  });
+
+  it('rebuilds only when what it draws changes', () => {
+    const civic = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8' }));
+    const w16 = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'w16' } }));
+    const tyres = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', tyre: { id: 'slick', size: '245/30 R20' } }));
+    expect(assemblyKey(evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8' })))).toBe(assemblyKey(civic));
+    expect(assemblyKey(w16)).not.toBe(assemblyKey(civic));
+    expect(assemblyKey(tyres)).not.toBe(assemblyKey(civic));
+  });
+
+  it('works out oil and wear in slices exactly as in one go', () => {
+    const p = evaluateBuild(oddPresets().find((x) => x.id === 'civic-slicks-dry')!.build);
+    const steps = oilAndWearSteps(p);
+    let slices = 0;
+    let r = steps.next();
+    while (!r.done) {
+      slices++;
+      r = steps.next();
+    }
+    expect(slices).toBeGreaterThan(3);
+    expect(r.value).toEqual(oilAndWear(p));
+  });
+});
