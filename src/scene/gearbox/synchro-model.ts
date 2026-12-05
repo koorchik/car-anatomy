@@ -51,6 +51,8 @@ const CUT = (110 * Math.PI) / 180;
 export const SYNCHRO_HOME: [number, number, number] = [-0.8, 0.6, -0.55];
 const CUT_AT = Math.atan2(SYNCHRO_HOME[1], SYNCHRO_HOME[0]);
 const GEAR_TEETH = 41;
+/** The Δω arrow's arc length goes in steps of this many radians. */
+const ARC_STEP = 0.05;
 const GEAR_W = 12;
 const HOT = new THREE.Color('#ff7a2a');
 const CRUNCH = new THREE.Color('#ff3b30');
@@ -125,7 +127,8 @@ export class SynchroModel extends GearboxSceneBase {
   private readonly forceMaterial: THREE.MeshBasicMaterial;
   /** The chamfers' roof height over the travel: how far the sleeve rides back over a dog tooth's roof. */
   readonly roofShare: number;
-  private arcLength = -1;
+  /** The Δω arc in steps of ARC_STEP rad, built once each as the slip passes them: no geometry per frame. */
+  private readonly arcs = new Map<number, THREE.TorusGeometry>();
 
   constructor(def: SynchroDef) {
     super();
@@ -291,6 +294,10 @@ export class SynchroModel extends GearboxSceneBase {
   dispose(): void {
     this.arrowMaterial.dispose();
     this.forceMaterial.dispose();
+    // The arc on the arrow goes with the group; the cached ones not on it now go here.
+    const shown = (this.slipArrow.getObjectByName('arc') as THREE.Mesh).geometry;
+    for (const g of this.arcs.values()) if (g !== shown) g.dispose();
+    this.arcs.clear();
     super.dispose();
   }
 
@@ -332,20 +339,25 @@ export class SynchroModel extends GearboxSceneBase {
 
     // Δω arrow: an arc over the gear as long as the slip, pointing the way the gear turns past the hub.
     const s = Math.max(-1, Math.min(1, f.slip));
-    const len = Math.abs(s) * 2.2;
-    this.slipArrow.visible = len > 0.03;
+    const steps = Math.round((Math.abs(s) * 2.2) / ARC_STEP);
+    const len = steps * ARC_STEP;
+    this.slipArrow.visible = steps > 0;
     if (this.slipArrow.visible) {
       const r = (this.slipArrow.userData.r as number) * MM;
       const arc = this.slipArrow.getObjectByName('arc') as THREE.Mesh;
       const head = this.slipArrow.getObjectByName('head') as THREE.Mesh;
       const top = Math.PI / 2;
-      // The torus arc runs from 0 to its arc angle; rebuilt only when its length has changed visibly.
+      // The torus arc runs from 0 to its arc angle.
       const start = s > 0 ? top - len / 2 : top + len / 2;
-      if (Math.abs(len - this.arcLength) > 0.02) {
-        this.arcLength = len;
-        arc.geometry.dispose();
-        arc.geometry = new THREE.TorusGeometry(r, 1.4 * MM, 8, 32, len);
+      let geometry = this.arcs.get(steps);
+      if (!geometry) {
+        geometry = new THREE.TorusGeometry(r, 1.4 * MM, 8, 32, len);
+        geometry.userData.cached = true;
+        this.arcs.set(steps, geometry);
       }
+      // The arc the arrow was built with is not in the cache: it goes once the first cached one takes its place.
+      if (arc.geometry !== geometry && arc.geometry.userData.cached !== true) arc.geometry.dispose();
+      arc.geometry = geometry;
       arc.rotation.z = s > 0 ? start : start - len;
       const end = s > 0 ? start + len : start - len;
       head.position.set(Math.cos(end) * r, Math.sin(end) * r, 0);
