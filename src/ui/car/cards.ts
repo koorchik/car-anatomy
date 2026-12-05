@@ -317,6 +317,8 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     FUEL[systems.fuelSystem] ? [[t('Подача палива'), FUEL[systems.fuelSystem]!()]] : [],
   );
   const d = car.dimensions;
+  // A figure the record lists as unverified (the 911's ground clearance) is our estimate, and the card says so.
+  const fig = (paths: string[], value: string): string => (paths.some((p) => car.unverified.includes(p)) ? estimate(value) : value);
   const body = card(
     'body',
     null,
@@ -325,10 +327,10 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       : t('Оболонка за розмірами справжнього авто. Кришку двигуна ззаду побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.'),
     d
       ? [
-          [t('Довжина, ширина, висота'), t('{l} × {w} × {h} мм', { l: num(d.lengthM * 1000), w: num(d.widthM * 1000), h: num(d.heightM * 1000) })],
-          [t('Колісна база'), t('{mm} мм', { mm: num(car.body.wheelbaseM * 1000) })],
-          [t('Колія спереду, ззаду'), t('{front} мм, {rear} мм', { front: num(car.body.trackFrontM * 1000), rear: num(car.body.trackRearM * 1000) })],
-          [t('Дорожній просвіт'), t('{mm} мм', { mm: num(d.groundClearanceM * 1000) })],
+          [t('Довжина, ширина, висота'), fig(['dimensions.lengthM', 'dimensions.widthM', 'dimensions.heightM'], t('{l} × {w} × {h} мм', { l: num(d.lengthM * 1000), w: num(d.widthM * 1000), h: num(d.heightM * 1000) }))],
+          [t('Колісна база'), fig(['body.wheelbaseM'], t('{mm} мм', { mm: num(car.body.wheelbaseM * 1000) }))],
+          [t('Колія спереду, ззаду'), fig(['body.trackFrontM', 'body.trackRearM'], t('{front} мм, {rear} мм', { front: num(car.body.trackFrontM * 1000), rear: num(car.body.trackRearM * 1000) }))],
+          [t('Дорожній просвіт'), fig(['dimensions.groundClearanceM'], t('{mm} мм', { mm: num(d.groundClearanceM * 1000) }))],
         ]
       : [],
   );
