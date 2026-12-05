@@ -15,6 +15,9 @@
 //
 // Clicks. Each system's root carries userData.system (Stage.pick reads it), and in the overview every part answers
 // with its system's card (SYSTEM_CARDS), so a click names the system.
+//
+// Detail (stage C1c, detail.ts). In the overview the gearbox and the axles leave out their small inner parts, and only
+// big bodies cast shadows; a model comes back whole while a system with parts in it is in focus.
 
 import * as THREE from 'three';
 import { carById } from '../../data/cars.ts';
@@ -46,6 +49,7 @@ import type { LayerPlan } from '../systems/route.ts';
 import { FuelTankModel, IntercoolerModel, RadiatorModel, type HoseEnd } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
+import { CarDetail, drawn } from './detail.ts';
 import { EXHAUST, ExhaustModel, exhaustRoute } from './exhaust.ts';
 import { HighlightOverlay } from './highlight-overlay.ts';
 import { SYSTEM_CARDS, type CarSystem } from './parts.ts';
@@ -188,6 +192,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
   private readonly systemParts = new Map<CarSystem, SystemPart[]>();
   /** The models each system has parts in: these stay whole while it is in focus, the others fade. */
   private readonly systemModels = new Map<CarSystem, Set<SceneModel<unknown>>>();
+  /** What each model leaves out in the overview, and which bodies cast shadows. */
+  readonly detail = new CarDetail(this.group);
 
   constructor(inputs: CarInputs) {
     const { car, engine, gearbox, chassis, joint } = inputs;
@@ -198,7 +204,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
     // ---- Engine and gearbox, in the engine's kinematics frame ----
     this.engineModel = new PistonEngineModel(engine);
     const stubs = transaxleStubs(car, engine, gearbox.spec, joint);
-    this.gearboxModel = new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs });
+    // The gearbox is a hand's width across in a car several metres long: its teeth are cut at the low detail.
+    this.gearboxModel = new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs, quality: 'low' });
     const toMetres = new THREE.Matrix4().makeScale(0.1, 0.1, 0.1);
     const mount = new THREE.Matrix4().fromArray(mountMatrix(car.mount, packaging, crankFrontZMm(engine) / 1000));
     this.powertrain.matrixAutoUpdate = false;
@@ -256,7 +263,11 @@ export class CarAssembly implements SceneModel<CarFrame> {
     if (this.radiator) add('cooling', this.radiator, this.radiator.group, CAR_BANDS.ancillary);
     if (this.intercooler) add('air', this.intercooler, this.intercooler.group, CAR_BANDS.ancillary);
     if (this.fuelTank) add('fuel', this.fuelTank, this.fuelTank.group, CAR_BANDS.ancillary);
-    for (const { system, model } of this.models) this.classify(system, model, this.systems[system]!);
+    for (const { system, model } of this.models) {
+      this.classify(system, model, this.systems[system]!);
+      this.detail.add(model, this.systems[system]!);
+    }
+    this.detail.set(new Set());
     for (const [key, system] of this.partSystems) this.parts[key] ??= SYSTEM_CARDS[system];
     this.setView('xray');
     this.update(carFrame());
@@ -298,6 +309,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.gearboxModel.setView(view);
     this.chassisModel.setView(view);
     for (const m of [this.exhaust, this.radiator, this.intercooler, this.fuelTank]) m?.setView(view);
+    // The models cast shadows by their views; only the big bodies keep theirs.
+    this.detail.limitShadows();
     // Views swap materials, so a highlight and a focus are laid on again.
     this.highlightSystem(this.highlighted);
     this.focusSystem(this.focused);
@@ -361,8 +374,9 @@ export class CarAssembly implements SceneModel<CarFrame> {
       for (const { system: s, model } of this.models) if (s === system) model.setHighlight?.(true);
       return;
     }
-    const parts = this.systemParts.get(system);
-    if (parts) this.overlay = new HighlightOverlay(parts, TINT[system] ?? HIGHLIGHT.suspension);
+    // A part its model leaves out at this detail is not tinted either: the tint would draw it alone.
+    const parts = this.systemParts.get(system)?.filter((p) => p.mesh.layers.isEnabled(0));
+    if (parts?.length) this.overlay = new HighlightOverlay(parts, TINT[system] ?? HIGHLIGHT.suspension);
   }
 
   /** The system tinted now. */
@@ -370,11 +384,15 @@ export class CarAssembly implements SceneModel<CarFrame> {
     return this.highlighted;
   }
 
-  /** Puts one system in focus: the models it has no part in fade to a ghost. Null brings the whole car back. */
+  /**
+   * Puts one system in focus: the models it has no part in fade to a ghost, the ones it has parts in come at full
+   * detail. Null brings the whole car back, at the overview's detail.
+   */
   focusSystem(system: CarSystem | null): void {
     this.focused = system;
     const keep = system ? (this.systemModels.get(system) ?? new Set()) : null;
     for (const { model } of this.models) model.setGhost?.(keep && !keep.has(model) ? GHOST_ALPHA : 1);
+    this.detail.set(keep ?? new Set());
   }
 
   /** The system in focus now. */
@@ -389,16 +407,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
   systemBox(system: CarSystem): THREE.Box3 {
     this.group.updateMatrixWorld(true);
     const box = new THREE.Box3();
-    const shown = (o: THREE.Object3D): boolean => {
-      for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false;
-      return true;
-    };
     const parts = this.systemParts.get(system) ?? [];
     const one = new THREE.Box3();
     const matrix = new THREE.Matrix4();
     const add = (visibleOnly: boolean): void => {
       for (const { mesh, instances } of parts) {
-        if (visibleOnly && !shown(mesh)) continue;
+        if (visibleOnly && !drawn(mesh)) continue;
         const geometry = mesh.geometry;
         geometry.boundingBox ?? geometry.computeBoundingBox();
         if (instances) {

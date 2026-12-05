@@ -4,6 +4,10 @@
 // pointer, the focus with its card (`?focus=<system>`), and the way into the system's section with this car (`car=`).
 // The menu item comes with stage C1c. There is no sound here yet ("On the lift" brings it), so the engine is quiet.
 //
+// Budget (the whole-car plan, performance budget). The models leave out their small inner parts until a system of
+// theirs is in focus (scene/car/detail.ts), and on a phone the floor has no shadow, so the car stays within the draw
+// calls the plan allows.
+//
 // Focus. A click on a system (or its chip) brings the camera to it in 0.8 s, the models it has no part in fade to a
 // ghost (setGhost), and its card shows its figures. The address takes `?focus=` in place, without a history entry,
 // so Back from the section it leads to comes back to the system in focus. In focus a click on a part of that system
@@ -271,6 +275,8 @@ export class CarSection implements Section {
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), FIT.wide),
       // The car turns slowly on show, as an engine does.
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), true),
+      // No floor shadow on a phone: the shadow pass would draw every big body a second time.
+      this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     ];
     if (panelToggle) this.borrowed.push(this.borrow(() => panelToggle.textContent ?? '', (v) => (panelToggle.textContent = v), t('Про це авто')));
     if (panel) {
@@ -480,6 +486,7 @@ export class CarSection implements Section {
 
   layout(viewport: Viewport): PanelSizes {
     this.small = viewport.small;
+    if (this.shown) this.ctx.stage.setShadows(!viewport.small);
     // A long car seen from three quarters reaches past a phone's narrow sides at the engines' fit.
     if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : viewport.small ? FIT.phone : FIT.wide;
     // The card of the system in focus: at the top of the right panel on a wide screen, at the bottom of the stage on a
