@@ -94,6 +94,9 @@ export class GearboxPages implements Section {
     if (this.current?.key !== key) {
       if (this.current && !this.away) this.current.page.leave(route);
       this.current = null;
+      // What the page that left set for the whole section goes before the next page mounts: a page mounting sets its
+      // own (a page mounted for the first time after another one would lose its title and panel tabs otherwise).
+      this.clearShared();
       let page = this.pages.get(key);
       const ready = this.unmounted.get(key);
       if (!page && ready) {
@@ -104,7 +107,6 @@ export class GearboxPages implements Section {
       if (!page && key !== 'manual') {
         // The page's chunk first; the page shown meanwhile has left and its elements are hidden.
         this.show(key);
-        this.clearShared();
         this.away = false;
         // No page's keys meanwhile; the shell's (T, ← →) still work.
         this.ctx.keys.use([]);
@@ -114,13 +116,10 @@ export class GearboxPages implements Section {
             (loaded) => {
               this.loading.delete(key);
               const wanted = this.wanted;
-              if (wanted && !this.away && this.keyOf(wanted.route) === key) {
-                this.mountPage(key, loaded);
-                this.enter(wanted.route, wanted.from);
-              } else {
-                // Another address came meanwhile: the page mounts when its own is opened again.
-                this.unmounted.set(key, loaded);
-              }
+              // Mounted by enter(), after what the shell keeps for the section is cleared; when another address came
+              // meanwhile, once its own is opened again.
+              this.unmounted.set(key, loaded);
+              if (wanted && !this.away && this.keyOf(wanted.route) === key) this.enter(wanted.route, wanted.from);
             },
             (error: unknown) => {
               // A failed download may work on the next visit to the address.
@@ -138,7 +137,6 @@ export class GearboxPages implements Section {
       this.current = { key, page };
       // The page enters as if it were shown for the first time since it left.
       fromForPage = null;
-      if (from !== null) this.clearShared();
     }
     const switched = fromForPage === null && from !== null;
     this.away = false;

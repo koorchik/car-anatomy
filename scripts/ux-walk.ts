@@ -56,6 +56,8 @@ const SCREENS: Screen[] = [
   { id: 'gbx-designer', hash: '#/gearboxes/designer', kind: 'designer' },
   // The gearbox section keeps its pages mounted together: these once showed the page before's name and article.
   { id: 'gbx-automatic-then-awd', after: '#/gearboxes/automatic', hash: '#/gearboxes/awd', kind: 'catalogue', own: { h1: 'Повний привід', article: 'Subaru' } },
+  // A page on the shared frame mounted for the first time after another page once came without its title and tabs.
+  { id: 'gbx-automatic-then-manual', after: '#/gearboxes/automatic', hash: '#/gearboxes/manual-rwd', kind: 'catalogue', own: { h1: 'Механічна коробка з проміжним валом', article: 'Getrag' } },
   { id: 'gbx-differential-then-dct', after: '#/gearboxes/differential', hash: '#/gearboxes/dct', kind: 'catalogue', own: { h1: 'Коробка з двома зчепленнями', article: 'PDK' } },
   { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
   { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },
