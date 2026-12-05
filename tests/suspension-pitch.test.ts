@@ -13,7 +13,7 @@ import {
 } from '../src/suspension/pitch.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { hasPropshaft, ownInboardRear, pitchCamaro, withRearBrakes } from '../src/suspension-designer/pitch-cars.ts';
-import { rollBaseDesign, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
+import { rollBaseDesign, rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { antiCaption, shaftCaption } from '../src/ui/suspensions/pitch-text.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
 import { sceneAxles } from '../src/ui/suspensions/roll-scene.ts';
@@ -152,6 +152,26 @@ describe('the pitch scene', () => {
     expect(shaftCaption(steadyPitch(camaro, -0.4 * G)!)).toBe('');
     expect(antiCaption({ pct: 50, pitch: 0.02, pitchNone: 0.03, transferN: 3000, transferNoneN: 3010 })).toContain('50');
   });
+
+  it('draws the whole car of every pivot page: their arms sit at the wheel centre’s height, no link below it', () => {
+    // The subframe used to take its rail from the links below the wheel centre, found none on a pivot corner, and
+    // filled its geometry with NaN, which left the stage empty.
+    for (const page of SUSPENSION_PAGES.filter((p) => ['trailing-arm', 'semi-trailing', 'swing-axle'].includes(p.id))) {
+      for (const car of [null, ...page.cars]) {
+        const design = rollDesignOf(page, car);
+        const chassis = rollChassis(rollSpec(design, car?.link.car ?? null));
+        const model = new PitchModel({ chassis, axles: sceneAxles(design) });
+        model.update(steadyPitch(chassis, -0.5 * G)!);
+        let bad = 0;
+        model.group.traverse((o) => {
+          const pos = (o as { geometry?: { attributes?: { position?: { array: ArrayLike<number> } } } }).geometry?.attributes?.position;
+          if (pos && Array.from(pos.array).some((v) => Number.isNaN(v))) bad++;
+        });
+        expect(bad, `${page.id} ${car?.link.car ?? 'typical'}`).toBe(0);
+        model.dispose();
+      }
+    }
+  }, 60000);
 
   it('draws the propshaft’s reaction on the beam of a live axle and on the body beside an independent rear', () => {
     const arcsOf = (model: InstanceType<typeof PitchModel>): number => {

@@ -276,6 +276,11 @@ export class IndependentAxleModel implements AxleModel {
     const pivots: Vec3[] = [];
     for (const w of link.wishbones) if (w.ball[2] < wheelZ) pivots.push(w.front, w.rear);
     for (const r of link.rods) if (!r.steer && r.body[2] < wheelZ) pivots.push(r.body);
+    // A pivot corner (trailing, semi-trailing or swing arm, solve-pivot.ts) is links whose axis sits at the wheel
+    // centre's height, none of them below it: its rail runs along the arm's axis. Without this every bound below is
+    // ±Infinity and the subframe's positions NaN, which empties the stage of the whole-car scenes.
+    if (!pivots.length) for (const w of link.wishbones) pivots.push(w.front, w.rear);
+    if (!pivots.length) pivots.push([0, 0.3, wheelZ - 0.1]);
     const xs = pivots.map((p) => p[0]);
     const x0 = Math.min(...xs) - 0.08;
     const x1 = Math.max(...xs) + 0.08;
