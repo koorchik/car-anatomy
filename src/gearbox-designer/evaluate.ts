@@ -19,8 +19,17 @@
 //   is longer, as the whole model's driver waits for the sleeve to lock;
 // - the clutch: at the launch it passes no more than its kinetic capacity.
 // On a catalogue car both agree with the whole model within 3 % (tests/drivetrain-vehicle 7).
+//
+// The shift by type (gearbox plan, the designer's model; stage K10b):
+// - layshaft and transaxle: the driver's foot lifts and comes back over RUN.torqueRampS, the clutch stays open for the
+//   longer of RUN.shiftS and the synchroniser's time;
+// - dual-clutch: the next gear waits pre-selected on the other shaft and the clutches swap, so the drive is never broken:
+//   the force falls from i_old·T_e to i_new·T_e at once (the torque phase of research §8), and the synchroniser's time
+//   is the pre-selection's, which the run never waits for;
+// - dog box: a flat shift with the ignition cut, DOG_SHIFT_S without drive and no foot to lift (dog-layout.ts).
 
 import { DISC_HUB } from '../drivetrain/elements.ts';
+import { dctSpeedRatio } from '../drivetrain/layouts/dct.ts';
 import { speedRatio } from '../drivetrain/layouts/transaxle.ts';
 import { RUN } from '../drivetrain/runs.ts';
 import type { Gearbox, StateInfo } from '../drivetrain/topology.ts';
@@ -30,12 +39,13 @@ import { roadLoadN } from '../vehicle/road-load.ts';
 import { longitudinalPeakN, mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { clutchFigures, type ClutchFigures } from './clutch.ts';
-import type { GearboxDesign } from './design.ts';
+import { axleOutside, type GearboxDesign } from './design.ts';
+import { DOG_SHIFT_S, dogFigures, type DogFigures } from './dog-layout.ts';
 import { gearboxMass, type MassFigures } from './mass.ts';
 import { gearTones, type GearTones } from './mesh-sound.ts';
 import { gearboxStrength, type GearStrength } from './strength.ts';
 import { shiftTime, synchroFigures, type SynchroFigures } from './synchro.ts';
-import { designBuild, type DesignTeeth } from './to-spec.ts';
+import { designBuild, type DesignLayout, type DesignTeeth } from './to-spec.ts';
 import type { PickedPair } from './teeth.ts';
 import { clutchKineticNm, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
 
@@ -72,9 +82,12 @@ export interface ShiftFigures {
   rpmAfter: number;
   /** The engine lands at or above the bottom of its power band. */
   inBand: boolean;
-  /** The new gear's synchroniser matching the speeds, s (synchro-math.ts). */
+  /** The new gear's synchroniser matching the speeds, s (synchro-math.ts): a dual-clutch box's pre-selection; 0 for dogs. */
   syncS: number;
-  /** How long the drive is broken at the clutch: the driver's RUN.shiftS or the synchroniser, whichever is longer, s. */
+  /**
+   * How long the drive is broken: at the clutch, the driver's RUN.shiftS or the synchroniser, whichever is longer; 0 in
+   * a dual-clutch box; the ignition cut of a dog box, s.
+   */
   pauseS: number;
 }
 
@@ -87,7 +100,8 @@ export interface TractionCurves {
 
 export interface GearboxPerformance {
   gears: GearFigures[];
-  reverse: { ratio: number; overall: number; teeth: number[] };
+  /** Null: a dog box has no reverse. */
+  reverse: { ratio: number; overall: number; teeth: number[] } | null;
   /** Layshaft: the constant-mesh pair's ratio. */
   mainRatio: number | null;
   /** The final drive: a transaxle's from its teeth. */
@@ -119,6 +133,8 @@ export interface GearboxPerformance {
   clutch: ClutchFigures;
   tones: GearTones[];
   mass: MassFigures;
+  /** A dog box's dogs; null for the other types. */
+  dogs: DogFigures | null;
 }
 
 /** A forward gear as the quasi-static model drives it. */
@@ -187,6 +203,7 @@ interface Model {
   v: DesignVehicle;
   box: Gearbox;
   teeth: DesignTeeth;
+  layout: DesignLayout;
   gears: GearModel[];
   states: StateInfo[];
   /** Body mass with the undriven wheels, kg. */
@@ -196,11 +213,18 @@ interface Model {
   omegaLimit: number;
   /** Engine speed of each upshift k → k+1, rad/s (upshiftOmega). */
   shiftOmegas: number[];
-  /** Clutch-open time of each upshift k → k+1, s. */
+  /** Time without drive on each upshift k → k+1, s. */
   pauses: number[];
   syncs: number[];
+  /** The foot's lift before an upshift and its return after it, s; 0 where there is no foot to lift. */
+  liftS: number;
+  rampS: number;
   inputInertia: number;
 }
+
+/** The forward gears' states, first first: a dog box's turn the output backwards, which the axle does not mind. */
+export const forwardStates = (box: Gearbox): StateInfo[] =>
+  box.states.filter((s) => s.kind === 'gear' && /^\d+$/.test(s.name) && s.ratio !== null && s.ratio !== 0).sort((a, b) => Number(a.name) - Number(b.name));
 
 /**
  * Full-load torque at input speed ω, N·m: the map's steady full load with the boost a turbo holds at that speed. The
@@ -268,16 +292,16 @@ export function drivenGripN(v: DesignVehicle, resistN: number): number {
 }
 
 function buildModel(d: GearboxDesign, own?: DesignEngine): Model {
-  const { box, teeth } = designBuild(d);
+  const { box, teeth, layout } = designBuild(d);
   const v = designVehicle(d, own);
   const map = v.map;
-  const states = box.states.filter((s) => s.kind === 'gear' && s.ratio! > 0);
+  const states = forwardStates(box);
   const inertia = box.inertia;
   const r = v.radius;
   const mBody = v.massKg + (2 * v.wheelInertia) / v.otherRadius ** 2;
   const engineSide = map.inertia + v.damper.inertia;
   const gears = states.map((s): GearModel => {
-    const overall = s.ratio! * v.axleRatio;
+    const overall = Math.abs(s.ratio!) * v.axleRatio;
     let box2 = 0;
     s.speeds!.forEach((w, i) => (box2 += inertia[i]! * w * w));
     // Per unit wheel speed: the box and the disc hub at the input's speed, the axle beyond it, the driven wheels.
@@ -303,9 +327,10 @@ function buildModel(d: GearboxDesign, own?: DesignEngine): Model {
     const t = shiftTime(d, box, k + 2, gears[k]!.overall, gears[k + 1]!.overall, omega, inputInertia, v);
     shiftOmegas.push(omega);
     syncs.push(t);
-    pauses.push(Math.max(RUN.shiftS, t));
+    pauses.push(d.type === 'dct' ? 0 : d.type === 'dog' ? DOG_SHIFT_S : Math.max(RUN.shiftS, t));
   }
-  return { v, box, teeth, gears, states, mBody, omegaLaunch, omegaLimit, shiftOmegas, pauses, syncs, inputInertia };
+  const foot = d.type === 'layshaft' || d.type === 'transaxle' ? RUN.torqueRampS : 0;
+  return { v, box, teeth, layout, gears, states, mBody, omegaLaunch, omegaLimit, shiftOmegas, pauses, syncs, liftS: foot, rampS: foot, inputInertia };
 }
 
 /** Force per unit slip of the driven tyres at rest on the level, N: at road-load forces the slip is linear in the force. */
@@ -361,7 +386,8 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
     } else if (phase === 'shift') {
       a = -resist / gears[g + 1]!.mDown;
     } else {
-      const ramp = phase === 'lift' ? Math.max(0, 1 - (tt - liftT) / RUN.torqueRampS) : Math.min(1, (tt - backT) / RUN.torqueRampS);
+      const ramp =
+        phase === 'lift' ? (m.liftS > 0 ? Math.max(0, 1 - (tt - liftT) / m.liftS) : 0) : m.rampS > 0 ? Math.min(1, (tt - backT) / m.rampS) : 1;
       const engine = forceFrom(m, gear, ramp * fullLoadTorque(map, omegaIn), omegaIn);
       a = Math.min((engine - resist) / gear.mLocked, (ramp * grip - resist) / m.mBody);
       // The limiter cuts the fuel as often as it takes to hold the speed it allows; past the drag the car slows on its own.
@@ -385,7 +411,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
         liftT = t;
       } else phase = 'limit';
     }
-    if (phase === 'lift' && t - liftT >= RUN.torqueRampS - 1e-12) {
+    if (phase === 'lift' && t - liftT >= m.liftS - 1e-12) {
       phase = 'shift';
       shiftT = t;
     }
@@ -397,13 +423,13 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
     const k1 = phase === was && g === gWas ? now : state(t, vel, aPrev);
     // The step: short in the ramps, else sized so that the speed changes by about 0.3 m/s; landing on the next event.
     let dt: number;
-    if (phase === 'lift') dt = Math.min(0.015, liftT + RUN.torqueRampS - t);
+    if (phase === 'lift') dt = Math.min(0.015, liftT + m.liftS - t);
     else if (phase === 'shift') dt = Math.min(0.05, shiftT + m.pauses[g]! - t);
     else {
       // A car that has nearly stopped gaining speed takes long steps: nothing happens there but the slow approach.
       dt = Math.min(0.25, 0.3 / Math.max(Math.abs(k1.a), 0.1));
       if (phase === 'launch' && t < RUN.launchRampS) dt = Math.min(dt, 0.01, RUN.launchRampS - t);
-      if (phase === 'drive' && t - backT < RUN.torqueRampS) dt = Math.min(dt, 0.015, backT + RUN.torqueRampS - t);
+      if (phase === 'drive' && t - backT < m.rampS) dt = Math.min(dt, 0.015, backT + m.rampS - t);
       const target = phase === 'launch' ? m.omegaLaunch : phase === 'drive' ? (m.shiftOmegas[g] ?? m.omegaLimit) : Infinity;
       const reach = speedAt(target, k1.omegaIn);
       if (k1.a > 0 && Number.isFinite(reach)) dt = Math.min(dt, Math.max(1e-4, ((reach - vel) / k1.a) * 1.0005));
@@ -525,11 +551,13 @@ function traction(m: Model, vTop: number): TractionCurves {
 /** Everything the designer shows of a resolved design; `engine` drives it with an engine of the engine designer (vehicle.ts). */
 export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): GearboxPerformance {
   const m = buildModel(d, engine);
-  const { v, box, teeth } = m;
+  const { v, box, teeth, layout } = m;
   const map = v.map;
   const peakNm = peakTorque(map).nm;
-  // A transaxle's output shaft turns against the input (one mesh): its own ratio is published as a magnitude.
-  const own = (s: StateInfo): number => Math.abs(speedRatio(box, s)!);
+  // A transaxle's output shaft turns against the input (one mesh): its own ratio is published as a magnitude. A
+  // dual-clutch box's is input over the output shaft its speed leaves on.
+  const own = (s: StateInfo): number =>
+    Math.abs((layout.kind === 'dct' ? dctSpeedRatio(box, layout.desc, s, s.name === 'R' ? 'R' : Number(s.name)) : speedRatio(box, s))!);
   const kmhAt = (rpm: number, overall: number) => ((rpm / RPM / overall) * v.radius) * KMH;
   const gears = m.gears.map((g, i): GearFigures => {
     const s = m.states[i]!;
@@ -547,7 +575,7 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): Gearbo
       pair: teeth.speeds[i] ?? null,
     };
   });
-  const rev = box.states.find((s) => s.name === 'R')!;
+  const rev = box.states.find((s) => s.name === 'R');
   const top = topSpeed(m);
   const topGear = m.gears[m.gears.length - 1]!;
   const band = powerBand(m);
@@ -558,9 +586,9 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): Gearbo
   });
   return {
     gears,
-    reverse: { ratio: Math.abs(own(rev)), overall: Math.abs(rev.ratio! * v.axleRatio), teeth: teeth.reverse.teeth },
+    reverse: rev && teeth.reverse ? { ratio: Math.abs(own(rev)), overall: Math.abs(rev.ratio! * v.axleRatio), teeth: teeth.reverse.teeth } : null,
     mainRatio: d.type === 'layshaft' ? teeth.mainRatio : null,
-    finalDrive: d.type === 'layshaft' ? d.finalDrive : teeth.final!.ratio,
+    finalDrive: axleOutside(d.type) ? d.finalDrive : teeth.final!.ratio,
     range: gears[0]!.ratio / gears[gears.length - 1]!.ratio,
     vmaxKmh: top.v * KMH,
     vmaxGear: top.gear,
@@ -579,5 +607,6 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): Gearbo
     clutch: clutchFigures(d, v, m.gears[0]!, m.inputInertia, v.firingPerRev),
     tones: gearTones(box, d.gears),
     mass: gearboxMass(d, box.spec),
+    dogs: d.type === 'dog' ? dogFigures(d, peakNm, gears[0]!.ratio) : null,
   };
 }

@@ -19,6 +19,7 @@
 // What the section borrows from the shared page (the tab's title, the canvas's label, the stage's fit) it gives back
 // exactly on leaving; what it put into the shared places the shell hides itself (section-dom.ts).
 
+import { donorById } from '../../car-designer/build.ts';
 import { carById } from '../../data/cars.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
@@ -28,7 +29,7 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import type { PartInfo } from '../../scene/parts-info.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import { pageShown } from '../../shell/registry.ts';
+import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
@@ -41,14 +42,21 @@ import { allCarsHeadHtml, allCarsHtml, allCarsLabel } from './all-cars.ts';
 import { carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
 import { overviewFrameScale } from './frame.ts';
+import { carLapTarget, hasCarLap, LAP_HOME } from './lap-cars.ts';
+import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine, titleHtml } from './markup.ts';
 import { DEFAULT_CAR, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import './car.css';
 
 /** From the front left and a little above: the nose, the side and the engine under the bonnet. */
 const HOME: readonly [number, number, number] = [0.82, 0.42, 0.92];
-/** How far back the camera stands for the car (Stage.fitScale, 1 frames its whole sphere), wide and on a phone. */
-const FIT = { wide: 0.74, phone: 0.95 } as const;
+/**
+ * How far back the camera stands for the whole car (Stage.fitScale, 1 frames its whole sphere). In a wide free area the
+ * car's height meets the top and the bottom first, so the camera comes close (`wide`); in a narrow one (a phone, a small
+ * laptop beside the open panel) its length meets the sides, at nearly the whole sphere (`narrow`). Between the two the
+ * fit follows the area's shape (wholeFit): a car framed for the height alone reached past both sides at 1024 px.
+ */
+const FIT = { wide: 0.74, narrow: 0.95 } as const;
 /** How far back the camera stands for a system in focus: a little room round it. */
 const FOCUS_FIT = { wide: 1.15, phone: 1.25 } as const;
 /** The class on <body> that the section's styles live under. */
@@ -61,13 +69,13 @@ const PANEL_W = 380;
 const CAME_KEY = 'car-anatomy.car-came';
 
 /** Pages the overview may lead to. */
-const shown: PageShown = (section, page) => pageShown(section, page);
+const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
 const PAGES: PageIndex = pageIndex({
   engines: () => true,
   sump: () => true,
   gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
   suspensions: (target) => pageShown('suspensions', target),
-});
+}, { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) });
 
 declare global {
   interface Window {
@@ -102,6 +110,10 @@ export class CarSection implements Section {
   private focusCard!: HTMLElement;
   /** True while setFocus lays the page out, so laidOut leaves the camera to it. */
   private relaying = false;
+  /** The car's lap (`?m=lap`, stage C3b), a chunk of its own loaded the first time; the model its camera was set for. */
+  private lap: CarLapMode | null = null;
+  private lapLoading: Promise<CarLapMode> | null = null;
+  private lapViewFor: CarAssembly | null = null;
   /** «On the lift» once its chunk has loaded, whether the address asks for it, and a count against late loads. */
   private lift: LiftMode | null = null;
   private liftWanted = false;
@@ -196,7 +208,8 @@ export class CarSection implements Section {
       if (!this.shown || !down) return;
       const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
       down = null;
-      if (moved > 5) return;
+      // The lap has no focus: a click there only names the part (the shell's card), it does not leave the lap.
+      if (moved > 5 || this.lap?.isActive) return;
       const system = systemAt(event.clientX, event.clientY);
       if (system && system === this.focused) return;
       slots.partCard.hidden = true;
@@ -209,6 +222,7 @@ export class CarSection implements Section {
       if (event.pointerType !== 'mouse' && !this.focused && this.touched !== system) {
         this.touched = system;
         this.tint(system);
+        this.nameTouched(system, event.clientX, event.clientY);
         return;
       }
       this.touched = null;
@@ -235,6 +249,19 @@ export class CarSection implements Section {
       table.body.innerHTML = allCarsHtml(this.car?.id ?? '', PAGES);
       table.open(true);
     });
+  }
+
+  /**
+   * Names the system a first touch tinted, where the mouse would have its tip: a touch has no hover, so without it the
+   * visitor would not know what the second touch opens.
+   */
+  private nameTouched(system: CarSystem, x: number, y: number): void {
+    const card = this.ctx.slots.partCard;
+    card.innerHTML = `<strong>${this.hoverCards[system]?.name ?? ''}</strong><p>${t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.')}</p>`;
+    card.hidden = false;
+    const rect = card.getBoundingClientRect();
+    card.style.left = `${Math.min(window.innerWidth - rect.width - 12, Math.max(12, x - rect.width / 2))}px`;
+    card.style.top = `${Math.max(60, y - rect.height - 18)}px`;
   }
 
   /** The system the visitor last went into a section from, for this car. */
@@ -277,8 +304,16 @@ export class CarSection implements Section {
     } else if (this.focused || route.query.focus !== undefined) {
       this.setFocus(null, first || placed ? 0 : undefined);
     }
+    // The lap lets go first: leaving it silences the overview (audio.suspend), which must come before the lift takes
+    // the sound back on the way from the lap to the lift.
+    const lap = route.query.m === 'lap' && hasCarLap(carId);
+    if (!lap) this.closeLap();
+    // So does the drive, before the lift takes the engine's load and sound, and the lift before the drive does.
+    const drive = route.query.m === 'drive' ? (linked !== null ? { code: linked } : { car: carId }) : null;
+    if (!drive) this.setDrive(null);
     this.setLift(route.query.m === 'lift');
-    this.setDrive(route.query.m === 'drive' ? (linked !== null ? { code: linked } : { car: carId }) : null);
+    if (drive) this.setDrive(drive);
+    if (lap) this.openLap(route);
   }
 
   /** On the straight with a build's drive, or off it; the drive's code loads the first time, the build evaluates in portions. */
@@ -321,6 +356,41 @@ export class CarSection implements Section {
       drive.enter(this.model!, built, choice);
       this.afterLift();
     })();
+  }
+
+  /** Into the car's lap, or another car or place in it: the mode's chunk first, then the camera behind the car. */
+  private openLap(route: Route): void {
+    if (this.focused) this.setFocus(null, 0);
+    const go = (mode: CarLapMode): void => {
+      if (!this.shown || !this.model || !this.car || this.ctx.router.current.query.m !== 'lap') return;
+      if (this.lapViewFor !== this.model) {
+        const stage = this.ctx.stage;
+        stage.release(this.model);
+        stage.setModel(this.model, { home: LAP_HOME, frameScale: overviewFrameScale(this.model.group) });
+        stage.setOrbit(false);
+        this.lapViewFor = this.model;
+      }
+      mode.enter(this.car, this.model, route.query);
+      this.ctx.panels.relayout();
+    };
+    if (this.lap) return go(this.lap);
+    this.lapLoading ??= withDictionaries(['lubrication', 'presets', 'systems'], () => import('./lap-mode.ts')).then((m) => (this.lap = new m.CarLapMode(this.ctx)));
+    void this.lapLoading.then(go);
+  }
+
+  /** Back to the overview from the lap: the car level and turning slowly from the overview's side again. */
+  private closeLap(): void {
+    if (!this.lap?.isActive) return;
+    this.lap.leave();
+    if (this.model && this.lapViewFor === this.model) {
+      const stage = this.ctx.stage;
+      stage.release(this.model);
+      stage.setModel(this.model, { home: HOME, frameScale: overviewFrameScale(this.model.group) });
+      stage.setOrbit(true);
+    }
+    this.lapViewFor = null;
+    this.posed = null;
+    this.ctx.panels.relayout();
   }
 
   /** On the lift or back on the floor, as the address asks; the lift's code loads the first time. */
@@ -384,7 +454,7 @@ export class CarSection implements Section {
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про це авто')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель авто. Перетягуй, щоб обертати, коліщатком наближай, клацни частину, щоб побачити її систему.')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), true),
-      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), FIT.wide),
+      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.wholeFit()),
       // The car turns slowly on show, as an engine does.
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), true),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.
@@ -450,7 +520,7 @@ export class CarSection implements Section {
     model.setCards(hover, null);
     this.drawPage(car, model);
     // Every car of the overview is framed for one sphere, so cars opened one after another show true size (frame.ts).
-    this.ctx.stage.fitScale = this.small ? FIT.phone : FIT.wide;
+    this.ctx.stage.fitScale = this.wholeFit();
     this.ctx.stage.setModel(model, { home: HOME, frameScale: overviewFrameScale(model.group) });
     model.setView(this.ctx.view.mode);
     this.posed = null;
@@ -474,6 +544,14 @@ export class CarSection implements Section {
         : '';
     list.hidden = OVERVIEW_CARS.length < 2;
     this.$('car-all').textContent = allCarsLabel();
+    const lap = carLapTarget(car.id);
+    const lapLink = this.$<HTMLAnchorElement>('car-lap-open');
+    lapLink.hidden = !lap;
+    if (lap) lapLink.href = this.ctx.router.href(lap);
+    // The car builder starts from this car as made (#/car/designer/from/<car>).
+    const build = this.$<HTMLAnchorElement>('car-build');
+    build.hidden = !donorById(car.id);
+    build.href = `#/car/designer/from/${encodeURIComponent(car.id)}`;
     this.$('car-chips').innerHTML = CAR_SYSTEMS.filter((s) => model.has(s))
       .map((s) => `<button class="car-chip" type="button" data-system="${s}" aria-pressed="false">${escapeHtml(this.cards![s].name)}</button>`)
       .join('');
@@ -517,7 +595,7 @@ export class CarSection implements Section {
         stage.fitScale = this.small ? FOCUS_FIT.phone : FOCUS_FIT.wide;
         stage.focus(model.systemBox(system), options);
       } else {
-        stage.fitScale = this.small ? FIT.phone : FIT.wide;
+        stage.fitScale = this.wholeFit();
         stage.focusWhole(options);
       }
     }
@@ -525,6 +603,7 @@ export class CarSection implements Section {
 
   /** A relayout (a resized window, a panel opened) framed the whole car again: a system in focus is framed back. */
   laidOut(): void {
+    if (this.lap?.isActive) this.lap.resize();
     if (!this.shown || this.relaying || !this.focused || !this.model) return;
     this.ctx.stage.focus(this.model.systemBox(this.focused), { durationS: 0 });
   }
@@ -567,6 +646,8 @@ export class CarSection implements Section {
 
   leave(_to: Route): void {
     if (!this.shown) return;
+    this.lap?.leave();
+    this.lapViewFor = null;
     this.shown = false;
     const { stage, slots } = this.ctx;
     // Leaving on the lift: the car comes down, and coming back to `?m=lift` puts it up again.
@@ -598,6 +679,11 @@ export class CarSection implements Section {
   frame(_dt: number): void {
     const model = this.model;
     if (!model) return;
+    if (this.lap?.isActive) {
+      this.lap.frame(_dt);
+      this.posed = null;
+      return;
+    }
     const frozen = this.ctx.time.frozen;
     if (this.lift?.on) {
       // On the lift everything turns: the car is posed every frame.
@@ -627,11 +713,23 @@ export class CarSection implements Section {
     }
   }
 
+  /**
+   * The whole car's fit for the free area now (FIT): the sides come sooner than the top and the bottom by about
+   * freeH / freeW, and the car's length needs `narrow` of them, its height `wide` of the top and bottom.
+   */
+  private wholeFit(): number {
+    const panel = !this.small && this.ctx.panels.isOpen('right') ? PANEL_W : 0;
+    const freeW = Math.max(120, window.innerWidth - panel);
+    // The shell's insets: the top bar and title, and a little over the view buttons.
+    const freeH = Math.max(120, window.innerHeight - (this.small ? 90 : 60) - 30);
+    return Math.min(FIT.narrow, Math.max(FIT.wide, (FIT.narrow * freeH) / freeW));
+  }
+
   layout(viewport: Viewport): PanelSizes {
     this.small = viewport.small;
     if (this.shown) this.ctx.stage.setShadows(!viewport.small);
     // A long car seen from three quarters reaches past a phone's narrow sides at the engines' fit.
-    if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : viewport.small ? FIT.phone : FIT.wide;
+    if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : this.wholeFit();
     // The card of the system in focus: at the top of the right panel on a wide screen, at the bottom of the stage on a
     // phone, where the model is framed above it.
     const home = viewport.small ? this.ctx.slots.root : this.$('car-panel');
@@ -640,6 +738,7 @@ export class CarSection implements Section {
       else home.prepend(this.focusCard);
     }
     const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) : 0;
+    if (this.lap?.isActive) return { right: PANEL_W, left: 0, dash: this.lap.layout(viewport), rightLabel: t('Про коло') };
     const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : this.drive?.on ? this.drive.dashHeight(viewport.small) : 0;
     return { right: PANEL_W, left: 0, dash: Math.max(sheet, dash), rightLabel: t('Про це авто') };
   }
@@ -671,5 +770,9 @@ function whereText(target: SystemTarget): string {
     return target.query.l ? t('Сторінка двигуна цього авто з увімкненим шаром системи.') : t('Сторінка двигуна цього авто.');
   }
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
+  // A suspension page that does not list this car yet shows the layout on its typical axle.
+  if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
+  if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
+  if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
   return t('Сторінка підвіски цього авто.');
 }

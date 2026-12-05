@@ -1137,9 +1137,9 @@ input[type='range']::-moz-range-thumb {
 
 @media (max-width: 860px) {
 
-  /* Above the view buttons, whose row is full on a phone. */
+  /* Above the view buttons, whose row is full on a phone: under the title block, whose bottom the shell measures. */
   .scale-bar {
-    top: 176px;
+    top: calc(var(--title-bottom, 166px) + 10px);
     bottom: auto;
   }
 }

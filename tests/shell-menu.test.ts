@@ -55,7 +55,9 @@ describe('menu', () => {
 
   it('leads back to the car the visitor came from, with the system of the page in focus', () => {
     expect(backToCar(parseRoute('#/designer?car=civic-type-r-fk8'))).toBe('#/car/civic-type-r-fk8?focus=engine');
-    expect(backToCar(parseRoute('#/engines/i4/civic-type-r-k20c1?car=civic-type-r-fk8&ret=car'))).toBe('#/car/civic-type-r-fk8?focus=engine');
+    // From the car builder (ret=car) the way back is the builder, which keeps the build.
+    expect(backToCar(parseRoute('#/engines/i4/civic-type-r-k20c1?car=civic-type-r-fk8&ret=car'))).toBe('#/car/designer');
+    expect(backToCar(parseRoute('#/gearboxes/designer/abc?car=porsche-911-carrera-t-992&ret=car'))).toBe('#/car/designer');
     expect(backToCar(parseRoute('#/sump/i4?car=civic-type-r-fk8&k=dry'))).toBe('#/car/civic-type-r-fk8?focus=oil');
     expect(backToCar(parseRoute('#/gearboxes/manual-transaxle?car=civic-type-r-fk8'))).toBe('#/car/civic-type-r-fk8?focus=gearbox');
     expect(backToCar(parseRoute('#/designer'))).toBeNull();

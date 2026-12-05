@@ -8,7 +8,7 @@
 // quasi-static and the whole model, and the shunt in every gear; then (stage K7) the car on the canonical lap with
 // its real gearbox against the stand-in box: lap times, sectors, the drive at a few speeds and the lap's top speed.
 // `--designer` prints the gearbox designer's model instead (stage K9a): for each copy of a catalogue gearbox in its
-// car (and the odd presets with `--designer all`), the teeth it picks, the ratios against their targets and the
+// car, the presets with a real box's published ratios (and the odd presets with `--designer all`), the teeth it picks, the ratios against their targets and the
 // published ones, and the quasi-static figures: v_max, revs in top, the rev drops and synchronisers on the upshifts,
 // the start grade, 0–100 km/h and 0–400 m; then (stage K9b) the teeth's bending and contact loads in every gear, the
 // synchronisers' hard shifts, the clutch and damper, the mesh tones, the mass, the verdict and the diagnoses. It opens
@@ -19,7 +19,8 @@ import { engineFacts } from '../src/data/engines.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, lapFor, lapPowertrain, lapTopSpeed, testTrack } from '../src/lubrication/scenario.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
-import { simulateLap, type LapTrace } from '../src/vehicle/lap.ts';
+import { CANONICAL_LAP_LEVEL, type LapTrace } from '../src/vehicle/lap.ts';
+import { gripChassisFor, transferLap } from '../src/suspension/lap.ts';
 import type { DriveSample } from '../src/vehicle/powertrain.ts';
 import { TYRES } from '../src/vehicle/vehicle.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
@@ -54,7 +55,7 @@ import { AIR_DENSITY } from '../src/vehicle/constants.ts';
 import { roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { staticWheelLoadN, tyreAt } from '../src/vehicle/tyre.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
-import { catalogueGearboxPresets, oddGearboxPresets, type GearboxPreset } from '../src/gearbox-designer/presets.ts';
+import { catalogueGearboxPresets, oddGearboxPresets, publishedRatioPresets, type GearboxPreset } from '../src/gearbox-designer/presets.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { diagnoseGearbox } from '../src/gearbox-designer/diagnostics.ts';
 import { tr6060Design } from '../src/gearbox-designer/mass.ts';
@@ -83,15 +84,21 @@ function print(record: GearboxRecord, car: DriveCar | null): void {
   console.log('state  kind           ratio      published  overall  loaded meshes');
   for (const s of box.states) {
     const k = Number(s.name);
-    const published = s.name === 'R' ? record.published.reverse : Number.isInteger(k) ? record.published.ratios[k - 1] : undefined;
+    const asPublished = s.name === 'R' ? record.published.reverse : Number.isInteger(k) ? record.published.ratios[k - 1] : undefined;
+    // A speed on a second output shaft is toothed for its overall ratio over the first final drive (catalogue.ts).
+    const second = record.published.secondFinalDrive;
+    const onSecond = second !== undefined && second.speeds.includes(s.name === 'R' ? 'R' : k);
+    const published = onSecond && asPublished != null ? (asPublished * second.ratio) / record.published.finalDrive! : asPublished;
     const own = speedRatio(box, s);
     const ratio = own === null ? '' : own.toFixed(5);
     const overall = s.ratio === null ? '' : inside !== null ? s.ratio.toFixed(3) : car ? (s.ratio * car.finalDrive.ratio).toFixed(3) : '';
     console.log(
-      s.name.padEnd(6), s.kind.padEnd(14), ratio.padStart(9), (published === undefined || published === null ? '' : published.toFixed(3)).padStart(10),
+      s.name.padEnd(6), s.kind.padEnd(14), ratio.padStart(9), (published === undefined || published === null ? '' : `${published.toFixed(3)}${onSecond ? '*' : ''}`).padStart(10),
       overall.padStart(8), ' ', s.loaded.map(mesh).join(', ') || (s.kind === 'gear' ? 'none: direct' : ''),
     );
   }
+  const second = record.published.secondFinalDrive;
+  if (second) console.log(`* on the second output shaft (final drive ${second.ratio}): published ratio × ${second.ratio} / ${record.published.finalDrive}`);
   // The helix as an angle and the hand of the first gear (its mate has the other hand).
   console.log('mesh                      teeth   m_n      helix  shift        a mm   eps_a  eps_b  undercut');
   for (const m of box.meshes) {
@@ -231,11 +238,11 @@ function printLap(drive: DriveCar): void {
   const realPt = lapPowertrain(design, hp, real);
   const idealPt = lapPowertrain(design, hp, generic);
   const withReal = lapFor(design, hp, real, tyre);
-  const withIdeal = simulateLap(testTrack(), generic, TYRES[tyre], idealPt);
+  const withIdeal = transferLap(testTrack(), generic, TYRES[tyre], idealPt, gripChassisFor(car, TYRES[tyre]));
   const gears = (trace: LapTrace) => [...new Set(trace.gear)].sort().join('');
   const vmax = (trace: LapTrace) => (Math.max(...trace.v) * 3.6).toFixed(1);
   console.log(`
-on the canonical lap (L1, ${tyre} tyres): real gearbox ${withReal.lapTime.toFixed(2)} s, stand-in box ${withIdeal.lapTime.toFixed(2)} s, ` +
+on the canonical lap (${CANONICAL_LAP_LEVEL}, ${tyre} tyres): real gearbox ${withReal.lapTime.toFixed(2)} s, stand-in box ${withIdeal.lapTime.toFixed(2)} s, ` +
     `difference ${(withReal.lapTime - withIdeal.lapTime).toFixed(2)} s`);
   console.log(`  fastest on the lap ${vmax(withReal)} / ${vmax(withIdeal)} km/h, gears used ${gears(withReal)} / ${gears(withIdeal)}`);
   const a = sectorTimes(withReal);
@@ -297,7 +304,7 @@ function printModes(box: Gearbox, car: DriveCar): void {
 function printDesigner(preset: GearboxPreset): void {
   const d = preset.design;
   const e = evaluateGearbox(d);
-  const record = d.factory ? gearboxById(d.factory.gearbox) : undefined;
+  const record = d.factory ? gearboxById(d.factory.gearbox) : preset.record ? gearboxById(preset.record) : undefined;
   const car = carById(d.car)!;
   const kmh = (v: number | null) => (v === null ? '—' : v.toFixed(0));
   console.log(
@@ -318,7 +325,7 @@ function printDesigner(preset: GearboxPreset): void {
     );
   }
   console.log(
-    `reverse ${e.reverse.teeth.join('/')} ${e.reverse.ratio.toFixed(3)} (published ${record?.published.reverse ?? '—'}), final drive ${e.finalDrive.toFixed(3)}, ` +
+    `reverse ${e.reverse ? `${e.reverse.teeth.join('/')} ${e.reverse.ratio.toFixed(3)}` : 'none'} (published ${record?.published.reverse ?? '—'}), final drive ${e.finalDrive.toFixed(3)}, ` +
       `range ${e.range.toFixed(2)}, input side ${e.inputInertia.toFixed(4)} kg·m²`,
   );
   console.log(
@@ -399,7 +406,7 @@ function printCalibration(): void {
 
 const ids = process.argv.slice(2);
 if (ids[0] === '--designer') {
-  const presets = [...catalogueGearboxPresets(), ...(ids[1] === 'all' ? oddGearboxPresets() : [])];
+  const presets = [...catalogueGearboxPresets(), ...publishedRatioPresets(), ...(ids[1] === 'all' ? oddGearboxPresets() : [])];
   printCalibration();
   for (const p of presets) printDesigner(p);
   process.exit(0);

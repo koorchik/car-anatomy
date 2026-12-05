@@ -155,3 +155,35 @@ describe('speed count', () => {
     expect(() => withSpeedCount(e30Desc, 9)).toThrow(/speeds/);
   });
 });
+
+describe('a dual-clutch box on the table (the gearbox designer, stage K10b)', () => {
+  const box = buildGearbox(gearboxSpec(gearboxById('dct')!));
+  const member = (id: string) => box.members.indexOf(id);
+  /** Each member's speed over the last step, rad/s. */
+  const speeds = (drive: TableDrive, rpm: number, dt = 0.01): number[] => {
+    const before = [...drive.frame().angles];
+    drive.step(dt, rpm);
+    return drive.frame().angles.map((a, i) => (a - before[i]!) / dt);
+  };
+
+  it('closes the clutch at once and waits only for the sleeve; the gear\'s shaft turns with the input, the other coasts', () => {
+    const drive = new TableDrive(box, 'N');
+    drive.select('3');
+    for (let t = 0; t < SLEEVE_TRAVEL_S + 0.05; t += 0.01) drive.step(0.01, 3000);
+    expect(drive.engaged).toBe('3');
+    const omega = (3000 * Math.PI) / 30;
+    const w = speeds(drive, 3000);
+    expect(w[member('input-odd')]!).toBeCloseTo(omega, 6);
+    expect(w[member('diff')]!).toBeCloseTo(omega / stateByName(box, '3').ratio!, 6);
+    // The hollow shaft has nothing to turn it: it coasts down from rest.
+    expect(Math.abs(w[member('input-even')]!)).toBeLessThan(1e-9);
+    // In fourth the hollow shaft takes over, and the inner one coasts down from where third left it.
+    drive.select('4');
+    for (let t = 0; t < 2 * SLEEVE_TRAVEL_S + 0.05; t += 0.01) drive.step(0.01, 3000);
+    expect(drive.engaged).toBe('4');
+    const w4 = speeds(drive, 3000);
+    expect(w4[member('input-even')]!).toBeCloseTo(omega, 6);
+    expect(Math.abs(w4[member('input-odd')]!)).toBeLessThan(omega);
+    expect(Math.abs(w4[member('input-odd')]!)).toBeGreaterThan(0.5 * omega);
+  });
+});

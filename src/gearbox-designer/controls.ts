@@ -59,11 +59,15 @@ const choice = (key: keyof GearboxDesign, group: ControlGroup, label: string, op
 });
 
 const layshaft = (d: GearboxDesign): boolean => d.type === 'layshaft';
-const transaxle = (d: GearboxDesign): boolean => d.type === 'transaxle';
+/** The final drive in the case, so the car may drive either axle. */
+const finalInside = (d: GearboxDesign): boolean => d.type === 'transaxle' || d.type === 'dct';
 const plate = (d: GearboxDesign): boolean => d.diff === 'plate';
+/** A dog box: one module, spur pairs, dogs instead of synchronisers, no reverse. */
+const dog = (d: GearboxDesign): boolean => d.type === 'dog';
+const notDog = (d: GearboxDesign): boolean => d.type !== 'dog';
 
 const CHOICES = {
-  type: [['layshaft', t('З проміжним валом')], ['transaxle', t('Двовальна')]],
+  type: [['layshaft', t('З проміжним валом')], ['transaxle', t('Двовальна')], ['dct', t('З двома зчепленнями')], ['dog', t('Кулачкова послідовна')]],
   synchroMaterial: [['brass', t('Латунь')], ['molybdenum', t('Молібденове покриття')], ['carbon', t('Вуглецеве покриття')]],
   clutch: [['single-dry', t('Один сухий диск')], ['twin-dry', t('Два сухі диски')], ['wet', t('Мокре багатодискове')]],
   facing: [['organic', t('Органічна накладка')], ['ceramic', t('Керамічна накладка')]],
@@ -95,6 +99,7 @@ function coneControls(d: GearboxDesign): ChoiceControl[] {
     group: 'synchro',
     label: t('Конусів на {gear}-й', { gear: i + 1 }),
     kind: 'choice',
+    applies: notDog,
     options: () => [[1, '1'], [2, '2'], [3, '3']],
     get: (x) => x.cones[i] ?? 1,
     patch: (x, value) => ({ cones: x.cones.map((c, k) => (k === i ? (value as 1 | 2 | 3) : c)) }),
@@ -110,21 +115,23 @@ export function gearboxControls(d: GearboxDesign): GearboxControl[] {
     num('topRatio', 'ratios', t('Число вищої'), { applies: (x) => !(layshaft(x) && x.directGear === x.gears) }),
     num('progression', 'ratios', t('Прогресія')),
     choice('directGear', 'ratios', t('Пряма передача'), (x) => [[0, t('Немає')], ...Array.from({ length: x.gears - 1 }, (_, i) => [i + 2, String(i + 2)] as [number, string])], { applies: layshaft }),
-    num('reverseRatio', 'ratios', t('Число заднього ходу')),
+    num('reverseRatio', 'ratios', t('Число заднього ходу'), { applies: notDog }),
     num('finalDrive', 'ratios', t('Головна передача')),
     num('module', 'teeth', t('Модуль передач')),
-    num('lowModule', 'teeth', t('Модуль першої й заднього ходу')),
-    num('mainModule', 'teeth', t('Модуль головної пари')),
+    num('lowModule', 'teeth', t('Модуль першої й заднього ходу'), { applies: notDog }),
+    num('mainModule', 'teeth', t('Модуль головної пари'), { applies: notDog }),
     num('pressureAngle', 'teeth', t('Кут профілю')),
-    num('helix', 'teeth', t('Кут нахилу зубця')),
+    num('helix', 'teeth', t('Кут нахилу зубця'), { applies: notDog }),
     num('faceWidth', 'teeth', t('Ширина вінця')),
     num('centreMm', 'teeth', t('Міжосьова відстань')),
-    choice('synchroMaterial', 'synchro', t('Матеріал кілець'), fixed(CHOICES.synchroMaterial)),
-    num('coneAngle', 'synchro', t('Кут конуса')),
-    num('roofAngle', 'synchro', t('Кут даху фасок')),
-    num('shiftForceN', 'synchro', t('Сила на муфті')),
+    choice('synchroMaterial', 'synchro', t('Матеріал кілець'), fixed(CHOICES.synchroMaterial), { applies: notDog }),
+    num('coneAngle', 'synchro', t('Кут конуса'), { applies: notDog }),
+    num('roofAngle', 'synchro', t('Кут даху фасок'), { applies: notDog }),
+    num('shiftForceN', 'synchro', t('Сила на муфті'), { applies: notDog }),
     ...coneControls(d),
-    choice('clutch', 'clutch', t('Зчеплення'), fixed(CHOICES.clutch)),
+    num('dogs', 'synchro', t('Кулачків на кільці'), { step: 1, applies: dog }),
+    num('dogBacklashDeg', 'synchro', t('Кутовий зазор кулачків'), { applies: dog }),
+    choice('clutch', 'clutch', t('Зчеплення'), fixed(CHOICES.clutch), { applies: (x) => x.type !== 'dct' }),
     num('clutchMm', 'clutch', t('Діаметр диска')),
     num('clampN', 'clutch', t('Притискання')),
     choice('facing', 'clutch', t('Накладка'), fixed(CHOICES.facing), { applies: (x) => x.clutch !== 'wet' }),
@@ -137,7 +144,7 @@ export function gearboxControls(d: GearboxDesign): GearboxControl[] {
     choice('car', 'car', t('Кузов'), carOptions),
     choice('engine', 'car', t('Двигун'), engineOptions),
     num('massKg', 'car', t('Маса авто')),
-    choice('drive', 'car', t('Привід'), fixed(CHOICES.drive), { applies: transaxle }),
+    choice('drive', 'car', t('Привід'), fixed(CHOICES.drive), { applies: finalInside }),
     num('frontShare', 'car', t('Вага на передній осі')),
     choice('tyre', 'car', t('Шини'), () => CHOICES.tyre as Array<[TyreId, string]>),
     num('cdA', 'car', t('Аеродинамічний опір')),

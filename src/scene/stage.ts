@@ -489,12 +489,13 @@ export class Stage {
     }
     this.stepMove(dtSeconds);
     this.controls.update(dtSeconds);
-    this.renderer.render(this.scene, this.camera);
     // A step less resolution when a machine can't keep up, and a step back once it can; a frozen page holds its own.
-    if (this.frozen) return;
-    if (this.quality.frame(dtSeconds)) {
+    // The step comes before the frame is drawn: resizing the canvas clears it, and a canvas resized after drawing
+    // shows that empty buffer for a frame, so the whole model blinked out at every step.
+    if (!this.frozen && this.quality.frame(dtSeconds)) {
       this.applyPixelRatio();
       this.renderer.setSize(this.width, this.height, false);
     }
+    this.renderer.render(this.scene, this.camera);
   }
 }

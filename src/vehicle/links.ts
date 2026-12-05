@@ -14,14 +14,22 @@ export interface CarLink {
   href: string;
 }
 
-/** Which pages exist now. */
+/** Which pages exist now, and which cars a page shows among its own. */
 export interface PageIndex {
   has(section: LinkSection, target: string): boolean;
+  /** Whether the page shows this car as its own (a suspension page lists its real cars); true where the index is silent. */
+  lists(section: LinkSection, target: string, carId: string): boolean;
 }
 
-/** A PageIndex from one test per section; a section without one has no pages yet. */
-export function pageIndex(tests: Partial<Record<LinkSection, (target: string) => boolean>>): PageIndex {
-  return { has: (section, target) => tests[section]?.(target) ?? false };
+/**
+ * A PageIndex from one test per section; a section without one has no pages yet. `lists` says, per section, whether a
+ * page shows a given car: the shell's registry knows (pageHasCar), the vehicle core does not.
+ */
+export function pageIndex(
+  tests: Partial<Record<LinkSection, (target: string) => boolean>>,
+  lists: Partial<Record<LinkSection, (target: string, carId: string) => boolean>> = {},
+): PageIndex {
+  return { has: (section, target) => tests[section]?.(target) ?? false, lists: (section, target, carId) => lists[section]?.(target, carId) ?? true };
 }
 
 /** Cars whose catalogue engine is exactly this page or page/variant. */
@@ -37,8 +45,11 @@ export function carLinks(car: CarRecord, pages: PageIndex): CarLink[] {
   add('sump', car.engine, `#/sump/${car.engine}`);
   if (car.gearbox) add('gearboxes', car.gearbox, `#/gearboxes/${car.gearbox}`);
   if (car.suspension) {
-    add('suspensions', car.suspension.front, `#/suspensions/${car.suspension.front}/${car.id}`);
-    add('suspensions', car.suspension.rear, `#/suspensions/${car.suspension.rear}/${car.id}`);
+    // A suspension page shows only the real cars it lists: another car's id would open its typical axle under that
+    // car's name, so a car the page does not list yet gets the page of its type of suspension.
+    const suspension = (page: string): string => `#/suspensions/${page}${pages.lists('suspensions', page, car.id) ? `/${car.id}` : ''}`;
+    add('suspensions', car.suspension.front, suspension(car.suspension.front));
+    add('suspensions', car.suspension.rear, suspension(car.suspension.rear));
   }
   add('car', car.id, `#/car/${car.id}`);
   return links;

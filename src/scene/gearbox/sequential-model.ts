@@ -40,6 +40,11 @@ export interface SequentialFrame {
 
 export interface SequentialModelOptions {
   quality?: MeshQuality;
+  /**
+   * The motorcycle's parts round the box: the primary drive and clutch basket in front, the sprocket and chain behind.
+   * Off for a dog box in a car (the gearbox designer, stage K10b), whose countershaft drives a propshaft. Default on.
+   */
+  bikeParts?: boolean;
   /** Chain pitch, mm, and the front sprocket's teeth. */
   chainPitchMm?: number;
   sprocketTeeth?: number;
@@ -52,8 +57,12 @@ const RING_IN = 10;
 const RING_OUT = 21;
 const DOG_H = 4;
 const DOG_ARC = 0.42;
-/** The drum: where it stands beside the countershaft, its radius, and the fork rod above it. */
+/**
+ * The drum: where it stands beside the countershaft (further out when the countershaft's gears reach past it, as a
+ * car's do), its radius, and the fork rod above it.
+ */
 const DRUM_X = 66;
+const DRUM_CLEAR = 4;
 const DRUM_R = 17;
 const ROD_R = 4.5;
 const ROD_ABOVE = 31;
@@ -94,15 +103,15 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
   private readonly rings: RingView[] = [];
   private readonly turns: number[];
   private readonly drum: THREE.Group;
-  private readonly crankSpin: THREE.Group;
-  private readonly basketSpin: THREE.Group;
-  private readonly chain: THREE.InstancedMesh;
-  private readonly chainLinks: number;
+  private readonly crankSpin: THREE.Group | null = null;
+  private readonly basketSpin: THREE.Group | null = null;
+  private readonly chain: THREE.InstancedMesh | null = null;
+  private readonly chainLinks: number = 0;
   private readonly chainPitch: number;
-  private readonly sprocketR: number;
+  private readonly sprocketR: number = 0;
   private readonly sprocketZ: number;
-  private readonly crankPhase: number;
-  private readonly basketPhase: number;
+  private readonly crankPhase: number = 0;
+  private readonly basketPhase: number = 0;
   private readonly gearMaterial: THREE.MeshStandardMaterial;
   /** Each speed pair's own material, by gear name, so only the pair that carries the power glows. */
   private readonly pairMaterials = new Map<string, THREE.MeshStandardMaterial>();
@@ -120,6 +129,7 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
     this.desc = desc;
     this.quality = o.quality ?? 'high';
     this.chainPitch = o.chainPitchMm ?? 12.7;
+    const bike = o.bikeParts ?? true;
     const sprocketTeeth = o.sprocketTeeth ?? 14;
     const spec = box.spec;
     const segments = this.quality === 'high' ? 48 : 28;
@@ -170,69 +180,76 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
         if (loose) this.addGearDogs(def, member(def.member).spin, dark, segments);
       }
 
-      // Shafts: the mainshaft reaches forward into the clutch, the countershaft back to the sprocket.
+      // Shafts: the mainshaft reaches forward into the clutch, the countershaft back to the sprocket (in a car, out of the
+      // case to the propshaft).
       const main = zCylinder(SHAFT_R * MM, (back - PRIMARY_Z + BASKET_DEPTH + 8) * MM, segments, 0, 0, -((back + PRIMARY_Z - BASKET_DEPTH) / 2) * MM);
       member(MAINSHAFT).spin.add(tag(new THREE.Mesh(main, shaftSteel), 'gbx-seq-mainshaft'));
       this.sprocketZ = back + SPROCKET_GAP;
       const counter = zCylinder(SHAFT_R * MM, (this.sprocketZ + 12) * MM, segments, 0, 0, -((this.sprocketZ + 12) / 2) * MM);
-      member(COUNTERSHAFT).spin.add(tag(new THREE.Mesh(counter, shaftSteel), 'gbx-seq-countershaft'));
+      // Its card names the sprocket on a bike and the propshaft in a car.
+      if (bike) member(COUNTERSHAFT).spin.add(tag(new THREE.Mesh(counter, shaftSteel), 'gbx-seq-countershaft'));
+      else member(COUNTERSHAFT).spin.add(tag(new THREE.Mesh(counter, shaftSteel), 'gbx-seq-output'));
 
-      // Front sprocket and a run of chain toward the rear wheel (−X).
-      this.sprocketR = this.chainPitch / (2 * Math.sin(Math.PI / sprocketTeeth));
-      const sprocket = extrude(gearShape((this.sprocketR + 4) * MM, (this.sprocketR - 3.5) * MM, sprocketTeeth, SHAFT_R * MM), 7 * MM, undefined, 8);
-      sprocket.translate(0, 0, -this.sprocketZ * MM);
-      member(COUNTERSHAFT).spin.add(tag(new THREE.Mesh(sprocket, dark), 'gbx-seq-sprocket'));
-      this.chainLinks = 2 * Math.ceil(CHAIN_RUN / this.chainPitch) + Math.ceil(sprocketTeeth / 2);
-      const link = new THREE.BoxGeometry(this.chainPitch * 0.9 * MM, 5 * MM, 7.5 * MM);
-      this.chain = tag(new THREE.InstancedMesh(link, this.own(new THREE.MeshStandardMaterial({ color: '#555b61', metalness: 0.8, roughness: 0.5 })), this.chainLinks), 'gbx-seq-chain');
-      this.chain.frustumCulled = false;
-      this.chain.position.set(0, counterY * MM, -this.sprocketZ * MM);
-      this.mounted.add(this.chain);
-      this.peripheral.push(this.chain);
+      if (bike) {
+        // Front sprocket and a run of chain toward the rear wheel (−X).
+        this.sprocketR = this.chainPitch / (2 * Math.sin(Math.PI / sprocketTeeth));
+        const sprocket = extrude(gearShape((this.sprocketR + 4) * MM, (this.sprocketR - 3.5) * MM, sprocketTeeth, SHAFT_R * MM), 7 * MM, undefined, 8);
+        sprocket.translate(0, 0, -this.sprocketZ * MM);
+        member(COUNTERSHAFT).spin.add(tag(new THREE.Mesh(sprocket, dark), 'gbx-seq-sprocket'));
+        this.chainLinks = 2 * Math.ceil(CHAIN_RUN / this.chainPitch) + Math.ceil(sprocketTeeth / 2);
+        const link = new THREE.BoxGeometry(this.chainPitch * 0.9 * MM, 5 * MM, 7.5 * MM);
+        this.chain = tag(new THREE.InstancedMesh(link, this.own(new THREE.MeshStandardMaterial({ color: '#555b61', metalness: 0.8, roughness: 0.5 })), this.chainLinks), 'gbx-seq-chain');
+        this.chain.frustumCulled = false;
+        this.chain.position.set(0, counterY * MM, -this.sprocketZ * MM);
+        this.mounted.add(this.chain);
+        this.peripheral.push(this.chain);
 
-      // The primary drive: the clutch basket's gear on the mainshaft's axis, the crank gear above it.
-      const [zc, zb] = desc.primary.teeth;
-      const pm = desc.primary.module;
-      const primaryCentre = (pm * (zc + zb)) / 2;
-      const gearDef = (teeth: number): GearDef => ({ id: '', member: '', teeth, module: pm, helix: 0, pressureAngle: 20, shift: 0, faceWidth: desc.primary.faceWidth, z: 0 });
-      const crankAxis = { x: -primaryCentre * Math.sin(0.5), y: primaryCentre * Math.cos(0.5) };
-      const crankFrame = new THREE.Group();
-      crankFrame.position.set(crankAxis.x * MM, crankAxis.y * MM, -PRIMARY_Z * MM);
-      this.crankSpin = new THREE.Group();
-      crankFrame.add(this.crankSpin);
-      this.mounted.add(crankFrame);
-      const crankGear = acquireGearGeometry({ ...gearDef(zc), boreRadius: 0 }, this.quality);
-      const basketGear = acquireGearGeometry({ ...gearDef(zb), boreRadius: SHAFT_R + 6 }, this.quality);
-      this.acquired.push(crankGear, basketGear);
-      this.crankSpin.add(tag(new THREE.Mesh(crankGear, this.gearMaterial), 'gbx-seq-primary'));
-      this.crankSpin.add(tag(new THREE.Mesh(zCylinder(11 * MM, 60 * MM, segments, 0, 0, 22 * MM), shaftSteel), 'gbx-seq-crank'));
-      this.crankPhase = 0;
-      this.basketPhase = meshPhase(0, zc, zb, direction(crankAxis, { x: 0, y: 0 }));
-      const basketFrame = new THREE.Group();
-      basketFrame.position.z = -PRIMARY_Z * MM;
-      this.basketSpin = new THREE.Group();
-      basketFrame.add(this.basketSpin);
-      this.mounted.add(basketFrame);
-      const basketMesh = tag(new THREE.Mesh(basketGear, this.gearMaterial), 'gbx-seq-primary');
-      this.basketSpin.add(basketMesh);
-      const rBasket = drawnGear({ ...gearDef(zb), boreRadius: 0 }).rf - 3;
-      const basket = lathe([[SHAFT_R + 6, 0], [rBasket, 0], [rBasket, BASKET_DEPTH], [rBasket - 3, BASKET_DEPTH], [rBasket - 3, 3], [SHAFT_R + 6, 3]], segments);
-      basket.translate(0, 0, (desc.primary.faceWidth / 2) * MM);
-      const basketBody = tag(new THREE.Mesh(basket, dark), 'gbx-seq-clutch');
-      this.basketSpin.add(basketBody);
-      this.explode(basketFrame, new THREE.Vector3(0, 0, 1), 60);
-      this.explode(crankFrame, new THREE.Vector3(0, 0, 1), 60);
+        // The primary drive: the clutch basket's gear on the mainshaft's axis, the crank gear above it.
+        const [zc, zb] = desc.primary.teeth;
+        const pm = desc.primary.module;
+        const primaryCentre = (pm * (zc + zb)) / 2;
+        const gearDef = (teeth: number): GearDef => ({ id: '', member: '', teeth, module: pm, helix: 0, pressureAngle: 20, shift: 0, faceWidth: desc.primary.faceWidth, z: 0 });
+        const crankAxis = { x: -primaryCentre * Math.sin(0.5), y: primaryCentre * Math.cos(0.5) };
+        const crankFrame = new THREE.Group();
+        crankFrame.position.set(crankAxis.x * MM, crankAxis.y * MM, -PRIMARY_Z * MM);
+        this.crankSpin = new THREE.Group();
+        crankFrame.add(this.crankSpin);
+        this.mounted.add(crankFrame);
+        const crankGear = acquireGearGeometry({ ...gearDef(zc), boreRadius: 0 }, this.quality);
+        const basketGear = acquireGearGeometry({ ...gearDef(zb), boreRadius: SHAFT_R + 6 }, this.quality);
+        this.acquired.push(crankGear, basketGear);
+        this.crankSpin.add(tag(new THREE.Mesh(crankGear, this.gearMaterial), 'gbx-seq-primary'));
+        this.crankSpin.add(tag(new THREE.Mesh(zCylinder(11 * MM, 60 * MM, segments, 0, 0, 22 * MM), shaftSteel), 'gbx-seq-crank'));
+        this.crankPhase = 0;
+        this.basketPhase = meshPhase(0, zc, zb, direction(crankAxis, { x: 0, y: 0 }));
+        const basketFrame = new THREE.Group();
+        basketFrame.position.z = -PRIMARY_Z * MM;
+        this.basketSpin = new THREE.Group();
+        basketFrame.add(this.basketSpin);
+        this.mounted.add(basketFrame);
+        const basketMesh = tag(new THREE.Mesh(basketGear, this.gearMaterial), 'gbx-seq-primary');
+        this.basketSpin.add(basketMesh);
+        const rBasket = drawnGear({ ...gearDef(zb), boreRadius: 0 }).rf - 3;
+        const basket = lathe([[SHAFT_R + 6, 0], [rBasket, 0], [rBasket, BASKET_DEPTH], [rBasket - 3, BASKET_DEPTH], [rBasket - 3, 3], [SHAFT_R + 6, 3]], segments);
+        basket.translate(0, 0, (desc.primary.faceWidth / 2) * MM);
+        const basketBody = tag(new THREE.Mesh(basket, dark), 'gbx-seq-clutch');
+        this.basketSpin.add(basketBody);
+        this.explode(basketFrame, new THREE.Vector3(0, 0, 1), 60);
+        this.explode(crankFrame, new THREE.Vector3(0, 0, 1), 60);
+      }
 
-      // Dog rings, forks and the drum.
+      // Dog rings, forks and the drum, clear of the countershaft's gears.
+      const counterTip = Math.max(...spec.gears.filter((g) => g.member !== MAINSHAFT).map((g) => drawnGear({ ...g, boreRadius: 0 }).ra));
+      const drumX = Math.max(DRUM_X, counterTip + DRUM_R + DRUM_CLEAR);
       this.drum = new THREE.Group();
       const drumFrame = new THREE.Group();
-      drumFrame.position.set(DRUM_X * MM, counterY * MM, 0);
+      drumFrame.position.set(drumX * MM, counterY * MM, 0);
       drumFrame.add(this.drum);
       this.mounted.add(drumFrame);
       const front = Math.min(...spec.gears.map((g) => g.z - g.faceWidth / 2)) - 4;
       const drumBody = zCylinder(DRUM_R * MM, (back - front + 6) * MM, segments, 0, 0, -((back + front) / 2) * MM);
       this.drum.add(tag(new THREE.Mesh(drumBody, this.own(new THREE.MeshStandardMaterial({ color: '#9aa0a6', metalness: 0.8, roughness: 0.4 }))), 'gbx-seq-drum'));
-      const rod = zCylinder(ROD_R * MM, (back - front + 10) * MM, 16, DRUM_X * MM, (counterY + ROD_ABOVE) * MM, -((back + front) / 2) * MM);
+      const rod = zCylinder(ROD_R * MM, (back - front + 10) * MM, 16, drumX * MM, (counterY + ROD_ABOVE) * MM, -((back + front) / 2) * MM);
       const rodMesh = tag(new THREE.Mesh(rod, shaftSteel), 'gbx-seq-fork');
       this.mounted.add(rodMesh);
 
@@ -261,7 +278,7 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
         const forkR = RING_OUT - 1.2;
         const half = new THREE.TorusGeometry(forkR * MM, 1.6 * MM, 8, this.quality === 'low' ? 14 : 24, Math.PI);
         half.rotateZ(-Math.PI / 2);
-        const bossX = DRUM_X;
+        const bossX = drumX;
         const bossY = ROD_ABOVE;
         const armLength = Math.hypot(bossX - forkR, bossY);
         const arm = new THREE.BoxGeometry(armLength * MM, 4 * MM, 3.2 * MM);
@@ -299,15 +316,16 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
       const circles = [
         { x: 0, y: 0, r: (tipOf(MAINSHAFT) + CASE_MARGIN) * MM },
         { x: 0, y: counterY * MM, r: (tipOf(COUNTERSHAFT) + CASE_MARGIN) * MM },
-        { x: DRUM_X * MM, y: counterY * MM, r: (DRUM_R + CASE_MARGIN) * MM },
-        { x: DRUM_X * MM, y: (counterY + ROD_ABOVE) * MM, r: (ROD_R + 10) * MM },
+        { x: drumX * MM, y: counterY * MM, r: (DRUM_R + CASE_MARGIN) * MM },
+        { x: drumX * MM, y: (counterY + ROD_ABOVE) * MM, r: (ROD_R + 10) * MM },
       ];
       const depth = back + 12;
       const shellGeometry = extrude(hullShape(circles), depth * MM, undefined, 48);
       shellGeometry.translate(0, 0, -(depth / 2 - 6) * MM);
       const solid = this.own(castAluminiumMaterial());
       const glass = this.glass('#9fb3c8', 0.04, 0.4);
-      const shell = tag(new THREE.Mesh(shellGeometry, glass), 'gbx-seq-case');
+      // A bike's box sits in the engine's crankcase; a car's has a case of its own.
+      const shell = bike ? tag(new THREE.Mesh(shellGeometry, glass), 'gbx-seq-case') : tag(new THREE.Mesh(shellGeometry, glass), 'gbx-seq-gearcase');
       shell.userData.ownOrder = 2;
       this.shells.push({ mesh: shell, solid, glass });
       this.mounted.add(shell);
@@ -388,9 +406,9 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
   update(frame: SequentialFrame): void {
     for (const m of this.members) m.spin.rotation.z = -wrap(frame.angles[m.index] ?? 0);
     const [zc, zb] = this.desc.primary.teeth;
-    this.crankSpin.rotation.z = -wrap(this.crankPhase + frame.crank);
+    if (this.crankSpin) this.crankSpin.rotation.z = -wrap(this.crankPhase + frame.crank);
     // The basket turns back at 1/primary of the crank, from its meshing phase.
-    this.basketSpin.rotation.z = -wrap(this.basketPhase - (frame.crank * zc) / zb);
+    if (this.basketSpin) this.basketSpin.rotation.z = -wrap(this.basketPhase - (frame.crank * zc) / zb);
     const turn = this.turnAt(frame.drum);
     this.drum.rotation.z = -turn * DETENT_RAD;
     for (const r of this.rings) {
@@ -398,6 +416,9 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
       r.ring.position.z = z;
       r.fork.position.z = z;
     }
+    this.setGlow(this.gearMaterial, frame.path === null ? 0 : frame.glow);
+    for (let i = 0; i < this.pairList.length; i++) this.setGlow(this.pairList[i]!, this.pairNames[i] === frame.path ? frame.glow : 0);
+    if (!this.chain) return;
     // The chain runs with the sprocket: along the top run, round the sprocket's front half and back along the bottom.
     const travel = (frame.angles[this.outputIndex] ?? 0) * this.sprocketR;
     const d = this.dummy;
@@ -425,8 +446,6 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
       this.chain.setMatrixAt(k, d.matrix);
     }
     this.chain.instanceMatrix.needsUpdate = true;
-    this.setGlow(this.gearMaterial, frame.path === null ? 0 : frame.glow);
-    for (let i = 0; i < this.pairList.length; i++) this.setGlow(this.pairList[i]!, this.pairNames[i] === frame.path ? frame.glow : 0);
   }
 
   /** Centre distance, mm (for the page's scale). */

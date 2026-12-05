@@ -75,8 +75,8 @@ export interface GearLayer {
 }
 
 /** The outline of one transverse section, mm, without repeated points: x, y pairs. */
-function outlinePoints(g: GearGeometry, steps: number): Array<[number, number]> {
-  const raw = toothOutline(g, steps);
+function outlinePoints(g: GearGeometry, steps: number, outline?: Float32Array): Array<[number, number]> {
+  const raw = outline ?? toothOutline(g, steps);
   const points: Array<[number, number]> = [];
   const close = (a: [number, number], x: number, y: number) => Math.hypot(a[0] - x, a[1] - y) < 1e-7 * g.ra;
   for (let i = 0; i < raw.length; i += 2) {
@@ -90,12 +90,15 @@ function outlinePoints(g: GearGeometry, steps: number): Array<[number, number]> 
   return points;
 }
 
-/** Builds the geometry of one external gear (not cached: use acquireGearGeometry). */
-export function buildGearGeometry(spec: GearMeshSpec, quality: MeshQuality = 'high'): THREE.BufferGeometry {
+/**
+ * Builds the geometry of one external gear (not cached: use acquireGearGeometry). `outline` replaces the drawn one:
+ * the tooth lab gives the outline its rack cut (tooth-lab.ts), with its own backlash.
+ */
+export function buildGearGeometry(spec: GearMeshSpec, quality: MeshQuality = 'high', outline?: Float32Array): THREE.BufferGeometry {
   const detail = DETAIL[quality];
   const g = drawnGear(spec);
   if (spec.boreRadius >= g.rf) throw new Error(`gear ${spec.teeth}: a ${spec.boreRadius} mm bore cuts through the root circle ${g.rf.toFixed(2)} mm`);
-  const points = outlinePoints(g, detail.steps);
+  const points = outlinePoints(g, detail.steps, outline);
   const n = points.length;
 
   // The ring of side vertices: every outline point, twice where the outline turns sharply.

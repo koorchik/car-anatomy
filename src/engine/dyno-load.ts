@@ -7,6 +7,7 @@
 // Sizes and rotor inertias follow the Horiba WT and DT ranges. Shape factors and time constants are estimates.
 
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadTorque } from './load.ts';
+import { HoldRegulator } from './hold-regulator.ts';
 import { mapValue, peakPower, peakTorque, type EngineTorqueMap } from './torque-map.ts';
 
 export type AbsorberKind = 'eddy' | 'water';
@@ -72,8 +73,6 @@ const WATER_TAU_DOWN = 0.12;
 /** Closed-loop bandwidth of the speed controller, rad/s, and its damping. */
 const CONTROL_W = 6;
 const CONTROL_ZETA = 0.9;
-/** Filter on the derivative that leads the absorber's lag, s. */
-const LEAD_FILTER = 0.02;
 /**
  * The cell's throttle actuator, full travel per second. It opens slowly, so a wide-open engine does not run away from
  * the absorber, and shuts in about 0.15 s as a real one does (estimate), fast enough for a blow-off valve to open.
@@ -168,9 +167,7 @@ export class DynoLoad implements CrankLoad {
   /** Where the cell's actuator holds the throttle. */
   private actuator = 0;
   private absorber = 0;
-  private integral = 0;
-  private rawPrev: number | null = null;
-  private rawRate = 0;
+  private readonly regulator = new HoldRegulator(CONTROL_W, CONTROL_ZETA);
   private tracking: Tracking = 'ok';
   private weakTime = 0;
   private gaveUp = false;
@@ -201,9 +198,7 @@ export class DynoLoad implements CrankLoad {
     const rpm = state.omega / RAD;
     this.absorber = absorberMin(this.spec, rpm);
     this.lastAbsorber = this.absorber;
-    this.integral = 0;
-    this.rawPrev = null;
-    this.rawRate = 0;
+    this.regulator.reset();
     this.actuator = clamp(state.throttle, 0, 1);
     this.weakTime = 0;
     this.tracking = 'ok';
@@ -301,22 +296,13 @@ export class DynoLoad implements CrankLoad {
     }
     this.actuator += clamp(wanted - this.actuator, -ACTUATOR_CLOSE * dt, ACTUATOR_OPEN * dt);
 
-    // Speed controller: feed-forward of the engine torque the dyno sees and of the inertia the ramp needs, a PI on
-    // the speed error, and a lead that cancels the absorber's own lag.
+    // Speed controller (hold-regulator.ts): feed-forward of the engine torque the dyno sees and of the inertia the
+    // ramp needs, a PI on the speed error, and a lead that cancels the absorber's own lag.
     const inertia = spec.engineInertia + spec.inertia;
-    const kp = 2 * CONTROL_ZETA * CONTROL_W * inertia;
-    const ki = CONTROL_W * CONTROL_W * inertia;
-    const error = omega - this.setpoint;
-    const raw = input.engineNm - inertia * this.rate + kp * error + this.integral;
-    if (this.rawPrev !== null) this.rawRate += ((raw - this.rawPrev) / dt - this.rawRate) * Math.min(1, dt / LEAD_FILTER);
-    this.rawPrev = raw;
     const lo = absorberMin(spec, rpm);
     const hi = absorberMax(spec, rpm);
-    const rising = this.rawRate >= 0;
-    const tau = spec.absorber === 'eddy' ? EDDY_TAU : rising ? WATER_TAU_UP : WATER_TAU_DOWN;
-    const command = clamp(raw + tau * this.rawRate, lo, hi);
-    // Integrate unless that would push further into a limit the command already sits on.
-    if ((raw < hi || error < 0) && (raw > lo || error > 0)) this.integral += ki * error * dt;
+    const eddy = spec.absorber === 'eddy';
+    const command = this.regulator.step(omega, this.setpoint, this.rate, input.engineNm, inertia, lo, hi, eddy ? EDDY_TAU : WATER_TAU_UP, eddy ? EDDY_TAU : WATER_TAU_DOWN, dt);
     const lag = spec.absorber === 'eddy' ? EDDY_TAU : command > this.absorber ? WATER_TAU_UP : WATER_TAU_DOWN;
     this.absorber += (command - this.absorber) * Math.min(1, dt / lag);
     this.absorber = clamp(this.absorber, 0, Math.max(hi, lo));

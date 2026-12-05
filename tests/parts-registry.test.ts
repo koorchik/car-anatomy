@@ -13,6 +13,8 @@ import { CVT_PARTS } from '../src/scene/gearbox/cvt-parts.ts';
 import { SEQUENTIAL_PARTS } from '../src/scene/gearbox/sequential-parts.ts';
 import { DIFF_AXLE_PARTS } from '../src/scene/gearbox/axle-parts.ts';
 import { DCT_PARTS } from '../src/scene/gearbox/dct-parts.ts';
+import { TOOTH_PARTS } from '../src/scene/gearbox/tooth-parts.ts';
+import { AWD_PARTS } from '../src/scene/gearbox/awd-parts.ts';
 import { BODY_PARTS, CAR_PARTS } from '../src/scene/car/parts.ts';
 import { SUMP_PARTS } from '../src/scene/lubrication/parts.ts';
 import { PARTS } from '../src/scene/parts-info.ts';
@@ -26,7 +28,7 @@ import { ROOT, rel } from './import-graph.ts';
 /** Each section's dictionaries with the prefix its keys carry; the engines' keys have none. */
 const SECTIONS: Array<{ name: string; prefix: string | null; dictionaries: PartDictionary[] }> = [
   { name: 'engines', prefix: null, dictionaries: [PARTS, SYSTEM_PARTS, SUMP_PARTS] },
-  { name: 'gearboxes', prefix: 'gbx-', dictionaries: [GEARBOX_PARTS, PLANETARY_PARTS, POWER_SPLIT_PARTS, CVT_PARTS, SEQUENTIAL_PARTS, DIFF_AXLE_PARTS, DCT_PARTS] },
+  { name: 'gearboxes', prefix: 'gbx-', dictionaries: [GEARBOX_PARTS, PLANETARY_PARTS, POWER_SPLIT_PARTS, CVT_PARTS, SEQUENTIAL_PARTS, DIFF_AXLE_PARTS, DCT_PARTS, TOOTH_PARTS, AWD_PARTS] },
   { name: 'suspensions', prefix: 'susp.', dictionaries: [SUSPENSION_REGISTERED, TYRE_PARTS, STEERING_PARTS] },
   { name: 'car', prefix: 'car.', dictionaries: [BODY_PARTS, CAR_PARTS] },
 ];

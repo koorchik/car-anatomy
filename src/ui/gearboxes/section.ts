@@ -46,14 +46,14 @@ import type { EngineWithGearbox } from '../../scene/gearbox/engine-with-gearbox.
 import type { FrameState } from '../../scene/model-types.ts';
 import { CAR_DEMO_IDS, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId, type CarDemoStep } from './car-demos.ts';
 import type { CarMode } from './car-mode.ts';
-import type { SynchroLab } from './synchro-lab.ts';
+import type { PageLab, PageLabModule } from './page-lab.ts';
 import { alwaysTurningSteps, type DemoStep } from './demo.ts';
 import { GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
 import { dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOUND_OFF, SVG_SOUND_ON, titleHtml, toolsHtml } from './markup.ts';
 import { pageStepsHtml, variantListHtml } from './page-nav.ts';
 import { SetupPanel } from './setup-panel.ts';
-import { tableLayout, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
+import { tableLayout, type AnyTableDesc, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
 import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
@@ -82,13 +82,20 @@ const loadEngineView = (): Promise<typeof import('./engine-view.ts')> => withDic
  * panel "Set up" carries its box there. The loader starts it alongside the section for a designer address.
  */
 export const loadDesigner = (): Promise<typeof import('../gearbox-designer/page.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'presets'], () => import('../gearbox-designer/page.ts'));
+  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'presets'], () => import('../gearbox-designer/page.ts'));
 type DesignerModule = Awaited<ReturnType<typeof loadDesigner>>;
 
 /** The synchroniser's lab (stage K4, demonstration 4), fetched the first time it is opened. */
 const loadSynchroLab = (): Promise<typeof import('./synchro-lab.ts')> =>
   withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-synchro'], () => import('./synchro-lab.ts'));
-const LAB_ID = 'synchro';
+/** The tooth lab (stage K8, demonstration 7), fetched the first time it is opened. */
+const loadTeethLab = (): Promise<typeof import('./teeth-lab.ts')> =>
+  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-teeth'], () => import('./teeth-lab.ts'));
+/** The labs that take the stage, by their address (`?demo=`). */
+const LABS: Record<string, () => Promise<PageLabModule>> = { synchro: loadSynchroLab, teeth: loadTeethLab };
+const isLab = (id: string | undefined): id is string => id !== undefined && Object.hasOwn(LABS, id);
+/** The article's figures of the tooth (stage K8), fetched when an article has them. */
+const loadTeethFigures = (): Promise<typeof import('./teeth-figures.ts')> => withDictionaries(['gearboxes', 'gearbox-teeth'], () => import('./teeth-figures.ts'));
 /** Narrower than this, px, the lab closes the article on a desktop: card, close-up and article do not fit side by side. */
 const LAB_BOTH_PANELS = 1280;
 
@@ -118,7 +125,7 @@ export class GearboxSection implements Section {
   private data!: PageData;
   private box!: Gearbox;
   /** The description the box was built from: a panel change that keeps it (the final drive) leaves the box alone. */
-  private desc!: TableDesc;
+  private desc!: AnyTableDesc;
   private table!: TableDrive;
   private model: TableModel | null = null;
   /** The view with the engine: asked for, the module once loaded, and the composed model on the stage while it shows. */
@@ -153,8 +160,10 @@ export class GearboxSection implements Section {
   private carDemo: { id: CarDemoId; at: number; count: number; result: string } | null = null;
   private pendingCarDemo: CarDemoId | null = null;
   /** The synchroniser's lab while it is open, and whether it was asked for while its chunk loads. */
-  private lab: SynchroLab | null = null;
+  private lab: PageLab | null = null;
   private labWanted = false;
+  /** Which lab is open or coming. */
+  private labId: string | null = null;
   /** On the table or in the car, as the address has it (m=drive). */
   mode: GearboxMode = 'table';
   /** The car mode once loaded; `car.on` while the car is on the crank. */
@@ -282,7 +291,7 @@ export class GearboxSection implements Section {
     // the old one would drive on under the new page's engine, box and gate.
     if (mode !== this.mode || (mode === 'drive' && (!this.car?.on || otherPage))) void this.setMode(mode);
     if (from === null || route.query.demo !== from.query.demo) {
-      if (route.query.demo === LAB_ID && mode === 'table') this.openLab();
+      if (isLab(route.query.demo) && mode === 'table') this.openLab(route.query.demo);
       else this.closeLab(true);
       if (route.query.demo === DEMO_ID && this.mode === 'table') this.startDemo();
       else if (carDemo) {
@@ -418,6 +427,7 @@ export class GearboxSection implements Section {
     this.showVariant();
     this.el('gbx-demo-open').hidden = !layout.demo;
     this.el('gbx-lab-open').hidden = !layout.demo || this.mode === 'drive';
+    this.el('gbx-teeth-open').hidden = !layout.demo || this.mode === 'drive';
     // Another page or car closes the lab: it plays the box it was opened on.
     if (this.lab || this.labWanted) this.routeLab(false);
     this.el('gbx-sub').innerHTML = car
@@ -436,8 +446,8 @@ export class GearboxSection implements Section {
     this.setup = new SetupPanel(
       fresh,
       {
-        model: layout.setup,
-        labels: layout.labels,
+        model: layout.setup!,
+        labels: layout.labels!,
         radiusM: d.radiusM,
         tyre: d.tyre,
         redlineRpm: d.engine.spec.redlineRpm,
@@ -458,6 +468,8 @@ export class GearboxSection implements Section {
       rollingRadiusMm: d.radiusM * 1000,
       demo: layout.demo,
     });
+    const article = this.el('gbx-article');
+    if (article.querySelector('[data-teeth-fig]')) void loadTeethFigures().then((m) => m.mountTeethFigures(article));
     this.desc = layout.factory;
     this.box = layout.build(layout.factory);
     this.table = new TableDrive(this.box, 'N');
@@ -513,7 +525,7 @@ export class GearboxSection implements Section {
   }
 
   /** A box from the panel: the numbers now, the model on the next rebuild. */
-  private boxChanged(desc: TableDesc): void {
+  private boxChanged(desc: AnyTableDesc): void {
     if (desc === this.desc) return;
     this.desc = desc;
     const box = this.data.layout.build(desc);
@@ -602,7 +614,7 @@ export class GearboxSection implements Section {
       this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`);
       if (this.mode !== 'drive') this.timeBefore = time.mode;
       this.mode = 'drive';
-      this.car.enter(module.pageCarRecords(record.car, record, this.desc, this.setup.finalDrive));
+      this.car.enter(module.pageCarRecords(record.car, record, this.desc as TableDesc, this.setup.finalDrive));
       this.demoMode = false;
       if (this.pendingCarDemo) {
         this.startCarDemo(this.pendingCarDemo, 0);
@@ -638,6 +650,7 @@ export class GearboxSection implements Section {
     this.lend('.results-head h2', panelName);
     this.el<HTMLButtonElement>('gbx-demo-open').hidden = mode === 'drive' || !this.data.layout.demo;
     this.el('gbx-lab-open').hidden = mode === 'drive' || !this.data.layout.demo;
+    this.el('gbx-teeth-open').hidden = mode === 'drive' || !this.data.layout.demo;
     this.el('gbx-car-demos').hidden = mode !== 'drive';
     this.el('gbx-engine-tool').hidden = mode !== 'drive';
     // The engine stands in front of the box only in the car.
@@ -728,6 +741,7 @@ export class GearboxSection implements Section {
     this.el('gbx-designer-link').hidden = on;
     this.el('gbx-demo-open').hidden = on || !this.data.layout.demo;
     this.el('gbx-lab-open').hidden = on || !this.data.layout.demo;
+    this.el('gbx-teeth-open').hidden = on || !this.data.layout.demo;
     this.el('gbx-setup-toggle').textContent = on ? t('Результати') : t('Налаштувати');
   }
 
@@ -735,7 +749,7 @@ export class GearboxSection implements Section {
   private useDesign(d: GearboxDesign): void {
     const module = this.designerModule!;
     const record = module.designTableRecord(d);
-    const layout: TableLayout = { ...tableLayout(record, d.type === 'layshaft' ? d.finalDrive : null), demo: false, title: d.name || t('Своя коробка') };
+    const layout: TableLayout = { ...module.designTableLayout(d, record), demo: false, title: d.name || t('Своя коробка') };
     const first = this.data.record.id !== 'designer';
     const kindChanged = this.data.layout.kind !== layout.kind;
     this.data = { ...this.data, record, layout, radiusM: rollingRadiusM(parseTyreSize(d.tyreSize)), tyre: d.tyreSize };
@@ -765,7 +779,7 @@ export class GearboxSection implements Section {
   /** The panel "Set up" carries its box to the designer, as a design of its own when it was changed. */
   private async openDesignerFromPanel(): Promise<void> {
     const module = this.designerModule ?? (this.designerModule = await loadDesigner());
-    const d = module.designFromTable(this.data.record.id, this.desc, this.setup.finalDrive);
+    const d = module.designFromTable(this.data.record.id, this.desc as TableDesc, this.setup.finalDrive);
     if (d) this.ctx.router.push(module.gearboxDesignerRoute(d));
   }
 
@@ -858,16 +872,19 @@ export class GearboxSection implements Section {
     });
     this.el('gbx-setup-toggle').addEventListener('click', () => this.toggleSetup());
     this.el('gbx-demo-open').addEventListener('click', () => this.routeDemo(true));
-    this.el('gbx-lab-open').addEventListener('click', () => this.routeLab(true));
+    this.el('gbx-lab-open').addEventListener('click', () => this.routeLab(true, 'synchro'));
+    this.el('gbx-teeth-open').addEventListener('click', () => this.routeLab(true, 'teeth'));
     this.el('gbx-article').addEventListener('click', (event) => {
-      if (!(event.target as HTMLElement).closest('[data-demo]')) return;
+      const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
+      if (!button) return;
       if (window.innerWidth <= PHONE) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
-      this.routeDemo(true);
+      if (button.dataset.demo === 'teeth') this.routeLab(true, 'teeth');
+      else this.routeDemo(true);
     });
-    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf', 'gbx-demo-gears', 'gbx-demo-smg']) {
+    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf', 'gbx-demo-shunt', 'gbx-demo-gears', 'gbx-demo-smg']) {
       this.el(id).addEventListener('click', (event) => {
         const demo = (event.currentTarget as HTMLElement).dataset.carDemo as CarDemoId;
         this.ctx.router.replace({ query: { m: 'drive', demo } });
@@ -962,18 +979,36 @@ export class GearboxSection implements Section {
   private leftBeforeLab = false;
   private rightBeforeLab = false;
 
-  private routeLab(on: boolean): void {
-    this.ctx.router.replace({ query: { demo: on ? LAB_ID : null, m: null } });
-    if (on) this.openLab();
+  private routeLab(on: boolean, id = 'synchro'): void {
+    this.ctx.router.replace({ query: { demo: on ? id : null, m: null } });
+    if (on) this.openLab(id);
     else this.closeLab(true);
   }
 
-  private openLab(): void {
+  private openLab(id: string): void {
+    // Another lab gives way first.
+    if ((this.lab || this.labWanted) && this.labId !== id) this.closeLab(true);
     if (this.lab || this.labWanted || !this.data.layout.demo) return;
     this.labWanted = true;
-    void loadSynchroLab().then((module) => {
-      if (!this.labWanted || this.away || this.mode !== 'table' || !module.SynchroLab.offered(this.box)) {
+    this.labId = id;
+    void LABS[id]!().then((module) => {
+      if (!this.labWanted || this.labId !== id || this.away || this.mode !== 'table') {
+        if (this.labId === id) this.labWanted = false;
+        return;
+      }
+      const host = this.el('gbx-lab');
+      const { time } = this.ctx;
+      const lab = module.openPageLab(host, this.box, {
+        stage: this.ctx.stage,
+        time,
+        view: () => this.ctx.view.mode,
+        muted: () => this.muted,
+        volume: () => this.volume,
+        close: () => this.routeLab(false),
+      });
+      if (!lab) {
         this.labWanted = false;
+        host.innerHTML = '';
         return;
       }
       this.labWanted = false;
@@ -995,9 +1030,7 @@ export class GearboxSection implements Section {
       this.mark(null);
       this.ctx.slots.partCard.hidden = true;
       this.labSlowdown = module.LAB_SLOWDOWN;
-      const host = this.el('gbx-lab');
       host.hidden = false;
-      const { time } = this.ctx;
       this.timeBefore ??= time.mode;
       // The close-up needs the middle of the stage beside the card: the settings make room on a desktop.
       const { panels } = this.ctx;
@@ -1009,14 +1042,7 @@ export class GearboxSection implements Section {
         // makes way too.
         if (window.innerWidth < LAB_BOTH_PANELS) panels.setOpen('right', false);
       }
-      this.lab = new module.SynchroLab(host, this.box, {
-        stage: this.ctx.stage,
-        time,
-        view: () => this.ctx.view.mode,
-        muted: () => this.muted,
-        volume: () => this.volume,
-        close: () => this.routeLab(false),
-      });
+      this.lab = lab;
       // The card stands where the page's title is: the title goes while the lab is open.
       this.el('gbx-title-block').style.visibility = 'hidden';
       time.refresh();
@@ -1059,6 +1085,7 @@ export class GearboxSection implements Section {
 
   private makeCarDemo(id: CarDemoId): CarDemo {
     if (id === 'dmf') return this.car!.dmfDemo();
+    if (id === 'shunt') return this.car!.shuntDemo();
     if (id === 'gear-sound') return this.car!.gearSoundDemo();
     // An address may ask for the SMG demonstration on a car whose box has no actuator: the shifting one instead.
     if (id === 'smg' && this.car!.carDrive?.gearbox.amt) return this.car!.smgDemo();

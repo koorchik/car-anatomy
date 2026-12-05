@@ -7,7 +7,7 @@
 import { DEFAULT_ENGINE } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
-import { SUSPENSION_PAGE_IDS } from '../data/suspension-links.ts';
+import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
@@ -71,7 +71,15 @@ export const SECTIONS: readonly SectionEntry[] = [
     ],
   },
   // The overview of a car (stage C1c gives it the menu's item; the root of the site stays the engines until stage C7).
-  { id: 'car', load: loadCar, pages: [{ key: 'overview', href: `#/car/${DEFAULT_CAR}` }] },
+  // The car builder (stage C5) is its second tab.
+  {
+    id: 'car',
+    load: loadCar,
+    pages: [
+      { key: 'overview', href: `#/car/${DEFAULT_CAR}` },
+      { key: 'designer', href: '#/car/designer' },
+    ],
+  },
 ];
 
 /** The entry of the section a route belongs to. */
@@ -83,4 +91,9 @@ export function sectionEntry(route: Route): SectionEntry {
 export function pageShown(section: SectionId, page: string): boolean {
   const entry = SECTIONS.find((s) => s.id === section);
   return entry !== undefined && (entry.openPages === undefined || entry.openPages.includes(page));
+}
+
+/** Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts). */
+export function pageHasCar(section: SectionId, page: string, car: string): boolean {
+  return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
 }

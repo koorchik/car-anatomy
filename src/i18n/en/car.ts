@@ -44,6 +44,10 @@ export const CAR_EN: Record<string, string> = {
   'Паливний бак': 'Fuel tank',
   'Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Форма тут умовна.':
     'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and moves the center of mass least as it empties. Its shape here is schematic.',
+  // The fuel line (stage C8d).
+  'Паливна магістраль': 'Fuel line',
+  'Трубка, якою насос у баку жене паливо під днищем до двигуна. Тут вона закінчується там, де на сторінці двигуна шар палива бере паливо: біля насоса високого тиску або паливної рампи. Коли у фокусі двигун або паливо, трубку позначено штрихами кольору шару палива. Шлях трубки тут типовий.':
+    'The line through which the pump in the tank sends fuel under the floor to the engine. Here it ends where the engine page’s fuel layer takes its fuel: at the high-pressure fuel pump or the fuel rail. With the engine or the fuel in focus, the line carries dashes in the fuel layer’s color. The line’s path here is typical.',
   'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.':
     'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. Its shape here is schematic.',
 
@@ -70,7 +74,7 @@ export const CAR_EN: Record<string, string> = {
   'Інтеркулер перед радіатором і патрубки наддуву: стиснене турбіною повітря охолоджується, перш ніж зайти в циліндри.':
     'The intercooler in front of the radiator and the charge pipes: the air the turbo compresses is cooled before it goes into the cylinders.',
   'Паливо': 'Fuel',
-  'Паливний бак під заднім сидінням.': 'The fuel tank under the rear seat.',
+  'Паливний бак і магістраль від нього до двигуна.': 'The fuel tank and the fuel line from it to the engine.',
   // The overview (stage C1b): the chips, the cards of the systems, the article and the table "All cars".
   'Головна передача й диференціал': 'Final drive and differential',
   'Остання пара шестерень перед колесами та диференціал, який дає колесам крутитися з різною швидкістю в повороті.': 'The last pair of gears before the wheels, and the differential that lets the wheels turn at different speeds in a corner.',
@@ -195,8 +199,8 @@ export const CAR_EN: Record<string, string> = {
     'The radiators sit in the nose, where there is the most air, and the engine is at the back, so the coolant goes to them and back through pipes under the floor along the whole car. The radiators’ size and the pipes’ path here are typical.',
   'Стиснене турбінами повітря гаряче. Інтеркулери лежать над двигуном під решіткою кришки моторного відсіку, і повітря крізь неї охолоджує їх, тож у циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулерів тут типовий, а патрубки до них ще не намальовано.':
     'Air compressed by the turbos is hot. The intercoolers lie over the engine under the grille of the engine lid, and air through it cools them, so denser air with more oxygen goes into the cylinders. The intercoolers’ size here is typical, and their pipes are not drawn yet.',
-  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.':
-    'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. The tank’s shape here is schematic, and the fuel line to the engine is not drawn yet.',
+  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Насос у баку жене паливо магістраллю під днищем через усе авто до двигуна. Форма бака й шлях магістралі тут умовні.':
+    'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. The pump in the tank sends fuel through the fuel line under the floor along the whole car to the engine. The tank’s shape and the line’s path here are schematic.',
   'Оболонка за розмірами справжнього авто. Кришку двигуна ззаду побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.':
     'A shell to the real car’s dimensions. The engine lid at the back is built from the same engine bay the fit check uses, so the picture and the check always agree. There are no doors, handles or lights: the body here only shows where everything sits.',
   'від колектора до зрізу': 'from the manifold to the exit',
@@ -215,7 +219,7 @@ export const CAR_EN: Record<string, string> = {
   'з інтеркулером': 'with intercooler',
   'Стиснене турбіною повітря гаряче. Інтеркулер перед радіатором охолоджує його зустрічним потоком, і в циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулера тут типовий.': 'Air compressed by the turbo is hot. The intercooler in front of the radiator cools it with the oncoming airflow, so denser air, and with it more oxygen, goes into the cylinders. The intercooler’s size here is typical.',
   '{bar} бар': '{bar} bar',
-  'Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.': 'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and shifts the center of mass less as it empties. The tank’s shape here is schematic, and the fuel line to the engine is not drawn yet.',
+  'Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Насос у баку жене паливо магістраллю під днищем до двигуна. Форма бака й шлях магістралі тут умовні.': 'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and shifts the center of mass less as it empties. The pump in the tank sends fuel through the fuel line under the floor to the engine. The tank’s shape and the line’s path here are schematic.',
   'Оболонка за розмірами справжнього авто. Капот побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.': 'A shell with the real car’s dimensions. The hood is built from the same engine bay that checks whether the engine fits, so the picture and the check always agree. There are no doors, handles or lights: here the body only shows where everything sits.',
   'Колія спереду, ззаду': 'Track front, rear',
   '{front} мм, {rear} мм': '{front} mm, {rear} mm',
@@ -229,6 +233,10 @@ export const CAR_EN: Record<string, string> = {
   'Сторінка двигуна цього авто.': 'This car’s engine page.',
   'Сторінка коробки цього авто.': 'This car’s transmission page.',
   'Сторінка підвіски цього авто.': 'This car’s suspension page.',
+  'Сцена «Кермо» на сторінці підвіски цього авто.': 'The “Steering” scene on this car’s suspension page.',
+  'Сцена «Шина» на сторінці підвіски цього авто.': 'The “Tire” scene on this car’s suspension page.',
+  'Торкнись ще раз, щоб наблизити систему й відкрити її картку.': 'Tap again to zoom in on the system and open its card.',
+  'Сторінка цього типу підвіски: самого авто на ній ще немає.': 'The page of this type of suspension: the car itself is not on it yet.',
   'Гальмівна система': 'Brakes',
   'Компоновка': 'Layout',
   'Маса': 'Weight',
@@ -246,6 +254,7 @@ export const CAR_EN: Record<string, string> = {
   '{litres} л': '{litres} L',
   'Картер': 'Sump',
   'Наддув': 'Boost',
+  'Зібрати своє на цій основі': 'Build your own on this base',
   // «On the lift» (src/ui/car/lift-mode.ts, lift-keys.ts).
   'На підйомник': 'On the lift',
   'Зняти з підйомника': 'Off the lift',
@@ -306,6 +315,47 @@ export const CAR_EN: Record<string, string> = {
     'The wheels turn apart: the left at {left} rpm, the right at {right} rpm. The differential holds only their sum, ω_l + ω_r = 2ω_c. Only a difference of torque at the wheels evens them out, and on the lift, with no road to push against, it is small, so the difference lasts a long time.',
   'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, головна передача, диференціал, піввісі, колеса.':
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the final drive, the differential, the halfshafts, the wheels.',
+  // The car's lap (stage C3b: src/ui/car/lap-mode.ts, friction-circles.ts).
+  'Коло на треку': 'Lap of the track',
+  'Про коло': 'About the lap',
+  '{sector}: тиск оливи падає до {p} бар, а вкладишам треба {need}, {s} с': '{sector}: the oil pressure falls to {p} bar where the bearings need {need}, {s} s',
+  '{sector}: {wheel} колесо бере {u} % свого кола тертя': '{sector}: the {wheel} wheel uses {u}% of its friction circle',
+  '{sector}: {wheel} колесо тисне на відбійник із силою {kn} кН': '{sector}: the {wheel} wheel presses on its bump stop with {kn} kN',
+  '{sector}: найбільше навантаження, {wheel} колесо, {kn} кН, у {x} раза більше, ніж стоячи': '{sector}: the largest load, the {wheel} wheel, {kn} kN, {x} times its load standing still',
+  '{sector}: вкладиші зношуються найшвидше': '{sector}: the bearings wear fastest',
+  '{sector}: моделі шасі бракує {p} % зчеплення осі, {s} с': '{sector}: the chassis model is {p}% short of an axle’s grip, {s} s',
+  'Олива: тиск ніде не падає нижче потрібного.': 'Oil: the pressure never falls below what is needed.',
+  'Вкладиші: олива всюди тримає плівку, знос не росте.': 'Bearings: the oil keeps its film everywhere, so they do not wear.',
+  '{sector}: {wheel} колесо мало б дати {u} % свого кола тертя, більше, ніж шина має': '{sector}: the {wheel} wheel would have to give {u}% of its friction circle, more than the tire has',
+  'Відбійники: жодне колесо до них не доходить.': 'Bump stops: no wheel reaches them.',
+  'Кола тертя шин': 'Tire friction circles',
+  'Коло авто': 'The car’s lap',
+  'Відкрити на сторінці оливи': 'Open on the oil page',
+  'Відкрити на сцені підвісок': 'Open in the suspension scene',
+  'Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.': 'Both buttons open the same place of the track: the link carries the distance from the start, not the time.',
+  'Що модель не знає': 'What the model does not know',
+  'Назад до огляду авто': 'Back to the car overview',
+  'Коло не вдалося порахувати. Відкрий сторінку ще раз.': 'The lap could not be worked out. Open the page again.',
+  'Час кола {time}: той самий, що на сторінці оливи й у сцені «Коло» підвісок.': 'Lap time {time}: the same as on the oil page and in the suspensions’ “Lap” scene.',
+  'Кузов, колеса й їхні навантаження дає модель шасі, яка програє прискорення кола.': 'The body, the wheels and their loads come from the chassis model, which plays the lap’s accelerations.',
+  'Коло квазістатичне: у кожній точці траси авто на межі зчеплення, яку дає перенесення ваги, і перемикає передачі миттєво. Водій не помиляється й не береже шини.':
+    'The lap is quasi-static: at every point of the track the car is at the limit of grip that load transfer gives, and it shifts gears instantly. The driver makes no mistakes and does not save the tires.',
+  'Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини, амортизатори й стабілізатори типові для такого авто, а не заводські.':
+    'The body, its roll and dive and the wheel loads come from the chassis model in prescribed mode: it plays the lap’s accelerations with the tires’ 0.15 s lag, and it neither steers nor slides by itself. The suspension geometry, springs, dampers and anti-roll bars are typical for such a car, not the factory ones.',
+  'Шини моделі шасі підібрано так, щоб вона тримала μ кола на скідпеді й на гальмуванні по прямій, як і авто кола.':
+    'The chassis model’s tires are fitted so that it holds the lap’s μ on a skidpad and braking in a straight line, as the lap’s car does.',
+  'Неможливі миті: {share} % кола, {events} подій, найдовша {long} с, до {peak} % понад еліпс тертя осі. Тоді вісь у моделі шасі потребує більше, ніж може дати. Причин дві. Кузов перехитується після входу в поворот чи різкого гальмування, а квазістатичне коло цього не знає. І коло ділить перенесення ваги між осями за оцінкою із запису авто, а модель шасі за своїми пружинами й стабілізаторами, тож у довгому повороті й на виході з нього вісь може не дотягувати й кілька секунд. Модель таких митей не обрізає.':
+    'Impossible moments: {share}% of the lap, {events} events, the longest {long} s, up to {peak}% over an axle’s friction ellipse. At such a moment an axle of the chassis model needs more than it can give. There are two reasons. The body overshoots after turning in or braking hard, which the quasi-static lap does not know. And the lap splits the load transfer between the axles by an estimate from the car’s record, while the chassis model splits it by its own springs and anti-roll bars, so in a long corner and on the way out of it an axle may fall short for several seconds. The model does not cut these moments off.',
+  'Коло авто їде лише на заводських шинах: на напівсліках і сліках модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.':
+    'The car’s lap runs on the factory tires only: on semi-slicks and slicks the chassis model, with typical geometry and an estimated center of mass, lifts its inner wheels or rolls over before the tires let go.',
+  'Притискної сили немає, опір повітря один для всіх швидкостей. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.':
+    'There is no downforce, and the drag is one for all speeds. There are no tire, brake or oil temperatures: the oil stays at 120 °C. There is no ABS or ESC, only the ideal limit of grip.',
+  'Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.':
+    'The oil is worked out for the factory sump, a full level and no accumulator, as on the oil page. In the oil model the engine does not lean with the body’s roll.',
+  'На ×¼ звук вимкнено': 'At ×¼ the sound is off',
+  '{v} км/год · {gear}-а передача': '{v} km/h · gear {gear}',
+  'Кола тертя чотирьох шин: передні вгорі, точка — сила шини як частка того, що шина може дати': 'Friction circles of the four tires: the front ones at the top, the dot is the tire’s force as a share of what the tire can give',
+  '{kn} кН': '{kn} kN',
   // «The drive» (stage C6a).
   'Поїхати': 'Drive',
   'Зупинитися': 'Stop driving',

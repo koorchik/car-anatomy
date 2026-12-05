@@ -34,7 +34,7 @@ const RIGHT = 6;
 const TOP = 6;
 const BOTTOM = 18;
 
-// A grid line at a rounded zero is 0, never −0.
+/** A label; a step's rounding just below zero is shown as 0, not −0. */
 const fmt = (v: number): string => (Math.abs(v) < 0.5 ? 0 : v).toLocaleString(numberLocale, { maximumFractionDigits: 0 });
 
 /** A round step for an axis over `span`, about `wanted` steps. */

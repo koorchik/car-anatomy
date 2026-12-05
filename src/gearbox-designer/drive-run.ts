@@ -54,6 +54,13 @@ function designCar(d: GearboxDesign): CarRecord {
   };
 }
 
+/**
+ * Whether the whole core can drive the design: a layshaft box or a transaxle through its clutch and sleeves. A
+ * dual-clutch box swaps two clutches and a dog box shifts flat with the ignition cut, which the scripted driver of
+ * runs.ts does not do yet.
+ */
+export const runnable = (d: GearboxDesign): boolean => d.type === 'layshaft' || d.type === 'transaxle';
+
 /** The design in its car as the core drives it; `engineOf`: an engine of the engine designer, as the car builder's. */
 export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDrive {
   const v = designVehicle(d, engineOf);

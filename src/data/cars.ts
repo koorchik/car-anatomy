@@ -14,6 +14,7 @@ import { CAR as porscheCaymanS981 } from './cars/porsche-cayman-s-981.ts';
 import { CAR as subaruForesterSj } from './cars/subaru-forester-sj.ts';
 import { CAR as subaruWrxStiVa } from './cars/subaru-wrx-sti-va.ts';
 import { CAR as toyotaGrSupraA90 } from './cars/toyota-gr-supra-a90.ts';
+import { CAR as toyotaGrYaris } from './cars/toyota-gr-yaris.ts';
 import { CAR as toyotaLandCruiser100 } from './cars/toyota-land-cruiser-100.ts';
 import { CAR as toyotaPriusXw30 } from './cars/toyota-prius-xw30.ts';
 
@@ -30,6 +31,7 @@ export const CAR_LIST: readonly CarRecord[] = [
   subaruForesterSj,
   subaruWrxStiVa,
   toyotaGrSupraA90,
+  toyotaGrYaris,
   toyotaLandCruiser100,
   toyotaPriusXw30,
 ];

@@ -1,0 +1,181 @@
+// Standing start and top speed of a four-wheel-drive car by the whole core (stage K16b; drivetrain-vehicle 1–3 for the
+// awd page's cars): runs.ts's protocol on four driven wheels. The engine is held at the launch speed while the clutch
+// passes what the four tyres take, then full load; at the rev limit the foot comes off, the clutch opens, the next
+// sleeve goes in with the engine matched to it, the clutch closes and the torque comes back. The driver eases off when
+// the mean slip of the four wheels passes the tyre's peak slip. A coupling car's coupling (control/coupling.ts) is
+// stepped with the pedal as its throttle; a car with a transfer case drives in the high range. A limited car's
+// electronics cut the torque above its published top speed (`limitKmh`), the way the Prius's cap does.
+//
+// The protocol is the one of runs.ts [estimate]; the figures are checked against the maker's 0–100 within ±25 % and
+// the EPA cars' top speed within ±7 % (drivetrain-vehicle 3). Scripts and tests only.
+
+import { peakTorque } from '../engine/torque-map.ts';
+import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
+import { longitudinalOf } from '../vehicle/tyre.ts';
+import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
+import { awdVehicle, CENTRE_FRONT, CENTRE_REAR, COUPLING, overallRatio, type AwdDrive } from './awd.ts';
+import { CouplingControl } from './control/coupling.ts';
+import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import { stribeckMu } from './elements.ts';
+import { fullLoadTorque, stubTorque } from './engine-stub.ts';
+import { stableStep } from './modes.ts';
+import { RUN, slipFor, type RunResult } from './runs.ts';
+import { LOCKED } from './solver.ts';
+
+const RPM = 30 / Math.PI;
+const KMH = 3.6;
+/** Below this road speed the driver allows the slip of this speed, m/s (runs.ts). */
+const SLIP_SPEED = 3;
+/** Above the limit the electronics cut the torque to nothing over this much speed, m/s [estimate]. */
+const LIMITER_BAND = 0.2;
+const WHEELS4: readonly number[] = [FL, FR, RL, RR];
+
+export interface AwdRunOptions {
+  /** Run this long, s; without it the run stops once 100 km/h and 400 m are passed. */
+  maxS?: number;
+  /** The electronics' top speed, km/h: the torque is cut above it. */
+  limitKmh?: number;
+  sampleS?: number;
+  dt?: number;
+}
+
+export interface AwdRunResult extends RunResult {
+  /** Speed at the end, km/h, and what it gained over the last 10 s, km/h. */
+  endKmh: number;
+  driftKmh: number;
+  /** The forward gear the run ended in. */
+  gear: string;
+}
+
+/** Step of the whole AWD core: its stable step, at most 1 ms. */
+export const awdStep = (ad: AwdDrive): number => Math.min(0.001, stableStep(ad.core));
+
+/** Mean efficiency of the two final drives on the shares of the case torque their axles get. */
+const axleEfficiency = (ad: AwdDrive): number => {
+  const s = ad.centre.device.kind === 'coupling' ? 0.5 : ad.centre.frontShare;
+  return s * ad.front.efficiency + (1 - s) * ad.rear.efficiency;
+};
+
+/** The standing start and the run on to `maxS`, by the whole core on the longitudinal chassis. */
+export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult {
+  const veh = awdVehicle(ad);
+  const s = veh.solver;
+  const { core } = s;
+  const ch = veh.chassis as LongitudinalChassis;
+  const dt = o.dt ?? awdStep(ad);
+  const sampleS = o.sampleS ?? 0.1;
+  const result: AwdRunResult = { zeroTo100S: null, zeroTo400mS: null, at400mKmh: null, speeds: [], sampleS, endKmh: 0, driftKmh: 0, gear: '1' };
+  const crank = memberIndex(core, CRANK);
+  const clutch = elementIndex(core, CLUTCH);
+  const E = core.elements;
+  const r = ad.radius[RL]!;
+  const tyre = longitudinalOf(ad.tyre);
+  const eta = axleEfficiency(ad);
+  const coupling = ad.centre.device.kind === 'coupling' ? new CouplingControl(s, ad.centre.device, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+  const omegaL = Math.min(peakTorque(ad.map).rpm, RUN.launchShare * ad.map.limitRpm) / RPM;
+  const shiftOmega = (ad.map.limitRpm - RUN.shiftMarginRpm) / RPM;
+  const m = ch.spec.roadLoad.massKg;
+  const peakSlip = slipFor(ad, Number.POSITIVE_INFINITY, (m * 9.81) / 4);
+  const spin = (w: number): number => ad.spinLoss.a * Math.sign(w) + ad.spinLoss.b * w;
+  /** Input torque for force F at the four tyres in gear g, steady. */
+  const inputFor = (g: number, force: number, omegaIn: number): number => {
+    const gear = ad.gears[g]!;
+    return ((force * r) / (overallRatio(ad, gear.name) * eta) + spin(omegaIn)) / gear.efficiency;
+  };
+  let phase: 'launch' | 'drive' | 'lift' | 'shift' | 'close' = 'launch';
+  let g = 0;
+  let shiftT = 0;
+  let liftT = 0;
+  let backT = Number.NEGATIVE_INFINITY;
+  let slipFelt = 0;
+  let pedal = 1;
+  let before = 0;
+  let nextSample = 0;
+  s.drive[crank] = omegaL;
+  core.coords.forEach((id, k) => {
+    if (id === CRANK || id === DISC) s.phiDot[k] = omegaL;
+  });
+  s.command[elementIndex(core, ad.gears[0]!.element)] = RUN.sleeveN;
+  const maxS = o.maxS ?? 60;
+  while (veh.time < maxS) {
+    const b = veh.bus;
+    const wheel = WHEELS4.reduce((sum, i) => sum + b.omega[i]!, 0) / 4;
+    const slip = wheel * r - ch.v;
+    slipFelt += (dt / (RUN.feelS + dt)) * (slip - slipFelt);
+    const allowed = peakSlip * Math.max(ch.v, SLIP_SPEED);
+    const easing = slipFelt <= allowed ? 1 : Math.max(0, 2 - slipFelt / allowed);
+    const grip = WHEELS4.reduce((sum, i) => sum + RUN.gripTarget * tyre.peakMu(b.fz[i]!) * b.fz[i]! * b.surfaceMu[i]!, 0);
+    const limiter = o.limitKmh === undefined ? 1 : Math.max(0, Math.min(1, (o.limitKmh / KMH + LIMITER_BAND - ch.v) / LIMITER_BAND));
+    const gear = ad.gears[g]!;
+    const omegaE = s.memberSpeed(crank);
+    const omegaIn = wheel * overallRatio(ad, gear.name);
+    if (phase === 'launch') {
+      const ramp = Math.min(1, veh.time / RUN.launchRampS);
+      const want = ramp * easing * Math.min(fullLoadTorque(ad.map, omegaL), inputFor(g, grip, omegaIn));
+      const mu = stribeckMu(E.muStatic[clutch]!, E.muKinetic[clutch]!, E.stribeck[clutch]!, s.slip[clutch]!);
+      s.command[clutch] = Math.min(1, Math.max(0, want) / (mu * E.scale[clutch]!));
+      pedal = 1;
+      if (s.state[clutch] === LOCKED) {
+        s.drive[crank] = Number.NaN;
+        s.command[clutch] = 1;
+        phase = 'drive';
+      }
+    } else if (phase === 'drive' || phase === 'lift') {
+      if (phase === 'drive' && omegaE >= shiftOmega && g < ad.gears.length - 1) {
+        phase = 'lift';
+        liftT = veh.time;
+      }
+      if (phase === 'lift' && veh.time - liftT >= RUN.torqueRampS) {
+        phase = 'shift';
+        shiftT = veh.time;
+        s.memberTorque[crank] = 0;
+        s.command[clutch] = 0;
+        s.command[elementIndex(core, gear.element)] = 0;
+        s.command[elementIndex(core, ad.gears[g + 1]!.element)] = RUN.sleeveN;
+      } else {
+        const ramp = phase === 'lift' ? Math.max(0, 1 - (veh.time - liftT) / RUN.torqueRampS) : Math.min(1, (veh.time - backT) / RUN.torqueRampS);
+        const full = fullLoadTorque(ad.map, omegaE);
+        const want = ramp * easing * limiter * Math.min(full, inputFor(g, grip, omegaIn));
+        pedal = full > 0 ? want / full : 0;
+        s.memberTorque[crank] = omegaE * RPM > ad.map.limitRpm ? stubTorque(ad.map, omegaE, 1) : want;
+      }
+    }
+    if (phase === 'shift' || phase === 'close') {
+      pedal = 0;
+      s.drive[crank] = wheel * overallRatio(ad, ad.gears[g + 1]!.name);
+      if (phase === 'shift' && veh.time - shiftT >= RUN.shiftS && s.state[elementIndex(core, ad.gears[g + 1]!.element)] === LOCKED) {
+        s.command[clutch] = 1;
+        phase = 'close';
+      }
+      if (phase === 'close' && s.state[clutch] === LOCKED) {
+        s.drive[crank] = Number.NaN;
+        s.memberTorque[crank] = 0;
+        g++;
+        phase = 'drive';
+        backT = veh.time;
+      }
+    }
+    coupling?.step(s, dt, pedal);
+    const [t0, v0, x0] = [veh.time, ch.v, ch.x];
+    veh.step(dt);
+    const [t1, v1, x1] = [veh.time, ch.v, ch.x];
+    while (nextSample * sampleS <= t1 + 1e-12) {
+      const t = nextSample * sampleS;
+      result.speeds.push(t1 > t0 ? v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) : v1);
+      nextSample++;
+    }
+    const mark = 100 / KMH;
+    if (result.zeroTo100S === null && v1 >= mark && v1 > v0) result.zeroTo100S = t0 + ((mark - v0) / (v1 - v0)) * (t1 - t0);
+    if (result.zeroTo400mS === null && x1 >= 400 && x1 > x0) {
+      const k = (400 - x0) / (x1 - x0);
+      result.zeroTo400mS = t0 + k * (t1 - t0);
+      result.at400mKmh = (v0 + k * (v1 - v0)) * KMH;
+    }
+    if (before === 0 && veh.time >= maxS - 10) before = v1;
+    if (o.maxS === undefined && result.zeroTo100S !== null && result.zeroTo400mS !== null) break;
+  }
+  result.endKmh = ch.v * KMH;
+  result.driftKmh = (ch.v - before) * KMH;
+  result.gear = ad.gears[g]!.name;
+  return result;
+}

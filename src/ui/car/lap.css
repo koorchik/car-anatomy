@@ -1,0 +1,205 @@
+/* The car's lap (stage C3b): its dash under the stage and its part of the panel. --dash-h is DASH_PX of lap-mode.ts. */
+
+body.section-car.car-lap {
+  --dash-h: 196px;
+}
+
+body.section-car.car-lap .car-chips,
+body.section-car.car-lap #car-article,
+body.section-car.car-lap #car-lap-open,
+body.section-car.car-lap #car-lift-toggle {
+  display: none;
+}
+
+.car-lap-dash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--dash-h);
+  background: linear-gradient(180deg, #0f2e38, #0b222a);
+  border-top: 1px solid var(--rule);
+  z-index: 7;
+  display: grid;
+  grid-template-columns: 170px minmax(140px, 170px) minmax(130px, 170px) minmax(130px, 170px) minmax(150px, 1fr) minmax(150px, 220px);
+}
+
+.car-lap-dash[hidden] {
+  display: none;
+}
+
+.car-lap-dash > section {
+  padding: 8px 10px;
+  border-right: 1px solid var(--rule);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.car-lap-dash > section:last-of-type {
+  border-right: 0;
+}
+
+.car-lap-dash h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.car-lap-play .ignition {
+  width: 100%;
+}
+
+.car-lap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.car-lap-row .btn {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.car-lap-what,
+.car-lap-readout {
+  margin: 0;
+  font-size: 12px;
+  color: var(--bone-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.car-lap-tacho {
+  align-items: center;
+}
+
+.car-lap-tacho > div {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.car-lap-tacho svg {
+  height: 100%;
+  max-width: 100%;
+}
+
+.car-lap-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.car-lap-canvas canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.car-lap-map canvas {
+  cursor: pointer;
+}
+
+.car-lap-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.car-lap-panel[hidden] {
+  display: none;
+}
+
+.car-lap-panel h3,
+.car-lap-panel h4 {
+  margin: 4px 0 0;
+}
+
+.car-lap-moments {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.car-lap-moment .btn {
+  padding: 1px 8px;
+  font-size: 12px;
+}
+
+.car-lap-moment.none {
+  color: var(--bone-dim);
+}
+
+.car-lap-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.car-lap-limits summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.car-lap-limits ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+@media (max-width: 860px) {
+  body.section-car.car-lap {
+    --dash-h: 236px;
+  }
+
+  .car-lap-dash {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .car-lap-dash > section {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .car-lap-dash > .car-lap-oil,
+  .car-lap-dash > .car-lap-gg {
+    display: none;
+  }
+
+  .car-lap-play {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  .car-lap-tacho {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .car-lap-map {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .car-lap-tyres {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .car-lap-play .ignition {
+    padding: 4px 8px;
+  }
+}

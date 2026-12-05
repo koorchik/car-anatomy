@@ -13,6 +13,15 @@ import { CONTEXT_KEYS, formatRoute, HOME, parseRoute, PATTERNS, QUERY_KEYS, RESE
 import { designerAddress, designerRoute, DesignerPage } from '../src/ui/designer/designer-page.ts';
 import { catalogueEngineId, enginesPage, featureQuery, routeLayers } from '../src/ui/engines/routes.ts';
 import { SumpPage } from '../src/ui/sump/sump-page.ts';
+import { suspensionLapTarget } from '../src/ui/sump/lap-links.ts';
+import { carLapTarget } from '../src/ui/car/lap-cars.ts';
+import { carLapData } from '../src/ui/car/lap-job.ts';
+import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
+import { engineFacts } from '../src/data/engines.ts';
+import { SUMP_CARS } from '../src/data/sump-cars.ts';
+import { lapFor } from '../src/lubrication/scenario.ts';
+import { newLapSample, sampleLap, type LapTrace } from '../src/vehicle/lap.ts';
+import { lapDistanceOf, lapDistanceParam, lapMomentTime } from '../src/vehicle/lap-moment.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const DEFAULT_ENGINE = 'v8-cross';
@@ -331,5 +340,219 @@ describe('router', () => {
       .filter((file) => /history\.(replaceState|pushState)\s*\(|location\.hash\s*=(?!=)/.test(readFileSync(file, 'utf8')))
       .map((file) => relative(ROOT, file));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('the moment of the lap between pages (ls=)', () => {
+  const CIVIC = SUMP_CARS.find((c) => c.car === 'civic-type-r-fk8')!;
+  const design = designFromSpec(engineById(CIVIC.engineId)!);
+  const hp = engineFacts(CIVIC.engineId)?.powerHp ?? null;
+  const smp = newLapSample();
+  const distanceAt = (trace: LapTrace, time: number): number => {
+    sampleLap(trace, time, smp);
+    return smp.s;
+  };
+  /** Metres between two distances on the lap, the short way round. */
+  const apart = (trace: LapTrace, a: number, b: number): number => {
+    const length = trace.t.length * trace.track.ds;
+    const d = Math.abs(a - b) % length;
+    return Math.min(d, length - d);
+  };
+  const moments = (trace: LapTrace): number[] => [3.2, 11.7, 24.9, 38.4, 51.3, trace.lapTime - 0.4];
+
+  it('leads from the oil page on semi-slicks to the same corner of the lap scene on semi-slicks', () => {
+    // The oil page's lap; its sump and oil level do not move the car, its tyres do.
+    const oil = lapFor(design, hp, CIVIC.vehicle, 'semi');
+    const scene = lapSceneData('civic-type-r-fk8', 'semi');
+    for (const time of moments(oil)) {
+      const s = distanceAt(oil, time);
+      const target = suspensionLapTarget('civic-type-r-fk8', s, 'semi')!;
+      const route = parseRoute(formatRoute({ ...target, query: Object.fromEntries(Object.entries(target.query!).map(([k, v]) => [k, v!])) }));
+      expect(route.section).toBe('suspensions');
+      expect(route.path).toEqual(['macpherson', 'civic-type-r-fk8']);
+      expect(route.query.s).toBe('lap');
+      expect(route.query.t).toBe('semi');
+      // Both of the scene's laps, the canonical one and the point lap, land within a metre of the oil page's place.
+      for (const lap of [scene.transfer.trace, scene.point.trace]) {
+        const at = lapMomentTime(lap, route.query)!;
+        expect(apart(lap, distanceAt(lap, at), s), `${time} s`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('leads from the lap scene\'s point lap back to the oil page at the same place, at another time', () => {
+    // The point lap is not the canonical lap: the same time would be another place of the track.
+    const scene = lapSceneData('civic-type-r-fk8', 'street');
+    const oil = lapFor(design, hp, CIVIC.vehicle, 'street');
+    let moved = 0;
+    for (const time of moments(scene.point.trace)) {
+      const s = distanceAt(scene.point.trace, time);
+      const hash = formatRoute({ section: 'engines', page: 'sump', path: CIVIC.engineId.split('/'), query: { ls: lapDistanceParam(s), t: 'street' } });
+      const route = parseRoute(hash);
+      expect(SumpPage.parse(route).params.get('t')).toBe('street');
+      const at = lapMomentTime(oil, route.query)!;
+      expect(apart(oil, distanceAt(oil, at), s), `${time} s`).toBeLessThanOrEqual(1);
+      moved = Math.max(moved, Math.abs(at - time));
+    }
+    expect(moved).toBeGreaterThan(0.2);
+  });
+
+  it('opens the oil page at its own time with lt=, and ls= wins over it', () => {
+    const oil = lapFor(design, hp, CIVIC.vehicle, 'street');
+    expect(lapMomentTime(oil, { lt: '12.5' })).toBeCloseTo(12.5, 9);
+    expect(lapMomentTime(oil, { lt: String(oil.lapTime + 2) })).toBeCloseTo(2, 9);
+    expect(lapMomentTime(oil, { ls: '500', lt: '12.5' })).toBe(lapMomentTime(oil, { ls: '500' }));
+    expect(apart(oil, distanceAt(oil, lapMomentTime(oil, { ls: '500' })!), 500)).toBeLessThan(1e-6);
+    expect(lapMomentTime(oil, {})).toBeNull();
+    expect(lapMomentTime(oil, { ls: 'x' })).toBeNull();
+    // The lap scene reads ls= the same way: an empty or broken value is no distance, not the start.
+    expect(lapDistanceOf({ ls: '' })).toBeNull();
+    expect(lapDistanceOf({ ls: 'x' })).toBeNull();
+    expect(lapDistanceOf({ ls: '1200' })).toBe(1200);
+  });
+
+  it('leads from the oil page on semi-slicks to the same place of the car\'s lap on its own tyres, and back', () => {
+    const oil = lapFor(design, hp, CIVIC.vehicle, 'semi');
+    const car = carLapData('civic-type-r-fk8');
+    expect(car.tyre).toBe('street');
+    for (const time of moments(oil)) {
+      const s = distanceAt(oil, time);
+      const target = carLapTarget('civic-type-r-fk8', s)!;
+      const route = parseRoute(formatRoute({ ...target, query: Object.fromEntries(Object.entries(target.query!).map(([k, v]) => [k, v!])) }));
+      expect(route.section).toBe('car');
+      expect(route.path).toEqual(['civic-type-r-fk8']);
+      expect(route.query.m).toBe('lap');
+      const at = lapMomentTime(car.trace, route.query)!;
+      expect(apart(car.trace, distanceAt(car.trace, at), s), `${time} s`).toBeLessThanOrEqual(1);
+      // The car's lap sends that place on to the oil page (its own tyres) and the lap scene.
+      const back = distanceAt(car.trace, at);
+      const hash = formatRoute({ section: 'engines', page: 'sump', path: car.engineId.split('/'), query: { ls: lapDistanceParam(back), t: car.tyre } });
+      const street = lapFor(design, hp, CIVIC.vehicle, 'street');
+      const oilAt = lapMomentTime(street, parseRoute(hash).query)!;
+      expect(apart(street, distanceAt(street, oilAt), s), `${time} s`).toBeLessThanOrEqual(1);
+      const scene = suspensionLapTarget(car.car, back, car.tyre)!;
+      const sceneLap = lapSceneData('civic-type-r-fk8', 'street').transfer.trace;
+      expect(apart(sceneLap, distanceAt(sceneLap, lapMomentTime(sceneLap, { ls: scene.query!.ls! })!), s)).toBeLessThanOrEqual(1);
+    }
+    expect(carLapTarget('chevrolet-camaro-ss-gen6', 100)).toBeNull();
+    expect(carLapTarget('porsche-911-carrera-t-992')!.query).toEqual({ m: 'lap' });
+  });
+
+  it('offers the suspension only for a car the suspension pages show', () => {
+    expect(suspensionLapTarget('chevrolet-camaro-ss-gen6', 100, 'street')).toBeNull();
+    expect(suspensionLapTarget(undefined, 100, 'street')).toBeNull();
+    expect(suspensionLapTarget('chevrolet-corvette-z06-c8', 100.4, 'slick')!.query).toEqual({ s: 'lap', ls: '100', t: 'slick' });
+  });
+});
+
+describe('the car builder, there and back', async () => {
+  const { evaluateBuild } = await import('../src/car-designer/evaluate.ts');
+  const { resolveBuild, resolveBuildWithNotes } = await import('../src/car-designer/resolve.ts');
+  const { factoryBuild } = await import('../src/car-designer/build.ts');
+  const { encodeBuild } = await import('../src/car-designer/codec.ts');
+  const { buildFromRoute, carDesignerRoute, engineJump, gearboxJump, suspensionJump } = await import('../src/car-designer/routes.ts');
+  const store = await import('../src/car-designer/store.ts');
+  const { decodeGearboxDesign } = await import('../src/gearbox-designer/codec.ts');
+  const { decodeChassis } = await import('../src/suspension-designer/codec.ts');
+  const { backToCar } = await import('../src/shell/menu-model.ts');
+
+  /** Local storage as a page has it, so the kept build outlives the page's memory. */
+  const fakeStorage = (): { items: Map<string, string>; getItem(key: string): string | null; setItem(key: string, value: string): void } => {
+    const items = new Map<string, string>();
+    return { items, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) };
+  };
+  const w16 = resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'w16' } });
+  const w16Perf = evaluateBuild(w16);
+  /** What the builder opens on #/car/designer, resolved as the page does. */
+  const opened = (): ReturnType<typeof resolveBuild> => resolveBuild(buildFromRoute(parseRoute('#/car/designer')).raw);
+
+  it('keeps ret=car and car= through several edits in the engine designer, and «Поставити в авто» brings the new engine', () => {
+    const storage = fakeStorage();
+    store.resetBuildStore(() => storage);
+    store.keepBuild(w16);
+    // «Змінити двигун у конструкторі»: the build's engine, a catalogue one by its id, with the context.
+    const jump = engineJump(w16Perf);
+    expect(jump.path).toEqual(['from', 'w16']);
+    const win = fakeWindow('#/car/designer');
+    const router = new Router(() => win);
+    router.push(jump);
+    expect(parseRoute(win.location.hash).query).toEqual({ car: 'civic-type-r-fk8', ret: 'car' });
+    const from = DesignerPage.designFromRoute(router.current)!;
+    expect(from.name).toBe(engineById('w16')!.example);
+    let design: Design = from;
+    for (const cylinders of [12, 8, 10]) {
+      design = { ...design, cylinders, factory: null };
+      router.replace(designerRoute(design));
+      expect(router.current.query).toEqual({ car: 'civic-type-r-fk8', ret: 'car' });
+      expect(store.cameFromCar(router.current)).toBe(true);
+    }
+    // The shell's "back" leads to the builder, not to the overview.
+    expect(backToCar(router.current)).toBe('#/car/designer');
+    // «Поставити в авто»: the unit into the kept build, then the builder without the visitor's context.
+    store.putInCar({ engine: design });
+    router.push(store.BACK_TO_BUILD);
+    expect(win.location.hash).toBe('#/car/designer');
+    const back = opened();
+    expect(back.donor).toBe('civic-type-r-fk8');
+    expect('design' in back.engine && encodeDesign(back.engine.design)).toBe(encodeDesign(DesignerPage.designFromRoute(parseRoute(`#/designer/${encodeDesign(design)}`))!));
+    // From local storage too, as after a reload or in a new tab.
+    store.forgetHeldBuild();
+    expect(opened()).toEqual(back);
+    expect(storage.items.has(store.BUILD_STORAGE_KEY)).toBe(true);
+  });
+
+  it('puts a gearbox and a suspension back the same way, each taking along what it implies', () => {
+    const storage = fakeStorage();
+    store.resetBuildStore(() => storage);
+    const start = resolveBuild({ ...w16, finalDrive: 4.1, differential: 'plate' });
+    store.keepBuild(start);
+    const perf = evaluateBuild(start);
+    const gearbox = gearboxJump(perf);
+    expect(gearbox).toMatchObject({ section: 'gearboxes', page: 'designer', query: { car: 'civic-type-r-fk8', ret: 'car' } });
+    const box = decodeGearboxDesign(gearbox.path[0]!)!;
+    expect(box.engine).toBe('w16');
+    store.putInCar({ gearbox: { ...box, gears: 5 } });
+    store.forgetHeldBuild();
+    const withBox = opened();
+    expect(withBox.gearbox && 'design' in withBox.gearbox && withBox.gearbox.design.gears).toBe(5);
+    // Another gearbox brings its own final drive and differential (patchBuild, as editBuild).
+    expect(withBox.finalDrive).toBeNull();
+    expect(withBox.differential).toBeNull();
+    expect(withBox.engine).toEqual({ catalogue: 'w16' });
+    const suspension = suspensionJump(evaluateBuild(withBox))!;
+    expect(suspension.query).toEqual({ car: 'civic-type-r-fk8', ret: 'car' });
+    const chassis = decodeChassis(suspension.path[0]!)!;
+    store.putInCar({ suspension: chassis });
+    const withChassis = opened();
+    expect(withChassis.suspension && 'design' in withChassis.suspension).toBe(true);
+    expect(withChassis.gearbox).toEqual(withBox.gearbox);
+  });
+
+  it('opens a link as the build it was, a donor as made, and the nearest build for a broken link', () => {
+    store.resetBuildStore(() => fakeStorage());
+    const route = parseRoute(formatRoute({ ...carDesignerRoute(w16), query: {} }));
+    expect(route).toMatchObject({ section: 'car', page: 'designer' });
+    expect(resolveBuild(buildFromRoute(route).raw)).toEqual(w16);
+    expect(buildFromRoute(parseRoute('#/car/designer/from/porsche-911-carrera-t-992')).raw).toEqual(factoryBuild('porsche-911-carrera-t-992'));
+    // Nothing kept yet: the default build, the Civic as made.
+    expect(resolveBuild(buildFromRoute(parseRoute('#/car/designer')).raw)).toEqual(factoryBuild('civic-type-r-fk8'));
+    // A link that is not a build at all opens the kept build, or the default.
+    expect(buildFromRoute(parseRoute('#/car/designer/not-a-build!')).source).toBe('broken-link');
+    expect(resolveBuild(buildFromRoute(parseRoute('#/car/designer/not-a-build!')).raw)).toEqual(factoryBuild('civic-type-r-fk8'));
+    store.keepBuild(w16);
+    expect(resolveBuild(buildFromRoute(parseRoute('#/car/designer/eyJ')).raw)).toEqual(w16);
+    // A link that reads but names what is not there opens the nearest build, and says what it changed.
+    const odd = encodeBuild({ ...w16, donor: 'no-such-car', engine: { catalogue: 'no-such-engine' } });
+    const { build, notes } = resolveBuildWithNotes(buildFromRoute(parseRoute(`#/car/designer/${odd}`)).raw);
+    expect(build).toEqual(factoryBuild('civic-type-r-fk8'));
+    expect(notes.map((n) => n.id)).toEqual(['donor', 'engine']);
+  });
+
+  it('is in the menu as the car section\'s second tab, and the builder\'s address is reserved', async () => {
+    const { SECTIONS } = await import('../src/shell/registry.ts');
+    const car = SECTIONS.find((s) => s.id === 'car')!;
+    expect(car.pages?.map((p) => p.href)).toEqual([`#/car/${DEFAULT_CAR}`, '#/car/designer']);
+    expect(parseRoute('#/car/designer/abc').page).toBe('designer');
+    expect(RESERVED.car).toContain('designer');
   });
 });

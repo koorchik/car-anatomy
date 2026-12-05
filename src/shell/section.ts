@@ -219,8 +219,8 @@ export interface AudioHost {
    */
   suspend(): void;
   /**
-   * Gives the sound back to a section that suspended it and now has an engine to hear (the car's lift after its
-   * overview), with the engine off. Nothing when the sound is not suspended.
+   * Gives the sound back to a section that suspended it and now has an engine to hear (the car's lift or its lap after
+   * its overview), with the engine off. Nothing when the sound is not suspended.
    */
   resume(): void;
 }

@@ -2649,7 +2649,7 @@ body.dyno-mode {
   /* Under the scale bar: on a phone the row of view options ends with the systems switches. */
   .valve-state {
     right: 10px;
-    top: 212px;
+    top: calc(var(--title-bottom, 166px) + 46px);
     bottom: auto;
     max-width: 52vw;
   }

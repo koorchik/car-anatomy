@@ -22,9 +22,10 @@
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { AmtControl } from '../drivetrain/control/amt.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
+import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
-import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { LaunchDriver, type LaunchSpec } from './launch-driver.ts';
 import { LiftChassis, type LiftSpec } from './lift.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
@@ -57,6 +58,8 @@ export interface VehicleLoadSpec {
   ripple?: boolean;
   /** The meshes' whine (gear-whine.ts, stage K5); absent: the box makes no whine. */
   whine?: WhineSpec;
+  /** The loose gears' rattle (gear-rattle.ts, stage 18b); absent: they make none. */
+  rattle?: RattleSpec;
   /** The straight's standing start and stop (launch-driver.ts, stage C6a); absent: the car has no such run. */
   launch?: LaunchSpec;
 }
@@ -71,10 +74,10 @@ export type VehicleCommand =
   /** A box with an automated manual (ManualSpec.amt): the actuator shifts (on) or the driver does (stage K17b). */
   | { kind: 'vehicle'; action: 'amt'; on: boolean }
   | { kind: 'vehicle'; action: 'brake'; value: number }
-  /** One wheel's own brake, 0…1 of its floored torque, on top of the pedal (the lift's differential demonstration). */
-  | { kind: 'vehicle'; action: 'wheelBrake'; wheel: number; value: number }
   /** Demonstration 5's switch: the same box with its teeth cut straight, for the whine only (gear-whine.ts). */
   | { kind: 'vehicle'; action: 'teeth'; spur: boolean }
+  /** One wheel's own brake, 0…1 of its floored torque, on top of the pedal (the lift's differential demonstration). */
+  | { kind: 'vehicle'; action: 'wheelBrake'; wheel: number; value: number }
   /** The straight's standing start and stop (launch-driver.ts): on starts it from a standstill, off gives the car back. */
   | { kind: 'vehicle'; action: 'launch'; on: boolean }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
@@ -137,6 +140,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   private sum = { samples: 0, seconds: 0, crankNm: 0, wheelNm: 0 };
   /** The meshes' whine, when the spec has it. */
   readonly whine: GearWhine | null;
+  /** The loose gears' rattle, when the spec has it. */
+  readonly rattle: GearRattle | null;
   /** The straight's run, when the spec has one, and the driven wheels' tyre it reads the grip of. */
   readonly launch: LaunchDriver | null;
   private readonly drivenTyre: LongitudinalTyre;
@@ -159,6 +164,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.control = new ManualControl(spec.control);
     this.whine = spec.whine ? new GearWhine(spec.whine) : null;
     this.amt = spec.control.amt ? new AmtControl(spec.control.amt) : null;
+    this.rattle = spec.rattle ? new GearRattle(spec.rattle) : null;
   }
 
   active(): boolean {
@@ -201,6 +207,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     veh.step(dt);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
+    this.rattle?.update(s, dt);
     const S = s.core.springs;
     // springApplied is what the damper passed to its anchor, the crank; braking the crank is positive here.
     const t = this.torque;
@@ -221,6 +228,18 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (whine) {
       const c = this.control;
       sound.whine = whine.update(this.vehicle.solver, holdingGear(this.vehicle.solver, c.sleeve, c.spec.gears));
+    }
+    const rattle = this.rattle;
+    if (rattle && rattle.impacts > 0) {
+      sound.rattle = (sound.rattle ?? 0) + rattle.impactSpeed;
+      rattle.impactSpeed = 0;
+      rattle.impacts = 0;
+    }
+    const s = this.vehicle.solver;
+    if (s.lashHits > 0) {
+      sound.lashJ = (sound.lashJ ?? 0) + s.lashEnergy;
+      s.lashEnergy = 0;
+      s.lashHits = 0;
     }
     return sound;
   }
@@ -264,6 +283,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       case 'brake':
         c.brake = Math.min(1, Math.max(0, cmd.value));
         break;
+      case 'teeth':
+        if (this.whine) this.whine.spur = cmd.spur;
+        break;
       case 'wheelBrake':
         if (cmd.wheel >= 0 && cmd.wheel < WHEELS) this.wheelBrake[cmd.wheel] = Math.min(1, Math.max(0, cmd.value));
         break;
@@ -271,9 +293,6 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
         if (!this.launch) break;
         if (cmd.on && Math.abs(this.chassis.v) < 0.1) this.launch.start(c);
         else if (!cmd.on) this.launch.stop(c);
-        break;
-      case 'teeth':
-        if (this.whine) this.whine.spur = cmd.spur;
         break;
       case 'road':
         // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.
@@ -283,8 +302,29 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     }
   }
 
-  /** Nothing to catch up: the crank angle moves on every step, on the engine's free path too. */
-  engage(): void {}
+  /**
+   * The crank angle moves on every step, on the engine's free path too, so there is nothing to catch up, except for a
+   * car never stepped put on a crank already turning (the car mode entered with the engine running, a demonstration's
+   * variant, stage K18b): what turns with the damper's far end starts at the crank's speed rather than at rest, so a
+   * dual-mass flywheel's secondary does not drag the idling engine down to a few hundred rpm.
+   */
+  engage(state: Engagement): void {
+    if (this.time !== 0 || !(state.omega > 0)) return;
+    const s = this.vehicle.solver;
+    const n = s.core.n;
+    const row = s.core.springs.rows;
+    const o = this.damper * n;
+    let k = -1;
+    for (let i = 0; i < n; i++) {
+      if (row[o + i] === 0) continue;
+      // Only a damper whose far end is a coordinate of its own: anything else is left as it is.
+      if (k >= 0) return;
+      k = i;
+    }
+    if (k < 0) return;
+    s.phiDot[k] = state.omega / row[o + k]!;
+    this.crankSpeed = state.omega;
+  }
 
   readings(): VehicleReadings {
     const s = this.vehicle.solver;
@@ -318,7 +358,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0) + WHEELS + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -329,11 +369,12 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     values[3] = this.whine?.spur ? 1 : 0;
     this.vehicle.snapshot(values, HEAD);
     this.control.snapshot(values, HEAD + this.vehicle.snapshotSize());
-    this.amt?.snapshot(values, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
-    const wheels = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0);
-    values.set(this.wheelBrake, wheels);
-    this.launch?.snapshot(values, wheels + WHEELS);
-    this.clock?.snapshot(values, wheels + WHEELS + LaunchDriver.SNAPSHOT);
+    const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
+    values.set(this.wheelBrake, o);
+    this.amt?.snapshot(values, o + WHEELS);
+    const run = o + WHEELS + (this.amt?.snapshotSize() ?? 0);
+    this.launch?.snapshot(values, run);
+    this.clock?.snapshot(values, run + LaunchDriver.SNAPSHOT);
     return { kind: 'vehicle', values };
   }
 
@@ -347,13 +388,15 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.whine) this.whine.spur = v[3] === 1;
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
-    const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0);
+    const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
     this.wheelBrake.set(v.subarray(o, o + WHEELS));
-    this.launch?.restore(v, o + WHEELS);
-    this.clock?.restore(v, o + WHEELS + LaunchDriver.SNAPSHOT);
+    const run = o + WHEELS + (this.amt?.snapshotSize() ?? 0);
+    this.launch?.restore(v, run);
+    this.clock?.restore(v, run + LaunchDriver.SNAPSHOT);
     if (this.amt) {
-      this.amt.restore(v, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
+      this.amt.restore(v, o + WHEELS);
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);
     }
+    this.rattle?.reset();
   }
 }

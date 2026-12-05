@@ -13,20 +13,22 @@ import { decodeGearboxDesign, encodeGearboxDesign } from '../../gearbox-designer
 import { resolveGearboxDesign } from '../../gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from '../../gearbox-designer/design.ts';
 import { diagnoseGearbox, type GearboxDiagnostic } from '../../gearbox-designer/diagnostics.ts';
-import { designRun, type DesignRun } from '../../gearbox-designer/drive-run.ts';
+import { designRun, runnable, type DesignRun } from '../../gearbox-designer/drive-run.ts';
 import { editGearboxDesign } from '../../gearbox-designer/edit.ts';
 import { evaluateGearbox, type GearboxPerformance } from '../../gearbox-designer/evaluate.ts';
 import { DESIGN_ENGINE, engineSource } from '../../gearbox-designer/engine-source.ts';
 import { designFromTable, designTableRecord, recordById } from '../../gearbox-designer/from-table.ts';
-import { catalogueGearboxPresets, designFromRecord, oddGearboxPresets, type GearboxPreset } from '../../gearbox-designer/presets.ts';
+import { catalogueGearboxPresets, designFromRecord, oddGearboxPresets, publishedRatioPresets, type GearboxPreset } from '../../gearbox-designer/presets.ts';
 import { assessGearbox, type GearboxReliability } from '../../gearbox-designer/reliability.ts';
 import { compareGearboxMetrics, gearboxMetrics, gearboxSnapshot, type GearboxMetric } from '../../gearbox-designer/sensitivity.ts';
 import { geometryKey } from '../../gearbox-designer/to-spec.ts';
 import { t } from '../../i18n/t.ts';
+import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import { GearboxControlsPanel, type GearboxPatch } from './controls-panel.ts';
 import { GearboxResultsPanel, type Pinned } from './results-panel.ts';
+import { designTableLayout } from './table-layout.ts';
 import './gearbox-designer.css';
 
 const STORAGE_KEY = 'car-anatomy.gearbox-design';
@@ -34,7 +36,7 @@ const REBUILD_INTERVAL_MS = 130;
 const SOUND_DELAY_MS = 240;
 const URL_DELAY_MS = 300;
 
-export { designFromTable, designTableRecord, engineSource };
+export { designFromTable, designTableLayout, designTableRecord, engineSource };
 
 /** The designer's address for a design: #/gearboxes/designer/<code>; the router keeps the visitor's context. */
 export const gearboxDesignerRoute = (d: GearboxDesign): RouteTarget => ({ section: 'gearboxes', page: 'designer', path: [encodeGearboxDesign(d)], query: {} });
@@ -54,7 +56,13 @@ export interface GearboxDesignerHost {
   stopPlay(): void;
 }
 
-const typeWord = (d: GearboxDesign): string => (d.type === 'layshaft' ? t('з проміжним валом') : t('двовальна'));
+const TYPE_WORDS: Record<GearboxDesign['type'], string> = {
+  layshaft: t('з проміжним валом'),
+  transaxle: t('двовальна'),
+  dct: t('з двома зчепленнями'),
+  dog: t('кулачкова послідовна'),
+};
+const typeWord = (d: GearboxDesign): string => TYPE_WORDS[d.type];
 
 export class GearboxDesignerPage {
   readonly controlsHost = document.createElement('div');
@@ -64,7 +72,12 @@ export class GearboxDesignerPage {
   private readonly nameInput = document.createElement('input');
   private readonly presetSelect = document.createElement('select');
   private readonly copyButton = document.createElement('button');
+  /** "Put in the car", shown when the visitor came from the car builder (ret=car). */
+  private readonly putButton = document.createElement('button');
   private readonly factoryNote = document.createElement('p');
+  /** A preset's note on what in it is published, shown while the design is still that preset's. */
+  private readonly presetNote = document.createElement('p');
+  private presetNoted: GearboxDesign | null = null;
   private presets: { real: GearboxPreset[]; odd: GearboxPreset[] } | null = null;
   private design: GearboxDesign = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
   private perf: GearboxPerformance = evaluateGearbox(this.design);
@@ -143,7 +156,7 @@ export class GearboxDesignerPage {
     // The presets build their designs (teeth and all): only when the list is first opened.
     const fill = (): void => {
       if (this.presets) return;
-      this.presets = { real: catalogueGearboxPresets(), odd: oddGearboxPresets() };
+      this.presets = { real: [...catalogueGearboxPresets(), ...publishedRatioPresets()], odd: oddGearboxPresets() };
       const group = (label: string, kind: string, list: GearboxPreset[]): HTMLOptGroupElement => {
         const node = document.createElement('optgroup');
         node.label = label;
@@ -168,7 +181,11 @@ export class GearboxDesignerPage {
       const [kind, id] = this.presetSelect.value.split(':');
       const list = kind === 'real' ? this.presets?.real : this.presets?.odd;
       const preset = list?.find((p) => p.id === id);
-      if (preset) this.setDesign(preset.design);
+      if (preset) {
+        this.setDesign(preset.design);
+        this.presetNote.textContent = preset.note ?? '';
+        this.presetNoted = preset.note ? this.design : null;
+      }
       this.presetSelect.value = '';
     });
 
@@ -183,11 +200,25 @@ export class GearboxDesignerPage {
     this.copyButton.className = 'btn';
     this.copyButton.textContent = t('Копіювати посилання');
     this.copyButton.addEventListener('click', () => void this.copyLink());
-    actions.append(reset, this.copyButton);
+    // Back into the car builder's build with this gearbox (whole-car plan, the way there and back).
+    this.putButton.type = 'button';
+    this.putButton.className = 'btn primary';
+    this.putButton.id = 'gbd-put-in-car';
+    this.putButton.textContent = t('Поставити в авто');
+    this.putButton.hidden = true;
+    this.putButton.addEventListener('click', () => {
+      // The address this page has yet to write would land over the builder's once the push is made: drop it.
+      window.clearTimeout(this.urlTimer);
+      putInCar({ gearbox: this.design });
+      router.push(BACK_TO_BUILD);
+    });
+    actions.append(this.putButton, reset, this.copyButton);
 
     this.factoryNote.className = 'factory-note';
     this.factoryNote.textContent = t('Копія коробки з каталогу з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
-    header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote);
+    this.presetNote.className = 'factory-note';
+    this.presetNote.hidden = true;
+    header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote, this.presetNote);
     this.controlsHost.append(header);
   }
 
@@ -236,6 +267,7 @@ export class GearboxDesignerPage {
 
   enter(design: GearboxDesign | null): void {
     this.active = true;
+    this.putButton.hidden = !cameFromCar(router.current);
     this.lastGeometry = '';
     this.lastSound = '';
     this.setDesign(design ?? this.design);
@@ -299,6 +331,7 @@ export class GearboxDesignerPage {
     requestAnimationFrame(() => {
       this.drawRequested = false;
       this.factoryNote.hidden = !this.design.factory;
+      this.presetNote.hidden = this.presetNoted !== this.design;
       if (document.activeElement !== this.nameInput) this.nameInput.value = this.design.name;
       this.controls.sync(this.design, this.perf);
       this.results.update(this.design, this.perf, this.rel, this.diags);
@@ -364,7 +397,7 @@ export class GearboxDesignerPage {
 
   /** "Drive": the whole core's run, computed after the button has shown it is busy, then played back. */
   private async drive(): Promise<void> {
-    if (this.running) return;
+    if (this.running || !runnable(this.design)) return;
     this.running = true;
     this.host.startEngine();
     this.results.setRun(null, true);

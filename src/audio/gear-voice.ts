@@ -1,7 +1,7 @@
 // The gears' own voice (gearbox plan, the sound): the crunch of a synchroniser forced through and the knock of teeth
-// going in (stage K4), and the whine of the meshes (stage K5). The rattle of loose gears comes later (stage 18b). No
-// DOM and no Web Audio: it runs in the worklet beside EngineSynth, and in Node for the tests and the lab's offline
-// rendering.
+// going in (stage K4), the whine of the meshes (stage K5), and the rattle of the loose gears and the knock of the
+// driveline's backlash (stage 18b). No DOM and no Web Audio: it runs in the worklet beside EngineSynth, and in Node
+// for the tests and the lab's offline rendering.
 //
 // - Crunch: while the sleeve skips over the dog teeth, each tooth gives a knock, so the voice is a sawtooth at the
 //   skipping rate z·|Δω|/2π (synchro.ts) with a grain of noise on every tooth, through a 2–5 kHz band (gearbox plan).
@@ -15,8 +15,14 @@
 //   harmonics shift in phase, so the tone changes when the foot comes off. The sum goes through three case resonances
 //   (1.2, 2.1 and 3.4 kHz, Q 6), so the level rises and falls as a tone sweeps through them, as on NASA's rig.
 //
-// The crunch's and the knock's levels are set by ear against the engine [estimate]; the whine's comes from the car's
-// trim (gear-trim.ts, scripts/calibrate-gears.ts).
+// - Rattle (gear-rattle.ts gives the impacts): every strike of a loose gear on a flank rings a bank of four case and
+//   gear modes between 1 and 4 kHz (gearbox plan), its amplitude ∝ the strike's speed. The measured band of rattle
+//   impacts is 450–4000 Hz (research §18.2).
+// - Backlash knock: when the driveline's backlash closes (solver.ts, Lagerberg's model) the shafts and the axle ring
+//   lower and longer than a tooth, ∝ √E of the impact as the gear knock.
+//
+// The crunch's, the knocks' and the rattle's levels are set by ear against the engine [estimate]; the whine's comes
+// from the car's trim (gear-trim.ts, scripts/calibrate-gears.ts).
 
 import { Biquad, Noise } from './dsp.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
@@ -41,6 +47,28 @@ const CLUNK_Q = 18;
 /** Energy of a knock heard at full level, J [estimate]: amplitude √(E/E_ref), at most 1. */
 const CLUNK_REF_J = 0.05;
 const CLUNK_GAIN = 0.5;
+
+/** Modes of a rattle strike, Hz, and their weights [estimate: four between 1 and 4 kHz, the gearbox plan], and their Q. */
+const RATTLE_MODES: ReadonlyArray<readonly [number, number]> = [
+  [1050, 1],
+  [1700, 0.8],
+  [2600, 0.6],
+  [3800, 0.4],
+];
+const RATTLE_Q = 25;
+/** Level of a strike per rad/s of its speed, and the most one strike gives [estimates]. */
+const RATTLE_GAIN = 0.06;
+const RATTLE_MAX = 0.6;
+/** Modes of the backlash knock, Hz, their weights and Q [estimate: the axle and the shafts ring lower than a tooth]. */
+const LASH_MODES: ReadonlyArray<readonly [number, number]> = [
+  [320, 1],
+  [610, 0.7],
+  [1250, 0.4],
+];
+const LASH_Q = 14;
+/** Energy of a backlash knock heard at full level, J [estimate], and its level. */
+const LASH_REF_J = 2;
+const LASH_GAIN = 0.6;
 
 /** Weights of the whine's first three harmonics [estimate; research §18.1: harmonics 1–3]. */
 const WHINE_HARMONICS: readonly [number, number, number] = [1, 0.5, 0.25];
@@ -82,6 +110,8 @@ export class GearVoice {
     this.hp.highpass(CRUNCH_BAND[0], 0.7, fs);
     this.lp.lowpass(CRUNCH_BAND[1], 0.7, fs);
     this.modes = CLUNK_MODES.map(([hz]) => new Biquad().bandpass(hz, CLUNK_Q, fs));
+    this.rattleModes = RATTLE_MODES.map(([hz]) => new Biquad().bandpass(hz, RATTLE_Q, fs));
+    this.lashModes = LASH_MODES.map(([hz]) => new Biquad().bandpass(hz, LASH_Q, fs));
     this.attack = 1 - Math.exp(-1 / (CRUNCH_ATTACK_S * fs));
     this.release = 1 - Math.exp(-1 / (CRUNCH_RELEASE_S * fs));
     // The pitch follows the slip within a millisecond: a step of the simulation lasts a third of one.
@@ -103,14 +133,27 @@ export class GearVoice {
       this.kick += Math.min(1, Math.sqrt(sound.clunkJ / CLUNK_REF_J));
       sound.clunkJ = 0;
     }
+    if (sound.rattle) {
+      this.rattleKick += Math.min(RATTLE_MAX, RATTLE_GAIN * sound.rattle);
+      sound.rattle = 0;
+    }
+    if (sound.lashJ) {
+      this.lashKick += Math.min(1, Math.sqrt(sound.lashJ / LASH_REF_J));
+      sound.lashJ = 0;
+    }
   }
 
   /** Whether the voice is silent and nothing is coming: the synth can skip it. */
   get idle(): boolean {
-    return this.targetHz === 0 && this.env < 1e-5 && this.kick === 0 && this.ringing < 1e-6;
+    return this.targetHz === 0 && this.env < 1e-5 && this.kick === 0 && this.rattleKick === 0 && this.lashKick === 0 && this.ringing < 1e-6;
   }
 
   private ringing = 0;
+  private readonly rattleModes: Biquad[];
+  private readonly lashModes: Biquad[];
+  /** Impulses waiting for the next sample: the rattle's strikes and the backlash's knock. */
+  private rattleKick = 0;
+  private lashKick = 0;
 
   // The whine: per mesh, tooth phase (cycles), shaft phase, and pitch and level now and where they head.
   private whineSize = 0;
@@ -242,8 +285,24 @@ export class GearVoice {
       energy += y * y;
       clunk += y * CLUNK_MODES[m]![1];
     }
+    let rattle = 0;
+    const r = this.rattleKick;
+    this.rattleKick = 0;
+    for (let m = 0; m < this.rattleModes.length; m++) {
+      const y = this.rattleModes[m]!.process(r * RATTLE_Q);
+      energy += y * y;
+      rattle += y * RATTLE_MODES[m]![1];
+    }
+    let lash = 0;
+    const l = this.lashKick;
+    this.lashKick = 0;
+    for (let m = 0; m < this.lashModes.length; m++) {
+      const y = this.lashModes[m]!.process(l * LASH_Q);
+      energy += y * y;
+      lash += y * LASH_MODES[m]![1];
+    }
     this.ringing = energy;
-    return crunch + clunk * CLUNK_GAIN;
+    return crunch + clunk * CLUNK_GAIN + rattle + lash * LASH_GAIN;
   }
 }
 

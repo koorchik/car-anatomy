@@ -12,6 +12,7 @@ import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { CLUTCH, PROPSHAFT, type CarDrive } from './car-model.ts';
 import type { ManualSpec } from './control/manual.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
+import { rattleSpec } from './gear-rattle.ts';
 import { whineSpec } from './gear-whine.ts';
 import { stableStep } from './modes.ts';
 import { RUN } from './runs.ts';
@@ -72,5 +73,6 @@ export function vehicleLoadSpec(cd: CarDrive): VehicleLoadSpec {
     control,
     maxStepS: Math.min(0.001, stableStep(core)),
     whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1),
+    rattle: rattleSpec(cd.box, core),
   };
 }

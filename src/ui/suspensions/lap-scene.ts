@@ -1,7 +1,8 @@
 // The lap scene (suspensions plan, the lap scene, steps 1–6; stage P10): a car of the oil page laps the test circuit,
 // with the friction circle and the tyre force under each wheel (lap-model.ts), the g-g diagram and the map. It shows the
-// lap with weight transfer (L2) by default; the point-lap toggle puts the oil page's point lap in its place, whose red
-// circles mark where it asks a wheel for more than the tyre has. The line under the controls says what the transfer
+// lap with weight transfer (L2, the site's canonical lap and the oil page's since stage C3a) by default; the point-lap
+// toggle puts the point lap (L1) in its place as a lesson, whose red circles mark where it asks a wheel for more than
+// the tyre has. The line under the controls says what the transfer
 // costs, the list of the largest transfers jumps to them slowed down, and the link takes the moment to the oil page by
 // its distance from the start (ls=) with the same tyres (t=).
 //
@@ -21,11 +22,13 @@ import { newWheelGrip, OVERFULL, wheelGrip, type WheelGrip, type WheelSplit } fr
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
+import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../../vehicle/track.ts';
 import { TYRE_IDS, TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 import { LapGg, LapMap } from './lap-gauges.ts';
 import type { LapSceneData, SceneLap } from './lap-job.ts';
 import { LapRunner } from './lap-runner.ts';
+import { carLapTarget } from '../car/lap-cars.ts';
 import {
   lapArticleHtml, lapLegendHtml, levelLine, momentLine, num, overCaption, sectorOf, timesLine, worstCaption,
 } from './lap-text.ts';
@@ -80,7 +83,7 @@ export const lapPanelHtml = (): string => `<section class="susp-lap-controls sus
           ${TYRE_IDS.map((id) => `<button type="button" data-v="${id}" aria-pressed="false">${TYRE_NAMES[id]}</button>`).join('')}
         </div>
       </div>
-      <button type="button" class="btn" id="susp-lap-point" aria-pressed="false">${t('Як на сторінці оливи')}</button>
+      <button type="button" class="btn" id="susp-lap-point" aria-pressed="false">${t('Точкова модель')}</button>
       <p class="susp-caption" id="susp-lap-level"></p>
       <p class="susp-caption" id="susp-lap-times"></p>
       <p class="susp-caption alarm" id="susp-lap-red"></p>
@@ -88,6 +91,7 @@ export const lapPanelHtml = (): string => `<section class="susp-lap-controls sus
       <h4>${t('Найбільше перенесення')}</h4>
       <ol class="susp-lap-moments" id="susp-lap-moments"></ol>
       <a class="btn" id="susp-lap-oil" href="#/sump">${t('Що в цей момент з оливою')}</a>
+      <a class="btn" id="susp-lap-car" href="#/car" hidden>${t('Те саме місце на колі авто')}</a>
       ${lapLegendHtml()}
       ${lapArticleHtml()}
     </section>`;
@@ -168,8 +172,8 @@ export class LapScene {
   open(pageCar: string | null, query: Record<string, string>): void {
     const tyre = (TYRE_IDS as readonly string[]).includes(query.t ?? '') ? (query.t as TyreId) : undefined;
     const car = pageCar && isLapCar(pageCar) ? pageCar : undefined;
-    const s = Number(query.ls);
-    if (query.ls !== undefined && Number.isFinite(s)) this.pendingS = s;
+    const s = lapDistanceOf(query);
+    if (s !== null) this.pendingS = s;
     this.choose({ car, tyre }, false);
   }
 
@@ -447,7 +451,12 @@ export class LapScene {
       this.$('susp-lap-live').textContent = live;
     }
     const engine = LAP_CARS.find((c) => c.id === this.car)!.engineId;
-    this.$<HTMLAnchorElement>('susp-lap-oil').href = this.host.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: String(Math.round(smp.s)), t: this.tyre } });
+    this.$<HTMLAnchorElement>('susp-lap-oil').href = this.host.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: lapDistanceParam(smp.s), t: this.tyre } });
+    // The car's own lap runs on its factory tyres: the same place of the track, perhaps another time.
+    const carLap = carLapTarget(this.car, smp.s);
+    const carLink = this.$<HTMLAnchorElement>('susp-lap-car');
+    carLink.hidden = !carLap;
+    if (carLap) carLink.href = this.host.href(carLap);
   }
 
   resize(): void {

@@ -337,6 +337,13 @@ export interface GearSound {
   clunkJ: number;
   /** The meshes' whine on this step (gear-whine.ts, stage K5); absent: none. */
   whine?: MeshWhine;
+  /**
+   * The loose gears' rattle since the voice last took it: the sum of their impact speeds, rad/s (gear-rattle.ts,
+   * stage 18b); the voice sets it back to 0.
+   */
+  rattle?: number;
+  /** Energy of the driveline's backlash knocks since the voice last took it, J (solver.ts); the voice sets it back to 0. */
+  lashJ?: number;
 }
 
 export const DRIVER_SYNCHRO_SIZE = 5;
