@@ -366,6 +366,8 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
   private hoses(points: THREE.Vector3[][], key: string): void {
     const mesh = tag(new THREE.Mesh(mergeAll(points.map((p) => hose(p, DRAW.hoseR))), this.m.hose), key);
     this.own.add(mesh);
+    // Gone with the pump, the valve and the cylinder they join, or they would hang in the air.
+    this.housings.push(mesh);
   }
 
   /** The assist's parts on a rack: the rack is along scene x at the inner tie-rod joints' height. */
