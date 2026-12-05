@@ -1,7 +1,7 @@
 // The four tyres' friction circles of the car lap (whole-car plan, the lap replay, item 1), as seen from above: the
 // front wheels at the top. Each ring is what its wheel can make at its load now, the dot the force it makes as a share
-// of that (forward up, left to the left), a dot past the ring red; under each, the wheel's load. Allocates nothing per
-// frame.
+// of that (forward up, left to the left), a dot past the ring red; under each, the wheel's load, its label written
+// again only when the load changes by a tenth of a kilonewton.
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -19,6 +19,9 @@ export class FrictionCircles {
   private readonly ctx = this.element.getContext('2d')!;
   private w = 1;
   private h = 1;
+  /** Each wheel's load label and the tenths of a kilonewton it was written for: written again only when they change. */
+  private readonly labels = ['', '', '', ''];
+  private readonly tenths = new Int32Array(4).fill(-1);
 
   constructor() {
     this.element.setAttribute('role', 'img');
@@ -77,7 +80,12 @@ export class FrictionCircles {
       c.arc(cx - y * k * r, cy - x * k * r, 4, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = over ? RED : DIM;
-      c.fillText(t('{kn} кН', { kn: KN.format(fz[i]! / 1000) }), cx, cy + r + 2);
+      const tenth = Math.round(fz[i]! / 100);
+      if (tenth !== this.tenths[i]) {
+        this.tenths[i] = tenth;
+        this.labels[i] = t('{kn} кН', { kn: KN.format(tenth / 10) });
+      }
+      c.fillText(this.labels[i]!, cx, cy + r + 2);
     }
   }
 }
