@@ -475,6 +475,7 @@ export class Drive {
     shown.auto = at.auto;
     shown.body = at.body;
     shown.launch = at.launch;
+    shown.straight = at.straight;
   }
 
   /** The audio clock against the wall clock over windows of a second or more (DriveSnapshot.audioLag). */

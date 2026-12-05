@@ -51,6 +51,8 @@ export interface VehicleFrame {
   body?: BodyPose;
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
   launch?: LaunchPhase;
+  /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
+  straight?: { to100: number; stopS: number; stopM: number };
 }
 
 /** What an automatic adds to the frame: the dash's selector and shift, the 3D's turbine and closed elements. */
@@ -133,5 +135,12 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   f.phiDot.set(s.phiDot);
   if (chassis instanceof RoadChassis) f.body = chassis.pose(f.body ?? newBodyPose());
   if (load.launch) f.launch = load.launch.phase;
+  const clock = load.clock;
+  if (clock) {
+    const st = (f.straight ??= { to100: Number.NaN, stopS: Number.NaN, stopM: Number.NaN });
+    st.to100 = clock.to100;
+    st.stopS = clock.stopS;
+    st.stopM = clock.stopM;
+  }
   return f;
 }

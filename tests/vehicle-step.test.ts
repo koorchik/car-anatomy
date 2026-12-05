@@ -491,6 +491,18 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.01);
   });
 
+  it('the stopwatch in the load times 0–100 and 100–0 by the clock, the same as the speeds the test reads', () => {
+    const { load, to100 } = launch(civicRun, 1 / 1000, 14);
+    const clock = load.clock!;
+    expect(Math.abs(clock.to100 - to100)).toBeLessThan(0.002);
+    expect(clock.stopS).toBeGreaterThan(2);
+    expect(clock.stopS).toBeLessThan(5);
+    // From 100 km/h with the ideal ABS limit: about v²/(2·a) with a little more than 1 g on the street tyre.
+    expect(clock.stopM).toBeGreaterThan(30);
+    expect(clock.stopM).toBeLessThan(60);
+    expect(load.frame().straight!.to100).toBe(clock.to100);
+  });
+
   it('the visitor\'s lever ends the run and gives the car back with the auto clutch', () => {
     const { load } = launch(civicRun, 1 / 1000, 2);
     expect(load.launch!.on).toBe(true);

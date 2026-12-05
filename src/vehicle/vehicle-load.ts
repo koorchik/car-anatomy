@@ -29,6 +29,7 @@ import { LaunchDriver, type LaunchSpec } from './launch-driver.ts';
 import { LiftChassis, type LiftSpec } from './lift.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { RoadChassis, type RoadSpec } from './road-chassis.ts';
+import { StraightClock } from './straight-clock.ts';
 import { vehicleFrame, type VehicleFrame } from './vehicle-frame.ts';
 import { longitudinalOf, type LongitudinalTyre, type Tyre } from './tyre.ts';
 import { VehicleStep } from './vehicle-step.ts';
@@ -139,6 +140,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   /** The straight's run, when the spec has one, and the driven wheels' tyre it reads the grip of. */
   readonly launch: LaunchDriver | null;
   private readonly drivenTyre: LongitudinalTyre;
+  /** The straight's stopwatch, on a car that has the straight's run (straight-clock.ts). */
+  readonly clock: StraightClock | null;
 
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
@@ -146,6 +149,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.chassis = c.kind === 'lift' ? new LiftChassis(c.core) : c.kind === 'road' ? new RoadChassis(c.core) : new LongitudinalChassis(c.core);
     const tyres = spec.tyres.map(longitudinalOf);
     this.launch = spec.launch ? new LaunchDriver(spec.launch) : null;
+    this.clock = spec.launch ? new StraightClock() : null;
     this.drivenTyre = tyres[spec.launch?.driven[0] ?? 0]!;
     // The whole chassis keeps the wheels' bus itself: the wheel step shares it.
     const bus = this.chassis instanceof RoadChassis ? this.chassis.bus : undefined;
@@ -196,6 +200,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch?.afterControl(bus);
     veh.step(dt);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
+    this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
     const S = s.core.springs;
     // springApplied is what the damper passed to its anchor, the crank; braking the crank is positive here.
     const t = this.torque;
@@ -313,7 +318,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0) + WHEELS + (this.launch ? LaunchDriver.SNAPSHOT : 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0) + WHEELS + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -328,6 +333,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     const wheels = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0);
     values.set(this.wheelBrake, wheels);
     this.launch?.snapshot(values, wheels + WHEELS);
+    this.clock?.snapshot(values, wheels + WHEELS + LaunchDriver.SNAPSHOT);
     return { kind: 'vehicle', values };
   }
 
@@ -344,6 +350,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + (this.amt?.snapshotSize() ?? 0);
     this.wheelBrake.set(v.subarray(o, o + WHEELS));
     this.launch?.restore(v, o + WHEELS);
+    this.clock?.restore(v, o + WHEELS + LaunchDriver.SNAPSHOT);
     if (this.amt) {
       this.amt.restore(v, HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize());
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);

@@ -2,7 +2,9 @@
 // and 100–0): a driver in the load who takes the pedals and the lever while it runs, so the audio thread and the
 // main-thread copy drive the same car and a mute mid-launch goes on from the same speed. It follows the protocol the
 // quasi-static model takes for its 0–100 km/h (runs.ts, RUN) with the real engine on the crank:
-//   - launch: first gear in, the throttle floored and the engine's torque held to what the driven tyres take
+//   - rev: first gear in with the clutch open, the engine brought up to the launch speed, as a driver revs it before
+//     letting the clutch out; the quasi-static start begins there, with the engine already at that speed;
+//   - launch: the throttle floored and the engine's torque held to what the driven tyres take
 //     (EngineRequest.maxNm), ramped in over RUN's launch ramp; the clutch slips to hold the engine at the launch speed
 //     (the quasi-static launch speed: LAUNCH_SHARE of the limit, or the torque peak if lower) until the gearbox's input
 //     comes up to it and the clutch locks;
@@ -58,6 +60,8 @@ export const STOP_KMH = 105;
 const HOLD_GAIN = 8;
 /** During a shift the throttle brings the engine to the new gear's speed with this gain, per rad/s [estimate]. */
 const MATCH_GAIN = 0.02;
+/** The clutch comes out once the engine is this close to the launch speed [estimate]. */
+const REV_SHARE = 0.97;
 /** Below this the car stands, m/s. */
 const STILL = 0.1;
 /** The driver feels the car's acceleration over this time, s (RUN.feelS). */
@@ -65,7 +69,7 @@ const FEEL_S = 0.05;
 /** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). */
 const SLIP_SPEED = 3;
 
-export const LAUNCH_PHASES = ['off', 'launch', 'drive', 'lift', 'shift', 'close', 'brake'] as const;
+export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake'] as const;
 export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
 
 export class LaunchDriver {
@@ -100,7 +104,7 @@ export class LaunchDriver {
 
   /** Starts a run from where the car stands: it must stand. */
   start(control: ManualControl): void {
-    this.to('launch');
+    this.to('rev');
     this.gear = 0;
     this.clamp = 0;
     this.ramp = 0;
@@ -158,6 +162,11 @@ export class LaunchDriver {
     const clutch = control.spec.clutch;
     const grip = this.grip;
     switch (this.phase) {
+      case 'rev':
+        this.clamp = 0;
+        req.throttle = input.omega < sp.launchOmega ? 1 : 0;
+        if (input.omega >= REV_SHARE * sp.launchOmega && control.gearIn(s) === name(0)) this.to('launch');
+        break;
       case 'launch': {
         this.ramp = Math.min(1, this.time / LAUNCH_RAMP_S);
         req.throttle = 1;
