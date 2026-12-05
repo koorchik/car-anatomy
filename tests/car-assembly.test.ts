@@ -402,6 +402,22 @@ describe('the car as the overview assembles it', () => {
       }
     });
 
+    it(`${id}: climbs to the engine inside its bay, not up through the cabin`, () => {
+      // Once off the tank and down at its floor run, the line rises well above the floor only in the engine's bay: a
+      // feed line comes up through the bay to the engine, it does not climb the cabin's side of the bulkhead.
+      const path = roundedPath(assembly.fuelTank!.route);
+      const floor = Math.min(...path.map((p) => p[2]));
+      const bay = car.packaging!.bay;
+      let climbed = 0;
+      for (const p of path.slice(path.findIndex((p) => p[2] < floor + 1e-9))) {
+        if (p[2] < floor + 0.25) continue;
+        climbed++;
+        expect(p[0], `${p.join(', ')} against the bay's ${bay.min[0]}..${bay.max[0]}`).toBeGreaterThan(bay.min[0] + FUEL_LINE_R);
+        expect(p[0], `${p.join(', ')} against the bay's ${bay.min[0]}..${bay.max[0]}`).toBeLessThan(bay.max[0] - FUEL_LINE_R);
+      }
+      expect(climbed).toBeGreaterThan(0);
+    });
+
     it(`${id}: dashes the fuel line in the fuel layer's colour while the engine or the fuel is in focus, and keeps it whole`, () => {
       const tank = assembly.fuelTank!;
       const plain = tank.line.material;

@@ -33,8 +33,8 @@ const PAST_COOLANT_M = 0.045;
 const BESIDE_TUNNEL_M = 0.2;
 /** How far in from the tank's side its pump module stands at the most, m. */
 const OUTLET_IN_M = 0.1;
-/** How far behind the bay's rear wall a transverse engine's line climbs it, m. */
-const BEHIND_BULKHEAD_M = 0.012;
+/** How far ahead of the bay's rear wall, on the engine's side, a transverse engine's line climbs it, m. */
+const BULKHEAD_ROOM_M = 0.03;
 /** How far ahead of the axle's line the line stays at the crossing height: as the coolant hoses (ancillaries.ts). */
 const AXLE_PASS_AHEAD_M = 0.3;
 
@@ -99,8 +99,8 @@ export function fuelLineRoute(tank: Vec3, inlet: HoseEnd, space: FuelLineSpace):
   const points: Vec3[] = [outlet, [outlet[0], outletY, top], [edge, outletY, top], [edge + toward * 0.05, outletY, laneZ + 0.05], [edge + toward * 0.12, outletY, laneZ]];
   if (outletY !== laneY) points.push([edge + toward * 0.3, laneY, laneZ]);
   if (bulkheadX !== null) {
-    // Up the bulkhead, a hair behind it: the subframe fills the bay's floor right up to it.
-    const climb = bulkheadX - toward * BEHIND_BULKHEAD_M;
+    // Into the bay under the bulkhead and up its engine side, where real feed lines run, not up the cabin's footwell.
+    const climb = bulkheadX + toward * BULKHEAD_ROOM_M;
     points.push([climb - toward * 0.1, laneY, laneZ], [climb, laneY, laneZ + 0.08], [climb, laneY, lead[2] - 0.08], [climb + toward * 0.08, laneY, lead[2]]);
     // Over the bay towards the inlet, at least a little way past the bulkhead.
     const over = toward * Math.max(toward * (climb + toward * 0.16), toward * (lead[0] - toward * 0.1));
