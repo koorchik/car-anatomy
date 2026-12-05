@@ -45,6 +45,8 @@ export interface SteeringCar {
   design: ChassisDesign;
   /** A leaf-sprung front axle shown on rods with a Panhard rod (see the header). */
   leafSwapped: boolean;
+  /** The design's front axle is the designer's stand-in for the car's own (PageCar.frontStandIn). */
+  frontStandIn: boolean;
   assistBasis: AssistBasis;
   /** The car's steering example, when it has one (gear and linkage, what is unverified). */
   example: (typeof STEERING_EXAMPLES)[number] | null;
@@ -88,7 +90,7 @@ export function steeringCar(page: SuspensionPage, car: PageCar | null): Steering
     return null;
   }
   const example = car ? (STEERING_EXAMPLES.find((e) => e.id === car.link.car) ?? null) : null;
-  return { design, leafSwapped, assistBasis, example };
+  return { design, leafSwapped, frontStandIn: !!car?.frontStandIn, assistBasis, example };
 }
 
 /** One knuckle of the comparison: its kingpin offset at the hub and what the drive puts on it. */

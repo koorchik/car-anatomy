@@ -62,6 +62,9 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.':
     'Hydraulic power steering: electric assist did not exist yet, and whether this car had hydraulic assist is not checked.',
   'Механізм і підсилювач для цього авто не звірено: стоять типові.': 'The steering gear and assist of this car are not checked: typical ones are shown.',
+  'Механізм для цього авто не звірено: стоїть типовий.': 'The steering gear of this car is not checked: a typical one is shown.',
+  'Передньої підвіски цього авто конструктор не має: спереду стоїть його типова, і кермо сцена показує на ній.':
+    'The designer has no front suspension like this car’s: its typical one stands in, and the scene shows the steering on that.',
   'Що механізм у цього авто саме такий, першоджерело не підтвердило; геометрія тяг і сошки типова.':
     'No primary source confirms that this car’s steering gear is of this kind; the geometry of the links and the pitman arm is typical.',
   'Керований міст': 'Steered axle',

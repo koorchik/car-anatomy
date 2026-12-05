@@ -386,10 +386,14 @@ export class SteeringScene {
     const name = choice.car ? choice.car.link.name : t('типова геометрія');
     const what = beam ? t('Керований міст') : t('Незалежна передня підвіска');
     const notes: string[] = [];
+    if (this.car!.frontStandIn) notes.push(t('Передньої підвіски цього авто конструктор не має: спереду стоїть його типова, і кермо сцена показує на ній.'));
     if (this.car!.leafSwapped) notes.push(t('Ресори моста тут замінено пружинами на тягах з поперечною тягою: ресори разом з поперечною тягою модель не розв’язує, а рульовий привід від цього не змінюється.'));
-    if (this.car!.example?.unverified.includes('gear')) notes.push(t('Що механізм у цього авто саме такий, першоджерело не підтвердило; геометрія тяг і сошки типова.'));
+    const example = this.car!.example;
+    if (example?.unverified.includes('gear')) notes.push(t('Що механізм у цього авто саме такий, першоджерело не підтвердило; геометрія тяг і сошки типова.'));
     if (choice.car) {
       const basis = this.car!.assistBasis;
+      // An era sets only the assist: the gear of a car without its steering example is the designer's typical one.
+      if (basis !== 'typical' && !example) notes.push(t('Механізм для цього авто не звірено: стоїть типовий.'));
       notes.push(
         basis === 'before-power'
           ? t('Без підсилювача: серійних тоді ще не було.')

@@ -194,6 +194,11 @@ describe('which cars the scene shows', () => {
     expect(scenesOf(true)).toContain('steering');
   });
 
+  it('says which cars stand on a front the designer put in for one it cannot build', () => {
+    const stand = SUSPENSION_PAGES.flatMap((p) => p.cars.filter((c) => steeringCar(p, c)?.frontStandIn).map((c) => c.link.car));
+    expect(stand.sort()).toEqual(['citroen-2cv', 'vw-beetle']);
+  });
+
   it('steers every other page\'s car, an independent front by its rack', () => {
     for (const p of SUSPENSION_PAGES) {
       for (const car of [null, ...p.cars]) {
