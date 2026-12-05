@@ -521,6 +521,15 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(b.load.snapshot().values).toEqual(a.load.snapshot().values);
   });
 
+  it('the M3 E30 as made, behind its propshaft and live rear axle, drives the straight\'s run to a stop on the line', () => {
+    const { load } = launch(driveOf(factoryBuild('bmw-m3-e30')), 1 / 1000, 20);
+    const road = load.chassis as RoadChassis;
+    expect(load.launch!.phase).toBe('off');
+    expect(Math.abs(load.chassis.v)).toBeLessThan(0.1);
+    expect(road.x).toBeGreaterThan(150);
+    expect(Math.abs(road.car.y)).toBeLessThan(0.05);
+  });
+
   it('a build that never reaches 105 km/h brakes from its own top speed, and the run ends', () => {
     // The single-cylinder in the Civic on its longest final drive: the builder gives it 91 km/h and no 0–100.
     const slow = driveOf(resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'i1' }, finalDrive: 2 }));
