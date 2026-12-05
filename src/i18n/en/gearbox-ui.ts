@@ -228,4 +228,43 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'первинний вал з диском': 'input shaft with the disc',
   'з маховиком': 'with the flywheel',
   'мс': 'ms',
+  // Demonstration 15, the automated manual's half: SMG II against the driver on the same box (stage K17b).
+  'Робот і механіка': 'Automated manual vs. manual',
+  'момент двигуна вниз': 'engine torque down',
+  'зчеплення розмикається': 'clutch disengages',
+  'синхронізація': 'synchronization',
+  'передача входить': 'gear goes in',
+  'зчеплення замикається': 'clutch engages',
+  'момент угору': 'torque up',
+  'Водій: {a}→{b} на {rpm} об/хв': 'The driver: {a}→{b} at {rpm} rpm',
+  'Помічник SMG II вимкнено, перемикає водій: скидає газ, автозчеплення розмикає диск, важіль виводить муфту другої й вводить третю, синхронізатор вирівнює оберти, і зчеплення замикається. Поки диск розімкнений, авто котиться без тяги. На графіку прискорення авто за моделлю, перемикання починається на {before} мс.':
+    'SMG II is off and the driver shifts: lifts off the gas, the auto clutch disengages the disc, the lever takes the sleeve out of second and into third, the synchronizer matches the speeds, and the clutch engages. While the disc is disengaged the car coasts with no drive. The chart shows the car\'s acceleration from the model; the shift starts at {before} ms.',
+  'Тяги немає {gap} мс, зчеплення знову тримає через {lock} мс після того, як водій скинув газ.':
+    'No drive for {gap} ms; the clutch holds again {lock} ms after the driver lifted off the gas.',
+  'водій': 'driver',
+  'Прискорення авто, модель {car}, та сама коробка.': 'Car acceleration, {car} model, the same transmission.',
+  '{name}: та сама коробка': '{name}: the same transmission',
+  'Тепер перемикає {name}: нога на газу, привід сам скидає момент двигуна, розмикає зчеплення, переводить муфти й замикає зчеплення. Ті самі шестерні й синхронізатори, але кожен крок триває десятки мілісекунд. Без тяги лише нейтраль, синхронізація й увімкнення: {gap} мс у найшвидшій програмі.':
+    'Now {name} shifts: the foot stays on the gas, and the actuator takes the engine\'s torque away, disengages the clutch, moves the sleeves and engages the clutch. The same gears and synchronizers, but each step takes tens of milliseconds. Only neutral, synchronization and engagement go without drive: {gap} ms in the fastest program.',
+  'Без тяги: {amt} мс проти {manual} мс у водія. Кроки приводу: {steps} мс. Через {after} мс після початку перемикання авто їде на {kmh} км/год швидше.':
+    'No drive: {amt} ms against the driver\'s {manual} ms. The actuator\'s steps: {steps} ms. {after} ms after the shift starts the car is {kmh} km/h faster.',
+  'Прискорення авто, модель {car}: обидва перемикання з одного моменту.': 'Car acceleration, {car} model: both shifts from the same moment.',
+  'Оберти після перемикання вгору': 'Revs after the upshift',
+  'Після перемикання оберти мусять упасти у відношенні чисел передач: {r3}/{r2}. Водій чекає, поки двигун сам скине оберти. {name} замикає зчеплення одразу, і диск, ковзаючи, тягне двигун униз; коли зчеплення замкнулося, двигун крутиться синхронно з новою передачею.':
+    'After the shift the revs must fall in the ratio of the gears: {r3}/{r2}. The driver waits for the engine to drop its revs by itself. {name} engages the clutch at once, and the slipping disc pulls the engine down; once the clutch has locked, the engine turns in step with the new gear.',
+  '{name}: {before} → {after} об/хв за {lock} мс; водій: {mbefore} → {mafter} об/хв за {mlock} мс. Розрахунок: {before} · {r3}/{r2} ≈ {drop} об/хв.':
+    '{name}: {before} → {after} rpm in {lock} ms; the driver: {mbefore} → {mafter} rpm in {mlock} ms. By the ratios: {before} · {r3}/{r2} ≈ {drop} rpm.',
+  'Оберти двигуна, модель {car}.': 'Engine speed, {car} model.',
+  // The drive panel's control switch and the article of a box with two controls (stage K17b).
+  'Керування': 'Control',
+  'Педаль і важіль': 'Pedal and lever',
+  '{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання.':
+    '{name}: there is no clutch pedal. The actuator takes the engine\'s torque away, disengages the clutch, shifts and engages it again, and the foot stays on the gas. No drive for {gap} ms per shift.',
+  'Та сама коробка, але зчеплення й важіль ваші; автозчеплення допомагає. Перемкніть на {name}, щоб перемикав привід.':
+    'The same transmission, but the clutch and the lever are yours; the auto clutch helps. Switch to {name} to let the actuator shift.',
+  'Два керування': 'Two controls',
+  'Цю коробку ставили з педаллю зчеплення й важелем або як {name}: зчеплення й муфти тоді рухає гідравлічний привід, а шестерні, синхронізатори й зчеплення ті самі. Перемикання робота — сім кроків: двигун скидає момент, зчеплення розмикається, муфта виходить у нейтраль, синхронізатор вирівнює оберти, муфта входить, зчеплення замикається, двигун повертає момент. У найшвидшій програмі без тяги {gap} мс.':
+    'This transmission was fitted with a clutch pedal and a lever or as {name}: a hydraulic actuator then moves the clutch and the sleeves, while the gears, the synchronizers and the clutch are the same. An automated manual shift takes seven steps: the engine drops its torque, the clutch disengages, the sleeve goes to neutral, the synchronizer matches the speeds, the sleeve goes in, the clutch engages, and the engine brings its torque back. In the fastest program there is no drive for {gap} ms.',
+  'У режимі «В авто» перемикач «Керування» вибирає, хто перемикає, а демонстрація «Робот і механіка» порівнює обидва перемикання на графіку.':
+    'In the "In the car" mode the "Control" switch chooses who shifts, and the "Automated manual vs. manual" demonstration compares both shifts on a chart.',
 };

@@ -5,6 +5,7 @@
 // DriveMeter and DriveStrip; the controls only send commands to the car on the crank.
 
 import type { CarDrive } from '../../drivetrain/car-model.ts';
+import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
@@ -35,15 +36,25 @@ export interface DriveSettings {
   /** Grade, %, uphill positive. */
   gradePct: number;
   surface: SurfaceId;
+  /** A box with an automated manual (GearboxRecord.amt): its actuator shifts, not the driver (stage K17b). */
+  amt: boolean;
 }
 
-export const DEFAULT_DRIVE_SETTINGS: DriveSettings = { autoClutch: true, revMatch: false, hints: true, gradePct: 0, surface: 'dry' };
+export const DEFAULT_DRIVE_SETTINGS: DriveSettings = { autoClutch: true, revMatch: false, hints: true, gradePct: 0, surface: 'dry', amt: false };
 
 /** The grade as an angle, rad: a 15 % grade rises 15 m in 100 m along the level. */
 export const gradeRad = (pct: number): number => Math.atan(pct / 100);
 
 /** The panel's content, put into its empty column (#gbx-drive, markup.ts) when the car mode loads. */
-export const drivePanelHtml = (): string => `<section class="gbx-drive-block">
+export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id="gbx-control" hidden>
+      <h3>${t('Керування')}</h3>
+      <div class="segmented gbx-control" role="group" aria-label="${t('Керування')}" id="gbx-control-pick">
+        <button type="button" data-control="manual" aria-pressed="true">${t('Педаль і важіль')}</button>
+        <button type="button" data-control="amt" aria-pressed="false" id="gbx-control-amt"></button>
+      </div>
+      <p class="note" id="gbx-control-note"></p>
+    </section>
+    <section class="gbx-drive-block">
       <h3>${t('Помічники')}</h3>
       <label class="check"><input type="checkbox" id="gbx-auto-clutch" checked /> ${t('Автозчеплення')}</label>
       <p class="note" id="gbx-auto-clutch-note">${t('Вимкніть його, щоб рушати самому педаллю зчеплення (C) і газом.')}</p>
@@ -136,6 +147,14 @@ export class DrivePanel {
       this.showSettings();
       changed();
     });
+    this.el('gbx-control-pick').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-control]');
+      if (!button) return;
+      this.settings.amt = button.dataset.control === 'amt';
+      if (this.settings.amt) this.settings.autoClutch = true;
+      this.showSettings();
+      changed();
+    });
     this.el('gbx-surface').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-surface]');
       if (!button) return;
@@ -162,6 +181,9 @@ export class DrivePanel {
   enter(cd: CarDrive): void {
     this.cd = cd;
     this.el('gbx-rev-match-factory').hidden = !cd.drive.revMatch;
+    const amt = cd.gearbox.amt;
+    this.el('gbx-control').hidden = !amt;
+    if (amt) this.el('gbx-control-amt').textContent = amt.name;
     this.meter.reset();
     this.strip.clear();
     this.builtFor = { run: undefined, grade: Number.NaN };
@@ -219,6 +241,15 @@ export class DrivePanel {
   private showSettings(): void {
     const s = this.settings;
     this.el<HTMLInputElement>('gbx-auto-clutch').checked = s.autoClutch;
+    const amt = this.cd?.gearbox.amt && s.amt ? this.cd.gearbox.amt : null;
+    // The actuator has the clutch: no pedal to give the driver, no blip of the driver's own.
+    this.el<HTMLInputElement>('gbx-auto-clutch').disabled = !!amt;
+    this.el<HTMLInputElement>('gbx-rev-match').disabled = !!amt;
+    for (const button of this.el('gbx-control-pick').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String((button.dataset.control === 'amt') === !!amt));
+    const name = this.cd?.gearbox.amt?.name ?? '';
+    this.el('gbx-control-note').textContent = amt
+      ? t('{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання.', { name, gap: fmt(tractionGapS(amt.timing) * 1000) })
+      : t('Та сама коробка, але зчеплення й важіль ваші; автозчеплення допомагає. Перемкніть на {name}, щоб перемикав привід.', { name });
     this.el<HTMLInputElement>('gbx-rev-match').checked = s.revMatch;
     this.el<HTMLInputElement>('gbx-hints').checked = s.hints;
     this.el<HTMLInputElement>('gbx-grade').value = String(s.gradePct);
