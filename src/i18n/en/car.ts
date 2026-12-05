@@ -247,4 +247,64 @@ export const CAR_EN: Record<string, string> = {
   'Картер': 'Sump',
   'Наддув': 'Boost',
   'Зібрати своє на цій основі': 'Build your own on this base',
+  // «On the lift» (src/ui/car/lift-mode.ts, lift-keys.ts).
+  'На підйомник': 'On the lift',
+  'Зняти з підйомника': 'Off the lift',
+  'На підйомнику': 'On the lift',
+  'км/год': 'km/h',
+  'якби колеса торкались дороги': 'if the wheels touched the road',
+  'Передача': 'Gear',
+  'Нейтраль': 'Neutral',
+  'Педаль гальма': 'Brake pedal',
+  'Гальма': 'Brake',
+  'Пригальмувати ліве колесо': 'Brake the left wheel',
+  'Гальмо лівого': 'Brake left',
+  'Автозчеплення': 'Auto clutch',
+  'Зчеплення': 'Clutch',
+  'Педаль зчеплення': 'Clutch pedal',
+  'авто': 'auto',
+  'Колінвал': 'Crankshaft',
+  'Ліве колесо': 'Left wheel',
+  'Праве колесо': 'Right wheel',
+  'Корпус диференціала': 'Differential case',
+  'Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).': 'The car stands on the lift\'s arms with its wheels hanging. Start the engine (S).',
+  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу ({gears}) і додайте газу: автозчеплення рушить само.':
+    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Select a gear ({gears}) and give it some gas: the auto clutch pulls away by itself.',
+  'Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу (пробіл або педаль), і воно плавно замкнеться.':
+    'Gear {gear} is in, and the auto clutch is open: at idle it does not pull away, so that the engine does not stall. Give it some gas (Space or the pedal), and it closes smoothly.',
+  'Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення (C), і колеса рушать.':
+    'Gear {gear} is in, and the clutch is open, so the engine turns on its own and the wheels stand still. Let the clutch up gently (C), and the wheels start turning.',
+  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення (C), увімкніть передачу ({gears}) і плавно відпустіть.':
+    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Press the clutch (C), select a gear ({gears}) and let the clutch up gently.',
+  'Нейтраль: двигун від коліс відключено, і вони крутяться самі, поки їх не зупинить тертя в маточинах.':
+    'Neutral: the engine is cut off from the wheels, and they spin on by themselves until the friction in the hubs stops them.',
+  'Автозчеплення розмикається, синхронізатор вирівнює оберти, і муфта вмикає передачу {gear}.':
+    'The auto clutch opens, the synchronizer matches the speeds, and the sleeve engages gear {gear}.',
+  'Важіль просить передачу {gear}: синхронізатор вирівнює оберти, і муфта її вмикає.':
+    'The lever asks for gear {gear}: the synchronizer matches the speeds, and the sleeve engages it.',
+  'Важіль просить передачу {gear}: синхронізатор вирівнює оберти, і муфта її вмикає. Без вичавленого зчеплення йому доводиться гальмувати й двигун.':
+    'The lever asks for gear {gear}: the synchronizer matches the speeds, and the sleeve engages it. With the clutch up it has to slow the engine as well.',
+  'Гальмо: колеса зупиняються. Автозчеплення при цьому розмикається, і двигун не глухне. Вимкніть автозчеплення, і без педалі зчеплення двигун заглухне, як у житті.':
+    'Brake: the wheels stop. The auto clutch opens as they do, so the engine does not stall. Turn the auto clutch off, and without the clutch pedal the engine stalls, as in a real car.',
+  'Гальмо: колеса зупиняються, а вичавлене зчеплення відокремлює від них двигун, тож він не глухне.':
+    'Brake: the wheels stop, and the pressed clutch keeps the engine apart from them, so it does not stall.',
+  'Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його (C), інакше двигун заглухне, як у житті.':
+    'Brake: the wheels stop, and the clutch is engaged. Press it (C), or the engine stalls, as in a real car.',
+  'Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).':
+    'The engine stalled: the clutch stayed engaged, and the wheels stopped the crankshaft. Press the clutch (C) or select neutral (N) and start again (S).',
+  'Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).': 'To start the engine, press the clutch (C) or select neutral (N).',
+  'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Вільний диференціал ділить момент навпіл, а праве колесо висить без опору, тож і лівому дістається лише тертя маточини. Так само буксує колесо в повітрі чи на льоду.':
+    'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. An open differential splits the torque in half, and the right wheel hangs with nothing to push against, so the left one gets only the hub\'s friction too. A wheel in the air or on ice spins the same way.',
+  'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Самоблок множить момент вільного колеса на TBR, а воно висить без опору (TBR × 0 = 0), тож пригальмованому колесу дістається лише попереднє стиснення, {preload} Н·м.':
+    'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. The limited-slip differential multiplies the free wheel\'s torque by its TBR, and that wheel hangs with nothing to push against (TBR × 0 = 0), so the braked wheel gets only the preload, {preload} N·m.',
+  'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0). Тримало б лише попереднє стиснення, а виробник його не називає, тож модель рахує без нього. Так само буксує колесо в повітрі чи на льоду.':
+    'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. The helical limited-slip differential does not help: the right wheel hangs with nothing to push against, so there is nothing to lock against (TBR × 0 = 0). Only a preload would hold, and the maker does not give one, so the model runs without it. A wheel in the air or on ice spins the same way.',
+  'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0), а попереднього стиснення в нього немає. Так само буксує колесо в повітрі чи на льоду.':
+    'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. The helical limited-slip differential does not help: the right wheel hangs with nothing to push against, so there is nothing to lock against (TBR × 0 = 0), and it has no preload. A wheel in the air or on ice spins the same way.',
+  'Ліве колесо пригальмоване: ліве {left} об/хв, праве {right} об/хв, корпус диференціала {case} об/хв. Будь-який диференціал тримає ω_л + ω_п = 2ω_к, а скільки моменту дістанеться пригальмованому колесу, вирішує його самоблокування.':
+    'The left wheel is braked: the left at {left} rpm, the right at {right} rpm, the differential case at {case} rpm. Every differential keeps ω_l + ω_r = 2ω_c, and how much torque the braked wheel gets is up to its limited slip.',
+  'Колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. Диференціал тримає лише їхню суму, ω_л + ω_п = 2ω_к. Вирівнює їх тільки різниця моментів на колесах, а на підйомнику, без опору дороги, вона мала, тож різниця тримається довго.':
+    'The wheels turn apart: the left at {left} rpm, the right at {right} rpm. The differential holds only their sum, ω_l + ω_r = 2ω_c. Only a difference of torque at the wheels evens them out, and on the lift, with no road to push against, it is small, so the difference lasts a long time.',
+  'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, головна передача, диференціал, піввісі, колеса.':
+    'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the final drive, the differential, the halfshafts, the wheels.',
 };
