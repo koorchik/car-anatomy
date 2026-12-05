@@ -20,6 +20,12 @@ import { setRolling } from './runs.ts';
 import { LOCKED } from './solver.ts';
 
 const RPM = 30 / Math.PI;
+
+/**
+ * Where the demonstration presses the gas, and how far, 0…1 [estimate: a sharp but not a full press; at 60 % the
+ * Civic's and the 911's driven tyres spin in first, and a spinning wheel swings at another frequency than the shunt].
+ */
+export const SHUNT_TIP = { rpm: 2000, pedal: 0.4 } as const;
 const DEG = 180 / Math.PI;
 
 export interface ShuntOptions {
@@ -53,6 +59,11 @@ export interface ShuntRun {
   /** Times of the backlash's knocks after the foot went down, s, and their energy together, J. */
   knocks: number[];
   knockJ: number;
+  /**
+   * Energy of the first clunk alone, J: the knocks within CLUNK_S of the first, as the propshaft's and the halfshafts'
+   * gaps close one after the other. The later ones are the swing crossing zero again.
+   */
+  clunkJ: number;
   /** The first peak of the halfshaft torque after the foot went down, s. */
   firstPeakS: number;
   /** Frequency of the swing after the step, Hz, from the halfshaft torque's peaks. */
@@ -64,6 +75,9 @@ export interface ShuntRun {
   accelMax: number;
   accelMin: number;
 }
+
+/** Knocks this close after the first make one clunk, s [estimate: the gaps of one driveline close within it]. */
+const CLUNK_S = 0.03;
 
 /** Shorter samples than this are not kept: the charts need no more, s. */
 const SAMPLE_S = 0.004;
@@ -142,6 +156,7 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
 
   const half = core.springs.ids.indexOf(HALFSHAFT_LEFT);
   const prop = core.springs.ids.indexOf(PROPSHAFT);
+  const halfSlot = core.springs.anchor[half]!;
   const S = core.springs;
   const couplingShare = (() => {
     const k = cd.drive.dynamics?.propshaft?.couplingNmPerRad;
@@ -149,10 +164,11 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   })();
   const every = Math.max(1, Math.round(SAMPLE_S / dt));
   const run: ShuntRun = {
-    options: o, t: [], accel: [], rpm: [], halfshaftNm: [], halfshaftDeg: [], couplingDeg: [], knocks: [], knockJ: 0,
+    options: o, t: [], accel: [], rpm: [], halfshaftNm: [], halfshaftDeg: [], couplingDeg: [], knocks: [], knockJ: 0, clunkJ: 0,
     firstPeakS: Number.NaN, shuntHz: Number.NaN, halfshaftPeakDeg: 0, couplingPeakDeg: 0, accelMax: -Infinity, accelMin: Infinity,
   };
   const ch = load.chassis;
+  const bus = veh.bus;
   const fine: number[] = [];
   const after = o.afterS ?? 2;
   sim.pedal = o.pedal;
@@ -163,12 +179,15 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
     if (solver.lashHits > 0) {
       run.knocks.push(t);
       run.knockJ += solver.lashEnergy;
+      if (t - run.knocks[0]! <= CLUNK_S) run.clunkJ += solver.lashEnergy;
       solver.lashHits = 0;
       solver.lashEnergy = 0;
     }
-    const torque = solver.springTorque(half);
+    // Between steps the solver still holds the wheel's angle from the start of the last one, while the members have
+    // moved on: the halfshaft's torque is what it passed the wheel, and its twist is taken against the wheel's new angle.
+    const torque = solver.springApplied[half]!;
     fine.push(torque);
-    const windup = solver.springTwist(half) - solver.backlash[half]!;
+    const windup = solver.springTwist(half) + solver.anchorAngle[halfSlot]! - bus.angle[halfSlot]! - solver.backlash[half]!;
     const coupling = prop >= 0 ? (solver.springTwist(prop) - solver.backlash[prop]!) * couplingShare : 0;
     run.halfshaftPeakDeg = Math.max(run.halfshaftPeakDeg, Math.abs(windup) * DEG);
     run.couplingPeakDeg = Math.max(run.couplingPeakDeg, Math.abs(coupling) * DEG);

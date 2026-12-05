@@ -3,10 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { buildCarDrive } from '../src/data/car-drive.ts';
+import { driveCarById } from '../src/data/drive-cars.ts';
+import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildCore, type CoreDraft } from '../src/drivetrain/core.ts';
 import { DRIVELINE_LASH_RAD, HALFSHAFT_LEFT, lashOf, PROPSHAFT } from '../src/drivetrain/final-drive.ts';
-import { shuntRun, swingHz } from '../src/drivetrain/shunt-lab.ts';
+import { SHUNT_TIP, shuntRun, swingHz } from '../src/drivetrain/shunt-lab.ts';
 import { DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
 
@@ -121,7 +123,7 @@ describe('the shunt after the gas goes down at once', () => {
   const cd = buildCarDrive(CAR);
   const spec = engineById(cd.car.engine)!;
   const records = { car: cd.car, drive: cd.drive, gearbox: cd.gearbox, map: cd.map };
-  const run = (gear: string, lashScale: number) => shuntRun(records, spec, { gear, rpm: 2000, pedal: 0.6, lashScale });
+  const run = (gear: string, lashScale: number) => shuntRun(records, spec, { gear, ...SHUNT_TIP, lashScale });
   const first = run('1', 1);
   const fourth = run('4', 1);
   const worn = run('1', 3);
@@ -137,7 +139,7 @@ describe('the shunt after the gas goes down at once', () => {
   it('swings at the linearised car\'s shunt to 15 %, backlash or not', () => {
     for (const [r, gear] of [[first, '1'], [fourth, '4'], [tight, '1']] as const) {
       const g = cd.gears.find((x) => x.name === gear)!;
-      const v = ((2000 * Math.PI) / 30 / (g.ratio * cd.axle.ratio)) * cd.radius[cd.driven[0]]!;
+      const v = ((SHUNT_TIP.rpm * Math.PI) / 30 / (g.ratio * cd.axle.ratio)) * cd.radius[cd.driven[0]]!;
       expect(Math.abs(r.shuntHz / vehicleModes(cd, g, v)[0]!.hz - 1)).toBeLessThan(0.15);
     }
   });
@@ -151,7 +153,8 @@ describe('the shunt after the gas goes down at once', () => {
 
   it('with three times the backlash the knock comes later and harder', () => {
     expect(worn.knocks[0]!).toBeGreaterThan(first.knocks[0]!);
-    expect(worn.knockJ).toBeGreaterThan(first.knockJ);
+    // The engine's side speeds up across a wider gap before it meets the wheels' side.
+    expect(worn.clunkJ).toBeGreaterThan(first.clunkJ);
   });
 
   it('winds the halfshafts and the coupling up further in first than in fourth', () => {
@@ -165,4 +168,36 @@ describe('the shunt after the gas goes down at once', () => {
     const values = Array.from({ length: 2000 }, (_, i) => 50 * i * dt + Math.sin(2 * Math.PI * 3.3 * i * dt));
     expect(swingHz(values, dt)).toBeCloseTo(3.3, 1);
   });
+});
+
+describe('the shunt on every car the gearbox pages drive', () => {
+  const cars = [...new Set(GEARBOX_PAGES.flatMap((p) => [p.base, ...p.variants]).flatMap((g) => (g.car && driveCarById(g.car)?.dynamics ? [g.car] : [])))];
+
+  it('covers the cars of the pages', () => {
+    expect(cars).toEqual(expect.arrayContaining([CAR, 'civic-type-r-fk8', 'porsche-911-carrera-t-992']));
+  });
+
+  it.each(cars)('%s: slower in first than in fourth, the knock first, a worn driveline knocking later and harder', (id) => {
+    const cd = buildCarDrive(id);
+    const spec = engineById(cd.car.engine)!;
+    const records = { car: cd.car, drive: cd.drive, gearbox: cd.gearbox, map: cd.map };
+    const fourthGear = (cd.gears[3] ?? cd.gears.at(-1)!).name;
+    const run = (gear: string, lashScale: number) => shuntRun(records, spec, { gear, ...SHUNT_TIP, lashScale });
+    const first = run(cd.gears[0]!.name, 1);
+    const fourth = run(fourthGear, 1);
+    const worn = run(cd.gears[0]!.name, 3);
+    // Gearbox plan, demonstration 16: 2–4 Hz in first, 4–12 Hz in fourth (a little room for the 911's short first).
+    expect(first.shuntHz).toBeGreaterThan(2);
+    expect(first.shuntHz).toBeLessThan(4.5);
+    expect(fourth.shuntHz).toBeGreaterThan(4);
+    expect(fourth.shuntHz).toBeLessThan(12);
+    for (const r of [first, fourth, worn]) {
+      expect(r.knocks.length).toBeGreaterThan(0);
+      // Not a gap that was already closed: the backlash lay on the coasting side and had to be crossed.
+      expect(r.knocks[0]!).toBeGreaterThan(0.02);
+      expect(r.knocks[0]!).toBeLessThan(r.firstPeakS);
+    }
+    expect(worn.knocks[0]!).toBeGreaterThan(first.knocks[0]!);
+    expect(worn.clunkJ).toBeGreaterThan(first.clunkJ);
+  }, 60_000);
 });

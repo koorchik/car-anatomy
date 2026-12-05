@@ -6,8 +6,8 @@
 
 import { engineById } from '../../data/engines.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
-import { DRIVELINE_LASH_RAD } from '../../drivetrain/final-drive.ts';
-import { shuntRun, type ShuntRun } from '../../drivetrain/shunt-lab.ts';
+import { DRIVELINE_LASH_RAD, PROPSHAFT } from '../../drivetrain/final-drive.ts';
+import { SHUNT_TIP, shuntRun, type ShuntRun } from '../../drivetrain/shunt-lab.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { PAGE_LASH, scripted, standStill, wait, type CarDemo, type CarDemoStep, type DemoControls, type DemoView, type Phase } from './car-demos.ts';
@@ -16,8 +16,8 @@ import type { TraceChart, TraceLine } from './trace-chart.ts';
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
 /** The engine speed the gas goes down at, rpm, and how far it goes down (gearbox plan: a sharp press of the gas). */
-const TIP_RPM = 2000;
-const TIP_PEDAL = 0.6;
+const TIP_RPM = SHUNT_TIP.rpm;
+const TIP_PEDAL = SHUNT_TIP.pedal;
 /** A worn driveline's backlash, times the usual [estimate: the demonstration's "larger backlash"]. */
 const WORN = 3;
 /** Seconds of the run the chart shows from the moment the gas goes down. */
@@ -122,19 +122,27 @@ export function shuntDemo(cd: CarDrive): CarDemo {
   const ms = (s: number): string => num(s * 1000);
   const ratio = (cd.gears[0]!.ratio / fourthGear.ratio) ** 2;
   const lashDeg = (DRIVELINE_LASH_RAD * 180) / Math.PI;
+  // A front-drive car and a transaxle have no propshaft, and some propshafts no rubber coupling (shunt-lab.ts).
+  const coupled = cd.core.springs.ids.includes(PROPSHAFT) && !!cd.drive.dynamics?.propshaft?.couplingNmPerRad;
 
   const first: CarDemoStep = {
     title: t('Ривок у першій'),
-    text: t(
-      'Перша передача, близько {rpm} об/хв, газ відпущено: двигун гальмує авто, і всі зазори в трансмісії вибрано в бік гальмування. Люфт усієї трансмісії, приведений до коліс, у легковика близько {lash}° (Лагерберг і Егардт). Тепер газ різко на {pedal} %. Момент змінює знак: спершу шестерні й шліци проходять люфт і стукають, потім піввісі й гумова муфта кардана закручуються, як пружини, і авто кілька разів хитається вперед і назад. На графіку модель цього авто: закрутка піввісі й муфти в справжньому масштабі.',
-      { rpm: num(TIP_RPM), lash: num(lashDeg, 1), pedal: num(TIP_PEDAL * 100) },
-    ),
+    text: coupled
+      ? t(
+          'Перша передача, близько {rpm} об/хв, газ відпущено: двигун гальмує авто, і всі зазори в трансмісії вибрано в бік гальмування. Люфт усієї трансмісії, приведений до коліс, у легковика близько {lash}° (Лагерберг і Егардт). Тепер газ різко на {pedal} %. Момент змінює знак: спершу шестерні й шліци проходять люфт і стукають, потім піввісі й гумова муфта кардана закручуються, як пружини, і авто кілька разів хитається вперед і назад. На графіку модель цього авто: закрутка піввісі й муфти в справжньому масштабі.',
+          { rpm: num(TIP_RPM), lash: num(lashDeg, 1), pedal: num(TIP_PEDAL * 100) },
+        )
+      : t(
+          'Перша передача, близько {rpm} об/хв, газ відпущено: двигун гальмує авто, і всі зазори в трансмісії вибрано в бік гальмування. Люфт усієї трансмісії, приведений до коліс, у легковика близько {lash}° (Лагерберг і Егардт). Тепер газ різко на {pedal} %. Момент змінює знак: спершу шестерні й шліци проходять люфт і стукають, потім піввісі закручуються, як пружини, і авто кілька разів хитається вперед і назад. На графіку модель цього авто: закрутка піввісі в справжньому масштабі.',
+          { rpm: num(TIP_RPM), lash: num(lashDeg, 1), pedal: num(TIP_PEDAL * 100) },
+        ),
     frame: scripted([...inFirst(), ...tipIn()]),
     result: () => {
       const r = run('first');
-      return t('Стук люфту через {knock} мс після газу, перший мах через {peak} мс. Піввісь закрутилася до {half}°, муфта до {coupling}°. Ривки {hz} Гц.', {
-        knock: ms(r.knocks[0] ?? Number.NaN), peak: ms(r.firstPeakS), half: num(r.halfshaftPeakDeg, 1), coupling: num(r.couplingPeakDeg, 1), hz: num(r.shuntHz, 1),
-      });
+      const values = { knock: ms(r.knocks[0] ?? Number.NaN), peak: ms(r.firstPeakS), half: num(r.halfshaftPeakDeg, 1), coupling: num(r.couplingPeakDeg, 1), hz: num(r.shuntHz, 1) };
+      return coupled
+        ? t('Стук люфту через {knock} мс після газу, перший мах через {peak} мс. Піввісь закрутилася до {half}°, муфта до {coupling}°. Ривки {hz} Гц.', values)
+        : t('Стук люфту через {knock} мс після газу, перший мах через {peak} мс. Піввісь закрутилася до {half}°. Ривки {hz} Гц.', values);
     },
     chart: () => {
       const r = run('first');
@@ -147,16 +155,17 @@ export function shuntDemo(cd: CarDrive): CarDemo {
   const fourth: CarDemoStep = {
     title: t('Ривок у четвертій'),
     text: t(
-      'Те саме в четвертій, теж близько {rpm} об/хв. Коробка тепер множить момент двигуна менше, тож піввісі закручуються слабше, а маса авто, як її відчуває двигун, у {ratio} раза менша, ніж у першій (квадрат відношення передач). Тому ривки частіші й м’якші.',
+      'Те саме в четвертій, теж близько {rpm} об/хв. Коробка тепер множить момент двигуна менше, тож піввісі закручуються слабше. А маховик і все, що крутиться з двигуном, колеса відчувають у {ratio} раза легшим, ніж у першій: інерція перераховується через квадрат передаточного числа. На піввісях хитається менша маса, тому ривки частіші й м’якші.',
       { rpm: num(TIP_RPM), ratio: num(ratio, 1) },
     ),
     frame: scripted([...inFourth(cd, cd.gears.indexOf(fourthGear)), ...tipIn()]),
     result: () => {
       const r = run('fourth');
       const f = run('first');
-      return t('Ривки {hz} Гц проти {hz1} Гц у першій. Піввісь до {half}°, муфта до {coupling}°. Стук люфту через {knock} мс.', {
-        hz: num(r.shuntHz, 1), hz1: num(f.shuntHz, 1), half: num(r.halfshaftPeakDeg, 1), coupling: num(r.couplingPeakDeg, 1), knock: ms(r.knocks[0] ?? Number.NaN),
-      });
+      const values = { hz: num(r.shuntHz, 1), hz1: num(f.shuntHz, 1), half: num(r.halfshaftPeakDeg, 1), coupling: num(r.couplingPeakDeg, 1), knock: ms(r.knocks[0] ?? Number.NaN) };
+      return coupled
+        ? t('Ривки {hz} Гц проти {hz1} Гц у першій. Піввісь до {half}°, муфта до {coupling}°. Стук люфту через {knock} мс.', values)
+        : t('Ривки {hz} Гц проти {hz1} Гц у першій. Піввісь до {half}°. Стук люфту через {knock} мс.', values);
     },
     chart: () => {
       const r = run('fourth');
@@ -177,7 +186,7 @@ export function shuntDemo(cd: CarDrive): CarDemo {
       const r = run('worn');
       const f = run('first');
       return t('Стук через {knock} мс замість {knock1} мс, удар {j} Дж замість {j1} Дж. Частота ривків та сама: {hz} Гц.', {
-        knock: ms(r.knocks[0] ?? Number.NaN), knock1: ms(f.knocks[0] ?? Number.NaN), j: num(r.knockJ, 2), j1: num(f.knockJ, 2), hz: num(r.shuntHz, 1),
+        knock: ms(r.knocks[0] ?? Number.NaN), knock1: ms(f.knocks[0] ?? Number.NaN), j: num(r.clunkJ, 2), j1: num(f.clunkJ, 2), hz: num(r.shuntHz, 1),
       });
     },
     chart: () => {
