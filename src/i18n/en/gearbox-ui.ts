@@ -49,7 +49,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Назад': 'Back',
   'Далі': 'Next',
   'Передача': 'Gear',
-  'Про коробку': 'About the transmission',
+  // The right panel's name and its button on a phone's top bar, beside «Performance»: as short as «Engine info».
+  'Про коробку': 'Transmission info',
   'Механічна коробка з проміжним валом': 'Manual transmission with a countershaft',
   '{gearbox} · на авто {car} · {engine}': '{gearbox} · in the {car} · {engine}',
   'двигун {name}, {hp} к.с.': '{name} engine, {hp} hp',
@@ -126,7 +127,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   '{c} °C': '{c} °C',
   'Куліса: {pattern}': 'Shift gate: {pattern}',
   'З двигуном': 'With the engine',
-  // The left panel's name, on a phone's top bar beside «About the transmission»: as short as «Setup» on the table.
   'Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).': 'To start the engine, press the clutch (C) or select neutral (N).',
   'Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення (C) або поставте нейтраль і заведіть знову.':
     'The engine stalled: the clutch locked up without enough revs. Press the clutch (C) or select neutral, and start it again.',
