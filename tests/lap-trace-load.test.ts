@@ -178,4 +178,24 @@ describe('the lap-trace load on the Civic\'s canonical lap', () => {
     for (let i = 0; i < 6 / DT; i++) sim.step(DT);
     expect(Math.abs(sim.rpm - params.idleRpm)).toBeLessThan(150);
   });
+
+  it('does not push-start an engine that is off: the lap comes before the audio starts it', () => {
+    const sim = new EngineSim(params);
+    const load = new LapTraceLoad(lapTraceSpec(map));
+    sim.attach(new LoadedCrank(map, load));
+    for (let i = 0; i < 0.5 / DT; i++) {
+      if (i % 100 === 0) load.command({ kind: 'lap-trace', action: 'follow', rpm: 5000, rate: 0, throttle: 1 });
+      sim.step(DT);
+    }
+    expect(sim.state).toBe('off');
+    expect(sim.rpm).toBeLessThan(1);
+    // Started, it idles first and only then takes the lap's revs.
+    sim.start();
+    for (let i = 0; i < 2 / DT; i++) {
+      if (i % 100 === 0) load.command({ kind: 'lap-trace', action: 'follow', rpm: 5000, rate: 0, throttle: 1 });
+      sim.step(DT);
+    }
+    expect(sim.state).toBe('running');
+    expect(Math.abs(sim.rpm - 5000)).toBeLessThan(100);
+  });
 });

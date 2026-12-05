@@ -82,6 +82,8 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
   private throttle = 0;
   private torque = 0;
   private readonly regulator = new HoldRegulator(CONTROL_W, CONTROL_ZETA);
+  /** The regulator worked on the last step: a fresh start (after 'off' or with the engine not running) resets it. */
+  private holding = false;
   private sum = { samples: 0, seconds: 0, rpm: 0, setpoint: 0, load: 0 };
 
   constructor(spec: LapTraceSpec) {
@@ -103,6 +105,7 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
 
   engage(_state: Engagement): void {
     this.regulator.reset();
+    this.holding = false;
     this.torque = 0;
   }
 
@@ -122,13 +125,22 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
   step(input: CrankInput, dt: number): LoadTorque {
     const s = this.spec;
     this.accumulate(dt, input.omega / RAD);
-    if (!this.following) {
+    if (this.following) {
+      this.since += dt;
+      const rate = this.since <= MAX_EXTRAPOLATION_S ? this.rate : 0;
+      this.setpoint = clamp(this.setpoint + rate * dt, s.idleRpm * RAD, (s.limitRpm - LIMIT_MARGIN_RPM) * RAD);
+    }
+    // The car holds a running engine on the lap's revs. It does not push-start one that is off, being cranked or
+    // stopping (the page sends the lap before its audio has started the engine), and it lets go when the lap pauses.
+    if (!this.following || input.state !== 'running') {
+      this.holding = false;
       this.torque = 0;
       return { torqueNm: 0, dTorque: 0 };
     }
-    this.since += dt;
+    // A hold that starts again starts from where things are, not from the integral of the last one.
+    if (!this.holding) this.regulator.reset();
+    this.holding = true;
     const rate = this.since <= MAX_EXTRAPOLATION_S ? this.rate : 0;
-    this.setpoint = clamp(this.setpoint + rate * dt, s.idleRpm * RAD, (s.limitRpm - LIMIT_MARGIN_RPM) * RAD);
     this.torque = this.regulator.step(input.omega, this.setpoint, rate, input.engineNm, s.engineInertia, -s.clutchNm, s.clutchNm, 0, 0, dt);
     return { torqueNm: this.torque, dTorque: 0 };
   }
