@@ -154,8 +154,12 @@ dl.susp-steer-numbers-phone {
     border-left: 1px solid var(--rule);
   }
 
+  .susp-steer-chart {
+    flex-wrap: wrap;
+  }
+
   .susp-steer-chart button {
-    padding: 2px 5px;
+    padding: 2px 4px;
     font-size: 11px;
   }
 

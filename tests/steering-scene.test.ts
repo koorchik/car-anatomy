@@ -173,6 +173,19 @@ describe('which cars the scene shows', () => {
     }
   });
 
+  it('starts a car older than power steering without it, and one older than electric assist with hydraulic', () => {
+    const swing = page('swing-axle');
+    const tatra = steeringCar(swing, pageCar(swing, 'tatra-11')!)!;
+    expect(tatra.assistBasis).toBe('before-power');
+    expect(axleOf(tatra.design, 'F').assist).toBe('none');
+    const e30Page = page('semi-trailing');
+    const e30 = steeringCar(e30Page, pageCar(e30Page, 'bmw-325i-e30')!)!;
+    expect(e30.assistBasis).toBe('before-electric');
+    expect(axleOf(e30.design, 'F').assist).toBe('hydraulic');
+    const mx5Page = page('double-wishbone');
+    expect(steeringCar(mx5Page, pageCar(mx5Page, 'mazda-mx5-nd')!)!.assistBasis).toBe('typical');
+  });
+
   it('draws an independent front with its rack moved by the gear', () => {
     const d = DEFAULT_CHASSIS;
     const spec = chassisToSpec(d);

@@ -385,7 +385,20 @@ export class SteeringScene {
     // The panel.
     const name = choice.car ? choice.car.link.name : t('типова геометрія');
     const what = beam ? t('Керований міст') : t('Незалежна передня підвіска');
-    $('susp-steer-car').textContent = [what, gearLabel(a.steeringGear), name].join(' · ') + (this.car!.leafSwapped ? `. ${t('Ресори моста тут замінено пружинами на тягах з поперечною тягою: ресори разом з поперечною тягою модель не розв’язує, а рульовий привід від цього не змінюється.')}` : '');
+    const notes: string[] = [];
+    if (this.car!.leafSwapped) notes.push(t('Ресори моста тут замінено пружинами на тягах з поперечною тягою: ресори разом з поперечною тягою модель не розв’язує, а рульовий привід від цього не змінюється.'));
+    if (this.car!.example?.unverified.includes('gear')) notes.push(t('Що механізм у цього авто саме такий, першоджерело не підтвердило; геометрія тяг і сошки типова.'));
+    if (choice.car) {
+      const basis = this.car!.assistBasis;
+      notes.push(
+        basis === 'before-power'
+          ? t('Без підсилювача: серійних тоді ще не було.')
+          : basis === 'before-electric'
+            ? t('Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.')
+            : t('Механізм і підсилювач для цього авто не звірено: стоять типові.'),
+      );
+    }
+    $('susp-steer-car').textContent = `${[what, gearLabel(a.steeringGear), name].join(' · ')}.${notes.length ? ` ${notes.join(' ')}` : ''}`;
     $('susp-steer-gear-ctl').hidden = !beam;
     setSegment($('susp-steer-gear'), a.steeringGear);
     const setNum = (id: string, value: number, text: string, shown: boolean): void => {
@@ -424,12 +437,15 @@ export class SteeringScene {
     const lever = inboard ? rig.kin.kingpinOffset : rig.kin.scrub;
     const pull = splitMuPull(perf.splitMuKingpinNm);
     const mirrored = splitMuWith(spec, -lever);
-    const sideText = (p: -1 | 0 | 1): string => (p > 0 ? t('вправо') : p < 0 ? t('вліво') : t('нікуди'));
-    let splitCaption = t('Праві колеса гальмують сильніше, тож авто розвертає вправо. Плече обкатки {scrub}: гальмівна сила на ньому повертає колеса {side}, і кермо тягне туди з {torque} на кермі.', {
-      scrub: t('{value} мм', { value: signed(lever * 1000, 0) }),
-      side: sideText(pull),
-      torque: nm(Math.abs(perf.splitMuTorqueNm)),
-    });
+    const sideText = (p: -1 | 0 | 1): string => (p > 0 ? t('вправо') : t('вліво'));
+    let splitCaption =
+      pull === 0
+        ? t('Праві колеса гальмують сильніше, тож авто розвертає вправо. Плеча обкатки немає: гальмівна сила проходить через вісь повороту, і кермо не тягне.')
+        : t('Праві колеса гальмують сильніше, тож авто розвертає вправо. Плече обкатки {scrub}: гальмівна сила на ньому повертає колеса {side}, і кермо тягне туди з {torque} на кермі.', {
+            scrub: t('{value} мм', { value: signed(lever * 1000, 0) }),
+            side: sideText(pull),
+            torque: nm(Math.abs(perf.splitMuTorqueNm)),
+          });
     if (pull > 0) splitCaption += ` ${t('Це туди ж, куди розвертають гальма: водію треба втримати кермо.')}`;
     else if (pull < 0) splitCaption += ` ${t('Це проти розвороту: від’ємне плече саме трохи підрулює проти заносу, тому його й роблять.')}`;
     if (!scrubEditable && Math.abs(lever) > 1e-4) {

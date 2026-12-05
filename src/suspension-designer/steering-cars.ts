@@ -9,9 +9,12 @@
 // - A steered solid axle needs a track bar for the drag link to match (the Jeep Wrangler YJ has one beside its leaf
 //   springs, per Wikipedia). The solid axle model locates an axle by its leaves or by rods and a track bar, not both, so a
 //   leaf-sprung front axle is shown on rods with a Panhard rod (`leafSwapped`); the steering is the same, the springs
-//   are not. Its gear is a box (the designer's BOX_GEARS), and the Wrangler's assist hydraulic: electric assist did not
-//   exist in its years (the first came in 1988 on the Suzuki Cervo), and whether every YJ had power steering is not
-//   checked.
+//   are not. Its gear is a box (the designer's BOX_GEARS).
+// - The assist the designer gives every car (a motor on the column) is not checked for any of them, and for a car older
+//   than the first of a kind it is impossible: by Wikipedia («Power steering»), the first production car with power
+//   steering was the 1951 Chrysler Imperial and the first with electric assist the 1988 Suzuki Cervo. So a car first
+//   built before 1951 starts with none, and one first built before 1988 with hydraulic assist (whether it had any is
+//   not checked); `assistBasis` says which, and the panel says it.
 
 import { STEERING_EXAMPLES } from '../data/steering-examples.ts';
 import { evaluateSteering, kinematicsOf } from '../suspension/evaluate-steering.ts';
@@ -24,13 +27,25 @@ import { chassisToSpec } from './to-spec.ts';
 import type { KnuckleKind } from '../suspension/spec.ts';
 import { STEER_LEVEL_G } from '../suspension/evaluate-steering.ts';
 
-/** The cars whose assist the scene sets, where the designer's default would be one they cannot have had. */
-const SCENE_ASSIST: Record<string, ChassisDesign['assistF']> = { 'jeep-wrangler-yj': 'hydraulic' };
+/** First years of production power steering and of electric assist (Wikipedia, «Power steering»; see the header). */
+export const FIRST_POWER_STEERING_YEAR = 1951;
+export const FIRST_ELECTRIC_ASSIST_YEAR = 1988;
+
+/** Where the scene's starting assist comes from: none existed yet, electric did not exist yet, or the designer's
+ *  typical one (not checked for the car). */
+export type AssistBasis = 'before-power' | 'before-electric' | 'typical';
+
+/** The first year in a car's `years` ('1987–1995', '2015–'), or null. */
+export const firstYear = (years: string): number | null => {
+  const m = /\d{4}/.exec(years);
+  return m ? Number(m[0]) : null;
+};
 
 export interface SteeringCar {
   design: ChassisDesign;
   /** A leaf-sprung front axle shown on rods with a Panhard rod (see the header). */
   leafSwapped: boolean;
+  assistBasis: AssistBasis;
   /** The car's steering example, when it has one (gear and linkage, what is unverified). */
   example: (typeof STEERING_EXAMPLES)[number] | null;
 }
@@ -57,8 +72,15 @@ export function steeringCar(page: SuspensionPage, car: PageCar | null): Steering
     // An independent axle's box is decision 20's centre link, unconfirmed on every car (see the header).
     patch.steeringGearF = 'rack';
   }
-  const assist = car ? SCENE_ASSIST[car.link.car] : undefined;
-  if (assist) patch.assistF = assist;
+  const year = car ? firstYear(car.link.years) : null;
+  let assistBasis: AssistBasis = 'typical';
+  if (year !== null && year < FIRST_POWER_STEERING_YEAR) {
+    patch.assistF = 'none';
+    assistBasis = 'before-power';
+  } else if (year !== null && year < FIRST_ELECTRIC_ASSIST_YEAR) {
+    patch.assistF = 'hydraulic';
+    assistBasis = 'before-electric';
+  }
   if (Object.keys(patch).length) design = editChassis(design, patch);
   try {
     if (!evaluateSteering(chassisToSpec(design))) return null;
@@ -66,7 +88,7 @@ export function steeringCar(page: SuspensionPage, car: PageCar | null): Steering
     return null;
   }
   const example = car ? (STEERING_EXAMPLES.find((e) => e.id === car.link.car) ?? null) : null;
-  return { design, leafSwapped, example };
+  return { design, leafSwapped, assistBasis, example };
 }
 
 /** One knuckle of the comparison: its kingpin offset at the hub and what the drive puts on it. */

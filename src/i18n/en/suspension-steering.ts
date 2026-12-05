@@ -58,6 +58,12 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
     'The assist curve in the scene is illustrative: makers do not publish their control laws. The first production passenger car with power steering was the 1951 Chrysler Imperial, the first with electric power steering the 1988 Suzuki Cervo. The 2000 Honda S2000 Type V was first with an electrically driven variable ratio, BMW’s Active Steering arrived in 2003 on the 5 Series, and the Lexus RZ 450e has steer-by-wire with no mechanical link.',
   'Історію взято з Вікіпедії («Power steering»); з першоджерелами виробників її не звірено.':
     'The history is from Wikipedia (“Power steering”); it has not been checked against the makers’ own sources.',
+  'Без підсилювача: серійних тоді ще не було.': 'No power steering: no production car had it yet.',
+  'Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.':
+    'Hydraulic power steering: electric assist did not exist yet, and whether this car had hydraulic assist is not checked.',
+  'Механізм і підсилювач для цього авто не звірено: стоять типові.': 'The steering gear and assist of this car are not checked: typical ones are shown.',
+  'Що механізм у цього авто саме такий, першоджерело не підтвердило; геометрія тяг і сошки типова.':
+    'No primary source confirms that this car’s steering gear is of this kind; the geometry of the links and the pitman arm is typical.',
   'Керований міст': 'Steered axle',
   'Незалежна передня підвіска': 'Independent front suspension',
   'Ресори моста тут замінено пружинами на тягах з поперечною тягою: ресори разом з поперечною тягою модель не розв’язує, а рульовий привід від цього не змінюється.':
@@ -69,7 +75,8 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
     'The drag link runs from the pitman arm on the frame to the knuckle, the track bar from the frame to the axle. As the axle travels, each end follows the arc of its own link. When the two are parallel and equal the arcs coincide and the wheels do not steer; tilt the drag link and the difference between the arcs turns the wheels with the steering wheel still.',
   'вправо': 'to the right',
   'вліво': 'to the left',
-  'нікуди': 'nowhere',
+  'Праві колеса гальмують сильніше, тож авто розвертає вправо. Плеча обкатки немає: гальмівна сила проходить через вісь повороту, і кермо не тягне.':
+    'The right wheels brake harder, so the car yaws to the right. There is no scrub radius: the brake force passes through the steering axis and the steering wheel does not pull.',
   'Праві колеса гальмують сильніше, тож авто розвертає вправо. Плече обкатки {scrub}: гальмівна сила на ньому повертає колеса {side}, і кермо тягне туди з {torque} на кермі.':
     'The right wheels brake harder, so the car yaws to the right. Scrub radius {scrub}: the brake force on it turns the wheels {side}, and the steering wheel pulls that way with {torque}.',
   'Це туди ж, куди розвертають гальма: водію треба втримати кермо.': 'That is the way the brakes yaw the car: the driver has to hold the steering wheel.',
