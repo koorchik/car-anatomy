@@ -132,6 +132,30 @@ export class SpringsChart {
     line(d.hydro, SPRING_COLORS.hydro, d.nowLaw === 'hydro' && !d.unlevelled ? 2.4 : 1.6, Infinity);
     if (d.unlevelled) line(d.unlevelled.curve, SPRING_COLORS[d.unlevelled.id], 1.6, Infinity, true);
 
+    // The stand now; under the names, whose dark edge keeps them readable where the arrow crosses them.
+    const nx = xOf(d.now.loadKg);
+    const ny = yOf(d.now.hz);
+    if (d.stopHz !== null) {
+      // On the stop the body leaves the spring's curve: an arrow up to where the stop takes it (or off the top).
+      const ty = Math.max(y1 + 4, yOf(d.stopHz));
+      ctx.strokeStyle = '#ff9b9b';
+      ctx.fillStyle = '#ff9b9b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(nx, ny - 6);
+      ctx.lineTo(nx, ty);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(nx, ty - 3);
+      ctx.lineTo(nx - 4, ty + 4);
+      ctx.lineTo(nx + 4, ty + 4);
+      ctx.closePath();
+      ctx.fill();
+      // Its value goes into the title row, the one place the curves' names and the stop's label never reach.
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText(t('↑ {value} Гц на відбійнику', { value: fmt(d.stopHz, 2) }), x1, 2);
+    }
     // Names at the right ends of the curves, kept apart.
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
@@ -162,41 +186,32 @@ export class SpringsChart {
       ctx.lineTo(x, y0);
       ctx.stroke();
       ctx.setLineDash([]);
-      // Two short lines low beside the mark: across the top they ran into the curves' names on a phone.
+      // Two short lines beside the mark, in the widest gap between the curves there: across the top they ran into the
+      // curves' names on a phone, and low down into the steel curve where the stop comes late (the race car's).
+      const at = (c: LoadCurve): number => {
+        let i = 0;
+        while (i < c.kg.length - 1 && c.kg[i]! < d.coil.stopKg) i++;
+        return yOf(c.hz[i]!);
+      };
+      const edges = [y1 + 12, y0, ...all.map(at)].sort((a, b) => a - b);
+      let gapTop = edges[0]!;
+      let gapH = 0;
+      for (let i = 1; i < edges.length; i++) {
+        if (edges[i]! - edges[i - 1]! > gapH) [gapTop, gapH] = [edges[i - 1]!, edges[i]! - edges[i - 1]!];
+      }
+      const base = gapTop + Math.min(gapH, gapH / 2 + 15);
+      const lines = [t('сталь на відбійнику'), t('пунктир — сама пружина')];
+      const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
+      // Left of the mark when the arrow of the stand on the stop would run through the text.
+      const nowX = xOf(d.now.loadKg);
+      const left = d.stopHz !== null && nowX > x && nowX < x + width + 8 && x - width - 3 > x0;
       ctx.fillStyle = 'rgba(255, 170, 150, 0.9)';
-      ctx.textAlign = 'left';
+      ctx.textAlign = left ? 'right' : 'left';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(t('сталь на відбійнику'), x + 3, y0 - 15);
-      ctx.fillText(t('пунктир — сама пружина'), x + 3, y0 - 3);
+      ctx.fillText(lines[0]!, left ? x - 3 : x + 3, base - 14);
+      ctx.fillText(lines[1]!, left ? x - 3 : x + 3, base - 2);
     }
     // The stand now.
-    const nx = xOf(d.now.loadKg);
-    const ny = yOf(d.now.hz);
-    if (d.stopHz !== null) {
-      // On the stop the body leaves the spring's curve: an arrow up to where the stop takes it (or off the top).
-      const ty = Math.max(y1 + 4, yOf(d.stopHz));
-      ctx.strokeStyle = '#ff9b9b';
-      ctx.fillStyle = '#ff9b9b';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(nx, ny - 6);
-      ctx.lineTo(nx, ty);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(nx, ty - 3);
-      ctx.lineTo(nx - 4, ty + 4);
-      ctx.lineTo(nx + 4, ty + 4);
-      ctx.closePath();
-      ctx.fill();
-      const text = t('{value} Гц на відбійнику', { value: fmt(d.stopHz, 2) });
-      const right = nx + 6 + ctx.measureText(text).width > x1;
-      ctx.textAlign = right ? 'right' : 'left';
-      ctx.textBaseline = 'top';
-      ctx.strokeStyle = '#0d2830';
-      ctx.lineWidth = 3;
-      ctx.strokeText(text, right ? nx - 6 : nx + 6, ty);
-      ctx.fillText(text, right ? nx - 6 : nx + 6, ty);
-    }
     ctx.fillStyle = '#0b222a';
     ctx.strokeStyle = SPRING_COLORS[d.nowLaw];
     ctx.lineWidth = 2;
