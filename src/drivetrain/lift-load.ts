@@ -20,7 +20,7 @@ export function liftLoadSpec(cd: CarDrive): VehicleLoadSpec {
 
 /**
  * Overall ratio from the crank to the driven wheels in a gear of the lever (reverse too): the gear's, overall already in
- * a transaxle, times the axle's. Null for neutral or a gear the box does not have.
+ * a transaxle, times the axle's; negative for reverse. Null for neutral or a gear the box does not have.
  */
 export function overallRatio(cd: CarDrive, spec: VehicleLoadSpec, gear: string): number | null {
   const g = spec.control.gears.find((x) => x.name === gear);

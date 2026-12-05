@@ -225,4 +225,34 @@ export const CAR_EN: Record<string, string> = {
   '{litres} л': '{litres} L',
   'Картер': 'Sump',
   'Наддув': 'Boost',
+  // «On the lift» (src/ui/car/lift-mode.ts, lift-keys.ts).
+  'На підйомник': 'On the lift',
+  'Зняти з підйомника': 'Off the lift',
+  'На підйомнику': 'On the lift',
+  'км/год': 'km/h',
+  'якби колеса торкались дороги': 'if the wheels touched the road',
+  'Передача': 'Gear',
+  'Нейтраль': 'Neutral',
+  'Педаль гальма': 'Brake pedal',
+  'Гальма': 'Brake',
+  'Пригальмувати ліве колесо': 'Brake the left wheel',
+  'Колінвал': 'Crankshaft',
+  'Ліве колесо': 'Left wheel',
+  'Праве колесо': 'Right wheel',
+  'Корпус диференціала': 'Differential case',
+  'Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).': 'The car stands on the lift\'s arms with its wheels hanging. Start the engine (S).',
+  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу (1–6), і автозчеплення рушить само.':
+    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Select a gear (1–6), and the auto clutch pulls away by itself.',
+  'Нейтраль: двигун від коліс відключено, і вони крутяться самі, поки їх не зупинить тертя в маточинах.':
+    'Neutral: the engine is cut off from the wheels, and they spin on by themselves until the friction in the hubs stops them.',
+  'Автозчеплення розмикається, синхронізатор вирівнює оберти, і муфта вмикає передачу {gear}.':
+    'The auto clutch opens, the synchronizer matches the speeds, and the sleeve engages gear {gear}.',
+  'Гальмо: колеса зупиняються. Автозчеплення при цьому розмикається, і двигун не глухне. Без нього довелося б вичавити педаль зчеплення, як у житті.':
+    'Brake: the wheels stop. The auto clutch opens as they do, so the engine does not stall. Without it you would have to press the clutch pedal, as in a real car.',
+  'Ліве колесо пригальмоване, і диференціал віддає правому {right} об/хв, удвічі більше за корпус ({case} об/хв): ω_п = 2ω_к − ω_л. Гвинтовий самоблок Civic тут не допомагає: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0), і тримає лише попереднє стиснення, якого тут немає. Та сама слабкість у колеса, що зірвалося в повітря або на лід.':
+    'The left wheel is braked, and the differential gives the right one {right} rpm, twice the case\'s ({case} rpm): ω_r = 2ω_c − ω_l. The Civic\'s helical limited-slip differential does not help here: the right wheel hangs with nothing to push against, so there is nothing for it to lock against (TBR × 0 = 0), and only a preload would hold, which this one does not have. A wheel lifted into the air or spinning on ice has the same weakness.',
+  'Колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. Диференціал тримає лише їхню суму, ω_л + ω_п = 2ω_к, а різницю на підйомнику гасить тільки тертя в маточинах, тож вона тримається довго.':
+    'The wheels turn apart: the left at {left} rpm, the right at {right} rpm. The differential holds only their sum, ω_l + ω_r = 2ω_c, and on the lift only the friction in the hubs takes the difference away, so it lasts a long time.',
+  'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, головна передача, диференціал, піввісі, колеса.':
+    'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the final drive, the differential, the halfshafts, the wheels.',
 };

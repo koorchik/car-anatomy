@@ -218,6 +218,11 @@ export interface AudioHost {
    * The next change of section gives the sound back, with the engine off: it never starts by itself.
    */
   suspend(): void;
+  /**
+   * Gives the sound back to a section that suspended it and now has an engine to hear (the car's lift after its
+   * overview), with the engine off. Nothing when the sound is not suspended.
+   */
+  resume(): void;
 }
 
 /** Work done in pieces inside the frame's budget: laps, oil runs, road segments, sensitivity passes. */

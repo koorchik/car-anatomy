@@ -38,7 +38,7 @@ import { bayOverflow, crankFrontZMm, flywheelRadiusMm, type BayOverflow } from '
 import type { GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
 import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
-import { HIGHLIGHT } from '../palette.ts';
+import { HIGHLIGHT, POWER } from '../palette.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { PistonEngineModel } from '../piston-engine.ts';
 import { ChassisModel, chassisFrame, type ChassisFrame } from '../suspension/chassis-model.ts';
@@ -185,6 +185,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
   private readonly models: Array<{ system: CarSystem; model: SceneModel<unknown> }> = [];
   private highlighted: CarSystem | null = null;
   private overlay: HighlightOverlay | null = null;
+  /** The power's way to the driven wheels while it glows (glowPower). */
+  private powerGlow: HighlightOverlay | null = null;
   private focused: CarSystem | null = null;
   /** The system of every part key. */
   readonly partSystems = new Map<string, CarSystem>();
@@ -379,6 +381,30 @@ export class CarAssembly implements SceneModel<CarFrame> {
     if (parts?.length) this.overlay = new HighlightOverlay(parts, TINT[system] ?? HIGHLIGHT.suspension);
   }
 
+  /**
+   * Lights the power's way past the gearbox (stage C2, on the lift): the final drive, the halfshafts and the driven
+   * axle's wheels, in the power colour the gearbox's own meshes glow in. The gearbox lights its gears itself (meshPower).
+   */
+  glowPower(on: boolean): void {
+    this.powerGlow?.dispose();
+    this.powerGlow = null;
+    if (!on) return;
+    const axle = this.car.drive === 'rwd' ? 'rear' : 'front';
+    const driven = (key: string): boolean => this.car.drive === 'awd' || key.startsWith(`susp.${axle}.`);
+    const parts: SystemPart[] = [...(this.systemParts.get('final-drive') ?? []), ...(this.systemParts.get('halfshafts') ?? [])];
+    for (const part of this.systemParts.get('wheels') ?? []) {
+      const keys = part.mesh.userData.instanceParts as string[] | undefined;
+      if (keys && part.instances) {
+        const instances = part.instances.filter((i) => driven(keys[i]!));
+        if (instances.length) parts.push({ mesh: part.mesh, instances });
+      } else if (driven((part.mesh.userData.part as string | undefined) ?? '')) {
+        parts.push(part);
+      }
+    }
+    const shown = parts.filter((p) => p.mesh.layers.isEnabled(0));
+    if (shown.length) this.powerGlow = new HighlightOverlay(shown, POWER);
+  }
+
   /** The system tinted now. */
   get highlight(): CarSystem | null {
     return this.highlighted;
@@ -483,6 +509,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
 
   dispose(): void {
     this.overlay?.dispose();
+    this.powerGlow?.dispose();
     this.engineModel.dispose();
     this.gearboxModel.dispose();
     this.chassisModel.dispose();

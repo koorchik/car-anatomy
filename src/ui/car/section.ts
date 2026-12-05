@@ -2,8 +2,9 @@
 // (stage C1a), with the overview around it (stage C1b; the whole-car plan, what the visitor sees): the cars of the
 // overview and the table "All cars", the article "About this car", the chips of the systems, a system tinted under the
 // pointer, the focus with its card (`?focus=<system>`), and the way into the system's section with this car (`car=`).
-// The menu's item for cars leads here (stage C1c). There is no sound here yet ("On the lift" brings it), so the engine is
-// quiet.
+// The menu's item for cars leads here (stage C1c). The overview has no sound, so the engine is quiet; «On the lift»
+// (`?m=lift`, stage C2, lift-mode.ts, loaded on first use) raises the car, gives the sound back and puts the car on the
+// engine's crank.
 //
 // Budget (the whole-car plan, performance budget). The models leave out their small inner parts until a system of
 // theirs is in focus (scene/car/detail.ts), and on a phone the floor has no shadow, so the car stays within the draw
@@ -18,6 +19,7 @@
 // exactly on leaving; what it put into the shared places the shell hides itself (section-dom.ts).
 
 import { carById } from '../../data/cars.ts';
+import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import { CarAssembly, carFrame, carInputs } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
@@ -28,6 +30,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import type { LiftMode } from './lift-mode.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
@@ -95,6 +98,10 @@ export class CarSection implements Section {
   private focusCard!: HTMLElement;
   /** True while setFocus lays the page out, so laidOut leaves the camera to it. */
   private relaying = false;
+  /** «On the lift» once its chunk has loaded, whether the address asks for it, and a count against late loads. */
+  private lift: LiftMode | null = null;
+  private liftWanted = false;
+  private liftTicket = 0;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -258,6 +265,50 @@ export class CarSection implements Section {
     } else if (this.focused || route.query.focus !== undefined) {
       this.setFocus(null, first || placed ? 0 : undefined);
     }
+    this.setLift(route.query.m === 'lift');
+  }
+
+  /** On the lift or back on the floor, as the address asks; the lift's code loads the first time. */
+  private setLift(on: boolean): void {
+    this.liftWanted = on;
+    const ticket = ++this.liftTicket;
+    if (!on) {
+      if (this.lift?.on) {
+        this.lift.leave();
+        // The overview is silent again; its car stands still, posed afresh.
+        this.ctx.audio.suspend();
+        Object.assign(this.frameState, carFrame());
+        this.posed = null;
+        this.afterLift();
+      }
+      return;
+    }
+    const enter = (lift: LiftMode): void => {
+      if (ticket !== this.liftTicket || !this.shown || !this.model) return;
+      this.lift = lift;
+      lift.enter(this.model);
+      this.afterLift();
+    };
+    if (this.lift) enter(this.lift);
+    // The car's drive takes the engine's torque map from the designer's code, whose presets carry their own English.
+    else void withDictionaries(['presets'], () => import('./lift-mode.ts')).then((m) => enter(this.lift ?? new m.LiftMode(this.ctx)));
+  }
+
+  /** The lift came or went: the page's dash, the time it offers and the button that leads there and back. */
+  private afterLift(): void {
+    this.ctx.time.refresh();
+    this.ctx.panels.relayout();
+    this.drawLiftLink();
+  }
+
+  /** The button to the lift, or back to the overview from it. */
+  private drawLiftLink(): void {
+    const link = this.$<HTMLAnchorElement>('car-lift-toggle');
+    if (!this.car) return;
+    const on = this.liftWanted;
+    link.href = formatRoute({ section: 'car', page: 'overview', path: [this.car.id], query: on ? {} : { m: 'lift' } });
+    link.textContent = on ? t('Зняти з підйомника') : t('На підйомник');
+    link.setAttribute('aria-pressed', String(on));
   }
 
   private show(): void {
@@ -315,6 +366,12 @@ export class CarSection implements Section {
     }
     if (built.model === this.model) return false;
     const { model, cards, hover } = built;
+    // Another car comes down off the lift first; enter() puts it up again if the address still asks.
+    if (this.lift?.on) {
+      this.lift.leave();
+      this.ctx.audio.suspend();
+      Object.assign(this.frameState, carFrame());
+    }
     if (this.model) this.ctx.stage.release(this.model);
     this.model = model;
     this.car = car;
@@ -356,6 +413,7 @@ export class CarSection implements Section {
       .map((s) => `<button class="car-chip" type="button" data-system="${s}" aria-pressed="false">${escapeHtml(this.cards![s].name)}</button>`)
       .join('');
     this.$('car-article').innerHTML = carArticleHtml(car, PAGES);
+    this.drawLiftLink();
   }
 
   /**
@@ -446,6 +504,12 @@ export class CarSection implements Section {
     if (!this.shown) return;
     this.shown = false;
     const { stage, slots } = this.ctx;
+    // Leaving on the lift: the car comes down, and coming back to `?m=lift` puts it up again.
+    this.liftTicket++;
+    if (this.lift?.on) {
+      this.lift.leave();
+      Object.assign(this.frameState, carFrame());
+    }
     if (this.model) {
       // Coming back shows the car whole, or in the focus its address asks for.
       this.model.focusSystem(null);
@@ -465,10 +529,16 @@ export class CarSection implements Section {
     const model = this.model;
     if (!model) return;
     const frozen = this.ctx.time.frozen;
+    if (this.lift?.on) {
+      // On the lift everything turns: the car is posed every frame.
+      this.lift.frame(frozen ? 0 : _dt, this.frameState, this.ctx.time.mode === 'readable');
+      model.update(this.frameState);
+      this.posed = model;
+    }
     const theta = frozen ? frozen.theta : 0;
     // The car stands still: its models are posed again only when the pose changes, since the chassis alone costs about
     // a millisecond a pose.
-    if (model !== this.posed || theta !== this.frameState.engine.theta) {
+    if (!this.lift?.on && (model !== this.posed || theta !== this.frameState.engine.theta)) {
       this.frameState.engine.theta = theta;
       model.update(this.frameState);
       this.posed = model;
@@ -494,12 +564,13 @@ export class CarSection implements Section {
       else home.prepend(this.focusCard);
     }
     const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) : 0;
-    return { right: PANEL_W, left: 0, dash: sheet, rightLabel: t('Про це авто') };
+    const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : 0;
+    return { right: PANEL_W, left: 0, dash: Math.max(sheet, dash), rightLabel: t('Про це авто') };
   }
 
   time(): TimeCapabilities {
-    // The car stands still: nothing here runs on time until the lift (stage C2).
-    return { modes: ['real'] };
+    // The overview's car stands still; on the lift «Readable» slows every turning part by one factor (the plan, time).
+    return { modes: this.lift?.on ? ['real', 'readable'] : ['real'] };
   }
 }
 

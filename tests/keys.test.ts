@@ -8,6 +8,7 @@ import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from '../src/ui/suspensions/keys.ts';
 import { GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
+import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 
 const noop = (): void => undefined;
 
@@ -23,6 +24,7 @@ function siteKeys(): ShellKeys {
   const gearboxes = gearboxKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop });
   keys.bind('gearboxes', gearboxes.gearboxes);
   keys.bind('gearboxes/drive', gearboxes.drive);
+  keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop }));
   return keys;
 }
 
@@ -30,6 +32,7 @@ function siteKeys(): ShellKeys {
 const STACKS: ReadonlyArray<readonly string[]> = [
   ...[...Object.values(ENGINE_KEY_CONTEXTS), ...Object.values(GEARBOX_KEY_CONTEXTS)].map((contexts) => [...contexts, SHELL_KEYS]),
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
+  [LIFT_KEY_CONTEXT, 'car', SHELL_KEYS],
   [SHELL_KEYS],
 ];
 
@@ -54,7 +57,7 @@ describe('keys of the site', () => {
       for (const code of binding.codes) {
         // The first view's name follows the section (Section.solidLabel), and where there are gears the digits are the
         // gears, as on a gate (the views go by V there); every other key keeps the shell's meaning.
-        if (GEAR_KEY_CONTEXTS.includes(context) && /^Digit/.test(code)) continue;
+        if ((GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT) && /^Digit/.test(code)) continue;
         if (shell.has(code) && code !== 'Digit1') expect(binding.label, `${context} ${code}`).toBe(shell.get(code));
       }
     }
