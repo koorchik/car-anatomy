@@ -63,6 +63,8 @@ export class EngineFeatures {
       switched: () => this.toRoute(),
       // The readout is a status card (section.ts); the oil page has its own summary instead.
       showReadout: (on) => section.cards.systems.show(on && !section.sump?.on),
+      // Out of the card, which the oil page hides while the oil's warnings still have to be heard.
+      placeLive: (live) => slots.status.add(live),
     });
     this.dynoButton = dynoToggle();
     this.dynoButton.addEventListener('click', () => {

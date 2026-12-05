@@ -29,6 +29,11 @@ export interface SystemsHost {
    * element itself is shown and hidden.
    */
   showReadout?(on: boolean): void;
+  /**
+   * Puts the announcements' live region where it stays rendered, for a page whose readout card can hide while the
+   * layers still announce (the oil page hides the card but not the oil's warnings). Left out, it follows the readout.
+   */
+  placeLive?(live: HTMLElement): void;
 }
 
 /** Layers in the order of their keys, 4 to 7. */
@@ -130,7 +135,8 @@ export class SystemsView {
     readout.append(warm);
     this.live = el('div', 'visually-hidden');
     this.live.setAttribute('aria-live', 'polite');
-    readout.after(this.live);
+    if (host.placeLive) host.placeLive(this.live);
+    else readout.after(this.live);
     // Where the row of view options has no room for the switches, they move to the top right of the stage, so the row
     // keeps to one line. Whatever the row takes, the first-visit hint and the scale bar stay above it.
     // The shell's tool row, whose groups dissolve into it on a desktop (tool-row.ts): the switches stand among its items.
