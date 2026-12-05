@@ -5,6 +5,7 @@
 // pages' articles are in articles/.
 
 import { t } from '../../i18n/t.ts';
+import { modelOpening } from '../../shell/model-note.ts';
 import { deDionArticleHtml } from './articles/de-dion.ts';
 import { doubleWishboneArticleHtml } from './articles/double-wishbone.ts';
 import { liveAxleArticleHtml } from './articles/live-axle.ts';
@@ -33,6 +34,7 @@ export const macphersonArticleHtml = (): string => `<section class="susp-article
       <h3>${t('Звідки взялася')}</h3>
       <p>${t('Ерл Макферсон придумав стійку в General Motors для малого авто Chevrolet Cadet, проєкт якого закрили в 1947 році. Патенти на неї отримали GM (1947) і Ford (1949), а першим серійним авто зі стійками став британський Ford Consul 1950 року. Ford Vedette 1949 року часто називають першим помилково: спершу він мав подвійні важелі.')} ${source('https://en.wikipedia.org/wiki/MacPherson_strut', t('Вікіпедія'))}</p>
       <h3>${t('Звідки цифри')}</h3>
+      <p class="susp-note">${modelOpening()}</p>
       <p class="susp-note">${t('Точки кріплення стійки, важеля й рульової тяги виміряні на справжньому компактному передньопривідному авто: JTEKT Engineering Journal 1019E (2023), таблиця 1. Модель авто стаття не називає. Висота центра колеса, межі ходу, пружина, відбійник і піввісь типові: їх у статті немає.')}</p>
       <p class="susp-note">${t('Не звірено: маси кута (400 кг кузова й 40 кг колеса — еталонна чверть авто з розрахунків, а не маси авто JTEKT); заводський амортизатор (ступінь демпфування 0,25, пресет «Комфорт»); зміна маси колеса з дисками. Сталевий диск важчий за литий приблизно на 2,3 кг (5 фунтів для 16 дюймів, за даними продавця коліс), кований легший за литий до чверті (за MotorTrend), а маса литого диска 8 кг — наша оцінка.')}</p>
     </section>`;

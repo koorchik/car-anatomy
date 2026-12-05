@@ -215,7 +215,7 @@ export class GearboxDesignerPage {
     actions.append(this.putButton, reset, this.copyButton);
 
     this.factoryNote.className = 'factory-note';
-    this.factoryNote.textContent = t('Копія коробки з каталогу з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
+    this.factoryNote.textContent = t('Коробка з каталогу без змін, з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
     this.presetNote.className = 'factory-note';
     this.presetNote.hidden = true;
     header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote, this.presetNote);

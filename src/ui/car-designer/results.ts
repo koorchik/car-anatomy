@@ -10,6 +10,7 @@ import type { CarPerformance, OilAndWear } from '../../car-designer/evaluate.ts'
 import { carMetrics, type CarMetric, type MetricLevel } from '../../car-designer/metrics.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { modelOpening } from '../../shell/model-note.ts';
 import type { RiskBand } from '../../lubrication/run.ts';
 import { tractionSvg } from '../gearbox-designer/charts.ts';
 import { lapSpeedSvg } from './charts.ts';
@@ -168,7 +169,7 @@ export class BuildResults {
     };
     const limits = document.createElement('section');
     limits.className = 'cd-limits';
-    limits.innerHTML = `<h3>${t('Чесні межі')}</h3><ul>${[
+    limits.innerHTML = `<h3>${t('Чесні межі')}</h3><p>${escapeHtml(modelOpening())}</p><ul>${[
       t('Кузов, гальма й аеродинаміка донора не підлаштовуються під новий двигун.'),
       t('Маси дають моделі конструкторів, а не ваги.'),
       t('Охолодження й впуск на нову потужність не перевіряються.'),

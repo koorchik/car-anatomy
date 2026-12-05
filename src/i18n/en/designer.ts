@@ -250,7 +250,7 @@ export const DESIGNER_EN: Record<string, string> = {
   'Копіювати посилання': 'Copy link',
   'Посилання скопійовано': 'Link copied',
   'Скопіюй з адресного рядка': 'Copy it from the address bar',
-  'Точна копія двигуна з каталогу: той самий механізм, звук і поведінка. Перша зміна вмикає розрахунок за моделлю.': "Exact copy of the catalog engine: same mechanism, sound and behavior. The first change switches to the model's calculation.",
+  'Двигун із каталогу без змін: той самий механізм, звук і поведінка, що на його сторінці. Перша зміна вмикає розрахунок за моделлю.': "The catalog engine unchanged: the same mechanism, sound and behavior as on its page. The first change switches to the model's calculation.",
   '{failure} {fix} Запуск полагодить двигун.': '{failure} {fix} Starting it again repairs the engine.',
   // Parameters: layout
   'Компоновка': 'Layout',

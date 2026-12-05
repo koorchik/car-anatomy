@@ -3,6 +3,7 @@
 // docs/suspension-research/suspension_types.md («pushrod and pullrod»).
 
 import { t } from '../../../i18n/t.ts';
+import { modelOpening } from '../../../shell/model-note.ts';
 
 const source = (href: string, text: string): string => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
@@ -18,5 +19,6 @@ export const pushrodArticleHtml = (): string => `<section class="susp-article">
       <h3>${t('Звідки взялася')}</h3>
       <p>${t('Пружини з амортизаторами, які повертало коромисло, мав уже BRM P261 1965 року. На дорожніх авто так зроблено в Lamborghini Aventador 2011 року: амортизатори лежать поперек під лобовим склом і біля двигуна. Lamborghini називала його першим серійним авто з такою підвіскою, але це, мабуть, перебільшення (перевірити).')}</p>
       <h3>${t('Звідки цифри')}</h3>
+      <p class="susp-note">${modelOpening()}</p>
       <p class="susp-note">${t('Геометрія типова: шаблон сайту ставить коромисло на подвійні поперечні важелі. Авто сторінки — заготовка конструктора «Гоночний на коромислах»: 900 кг, сліки, треті пружини на обох осях; усі його цифри ілюстративні.')}</p>
     </section>`;

@@ -4,6 +4,7 @@
 // src/i18n/en/suspension-de-dion.ts.
 
 import { t } from '../../../i18n/t.ts';
+import { modelOpening } from '../../../shell/model-note.ts';
 
 const source = (href: string, text: string): string => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
@@ -19,5 +20,6 @@ export const deDionArticleHtml = (): string => `<section class="susp-article">
       <h3>${t('Звідки взявся')}</h3>
       <p>${t('Міст назвали на честь графа Жуля-Альбера де Діона, засновника De Dion-Bouton, але придумав його близько 1894 року його компаньйон Шарль Трепарду. Найвідоміша марка з ним Alfa Romeo: Alfetta, GTV, 75 та інші. Серед недавніх авто — Smart Fortwo і Caterham 7, а електричний Ford Ranger EV 1998 року мав трубу де Діона з механізмом Ватта.')}</p>
       <h3>${t('Звідки цифри')}</h3>
+      <p class="susp-note">${modelOpening()}</p>
       <p class="susp-note">${t('Геометрія типова, та сама, що в нерозрізного моста, але з механізмом Ватта: коромисло 0,2 м на висоті 0,40 м, тяги до кузова по 0,5 м. Виходи диференціала на 0,15 м від середини авто, зовнішні шарніри на 0,1 м усередину від центра колеса. Межі шарнірів — дані GKN, як у стійки Макферсон: внутрішній трипод до 23° і ±25 мм ходу, зовнішній до 47°.')}</p>
     </section>`;
