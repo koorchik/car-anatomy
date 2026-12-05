@@ -325,6 +325,8 @@ export const CAR_EN: Record<string, string> = {
   '{sector}: вкладиші зношуються найшвидше': '{sector}: the bearings wear fastest',
   '{sector}: моделі шасі бракує {p} % зчеплення осі, {s} с': '{sector}: the chassis model is {p}% short of an axle’s grip, {s} s',
   'Олива: тиск ніде не падає нижче потрібного.': 'Oil: the pressure never falls below what is needed.',
+  'Вкладиші: олива всюди тримає плівку, знос не росте.': 'Bearings: the oil keeps its film everywhere, so they do not wear.',
+  '{sector}: {wheel} колесо мало б дати {u} % свого кола тертя, більше, ніж шина має': '{sector}: the {wheel} wheel would have to give {u}% of its friction circle, more than the tire has',
   'Відбійники: жодне колесо до них не доходить.': 'Bump stops: no wheel reaches them.',
   'Кола тертя шин': 'Tire friction circles',
   'Коло авто': 'The car’s lap',

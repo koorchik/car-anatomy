@@ -68,6 +68,24 @@ describe('the car lap', () => {
     for (const e of replay.events) expect(e.duration).toBeLessThanOrEqual(0.1);
   });
 
+  // The L2 lap asks both wheels of an axle for the same share of their peaks (lap-wheels.ts), and the lap scene never
+  // shows a circle past it on L2. The car lap shares each axle's force the same way, so a circle goes past its ring only
+  // where the axle is past its ellipse: inside the impossible samples, never on an axle that still has grip.
+  it.each(CARS)('%s: fills both friction circles of an axle alike, and past the ring only in an impossible sample', (id) => {
+    const { replay } = carLapData(id);
+    for (let k = 0; k < replay.n; k++) {
+      for (const a of [0, 2]) {
+        const [l, r] = [4 * k + a, 4 * k + a + 1];
+        // A wheel in the air is empty.
+        if (replay.fz[l]! > 0 && replay.fz[r]! > 0) expect(replay.usage[r]).toBe(replay.usage[l]);
+        for (const i of [l, r]) if (replay.fz[i]! <= 0) expect(replay.usage[i]).toBe(0);
+      }
+      // The samples are 10 ms apart and the counter looks at every millisecond: a hair over the threshold may miss it.
+      const worst = Math.max(...replay.usage.subarray(4 * k, 4 * k + 4));
+      if (worst > 1 + IMPOSSIBLE_EXCESS + 1e-3) expect(replay.impossible[k], `${(k * replay.every).toFixed(2)} s`).toBe(1);
+    }
+  });
+
   it.each(CARS)('%s: lists the worst moments in order, each at its place of the lap', (id) => {
     const { moments, trace, replay } = carLapData(id);
     const length = trace.t.length * trace.track.ds;

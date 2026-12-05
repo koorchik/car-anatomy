@@ -25,6 +25,7 @@ import { toScene } from '../../scene/car/car-frame.ts';
 import type { GearboxFrame } from '../../scene/gearbox/gearbox-model.ts';
 import type { SectionContext, Viewport } from '../../shell/section.ts';
 import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap-replay.ts';
+import { OVERFULL } from '../../suspension/lap-wheels.ts';
 import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../../systems/oil.ts';
 import { cgPoint, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
 import { newLapSample, sampleLap, timeAtDistance, type LapSample } from '../../vehicle/lap.ts';
@@ -73,7 +74,10 @@ export function momentText(m: CarMoment): string {
     case 'oil':
       return t('{sector}: тиск оливи падає до {p} бар, а вкладишам треба {need}, {s} с', { sector, p: fmt(m.value), need: fmt(m.ref), s: fmt(m.duration) });
     case 'grip':
-      return t('{sector}: {wheel} колесо бере {u} % свого кола тертя', { sector, wheel, u: fmt(m.value * 100, 0) });
+      // Past its circle the wheel is asked for more than the tyre has: one of the impossible moments the limits count.
+      return m.value > OVERFULL
+        ? t('{sector}: {wheel} колесо мало б дати {u} % свого кола тертя, більше, ніж шина має', { sector, wheel, u: fmt(m.value * 100, 0) })
+        : t('{sector}: {wheel} колесо бере {u} % свого кола тертя', { sector, wheel, u: fmt(m.value * 100, 0) });
     case 'stop':
       return t('{sector}: {wheel} колесо тисне на відбійник із силою {kn} кН', { sector, wheel, kn: fmt(m.value / 1000) });
     case 'transfer':
@@ -86,9 +90,10 @@ export function momentText(m: CarMoment): string {
 }
 
 /** The kinds a lap may have none of, and what the list says then. */
-const NONE_TEXT = (): Record<'oil' | 'stop', string> => ({
+const NONE_TEXT = (): Record<'oil' | 'stop' | 'wear', string> => ({
   oil: t('Олива: тиск ніде не падає нижче потрібного.'),
   stop: t('Відбійники: жодне колесо до них не доходить.'),
+  wear: t('Вкладиші: олива всюди тримає плівку, знос не росте.'),
 });
 
 export class CarLapMode {
@@ -316,7 +321,7 @@ export class CarLapMode {
     const rows = d.moments.map(
       (m) => `<li class="car-lap-moment" data-kind="${m.kind}"><span>${escapeHtml(momentText(m))}</span> <button type="button" class="btn small" data-t="${m.t}">${t('Показати')}</button></li>`,
     );
-    for (const kind of ['oil', 'stop'] as const) if (!kinds.has(kind)) rows.push(`<li class="car-lap-moment none" data-kind="${kind}"><span>${none[kind]}</span></li>`);
+    for (const kind of ['oil', 'stop', 'wear'] as const) if (!kinds.has(kind)) rows.push(`<li class="car-lap-moment none" data-kind="${kind}"><span>${none[kind]}</span></li>`);
     this.$('car-lap-moments').innerHTML = rows.join('');
     const r = d.replay;
     const longest = r.events.reduce((m, e) => Math.max(m, e.duration), 0);

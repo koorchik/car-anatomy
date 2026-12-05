@@ -61,8 +61,9 @@ export function carLapMoments(trace: LapTrace, replay: LapReplay, run: LubeRun |
   for (let k = 0; k < n; k++) {
     for (let c = 0; c < 4; c++) {
       const j = 4 * k + c;
+      // Both wheels of an axle use the same share (lap-replay.ts): the moment names the more loaded one.
       const u = replay.usage[j]!;
-      if (u > grip.v) grip = { k, c, v: u };
+      if (u > grip.v || (grip.k === k && u === grip.v && replay.fz[j]! > replay.fz[4 * k + grip.c]!)) grip = { k, c, v: u };
       const f = replay.stop[j]!;
       if (f > stop.v) stop = { k, c, v: f };
       const r = replay.fz[j]! / replay.staticFz[c]!;

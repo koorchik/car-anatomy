@@ -54,8 +54,9 @@ export interface LapReplay {
   /** Per corner, sample-major [k·4 + corner]: travel from design (bump positive), m; tyre load, N. */
   travel: Float32Array;
   fz: Float32Array;
-  /** How much of its friction circle each wheel uses, √((F_x/D_x)² + (F_y/D_y)²), with the forces the chassis shares,
-   *  and its two parts F_x/D_x (forward) and F_y/D_y (left). */
+  /** How much of its friction circle each wheel uses, √((F_x/D_x)² + (F_y/D_y)²), and its two parts F_x/D_x (forward)
+   *  and F_y/D_y (left): the axle's force shared between its two wheels by their peaks (the L2 lap's rule), so both
+   *  wheels of an axle show the axle's share and a circle shows red only when its axle is past its ellipse. */
   usage: Float32Array;
   ux: Float32Array;
   uy: Float32Array;
@@ -164,14 +165,28 @@ export class LapReplayRunner {
           replay.travel[j] = o.travel[i]!;
           replay.fz[j] = o.fz[i]!;
           replay.stop[j] = o.stopN[i]!;
-          const dx = o.limitXN[i]!;
-          const dy = o.limitYN[i]!;
-          // A wheel in the air makes no force and has none to make: shown empty.
-          const ux = dx > 0 ? o.fx[i]! / dx : 0;
-          const uy = dy > 0 ? o.fy[i]! / dy : 0;
-          replay.ux[j] = ux;
-          replay.uy[j] = uy;
-          replay.usage[j] = Math.sqrt(ux * ux + uy * uy);
+        }
+        // Each axle's force shared between its wheels by their peaks, as the L2 lap shares it (lap-wheels.ts): both
+        // wheels use the same share of their circles, the axle's. The chassis shares the side force by load, the
+        // prescribed mode's rule for the body; by that rule the loaded outer wheel would show past its circle on an axle
+        // that still has grip, which the L2 lap scene never shows.
+        for (let a = 0; a < 2; a++) {
+          const iL = 2 * a;
+          const iR = iL + 1;
+          const dx = o.limitXN[iL]! + o.limitXN[iR]!;
+          const dy = o.limitYN[iL]! + o.limitYN[iR]!;
+          // An axle with both wheels in the air has no force to make.
+          const ux = dx > 0 ? (o.fx[iL]! + o.fx[iR]!) / dx : 0;
+          const uy = dy > 0 ? (o.fy[iL]! + o.fy[iR]!) / dy : 0;
+          const u = Math.sqrt(ux * ux + uy * uy);
+          for (let i = iL; i <= iR; i++) {
+            const j = 4 * k + i;
+            // A wheel in the air makes no force and has none to make: shown empty, its axle's force on the other one.
+            const air = o.limitXN[i]! <= 0 && o.limitYN[i]! <= 0;
+            replay.ux[j] = air ? 0 : ux;
+            replay.uy[j] = air ? 0 : uy;
+            replay.usage[j] = air ? 0 : u;
+          }
         }
       }
     }
