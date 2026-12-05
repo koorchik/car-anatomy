@@ -20,7 +20,7 @@ const CYCLES = 2;
 type Runs = { disc: IdleTrace; dmf: IdleTrace };
 
 /**
- * The two idle runs of a car, kept for as long as its drive lives: every step, «Ще раз» and «Далі» builds the
+ * The two idle runs of a car, kept for as long as its drive lives: every step, Again and Next builds the
  * demonstration anew, and each would otherwise spend the few hundred milliseconds again.
  */
 const RUNS = new WeakMap<CarDrive, Runs>();
