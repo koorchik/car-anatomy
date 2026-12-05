@@ -140,7 +140,8 @@ const PROBE = `(() => {
   const right = document.querySelector('#panel-open');
   const left = document.querySelector('#results-open');
   return {
-    ready: !!window.__app && h1s.some((h) => text(h)),
+    // The page's name is up and the section's catalogue has come (the button counts it).
+    ready: !!window.__app && h1s.some((h) => text(h)) && !!allButton,
     h1: h1s.map(text),
     h1InTitleBlock: h1s.length > 0 && h1s.every((h) => block?.contains(h)),
     shellRegions,
