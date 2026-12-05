@@ -57,7 +57,7 @@ export const SUSPENSION_TYRE_EN: Record<string, string> = {
   '3D-колесо будується саме з цих чисел. Ширина обода й протектора — наша оцінка для малюнка.':
     'The 3D wheel is built from exactly these numbers. The rim and tread widths are our estimate for the drawing.',
   'Ширина профілю': 'Section width',
-  'Висота профілю': 'Sidewall height',
+  'Висота боковини': 'Sidewall height',
   '{value} мм ({aspect} % ширини)': '{value} mm ({aspect}% of the width)',
   'Будова каркаса': 'Carcass',
   'R — радіальна': 'R: radial',

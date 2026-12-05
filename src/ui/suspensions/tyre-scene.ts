@@ -370,7 +370,7 @@ export class TyreScene {
     const c = r.code;
     const rows: Array<[string, string]> = [
       [t('Ширина профілю'), t('{value} мм', { value: fmt(c.size.widthMm, 0) })],
-      [t('Висота профілю'), t('{value} мм ({aspect} % ширини)', { value: fmt(c.sidewallMm, 0), aspect: fmt(c.size.aspect, 0) })],
+      [t('Висота боковини'), t('{value} мм ({aspect} % ширини)', { value: fmt(c.sidewallMm, 0), aspect: fmt(c.size.aspect, 0) })],
       [t('Будова каркаса'), c.construction === 'radial' ? t('R — радіальна') : c.construction === 'bias-belted' ? t('B — діагональна з брекером') : t('D — діагональна')],
       [t('Діаметр обода'), t('{inch}″ = {value} мм', { inch: fmt(c.size.rimIn, 0), value: fmt(c.rimMm, 0) })],
       [t('Повний діаметр колеса'), t('{value} мм', { value: fmt(c.outerDiameterMm, 0) })],

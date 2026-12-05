@@ -6,7 +6,7 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { DAMPER_PRESETS, SETUP_RANGES, type CornerSetup, type DamperPreset, type ResolvedCorner } from '../../suspension/setup.ts';
+import { DAMPER_PRESETS, SETUP_RANGES, springRangeNmm, type CornerSetup, type DamperPreset, type ResolvedCorner } from '../../suspension/setup.ts';
 
 const DEG = 180 / Math.PI;
 
@@ -42,12 +42,15 @@ export const setupPanelHtml = (): string => `<section class="susp-setup" aria-la
     ${slider('susp-toe', t('Сходження в статиці'), SETUP_RANGES.toeDeg[0], SETUP_RANGES.toeDeg[1], 0.01)}
     ${slider('susp-pressure', t('Тиск у шині'), SETUP_RANGES.pressureBar[0], SETUP_RANGES.pressureBar[1], 0.1)}
     <dl class="susp-readout susp-setup-sum" id="susp-setup-sum"></dl>
-    <button type="button" class="btn susp-setup-reset" id="susp-setup-reset">${t('Заводські')}</button>
+    <div class="susp-setup-actions">
+      <button type="button" class="btn susp-setup-reset" id="susp-setup-reset">${t('Заводські')}</button>
+      <a class="btn" id="susp-setup-designer" href="#/suspensions/designer">${t('Відкрити в конструкторі')}</a>
+    </div>
   </section>`;
 
 export class SetupPanel {
   private readonly root: HTMLElement;
-  private readonly factory: CornerSetup;
+  private factory: CornerSetup;
   private readonly onChange: (setup: CornerSetup) => void;
   private setup: CornerSetup;
 
@@ -57,6 +60,7 @@ export class SetupPanel {
     this.factory = factory;
     this.setup = { ...factory };
     this.onChange = onChange;
+    this.fitSpring();
     const input = (id: string, apply: (v: number) => Partial<CornerSetup>): void => {
       this.$<HTMLInputElement>(id).addEventListener('input', (event) => this.change(apply(Number((event.target as HTMLInputElement).value))));
     };
@@ -71,6 +75,27 @@ export class SetupPanel {
       this.setup = { ...this.factory };
       this.onChange(this.setup);
     });
+  }
+
+  /** Another corner: its factory setup, which the panel starts from and its factory button goes back to. */
+  setFactory(factory: CornerSetup): void {
+    this.factory = factory;
+    this.setup = { ...factory };
+    this.fitSpring();
+  }
+
+  /** The spring slider's top for this corner: past the usual one when the car's own spring is stiffer (setup.ts). */
+  private fitSpring(): void {
+    this.$<HTMLInputElement>('susp-spring').max = String(springRangeNmm(this.factory.springNmm)[1]);
+  }
+
+  /**
+   * Which alignment adjusters the corner has: camber needs a strut's top mount, toe a steered tie rod (setup.ts). A
+   * slider for hardware the corner lacks is hidden, as the setup would ignore it.
+   */
+  setAdjusters(on: { camber: boolean; toe: boolean }): void {
+    this.$('susp-camber').closest<HTMLElement>('.susp-ctl')!.hidden = !on.camber;
+    this.$('susp-toe').closest<HTMLElement>('.susp-ctl')!.hidden = !on.toe;
   }
 
   get current(): CornerSetup {
