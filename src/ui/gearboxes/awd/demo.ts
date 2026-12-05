@@ -13,7 +13,9 @@ import { t } from '../../../i18n/t.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
 
-const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+/** A live reading: a value that rounds to zero shows as 0, not as "-0,00" from a car settling back and forth. */
+const num = (v: number, digits = 0): string =>
+  (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const pct = (grade: number): string => num(100 * grade, 1);
 const RPM = 30 / Math.PI;
 

@@ -48,7 +48,9 @@ const FIGURES_EVERY = 0.1;
 const RPM = 30 / Math.PI;
 const GROUND_ORDER: AwdGround[] = ['dry', 'ice', 'air'];
 
-const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+/** A live reading: a value that rounds to zero shows as 0, not as "-0,00" from a car settling back and forth. */
+const num = (v: number, digits = 0): string =>
+  (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
 /** The car's id from the address: the base car without a variant, null for an id no AWD car has. */
 export function awdCarOfRoute(route: Route): string | null {
