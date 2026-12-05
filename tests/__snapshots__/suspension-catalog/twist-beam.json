@@ -103,7 +103,7 @@
    "bush": [0.45, 0.66, 0.3065],
    "shearCentre": [0.2925, 0, 0.3065],
    "torsionNmRad": 2000,
-   "bar": true,
+   "bar": false,
    "spring": {
     "rate": 19245,
     "body": [0, 0.61, 0.6065],

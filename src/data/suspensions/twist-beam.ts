@@ -4,8 +4,9 @@
 //
 // What is sourced (docs/suspension-model.md, the twist-beam page's section):
 // - Volkswagen Golf 7 1.2 TSI: versions under 90 kW / 122 PS have the 38 kg light rear axle, «a transverse profile open
-//   at the bottom» with an insert plate welded in at its outer ends, whose length sets the torsion rate; 11 kg lighter
-//   than the modular multilink of the stronger versions (VW newsroom). ADAC's test of the 1.2 TSI BMT Comfortline
+//   at the bottom» with an insert plate welded in at its outer ends, whose length sets the torsion rate: «a considerable
+//   weight advantage compared to a welded-in tubular anti-roll bar», so the axle has no bar; 11 kg lighter than the
+//   modular multilink of the stronger versions (VW newsroom). ADAC's test of the 1.2 TSI BMT Comfortline
 //   (77 kW, five doors) calls that rear axle a Verbundlenkerachse (twist beam), found no real drawback to it against the
 //   stronger Golfs, and gives 1260 kg unladen and 205/55 R16 tyres as standard. The wheelbase is Wikipedia's (2637 mm
 //   before the facelift). Whether ADAC's unladen mass holds a driver, the weight split, the centre of mass and the tracks
@@ -18,8 +19,9 @@
 //   axle is square, so the article gives the manual's camber in words.
 // - ZAZ-1102 Tavria (A1 of the build order): MacPherson struts in front, a semi-independent rear axle with a
 //   stabilising cross beam, rack-and-pinion steering, wheelbase 2320 mm, tracks 1314 / 1306 mm, 745 kg, 155/70 R13
-//   (the Ukrainian Wikipedia's ZAZ-1102 article, a secondary source); no factory anti-roll bar (a Zaporizhzhia Polytechnic study, as the
-//   research cites it). Whether the 745 kg is the unladen mass, the weight split and the centre of mass are not checked.
+//   (the Ukrainian Wikipedia's ZAZ-1102 article, a secondary source); no factory anti-roll bar (a Zaporizhzhia
+//   Polytechnic study, read for this page: «the original suspension» has none; it does not name the axle). Whether the
+//   745 kg is the unladen mass, the weight split and the centre of mass are not checked.
 //   The hardpoints are typical, as on every page but the JTEKT strut's.
 
 import { t } from '../../i18n/t.ts';
@@ -40,9 +42,12 @@ const GOLF_7: PageCar = {
     drive: 'fwd',
     tyres: ['205/55 R16', '205/55 R16'],
     layouts: ['macpherson', 'twist-beam'],
+    // VW: the insert plates are lighter than a welded-in tubular anti-roll bar, so the light axle has none.
+    bars: [true, false],
   }),
   facts: [
     t('Версії слабші за 90 кВт (122 к.с.) мають легку задню вісь вагою 38 кг, на 11 кг легшу за багаторичажну потужніших версій. VW описує її як поперечний профіль, відкритий донизу, у кінці якого вварено пластину-вставку. Довжиною цієї вставки виробник задає жорсткість на кручення для різних версій.'),
+    t('За словами VW, такі вставки значно легші за вварений у балку трубчастий стабілізатор, тож окремого стабілізатора ця вісь не має.'),
     t('ADAC випробував Golf 1.2 TSI на 77 кВт і написав, що скручувана балка, яку часто критикують, у тестах не дала помітних недоліків проти потужніших Golf із багаторичажною віссю.'),
   ],
   sources: [
@@ -50,7 +55,7 @@ const GOLF_7: PageCar = {
     'https://assets.adac.de/image/upload/Autodatenbank/Autotest/AT4916_VW_Golf_1_2_TSI_BMT_Comfortline/VW_Golf_1_2_TSI_BMT_Comfortline.pdf',
     'https://en.wikipedia.org/wiki/Volkswagen_Golf_Mk7',
   ],
-  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'barMmR'],
+  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'barMmF'],
 };
 
 const GOLF_3: PageCar = {
