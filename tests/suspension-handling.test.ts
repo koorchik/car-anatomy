@@ -342,7 +342,8 @@ describe('the handling scene', () => {
       }
     }
     vi.unstubAllGlobals();
-  });
+    // One model per page car: the list grows with the pages.
+  }, 30_000);
 });
 
 describe('the understeer breakdown (stage P12b)', () => {

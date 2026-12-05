@@ -12,7 +12,7 @@ import { t } from '../../i18n/t.ts';
 import type { DriveSettings } from './drive-panel.ts';
 import type { TraceChart } from './trace-chart.ts';
 
-export const CAR_DEMO_IDS = ['pull-away', 'shifting', 'dmf', 'gear-sound'] as const;
+export const CAR_DEMO_IDS = ['pull-away', 'shifting', 'dmf', 'gear-sound', 'smg'] as const;
 export type CarDemoId = (typeof CAR_DEMO_IDS)[number];
 
 /** What a step's driver sees each frame. */
@@ -99,7 +99,8 @@ export function scripted(phases: Phase[]): (view: DemoView, c: DemoControls, dt:
 export function standStill(patch: Partial<DriveSettings>): Phase[] {
   return [
     (_v, c) => {
-      c.settings({ revMatch: false, ...patch });
+      // The driver's own lever and pedal unless the step asks for an automated manual's actuator (stage K17b).
+      c.settings({ revMatch: false, amt: false, ...patch });
       c.gas(0);
       c.clutch(1);
       c.brake(0.7);

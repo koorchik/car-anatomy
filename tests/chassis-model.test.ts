@@ -23,7 +23,7 @@ const { ChassisModel, chassisFrame } = await import('../src/scene/suspension/cha
 const { bodyShape } = await import('../src/scene/car/body-shell.ts');
 
 const IDS = Object.keys(CHASSIS_CARS);
-const chassisOf = (id: string): CarChassis => carChassis(CARS[id]!, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {});
+const chassisOf = (id: string): CarChassis => carChassis(CARS[id]!, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
 const built = new Map(IDS.map((id) => [id, chassisOf(id)]));
 const models = new Map(IDS.map((id) => [id, new ChassisModel(built.get(id)!)]));
 
@@ -65,8 +65,8 @@ function topOfSection(half: Array<[number, number]>, y: number): number | null {
 const LAYOUTS: readonly LayoutId[] = ['macpherson', 'double-wishbone', 'multilink', 'pushrod', 'trailing-arm', 'semi-trailing', 'swing-axle', 'twist-beam', 'live-axle', 'de-dion'];
 
 describe('chassis records', () => {
-  it('the Civic FK8 and the 911 Carrera T have one', () => {
-    expect(IDS.sort()).toEqual(['civic-type-r-fk8', 'porsche-911-carrera-t-992']);
+  it('the Civic FK8, the 718 Cayman GT4 and the 911 Carrera T have one', () => {
+    expect(IDS.sort()).toEqual(['civic-type-r-fk8', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992']);
     expect(chassisCarById('constructor')).toBeUndefined();
   });
 
@@ -82,7 +82,18 @@ describe('chassis records', () => {
   it('gives the Civic a dual-axis strut and the 911 a plain one, both with a five-link rear', () => {
     expect(CHASSIS_CARS['civic-type-r-fk8']!.front).toEqual({ layout: 'macpherson', knuckle: 'dual-axis' });
     expect(CHASSIS_CARS['porsche-911-carrera-t-992']!.front).toEqual({ layout: 'macpherson', knuckle: 'plain' });
-    for (const id of IDS) expect(built.get(id)!.rear.corner.axle.linkage.rods).toHaveLength(5);
+    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992']) expect(built.get(id)!.rear.corner.axle.linkage.rods).toHaveLength(5);
+  });
+
+  it('gives the 718 Cayman GT4 struts at all four corners, the rear ones held by a toe link and driven', () => {
+    const gt4 = built.get('porsche-718-cayman-gt4')!;
+    expect(CHASSIS_CARS['porsche-718-cayman-gt4']!.rear).toEqual({ layout: 'macpherson', knuckle: 'plain' });
+    for (const axle of [gt4.front, gt4.rear]) expect(axle.corner.axle.linkage.strut).toBeDefined();
+    expect(gt4.front.corner.axle.linkage.rods.map((r) => [r.id, !!r.steer])).toEqual([['tie-rod', true]]);
+    expect(gt4.rear.corner.axle.linkage.rods.map((r) => [r.id, !!r.steer])).toEqual([['toe-link', false]]);
+    expect(gt4.rear.lock).toBeNull();
+    expect(gt4.front.corner.axle.halfshaft).toBeNull();
+    expect(gt4.rear.corner.axle.halfshaft).not.toBeNull();
   });
 });
 
@@ -126,7 +137,9 @@ describe.each(IDS)('%s', (id) => {
   });
 
   it('starts the halfshafts at the gearbox’s inner joints, and only on the driven axle', () => {
-    const drive = DRIVE_CARS[id]!;
+    // A car whose gearbox the gearbox section does not have yet has the template's joints (carChassis).
+    const drive = DRIVE_CARS[id];
+    if (!drive) return;
     const driven = car.drive === 'fwd' ? 'front' : 'rear';
     const other = driven === 'front' ? 'rear' : 'front';
     const joint = drive.driveline.diffOutputs[driven]!;

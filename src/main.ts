@@ -19,6 +19,7 @@ import type { DynoPanel } from './ui/dyno/dyno-panel.ts';
 import type { EnginesSection } from './ui/engines/section.ts';
 import type { AutomaticSection } from './ui/gearboxes/automatic/section.ts';
 import type { CvtSection } from './ui/gearboxes/cvt/section.ts';
+import type { DctSection } from './ui/gearboxes/dct/section.ts';
 import type { GearboxPages } from './ui/gearboxes/pages.ts';
 import type { GearboxSection } from './ui/gearboxes/section.ts';
 import type { SumpPage } from './ui/sump/sump-page.ts';
@@ -55,8 +56,8 @@ declare global {
       systems: SystemsView;
       readonly dyno: DynoPanel | null;
       readonly sump: SumpPage | null;
-      /** The gearbox page while it is shown: the manual pages' section, the automatic's or the CVT's (pages.ts). */
-      readonly gearbox: GearboxSection | AutomaticSection | CvtSection | null;
+      /** The gearbox page while it is shown: the manual pages' section, the automatic's, the CVT's or the dual-clutch box's (pages.ts). */
+      readonly gearbox: GearboxSection | AutomaticSection | CvtSection | DctSection | null;
       freeze: (options: FreezeOptions | null) => void;
       loadAll: () => Promise<void>;
     };

@@ -609,7 +609,7 @@ export class HandlingScene {
     const rear = corner('R');
     let shell: CarChassis | null = null;
     if (carId && Object.hasOwn(CHASSIS_CARS, carId) && Object.hasOwn(CARS, carId)) {
-      shell = carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {});
+      shell = carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
     }
     let steering: { sign: number; ratePerM: number } | null = null;
     try {

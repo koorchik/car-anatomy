@@ -17,6 +17,7 @@ import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { GEARBOX_MANUAL_RWD_ARTICLE_EN, GEARBOX_MANUAL_RWD_EN } from '../../i18n/en/gearbox-manual-rwd.ts';
 import { locale } from '../../i18n/locale.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { GETRAG_420G_M3_E46 } from './manual-rwd-e46.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 
 const GETRAG_265_M3: GearboxRecord = {
@@ -92,7 +93,7 @@ const ARTICLE: GearboxArticle = {
     'У Getrag 265 BMW M3 E30 пряма п’ята, а перша стоїть на кулісі ліворуч і назад, окремо від решти (схема «dogleg»), тож друга й третя лежать на одній прямій.',
   sound:
     'Шестерні передач косозубі: зуб входить у зачеплення поступово, а не вдаряє всією шириною, тому такі пари тихіші за прямозубі. На стенді NASA косозуба пара була тихішою за прямозубу в середньому на 9 дБ. ' +
-    'Найтихіша пряма передача: жодна пара не передає моменту. На цій сторінці поки чути лише двигун, звук шестерень з’явиться пізніше.',
+    'Найтихіша пряма передача: жодна пара не передає моменту. Завивання шестерень чути в режимі «В авто» (демонстрація «Звук зубців»), а одну пару окремо — у лабораторії «Зроби шестерню».',
   pros: [
     'Пряма передача обходиться без зачеплень: найменші втрати й найтихіша робота',
     'Вали співвісні, тож коробка вузька й лягає в тунель за поздовжнім двигуном',
@@ -106,10 +107,11 @@ const ARTICLE: GearboxArticle = {
   cars: [
     'BMW M3 (E30), 1986–1989: Getrag 265/5',
     'BMW серій E12, E28, E24 і E23: інші версії Getrag 265',
+    'BMW M3 (E46), 2000–2006: Getrag S6S420G, шість передач, з педаллю зчеплення або як робот SMG II',
     'Chevrolet Corvette C6: Tremec TR-6060, шість передач',
   ],
 };
 
-export const MANUAL_RWD: GearboxPage = { id: 'manual-rwd', base: GETRAG_265_M3, variants: [], article: ARTICLE };
+export const MANUAL_RWD: GearboxPage = { id: 'manual-rwd', base: GETRAG_265_M3, variants: [GETRAG_420G_M3_E46], article: ARTICLE };
 
 if (locale === 'en') applyGearboxEnglish(MANUAL_RWD, GEARBOX_MANUAL_RWD_EN, GEARBOX_MANUAL_RWD_ARTICLE_EN);

@@ -8,6 +8,7 @@ import { worstMoments } from '../src/lubrication/events.ts';
 import { LubeRunner, runLubrication, type LubeRun } from '../src/lubrication/run.ts';
 import { lapFor, oilRun, setupFor } from '../src/lubrication/scenario.ts';
 import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
+import { carEngineName } from '../src/ui/sump/car-name.ts';
 
 const ID = 'v8-cross/camaro-ss-lt1';
 const spec = engineById(ID)!;
@@ -201,5 +202,30 @@ describe('every car of the page', () => {
       const r = oilRun(buildEngine(s), systemsOf(s), c.vehicle, lapFor(designFromSpec(s), engineFacts(c.engineId)?.powerHp ?? null, c.vehicle, 'street'), { kind: systemsOf(s).sump, oilDeltaL: 0, accumulator: false, place: c.well });
       expect(r.summary.wearPerLap, c.engineId).toBeLessThanOrEqual(0.01);
     }
+  });
+});
+
+describe('the 911 Carrera T (992), the car the overview and the oil page share (stage C1d)', () => {
+  const ID = 'b6/porsche-992-carrera-3-0';
+
+  it('is the seventh car of the page, from its record, with a rear engine facing backwards', () => {
+    const c = sumpCarFor(ID)!;
+    expect(SUMP_CARS[6]).toBe(c);
+    expect(c.car).toBe('porsche-911-carrera-t-992');
+    expect(c.vehicle.mount).toEqual({ axis: 'longitudinal', front: 'rearward', position: 'rear' });
+    // Porsche's US technical specifications: "Lubrication: Integrated dry-sump".
+    expect(systemsOf(engineById(ID)!).sump).toBe('integrated-dry');
+  });
+
+  it('is named a Carrera T in the selection, not a plain Carrera, while the engines that name their car stay alone', () => {
+    const names = SUMP_CARS.map((c) => carEngineName(c.vehicle.name, engineFacts(c.engineId)!.name));
+    expect(names[6]).toBe('Porsche 911 Carrera T (992) · Porsche 911 Carrera (992) 3.0 твін-турбо');
+    expect(names.slice(0, 6)).toEqual(SUMP_CARS.slice(0, 6).map((c) => engineFacts(c.engineId)!.name));
+  });
+
+  it('never drops below the need with its factory integrated dry sump and full oil on street tyres', () => {
+    const { summary } = pageRun(ID, 'integrated-dry', 'street', 0);
+    expect(summary.belowNeedS).toBe(0);
+    expect(summary.wearPerLap).toBeLessThanOrEqual(0.001);
   });
 });

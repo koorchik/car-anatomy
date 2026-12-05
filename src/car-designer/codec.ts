@@ -44,8 +44,11 @@ function unwrap(part: unknown, decode: (code: string) => unknown): unknown {
   return design ? { design } : null;
 }
 
-/** The build of a link, resolved; null when the text is not a build at all. */
-export function decodeBuild(text: string): CarBuild | null {
+/**
+ * The build of a link as it was written, its nested codes decoded but nothing resolved; null when the text is not a
+ * build at all. resolveBuildWithNotes says what it had to change (an unknown donor, a gearbox that cannot go in).
+ */
+export function decodeBuildRaw(text: string): Record<string, unknown> | null {
   let raw: unknown;
   try {
     raw = JSON.parse(fromBase64Url(text));
@@ -53,10 +56,16 @@ export function decodeBuild(text: string): CarBuild | null {
     return null;
   }
   if (!isObject(raw)) return null;
-  return resolveBuild({
+  return {
     ...raw,
     engine: unwrap(own(raw, 'engine'), decodeDesign),
     gearbox: unwrap(own(raw, 'gearbox'), decodeGearboxDesign),
     suspension: unwrap(own(raw, 'suspension'), decodeChassis),
-  });
+  };
+}
+
+/** The build of a link, resolved; null when the text is not a build at all. */
+export function decodeBuild(text: string): CarBuild | null {
+  const raw = decodeBuildRaw(text);
+  return raw ? resolveBuild(raw) : null;
 }

@@ -1,8 +1,11 @@
 // The shift-quality lab's card (demonstration 10, src/ui/gearbox/shift-quality-lab.ts), shared by the gearbox pages
-// that shift under load. Spread into each such page's dictionary: the automatic page's now (stage K12b), the
-// dual-clutch page's with stage K13.
+// that shift under load: a dictionary of its own (gearbox-shift-lab), which the chunks of the automatic page (stage
+// K12b) and of the dual-clutch page (stage K13) both register, with the cases of both boxes.
 
 export const GEARBOX_SHIFT_LAB_EN: Record<string, string> = {
+  'Лабораторія': 'Lab',
+  '{rpm} об/хв · {nm} Н·м': '{rpm} rpm · {nm} N·m',
+  'с': 's',
   'Як перемикати': 'How to shift',
   'Провал моменту': 'Torque dip',
   'Найбільший ривок': 'Peak jerk',
@@ -43,4 +46,15 @@ export const GEARBOX_SHIFT_LAB_EN: Record<string, string> = {
   'Швидко': 'Quick',
   'Фаза моменту 0,08 с, інерційна 0,15 с: перемикання за {s} с, ривок {jerk} м/с³, тепла лише {heat} кДж. У KAIST та сама картина: швидше перемикання дає більший ривок і менше тепла.':
     'A torque phase of 0.08 s and an inertia phase of 0.15 s: the shift takes {s} s, the jerk is {jerk} m/s³ and the heat only {heat} kJ. KAIST found the same picture: a quicker shift gives more jerk and less heat.',
+  // The dual-clutch box's cases (dctShiftCases).
+  'Друга вже ввімкнена на парному валу, тож перемикання — лише обмін зчеплень. Фаза моменту: {on} стискається й бере момент, а {off} відпускає саме тоді, коли його момент перетинає нуль. Оберти ще ті, що на {from}-й, тож момент на виході падає з першого числа на друге: провал {dip} Н·м, але не до нуля, як у механіці. Далі {on} ковзає й тягне двигун до обертів {to}-ї за {s} с, а двигун на цей час віддає менше: це «брап» у вихлопі.':
+    'Second is already engaged on the even shaft, so the shift is only a swap of the clutches. Torque phase: {on} clamps and takes the torque, and {off} lets go just as its torque crosses zero. The speeds are still those of gear {from}, so the output torque falls from the first ratio to the second: a dip of {dip} N·m, but not to zero, as in a manual. Then {on} slips and pulls the engine to the speed of gear {to} in {s} s, and the engine gives less meanwhile: the "brap" in the exhaust.',
+  '{off} відпускає на початку фази моменту, поки {on} ще не тримає. Двигун нічим не тримається і злітає на {flare} об/хв понад оберти {from}-ї, а момент на виході провалюється на {dip} Н·м замість {plainDip}. Потім {on} мусить погасити злет ковзанням: {heat} кДж тепла замість {plainHeat}.':
+    '{off} lets go at the start of the torque phase, before {on} holds. Nothing holds the engine and it flares {flare} rpm above the speed of gear {from}, and the output torque dips by {dip} N·m instead of {plainDip}. Then {on} has to take the flare out by slipping: {heat} kJ of heat instead of {plainHeat}.',
+  '{off} тримає ще трохи після нуля, а {on} вже стискається далі: обидва зчеплення замкнені на різних передачах і борються одне з одним. Момент на виході провалюється глибше, на {dip} Н·м замість {plainDip}, а диски гріються сильніше: {heat} кДж замість {plainHeat}.':
+    '{off} holds a little past zero while {on} keeps clamping: both clutches are closed on different gears and fight each other. The output torque dips deeper, by {dip} N·m instead of {plainDip}, and the plates heat up more: {heat} kJ instead of {plainHeat}.',
+  'Фаза моменту 0,2 с, інерційна 0,4 с: ривок лише {jerk} м/с³, але зчеплення ковзає довше й набирає {heat} кДж тепла.':
+    'A torque phase of 0.2 s, an inertia phase of 0.4 s: a jerk of only {jerk} m/s³, but the clutch slips longer and takes {heat} kJ of heat.',
+  'Фаза моменту 0,06 с, інерційна 0,12 с: перемикання за {s} с, ривок {jerk} м/с³, тепла лише {heat} кДж. У KAIST та сама картина: швидше перемикання дає більший ривок і менше тепла.':
+    'A torque phase of 0.06 s, an inertia phase of 0.12 s: the shift takes {s} s, the jerk is {jerk} m/s³, the heat only {heat} kJ. KAIST shows the same: a quicker shift gives more jerk and less heat.',
 };

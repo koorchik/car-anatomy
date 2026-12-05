@@ -163,9 +163,12 @@ describe('sign', () => {
   it('in every box forward gears turn the output with the crank, reverse against it', () => {
     for (const record of ALL_GEARBOXES) {
       const box = buildGearbox(gearboxSpec(record));
+      // A motorcycle's primary drive is an external mesh ahead of the clutch, outside the box's spec: the mainshaft
+      // turns against the crank, so the box itself reverses and the countershaft turns with the crank again.
+      const primary = record.layout.kind === 'sequential' ? -1 : 1;
       for (const s of box.states.filter((x) => x.kind === 'gear')) {
-        if (s.name === 'R') expect(s.ratio!, `${record.id} R`).toBeLessThan(0);
-        else expect(s.ratio!, `${record.id} ${s.name}`).toBeGreaterThan(0);
+        if (s.name === 'R') expect(primary * s.ratio!, `${record.id} R`).toBeLessThan(0);
+        else expect(primary * s.ratio!, `${record.id} ${s.name}`).toBeGreaterThan(0);
       }
     }
     expect(stateByName(e30, 'R').kind).toBe('gear');

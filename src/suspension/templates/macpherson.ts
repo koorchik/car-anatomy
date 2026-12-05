@@ -21,6 +21,15 @@
 // inside the 30–40 mm (KPI 4–14°) of Honda's patent US8205900B1 for a strut with its own steering axis, primary, but
 // that patent is not confirmed to be the FK8's design. The rest is typical: the axis's KPI, its bearings' heights,
 // and the carrier's hold, the sleeve joint taken as turning about the arm's axis.
+//
+// A rear strut (Porsche 718 Boxster and Cayman, stage C8c) is the same corner unsteered and mirrored fore and aft about
+// the wheel centre: the tie rod becomes a toe link whose inner end is fixed to the body, behind the axle. Mirroring the
+// whole corner, not the rod alone, keeps JTEKT's measured kinematics with the sign of toe turned: where the front toes
+// out as the wheel rises, the rear toes in by as much, the roll understeer a rear axle is laid out for (the outer rear
+// wheel steers into the turn). The side view turns too: the front's anti-dive becomes anti-lift and anti-squat at the
+// rear, where the front strut left in place would give pro-lift and pro-squat. Moving the rod alone behind an unmirrored
+// corner gives the toe-in, but out of line with the knuckle's arc: three times the toe curve's bend. Porsche publishes
+// no hardpoints for its rear axle, so this is typical geometry, as the front is for any car but JTEKT's.
 
 import type { AxleSpec, CornerSpec, KnuckleKind, SplitKnuckle, Vec3 } from '../spec.ts';
 import { add, cross, dist, dot, scale, sub, unit } from '../vec.ts';
@@ -50,6 +59,10 @@ export const JTEKT_TABLE1 = {
 /** The paper's right-front point (mm) as an ISO 8855 left-corner point (m), the wheel centre `h` above the road. */
 export const fromJtekt = (p: Mm, h: number): Vec3 => [p[1] / 1000, p[0] / 1000, p[2] / 1000 + h];
 
+/** A point or direction as it is on a steered strut, or mirrored fore and aft (x = 0 is the wheel centre's) for a rear
+ *  one. */
+const aft = (p: Vec3, steered: boolean): Vec3 => (steered ? p : [-p[0], p[1], p[2]]);
+
 export interface MacphersonIntent {
   /** Wheel centre height above the road at design ride height, m: the loaded radius of the tyre. */
   wheelCentreZM: number;
@@ -58,6 +71,9 @@ export interface MacphersonIntent {
   /** Split axis only: kingpin offset at the hub (m, inboard) and KPI (degrees); defaults per variant. */
   kingpinOffsetM?: number;
   kpiDeg?: number;
+  /** False for a rear strut: the tie rod is a toe link fixed to the body, behind the axle (plain knuckle only). Default
+   *  true. */
+  steered?: boolean;
 }
 
 /**
@@ -88,15 +104,21 @@ export const BUMP_STOP_TRAVEL_M = 0.08;
 export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
   const h = intent.wheelCentreZM;
   const J = JTEKT_TABLE1;
-  const wc = fromJtekt(J.wheelCentre, h);
-  const pivot = fromJtekt(J.armPivot, h);
-  const axis = unit([J.armAxis[1], J.armAxis[0], J.armAxis[2]]);
-  const top = fromJtekt(J.strutUpper, h);
-  const lower = fromJtekt(J.strutBottom, h);
-  const ball = fromJtekt(J.kingpinLower, h);
-  // The second bush: 0.35 m back along the published axis. Drawing only; the motion is the same for any point on it.
-  const rearBush = add(pivot, scale(axis, -0.35));
   const kind = intent.knuckle ?? 'plain';
+  const steered = intent.steered ?? true;
+  if (!steered && kind !== 'plain') throw new Error('A split steering axis belongs to a steered strut');
+  const at = (p: Mm): Vec3 => aft(fromJtekt(p, h), steered);
+  const wc = at(J.wheelCentre);
+  const pivot = at(J.armPivot);
+  const axis = aft(unit([J.armAxis[1], J.armAxis[0], J.armAxis[2]]), steered);
+  const top = at(J.strutUpper);
+  const lower = at(J.strutBottom);
+  const ball = at(J.kingpinLower);
+  // The second bush: 0.35 m back along the published axis (ahead of the pivot on the mirrored rear corner). Drawing
+  // only; the motion is the same for any point on it.
+  const secondBush = add(pivot, scale(axis, -0.35));
+  // `front` is the bush further forward.
+  const [frontBush, rearBush] = steered ? [pivot, secondBush] : [secondBush, pivot];
   const split = kind === 'plain' ? null : splitAxis(kind, intent, wc, ball, top, axis);
   // Outer CV joint: the point of the hub axis nearest the steering axis, where designers put it to keep the plunge
   // small while steering. The inner joint 0.25 m from the car's centre line, level with it: an estimate.
@@ -109,16 +131,16 @@ export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
     track: J.trackMm / 1000,
     linkage: {
       kind: 'links',
-      wishbones: [{ id: 'lower-arm', front: pivot, rear: rearBush, ball, part: 'susp.lower-arm' }],
+      wishbones: [{ id: 'lower-arm', front: frontBush, rear: rearBush, ball, part: 'susp.lower-arm' }],
       rods: [
         {
           // Where JTEKT measured it on every knuckle. Moved outboard with a split axis, the steering arm's joint would
           // sit 4 mm outboard of the wheel's centre plane, 120 mm from the hub axis: inside the brake disc.
-          id: 'tie-rod',
-          body: fromJtekt(J.tieRodInner, h),
-          knuckle: fromJtekt(J.tieRodOuter, h),
-          part: 'susp.tie-rod',
-          steer: true,
+          id: steered ? 'tie-rod' : 'toe-link',
+          body: at(J.tieRodInner),
+          knuckle: at(J.tieRodOuter),
+          part: steered ? 'susp.tie-rod' : 'susp.toe-link',
+          steer: steered,
         },
       ],
       strut: { top, lower },

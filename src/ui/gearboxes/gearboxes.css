@@ -1339,3 +1339,264 @@ body.gbx-car .gbx-demo p {
     grid-template-columns: 96px 1fr 58px;
   }
 }
+
+/* The tooth lab (stage K8, demonstration 7) and the article's tooth figures: the transverse section of the pair, the
+   string that draws the involute, the counter of pairs in contact. Strokes keep their width in pixels. */
+/* The tooth lab's card scrolls past its figure and controls: its header with Close stays in reach. */
+#gbx-lab > header:has(#gbx-teeth-close) {
+  position: sticky;
+  top: -10px;
+  z-index: 1;
+  margin: -10px -12px 0;
+  padding: 10px 12px 4px;
+  background: var(--bone);
+}
+
+.gbx-teeth-fig {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gbx-teeth-fig * {
+  vector-effect: non-scaling-stroke;
+}
+
+.gbx-teeth-fig .gear {
+  fill: #d9dde0;
+  stroke: #2c3a40;
+  stroke-width: 1;
+}
+
+.gbx-teeth-fig .gear.wheel {
+  fill: #c3c9cd;
+}
+
+.gbx-teeth-fig .undercut {
+  fill: rgba(214, 48, 30, 0.75);
+  stroke: none;
+}
+
+.gbx-teeth-fig .undercut-mark {
+  fill: none;
+  stroke: #d6301e;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gbx-teeth-fig .base {
+  fill: none;
+  stroke: #1d6f9f;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.gbx-teeth-fig .line {
+  stroke: #1d6f9f;
+  stroke-width: 1.5;
+}
+
+.gbx-teeth-fig .active {
+  stroke: #e0a12b;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.gbx-teeth-fig .lost {
+  stroke: #d6301e;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.gbx-teeth-fig .pitch-point {
+  fill: #2c3a40;
+}
+
+.gbx-teeth-fig .contact {
+  fill: #ffcf4a;
+  stroke: #2c3a40;
+  stroke-width: 1.2;
+}
+
+.gbx-teeth-fig .hit {
+  fill: #d6301e;
+}
+
+.gbx-teeth-fig .base-disc {
+  fill: rgba(29, 111, 159, 0.12);
+  stroke: #1d6f9f;
+  stroke-width: 1.5;
+}
+
+.gbx-teeth-fig .axis {
+  fill: #2c3a40;
+}
+
+.gbx-teeth-fig .ghost {
+  fill: none;
+  stroke: rgba(44, 58, 64, 0.25);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.gbx-teeth-fig .involute {
+  fill: none;
+  stroke: #d6301e;
+  stroke-width: 2.5;
+}
+
+.gbx-teeth-fig .string {
+  stroke: #2c3a40;
+  stroke-width: 1.5;
+}
+
+.gbx-teeth-fig .tangent {
+  fill: #1d6f9f;
+}
+
+.gbx-teeth-fig .pen {
+  fill: #d6301e;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.gbx-teeth-fig.counter .grid {
+  stroke: rgba(44, 58, 64, 0.15);
+  stroke-width: 1;
+}
+
+.gbx-teeth-fig.counter .tick {
+  font-size: 9px;
+  fill: rgba(44, 58, 64, 0.7);
+  text-anchor: end;
+}
+
+.gbx-teeth-fig.counter .steps {
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.gbx-teeth-fig.counter .steps.spur,
+.gbx-teeth-fig.counter .mean.spur {
+  stroke: #1d6f9f;
+}
+
+.gbx-teeth-fig.counter .steps.helical,
+.gbx-teeth-fig.counter .mean.helical {
+  stroke: #c98a2b;
+}
+
+.gbx-teeth-fig.counter .mean {
+  stroke-width: 1;
+  stroke-dasharray: 5 3;
+}
+
+.gbx-teeth-figure {
+  margin: 8px 0 12px;
+}
+
+.gbx-teeth-figure figcaption {
+  font-size: 12.5px;
+  opacity: 0.8;
+  margin-top: 4px;
+}
+
+.gbx-teeth-figure .gbx-teeth-fig {
+  max-width: 420px;
+  margin: 0 auto;
+  /* A light card on the dark article: the figures' colours are the lab card's. */
+  background: #eef0f1;
+  border-radius: 4px;
+}
+
+#gbx-teeth-figure {
+  margin: 2px 0 4px;
+  background: rgba(14, 42, 51, 0.05);
+  border-radius: 4px;
+}
+
+#gbx-teeth-figure .gbx-teeth-fig {
+  max-height: 210px;
+}
+
+.gbx-teeth-legend span {
+  white-space: nowrap;
+  margin-right: 6px;
+}
+
+.gbx-teeth-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin: 0 3px 2px 6px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+
+.gbx-teeth-legend i {
+  margin-left: 0;
+}
+
+.gbx-teeth-legend i.line {
+  background: #1d6f9f;
+  height: 2px;
+}
+
+.gbx-teeth-legend i.active {
+  background: #e0a12b;
+}
+
+.gbx-teeth-legend i.contact {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffcf4a;
+  border: 1px solid #2c3a40;
+}
+
+.gbx-teeth-legend i.cut {
+  width: 8px;
+  height: 8px;
+  background: #d6301e;
+}
+
+.gbx-lab-figures .wide {
+  grid-column: 1 / -1;
+}
+
+.gbx-teeth-shift {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.gbx-teeth-shift .btn.small {
+  padding: 2px 8px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+#gbx-teeth-text {
+  font-size: 13px;
+}
+
+@media (max-width: 860px) {
+  .gbx-lab #gbx-teeth-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+
+  .gbx-lab #gbx-teeth-text.open {
+    display: block;
+  }
+
+  #gbx-teeth-figure .gbx-teeth-fig {
+    max-height: 120px;
+  }
+}

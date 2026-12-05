@@ -22,8 +22,8 @@ export const CAR_EN: Record<string, string> = {
 
   // The car's own bodies (CAR_PARTS).
   'Вихлопна труба': 'Exhaust pipe',
-  'Труба від турбіни (або від колектора в двигуна без турбіни) під днищем до зрізу ззаду. Її шлях задає компоновка авто, а не звук: довжину для звуку підібрано окремо, тож глушник стоїть там, куди її доводить звук, якщо лінія це дозволяє.':
-    'The pipe from the turbine (or from the manifold on an engine without one) under the floor to the tailpipe at the back. Its path is set by the layout of the car, not by the sound: the length for the sound is tuned separately, so the muffler sits where the sound puts it, if the line has room.',
+  'Труба від турбіни (або від колектора в двигуна без турбіни) до зрізу ззаду. Її шлях задає компоновка авто, а не звук: довжину для звуку підібрано окремо, тож глушник стоїть там, куди її доводить звук, якщо лінія це дозволяє.':
+    'The pipe from the turbine (or from the manifold on an engine without one) to the tailpipe at the back. Its path is set by the layout of the car, not by the sound: the length for the sound is tuned separately, so the muffler sits where the sound puts it, if the line has room.',
   'Каталізатор': 'Catalytic converter',
   'Кераміка з тонкими каналами, вкритими платиною, паладієм і родієм, допалює те, що не згоріло в циліндрах, і розкладає оксиди азоту. Стоїть одразу за двигуном, бо працює лише гарячим. Розмір тут типовий.':
     'A ceramic block of fine channels coated with platinum, palladium and rhodium burns what did not burn in the cylinders and breaks up nitrogen oxides. It sits right behind the engine because it only works hot. The size here is typical.',
@@ -37,13 +37,15 @@ export const CAR_EN: Record<string, string> = {
   'Верхній патрубок несе гарячу рідину від термостата в радіатор, нижній повертає охолоджену до насоса.':
     'The upper hose carries hot coolant from the thermostat to the radiator, the lower one brings it back cooled to the pump.',
   'Інтеркулер': 'Intercooler',
-  'Повітря після компресора турбіни гаряче. Інтеркулер охолоджує його зустрічним потоком, тож у циліндри заходить щільніше повітря і більше кисню. Розмір тут типовий.':
-    'Air leaving the turbo’s compressor is hot. The intercooler cools it with the oncoming flow, so denser air with more oxygen goes into the cylinders. The size here is typical.',
+  'Повітря після компресора турбіни гаряче. Інтеркулер охолоджує його потоком зовнішнього повітря, тож у циліндри заходить щільніше повітря і більше кисню. Розмір тут типовий.':
+    'Air leaving the turbo’s compressor is hot. The intercooler cools it with outside air flowing through it, so denser air with more oxygen goes into the cylinders. The size here is typical.',
   'Труба, якою стиснене повітря йде від компресора до інтеркулера, а охолоджене повертається до дросельної заслінки.':
     'The pipe that takes compressed air from the compressor to the intercooler and the cooled air back to the throttle.',
   'Паливний бак': 'Fuel tank',
   'Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Форма тут умовна.':
     'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and moves the center of mass least as it empties. Its shape here is schematic.',
+  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.':
+    'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. Its shape here is schematic.',
 
   // The systems (SYSTEM_CARDS).
   'Той самий двигун, що на його сторінці, у тому самому масштабі: тут видно, як він стоїть в авто і як з’єднується з коробкою передач.':
@@ -91,11 +93,14 @@ export const CAR_EN: Record<string, string> = {
   'Двигун стоїть ззаду, за задньою віссю, а коробка перед ним. Вага над ведучими колесами дає добре зчеплення на розгоні, але перед легкий, і авто вимагає уважності на межі.': 'The engine sits at the back, behind the rear axle, with the transmission ahead of it. The weight over the driven wheels gives good traction when accelerating, but the front is light, and the car asks for care at the limit.',
   'Двигун стоїть між салоном і задньою віссю. Найважча частина авто ближче до центра мас, тож авто легко повертає, але місця для людей і багажу менше.': 'The engine sits between the cabin and the rear axle. The heaviest part of the car is close to its center of mass, so it turns in easily, but there is less room for people and luggage.',
   'Компоновка авто: де стоїть двигун і які колеса він крутить.': 'The car’s layout: where the engine sits and which wheels it drives.',
+  'роки випуску': 'production years',
   'що саме включає маса': 'what exactly the weight includes',
   'куди дивиться двигун': 'which way the engine faces',
   'звис спереду': 'front overhang',
   'звис ззаду': 'rear overhang',
+  'дорожній просвіт': 'ground clearance',
   'профіль кузова': 'body profile',
+  'розгін 0–100 км/год': '0–100 km/h time',
   'де стоїть двигун': 'where the engine sits',
   'межі моторного відсіку': 'the edges of the engine bay',
   'де зріз вихлопу': 'where the exhaust exits',
@@ -178,6 +183,22 @@ export const CAR_EN: Record<string, string> = {
   'Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.': 'The caliper squeezes the disc, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The disc and caliper sizes here are typical.',
   'Окремого розділу про гальма на сайті поки немає.': 'The site does not have a section on brakes yet.',
   'від турбіни до зрізу': 'from the turbo to the exit',
+  'від турбін до зрізу': 'from the turbos to the exit',
+  'Двигун стоїть над самим зрізом, тож лінія коротка: від двигуна вниз, назад уздовж його боку, через каталізатор у глушник, що лежить поперек авто між двигуном і зрізом. Довжину труб у синтезі звуку підібрано під звук двигуна, а не під це авто, тож вона розходиться з лінією, яку задає компоновка.':
+    'The engine sits right over the exit, so the line is short: down from the engine, back along its side, through the catalytic converter into a muffler lying across the car between the engine and the exit. The pipe lengths in the sound synthesis are tuned to the engine’s sound, not to this car, so they differ from the line the layout sets.',
+  'поперек авто за двигуном': 'across the car behind the engine',
+  'Той самий двигун, що на його сторінці, у тому самому масштабі. Він стоїть уздовж за задньою віссю, шківом назад, а коробка прикручена перед ним, між задніми колесами, на одній лінії з колінвалом.':
+    'The same engine as on its page, at the same scale. It sits lengthwise behind the rear axle, pulley rearward, and the transmission is bolted ahead of it, between the rear wheels, in line with the crankshaft.',
+  'Підвіска передніх коліс: геометрія та сама, що на сторінці підвісок. Колеса тут лише кермують, піввісей до них немає.':
+    'The suspension of the front wheels: the same geometry as on the suspension page. These wheels only steer, and no halfshafts reach them.',
+  'Радіатори стоять у носі, де повітря найбільше, а двигун ззаду, тож рідина йде до них і назад трубами під днищем через усе авто. Розмір радіаторів і те, як проходять труби, тут типові.':
+    'The radiators sit in the nose, where there is the most air, and the engine is at the back, so the coolant goes to them and back through pipes under the floor along the whole car. The radiators’ size and the pipes’ path here are typical.',
+  'Стиснене турбінами повітря гаряче. Інтеркулери лежать над двигуном під решіткою кришки моторного відсіку, і повітря крізь неї охолоджує їх, тож у циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулерів тут типовий, а патрубки до них ще не намальовано.':
+    'Air compressed by the turbos is hot. The intercoolers lie over the engine under the grille of the engine lid, and air through it cools them, so denser air with more oxygen goes into the cylinders. The intercoolers’ size here is typical, and their pipes are not drawn yet.',
+  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.':
+    'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. The tank’s shape here is schematic, and the fuel line to the engine is not drawn yet.',
+  'Оболонка за розмірами справжнього авто. Кришку двигуна ззаду побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.':
+    'A shell to the real car’s dimensions. The engine lid at the back is built from the same engine bay the fit check uses, so the picture and the check always agree. There are no doors, handles or lights: the body here only shows where everything sits.',
   'від колектора до зрізу': 'from the manifold to the exit',
   'Лінія від двигуна під днищем до зрізу ззаду: каталізатор одразу за двигуном, далі глушник. Довжину труб у синтезі звуку підібрано під звук двигуна, а не під це авто, тож вона розходиться з лінією, яку задає компоновка.': 'The line from the engine under the floor to the exit at the back: the catalytic converter right behind the engine, then the muffler. The pipe lengths in the sound synthesis are tuned to the engine’s sound, not to this car, so they differ from the line the layout sets.',
   'Лінія в авто': 'Line in the car',
@@ -229,4 +250,65 @@ export const CAR_EN: Record<string, string> = {
   '{litres} л': '{litres} L',
   'Картер': 'Sump',
   'Наддув': 'Boost',
+  'Зібрати своє на цій основі': 'Build your own on this base',
+  // «On the lift» (src/ui/car/lift-mode.ts, lift-keys.ts).
+  'На підйомник': 'On the lift',
+  'Зняти з підйомника': 'Off the lift',
+  'На підйомнику': 'On the lift',
+  'км/год': 'km/h',
+  'якби колеса торкались дороги': 'if the wheels touched the road',
+  'Передача': 'Gear',
+  'Нейтраль': 'Neutral',
+  'Педаль гальма': 'Brake pedal',
+  'Гальма': 'Brake',
+  'Пригальмувати ліве колесо': 'Brake the left wheel',
+  'Гальмо лівого': 'Brake left',
+  'Автозчеплення': 'Auto clutch',
+  'Зчеплення': 'Clutch',
+  'Педаль зчеплення': 'Clutch pedal',
+  'авто': 'auto',
+  'Колінвал': 'Crankshaft',
+  'Ліве колесо': 'Left wheel',
+  'Праве колесо': 'Right wheel',
+  'Корпус диференціала': 'Differential case',
+  'Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).': 'The car stands on the lift\'s arms with its wheels hanging. Start the engine (S).',
+  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу ({gears}) і додайте газу: автозчеплення рушить само.':
+    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Select a gear ({gears}) and give it some gas: the auto clutch pulls away by itself.',
+  'Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу (пробіл або педаль), і воно плавно замкнеться.':
+    'Gear {gear} is in, and the auto clutch is open: at idle it does not pull away, so that the engine does not stall. Give it some gas (Space or the pedal), and it closes smoothly.',
+  'Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення (C), і колеса рушать.':
+    'Gear {gear} is in, and the clutch is open, so the engine turns on its own and the wheels stand still. Let the clutch up gently (C), and the wheels start turning.',
+  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення (C), увімкніть передачу ({gears}) і плавно відпустіть.':
+    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Press the clutch (C), select a gear ({gears}) and let the clutch up gently.',
+  'Нейтраль: двигун від коліс відключено, і вони крутяться самі, поки їх не зупинить тертя в маточинах.':
+    'Neutral: the engine is cut off from the wheels, and they spin on by themselves until the friction in the hubs stops them.',
+  'Автозчеплення розмикається, синхронізатор вирівнює оберти, і муфта вмикає передачу {gear}.':
+    'The auto clutch opens, the synchronizer matches the speeds, and the sleeve engages gear {gear}.',
+  'Важіль просить передачу {gear}: синхронізатор вирівнює оберти, і муфта її вмикає.':
+    'The lever asks for gear {gear}: the synchronizer matches the speeds, and the sleeve engages it.',
+  'Важіль просить передачу {gear}: синхронізатор вирівнює оберти, і муфта її вмикає. Без вичавленого зчеплення йому доводиться гальмувати й двигун.':
+    'The lever asks for gear {gear}: the synchronizer matches the speeds, and the sleeve engages it. With the clutch up it has to slow the engine as well.',
+  'Гальмо: колеса зупиняються. Автозчеплення при цьому розмикається, і двигун не глухне. Вимкніть автозчеплення, і без педалі зчеплення двигун заглухне, як у житті.':
+    'Brake: the wheels stop. The auto clutch opens as they do, so the engine does not stall. Turn the auto clutch off, and without the clutch pedal the engine stalls, as in a real car.',
+  'Гальмо: колеса зупиняються, а вичавлене зчеплення відокремлює від них двигун, тож він не глухне.':
+    'Brake: the wheels stop, and the pressed clutch keeps the engine apart from them, so it does not stall.',
+  'Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його (C), інакше двигун заглухне, як у житті.':
+    'Brake: the wheels stop, and the clutch is engaged. Press it (C), or the engine stalls, as in a real car.',
+  'Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).':
+    'The engine stalled: the clutch stayed engaged, and the wheels stopped the crankshaft. Press the clutch (C) or select neutral (N) and start again (S).',
+  'Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).': 'To start the engine, press the clutch (C) or select neutral (N).',
+  'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Вільний диференціал ділить момент навпіл, а праве колесо висить без опору, тож і лівому дістається лише тертя маточини. Так само буксує колесо в повітрі чи на льоду.':
+    'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. An open differential splits the torque in half, and the right wheel hangs with nothing to push against, so the left one gets only the hub\'s friction too. A wheel in the air or on ice spins the same way.',
+  'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Самоблок множить момент вільного колеса на TBR, а воно висить без опору (TBR × 0 = 0), тож пригальмованому колесу дістається лише попереднє стиснення, {preload} Н·м.':
+    'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. The limited-slip differential multiplies the free wheel\'s torque by its TBR, and that wheel hangs with nothing to push against (TBR × 0 = 0), so the braked wheel gets only the preload, {preload} N·m.',
+  'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0). Тримало б лише попереднє стиснення, а виробник його не називає, тож модель рахує без нього. Так само буксує колесо в повітрі чи на льоду.':
+    'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. The helical limited-slip differential does not help: the right wheel hangs with nothing to push against, so there is nothing to lock against (TBR × 0 = 0). Only a preload would hold, and the maker does not give one, so the model runs without it. A wheel in the air or on ice spins the same way.',
+  'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0), а попереднього стиснення в нього немає. Так само буксує колесо в повітрі чи на льоду.':
+    'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. The helical limited-slip differential does not help: the right wheel hangs with nothing to push against, so there is nothing to lock against (TBR × 0 = 0), and it has no preload. A wheel in the air or on ice spins the same way.',
+  'Ліве колесо пригальмоване: ліве {left} об/хв, праве {right} об/хв, корпус диференціала {case} об/хв. Будь-який диференціал тримає ω_л + ω_п = 2ω_к, а скільки моменту дістанеться пригальмованому колесу, вирішує його самоблокування.':
+    'The left wheel is braked: the left at {left} rpm, the right at {right} rpm, the differential case at {case} rpm. Every differential keeps ω_l + ω_r = 2ω_c, and how much torque the braked wheel gets is up to its limited slip.',
+  'Колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. Диференціал тримає лише їхню суму, ω_л + ω_п = 2ω_к. Вирівнює їх тільки різниця моментів на колесах, а на підйомнику, без опору дороги, вона мала, тож різниця тримається довго.':
+    'The wheels turn apart: the left at {left} rpm, the right at {right} rpm. The differential holds only their sum, ω_l + ω_r = 2ω_c. Only a difference of torque at the wheels evens them out, and on the lift, with no road to push against, it is small, so the difference lasts a long time.',
+  'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, головна передача, диференціал, піввісі, колеса.':
+    'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the final drive, the differential, the halfshafts, the wheels.',
 };

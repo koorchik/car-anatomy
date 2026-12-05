@@ -1,7 +1,9 @@
 // The lap's real gearbox (stage K7, src/drivetrain/powertrain.ts): at every speed its maxDrive is the steady force of
 // the whole core in the same gear within 1 % (gearbox plan, the link with the lap). The core is held with its wheels
 // turning at the road speed and the engine at full load until the halfshafts settle; their mean torque over the wheel
-// radius is the force the drivetrain gives that gear, before the tyre.
+// radius is the force the drivetrain gives that gear, before the tyre. With the wheels held no tyre damps the
+// driveline's shuffle, and on the M3 E46 it swings by hundreds of rpm without dying out, so the mean is taken over
+// 2 s: over 0.5 s the E46 read 1.5 % off, over 2 s every car is within 0.3 %.
 
 import { describe, expect, it } from 'vitest';
 import { buildCarDrive, lapCarDrive } from '../src/data/car-drive.ts';
@@ -32,7 +34,7 @@ function coreSteadyForce(cd: CarDrive, k: number, v: number): number {
   const dt = driveStep(cd);
   const omega = cd.radius.map((r) => v / r);
   const settle = 1.5;
-  const measure = 0.5;
+  const measure = 2;
   let sum = 0;
   let n = 0;
   for (let t = 0; t < settle + measure; t += dt) {

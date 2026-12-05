@@ -87,10 +87,10 @@ export interface PanelSizes {
   /** Height of the dash at the bottom, px. */
   dash: number;
   /**
-   * A card the page lays over the stage, as how far it reaches from the window's top and left edges, px: the model is
-   * framed beside it. Left out, only the top bar and the open panels are kept clear.
+   * A card the page lays over the stage, as how far it reaches from the window's top, left and right edges, px: the
+   * model is framed beside it. Left out, only the top bar and the open panels are kept clear.
    */
-  cover?: { top?: number; left?: number };
+  cover?: { top?: number; left?: number; right?: number };
   /** Name of the button that opens the right panel on a phone. */
   rightLabel: string;
 }
@@ -218,6 +218,11 @@ export interface AudioHost {
    * The next change of section gives the sound back, with the engine off: it never starts by itself.
    */
   suspend(): void;
+  /**
+   * Gives the sound back to a section that suspended it and now has an engine to hear (the car's lift after its
+   * overview), with the engine off. Nothing when the sound is not suspended.
+   */
+  resume(): void;
 }
 
 /** Work done in pieces inside the frame's budget: laps, oil runs, road segments, sensitivity passes. */

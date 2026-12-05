@@ -25,7 +25,7 @@ export type DesignLayout = Extract<
 
 export const FRONT_LAYOUTS = ['macpherson', 'double-wishbone', 'multilink', 'pushrod', 'live-axle'] as const satisfies readonly DesignLayout[];
 export const REAR_LAYOUTS = [
-  'double-wishbone', 'multilink', 'pushrod', 'trailing-arm', 'semi-trailing', 'swing-axle', 'twist-beam', 'live-axle', 'de-dion',
+  'macpherson', 'double-wishbone', 'multilink', 'pushrod', 'trailing-arm', 'semi-trailing', 'swing-axle', 'twist-beam', 'live-axle', 'de-dion',
 ] as const satisfies readonly DesignLayout[];
 
 export type Drive = 'fwd' | 'rwd' | 'awd';

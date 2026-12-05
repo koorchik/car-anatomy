@@ -54,7 +54,9 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Поперечний двигун: у повороті олива тече вздовж колінвала, а на гальмуванні поперек піддона.': 'A transverse engine: in a corner the oil runs along the crank, under braking across the pan.',
   'Інтегрований сухий картер 9A1: олива в самому двигуні, але ступені відкачування забирають її з головок.': 'The 9A1’s integrated dry sump: the oil stays in the engine, but scavenge stages pull it out of the heads.',
   'Сухий картер з окремим баком. Двигун стоїть шківом назад, тож гальмування жене оливу до маховика.': 'A dry sump with a separate tank. The engine sits pulley rearward, so braking drives the oil toward the flywheel.',
+  'Інтегрований сухий картер, як у Cayman, але двигун стоїть за задньою віссю шківом назад, тож гальмування жене оливу до маховика.': 'An integrated dry sump, as in the Cayman, but the engine sits behind the rear axle pulley rearward, so braking drives the oil toward the flywheel.',
   'Шестиступінчастий сухий картер з окремим відкачуванням кожного відсіку колінвала.': 'A six-stage dry sump that scavenges every crank bay separately.',
+  'Інтегрований сухий картер, як у Cayman S, але на 4,0-літровому двигуні, що крутиться до 8000 об/хв, і на ширших шинах.': 'An integrated dry sump, as in the Cayman S, but on a 4.0-liter engine that revs to 8,000 rpm, and on wider tires.',
   // Parts of the page's 3D (src/scene/lubrication/parts.ts)
   'Олива в піддоні': 'Oil in the pan',
   'На гальмуванні й у поворотах олива відкочується до стінки піддона, а її поверхня нахиляється і хлюпає. Якщо вона відійде від сітки забірника, насос засмокче повітря.':
@@ -124,8 +126,8 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Глибока частина піддона стоїть там, де дозволяє кузов. Задній колодязь першим відкривається на гальмуванні, передній на розгоні. Перемикач «Колодязь піддона» показує, як це змінює провали на тому самому колі.':
     'The deep part of the pan sits where the body allows. A rear well is the first to uncover under braking, a front one under acceleration. The «Pan well» switch shows how that changes the dips on the same lap.',
   'Що це за модель': 'What kind of model this is',
-  'Автомобіль тут точкова маса на колі з постійних дуг і прямих, а шини мають однакове зчеплення в усі боки. Форма піддона схематична, а сталі перегородок, відкачування й зносу оцінено з порядку величини і налаштовано лише глобально. Тому модель показує механізм і порядок систем, а не точні секунди для конкретного авто. Знос показано смугою: скільки кіл приблизно витримають вкладиші.':
-    'The car here is a point mass on a circuit of constant arcs and straights, and the tyres grip the same in every direction. The pan’s shape is schematic, and the constants of the baffles, scavenging and wear are estimated from orders of magnitude and tuned only globally. So the model shows the mechanism and the order of the systems, not exact seconds for a given car. Wear is shown as a band: roughly how many laps the bearings will last.',
+  'Коло тут канонічне для всього сайту: у поворотах, на розгоні й гальмуванні вага переходить між колесами, а шина Magic Formula дає тим менше зчеплення на кілограм навантаження, чим сильніше її притиснуто. Траса складена з постійних дуг і прямих, перемикання миттєві, а двигун, якого немає серед авто сторінки (з каталогу чи конструктора), їде в умовному авто без перенесення ваги. Форма піддона схематична, а сталі перегородок, відкачування й зносу оцінено з порядку величини і налаштовано лише глобально. Тому модель показує механізм і порядок систем, а не точні секунди для конкретного авто. Знос показано смугою: скільки кіл приблизно витримають вкладиші.':
+    'The lap here is the site’s canonical one: in corners, under acceleration and under braking weight moves between the wheels, and a Magic Formula tire grips less per kilogram of load the harder it is pressed down. The circuit is made of constant arcs and straights, shifts are instant, and an engine that is not among the page’s cars (from the catalog or the designer) laps in a generic car without load transfer. The pan’s shape is schematic, and the constants of the baffles, scavenging and wear are estimated from orders of magnitude and tuned only globally. So the model shows the mechanism and the order of the systems, not exact seconds for a given car. Wear is shown as a band: roughly how many laps the bearings will last.',
   // Instruments (src/ui/sump/gauges.ts)
   'Манометр тиску оливи': 'Oil pressure gauge',
   'Діаграма перевантажень: гальмування й розгін угору-вниз, повороти вліво-вправо': 'g-g diagram: braking and acceleration up and down, corners left and right',
@@ -203,7 +205,10 @@ export const LUBRICATION_EN: Record<string, string> = {
   'короткі провали до {s} с': 'short dips up to {s} s',
   'голодування: вкладиші витримають {band}': 'starving: the bearings last {band}',
   // The lap's gearbox under the car (src/ui/sump/sump-page.ts, stage K7)
-  'Модель кола: точкова маса з опором руху цього авто, перемикання без втрати часу.': 'Lap model: a point mass with this car’s road load; shifts take no time.',
+  'Модель кола: точкова маса з перенесенням ваги, шиною Magic Formula й опором руху цього авто, перемикання без втрати часу.': 'Lap model: a point mass with load transfer, a Magic Formula tire and this car’s road load; shifts take no time.',
+  'Модель кола: точкова маса без перенесення ваги, бо в умовного авто немає центру мас і колії, перемикання без втрати часу.': 'Lap model: a point mass without load transfer, since the generic car has no center of mass or track width; shifts take no time.',
+  'Що тут із підвіскою': 'What the suspension does here',
+  'Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах': 'The same place of the lap in the suspensions’ “Lap” scene, on the same tires',
   'Максимальна швидкість {kmh} км/год ({gear}-а передача).': 'Top speed {kmh} km/h (gear {gear}).',
   'На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, яке їздить у розділі «Коробки передач».':
     'The lap uses a stand-in {gears}-speed transmission with an efficiency of {eff}. It takes a real transmission only for a car that drives in the Transmissions section.',

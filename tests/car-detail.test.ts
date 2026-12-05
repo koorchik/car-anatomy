@@ -14,9 +14,12 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 
 const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { bigBody, drawn, focusOnly, LEFT_OUT_LAYER } = await import('../src/scene/car/detail.ts');
+const { LiftRig } = await import('../src/scene/car/lift-model.ts');
 
 /** The plan's budget for the overview of a car in the X-ray: a desktop with shadows, a phone without. */
 const BUDGET = { meshes: 450, callsWithShadows: 600, phoneCalls: 250 };
+/** Calls the renderer makes beyond frameCount's on a phone, measured in the browser (see frameCount). */
+const RENDERER_SLACK = 6;
 
 const keyOf = (o: THREE.Object3D): string | undefined => (o.userData.part as string | undefined) ?? (o.userData.partOf as string[] | undefined)?.[0];
 
@@ -28,16 +31,27 @@ const meshesUnder = (root: THREE.Object3D): THREE.Mesh[] => {
   return out;
 };
 
-/** What a frame draws: the meshes the camera sees and those of them that cast a shadow. */
-function frameCount(root: THREE.Object3D): { meshes: number; casters: number } {
+/**
+ * What a frame draws: the meshes the camera sees and those of them that cast a shadow, and the draw calls they take
+ * without shadows. three.js draws a transparent double-sided material in two passes (its back faces, then its front),
+ * and lines take a call each, so the calls a phone makes are more than the meshes. The renderer still counted a few
+ * more than this (stage C1d, 390 px wide: 245 calls on the 911 in the X-ray where this gives 240, 213 on the Civic
+ * where it gives 210), so the phone's check keeps RENDERER_SLACK in hand.
+ */
+function frameCount(root: THREE.Object3D): { meshes: number; casters: number; calls: number } {
   let meshes = 0;
   let casters = 0;
-  for (const mesh of meshesUnder(root)) {
-    if (!drawn(mesh)) continue;
+  let calls = 0;
+  root.traverse((o) => {
+    if (!drawn(o)) return;
+    if ((o as THREE.Line).isLine) calls++;
+    if (!(o as THREE.Mesh).isMesh) return;
+    const mesh = o as THREE.Mesh;
     meshes++;
     if (mesh.castShadow) casters++;
-  }
-  return { meshes, casters };
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) calls += m.transparent && m.side === THREE.DoubleSide && !m.forceSinglePass ? 2 : 1;
+  });
+  return { meshes, casters, calls };
 }
 
 describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
@@ -102,12 +116,27 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
   it('stays within the draw calls of the plan in the overview, in every view', () => {
     for (const view of ['xray', 'solid'] as const) {
       car.setView(view);
-      const { meshes, casters } = frameCount(car.group);
+      const { meshes, casters, calls } = frameCount(car.group);
       expect(meshes, view).toBeLessThanOrEqual(BUDGET.meshes);
       // The floor and the shadow pass on a desktop; a phone draws no shadow.
-      expect(meshes + casters + 1, view).toBeLessThanOrEqual(BUDGET.callsWithShadows);
-      expect(meshes, view).toBeLessThanOrEqual(BUDGET.phoneCalls);
+      expect(calls + casters + 1, view).toBeLessThanOrEqual(BUDGET.callsWithShadows);
+      expect(calls + 1 + RENDERER_SLACK, view).toBeLessThanOrEqual(BUDGET.phoneCalls);
     }
     car.setView('xray');
+  });
+
+  it('stays within them on the lift too, with the power\'s way glowing (stage C2)', () => {
+    // The lift's five meshes and the glow's second draws come on top of the overview's car.
+    const rig = new LiftRig(car.car);
+    expect(rig.meshCount).toBe(5);
+    car.setView('xray');
+    car.glowPower(true);
+    const desk = frameCount(car.group);
+    expect(desk.meshes + rig.meshCount).toBeLessThanOrEqual(BUDGET.meshes);
+    expect(desk.meshes + rig.meshCount + desk.casters + 1).toBeLessThanOrEqual(BUDGET.callsWithShadows);
+    car.glowPower(true, true);
+    expect(frameCount(car.group).meshes + rig.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
+    car.glowPower(false);
+    rig.dispose();
   });
 });

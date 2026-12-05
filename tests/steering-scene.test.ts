@@ -245,7 +245,10 @@ describe('which cars the scene shows', () => {
 describe('the knuckles of the MacPherson page', () => {
   it('compare by number: the plain strut 60–80 mm, the RevoKnuckle 20–30 mm, the dual axis between, the tug with them', () => {
     const mac = page('macpherson');
-    for (const car of [null, ...mac.cars]) {
+    // The tug is the drive's: only a car whose struts drive the front wheels has the comparison (the 718 GT4's do not).
+    const frontDriven = [null, ...mac.cars].filter((car) => steeringCar(mac, car)!.design.drive !== 'rwd');
+    expect(frontDriven.length).toBeGreaterThan(1);
+    for (const car of frontDriven) {
       const rows = knuckleRows(steeringCar(mac, car)!.design)!;
       const by = Object.fromEntries(rows.map((r) => [r.kind, r]));
       expect(by.plain!.kingpinOffsetM).toBeGreaterThan(0.06);
@@ -263,5 +266,8 @@ describe('the knuckles of the MacPherson page', () => {
   it('has no comparison where the front is not a driven strut', () => {
     expect(knuckleRows(editChassis(DEFAULT_CHASSIS, { layoutF: 'double-wishbone' }))).toBeNull();
     expect(knuckleRows(editChassis(DEFAULT_CHASSIS, { drive: 'rwd' }))).toBeNull();
+    // The mid-engined 718 GT4 stands on struts, but drives its rear wheels.
+    const mac = page('macpherson');
+    expect(knuckleRows(steeringCar(mac, pageCar(mac, 'porsche-718-cayman-gt4')!)!.design)).toBeNull();
   });
 });
