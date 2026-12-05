@@ -28,6 +28,11 @@ export interface VehicleBody {
   inertia: { ixx: number; iyy: number; izz: number; source: 'nhtsa' | 'maker' | 'estimate' } | null;
   /** Seat point for the comfort measure, front-axle frame. Null: from the wheelbase. */
   seat: Vec3 | null;
+  /**
+   * The car NHTSA weighed for the split, the centre of mass and the inertias, as its maker names it, when that is not
+   * this car but another of its body (the M3 E30's figures are a 325i's); the article and the body's card say so.
+   */
+  measuredOn?: string;
 }
 
 /** For the body shell, the overview and the engine-bay check (stage A1c). Profile points are in the front-axle frame. */

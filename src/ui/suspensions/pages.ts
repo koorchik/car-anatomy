@@ -5,6 +5,7 @@ import { t } from '../../i18n/t.ts';
 import { pageCar, SUSPENSION_PAGES, suspensionPage } from '../../data/suspensions.ts';
 import { carName, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import type { SuspensionPageId } from '../../data/suspension-links.ts';
+import { sourceLinks } from '../source-links.ts';
 
 export interface PageChoice {
   page: SuspensionPage;
@@ -100,11 +101,6 @@ const unverifiedName = (key: string): string =>
     solidLinksR: t('тяги, що тримають задній міст уздовж'),
   })[key] ?? key;
 
-const source = (href: string): string => {
-  const host = href.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]!;
-  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(host)}</a>`;
-};
-
 /** The block about the car, before the article about the layout. */
 export function carBlockHtml(car: PageCar): string {
   const engine = car.link.engine;
@@ -114,7 +110,7 @@ export function carBlockHtml(car: PageCar): string {
       ${engine ? `<p><a class="sibling" href="#/engines/${engine}">${t('Двигун цього авто')}</a></p>` : ''}
       <p class="susp-note">${t('Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори й стабілізатори теж типові.')}</p>
       ${car.unverified.length ? `<p class="susp-note">${t('Не звірено: {list}.', { list: car.unverified.map(unverifiedName).join(', ') })}</p>` : ''}
-      <p class="susp-note">${t('Джерела: {list}.', { list: car.sources.map(source).join(', ') })}</p>
+      <p class="susp-note">${t('Джерела: {list}.', { list: sourceLinks(car.sources) })}</p>
     </section>
     <h2 class="susp-general">${t('Про цю компоновку загалом')}</h2>`;
 }

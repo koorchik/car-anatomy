@@ -4,8 +4,11 @@
 // whether the mass includes a driver, so the basis stays unverified); no limiter holds it, the German makers' 250 km/h
 // agreement being above it. Wikipedia gives the wheelbase, 225/45 R16 tyres (the build order's table names
 // 205/55 R15 as the other size, by year) and Cd 0.33.
-// The tracks are recalled; they wait for BMW's brochure or a workshop manual (build order, A1). The weight split is
-// NHTSA's measurement of a 1986 325i (docs/suspension-research/), a different engine in the same body.
+// The tracks (1412 / 1424 mm) are auto motor und sport's data sheet of its test car (secondary; stage C8a), which also
+// gives the struts and semi-trailing arms of src/data/chassis/bmw-m3-e30.ts. The weight split, the height of the centre
+// of mass and the inertias are NHTSA's measurement of a 1986 325i (Heydinger et al. 1999, docs/suspension-research/
+// real_car_data.md: 1252 kg on the test, pitch 2011, roll 381 and yaw 2027 kg·m²), a different engine in the same
+// body, so all three stay unverified for the M3 (stage C8a marks them so in the article and the body's card).
 // No EPA row, and the top speed is checked and unlimited, so the drag is solved from it: since stage K2b on the
 // gearbox model, whose force at the wheels in the best gear meets the road load at 235 km/h. The frontal area is an
 // estimate, areaShare (0.8585, the 911 Carrera 992.2's published area over its width and height) times Wikipedia's
@@ -21,12 +24,21 @@ export const CAR: CarRecord = {
   years: '1986-1989',
   engine: 'i4/bmw-m3-e30-s14',
   gearbox: 'manual-rwd',
-  suspension: null,
+  suspension: { front: 'macpherson', rear: 'semi-trailing' },
   mount: { axis: 'longitudinal', front: 'forward', position: 'front' },
   massKg: 1200,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.533, cgHeightM: null, wheelbaseM: 2.562, trackFrontM: 1.412, trackRearM: 1.424, inertia: null, seat: null },
+  body: {
+    frontShare: 0.533,
+    cgHeightM: 0.533,
+    wheelbaseM: 2.562,
+    trackFrontM: 1.412,
+    trackRearM: 1.424,
+    inertia: { ixx: 381, iyy: 2011, izz: 2027, source: 'nhtsa' },
+    seat: null,
+    measuredOn: 'BMW 325i (E30), 1986',
+  },
   tyre: { size: '225/45 R16', id: 'classic' },
   roadLoad: null,
   aero: { cd: 0.33, areaM2: 1.98 },
@@ -45,7 +57,7 @@ export const CAR: CarRecord = {
     crankFront: [0.17, 0, 0.38],
     bay: { min: [-0.55, -0.5, 0.15], max: [0.55, 0.5, 0.725] },
     exhaustExit: { at: [-3.5, -0.4, 0.25], side: 'right' },
-    fuelTank: [-2.05, 0, 0.35],
+    fuelTank: [-2.05, 0, 0.4],
     radiator: { at: [0.62, 0, 0.45], side: 'centre' },
     intercooler: null,
   },
@@ -55,13 +67,13 @@ export const CAR: CarRecord = {
     'https://en.wikipedia.org/wiki/BMW_M3',
     'https://www.lfs.net/attachment/44487',
     'https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-239-1.bmw-m3-e30.html',
+    'https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/',
   ],
   unverified: [
     'massBasis',
     'body.frontShare',
     'body.cgHeightM',
-    'body.trackFrontM',
-    'body.trackRearM',
+    'body.inertia',
     'tyre.size',
     'aero.cd',
     'aero.areaM2',

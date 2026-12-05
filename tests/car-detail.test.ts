@@ -71,7 +71,11 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
   it('brings a model whole while a system with parts in it is in focus, and leaves it out again after', () => {
     const cases: Array<[CarSystem, THREE.Object3D[], THREE.Object3D[]]> = [
       ['gearbox', [car.gearboxModel.group], [car.chassisModel.front.group, car.engineModel.group]],
-      ['halfshafts', [car.gearboxModel.group], [car.engineModel.group]],
+      // A transaxle's halfshafts start in the gearbox; behind a propshaft (the E30) they and the shaft are the axle's and
+      // the rear corners'.
+      car.axleModel
+        ? ['halfshafts', [car.chassisModel.rear.group], [car.engineModel.group, car.gearboxModel.group]]
+        : ['halfshafts', [car.gearboxModel.group], [car.engineModel.group]],
       ['front-suspension', [car.chassisModel.front.group], [car.chassisModel.rear.group, car.gearboxModel.group]],
       ['wheels', [car.chassisModel.front.group, car.chassisModel.rear.group], [car.gearboxModel.group, car.engineModel.group]],
       ['engine', [car.engineModel.group], [car.gearboxModel.group, car.chassisModel.rear.group]],
@@ -139,6 +143,15 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     car.glowPower(false);
     car.glowPower(true, true, BUDGET.phoneCalls - 17 - car.drawnMeshes() - rig.meshCount);
     expect(frameCount(car.group).meshes + rig.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
+    // A separate rear axle has no meshPower: on a phone its crown wheel and pinion glow by the overlay, with the
+    // propshaft, as the lift's caption says.
+    if (car.axleModel) {
+      const glowing = new Set<string>();
+      car.axleModel.group.traverse((o) => {
+        if (o.userData.noFit && o.parent) glowing.add(keyOf(o.parent) ?? '');
+      });
+      for (const key of ['gbx-axle-crown', 'gbx-axle-pinion', 'gbx-axle-prop-front', 'gbx-axle-prop-rear']) expect(glowing, key).toContain(key);
+    }
     car.glowPower(false);
     rig.dispose();
     // The drive's road adds its three meshes to the overview's car and nothing else.

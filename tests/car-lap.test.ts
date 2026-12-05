@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { IMPOSSIBLE_EXCESS, replayAt, replayLap, newReplayState } from '../src/suspension/lap-replay.ts';
-import { hasCarLap } from '../src/ui/car/lap-cars.ts';
+import { hasCarLap, NOT_ON_OIL_PAGE } from '../src/ui/car/lap-cars.ts';
 import { carLapChassis, carLapData } from '../src/ui/car/lap-job.ts';
 import { MOMENT_KINDS } from '../src/ui/car/lap-moments.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
@@ -14,8 +14,11 @@ import { TYRES } from '../src/vehicle/vehicle.ts';
 const CARS = OVERVIEW_CARS.filter((id) => hasCarLap(id));
 
 describe('the car lap', () => {
-  it('plays every car of the overview, each a car of the oil page', () => {
-    expect(CARS).toEqual(OVERVIEW_CARS);
+  it('plays every car of the overview that is a car of the oil page', () => {
+    // The M3 E30 (stage C8a) waits for its oil-page entry: its plain wet pan does not yet hold on the page's street tyres.
+    expect(CARS).toEqual(OVERVIEW_CARS.filter((id) => id !== 'bmw-m3-e30'));
+    expect(hasCarLap('bmw-m3-e30')).toBe(false);
+    for (const id of OVERVIEW_CARS) expect(NOT_ON_OIL_PAGE.includes(id), id).toBe(!SUMP_CARS.some((c) => c.car === id));
     for (const id of CARS) expect(SUMP_CARS.some((c) => c.car === id), id).toBe(true);
     expect(hasCarLap('chevrolet-camaro-ss-gen6')).toBe(false);
     expect(hasCarLap(undefined)).toBe(false);

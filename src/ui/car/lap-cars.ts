@@ -1,5 +1,8 @@
-// Which cars the car lap plays (stage C3b) and the way to it from another page: a car of the overview whose chassis the
-// suspension catalogue builds (every car of the overview laps on the oil page, tests/car-lap.test.ts). The lap runs on the car's own tyres, so a link from a page
+// Which cars the car lap plays (stage C3b) and the way to it from another page: a car of the overview that is also a car
+// of the oil page (the lap and its oil run are that page's) and whose chassis the suspension catalogue builds
+// (tests/car-lap.test.ts). The M3 E30 (stage C8a) is not on the oil page yet, so its overview has no lap. The oil
+// page's cars are not imported here: their notes are translated as the module loads, in the oil page's own chunk, so
+// the cars that wait are named instead and the test holds the list to the oil page's. The lap runs on the car's own tyres, so a link from a page
 // on other tyres lands on the same place of the track (ls=), not the same time. No DOM: the routes test builds the links.
 
 import { chassisCarById } from '../../data/chassis.ts';
@@ -10,9 +13,12 @@ import { OVERVIEW_CARS } from './overview-cars.ts';
 /** The car lap's camera: behind the car and above it, a little to its left (scene: x the car's left, y up, z forward). */
 export const LAP_HOME: readonly [number, number, number] = [0.35, 0.38, -1];
 
+/** Overview cars that are not cars of the oil page yet, so the car lap cannot play them. */
+export const NOT_ON_OIL_PAGE: readonly string[] = ['bmw-m3-e30'];
+
 /** Whether the car lap plays car `carId`. */
 export const hasCarLap = (carId: string | undefined): boolean =>
-  !!carId && OVERVIEW_CARS.includes(carId) && !!chassisCarById(carId);
+  !!carId && OVERVIEW_CARS.includes(carId) && !NOT_ON_OIL_PAGE.includes(carId) && !!chassisCarById(carId);
 
 /** The car lap of `carId` at `s` metres from the start, or null when the car lap does not play that car. */
 export function carLapTarget(carId: string | undefined, s?: number): RouteTarget | null {

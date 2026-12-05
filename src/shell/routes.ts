@@ -34,8 +34,33 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'car', page: 'overview', prefix: ['car'] },
 ];
 
-/** What the empty address opens: the engines, until the overview of a car takes the root of the site. */
-export const HOME: { readonly section: SectionId; readonly page: string } = { section: 'engines', page: 'catalogue' };
+/** A page the empty address may open. */
+export interface Home {
+  readonly section: SectionId;
+  readonly page: string;
+}
+
+const ENGINES_HOME: Home = { section: 'engines', page: 'catalogue' };
+const CAR_HOME: Home = { section: 'car', page: 'overview' };
+
+/**
+ * Whether the empty address opens the overview of a car instead of the engines (stage C7 of the whole-car plan). The
+ * switch waits for the owner's decision; until then `?home=car` in the real query, before `#`, shows the site with the
+ * overview at its root, and `?home=engines` shows the old root once the switch has flipped. The query stays on every
+ * link of the site, as the language's does, so the whole visit keeps the root it asked for.
+ */
+export const OVERVIEW_IS_HOME = false;
+
+/** What the empty address opens on a page whose real query is `search`: the flag above unless the query asks. */
+export function homeFor(search: string, overviewIsHome: boolean = OVERVIEW_IS_HOME): Home {
+  const asked = new URLSearchParams(search).get('home');
+  if (asked === 'car') return CAR_HOME;
+  if (asked === 'engines') return ENGINES_HOME;
+  return overviewIsHome ? CAR_HOME : ENGINES_HOME;
+}
+
+/** What the empty address opens on this page. Without a browser (tests, scripts) the flag alone decides. */
+export const HOME: Home = homeFor(globalThis.location?.search ?? '');
 
 /** Words a section's own addresses use, so no id in its paths may be one of them. */
 export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
@@ -98,8 +123,11 @@ function parseQuery(text: string): Record<string, string> {
   return query;
 }
 
-/** Reads `location.hash`, with or without its `#`. An address nobody knows gives section 'not-found'. */
-export function parseRoute(hash: string): Route {
+/**
+ * Reads `location.hash`, with or without its `#`. An address nobody knows gives section 'not-found'. `home` is what the
+ * empty address opens; tests pass the other one.
+ */
+export function parseRoute(hash: string, home: Home = HOME): Route {
   const text = hash.startsWith('#') ? hash.slice(1) : hash;
   const at = text.indexOf('?');
   const words = (at < 0 ? text : text.slice(0, at))
@@ -107,7 +135,7 @@ export function parseRoute(hash: string): Route {
     .filter((word) => word !== '')
     .map(decodeWord);
   const query = parseQuery(at < 0 ? '' : text.slice(at + 1));
-  if (!words.length) return { section: HOME.section, page: HOME.page, path: [], query };
+  if (!words.length) return { section: home.section, page: home.page, path: [], query };
   for (const pattern of PATTERNS) {
     if (pattern.prefix.every((word, i) => words[i] === word)) return { section: pattern.section, page: pattern.page, path: words.slice(pattern.prefix.length), query };
   }

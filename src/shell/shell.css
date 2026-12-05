@@ -277,6 +277,18 @@
   margin: 0;
 }
 
+.sheet-home {
+  display: block;
+  /* A finger's height to tap, as the sheet's other links have. */
+  padding: 10px 0;
+  margin: -10px 0 0;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--bone-dim);
+  text-decoration: none;
+}
+
 .sheet-back {
   display: inline-block;
   margin: 4px 0 14px;

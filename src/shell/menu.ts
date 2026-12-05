@@ -68,6 +68,8 @@ export class ShellMenu {
     if (back !== null) el.back.href = back;
     else if (on) el.back.href = on.href;
     el.sheetBody.innerHTML = [
+      // The site's name leads home, as in the top bar, which has no room for it on a narrow phone.
+      `<a class="sheet-home" href="#/">${t('Анатомія авто')}</a>`,
       back !== null
         ? `<a class="sheet-back" href="${esc(back)}">${t('← До авто')}</a>`
         : on

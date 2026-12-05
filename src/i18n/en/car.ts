@@ -210,8 +210,10 @@ export const CAR_EN: Record<string, string> = {
   'там, куди його ставить синтез': 'where the synthesis puts it',
   'на своєму місці під задньою частиною': 'in its place under the rear',
   'Як вихлоп формує звук, пояснює стаття двигуна.': 'The engine’s article explains how the exhaust shapes the sound.',
-  'Олива стікає в піддон під колінвалом, а насос бере її звідти через заборник. У довгому повороті чи на гальмуванні олива хлюпає до стінки піддона, і заборник може хапнути повітря: що з цього виходить на треку, показує сторінка оливи.': 'Oil drains into the pan under the crankshaft, and the pump draws it from there through the pickup. In a long corner or under braking the oil sloshes to the wall of the pan, and the pickup can suck in air: what that leads to on track is shown on the oil page.',
-  'Олива збирається в картері, а насос бере її звідти. Що з нею відбувається в поворотах на треку, показує сторінка оливи.': 'Oil collects in the sump, and the pump draws it from there. What happens to it in corners on track is shown on the oil page.',
+  'Олива стікає в піддон під колінвалом, а насос бере її звідти через забірник. У довгому повороті чи на гальмуванні олива хлюпає до стінки піддона, і забірник може хапнути повітря: що з цього виходить на треку, показує сторінка оливи.': 'Oil drains into the pan under the crankshaft, and the pump draws it from there through the pickup. In a long corner or under braking the oil sloshes to the wall of the pan, and the pickup can suck in air: what that leads to on track is shown on the oil page.',
+  'Олива стікає в піддон, а забірник стоїть у коробці з дверцятами, що відкриваються лише всередину, тож у повороті олива лишається біля нього. Як довго коробка тримає, показує сторінка оливи.': 'Oil drains into the pan, and the pickup sits in a box with trap doors that open only inward, so in a corner the oil stays by it. How long the box holds is shown on the oil page.',
+  'Олива лишається в самому двигуні, але окремі ступені насоса відкачують її з головок і картера до камери, де з неї виходить повітря, і насос тиску бере її звідти. Що з нею відбувається в поворотах на треку, показує сторінка оливи.': 'The oil stays in the engine itself, but separate pump stages scavenge it from the heads and the crankcase into a chamber where the air leaves it, and the pressure pump draws it from there. What happens to it in corners on track is shown on the oil page.',
+  'Ступені відкачування одразу забирають оливу з мілкого піддона в окремий бак, а насос тиску бере її з дна бака, тож нахил йому не страшний. Що з нею відбувається в поворотах на треку, показує сторінка оливи.': 'Scavenge stages pull the oil straight out of the shallow pan into a separate tank, and the pressure pump draws it from the bottom of the tank, so tilt does not trouble it. What happens to it in corners on track is shown on the oil page.',
   'Олива': 'Oil',
   'Олива з фільтром': 'Oil with filter',
   'повітряне': 'air',
@@ -382,4 +384,41 @@ export const CAR_EN: Record<string, string> = {
     'Gas (space), brake (B), clutch (C), gears (1–{n}). 0–100 counts from a standstill, 100–0 with the brake on from 100 km/h to a stop.',
   'Авто стоїть на прямій. Увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
     'The car stands on the straight. Select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
+  // Stage C8a: the M3 E30, its propshaft, rear axle and semi-trailing arms.
+  'Кардан і піввісі': 'Driveshaft and halfshafts',
+  'кардан із проміжною опорою': 'driveshaft with a center support bearing',
+  'Кардан несе обертання від коробки до заднього моста. Спереду гумова еластична муфта гасить ривки, посередині вал тримає проміжна опора, а два карданні шарніри дають йому згинатися. Карданний шарнір крутить вал нерівномірно, але два однакові кути з вилками в одній площині цю нерівномірність гасять. Від диференціала до задніх коліс ідуть піввісі з шарнірами рівних кутових швидкостей.':
+    'The driveshaft carries the turning from the gearbox to the rear axle. At the front a rubber flex disc softens the jolts, in the middle a center support bearing holds the shaft, and two U-joints let it bend. A U-joint turns its shaft unevenly, but two equal angles with the yokes in one plane cancel that out. From the differential to the rear wheels run halfshafts with constant-velocity joints.',
+  'Кардан, від фланця коробки до фланця головної передачі': 'Driveshaft, gearbox flange to final drive flange',
+  'Кут кожного карданного шарніра': 'Angle of each U-joint',
+  'Будову кардана взято з каталогу запчастин BMW, а де стоять опора, шарніри й фланці, оцінено за тим, де стоять двигун, коробка й задній міст.':
+    'The driveshaft’s make-up comes from BMW’s parts catalog; where its support bearing, joints and flanges sit is estimated from where the engine, the gearbox and the rear axle stand.',
+  'Зчеплення сидить на маховику, за ним коробка з проміжним валом. Головної передачі в ній немає: з фланця на її хвості обертання йде карданом до заднього моста.':
+    'The clutch sits on the flywheel, and behind it a gearbox with a countershaft. It has no final drive: from the flange at its tail the driveshaft carries the turning to the rear axle.',
+  'Головна передача стоїть в окремому картері заднього моста: ведуча шестерня на фланці кардана крутить велике ведене колесо й ще раз зменшує оберти. Диференціал у веденому колесі дає колесам крутитися з різною швидкістю в повороті, а дисковий самоблок тертям пакетів дисків подає більше моменту колесу, що тримає дорогу краще.':
+    'The final drive sits in a separate rear axle housing: the pinion on the driveshaft’s flange turns the large final drive gear and cuts the speed once more. The differential in that gear lets the wheels turn at different speeds in a turn, and the plate limited-slip differential, by the friction of its plate packs, sends more torque to the wheel that grips better.',
+  'Зубці головної передачі': 'Final drive teeth',
+  '{crown} : {pinion}': '{crown}:{pinion}',
+  'Блокування під тягою': 'Locking under power',
+  '{pct} %': '{pct}%',
+  'Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.':
+    'The maker publishes neither the locking under engine braking nor the preload of the limited-slip differential.',
+  'косі важелі': 'semi-trailing arms',
+  'Кожне колесо тримає один важіль, що хитається на осі, повернутій під кутом до поперечної осі авто. Схема компактна й лишає місце для заднього сидіння й багажника, але на ході колесо трохи змінює розвал і сходження, тож у різкому повороті воно саме підрулює. Піввісь іде від диференціала до колеса поруч із важелем.':
+    'Each wheel is held by one arm that swings on an axis turned at an angle to the car’s transverse axis. The layout is compact and leaves room for the rear seat and the trunk, but over its travel the wheel changes its camber and toe a little, so in a sharp turn it steers itself. The halfshaft runs from the differential to the wheel beside the arm.',
+  'Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці косих важелів.':
+    'The maker does not publish the arms’ mounting points: the geometry here is typical, as on the semi-trailing arm page.',
+  'Висота центра мас': 'Center of mass height',
+  'Моменти інерції: крен, тангаж, рискання': 'Moments of inertia: roll, pitch, yaw',
+  '{ixx}, {iyy}, {izz} кг·м²': '{ixx}, {iyy}, {izz} kg·m²',
+  'Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.':
+    'NHTSA measured the weight split, the center of mass height and the moments of inertia on another car with the same body, the {car}, so for this car they are approximate.',
+  'моменти інерції': 'moments of inertia',
+  'Задній міст і кардан': 'Rear axle and driveshaft',
+  'Сторінка диференціала з заднім мостом цього авто.': 'The differential page with this car’s rear axle.',
+  'розмір шин': 'tire size',
+  'коефіцієнт аеродинамічного опору': 'drag coefficient',
+  'площа лобової проєкції': 'frontal area',
+  'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, кардан, головна передача, диференціал, піввісі, колеса.':
+    'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
 };
