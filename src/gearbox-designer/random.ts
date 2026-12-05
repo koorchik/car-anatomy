@@ -22,7 +22,8 @@ export function randomGearboxDesign(bodies: readonly GearboxDesign[], random: ()
   if (!bodies.length) throw new Error('a random gearbox needs a body to ride on');
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
   const between = (a: number, b: number): number => a + (b - a) * random();
-  const round = (v: number, step: number): number => Math.round(v / step) * step;
+  // To the step, without the float's tail (0.35000000000000003), which the link and the fields would carry.
+  const round = (v: number, step: number): number => Number((Math.round(v / step) * step).toFixed(6));
   const body = pick(bodies);
   const type = pick(TYPES);
   const start = withGearboxType({ ...body, factory: null }, type);

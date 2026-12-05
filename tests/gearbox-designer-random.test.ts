@@ -50,6 +50,12 @@ describe('a random gearbox', () => {
     }
   });
 
+  it('has numbers as a visitor would type them, without a float\'s tail', () => {
+    // The box's own numbers, which the random design picks; the car's come with its body.
+    const own = ['firstRatio', 'topRatio', 'progression', 'reverseRatio', 'finalDrive', 'module', 'lowModule', 'coneAngle', 'shiftForceN', 'clampN', 'lockDrive', 'lockCoast', 'preloadNm', 'tbr'] as const;
+    for (const d of designs) for (const key of own) expect(String(d[key]), key).toMatch(/^-?\d+(\.\d{1,4})?$/);
+  });
+
   it('gives the same design back from its link', () => {
     for (const d of designs.slice(0, 6)) expect(decodeGearboxDesign(encodeGearboxDesign(d))).toEqual(d);
   });
