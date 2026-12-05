@@ -3,11 +3,13 @@
 // walls, the pump draws oil and air through its tube, the gallery pressure follows with a lag and the bearings run
 // on their film reserve when it falls short. Two laps: the first settles the oil in circulation, the second is kept.
 // The page only plays the result back, so the 3D, the table and the tests all see the same numbers.
+// The drive (stage C6b) runs the same physics live instead: stepLive takes one 10 ms step from the accelerations the
+// car has now (live.ts feeds it), and `now` holds what that step left, with no lap recorded.
 // No DOM; LubeRunner works in slices so a page can spread it over idle time.
 
 import { starvationLoad, wearRateAt } from '../designer/wear.ts';
 import { newOilState, oilStep, type OilInput } from '../systems/oil.ts';
-import { newLapSample, sampleLap, type LapTrace } from '../vehicle/lap.ts';
+import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../vehicle/lap.ts';
 import { surfaceSlope } from '../vehicle/mount.ts';
 import { Accumulator } from './accumulator.ts';
 import { FilmReserve, pressureNeed } from './bearings.ts';
@@ -78,6 +80,33 @@ export interface LubeRun {
   summary: LubeSummary;
 }
 
+/** What one step of the oil reads of the car: the engine's speed and throttle, and the accelerations the oil feels. */
+export type OilSample = Pick<LapSample, 'rpm' | 'throttle' | 'axF' | 'ayF' | 'avF'>;
+
+/** What the last step left, recorded lap or not: the live drive reads it (stepLive). Units as in LubeRun. */
+export interface LiveOil {
+  pressure: number;
+  need: number;
+  pickupOil: number;
+  pumpSupply: number;
+  aeration: number;
+  panL: number;
+  boxL: number;
+  tankL: number;
+  levelOut: number;
+  levelBox: number;
+  slopeX: number;
+  slopeZ: number;
+  immersion: number;
+  reserve: number;
+  wearRate: number;
+}
+
+const newLiveOil = (): LiveOil => ({
+  pressure: 0, need: 0, pickupOil: 1, pumpSupply: 1, aeration: 0, panL: 0, boxL: 0, tankL: 0,
+  levelOut: 0, levelBox: 0, slopeX: 0, slopeZ: 0, immersion: 0, reserve: 0, wearRate: 0,
+});
+
 export const bandOf = (wearPerLap: number): RiskBand => {
   if (wearPerLap <= 1e-6) return 'none';
   const laps = 1 / wearPerLap;
@@ -86,8 +115,11 @@ export const bandOf = (wearPerLap: number): RiskBand => {
 
 export class LubeRunner {
   readonly setup: LubeSetup;
-  readonly trace: LapTrace;
+  /** The lap worked out ahead; null for a runner that only steps live (stepLive). */
+  readonly trace: LapTrace | null;
   readonly run: LubeRun;
+  /** What the last step left (live or ahead). */
+  readonly now: LiveOil = newLiveOil();
   private readonly accumulator: Accumulator | null;
   private readonly total: number;
   private step = 0;
@@ -122,10 +154,10 @@ export class LubeRunner {
   /** Per column of the whole pan: the bottom of the counterweights' orbit over it, Infinity where they never reach. */
   private readonly orbitFloor: Float64Array;
 
-  constructor(setup: LubeSetup, trace: LapTrace, accumulator: boolean) {
+  constructor(setup: LubeSetup, trace: LapTrace | null, accumulator: boolean) {
     this.setup = setup;
     this.trace = trace;
-    this.lapSteps = Math.ceil(trace.lapTime / DT);
+    this.lapSteps = trace ? Math.ceil(trace.lapTime / DT) : 0;
     this.total = 2 * this.lapSteps;
     this.accumulator = accumulator && setup.kind !== 'dry' ? new Accumulator() : null;
     this.headL = new Float64Array(setup.heads.length);
@@ -149,14 +181,20 @@ export class LubeRunner {
     this.run = {
       dt: DT,
       count: n,
-      lapTime: trace.lapTime,
+      lapTime: trace?.lapTime ?? 0,
       pressure: f(), need: f(), pickupOil: f(), pumpSupply: f(), aeration: f(),
       panL: f(), boxL: f(), headL: setup.heads.map(() => f()), wallsL: f(), tankL: f(), dryPanL: f(), accOilL: f(),
       levelOut: f(), levelBox: f(), slopeX: f(), slopeZ: f(), boxFlow: f(), crankCatch: f(), immersion: f(), inletBar: f(),
       reserve: f(), wearRate: f(), lifters: new Uint8Array(n), delivered: f(),
       summary: { minPressure: 0, belowNeedS: 0, starvedS: 0, wearPerLap: 0, lapsToFailure: null, band: 'none', longestDipS: 0 },
     };
-    this.start();
+    if (trace) sampleLap(trace, 0, this.sample);
+    else {
+      this.sample.rpm = setup.engine.spec.idleRpm;
+      this.sample.throttle = 0;
+      this.sample.axF = this.sample.ayF = this.sample.avF = 0;
+    }
+    this.start(this.sample);
   }
 
   get done(): boolean {
@@ -168,11 +206,23 @@ export class LubeRunner {
     return this.step / this.total;
   }
 
+  /**
+   * Settles everything for a live drive from `sample` (the engine's speed and the accelerations now), as the lap's
+   * start is settled: what stepLive goes on from.
+   */
+  startLive(sample: OilSample): void {
+    this.start(sample);
+  }
+
   /** Settles everything at the lap's start: oil in circulation for the speed there, the surface at rest under the felt gravity. */
-  private start(): void {
+  private start(smp: OilSample): void {
     const s = this.setup;
-    sampleLap(this.trace, 0, this.sample);
-    const rpm = this.sample.rpm;
+    const rpm = smp.rpm;
+    // A live drive settles again from what it has now (startLive): what the last steps left goes.
+    this.reliefShare = 0;
+    this.wallReturn = 0;
+    this.dryPanL = 0;
+    this.boxL = 0;
     this.oilIn.rpm = rpm;
     this.oilIn.supply = 1;
     oilStep(s.oil, this.oilIn, this.oilOut);
@@ -183,7 +233,7 @@ export class LubeRunner {
     this.pressure = this.oilOut.pressure;
     // Fitting an accumulator, one fills the engine with its charge on top of the usual capacity (Canton's instructions).
     if (this.accumulator) this.accumulator.oil = this.accumulatorCharge = this.accumulator.oilAt(this.pressure);
-    this.feltSlope(this.sample.axF, this.sample.ayF, this.sample.avF);
+    this.feltSlope(smp.axF, smp.ayF, smp.avF);
     this.sx.reset(this.slope.x);
     this.sz.reset(this.slope.z);
     this.tube.fill(1);
@@ -252,20 +302,29 @@ export class LubeRunner {
 
   /** Runs up to `maxSteps` steps; true once both laps are done. Slicing gives exactly the result of one go. */
   advance(maxSteps: number): boolean {
+    const trace = this.trace;
+    if (!trace) return true;
     const end = Math.min(this.total, this.step + maxSteps);
-    while (this.step < end) this.stepOnce();
+    while (this.step < end) {
+      sampleLap(trace, this.step * DT, this.sample);
+      this.stepOnce(this.sample, this.step >= this.lapSteps ? this.step - this.lapSteps : -1);
+      this.step++;
+    }
     if (this.done) this.summarise();
     return this.done;
   }
 
-  private stepOnce(): void {
+  /** One 10 ms step (DT) of the same physics from the car as it is now; `now` has the result, and no lap is recorded. */
+  stepLive(sample: OilSample): void {
+    this.stepOnce(sample, -1);
+  }
+
+  /** One step from `smp`, kept as sample `record` of the run (−1: not kept). */
+  private stepOnce(smp: OilSample, record: number): void {
     const s = this.setup;
     const shape = s.shape;
     const grid = s.grid;
     const k = s.k;
-    const time = this.step * DT;
-    const smp = this.sample;
-    sampleLap(this.trace, time, smp);
     const rpm = smp.rpm;
     const gn = Math.max(0.5 * G, G + smp.avF);
 
@@ -404,8 +463,25 @@ export class LubeRunner {
     const bad = supply < 0.85 || this.pressure < 0.5 * need ? 1 : 0;
     const atLifters = this.gallery.push(bad, q * DT);
 
-    if (this.step >= this.lapSteps) {
-      const i = this.step - this.lapSteps;
+    const now = this.now;
+    now.pressure = this.pressure;
+    now.need = need;
+    now.pickupOil = atScreen;
+    now.pumpSupply = supply;
+    now.aeration = aeration;
+    now.panL = s.kind === 'dry' ? 0 : this.panVolume();
+    now.boxL = this.boxL;
+    now.tankL = tank;
+    now.levelOut = s.kind === 'dry' ? this.hDry : this.hOut;
+    now.levelBox = s.kind === 'dry' ? this.hDry : this.hBox;
+    now.slopeX = sx;
+    now.slopeZ = sz;
+    now.immersion = immersion * 100;
+    now.reserve = this.reserve.seconds;
+    now.wearRate = wear;
+
+    if (record >= 0) {
+      const i = record;
       const r = this.run;
       r.pressure[i] = this.pressure;
       r.need[i] = need;
@@ -432,7 +508,6 @@ export class LubeRunner {
       r.lifters[i] = s.lifters && atLifters > 0.5 ? 1 : 0;
       r.delivered[i] = q;
     }
-    this.step++;
   }
 
   private summarise(): void {
