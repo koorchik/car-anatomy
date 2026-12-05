@@ -79,6 +79,9 @@ export interface TitleBlockModel {
 /** More modes than this become a list behind one button. */
 export const MAX_MODE_TABS = 6;
 
+/** How long the reason for an inactive mode tapped stays under the tabs, ms (as the speeds' reason, time.ts). */
+const MODE_WHY_MS = 6000;
+
 export const REGIONS = ['crumbs', 'title', 'sub', 'item-nav', 'variants', 'modes', 'actions'] as const;
 export type Region = (typeof REGIONS)[number];
 
@@ -166,6 +169,8 @@ export class TitleBlock {
   private readonly el: HTMLElement;
   private readonly drawn = new Map<Region, { html: string; node: Element | null }>();
   private actions: readonly PageAction[] = [];
+  /** The reason shown under the tabs for an inactive mode tapped, and the timer that takes it away. */
+  private why: { node: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
 
   constructor(el: HTMLElement) {
     this.el = el;
@@ -174,6 +179,12 @@ export class TitleBlock {
       const action = target.closest<HTMLElement>('[data-action]');
       if (action) {
         this.actions.find((a) => a.key === action.dataset.action)?.run();
+        return;
+      }
+      // An inactive mode says why under the tabs: its hint shows only under a mouse, never on a phone.
+      const off = target.closest<HTMLElement>('.mode-tabs a[aria-disabled="true"]');
+      if (off) {
+        this.explainMode(off);
         return;
       }
       const open = target.closest<HTMLButtonElement>('.mode-menu-open');
@@ -207,6 +218,8 @@ export class TitleBlock {
     this.el.hidden = model === null;
     this.actions = model?.actions ?? [];
     const rows = model ? regionsHtml({ ...model, crumbs: undefined }) : null;
+    // A reason shown for an inactive mode belongs to the tabs it was shown under: tabs written again take it away.
+    if ((this.drawn.get('modes')?.html ?? '') !== (rows?.modes ?? '')) this.explainMode(null);
     let after: Element | null = null;
     for (const region of REGIONS) {
       if (region === 'crumbs') continue;
@@ -234,6 +247,8 @@ export class TitleBlock {
       this.drawn.set(region, { html, node });
       after = node ?? after;
     }
+    // A row written again after the tabs went in between them and the reason under them.
+    if (this.why) this.drawn.get('modes')?.node?.after(this.why.node);
   }
 
   /** Runs the action under `key` (D runs the demonstrations'); false when the page has none. */
@@ -241,6 +256,23 @@ export class TitleBlock {
     const action = this.actions.find((a) => a.key === key);
     action?.run();
     return action !== undefined;
+  }
+
+  /** Shows why inactive mode `tab` cannot be chosen under the tabs, for a few seconds; null takes the reason away. */
+  private explainMode(tab: HTMLElement | null): void {
+    if (this.why) {
+      clearTimeout(this.why.timer);
+      this.why.node.remove();
+      this.why = null;
+    }
+    const tabs = tab?.closest('.mode-tabs');
+    if (!tab?.title || !tabs) return;
+    const node = document.createElement('p');
+    node.className = 'mode-why';
+    node.setAttribute('role', 'status');
+    node.textContent = tab.title;
+    tabs.after(node);
+    this.why = { node, timer: setTimeout(() => this.explainMode(null), MODE_WHY_MS) };
   }
 
   private openModes(open: boolean): void {

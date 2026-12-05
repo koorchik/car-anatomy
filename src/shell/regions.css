@@ -90,6 +90,21 @@
   gap: var(--s-2);
 }
 
+/* Why the inactive mode tapped cannot be chosen (title-block.ts), under the tabs for a few seconds; shown on a phone
+ * too, where the shell hides the title's other lines (.engine-name p). */
+.title-shared .mode-why {
+  display: block;
+  margin: 0;
+  max-width: min(420px, 100%);
+  padding: var(--s-1) var(--s-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--bone);
+  background: var(--petrol);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
 /* A row of chips among the actions (the car's systems) takes a row of its own. */
 .action-chips {
   display: flex;
