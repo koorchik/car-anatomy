@@ -1,6 +1,6 @@
-// The manual gearboxes of the four-wheel-drive cars (stage K16a): records without a page until stage K16b builds the
-// `awd` page on them. The visitor-facing note (verifyNote) comes with that page; what is checked and what is ours is
-// said here and in `unverified`.
+// The manual gearboxes of the four-wheel-drive cars (stages K16a, K16b): records outside GEARBOX_PAGES, since the
+// `awd` page shows the cars' drivelines rather than a gearbox. What the visitor reads as unchecked is in the page's
+// article (src/ui/gearboxes/awd/article.ts); what is checked and what is ours is said here and in `unverified`.
 //
 // Subaru TY856 of the WRX STI (VA, MY2015–2018), a longitudinal two-shaft transaxle with the front final drive in its
 // case and the centre differential behind the gears (Subaru of America's 2015 press kit, primary: a "specially

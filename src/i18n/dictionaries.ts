@@ -47,6 +47,8 @@ export const DICTIONARIES = {
   'gearbox-sequential': { module: 'src/i18n/en/gearbox-sequential-ui.ts', load: () => import('./en/gearbox-sequential-ui.ts').then((m) => m.GEARBOX_SEQUENTIAL_UI_EN) },
   /** The differential page: its dash, figures, demonstrations 6 and 17, article and the axle's and bench's part cards. */
   'gearbox-differential': { module: 'src/i18n/en/gearbox-differential-ui.ts', load: () => import('./en/gearbox-differential-ui.ts').then((m) => m.GEARBOX_DIFFERENTIAL_UI_EN) },
+  /** The four-wheel-drive page: its dash, figures, demonstration 14, article and the driveline's part cards. */
+  'gearbox-awd': { module: 'src/i18n/en/gearbox-awd-ui.ts', load: () => import('./en/gearbox-awd-ui.ts').then((m) => m.GEARBOX_AWD_UI_EN) },
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
