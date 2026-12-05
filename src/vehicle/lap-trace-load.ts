@@ -1,4 +1,4 @@
-// The engine on a replayed lap (whole-car plan, «Коло» (повтор), stage C3a): the lap's revs and throttle drive the
+// The engine on a replayed lap (whole-car plan, the lap replay, stage C3a): the lap's revs and throttle drive the
 // engine through its ordinary loaded path, so a turbo engine makes its boost and its whistle as it would in the car.
 // Holding the speed through EngineSim.lockedRpm instead takes the boost away (the oil plan's decision 17).
 //

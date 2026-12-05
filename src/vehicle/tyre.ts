@@ -238,11 +238,14 @@ const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
  * across and along); this is our construction, not Chrono's. As published, the stiffer street tyre's envelope would bulge up to 10 % past the friction
  * ellipse, the slick's 13 %; rescaled, every set stays within 0.93–1.04 of it, as mf_185_80R14 does with its own weights
  * (tests/suspension-tyre.test.ts).
+ *
+ * `muAlong` gives the peak along the road a value of its own (the lap's tyre, src/suspension/lap.ts); `mu` is then the
+ * peak across.
  */
-export function tyreAt(id: TyreId, wheelLoadN: number, mu: number = TYRE_MU[id]): Tyre {
+export function tyreAt(id: TyreId, wheelLoadN: number, mu: number = TYRE_MU[id], muAlong: number = mu): Tyre {
   if (!(wheelLoadN > 0)) throw new Error(`Wheel load must be positive: ${wheelLoadN}`);
   const base = TYRE_SETS[id];
-  const fitted: MfSet = { ...base, LFZO: wheelLoadN / base.FNOMIN, LMUX: mu / base.PDX1, LMUY: mu / base.PDY1 };
+  const fitted: MfSet = { ...base, LFZO: wheelLoadN / base.FNOMIN, LMUX: muAlong / base.PDX1, LMUY: mu / base.PDY1 };
   const set: MfSet = {
     ...fitted,
     RBX1: (base.RBX1 * saturationAlpha(MF_185_80R14)) / saturationAlpha(fitted),

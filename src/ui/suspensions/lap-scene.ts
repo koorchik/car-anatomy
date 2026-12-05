@@ -1,7 +1,8 @@
 // The lap scene (suspensions plan, the lap scene, steps 1–6; stage P10): a car of the oil page laps the test circuit,
 // with the friction circle and the tyre force under each wheel (lap-model.ts), the g-g diagram and the map. It shows the
-// lap with weight transfer (L2) by default; the point-lap toggle puts the oil page's point lap in its place, whose red
-// circles mark where it asks a wheel for more than the tyre has. The line under the controls says what the transfer
+// lap with weight transfer (L2, the site's canonical lap and the oil page's since stage C3a) by default; the point-lap
+// toggle puts the point lap (L1) in its place as a lesson, whose red circles mark where it asks a wheel for more than
+// the tyre has. The line under the controls says what the transfer
 // costs, the list of the largest transfers jumps to them slowed down, and the link takes the moment to the oil page by
 // its distance from the start (ls=) with the same tyres (t=).
 //
@@ -80,7 +81,7 @@ export const lapPanelHtml = (): string => `<section class="susp-lap-controls sus
           ${TYRE_IDS.map((id) => `<button type="button" data-v="${id}" aria-pressed="false">${TYRE_NAMES[id]}</button>`).join('')}
         </div>
       </div>
-      <button type="button" class="btn" id="susp-lap-point" aria-pressed="false">${t('Як на сторінці оливи')}</button>
+      <button type="button" class="btn" id="susp-lap-point" aria-pressed="false">${t('Точкова модель')}</button>
       <p class="susp-caption" id="susp-lap-level"></p>
       <p class="susp-caption" id="susp-lap-times"></p>
       <p class="susp-caption alarm" id="susp-lap-red"></p>
