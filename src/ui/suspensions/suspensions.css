@@ -1167,3 +1167,9 @@ body.section-suspensions.susp-scene-shaker {
   padding-inline: 6px;
   white-space: nowrap;
 }
+
+/* The tyre scene's tyre belongs to no page: the way to the other pages and their cars wait for the corner's scenes. */
+body.susp-scene-tyre .susp-nav,
+body.susp-scene-tyre .susp-cars {
+  display: none;
+}
