@@ -39,9 +39,10 @@ export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   ),
 );
 
-/** The car of a page's own corner in the roll scene; a solid-axle page's own typical car (stage P6b). */
+/** The car of a page's own corner in the roll and pitch scenes: the page's own typical car where it has one (the pivot,
+ *  pushrod and solid-axle pages), else the hot hatch for the strut and the typical rear-driven car. */
 export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
-  page.solid && page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
+  page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
 
 /** The design the scene turns for a page and car, before its bars change. */
 export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): ChassisDesign => (car ? car.design : rollBaseDesign(page));
