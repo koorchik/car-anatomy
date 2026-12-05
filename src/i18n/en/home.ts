@@ -1,6 +1,9 @@
 // English for the home page (src/home/): its lead, cards, cars and demonstrations. The words of the menu and the card
 // about the models are in UI_EN, which the home page has as every page does.
 export const HOME_EN: Record<string, string> = {
+  // The top bar's help (src/home/home-top-bar.ts)
+  'Ці клавіші працюють на сторінках розділів, де є модель.': 'These keys work on the pages of the sections, where there is a model.',
+
   // The lead (src/home/home.ts)
   'Інтерактивна база знань': 'An interactive knowledge base',
   'Як влаштований автомобіль': 'How a car works',
@@ -22,7 +25,7 @@ export const HOME_EN: Record<string, string> = {
     'An interactive knowledge base about how a car is built. No recordings and no ready-made 3D files: motion, sound and numbers are computed by the model right in the browser.',
 
   // The cards (src/home/home-cards.ts)
-  'Авто цілком': 'The whole car',
+  'Відкрити: {item}': 'Open: {item}',
   'Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.':
     'The whole car in X-ray and at true size. Hover over a system, zoom in on it and go to its section, where the same model moves and makes sound. Or put the car on the lift and drive a lap of the circuit.',
   'Від двоциліндрового опозитника до V12 і роторного, понад сотня справжніх двигунів. Покрути, заведи, погазуй і послухай, постав на стенд.':

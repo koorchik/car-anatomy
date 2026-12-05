@@ -11,16 +11,24 @@ import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import { SUSPENSION_PAGE_IDS } from '../src/data/suspension-links.ts';
 import { encodeDesign } from '../src/designer/codec.ts';
 import { DEFAULT_DESIGN } from '../src/designer/design.ts';
-import { demos, designerCards, menuHref, partsCars, readyCars, sectionCards } from '../src/home/home-cards.ts';
-import { homeHtml } from '../src/home/home.ts';
+import { catalogueSummary, demos, designerCards, menuHref, partsCars, readyCars, sectionCards, toolCards, type CatalogueSummary } from '../src/home/home-cards.ts';
+import { homeHelpHtml } from '../src/home/home-top-bar.ts';
+import { homeHtml, sectionCardHtml } from '../src/home/home.ts';
+import type { SectionCatalogue } from '../src/shell/catalogue.ts';
+import { allLabel } from '../src/shell/catalogue-table.ts';
 import { modelsAbout } from '../src/shell/model-note.ts';
 import { UI_EN } from '../src/i18n/en/ui.ts';
-import { pageShown, SECTIONS } from '../src/shell/registry.ts';
+import { pageShown, SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { Router, type RouterWindow } from '../src/shell/router.ts';
-import { backToCar, menuItems, routeEntry } from '../src/shell/menu-model.ts';
+import { backToCar, menuItems, routeEntry, sectionLabel, tabLabel } from '../src/shell/menu-model.ts';
 import { formatRoute, HOME, HOME_PAGE, homeFor, parseRoute, QUERY_KEYS, type Home } from '../src/shell/routes.ts';
 import { skeletonHtml } from '../src/shell/skeleton.ts';
+import { topBarHtml } from '../src/shell/top-bar.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+
+/** Each section's catalogue, as the home page fetches it, and what its card says of it. */
+const CATALOGUES = new Map<SectionEntry, SectionCatalogue>(await Promise.all(SECTIONS.map(async (entry) => [entry, await entry.catalogue()] as const)));
+const SUMMARIES: Record<string, CatalogueSummary> = Object.fromEntries([...CATALOGUES].map(([entry, catalogue]) => [entry.id, catalogueSummary(entry, catalogue)]));
 
 const ENGINES: Home = { section: 'engines', page: 'catalogue' };
 const CAR: Home = { section: 'car', page: 'overview' };
@@ -103,17 +111,79 @@ describe('home', () => {
     expect(readFileSync(join(import.meta.dirname, '..', 'src', 'shell', 'menu.ts'), 'utf8')).toContain('<a class="sheet-home" href="#/">');
   });
 
-  it('has a card for every page of the menu, leading where the menu does', () => {
-    const cards = [...sectionCards(), ...designerCards()];
-    const keys = cards.map((card) => `${card.section}/${card.page}`);
+  it('builds a card for every section of the menu from the registry, with its catalogue\'s count', () => {
+    const cards = sectionCards();
+    expect(cards.map((card) => card.section)).toEqual(menuItems(SECTIONS, parseRoute('#/')).map((item) => item.id));
+    const html = homeHtml(SUMMARIES);
+    for (const entry of SECTIONS) {
+      const card = cards.find((c) => c.section === entry.id)!;
+      expect(card, entry.id).toBeDefined();
+      // The menu's name and where its item leads.
+      expect(card.title).toBe(sectionLabel(entry.id));
+      expect(card.href).toBe(entry.pages![0]!.href);
+      expect(card.text.length, entry.id).toBeGreaterThan(40);
+      // «Усі двигуни: 132» and the item the section opens on, from the section's own catalogue.
+      const catalogue = CATALOGUES.get(entry)!;
+      const summary = SUMMARIES[entry.id]!;
+      expect(summary.all).toBe(allLabel(catalogue.words, catalogue.count()));
+      expect(summary.all).toMatch(/^Усі .+: \d+$/);
+      expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title());
+      const markup = sectionCardHtml(card, summary, card === cards[0]);
+      expect(markup).toContain(`>${summary.all}<`);
+      expect(markup).toContain(`Відкрити: ${summary.first!.replace(/&/g, '&amp;')}`);
+      expect(html).toContain(markup.trim().split('\n')[0]!);
+      // Its designer and its other pages, under their tabs' names.
+      for (const page of entry.pages!.slice(1)) expect(markup, `${entry.id}/${page.key}`).toContain(`href="${page.href}">${tabLabel(`${entry.id}/${page.key}`)}<`);
+    }
+    // The whole car's card is the wide one, as the menu has it first.
+    expect(html).toMatch(/<article class="home-card section-card wide" data-section="car">/);
+  });
+
+  it('follows the registry: a section without an entry or a page says «готуємо», as the menu does', () => {
+    const fewer = SECTIONS.filter((entry) => entry.id !== 'suspensions');
+    const cards = sectionCards(fewer);
+    expect(cards.map((card) => card.section)).toEqual(menuItems(fewer, parseRoute('#/')).map((item) => item.id));
+    expect(designerCards(fewer).map((card) => card.section)).not.toContain('suspensions');
+    // A section with no page yet leads nowhere; its words here stay, and a section without them still has its name.
+    for (const soon of [cards.find((card) => card.section === 'suspensions')!, sectionCards(SECTIONS.map((entry) => (entry.id === 'gearboxes' ? { ...entry, pages: [] } : entry))).find((card) => card.section === 'gearboxes')!]) {
+      expect(soon).toMatchObject({ href: null, first: null, links: [] });
+      expect(sectionCardHtml(soon)).toContain('готуємо');
+      expect(sectionCardHtml(soon)).not.toContain('href=');
+    }
+  });
+
+  it('has a way to every page of the menu, leading where the menu does', () => {
+    const pages = [...designerCards(), ...toolCards()];
+    const keys = pages.map((card) => `${card.section}/${card.page}`);
     expect(new Set(keys).size).toBe(keys.length);
-    for (const entry of SECTIONS) for (const page of entry.pages ?? []) expect(keys, `${entry.id}/${page.key}`).toContain(`${entry.id}/${page.key}`);
-    for (const card of cards) {
+    const sectionLinks = sectionCards().flatMap((card) => [card.first?.href, ...card.links.map((l) => l.href)]);
+    for (const entry of SECTIONS) for (const page of entry.pages ?? []) {
+      expect(sectionLinks, `${entry.id}/${page.key}`).toContain(page.href);
+      if (entry.kind(parseRoute(page.href)) !== 'catalogue') expect(keys, `${entry.id}/${page.key}`).toContain(`${entry.id}/${page.key}`);
+    }
+    for (const card of pages) {
       const href = menuHref(card.section, card.page);
       expect(parseRoute(href), href).toMatchObject({ section: card.section, page: card.page });
       expect(card.title.length).toBeGreaterThan(0);
       expect(card.text.length, card.title).toBeGreaterThan(40);
+      expect(card.art, card.title).toBeDefined();
     }
+  });
+
+  it('has the top bar of every screen: the name, the menu with its sheet, «?» and the language', () => {
+    const html = homeHtml();
+    const bar = /<header class="topbar">[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
+    // The shell's bar, but for the ids, which the home page prefixes: the shell is in the document beside it.
+    expect(bar.replace(/home-/g, '').replace(' aria-current="page"', '')).toBe(/<header class="topbar">[\s\S]*?<\/header>/.exec(topBarHtml())![0]);
+    expect(bar).toContain('<a class="brand" href="#/" aria-current="page">');
+    for (const part of ['class="btn sections-open" id="home-sections-open"', 'aria-controls="home-sections-sheet"', 'class="btn keys-open"', 'class="lang-switch"']) expect(bar).toContain(part);
+    for (const overlay of ['id="home-sections-sheet"', 'id="home-sections-sheet-body"', 'id="home-keys-help"']) expect(html).toContain(overlay);
+    // No id of the home page is one of the shell's.
+    const ids = (markup: string): string[] => [...markup.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
+    const shell = new Set(ids(skeletonHtml()));
+    expect(ids(html).filter((id) => shell.has(id))).toEqual([]);
+    // The help names the keys of every page.
+    expect(homeHelpHtml()).toContain('<kbd>?</kbd>');
   });
 
   it('opens a page with every link it has: no link leads home again, nowhere or to a page not shown', () => {

@@ -1,15 +1,25 @@
-// What the home page shows, without the DOM: a card for every page of the menu, the ready cars of the overview, a car
-// whose parts have their pages before the car itself does, and demonstrations to start from. The addresses of the
-// menu's pages come from the sections' registry, so a card leads where the menu does; tests/home.test.ts checks that
-// every page of the menu has its card and that the cars here are those of the overview, with their records' facts.
+// What the home page shows, without the DOM: a card for every section of the menu, the designers and the tools of the
+// sections, the ready cars of the overview, a car whose parts have their pages before the car itself does, and
+// demonstrations to start from. The cards come from the sections' registry: a section that registers (an entry in
+// SECTIONS and MENU_ORDER) gets its card with its catalogue's count, a link to the item it opens on and its other pages,
+// and a designer or a tool page its own card, without a line here. What is written here is the words and pictures of
+// the sections the site has. tests/home.test.ts checks that every section has its card with its count, every page of
+// the menu a way to it, and that the cars here are those of the overview, with their records' facts.
 
 import { t } from '../i18n/t.ts';
-import { SECTIONS } from '../shell/registry.ts';
-import type { SectionId } from '../shell/routes.ts';
+import type { SectionCatalogue } from '../shell/catalogue.ts';
+import { allLabel } from '../shell/catalogue-table.ts';
+import { menuItems, sectionLabel, tabLabel } from '../shell/menu-model.ts';
+import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
+import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
 export type ArtId = 'car' | 'engine' | 'gearbox' | 'suspension' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'suspension-designer' | 'car-designer';
 
+/** The home page as a route: no section is current, and the menu's links carry no visitor context. */
+export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
+
+/** A card of a page of the menu: a designer or a tool. */
 export interface HomeCard {
   /** The page of the menu the card leads to: its section and its key in the registry. */
   section: SectionId;
@@ -17,103 +27,135 @@ export interface HomeCard {
   /** Where it lives in the menu, `section · tab`, through t(). */
   where: string;
   title: string;
-  /** What a visitor does there, in a sentence. */
+  /** What a visitor does there, in a sentence; empty for a page nobody has described here yet. */
   text: string;
-  art: ArtId;
-  /** The card spans two columns of the grid. */
-  wide?: boolean;
+  art?: ArtId;
 }
 
+/** A section's card: its name in the menu, what it holds, and its pages. */
+export interface SectionCard {
+  section: SectionId;
+  /** The menu's name of the section. */
+  title: string;
+  /** Where the menu's item leads; null while the section has no page ('coming soon'). */
+  href: string | null;
+  text: string;
+  art?: ArtId;
+  /** The section's first page, named by its tab until the catalogue names the item it opens on (catalogueSummary). */
+  first: { label: string; href: string } | null;
+  /** The section's other pages, in the menu's order: its designer, its tools. */
+  links: { key: string; label: string; href: string }[];
+}
+
+/** What a section's catalogue adds to its card once it has come: 'All engines: 132' and the item the section opens on. */
+export interface CatalogueSummary {
+  all: string;
+  first: string | null;
+}
+
+/** The words and pictures of the sections the site has. A section not here still gets its card, with its name only. */
+const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId }>> = {
+  car: {
+    text: () => t('Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.'),
+    art: 'car',
+  },
+  engines: {
+    text: () => t('Від двоциліндрового опозитника до V12 і роторного, понад сотня справжніх двигунів. Покрути, заведи, погазуй і послухай, постав на стенд.'),
+    art: 'engine',
+  },
+  gearboxes: {
+    text: () => t('Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид, диференціали й повний привід. Перемикай передачі на столі або в авто.'),
+    art: 'gearbox',
+  },
+  suspensions: {
+    text: () => t('Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.'),
+    art: 'suspension',
+  },
+};
+
+/** The words and pictures of the designers and tools, `<section>/<key>` as the registry names their pages. */
+const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art: ArtId }> = {
+  'engines/sump': {
+    title: () => t('Олива на треку'),
+    text: () => t('Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло: олива хлюпає, тиск падає, вкладиші зношуються.'),
+    art: 'oil',
+  },
+  'engines/designer': {
+    title: () => t('Конструктор двигуна'),
+    text: () => t('Компоновка, колінвал, клапани, наддув, вихлоп: потужність, момент і надійність перераховуються одразу, а двигун можна завести й послухати.'),
+    art: 'engine-designer',
+  },
+  'gearboxes/designer': {
+    title: () => t('Конструктор коробки'),
+    text: () => t('Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.'),
+    art: 'gearbox-designer',
+  },
+  'suspensions/designer': {
+    title: () => t('Конструктор підвіски'),
+    text: () => t('Збери передню й задню осі з будь-яких схем і налаштувань і подивись, що з цього вийде на дорозі.'),
+    art: 'suspension-designer',
+  },
+  'car/designer': {
+    title: () => t('Зібрати авто'),
+    text: () => t('Постав у кузов справжнього авто двигун, коробку й підвіску з каталогів або своїх конструкторів і порахуй розгін, максимальну швидкість і час кола.'),
+    art: 'car-designer',
+  },
+};
+
 /** The address of a page of the menu, as the registry lists it. */
-export function menuHref(section: SectionId, page: string): string {
-  const href = SECTIONS.find((s) => s.id === section)?.pages?.find((p) => p.key === page)?.href;
+export function menuHref(section: SectionId, page: string, sections: readonly SectionEntry[] = SECTIONS): string {
+  const href = sections.find((s) => s.id === section)?.pages?.find((p) => p.key === page)?.href;
   if (!href) throw new Error(`No page ${section}/${page} in the registry`);
   return href;
 }
 
-/** The sections: the whole car first, then the parts, then the oil on track. */
-export function sectionCards(): HomeCard[] {
-  return [
-    {
-      section: 'car',
-      page: 'overview',
-      where: `${t('Авто')} · ${t('Огляд')}`,
-      title: t('Авто цілком'),
-      text: t('Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.'),
-      art: 'car',
-      wide: true,
-    },
-    {
-      section: 'engines',
-      page: 'catalogue',
-      where: `${t('Двигуни')} · ${t('Каталог')}`,
-      title: t('Двигуни'),
-      text: t('Від двоциліндрового опозитника до V12 і роторного, понад сотня справжніх двигунів. Покрути, заведи, погазуй і послухай, постав на стенд.'),
-      art: 'engine',
-    },
-    {
-      section: 'gearboxes',
-      page: 'catalogue',
-      where: `${t('Коробки передач')} · ${t('Каталог')}`,
-      title: t('Коробки передач'),
-      text: t('Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид, диференціали й повний привід. Перемикай передачі на столі або в авто.'),
-      art: 'gearbox',
-    },
-    {
-      section: 'suspensions',
-      page: 'catalogue',
-      where: `${t('Підвіски')} · ${t('Каталог')}`,
-      title: t('Підвіски'),
-      text: t('Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.'),
-      art: 'suspension',
-    },
-    {
-      section: 'engines',
-      page: 'sump',
-      where: `${t('Двигуни')} · ${t('Олива на треку')}`,
-      title: t('Олива на треку'),
-      text: t('Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло: олива хлюпає, тиск падає, вкладиші зношуються.'),
-      art: 'oil',
-    },
-  ];
+/** A card for every section of the menu, in the menu's order: the whole car first, then its parts. */
+export function sectionCards(sections: readonly SectionEntry[] = SECTIONS): SectionCard[] {
+  return menuItems(sections, HOME_ROUTE).map((item) => {
+    const looks = SECTION_LOOKS[item.id];
+    const [first, ...rest] = item.tabs;
+    return {
+      section: item.id,
+      title: item.label,
+      href: item.href,
+      text: looks?.text() ?? '',
+      art: looks?.art,
+      first: first ? { label: first.label, href: first.href } : null,
+      links: rest.map((tab) => ({ key: tab.key, label: tab.label, href: tab.href })),
+    };
+  });
 }
 
-/** The designers of the sections and the car builder. */
-export function designerCards(): HomeCard[] {
-  return [
-    {
-      section: 'engines',
-      page: 'designer',
-      where: `${t('Двигуни')} · ${t('Свій двигун')}`,
-      title: t('Конструктор двигуна'),
-      text: t('Компоновка, колінвал, клапани, наддув, вихлоп: потужність, момент і надійність перераховуються одразу, а двигун можна завести й послухати.'),
-      art: 'engine-designer',
-    },
-    {
-      section: 'gearboxes',
-      page: 'designer',
-      where: `${t('Коробки передач')} · ${t('Своя коробка')}`,
-      title: t('Конструктор коробки'),
-      text: t('Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.'),
-      art: 'gearbox-designer',
-    },
-    {
-      section: 'suspensions',
-      page: 'designer',
-      where: `${t('Підвіски')} · ${t('Своя підвіска')}`,
-      title: t('Конструктор підвіски'),
-      text: t('Збери передню й задню осі з будь-яких схем і налаштувань і подивись, що з цього вийде на дорозі.'),
-      art: 'suspension-designer',
-    },
-    {
-      section: 'car',
-      page: 'designer',
-      where: `${t('Авто')} · ${t('Зібрати авто')}`,
-      title: t('Зібрати авто'),
-      text: t('Постав у кузов справжнього авто двигун, коробку й підвіску з каталогів або своїх конструкторів і порахуй розгін, максимальну швидкість і час кола.'),
-      art: 'car-designer',
-    },
-  ];
+/** 'All engines: 132' and the name of the item the section's menu item opens on. */
+export function catalogueSummary(entry: SectionEntry, catalogue: SectionCatalogue): CatalogueSummary {
+  const page = entry.pages?.[0];
+  const at = page ? catalogue.locate(parseRoute(page.href)) : null;
+  const item = catalogue.items().find((i) => i.id === at?.item);
+  return { all: allLabel(catalogue.words, catalogue.count()), first: item ? item.title() : null };
+}
+
+/** A card for each page of the menu of this kind (entry.kind): the designers, or the tools such as the oil on track. */
+function pageCards(kind: 'designer' | 'tool', sections: readonly SectionEntry[]): HomeCard[] {
+  return sections.flatMap((entry) =>
+    (entry.pages ?? [])
+      .filter((page) => entry.kind(parseRoute(page.href)) === kind)
+      .map((page) => {
+        const key = `${entry.id}/${page.key}`;
+        const looks = PAGE_LOOKS[key];
+        const tab = tabLabel(key) ?? page.key;
+        return { section: entry.id, page: page.key, where: `${sectionLabel(entry.id)} · ${tab}`, title: looks?.title() ?? tab, text: looks?.text() ?? '', art: looks?.art };
+      }),
+  );
+}
+
+/** The designers of the sections and the car builder, in the registry's order. */
+export function designerCards(sections: readonly SectionEntry[] = SECTIONS): HomeCard[] {
+  return pageCards('designer', sections);
+}
+
+/** The sections' tools: pages beside a catalogue that walk their own list, such as the oil on track. */
+export function toolCards(sections: readonly SectionEntry[] = SECTIONS): HomeCard[] {
+  return pageCards('tool', sections);
 }
 
 /** Where the engine sits and which wheels it drives: the car's small picture shows both. */

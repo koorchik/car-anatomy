@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 /** Literal colours and radii outside the tokens, per file, as they stand: lower a count when a file loses some. */
 const ALLOWED: Record<string, { colours: number; radii: number }> = {
-  'src/home/home.css': { colours: 28, radii: 7 },
+  'src/home/home.css': { colours: 28, radii: 6 },
   'src/shell/shell.css': { colours: 24, radii: 18 },
   'src/ui/balance-panel.css': { colours: 3, radii: 5 },
   'src/ui/car-designer/car-designer.css': { colours: 13, radii: 3 },
