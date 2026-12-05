@@ -203,3 +203,22 @@ describe('every car of the page', () => {
     }
   });
 });
+
+describe('the 911 Carrera T (992), the car the overview and the oil page share (stage C1d)', () => {
+  const ID = 'b6/porsche-992-carrera-3-0';
+
+  it('is the seventh car of the page, from its record, with a rear engine facing backwards', () => {
+    expect(SUMP_CARS).toHaveLength(7);
+    const c = sumpCarFor(ID)!;
+    expect(SUMP_CARS[6]).toBe(c);
+    expect(c.car).toBe('porsche-911-carrera-t-992');
+    expect(c.vehicle.mount).toEqual({ axis: 'longitudinal', front: 'rearward', position: 'rear' });
+    // Porsche's US technical specifications: "Lubrication: Integrated dry-sump".
+    expect(systemsOf(engineById(ID)!).sump).toBe('integrated-dry');
+  });
+
+  it('never drops below the need with its factory integrated dry sump and full oil on street tyres', () => {
+    expect(pageRun(ID, 'integrated-dry', 'street', 0).summary.belowNeedS).toBe(0);
+    expect(pageRun(ID, 'integrated-dry', 'street', 0).summary.wearPerLap).toBeLessThanOrEqual(0.001);
+  });
+});
