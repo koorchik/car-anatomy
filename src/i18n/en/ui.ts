@@ -18,7 +18,6 @@ export const UI_EN: Record<string, string> = {
   'Двигун': 'Engine',
   'Рентген': 'X-ray',
   'Механізм': 'Mechanism',
-  'Швидкість рухів': 'Motion speed',
   'Швидкість': 'Speed',
   'Повільно': 'Slow',
   'Наочно': 'Visual',
@@ -194,4 +193,19 @@ export const UI_EN: Record<string, string> = {
   // Car names of the suspension pages that other sections link to (src/data/suspension-links.ts, loaded by the shell)
   'ЗАЗ-1102 «Таврія»': 'ZAZ-1102 Tavria',
   'Поставити в авто': 'Put in the car',
+  // The shared regions under and over the stage (src/shell/tool-row.ts, time.ts, status-cards.ts, demos.ts)
+  'Розібрати': 'Take apart',
+  'Інструменти': 'Tools',
+  'Тут модель стоїть': 'The model stands still here',
+  'На цій сторінці цього режиму немає': 'This page has no such mode',
+  '{name} · ще {count}': '{name} · {count} more',
+  '{n} з {count}': '{n} of {count}',
+  'Демонстрації: {count}': 'Demonstrations: {count}',
+  '{count} крок': '{count} step',
+  '{count} кроки': '{count} steps',
+  '{count} кроків': '{count} steps',
+  'Назад': 'Back',
+  'Ще раз': 'Again',
+  'Далі': 'Next',
+  'Попередній або наступний крок': 'Previous or next step',
 };

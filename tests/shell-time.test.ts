@@ -3,11 +3,34 @@
 
 import { describe, expect, it } from 'vitest';
 import type { TimeCapabilities, TimeMode } from '../src/shell/section.ts';
-import { clockLabel, factorLabel, ShellTime } from '../src/shell/time.ts';
+import { clockLabel, factorLabel, ShellTime, STILL_REASON, TIME_MODES, timeButtons } from '../src/shell/time.ts';
+
+/** A button of the segmented control, as much of it as the control touches. */
+interface FakeButton {
+  dataset: { v: TimeMode };
+  hidden: boolean;
+  title: string;
+  textContent: string;
+  attrs: Map<string, string>;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+}
 
 /** A segmented control with a button per mode, as the skeleton has it, without a DOM. */
 function setup(offer: TimeCapabilities) {
-  const buttons = (['slow', 'readable', 'real', 'slowdown'] as const).map((v) => ({ dataset: { v }, hidden: false, disabled: false, pressed: '', setAttribute(_: string, value: string) { this.pressed = value; } }));
+  const buttons: FakeButton[] = TIME_MODES.map((v) => ({
+    dataset: { v },
+    hidden: false,
+    title: '',
+    textContent: '',
+    attrs: new Map(),
+    setAttribute(name: string, value: string) {
+      this.attrs.set(name, value);
+    },
+    removeAttribute(name: string) {
+      this.attrs.delete(name);
+    },
+  }));
   const group = { addEventListener: () => undefined, querySelectorAll: () => buttons } as unknown as HTMLElement;
   const state = { offer };
   const time = new ShellTime(group, () => state.offer);
@@ -15,6 +38,9 @@ function setup(offer: TimeCapabilities) {
   time.onChange((mode) => heard.push(mode));
   return { time, state, heard, buttons };
 }
+
+/** Each button as 'mode:on', 'mode:off' (inactive) or 'mode:hidden'. */
+const looks = (buttons: readonly FakeButton[]): string[] => buttons.map((b) => `${b.dataset.v}:${b.hidden ? 'hidden' : b.attrs.get('aria-disabled') === 'true' ? 'off' : 'on'}`);
 
 describe('ShellTime', () => {
   it('refuses a mode the page does not offer or cannot take now', () => {
@@ -26,10 +52,10 @@ describe('ShellTime', () => {
     expect([time.mode, heard]).toEqual(['real', ['real']]);
   });
 
-  it('shows only the offered buttons and disables the ones that cannot be chosen', () => {
+  it('always shows the four modes in their order, the ones the page lacks or cannot take now inactive', () => {
     const { time, buttons } = setup({ modes: ['slow', 'readable', 'real'], unavailable: { slow: 'dyno' } });
     time.refresh();
-    expect(buttons.map((b) => `${b.dataset.v}:${b.hidden ? 'hidden' : b.disabled ? 'disabled' : 'on'}`)).toEqual(['slow:disabled', 'readable:on', 'real:on', 'slowdown:hidden']);
+    expect(looks(buttons)).toEqual(['slow:off', 'readable:on', 'real:on', 'slowdown:off']);
   });
 
   it('leaves a mode that the page stops offering for the readable one, then the real one', () => {
@@ -85,10 +111,10 @@ describe('ShellTime', () => {
   it('gives the reason a mode cannot be chosen in its hint, and takes it away once it can', () => {
     const { time, state, buttons } = setup({ modes: ['slow', 'readable', 'real'], unavailable: { slow: 'Стенд не працює на 40 об/хв' } });
     time.refresh();
-    expect(buttons.map((b) => (b as unknown as { title: string }).title)).toEqual(['Стенд не працює на 40 об/хв', '', '', '']);
+    expect(buttons.map((b) => b.title)).toEqual(['Стенд не працює на 40 об/хв', '', '', 'На цій сторінці цього режиму немає']);
     state.offer = { modes: ['slow', 'readable', 'real'] };
     time.refresh();
-    expect((buttons[0] as unknown as { title: string }).title).toBe('');
+    expect(buttons[0]!.title).toBe('');
   });
 
   it('keeps the factor of the slow-down the page offers, and refuses one it does not', () => {
@@ -104,6 +130,63 @@ describe('ShellTime', () => {
     expect(time.factor).toBe(1);
     time.set('slowdown');
     expect(time.factor).toBe(0.25);
+  });
+
+  it('gives every page the four modes, whatever it offers, each inactive one with a reason', () => {
+    const offers: TimeCapabilities[] = [
+      { modes: ['slow', 'readable', 'real'] },
+      { modes: ['real', 'slowdown'], slowdown: [0.1, 0.25] },
+      { modes: ['real'], unavailable: { slowdown: 'no steps' } },
+      { modes: [] },
+    ];
+    for (const offer of offers) {
+      const shown = timeButtons(offer, 'real');
+      expect(shown.map((b) => b.mode)).toEqual(['slow', 'readable', 'real', 'slowdown']);
+      for (const b of shown) expect(offer.modes.includes(b.mode) || (b.reason ?? '').length > 0, b.mode).toBe(true);
+    }
+    // A page's own reason wins over the plain one.
+    expect(timeButtons({ modes: ['real'], unavailable: { slowdown: 'no steps' } }, 'real')[3]!.reason).toBe('no steps');
+  });
+
+  it('shows a page without motion in time as one inactive group that says the model stands still', () => {
+    const { time, state, buttons, heard } = setup({ modes: ['slow', 'readable', 'real'] });
+    time.set('slow');
+    state.offer = { modes: [] };
+    time.refresh();
+    expect(looks(buttons)).toEqual(['slow:off', 'readable:off', 'real:off', 'slowdown:off']);
+    expect(new Set(buttons.map((b) => b.title))).toEqual(new Set([STILL_REASON()]));
+    expect(buttons.map((b) => b.attrs.get('aria-pressed'))).toEqual(['false', 'false', 'false', 'false']);
+    // The mode the visitor chose waits for the next page that has it.
+    expect(heard).toEqual(['slow']);
+    state.offer = { modes: ['slow', 'readable', 'real'] };
+    time.showSection();
+    expect(time.mode).toBe('slow');
+  });
+
+  it('keeps a valid mode through every refresh, whatever the page offers next', () => {
+    const offers: TimeCapabilities[] = [
+      { modes: ['slow', 'readable', 'real'] },
+      { modes: ['slow', 'readable', 'real'], unavailable: { slow: 'dyno' } },
+      { modes: ['real', 'slowdown'], slowdown: [0.1] },
+      { modes: ['slowdown'], slowdown: [0.25, 0.1] },
+      { modes: ['readable'] },
+      { modes: ['real'], unavailable: { readable: 'x' } },
+    ];
+    const { time, state, buttons } = setup(offers[0]!);
+    for (const [i, offer] of [...offers, ...offers.reverse()].entries()) {
+      state.offer = offer;
+      time.refresh();
+      expect(offer.modes.includes(time.mode) && offer.unavailable?.[time.mode] === undefined, `step ${i}: ${time.mode}`).toBe(true);
+      // The pressed button is the mode, and it is one that can be chosen.
+      const pressed = buttons.filter((b) => b.attrs.get('aria-pressed') === 'true');
+      expect(pressed.map((b) => b.dataset.v), `step ${i}`).toEqual([time.mode]);
+    }
+  });
+
+  it('names the slow-down by its factor when the page has only one', () => {
+    expect(timeButtons({ modes: ['real', 'slowdown'], slowdown: [0.1] }, 'real')[3]!.label).toBe('Уповільнення ×0,1');
+    expect(timeButtons({ modes: ['real', 'slowdown'], slowdown: [0.1, 0.25] }, 'real')[3]!.label).toBe('Уповільнення');
+    expect(timeButtons({ modes: ['real'] }, 'real')[3]!.label).toBe('Уповільнення');
   });
 
   it('prints the factor and the clock of the slow-down', () => {

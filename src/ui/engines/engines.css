@@ -479,11 +479,6 @@
     flex: none;
   }
 
-  .tool-explode,
-  .tool-shake {
-    display: none;
-  }
-
   .listen-select {
     display: none;
   }

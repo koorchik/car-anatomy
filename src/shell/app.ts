@@ -5,10 +5,12 @@
 
 import './shell.css';
 import './regions.css';
+import './tools.css';
 import { locale, switchLocale, type Locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
 import { ShellAudio } from './audio-host.ts';
+import { ShellDemos } from './demos.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { ShellIdle } from './idle.ts';
 import { helpHtml, keyHelp } from './key-help.ts';
@@ -29,7 +31,9 @@ import { ScaleBar } from './scale-bar.ts';
 import { SectionDom } from './section-dom.ts';
 import type { AudioHost, KeyBinding, PanelControl, PanelSide, Section, SectionContext, TimeCapabilities } from './section.ts';
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
+import { ShellStatus } from './status-cards.ts';
 import { ShellTime } from './time.ts';
+import { ShellToolRow } from './tool-row.ts';
 import { ShellView } from './view.ts';
 
 // For checks in the browser console and the snapshots: the shell's parts, the sections loaded so far, and freeze.
@@ -72,6 +76,10 @@ export class Shell {
   private readonly idle = new ShellIdle();
   private readonly time: ShellTime;
   private readonly view: ShellView;
+  /** The row of tools under the stage, the cards over it and the page's demonstrations (the plan of one layout). */
+  private readonly tools: ShellToolRow;
+  private readonly status: ShellStatus;
+  private readonly demos: ShellDemos;
   /** The key of the first view, whose name in the help of the keys follows the section shown. */
   private readonly solidKey: KeyBinding;
   private readonly scaleBar: ScaleBar;
@@ -125,7 +133,7 @@ export class Shell {
     // page at every load, and take the taps meant for the page while it does.
     elements.panel.classList.add('no-slide');
     const places = [slots.backdrop, slots.actions, slots.title, slots.tools, slots.panel, slots.results, slots.dash, slots.table.head].map((slot) => slot.parent);
-    this.sectionDom = new SectionDom([root, ...places]);
+    this.sectionDom = new SectionDom([root, ...places, elements.toolSection, elements.statusList]);
     try {
       this.stage = new Stage(elements.canvas);
     } catch (error) {
@@ -144,7 +152,11 @@ export class Shell {
     // Under an overlay only the keys that reach everywhere work: Esc, mostly.
     const keys = new ShellKeys(window, () => slots.table.isOpen || this.menu.sheetOpen || !help.hidden || !about.hidden || this.away);
     this.keys = keys;
-    this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock });
+    this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote });
+    this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection });
+    this.status = new ShellStatus({ box: elements.statusCards, strip: elements.statusStrip, list: elements.statusList });
+    const demos = new ShellDemos({ card: elements.demoCard, menu: elements.demoMenu }, router, () => this.nav?.redraw());
+    this.demos = demos;
     const view = new ShellView(elements.view);
     this.view = view;
     const panels: PanelControl = {
@@ -168,16 +180,28 @@ export class Shell {
       this.panelTab.set(this.shown.id, button.dataset.panelTabButton as PanelTab);
       this.applyFrame();
     });
-    this.nav = new ShellNav({ topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table }, router, () => {
-      this.refreshHint();
-      // The frame names the panel after the section's words, which come with its catalogue.
-      if (this.shown && this.frames.has(this.shown.id)) {
-        this.applyFrame();
-        this.relayout();
-      }
-    });
+    this.nav = new ShellNav(
+      { topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table },
+      router,
+      () => {
+        this.refreshHint();
+        // The frame names the panel after the section's words, which come with its catalogue.
+        if (this.shown && this.frames.has(this.shown.id)) {
+          this.applyFrame();
+          this.relayout();
+        }
+      },
+      {
+        actions: () => {
+          const action = demos.action();
+          return action ? [action] : [];
+        },
+        step: (direction) => demos.key(direction < 0 ? 'ArrowLeft' : 'ArrowRight'),
+        stepLabel: () => (demos.isOpen ? t('Попередній або наступний крок') : null),
+      },
+    );
     keys.onUse(() => this.refreshHint());
-    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title };
+    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos };
 
     const shellKeys = shellBindings({
       // Esc closes what is on top: the help, the sheet, the table, then the part's card.
@@ -186,6 +210,7 @@ export class Shell {
         else if (!help.hidden) this.showHelp(false);
         else if (this.menu.sheetOpen) this.menu.openSheet(false);
         else if (slots.table.isOpen) slots.table.open(false);
+        else if (demos.closeMenu() || this.tools.closeMenu() || demos.key('Escape')) return;
         else slots.partCard.hidden = true;
       },
       view: (mode) => view.set(mode),
@@ -273,6 +298,9 @@ export class Shell {
       const css = document.documentElement.style;
       new ResizeObserver(() => css.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`)).observe(title);
     }
+    // The status cards stand under the hint of the keys, whose lines each page's keys decide.
+    const hint = this.elements.hint;
+    new ResizeObserver(() => document.documentElement.style.setProperty('--hint-bottom', `${Math.ceil(hint.getBoundingClientRect().bottom)}px`)).observe(hint);
     this.relayout();
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
@@ -321,6 +349,10 @@ export class Shell {
   }
 
   private show(section: Section): void {
+    // The shell's regions follow the section before it mounts: what it asks of them is its own.
+    this.tools.show(section.id);
+    this.status.show(section.id);
+    this.demos.show(section.id);
     if (!this.mounted.has(section)) {
       this.mounted.add(section);
       this.made[section.id] = section;
@@ -445,9 +477,12 @@ export class Shell {
       this.audio.release();
       this.show(section);
       this.sectionDom.show(section.id);
+      this.tools.refresh();
+      this.status.refresh();
       this.relayout();
     }
     section.enter(route, from);
+    this.demos.fromRoute(route);
   }
 
   /** No section shows this address: the card says so, and the page under it is left as on going to another section. */
@@ -492,6 +527,7 @@ export class Shell {
     this.showHelp(false);
     this.showAbout(false);
     this.context.slots.table.open(false);
+    this.demos.dismiss();
     this.shown?.leave(route);
     this.audio.release();
   }

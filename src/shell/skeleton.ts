@@ -7,6 +7,8 @@
 import { LANGUAGE_GROUP_LABEL, LANGUAGE_LABELS } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { modelNoteHtml, modelsAboutHtml } from './model-note.ts';
+import { timeButtons } from './time.ts';
+import { toolRowHtml } from './tool-row.ts';
 import type { ShellSlots, Slot, TableOverlay } from './section.ts';
 
 export function skeletonHtml(): string {
@@ -30,29 +32,7 @@ export function skeletonHtml(): string {
 
   <div class="engine-name" data-region="title-block"><div class="title-nav" data-region="crumbs"><a class="back-to-car" id="back-to-car" hidden></a><nav class="subtabs" id="subtabs" aria-label="${t('Сторінки розділу')}"></nav></div><div class="title-shared shared-ui" id="title-shared" hidden></div><div class="section-loading" id="section-loading" role="status" hidden></div></div>
 
-  <div class="view-tools">
-    <div class="tool">
-      <span class="tool-label">${t('Вигляд')}</span>
-      <div class="segmented" role="group" aria-label="${t('Вигляд')}" id="view">
-        <button type="button" data-v="solid" aria-pressed="false">${t('Двигун')}</button>
-        <button type="button" data-v="xray" aria-pressed="true">${t('Рентген')}</button>
-        <button type="button" data-v="mechanism" aria-pressed="false">${t('Механізм')}</button>
-      </div>
-    </div>
-    <div class="tool">
-      <span class="tool-label">${t('Швидкість рухів')}</span>
-      <div class="time-row">
-      <div class="segmented" role="group" aria-label="${t('Швидкість')}" id="speed">
-        <button type="button" data-v="slow" aria-pressed="false">${t('Повільно')}</button>
-        <button type="button" data-v="readable" aria-pressed="true">${t('Наочно')}</button>
-        <button type="button" data-v="real" aria-pressed="false">${t('Реально')}</button>
-        <button type="button" data-v="slowdown" aria-pressed="false" hidden>${t('Уповільнення')}</button>
-      </div>
-      <select class="slowdown-factor" id="slowdown-factor" aria-label="${t('Уповільнення')}" hidden></select>
-      <span class="time-clock" id="time-clock" hidden></span>
-      </div>
-    </div>
-    </div>
+  ${toolRowHtml({ solid: t('Двигун'), time: timeButtons({ modes: ['slow', 'readable', 'real'] }, 'readable') })}
 
   <div class="hint" id="hint"></div>
   <div class="stage-loading" id="stage-loading" hidden>${t('Завантажую…')}</div>
@@ -60,6 +40,9 @@ export function skeletonHtml(): string {
     <span class="scale-line" id="scale-line"></span>
     <span id="scale-label"></span>
   </div>
+  <div class="status-cards" id="status-cards" data-region="status-cards" hidden><button class="status-strip" id="status-strip" type="button" aria-expanded="false" aria-controls="status-list"></button><div class="status-list" id="status-list"></div></div>
+  <section class="demo-card" id="demo-card" data-region="demo-card" role="region" aria-live="polite" hidden></section>
+  <ul class="demo-menu" id="demo-menu" role="menu" aria-label="${t('Демонстрації')}" hidden></ul>
   <div class="part-card" id="part-card" hidden></div>
   <div class="part-tip" id="part-tip" hidden></div>
   <div class="parts-callout" id="parts-callout" hidden></div>
@@ -184,6 +167,15 @@ export interface SkeletonElements {
   partsCallout: HTMLElement;
   slowdownFactor: HTMLSelectElement;
   timeClock: HTMLElement;
+  timeNote: HTMLElement;
+  explodeTool: HTMLElement;
+  explode: HTMLInputElement;
+  toolSection: HTMLElement;
+  statusCards: HTMLElement;
+  statusStrip: HTMLButtonElement;
+  statusList: HTMLElement;
+  demoCard: HTMLElement;
+  demoMenu: HTMLElement;
   menu: MenuElements;
   keysHelp: HTMLElement;
   keysHelpBody: HTMLElement;
@@ -271,6 +263,15 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     partsCallout: $('#parts-callout'),
     slowdownFactor: $<HTMLSelectElement>('#slowdown-factor'),
     timeClock: $('#time-clock'),
+    timeNote: $('#time-note'),
+    explodeTool: $('#explode-tool'),
+    explode: $<HTMLInputElement>('#explode'),
+    toolSection: $('#tool-section'),
+    statusCards: $('#status-cards'),
+    statusStrip: $<HTMLButtonElement>('#status-strip'),
+    statusList: $('#status-list'),
+    demoCard: $('#demo-card'),
+    demoMenu: $('#demo-menu'),
     menu: {
       nav: $('#sections-nav'),
       tabs: $('#subtabs'),

@@ -57,7 +57,10 @@ export interface ShellSlots {
    * section on them says what its page is through SectionContext.title instead, and the shell draws the row.
    */
   readonly title: Slot;
-  /** The row of tools under the stage, after the shell's view and time controls. */
+  /**
+   * The row of tools under the stage, after the shell's three groups, for a section not yet on the shared regions. A
+   * section on them puts its switches in through SectionContext.tools instead.
+   */
   readonly tools: Slot;
   /** Lines and cards over the stage, after the scale bar: warnings, status, readouts. */
   readonly status: Slot;
@@ -145,9 +148,15 @@ export type TimeMode = 'real' | 'readable' | 'slow' | 'slowdown';
 
 /** Which time controls a page offers (Section.time()). */
 export interface TimeCapabilities {
-  /** The modes this page offers, in the order the control shows them. */
+  /**
+   * The modes this page offers. The control shows all four modes whatever the page offers; none at all (a page
+   * where the model stands still) shows the group inactive with 'The model stands still here'.
+   */
   modes: readonly TimeMode[];
-  /** Offered modes that cannot be chosen right now, each with the reason the hint beside it gives. */
+  /**
+   * Modes that cannot be chosen, each with the reason the hint on its inactive button gives: offered ones that cannot
+   * be chosen right now, and ones the page lacks (else the hint gives a plain reason).
+   */
   unavailable?: Partial<Record<TimeMode, string>>;
   /** The factors k the slow-down offers, such as 0.1 for a tenth of real time. */
   slowdown?: readonly number[];
@@ -256,6 +265,73 @@ export interface RunStore {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The shared regions over and under the stage (the plan of one layout)
+
+/** The row of tools under the stage (tool-row.ts): 'View', 'Speed', 'Take apart', then the section's switches. */
+export interface ToolsControl {
+  /**
+   * Offers the shell's 'Take apart' slider on this section's pages: `onChange` hears 0 (assembled) to 1. The slider
+   * keeps the section's value while another section is shown. Null takes the slider away.
+   */
+  explode(onChange: ((x: number) => void) | null): void;
+  /** Puts the section's switches (markup or nodes) after 'Take apart', in the phone's menu '⋯ Tools'. */
+  add(...content: Array<string | Node>): void;
+}
+
+/** How a status card reads: news, a warning, or something gone wrong. */
+export type StatusTone = 'info' | 'warn' | 'bad';
+
+export interface StatusCardContent {
+  title?: string;
+  text?: string;
+  tone?: StatusTone;
+}
+
+/** A live card over the stage (status-cards.ts). It starts hidden. */
+export interface StatusCard {
+  /** The card's element, for a section that draws more than a title and a line into it. */
+  readonly el: HTMLElement;
+  /** Writes the card's title and line in its tone. */
+  set(content: StatusCardContent): void;
+  show(on: boolean): void;
+}
+
+export interface StatusControl {
+  /** The section's card under `id`, made the first time: the same card on every later call. */
+  card(id: string): StatusCard;
+}
+
+/** A step of a demonstration: what the card says while the section plays it. */
+export interface DemoStep {
+  title: string;
+  text: string;
+}
+
+/** A demonstration or a lab the page offers (demos.ts). */
+export interface DemoEntry {
+  /** The address's ?demo=<id>. */
+  id: string;
+  title: string;
+  steps: readonly DemoStep[];
+  /**
+   * Plays step `step` from its start: Again plays the same step once more. `extra` is the card's place under the step's
+   * text, empty at each step, for a chart or a result.
+   */
+  run(step: number, extra: HTMLElement): void;
+  /** The card closed (its button, Esc, the address, another section): the section puts its page back. */
+  close?(): void;
+}
+
+export interface DemosControl {
+  /** The page's demonstrations; an empty list takes the menu away. Set it on every enter() that changes them. */
+  offer(list: readonly DemoEntry[]): void;
+  /** Opens a demonstration at a step (the first by default), or closes the one open (null). */
+  open(id: string | null, step?: number): void;
+  /** The demonstration open and its step, or null. */
+  readonly current: { id: string; step: number } | null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // The contract
 
 export interface SectionContext {
@@ -275,6 +351,12 @@ export interface SectionContext {
    * markup in the title slot. Set on every enter(); it holds for the section until it sets it again.
    */
   title: { set(state: TitleState | null): void };
+  /** The row of tools under the stage: the explode slider and the section's switches. */
+  tools: ToolsControl;
+  /** The live cards of state over the stage. */
+  status: StatusControl;
+  /** The page's demonstrations: the menu among the TitleBlock's actions and the card of the step. */
+  demos: DemosControl;
 }
 
 export interface Section {

@@ -84,7 +84,8 @@ export class EnginesSection implements Section {
     const { slots } = ctx;
     slots.backdrop.add(badgeHtml());
     slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
+    // The shell's tool row: 'Take apart' is its slider, the layers, the slow revs and the vibrations go after it.
+    ctx.tools.add(toolsHtml());
     slots.status.add(statusHtml());
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
@@ -196,8 +197,10 @@ export class EnginesSection implements Section {
   time(): TimeCapabilities {
     const modes = ['slow', 'readable', 'real'] as const;
     // Slow motion locks the crank at walking pace, where no absorber can work.
-    if (this.features.dyno?.isActive) return { modes, unavailable: { slow: t('Стенд не працює на {rpm} об/хв', { rpm: this.slowRpm }) } };
-    return { modes };
+    // The crank turns with the sound, so true physics cannot be slowed down here (time.ts shows the mode inactive).
+    const slowdown = t('Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».');
+    if (this.features.dyno?.isActive) return { modes, unavailable: { slow: t('Стенд не працює на {rpm} об/хв', { rpm: this.slowRpm }), slowdown } };
+    return { modes, unavailable: { slowdown } };
   }
 
   /** Everything drawn from the engine's geometry. Shared by the catalogue, the designer and the oil page. */
@@ -364,8 +367,8 @@ export class EnginesSection implements Section {
       $('slow-value').textContent = String(this.slowRpm);
       if (time.mode === 'slow') this.drive.lock(this.slowRpm);
     });
-    $<HTMLInputElement>('explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
+    this.ctx.tools.explode((x) => {
+      this.explode = x;
       this.model?.setExplode(this.explode);
       this.features.systems.setExplode(this.explode);
       this.features.dyno?.setExplode(this.explode);

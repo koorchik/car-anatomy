@@ -14,7 +14,19 @@ import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import { parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
-import { TitleBlock, type TitleBlockModel, type TitleState } from './title-block.ts';
+import { TitleBlock, type PageAction, type TitleBlockModel, type TitleState } from './title-block.ts';
+
+/** What the shell's other regions add to the navigation: the demonstrations' menu and their steps on ← →. */
+export interface NavExtras {
+  /** Actions the shell puts before the page's own: 'Demonstrations: N ▾'. */
+  actions(): PageAction[];
+  /** ← → while a demonstration is open go through its steps: true when it took the key. */
+  step(direction: -1 | 1): boolean;
+  /** What ← → are called while they go through the steps; null when they walk the catalogue. */
+  stepLabel(): string | null;
+}
+
+const NO_EXTRAS: NavExtras = { actions: () => [], step: () => false, stepLabel: () => null };
 
 /** What the shell's navigation keys do (nav.ts wires them to the catalogue shown). */
 export interface NavKeyActions {
@@ -123,11 +135,13 @@ export class ShellNav {
 
   /** Called after each drawing: the hint over the stage names the keys anew. */
   private readonly rendered: () => void;
+  private readonly extras: NavExtras;
 
-  constructor(el: NavElements, router: Router, rendered: () => void = () => undefined) {
+  constructor(el: NavElements, router: Router, rendered: () => void = () => undefined, extras: NavExtras = NO_EXTRAS) {
     this.el = el;
     this.router = router;
     this.rendered = rendered;
+    this.extras = extras;
     this.block = new TitleBlock(el.title);
     this.keys = navBindings({
       step: (direction) => this.step(direction),
@@ -180,10 +194,16 @@ export class ShellNav {
 
   /** The block's model for the page shown, from the section's catalogue and what it said of its page. */
   model(state: TitleState): TitleBlockModel {
-    const model: TitleBlockModel = { title: state.title, sub: state.sub, modes: state.modes, modeLabel: state.modeLabel, actions: state.actions };
+    const actions = [...this.extras.actions(), ...(state.actions ?? [])];
+    const model: TitleBlockModel = { title: state.title, sub: state.sub, modes: state.modes, modeLabel: state.modeLabel, actions: actions.length ? actions : undefined };
     const catalogue = this.catalogue;
     if (!catalogue) return model;
     return { ...model, ...itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash)) };
+  }
+
+  /** Draws the block again: the demonstrations offered or the card opened or closed. */
+  redraw(): void {
+    this.render();
   }
 
   /** Draws the block and the top bar's button for the page shown, and names the keys after its catalogue. */
@@ -202,10 +222,12 @@ export class ShellNav {
       button.querySelector('.btn-word')!.textContent = catalogue.words.all();
       button.querySelector('.btn-count')!.textContent = `: ${catalogue.count().toLocaleString(numberLocale)}`;
     }
-    const labels = navLabels(catalogue, entry.kind(route) === 'catalogue', state);
+    const extra = this.extras.actions();
+    const labels = navLabels(catalogue, entry.kind(route) === 'catalogue', state && { ...state, actions: [...extra, ...(state.actions ?? [])] });
     const [step, table, mode, demos] = this.keys;
-    step!.label = labels.step;
-    step!.hint = catalogue?.words.other();
+    const steps = this.extras.stepLabel();
+    step!.label = steps ?? labels.step;
+    step!.hint = steps ? undefined : catalogue?.words.other();
     table!.label = labels.table;
     mode!.label = labels.mode;
     demos!.label = labels.demos;
@@ -213,6 +235,7 @@ export class ShellNav {
   }
 
   private step(direction: -1 | 1): boolean {
+    if (this.extras.step(direction)) return true;
     const catalogue = this.catalogue;
     const route = this.route;
     if (!catalogue || !route || this.entry?.kind(route) !== 'catalogue') return false;

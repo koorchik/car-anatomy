@@ -28,15 +28,11 @@ export const titleHtml = (): string => `
     <nav class="variant-list" id="variants" aria-label="${t('Двигуни цієї компоновки')}" hidden></nav>
   `;
 
-export const toolsHtml = (): string => `<div class="tool tool-systems" id="systems-tool"></div>
-    <label class="tool tool-slow" id="slow-tool" hidden>
+export const toolsHtml = (): string => `<label class="tool tool-slow" id="slow-tool" hidden>
       <span class="tool-label">${t('Оберти: {value} об/хв', { value: `<span id="slow-value">${SLOW_RPM_DEFAULT}</span>` })}</span>
       <input type="range" id="slow-rpm" min="10" max="300" step="5" value="${SLOW_RPM_DEFAULT}" />
     </label>
-    <label class="tool tool-explode">
-      <span class="tool-label">${t('Розібрати')}</span>
-      <input type="range" id="explode" min="0" max="1" step="0.01" value="0" />
-    </label>
+    <div class="tool tool-systems" id="systems-tool"></div>
     <label class="check tool-shake">
       <input type="checkbox" id="shake" />
       ${t('Перебільшити вібрації')}
