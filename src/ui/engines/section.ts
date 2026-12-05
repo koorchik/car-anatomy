@@ -80,6 +80,11 @@ export class EnginesSection implements Section {
   private heading: { title: string; sub: string } | null = null;
   /** The page the panels' frame was last set for. */
   private framed: ShownPage | null = null;
+  /**
+   * Set on the first enter: the shell's panels follow the section it shows, which is still the one before while this
+   * one mounts, so the frame waits for it.
+   */
+  private entered = false;
   /** What the tab 'Setup' follows, reused every frame. */
   private readonly settingsState: SettingsState = { layer: (id) => this.features.systems.isOn(id), forces: false, shake: false };
   /** Reused every frame: the systems step allocates nothing. */
@@ -136,22 +141,17 @@ export class EnginesSection implements Section {
   }
 
   enter(route: Route, from: Route | null): void {
+    this.entered = true;
     if (this.away) this.resume();
     if (from === null || this.page() !== 'catalogue' || this.onDesigner || this.sump.on) this.applyRoute();
     else this.catalogue.enter();
     this.features.fromRoute(route);
-    this.syncPage();
+    this.publishTitle();
   }
 
   /** The page shown now, which may still be the one before while the next one's code loads. */
   private shownPage(): ShownPage {
     return this.sump.on ? 'sump' : this.onDesigner ? 'designer' : 'catalogue';
-  }
-
-  /** The panels' frame and the TitleBlock for the page shown. */
-  private syncPage(): void {
-    this.syncPanel();
-    this.publishTitle();
   }
 
   /**
@@ -160,7 +160,7 @@ export class EnginesSection implements Section {
    */
   private syncPanel(): void {
     const page = this.shownPage();
-    if (page === this.framed) return;
+    if (!this.entered || page === this.framed) return;
     this.framed = page;
     const { panels, slots } = this.ctx;
     if (page === 'catalogue') {
@@ -185,10 +185,14 @@ export class EnginesSection implements Section {
 
   /**
    * What the page says of itself in the shell's TitleBlock: its name and line, and on a catalogue page the modes
-   * 'Overview / On the dyno'. The designer has the dyno's button among its actions until its own stage.
+   * 'Overview / On the dyno'. The designer has the dyno's button among its actions until its own stage. The panels'
+   * frame follows the page first: the TitleBlock redrawn under a stale frame would name the panel after the catalogue
+   * on the designer (the shell names a framed panel on every redraw).
    */
   publishTitle(): void {
-    if (this.away || !this.heading) return;
+    if (this.away) return;
+    this.syncPanel();
+    if (!this.heading) return;
     const { title, sub } = this.heading;
     const route = this.ctx.router.current;
     const dyno = this.features.dynoShown;
@@ -385,7 +389,7 @@ export class EnginesSection implements Section {
         () => {
           if (this.away || this.page() !== 'designer') return;
           this.applyRoute();
-          this.syncPage();
+          this.publishTitle();
         },
         (error: unknown) => console.error(error),
       );
