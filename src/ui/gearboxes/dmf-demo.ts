@@ -17,20 +17,34 @@ const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { 
 /** Engine cycles the chart shows. */
 const CYCLES = 2;
 
+type Runs = { disc: IdleTrace; dmf: IdleTrace };
+
+/**
+ * The two idle runs of a car, kept for as long as its drive lives: every step, «Ще раз» and «Далі» builds the
+ * demonstration anew, and each would otherwise spend the few hundred milliseconds again.
+ */
+const RUNS = new WeakMap<CarDrive, Runs>();
+
 export function dmfDemo(cd: CarDrive): CarDemo {
   const spec = engineById(cd.car.engine);
   if (!spec) throw new Error(`${cd.car.id}: no engine ${cd.car.engine}`);
   const records = { car: cd.car, drive: cd.drive, gearbox: cd.gearbox, map: cd.map };
-  let runs: { disc: IdleTrace; dmf: IdleTrace } | null = null;
   // A few hundred milliseconds of model on the main thread: only once the card asks for it.
-  const lab = () => (runs ??= { disc: idleTrace(records, spec, DISC_DAMPER, { cycles: CYCLES }), dmf: idleTrace(records, spec, DMF_IDLE_DAMPER, { cycles: CYCLES }) });
+  const lab = (): Runs => {
+    let runs = RUNS.get(cd);
+    if (!runs) {
+      runs = { disc: idleTrace(records, spec, DISC_DAMPER, { cycles: CYCLES }), dmf: idleTrace(records, spec, DMF_IDLE_DAMPER, { cycles: CYCLES }) };
+      RUNS.set(cd, runs);
+    }
+    return runs;
+  };
 
   const idle = cd.map.idleRpm;
   const cylinders = spec.firingOrder.length;
   const hz = firingHz(idle, cylinders);
   const every = 720 / cylinders;
 
-  const chart = (lines: (r: { disc: IdleTrace; dmf: IdleTrace }) => TraceLine[]): TraceChart => {
+  const chart = (lines: (r: Runs) => TraceLine[]): TraceChart => {
     const r = lab();
     const half = Math.max(r.disc.crankSwingRpm, r.disc.inputSwingRpm, r.dmf.crankSwingRpm) * 1.6;
     const centre = Math.round(r.disc.meanRpm / 10) * 10;
