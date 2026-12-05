@@ -307,7 +307,11 @@ export class SuspensionSection implements Section {
       clock: (seconds) => this.ctx.time.clock(seconds),
       slowDown: (factor) => this.ctx.time.set('slowdown', factor),
       href: (target) => this.ctx.router.href(target),
-      record: (query) => this.ctx.router.replace({ query }),
+      // Other tyres are the lap's own keys in its scene link too: the title is drawn again from the new address.
+      record: (query) => {
+        this.ctx.router.replace({ query });
+        if (this.shown) this.writeHeading();
+      },
     });
     this.solidScene = new SolidScene((id) => this.$(id), {
       viewMode: () => this.ctx.view.mode,
