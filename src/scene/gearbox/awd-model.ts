@@ -133,7 +133,7 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
     const centre = points[0]!;
     const inCar = !!options.inCar;
     if (!inCar) this.buildGearbox(car, awd, centre, housing, housingGlass);
-    this.buildCentre(awd, centre, steel, gearSteel, darkSteel, housing, housingGlass);
+    this.buildCentre(awd, centre, steel, gearSteel, darkSteel, housing, housingGlass, inCar);
     this.buildPropshafts(awd, points, front, centre, darkSteel, !inCar);
     if (!inCar) this.buildAxle(0, front, awd.front.finalDrive.kind === 'helical', steel, gearSteel, housing, housingGlass);
     this.buildAxle(1, rear, false, steel, gearSteel, housing, housingGlass);
@@ -193,7 +193,7 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
 
   private buildCentre(
     awd: AwdCar, centre: Vec3, steel: THREE.Material, gearSteel: THREE.Material, darkSteel: THREE.Material, housing: THREE.MeshStandardMaterial,
-    glass: () => THREE.MeshStandardMaterial,
+    glass: () => THREE.MeshStandardMaterial, inCar = false,
   ): void {
     const backward: Vec3 = [centre[0] - 1, centre[1], centre[2]];
     if (this.coupled) {
@@ -245,6 +245,9 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
       planets.push(zCylinder(16 * MM, 70 * MM, 16, Math.cos(a) * 46 * MM, Math.sin(a) * 46 * MM, 0));
     }
     planets.push(zCylinder(26 * MM, 90 * MM, 20, 0, 0, 0));
+    // In a car the gearbox's output shaft ends at its case, where the housing starts: a stub from 10 mm into the case to
+    // the sun gear joins them, seen where the housing and the drum are not (the mechanism view, a focus).
+    if (inCar) planets.push(zCylinder(20 * MM, (CENTRE_AHEAD_MM + 10 - 45) * MM, 16, 0, 0, (-(CENTRE_AHEAD_MM + 10 + 45) / 2) * MM));
     const gearsMesh = this.mesh(merge(planets), gearSteel, 'gbx-awd-centre-gears');
     this.centreSpin.add(gearsMesh);
     this.devices.gears.push(gearsMesh);

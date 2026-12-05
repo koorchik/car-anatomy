@@ -206,6 +206,12 @@ describe('the car as the overview assembles it', () => {
       const housing = box('gbx-awd-centre-housing');
       const caseBack = fromScene(gearboxBox.min)[0];
       expect(Math.abs(fromScene(housing.max)[0] - caseBack), 'housing against the case').toBeLessThan(0.03);
+      // Where the housing is hidden (the mechanism view) a stub on the centre gears meets the gearbox's output shaft.
+      const output = new THREE.Box3();
+      assembly.gearboxModel.group.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && o.userData.part === 'gbx-ta-output') output.union(new THREE.Box3().setFromObject(o));
+      });
+      expect(fromScene(box('gbx-awd-centre-gears').max)[0], 'centre gears reach the output shaft').toBeGreaterThanOrEqual(fromScene(output.min)[0]);
       const centre = awdCentrePoint(car, assembly.engine, assembly.gearboxModel.box.spec);
       // The record's propshaft starts at that centre unit (to 5 mm), so the page and the car draw one shaft.
       near(awd.driveline.propshaft!.points[0]!, centre, 0.005, 'record centre');
