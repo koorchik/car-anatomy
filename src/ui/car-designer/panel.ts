@@ -1,0 +1,215 @@
+// The car builder's panel of parameters (whole-car plan, the builder): where to start from (a donor as made or an odd
+// build), the link, and every control of src/car-designer/controls.ts in its group, with the way into the unit's own
+// designer under the engine, the gearbox and the suspension. What moving a control did shows under it at once; what
+// each control would change (the "what this changes" pass, sensitivity.ts) comes later, when the page has been idle.
+//
+// The controls are drawn again only when their set or their options change (another donor, another gearbox), so a
+// slider being dragged keeps its place.
+
+import type { CarBuild } from '../../car-designer/build.ts';
+import { buildControls, CONTROL_GROUPS, type BuildControl, type ControlGroup } from '../../car-designer/controls.ts';
+import type { ControlEffects } from '../../car-designer/sensitivity.ts';
+import { numberLocale } from '../../i18n/locale.ts';
+import { t } from '../../i18n/t.ts';
+import type { Effect } from '../../shared/sensitivity-core.ts';
+
+export type BuildUnit = 'engine' | 'gearbox' | 'suspension';
+
+export interface PresetOption {
+  id: string;
+  name: string;
+}
+
+export interface PanelHandlers {
+  /** A control moved: the build it gives (the control's own set(), through editBuild). */
+  edit(controlId: string, next: CarBuild): void;
+  preset(id: string): void;
+  copy(button: HTMLButtonElement): void;
+}
+
+const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+
+const JUMP_LABELS: Record<BuildUnit, () => string> = {
+  engine: () => t('Змінити двигун у конструкторі'),
+  gearbox: () => t('Змінити коробку в конструкторі'),
+  suspension: () => t('Змінити підвіску в конструкторі'),
+};
+
+const UNIT_GROUP: Record<BuildUnit, ControlGroup> = { engine: 'engine', gearbox: 'gearbox', suspension: 'suspension' };
+
+const digitsOf = (step: number): number => (step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
+const numberText = (v: number, step: number): string => {
+  const d = digitsOf(step);
+  return v.toLocaleString(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d });
+};
+
+/** What makes the controls' markup: their ids, kinds, ranges and options. */
+function shapeOf(b: CarBuild, controls: BuildControl[]): string {
+  return JSON.stringify(controls.map((c) => (c.kind === 'choice' ? [c.id, c.options(b)] : [c.id, c.range(b), c.step])));
+}
+
+export class BuildPanel {
+  readonly root = document.createElement('div');
+  private readonly presetSelect = document.createElement('select');
+  private readonly note = document.createElement('p');
+  private readonly body = document.createElement('div');
+  private readonly handlers: PanelHandlers;
+  private build: CarBuild | null = null;
+  private controls: BuildControl[] = [];
+  private shape = '';
+  private jumps: Partial<Record<BuildUnit, string | null>> = {};
+  private hints: ControlEffects[] = [];
+
+  constructor(handlers: PanelHandlers, presets: { factory: PresetOption[]; odd: PresetOption[] }) {
+    this.handlers = handlers;
+    this.root.className = 'panel-scroll cd-panel';
+    this.root.id = 'cd-panel';
+    this.root.tabIndex = 0;
+    const head = document.createElement('div');
+    head.className = 'cd-head';
+    const label = document.createElement('label');
+    label.className = 'cd-label';
+    label.htmlFor = 'cd-preset';
+    label.textContent = t('Почати з');
+    this.presetSelect.id = 'cd-preset';
+    this.presetSelect.className = 'cd-select';
+    const group = (name: string, list: PresetOption[]): string =>
+      `<optgroup label="${escapeHtml(name)}">${list.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('')}</optgroup>`;
+    this.presetSelect.innerHTML = `<option value="" disabled selected>${t('Готове авто або дивна збірка…')}</option>${group(t('Готові авто'), presets.factory)}${group(t('Дивні збірки'), presets.odd)}`;
+    this.presetSelect.addEventListener('change', () => {
+      const id = this.presetSelect.value;
+      this.presetSelect.value = '';
+      if (id) handlers.preset(id);
+    });
+    const actions = document.createElement('div');
+    actions.className = 'cd-actions';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'btn';
+    copy.id = 'cd-copy';
+    copy.textContent = t('Копіювати посилання');
+    copy.addEventListener('click', () => handlers.copy(copy));
+    actions.append(copy);
+    this.note.className = 'cd-note';
+    this.note.id = 'cd-note';
+    this.note.hidden = true;
+    head.append(label, this.presetSelect, actions, this.note);
+    this.body.className = 'cd-groups';
+    this.root.append(head, this.body);
+    this.body.addEventListener('input', (event) => this.onInput(event));
+    this.body.addEventListener('change', (event) => this.onInput(event));
+  }
+
+  /** A note over the controls: where the build came from, what a link could not keep. Empty hides it. */
+  setNote(text: string): void {
+    this.note.textContent = text;
+    this.note.hidden = !text;
+  }
+
+  /** The controls of a build; the jumps under the groups lead where `jumps` says (null hides one). */
+  sync(b: CarBuild, jumps: Partial<Record<BuildUnit, string | null>>): void {
+    this.build = b;
+    this.controls = buildControls(b);
+    const shape = shapeOf(b, this.controls) + JSON.stringify(jumps);
+    if (shape !== this.shape) {
+      this.shape = shape;
+      this.jumps = jumps;
+      this.draw();
+    }
+    for (const c of this.controls) {
+      const el = this.body.querySelector<HTMLElement>(`[data-control="${c.id}"]`);
+      if (!el) continue;
+      if (c.kind === 'choice') {
+        const select = el.querySelector<HTMLSelectElement>('select')!;
+        if (select.value !== c.get(b)) select.value = c.get(b);
+      } else {
+        const input = el.querySelector<HTMLInputElement>('input')!;
+        const v = c.get(b);
+        if (document.activeElement !== input || Number(input.value) !== v) input.value = String(v);
+        el.querySelector('output')!.textContent = numberText(v, c.step);
+      }
+    }
+    this.drawHints();
+  }
+
+  private draw(): void {
+    const b = this.build!;
+    const parts: string[] = [];
+    for (const group of CONTROL_GROUPS) {
+      const list = this.controls.filter((c) => c.group === group.id);
+      const unit = (Object.keys(UNIT_GROUP) as BuildUnit[]).find((u) => UNIT_GROUP[u] === group.id);
+      const jump = unit ? this.jumps[unit] : null;
+      if (!list.length && !jump) continue;
+      parts.push(`<section class="cd-group" data-group="${group.id}"><h3>${escapeHtml(group.label)}</h3>`);
+      for (const c of list) {
+        const id = `cd-ctl-${c.id}`;
+        if (c.kind === 'choice') {
+          const options = c.options(b).map(([v, name]) => `<option value="${escapeHtml(v)}">${escapeHtml(name)}</option>`).join('');
+          parts.push(`<div class="cd-ctl" data-control="${c.id}"><label class="cd-ctl-head" for="${id}"><span>${escapeHtml(c.label)}</span></label><select class="cd-select" id="${id}">${options}</select>`);
+        } else {
+          const { min, max } = c.range(b);
+          parts.push(
+            `<div class="cd-ctl" data-control="${c.id}"><label class="cd-ctl-head" for="${id}"><span>${escapeHtml(c.label)}</span><output></output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${c.step}" />`,
+          );
+        }
+        parts.push(`<ul class="cd-effects" data-effects="${c.id}" hidden></ul><p class="cd-hint" data-hint="${c.id}" hidden></p></div>`);
+      }
+      if (unit && jump) parts.push(`<a class="btn cd-jump" id="cd-jump-${unit}" href="${escapeHtml(jump)}">${escapeHtml(JUMP_LABELS[unit]())}</a>`);
+      parts.push('</section>');
+    }
+    this.body.innerHTML = parts.join('');
+  }
+
+  private onInput(event: Event): void {
+    const target = event.target as HTMLElement;
+    const box = target.closest<HTMLElement>('[data-control]');
+    const b = this.build;
+    if (!box || !b) return;
+    const control = this.controls.find((c) => c.id === box.dataset.control);
+    if (!control) return;
+    if (control.kind === 'choice') {
+      if (event.type !== 'change') return;
+      const value = (target as HTMLSelectElement).value;
+      if (value === control.get(b)) return;
+      this.handlers.edit(control.id, control.set(b, value));
+    } else {
+      const value = Number((target as HTMLInputElement).value);
+      box.querySelector('output')!.textContent = numberText(value, control.step);
+      if (value === control.get(b)) return;
+      this.handlers.edit(control.id, control.set(b, value));
+    }
+  }
+
+  /** What moving a control did, under it. */
+  showEffects(controlId: string, effects: Effect[]): void {
+    for (const list of this.body.querySelectorAll<HTMLElement>('[data-effects]')) {
+      if (list.dataset.effects !== controlId) {
+        list.hidden = true;
+        continue;
+      }
+      list.innerHTML = effects.length
+        ? effects.map((e) => `<li>${escapeHtml(e.name)}: ${escapeHtml(e.text)}</li>`).join('')
+        : `<li>${t('Показники майже не змінилися')}</li>`;
+      list.hidden = false;
+    }
+  }
+
+  clearEffects(): void {
+    for (const list of this.body.querySelectorAll<HTMLElement>('[data-effects]')) list.hidden = true;
+  }
+
+  /** What each control would change from here (the idle pass); an empty list clears. */
+  setHints(hints: ControlEffects[]): void {
+    this.hints = hints;
+    this.drawHints();
+  }
+
+  private drawHints(): void {
+    for (const p of this.body.querySelectorAll<HTMLElement>('[data-hint]')) {
+      const hint = this.hints.find((h) => h.id === p.dataset.hint);
+      const top = hint?.effects.slice(0, 3) ?? [];
+      p.hidden = !top.length;
+      p.textContent = top.length ? `${t('Що це змінює ({label}):', { label: hint!.label })} ${top.map((e) => `${e.name} ${e.text}`).join('; ')}` : '';
+    }
+  }
+}

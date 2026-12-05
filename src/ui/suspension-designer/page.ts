@@ -9,6 +9,7 @@
 // The page is shown by the suspensions section (src/ui/suspensions/host.ts) as one of its pages: it gets the section's
 // context and borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
+import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
@@ -189,7 +190,7 @@ export class SuspensionDesignerPage {
       <p id="sd-sub"></p>
       <div class="sd-headline" id="sd-headline" aria-live="polite"></div>
       <p class="sd-3d-note" id="sd-3d-note" hidden></p>
-      <div class="sd-nav"><a class="btn" id="sd-catalogue" href="#/suspensions">${t('Усі підвіски')}</a></div>
+      <div class="sd-nav"><button class="btn primary" id="sd-put-in-car" type="button" hidden>${t('Поставити в авто')}</button><a class="btn" id="sd-catalogue" href="#/suspensions">${t('Усі підвіски')}</a></div>
     </div>`);
     slots.tools.add(`<div class="tool sd-axle-tool">
       <span class="tool-label">${t('Показати')}</span>
@@ -210,6 +211,11 @@ export class SuspensionDesignerPage {
       b.addEventListener('click', () => this.showAxle(b.dataset.v as 'both' | 'front' | 'rear'));
     }
     $('sd-explode').addEventListener('input', (e) => this.model?.setExplode(Number((e.target as HTMLInputElement).value)));
+    // Back into the car builder's build with this chassis (whole-car plan, the way there and back).
+    $('sd-put-in-car').addEventListener('click', () => {
+      putInCar({ suspension: this.ev.design });
+      ctx.router.push(BACK_TO_BUILD);
+    });
     $('sd-catalogue').addEventListener('click', (e) => {
       e.preventDefault();
       ctx.router.push({ section: 'suspensions', page: 'catalogue', path: [], query: {} });
@@ -233,6 +239,8 @@ export class SuspensionDesignerPage {
     const wanted = designFromPath(route.path);
     const first = !this.shown;
     if (first) this.present();
+    const put = this.ctx.slots.root.querySelector<HTMLElement>('#sd-put-in-car');
+    if (put) put.hidden = !cameFromCar(route);
     if (wanted) {
       // The page's own address coming back (Back, or a reload) keeps the visitor's ghost.
       // A design carried from a page's Setup panel comes with its note.

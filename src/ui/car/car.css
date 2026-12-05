@@ -320,3 +320,9 @@ body.section-car .view-tools .tool:has(#speed) {
     grid-template-columns: 120px 1fr;
   }
 }
+
+/* What one page of the section (the overview or the car builder) put into the shared places, while the other is shown
+ * (CarHost, PAGE_AWAY). */
+[data-car-away] {
+  display: none !important;
+}

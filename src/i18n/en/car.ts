@@ -225,4 +225,5 @@ export const CAR_EN: Record<string, string> = {
   '{litres} л': '{litres} L',
   'Картер': 'Sump',
   'Наддув': 'Boost',
+  'Зібрати своє на цій основі': 'Build your own on this base',
 };

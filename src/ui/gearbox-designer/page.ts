@@ -23,6 +23,7 @@ import { assessGearbox, type GearboxReliability } from '../../gearbox-designer/r
 import { compareGearboxMetrics, gearboxMetrics, gearboxSnapshot, type GearboxMetric } from '../../gearbox-designer/sensitivity.ts';
 import { geometryKey } from '../../gearbox-designer/to-spec.ts';
 import { t } from '../../i18n/t.ts';
+import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import { GearboxControlsPanel, type GearboxPatch } from './controls-panel.ts';
@@ -64,6 +65,8 @@ export class GearboxDesignerPage {
   private readonly nameInput = document.createElement('input');
   private readonly presetSelect = document.createElement('select');
   private readonly copyButton = document.createElement('button');
+  /** "Put in the car", shown when the visitor came from the car builder (ret=car). */
+  private readonly putButton = document.createElement('button');
   private readonly factoryNote = document.createElement('p');
   private presets: { real: GearboxPreset[]; odd: GearboxPreset[] } | null = null;
   private design: GearboxDesign = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
@@ -183,7 +186,17 @@ export class GearboxDesignerPage {
     this.copyButton.className = 'btn';
     this.copyButton.textContent = t('Копіювати посилання');
     this.copyButton.addEventListener('click', () => void this.copyLink());
-    actions.append(reset, this.copyButton);
+    // Back into the car builder's build with this gearbox (whole-car plan, the way there and back).
+    this.putButton.type = 'button';
+    this.putButton.className = 'btn primary';
+    this.putButton.id = 'gbd-put-in-car';
+    this.putButton.textContent = t('Поставити в авто');
+    this.putButton.hidden = true;
+    this.putButton.addEventListener('click', () => {
+      putInCar({ gearbox: this.design });
+      router.push(BACK_TO_BUILD);
+    });
+    actions.append(this.putButton, reset, this.copyButton);
 
     this.factoryNote.className = 'factory-note';
     this.factoryNote.textContent = t('Копія коробки з каталогу з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
@@ -236,6 +249,7 @@ export class GearboxDesignerPage {
 
   enter(design: GearboxDesign | null): void {
     this.active = true;
+    this.putButton.hidden = !cameFromCar(router.current);
     this.lastGeometry = '';
     this.lastSound = '';
     this.setDesign(design ?? this.design);
