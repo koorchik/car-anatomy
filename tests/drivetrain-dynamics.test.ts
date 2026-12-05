@@ -46,7 +46,7 @@ import type { MotorLimits } from '../src/drivetrain/control/ths.ts';
 import { ENGINE_CARRIER, MG1_ROTOR, RING } from '../src/drivetrain/layouts/power-split.ts';
 import { hybridRig, hybridRun, mg1Crossing, runRig } from '../src/drivetrain/power-split-runs.ts';
 import { buildCvtDrive } from '../src/data/car-drive.ts';
-import { cvtRun } from '../src/drivetrain/cvt-runs.ts';
+import { cvtRun, type CvtRun } from '../src/drivetrain/cvt-runs.ts';
 import { variatorDraft } from '../src/drivetrain/cvt-car.ts';
 import { reductionRatio } from '../src/drivetrain/layouts/cvt.ts';
 import { beltLength, ratioLimits, ratioRate, variatorLength, variatorPose } from '../src/drivetrain/variator.ts';
@@ -965,6 +965,7 @@ describe('10. the variator', () => {
   const cd = buildCvtDrive('subaru-forester-sj');
   const v = cd.variator;
   const reduction = reductionRatio(cd.desc);
+  const sp = (run: CvtRun) => run.rig.load.control.spec;
 
   it('keeps the chain\'s length over the whole range (1e-6 relative), and the sheaves move by 2·Δr·tan λ', () => {
     const L = variatorLength(v);
@@ -1043,6 +1044,27 @@ describe('10. the variator', () => {
     for (const x of run.samples) expect(Math.abs(x.length / L - 1)).toBeLessThan(1e-6);
     // The clamp kept the chain from slipping.
     for (const x of held) expect(Math.abs(x.beltNm)).toBeLessThanOrEqual(x.capacityNm);
+  }, 120_000);
+
+  it('at part throttle in "eco" settles on the line\'s revs without hunting', () => {
+    // Pedal straight to the engine, the ratio regulating the revs: the driveline's 5 Hz mode must not be fed. The
+    // revs climb in the lowest ratio, reach the line's speed and stay there while the car gathers speed.
+    for (const pedal of [0.3, 0.5]) {
+      const run = cvtRun(cd, { mode: 'eco', pedal, seconds: 20, every: 0.01 });
+      const after = run.samples.filter((x) => x.t > 0);
+      const reached = after.findIndex((x) => Math.abs(x.rpm / x.targetRpm - 1) < 0.03);
+      expect(reached, `pedal ${pedal}`).toBeGreaterThan(0);
+      // Peak to peak in each second from the first arrival on: a swing, not a hunt, and gone after 15 s.
+      for (let from = after[reached]!.t; from + 1 <= 20; from += 1) {
+        const w = after.filter((x) => x.t >= from && x.t < from + 1).map((x) => x.rpm);
+        const swing = Math.max(...w) - Math.min(...w);
+        expect(swing, `pedal ${pedal}, ${from.toFixed(1)} s`).toBeLessThan(from >= 15 ? 30 : 300);
+      }
+      const end = after[after.length - 1]!;
+      expect(Math.abs(end.rpm / end.targetRpm - 1), `pedal ${pedal}`).toBeLessThan(0.01);
+      expect(end.overall).toBeGreaterThan(sp(run).ratioHigh * sp(run).reduction);
+      expect(end.kmh - after[reached]!.kmh, `pedal ${pedal}`).toBeGreaterThan(15);
+    }
   }, 120_000);
 
   it('in "7 steps" holds one fixed ratio at a time and the revs drop at every shift up', () => {

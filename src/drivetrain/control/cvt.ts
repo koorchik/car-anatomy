@@ -40,12 +40,16 @@ import { ratioRate } from '../variator.ts';
 export const CVT_STEPS = 7;
 /** Time constant of the ratio's follow, in ln i, s [estimate: it keeps the revs within tens of rpm while the car pulls]. */
 export const RATIO_TAU = 0.1;
-/** Ratio rate in ln i per second for each unit of the engine's relative speed error, 1/s [estimate, slower than the driveline's modes]. */
-export const ENGINE_GAIN = 4;
+/**
+ * Ratio rate in ln i per second for each unit of the engine's relative speed error, 1/s [estimate, slower than the
+ * driveline's modes]. At 4 the ratio fed the halfshafts' mode at part throttle: at 30 % pedal the revs hunted by
+ * ±600 rpm and never settled (drivetrain-dynamics 10, part throttle).
+ */
+export const ENGINE_GAIN = 1;
 /** The feed-forward fades in over this last share of the way up to the target [estimate]. */
 const FEED_BAND = 0.03;
 /** Low-pass of the secondary pulley's speed for the ratio's target, s [estimate, well below the driveline's modes]. */
-export const SECONDARY_FILTER_S = 0.25;
+export const SECONDARY_FILTER_S = 0.5;
 /** Smallest capacity the clamp keeps, N·m [estimate: the belt never runs slack]. */
 export const CLAMP_FLOOR_NM = 40;
 /** The lock-up clutch's fill time and the ramp of its clamp to full, s [estimates]. */

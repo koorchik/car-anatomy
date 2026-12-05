@@ -73,12 +73,15 @@ export interface CvtRunOptions {
   seconds: number;
   /** Time on the brake before the start, s. */
   holdS?: number;
+  /** The pedal after the brake lets go, 0…1: full throttle unless named. */
+  pedal?: number;
   /** One sample every this many seconds. */
   every?: number;
 }
 
 /**
- * A standing start at full throttle, recorded: computed in slices (advance) so a page can spread it over frames.
+ * A standing start, at full throttle unless `pedal` says otherwise, recorded: computed in slices (advance) so a page
+ * can spread it over frames.
  * The brake holds the car for `holdS` with the pedal up, then lets go as the pedal goes down.
  */
 export class CvtRun {
@@ -96,7 +99,7 @@ export class CvtRun {
   private readonly members: { primary: number; secondary: number; output: number };
 
   constructor(cd: CvtDrive, o: CvtRunOptions) {
-    this.o = { holdS: 1, every: 0.02, ...o };
+    this.o = { holdS: 1, every: 0.02, pedal: 1, ...o };
     this.rig = cvtRig(cd, o.mode);
     const core = this.rig.load.spec.drivetrain;
     const at = (id: string) => core.members.indexOf(id);
@@ -115,7 +118,7 @@ export class CvtRun {
     while (this.t < end - 1e-12) {
       const started = this.t >= this.o.holdS;
       c.brake = started ? 0 : 1;
-      r.sim.pedal = started ? 1 : 0;
+      r.sim.pedal = started ? this.o.pedal : 0;
       r.sim.step(r.dt);
       this.t += r.dt;
       const v = r.load.chassis.v;
