@@ -125,6 +125,8 @@ export class CarSection implements Section {
    */
   private drive: DriveMode | null = null;
   private driveWanted: { car: string } | { code: string } | null = null;
+  /** The drive's road the address asks for (`road=lap`: the test circuit, stage C6b). */
+  private driveRoad: 'straight' | 'lap' = 'straight';
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -315,7 +317,9 @@ export class CarSection implements Section {
     const drive = route.query.m === 'drive' ? (linked !== null ? { code: linked } : hasDrive(carId) ? { car: carId } : null) : null;
     if (!drive) this.setDrive(null);
     this.setLift(route.query.m === 'lift' && hasLift(carId));
+    this.driveRoad = route.query.road === 'lap' ? 'lap' : 'straight';
     if (drive) this.setDrive(drive);
+    if (drive && this.drive?.on) this.drive.setRoad(this.driveRoad);
     if (lap) this.openLap(route);
   }
 
@@ -345,7 +349,8 @@ export class CarSection implements Section {
       // without a model, a box its driver cannot shift): the first car's drive instead, under its own address
       // (replace opens nothing by itself), with a line that says so.
       const fallBack = (): DriveChoice => {
-        this.ctx.router.replace({ section: 'car', page: 'overview', path: [DEFAULT_CAR], query: { m: 'drive' } });
+        // The road stays the one asked for: the drive enters on it (driveRoad).
+        this.ctx.router.replace({ section: 'car', page: 'overview', path: [DEFAULT_CAR], query: { m: 'drive', ...(this.driveRoad === 'lap' ? { road: 'lap' } : {}) } });
         this.driveWanted = { car: DEFAULT_CAR };
         return m.carChoice(DEFAULT_CAR);
       };
@@ -369,7 +374,7 @@ export class CarSection implements Section {
       const donor = built.perf.donor;
       const own = built.perf.engine.catalogueId === donor.engine;
       this.showCar(donor.id, own ? undefined : { key: JSON.stringify(built.build.engine), engine: built.engine });
-      drive.enter(this.model!, built, choice, fell);
+      drive.enter(this.model!, built, choice, fell, this.driveRoad);
       this.afterLift();
     })();
   }

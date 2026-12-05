@@ -461,4 +461,30 @@ export const CAR_EN: Record<string, string> = {
   'Двигун стоїть уздовж спереду, перед передньою віссю, а коробка позаду нього. У картері коробки стоїть передня головна передача з диференціалом, а з хвоста коробки міжосьовий диференціал через кардан крутить задній міст. Тягнуть усі чотири колеса, тож на слизькій дорозі й на виході з повороту авто втрачає зчеплення пізніше, але три диференціали й кардан додають маси й тертя.':
     'The engine sits lengthwise at the front, ahead of the front axle, and the gearbox behind it. The front final drive and its differential sit in the gearbox case, and from the gearbox’s tail the center differential turns the rear axle through the driveshaft. All four wheels pull, so on a slippery road and out of a turn the car loses grip later, but the three differentials and the driveshaft add mass and friction.',
   'Сторінка повного приводу з цим авто.': 'The all-wheel drive page with this car.',
+  // The drive on the lap and the live oil (stage C6b).
+  'Їзда: коло': 'The drive: the lap',
+  'Траса': 'Road',
+  'Розгін на прямій': 'Launch on the straight',
+  'Темп': 'Pace',
+  'Темп водія, відсотків швидкості канонічного кола': 'The driver\'s pace, percent of the canonical lap\'s speed',
+  'Передачі: водій': 'Gears: the driver',
+  'Передачі: ви': 'Gears: you',
+  'Останнє коло': 'Last lap',
+  'Коло {n}': 'Lap {n}',
+  'Коло конструктора {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.':
+    'The car builder\'s lap {l2}; at a pace of {pace}%, {pred}; the driver\'s plan with the car\'s limit in the corners: {plan}.',
+  'Авто стоїть на старті кола. Заведіть двигун (S), і водій-автомат поїде сам.':
+    'The car stands on the start line. Start the engine (S) and the automatic driver will drive off.',
+  'Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.':
+    'The pedals are yours while you hold them: the driver keeps steering and takes the gas and the brake back once you let go.',
+  'Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ (пробіл) і гальмо (B) ваші, поки тиснете; передача (1–{n}) забирає важіль.':
+    'The automatic driver steers and keeps a pace of the canonical lap, and in the corners no faster than the car holds on the skidpad. The gas (space) and the brake (B) are yours while you press them; a gear (1–{n}) takes the lever.',
+  'Олива наживо': 'Oil, live',
+  'Олива в піддоні: переріз поперек авто й уздовж': 'Oil in the oil pan: a section across the car and along it',
+  'поперек': 'across',
+  'уздовж': 'along',
+  'Роторний двигун: модель оливи його не охоплює.': 'A rotary engine: the oil model does not cover it.',
+  'Сухий картер: у баку {l} л оливи': 'Dry sump: {l} L of oil in the tank',
+  'Олива відходить від сітки забірника: насос хапає повітря': 'The oil leaves the pickup\'s screen: the pump gulps air',
+  'Над сіткою забірника {mm} мм оливи': '{mm} mm of oil over the pickup\'s screen',
 };

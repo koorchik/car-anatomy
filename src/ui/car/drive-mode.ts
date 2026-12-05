@@ -14,12 +14,19 @@
 // standstill and 100–0 km/h with its distance as the load's stopwatch times them (straight-clock.ts).
 //
 // The 3D: the road runs under the car (road-model.ts) while the car leans on its springs, its wheels spin and travel.
+//
+// The lap (`&road=lap`, stage C6b): the same car on the test circuit (drive-lap.ts builds its load), the automatic
+// driver steering and driving toward the build's canonical lap times the pace the caption's slider sets, 70–100 %;
+// the visitor's gas and brake go over the driver's while they are held, and a gear key takes the lever until «Gears to
+// the driver» gives it back. The circuit turns under the car (track-model.ts), and the map shows where it is. On both
+// roads the oil in the sump is stepped live from the car's accelerations (drive-oil.ts).
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
+import { lapDriveSpec } from '../../car-designer/drive-lap.ts';
 import { resolveBuild } from '../../car-designer/resolve.ts';
 import { driveRoute } from '../../car-designer/routes.ts';
 import { keepBuild, keptBuild } from '../../car-designer/store.ts';
@@ -31,16 +38,22 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
+import { TrackModel } from '../../scene/car/track-model.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import type { SectionContext } from '../../shell/section.ts';
+import { DEFAULT_PACE, PACE_RANGE } from '../../vehicle/lap-driver.ts';
 import type { LaunchPhase } from '../../vehicle/launch-driver.ts';
-import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
+import type { LapFrame, VehicleFrame } from '../../vehicle/vehicle-frame.ts';
+import { trackPathSpec } from '../../vehicle/track-path.ts';
+import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
+import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { ignitionHtml, Ignition } from '../widgets/ignition.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { escapeHtml } from './article.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
+import { DriveOil } from './drive-oil.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 import '../engines/engines.css';
 
@@ -61,6 +74,16 @@ const SOUND_OFF =
 
 const FORMATS = [0, 1, 2].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
 const num = (v: number, digits = 0): string => FORMATS[digits]!.format(v);
+
+/** A lap time as m:ss,s, as the car's lap shows it (lap-mode.ts, which this chunk does not load). */
+const lapClock = (s: number): string => {
+  const m = Math.floor(s / 60);
+  const rest = s - m * 60;
+  return `${m}:${rest < 10 ? '0' : ''}${num(rest, 1)}`;
+};
+
+/** The drive's two roads: the straight (stage C6a) and the test circuit (stage C6b). */
+export type DriveRoad = 'straight' | 'lap';
 
 /** What the drive shows: a ready car of the overview, or the visitor's build from a link or from memory. */
 export type DriveChoice = { kind: 'car'; id: string } | { kind: 'build'; build: CarBuild };
@@ -83,11 +106,11 @@ export function storedBuild(): CarBuild | null {
   return kept ? resolveBuild(kept) : null;
 }
 
-/** The route of a choice's drive. */
-export const driveTarget = (c: DriveChoice): RouteTarget =>
-  c.kind === 'car'
-    ? { section: 'car', page: 'overview', path: [c.id], query: { m: 'drive' } }
-    : driveRoute(c.build);
+/** The route of a choice's drive, on `road`. */
+export function driveTarget(c: DriveChoice, road: DriveRoad = 'straight'): RouteTarget {
+  const target: RouteTarget = c.kind === 'car' ? { section: 'car', page: 'overview', path: [c.id], query: { m: 'drive' } } : driveRoute(c.build);
+  return { ...target, query: { ...target.query, road: road === 'lap' ? 'lap' : null } };
+}
 
 /** The build's drive in portions over frames, so the page does not stall on the builder's evaluation. */
 export async function prepareDrive(build: CarBuild): Promise<DriveBuild> {
@@ -129,19 +152,35 @@ const dashHtml = (): string => `<section class="control-col lift-control" id="dr
       <div class="lift-gears" role="group" aria-label="${t('Передача')}" id="drive-gears"></div>
       <div class="lift-buttons">
         <button class="btn primary drive-launch" id="drive-launch" type="button" aria-pressed="false">${t('Розгін 0–100–0')} <kbd>L</kbd></button>
+        <button class="btn drive-lap-gears" id="drive-lap-gears" type="button" aria-pressed="true" hidden>${t('Передачі: водій')}</button>
         <button class="btn lift-auto-clutch" id="drive-auto-clutch" type="button" aria-pressed="true">${t('Автозчеплення')}</button>
       </div>
-      <dl class="lift-wheels drive-figures">
+      <dl class="lift-wheels drive-figures" id="drive-straight-figures">
         <div><dt>0–100 ${t('км/год')}</dt><dd id="drive-to100">—</dd></div>
         <div><dt>100–0 ${t('км/год')}</dt><dd id="drive-stop">—</dd></div>
+      </dl>
+      <dl class="lift-wheels drive-figures" id="drive-lap-figures" hidden>
+        <div><dt id="drive-lap-n">${t('Коло')}</dt><dd id="drive-lap-now">—</dd></div>
+        <div><dt>${t('Останнє коло')}</dt><dd id="drive-lap-last">—</dd></div>
       </dl>
     </section>`;
 
 const captionHtml = (): string => `<section class="lift-caption drive-caption" id="drive-caption" hidden aria-live="polite">
-    <h2>${t('Їзда: пряма')}</h2>
+    <h2 id="drive-title">${t('Їзда: пряма')}</h2>
+    <div class="drive-roads" role="group" aria-label="${t('Траса')}">
+      <button class="btn" type="button" data-road="straight" aria-pressed="true">${t('Розгін на прямій')}</button>
+      <button class="btn" type="button" data-road="lap" aria-pressed="false">${t('Тестове коло')}</button>
+    </div>
     <label class="drive-pick"><span>${t('Авто й збірки')}</span> <select id="drive-pick"></select></label>
+    <label class="drive-pace" id="drive-pace-row" hidden><span>${t('Темп')}</span>
+      <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, відсотків швидкості канонічного кола')}" />
+      <output id="drive-pace-out">${Math.round(DEFAULT_PACE * 100)} %</output></label>
     <p id="drive-caption-text"></p>
     <p class="drive-note" id="drive-note"></p>
+  </section>`;
+
+const gaugesHtml = (): string => `<section class="drive-gauges" id="drive-gauges" hidden>
+    <div class="drive-map" id="drive-map" hidden><p class="drive-lap-note" id="drive-lap-note"></p></div>
   </section>`;
 
 export class DriveMode {
@@ -158,6 +197,16 @@ export class DriveMode {
   private choice: DriveChoice | null = null;
   private pose: DrivePose | null = null;
   private road: RoadModel | null = null;
+  private track: TrackModel | null = null;
+  /** The road the car is on, and the lap's pace the slider holds. */
+  private roadKind: DriveRoad = 'straight';
+  private pace = DEFAULT_PACE;
+  private readonly gauges: HTMLElement;
+  private readonly map = new TrackMap();
+  private readonly oil = new DriveOil();
+  /** The lap's figures as last written, and when the map was last drawn (real ms). */
+  private shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '' };
+  private mapDrawn = 0;
   private starting = false;
   private volume = 0.8;
   private muted = false;
@@ -189,6 +238,11 @@ export class DriveMode {
     this.dash = [...slots.dash.parent.children].slice(before) as HTMLElement[];
     slots.status.add(captionHtml());
     this.caption = slots.status.parent.querySelector<HTMLElement>('#drive-caption')!;
+    slots.status.add(gaugesHtml());
+    this.gauges = slots.status.parent.querySelector<HTMLElement>('#drive-gauges')!;
+    this.map.resize(150, 104);
+    this.gauges.querySelector('#drive-map')!.prepend(this.map.element);
+    this.gauges.append(this.oil.element);
     this.$('drive-tacho').append(this.tacho.element);
     this.ignition = new Ignition(this.$('drive-control'), () => void this.toggleIgnition());
     this.pedal = new Pedal(this.$('drive-pedals'), {
@@ -228,7 +282,7 @@ export class DriveMode {
   private $<T extends HTMLElement = HTMLElement>(id: string): T {
     const known = this.found.get(id);
     if (known) return known as T;
-    for (const root of [...this.dash, this.caption]) {
+    for (const root of [...this.dash, this.caption, this.gauges]) {
       const el = root.id === id ? root : root.querySelector<HTMLElement>(`#${id}`);
       if (el) {
         this.found.set(id, el);
@@ -249,7 +303,20 @@ export class DriveMode {
       const value = (event.target as HTMLSelectElement).value;
       const build = value === 'build' ? storedBuild() : null;
       const choice: DriveChoice | null = value === 'build' ? (build ? { kind: 'build', build } : null) : { kind: 'car', id: value };
-      if (choice) this.ctx.router.push(driveTarget(choice));
+      if (choice) this.ctx.router.push(driveTarget(choice, this.roadKind));
+    });
+    this.caption.querySelector('.drive-roads')!.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-road]');
+      if (button && this.choice) this.ctx.router.push(driveTarget(this.choice, button.dataset.road === 'lap' ? 'lap' : 'straight'));
+    });
+    this.$<HTMLInputElement>('drive-pace').addEventListener('input', (event) => {
+      this.pace = Number((event.target as HTMLInputElement).value) / 100;
+      this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
+      this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'pace', value: this.pace });
+    });
+    this.$('drive-lap-gears').addEventListener('click', () => {
+      const own = this.engineDrive?.snapshot().vehicle?.lap?.ownGears ?? true;
+      this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'lapGears', driver: !own });
     });
     const clutch = this.$('drive-clutch');
     clutch.addEventListener('pointerdown', (event) => {
@@ -283,26 +350,26 @@ export class DriveMode {
    * Puts the car of `model` on the straight with the drive of its build: the engine on the Drive, the car on its crank.
    * `fellBack`: the address asked for a build the drive cannot take, and this is the first car's drive instead.
    */
-  enter(model: CarAssembly, drive: DriveBuild, choice: DriveChoice, fellBack = false): void {
+  enter(model: CarAssembly, drive: DriveBuild, choice: DriveChoice, fellBack = false, road: DriveRoad = 'straight'): void {
     if (this.model) this.leave();
     this.model = model;
     this.drive = drive;
     this.choice = choice;
+    this.roadKind = road;
     // A build's drive keeps it as the builder does a build it opens, so «My build» and the builder find it again.
     if (choice.kind === 'build') keepBuild(choice.build);
     this.pose = new DrivePose(drive.cd.box, drive.spec.drivetrain);
-    const { audio, stage, keys } = this.ctx;
+    const { audio, keys } = this.ctx;
     audio.resume();
     const engineDrive = audio.drive(drive.engine);
     engineDrive.setEngine(drive.engine);
     engineDrive.setTorqueMap(drive.map);
-    engineDrive.setLoad(drive.spec);
+    engineDrive.setLoad(this.loadSpec());
     this.syncSound();
     this.tacho.configure(drive.engine.spec.redlineRpm);
-    this.road = new RoadModel();
-    // The road goes on the scene itself, not among the stage's extras, so the framing stays the car's.
-    stage.scene.add(this.road.group);
-    this.rest = null;
+    this.placeRoad();
+    this.oil.start(drive.perf);
+    this.map.setLap(drive.perf.lap, null);
     const chassis = drive.spec.chassis.kind === 'road' ? drive.spec.chassis.core.chassis : null;
     // Scene frame (car-frame.ts): x the car's left, y up, z forward, 10 units a metre; the centre of mass lies `a`
     // behind the front axle at its height.
@@ -319,6 +386,7 @@ export class DriveMode {
     this.clutchSent = this.clutchFilled = -1;
     this.drawAutoClutch();
     this.drawPicker();
+    this.drawRoad();
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
     keys.use([DRIVE_KEY_CONTEXT, 'car']);
     this.show(true);
@@ -340,17 +408,83 @@ export class DriveMode {
     this.ignition.show(false);
     model.group.position.set(0, 0, 0);
     model.group.rotation.set(0, 0, 0);
-    if (this.road) {
-      this.road.group.removeFromParent();
-      this.road.dispose();
-      this.road = null;
-    }
+    this.removeRoad();
+    this.oil.stop();
     this.model = null;
     this.drive = null;
     this.pose = null;
     this.brakeKey = this.brakePointer = this.clutchKey = this.clutchPointer = false;
     this.ctx.keys.use(['car']);
     this.show(false);
+  }
+
+  /** The car's load on the road it is on: the straight's, or the lap's at the slider's pace. */
+  private loadSpec(): VehicleLoadSpec {
+    const d = this.drive!;
+    if (this.roadKind !== 'lap') return d.spec;
+    // The lap's load runs the skidpad once (drive-lap.ts): kept per build, the pace set on a copy.
+    let lap = lapSpecs.get(d);
+    if (!lap) lapSpecs.set(d, (lap = lapDriveSpec(d)));
+    return { ...lap, lap: { ...lap.lap!, pace: this.pace } };
+  }
+
+  /** The road under the car in the 3D, on the scene itself (not the stage's extras), so the framing stays the car's. */
+  private placeRoad(): void {
+    this.removeRoad();
+    const stage = this.ctx.stage;
+    const spec = this.roadKind === 'lap' ? trackPathSpec(this.drive!.perf.lap.track) : null;
+    if (spec) {
+      this.track = new TrackModel(spec);
+      stage.scene.add(this.track.group);
+    } else {
+      this.road = new RoadModel();
+      stage.scene.add(this.road.group);
+    }
+    this.rest = null;
+  }
+
+  private removeRoad(): void {
+    for (const m of [this.road, this.track]) {
+      if (!m) continue;
+      m.group.removeFromParent();
+      m.dispose();
+    }
+    this.road = null;
+    this.track = null;
+  }
+
+  /** The other road for the same build: a new load from the start, the engine as it is. */
+  setRoad(road: DriveRoad): void {
+    if (!this.model || !this.drive || road === this.roadKind) return;
+    this.roadKind = road;
+    const drive = this.engineDrive!;
+    this.pedal.reset();
+    drive.setLoad(this.loadSpec());
+    this.brakeSent = this.clutchSent = -1;
+    this.autoClutch = true;
+    this.drawAutoClutch();
+    this.placeRoad();
+    this.oil.start(this.drive.perf);
+    this.drawRoad();
+  }
+
+  /** What differs between the roads in the dash and the caption. */
+  private drawRoad(): void {
+    const lap = this.roadKind === 'lap';
+    this.$('drive-title').textContent = lap ? t('Їзда: коло') : t('Їзда: пряма');
+    for (const b of this.caption.querySelectorAll<HTMLButtonElement>('button[data-road]')) b.setAttribute('aria-pressed', String((b.dataset.road === 'lap') === lap));
+    this.$('drive-launch').hidden = lap;
+    this.$('drive-lap-gears').hidden = !lap;
+    this.$('drive-straight-figures').hidden = lap;
+    this.$('drive-lap-figures').hidden = !lap;
+    this.$('drive-pace-row').hidden = !lap;
+    this.$('drive-note').hidden = lap;
+    this.$('drive-map').hidden = !lap;
+    this.gauges.dataset.road = this.roadKind;
+    this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
+    this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
+    this.shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '' };
+    this.shown.caption = '';
   }
 
   dashHeight(small: boolean): number {
@@ -384,7 +518,7 @@ export class DriveMode {
   /** The straight's run from a standstill; pressed again during the run, it gives the car back. */
   private async launch(): Promise<void> {
     const drive = this.engineDrive;
-    if (!drive) return;
+    if (!drive || this.roadKind === 'lap') return;
     const v = drive.snapshot().vehicle;
     if (v?.launch && v.launch !== 'off') {
       drive.loadCommand({ kind: 'vehicle', action: 'launch', on: false });
@@ -528,6 +662,7 @@ export class DriveMode {
     const st = v.straight;
     const known = (x: number | undefined): number | null => (x === undefined || Number.isNaN(x) ? null : x);
     this.drawDash(v, running, known(st?.to100), known(st?.stopS), known(st?.stopM));
+    if (v.lap) this.drawLap(v.lap);
 
     const pose = this.pose.update(v, dt);
     const e = frame.engine;
@@ -561,11 +696,14 @@ export class DriveMode {
       // where the car's frame starts, the wheels kept on the road by their travel.
       const rest = (this.rest ??= { heave: body.heave, roll: body.roll, pitch: body.pitch });
       const group = model.group;
-      group.rotation.set(body.pitch - rest.pitch, body.yaw, body.roll - rest.roll, 'YXZ');
+      // On the lap the car faces ahead and the circuit turns under it (track-model.ts).
+      group.rotation.set(body.pitch - rest.pitch, this.track ? 0 : body.yaw, body.roll - rest.roll, 'YXZ');
       this.turned.copy(this.cg).applyEuler(group.rotation);
       group.position.copy(this.cg).sub(this.turned);
       group.position.y += (body.heave - rest.heave) * 10;
       this.road?.setDistance(body.x, body.y);
+      this.track?.setPose(body.x, body.y, body.yaw);
+      this.oil.frame(v.time, running ? snap.rpm : 0, snap.load, body.ax, body.ay, body.roll - rest.roll, body.pitch - rest.pitch, performance.now());
     }
   }
 
@@ -592,7 +730,48 @@ export class DriveMode {
     set('drive-caption-text', 'caption', this.captionText(v, phase, running));
   }
 
+  /** The lap's figures: the lap under way, the last, the gears' owner, and the pace's note. */
+  private drawLap(l: LapFrame): void {
+    const s = this.shownLap;
+    const set = (id: string, key: keyof typeof s, text: string): void => {
+      if (s[key] === text) return;
+      s[key] = text;
+      this.$(id).textContent = text;
+    };
+    const now = performance.now();
+    if (now - this.mapDrawn > 100) {
+      this.mapDrawn = now;
+      const track = this.drive!.perf.lap.track;
+      this.map.draw(Math.round(l.s / track.ds) % track.n);
+    }
+    set('drive-lap-n', 'n', t('Коло {n}', { n: String(l.laps + 1) }));
+    set('drive-lap-now', 'now', Number.isNaN(l.lapTime) ? '—' : lapClock(l.lapTime));
+    set('drive-lap-last', 'last', Number.isNaN(l.last) ? '—' : lapClock(l.last));
+    if (s.gears !== String(l.ownGears)) {
+      s.gears = String(l.ownGears);
+      const b = this.$('drive-lap-gears');
+      b.setAttribute('aria-pressed', String(l.ownGears));
+      b.textContent = l.ownGears ? t('Передачі: водій') : t('Передачі: ви');
+    }
+    // The note changes only with the pace: worked out again then, not every frame.
+    const noteKey = `${l.pace}:${l.plan}`;
+    if (s.noteKey !== noteKey) {
+      s.noteKey = noteKey;
+      set(
+        'drive-lap-note',
+        'note',
+        t('Коло конструктора {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.', {
+          l2: lapClock(this.drive!.perf.lap.lapTime),
+          pace: String(Math.round(l.pace * 100)),
+          pred: lapClock(l.predicted),
+          plan: lapClock(l.plan),
+        }),
+      );
+    }
+  }
+
   private captionText(v: VehicleFrame, phase: LaunchPhase, running: boolean): string {
+    if (v.lap) return this.lapCaption(v.lap, running);
     switch (phase) {
       case 'rev':
       case 'launch':
@@ -620,6 +799,14 @@ export class DriveMode {
     });
   }
 
+  private lapCaption(l: LapFrame, running: boolean): string {
+    if (!running) return t('Авто стоїть на старті кола. Заведіть двигун (S), і водій-автомат поїде сам.');
+    if (l.phase === 'visitor') return t('Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.');
+    return t('Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ (пробіл) і гальмо (B) ваші, поки тиснете; передача (1–{n}) забирає важіль.', {
+      n: String(this.drive!.cd.gears.length),
+    });
+  }
+
   private show(on: boolean): void {
     // Only the dash of the mode on the road is in the page, so its ids (#ignition, #pedal) stay unique.
     const parent = this.ctx.slots.dash.parent;
@@ -627,10 +814,17 @@ export class DriveMode {
       if (on) parent.append(el);
       else el.remove();
     }
-    if (on) this.ctx.slots.status.parent.append(this.caption);
-    else this.caption.remove();
+    if (on) this.ctx.slots.status.parent.append(this.caption, this.gauges);
+    else {
+      this.caption.remove();
+      this.gauges.remove();
+    }
     this.caption.hidden = !on;
+    this.gauges.hidden = !on;
     document.body.classList.toggle('car-lift', on);
     document.body.classList.toggle('car-drive', on);
   }
 }
+
+/** The lap's load of each build, without its pace (DriveMode.loadSpec). */
+const lapSpecs = new WeakMap<DriveBuild, VehicleLoadSpec>();

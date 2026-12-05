@@ -30,6 +30,9 @@ export interface DriverParams {
   /** Speed controller: proportional gain, 1/s, and integral gain, 1/s². */
   speedGain: number;
   speedIntegral: number;
+  /** How fast the steering's integral fades, 1/s (absent: it does not): the lap's driver (stage C6b) leaves a corner's
+   *  steer behind on the straight after it instead of weaving with it. */
+  steerLeak?: number;
 }
 
 /** The driver of the scenes [our choice, not a measured driver]: 1 s of look-ahead and at least 6 m, 30° of road-wheel
@@ -200,6 +203,7 @@ export class PathFollower {
     const kinematic = Math.atan(this.wheelbaseM * curvature);
     // Turning slower than the curvature asks, steer more; the integral stops growing while the steer is held at its
     // limit.
+    if (p.steerLeak) this.integral -= this.integral * Math.min(1, p.steerLeak * dt);
     const want = kinematic + this.integral;
     if (Math.abs(want) < p.maxSteerRad) this.integral += dt * (p.yawIntegral * (u * curvature - yawRate) + p.pathIntegral * this.offset);
     const target = Math.max(-p.maxSteerRad, Math.min(p.maxSteerRad, kinematic + this.integral));

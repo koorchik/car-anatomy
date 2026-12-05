@@ -1,0 +1,262 @@
+// The driver on the lap (stage C6b; whole-car plan, «the drive live»): the car of a build on the whole chassis round
+// the test circuit, the automatic driver steering and driving toward the canonical lap times the pace. At 90 % the
+// driver laps every overview car without leaving the track; the visitor's pedals and lever go over the driver's; a
+// snapshot mid-lap goes on bit for bit; and the body's roll in a long left turn is to the right, a few degrees, the
+// small correction the live oil adds to gravity.
+
+import { describe, expect, it } from 'vitest';
+import { synthConfig } from '../src/audio/synth.ts';
+import { factoryBuild } from '../src/car-designer/build.ts';
+import { driveOf, type DriveBuild } from '../src/car-designer/drive.ts';
+import { resolveBuild } from '../src/car-designer/resolve.ts';
+import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
+import type { CrankInput } from '../src/engine/load.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { createLoad } from '../src/engine/loads.ts';
+import { EngineSim } from '../src/engine/sim.ts';
+import { bodyFelt } from '../src/lubrication/live.ts';
+import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { carById } from '../src/data/cars.ts';
+import { DEFAULT_PACE, PACE_RANGE } from '../src/vehicle/lap-driver.ts';
+import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
+import { LAP_TRACK_WIDTH_M, TrackPath } from '../src/vehicle/track-path.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+
+const DT = 1 / 1000;
+const drives = new Map<string, DriveBuild>();
+const driveFor = (id: string): DriveBuild => {
+  let d = drives.get(id);
+  if (!d) drives.set(id, (d = driveOf(factoryBuild(id))));
+  return d;
+};
+
+/** The car on the lap with its engine running, before it moves. */
+function onLap(d: DriveBuild, pace = DEFAULT_PACE) {
+  const spec = lapDriveSpec(d, pace);
+  const sim = new EngineSim(synthConfig(d.engine).sim);
+  const load = new VehicleLoad(spec);
+  sim.attach(new LoadedCrank(d.map, load));
+  sim.startImmediately();
+  return { sim, load, spec, road: load.chassis as RoadChassis, lap: load.lap! };
+}
+
+describe.each(OVERVIEW_CARS)('the lap driver in the %s', (id) => {
+  it('laps at 90 % twice, the standing lap and a flying one, without leaving the track', () => {
+    const { sim, lap, spec } = onLap(driveFor(id));
+    const halfWidth = carById(id)!.dimensions!.widthM / 2;
+    let widest = 0;
+    for (let t = 0; t < 260 && lap.laps < 2; t += DT) {
+      sim.step(DT);
+      widest = Math.max(widest, Math.abs(lap.offset));
+    }
+    expect(lap.laps).toBe(2);
+    // Off the track once a side of the car is past the edge.
+    expect(widest + halfWidth).toBeLessThan(LAP_TRACK_WIDTH_M / 2);
+    // The flying lap: no faster than the driver's plan, and not far behind it.
+    expect(lap.lastLap).toBeGreaterThan(lap.planLapS * 0.98);
+    expect(lap.lastLap).toBeLessThan(lap.planLapS * 1.15);
+    // The plan is the canonical lap times the pace, held in the corners to what the car holds: never faster.
+    expect(lap.planLapS).toBeGreaterThanOrEqual(spec.lap!.lapTimeS / DEFAULT_PACE - 1e-6);
+  });
+});
+
+describe('the lap driver', () => {
+  const d = driveFor('civic-type-r-fk8');
+
+  it('crosses threads as plain data, with the track and the profile', () => {
+    const spec = lapDriveSpec(d);
+    expect(createLoad(structuredClone(spec))).toBeInstanceOf(VehicleLoad);
+    expect(spec.launch).toBeUndefined();
+    expect(spec.chassis.kind === 'road' && spec.chassis.core.track!.x.length).toBe(spec.lap!.v.length);
+  });
+
+  it('plans slower laps at a lower pace, and holds the pace to 70–100 %', () => {
+    const { load, lap } = onLap(d, 1);
+    const fast = lap.planLapS;
+    load.command({ kind: 'vehicle', action: 'pace', value: 0.7 });
+    expect(lap.pace).toBe(0.7);
+    expect(lap.planLapS).toBeGreaterThan(fast * 1.2);
+    load.command({ kind: 'vehicle', action: 'pace', value: 0.2 });
+    expect(lap.pace).toBe(PACE_RANGE[0]);
+  });
+
+  it('gives way to the visitor: the brake slows the car, a gear takes the lever until it is given back', () => {
+    const { sim, load, road, lap } = onLap(d);
+    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    const v = road.v;
+    expect(v).toBeGreaterThan(20);
+    load.command({ kind: 'vehicle', action: 'brake', value: 1 });
+    for (let t = 0; t < 1; t += DT) sim.step(DT);
+    expect(lap.phase).toBe('visitor');
+    expect(road.v).toBeLessThan(v - 5);
+    load.command({ kind: 'vehicle', action: 'brake', value: 0 });
+    load.command({ kind: 'vehicle', action: 'gear', gear: '2' });
+    expect(lap.ownGears).toBe(false);
+    for (let t = 0; t < 4; t += DT) sim.step(DT);
+    expect(load.control.gearIn(load.vehicle.solver)).toBe('2');
+    load.command({ kind: 'vehicle', action: 'lapGears', driver: true });
+    expect(lap.ownGears).toBe(true);
+    for (let t = 0; t < 4; t += DT) sim.step(DT);
+    expect(lap.phase).toBe('drive');
+  });
+
+  it('holds the wheels short of a lock under a full brake in gear, the engine dragging the driven ones', () => {
+    // A V12 in the Civic: its drag and inertia through the halfshafts on top of a brake held at the tyres' limit locked
+    // the front wheels, and a locked tyre slides at less than its peak, so the car went on into the hairpin.
+    const swap = driveOf(resolveBuild({ ...factoryBuild('civic-type-r-fk8'), engine: { catalogue: 'v12' } }));
+    const { sim, load, road } = onLap(swap);
+    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    expect(road.v).toBeGreaterThan(25);
+    load.command({ kind: 'vehicle', action: 'brake', value: 1 });
+    const bus = road.bus;
+    let worst = 0;
+    for (let t = 0; t < 1.5; t += DT) {
+      sim.step(DT);
+      for (let i = 0; i < 4; i++) if (bus.vx[i]! > 3) worst = Math.min(worst, (bus.omega[i]! * bus.rEff[i]!) / bus.vx[i]! - 1);
+    }
+    expect(worst).toBeGreaterThan(-0.3);
+  });
+
+  it('takes the lever back from neutral at speed in a gear that suits it, and from reverse forward again', () => {
+    const { sim, load, road, lap } = onLap(d);
+    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    load.command({ kind: 'vehicle', action: 'gear', gear: 'N' });
+    for (let t = 0; t < 0.5; t += DT) sim.step(DT);
+    load.command({ kind: 'vehicle', action: 'lapGears', driver: true });
+    for (let t = 0; t < 1; t += DT) sim.step(DT);
+    const k = load.lap!.spec.gears.findIndex((g) => g.index === load.control.target);
+    expect(k).toBeGreaterThan(0);
+    expect(load.crankSpeed).toBeLessThan(load.lap!.spec.gears[k]!.upOmega * 1.05);
+    // Stopped, in reverse and backing up, then the lever back to the driver: it stops and drives on forward.
+    load.command({ kind: 'vehicle', action: 'brake', value: 1 });
+    for (let t = 0; t < 6 && road.v > 0.1; t += DT) sim.step(DT);
+    load.command({ kind: 'vehicle', action: 'gear', gear: 'R' });
+    load.command({ kind: 'vehicle', action: 'brake', value: 0 });
+    for (let t = 0; t < 3; t += DT) sim.step(DT);
+    expect(road.v).toBeLessThan(-1);
+    load.command({ kind: 'vehicle', action: 'lapGears', driver: true });
+    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    expect(road.v).toBeGreaterThan(5);
+    expect(lap.phase).toBe('drive');
+  });
+
+  it('counts a lap only once the car has been round: backing over the line and on again is none', () => {
+    const { sim, road, lap } = onLap(d);
+    for (let t = 0; t < 2; t += DT) sim.step(DT);
+    const path = road.track!;
+    const L = path.spec.length;
+    const at = new Float64Array(2);
+    const put = (s: number): void => {
+      path.point(s, at);
+      road.car.place(at[0]!, at[1]!, path.heading(s), 10, 0);
+      // A jump, as a restore is: the path searches the whole loop.
+      path.forget();
+      sim.step(DT);
+    };
+    // Over the line backwards, then forwards again: no lap.
+    put(5);
+    put(L - 5);
+    put(5);
+    expect(lap.laps).toBe(0);
+    // Round by the middle of the lap: a lap.
+    put(L / 2);
+    put(L - 5);
+    put(5);
+    expect(lap.laps).toBe(1);
+  });
+
+  it('a snapshot taken mid-lap goes on bit for bit, the driver and its clock with it', () => {
+    const { sim, load, spec } = onLap(d);
+    for (let t = 0; t < 22; t += DT) sim.step(DT);
+    const copy = new VehicleLoad(spec);
+    copy.restore(structuredClone(load.snapshot()));
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 0, engineNm: 150, engineInertia: d.map.inertia, state: 'running' };
+    for (let i = 0; i < 3000; i++) {
+      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      expect(copy.step(input, DT).torqueNm).toBe(load.step(input, DT).torqueNm);
+    }
+    expect(copy.snapshot().values).toEqual(load.snapshot().values);
+    expect(copy.lap!.s).toBe(load.lap!.s);
+  });
+
+  it('a copy that drove elsewhere finds the car again on restore, not the edge of where it was', () => {
+    // The main-thread copy keeps the place it last drove; the car on the audio thread has gone on since. The nearest
+    // segment within the window round that stale place would be its edge, short of the car.
+    const a = onLap(d);
+    const b = onLap(d);
+    for (let t = 0; t < 6; t += DT) {
+      a.sim.step(DT);
+      b.sim.step(DT);
+    }
+    const stale = b.lap.s;
+    while (a.lap.s < stale + 70) a.sim.step(DT);
+    b.load.restore(structuredClone(a.load.snapshot()));
+    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 0, engineNm: 150, engineInertia: d.map.inertia, state: 'running' };
+    for (let i = 0; i < 200; i++) {
+      expect(b.load.step(input, DT).torqueNm).toBe(a.load.step(input, DT).torqueNm);
+      expect(b.lap.s).toBe(a.lap.s);
+      expect(b.lap.offset).toBe(a.lap.offset);
+    }
+    expect(b.load.snapshot().values).toEqual(a.load.snapshot().values);
+  });
+
+  it('rolls the body out of the carousel, a few degrees, and the oil feels about that much more of the turn', () => {
+    const { sim, road, lap, spec } = onLap(d);
+    const track = spec.chassis.kind === 'road' ? spec.chassis.core.track! : null;
+    const carousel = d.perf.lap.track.sectors.find((x) => x.id === 'carousel')!;
+    let roll = 0;
+    let ay = 0;
+    let n = 0;
+    for (let t = 0; t < 150 && lap.laps < 1; t += DT) {
+      sim.step(DT);
+      const mid = (carousel.s0 + carousel.s1) / 2;
+      if (track && Math.abs(lap.s - mid) < 30) {
+        roll += road.car.sim.pos[1]!;
+        ay += road.car.ay;
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(100);
+    roll /= n;
+    ay /= n;
+    // A left turn: the acceleration to the left, the body's left side up.
+    expect(ay).toBeGreaterThan(4);
+    expect(roll).toBeGreaterThan(0);
+    expect((roll * 180) / Math.PI).toBeLessThan(5);
+    const felt = bodyFelt(0, ay, 0, roll, 0, { ax: 0, ay: 0, av: 0 });
+    const turn = Math.atan2(felt.ay, 9.81 + felt.av) - Math.atan2(ay, 9.81);
+    expect(turn).toBeCloseTo(roll, 6);
+  });
+});
+
+describe('the circuit as a path', () => {
+  const d = driveOf(factoryBuild('civic-type-r-fk8'));
+  const spec = lapDriveSpec(d);
+  const track = spec.chassis.kind === 'road' ? spec.chassis.core.track! : null!;
+
+  it('keeps a car far off the line beside the stretch it was on, not on one that passes closer', () => {
+    // The hairpin's two legs run about 40 m apart: a car 30 m off one leg toward the other is nearer the other.
+    const path = new TrackPath(track);
+    const out = { s: 0, offset: 0 };
+    const at = new Float64Array(2);
+    const s0 = 515;
+    path.point(s0, at);
+    const h = path.heading(s0);
+    path.locate(at[0]!, at[1]!, out);
+    let side = 0;
+    for (const sign of [1, -1]) {
+      const probe = new TrackPath(track);
+      probe.locate(at[0]! - sign * 30 * Math.sin(h), at[1]! + sign * 30 * Math.cos(h), out);
+      if (Math.abs(out.s - s0) > 50) side = sign;
+    }
+    expect(side).not.toBe(0);
+    // Walked out there sideways a metre at a time, the path keeps the leg it started on.
+    for (let k = 1; k <= 30; k++) path.locate(at[0]! - side * k * Math.sin(h), at[1]! + side * k * Math.cos(h), out);
+    expect(Math.abs(out.s - s0)).toBeLessThan(2);
+    expect(Math.abs(out.offset)).toBeCloseTo(30, 0);
+    // Forgotten, it finds the nearest stretch on the whole loop.
+    path.forget();
+    path.locate(at[0]! - side * 30 * Math.sin(h), at[1]! + side * 30 * Math.cos(h), out);
+    expect(Math.abs(out.s - s0)).toBeGreaterThan(50);
+  });
+});

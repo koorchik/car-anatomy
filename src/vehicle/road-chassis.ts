@@ -2,7 +2,8 @@
 // (FreeCar, fourteen degrees of freedom: the body on its springs, the car on the plane, the combined tyres) behind the
 // same WheelBus as the longitudinal chassis and the lift, with the drivetrain writing the hub torques. The drive's
 // automatic driver holds the steering on the straight (PathFollower on StraightPath, the suspension's driver); the
-// visitor has the pedals and the lever.
+// visitor has the pedals and the lever. On the lap (stage C6b) the road has the test circuit's centre line instead
+// (RoadSpec.track, track-path.ts): the car starts on its start line, and the driver follows that line.
 //
 // The road is flat: the grade a 'road' command sets is kept for the commands every chassis takes, and the free car
 // does not read it (the drive's straight has none). Each wheel's surface is the free car's own.
@@ -11,9 +12,10 @@
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
 
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
-import { DEFAULT_DRIVER, PathFollower, StraightPath } from '../suspension/driver.ts';
+import { DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
 import { FreeCar } from '../suspension/free-car.ts';
 import type { ChassisPort } from './chassis-port.ts';
+import { TrackPath, type TrackPathSpec } from './track-path.ts';
 import type { Tyre } from './tyre.ts';
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -24,6 +26,8 @@ export interface RoadSpec {
   tyre: Tyre;
   /** Each wheel's rolling radius, m, FL, FR, RL, RR: the drivetrain's, so the gears give the gearbox pages' speeds. */
   radius: number[];
+  /** The circuit's centre line the driver follows (stage C6b); absent: the straight along x. */
+  track?: TrackPathSpec;
 }
 
 /** Where the body is, for the 3D: the car on the plane and the sprung body over its wheels. */
@@ -40,15 +44,28 @@ export interface BodyPose {
   steer: number;
   /** Each wheel's travel from design, bump positive, m, FL, FR, RL, RR. */
   travel: Float64Array;
+  /** The car's accelerations, m/s², forward and to the left (the live oil reads them, stage C6b). */
+  ax: number;
+  ay: number;
 }
 
-export const newBodyPose = (): BodyPose => ({ x: 0, y: 0, yaw: 0, heave: 0, roll: 0, pitch: 0, steer: 0, travel: new Float64Array(WHEELS) });
+/**
+ * The driver's hands on the lap [our choice, tuned on the overview's three cars at 70–100 % pace]: the scenes' driver
+ * looking 0.7 s ahead instead of 1 s, so it cuts the corners less (about 3 m off the line at most, against about 5 m),
+ * with the steering's integral fading in about a second and none on the distance off the line, so the steer a hairpin
+ * needed does not carry into the straight after it and set the car weaving. Looking 0.5 s ahead weaves too.
+ */
+export const LAP_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, previewS: 0.7, yawIntegral: 0.2, pathIntegral: 0, steerLeak: 1 });
+
+export const newBodyPose = (): BodyPose => ({ x: 0, y: 0, yaw: 0, heave: 0, roll: 0, pitch: 0, steer: 0, travel: new Float64Array(WHEELS), ax: 0, ay: 0 });
 
 export class RoadChassis implements ChassisPort {
   readonly spec: RoadSpec;
   readonly car: FreeCar;
   readonly driver: PathFollower;
-  private readonly path = new StraightPath();
+  /** The circuit, on the lap; null on the straight. */
+  readonly track: TrackPath | null;
+  private readonly path: Path;
   /** Kept for the 'road' command; the free car's road is flat. */
   gradeRad = 0;
 
@@ -56,7 +73,15 @@ export class RoadChassis implements ChassisPort {
     this.spec = spec;
     const chassis = chassisFromCore(spec.chassis);
     this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius });
-    this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, DEFAULT_DRIVER);
+    this.track = spec.track ? new TrackPath(spec.track) : null;
+    this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, this.track ? LAP_DRIVER : DEFAULT_DRIVER);
+    this.path = this.track ?? new StraightPath();
+    if (this.track) {
+      // On the start line, along the line, with the rear axle on it, as the driver steers the rear axle along the path.
+      const yaw = this.track.heading(0);
+      const at = this.track.point(chassis.b, new Float64Array(2));
+      this.car.place(at[0]!, at[1]!, yaw, 0, 0);
+    }
   }
 
   /** The wheels' bus the free car reads and writes: VehicleStep shares it. */
@@ -108,6 +133,8 @@ export class RoadChassis implements ChassisPort {
     out.roll = p[1]!;
     out.pitch = p[2]!;
     out.steer = car.steer;
+    out.ax = car.ax;
+    out.ay = car.ay;
     const o = car.sim.out;
     for (let i = 0; i < WHEELS; i++) out.travel[i] = o.travel[i]!;
     return out;
@@ -147,6 +174,7 @@ export class RoadChassis implements ChassisPort {
   restore(from: Float64Array, offset: number): void {
     let o = offset;
     this.car.restore(from, o);
+    this.track?.forget();
     o += this.car.snapshotSize();
     this.driver.restore(from, o);
     o += PathFollower.SNAPSHOT;

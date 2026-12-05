@@ -4,6 +4,7 @@
 // typed arrays, for postMessage. No DOM and no text.
 
 import type { ShiftPhase } from '../drivetrain/control/manual.ts';
+import type { LapDriverPhase } from './lap-driver.ts';
 import type { LaunchPhase } from './launch-driver.ts';
 import { RoadChassis, newBodyPose, type BodyPose } from './road-chassis.ts';
 import type { VehicleLoad } from './vehicle-load.ts';
@@ -53,6 +54,29 @@ export interface VehicleFrame {
   launch?: LaunchPhase;
   /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
   straight?: { to100: number; stopS: number; stopM: number };
+  /** The lap's driver (lap-driver.ts, stage C6b), on a car on the test circuit. */
+  lap?: LapFrame;
+}
+
+/** The lap as the dash shows it. Times in s, NaN until known; distances in m. */
+export interface LapFrame {
+  /** Distance along the lap, and off the line (positive to the right). */
+  s: number;
+  offset: number;
+  laps: number;
+  /** The lap under way so far, the last and the best. */
+  lapTime: number;
+  last: number;
+  best: number;
+  /** The farthest off the line on the last lap. */
+  wideLast: number;
+  pace: number;
+  /** The driver works the lever (false: the visitor took it), and what the driver is doing. */
+  ownGears: boolean;
+  phase: LapDriverPhase;
+  /** The driver's plan's lap time and the canonical lap's over the pace. */
+  plan: number;
+  predicted: number;
 }
 
 /** What an automatic adds to the frame: the dash's selector and shift, the 3D's turbine and closed elements. */
@@ -141,6 +165,22 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     st.to100 = clock.to100;
     st.stopS = clock.stopS;
     st.stopM = clock.stopM;
+  }
+  const lap = load.lap;
+  if (lap) {
+    const l = (f.lap ??= { s: 0, offset: 0, laps: 0, lapTime: Number.NaN, last: Number.NaN, best: Number.NaN, wideLast: Number.NaN, pace: 0, ownGears: true, phase: 'idle', plan: 0, predicted: 0 });
+    l.s = lap.s;
+    l.offset = lap.offset;
+    l.laps = lap.laps;
+    l.lapTime = load.time - lap.lapStart;
+    l.last = lap.lastLap;
+    l.best = lap.bestLap;
+    l.wideLast = lap.wideLast;
+    l.pace = lap.pace;
+    l.ownGears = lap.ownGears;
+    l.phase = lap.phase;
+    l.plan = lap.planLapS;
+    l.predicted = lap.predictedLapS;
   }
   return f;
 }
