@@ -146,8 +146,15 @@ export class Shell {
       if (event.target === help) this.showHelp(false);
     });
     const setPanel = (side: PanelSide, open: boolean): void => {
+      const panel = side === 'right' ? elements.panel : elements.resultsPanel;
+      const hadFocus = panel.contains(document.activeElement);
       this.open[side] = open;
       this.relayout();
+      // A panel closing under the keyboard's focus hands it to the button that brings the panel back.
+      if (!open && hadFocus) {
+        const back = side === 'right' ? (window.innerWidth <= PHONE_WIDTH ? elements.panelOpen : elements.panelToggleClosed) : elements.resultsOpen;
+        if (!back.hidden) back.focus();
+      }
     };
     elements.panelClose.addEventListener('click', () => setPanel('right', false));
     elements.panelToggleClosed.addEventListener('click', () => setPanel('right', true));
@@ -362,6 +369,8 @@ export class Shell {
     el.panelOpen.textContent = sizes.rightLabel;
     css.setProperty('--left-w', `${leftW}px`);
     el.panel.classList.toggle('closed', !this.open.right);
+    // A closed panel slides out of sight but stays in the page: inert keeps the keyboard and screen readers out of it.
+    el.panel.inert = !this.open.right;
     document.body.classList.toggle('panel-closed', !this.open.right);
     el.panelToggleClosed.hidden = this.open.right || small;
     // The button that brings a closed panel back stands over the right end of the top bar, which keeps clear of it.
