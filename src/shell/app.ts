@@ -18,7 +18,7 @@ import { routeEntry, sectionLabel } from './menu-model.ts';
 import { ShellMenu } from './menu.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
 import { ShellNav } from './nav.ts';
-import { framedSizes, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
+import { framedSizes, leftLabel, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
 import { NotFound } from './not-found.ts';
 import { partUi } from './part-ui.ts';
 import type { SectionEntry } from './registry.ts';
@@ -345,6 +345,8 @@ export class Shell {
     const words = this.nav.words;
     if (!spec || !words) {
       el.panelTabs.hidden = true;
+      // A page that leaves the frame shows all its panel's bodies again: the frame's tabs hid one of them.
+      for (const body of el.panel.querySelectorAll<HTMLElement>('[data-panel-tab]')) body.hidden = false;
       return;
     }
     const tabs = panelTabs(spec, words);
@@ -482,6 +484,8 @@ export class Shell {
   /** Leaves the page shown for a cover over it: the card of a lost address or the home page. */
   private leaveForCover(route: Route): void {
     this.route = route;
+    // A section that was loading for an earlier address is not coming: the cover says what is here instead.
+    this.showLoading(null);
     this.mark(route);
     if (this.away) return;
     this.away = true;
@@ -559,6 +563,13 @@ export class Shell {
     el.resultsPanel.classList.toggle('closed', !this.open.left);
     el.resultsOpen.hidden = !(small && sizes.left > 0);
     el.panelOpen.textContent = sizes.rightLabel;
+    el.panel.setAttribute('aria-label', sizes.rightLabel);
+    // A framed page's left button and panel are named the same on every page (panels.ts); another page names its own.
+    if (frame && words) {
+      el.resultsOpen.textContent = leftLabel();
+      const head = el.resultsPanel.querySelector('.results-head h2');
+      if (head) head.textContent = leftLabel();
+    }
     css.setProperty('--left-w', `${leftW}px`);
     el.panel.classList.toggle('closed', !this.open.right);
     // A closed panel slides out of sight but stays in the page: inert keeps the keyboard and screen readers out of it.

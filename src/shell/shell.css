@@ -672,7 +672,8 @@
   background: rgba(236, 230, 214, 0.08);
 }
 
-.segmented button[aria-pressed='true'] {
+.segmented button[aria-pressed='true'],
+.segmented button[role='tab'][aria-selected='true'] {
   background: var(--bone);
   color: var(--petrol-deep);
   font-weight: 600;

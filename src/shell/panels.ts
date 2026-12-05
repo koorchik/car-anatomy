@@ -33,6 +33,9 @@ export function panelTabs(spec: PanelFrameSpec, words: Pick<CatalogueWords, 'abo
   ];
 }
 
+/** The left panel's heading and its button on a phone, on every framed page. */
+export const leftLabel = (): string => t('Показники');
+
 /** The right panel's heading and its button on a phone: 'About the transmission', or 'Parameters' in a designer. */
 export const rightLabel = (spec: PanelFrameSpec, words: Pick<CatalogueWords, 'about'>): string => (spec.kind === 'designer' ? t('Параметри') : words.about());
 
@@ -43,7 +46,7 @@ export function framedSizes(spec: PanelFrameSpec, asked: PanelSizes, words: Pick
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** The tabs' markup, the chosen one pressed. */
+/** The tabs' markup, the chosen one selected (a tab takes aria-selected, not aria-pressed). */
 export function panelTabsHtml(tabs: ReadonlyArray<{ tab: PanelTab; label: string }>, chosen: PanelTab): string {
-  return tabs.map((x) => `<button type="button" role="tab" data-panel-tab-button="${x.tab}" aria-selected="${x.tab === chosen}" aria-pressed="${x.tab === chosen}">${esc(x.label)}</button>`).join('');
+  return tabs.map((x) => `<button type="button" role="tab" data-panel-tab-button="${x.tab}" aria-selected="${x.tab === chosen}">${esc(x.label)}</button>`).join('');
 }
