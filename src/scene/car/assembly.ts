@@ -395,9 +395,9 @@ export class CarAssembly implements SceneModel<CarFrame> {
    * mesh draws once more, so the glow leaves out what costs most and says least: the tyres (on the lift they carry
    * nothing), the instanced arms and bushes the halfshafts' system also holds (their other instances would draw too),
    * and with `light` (a phone, on the plan's 250 draws and 300 thousand triangles, which the overview's car nearly
-   * fills, the 911 more than the Civic) all but the halfshafts' shafts.
+   * fills) all but the halfshafts' shafts, and those only if they fit in `room` more draws: the 911 leaves none.
    */
-  glowPower(on: boolean, light = false): void {
+  glowPower(on: boolean, light = false, room = Number.POSITIVE_INFINITY): void {
     this.powerGlow?.dispose();
     this.powerGlow = null;
     if (!on) return;
@@ -415,7 +415,16 @@ export class CarAssembly implements SceneModel<CarFrame> {
         if (driven(key) && !skip(key) && part.mesh.layers.isEnabled(0)) parts.push(part);
       }
     }
-    if (parts.length) this.powerGlow = new HighlightOverlay(parts, POWER);
+    if (parts.length && (!light || parts.length <= room)) this.powerGlow = new HighlightOverlay(parts, POWER);
+  }
+
+  /** Meshes a frame draws now (detail.ts, drawn): what the phone's budget is counted in. */
+  drawnMeshes(): number {
+    let n = 0;
+    this.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && drawn(o)) n++;
+    });
+    return n;
   }
 
   /** The system tinted now. */

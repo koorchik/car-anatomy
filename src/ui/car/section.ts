@@ -4,7 +4,8 @@
 // pointer, the focus with its card (`?focus=<system>`), and the way into the system's section with this car (`car=`).
 // The menu's item for cars leads here (stage C1c). The overview has no sound, so the engine is quiet; «On the lift»
 // (`?m=lift`, stage C2, lift-mode.ts, loaded on first use) raises the car, gives the sound back and puts the car on the
-// engine's crank.
+// engine's crank. «The drive» (`?m=drive`, stage C6a, drive-mode.ts, loaded on first use) puts the car of a build on
+// the straight: `#/car/<car>?m=drive` drives a ready car, `#/car/designer/<code>?m=drive` the build of a link.
 //
 // Budget (the whole-car plan, performance budget). The models leave out their small inner parts until a system of
 // theirs is in focus (scene/car/detail.ts), and on a phone the floor has no shadow, so the car stays within the draw
@@ -31,6 +32,8 @@ import { pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
+import type { DriveMode } from './drive-mode.ts';
+import type { Engine } from '../../engine/kinematics.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
@@ -39,7 +42,7 @@ import { carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
 import { overviewFrameScale } from './frame.ts';
 import { focusCardHtml, panelHtml, summaryLine, titleHtml } from './markup.ts';
-import { OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
+import { DEFAULT_CAR, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import './car.css';
 
 /** From the front left and a little above: the nose, the side and the engine under the bonnet. */
@@ -103,6 +106,12 @@ export class CarSection implements Section {
   private lift: LiftMode | null = null;
   private liftWanted = false;
   private liftTicket = 0;
+  /**
+   * «The drive» once its chunk has loaded, and what the address asks it to drive: a ready car's id, or the code of a
+   * link's build, which the drive's chunk decodes (the overview does not load the builder). Null: not the drive.
+   */
+  private drive: DriveMode | null = null;
+  private driveWanted: { car: string } | { code: string } | null = null;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -249,8 +258,10 @@ export class CarSection implements Section {
   }
 
   enter(route: Route, from: Route | null): void {
-    const carId = overviewCarId(route.path);
-    if (route.path[0] !== carId || route.page !== 'overview') {
+    // The drive of a link's build keeps the link's own address; the build's donor comes on once the drive decodes it.
+    const linked = route.page === 'designer' && route.query.m === 'drive' ? (route.path[0] ?? '') : null;
+    const carId = linked !== null ? (this.car?.id ?? DEFAULT_CAR) : overviewCarId(route.path);
+    if (linked === null && (route.path[0] !== carId || route.page !== 'overview')) {
       // An address without a car, or with one the overview does not show yet, shows the first car under its own address.
       this.ctx.router.replace({ section: 'car', page: 'overview', path: [carId] });
     }
@@ -267,6 +278,47 @@ export class CarSection implements Section {
       this.setFocus(null, first || placed ? 0 : undefined);
     }
     this.setLift(route.query.m === 'lift');
+    this.setDrive(route.query.m === 'drive' ? (linked !== null ? { code: linked } : { car: carId }) : null);
+  }
+
+  /** On the straight with a build's drive, or off it; the drive's code loads the first time, the build evaluates in portions. */
+  private setDrive(wanted: { car: string } | { code: string } | null): void {
+    if (JSON.stringify(wanted) === JSON.stringify(this.driveWanted) && (!wanted || this.drive?.on)) return;
+    this.driveWanted = wanted;
+    const ticket = ++this.liftTicket;
+    if (this.drive?.on) {
+      this.drive.leave();
+      this.ctx.audio.suspend();
+      Object.assign(this.frameState, carFrame());
+      this.posed = null;
+    }
+    if (!wanted) {
+      this.afterLift();
+      return;
+    }
+    void (async () => {
+      // The drive runs the car builder's models: their text comes with them.
+      const m = await withDictionaries(
+        ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer'],
+        () => import('./drive-mode.ts'),
+      );
+      if (ticket !== this.liftTicket || !this.shown) return;
+      const choice = 'car' in wanted ? m.carChoice(wanted.car) : m.linkChoice(wanted.code, OVERVIEW_CARS);
+      if (!choice) {
+        // A link that is no build, or a build on a donor the drive cannot show yet: the first car's drive instead.
+        this.ctx.router.replace({ section: 'car', page: 'overview', path: [DEFAULT_CAR], query: { m: 'drive' } });
+        return;
+      }
+      const drive = (this.drive ??= new m.DriveMode(this.ctx));
+      const built = await m.prepareDrive(m.choiceBuild(choice));
+      if (ticket !== this.liftTicket || !this.shown) return;
+      // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
+      const donor = built.perf.donor;
+      const own = built.perf.engine.catalogueId === donor.engine;
+      this.showCar(donor.id, own ? undefined : { key: JSON.stringify(built.build.engine), engine: built.engine });
+      drive.enter(this.model!, built, choice);
+      this.afterLift();
+    })();
   }
 
   /** On the lift or back on the floor, as the address asks; the lift's code loads the first time. */
@@ -310,6 +362,11 @@ export class CarSection implements Section {
     link.href = formatRoute({ section: 'car', page: 'overview', path: [this.car.id], query: on ? {} : { m: 'lift' } });
     link.textContent = on ? t('Зняти з підйомника') : t('На підйомник');
     link.setAttribute('aria-pressed', String(on));
+    const go = this.$<HTMLAnchorElement>('car-drive-toggle');
+    const driving = this.driveWanted !== null;
+    go.href = formatRoute({ section: 'car', page: 'overview', path: [this.car.id], query: driving ? {} : { m: 'drive' } });
+    go.textContent = driving ? t('Зупинитися') : t('Поїхати');
+    go.setAttribute('aria-pressed', String(driving));
   }
 
   private show(): void {
@@ -353,23 +410,29 @@ export class CarSection implements Section {
   }
 
   /** Puts a car on the stage, built the first time it is shown. True when it arrived now. */
-  private showCar(carId: string): boolean {
+  private showCar(carId: string, swap?: { key: string; engine: Engine }): boolean {
     const car = carById(carId)!;
-    let built = this.built.get(carId);
+    const key = swap ? `${carId}|${swap.key}` : carId;
+    let built = this.built.get(key);
     if (!built) {
-      const model = new CarAssembly(carInputs(carId));
+      const model = new CarAssembly(carInputs(carId, swap?.engine));
       const cards = systemCards(car, model);
       const hover = Object.fromEntries(
         CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),
       ) as Partial<Record<CarSystem, PartInfo>>;
       built = { model, cards, hover };
-      this.built.set(carId, built);
+      this.built.set(key, built);
     }
     if (built.model === this.model) return false;
     const { model, cards, hover } = built;
     // Another car comes down off the lift first; enter() puts it up again if the address still asks.
     if (this.lift?.on) {
       this.lift.leave();
+      this.ctx.audio.suspend();
+      Object.assign(this.frameState, carFrame());
+    }
+    if (this.drive?.on) {
+      this.drive.leave();
       this.ctx.audio.suspend();
       Object.assign(this.frameState, carFrame());
     }
@@ -506,8 +569,13 @@ export class CarSection implements Section {
     const { stage, slots } = this.ctx;
     // Leaving on the lift: the car comes down, and coming back to `?m=lift` puts it up again.
     this.liftTicket++;
+    this.driveWanted = null;
     if (this.lift?.on) {
       this.lift.leave();
+      Object.assign(this.frameState, carFrame());
+    }
+    if (this.drive?.on) {
+      this.drive.leave();
       Object.assign(this.frameState, carFrame());
     }
     if (this.model) {
@@ -535,10 +603,16 @@ export class CarSection implements Section {
       model.update(this.frameState);
       this.posed = model;
     }
+    if (this.drive?.on) {
+      // On the road the car drives: posed every frame, in real time only.
+      this.drive.frame(frozen ? 0 : _dt, this.frameState);
+      model.update(this.frameState);
+      this.posed = model;
+    }
     const theta = frozen ? frozen.theta : 0;
     // The car stands still: its models are posed again only when the pose changes, since the chassis alone costs about
     // a millisecond a pose.
-    if (!this.lift?.on && (model !== this.posed || theta !== this.frameState.engine.theta)) {
+    if (!this.lift?.on && !this.drive?.on && (model !== this.posed || theta !== this.frameState.engine.theta)) {
       this.frameState.engine.theta = theta;
       model.update(this.frameState);
       this.posed = model;
@@ -564,7 +638,7 @@ export class CarSection implements Section {
       else home.prepend(this.focusCard);
     }
     const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) : 0;
-    const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : 0;
+    const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : this.drive?.on ? this.drive.dashHeight(viewport.small) : 0;
     return { right: PANEL_W, left: 0, dash: Math.max(sheet, dash), rightLabel: t('Про це авто') };
   }
 

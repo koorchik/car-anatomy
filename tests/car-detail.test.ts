@@ -15,6 +15,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { bigBody, drawn, focusOnly, LEFT_OUT_LAYER } = await import('../src/scene/car/detail.ts');
 const { LiftRig } = await import('../src/scene/car/lift-model.ts');
+const { RoadModel } = await import('../src/scene/car/road-model.ts');
 
 /** The plan's budget for the overview of a car in the X-ray: a desktop with shadows, a phone without. */
 const BUDGET = { meshes: 450, callsWithShadows: 600, phoneCalls: 250 };
@@ -125,7 +126,7 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     car.setView('xray');
   });
 
-  it('stays within them on the lift too, with the power\'s way glowing (stage C2)', () => {
+  it('stays within them on the lift too, with the power\'s way glowing (stage C2), and on the drive\'s road (stage C6a)', () => {
     // The lift's five meshes and the glow's second draws come on top of the overview's car.
     const rig = new LiftRig(car.car);
     expect(rig.meshCount).toBe(5);
@@ -134,9 +135,16 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     const desk = frameCount(car.group);
     expect(desk.meshes + rig.meshCount).toBeLessThanOrEqual(BUDGET.meshes);
     expect(desk.meshes + rig.meshCount + desk.casters + 1).toBeLessThanOrEqual(BUDGET.callsWithShadows);
-    car.glowPower(true, true);
+    // On a phone the light glow comes only where the draws left over allow it (lift-mode.ts): none on the 911.
+    car.glowPower(false);
+    car.glowPower(true, true, BUDGET.phoneCalls - 17 - car.drawnMeshes() - rig.meshCount);
     expect(frameCount(car.group).meshes + rig.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
     car.glowPower(false);
     rig.dispose();
+    // The drive's road adds its three meshes to the overview's car and nothing else.
+    const road = new RoadModel();
+    expect(road.meshCount).toBe(3);
+    expect(frameCount(car.group).meshes + road.meshCount).toBeLessThanOrEqual(BUDGET.phoneCalls);
+    road.dispose();
   });
 });

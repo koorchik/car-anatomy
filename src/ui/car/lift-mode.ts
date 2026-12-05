@@ -58,6 +58,13 @@ const CLUTCH_UP_RATE = 0.6;
 const CLUTCH_DOWN = 0.75;
 /** The caption's height the stage keeps clear on a phone, px: its longest steps take about this many. */
 const PHONE_CAPTION_PX = 110;
+/**
+ * The phone's draws (the plan's 250) and how many more the renderer makes than the meshes it draws, measured on the
+ * Civic on the lift (transparent double-sided materials draw twice): the light glow comes only where it fits, so the
+ * 911, whose overview nearly fills the budget, glows on a phone through its gearbox alone.
+ */
+const PHONE_DRAWS = 250;
+const PHONE_SLACK = 17;
 /** A stall's or a refused start's caption stays this long, s. */
 const NOTE_S = 6;
 
@@ -167,7 +174,7 @@ export class LiftMode {
     slots.dash.add(dashHtml());
     this.dash = [...slots.dash.parent.children].slice(before) as HTMLElement[];
     slots.status.add(captionHtml());
-    this.caption = this.$('lift-caption');
+    this.caption = slots.status.parent.querySelector<HTMLElement>('#lift-caption')!;
     this.$('lift-tacho').append(this.tacho.element);
     const control = this.$('lift-control');
     this.ignition = new Ignition(control, () => void this.toggleIgnition());
@@ -198,8 +205,14 @@ export class LiftMode {
     return this.model ? this.ctx.audio.drive(this.model.engine) : null;
   }
 
+  /** An element of the lift's own, found in its dash and caption even while they are out of the page (show). */
   private $<T extends HTMLElement = HTMLElement>(id: string): T {
-    return this.ctx.slots.root.querySelector<T>(`#${id}`)!;
+    for (const root of [...this.dash, this.caption]) {
+      if (root.id === id) return root as T;
+      const el = root.querySelector<T>(`#${id}`);
+      if (el) return el;
+    }
+    throw new Error(`lift: no #${id}`);
   }
 
   private listen(): void {
@@ -340,7 +353,7 @@ export class LiftMode {
     // The glow follows the screen: a phone gets the light one (CarAssembly.glowPower).
     if (small !== this.small) {
       this.small = small;
-      if (this.glowing) this.model?.glowPower(true, small);
+      if (this.glowing) this.setGlow(true);
     }
     return this.on ? (small ? 214 + PHONE_CAPTION_PX : 168) : 0;
   }
@@ -557,8 +570,18 @@ export class LiftMode {
     const glow = v.gear !== 'N' && v.clutch > 0.5 && running;
     if (glow !== this.glowing) {
       this.glowing = glow;
-      model.glowPower(glow, this.small);
+      this.setGlow(glow);
     }
+  }
+
+  /** The power's way lit or dark; on a phone only as much as the draws left over allow (PHONE_DRAWS). */
+  private setGlow(on: boolean): void {
+    const model = this.model;
+    if (!model) return;
+    model.glowPower(false);
+    if (!on) return;
+    const room = PHONE_DRAWS - PHONE_SLACK - model.drawnMeshes() - (this.rig?.meshCount ?? 0);
+    model.glowPower(true, this.small, room);
   }
 
   private drawDash(r: LiftReadings): void {
@@ -670,7 +693,14 @@ export class LiftMode {
   }
 
   private show(on: boolean): void {
-    for (const el of this.dash) el.hidden = !on;
+    // Only the dash of the mode on show is in the page, so its ids (#ignition, #pedal) stay unique beside the drive's.
+    const parent = this.ctx.slots.dash.parent;
+    for (const el of this.dash) {
+      if (on) parent.append(el);
+      else el.remove();
+    }
+    if (on) this.ctx.slots.status.parent.append(this.caption);
+    else this.caption.remove();
     this.caption.hidden = !on;
     document.body.classList.toggle('car-lift', on);
   }
