@@ -150,8 +150,9 @@ export function pageCorner(page: SuspensionPage, car: PageCar | null): CornerSpe
 
 /**
  * The same car with its solid axle at `end` swapped for the typical independent one of that end (a multilink at the
- * rear, double wishbones in front) on the same track, tyres, bar and unsprung mass: what the solid-axle pages set
- * beside the axle, so the difference is the layout alone. A design whose axle is independent comes back as it is.
+ * rear, double wishbones in front) on the same track, tyres and bar, with a typical independent corner's unsprung mass
+ * (40 kg, not the axle's half): what the solid-axle pages set beside the axle, so the difference is the layout alone. A
+ * design whose axle is independent comes back as it is.
  */
 export function independentTwin(design: ChassisDesign, end: AxleEnd): ChassisDesign {
   const a = axleOf(design, end);
