@@ -33,6 +33,7 @@ import type { DifferentialDef } from '../src/drivetrain/spec.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
+import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { chassisCore, chassisFromCore } from '../src/suspension/chassis-core.ts';
@@ -518,6 +519,15 @@ describe('on the whole chassis (stage C6a)', () => {
       expect(b.load.step(input, 1 / 3000).torqueNm).toBe(a.load.step(input, 1 / 3000).torqueNm);
     }
     expect(b.load.snapshot().values).toEqual(a.load.snapshot().values);
+  });
+
+  it('a build that never reaches 105 km/h brakes from its own top speed, and the run ends', () => {
+    // The single-cylinder in the Civic on its longest final drive: the builder gives it 91 km/h and no 0–100.
+    const slow = driveOf(resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'i1' }, finalDrive: 2 }));
+    expect(slow.perf.zeroTo100S).toBeNull();
+    const { load } = launch(slow, 1 / 1000, 120);
+    expect(load.launch!.phase).toBe('off');
+    expect(Math.abs(load.chassis.v)).toBeLessThan(0.1);
   });
 
   it('an engine switched off mid-run ends the run: the pedal is the visitor\'s again', () => {

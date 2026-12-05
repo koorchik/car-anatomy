@@ -11,7 +11,7 @@
 //   - drive: full load, no more torque than the tyres take at GRIP of their peak; at the rev limit an upshift: the
 //     torque goes over TORQUE_RAMP_S, the clutch opens, the lever moves, the throttle brings the engine to the new
 //     gear's speed, and after SHIFT_S with the gear in the clutch closes and the torque comes back;
-//   - brake: past STOP_KMH the foot comes off, the lever goes to neutral, and the brakes hold each wheel at BRAKE_GRIP
+//   - brake: past STOP_KMH (or at the top speed of a build short of it) the foot comes off, the lever goes to neutral, and the brakes hold each wheel at BRAKE_GRIP
 //     of what its tyre can take: the ideal limit of an ABS, which the model has instead of one (the plan's honest
 //     limits);
 //   - the car stands: the brake comes off (the straight is flat), and the visitor has the car again, in neutral.
@@ -64,6 +64,9 @@ const MATCH_GAIN = 0.02;
 const REV_SHARE = 0.97;
 /** Below this the car stands, m/s. */
 const STILL = 0.1;
+/** The car has reached its top speed once it gains less than this, m/s², TOP_S or more into a gear [estimate]. */
+const TOP_ACCEL = 0.1;
+const TOP_S = 1;
 /** The driver feels the car's acceleration over this time, s (RUN.feelS). */
 const FEEL_S = 0.05;
 /** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). */
@@ -200,7 +203,9 @@ export class LaunchDriver {
         req.throttle = 1;
         req.maxNm = this.ramp * grip;
         this.clamp = 1;
-        if (v * 3.6 >= STOP_KMH) {
+        // Past STOP_KMH, or with nothing more to gain short of a shift: a build that never reaches it (a small engine
+        // on a long final drive, held in the gear of its top speed) brakes from that speed instead of running on.
+        if (v * 3.6 >= STOP_KMH || (this.time > TOP_S && this.felt < TOP_ACCEL)) {
           this.to('brake');
           control.target = -1;
           control.autoClutch = true;

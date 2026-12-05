@@ -374,8 +374,8 @@ export const CAR_EN: Record<string, string> = {
     'Full throttle: the tires\' grip on the road limits the torque, and in the low gears so does spinning up the engine, the shafts and the wheels.',
   'Перемикання на межі обертів: газ знято, зчеплення розімкнене, синхронізатор вирівнює оберти, і за {pause} с тяга повертається.':
     'A shift at the rev limit: the throttle off, the clutch open, the synchronizer matches the speeds, and after {pause} s the pull comes back.',
-  'Гальмування з 105 км/год: гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.':
-    'Braking from 105 km/h: the brakes hold each wheel at the limit of its tire\'s grip, as an ideal ABS would. The model has no real ABS.',
+  'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.':
+    'Braking from 105 km/h (or from the build\'s top speed, if lower): the brakes hold each wheel at the limit of its tire\'s grip, as an ideal ABS would. The model has no real ABS.',
   'Авто стоїть на старті прямої. Заведіть двигун (S), увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
     'The car stands at the start of the straight. Start the engine (S), select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
   'Газ (пробіл), гальмо (B), зчеплення (C), передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.':
