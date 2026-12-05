@@ -104,6 +104,9 @@ describe('the speed and the dash', () => {
     expect([0, 12.4, 99.6, -7.2].map(speedText)).toEqual(['0', '12', '100', '7']);
     expect(speedoHtml('kmh', true)).toContain('speedo-gear-now');
     expect(speedoHtml('kmh')).not.toContain('speedo-gear');
+    // The figure is text a screen reader reads, not hidden behind a picture's name.
+    expect(speedoHtml('kmh')).not.toContain('role="img"');
+    expect(speedoHtml('kmh').replace(/<[^>]+>/g, '')).toBe('Швидкість 0 км/год');
   });
 
   it('takes one of the few heights, and the phone its own', () => {

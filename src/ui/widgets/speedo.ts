@@ -14,7 +14,7 @@ export function speedText(kmh: number): string {
 /** The instrument's markup. `gear` adds the line of the gear engaged under the speed. */
 export function speedoHtml(id: string, gear = false): string {
   const line = gear ? `<p class="speedo-gear">${esc(t('Передача'))} <b class="speedo-gear-now">N</b></p>` : '';
-  return `<section class="dash-col speedo-col" id="${esc(id)}"><p class="speedo" role="img" aria-label="${esc(t('Швидкість'))}"><b class="speedo-value">0</b> <span>${esc(t('км/год'))}</span></p>${line}</section>`;
+  return `<section class="dash-col speedo-col" id="${esc(id)}"><p class="speedo"><span class="visually-hidden">${esc(t('Швидкість'))} </span><b class="speedo-value">0</b> <span class="speedo-unit">${esc(t('км/год'))}</span></p>${line}</section>`;
 }
 
 export class Speedo {

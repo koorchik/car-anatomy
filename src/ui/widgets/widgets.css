@@ -72,7 +72,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.speedo span,
+.speedo-unit,
 .speedo-gear {
   font-size: 13px;
   color: var(--bone-dim);
