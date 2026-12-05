@@ -39,7 +39,7 @@ import {
 } from '../../suspension/skidpad.ts';
 import { StepSteerRun } from '../../suspension/step-steer.ts';
 import { CornerSteering } from '../../suspension/steering.ts';
-import { GM_DO_BRASIL_1, UndersteerBreakdown, UNDERSTEER_TERMS, type UndersteerTerm } from '../../suspension/understeer-breakdown.ts';
+import { GM_DO_BRASIL_1, GM_DO_BRASIL_1_SHARES, UndersteerBreakdown, UNDERSTEER_TERMS, type UndersteerTerm } from '../../suspension/understeer-breakdown.ts';
 import { axleRange } from '../../suspension-designer/constraints.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { designCorner } from '../../suspension-designer/page-cars.ts';
@@ -142,7 +142,7 @@ const article = (m: Manoeuvre): string => {
     return `<h3>${t('Скідпед')}</h3>
         <p>${t('Авто їде по колу діаметром 300 футів (91 м), як у тестах Car and Driver, а швидкість повільно росте. Шині, яка не ковзала б, вистачило б сталого кута керма: колесо дивилося б уздовж кола, і цей кут дорівнює базі, поділеній на радіус (риска на графіку). Справжня шина тягне вбік лише тоді, коли трохи ковзає під кутом до свого напрямку, тож що більше бокове прискорення, то більший кут кожна вісь просить.')}</p>
         <p>${t('Коли передні шини просять більшого кута, ніж задні, водієві доводиться докручувати кермо: це недостатня поворотність. Нахил лінії, у градусах на g, — градієнт недостатньої поворотності; його рахують на 0,1–0,4 g, де шина ще майже лінійна. Кінець лінії — межа: передні шини здаються, і авто виїжджає з кола, або здаються задні, і його розвертає.')}</p>
-        <p>${t('Розклад під графіком показує, звідки береться градієнт. Модель вимикає члени по одному в тому порядку, у якому їх додавали інженери GM do Brasil (Vilela і Barbosa, 2011), і щоразу знову проїжджає лінійну частину скідпеда, тож частки в сумі дають увесь градієнт. На їхньому передньопривідному авто 1 сама шина дала лише 0,53°/g із виміряних 3,85°/g, а найбільше дала податливість підвіски й кермування.')}</p>`;
+        <p>${t('Розклад на панелі показує, звідки береться градієнт. Модель вимикає члени по одному в тому порядку, у якому їх додавали інженери GM do Brasil (Vilela і Barbosa, 2011), і щоразу знову проїжджає лінійну частину скідпеда, тож частки в сумі дають увесь градієнт. На їхньому передньопривідному авто 1 сама шина дала лише 0,53°/g із виміряних 3,85°/g, а найбільше дала податливість підвіски й кермування.')}</p>`;
   }
   if (m === 'step') {
     return `<h3>${t('Ривок керма')}</h3>
@@ -980,8 +980,9 @@ export class HandlingScene {
     }).join('');
     box.innerHTML = `${head}${rows}
       <p class="susp-bd-total">${t('Разом {value}°/g', { value: fmt(result.total * DEG, 2) })}</p>
-      <p class="susp-note">${t('Плюс — до недостатньої поворотності, мінус — до надмірної. Податливість ілюстративна: частки підібрано під авто 1 GM do Brasil, у якого шини дали {tyres}, податливість {compliance} і підрулювання на ході {kinematic} з {total}°/g (Vilela і Barbosa, 2011). Підрулювання тут дає типова геометрія, а не заводська, тому його частка менша.', {
-        tyres: fmt(GM_DO_BRASIL_1.transfer, 2),
+      <p class="susp-note">${t('Плюс — до недостатньої поворотності, мінус — до надмірної. Податливість ілюстративна: її частку підібрано під авто 1 GM do Brasil, у якого шини з перенесенням ваги дали {tyres}, стабілізуючий момент {aligning}, податливість {compliance} і підрулювання на ході {kinematic} з {total}°/g (Vilela і Barbosa, 2011). Решта часток виходить із самого авто. Підрулювання тут дає типова геометрія, а не заводська, тому його частка менша.', {
+        tyres: fmt(GM_DO_BRASIL_1_SHARES.tyres * GM_DO_BRASIL_1.kinematic, 2),
+        aligning: fmt(GM_DO_BRASIL_1_SHARES.aligning * GM_DO_BRASIL_1.kinematic, 2),
         compliance: fmt(GM_DO_BRASIL_1.compliance - GM_DO_BRASIL_1.transfer, 2),
         kinematic: fmt(GM_DO_BRASIL_1.kinematic - GM_DO_BRASIL_1.compliance, 2),
         total: fmt(GM_DO_BRASIL_1.kinematic, 2),
