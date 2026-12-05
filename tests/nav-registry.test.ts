@@ -121,6 +121,26 @@ describe('the shared navigation on old addresses', () => {
     expect(nav('#/engines/v8-cross?m=dyno').next!.href).not.toContain('m=dyno');
   });
 
+  it('walks the suspension types from a car’s page in any scene, the car marked among the chips', async () => {
+    const { SUSPENSION_PAGES } = await import('../src/data/suspensions.ts');
+    const e = entry('suspensions');
+    const catalogue = CATALOGUES.get(e)!;
+    for (const page of SUSPENSION_PAGES) {
+      for (const car of page.cars) {
+        const hash = `#/suspensions/${page.id}/${car.link.car}?s=roll`;
+        const { nav: n, variants } = itemNavModel(e, catalogue, parseRoute(hash));
+        // ← → go to the next type itself, not to a car of it, and keep the scene.
+        expect(parseRoute(n!.next!.href).path, hash).toHaveLength(1);
+        expect(n!.next!.href, hash).toMatch(/\?s=roll$/);
+        expect(n!.prev!.href, hash).toMatch(/\?s=roll$/);
+        expect(n!.all.text).toMatch(/^Усі підвіски: \d/);
+        expect(n!.designer?.href).toBe('#/suspensions/designer');
+        const current = variants!.list.filter((v) => v.current);
+        expect(current.map((v) => parseRoute(v.href).path), hash).toEqual([[page.id, car.link.car]]);
+      }
+    }
+  });
+
   it('writes the neighbours as the router does, so the way back to the car stays', () => {
     const link = (hash: string) => `${hash}${hash.includes('?') ? '&' : '?'}car=bmw-m3-e30`;
     const n = nav('#/engines/v8-cross?car=bmw-m3-e30', link);

@@ -15,12 +15,6 @@ body.susp-scene-axle .susp-setup {
   display: none;
 }
 
-/* The solid-axle page's scenes are scenesOf(true) in scenes.ts: every other button of the switch goes. */
-body.susp-solid-page #susp-scene button:not([data-v='axle']):not([data-v='roll']):not([data-v='pitch']):not([data-v='steering']),
-body.section-suspensions:not(.susp-solid-page) #susp-scene button[data-v='axle'] {
-  display: none;
-}
-
 .susp-solid-tool input[type='range'] {
   width: 130px;
 }
@@ -145,9 +139,4 @@ dl.susp-solid-numbers-phone,
 .susp-solid-dash .susp-numbers {
   gap: 1px;
   font-size: 12.5px;
-}
-
-/* The rig opens a solid-axle page, so it comes first in the switch. */
-body.susp-solid-page #susp-scene button[data-v='axle'] {
-  order: -1;
 }

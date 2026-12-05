@@ -59,7 +59,3 @@ export const isRideScene = (id: SceneId): id is 'road' | 'shaker' => id === 'roa
 
 /** The scene a route's `s=` names, or the default for anything else. */
 export const sceneOf = (query: Record<string, string>): SceneId => (SCENES.includes(query.s as SceneId) ? (query.s as SceneId) : DEFAULT_SCENE);
-
-/** The scene `direction` steps away from `id`, round the list (a page's own, scenesOf). */
-export const stepScene = (id: SceneId, direction: -1 | 1, list: readonly SceneId[] = SCENES): SceneId =>
-  list[(Math.max(0, list.indexOf(id)) + direction + list.length) % list.length]!;

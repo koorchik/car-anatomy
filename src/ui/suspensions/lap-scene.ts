@@ -93,8 +93,10 @@ export const lapPanelHtml = (): string => `<section class="susp-lap-controls sus
       <a class="btn" id="susp-lap-oil" href="#/sump">${t('Що в цей момент з оливою')}</a>
       <a class="btn" id="susp-lap-to-car" href="#/car" hidden>${t('Те саме місце на колі авто')}</a>
       ${lapLegendHtml()}
-      ${lapArticleHtml()}
     </section>`;
+
+/** The scene's article, in the panel's tab about the suspension. */
+export const lapAboutHtml = (): string => `<section class="susp-only-lap">${lapArticleHtml()}</section>`;
 
 /** What the section lends the scene. */
 export interface LapHost {
