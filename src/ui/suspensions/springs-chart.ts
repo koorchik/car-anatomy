@@ -36,6 +36,8 @@ export interface SpringsChartData {
   /** The stand now: its load and frequency, and which curve it sits on. */
   now: LoadState;
   nowLaw: 'coil' | 'air' | 'hydro';
+  /** On the bump stop: the frequency the stop and the spring give, Hz (above the spring's dotted curve); null off it. */
+  stopHz: number | null;
 }
 
 export class SpringsChart {
@@ -170,6 +172,31 @@ export class SpringsChart {
     // The stand now.
     const nx = xOf(d.now.loadKg);
     const ny = yOf(d.now.hz);
+    if (d.stopHz !== null) {
+      // On the stop the body leaves the spring's curve: an arrow up to where the stop takes it (or off the top).
+      const ty = Math.max(y1 + 4, yOf(d.stopHz));
+      ctx.strokeStyle = '#ff9b9b';
+      ctx.fillStyle = '#ff9b9b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(nx, ny - 6);
+      ctx.lineTo(nx, ty);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(nx, ty - 3);
+      ctx.lineTo(nx - 4, ty + 4);
+      ctx.lineTo(nx + 4, ty + 4);
+      ctx.closePath();
+      ctx.fill();
+      const text = t('{value} Гц на відбійнику', { value: fmt(d.stopHz, 2) });
+      const right = nx + 6 + ctx.measureText(text).width > x1;
+      ctx.textAlign = right ? 'right' : 'left';
+      ctx.textBaseline = 'top';
+      ctx.strokeStyle = '#0d2830';
+      ctx.lineWidth = 3;
+      ctx.strokeText(text, right ? nx - 6 : nx + 6, ty);
+      ctx.fillText(text, right ? nx - 6 : nx + 6, ty);
+    }
     ctx.fillStyle = '#0b222a';
     ctx.strokeStyle = SPRING_COLORS[d.nowLaw];
     ctx.lineWidth = 2;

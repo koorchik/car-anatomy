@@ -11,7 +11,8 @@ import { rigFrame } from '../../scene/suspension/rig-frame.ts';
 import { G } from '../../suspension/forces.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
 import {
-  ELEMENTS, LOAD_KG, lawOf, loadCurve, loadState, standPose, standSpring, type ElementId, type StandPose, type StandSpring,
+  ELEMENTS, LOAD_KG, lawOf, loadCurve, loadState, poseHz, standPose, standSpring, standStopKg, type ElementId, type LoadCurve,
+  type StandPose, type StandSpring,
 } from '../../suspension/springs-scene.ts';
 import { ElementDrawing, SpringsChart } from './springs-chart.ts';
 
@@ -65,6 +66,8 @@ export class SpringsScene {
   private rc: ResolvedCorner | null = null;
   private stand: StandSpring | null = null;
   private pose: StandPose | null = null;
+  /** The corner's curves: they follow the corner and the levelling, not the load, so the slider only moves the dot. */
+  private curves: { coil: LoadCurve; air: LoadCurve; hydro: LoadCurve; unlevelled: Partial<Record<'air' | 'hydro', LoadCurve>> } | null = null;
 
   constructor(root: HTMLElement, onChange: () => void) {
     this.root = root;
@@ -93,17 +96,35 @@ export class SpringsScene {
   setCorner(rc: ResolvedCorner): void {
     if (rc === this.rc) return;
     this.rc = rc;
-    this.stand = standSpring(rc);
+    const s = standSpring(rc);
+    this.stand = s;
+    // The steel curve is dotted from the load the real tables put the body on its bump stop at, where the readouts
+    // say so too; the linear sag of loadState finds it a little earlier where the motion ratio grows with travel.
+    this.curves = {
+      coil: { ...loadCurve(s, 'coil', true), stopKg: standStopKg(rc, 'coil', false) },
+      air: loadCurve(s, 'air', true),
+      hydro: loadCurve(s, 'hydro', true),
+      unlevelled: {},
+    };
     this.write();
   }
 
-  /** What the stand shows now, for checks in the browser. */
-  get state(): { element: ElementId; loadKg: number; levelled: boolean; hz: number; sagM: number; onStop: boolean } {
-    const st = this.stand ? loadState(this.stand, this.element, this.levelled, this.loadKg) : null;
+  /** What the stand shows now, for checks in the browser: `hz` the frequency the readout gives (the bump stop's
+   *  included), `springHz` the spring's own curve at this load. */
+  get state(): { element: ElementId; loadKg: number; levelled: boolean; hz: number; springHz: number; sagM: number; onStop: boolean } {
+    const levelled = lawOf(this.element) !== 'coil' && this.levelled;
+    const st = this.stand ? loadState(this.stand, this.element, levelled, this.loadKg) : null;
     return {
-      element: this.element, loadKg: this.loadKg, levelled: this.levelled, hz: st?.hz ?? Number.NaN,
+      element: this.element, loadKg: this.loadKg, levelled: this.levelled, hz: this.shownHz(st?.hz ?? Number.NaN), springHz: st?.hz ?? Number.NaN,
       sagM: this.pose && this.rc ? this.pose.travel - this.rc.staticTravelM : Number.NaN, onStop: this.pose?.onStop ?? false,
     };
+  }
+
+  /** The frequency the readout gives: the spring's curve, or on the bump stop what the stop and the spring give. */
+  private shownHz(springHz: number): number {
+    const rc = this.rc;
+    if (!rc || !this.pose?.onStop) return springHz;
+    return poseHz(rc, this.element, lawOf(this.element) !== 'coil' && this.levelled, this.loadKg);
   }
 
   /** The corner on the stand: the travel the load sinks it to, its forces. False before a corner. */
@@ -140,26 +161,27 @@ export class SpringsScene {
     level.checked = gas && this.levelled;
     const s = this.stand;
     const rc = this.rc;
-    if (!s || !rc) return;
+    const curves = this.curves;
+    if (!s || !rc || !curves) return;
     const levelled = gas && this.levelled;
     const st = loadState(s, this.element, levelled, this.loadKg);
     this.pose = standPose(rc, this.element, levelled, this.loadKg);
     const sagM = this.pose.travel - rc.staticTravelM;
     const law = lawOf(this.element);
-    this.chart.set({
-      coil: loadCurve(s, 'coil', true),
-      air: loadCurve(s, 'air', true),
-      hydro: loadCurve(s, 'hydro', true),
-      unlevelled: law !== 'coil' && !levelled ? { id: law, curve: loadCurve(s, law, false) } : null,
-      now: st,
-      nowLaw: law,
-    });
+    let unlevelled: { id: 'air' | 'hydro'; curve: LoadCurve } | null = null;
+    if (law !== 'coil' && !levelled) {
+      curves.unlevelled[law] ??= { ...loadCurve(s, law, false), stopKg: standStopKg(rc, law, false) };
+      unlevelled = { id: law, curve: curves.unlevelled[law]! };
+    }
+    const hz = this.shownHz(st.hz);
+    this.chart.set({ coil: curves.coil, air: curves.air, hydro: curves.hydro, unlevelled, now: st, nowLaw: law, stopHz: this.pose.onStop ? hz : null });
     this.drawing.set({ id: this.element, levelled, state: st, sagM, onStop: this.pose.onStop });
     const empty = loadState(s, this.element, levelled, 0);
-    const change = st.hz / empty.hz - 1;
+    const change = hz / empty.hz - 1;
     this.$('susp-springs-hz').textContent = t('{value} Гц ({change} від порожнього)', {
-      value: fmt(st.hz, 2),
-      change: `${change >= 0 ? '+' : '−'}${fmt(Math.abs(change) * 100, 0)} %`,
+      value: fmt(hz, 2),
+      // Through the dictionary: Ukrainian keeps a space before the sign, English none.
+      change: t('{value} %', { value: `${change >= 0 ? '+' : '−'}${fmt(Math.abs(change) * 100, 0)}` }),
     });
     this.$('susp-springs-sag').textContent = this.pose.onStop
       ? t('{value} мм, на відбійнику', { value: fmt(sagM * 1000, 0) })
@@ -169,17 +191,23 @@ export class SpringsScene {
         ? t('{value} бар, газу {gas} %, доливу оливи {oil} %', { value: fmt(st.gaugePa / 1e5, 0), gas: fmt(st.gasShare * 100, 0), oil: fmt(st.oilShare * 100, 0) })
         : t('{value} бар, газу {gas} %', { value: fmt(st.gaugePa / 1e5, law === 'air' ? 1 : 0), gas: fmt(st.gasShare * 100, 0) })
       : '—';
-    this.$('susp-springs-caption').textContent = this.caption(law, levelled, change);
+    this.$('susp-springs-caption').textContent = this.caption(law, levelled, change, st.hz / empty.hz - 1, hz);
   }
 
-  private caption(law: 'coil' | 'air' | 'hydro', levelled: boolean, change: number): string {
+  /** `change` is the readout's change of frequency, `springChange` the spring curve's, `hz` the readout's frequency. */
+  private caption(law: 'coil' | 'air' | 'hydro', levelled: boolean, change: number, springChange: number, hz: number): string {
     if (this.loadKg === 0) return t('Посунь «Вантаж на кут»: точка на графіку піде по кривій вибраного елемента, а дві інші криві покажуть, що зробили б інші.');
+    const onStop = this.pose?.onStop ?? false;
     if (law === 'coil') {
-      return this.pose?.onStop
-        ? t('Сталь має сталу жорсткість: кузов просідає на вантаж, поділений на жорсткість, і тут уже сів на відбійник. Частота падає як 1/√m: на {change} %.', { change: fmt(Math.abs(change) * 100, 0) })
+      return onStop
+        ? t('Сталь має сталу жорсткість: кузов просідає на вантаж, поділений на жорсткість, і тут уже сів на відбійник. Сама пружина опустила б частоту на {change} % (пунктир), але гума відбійника набагато жорсткіша: частота підскочила до {hz} Гц, і кузов відчуває кожну нерівність.', { change: fmt(Math.abs(springChange) * 100, 0), hz: fmt(hz, 2) })
         : t('Сталь має сталу жорсткість: кузов просідає на вантаж, поділений на жорсткість, а частота падає як 1/√m: на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
     }
-    if (!levelled) return t('Без вирівнювання газ стискається, кузов просідає, а жорсткість росте швидше за вантаж: частота навіть підіймається на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
+    if (!levelled) {
+      return onStop
+        ? t('Без вирівнювання газ стискається, кузов просідає й тут уже сів на відбійник: тепер частоту задає гума відбійника, {hz} Гц.', { hz: fmt(hz, 2) })
+        : t('Без вирівнювання газ стискається, кузов просідає, а жорсткість росте швидше за вантаж: частота навіть підіймається на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
+    }
     if (law === 'air') return t('Компресор доповнює подушку повітрям: висота та сама, тиск росте разом із вантажем, а з ним і жорсткість. Частота майже стоїть: змінилася лише на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
     return t('Насос доливає оливу під мембрану: висота та сама, але газ у сфері стискається, і жорсткість росте швидше за вантаж. Частота росте як m^0,36: на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
   }

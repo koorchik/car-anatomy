@@ -108,11 +108,17 @@ export class ActiveScene {
   /** Changes the scene as its controls do (and as checks in the browser may). */
   edit(patch: Partial<ActiveSceneState>): void {
     const before = this.scene;
-    this.scene = clampActive({ ...this.scene, ...patch });
-    if (this.scene.speedKmh !== before.speedKmh) this.passiveRun = null;
-    if (this.scene.adaptive !== before.adaptive && this.rc) this.curves = activeCurves(this.rc, this.scene.adaptive);
+    const next = clampActive({ ...this.scene, ...patch });
+    const speed = next.speedKmh !== before.speedKmh;
+    const adaptive = next.adaptive !== before.adaptive;
+    if (!speed && !adaptive && next.mode === before.mode) return;
+    this.scene = next;
+    if (speed) this.passiveRun = null;
+    if (adaptive && this.rc) this.curves = activeCurves(this.rc, next.adaptive);
     this.writeControls();
-    this.start();
+    // The adaptive setting changes only the adaptive run (and its pale curve): with another mode the runs stay.
+    if (speed || next.mode !== before.mode || next.mode === 'adaptive') this.start();
+    else this.drawCurves();
     this.onChange();
   }
 
@@ -136,12 +142,18 @@ export class ActiveScene {
     const passive = this.passiveRun ?? new ActiveRun(rc, { ...this.scene, mode: 'passive' });
     this.passiveRun = passive;
     this.pending = { passive, mode: this.scene.mode === 'passive' ? passive : new ActiveRun(rc, this.scene) };
+    this.drawCurves();
+    this.writeStatus();
+  }
+
+  /** The frequency chart: the chosen mode bright, the others pale (the camera has no curve of its own). */
+  private drawCurves(): void {
+    if (!this.curves) return;
     const mode = this.scene.mode;
     const c = this.curves.curves;
     const others = ACTIVE_MODES.filter((m) => m !== mode && m !== 'preview' && !(mode === 'preview' && m === 'active'));
     this.frf.setCurves({ current: c[mode], references: others.map((m) => c[m]), body: this.curves.body, hop: this.curves.hop, invariant: this.curves.invariant });
     this.$('susp-active-legend-mode').textContent = t('Кузов, {mode}', { mode: activeModeLabel(mode) });
-    this.writeStatus();
   }
 
   /** Computes the pending runs for at most a few milliseconds; swaps them in when both are done. */
@@ -228,7 +240,7 @@ export class ActiveScene {
     if (!p || !m) return;
     const rel = (a: number, b: number): string => {
       const d = a / b - 1;
-      return `${d >= 0 ? '+' : '−'}${fmt(Math.abs(d) * 100, 0)} %`;
+      return t('{value} %', { value: `${d >= 0 ? '+' : '−'}${fmt(Math.abs(d) * 100, 0)}` });
     };
     const passive = this.shown!.mode === this.shown!.passive;
     this.$('susp-active-comfort').textContent = passive
@@ -255,14 +267,30 @@ export class ActiveScene {
     switch (this.scene.mode) {
       case 'passive':
         return t('Одна характеристика на все: м’якша краще ізолює дрібне, твердіша тримає кузов на хвилях. Графік праворуч показує ціну: резонанс кузова близько {body} Гц.', { body: fmt(c.body.hz, 1) });
-      case 'adaptive':
-        return m.comfortAw > p.comfortAw
-          ? t('М’якший чи твердіший — це та сама характеристика, лише інакше масштабована. На довгих хвилях кузов на м’якому розгойдується сильніше: комфорт тут гірший, ніж із заводським.')
-          : t('Адаптивний перемикає характеристику під дорогу, але між перемиканнями працює як звичайний пасивний.');
-      case 'magneride':
-        return t('MagneRide міняє опір за мілісекунди й гасить кузов, як «гак у небі», але штовхати не вміє: коли скайхук просить тягнути, він дає найменший опір. Колесу він не допомагає: на {hop} Гц усі криві графіка проходять через незмінну точку, а з найменшим опором колесо підстрибує ще сильніше, тому навантаження шини коливається більше.', { hop });
+      case 'adaptive': {
+        const setting = this.scene.adaptive;
+        if (ADAPTIVE_SCALES[setting] === 1) return t('«Як є» — заводська характеристика, тож цифри ті самі, що з пасивним. Адаптивний перемикає характеристику під дорогу, але між перемиканнями працює як звичайний пасивний.');
+        const comfier = m.comfortAw < p.comfortAw;
+        const calmer = m.bodyRmsM < p.bodyRmsM;
+        if (setting === 0) {
+          if (comfier && !calmer) return t('М’якший — це та сама характеристика, лише інакше масштабована. Дрібні нерівності він ізолює краще, і комфорт кращий, але кузов на хвилях розгойдується сильніше.');
+          if (!comfier && !calmer) return t('М’якший чи твердіший — це та сама характеристика, лише інакше масштабована. На довгих хвилях кузов на м’якому розгойдується сильніше: комфорт тут гірший, ніж із заводським.');
+        } else if (calmer && !comfier) {
+          return t('Твердіший тримає кузов на хвилях, і рух кузова менший, але дрібні нерівності він передає в салон: комфорт гірший, ніж із заводським.');
+        }
+        return t('Адаптивний перемикає характеристику під дорогу, але між перемиканнями працює як звичайний пасивний.');
+      }
+      case 'magneride': {
+        const head = m.bodyRmsM < p.bodyRmsM
+          ? t('MagneRide міняє опір за мілісекунди й гасить кузов, як «гак у небі», але штовхати не вміє: коли скайхук просить тягнути, він дає найменший опір.')
+          : t('MagneRide міняє опір за мілісекунди, як «гак у небі», але штовхати не вміє: коли скайхук просить тягнути, він дає найменший опір. Прискорення кузова менші, тому комфорт кращий, але на цій швидкості висота кузова на хвилях гуляє навіть більше, ніж із пасивним.');
+        const wheel = m.load.dlc > p.load.dlc
+          ? t('Колесу він не допомагає: на {hop} Гц усі криві графіка проходять через незмінну точку, а з найменшим опором колесо підстрибує ще сильніше, тому навантаження шини коливається більше.', { hop })
+          : t('Колесу він не допомагає: на {hop} Гц усі криві графіка проходять через незмінну точку.', { hop });
+        return `${head} ${wheel}`;
+      }
       case 'active':
-        return t('Гідроциліндр штовхає кузов проти його руху, тому кузов спокійніший, ніж з будь-яким амортизатором. Але на {hop} Гц, частоті підскоку колеса, і він нічого не вдіє: це незмінна точка, змінити її може лише маса колеса.', { hop });
+        return t('Гідроциліндр штовхає кузов проти його руху, тому кузов спокійніший, ніж з будь-яким амортизатором. Але на {hop} Гц, частоті підскоку колеса, і він нічого не вдіє: це незмінна точка, і зсунути її можуть лише маса колеса й жорсткість шини.', { hop });
       case 'preview':
         return t('Камера бачить хвилю раніше, ніж до неї доїде колесо, і циліндр встигає підняти чи опустити колесо заздалегідь: кузов майже пливе над дорогою. Плата — енергія: пік {peak} Вт на одному куті.', { peak: fmt(m.actuatorPeakW, 0) });
     }
