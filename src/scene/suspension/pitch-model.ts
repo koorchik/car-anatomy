@@ -65,6 +65,11 @@ const SHAFT_Z_M = 0.38;
 const ROD_W = 0.045;
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Scratch for the arcs' heads, so a frame allocates nothing. */
+const TANGENT = new THREE.Vector3();
+/** The rods' colours, parsed once. */
+const ROD_ACTIVE = new THREE.Color(PITCH_COLORS.active);
+const ROD_PASSIVE = new THREE.Color(PITCH_COLORS.passive);
 
 /** Straight rods between two points, one instanced mesh, each with its own colour. */
 class Rods {
@@ -85,12 +90,12 @@ class Rods {
   }
 
   /** Rod i from (x0, y0, z0) to (x1, y1, z1), scene units. */
-  set(i: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: string): void {
+  set(i: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: THREE.Color): void {
     this.d.set(x1 - x0, y1 - y0, z1 - z0);
     const length = this.d.length();
     this.q.setFromUnitVectors(UP, length > 0 ? this.d.divideScalar(length) : UP);
     this.mesh.setMatrixAt(i, this.m.compose(this.a.set(x0, y0, z0), this.q, this.s.set(ROD_W, Math.max(length, 1e-6), ROD_W)));
-    this.mesh.setColorAt(i, this.c.set(color));
+    this.mesh.setColorAt(i, color);
   }
 
   commit(): void {
@@ -137,7 +142,7 @@ class MomentArc {
     const shown = sweep - headLen / ARC_R;
     this.geometry.setDrawRange(0, Math.max(1, Math.round((shown / ARC_MAX) * ARC_SEGMENTS)) * 8 * 6);
     this.head.position.set(Math.cos(shown) * ARC_R, Math.sin(shown) * ARC_R, 0);
-    this.head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-Math.sin(shown), Math.cos(shown), 0));
+    this.head.quaternion.setFromUnitVectors(UP, TANGENT.set(-Math.sin(shown), Math.cos(shown), 0));
     this.head.scale.set(ARC_W * 2.6, headLen, ARC_W * 2.6);
   }
 
@@ -184,6 +189,8 @@ export class PitchModel implements SceneModel<PitchState> {
     // Per axle: patch → IC and wheel centre → IC, a rod each; the 100 % line a dashed segment each.
     const fullGeo = outOfFrame(new THREE.BufferGeometry());
     fullGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    // The dashes' distances along each segment, written in drawAxle (Line.computeLineDistances allocates each call).
+    fullGeo.setAttribute('lineDistance', new THREE.BufferAttribute(new Float32Array(4), 1).setUsage(THREE.DynamicDrawUsage));
     this.fullLines = new THREE.LineSegments(fullGeo, this.fullMat);
     this.fullLines.frustumCulled = false;
     this.fullLines.renderOrder = ON_TOP;
@@ -233,13 +240,14 @@ export class PitchModel implements SceneModel<PitchState> {
     this.roll.update(r);
     const c = this.chassis;
     const brake = s.ax <= 0;
-    for (const k of [0, 1] as const) {
+    for (let j = 0; j < 2; j++) {
+      const k = j as 0 | 1;
       const v = sideView(c, k, s.travel[2 * k]!, s.travel[2 * k + 1]!, this.sides[k]);
       this.drawAxle(k, v, reactsAtPatch(c, k, brake), brake);
     }
     this.rods.commit();
     (this.fullLines.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
-    this.fullLines.computeLineDistances();
+    (this.fullLines.geometry.getAttribute('lineDistance') as THREE.BufferAttribute).needsUpdate = true;
     // The propshaft's torque: the engine's reaction on the body, the pinion's on the beam or on the body.
     const share = s.shaftNm / ARC_FULL_NM;
     this.arcs.engine.set(share);
@@ -267,29 +275,22 @@ export class PitchModel implements SceneModel<PitchState> {
     const icOn = Number.isFinite(v.icX) && Math.hypot(v.icX - v.wheelX, v.icZ - v.wheelZ) < IC_FAR_M;
     // Toward the middle of the car: rearward from the front axle, forward from the rear one.
     const inward = k === 0 ? -1 : 1;
-    const end = (px: number, pz: number, slope: number): [number, number] => {
-      if (icOn) return [v.icX, v.icZ];
-      // The normal to the path, (1, −tanθ), run toward the middle of the car.
-      const n = Math.hypot(1, slope);
-      return [px + (inward * LINE_REACH_M) / n, pz - (inward * slope * LINE_REACH_M) / n];
-    };
-    const segs: Array<[number, number, number, number, string]> = [];
-    const [ex, ez] = end(v.patchX, v.patchZ, v.slopeKP);
-    segs.push([v.patchX, v.patchZ, ex, ez, atPatch ? PITCH_COLORS.active : PITCH_COLORS.passive]);
-    const [wx, wz] = end(v.wheelX, v.wheelZ, v.slopeWC);
-    segs.push([v.wheelX, v.wheelZ, wx, wz, atPatch ? PITCH_COLORS.passive : PITCH_COLORS.active]);
-    segs.forEach(([ax, az, bx, bz, hex], j) => this.rods.set(2 * k + j, this.side, az * 10, (x0 + ax) * 10, this.side, bz * 10, (x0 + bx) * 10, hex));
+    this.lineTo(2 * k, x0, v.patchX, v.patchZ, v.slopeKP, icOn, v, inward, atPatch ? ROD_ACTIVE : ROD_PASSIVE);
+    this.lineTo(2 * k + 1, x0, v.wheelX, v.wheelZ, v.slopeWC, icOn, v, inward, atPatch ? ROD_PASSIVE : ROD_ACTIVE);
     const dot = this.ic[k]!;
     dot.visible = icOn;
     if (icOn) dot.position.set(this.side, v.icZ * 10, (x0 + v.icX) * 10);
     // The 100 % line: through the point the force reacts at, at the slope the textbook anti needs, h/(β·L) toward the
     // middle (β the axle's share of the brake or drive force); it would hold all of the axle's transfer off the springs.
     const lon = c.spec.longitudinal;
-    const driven = [c.spec.front.axle.driven, c.spec.rear.axle.driven];
-    const driveFront = driven[0] && driven[1] ? lon.driveFront : driven[0] ? 1 : 0;
+    const df = c.spec.front.axle.driven;
+    const driveFront = df && c.spec.rear.axle.driven ? lon.driveFront : df ? 1 : 0;
     const share = braking ? (k === 0 ? lon.brakeFront : 1 - lon.brakeFront) : k === 0 ? driveFront : 1 - driveFront;
     const full = this.fullLines.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const dist = this.fullLines.geometry.getAttribute('lineDistance') as THREE.BufferAttribute;
     const o = 2 * k * 3;
+    dist.array[2 * k] = 0;
+    dist.array[2 * k + 1] = LINE_REACH_M * 10;
     if (share < 0.05) {
       for (let i = 0; i < 6; i++) full.array[o + i] = 0;
       return;
@@ -304,6 +305,19 @@ export class PitchModel implements SceneModel<PitchState> {
     full.array[o + 3] = this.side;
     full.array[o + 4] = (pz + (rise * LINE_REACH_M) / n) * 10;
     full.array[o + 5] = (x0 + px + (inward * LINE_REACH_M) / n) * 10;
+  }
+
+  /** Rod i from a point of the side view (x along the axle's frame, z up) to the instant centre, or along the normal
+   *  to its path, (1, −tanθ), toward the middle of the car when the centre is far or at infinity. */
+  private lineTo(i: number, x0: number, px: number, pz: number, slope: number, icOn: boolean, v: SideView, inward: number, color: THREE.Color): void {
+    let bx = v.icX;
+    let bz = v.icZ;
+    if (!icOn) {
+      const n = Math.hypot(1, slope);
+      bx = px + (inward * LINE_REACH_M) / n;
+      bz = pz - (inward * slope * LINE_REACH_M) / n;
+    }
+    this.rods.set(i, this.side, pz * 10, (x0 + px) * 10, this.side, bz * 10, (x0 + bx) * 10, color);
   }
 
   setView(view: ViewMode): void {

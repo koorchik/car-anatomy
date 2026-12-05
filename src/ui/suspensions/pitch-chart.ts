@@ -27,6 +27,8 @@ export class PitchChart {
   private height = 0;
   private series: PitchSeries[] = [];
   private cursor = 0;
+  /** The series or the size changed since the last drawing. */
+  private stale = true;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -35,6 +37,7 @@ export class PitchChart {
 
   set(series: PitchSeries[]): void {
     this.series = series;
+    this.stale = true;
     this.draw(this.cursor);
   }
 
@@ -46,14 +49,17 @@ export class PitchChart {
     this.canvas.width = Math.round(this.width * dpr);
     this.canvas.height = Math.round(this.height * dpr);
     this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.stale = true;
     this.draw(this.cursor);
   }
 
-  /** Draws with the line at `ax`, m/s². */
+  /** Draws with the line at `ax`, m/s²; nothing to do when neither the line nor the series moved. */
   draw(ax: number): void {
+    if (!this.stale && ax === this.cursor) return;
     this.cursor = ax;
     const ctx = this.ctx;
     if (!ctx || this.width < 40 || this.height < 40) return;
+    this.stale = false;
     ctx.clearRect(0, 0, this.width, this.height);
     const series = this.series.filter((s) => s.ax.length > 1);
     if (!series.length) return;
