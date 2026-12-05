@@ -7,7 +7,7 @@ import type { DriveSnapshot } from '../../audio/drive.ts';
 const RPM = 30 / Math.PI;
 
 /** Which step of the plan's scenario the car is at, by what it does now. */
-export type LiftStage = 'off' | 'neutral' | 'coasting' | 'shifting' | 'gear' | 'uneven' | 'wheel-braked' | 'braking';
+export type LiftStage = 'off' | 'neutral' | 'coasting' | 'shifting' | 'declutched' | 'gear' | 'uneven' | 'wheel-braked' | 'braking';
 
 export interface LiftReadings {
   /** The speed the speedometer would show if the wheels touched the road, km/h, whole. */
@@ -43,6 +43,8 @@ export function liftReadings(snap: DriveSnapshot, driven: readonly [number, numb
   else if (v.brake > 0.05) stage = 'braking';
   else if (v.selected !== v.gear && v.selected !== 'N') stage = 'shifting';
   else if (v.gear === 'N' || v.selected === 'N') stage = Math.abs(wl) < STILL && Math.abs(wr) < STILL ? 'neutral' : 'coasting';
+  // In gear with the clutch open and the wheels standing: the auto clutch waits for the gas, or the driver's is down.
+  else if (v.clutch < 0.5 && Math.abs(wl) < STILL && Math.abs(wr) < STILL) stage = 'declutched';
   else if (leftBraked) stage = 'wheel-braked';
   // Neither wheel braked, yet they turn apart: a differential holds only their sum, and only the hubs' drag evens them.
   else stage = Math.abs(wl - wr) > UNEVEN * Math.max(Math.abs(wl + wr) / 2, 10) ? 'uneven' : 'gear';

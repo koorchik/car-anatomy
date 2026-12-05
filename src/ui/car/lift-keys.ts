@@ -1,5 +1,5 @@
 // The keys of «On the lift» (stage C2), as bindings for the shell's KeyMap (the whole-car plan, keys): the gas, the
-// start, the mute, the brake and the gears, the same keys as in a gearbox page's car. The digits are gears here, so
+// start, the mute, the brake, the clutch and the gears, the same keys as in a gearbox page's car. The digits are gears here, so
 // the views go by V. Without the DOM, so the test of the keys binds them as the section does.
 
 import { t } from '../../i18n/t.ts';
@@ -12,6 +12,8 @@ export interface LiftKeyActions {
   /** A gear by its name: 'N', 'R', '1' … */
   gear(name: string): void;
   brake(on: boolean): void;
+  /** The clutch pedal held down by its key, and let go: the auto clutch lets go of it. */
+  clutch(on: boolean): void;
 }
 
 /** The lift's context, before the car section's own. */
@@ -43,5 +45,6 @@ export function liftKeys(actions: LiftKeyActions): KeyBinding[] {
     { codes: ['KeyR'], label: t('Задній хід'), down: () => actions.gear('R') },
     { codes: ['KeyN'], label: t('Нейтраль'), down: () => actions.gear('N') },
     { codes: ['KeyB'], label: t('Педаль гальма'), ...held((on) => actions.brake(on)) },
+    { codes: ['KeyC'], label: t('Педаль зчеплення'), ...held((on) => actions.clutch(on)) },
   ];
 }

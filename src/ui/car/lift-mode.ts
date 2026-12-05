@@ -8,7 +8,8 @@
 // glows: the gear pair the gearbox lights itself, the final drive, the halfshafts and the driven wheels); fifth, where
 // the caption counts how much slower than the crank the wheels turn; the left wheel braked (the open differential gives
 // the right one twice the case's speed, and the Civic's helical one does no better on a hanging wheel); the brake pedal
-// (the wheels stop and the auto clutch lets go, so the engine does not stall).
+// (the wheels stop and the auto clutch lets go, so the engine does not stall; with the auto clutch off it stalls unless
+// the driver presses the clutch, C or its pedal, as in a real car).
 //
 // The dash reads only drive.snapshot() (lift-readings.ts). The 3D: the engine turns by the crank's angle, the gearbox
 // by the drivetrain's base angles (DrivePose), the wheels by their own. In «Readable» time every angle moves on by one
@@ -29,6 +30,7 @@ import type { SectionContext } from '../../shell/section.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
+import { clampPedal } from '../../drivetrain/elements.ts';
 import { ignitionHtml, Ignition } from '../widgets/ignition.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
 import { Tacho } from '../widgets/tacho.ts';
@@ -46,13 +48,27 @@ const BRAKE_RATE = 6;
 const WHEEL_BRAKE = 0.3;
 /** How hard the engine shakes in its mounts in the car, of the engine page's [estimate]. */
 const ENGINE_SHAKE = 0.3;
+/**
+ * The clutch's key and pedal press it down at this rate, 1/s, and let it up linearly at the second, so a pull-away can
+ * be fed: the gearbox page's car (car-mode.ts) [estimate].
+ */
+const CLUTCH_DOWN_RATE = 8;
+const CLUTCH_UP_RATE = 0.6;
+/** Below this the pedal does not hold the clutch open: pedalClamp's band starts at 0.75 (elements.ts). */
+const CLUTCH_DOWN = 0.75;
+/** The caption's height the stage keeps clear on a phone, px: its longest steps take about this many. */
+const PHONE_CAPTION_PX = 110;
+/** A stall's or a refused start's caption stays this long, s. */
+const NOTE_S = 6;
 
 const SOUND_ON =
   '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6c1.5 1.6 1.5 4.4 0 6M14.2 3.8c2.8 3 2.8 7.4 0 10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 const SOUND_OFF =
   '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
-const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+// Built once: the dash writes its figures every frame, and toLocaleString with options builds a formatter per call.
+const FORMATS = [0, 1, 2, 3].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
+const num = (v: number, digits = 0): string => FORMATS[digits]!.format(v);
 
 /** The lift's dash: start and sound, the tachometer, the speed and the gear, the pedals, the gears and the wheels. */
 const dashHtml = (): string => `<section class="control-col lift-control" id="lift-control">
@@ -68,7 +84,11 @@ const dashHtml = (): string => `<section class="control-col lift-control" id="li
       <p class="lift-speedo-note">${t('якби колеса торкались дороги')}</p>
       <p class="lift-gear-now" aria-live="polite"><span>${t('Передача')}</span> <b id="lift-gear-now">N</b></p>
     </section>
-    <section class="pedal-col lift-pedals" id="lift-pedals">${pedalHtml()}
+    <section class="pedal-col lift-pedals" id="lift-pedals">
+      <div class="pedal lift-clutch" id="lift-clutch" role="slider" tabindex="0" aria-label="${t('Педаль зчеплення')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="pedal-fill" id="lift-clutch-fill"></div>
+        <div class="pedal-text">${t('Зчеплення')}<small id="lift-clutch-key">${t('авто')}</small></div>
+      </div>${pedalHtml()}
       <div class="pedal lift-brake" id="lift-brake" role="slider" tabindex="0" aria-label="${t('Педаль гальма')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="pedal-fill" id="lift-brake-fill"></div>
         <div class="pedal-text">${t('Гальма')}<small>B</small></div>
@@ -76,7 +96,10 @@ const dashHtml = (): string => `<section class="control-col lift-control" id="li
     </section>
     <section class="lift-gears-col">
       <div class="lift-gears" role="group" aria-label="${t('Передача')}" id="lift-gears"></div>
-      <button class="btn lift-wheel-brake" id="lift-wheel-brake" type="button" aria-pressed="false">${t('Пригальмувати ліве колесо')}</button>
+      <div class="lift-buttons">
+        <button class="btn lift-wheel-brake" id="lift-wheel-brake" type="button" aria-pressed="false" aria-label="${t('Пригальмувати ліве колесо')}"><span class="lift-long">${t('Пригальмувати ліве колесо')}</span><span class="lift-short" aria-hidden="true">${t('Гальмо лівого')}</span></button>
+        <button class="btn lift-auto-clutch" id="lift-auto-clutch" type="button" aria-pressed="true">${t('Автозчеплення')}</button>
+      </div>
       <dl class="lift-wheels" id="lift-wheels">
         <div><dt>${t('Колінвал')}</dt><dd id="lift-crank"></dd></div>
         <div><dt>${t('Корпус диференціала')}</dt><dd id="lift-case"></dd></div>
@@ -114,6 +137,19 @@ export class LiftMode {
   private brakeValue = 0;
   private brakeSent = -1;
   private leftBraked = false;
+  /** The auto clutch works the clutch; off, the driver's key and pointer do, eased (clutchValue, 0 up … 1 floored). */
+  private autoClutch = true;
+  private clutchKey = false;
+  private clutchPointer = false;
+  private clutchValue = 0;
+  private clutchSent = -1;
+  private clutchFilled = -1;
+  /** The engine ran on the last frame, and the visitor asked it to stop: an engine that stops otherwise has stalled. */
+  private wasRunning = false;
+  private stopAsked = false;
+  /** A stall or a refused start, said in the caption for a while: its text and the seconds it has left. */
+  private note = '';
+  private noteFor = 0;
   private glowing = false;
   private shown = { kmh: '', gear: '', crank: '', left: '', right: '', case: '', caption: '', pressed: '' };
   /** «Readable» time: the angles last reported and the angles shown, which move on by k(n) of their change. */
@@ -146,6 +182,7 @@ export class LiftMode {
         mute: () => this.setMuted(!this.muted),
         gear: (name) => this.gear(name),
         brake: (on) => (this.brakeKey = on),
+        clutch: (on) => this.holdClutch(on, 'key'),
       }),
     );
     this.show(false);
@@ -169,6 +206,22 @@ export class LiftMode {
       if (button) this.gear(button.dataset.gear!);
     });
     this.$('lift-wheel-brake').addEventListener('click', () => this.setLeftBraked(!this.leftBraked));
+    this.$('lift-auto-clutch').addEventListener('click', () => this.setAutoClutch(!this.autoClutch));
+    const clutch = this.$('lift-clutch');
+    clutch.addEventListener('pointerdown', (event) => {
+      clutch.setPointerCapture(event.pointerId);
+      this.holdClutch(true, 'pointer');
+    });
+    const letClutchUp = (): void => this.holdClutch(false, 'pointer');
+    clutch.addEventListener('pointerup', letClutchUp);
+    clutch.addEventListener('pointercancel', letClutchUp);
+    clutch.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) this.holdClutch(true, 'key');
+    });
+    clutch.addEventListener('keyup', () => this.holdClutch(false, 'key'));
     this.$<HTMLInputElement>('lift-volume').addEventListener('input', (event) => {
       this.volume = Number((event.target as HTMLInputElement).value);
       this.setMuted(this.volume === 0);
@@ -194,6 +247,8 @@ export class LiftMode {
     window.addEventListener('blur', () => {
       this.brakePointer = false;
       this.brakeKey = false;
+      this.clutchPointer = false;
+      this.clutchKey = false;
     });
   }
 
@@ -227,6 +282,15 @@ export class LiftMode {
       .map((name) => `<button class="btn" type="button" data-gear="${escapeHtml(name)}" aria-pressed="false">${escapeHtml(name)}</button>`)
       .join('');
     this.$('lift-wheel-brake').setAttribute('aria-pressed', 'false');
+    // A new load starts with the auto clutch on: the dash says so, and the driver's clutch starts up.
+    this.autoClutch = true;
+    this.clutchKey = this.clutchPointer = false;
+    this.clutchValue = 0;
+    this.clutchSent = this.clutchFilled = -1;
+    this.drawAutoClutch();
+    this.wasRunning = this.stopAsked = false;
+    this.note = '';
+    this.noteFor = 0;
     keys.use([LIFT_KEY_CONTEXT, 'car']);
     this.show(true);
   }
@@ -259,13 +323,19 @@ export class LiftMode {
     this.pose = null;
     this.brakeKey = false;
     this.brakePointer = false;
+    this.clutchKey = false;
+    this.clutchPointer = false;
     this.ctx.keys.use(['car']);
     this.show(false);
   }
 
-  /** The dash's height on this screen, px. */
+  /**
+   * The dash's height on this screen, px: what the stage frames the car above. On a phone the caption spans the
+   * stage's width over the dash, so the car is framed above it too: a fixed reserve, since a reserve that followed the
+   * caption's text would move the camera with every step of the scenario.
+   */
   dashHeight(small: boolean): number {
-    return this.on ? (small ? 214 : 168) : 0;
+    return this.on ? (small ? 214 + PHONE_CAPTION_PX : 168) : 0;
   }
 
   gear(name: string): void {
@@ -278,6 +348,57 @@ export class LiftMode {
     this.leftBraked = on;
     this.drive?.loadCommand({ kind: 'vehicle', action: 'wheelBrake', wheel: this.cd.driven[0], value: on ? WHEEL_BRAKE : 0 });
     this.$('lift-wheel-brake').setAttribute('aria-pressed', String(on));
+  }
+
+  /** The auto clutch on or off; taken off, the driver's clutch starts where the auto clutch had it, so it does not slam. */
+  private setAutoClutch(on: boolean): void {
+    if (!this.spec || on === this.autoClutch) return;
+    if (!on) {
+      const f = this.drive?.snapshot().vehicle;
+      this.clutchValue = Math.max(this.clutchValue, f ? clampPedal(f.clutch) : 0);
+    }
+    this.autoClutch = on;
+    this.clutchSent = -1;
+    this.drive?.loadCommand({ kind: 'vehicle', action: 'autoClutch', on });
+    this.drawAutoClutch();
+  }
+
+  private drawAutoClutch(): void {
+    this.$('lift-auto-clutch').setAttribute('aria-pressed', String(this.autoClutch));
+    this.$('lift-clutch-key').textContent = this.autoClutch ? t('авто') : 'C';
+  }
+
+  /** The driver's foot on the clutch, by the key or the pointer: the auto clutch lets go of it. */
+  private holdClutch(on: boolean, by: 'key' | 'pointer'): void {
+    if (on) this.setAutoClutch(false);
+    if (by === 'key') this.clutchKey = on;
+    else this.clutchPointer = on;
+  }
+
+  /** The clutch pedal now, 0 up … 1 floored. */
+  private get clutchPedal(): number {
+    return this.clutchValue;
+  }
+
+  /** The driver's clutch eased toward where the key and the pointer hold it, and sent when it moved. */
+  private sendClutch(dt: number, drive: Drive): void {
+    if (this.clutchKey || this.clutchPointer) this.clutchValue += (1 - this.clutchValue) * Math.min(1, CLUTCH_DOWN_RATE * dt);
+    else this.clutchValue = Math.max(0, this.clutchValue - CLUTCH_UP_RATE * dt);
+    if (this.autoClutch) return;
+    const pedal = Math.round(this.clutchValue * 100) / 100;
+    if (pedal === this.clutchSent) return;
+    this.clutchSent = pedal;
+    drive.loadCommand({ kind: 'vehicle', action: 'clutch', pedal });
+    this.fillClutch(pedal);
+  }
+
+  /** The clutch pedal drawn this far down; with the auto clutch, how far it has opened the clutch. */
+  private fillClutch(value: number): void {
+    const pct = Math.round(value * 100);
+    if (pct === this.clutchFilled) return;
+    this.clutchFilled = pct;
+    this.$('lift-clutch-fill').style.height = `${pct}%`;
+    this.$('lift-clutch').setAttribute('aria-valuenow', String(pct));
   }
 
   private setMuted(muted: boolean): void {
@@ -305,16 +426,31 @@ export class LiftMode {
     if (!drive) return;
     const state = drive.snapshot().state;
     if (state === 'running' || state === 'cranking') {
+      this.stopAsked = true;
       drive.stop();
       this.ignition.show(false);
       return;
     }
+    // With the driver's clutch the engine starts only in neutral or with the clutch down, as the car's interlock has it.
+    const lever = drive.snapshot().vehicle?.lever ?? 'N';
+    if (!this.autoClutch && lever !== 'N' && this.clutchPedal < CLUTCH_DOWN) {
+      this.say(t('Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).'));
+      return;
+    }
+    this.stopAsked = false;
+    this.noteFor = 0;
     this.starting = true;
     this.ignition.show(true);
     await drive.ensureAudio();
     if (this.drive !== drive) return;
     drive.start();
     this.starting = false;
+  }
+
+  /** A note in the caption for NOTE_S, over the scenario's own words. */
+  private say(text: string): void {
+    this.note = text;
+    this.noteFor = NOTE_S;
   }
 
   private async pressThrottle(): Promise<void> {
@@ -344,6 +480,8 @@ export class LiftMode {
       this.$('lift-brake-fill').style.height = `${brake * 100}%`;
       this.$('lift-brake').setAttribute('aria-valuenow', String(Math.round(brake * 100)));
     }
+    this.sendClutch(dt, drive);
+    this.noteFor = Math.max(0, this.noteFor - dt);
 
     const snap = this.ctx.audio.snapshot;
     const v = snap?.vehicle;
@@ -352,6 +490,12 @@ export class LiftMode {
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
     if (running !== this.ignition.on && !this.starting) this.ignition.show(running);
+    if (this.wasRunning && !running && !this.stopAsked && !this.starting) {
+      this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).'));
+    }
+    this.wasRunning = running;
+    // The auto clutch's pedal: how far it has opened the clutch, so its work shows.
+    if (this.autoClutch) this.fillClutch(1 - v.clutch);
     const r = liftReadings(snap, this.cd.driven, this.leftBraked);
     if (r) this.drawDash(r);
 
@@ -395,8 +539,12 @@ export class LiftMode {
     shown.sleeves = pose.sleeves;
     shown.meshPower = pose.meshPower;
     frame.gearbox = shown;
-    frame.chassis.front.spin = [view.wheels[FL]!, view.wheels[FR]!];
-    frame.chassis.rear.spin = [view.wheels[RL]!, view.wheels[RR]!];
+    // In place: the axles copy the values, and a frame of the lift allocates nothing for them.
+    const { front, rear } = frame.chassis;
+    front.spin[0] = view.wheels[FL]!;
+    front.spin[1] = view.wheels[FR]!;
+    rear.spin[0] = view.wheels[RL]!;
+    rear.spin[1] = view.wheels[RR]!;
 
     // The power's way glows while a gear holds and the clutch passes torque to the wheels.
     const glow = v.gear !== 'N' && v.clutch > 0.5 && running;
@@ -431,25 +579,39 @@ export class LiftMode {
     }
   }
 
-  /** What the scenario's step shows, in words. */
+  /** What the scenario's step shows, in words; a stall or a refused start for a while over it. */
   private captionText(r: LiftReadings): string {
+    if (this.noteFor > 0) return this.note;
     const cd = this.cd!;
+    const auto = this.autoClutch;
     switch (r.stage) {
       case 'off':
         return t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).');
-      case 'neutral':
-        return t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу (1–6), і автозчеплення рушить само.');
+      case 'neutral': {
+        const gears = `1–${this.spec ? this.spec.control.gears.filter((g) => g.name !== 'R').length : 1}`;
+        return auto
+          ? t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу ({gears}) і додайте газу: автозчеплення рушить само.', { gears })
+          : t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення (C), увімкніть передачу ({gears}) і плавно відпустіть.', { gears });
+      }
       case 'coasting':
         return t('Нейтраль: двигун від коліс відключено, і вони крутяться самі, поки їх не зупинить тертя в маточинах.');
       case 'shifting':
-        return t('Автозчеплення розмикається, синхронізатор вирівнює оберти, і муфта вмикає передачу {gear}.', { gear: r.selected });
+        return auto
+          ? t('Автозчеплення розмикається, синхронізатор вирівнює оберти, і муфта вмикає передачу {gear}.', { gear: r.selected })
+          : this.clutchPedal >= CLUTCH_DOWN
+            ? t('Важіль просить передачу {gear}: синхронізатор вирівнює оберти, і муфта її вмикає.', { gear: r.selected })
+            : t('Важіль просить передачу {gear}: синхронізатор вирівнює оберти, і муфта її вмикає. Без вичавленого зчеплення йому доводиться гальмувати й двигун.', { gear: r.selected });
       case 'braking':
-        return t('Гальмо: колеса зупиняються. Автозчеплення при цьому розмикається, і двигун не глухне. Без нього довелося б вичавити педаль зчеплення, як у житті.');
+        if (auto) return t('Гальмо: колеса зупиняються. Автозчеплення при цьому розмикається, і двигун не глухне. Вимкніть автозчеплення, і без педалі зчеплення двигун заглухне, як у житті.');
+        return this.clutchPedal >= CLUTCH_DOWN
+          ? t('Гальмо: колеса зупиняються, а вичавлене зчеплення відокремлює від них двигун, тож він не глухне.')
+          : t('Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його (C), інакше двигун заглухне, як у житті.');
+      case 'declutched':
+        return auto
+          ? t('Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу (пробіл або педаль), і воно плавно замкнеться.', { gear: r.gear })
+          : t('Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення (C), і колеса рушать.', { gear: r.gear });
       case 'wheel-braked':
-        return t(
-          'Ліве колесо пригальмоване, і диференціал віддає правому {right} об/хв, удвічі більше за корпус ({case} об/хв): ω_п = 2ω_к − ω_л. Гвинтовий самоблок Civic тут не допомагає: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0), і тримає лише попереднє стиснення, якого тут немає. Та сама слабкість у колеса, що зірвалося в повітря або на лід.',
-          { right: num(r.rightRpm), case: num(r.caseRpm) },
-        );
+        return this.wheelBrakedText(r);
       case 'uneven':
         return t('Колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. Диференціал тримає лише їхню суму, ω_л + ω_п = 2ω_к, а різницю на підйомнику гасить тільки тертя в маточинах, тож вона тримається довго.', {
           left: num(r.leftRpm),
@@ -469,6 +631,35 @@ export class LiftMode {
         });
       }
     }
+  }
+
+  /**
+   * One driven wheel braked, by the car's own differential: an open one and a helical or Torsen one without preload give
+   * the braked wheel only what the hanging one pushes against (TBR × 0 = 0), a preload passes its own torque, and any
+   * other kind is left to the figures, since every differential keeps ω_l + ω_r = 2ω_case.
+   */
+  private wheelBrakedText(r: LiftReadings): string {
+    const drive = this.cd!.drive;
+    const diff = drive.differential;
+    if (diff.kind === 'open') {
+      return t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Вільний диференціал ділить момент навпіл, а праве колесо висить без опору, тож і лівому дістається лише тертя маточини. Так само буксує колесо в повітрі чи на льоду.');
+    }
+    if (diff.kind === 'helical' || diff.kind === 'torsen') {
+      const preload = diff.preloadNm ?? 0;
+      if (preload > 0) {
+        return t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Самоблок множить момент вільного колеса на TBR, а воно висить без опору (TBR × 0 = 0), тож пригальмованому колесу дістається лише попереднє стиснення, {preload} Н·м.', {
+          preload: num(preload),
+        });
+      }
+      return drive.unverified.includes('differential.preloadNm')
+        ? t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0). Тримало б лише попереднє стиснення, а виробник його не називає, тож модель рахує без нього. Так само буксує колесо в повітрі чи на льоду.')
+        : t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0), а попереднього стиснення в нього немає. Так само буксує колесо в повітрі чи на льоду.');
+    }
+    return t('Ліве колесо пригальмоване: ліве {left} об/хв, праве {right} об/хв, корпус диференціала {case} об/хв. Будь-який диференціал тримає ω_л + ω_п = 2ω_к, а скільки моменту дістанеться пригальмованому колесу, вирішує його самоблокування.', {
+      left: num(r.leftRpm),
+      right: num(r.rightRpm),
+      case: num(r.caseRpm),
+    });
   }
 
   private show(on: boolean): void {

@@ -334,7 +334,7 @@ body.section-car.car-lift {
 
 body.section-car.car-lift .dash {
   display: grid;
-  grid-template-columns: 172px 200px 150px 170px minmax(260px, 1fr);
+  grid-template-columns: 172px 200px 150px 214px minmax(260px, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -387,7 +387,7 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 
 .lift-pedals {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr) auto;
   justify-items: stretch;
   gap: 4px 6px !important;
@@ -400,7 +400,7 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 }
 
 .lift-pedals .pedal-text {
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .lift-pedals .pedal-text small {
@@ -408,12 +408,16 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 }
 
 .lift-pedals .latch {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 2;
 }
 
 .lift-brake .pedal-fill {
   background: linear-gradient(0deg, #c0392b, #e0614f);
+}
+
+.lift-clutch .pedal-fill {
+  background: linear-gradient(0deg, #4f7f8c, #7fb3c0);
 }
 
 .lift-gears {
@@ -429,14 +433,21 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 }
 
 .lift-gears button[aria-pressed='true'],
-.lift-wheel-brake[aria-pressed='true'] {
+.lift-wheel-brake[aria-pressed='true'],
+.lift-auto-clutch[aria-pressed='true'] {
   background: var(--ignition);
   border-color: var(--ignition);
   color: var(--petrol-deep);
 }
 
-.lift-wheel-brake {
-  align-self: flex-start;
+.lift-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lift-short {
+  display: none;
 }
 
 .lift-gears-col {
@@ -498,7 +509,7 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 
 @media (max-width: 1240px) {
   body.section-car.car-lift .dash {
-    grid-template-columns: 158px 170px 130px 150px minmax(220px, 1fr);
+    grid-template-columns: 158px 170px 130px 190px minmax(220px, 1fr);
   }
 }
 
@@ -509,7 +520,7 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 
   /* On a phone: the start, the speed and the pedals in a row, the gears and the wheels' figures under them. */
   body.section-car.car-lift .dash {
-    grid-template-columns: minmax(0, 1fr) 96px 118px;
+    grid-template-columns: minmax(0, 1fr) 92px 150px;
     grid-template-rows: 84px minmax(0, 1fr);
   }
 
@@ -565,9 +576,34 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
     font-size: 13px;
   }
 
-  .lift-wheel-brake {
-    padding: 4px 8px;
+  .lift-buttons {
+    flex-wrap: nowrap;
+  }
+
+  .lift-buttons .btn {
+    padding: 4px 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* The wheel brake's short name: both buttons in one row beside the gears. */
+  .lift-long {
+    display: none;
+  }
+
+  .lift-short {
+    display: inline;
+  }
+
+  /* Three pedals in a phone's column: their names run up them, as on a narrow pedal box. */
+  .lift-pedals .pedal-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
     font-size: 13px;
+  }
+
+  .lift-pedals .pedal-text small {
+    margin: 0 4px 0 0;
   }
 
   .lift-gear-now b {
