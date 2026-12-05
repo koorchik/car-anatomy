@@ -354,13 +354,17 @@ describe('the overview\'s framing', () => {
   it('frames every car for one sphere, so cars opened one after another show true size, and the sphere holds each car', async () => {
     const { overviewFrameRadius, overviewFrameScale, ownFrameRadius } = await import('../src/ui/car/frame.ts');
     const radius = overviewFrameRadius();
+    let largest = 0;
     for (const [id, assembly] of built) {
       const own = ownFrameRadius(assembly.group);
       expect(own * overviewFrameScale(assembly.group), id).toBeCloseTo(radius, 9);
-      // The common sphere is no smaller than the car's own, and not much larger: nothing is cut off, nothing shrunk.
+      // The common sphere holds every car: nothing is cut off.
       expect(own, id).toBeLessThanOrEqual(radius);
-      expect(own, id).toBeGreaterThan(radius * 0.95);
+      largest = Math.max(largest, own);
     }
+    // And it is not much larger than the largest car, so the cars are not drawn smaller than they need be. A smaller car
+    // is meant to look smaller: that is what true size means.
+    expect(largest).toBeGreaterThan(radius * 0.95);
   });
 });
 
