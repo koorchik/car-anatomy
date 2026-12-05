@@ -29,6 +29,11 @@ export interface PageAction {
   pressed?: boolean;
   /** The id of the menu the button opens (the demonstrations'): a screen reader hears that it opens one, and whether it is open. */
   menu?: string;
+  /**
+   * Drawn as a chip (the shared .chip), in one row with the chips next to it that carry the same name: the row's name
+   * for a screen reader ('Car systems'). Left out, the action is a button.
+   */
+  chips?: string;
 }
 
 /** What a section says about the page it shows (SectionContext.title). */
@@ -115,10 +120,22 @@ export function modesHtml(modes: readonly PageMode[], label = t('Режим')): 
 
 export function actionsHtml(actions: readonly PageAction[]): string {
   if (!actions.length) return '';
-  const buttons = actions
-    .map((a) => `<button class="btn" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}>${esc(a.label)}</button>`)
-    .join('');
-  return `<div class="page-actions" data-region="actions">${buttons}</div>`;
+  const button = (a: PageAction): string =>
+    `<button class="${a.chips === undefined ? 'btn' : 'chip'}" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}>${esc(a.label)}</button>`;
+  // Chips next to each other under one name go into one row of their own.
+  const parts: string[] = [];
+  for (let i = 0; i < actions.length; ) {
+    const row = actions[i]!.chips;
+    if (row === undefined) {
+      parts.push(button(actions[i++]!));
+      continue;
+    }
+    let j = i;
+    while (j < actions.length && actions[j]!.chips === row) j++;
+    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}">${actions.slice(i, j).map(button).join('')}</div>`);
+    i = j;
+  }
+  return `<div class="page-actions" data-region="actions">${parts.join('')}</div>`;
 }
 
 /** Each row's markup, '' for a row with nothing to show. */
@@ -199,6 +216,9 @@ export class TitleBlock {
         after = was.node ?? after;
         continue;
       }
+      // A button pressed from the keyboard keeps the focus when its row is written again (a chip toggled).
+      const active = document.activeElement as HTMLElement | null;
+      const focused = active && was?.node?.contains(active) ? active.dataset.action : undefined;
       was?.node?.remove();
       let node: Element | null = null;
       if (html) {
@@ -208,6 +228,7 @@ export class TitleBlock {
         if (node) {
           if (after) after.after(node);
           else this.el.prepend(node);
+          if (focused !== undefined) [...node.querySelectorAll<HTMLElement>('[data-action]')].find((b) => b.dataset.action === focused)?.focus();
         }
       }
       this.drawn.set(region, { html, node });

@@ -90,6 +90,14 @@
   gap: var(--s-2);
 }
 
+/* A row of chips among the actions (the car's systems) takes a row of its own. */
+.action-chips {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: var(--s-1);
+}
+
 /* The right panel's tabs (panels.ts): «Про …» and «Налаштувати», under its head. */
 .panel-tabs {
   display: flex;
@@ -355,6 +363,24 @@ a.cat-card-link:hover {
     max-width: 100%;
     overflow-x: auto;
     max-height: none;
+  }
+
+  /* One row of chips that scrolls sideways, so they do not cover the model. */
+  .page-actions {
+    max-width: 100%;
+  }
+
+  .action-chips {
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .action-chips .chip {
+    flex: none;
+    font-size: 12.5px;
   }
 
   .section-loading .loading-name {
