@@ -30,7 +30,7 @@ import {
 } from '../../suspension/bump.ts';
 import { newCornerSample } from '../../suspension/kinematics.ts';
 import { EventRoad } from '../../suspension/road.ts';
-import { factorySetup, type CornerSetup, type ResolvedCorner } from '../../suspension/setup.ts';
+import { factorySetup, resolveCorner, type CornerSetup, type ResolvedCorner } from '../../suspension/setup.ts';
 import { POSE_SIZE } from '../../suspension/solve.ts';
 import type { CornerSpec } from '../../suspension/spec.ts';
 import { withInnerToeShift } from '../../suspension/travel-curves.ts';
@@ -48,6 +48,8 @@ import { carsHtml, choiceOf, stepPage, titleOf, type PageChoice } from './pages.
 import { RoadScene } from './road-scene.ts';
 import { DEFAULT_SCENE, isRideScene, sceneOf, stepScene, type SceneId } from './scenes.ts';
 import { ShakerScene } from './shaker-scene.ts';
+import { SpringsScene } from './springs-scene.ts';
+import { ActiveScene } from './active-scene.ts';
 import { LOWER_M, TravelScene, travelDashHtml } from './travel-scene.ts';
 import { RollScene, rollDashHtml } from './roll-scene.ts';
 import { LapScene, lapDashHtml } from './lap-scene.ts';
@@ -77,6 +79,8 @@ const HOLD_S = 0.6;
 const DASH_PX = { wide: 156, small: 188 };
 const TRAVEL_DASH_PX = { wide: 188, small: 210 };
 const RIDE_DASH_PX = { road: { wide: 176, small: 300 }, shaker: { wide: 200, small: 230 } };
+/** Height of the springs' and the active suspension's dashes, px (stage P14); suspensions.css gives --dash-h the same. */
+const STAND_DASH_PX = { springs: { wide: 200, small: 330 }, active: { wide: 200, small: 330 } };
 /** Height of the roll scene's dash, px; suspensions.css gives --dash-h the same. */
 const ROLL_DASH_PX = { wide: 188, small: 196 };
 /** Height of the tyre scene's dash, px; suspensions.css gives --dash-h the same. */
@@ -146,6 +150,11 @@ export class SuspensionSection implements Section {
   /** The rough road and the shaker (stage P3): each resolves its own corner on the wheel the shared mass control picks. */
   private road!: RoadScene;
   private shaker!: ShakerScene;
+  /** The springs on a loaded rig and the active suspension (stage P14): both on the page's own corner. */
+  private springs!: SpringsScene;
+  private active!: ActiveScene;
+  /** The active suspension's run whose road the model shows. */
+  private activeRoadShown: ActiveScene['road'] = null;
   private readonly frameData = cornerFrame();
   private readonly sample = newBumpSample();
   private scene: SceneId = DEFAULT_SCENE;
@@ -214,6 +223,9 @@ export class SuspensionSection implements Section {
     this.road = new RoadScene(slots.root, this.pageCorner, () => (this.dirty = true));
     this.shaker = new ShakerScene(slots.root, this.pageCorner, this.road.scene.unsprungKg, () => (this.dirty = true));
     setSegment(this.$('susp-ride-mass'), String(this.road.scene.unsprungKg));
+    // Their own controls redraw them: the corner is resolved again only for the setup.
+    this.springs = new SpringsScene(slots.root, () => {});
+    this.active = new ActiveScene(slots.root, () => {});
     this.rollScene = new RollScene((id) => this.$(id), {
       viewMode: () => this.ctx.view.mode,
       showModel: (model, keep) => this.showRollModel(model, keep),
@@ -257,6 +269,10 @@ export class SuspensionSection implements Section {
           }
           if (this.scene === 'road') {
             this.road.restart();
+            return true;
+          }
+          if (this.scene === 'active') {
+            this.active.restart();
             return true;
           }
           if (this.scene !== 'bump') return false;
@@ -358,6 +374,11 @@ export class SuspensionSection implements Section {
   /** The rough road and the shaker, for checks in the browser. */
   get ride(): { road: RoadScene; shaker: ShakerScene } {
     return { road: this.road, shaker: this.shaker };
+  }
+
+  /** The springs and the active suspension (stage P14), for checks in the browser. */
+  get stands(): { springs: SpringsScene; active: ActiveScene } {
+    return { springs: this.springs, active: this.active };
   }
 
   /** The run shown now and where its playback is: for checks in the browser. */
@@ -480,6 +501,10 @@ export class SuspensionSection implements Section {
       this.applyRide(this.scene);
       return;
     }
+    if (this.scene === 'springs' || this.scene === 'active') {
+      this.applyStand(this.scene);
+      return;
+    }
     let resolved: ResolvedCorner;
     let untouched: ResolvedCorner | null = null;
     const corner = this.tieDzM === 0 ? this.pageCorner : { ...this.pageCorner, axle: withInnerToeShift(this.pageCorner.axle, this.tieDzM) };
@@ -544,6 +569,23 @@ export class SuspensionSection implements Section {
     if (cornerGeometryKey(resolved) === this.modelKey) this.model.setCorner(resolved);
     else this.newModel(resolved);
     this.setupPanel.show(resolved);
+  }
+
+  /** The springs and the active suspension take the page's corner at the setup as it is; the model shows it. */
+  private applyStand(scene: 'springs' | 'active'): void {
+    let resolved: ResolvedCorner;
+    try {
+      resolved = resolveCorner(this.pageCorner, this.setupPanel.current);
+    } catch {
+      this.setupPanel.show(this.resolved);
+      return;
+    }
+    this.resolved = resolved;
+    if (cornerGeometryKey(resolved) === this.modelKey) this.model.setCorner(resolved);
+    else this.newModel(resolved);
+    this.setupPanel.show(resolved);
+    if (scene === 'springs') this.springs.setCorner(resolved);
+    else this.active.setCorner(resolved);
   }
 
   /** The scene's controls, the line in the dash, the numbers and the caption for the current run. */
@@ -633,6 +675,8 @@ export class SuspensionSection implements Section {
     body.classList.toggle('susp-scene-roll', scene === 'roll');
     body.classList.toggle('susp-scene-tyre', scene === 'tyre');
     body.classList.toggle('susp-scene-lap', scene === 'lap');
+    body.classList.toggle('susp-scene-springs', scene === 'springs');
+    body.classList.toggle('susp-scene-active', scene === 'active');
     setSegment(this.$('susp-scene'), scene);
     this.$('susp-dash').hidden = scene !== 'bump';
     this.$('susp-travel-dash').hidden = scene !== 'travel';
@@ -641,6 +685,8 @@ export class SuspensionSection implements Section {
     this.$('susp-road-dash').hidden = scene !== 'road';
     this.$('susp-shaker-dash').hidden = scene !== 'shaker';
     this.$('tyre-dash').hidden = scene !== 'tyre';
+    this.$('susp-springs-dash').hidden = scene !== 'springs';
+    this.$('susp-active-dash').hidden = scene !== 'active';
     this.writeHeading();
     if (record) this.ctx.router.replace({ query: { s: scene === DEFAULT_SCENE ? null : scene, ...(scene === 'lap' ? this.lapScene.addressKeys() : {}) } });
     if (!changed) return;
@@ -663,11 +709,16 @@ export class SuspensionSection implements Section {
     } else if (scene === 'road') {
       this.model.setRoad(this.road.road);
       this.road.restart();
-    } else if (scene === 'shaker') {
+    } else if (scene === 'shaker' || scene === 'springs') {
       this.model.setRoad(null);
     } else if (scene === 'tyre') {
       this.model.setRoad(null);
       this.tyre.show();
+    } else if (scene === 'active') {
+      // The run's road goes onto the model when it is ready.
+      this.activeRoadShown = null;
+      this.model.setRoad(null);
+      this.active.restart();
     } else {
       this.model.setRoad(null);
       this.readout();
@@ -779,6 +830,10 @@ export class SuspensionSection implements Section {
     else if (this.scene === 'tyre') this.tyre.frame();
     else if (this.scene === 'lap') this.lapScene.frame(frozen ? 0 : dt);
     else if (isRideScene(this.scene)) this.rideFrame(this.scene, frozen ? null : dt);
+    else if (this.scene === 'springs') {
+      if (!this.springs.frame(this.frameData)) rigFrame(this.resolved, this.resolved.staticTravelM, this.frameData);
+      this.model.update(this.frameData);
+    } else if (this.scene === 'active') this.activeFrame(frozen ? null : dt);
     else {
       rigFrame(this.resolved, this.travel, this.frameData);
       this.frameData.rack = this.rack;
@@ -823,6 +878,29 @@ export class SuspensionSection implements Section {
     this.model.update(this.frameData);
     this.clockAge += dt ?? CLOCK_EVERY_S;
     const shownAt = Math.round(clock * 1000);
+    if (this.clockAge >= CLOCK_EVERY_S && shownAt !== this.clockShown) {
+      this.clockAge = 0;
+      this.clockShown = shownAt;
+      time.clock(shownAt / 1000);
+    }
+  }
+
+  /** The active suspension plays its chosen run: `dt` real seconds, slowed by the factor (null: rest for a snapshot). */
+  private activeFrame(dt: number | null): void {
+    const time = this.ctx.time;
+    const active = this.active;
+    active.compute();
+    if (active.road !== this.activeRoadShown) {
+      this.activeRoadShown = active.road;
+      this.model.setRoad(this.activeRoadShown);
+    }
+    if (!active.frame(dt === null ? null : dt * (time.mode === 'slowdown' ? time.factor : 1), this.frameData)) {
+      rigFrame(this.resolved, this.resolved.staticTravelM, this.frameData);
+      this.frameData.roadLift = 0;
+    }
+    this.model.update(this.frameData);
+    this.clockAge += dt ?? CLOCK_EVERY_S;
+    const shownAt = Math.round(active.clockS * 1000);
     if (this.clockAge >= CLOCK_EVERY_S && shownAt !== this.clockShown) {
       this.clockAge = 0;
       this.clockShown = shownAt;
@@ -878,7 +956,9 @@ export class SuspensionSection implements Section {
               ? LAP_DASH_PX
               : isRideScene(this.scene)
                 ? RIDE_DASH_PX[this.scene]
-                : TRAVEL_DASH_PX;
+                : this.scene === 'springs' || this.scene === 'active'
+                  ? STAND_DASH_PX[this.scene]
+                  : TRAVEL_DASH_PX;
     const dash = viewport.small ? px.small : px.wide;
     return { right: 380, left: 0, dash, rightLabel: t('Налаштувати') };
   }
@@ -888,6 +968,8 @@ export class SuspensionSection implements Section {
     this.travelScene.resize();
     this.road.resize();
     this.shaker.resize();
+    this.springs.resize();
+    this.active.resize();
     this.rollScene.resize();
     this.tyre.resize();
     this.lapScene.resize();
@@ -911,7 +993,9 @@ export class SuspensionSection implements Section {
 
   time(): TimeCapabilities {
     // The rig holds the wheel still: true time is all there is. The bump scene adds the slow-down ×k with its clock.
-    return this.scene === 'bump' || this.scene === 'roll' || this.scene === 'lap' || isRideScene(this.scene) ? { modes: ['real', 'slowdown'], slowdown: SLOWDOWN } : { modes: ['real'] };
+    return this.scene === 'bump' || this.scene === 'roll' || this.scene === 'lap' || this.scene === 'active' || isRideScene(this.scene)
+      ? { modes: ['real', 'slowdown'], slowdown: SLOWDOWN }
+      : { modes: ['real'] };
   }
 
   /** The numbers under the panel's heading and beside the slider, for the travel the rig holds. */
