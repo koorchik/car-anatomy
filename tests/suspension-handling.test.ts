@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pageCar, suspensionPage, SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
-import { ROLL_HOT_HATCH, rollBaseDesign, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
+import { handlingBaseDesign, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { CirclePath, PathFollower, SpeedController } from '../src/suspension/driver.ts';
 import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, FreeCar, type LinearTyres } from '../src/suspension/free-car.ts';
@@ -300,10 +300,11 @@ describe('the handling scene', () => {
     const { factorySetup, resolveCorner } = await import('../src/suspension/setup.ts');
     const { steadyRoll } = await import('../src/suspension/roll.ts');
     for (const page of SUSPENSION_PAGES) {
-      // A solid-axle page (stage P6b) offers its axle's rig and the roll scene, not this one.
-      if (page.solid) continue;
+      // A solid-axle page (stage P6b) offers its axle's rig and the roll scene, a twist-beam page (stage P6a) its beam's
+      // travel, the roll and the tyre scenes, not this one.
+      if (page.solid || page.beam) continue;
       for (const choice of [null, ...page.cars]) {
-        const shown = sceneCarOf(page, choice, page.base.design?.() ?? rollBaseDesign(page));
+        const shown = sceneCarOf(page, choice, handlingBaseDesign(page));
         expect(shown.substituted === null, choice?.link.car).toBe(choice === null || choice.link.car !== 'tatra-11');
         const id = shown.car?.link.car ?? null;
         const chassis = rollChassis(rollSpec(shown.design, id));

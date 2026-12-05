@@ -16,6 +16,7 @@ import { axleKey, axleOf, type ChassisDesign } from '../src/suspension-designer/
 import { editChassis } from '../src/suspension-designer/edit.ts';
 import { carriedNote, designWithSetup, handNote, pageDesign, takeNote } from '../src/suspension-designer/from-setup.ts';
 import { designCorner, independentTwin, pageCorner } from '../src/suspension-designer/page-cars.ts';
+import { heaveTwin } from '../src/suspension-designer/beam-page.ts';
 import { CHASSIS_PRESETS, chassisPreset } from '../src/suspension-designer/presets.ts';
 import { chassisToSpec } from '../src/suspension-designer/to-spec.ts';
 import { rimRadiusM } from '../src/suspension-designer/geometry.ts';
@@ -159,8 +160,10 @@ describe('from a suspension page into the designer', () => {
   it('the typical pages stand for the design their corner comes from', () => {
     for (const page of SUSPENSION_PAGES) {
       if (page.base.geometry !== 'typical') continue;
-      // A solid-axle page's corner is the same car on an independent axle, its comparison (page-cars.ts).
-      const design = page.solid ? independentTwin(pageDesign(page, null), page.base.end) : pageDesign(page, null);
+      // A twist-beam page's corner is the beam's heave twin (beam-page.ts); a solid-axle page's is the same car on an
+      // independent axle, its comparison (page-cars.ts).
+      const base = pageDesign(page, null);
+      const design = page.beam ? heaveTwin(base, page.base.end) : page.solid ? independentTwin(base, page.base.end) : base;
       expect(designCorner(design, page.base.end)).toEqual(page.base.corner());
     }
   });

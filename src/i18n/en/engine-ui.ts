@@ -482,6 +482,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Поздовжні важелі': 'Trailing arms',
   'Косі важелі': 'Semi-trailing arms',
   'Хитний міст': 'Swing axle',
+  'Скручувана балка': 'Twist beam',
   'спереду': 'at the front',
   'ззаду': 'at the rear',
 };

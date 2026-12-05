@@ -29,6 +29,7 @@ export const DICTIONARIES = {
   'suspension-trailing-arm': { module: 'src/i18n/en/suspension-trailing-arm.ts', load: () => import('./en/suspension-trailing-arm.ts').then((m) => m.SUSPENSION_TRAILING_ARM_EN) },
   'suspension-semi-trailing': { module: 'src/i18n/en/suspension-semi-trailing.ts', load: () => import('./en/suspension-semi-trailing.ts').then((m) => m.SUSPENSION_SEMI_TRAILING_EN) },
   'suspension-swing-axle': { module: 'src/i18n/en/suspension-swing-axle.ts', load: () => import('./en/suspension-swing-axle.ts').then((m) => m.SUSPENSION_SWING_AXLE_EN) },
+  'suspension-twist-beam': { module: 'src/i18n/en/suspension-twist-beam.ts', load: () => import('./en/suspension-twist-beam.ts').then((m) => m.SUSPENSION_TWIST_BEAM_EN) },
   'suspension-live-axle': { module: 'src/i18n/en/suspension-live-axle.ts', load: () => import('./en/suspension-live-axle.ts').then((m) => m.SUSPENSION_LIVE_AXLE_EN) },
   'suspension-de-dion': { module: 'src/i18n/en/suspension-de-dion.ts', load: () => import('./en/suspension-de-dion.ts').then((m) => m.SUSPENSION_DE_DION_EN) },
   'suspension-pushrod': { module: 'src/i18n/en/suspension-pushrod.ts', load: () => import('./en/suspension-pushrod.ts').then((m) => m.SUSPENSION_PUSHROD_EN) },

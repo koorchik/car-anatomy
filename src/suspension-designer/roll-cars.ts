@@ -5,9 +5,8 @@
 // where NHTSA measured it.
 //
 // The hot hatch (docs/research/suspensions.md, 13.2; the designer's preset): 1250 kg, 62 % in front, centre of mass at
-// 0.55 m, the JTEKT strut in front with a 20 mm bar. Its twist beam has no 3D yet (stage P6a builds it), so until then
-// the scene puts the typical multilink at its rear, with no bar of its own, as the beam's car has; every number an
-// estimate.
+// 0.55 m, the JTEKT strut in front with a 20 mm bar, the typical twist beam at the rear with no bar of its own beside the
+// beam's torsion (stage P6a draws it); every number an estimate.
 
 import type { Chassis } from '../suspension/chassis.ts';
 import { buildChassis } from '../suspension/chassis.ts';
@@ -28,30 +27,46 @@ export const THICK_BAR_MM = 26;
 /** Diameters the number field takes, mm: the designer's range (constraints.ts), 0 for none. */
 export const BAR_RANGE_MM: readonly [number, number] = [10, 40];
 
-/** The research's hot hatch with the typical multilink in place of its twist beam (see the header). */
+/** The research's hot hatch (see the header). */
 export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   resolveChassis(
     designOf(
       { ...DEFAULT_CAR, massKg: 1250, frontShare: 0.62, cgHeightMm: 550, wheelbaseMm: 2500, drive: 'fwd' },
       { ...typicalAxle('macpherson', 'F'), trackMm: 1460, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 20, damper: 'sport', camberDeg: -1 },
-      { ...typicalAxle('multilink', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 },
+      { ...typicalAxle('twist-beam', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 },
     ),
   ),
 );
 
-/** The car of a page's own corner in the roll scene; a solid-axle page's own typical car (stage P6b). */
+/** The car of a page's own corner in the roll scene; a twist-beam (stage P6a) or solid-axle (stage P6b) page's own
+ *  typical car. */
 export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
-  page.solid && page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
+  (page.beam || page.solid) && page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
+
+/** The hot hatch as the handling scene's free car takes it: that car draws independent corners only, so the twist
+ *  beam gives way to a typical multilink on the same track and tyres, with no bar. */
+export const HANDLING_HOT_HATCH: ChassisDesign = Object.freeze(
+  resolveChassis(
+    withAxle(ROLL_HOT_HATCH, 'R', { ...typicalAxle('multilink', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 }),
+  ),
+);
+
+/** The typical car of the handling scene for a page: the page's own typical design where it has one, the roll scene's
+ *  otherwise, with the hot hatch's beam swapped for corners (HANDLING_HOT_HATCH). */
+export const handlingBaseDesign = (page: SuspensionPage): ChassisDesign =>
+  page.base.design?.() ?? (page.id === 'macpherson' ? HANDLING_HOT_HATCH : rollBaseDesign(page));
 
 /** The design the scene turns for a page and car, before its bars change. */
 export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): ChassisDesign => (car ? car.design : rollBaseDesign(page));
 
-/** How each end of a design can be drawn: as an independent corner, as a solid axle (stage P6b), or not at all (a
- *  beam on a transverse leaf, as the Tatra 11's front). */
-type EndDrawing = 'corner' | 'solid' | 'none';
+/** How each end of a design can be drawn: as an independent corner, as a solid axle (stage P6b), as a twist beam
+ *  (stage P6a), or not at all (a beam on a transverse leaf, as the Tatra 11's front). */
+type EndDrawing = 'corner' | 'solid' | 'beam' | 'none';
 
 function endDrawing(design: ChassisDesign, end: AxleEnd): EndDrawing {
-  if (isSolid(axleOf(design, end).layout)) return 'solid';
+  const layout = axleOf(design, end).layout;
+  if (isSolid(layout)) return 'solid';
+  if (layout === 'twist-beam') return 'beam';
   try {
     designCorner(design, end);
     return 'corner';
@@ -62,8 +77,8 @@ function endDrawing(design: ChassisDesign, end: AxleEnd): EndDrawing {
 
 /**
  * Whether a whole-chassis 3D draws both axles of a design. The roll scene's model (roll-model.ts) takes independent
- * corners and solid axles (`solid`); the handling scene's free car takes independent corners only. A beam (the Tatra
- * 11's front) has no model in either yet.
+ * corners, twist beams and solid axles (`solid`: the axles drawn whole); the handling scene's free car takes
+ * independent corners only. A beam on a transverse leaf (the Tatra 11's front) has no model in either yet.
  */
 export function drawsBothAxles(design: ChassisDesign, solid = false): boolean {
   let ends = DRAWS.get(design);
@@ -71,7 +86,7 @@ export function drawsBothAxles(design: ChassisDesign, solid = false): boolean {
     ends = [endDrawing(design, 'F'), endDrawing(design, 'R')];
     DRAWS.set(design, ends);
   }
-  return ends.every((e) => e === 'corner' || (solid && e === 'solid'));
+  return ends.every((e) => e === 'corner' || (solid && (e === 'solid' || e === 'beam')));
 }
 
 /** How the ends draw, by design (the page cars' designs are frozen objects; building their corners takes a few ms). */

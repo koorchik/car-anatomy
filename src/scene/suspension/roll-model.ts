@@ -11,7 +11,7 @@
 // road. Scene = (y, z, x)·10. An axle view's origin is on the road under the middle of that axle; the chassis's is under
 // the centre of mass, as ChassisModel's.
 //
-// A SceneModel<RollState>; the axles are any AxleModel: two corners, or a solid axle (stage P6b). The roll centre lines need the axle's travels-to-numbers of the
+// A SceneModel<RollState>; the axles are any AxleModel: two corners, a twist beam (stage P6a) or a solid axle (stage P6b). The roll centre lines need the axle's travels-to-numbers of the
 // simulation (ChassisAxle.sample), so they work on any axle; the instant centres only on an axle of corners.
 
 import * as THREE from 'three';
@@ -27,6 +27,7 @@ import type { ResolvedCorner } from '../../suspension/setup.ts';
 import type { AxleSpec } from '../../suspension/spec.ts';
 import { axleFrame, IndependentAxleModel, type AxleFrame, type AxleModel } from './axle-model.ts';
 import { SolidAxleModel, type SolidAxleModelOptions } from './solid-axle-model.ts';
+import { TwistBeamModel, type TwistBeamModelOptions } from './twist-beam-model.ts';
 import { bodySection, sectionTopM } from './body-section.ts';
 import { ChassisModel } from './chassis-model.ts';
 import { spacedKey } from './corner-model.ts';
@@ -50,11 +51,18 @@ export interface RollSolidAxle {
   tyre: { freeRadiusM: number; widthM: number };
 }
 
+/** A twist beam of the car, drawn whole; its tyre's free radius and width, m. */
+export interface RollBeamAxle {
+  which: 'front' | 'rear';
+  beam: Omit<TwistBeamModelOptions, 'which'>;
+  tyre: { freeRadiusM: number; widthM: number };
+}
+
 export interface RollModelOptions {
   view: RollView;
   /** The chassis the simulation runs: corner positions, static loads and the axles' numbers. */
   chassis: Chassis;
-  axles: readonly [RollAxle | RollSolidAxle, RollAxle | RollSolidAxle];
+  axles: readonly [RollAxle | RollBeamAxle | RollSolidAxle, RollAxle | RollBeamAxle | RollSolidAxle];
   /** A real car's chassis from P7-geom: the whole-chassis view then has its glass shell. */
   shell?: CarChassis | null;
   /** The strip of road under the car; false when the car drives on a ground of its own (handling-model.ts). */
@@ -127,7 +135,11 @@ export class RollModel implements SceneModel<RollState> {
     this.view = view;
     const shown: Array<0 | 1> = view === 'front' ? [0] : view === 'rear' ? [1] : [0, 1];
     const models = options.axles.map((a): AxleModel =>
-      'solid' in a ? new SolidAxleModel({ ...a.solid, which: a.which }) : new IndependentAxleModel({ which: a.which, corner: a.corner, antiRollBar: a.antiRollBar, barStripe: true }),
+      'solid' in a
+        ? new SolidAxleModel({ ...a.solid, which: a.which })
+        : 'beam' in a
+          ? new TwistBeamModel({ ...a.beam, which: a.which, partSpace: a.which })
+          : new IndependentAxleModel({ which: a.which, corner: a.corner, antiRollBar: a.antiRollBar, barStripe: true }),
     );
     const shell = view === 'car' ? (options.shell ?? null) : null;
     this.chassisModel = shell ? new ChassisModel(shell, { axles: { front: models[0]!, rear: models[1]! } }) : null;
@@ -137,8 +149,8 @@ export class RollModel implements SceneModel<RollState> {
     for (const k of shown) {
       const model = models[k]!;
       const shownAxle = options.axles[k]!;
-      const spec = ('solid' in shownAxle ? shownAxle.solid.spec : shownAxle.corner.axle.spec) as AxleSpec;
-      const tyre = 'solid' in shownAxle ? shownAxle.tyre : shownAxle.corner.tyre;
+      const spec = ('solid' in shownAxle ? shownAxle.solid.spec : 'beam' in shownAxle ? shownAxle.beam.spec : shownAxle.corner.axle.spec) as AxleSpec;
+      const tyre = 'corner' in shownAxle ? shownAxle.corner.tyre : shownAxle.tyre;
       const holder = new THREE.Group();
       // In the chassis view each axle sits on its axle line (ChassisModel puts its own there already).
       const xScene = view === 'car' ? (this.chassisModel ? model.group.position.z : chassis.axleX[k] * 10) : 0;

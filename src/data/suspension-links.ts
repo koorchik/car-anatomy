@@ -1,12 +1,15 @@
 // The real cars of the suspension pages as other sections link to them: which page shows which car, its name (the
-// maker's, the same in every language), the axle the page shows and the catalogue engine the car has on this site. An
-// engine article names its car's suspension from here (src/ui/article.ts), without loading the suspension data, its
-// designs and its text; the pages' own records (src/data/suspensions/<page>.ts) take these lines, so the two cannot
-// differ. One line per car, in the order of the page's list. Nothing here but plain data: the shell's registry loads it.
+// maker's, the same in every language; a Cyrillic one goes through t()), the axle the page shows and the catalogue
+// engine the car has on this site. An engine article names its car's suspension from here (src/ui/article.ts), without
+// loading the suspension data, its designs and its text; the pages' own records (src/data/suspensions/<page>.ts) take
+// these lines, so the two cannot differ. One line per car, in the order of the page's list. Nothing here but plain data
+// and t(): the shell's registry loads it.
+
+import { t } from '../i18n/t.ts';
 
 /** The suspension pages, in the order of the catalogue. The shell's registry takes them from here: a link from another
  *  section may lead to these and no others. */
-export const SUSPENSION_PAGE_IDS = ['macpherson', 'double-wishbone', 'multilink', 'trailing-arm', 'semi-trailing', 'swing-axle', 'live-axle', 'de-dion', 'pushrod'] as const;
+export const SUSPENSION_PAGE_IDS = ['macpherson', 'double-wishbone', 'multilink', 'trailing-arm', 'semi-trailing', 'swing-axle', 'twist-beam', 'live-axle', 'de-dion', 'pushrod'] as const;
 export type SuspensionPageId = (typeof SUSPENSION_PAGE_IDS)[number];
 
 export interface SuspensionCarLink {
@@ -36,6 +39,9 @@ export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'swing-axle', car: 'chevrolet-corvair', name: 'Chevrolet Corvair', years: '1960–1963', end: 'R', engine: null },
   { page: 'swing-axle', car: 'vw-beetle', name: 'Volkswagen Beetle', years: '1945–1967', end: 'R', engine: null },
   { page: 'swing-axle', car: 'tatra-11', name: 'Tatra 11', years: '1923–1927', end: 'R', engine: 'b2/tatra-11' },
+  { page: 'twist-beam', car: 'vw-golf-7-12-tsi', name: 'Volkswagen Golf 7 1.2 TSI', years: '2012–2020', end: 'R', engine: null },
+  { page: 'twist-beam', car: 'vw-golf-3', name: 'Volkswagen Golf 3 1.4', years: '1991–1998', end: 'R', engine: null },
+  { page: 'twist-beam', car: 'zaz-1102', name: t('ЗАЗ-1102 «Таврія»'), years: '1987–1997', end: 'R', engine: 'i4/zaz-1102-memz-245' },
   { page: 'live-axle', car: 'ford-mustang-gt-s197', name: 'Ford Mustang GT (S197)', years: '2005–2014', end: 'R', engine: null },
   { page: 'live-axle', car: 'jeep-wrangler-yj', name: 'Jeep Wrangler (YJ)', years: '1987–1995', end: 'R', engine: null },
   { page: 'de-dion', car: 'alfa-romeo-75', name: 'Alfa Romeo 75', years: '1985–1992', end: 'R', engine: null },

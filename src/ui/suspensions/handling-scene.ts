@@ -30,7 +30,7 @@ import { CornerSteering } from '../../suspension/steering.ts';
 import { axleRange } from '../../suspension-designer/constraints.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { designCorner } from '../../suspension-designer/page-cars.ts';
-import { inertiaSource, rollBaseDesign, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
+import { handlingBaseDesign, inertiaSource, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
 import type { TyreChoice } from '../../vehicle/tyre-data.ts';
 import { HANDLING_COLORS, HandlingChart, type SteerSeries } from './handling-chart.ts';
 import type { PageChoice } from './pages.ts';
@@ -272,7 +272,7 @@ export class HandlingScene {
    *  where it has one) when there is no car or the 3D cannot draw it. */
   private shownCar(): ReturnType<typeof sceneCarOf> {
     const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
-    return sceneCarOf(choice.page, choice.car, choice.page.base.design?.() ?? rollBaseDesign(choice.page));
+    return sceneCarOf(choice.page, choice.car, handlingBaseDesign(choice.page));
   }
 
   private clamp(design: ChassisDesign, end: AxleEnd, key: 'camberDeg' | 'toeDeg', v: number): number {
@@ -404,7 +404,7 @@ export class HandlingScene {
             cg: fmt((b.design.cgHeightMm ?? 0) / 1000, 2),
           })
         : choice?.page.id === 'macpherson'
-        ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT. Ззаду поки типова багаторичажна без стабілізатора; скручувана балка прийде в цю сцену зі своєю сторінкою.')
+        ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT. Ззаду типова багаторичажна без стабілізатора замість скручуваної балки, якої ця сцена ще не малює.')
         : t('Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багаторичажна ззаду.');
     return `${left}${who} ${inertiaNote(inertiaSource(b.chassis.spec))}`;
   }

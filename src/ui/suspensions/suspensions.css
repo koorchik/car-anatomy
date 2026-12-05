@@ -1521,3 +1521,64 @@ body.section-suspensions.susp-scene-active {
     flex-wrap: wrap;
   }
 }
+
+/* A twist-beam page (stage P6a, beam-scene.ts): its travel scene drives the beam, so the corner's readout, controls,
+ * overlays and setup give way to the beam's own panel and dash. */
+body.section-suspensions:not(.susp-beam) .susp-only-beam,
+body.section-suspensions:not(.susp-scene-travel) .susp-only-beam,
+body.susp-beam .susp-panel .susp-only-travel,
+body.susp-beam.susp-scene-travel .susp-checks,
+body.susp-beam .susp-setup {
+  display: none;
+}
+
+.susp-beam-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.susp-beam-controls p {
+  margin: 0;
+}
+
+#susp-beam-designer {
+  align-self: flex-start;
+}
+
+.susp-beam-dash h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.susp-beam-chart {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.susp-beam-chart svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.susp-beam-svg .susp-beam-curve {
+  fill: none;
+  stroke: #ff9f7a;
+  stroke-width: 2;
+}
+
+.susp-beam-svg .susp-beam-ref {
+  stroke: rgba(236, 230, 214, 0.35);
+  stroke-dasharray: 4 3;
+}
+
+.susp-beam-svg .susp-beam-tick {
+  fill: var(--bone-dim);
+  font-size: 10.5px;
+}
