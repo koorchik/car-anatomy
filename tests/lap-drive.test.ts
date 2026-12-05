@@ -117,6 +117,31 @@ describe('the lap driver', () => {
     expect(worst).toBeGreaterThan(-0.3);
   });
 
+  it('counts a lap only once the car has been round: backing over the line and on again is none', () => {
+    const { sim, road, lap } = onLap(d);
+    for (let t = 0; t < 2; t += DT) sim.step(DT);
+    const path = road.track!;
+    const L = path.spec.length;
+    const at = new Float64Array(2);
+    const put = (s: number): void => {
+      path.point(s, at);
+      road.car.place(at[0]!, at[1]!, path.heading(s), 10, 0);
+      // A jump, as a restore is: the path searches the whole loop.
+      path.forget();
+      sim.step(DT);
+    };
+    // Over the line backwards, then forwards again: no lap.
+    put(5);
+    put(L - 5);
+    put(5);
+    expect(lap.laps).toBe(0);
+    // Round by the middle of the lap: a lap.
+    put(L / 2);
+    put(L - 5);
+    put(5);
+    expect(lap.laps).toBe(1);
+  });
+
   it('a snapshot taken mid-lap goes on bit for bit, the driver and its clock with it', () => {
     const { sim, load, spec } = onLap(d);
     for (let t = 0; t < 22; t += DT) sim.step(DT);

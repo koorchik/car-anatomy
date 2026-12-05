@@ -96,7 +96,8 @@ const BACK_OFF_LEAST = 0.6;
 const RECOVER_S = 1.5;
 /** A pedal the visitor holds past this is theirs. */
 const PRESSED = 0.02;
-/** The start line: a lap ends where the car goes from the last LINE_M metres to the first. */
+/** The start line: a lap ends where the car goes from the last LINE_M metres to the first, once it has been round:
+ *  past the lap's middle third since the line, so backing over the line and driving on is no lap. */
 const LINE_M = 40;
 
 const PHASE_NAMES = ['idle', 'drive', 'visitor'] as const;
@@ -118,6 +119,8 @@ export class LapDriver {
   /** Laps completed, the time the lap now under way started (NaN before the car first moves), the last and best, s. */
   laps = 0;
   lapStart = Number.NaN;
+  /** The car has been past the middle third of the lap since it last crossed the line (or started). */
+  private halfway = false;
   lastLap = Number.NaN;
   bestLap = Number.NaN;
   /** The farthest the car has been off the line on the lap under way and on the last one, m. */
@@ -226,7 +229,9 @@ export class LapDriver {
     const v = car.u;
     // The lap's clock.
     if (Number.isNaN(this.lapStart) && Math.abs(v) > 0.1) this.lapStart = time;
-    if (before > L - LINE_M && this.s < LINE_M && !Number.isNaN(this.lapStart)) {
+    if (this.s > L / 3 && this.s < (2 * L) / 3) this.halfway = true;
+    if (before > L - LINE_M && this.s < LINE_M && this.halfway && !Number.isNaN(this.lapStart)) {
+      this.halfway = false;
       this.lastLap = time - this.lapStart;
       this.bestLap = Number.isNaN(this.bestLap) ? this.lastLap : Math.min(this.bestLap, this.lastLap);
       this.wideLast = this.wideNow;
@@ -351,7 +356,7 @@ export class LapDriver {
     return this.spec.lapTimeS / this.pace;
   }
 
-  static readonly SNAPSHOT = 16 + WHEELS;
+  static readonly SNAPSHOT = 17 + WHEELS;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.pace;
@@ -371,6 +376,7 @@ export class LapDriver {
     out[o + 14] = this.grip;
     out[o + 15] = this.backOff;
     out.set(this.brakeCap, o + 16);
+    out[o + 16 + WHEELS] = this.halfway ? 1 : 0;
   }
 
   restore(from: Float64Array, o: number): void {
@@ -392,5 +398,6 @@ export class LapDriver {
     this.backOff = from[o + 15]!;
     this.replan();
     this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
+    this.halfway = from[o + 16 + WHEELS] === 1;
   }
 }
