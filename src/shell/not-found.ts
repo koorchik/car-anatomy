@@ -20,6 +20,8 @@ export class NotFound {
     const coming = (MENU_ORDER as readonly string[]).includes(route.section);
     const $ = (id: string): HTMLElement => this.root.querySelector<HTMLElement>(`#${id}`)!;
     $('not-found-title').textContent = coming ? t('Цей розділ ще готуємо') : t('Такої сторінки немає');
+    // The tab would otherwise keep the name of the page left behind the card.
+    document.title = coming ? t('Цей розділ ще готуємо. Анатомія авто') : t('Такої сторінки немає. Анатомія авто');
     $('not-found-text').textContent = coming
       ? t('Сторінки цього розділу ще не готові. Поки що можна подивитися інші:')
       : t('За цією адресою нічого немає: можливо, посилання застаріло або в ньому помилка. Ось що є на сайті:');

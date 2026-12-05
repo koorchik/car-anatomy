@@ -1,7 +1,7 @@
 // English for the page shell and what every page shares, the parts of the 3D models among it: Ukrainian source text to
 // English. It comes with t() on every page; the engine pages' own text is in engine-ui.ts.
 export const UI_EN: Record<string, string> = {
-  'Інтерактивна база знань про будову автомобіля: 3D-моделі двигунів, які можна крутити, запускати і слухати.': 'An interactive guide to how cars work: 3D engine models you can rotate, start and listen to.',
+  'Інтерактивна база знань про будову автомобіля: ціле авто в рентгені, двигуни, коробки передач і підвіски в 3D. Моделі можна крутити, заводити й слухати, а в конструкторах зібрати власні.': 'An interactive guide to how cars work: the whole car in X-ray, engines, transmissions and suspensions in 3D. Rotate, start and listen to the models, and build your own in the designers.',
   // Page shell (src/shell/skeleton.ts)
   'Тривимірна модель двигуна. Перетягуй, щоб обертати, коліщатком наближай.': '3D model of the engine. Drag to rotate, scroll to zoom.',
   'Анатомія авто': 'Car Anatomy',
@@ -60,6 +60,8 @@ export const UI_EN: Record<string, string> = {
   '{s} с': '{s} s',
   'Такої сторінки немає': 'There is no such page',
   'Цей розділ ще готуємо': 'This section is still in the works',
+  'Такої сторінки немає. Анатомія авто': 'There is no such page. Car Anatomy',
+  'Цей розділ ще готуємо. Анатомія авто': 'This section is still in the works. Car Anatomy',
   'Сторінки цього розділу ще не готові. Поки що можна подивитися інші:': 'The pages of this section are not ready yet. Meanwhile, have a look at the others:',
   'За цією адресою нічого немає: можливо, посилання застаріло або в ньому помилка. Ось що є на сайті:': 'There is nothing at this address: the link may be out of date or mistyped. Here is what the site has:',
 
