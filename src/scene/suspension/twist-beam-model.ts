@@ -135,41 +135,53 @@ function materials(): Materials {
   };
 }
 
+/** One closed outline, [x, z] of the section in ISO m about the sweep's (x0, z0), swept from y = y0 to y1 in sections. */
+interface SweepPiece {
+  outline: ReadonlyArray<readonly [number, number]>;
+  y0: number;
+  y1: number;
+  sections: number;
+}
+
 /**
- * A closed outline swept straight across the car (along ISO y) in sections, its vertices rewritten each frame: the
- * beam, its stripe and the bar. Each edge of the outline has its own two vertices per section, so the faces stay flat
- * across the outline's corners and smooth along the beam. `rest` holds the design positions in scene units.
+ * Closed outlines swept straight across the car (along ISO y) in sections, all in one geometry so they cost one draw
+ * call, their vertices rewritten each frame: the beam, its stripe with the ticks, and the bar. Each edge of an outline
+ * has its own two vertices per section, so the faces stay flat across the outline's corners and smooth along the beam.
+ * `rest` holds the design positions in scene units.
  */
 class Sweep {
   readonly geometry = new THREE.BufferGeometry();
   readonly rest: Float32Array;
   private readonly positions: Float32Array;
 
-  /** `outline`: [x, z] of the section, ISO m, about (x0, z0); from y = y0 to y1. */
-  constructor(outline: ReadonlyArray<readonly [number, number]>, x0: number, z0: number, y0: number, y1: number, sections: number) {
-    const edges = outline.length;
-    const count = (sections + 1) * edges * 2;
+  constructor(pieces: readonly SweepPiece[], x0: number, z0: number) {
+    const count = pieces.reduce((n, p) => n + (p.sections + 1) * p.outline.length * 2, 0);
     this.rest = new Float32Array(count * 3);
     this.positions = new Float32Array(count * 3);
-    for (let i = 0; i <= sections; i++) {
-      const y = y0 + ((y1 - y0) * i) / sections;
-      for (let k = 0; k < edges; k++) {
-        for (let j = 0; j < 2; j++) {
-          const [dx, dz] = outline[(k + j) % edges]!;
-          const o = 3 * ((i * edges + k) * 2 + j);
-          this.rest[o] = y * 10;
-          this.rest[o + 1] = (z0 + dz) * 10;
-          this.rest[o + 2] = (x0 + dx) * 10;
+    const index: number[] = [];
+    let base = 0;
+    for (const { outline, y0, y1, sections } of pieces) {
+      const edges = outline.length;
+      for (let i = 0; i <= sections; i++) {
+        const y = y0 + ((y1 - y0) * i) / sections;
+        for (let k = 0; k < edges; k++) {
+          for (let j = 0; j < 2; j++) {
+            const [dx, dz] = outline[(k + j) % edges]!;
+            const o = 3 * (base + (i * edges + k) * 2 + j);
+            this.rest[o] = y * 10;
+            this.rest[o + 1] = (z0 + dz) * 10;
+            this.rest[o + 2] = (x0 + dx) * 10;
+          }
         }
       }
-    }
-    const index: number[] = [];
-    for (let i = 0; i < sections; i++) {
-      for (let k = 0; k < edges; k++) {
-        const a = (i * edges + k) * 2;
-        const c = ((i + 1) * edges + k) * 2;
-        index.push(a, c, a + 1, a + 1, c, c + 1);
+      for (let i = 0; i < sections; i++) {
+        for (let k = 0; k < edges; k++) {
+          const a = base + (i * edges + k) * 2;
+          const c = base + ((i + 1) * edges + k) * 2;
+          index.push(a, c, a + 1, a + 1, c, c + 1);
+        }
       }
+      base += (sections + 1) * edges * 2;
     }
     this.positions.set(this.rest);
     this.geometry.setIndex(index);
@@ -224,7 +236,8 @@ export class TwistBeamModel implements AxleModel {
   private readonly m = materials();
   private readonly sides: [ArmSide, ArmSide];
   private readonly beam: Sweep;
-  private readonly stripe: Sweep[];
+  /** The stripe along the beam's top and the ticks across it, one geometry. */
+  private readonly stripe: Sweep;
   private readonly bar: Sweep | null;
   private readonly beamMeshes: THREE.Mesh[] = [];
   private readonly coils: Array<{ side: 0 | 1; coil: CoilSpring; mesh: THREE.Mesh; seat: Vec3; top: THREE.Vector3; wire: number }> = [];
@@ -353,25 +366,26 @@ export class TwistBeamModel implements AxleModel {
     ];
     const half = this.beamHalfM;
     const n = BEAM_SIZE.sections;
-    this.beam = new Sweep(u, joint[0], joint[2], -half, half, n);
+    this.beam = new Sweep([{ outline: u, y0: -half, y1: half, sections: n }], joint[0], joint[2]);
     const sw = BEAM_SIZE.stripeM / 2;
     const top = bh / 2;
-    this.stripe = [new Sweep([[-sw, top + 0.001], [-sw, top + 0.004], [sw, top + 0.004], [sw, top + 0.001]], joint[0], joint[2], 0.03 - half, half - 0.03, n)];
+    const stripe: SweepPiece[] = [{ outline: [[-sw, top + 0.001], [-sw, top + 0.004], [sw, top + 0.004], [sw, top + 0.001]], y0: 0.03 - half, y1: half - 0.03, sections: n }];
     // Ticks across the top and down the sides, evenly along the beam: each turns with the beam where it sits.
     const tw = bw / 2 + BEAM_SIZE.tickOverM;
     const tick: Array<[number, number]> = [[-tw, top - 0.02], [-tw, top + 0.005], [tw, top + 0.005], [tw, top - 0.02], [tw - 0.004, top - 0.02], [tw - 0.004, top + 0.001], [-tw + 0.004, top + 0.001], [-tw + 0.004, top - 0.02]];
     for (let i = 0; i < BEAM_SIZE.ticks; i++) {
       const y = -half + 0.05 + ((2 * half - 0.1) * i) / (BEAM_SIZE.ticks - 1);
-      this.stripe.push(new Sweep(tick, joint[0], joint[2], y - BEAM_SIZE.tickM / 2, y + BEAM_SIZE.tickM / 2, 1));
+      stripe.push({ outline: tick, y0: y - BEAM_SIZE.tickM / 2, y1: y + BEAM_SIZE.tickM / 2, sections: 1 });
     }
+    this.stripe = new Sweep(stripe, joint[0], joint[2]);
     const beamMesh = tag(new THREE.Mesh(this.beam.geometry, m.beam), key(link.beamPart));
     beamMesh.castShadow = true;
     this.shells.push({ mesh: beamMesh, solid: m.beam, glass: m.beamGlass });
-    this.beamMeshes.push(beamMesh, ...this.stripe.map((sweep) => tag(new THREE.Mesh(sweep.geometry, m.stripe), key(link.beamPart))));
+    this.beamMeshes.push(beamMesh, tag(new THREE.Mesh(this.stripe.geometry, m.stripe), key(link.beamPart)));
     if (options.bar) {
       const ring: Array<[number, number]> = [];
       for (let i = 0; i < 12; i++) ring.push([BEAM_SIZE.barR * Math.cos((i / 12) * 2 * Math.PI), -0.006 + BEAM_SIZE.barR * Math.sin((i / 12) * 2 * Math.PI)]);
-      this.bar = new Sweep(ring, joint[0], joint[2], -half, half, n);
+      this.bar = new Sweep([{ outline: ring, y0: -half, y1: half, sections: n }], joint[0], joint[2]);
       const barMesh = tag(new THREE.Mesh(this.bar.geometry, m.bar), key('susp.twist-beam-bar'));
       this.beamMeshes.push(barMesh);
     } else this.bar = null;
@@ -537,7 +551,7 @@ export class TwistBeamModel implements AxleModel {
       s.hub.position.x = this.spec.wheelCentre[1] * 10 + e * 3.5;
     }
     this.beam.update(this.place, this.tp);
-    for (const sweep of this.stripe) sweep.update(this.place, this.tp);
+    this.stripe.update(this.place, this.tp);
     this.bar?.update(this.place, this.tp);
     for (const mesh of this.beamMeshes) mesh.position.y = -e * 2.5;
     const drop = this.v3.set(0, -e * 1.5, 0);
@@ -581,7 +595,10 @@ export class TwistBeamModel implements AxleModel {
     const P = k.positions;
     const bl = this.armPoint(0, link.bush, this.v1);
     const br = this.armPoint(1, link.bush, this.v2);
-    P.set([bl.x, bl.y, bl.z, this.tp.x, this.tp.y, this.tp.z, br.x, br.y, br.z, this.tp.x, this.tp.y, this.tp.z]);
+    bl.toArray(P, 0);
+    this.tp.toArray(P, 3);
+    br.toArray(P, 6);
+    this.tp.toArray(P, 9);
     (k.lines.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     k.sc.position.copy(this.tp);
     k.rc.visible = this.rollCentreM !== null && Number.isFinite(this.rollCentreM);

@@ -168,13 +168,18 @@ export class BeamScene {
   private readonly state = TwistBeamSolver.rest();
   private readonly sL: BeamSample = newBeamSample();
   private readonly sR: BeamSample = newBeamSample();
-  private drawn = '';
+  /** The travels and place last drawn; NaN draws on the next frame. */
+  private readonly drawn = [Number.NaN, Number.NaN, Number.NaN];
 
   constructor($: <T extends HTMLElement = HTMLElement>(id: string) => T, host: BeamSceneHost) {
     this.$ = $;
     this.host = host;
     onSegment($('susp-beam-mode'), (v) => this.setMode(v as BeamMode));
-    $<HTMLInputElement>('susp-beam-pos').addEventListener('input', (e) => this.setBeamPos(Number((e.target as HTMLInputElement).value)));
+    $<HTMLInputElement>('susp-beam-pos').addEventListener('input', (e) => {
+      // A drag fires many events on one step of the slider; each new place builds a model.
+      const p = Number((e.target as HTMLInputElement).value);
+      if (Math.round(p * 100) / 100 !== this.beamPos) this.setBeamPos(p);
+    });
     $('susp-beam-designer').addEventListener('click', () => {
       if (this.design) this.host.openDesigner(withBeamPos(this.design, this.end, this.beamPos));
     });
@@ -223,7 +228,7 @@ export class BeamScene {
   setMode(mode: BeamMode): void {
     this.mode = mode;
     setSegment(this.$('susp-beam-mode'), mode);
-    this.drawn = '';
+    this.drawn[0] = Number.NaN;
   }
 
   /** Moves the slider's wheel (or both) to `mm` of travel, clamped to the beam's range. */
@@ -258,7 +263,7 @@ export class BeamScene {
     this.$('susp-beam-pos-caption').textContent = t('Центр крену в спокої {rc} мм. 0 — балка біля сайлентблоків, і вісь працює як два поздовжні важелі з центром крену на дорозі; 1 — біля коліс, як нерозрізний міст із центром крену на висоті балки.', {
       rc: fmt(this.restRcMm, 0),
     });
-    this.drawn = '';
+    this.drawn[0] = Number.NaN;
   }
 
   /** Poses the model at the slider's travel and draws the dash when anything changed. */
@@ -268,9 +273,11 @@ export class BeamScene {
     if (!model || !axle) return;
     const zL = this.travel;
     const zR = this.mode === 'both' ? this.travel : 0;
-    const key = `${zL}|${zR}|${this.beamPos}`;
-    if (key === this.drawn) return;
-    this.drawn = key;
+    const d = this.drawn;
+    if (d[0] === zL && d[1] === zR && d[2] === this.beamPos) return;
+    d[0] = zL;
+    d[1] = zR;
+    d[2] = this.beamPos;
     this.frameData.travel[0] = zL;
     this.frameData.travel[1] = zR;
     model.update(this.frameData);
@@ -320,6 +327,6 @@ export class BeamScene {
   }
 
   resize(): void {
-    this.drawn = '';
+    this.drawn[0] = Number.NaN;
   }
 }
