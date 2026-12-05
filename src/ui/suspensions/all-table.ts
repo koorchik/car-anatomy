@@ -11,7 +11,7 @@ import { beamSpec } from '../../suspension-designer/beam-page.ts';
 import { axleOf } from '../../suspension-designer/design.ts';
 import { newBeamSample, TwistBeamAxle } from '../../suspension/beam-kinematics.ts';
 import { SolidRig } from '../../suspension/solid-rig.ts';
-import { beamRearSvg } from './beam-scene.ts';
+import { beamRearSvg } from './beam-svg.ts';
 import { solidFrontViewSvg } from './solid-front-view.ts';
 import { Axle, newCornerSample } from '../../suspension/kinematics.ts';
 import { POSE_SIZE } from '../../suspension/solve.ts';

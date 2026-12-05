@@ -25,6 +25,7 @@ import { formatRoute, HOME, HOME_PAGE, homeFor, parseRoute, QUERY_KEYS, type Hom
 import { skeletonHtml } from '../src/shell/skeleton.ts';
 import { topBarHtml } from '../src/shell/top-bar.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { chain, importsOf, reachable, ROOT } from './import-graph.ts';
 
 /** Each section's catalogue, as the home page fetches it, and what its card says of it. */
 const CATALOGUES = new Map<SectionEntry, SectionCatalogue>(await Promise.all(SECTIONS.map(async (entry) => [entry, await entry.catalogue()] as const)));
@@ -184,6 +185,18 @@ describe('home', () => {
     expect(ids(html).filter((id) => shell.has(id))).toEqual([]);
     // The help names the keys of every page.
     expect(homeHelpHtml()).toContain('<kbd>?</kbd>');
+  });
+
+  it('fetches its counts without Three.js: neither the page nor a section\'s catalogue reaches it', () => {
+    // The page comes without the shell and its 3D (src/main.ts), and it fetches every catalogue once idle, so a
+    // catalogue that drew on a 3D model would bring Three.js to a visitor who opens nothing.
+    const catalogues = importsOf('src/shell/registry.ts').filter((edge) => edge.dynamic && edge.to.endsWith('/catalogue.ts'));
+    expect(catalogues.length).toBe(SECTIONS.length);
+    const usesThree = (file: string): boolean => /^\s*import\s+(?!type\b)[^;]*from\s*['"]three(?:\/[^'"]*)?['"]/m.test(readFileSync(join(ROOT, file), 'utf8'));
+    for (const start of ['src/home/home.ts', ...catalogues.map((edge) => edge.to)]) {
+      const from = reachable(start);
+      expect([...from.keys()].filter(usesThree).map((file) => chain(from, file)), start).toEqual([]);
+    }
   });
 
   it('opens a page with every link it has: no link leads home again, nowhere or to a page not shown', () => {
