@@ -1,0 +1,204 @@
+/* The power-split page: its dash (the table's speed slider or the car's speed, MG1, MG2, the battery), the nomogram and
+ * its figures. Everything else is styled as on the manual pages (gearboxes.css) and the automatic's (automatic.css). */
+
+/* The car's dash: the brake beside the gas, as on the manual car. */
+body.gbp-car .dash:has(> .gbp-col:not([data-gbx-page-away])) {
+  grid-template-columns: 172px 212px 150px minmax(240px, 1fr);
+}
+
+body.gbp-car .gbp-pedals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: stretch;
+  gap: 4px 6px;
+}
+
+body.gbp-car .gbp-pedals .pedal {
+  grid-row: 1;
+  width: auto;
+  height: 100%;
+}
+
+body.gbp-car .gbp-pedals .pedal-text {
+  font-size: 15px;
+}
+
+body.gbp-car .gbp-pedals .pedal-text small {
+  font-size: 10.5px;
+}
+
+body.gbp-car .gbp-pedals .latch {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.gbp-speed {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.gbp-speed[hidden],
+.gbp-kmh[hidden] {
+  display: none;
+}
+
+.gbp-speed b {
+  font-variant-numeric: tabular-nums;
+}
+
+.gbp-speed input {
+  width: 100%;
+}
+
+.gbp-kmh {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gbp-kmh b {
+  font-family: var(--display);
+  font-size: 38px;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbp-kmh span {
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.gbp-kmh .gbp-mode-chip {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.gbp-kmh .gbp-mode-chip:empty {
+  display: none;
+}
+
+.gbp-state {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.gbp-nomogram svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.gbp-nomogram-svg .nm-grid {
+  stroke: rgba(240, 230, 210, 0.08);
+  stroke-width: 1;
+}
+
+.gbp-nomogram-svg .nm-label {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gbp-nomogram-svg .nm-value {
+  fill: var(--bone);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbp-nomogram-svg .nm-lever-2 {
+  stroke-dasharray: 5 3;
+}
+
+.gbp-nomogram-svg .nm-ground {
+  stroke: var(--bone-dim);
+  stroke-width: 1.4;
+  fill: none;
+}
+
+.gbp-nomogram-svg .nm-torque line {
+  stroke-width: 2.4;
+}
+
+.gbp-nomogram-svg .nm-torque path {
+  stroke: none;
+}
+
+.gbp-figures {
+  margin: 8px 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 12px;
+  font-size: 14px;
+}
+
+.gbp-figures > div {
+  display: contents;
+}
+
+.gbp-figures > div[hidden] {
+  display: none;
+}
+
+.gbp-figures dt {
+  color: var(--bone-dim);
+}
+
+.gbp-figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbp-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 0;
+}
+
+@media (max-width: 1240px) {
+  body.gbp-car .dash:has(> .gbp-col:not([data-gbx-page-away])) {
+    grid-template-columns: 150px 180px 130px minmax(200px, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .dash:has(> .gbp-col:not([data-gbx-page-away])),
+  body.gbp-car .dash:has(> .gbp-col:not([data-gbx-page-away])) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 76px;
+  }
+
+  body.gbp-car .dash:has(> .gbp-col:not([data-gbx-page-away])) {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) 128px;
+  }
+
+  body.gbp-car .gbp-pedals .pedal-text {
+    font-size: 13px;
+  }
+
+  body.gbp-car .gbp-pedals .pedal-text small {
+    font-size: 9.5px;
+  }
+
+  #gbp-levers-toggle {
+    display: none;
+  }
+
+  .gbp-speed {
+    font-size: 12px;
+  }
+
+  .gbp-kmh b {
+    font-size: 28px;
+  }
+
+  .gbp-col .gbx-gear-note {
+    display: none;
+  }
+}
