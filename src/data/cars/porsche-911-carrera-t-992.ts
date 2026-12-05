@@ -4,7 +4,9 @@
 // 3338 lb), wheelbase, tracks, length, width without mirrors, height, tyres and the 181 mph top speed. The road load
 // is the EPA coast-down of the same car, "911 T" with 379 hp, the 7MT and the 3.56 axle. The gearbox (stage K6a-3d)
 // is the 7MT variant of the manual-transaxle page. The 0-100 km/h time, 4.5 s, is Porsche's launch release
-// (October 2022), which gives it with the same 283 kW and the same 291 km/h; the US sheet gives 0-60 mph only.
+// (October 2022), which gives it with the same 283 kW and the same 291 km/h; the US sheet gives 0-60 mph only. The
+// release names the manual as the standard gearbox and the PDK as an option but does not say which of them the 4.5 s
+// is for, so the figure stays unverified.
 // Porsche publishes no weight split, overhangs, ground clearance or positions of parts, so those are estimates; that
 // the charge-air coolers sit over the engine under the rear lid is Porsche's (the 2019 powertrain article). The
 // engine's place along the car follows from the transaxle bolted to it: its crown wheel's axis sits on the rear
@@ -67,5 +69,6 @@ export const CAR: CarRecord = {
     'packaging.fuelTank',
     'packaging.radiator',
     'packaging.intercooler.at',
+    'published.zeroTo100S',
   ],
 };
