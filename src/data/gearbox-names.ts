@@ -4,9 +4,14 @@
 
 export const GEARBOX_PAGE_NAMES: Readonly<Record<string, string>> = {
   'manual-rwd': 'Getrag 265/5',
+  'manual-rwd/bmw-m3-e46': 'Getrag S6S420G',
   'manual-transaxle': 'Honda 6MT',
   'manual-transaxle/porsche-911-carrera-t-992': 'Porsche 7MT',
   automatic: 'ZF 8HP51',
   'power-split': 'Toyota P410',
   cvt: 'Subaru Lineartronic TR580',
+  sequential: 'Honda 4MT',
+  dct: 'Porsche PDK (8)',
+  'dct/vw-dq250-golf-gtd': 'VW DSG DQ250',
+  'dct/porsche-718-cayman-gt4': 'Porsche PDK (7)',
 };

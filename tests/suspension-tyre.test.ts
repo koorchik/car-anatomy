@@ -72,7 +72,7 @@ function peakFx(p: MfSet, fz: number, sign: 1 | -1): number {
 const meanPeakMuY = (p: MfSet, fz: number): number => (Math.abs(peakFy(p, fz, 0, 1)) + Math.abs(peakFy(p, fz, 0, -1))) / 2 / fz;
 const meanPeakMuX = (p: MfSet, fz: number): number => (Math.abs(peakFx(p, fz, 1)) + Math.abs(peakFx(p, fz, -1))) / 2 / fz;
 
-/** The six cars of the oil-on-track page, whose lap the fitted tyre must agree with. */
+/** The seven cars of the oil-on-track page, whose lap the fitted tyre must agree with. */
 const LAP_CARS: CarRecord[] = SUMP_CARS.map((c) => CARS[c.car!]!);
 
 describe('MF sets against the Chrono files', () => {
@@ -199,7 +199,7 @@ describe('the research numbers, same coefficients (docs/research/suspensions.md 
 
 describe('the tyre fitted to a car', () => {
   it('centres the set on each oil-page car and gives the lap μ there, along and across', () => {
-    expect(LAP_CARS).toHaveLength(6);
+    expect(LAP_CARS).toHaveLength(7);
     for (const car of LAP_CARS) {
       const load = (drivingMassKg(car) * G) / 4;
       expect(staticWheelLoadN(car)).toBeCloseTo(load, 9);

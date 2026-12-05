@@ -163,6 +163,34 @@ describe('the car as the overview assembles it', () => {
       expect(route.catalyst.s).toBeLessThan(route.muffler.s);
     });
 
+    it(`${id}: keeps the radiators and the intercoolers inside the body`, () => {
+      const shape = assembly.chassisModel.shell!.shape;
+      for (const b of [...(assembly.radiator?.boxes ?? []), ...(assembly.intercooler?.boxes ?? [])]) {
+        for (let i = 0; i < 8; i++) {
+          const p: Vec3 = [(i & 1 ? b.max : b.min)[0], (i & 2 ? b.max : b.min)[1], (i & 4 ? b.max : b.min)[2]];
+          expect(shape.contains(p), p.join(', ')).toBe(true);
+        }
+      }
+    });
+
+    it(`${id}: keeps the exhaust within the body's length, its muffler clear of the engine`, () => {
+      let front = -Infinity;
+      let rear = Infinity;
+      eachVertex(assembly, assembly.exhaust.group, ([x]) => {
+        front = Math.max(front, x);
+        rear = Math.min(rear, x);
+      });
+      const d = car.dimensions!;
+      expect(rear).toBeGreaterThanOrEqual(-car.body.wheelbaseM - d.rearOverhangM);
+      expect(front).toBeLessThanOrEqual(d.frontOverhangM);
+      const engine = engineBoxInCar(car, assembly.engine);
+      const muffler = assembly.exhaust.group.children.find((o) => o.userData.part === 'car.muffler') as THREE.Mesh;
+      const box = new THREE.Box3().setFromObject(muffler);
+      const [lo, hi] = [fromScene(box.min), fromScene(box.max)];
+      const apart = [0, 1, 2].some((k) => hi[k]! <= engine.min[k]! || lo[k]! >= engine.max[k]!);
+      expect(apart, `muffler ${lo.join(', ')} to ${hi.join(', ')}`).toBe(true);
+    });
+
     it(`${id}: runs no hose or charge pipe through the fins of a radiator or an intercooler`, () => {
       const cores = [...(assembly.radiator?.boxes ?? []), ...(assembly.intercooler?.boxes ?? [])];
       // A pipe ends on its own core's face; a millimetre in, it would be inside the fins.
@@ -179,6 +207,49 @@ describe('the car as the overview assembles it', () => {
       expect(pipes).toBeGreaterThan(0);
     });
 
+    it(`${id}: runs no coolant hose through the suspension, the gearbox or the engine`, () => {
+      // Inside a closed mesh a ray crosses its surface an odd number of times, both upward and downward.
+      assembly.group.updateMatrixWorld(true);
+      const solids: THREE.Mesh[] = [];
+      for (const root of [assembly.chassisModel.group, assembly.gearboxModel.group, assembly.engineModel.group]) {
+        root.traverse((o) => {
+          const m = o as THREE.Mesh;
+          const key = (o.userData.part ?? o.userData.partOf?.[0]) as string | undefined;
+          // The body, its lid and the bulkhead are shells the hoses run inside of; instanced valve gear is far above.
+          if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && key && !key.startsWith('car.')) solids.push(m);
+        });
+      }
+      const boxes = solids.map((m) => new THREE.Box3().setFromObject(m));
+      const ray = new THREE.Raycaster();
+      const crossings = (m: THREE.Mesh, p: THREE.Vector3, dir: THREE.Vector3): number => {
+        ray.set(p, dir);
+        const sides = [m.material].flat().map((mat) => mat.side);
+        for (const mat of [m.material].flat()) mat.side = THREE.DoubleSide;
+        const n = ray.intersectObject(m, false).length;
+        [m.material].flat().forEach((mat, i) => (mat.side = sides[i]!));
+        return n;
+      };
+      const up = new THREE.Vector3(0, 1, 0);
+      const down = new THREE.Vector3(0, -1, 0);
+      let hoses = 0;
+      assembly.radiator?.group.traverse((o) => {
+        const hose = o as THREE.Mesh;
+        if (!hose.isMesh || hose.userData.part !== 'car.coolant-hose') return;
+        hoses++;
+        const pos = hose.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const p = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i += 7) {
+          hose.localToWorld(p.fromBufferAttribute(pos, i));
+          solids.forEach((m, k) => {
+            if (!boxes[k]!.containsPoint(p)) return;
+            const inside = crossings(m, p, up) % 2 === 1 && crossings(m, p, down) % 2 === 1;
+            expect(inside, `hose in ${(m.userData.part ?? m.userData.partOf?.[0]) as string} at ${fromScene(p).join(', ')}`).toBe(false);
+          });
+        }
+      });
+      expect(hoses).toBeGreaterThan(0);
+    });
+
     it(`${id}: hangs nothing of the exhaust, the coolers or the tank under the car's ground clearance`, () => {
       const floor = car.dimensions!.groundClearanceM;
       for (const model of [assembly.exhaust, assembly.radiator, assembly.intercooler, assembly.fuelTank]) {
@@ -192,6 +263,9 @@ describe('the car as the overview assembles it', () => {
     it(`${id}: runs the exhaust under the fuel tank, not through it`, () => {
       const tank = assembly.fuelTank;
       if (!tank) return;
+      // A rear engine's line ends behind the rear axle and never comes near a tank in the front.
+      const xs = assembly.exhaust.route.points.map((p) => p[0]);
+      if (Math.max(...xs) < car.packaging!.fuelTank![0] - 0.4) return;
       // Inside a closed mesh, a ray upward crosses its surface an odd number of times.
       assembly.group.updateMatrixWorld(true);
       const solids = tank.group.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh).map((m) => {
@@ -274,6 +348,24 @@ describe('the car as the overview assembles it', () => {
       expect(emissive(assembly.systems.engine!)).toBeCloseTo(before.engine, 9);
     });
   }
+});
+
+describe('the overview\'s framing', () => {
+  it('frames every car for one sphere, so cars opened one after another show true size, and the sphere holds each car', async () => {
+    const { overviewFrameRadius, overviewFrameScale, ownFrameRadius } = await import('../src/ui/car/frame.ts');
+    const radius = overviewFrameRadius();
+    let largest = 0;
+    for (const [id, assembly] of built) {
+      const own = ownFrameRadius(assembly.group);
+      expect(own * overviewFrameScale(assembly.group), id).toBeCloseTo(radius, 9);
+      // The common sphere holds every car: nothing is cut off.
+      expect(own, id).toBeLessThanOrEqual(radius);
+      largest = Math.max(largest, own);
+    }
+    // And it is not much larger than the largest car, so the cars are not drawn smaller than they need be. A smaller car
+    // is meant to look smaller: that is what true size means.
+    expect(largest).toBeGreaterThan(radius * 0.95);
+  });
 });
 
 describe('the bonnet against an engine too tall for the bay', () => {

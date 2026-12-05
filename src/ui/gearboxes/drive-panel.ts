@@ -1,10 +1,13 @@
 // The drive panel of the car mode (stage K3b; gearboxes plan, the dash): in the left panel, where the table has its
-// settings. The helpers (the auto clutch, rev matching, shift hints), the road (grade and surface), the clutch's
+// settings. The helpers (the auto clutch, rev matching, shift hints), the road (grade and surface), the sound (where
+// it is heard from, "Gearbox only" and the teeth cut straight, stage K5), the clutch's
 // figures (slip, the plate's temperature, the heat of the last pull-away), the times to 100 km/h and over 400 m, the
 // traction chart and the strip of the last ten seconds. Everything it shows comes from drive.snapshot() through
 // DriveMeter and DriveStrip; the controls only send commands to the car on the crank.
 
+import type { ListenPosition } from '../../audio/synth.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
+import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
@@ -35,15 +38,39 @@ export interface DriveSettings {
   /** Grade, %, uphill positive. */
   gradePct: number;
   surface: SurfaceId;
+  /** Where the sound is heard from, "Gearbox only", and the teeth cut straight (stage K5, demonstration 5). */
+  listen: ListenPosition;
+  gearOnly: boolean;
+  spur: boolean;
+  /** A box with an automated manual (GearboxRecord.amt): its actuator shifts, not the driver (stage K17b). */
+  amt: boolean;
 }
 
-export const DEFAULT_DRIVE_SETTINGS: DriveSettings = { autoClutch: true, revMatch: false, hints: true, gradePct: 0, surface: 'dry' };
+export const DEFAULT_DRIVE_SETTINGS: DriveSettings = {
+  autoClutch: true, revMatch: false, hints: true, gradePct: 0, surface: 'dry', listen: 'exhaust', gearOnly: false, spur: false,
+  amt: false,
+};
+
+const LISTEN_IDS: readonly ListenPosition[] = ['exhaust', 'bay', 'cabin'];
+const LISTEN_NAMES: Record<ListenPosition, () => string> = {
+  exhaust: () => t('Біля вихлопу'),
+  bay: () => t('Під капотом'),
+  cabin: () => t('У салоні'),
+};
 
 /** The grade as an angle, rad: a 15 % grade rises 15 m in 100 m along the level. */
 export const gradeRad = (pct: number): number => Math.atan(pct / 100);
 
 /** The panel's content, put into its empty column (#gbx-drive, markup.ts) when the car mode loads. */
-export const drivePanelHtml = (): string => `<section class="gbx-drive-block">
+export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id="gbx-control" hidden>
+      <h3>${t('Керування')}</h3>
+      <div class="segmented gbx-control" role="group" aria-label="${t('Керування')}" id="gbx-control-pick">
+        <button type="button" data-control="manual" aria-pressed="true">${t('Педаль і важіль')}</button>
+        <button type="button" data-control="amt" aria-pressed="false" id="gbx-control-amt"></button>
+      </div>
+      <p class="note" id="gbx-control-note"></p>
+    </section>
+    <section class="gbx-drive-block">
       <h3>${t('Помічники')}</h3>
       <label class="check"><input type="checkbox" id="gbx-auto-clutch" checked /> ${t('Автозчеплення')}</label>
       <p class="note" id="gbx-auto-clutch-note">${t('Вимкніть його, щоб рушати самому педаллю зчеплення (C) і газом.')}</p>
@@ -62,6 +89,20 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block">
       <div class="segmented gbx-surface" role="group" aria-label="${t('Покриття')}" id="gbx-surface">
         ${SURFACE_IDS.map((id) => `<button type="button" data-surface="${id}" aria-pressed="${id === 'dry'}">${SURFACE_NAMES[id]()}</button>`).join('')}
       </div>
+    </section>
+    <section class="gbx-drive-block">
+      <h3>${t('Звук')}</h3>
+      <div class="segmented gbx-listen" role="group" aria-label="${t('Звідки слухати')}" id="gbx-listen">
+        ${LISTEN_IDS.map((id) => `<button type="button" data-listen="${id}" aria-pressed="${id === 'exhaust'}">${LISTEN_NAMES[id]()}</button>`).join('')}
+      </div>
+      <label class="check"><input type="checkbox" id="gbx-gear-only" /> ${t('Лише коробка')}</label>
+      <p class="note">${t('Двигун замовкає, і чути самі шестерні, як в електромобілі: кожна пара завиває на частоті своїх зубців, і тон росте з обертами. Під двигуном їх майже не чути.')}</p>
+      <p class="gbx-drive-label">${t('Зубці')}</p>
+      <div class="segmented gbx-teeth" role="group" aria-label="${t('Зубці')}" id="gbx-teeth">
+        <button type="button" data-spur="false" aria-pressed="true">${t('Косі, як у коробці')}</button>
+        <button type="button" data-spur="true" aria-pressed="false">${t('Прямі')}</button>
+      </div>
+      <p class="note">${t('Прямі зубці на тих самих шестернях: так звучала б коробка з прямозубими шестернями, як гоночна чи задній хід. Змінюється лише звук.')}</p>
     </section>
     <section class="gbx-drive-block">
       <h3>${t('Зчеплення')}</h3>
@@ -136,10 +177,36 @@ export class DrivePanel {
       this.showSettings();
       changed();
     });
+    this.el('gbx-control-pick').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-control]');
+      if (!button) return;
+      this.settings.amt = button.dataset.control === 'amt';
+      if (this.settings.amt) this.settings.autoClutch = true;
+      this.showSettings();
+      changed();
+    });
     this.el('gbx-surface').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-surface]');
       if (!button) return;
       this.settings.surface = button.dataset.surface as SurfaceId;
+      this.showSettings();
+      changed();
+    });
+    this.el('gbx-listen').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-listen]');
+      if (!button) return;
+      this.settings.listen = button.dataset.listen as ListenPosition;
+      this.showSettings();
+      changed();
+    });
+    this.el<HTMLInputElement>('gbx-gear-only').addEventListener('change', (event) => {
+      this.settings.gearOnly = (event.target as HTMLInputElement).checked;
+      changed();
+    });
+    this.el('gbx-teeth').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-spur]');
+      if (!button) return;
+      this.settings.spur = button.dataset.spur === 'true';
       this.showSettings();
       changed();
     });
@@ -162,6 +229,9 @@ export class DrivePanel {
   enter(cd: CarDrive): void {
     this.cd = cd;
     this.el('gbx-rev-match-factory').hidden = !cd.drive.revMatch;
+    const amt = cd.gearbox.amt;
+    this.el('gbx-control').hidden = !amt;
+    if (amt) this.el('gbx-control-amt').textContent = amt.name;
     this.meter.reset();
     this.strip.clear();
     this.builtFor = { run: undefined, grade: Number.NaN };
@@ -219,11 +289,23 @@ export class DrivePanel {
   private showSettings(): void {
     const s = this.settings;
     this.el<HTMLInputElement>('gbx-auto-clutch').checked = s.autoClutch;
+    const amt = this.cd?.gearbox.amt && s.amt ? this.cd.gearbox.amt : null;
+    // The actuator has the clutch: no pedal to give the driver, no blip of the driver's own.
+    this.el<HTMLInputElement>('gbx-auto-clutch').disabled = !!amt;
+    this.el<HTMLInputElement>('gbx-rev-match').disabled = !!amt;
+    for (const button of this.el('gbx-control-pick').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String((button.dataset.control === 'amt') === !!amt));
+    const name = this.cd?.gearbox.amt?.name ?? '';
+    this.el('gbx-control-note').textContent = amt
+      ? t('{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання. Нижчу передачу, на якій оберти вийшли б за відсічку, привід не вмикає. У справжньому авто важіль послідовний (на себе — вгору, від себе — вниз) і є пелюстки на кермі; тут передачу вибирають тією самою кулісою.', { name, gap: fmt(tractionGapS(amt.timing) * 1000) })
+      : t('Та сама коробка, але зчеплення й важіль ваші; автозчеплення допомагає. Перемкніть на {name}, щоб перемикав привід.', { name });
     this.el<HTMLInputElement>('gbx-rev-match').checked = s.revMatch;
     this.el<HTMLInputElement>('gbx-hints').checked = s.hints;
     this.el<HTMLInputElement>('gbx-grade').value = String(s.gradePct);
     this.el('gbx-grade-value').textContent = `${fmt(s.gradePct)} %`;
     for (const button of this.el('gbx-surface').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.surface === s.surface));
+    for (const button of this.el('gbx-listen').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.listen === s.listen));
+    this.el<HTMLInputElement>('gbx-gear-only').checked = s.gearOnly;
+    for (const button of this.el('gbx-teeth').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.spur === String(s.spur)));
   }
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {

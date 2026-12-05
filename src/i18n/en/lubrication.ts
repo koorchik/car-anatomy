@@ -54,6 +54,7 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Поперечний двигун: у повороті олива тече вздовж колінвала, а на гальмуванні поперек піддона.': 'A transverse engine: in a corner the oil runs along the crank, under braking across the pan.',
   'Інтегрований сухий картер 9A1: олива в самому двигуні, але ступені відкачування забирають її з головок.': 'The 9A1’s integrated dry sump: the oil stays in the engine, but scavenge stages pull it out of the heads.',
   'Сухий картер з окремим баком. Двигун стоїть шківом назад, тож гальмування жене оливу до маховика.': 'A dry sump with a separate tank. The engine sits pulley rearward, so braking drives the oil toward the flywheel.',
+  'Інтегрований сухий картер, як у Cayman, але двигун стоїть за задньою віссю шківом назад, тож гальмування жене оливу до маховика.': 'An integrated dry sump, as in the Cayman, but the engine sits behind the rear axle pulley rearward, so braking drives the oil toward the flywheel.',
   'Шестиступінчастий сухий картер з окремим відкачуванням кожного відсіку колінвала.': 'A six-stage dry sump that scavenges every crank bay separately.',
   // Parts of the page's 3D (src/scene/lubrication/parts.ts)
   'Олива в піддоні': 'Oil in the pan',

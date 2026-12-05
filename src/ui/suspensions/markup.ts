@@ -18,11 +18,13 @@ import { stripLegendHtml } from './strip-chart.ts';
 import { thirdSpringHtml } from './third-spring-panel.ts';
 import { travelControlsHtml } from './travel-scene.ts';
 import { rollPanelHtml, rollToolsHtml } from './roll-scene.ts';
+import { pitchPanelHtml, pitchToolsHtml } from './pitch-scene.ts';
 import { tyrePanelHtml } from './tyre-scene.ts';
 import { beamPanelHtml } from './beam-scene.ts';
 import { lapPanelHtml } from './lap-scene.ts';
 import { solidPanelHtml, solidToolsHtml } from './solid-scene.ts';
 import { handlingPanelHtml, handlingToolsHtml } from './handling-scene.ts';
+import { steeringPanelHtml, steeringToolsHtml } from './steering-scene.ts';
 
 export const titleHtml = (): string => `<div class="susp-title">
     <h1 id="susp-title"></h1>
@@ -51,8 +53,10 @@ export const toolsHtml = (minMm: number, maxMm: number): string => `<div class="
       <input type="range" id="susp-explode" min="0" max="1" step="0.01" value="0" />
     </label>
     ${rollToolsHtml()}
+    ${pitchToolsHtml()}
     ${solidToolsHtml()}
     ${handlingToolsHtml()}
+    ${steeringToolsHtml()}
     <div class="susp-checks susp-not-tyre">
       <label class="check"><input type="checkbox" id="susp-forces" checked /> ${t('Сили')}</label>
       <label class="check"><input type="checkbox" id="susp-laser" checked /> ${t('Лазери')}</label>
@@ -144,10 +148,12 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
       ${rideWheelHtml()}
       ${thirdSpringHtml()}
       ${rollPanelHtml()}
+      ${pitchPanelHtml()}
       ${lapPanelHtml()}
       ${tyrePanelHtml()}
       ${solidPanelHtml()}
       ${handlingPanelHtml()}
+      ${steeringPanelHtml()}
       <div class="susp-not-tyre">
       ${setupPanelHtml()}
       ${rideArticleHtml()}

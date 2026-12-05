@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALL_GEARBOXES, gearboxById } from '../src/data/gearboxes.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
 import { hybridCarById } from '../src/data/hybrid-cars.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { centreDistance, shiftSumForCentre } from '../src/drivetrain/gear-geometry.ts';
@@ -37,8 +38,11 @@ describe('catalogue', () => {
       expect(car.car, id).toBe(id);
       expect(gearboxById(car.gearbox)?.car, car.car).toBe(car.car);
     }
-    // A power-split car has no clutch and so no DriveCar: its hybrid record names the box instead (stage K15b).
-    for (const record of ALL_GEARBOXES.filter((g) => g.car !== null)) expect(DRIVE_CARS[record.car!]?.gearbox ?? hybridCarById(record.car!)?.gearbox, record.id).toBe(record.id);
+    // A power-split car has no clutch and so no DriveCar: its hybrid record names the box instead (stage K15b); a
+    // four-wheel-drive car's AWD record does (stage K16a).
+    for (const record of ALL_GEARBOXES.filter((g) => g.car !== null)) {
+      expect(DRIVE_CARS[record.car!]?.gearbox ?? hybridCarById(record.car!)?.gearbox ?? awdCarById(record.car!)?.gearbox, record.id).toBe(record.id);
+    }
   });
 
   it('a spur gear has a plain zero helix, not −0', () => {
@@ -159,9 +163,12 @@ describe('sign', () => {
   it('in every box forward gears turn the output with the crank, reverse against it', () => {
     for (const record of ALL_GEARBOXES) {
       const box = buildGearbox(gearboxSpec(record));
+      // A motorcycle's primary drive is an external mesh ahead of the clutch, outside the box's spec: the mainshaft
+      // turns against the crank, so the box itself reverses and the countershaft turns with the crank again.
+      const primary = record.layout.kind === 'sequential' ? -1 : 1;
       for (const s of box.states.filter((x) => x.kind === 'gear')) {
-        if (s.name === 'R') expect(s.ratio!, `${record.id} R`).toBeLessThan(0);
-        else expect(s.ratio!, `${record.id} ${s.name}`).toBeGreaterThan(0);
+        if (s.name === 'R') expect(primary * s.ratio!, `${record.id} R`).toBeLessThan(0);
+        else expect(primary * s.ratio!, `${record.id} ${s.name}`).toBeGreaterThan(0);
       }
     }
     expect(stateByName(e30, 'R').kind).toBe('gear');

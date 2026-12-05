@@ -163,12 +163,19 @@ export interface DriveRender {
   story: DriveStory;
 }
 
+/** What a caller may do to a drive's synth and car before it starts, and when to end it early. */
+export interface DriveHooks {
+  prepare?(synth: EngineSynth, load: VehicleLoad): void;
+  /** Called after every block of 128 samples: true ends the render there. */
+  stop?(story: DriveStory): boolean;
+}
+
 /**
  * A car with its catalogue engine on its drivetrain through the scripted drive: idle, the auto clutch's pull-away,
  * an upshift into every gear, braking to a stop and idle in neutral. The worklet's way: the synth steps the engine
  * every 16 samples and the driver acts between blocks of 128.
  */
-export function renderDrive(carId: string, story?: Partial<StoryOptions>, stepSamples = 16): DriveRender {
+export function renderDrive(carId: string, story?: Partial<StoryOptions>, stepSamples = 16, hooks: DriveHooks = {}): DriveRender {
   const car = carById(carId);
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
@@ -180,6 +187,7 @@ export function renderDrive(carId: string, story?: Partial<StoryOptions>, stepSa
   synth.sim.attach(new LoadedCrank(cd.map, load));
   const drive = new DriveStory(cd, load, synth.sim);
   Object.assign(drive.o, story);
+  hooks.prepare?.(synth, load);
   const block = 128;
   const most = 120 * FS;
   const l = new Float32Array(most);
@@ -196,6 +204,7 @@ export function renderDrive(carId: string, story?: Partial<StoryOptions>, stepSa
     speed[offset / block] = load.chassis.v;
     wheel[offset / block] = cd.driven.reduce((sum, i) => sum + omega[i]!, 0) / cd.driven.length;
     offset += block;
+    if (hooks.stop?.(drive)) break;
   }
   const n = offset / block;
   return { l: l.slice(0, offset), r: r.slice(0, offset), rpm: rpm.slice(0, n), speed: speed.slice(0, n), wheel: wheel.slice(0, n), story: drive };

@@ -1,0 +1,298 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the gearbox page sequential > rides the same flat-shift run: revs, speed and gear every half second of the first eight 1`] = `
+[
+  {
+    "gear": "N",
+    "kmh": 0,
+    "rpm": 1530,
+    "t": 0.3,
+  },
+  {
+    "gear": "1",
+    "kmh": 0,
+    "rpm": 2028,
+    "t": 0.5,
+  },
+  {
+    "gear": "1",
+    "kmh": 3.1,
+    "rpm": 5796,
+    "t": 1,
+  },
+  {
+    "gear": "1",
+    "kmh": 11.8,
+    "rpm": 5994,
+    "t": 1.5,
+  },
+  {
+    "gear": "1",
+    "kmh": 20.9,
+    "rpm": 6000,
+    "t": 2,
+  },
+  {
+    "gear": "1",
+    "kmh": 27.2,
+    "rpm": 7643,
+    "t": 2.5,
+  },
+  {
+    "gear": "2",
+    "kmh": 34.7,
+    "rpm": 6008,
+    "t": 3,
+  },
+  {
+    "gear": "2",
+    "kmh": 39.2,
+    "rpm": 6712,
+    "t": 3.5,
+  },
+  {
+    "gear": "2",
+    "kmh": 43.5,
+    "rpm": 7520,
+    "t": 4,
+  },
+  {
+    "gear": "2",
+    "kmh": 47.7,
+    "rpm": 8230,
+    "t": 4.5,
+  },
+  {
+    "gear": "3",
+    "kmh": 52,
+    "rpm": 6645,
+    "t": 5,
+  },
+  {
+    "gear": "3",
+    "kmh": 55,
+    "rpm": 7019,
+    "t": 5.5,
+  },
+  {
+    "gear": "3",
+    "kmh": 57.9,
+    "rpm": 7386,
+    "t": 6,
+  },
+  {
+    "gear": "3",
+    "kmh": 60.7,
+    "rpm": 7744,
+    "t": 6.5,
+  },
+  {
+    "gear": "3",
+    "kmh": 63.3,
+    "rpm": 8084,
+    "t": 7,
+  },
+  {
+    "gear": "3",
+    "kmh": 65.7,
+    "rpm": 8390,
+    "t": 7.5,
+  },
+  {
+    "gear": "4",
+    "kmh": 68.2,
+    "rpm": 6848,
+    "t": 8,
+  },
+]
+`;
+
+exports[`the gearbox page sequential > shows the Honda CG125 box and bike as pinned 1`] = `
+{
+  "axes": [
+    {
+      "id": "main",
+      "x": 0,
+      "y": 0,
+    },
+    {
+      "id": "counter",
+      "x": 0,
+      "y": -49,
+    },
+  ],
+  "bike": {
+    "chain": {
+      "front": 14,
+      "pitch": "428",
+      "rear": 45,
+    },
+    "massKg": 105,
+    "radiusM": 0.283337,
+    "riderKg": 75,
+  },
+  "control": {
+    "detents": [
+      {
+        "name": "1",
+        "ratio": 2.769231,
+      },
+      {
+        "name": "N",
+        "ratio": 0,
+      },
+      {
+        "name": "2",
+        "ratio": 1.722222,
+      },
+      {
+        "name": "3",
+        "ratio": 1.272727,
+      },
+      {
+        "name": "4",
+        "ratio": 1,
+      },
+    ],
+    "idleRpm": 1560,
+    "primary": 3.333333,
+  },
+  "drum": [
+    "1",
+    "N",
+    "2",
+    "3",
+    "4",
+  ],
+  "gears": [
+    {
+      "faceWidth": 12,
+      "id": "main-1",
+      "member": "input",
+      "module": 2,
+      "shift": 0.2396,
+      "teeth": 13,
+      "z": 16,
+    },
+    {
+      "faceWidth": 12,
+      "id": "counter-1",
+      "member": "gear-1",
+      "module": 2,
+      "shift": -0.2396,
+      "teeth": 36,
+      "z": 16,
+    },
+    {
+      "faceWidth": 11,
+      "id": "main-2",
+      "member": "input",
+      "module": 2,
+      "shift": 0,
+      "teeth": 18,
+      "z": 51.5,
+    },
+    {
+      "faceWidth": 11,
+      "id": "counter-2",
+      "member": "gear-2",
+      "module": 2,
+      "shift": 0,
+      "teeth": 31,
+      "z": 51.5,
+    },
+    {
+      "faceWidth": 10,
+      "id": "main-3",
+      "member": "input",
+      "module": 2,
+      "shift": 0,
+      "teeth": 22,
+      "z": 65,
+    },
+    {
+      "faceWidth": 10,
+      "id": "counter-3",
+      "member": "gear-3",
+      "module": 2,
+      "shift": -0.4592,
+      "teeth": 28,
+      "z": 65,
+    },
+    {
+      "faceWidth": 10,
+      "id": "main-4",
+      "member": "input",
+      "module": 2,
+      "shift": 0.2684,
+      "teeth": 24,
+      "z": 99,
+    },
+    {
+      "faceWidth": 10,
+      "id": "counter-4",
+      "member": "gear-4",
+      "module": 2,
+      "shift": 0.2684,
+      "teeth": 24,
+      "z": 99,
+    },
+  ],
+  "maxStepS": 0.00068068,
+  "primary": {
+    "faceWidth": 12,
+    "module": 2,
+    "teeth": [
+      18,
+      60,
+    ],
+  },
+  "sleeves": [
+    {
+      "back": "dog-2",
+      "front": "dog-1",
+      "gap": 6,
+      "id": "ring-12",
+      "shaft": "output",
+      "width": 12,
+      "z": 34,
+    },
+    {
+      "back": "dog-4",
+      "front": "dog-3",
+      "gap": 6,
+      "id": "ring-34",
+      "shaft": "output",
+      "width": 12,
+      "z": 82,
+    },
+  ],
+  "states": [
+    {
+      "kind": "neutral",
+      "name": "N",
+      "ratio": null,
+    },
+    {
+      "kind": "gear",
+      "name": "1",
+      "ratio": -2.769231,
+    },
+    {
+      "kind": "gear",
+      "name": "2",
+      "ratio": -1.722222,
+    },
+    {
+      "kind": "gear",
+      "name": "3",
+      "ratio": -1.272727,
+    },
+    {
+      "kind": "gear",
+      "name": "4",
+      "ratio": -1,
+    },
+  ],
+}
+`;

@@ -34,7 +34,8 @@ const RIGHT = 6;
 const TOP = 6;
 const BOTTOM = 18;
 
-const fmt = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 0 });
+// A grid line at a rounded zero is 0, never −0.
+const fmt = (v: number): string => (Math.abs(v) < 0.5 ? 0 : v).toLocaleString(numberLocale, { maximumFractionDigits: 0 });
 
 /** A round step for an axis over `span`, about `wanted` steps. */
 const niceStep = (span: number, wanted: number): number => {

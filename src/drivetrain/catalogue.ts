@@ -2,10 +2,13 @@
 // could not be verified. The data lives in src/data/gearboxes/<page>.ts, one file per page, so parallel work on
 // different pages does not touch the same file.
 
+import type { AmtDesc } from './control/amt.ts';
 import { cvtSpec, type CvtDesc } from './layouts/cvt.ts';
+import { dctSpec, type DctDesc } from './layouts/dct.ts';
 import { layshaftSpec, type LayshaftDesc } from './layouts/layshaft.ts';
 import { planetarySpec, type PlanetaryDesc } from './layouts/planetary.ts';
 import { powerSplitSpec, type PowerSplitDesc } from './layouts/power-split.ts';
+import { sequentialSpec, type SequentialDesc } from './layouts/sequential.ts';
 import { transaxleSpec, type TransaxleDesc } from './layouts/transaxle.ts';
 import type { GearboxSpec } from './spec.ts';
 
@@ -15,7 +18,9 @@ export type GearboxLayout =
   | { kind: 'transaxle'; desc: TransaxleDesc }
   | { kind: 'planetary'; desc: PlanetaryDesc }
   | { kind: 'power-split'; desc: PowerSplitDesc }
-  | { kind: 'cvt'; desc: CvtDesc };
+  | { kind: 'cvt'; desc: CvtDesc }
+  | { kind: 'sequential'; desc: SequentialDesc }
+  | { kind: 'dct'; desc: DctDesc };
 
 /** Figures as published, to compare with what the teeth give. */
 export interface PublishedGearbox {
@@ -45,6 +50,11 @@ export interface GearboxRecord {
   sources: string[];
   /** Field names not confirmed against a source. */
   unverified: string[];
+  /**
+   * The same box also built as an automated manual (SMG II on the M3 E46's Getrag): one record with two controls, the
+   * driver's lever and pedal or the actuator (control/amt.ts, stage K17b).
+   */
+  amt?: AmtDesc;
 }
 
 /** A page's article about its layout, in the source language (English per page, src/i18n/en/gearbox-<page>.ts). */
@@ -79,5 +89,9 @@ export function gearboxSpec(record: GearboxRecord): GearboxSpec {
       return powerSplitSpec(record.layout.desc);
     case 'cvt':
       return cvtSpec(record.layout.desc);
+    case 'sequential':
+      return sequentialSpec(record.layout.desc);
+    case 'dct':
+      return dctSpec(record.layout.desc);
   }
 }

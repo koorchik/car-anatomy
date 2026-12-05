@@ -1,4 +1,4 @@
-// The cars of the oil-on-track page: six real engines that between them have all four kinds of sump, each in the car
+// The cars of the oil-on-track page: seven real engines that between them have all four kinds of sump, each in the car
 // it came in. The car itself (mass, drive, how the engine sits) is its shared record in src/data/cars/; this file only
 // says which well and why the car is here.
 
@@ -69,6 +69,12 @@ export const SUMP_CARS: SumpCar[] = [
     note: t('Шестиступінчастий сухий картер з окремим відкачуванням кожного відсіку колінвала.'),
     sources: ['https://gm-techlink.com/wp-content/uploads/2026/02/TechLink-engine-oil-capacities-2026_B.pdf'],
     unverified: [],
+  }),
+  sumpCar('porsche-911-carrera-t-992', {
+    well: 'middle',
+    note: t('Інтегрований сухий картер, як у Cayman, але двигун стоїть за задньою віссю шківом назад, тож гальмування жене оливу до маховика.'),
+    sources: ['https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf'],
+    unverified: ['oilL', 'well'],
   }),
 ];
 

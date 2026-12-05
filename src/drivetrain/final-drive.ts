@@ -98,10 +98,18 @@ export interface AxleParts {
  * kinetic capacity in N·m, which the solver sets from the case torque every step (DraftDiff). Static 10 % above, the
  * hysteresis the solver needs against chatter (gearbox plan); wet plates decay over the dry facing's slip speed.
  */
-const PLATE_UNIT: FrictionDef = { faces: 1, rIn: 1000, rOut: 1000, muStatic: 1.1, muKinetic: 1, stribeck: DRY_STRIBECK, clampN: 1, actuator: 'electric' };
+export const PLATE_UNIT: FrictionDef = { faces: 1, rIn: 1000, rOut: 1000, muStatic: 1.1, muKinetic: 1, stribeck: DRY_STRIBECK, clampN: 1, actuator: 'electric' };
 
-/** The axle on the gearbox output `output`: members, links, springs, the differential and the final drive's loss. */
-export function axleDraft(output: string, parts: AxleParts): CoreDraft {
+/** Every id an axle draft makes, in the order axleDraft prefixes them. */
+const AXLE_IDS = [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] as const;
+
+/**
+ * The axle on the gearbox output `output`: members, links, springs, the differential and the final drive's loss. A
+ * four-wheel-drive car has two (awd.ts): `prefix` goes in front of every id of this axle, so the front and the rear
+ * axle do not share a member; the one axle of a two-wheel-drive car has none.
+ */
+export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDraft {
+  const [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] = AXLE_IDS.map((id) => prefix + id);
   const d: CoreDraft = { members: [], links: [], springs: [], elements: [], prefer: [], drag: null, meshes: [], diffs: [], losses: [] };
   const sideShare = (parts.propshaft?.inertia ?? 0) / 2;
   if (parts.inBox && (parts.propshaft || parts.ratio !== 1 || parts.efficiency !== 1)) throw new Error('axle: a final drive in the gearbox takes no propshaft, ratio or efficiency of its own');

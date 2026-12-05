@@ -63,6 +63,13 @@ export interface MeshDef {
   a: string;
   b: string;
   carrier?: string;
+  /**
+   * A crown wheel on the other side of its pinion turns the other way: the bevel row's sign flips (z_a·ω_a − z_b·ω_b
+   * = 0), so the case's positive turning stays forward. Only for a bevel pair; a dual-clutch box whose pinion shaft
+   * turns with the crank needs it (layouts/dct.ts). In the crown wheel's own frame, turned toward the pinion, the plain
+   * relation holds, so the 3D turns such a crown wheel by the negative of its angle (dct-model.ts).
+   */
+  flip?: boolean;
 }
 
 export type ElementKind = 'clutch' | 'brake' | 'synchro' | 'dog' | 'oneway' | 'variator';

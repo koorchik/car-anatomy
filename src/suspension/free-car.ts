@@ -23,12 +23,19 @@
 // Compliance (suspensions plan, decision 12): a lateral-force steer per axle, linear, held at what a wheel's side force
 // of 0.4 of its static load gives, where linear compliance stops being a fair account. Without measured bush rates the
 // numbers are illustrative (COMPLIANCE_ILLUSTRATIVE): the front wheels turn out of the turn, toward understeer, by
-// 0.15°/kN, the middle of the 0.1–0.2°/kN that RACE Software gives for most production cars
-// (docs/suspension-research/kinematics_geometry.md, section 4); the rear none.
+// 0.55°/kN, the rear none. The figure is fitted (stage P12b) so that the compliance's share of the understeer of the
+// macpherson page's typical car, a front-driven car on struts, is the share GM do Brasil measured for its vehicle 1
+// (Vilela & Barbosa 2011, Table 3: 1.95 of 3.92°/g; understeer-breakdown.ts). It stands for the steering's compliance
+// as much as the bushes': RACE Software gives 0.1–0.2°/kN for the bushes of most production cars
+// (docs/suspension-research/kinematics_geometry.md, section 4), and GM do Brasil's term takes both together.
 //
 // The linear limit (LinearTyres) replaces the Magic Formula by a constant cornering stiffness per tyre and turns off
 // the camber, the bump and roll steer, the compliance and the aligning moments, so the car is the bicycle model with a
 // body that rolls on top: the test sets its understeer gradient and yaw response beside the closed forms.
+//
+// The understeer breakdown (stage P12b, understeer-breakdown.ts) turns single terms off (FreeCarTerms): the camber on
+// roll holds each wheel's camber to the road at its value at rest, the roll steer holds its toe at rest, and the
+// aligning moments leave the yaw equation; the compliance is turned off by giving none.
 //
 // The drive is the plan's stub for pages without a drivetrain: an acceleration asked of the car becomes equal torques
 // m·a·r/n on the n driven hubs (an open differential) or brake torques by the brake balance. With a drivetrain the
@@ -59,8 +66,8 @@ export interface Compliance {
 
 const DEG = Math.PI / 180;
 
-/** The illustrative compliance of the header: 0.15°/kN in front, none at the rear, up to 0.4 g. */
-export const COMPLIANCE_ILLUSTRATIVE: Compliance = Object.freeze({ steerPerN: [(0.15 * DEG) / 1000, 0] as const, limitG: 0.4 });
+/** The illustrative compliance of the header: 0.55°/kN in front, none at the rear, up to 0.4 g. */
+export const COMPLIANCE_ILLUSTRATIVE: Compliance = Object.freeze({ steerPerN: [(0.55 * DEG) / 1000, 0] as const, limitG: 0.4 });
 
 /** The linear limit's tyres: cornering stiffness of one tyre on each axle, N/rad, and the longitudinal slip stiffness,
  *  N per unit slip. */
@@ -68,6 +75,18 @@ export interface LinearTyres {
   cornering: readonly [number, number];
   longitudinal: number;
 }
+
+/** The terms of the car's understeer that the breakdown turns off one by one; all on by default. */
+export interface FreeCarTerms {
+  /** Camber to the road changing with travel and body roll (off: held at rest). */
+  camberOnRoll: boolean;
+  /** Toe changing with travel, bump and roll steer (off: held at rest). */
+  rollSteer: boolean;
+  /** The tyres' aligning moments in the yaw equation. */
+  aligning: boolean;
+}
+
+export const ALL_TERMS: FreeCarTerms = Object.freeze({ camberOnRoll: true, rollSteer: true, aligning: true });
 
 export interface FreeCarOptions {
   /** The Magic Formula tyre; the chassis's own (statics.ts, chassisTyre) by default. */
@@ -79,6 +98,8 @@ export interface FreeCarOptions {
   /** The rear road wheels' steer as a share of the front's (active rear steer: negative turns them the other way). */
   rearSteerShare?: number;
   wheelInertia?: number;
+  /** Terms turned off for the understeer breakdown (FreeCarTerms); all on by default. */
+  terms?: Partial<FreeCarTerms>;
 }
 
 /** Below this speed the slips of the linear tyres are taken at it, m/s (the linear limit runs at speed only). */
@@ -92,6 +113,7 @@ export class FreeCar implements ChassisPort {
   readonly linear: LinearTyres | null;
   readonly compliance: Compliance | null;
   readonly rearSteerShare: number;
+  readonly terms: FreeCarTerms;
   /** Position of the centre of mass on the plane, m, heading, rad, and the speeds in the car's frame: u along, v across
    *  (m/s), r the yaw rate (rad/s). */
   x = 0;
@@ -121,6 +143,9 @@ export class FreeCar implements ChassisPort {
   private readonly driveShare: readonly [number, number];
   private readonly drivenWheels: number;
   private readonly diffOnAxle: readonly [boolean, boolean];
+  /** Each wheel's toe and camber to the road at rest, rad: what a term turned off holds. */
+  private readonly restToe = new Float64Array(WHEELS);
+  private readonly restCamber = new Float64Array(WHEELS);
 
   constructor(chassis: Chassis, options: FreeCarOptions = {}) {
     this.chassis = chassis;
@@ -131,6 +156,7 @@ export class FreeCar implements ChassisPort {
     this.linear = options.linear ?? null;
     this.compliance = this.linear ? null : options.compliance === undefined ? COMPLIANCE_ILLUSTRATIVE : options.compliance;
     this.rearSteerShare = options.rearSteerShare ?? 0;
+    this.terms = { ...ALL_TERMS, ...options.terms };
     this.wheelInertia = new Float64Array(WHEELS).fill(options.wheelInertia ?? WHEEL_SPIN_INERTIA);
     const spec = chassis.spec;
     const driven = [spec.front.axle.driven, spec.rear.axle.driven] as const;
@@ -145,6 +171,8 @@ export class FreeCar implements ChassisPort {
       this.staticN[i] = c.staticN;
     }
     this.place(0, 0, 0, 0, 0);
+    this.restToe.set(this.sim.out.toe);
+    this.restCamber.set(this.sim.out.camberRoad);
   }
 
   /**
@@ -201,7 +229,7 @@ export class FreeCar implements ChassisPort {
     const k = c.axle;
     const driver = k === 0 ? this.steer : this.steer * this.rearSteerShare;
     // The linear limit holds the design toe: no bump or roll steer.
-    const toe = this.linear ? 0 : o.toe[i]!;
+    const toe = this.linear ? 0 : this.terms.rollSteer ? o.toe[i]! : this.restToe[i]!;
     let comp = 0;
     const cm = this.compliance;
     if (cm) {
@@ -228,7 +256,7 @@ export class FreeCar implements ChassisPort {
       bus.vx[i] = vx * cs + vy * sn;
       bus.vy[i] = -vx * sn + vy * cs;
       bus.fz[i] = o.fz[i]!;
-      bus.camber[i] = this.linear ? 0 : o.camberRoad[i]!;
+      bus.camber[i] = this.linear ? 0 : this.terms.camberOnRoll ? o.camberRoad[i]! : this.restCamber[i]!;
       bus.rEff[i] = this.rEff[i]!;
       bus.surfaceMu[i] = this.sim.surfaceMu[i]!;
     }
@@ -308,7 +336,7 @@ export class FreeCar implements ChassisPort {
       if (this.diffOnAxle[k.axle]) o.axlePropNm[k.axle]! += bus.driveNm[i]! / ch.spec.longitudinal.finalDrive;
       sumX += FX;
       sumY += FY;
-      moment += k.x * FY - k.y * FX + (this.linear ? 0 : bus.mz[i]!);
+      moment += k.x * FY - k.y * FX + (this.linear || !this.terms.aligning ? 0 : bus.mz[i]!);
     }
     const drag = -dir * aeroDragN(rl, u);
     o.dragN = drag;
