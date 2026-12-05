@@ -317,7 +317,10 @@ export class DifferentialSection implements Section {
     choice('gbd-left', (v) => this.rig.setGround(0, v as WheelGround));
     choice('gbd-right', (v) => this.rig.setGround(1, v as WheelGround));
     choice('gbd-turn', (v) => this.rig.setTurn(v === 'turn' ? DEMO_TURN_M : null));
-    choice('gbd-joints', (v) => (this.benchMode = v as BenchMode));
+    choice('gbd-joints', (v) => {
+      this.benchMode = v as BenchMode;
+      this.refitBench();
+    });
     this.el<HTMLInputElement>('gbd-grade').addEventListener('input', (event) => {
       this.leaveDemoForHands();
       this.rig.setGrade(Number((event.target as HTMLInputElement).value) / 100);
@@ -469,8 +472,19 @@ export class DifferentialSection implements Section {
       this.benchMode = scene.mode;
       this.beta = scene.beta;
       this.setScene('bench');
+      this.refitBench();
     }
     this.syncControls();
+  }
+
+  /**
+   * A second joint makes the bench half as long again: it is laid out now and framed anew, or its dial would run off
+   * the stage. The camera keeps its angle.
+   */
+  private refitBench(): void {
+    if (!this.bench || this.away) return;
+    this.bench.update({ theta: this.theta, beta: this.beta, mode: this.benchMode });
+    this.ctx.stage.fit(false, true);
   }
 
   // ---- Frame ----
