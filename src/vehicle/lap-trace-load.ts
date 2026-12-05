@@ -55,6 +55,11 @@ const CONTROL_W = 14;
 const CONTROL_ZETA = 0.9;
 /** Fastest change of the setpoint between updates, rpm/s: a shift is a jump, not a rate. */
 const MAX_RATE_RPM_S = 6000;
+/**
+ * The setpoint moves on at the commanded rate for at most this long after a command, s: about two of the page's updates.
+ * A page whose frames stall (a background tab, software rendering) then holds the revs rather than running past them.
+ */
+const MAX_EXTRAPOLATION_S = 0.1;
 /** The setpoint stays this far under the rev limit, so a lap that shifts at the limit does not bounce off it. */
 const LIMIT_MARGIN_RPM = 100;
 
@@ -72,6 +77,8 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
   /** rad/s and rad/s². */
   private setpoint = 0;
   private rate = 0;
+  /** Seconds since the last command. */
+  private since = 0;
   private throttle = 0;
   private torque = 0;
   private readonly regulator = new HoldRegulator(CONTROL_W, CONTROL_ZETA);
@@ -109,6 +116,7 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     this.setpoint = clamp(cmd.rpm, s.idleRpm, s.limitRpm - LIMIT_MARGIN_RPM) * RAD;
     this.rate = clamp(Number.isFinite(cmd.rate) ? cmd.rate : 0, -MAX_RATE_RPM_S, MAX_RATE_RPM_S) * RAD;
     this.throttle = clamp(cmd.throttle, 0, 1);
+    this.since = 0;
   }
 
   step(input: CrankInput, dt: number): LoadTorque {
@@ -118,8 +126,10 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
       this.torque = 0;
       return { torqueNm: 0, dTorque: 0 };
     }
-    this.setpoint = clamp(this.setpoint + this.rate * dt, s.idleRpm * RAD, (s.limitRpm - LIMIT_MARGIN_RPM) * RAD);
-    this.torque = this.regulator.step(input.omega, this.setpoint, this.rate, input.engineNm, s.engineInertia, -s.clutchNm, s.clutchNm, 0, 0, dt);
+    this.since += dt;
+    const rate = this.since <= MAX_EXTRAPOLATION_S ? this.rate : 0;
+    this.setpoint = clamp(this.setpoint + rate * dt, s.idleRpm * RAD, (s.limitRpm - LIMIT_MARGIN_RPM) * RAD);
+    this.torque = this.regulator.step(input.omega, this.setpoint, rate, input.engineNm, s.engineInertia, -s.clutchNm, s.clutchNm, 0, 0, dt);
     return { torqueNm: this.torque, dTorque: 0 };
   }
 
