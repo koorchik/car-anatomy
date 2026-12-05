@@ -20,7 +20,7 @@ import { cornerCamberRoad, SolidRig, type SolidRigInput, type SolidRigOut } from
 import type { AxleSpec, SolidAxleLinkage, Vec3 } from '../../suspension/spec.ts';
 import { axleKey, axleOf, type AxleEnd, type AxleParams, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { editChassis } from '../../suspension-designer/edit.ts';
-import { choiceDesign, designCorner, independentTwin, solidSpec } from '../../suspension-designer/page-cars.ts';
+import { brakeInboardAt, choiceDesign, designCorner, independentTwin, solidSpec } from '../../suspension-designer/page-cars.ts';
 import type { PageChoice } from './pages.ts';
 import { SolidChart, type SolidChartSeries } from './solid-chart.ts';
 import { PAGE_COLORS } from './travel-scene.ts';
@@ -384,6 +384,7 @@ export class SolidScene {
         which: end === 'F' ? 'front' : 'rear',
         spec: b.spec,
         wheel: solidWheel(a),
+        brakeInboard: brakeInboardAt(design, end),
       });
       this.model.setView(this.host.viewMode());
       if (this.active) this.host.showModel(this.model, keep);

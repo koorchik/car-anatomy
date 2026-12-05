@@ -27,7 +27,7 @@ import {
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import { rollModel, understeerGradient } from '../../suspension/statics.ts';
 import { axleOf, isDriven, isSolid, type ChassisDesign } from '../../suspension-designer/design.ts';
-import { designCorner, solidSpec, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { brakeInboardAt, designCorner, solidSpec, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import type { RollAxle, RollSolidAxle } from '../../scene/suspension/roll-model.ts';
 import {
@@ -409,7 +409,7 @@ export class RollScene {
     const axle = (end: 'F' | 'R', which: 'front' | 'rear'): RollAxle | RollSolidAxle => {
       const a = axleOf(design, end);
       if (isSolid(a.layout)) {
-        return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a) }, tyre: solidTyre(a) };
+        return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
       }
       const c = corner(end);
       return { which, corner: c, antiRollBar: a.barMm > 0 && barSeat(c) };

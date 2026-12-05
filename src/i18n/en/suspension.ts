@@ -525,6 +525,9 @@ export const SUSPENSION_EN: Record<string, string> = {
     'Turns on a bearing at the end of the axle. The brake rotor and the wheel bolt to its flange.',
   'Закріплений на кінці моста й охоплює диск. Тиск гальмівної рідини притискає колодки до диска.':
     'Mounted on the end of the axle and straddling the rotor. Brake fluid pressure presses the pads against the rotor.',
+  'Гальмо біля диференціала': 'Inboard brake',
+  'Диск сидить на виході диференціала, а супорт на його корпусі, тобто на кузові, а не в колесі. Їхня вага не ходить із колесами, тож непідресорена маса ще менша. Гальмівний момент іде до колеса через піввісь, а реакцію бере кузов, а не труба.':
+    'The rotor sits on the differential’s output and the caliper on its case, that is, on the body rather than in the wheel. Their weight does not move with the wheels, so the unsprung mass is smaller still. The braking torque reaches the wheel through the halfshaft, and the body takes the reaction, not the tube.',
   'Диференціал на кузові': 'Body-mounted differential',
   'Головна передача й диференціал закріплені на кузові, а не на мосту, тож їхня вага не ходить із колесами. Момент до коліс передають піввісі з шарнірами на обох кінцях.':
     'The final drive and the differential are mounted on the body, not on the axle, so their weight does not move with the wheels. Halfshafts with joints at both ends carry the torque to the wheels.',

@@ -169,6 +169,10 @@ export function solidSpec(design: ChassisDesign, end: AxleEnd): AxleSpec<SolidAx
   return axle as AxleSpec<SolidAxleLinkage>;
 }
 
+/** Whether the brakes of a design's axle at `end` sit by the differential, as the catalogue's spec has it (only a
+ *  driven axle's can). */
+export const brakeInboardAt = (design: ChassisDesign, end: AxleEnd): boolean => catalogueChassis(design).longitudinal.brakeInboard[end === 'F' ? 0 : 1];
+
 /** The design a page or one of its cars stands for: the car's, or the page's own typical car. */
 export const choiceDesign = (page: SuspensionPage, car: PageCar | null): ChassisDesign | null => car?.design ?? page.base.design?.() ?? null;
 

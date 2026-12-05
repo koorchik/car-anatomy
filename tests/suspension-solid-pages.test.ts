@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { axleOf, withAxle } from '../src/suspension-designer/design.ts';
-import { choiceDesign, designCorner, independentTwin, solidSpec } from '../src/suspension-designer/page-cars.ts';
+import { brakeInboardAt, choiceDesign, designCorner, independentTwin, solidSpec } from '../src/suspension-designer/page-cars.ts';
 import { rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { Axle } from '../src/suspension/kinematics.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
@@ -139,6 +139,30 @@ describe('the solid-axle pages', () => {
       expect(Math.abs(own.z - rig.left.rcHeight), page.id).toBeLessThan(0.01);
       model.dispose();
     }
+  });
+
+  it('draws the Alfa 75’s brakes by the differential, not in the wheels', () => {
+    const page = SOLID.find((p) => p.id === 'de-dion')!;
+    const keysOf = (car: (typeof page.cars)[number] | null): Set<string> => {
+      const design = choiceDesign(page, car)!;
+      const model = new SolidRigModel({ which: 'rear', spec: solidSpec(design, 'R'), wheel: solidWheel(axleOf(design, 'R')), brakeInboard: brakeInboardAt(design, 'R') });
+      const keys = new Set<string>();
+      model.group.traverse((o) => {
+        if (typeof o.userData.part === 'string') keys.add(o.userData.part);
+      });
+      for (const k of keys) expect(model.parts[k], k).toBeDefined();
+      model.dispose();
+      return keys;
+    };
+    const alfa = page.cars.find((c) => c.link.car === 'alfa-romeo-75')!;
+    expect(brakeInboardAt(alfa.design, 'R')).toBe(true);
+    const inboard = keysOf(alfa);
+    expect(inboard.has('susp.inboard-brake')).toBe(true);
+    expect(inboard.has('susp.brake-disc')).toBe(false);
+    expect(inboard.has('susp.caliper')).toBe(false);
+    const outboard = keysOf(null);
+    expect(outboard.has('susp.brake-disc')).toBe(true);
+    expect(outboard.has('susp.inboard-brake')).toBe(false);
   });
 
   it('draws each page’s axle from behind for the table of all suspensions', () => {
