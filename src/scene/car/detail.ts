@@ -5,8 +5,9 @@
 // Focus-only parts. The synchros, forks, rails, dog rings and bearings in the gearbox's glass case, the inner parts of a
 // damper (piston, oil, bump stop) and the engine's valve springs are drawn only while a system with parts in their
 // model is in focus: the gearbox, its final drive or its halfshafts for the gearbox, the axle's suspension, steering,
-// wheels, brakes or halfshafts for an axle, the engine or its oil for the engine. A part left out moves to a layer the camera does not draw, which also keeps it out of the
-// shadow pass and of picking, and the models' own views, which toggle `visible`, cannot bring it back by mistake.
+// wheels, brakes or halfshafts for an axle, the engine or its oil for the engine. A part left out moves to a layer the
+// camera does not draw, which also keeps it out of the shadow pass and of picking, and the models' own views, which
+// toggle `visible`, cannot bring it back by mistake.
 //
 // Shadows. Only a big body casts one (bigBody): a part whose own box, scaled as drawn, has its middle side at least
 // BIG_BODY.middleMm and its thinnest at least BIG_BODY.thinMm. The rest of the casters drew a second time for a
@@ -96,12 +97,6 @@ export class CarDetail {
       const layer = full.has(model) ? 0 : LEFT_OUT_LAYER;
       for (const mesh of meshes) mesh.layers.set(layer);
     }
-  }
-
-  /** Whether a model is drawn at full detail now. */
-  full(model: object): boolean {
-    const meshes = this.focusOnly.get(model);
-    return !meshes || meshes[0]!.layers.isEnabled(0);
   }
 
   /** Takes the shadow off every caster that is not a big body; call after every change of view. */
