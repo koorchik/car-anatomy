@@ -20,6 +20,9 @@ const BUILDS = [
   ...factoryPresets().map((p) => [p.id, p.build] as const),
   ...oddPresets().map((p) => [p.id, p.build] as const),
   ['911 with the W16', resolveBuild({ donor: 'porsche-911-carrera-t-992', engine: { catalogue: 'w16' } })] as const,
+  // The shortest engines move the Civic's differential so far right that the mirror of its left stub lies in the case.
+  ['Civic with a single', resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'i1' } })] as const,
+  ['Civic with a flat twin', resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'b2' } })] as const,
   ['Civic with an ideal eight-speed', resolveBuild({ donor: 'civic-type-r-fk8', gearbox: { ideal: { gears: 8, spread: 6 } } })] as const,
   ['Civic with a shorter final drive', resolveBuild({ donor: 'civic-type-r-fk8', finalDrive: 4.6 })] as const,
   // The longest engine with the longer six-speed: the gearbox's flange comes back past where the E30's bearing stood.

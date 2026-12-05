@@ -16,7 +16,7 @@ import { designBuild, geometryKey as gearboxGeometryKey } from '../gearbox-desig
 import { carInputs, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
 import { carChassis } from '../suspension/car-chassis.ts';
 import type { CarRecord } from '../vehicle/car.ts';
-import { transaxleDiffOutput } from '../vehicle/gearbox-place.ts';
+import { transaxleSwapJoint } from '../vehicle/gearbox-place.ts';
 import type { CarPerformance } from './evaluate.ts';
 
 /** Why a build has no 3D, or null when it has one. */
@@ -54,7 +54,7 @@ export function assemblyInputs(p: CarPerformance): CarInputs | null {
   // without a final drive (the E30's): its rear axle stays put and the propshaft reaches the moved gearbox.
   const asMade = p.engine.catalogueId === donor.engine && !p.build.lubrication && ownBox(p);
   const car = lowered(p);
-  const joint = asMade || !gearbox.spec.finalDrive ? own[axle]! : transaxleDiffOutput(car, p.engine.engine, gearbox.spec);
+  const joint = asMade || !gearbox.spec.finalDrive ? own[axle]! : transaxleSwapJoint(car, p.engine.engine, gearbox.spec);
   return {
     car,
     engine: p.engine.engine,

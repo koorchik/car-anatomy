@@ -60,6 +60,21 @@ export function transaxleDiffOutput(car: CarRecord, engine: Engine, spec: Gearbo
 }
 
 /**
+ * The left inner joint for a transaxle another engine put in a car (the car builder's swaps): transaxleDiffOutput's,
+ * but at least as far out as the right stub's end. The right joint mirrors the left one, and an engine much shorter
+ * than the car's own (a single in the Civic) moves the differential so far toward the right that the mirror of its
+ * left stub would lie inside its case; the right stub then sets the track of the joints, and the left halfshaft reaches
+ * in to its stub as the Civic's intermediate shaft does on the right.
+ */
+export function transaxleSwapJoint(car: CarRecord, engine: Engine, spec: GearboxSpec): Vec3 {
+  const frame = transaxleFrame(spec);
+  const toCar = gearboxToCar(car, engine, frame.bellhousing);
+  const [a, b] = frame.stubs.map(toCar) as [Vec3, Vec3];
+  const [left, right] = a[1] >= b[1] ? [a, b] : [b, a];
+  return [left[0], Math.max(left[1], -right[1]), left[2]];
+}
+
+/**
  * The stub ends a transaxle's 3D draws in a car: the left inner joint (DriveCar.diffOutputs) and its mirror in y, in
  * the gearbox frame and in the order of transaxleFrame().stubs, for TransaxleModel's `stubs`.
  */
