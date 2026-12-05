@@ -759,9 +759,6 @@ export class SuspensionSection implements Section {
     const attribute = (el: Element | null, name: string, value: string): (() => void) | null =>
       el && this.borrow(() => el.getAttribute(name), (v) => (v === null ? el.removeAttribute(name) : el.setAttribute(name, v)), value);
     const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
-    // The right panel in the shared frame: 'About the suspension' and 'Setup' (panels.ts). The tab's title is the
-    // TitleBlock's (ctx.title).
-    this.ctx.panels.frame({ kind: 'catalogue', settings: true });
     this.borrowed = [
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про підвіску')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель підвіски. Перетягуй, щоб обертати, коліщатком наближай.')),
@@ -790,6 +787,9 @@ export class SuspensionSection implements Section {
     this.onStage = 'corner';
     this.model.setView(view.mode);
     keys.use(SUSPENSION_KEY_CONTEXTS);
+    // The right panel in the shared frame: 'About the suspension' and 'Setup' (panels.ts). After the borrows, so the
+    // panel's name they give back on leaving is the previous page's, not the frame's.
+    this.ctx.panels.frame({ kind: 'catalogue', settings: true });
     this.setScene(scene, fix);
   }
 
