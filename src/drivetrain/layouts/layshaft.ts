@@ -66,6 +66,12 @@ export interface LayshaftDesc {
   /** Sleeve and hub width, mm. */
   sleeveWidth: number;
   meshEfficiency: number;
+  /**
+   * Which of a sleeve's speeds the lever finds forward on the gate (gate.ts). Absent: the back one, as a lever that
+   * reaches the rails through its pivot gives. A six-speed with fifth direct needs its fifth forward from the front of
+   * the first sleeve, so its rails are relayed: 'front'.
+   */
+  gateForward?: 'back' | 'front';
 }
 
 /** Spacing along the shafts, mm (layout estimates for the 3D, not data). */

@@ -22,11 +22,13 @@ describe('the gearbox section', () => {
     expect(entry.openPages).toContain('manual-transaxle');
     expect(pageShown('gearboxes', 'manual-transaxle')).toBe(true);
     expect(parseRoute('#/gearboxes/manual-transaxle/porsche-911-carrera-t-992')).toMatchObject({ section: 'gearboxes', page: 'catalogue', path: ['manual-transaxle', 'porsche-911-carrera-t-992'] });
+    // The differential page (stage K6b) has no gearbox of its own: the car's rear axle and propshaft.
+    expect(pageShown('gearboxes', 'differential')).toBe(true);
     // Data without its page yet is not a page a link may go to.
-    expect(pageShown('gearboxes', 'differential')).toBe(false);
+    expect(pageShown('gearboxes', 'awd')).toBe(false);
     expect(pageShown('suspensions', 'no-such-layout')).toBe(false);
     expect(pageShown('engines', 'i4')).toBe(true);
-    for (const page of entry.openPages ?? []) {
+    for (const page of (entry.openPages ?? []).filter((id) => id !== 'differential')) {
       const data = GEARBOX_PAGES.find((p) => p.id === page);
       expect(data?.article, page).toBeDefined();
       // Links name the gearbox without its data: the name they use is the record's.
