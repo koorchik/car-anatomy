@@ -93,6 +93,27 @@ const barControlHtml = (end: 'F' | 'R'): string => `<div class="susp-ctl">
       </div>
     </div>`;
 
+/** The two axles of a design as the whole-car models draw them (the roll and the pitch scenes): a solid axle (stage
+ *  P6b) whole, an independent one as its two corners. */
+export function sceneAxles(design: ChassisDesign): [RollAxle | RollSolidAxle, RollAxle | RollSolidAxle] {
+  const axle = (end: 'F' | 'R', which: 'front' | 'rear'): RollAxle | RollSolidAxle => {
+    const a = axleOf(design, end);
+    if (isSolid(a.layout)) {
+      return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
+    }
+    const c = designCorner(design, end);
+    const corner = resolveCorner(c, factorySetup(c));
+    return { which, corner, antiRollBar: a.barMm > 0 && barSeat(corner) };
+  };
+  return [axle('F', 'front'), axle('R', 'rear')];
+}
+
+/** A real car's glass shell from P7-geom for the whole-car view, where the car has one. */
+export function sceneShell(carId: string | null): CarChassis | null {
+  if (!carId || !Object.hasOwn(CHASSIS_CARS, carId) || !Object.hasOwn(CARS, carId)) return null;
+  return carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {});
+}
+
 /** The scene's tools under the stage: the lateral acceleration, the view, the construction. */
 export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp-only-roll">
       <span class="tool-label">${t('Бокове прискорення')}: <output id="susp-ay-value" for="susp-ay"></output></span>
@@ -401,28 +422,11 @@ export class RollScene {
   }
 
   private newModel(design: ChassisDesign, carId: string | null, chassis: Chassis): RollModel {
-    const corner = (end: 'F' | 'R') => {
-      const c = designCorner(design, end);
-      return resolveCorner(c, factorySetup(c));
-    };
-    // A solid axle (stage P6b) is drawn whole; an independent one as its two corners.
-    const axle = (end: 'F' | 'R', which: 'front' | 'rear'): RollAxle | RollSolidAxle => {
-      const a = axleOf(design, end);
-      if (isSolid(a.layout)) {
-        return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
-      }
-      const c = corner(end);
-      return { which, corner: c, antiRollBar: a.barMm > 0 && barSeat(c) };
-    };
-    let shell: CarChassis | null = null;
-    if (this.view === 'car' && carId && Object.hasOwn(CHASSIS_CARS, carId) && Object.hasOwn(CARS, carId)) {
-      shell = carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {});
-    }
     return new RollModel({
       view: this.view,
       chassis,
-      axles: [axle('F', 'front'), axle('R', 'rear')],
-      shell,
+      axles: sceneAxles(design),
+      shell: this.view === 'car' ? sceneShell(carId) : null,
     });
   }
 

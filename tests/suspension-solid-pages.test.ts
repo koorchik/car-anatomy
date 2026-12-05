@@ -36,9 +36,9 @@ describe('the solid-axle pages', () => {
     expect(ids.indexOf('de-dion')).toBe(ids.indexOf('pushrod') - 1);
   });
 
-  it('open on the rig and offer the roll scene beside it; the corner pages do not offer the rig', () => {
+  it('open on the rig and offer the whole car’s scenes beside it; the corner pages do not offer the rig', () => {
     expect(defaultSceneOf(true)).toBe('axle');
-    expect(scenesOf(true)).toEqual(['axle', 'roll']);
+    expect(scenesOf(true)).toEqual(['axle', 'roll', 'pitch']);
     expect(scenesOf(false)).not.toContain('axle');
     expect(sceneOn('bump', true)).toBe('axle');
     expect(sceneOn('roll', true)).toBe('roll');

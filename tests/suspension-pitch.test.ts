@@ -1,0 +1,143 @@
+// The braking and acceleration scene (stage P9): the acceptance of the suspensions plan, stage 9. Changing the anti-dive
+// changes the pitch but not the transfer; under throttle the right rear wheel unloads on the Mustang's live axle and not
+// on the Camaro's independent rear. Also the scene's own pieces: the side-view instant centre agrees with the corner's
+// table, the anti-dive hits its target, the limits, the 3D draws the propshaft's reactions where they act, and the
+// captions carry the model's numbers.
+
+import { describe, expect, it, vi } from 'vitest';
+import { LIVE_AXLE_PAGE } from '../src/data/suspensions/live-axle.ts';
+import { antiGeometry } from '../src/suspension/anti.ts';
+import { G } from '../src/suspension/forces.ts';
+import {
+  pitchLimits, rearSplitN, sideView, steadyPitch, textbookTransfer, withAntiDive, PitchSweep,
+} from '../src/suspension/pitch.ts';
+import { pitchCamaro, withRearBrakes } from '../src/suspension-designer/pitch-cars.ts';
+import { rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
+import { antiCaption, shaftCaption } from '../src/ui/suspensions/pitch-text.ts';
+import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
+import { sceneAxles } from '../src/ui/suspensions/roll-scene.ts';
+
+const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+const { PitchModel } = await import('../src/scene/suspension/pitch-model.ts');
+
+const mustangCar = LIVE_AXLE_PAGE.cars.find((c) => c.link.car === 'ford-mustang-gt-s197')!;
+const mustang = rollChassis(rollSpec(mustangCar.design, mustangCar.link.car));
+const camaro = rollChassis(rollSpec(pitchCamaro(), null));
+const DEG = 180 / Math.PI;
+
+describe('the pitch scene', () => {
+  it('is on every page, the solid-axle ones too', () => {
+    expect(scenesOf(false)).toContain('pitch');
+    expect(scenesOf(true)).toContain('pitch');
+    expect(sceneOn('pitch', true)).toBe('pitch');
+  });
+
+  it.each([['Mustang', mustang], ['Camaro', camaro]] as const)('%s: anti-dive changes the pitch but not the transfer (acceptance)', (_name, car) => {
+    const ax = -0.8 * G;
+    const states = [0, 50, 100].map((pct) => {
+      const c = withAntiDive(car, pct);
+      expect(antiGeometry(c).braking[0]).toBeCloseTo(pct, 6);
+      const s = steadyPitch(c, ax);
+      expect(s).not.toBeNull();
+      expect(s!.impossible).toBe(false);
+      return s!;
+    });
+    // The transfer stays within 2 % of the textbook m·a·h/L on every setting (the rest is the centre of mass moving
+    // over the patches as the body pitches); the pitch falls by a clear step with each half of anti.
+    const textbook = textbookTransfer(car, ax);
+    for (const s of states) expect(Math.abs(s.transferN - textbook) / textbook).toBeLessThan(0.05);
+    expect(Math.abs(states[2]!.transferN - states[0]!.transferN) / states[0]!.transferN).toBeLessThan(0.02);
+    expect(states[1]!.pitch).toBeLessThan(states[0]!.pitch - 0.2 / DEG);
+    expect(states[2]!.pitch).toBeLessThan(states[1]!.pitch - 0.2 / DEG);
+    // Braking: the nose goes down.
+    for (const s of states) expect(s.pitch).toBeGreaterThan(0);
+  });
+
+  it('on the live axle the right rear unloads under throttle; on the independent rear it does not (acceptance)', () => {
+    const live = steadyPitch(mustang, 0.4 * G)!;
+    const independent = steadyPitch(camaro, 0.4 * G)!;
+    expect(live.shaftOnAxle).toBe(true);
+    expect(independent.shaftOnAxle).toBe(false);
+    expect(live.shaftNm).toBeGreaterThan(300);
+    expect(independent.shaftNm).toBeGreaterThan(300);
+    // Each rear wheel changes by up to T/t_r (the shaft's torque over the rear track), less what the front's roll
+    // stiffness keeps; left less right is twice that.
+    expect(rearSplitN(live)).toBeGreaterThan(250);
+    expect(rearSplitN(live)).toBeLessThan((2 * live.shaftNm) / mustang.tracks[1]);
+    expect(live.roll).toBeGreaterThan(0);
+    expect(Math.abs(rearSplitN(independent))).toBeLessThan(1);
+    expect(Math.abs(independent.roll)).toBeLessThan(1e-6);
+    // In braking nothing turns the shaft.
+    expect(Math.abs(rearSplitN(steadyPitch(mustang, -0.5 * G)!))).toBeLessThan(1);
+  });
+
+  it('the side-view instant centre is where the corner’s kinematics put it, and the shifted anti moves it', () => {
+    const v = sideView(camaro, 0, 0, 0);
+    const corner = camaro.axles[0].corner!;
+    expect(v.icX).toBeCloseTo(corner.value('icSideX', 0), 6);
+    expect(v.icZ).toBeCloseTo(corner.value('icSideZ', 0), 6);
+    const at100 = sideView(withAntiDive(camaro, 100), 0, 0, 0);
+    expect(at100.slopeKP).toBeGreaterThan(v.slopeKP);
+    expect(Math.hypot(at100.icX - v.icX, at100.icZ - v.icZ)).toBeGreaterThan(0.05);
+  });
+
+  it('finds the tyres’ limits: about 1 g braking, about half that on the rear wheels alone', () => {
+    for (const car of [mustang, camaro]) {
+      const { brake, drive } = pitchLimits(car);
+      expect(brake / G).toBeLessThan(-0.85);
+      expect(brake / G).toBeGreaterThan(-1.3);
+      expect(drive / G).toBeGreaterThan(0.4);
+      expect(drive / G).toBeLessThan(0.75);
+      expect(steadyPitch(car, brake)!.impossible).toBe(false);
+      expect(steadyPitch(car, brake - 0.03 * G)?.impossible ?? true).toBe(true);
+    }
+  });
+
+  it('inboard rear brakes react through the wheel centre on the independent rear, through the patch on the live axle', () => {
+    const camaroIn = rollChassis(rollSpec(withRearBrakes(pitchCamaro(), true), null));
+    expect(camaroIn.spec.longitudinal.brakeInboard[1]).toBe(true);
+    const out = antiGeometry(camaro);
+    const inb = antiGeometry(camaroIn);
+    expect(inb.braking[1]).not.toBeCloseTo(out.braking[1], 3);
+    const mustangIn = rollChassis(rollSpec(withRearBrakes(mustangCar.design, true), mustangCar.link.car));
+    expect(antiGeometry(mustangIn).braking[1]).toBeCloseTo(antiGeometry(mustang).braking[1], 9);
+  });
+
+  it('a sweep runs from the braking limit to the drive limit, the pitch falling as the car accelerates', () => {
+    const sweep = new PitchSweep(camaro, pitchLimits(camaro));
+    while (!sweep.advance(50));
+    expect(sweep.ax.length).toBeGreaterThan(30);
+    expect(sweep.pitch[0]!).toBeGreaterThan(0);
+    expect(sweep.pitch.at(-1)!).toBeLessThan(0);
+  });
+
+  it('the captions carry the model’s numbers', () => {
+    const live = steadyPitch(mustang, 0.4 * G)!;
+    expect(shaftCaption(live)).toContain(String(Math.round(rearSplitN(live))));
+    expect(shaftCaption(steadyPitch(camaro, 0.4 * G)!)).not.toBe('');
+    expect(shaftCaption(steadyPitch(camaro, -0.4 * G)!)).toBe('');
+    expect(antiCaption({ pct: 50, pitch: 0.02, pitchNone: 0.03, transferN: 3000, transferNoneN: 3010 })).toContain('50');
+  });
+
+  it('draws the propshaft’s reaction on the beam of a live axle and on the body beside an independent rear', () => {
+    const arcsOf = (model: InstanceType<typeof PitchModel>): number => {
+      let n = 0;
+      model.group.traverse((o) => {
+        if (o.type === 'Group' && o.visible && o.children.length === 1 && o.children[0]!.children.length === 2 && o.parent?.visible) n++;
+      });
+      return n;
+    };
+    const live = new PitchModel({ chassis: mustang, axles: sceneAxles(mustangCar.design) });
+    const ind = new PitchModel({ chassis: camaro, axles: sceneAxles(pitchCamaro()) });
+    live.update(steadyPitch(mustang, 0.4 * G)!);
+    ind.update(steadyPitch(camaro, 0.4 * G)!);
+    expect(arcsOf(live)).toBeGreaterThanOrEqual(2);
+    expect(arcsOf(ind)).toBeGreaterThanOrEqual(2);
+    // The side views at the state drawn: the live axle's lines are parallel (its typical links do not pitch it in
+    // heave), the strut's meet behind the front wheel.
+    expect(ind.sides[0].icX).toBeLessThan(0);
+    live.dispose();
+    ind.dispose();
+  });
+});

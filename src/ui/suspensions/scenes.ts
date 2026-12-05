@@ -4,18 +4,19 @@
 // tyre scene (stage P11) puts one tyre on its own on a glass road; the lap scene (stage P10) takes a car of the oil
 // page round the test circuit. The springs and the active suspension (stage P14) stand the corner on a loaded rig and
 // drive it with a controlled damper (springs-scene.ts, active-scene.ts). The axle scene (stage P6b) is a solid axle's
-// rig, on the solid-axle pages only, where it opens by default and stands beside the roll scene alone. More scenes come
+// rig, on the solid-axle pages only, where it opens by default and stands beside the roll scene alone. The pitch scene
+// (stage P9) brakes and accelerates the page's whole car, on every page. More scenes come
 // with their stages and join this list; ↑ and ↓ go through a page's own.
 
 import { t } from '../../i18n/t.ts';
 
-export type SceneId = 'bump' | 'road' | 'shaker' | 'travel' | 'roll' | 'tyre' | 'lap' | 'springs' | 'active' | 'axle';
-export const SCENES: readonly SceneId[] = ['bump', 'road', 'shaker', 'travel', 'roll', 'tyre', 'lap', 'springs', 'active', 'axle'];
+export type SceneId = 'bump' | 'road' | 'shaker' | 'travel' | 'roll' | 'pitch' | 'tyre' | 'lap' | 'springs' | 'active' | 'axle';
+export const SCENES: readonly SceneId[] = ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'tyre', 'lap', 'springs', 'active', 'axle'];
 export const DEFAULT_SCENE: SceneId = 'bump';
 
-/** The scenes of a page: a solid-axle page has no corner to drive, so it has the axle's rig and the roll scene. */
+/** The scenes of a page: a solid-axle page has no corner to drive, so it has the axle's rig and the whole car's scenes. */
 const CORNER_SCENES: readonly SceneId[] = SCENES.filter((s) => s !== 'axle');
-const SOLID_SCENES: readonly SceneId[] = ['axle', 'roll'];
+const SOLID_SCENES: readonly SceneId[] = ['axle', 'roll', 'pitch'];
 export const scenesOf = (solid: boolean): readonly SceneId[] => (solid ? SOLID_SCENES : CORNER_SCENES);
 /** The scene a page opens with. */
 export const defaultSceneOf = (solid: boolean): SceneId => (solid ? 'axle' : DEFAULT_SCENE);
@@ -29,6 +30,7 @@ export const sceneLabel = (id: SceneId): string =>
     shaker: t('Стенд'),
     travel: t('Хід колеса'),
     roll: t('Крен'),
+    pitch: t('Гальмування й розгін'),
     tyre: t('Шина'),
     lap: t('Коло'),
     springs: t('Пружини'),
