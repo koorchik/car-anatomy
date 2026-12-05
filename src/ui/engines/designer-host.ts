@@ -45,7 +45,8 @@ export class DesignerHost {
         s.drive.stop();
         // A repaired engine must not start at the throttle that just killed it.
         s.dash.pedal.letGo();
-        s.cards.wreck.set({ text: this.page.wreckMessage, tone: 'bad' });
+        // A title, so the phone's collapsed strip names the breakdown instead of repeating its whole sentence.
+        s.cards.wreck.set({ title: t('Двигун зламався'), text: this.page.wreckMessage, tone: 'bad' });
         s.cards.wreck.show(true);
         s.cards.strain.show(false);
       },

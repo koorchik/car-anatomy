@@ -48,6 +48,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   '{title}. Анатомія авто': '{title}. Car Anatomy',
   // The designer in the page (src/ui/engines/designer-host.ts)
   'Зношується: {part}': 'Wearing out: {part}',
+  'Двигун зламався': 'The engine broke',
   // The dash (src/ui/engines/dash.ts)
   'Увімкнути звук': 'Unmute',
   // The start button (src/ui/widgets/ignition.ts)
