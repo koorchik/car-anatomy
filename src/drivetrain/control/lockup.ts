@@ -37,4 +37,21 @@ export class LockupControl {
     this.command = Math.min(1, Math.max(0, this.integral + KP * error));
     return this.command;
   }
+
+  /** Numbers in a snapshot (the automatic's control carries them between threads). */
+  snapshotSize(): number {
+    return 3;
+  }
+
+  snapshot(out: Float64Array, o: number): void {
+    out[o] = this.command;
+    out[o + 1] = this.integral;
+    out[o + 2] = this.filled;
+  }
+
+  restore(from: Float64Array, o: number): void {
+    this.command = from[o]!;
+    this.integral = from[o + 1]!;
+    this.filled = from[o + 2]!;
+  }
 }

@@ -4,6 +4,8 @@
 
 import { catalogueTorqueMap } from '../designer/torque-map.ts';
 import { carDriveOf, type CarDrive, type CarDriveOptions } from '../drivetrain/car-model.ts';
+import { automaticDriveOf, type AutomaticDrive } from '../drivetrain/automatic-car.ts';
+import { automaticCarById } from './automatic-cars.ts';
 import { carById } from './cars.ts';
 import { driveCarById } from './drive-cars.ts';
 import { engineById } from './engines.ts';
@@ -32,4 +34,15 @@ export function buildPowerSplitDrive(carId: string): PowerSplitDrive {
   const engine = engineById(car.engine);
   if (!gearbox || !engine) throw new Error(`${carId}: gearbox ${hybrid.gearbox} or engine ${car.engine} not in the catalogue`);
   return powerSplitDriveOf({ car, hybrid, gearbox, map: catalogueTorqueMap(engine), engine });
+}
+
+/** A car with a planetary automatic of AUTOMATIC_CARS ready to drive (stage K12b). */
+export function buildAutomaticDrive(carId: string): AutomaticDrive {
+  const auto = automaticCarById(carId);
+  const car = carById(carId);
+  if (!auto || !car) throw new Error(`no automatic car ${carId}`);
+  const gearbox = gearboxById(auto.gearbox);
+  const engine = engineById(car.engine);
+  if (!gearbox || !engine) throw new Error(`${carId}: gearbox ${auto.gearbox} or engine ${car.engine} not in the catalogue`);
+  return automaticDriveOf({ car, auto, gearbox, map: catalogueTorqueMap(engine) });
 }
