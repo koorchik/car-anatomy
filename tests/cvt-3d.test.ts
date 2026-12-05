@@ -1,7 +1,8 @@
 // The CVT in 3D (stage K14): the chain's links lie on the open-belt path the variator gives, the path is as long as
 // the chain at every ratio, its links touch the two pulleys at their working radii, the movable sheaves travel
-// 2·Δr·tan λ on opposite sides (so both move the same way and the chain stays in line), the pulleys turn by their own angles, every part has a card, and the model keeps to
-// the gearbox budget (gearbox plan: 400 thousand triangles, 150 draws).
+// 2·Δr·tan λ on opposite sides (so both move the same way), the two grooves line up so the chain stays in line, the
+// pulleys turn by their own angles, taking the model apart survives the ratio's moves, every part has a card, and the
+// model keeps to the gearbox budget (gearbox plan: 400 thousand triangles, 150 draws).
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
@@ -80,6 +81,37 @@ describe('the CVT model', () => {
     // On opposite sides, the closing primary sheave and the opening secondary one move the same way along the shafts,
     // so the chain's two grooves stay nearly in one plane.
     expect(Math.sign(atHigh[0]! - atLow[0]!)).toBe(Math.sign(atHigh[1]! - atLow[1]!));
+  });
+
+  it('lines the two grooves up, so the chain runs straight within half a millimetre at every ratio', () => {
+    // With one movable sheave per pulley on opposite sides, both grooves' middles move the same way; the chain's
+    // misalignment is what is left of rp + rs not being the same at every ratio (largest at the ratio 1).
+    for (let k = 0; k <= 40; k++) {
+      const i = low * (high / low) ** (k / 40);
+      model.update({ ratio: i, primaryAngle: 0, secondaryAngle: 0, outputAngle: 0, chainTravel: 0, glow: 0 });
+      expect(Math.abs(model.grooveZ('primary') - model.grooveZ('secondary')), i.toFixed(3)).toBeLessThan(0.5);
+    }
+  });
+
+  it('takes the movable sheaves off their shafts and keeps them off while the ratio moves', () => {
+    const views = model as unknown as { primary: { movable: THREE.Group }; secondary: { movable: THREE.Group } };
+    const world = (o: THREE.Object3D) => {
+      model.group.updateMatrixWorld(true);
+      return o.getWorldPosition(new THREE.Vector3()).z;
+    };
+    const frame = { ratio: 1, primaryAngle: 0, secondaryAngle: 0, outputAngle: 0, chainTravel: 0, glow: 0 };
+    model.setExplode(0);
+    model.update(frame);
+    const together = [world(views.primary.movable), world(views.secondary.movable)];
+    model.setExplode(1);
+    model.update(frame);
+    model.update({ ...frame, ratio: 1.01 });
+    model.update(frame);
+    const apart = [world(views.primary.movable), world(views.secondary.movable)];
+    // The primary's movable sheave is on the engine side (+Z), the secondary's away from it.
+    expect((apart[0]! - together[0]!) / MM).toBeGreaterThan(30);
+    expect((together[1]! - apart[1]!) / MM).toBeGreaterThan(30);
+    model.setExplode(0);
   });
 
   it('has a card for every part it tags, and keeps to the budget', () => {

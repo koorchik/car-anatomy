@@ -5,7 +5,8 @@
 // The ratio sets everything that moves apart from the turning (variator.ts): the working radii, the movable sheaves'
 // travel Δx = 2Δr·tan λ, and the chain's path, two arcs and two straight runs of the same length at every ratio. The
 // movable sheaves sit on opposite sides (primary toward the engine, secondary away from it), as in real variators,
-// so the chain's plane moves only a little; the chain is drawn in the mean plane of the two grooves.
+// and the secondary's sheaves stand back so the two grooves line up: the chain's misalignment stays under half a
+// millimetre over the range; the chain is drawn in the mean plane of the two grooves.
 //
 // Frame (`mounted`): the primary on Z at x = y = 0, the axes in the spec's millimetres, spec millimetres behind the
 // case's front face map to −z·MM, so the engine side is +Z. Angles turn clockwise seen from the front, as everywhere.
@@ -16,7 +17,7 @@ import * as THREE from 'three';
 import type { CvtDesc } from '../../drivetrain/layouts/cvt.ts';
 import type { GearboxSpec, VariatorDef } from '../../drivetrain/spec.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
-import { variatorLength, variatorPose, type VariatorPose } from '../../drivetrain/variator.ts';
+import { ratioLimits, variatorLength, variatorPose, type VariatorPose } from '../../drivetrain/variator.ts';
 import { extrude, hullShape, MM, zCylinder } from '../geometry.ts';
 import { castAluminiumMaterial } from '../materials.ts';
 import { tag, type SceneModel } from '../model-types.ts';
@@ -68,61 +69,118 @@ export interface ChainPoint {
 /**
  * The chain's loop for a pose: from where it leaves the primary toward the secondary, along the straight run, round
  * the secondary, back along the other run and round the primary, travelling the way the pulleys turn (clockwise seen
- * from the front). `at(s)` gives the point at arc length s (mm, wrapped to the loop's length).
+ * from the front). `at(s, out)` writes the point at arc length s (mm, wrapped to the loop's length). The model keeps
+ * one loop and sets it each frame, so drawing the chain allocates nothing.
  */
-export function chainLoop(pose: VariatorPose, sx: number, sy: number): { length: number; at(s: number): ChainPoint } {
-  const c = Math.hypot(sx, sy);
-  const ux = sx / c;
-  const uy = sy / c;
-  // The run leaving the primary lies on the left of the line toward the secondary (clockwise travel).
-  const nx = -uy;
-  const ny = ux;
-  const g = pose.gamma;
-  const m1 = { x: nx * Math.cos(g) - ux * Math.sin(g), y: ny * Math.cos(g) - uy * Math.sin(g) };
-  const m2 = { x: -nx * Math.cos(g) - ux * Math.sin(g), y: -ny * Math.cos(g) - uy * Math.sin(g) };
-  const a1 = Math.atan2(m1.y, m1.x);
-  const a2 = Math.atan2(m2.y, m2.x);
-  const straight = c * Math.cos(g);
-  const wrapS = Math.PI + 2 * g;
-  const wrapP = Math.PI - 2 * g;
-  const seg = [straight, pose.rs * wrapS, straight, pose.rp * wrapP];
-  const length = seg[0]! + seg[1]! + seg[2]! + seg[3]!;
-  const p1 = { x: pose.rp * m1.x, y: pose.rp * m1.y };
-  const s1 = { x: sx + pose.rs * m1.x, y: sy + pose.rs * m1.y };
-  const s2 = { x: sx + pose.rs * m2.x, y: sy + pose.rs * m2.y };
-  const p2 = { x: pose.rp * m2.x, y: pose.rp * m2.y };
-  const runA = Math.atan2(s1.y - p1.y, s1.x - p1.x);
-  const runB = Math.atan2(p2.y - s2.y, p2.x - s2.x);
-  return {
-    length,
-    at(s: number): ChainPoint {
-      let d = s - Math.floor(s / length) * length;
-      if (d < seg[0]!) {
-        const f = d / seg[0]!;
-        return { x: p1.x + (s1.x - p1.x) * f, y: p1.y + (s1.y - p1.y) * f, heading: runA };
-      }
-      d -= seg[0]!;
-      if (d < seg[1]!) {
-        const phi = a1 - d / pose.rs;
-        return { x: sx + pose.rs * Math.cos(phi), y: sy + pose.rs * Math.sin(phi), heading: phi - Math.PI / 2 };
-      }
-      d -= seg[1]!;
-      if (d < seg[2]!) {
-        const f = d / seg[2]!;
-        return { x: s2.x + (p2.x - s2.x) * f, y: s2.y + (p2.y - s2.y) * f, heading: runB };
-      }
-      d -= seg[2]!;
-      const phi = a2 - d / pose.rp;
-      return { x: pose.rp * Math.cos(phi), y: pose.rp * Math.sin(phi), heading: phi - Math.PI / 2 };
-    },
-  };
+export class ChainLoop {
+  length = 0;
+  private sx = 0;
+  private sy = 0;
+  private rp = 0;
+  private rs = 0;
+  private a1 = 0;
+  private a2 = 0;
+  private runA = 0;
+  private runB = 0;
+  private readonly seg = [0, 0, 0, 0];
+  private readonly p1 = { x: 0, y: 0 };
+  private readonly s1 = { x: 0, y: 0 };
+  private readonly s2 = { x: 0, y: 0 };
+  private readonly p2 = { x: 0, y: 0 };
+
+  set(pose: VariatorPose, sx: number, sy: number): this {
+    const c = Math.hypot(sx, sy);
+    const ux = sx / c;
+    const uy = sy / c;
+    // The run leaving the primary lies on the left of the line toward the secondary (clockwise travel).
+    const nx = -uy;
+    const ny = ux;
+    const g = pose.gamma;
+    const m1x = nx * Math.cos(g) - ux * Math.sin(g);
+    const m1y = ny * Math.cos(g) - uy * Math.sin(g);
+    const m2x = -nx * Math.cos(g) - ux * Math.sin(g);
+    const m2y = -ny * Math.cos(g) - uy * Math.sin(g);
+    this.sx = sx;
+    this.sy = sy;
+    this.rp = pose.rp;
+    this.rs = pose.rs;
+    this.a1 = Math.atan2(m1y, m1x);
+    this.a2 = Math.atan2(m2y, m2x);
+    const straight = c * Math.cos(g);
+    const seg = this.seg;
+    seg[0] = straight;
+    seg[1] = pose.rs * (Math.PI + 2 * g);
+    seg[2] = straight;
+    seg[3] = pose.rp * (Math.PI - 2 * g);
+    this.length = seg[0] + seg[1] + seg[2] + seg[3];
+    const { p1, s1, s2, p2 } = this;
+    p1.x = pose.rp * m1x;
+    p1.y = pose.rp * m1y;
+    s1.x = sx + pose.rs * m1x;
+    s1.y = sy + pose.rs * m1y;
+    s2.x = sx + pose.rs * m2x;
+    s2.y = sy + pose.rs * m2y;
+    p2.x = pose.rp * m2x;
+    p2.y = pose.rp * m2y;
+    this.runA = Math.atan2(s1.y - p1.y, s1.x - p1.x);
+    this.runB = Math.atan2(p2.y - s2.y, p2.x - s2.x);
+    return this;
+  }
+
+  at(s: number, out: ChainPoint = { x: 0, y: 0, heading: 0 }): ChainPoint {
+    const { seg, length, p1, s1, s2, p2 } = this;
+    let d = s - Math.floor(s / length) * length;
+    if (d < seg[0]!) {
+      const f = d / seg[0]!;
+      out.x = p1.x + (s1.x - p1.x) * f;
+      out.y = p1.y + (s1.y - p1.y) * f;
+      out.heading = this.runA;
+      return out;
+    }
+    d -= seg[0]!;
+    if (d < seg[1]!) {
+      const phi = this.a1 - d / this.rs;
+      out.x = this.sx + this.rs * Math.cos(phi);
+      out.y = this.sy + this.rs * Math.sin(phi);
+      out.heading = phi - Math.PI / 2;
+      return out;
+    }
+    d -= seg[1]!;
+    if (d < seg[2]!) {
+      const f = d / seg[2]!;
+      out.x = s2.x + (p2.x - s2.x) * f;
+      out.y = s2.y + (p2.y - s2.y) * f;
+      out.heading = this.runB;
+      return out;
+    }
+    d -= seg[2]!;
+    const phi = this.a2 - d / this.rp;
+    out.x = this.rp * Math.cos(phi);
+    out.y = this.rp * Math.sin(phi);
+    out.heading = phi - Math.PI / 2;
+    return out;
+  }
 }
+
+/** A new loop for a pose (tests; the model reuses one). */
+export const chainLoop = (pose: VariatorPose, sx: number, sy: number): ChainLoop => new ChainLoop().set(pose, sx, sy);
+
+/**
+ * Where the middle of a pulley's groove stands along its axis, mm from the fixed sheave's reference plane, toward the
+ * movable sheave's side when positive: the movable sheave has closed in by `shift`, so the middle moves half of it.
+ */
+export const grooveMiddle = (side: 1 | -1, shift: number): number => (-side * shift) / 2;
 
 interface PulleyView {
   axis: { x: number; y: number };
   spin: THREE.Group;
   /** The movable sheave with its piston, moved along the axis by the sheave travel. */
   movable: THREE.Group;
+  /** Holds the movable sheave: pulled off along the shaft when the model is taken apart, so the ratio keeps `movable`. */
+  apart: THREE.Group;
+  /** Both sheaves, set along the shaft by `offset` so the two grooves line up (see the constructor). */
+  sheaves: THREE.Group;
+  offset: number;
   /** +1: the movable sheave is on the engine side (+Z), −1 away from it. */
   side: 1 | -1;
   material: THREE.MeshStandardMaterial;
@@ -142,6 +200,8 @@ export class CvtModel extends GearboxSceneBase implements SceneModel<CvtFrame> {
   private readonly chainZ: number;
   private readonly tanL: number;
   private readonly dummy = new THREE.Object3D();
+  private readonly loop = new ChainLoop();
+  private readonly point: ChainPoint = { x: 0, y: 0, heading: 0 };
   /** The pose drawn last, for tests and the page's readouts. */
   pose: VariatorPose;
 
@@ -163,12 +223,15 @@ export class CvtModel extends GearboxSceneBase implements SceneModel<CvtFrame> {
     const steel = () => this.own(new THREE.MeshStandardMaterial({ color: '#b9bec4', metalness: 0.85, roughness: 0.32 }));
     this.chainZ = -desc.pulleyZ * MM;
 
-    const pulley = (member: string, side: 1 | -1, key: string): PulleyView => {
+    const pulley = (member: string, side: 1 | -1, key: string, offset: number): PulleyView => {
       const axis = axisOf(member);
       const frame = new THREE.Group();
       frame.position.set(axis.x * MM, axis.y * MM, this.chainZ);
       const spin = new THREE.Group();
       frame.add(spin);
+      const sheaves = new THREE.Group();
+      sheaves.position.z = offset * MM;
+      spin.add(sheaves);
       const material = steel();
       const rOut = v.rMax + RIM;
       // The fixed sheave's face: at the smallest working radius half the chain's width from the plane, flaring out by
@@ -182,9 +245,11 @@ export class CvtModel extends GearboxSceneBase implements SceneModel<CvtFrame> {
         [SHAFT_R, -side * (face(rOut) + SHEAVE_BACK)],
         [SHAFT_R, -side * face(SHAFT_R)],
       ], segments);
-      spin.add(tag(new THREE.Mesh(fixed, material), 'gbx-cvt-sheave'));
+      sheaves.add(tag(new THREE.Mesh(fixed, material), 'gbx-cvt-sheave'));
+      const apart = new THREE.Group();
+      sheaves.add(apart);
       const movable = new THREE.Group();
-      spin.add(movable);
+      apart.add(movable);
       const back = face(rOut) + SHEAVE_BACK;
       const moving = lathe([
         [SHAFT_R + 4, side * face(SHAFT_R + 4)],
@@ -200,10 +265,18 @@ export class CvtModel extends GearboxSceneBase implements SceneModel<CvtFrame> {
       const shaftLength = 2 * (back + PISTON_LENGTH + 30);
       spin.add(tag(new THREE.Mesh(zCylinder(SHAFT_R * MM, shaftLength * MM, 24), material), key));
       this.mounted.add(frame);
-      return { axis, spin, movable, side, material };
+      return { axis, spin, movable, apart, sheaves, offset, side, material };
     };
-    this.primary = pulley(v.primary, 1, 'gbx-cvt-primary');
-    this.secondary = pulley(v.secondary, -1, 'gbx-cvt-secondary');
+    // The movable sheaves on opposite sides move the two grooves' middles the same way, by half of each travel; the
+    // secondary's sheaves stand back by the mean of that sum over the range (between the ends and the ratio 1, where
+    // rp + rs is largest), so the grooves line up within a fraction of a millimetre at every ratio.
+    const middles = (i: number) => {
+      const p = variatorPose(v, i);
+      return grooveMiddle(-1, p.secondaryShift) - grooveMiddle(1, p.primaryShift);
+    };
+    const { low } = ratioLimits(v);
+    this.primary = pulley(v.primary, 1, 'gbx-cvt-primary', 0);
+    this.secondary = pulley(v.secondary, -1, 'gbx-cvt-secondary', -(middles(low) + middles(1)) / 2);
 
     // The chain: links along the loop, one InstancedMesh.
     this.links = Math.round(variatorLength(v) / CHAIN_PITCH);
@@ -266,8 +339,11 @@ export class CvtModel extends GearboxSceneBase implements SceneModel<CvtFrame> {
     // Sit on the floor, centred along the length.
     const bounds = new THREE.Box3().setFromObject(this.mounted);
     this.mounted.position.set(0, -bounds.min.y, -(bounds.min.z + bounds.max.z) / 2);
-    this.explode(this.primary.movable, new THREE.Vector3(0, 0, 1), 40);
-    this.explode(this.secondary.movable, new THREE.Vector3(0, 0, -1), 40);
+    // Taken apart: the movable sheaves slide off their shafts away from the chain and the case lifts off. The ratio
+    // moves the sheaves inside their `apart` groups, so it never undoes this.
+    this.explode(this.primary.apart, new THREE.Vector3(0, 0, this.primary.side), 40);
+    this.explode(this.secondary.apart, new THREE.Vector3(0, 0, this.secondary.side), 40);
+    this.explode(shell, new THREE.Vector3(0, 1, 0), 2 * rCase);
     this.pose = variatorPose(v, 1);
     this.setView('xray');
     this.update({ ratio: 1, primaryAngle: 0, secondaryAngle: 0, outputAngle: 0, chainTravel: 0, glow: 0 });
@@ -285,14 +361,13 @@ export class CvtModel extends GearboxSceneBase implements SceneModel<CvtFrame> {
     this.primary.movable.position.z = -this.primary.side * pose.primaryShift * MM;
     this.secondary.movable.position.z = -this.secondary.side * pose.secondaryShift * MM;
     // The chain: links at equal steps along the loop, run on by the travel. Its plane: the mean of the two grooves'.
-    const loop = chainLoop(pose, this.secondary.axis.x, this.secondary.axis.y);
-    const shiftP = (-this.primary.side * pose.primaryShift) / 2;
-    const shiftS = (-this.secondary.side * pose.secondaryShift) / 2;
-    const z = this.chainZ + ((shiftP + shiftS) / 2) * MM;
+    const loop = this.loop.set(pose, this.secondary.axis.x, this.secondary.axis.y);
+    const z = this.chainZ + ((this.grooveZ('primary') + this.grooveZ('secondary')) / 2) * MM;
     const step = loop.length / this.links;
     const d = this.dummy;
+    const p = this.point;
     for (let k = 0; k < this.links; k++) {
-      const p = loop.at(frame.chainTravel + k * step);
+      loop.at(frame.chainTravel + k * step, p);
       // A link's middle stands at the pitch line, its height outward.
       d.position.set(p.x * MM, p.y * MM, z);
       d.rotation.set(0, 0, p.heading);
@@ -302,5 +377,11 @@ export class CvtModel extends GearboxSceneBase implements SceneModel<CvtFrame> {
     this.chain.instanceMatrix.needsUpdate = true;
     this.setGlow(this.chainMaterial, frame.glow);
     this.setGlow(this.gearMaterial, frame.glow);
+  }
+
+  /** The middle of a pulley's groove in the pose drawn last, mm along the shafts from the chain's nominal plane. */
+  grooveZ(which: 'primary' | 'secondary'): number {
+    const view = which === 'primary' ? this.primary : this.secondary;
+    return view.offset + grooveMiddle(view.side, which === 'primary' ? this.pose.primaryShift : this.pose.secondaryShift);
   }
 }
