@@ -219,15 +219,16 @@ export class GearVoice {
     const fs = this.fs;
     this.coast += (this.coastTarget - this.coast) * this.coastGlide;
     const flank = 1 - (1 - COAST_LEVEL) * this.coast;
-    const c2 = Math.cos(COAST_PHASE[0] * this.coast);
-    const s2 = Math.sin(COAST_PHASE[0] * this.coast);
-    const c3 = Math.cos(COAST_PHASE[1] * this.coast);
-    const s3 = Math.sin(COAST_PHASE[1] * this.coast);
+    const full = !this.light;
+    // The upper harmonics' phase on the coast flank: four sines a sample the light voice has no use for.
+    const c2 = full ? Math.cos(COAST_PHASE[0] * this.coast) : 0;
+    const s2 = full ? Math.sin(COAST_PHASE[0] * this.coast) : 0;
+    const c3 = full ? Math.cos(COAST_PHASE[1] * this.coast) : 0;
+    const s3 = full ? Math.sin(COAST_PHASE[1] * this.coast) : 0;
     const a1 = WHINE_HARMONICS[0];
     const a2 = WHINE_HARMONICS[1];
     const a3 = WHINE_HARMONICS[2];
     const nyquist = 0.45 * fs;
-    const full = !this.light;
     let sum = 0;
     let any = false;
     for (let j = 0; j < this.whineSize; j++) {
