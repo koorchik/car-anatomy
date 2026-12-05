@@ -335,6 +335,8 @@ export class Shell {
       this.showHome(false);
     }
     if (section !== this.shown) {
+      // The table is the section's: another section's address (a link in it, Back) closes it.
+      this.context.slots.table.open(false);
       if (this.shown) {
         if (!left) this.shown.leave(route);
         this.sectionDom.claim(this.shown.id);

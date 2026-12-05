@@ -59,7 +59,7 @@ export function tableHtml(activeId: string): string {
       .join('');
     return `<h3 class="family-name">${FAMILY_NAMES[family]}</h3><div class="layout-grid">${cards}</div>`;
   });
-  const own = `<a class="own-engine" href="#/designer">
+  const own = `<a class="table-own" href="#/designer">
     <strong>${t('Сконструюй свій двигун')}</strong>
     <span>${t('Обери циліндри, поршні, наддув і вихлоп, а тоді заведи його й послухай, що вийшло.')}</span>
   </a>`;

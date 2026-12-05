@@ -83,6 +83,7 @@ export class ShellMenu {
   openSheet(open: boolean): void {
     const el = this.el;
     if (open === this.sheetOpen) return;
+    if (open) this.offerTable();
     el.sheet.hidden = !open;
     el.sheetOpen.setAttribute('aria-expanded', String(open));
     // Focus goes to the page shown: its tab, else its section, else the first link. One selector list would take
@@ -90,6 +91,30 @@ export class ShellMenu {
     const body = el.sheetBody;
     if (open) (body.querySelector<HTMLElement>('.sheet-tabs a.current') ?? body.querySelector<HTMLElement>('a.current') ?? body.querySelector<HTMLElement>('a') ?? el.sheetClose).focus();
     else el.sheetOpen.focus();
+  }
+
+  /**
+   * The page's table of everything its section has ("All engines: 132"), at the head of the sheet: a phone's top bar may
+   * have no room for its button (shell.css), and the sheet is where a phone looks for the way elsewhere. The button
+   * of the page shown is the one that is rendered: another section's or page's is hidden (section-dom.ts).
+   */
+  private offerTable(): void {
+    const body = this.el.sheetBody;
+    body.querySelector('.sheet-table')?.remove();
+    const bar = this.el.nav.closest?.('.topbar');
+    const source = Array.from(bar?.querySelectorAll<HTMLButtonElement>('.btn-catalogue') ?? []).find((b) => (typeof b.checkVisibility === 'function' ? b.checkVisibility() : !b.hidden));
+    if (!source) return;
+    const offer = document.createElement('button');
+    offer.type = 'button';
+    offer.className = 'btn btn-catalogue sheet-table';
+    offer.textContent = source.textContent;
+    offer.addEventListener('click', () => {
+      this.openSheet(false);
+      source.click();
+    });
+    const after = body.querySelector('.sheet-back') ?? body.querySelector('.sheet-home');
+    if (after) after.after(offer);
+    else body.prepend(offer);
   }
 
   /** Tab and Shift+Tab go round inside the open sheet. */

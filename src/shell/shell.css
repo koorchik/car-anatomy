@@ -298,6 +298,13 @@
   padding: 4px 10px;
 }
 
+/* The page's table, offered at the head of the sheet (menu.ts), its count with it: there is room for it here. */
+.sheet-table {
+  display: block;
+  margin: 2px 0 14px;
+  padding: 8px 12px;
+}
+
 .sheet-section {
   border-top: 1px solid var(--rule);
   padding: 12px 0;
@@ -841,7 +848,7 @@ input[type='range']::-moz-range-thumb {
   background: rgba(14, 42, 51, 0.6);
 }
 
-/* Engine table overlay */
+/* A section's table of everything it has (the engines', the gearboxes', the suspensions', the cars'), over the page */
 .table-overlay {
   position: absolute;
   inset: 0;
@@ -878,6 +885,142 @@ input[type='range']::-moz-range-thumb {
   max-width: 1320px;
   margin: 0 auto;
   overflow-x: auto;
+}
+
+/* The button in the top bar that opens the table (catalogue-button.ts): the way to the rest must be seen at once. */
+.btn-catalogue {
+  background: var(--bone);
+  border-color: var(--bone);
+  color: var(--petrol-deep);
+  font-weight: 700;
+}
+
+.btn-catalogue:hover {
+  background: #fff;
+  border-color: #fff;
+  color: var(--petrol-deep);
+}
+
+@container topbar (max-width: 750px) {
+  .btn-count {
+    display: none;
+  }
+}
+
+/* The section's own designer, first in its table. */
+.table-own {
+  display: block;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 3px;
+  background: var(--bone);
+  color: var(--petrol-deep);
+  text-decoration: none;
+}
+
+.table-own:hover {
+  background: #fff;
+}
+
+.table-own strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.table-own span {
+  font-size: 14px;
+}
+
+/* A table with a row per item: the whole row opens it (its first link covers the row), other links stay their own. */
+.cat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.cat-table th,
+.cat-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 7px 12px 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.cat-table th {
+  color: var(--bone-dim);
+  font-weight: 500;
+}
+
+.cat-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cat-table tbody tr {
+  position: relative;
+}
+
+.cat-table tbody tr:has(.cat-row-link):hover td {
+  background: var(--petrol-up);
+}
+
+.cat-table tr.current td {
+  background: rgba(236, 230, 214, 0.08);
+}
+
+.cat-table tr.current .cat-name {
+  box-shadow: inset 3px 0 var(--bone);
+}
+
+.cat-table .cat-name {
+  padding-left: 8px;
+  font-weight: 600;
+}
+
+.cat-row-link {
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.cat-row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.cat-row-link:focus-visible {
+  outline: none;
+}
+
+.cat-table tbody tr:has(.cat-row-link:focus-visible) {
+  outline: 2px solid var(--bone);
+  outline-offset: -2px;
+}
+
+.cat-table td a:not(.cat-row-link) {
+  position: relative;
+  z-index: 1;
+  color: var(--intake);
+}
+
+.cat-table small {
+  display: block;
+  color: var(--bone-dim);
+  font-weight: 400;
+}
+
+.cat-none {
+  color: var(--bone-dim);
+}
+
+.cat-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--bone-dim);
+  max-width: 80ch;
 }
 
 .no-webgl {
@@ -977,6 +1120,78 @@ input[type='range']::-moz-range-thumb {
 
   .table-overlay {
     padding: 14px 12px 24px;
+  }
+
+  .btn-count {
+    display: none;
+  }
+
+  /* With the results' button too, three buttons do not fit beside the menu and the languages: the table's leaves the
+   * bar for the sheet of sections (menu.ts offers it there), and stays for a screen reader and the keyboard. */
+  .topbar:has(> #results-open:not([hidden])) .btn-catalogue {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A phone stacks a table's row: the name on top, each figure on a line of its own under its column's name. */
+  .cat-table thead {
+    display: none;
+  }
+
+  .cat-table,
+  .cat-table tbody,
+  .cat-table tr {
+    display: block;
+  }
+
+  .cat-table tbody tr {
+    padding: 8px 8px 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .cat-table td {
+    display: grid;
+    grid-template-columns: minmax(7.5em, 38%) 1fr;
+    column-gap: 12px;
+    padding: 1px 0;
+    border: 0;
+  }
+
+  .cat-table td.cat-name {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 0 0 4px;
+    border: 0;
+    font-size: 16px;
+  }
+
+  .cat-table td::before {
+    content: attr(data-label);
+    color: var(--bone-dim);
+  }
+
+  .cat-table td.num {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .cat-table tbody tr:hover td,
+  .cat-table tr.current td {
+    background: none;
+  }
+
+  .cat-table tr.current {
+    background: rgba(236, 230, 214, 0.08);
+    box-shadow: inset 3px 0 var(--bone);
+  }
+
+  .cat-table tr.current .cat-name {
+    box-shadow: none;
   }
 }
 

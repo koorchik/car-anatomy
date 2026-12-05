@@ -206,6 +206,12 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
       overlay.hidden = !on;
       if (on) tableClose.focus();
     },
+    show(label, html) {
+      table.body.innerHTML = html;
+      overlay.setAttribute('aria-label', label);
+      overlay.scrollTop = 0;
+      table.open(true);
+    },
   };
   const slots: ShellSlots = {
     root,
