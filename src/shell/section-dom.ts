@@ -7,6 +7,17 @@
 /** The attribute that hides an element of a section not shown. */
 export const SECTION_AWAY = 'data-section-away';
 
+/**
+ * The attributes a section with several pages mounted at once puts on the elements of its pages not shown (each
+ * section's stylesheet hides them). Listed here so that the shell's own regions (the tool row) know them too.
+ */
+export const PAGE_AWAY = { gearboxes: 'data-gbx-page-away', car: 'data-car-away', suspensions: 'data-susp-away' } as const;
+
+/** Whether `el` belongs to a section or a page not shown now. */
+export function isAway(el: Pick<Element, 'hasAttribute'>): boolean {
+  return el.hasAttribute(SECTION_AWAY) || Object.values(PAGE_AWAY).some((name) => el.hasAttribute(name));
+}
+
 /** The little of the DOM this needs, so that tests can hand it plain objects. */
 export interface DomElement {
   setAttribute(name: string, value: string): void;

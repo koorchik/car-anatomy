@@ -14,11 +14,12 @@
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
 import { PageScope, scopedContext } from './page-scope.ts';
 import { GearboxSection } from './section.ts';
 
 /** The attribute that hides an element of a gearbox page not shown (gearboxes.css). */
-export const PAGE_AWAY = 'data-gbx-page-away';
+export const PAGE_AWAY = SHELL_PAGE_AWAY.gearboxes;
 
 /** Pages with a section of their own, by the id in `#/gearboxes/<page>`. */
 const OWN_PAGES: Record<string, () => Promise<GearboxPage>> = {
@@ -95,7 +96,9 @@ export class GearboxPages implements Section {
       if (this.current && !this.away) this.current.page.leave(route);
       this.current = null;
       // What the page that left set for the whole section goes before the next page mounts: a page mounting sets its
-      // own (a page mounted for the first time after another one would lose its title and panel tabs otherwise).
+      // own (a page mounted for the first time after another one would lose its title and panel tabs otherwise). Its
+      // elements are hidden first, so that the tool row, refreshed as the slider goes, no longer counts its switches.
+      this.show(key);
       this.clearShared();
       let page = this.pages.get(key);
       const ready = this.unmounted.get(key);
