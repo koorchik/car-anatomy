@@ -148,7 +148,11 @@ export class SumpMode {
     const about = this.aboutBody;
     if (on) {
       settings.dataset.panelTab = 'settings';
-      if (about) about.dataset.panelTab = 'about';
+      if (about) {
+        about.dataset.panelTab = 'about';
+        // Hidden when the page was left: shown again for the frame, which then hides it if 'Setup' is the tab chosen.
+        about.hidden = false;
+      }
     } else {
       delete settings.dataset.panelTab;
       if (about) delete about.dataset.panelTab;
