@@ -60,7 +60,8 @@ const SCREENS: Screen[] = [
   { id: 'car-wrx', hash: '#/car/subaru-wrx-sti-va', kind: 'catalogue' },
   { id: 'car-lift', hash: '#/car/bmw-m3-e30?m=lift', kind: 'catalogue' },
   { id: 'car-drive', hash: '#/car/bmw-m3-e30?m=drive', kind: 'catalogue' },
-  { id: 'car-lap', hash: '#/car/bmw-m3-e30?m=lap', kind: 'catalogue' },
+  // The M3 E30 has no lap (not on the oil page yet, lap-cars.ts): its ?m=lap is the overview, so the lap is the Civic's.
+  { id: 'car-lap', hash: '#/car/civic-type-r-fk8?m=lap', kind: 'catalogue' },
   { id: 'car-designer', hash: '#/car/designer', kind: 'designer' },
   { id: 'home', hash: '#/', kind: null },
   { id: 'eng-en', hash: '#/engines/v8-cross', kind: 'catalogue', lang: 'en' },
