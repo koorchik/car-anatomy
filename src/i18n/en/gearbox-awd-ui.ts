@@ -109,7 +109,7 @@ export const GEARBOX_AWD_UI_EN: Record<string, string> = {
   'Стабільніший розгін потужного авто': 'Steadier acceleration in a powerful car',
   'Знижена передача: повільний рух без перегріву зчеплення': 'Low range: slow driving without overheating the clutch',
   'Більша маса, більше втрат на тертя': 'More weight, more friction losses',
-  'Вільний міжосьовий безсилий, коли одна вісь на льоду': 'An open center is helpless with one axle on ice',
+  'З вільним міжосьовим вісь на льоду обмежує тягу обох': 'With an open center the axle on ice limits the pull of both',
   'Заблокований на сухому асфальті закручує вали в повороті': 'Locked on dry pavement, it winds up the shafts in a turn',
   'Планетарний міжосьовий із DCCD: Subaru WRX STI': 'Planetary center differential with DCCD: Subaru WRX STI',
   'Муфта підключення заднього моста: Toyota GR Yaris': 'Coupling to the rear axle: Toyota GR Yaris',
