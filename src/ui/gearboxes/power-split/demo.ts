@@ -108,7 +108,11 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
         ev.mg2 = v.mg2Rpm;
         return v.speed * KMH >= 20 || time > 14;
       },
-      () => (ev.done = true),
+      // The foot comes off: the car coasts on MG2's recovery instead of gathering speed under the result.
+      (_v, c) => {
+        c.pedal(0);
+        return (ev.done = true);
+      },
     ]),
     result: () =>
       ev.time > 1

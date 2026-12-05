@@ -593,20 +593,28 @@ export class PowerSplitSection implements Section {
     const step = frozen ? 0 : dt;
     const snap = this.ctx.audio.snapshot;
     const running = snap !== null && snap.state === 'running';
-    const turning = snap !== null && (snap.state === 'running' || snap.state === 'cranking' || snap.state === 'stopping');
+    // In the car the crank is coupled to the box: MG1 spins the engine up to its catch, and holds it, in the state
+    // 'off', so the speed counts whatever the state says.
+    const coupled = this.mode === 'drive' && this.ready;
+    const turning = snap !== null && (coupled || snap.state === 'running' || snap.state === 'cranking' || snap.state === 'stopping');
     const engineRpm = turning ? Math.max(0, snap!.rpm) : 0;
     const kin = this.pd.kin;
     let outputOmega: number;
     let torques: { mg1: number; engine: number; mg2: number } | null = null;
     if (this.mode === 'drive') {
+      // The demonstration keeps the car's own time, not the frames': a slow frame (the shell caps dt at 0.1 s) or a
+      // hidden tab would otherwise put its clock behind the car's and its "in so many seconds" with it.
+      let carDt = 0;
       for (const r of this.drive.takeReadings<HybridReadings>()) {
-        if (r.load?.kind === 'hybrid' && r.load.samples > 0) this.latest = { load: r.load, engineNm: r.engineNm };
+        if (r.load?.kind !== 'hybrid' || r.load.samples === 0) continue;
+        this.latest = { load: r.load, engineNm: r.engineNm };
+        carDt += r.load.seconds;
       }
       this.sendBrake(dt);
       const r = this.ready ? this.latest?.load : undefined;
       outputOmega = r ? r.mg2Rpm / RPM / kin.mg2 : 0;
       if (r) torques = { mg1: r.mg1Nm, engine: running ? this.latest!.engineNm : 0, mg2: r.mg2Nm };
-      this.demoFrame(dt, engineRpm, running, outputOmega);
+      this.demoFrame(carDt, engineRpm, running, outputOmega);
     } else {
       outputOmega = outputOfRoad(this.tableKmh / 3.6, this.radius);
     }
