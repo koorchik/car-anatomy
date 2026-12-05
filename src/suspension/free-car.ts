@@ -294,11 +294,17 @@ export class FreeCar implements ChassisPort {
       const FY = fx * sn + fy * cs;
       o.fx[i] = FX;
       o.fy[i] = FY;
-      // For the anti-geometry: the drive through its hub, the rolling resistance, the rest as the brakes (and the
-      // wheel's own inertia) take it.
-      o.rollingN[i] = roll * cs;
-      o.driveN[i] = (bus.driveNm[i]! / bus.rEff[i]!) * cs;
-      o.brakeN[i] = FX - o.driveN[i]! - o.rollingN[i]!;
+      // For the anti-geometry, each part of the force along the wheel through the point that holds its torque: the
+      // drive as its differential holds it, the brake as the calliper holds it (the whole brake torque while the wheel
+      // turns, what holds it while the brake stands it still), and the rest, the rolling resistance and what spins the
+      // wheel up or down, at the wheel centre, since the hub's bearing passes no torque.
+      const r = bus.rEff[i]!;
+      const w = bus.omega[i]!;
+      const residual = (fx - bus.driveNm[i]! / r) * cs;
+      const brake = bus.brakeNm[i]! / r;
+      o.driveN[i] = (bus.driveNm[i]! / r) * cs;
+      o.brakeN[i] = w !== 0 ? -Math.sign(w) * brake * cs : Math.max(-brake, Math.min(brake, residual));
+      o.rollingN[i] = FX - o.driveN[i]! - o.brakeN[i]!;
       if (this.diffOnAxle[k.axle]) o.axlePropNm[k.axle]! += bus.driveNm[i]! / ch.spec.longitudinal.finalDrive;
       sumX += FX;
       sumY += FY;

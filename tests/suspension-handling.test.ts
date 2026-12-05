@@ -3,6 +3,7 @@
 // the prescribed mode says a steady turn settles.
 
 import { describe, expect, it, vi } from 'vitest';
+import { pageCar, suspensionPage, SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
@@ -15,13 +16,16 @@ import { settle } from '../src/suspension/statics.ts';
 const DEG = Math.PI / 180;
 const rwd = rollChassis(rollSpec(TYPICAL_RWD, null));
 const hotHatch = rollChassis(rollSpec(ROLL_HOT_HATCH, null));
+/** The semi-trailing page's E30: rear arms whose side-view lines are steep, so a force along the road that is put
+ *  through the wrong point of the arm lifts or squats the body hard. */
+const e30 = rollChassis(rollSpec(pageCar(suspensionPage('semi-trailing')!, 'bmw-325i-e30')!.design, 'bmw-325i-e30'));
 /** Cornering stiffness of one tyre front and rear, N/rad: a typical road tyre's 15–25 per radian of its load. */
 const LINEAR: LinearTyres = { cornering: [55000, 75000], longitudinal: 120000 };
 
 const skidpads = new Map<string, ReturnType<typeof runSkidpad>>();
-const skidpad = (name: 'rwd' | 'hot hatch', dt = 0.001) => {
+const skidpad = (name: 'rwd' | 'hot hatch' | 'e30', dt = 0.001) => {
   const key = `${name} ${dt}`;
-  if (!skidpads.has(key)) skidpads.set(key, runSkidpad(name === 'rwd' ? rwd : hotHatch, { dt }));
+  if (!skidpads.has(key)) skidpads.set(key, runSkidpad(name === 'rwd' ? rwd : name === 'e30' ? e30 : hotHatch, { dt }));
   return skidpads.get(key)!;
 };
 
@@ -108,11 +112,37 @@ describe('the skidpad', () => {
   });
 
   it('gives the same run at 1/3000 and 1/1000 s', () => {
-    for (const name of ['rwd', 'hot hatch'] as const) {
+    for (const name of ['rwd', 'hot hatch', 'e30'] as const) {
       const fine = skidpad(name, 1 / 3000).result;
       const coarse = skidpad(name, 1 / 1000).result;
       expect(Math.abs(fine.gradient / coarse.gradient - 1)).toBeLessThan(0.01);
       expect(Math.abs(fine.limitAy / coarse.limitAy - 1)).toBeLessThan(0.01);
+    }
+  });
+
+  it('keeps every wheel on the road while the lateral acceleration rises slowly, on every page car', () => {
+    // Over the range the gradient is read on the car is close to a steady turn at each moment: a wheel's load follows
+    // the lateral transfer, a small fraction of its static load per sample (what is left of the throttle's jolt at the
+    // start of the rise dies out at a few per cent). A wheel hopping off the road and back, as the semi-trailing arms
+    // did when the wheels' own spin-up was put through the brake's point of the arm, is the model feeding itself.
+    for (const page of SUSPENSION_PAGES) {
+      for (const car of page.cars) {
+        const chassis = rollChassis(rollSpec(car.design, car.link.car));
+        const { run } = runSkidpad(chassis, { maxG: 0.5 });
+        const tr = run.trace;
+        let worst = 0;
+        let least = Infinity;
+        for (let k = 1; k < tr.n && tr.ay[k]! < 0.45 * G; k++) {
+          if (tr.ayFiltered[k]! < 0.1 * G) continue;
+          for (let i = 0; i < 4; i++) {
+            const staticN = chassis.corners[i]!.staticN;
+            worst = Math.max(worst, Math.abs(tr.fz[4 * k + i]! - tr.fz[4 * (k - 1) + i]!) / staticN);
+            least = Math.min(least, tr.fz[4 * k + i]! / staticN);
+          }
+        }
+        expect(least, car.link.car).toBeGreaterThan(0.2);
+        expect(worst, car.link.car).toBeLessThan(0.05);
+      }
     }
   });
 
