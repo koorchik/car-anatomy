@@ -5,6 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
 import { suspensionCarLink } from '../src/data/suspension-links.ts';
+import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { steeringCar } from '../src/suspension-designer/steering-cars.ts';
+import { pageScenesOf, scenesOf } from '../src/ui/suspensions/scenes.ts';
 import { backToCar, onCar } from '../src/shell/menu-model.ts';
 import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
@@ -55,6 +58,21 @@ describe('the overview drills into the sections', () => {
     }
   });
 
+  // The whole-car plan's table: the steering leads to the steering scene (stage P13), the wheels to the tyre scene
+  // (stage P11), on the page of the car's front suspension.
+  it.each(OVERVIEW_CARS)('%s: the steering and the wheels open their scenes on the front page, which has them', (carId) => {
+    const car = carById(carId)!;
+    for (const [system, scene] of [['steering', 'steering'], ['wheels', 'tyre']] as const) {
+      const target = drillTarget(car, system, shown)!;
+      expect(target.path[0]).toBe(car.suspension!.front);
+      expect(target.query.s, system).toBe(scene);
+      const page = SUSPENSION_PAGES.find((p) => p.id === target.path[0])!;
+      const pageCar = page.cars.find((c) => c.link.car === target.path[1]) ?? null;
+      expect(scenesOf(pageScenesOf(page), steeringCar(page, pageCar) !== null), `${page.id}: ${scene}`).toContain(scene);
+      expect(focusForRoute(parseRoute(formatRoute(target)), car)).toBe(system);
+    }
+  });
+
   it.each(cases)('%s: %s comes back into focus through «← До авто»', (carId, system) => {
     const target = drillTarget(carById(carId)!, system, shown);
     if (!target) return;
@@ -80,6 +98,12 @@ describe('the overview drills into the sections', () => {
     expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.rear}?car=civic-type-r-fk8`), civic)).toBe('rear-suspension');
     // A layer the engines do not have is no layer: not a key the object inherits.
     expect(focusForRoute(parseRoute('#/engines/i4/civic-type-r-k20c1?car=civic-type-r-fk8&l=toString'), civic)).toBe('engine');
+    // The front page's own scenes name their systems; the rear page stays the rear suspension whatever its scene.
+    expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}&s=steering`), civic)).toBe('steering');
+    expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}&s=tyre`), civic)).toBe('wheels');
+    expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}&s=roll`), civic)).toBe('front-suspension');
+    expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}&s=toString`), civic)).toBe('front-suspension');
+    expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.rear}/${civic.id}?car=${civic.id}&s=tyre`), civic)).toBe('rear-suspension');
     expect(back('#/designer?car=civic-type-r-fk8', civic.id, 'gearbox')).toBe('engine');
   });
 });
@@ -96,6 +120,10 @@ describe('the remembered system', () => {
     expect(returnFocus(civic, 'engine', 'cooling', shown, null)).toBe('engine');
     // Back from the engine's page with the cooling layer turned off there.
     expect(returnFocus(civic, 'engine', 'cooling', shown, parseRoute(`${engine}?car=${civic.id}`))).toBe('cooling');
+    // Went in from the front suspension and turned the page to its steering scene, or the other way round.
+    const front = `#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}`;
+    expect(returnFocus(civic, 'steering', 'front-suspension', shown, parseRoute(`${front}&s=steering`))).toBe('front-suspension');
+    expect(returnFocus(civic, 'front-suspension', 'steering', shown, parseRoute(`${front}&s=roll`))).toBe('steering');
   });
 });
 

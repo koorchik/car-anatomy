@@ -539,5 +539,8 @@ function whereText(target: SystemTarget): string {
   }
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
-  return target.path.length > 1 ? t('Сторінка підвіски цього авто.') : t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
+  if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
+  if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
+  if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
+  return t('Сторінка підвіски цього авто.');
 }

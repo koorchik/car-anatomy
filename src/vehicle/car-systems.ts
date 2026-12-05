@@ -70,6 +70,14 @@ export type PageShown = (section: 'gearboxes' | 'suspensions', page: string, car
 /** The engines' systems layer each system of the engine bay opens (`l=`). */
 const LAYER: Partial<Record<CarSystem, string>> = { cooling: 'coolant', fuel: 'fuel', air: 'air' };
 
+/**
+ * The scene of the front suspension's page a system opens (`s=`, src/ui/suspensions/scenes.ts): the steering scene
+ * (stage P13) for the steering, the tyre scene (stage P11) for the wheels. A page without that scene opens its own first.
+ */
+type FrontScene = 'steering' | 'tyre';
+const FRONT_SCENE: Record<'steering' | 'wheels', FrontScene> = { steering: 'steering', wheels: 'tyre' };
+const SCENE_SYSTEM: Record<FrontScene, CarSystem> = { steering: 'steering', tyre: 'wheels' };
+
 /** The driven axle's end; the front for an all-wheel-drive car, whose front axle the overview steers too. */
 const drivenEnd = (car: CarRecord): 'front' | 'rear' => (car.drive === 'rwd' ? 'rear' : 'front');
 
@@ -80,11 +88,12 @@ const drivenEnd = (car: CarRecord): 'front' | 'rear' => (car.drive === 'rwd' ? '
 export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown): SystemTarget | null {
   const query = { car: car.id };
   const engine = car.engine.split('/');
-  const suspension = (end: 'front' | 'rear'): SystemTarget | null => {
+  const suspension = (end: 'front' | 'rear', scene?: FrontScene): SystemTarget | null => {
     const page = car.suspension?.[end];
     if (!page || !shown('suspensions', page)) return null;
     // The page with this car when it lists the car, else the layout's own page; `car=` keeps the way back either way.
-    return { section: 'suspensions', page: 'catalogue', path: shown('suspensions', page, car.id) ? [page, car.id] : [page], query };
+    const path = shown('suspensions', page, car.id) ? [page, car.id] : [page];
+    return { section: 'suspensions', page: 'catalogue', path, query: scene ? { s: scene, ...query } : query };
   };
   const gearbox = (): SystemTarget | null => {
     const path = car.gearbox?.split('/');
@@ -107,9 +116,10 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     case 'halfshafts':
       return suspension(drivenEnd(car)) ?? gearbox();
     case 'front-suspension':
+      return suspension('front');
     case 'steering':
     case 'wheels':
-      return suspension('front');
+      return suspension('front', FRONT_SCENE[system]);
     case 'rear-suspension':
       return suspension('rear');
     case 'brakes':
@@ -131,8 +141,9 @@ const LAYER_SYSTEM: Record<string, CarSystem> = { oil: 'oil', coolant: 'cooling'
 
 /**
  * The system of `car` a page is about, for 'Back to the car': the engine for its pages and the designer, the oil for
- * the oil on track, the system of a layer when one alone is on, the gearbox, and the front or rear suspension by which
- * end of the car the page's layout is. Null for a page about none of them.
+ * the oil on track, the system of a layer when one alone is on, the gearbox, the steering and the wheels for the front
+ * page's steering and tyre scenes, and otherwise the front or rear suspension by which end of the car the page's layout
+ * is. Null for a page about none of them.
  */
 export function focusForRoute(route: RouteLike, car: CarRecord | undefined): CarSystem | null {
   switch (route.section) {
@@ -145,7 +156,10 @@ export function focusForRoute(route: RouteLike, car: CarRecord | undefined): Car
       return 'gearbox';
     case 'suspensions': {
       const page = route.path[0];
-      return car?.suspension && page === car.suspension.rear && page !== car.suspension.front ? 'rear-suspension' : 'front-suspension';
+      if (car?.suspension && page === car.suspension.rear && page !== car.suspension.front) return 'rear-suspension';
+      // The front page's steering and tyre scenes are the steering's and the wheels'.
+      const scene = route.query.s;
+      return scene !== undefined && Object.hasOwn(SCENE_SYSTEM, scene) ? SCENE_SYSTEM[scene as FrontScene] : 'front-suspension';
     }
     default:
       return null;
