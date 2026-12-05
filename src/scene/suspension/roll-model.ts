@@ -57,6 +57,8 @@ export interface RollModelOptions {
   axles: readonly [RollAxle | RollSolidAxle, RollAxle | RollSolidAxle];
   /** A real car's chassis from P7-geom: the whole-chassis view then has its glass shell. */
   shell?: CarChassis | null;
+  /** Whether the arrow of the body's rise shows (the roll scene's jacking); true when left out. */
+  jack?: boolean;
 }
 
 /** How much the jacking arrow exaggerates the body's rise, and what it takes to show. */
@@ -91,7 +93,8 @@ export class RollModel implements SceneModel<RollState> {
   /** The roll centre of each shown axle above the road, m, and across from the middle (NaN when none). */
   readonly rollCentres: Array<{ which: 'front' | 'rear'; y: number; z: number }> = [];
   private readonly chassis: Chassis;
-  private readonly body = new THREE.Group();
+  /** The body's group, which heaves, rolls and pitches: another scene's overlays that move with the body go in it. */
+  readonly body = new THREE.Group();
   private readonly axes: Axis[] = [];
   private readonly sections: THREE.Mesh[] = [];
   private readonly chassisModel: ChassisModel | null;
@@ -114,12 +117,14 @@ export class RollModel implements SceneModel<RollState> {
   private readonly rcOut = { y: 0, z: 0 };
   private readonly v = new THREE.Vector3();
   private construction = true;
+  private readonly showJack: boolean;
   private readonly loads = { staticN: 0, geometric: 0, elastic: 0, unsprung: 0 };
 
   constructor(options: RollModelOptions) {
     const { chassis, view } = options;
     this.chassis = chassis;
     this.view = view;
+    this.showJack = options.jack ?? true;
     const shown: Array<0 | 1> = view === 'front' ? [0] : view === 'rear' ? [1] : [0, 1];
     const models = options.axles.map((a): AxleModel =>
       'solid' in a ? new SolidAxleModel({ ...a.solid, which: a.which }) : new IndependentAxleModel({ which: a.which, corner: a.corner, antiRollBar: a.antiRollBar, barStripe: true }),
@@ -256,7 +261,7 @@ export class RollModel implements SceneModel<RollState> {
     }
     // Jacking: from where the body's top stood at rest, exaggerated.
     const dz = jack - this.restRiseM;
-    if (Math.abs(dz) >= JACK_MIN_M) {
+    if (this.showJack && Math.abs(dz) >= JACK_MIN_M) {
       const z0 = this.view === 'car' ? ((c.axleX[0] + c.axleX[1]) / 2) * 10 : 0;
       this.jack.set(0, 0, (jackTop + 0.05) * 10, z0, 0, dz * JACK_SCALE * 10, 0);
     } else this.jack.hide(0);
