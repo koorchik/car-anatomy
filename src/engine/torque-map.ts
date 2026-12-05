@@ -88,7 +88,7 @@ export function mapValue(map: EngineTorqueMap, values: number[], rpm: number): n
 }
 
 /** The Willans line's offset at this speed. A diesel's manifold is always full, so it pumps almost nothing. */
-export const intercept = (map: EngineTorqueMap, rpm: number): number =>
+const intercept = (map: EngineTorqueMap, rpm: number): number =>
   mapValue(map, map.interceptNm, rpm) - (map.diesel ? map.atmosphereNm : 0);
 
 /**

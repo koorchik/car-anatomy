@@ -15,7 +15,8 @@ import { massesOf } from '../src/engine/balance-forces.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { cycleTorque, exhaustBarFor, PETROL_BURN, rippleTable, rippleTorque, wiebe, type RippleTable } from '../src/engine/torque-ripple.ts';
+import { ATM_BAR, brakeTorque, holdCharge, motoringTorque } from '../src/engine/torque-map.ts';
+import { cycleTorque, exhaustBarFor, heatFor, PETROL_BURN, POLYTROPE, pumpingNm, rippleTable, rippleTorque, wiebe, type RippleTable } from '../src/engine/torque-ripple.ts';
 import { dmfDemo } from '../src/ui/gearboxes/dmf-demo.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
@@ -45,11 +46,11 @@ function orders(torque: number[], highest = 8): Array<{ order: number; amp: numb
 }
 const dominant = (torque: number[]): number => orders(torque).reduce((a, b) => (b.amp > a.amp ? b : a)).order;
 
-/** Idle in neutral, part load, full load: speed, rpm; manifold, bar; brake torque and friction, N·m. */
+/** Idle in neutral, part load, full load: speed, rpm; manifold, bar; brake torque and motoring torque, N·m. */
 const POINTS = [
-  { rpm: 850, intake: 0.35, nm: 2, friction: 30 },
-  { rpm: 3000, intake: 0.7, nm: 90, friction: 40 },
-  { rpm: 6000, intake: 1.0, nm: 220, friction: 60 },
+  { rpm: 850, intake: 0.35, nm: 2, motoring: 30 },
+  { rpm: 3000, intake: 0.7, nm: 90, motoring: 40 },
+  { rpm: 6000, intake: 1.0, nm: 220, motoring: 60 },
 ];
 
 describe('the crank torque table', () => {
@@ -66,13 +67,53 @@ describe('the crank torque table', () => {
     for (const spec of piston) {
       const table = rippleTable(buildEngine(spec), massesOf(spec).reciprocatingKg)!;
       for (const p of POINTS) {
-        const torque = cycleTorque(table, p.nm, p.friction, p.intake, exhaustBarFor(p.intake, false), p.rpm * RAD);
+        const torque = cycleTorque(table, p.nm, p.motoring, p.intake, exhaustBarFor(p.intake, false), p.rpm * RAD);
         const mean = torque.reduce((s, v) => s + v, 0) / torque.length;
         expect(mean, `${spec.id} at ${p.rpm}`).toBeCloseTo(p.nm, 6);
         // And it does ripple: a mean alone would be a flat line.
         expect(Math.max(...torque) - Math.min(...torque), spec.id).toBeGreaterThan(5);
       }
     }
+  });
+
+  it('pumps as the ideal loop does: (p_exhaust − p_intake)·V_d over the cycle, for every piston engine', () => {
+    for (const spec of piston) {
+      const table = rippleTable(buildEngine(spec), massesOf(spec).reciprocatingKg)!;
+      const vd = (Math.PI / 4) * (spec.bore / 1000) ** 2 * (spec.stroke / 1000) * spec.firingOrder.length;
+      const intake = 0.4;
+      const exhaust = exhaustBarFor(intake, false);
+      expect(pumpingNm(table, intake, exhaust) / (((intake - exhaust) * 1e5 * vd) / (4 * Math.PI)), spec.id).toBeCloseTo(1, 3);
+    }
+  });
+
+  it('turns heat into work a little below the ideal Otto cycle of its compression ratio, 1 − ε^(1−n)', () => {
+    // A burn over 50–60° loses a few per cent against an instant one at TDC (Heywood); it can never beat it.
+    for (const spec of piston) {
+      const table = rippleTable(buildEngine(spec), massesOf(spec).reciprocatingKg)!;
+      const work = ((table.burn.at(-1)! / table.cycle) * 4 * Math.PI) / spec.firingOrder.length;
+      const otto = 1 - spec.compression ** (1 - POLYTROPE);
+      expect(work / otto, spec.id).toBeLessThan(1);
+      expect(work / otto, spec.id).toBeGreaterThan(0.85);
+    }
+  });
+
+  it('burns at idle only what the engine costs to turn at that charge: the pumping is not paid twice', () => {
+    // A fired engine making no brake torque: its burn gives the torque that motors it unfired (friction and pumping),
+    // and its net indicated torque, the burn less the pumping loop, is friction alone.
+    const cd = buildCarDrive(CAR);
+    const map = mapWithRipple(cd.map, engineById(carById(CAR)!.engine)!);
+    const table = map.ripple!;
+    const rpm = map.idleRpm;
+    const charge = holdCharge(map, rpm);
+    const intake = ATM_BAR * charge;
+    const exhaust = exhaustBarFor(intake, false);
+    const motoring = motoringTorque(map, rpm, charge);
+    const burnNm = (heatFor(table, brakeTorque(map, rpm, charge) + motoring) * table.burn.at(-1)!) / table.cycle;
+    expect(burnNm / motoring).toBeCloseTo(1, 6);
+    // The map's own friction: the Willans intercept less the pumping out of an empty manifold, which the loop gives.
+    const friction = motoring + pumpingNm(table, intake, exhaust);
+    expect(friction).toBeGreaterThan(0);
+    expect(friction).toBeLessThan(motoring);
   });
 
   it('averages to nothing over any whole cycle, wherever the step boundaries fall', () => {
@@ -97,10 +138,10 @@ describe('the crank torque table', () => {
     for (const id of ['i4', 'i4/bmw-m3-e30-s14']) {
       const table = tableOf(id);
       for (const p of [POINTS[0]!, POINTS[2]!]) {
-        expect(dominant(cycleTorque(table, p.nm, p.friction, p.intake, exhaustBarFor(p.intake, false), p.rpm * RAD)), `${id} at ${p.rpm}`).toBe(2);
+        expect(dominant(cycleTorque(table, p.nm, p.motoring, p.intake, exhaustBarFor(p.intake, false), p.rpm * RAD)), `${id} at ${p.rpm}`).toBe(2);
       }
       // The gas alone fires twice a turn, whatever the load.
-      for (const p of POINTS) expect(dominant(cycleTorque(table, p.nm, p.friction, p.intake, exhaustBarFor(p.intake, false), 0))).toBe(2);
+      for (const p of POINTS) expect(dominant(cycleTorque(table, p.nm, p.motoring, p.intake, exhaustBarFor(p.intake, false), 0))).toBe(2);
     }
   });
 
@@ -108,7 +149,7 @@ describe('the crank torque table', () => {
     for (const id of ['v8-cross', 'v8-flat']) {
       const table = tableOf(id);
       for (const p of POINTS) {
-        expect(dominant(cycleTorque(table, p.nm, p.friction, p.intake, exhaustBarFor(p.intake, false), p.rpm * RAD)), `${id} at ${p.rpm}`).toBe(4);
+        expect(dominant(cycleTorque(table, p.nm, p.motoring, p.intake, exhaustBarFor(p.intake, false), p.rpm * RAD)), `${id} at ${p.rpm}`).toBe(4);
       }
     }
   });

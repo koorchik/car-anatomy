@@ -6,9 +6,10 @@
 // a polytrope (exponent POLYTROPE) up to TDC and back down, exhaust at the back pressure. The burn adds heat along a
 // Wiebe curve, dp/dφ = (n − 1)/V · dQ/dφ − n·p/V · dV/dφ, and is let out at BDC. The pressure equation is linear in the
 // starting pressure and the heat, so a cylinder's pressure is p_int·M(φ) + p_exh·X(φ) + Q·B(φ), and the table keeps the
-// torque of each part summed over the cylinders with their firing angles. The heat Q of a step is the one that makes the
-// mean gas torque equal the map's brake torque plus the Willans intercept (friction and pumping): the map stays the one
-// source of the mean, and what this adds always averages to zero.
+// torque of each part summed over the cylinders with their firing angles. The heat Q of a step is the one whose burn gives
+// the map's gross indicated torque: its brake torque plus what it takes to motor the engine at this charge (friction and
+// pumping). The loop's own intake and exhaust strokes already pump, so the heat does not pay for the pumping twice. The
+// map stays the one source of the mean, and what this adds always averages to zero.
 //
 // Inertia. A piston of mass m (balance-forces masses) needs the force m·ẍ, so it takes m·ẍ·dx/dφ from the crank, which at
 // a steady speed is ω²·m·x''·x'. It averages to zero over a turn and grows with the square of the speed; in an inline
@@ -232,11 +233,13 @@ export function pumpingNm(r: RippleTable, intakeBar: number, exhaustBar: number)
 }
 
 /**
- * Heat per cylinder per cycle, J, that brings the mean gas torque to `gasNm` at these pressures: the map's brake torque
- * plus the Willans intercept. None when that asks for less than the loop without a burn gives (fuel cut, motoring).
+ * Heat per cylinder per cycle, J, whose burn gives `grossNm`, the gross indicated torque: brake torque plus the torque
+ * that motors the engine at this charge (friction and pumping, motoringTorque in torque-map.ts). The compression and
+ * expansion of the charge alone give nothing back over a cycle, so the burn pays for all of it; the pumping loop then
+ * takes its share through the intake and exhaust strokes, and the net mean is brake torque plus friction.
  */
-export function heatFor(r: RippleTable, gasNm: number, intakeBar: number, exhaustBar: number): number {
-  return Math.max(0, (gasNm - pumpingNm(r, intakeBar, exhaustBar)) / meanOf(r, r.burn));
+export function heatFor(r: RippleTable, grossNm: number): number {
+  return Math.max(0, grossNm / meanOf(r, r.burn));
 }
 
 /**
@@ -245,22 +248,25 @@ export function heatFor(r: RippleTable, gasNm: number, intakeBar: number, exhaus
  * the mean.
  */
 export function rippleTorque(r: RippleTable, from: number, to: number, load: RippleLoad): number {
-  const part = (values: number[]): number => spanMean(r, values, from, to) - meanOf(r, values);
   return (
-    load.intakeBar * part(r.intake) +
-    load.exhaustBar * part(r.exhaust) -
-    ATM_BAR * part(r.crankcase) +
-    load.heatJ * part(r.burn) +
-    load.omega * load.omega * part(r.inertia)
+    load.intakeBar * overMean(r, r.intake, from, to) +
+    load.exhaustBar * overMean(r, r.exhaust, from, to) -
+    ATM_BAR * overMean(r, r.crankcase, from, to) +
+    load.heatJ * overMean(r, r.burn, from, to) +
+    load.omega * load.omega * overMean(r, r.inertia, from, to)
   );
 }
 
+/** A part's mean over [from, to] less its mean over the cycle, N·m per unit (no closure: it runs every step). */
+const overMean = (r: RippleTable, values: number[], from: number, to: number): number => spanMean(r, values, from, to) - meanOf(r, values);
+
 /**
  * The whole crank torque over one cycle, N·m, `samples` points from θ = 0: the mean `meanNm` plus the ripple of a burn
- * that gives it. For the tests and the charts; LoadedCrank asks rippleTorque step by step instead.
+ * that gives it, with `motoringNm` the torque that turns the engine unfired at this charge. For the tests and the charts;
+ * LoadedCrank asks rippleTorque step by step instead.
  */
-export function cycleTorque(r: RippleTable, meanNm: number, frictionNm: number, intakeBar: number, exhaustBar: number, omega: number, samples = r.cycle): number[] {
-  const load: RippleLoad = { intakeBar, exhaustBar, heatJ: heatFor(r, meanNm + frictionNm, intakeBar, exhaustBar), omega };
+export function cycleTorque(r: RippleTable, meanNm: number, motoringNm: number, intakeBar: number, exhaustBar: number, omega: number, samples = r.cycle): number[] {
+  const load: RippleLoad = { intakeBar, exhaustBar, heatJ: heatFor(r, meanNm + motoringNm), omega };
   const span = r.cycle / samples;
   return Array.from({ length: samples }, (_, i) => meanNm + rippleTorque(r, i * span, (i + 1) * span, load));
 }

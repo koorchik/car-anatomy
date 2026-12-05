@@ -16,7 +16,6 @@ import {
   brakeTorque,
   chargeLimit,
   holdCharge,
-  intercept,
   leakCharge,
   manifoldBar,
   mapValue,
@@ -208,15 +207,15 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
 
   /**
    * The crank torque over the mean on this step, N·m: the gas of the manifold's charge (or a diesel's boost) through the
-   * loop, a burn that gives the map's brake torque plus its Willans intercept (none with the fuel off), and the pistons'
-   * inertia, averaged over the angle the crank covers in the step.
+   * loop, a burn that gives the map's gross torque, brake plus motoring at this charge (none with the fuel off), and the
+   * pistons' inertia, averaged over the angle the crank covers in the step.
    */
   private rippleNm(table: RippleTable, sim: EngineSim, omega: number, dt: number, engineNm: number | null, charge: number): number {
     const map = this.map;
     const r = this.rippleLoad;
     r.intakeBar = ATM_BAR * (map.diesel ? chargeLimit(map, sim.rpm, this.pressure) : Math.max(charge, 0.05));
     r.exhaustBar = exhaustBarFor(r.intakeBar, map.boostKind === 'turbo');
-    r.heatJ = engineNm === null ? 0 : heatFor(table, engineNm + intercept(map, sim.rpm), r.intakeBar, r.exhaustBar);
+    r.heatJ = engineNm === null ? 0 : heatFor(table, engineNm + motoringTorque(map, sim.rpm, charge));
     r.omega = omega;
     return rippleTorque(table, sim.angle, sim.angle + (omega * dt * 180) / Math.PI, r);
   }
