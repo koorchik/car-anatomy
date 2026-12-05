@@ -8,9 +8,9 @@
 // Frame (`mounted`): the main axis is Z at x = y = 0, spec millimetres behind the case's front face map to −z·MM, so
 // the engine side is +Z; the counter shaft and the differential stand at their axes' x, y (layouts/power-split.ts).
 // Each member is one group at its axis, turned by its angle; a planet copy stands on its carrier's group at its angle
-// round the axis and turns by its own angle less the carrier's. The motors' sizes and places along the axis are
-// estimates beyond the rotors' diameters (ORNL), marked in the data's verify note: MG1 stands in front of the split
-// set, on the engine's side, and MG2 behind the reduction set.
+// round the axis and turns by its own angle less the carrier's. The motors' sizes are ORNL's laminations; their
+// places along the axis are estimates, marked in the data's verify note, in ORNL's order:
+// MG1 in front of the split set, on the engine's side, and MG2 behind the reduction set.
 //
 // Colour means the same as on the nomogram (power-split-colors.ts): the engine's carrier, MG1, the ring, MG2.
 //
@@ -41,19 +41,22 @@ export interface PowerSplitModelOptions {
   quality?: MeshQuality;
 }
 
-/** A motor as drawn, mm: the rotor's diameters (ORNL), the stack's length and the stator's outer radius (estimates). */
+/** A motor as drawn, mm: the rotor's and the stator's laminations and the stack's length. */
 interface MotorDraw {
   rotorOuter: number;
   rotorInner: number;
-  length: number;
+  statorInner: number;
   statorOuter: number;
+  length: number;
 }
 
-// Layout estimates (not data), mm. The rotors' outer and inner diameters are ORNL's (Tables 2.7 and 2.9), as the data's
-// rotor inertias are; the stacks' lengths, the stators' outer radii and the gaps are ours.
-const MG1_DRAW: MotorDraw = { rotorOuter: 151.3 / 2, rotorInner: 90 / 2, length: 46, statorOuter: 122 };
-const MG2_DRAW: MotorDraw = { rotorOuter: 160.4 / 2, rotorInner: 51 / 2, length: 60, statorOuter: 132 };
-const AIR_GAP = 0.8;
+// The laminations of the 2010 Prius's motors as ORNL/TM-2010/253 measured them in the teardown (Table 2.7 for MG2,
+// Table 2.9 for MG1), the same rotors the data's inertias come from: MG1's stator 246.0/152.7 mm, stack 27 mm, rotor
+// 151.3/90.0 mm; MG2's stator 264/161.9 mm, stack 50.8 mm, rotor 160.4/51 mm. The end turns, the gaps between parts
+// and where along the axis each stands are ours (the order, MG1 between the bell housing and the gears and MG2 past
+// them, is ORNL's text).
+const MG1_DRAW: MotorDraw = { rotorOuter: 151.3 / 2, rotorInner: 90 / 2, statorInner: 152.7 / 2, statorOuter: 246 / 2, length: 27 };
+const MG2_DRAW: MotorDraw = { rotorOuter: 160.4 / 2, rotorInner: 51 / 2, statorInner: 161.9 / 2, statorOuter: 264 / 2, length: 50.8 };
 /** Between a motor's end turns and the set next to it, mm. */
 const MOTOR_GAP = 16;
 /** The end turns stand this far out of the stack and this thick, mm. */
@@ -339,7 +342,7 @@ export class PowerSplitModel extends GearboxSceneBase implements SceneModel<Powe
       ]);
       view.spin.add(tag(new THREE.Mesh(rotor, view.material), part));
       // The stator: a laminated ring, glass in the X-ray so the rotor shows, and the copper end turns at both ends.
-      const statorIn = d.rotorOuter + AIR_GAP;
+      const statorIn = d.statorInner;
       const stator = new THREE.Mesh(ring(statorIn, d.statorOuter, d.length, z, segments), this.own(new THREE.MeshStandardMaterial({ color: '#59626b', metalness: 0.6, roughness: 0.5 })));
       tag(stator, `${part}-stator`);
       stator.renderOrder = 4;

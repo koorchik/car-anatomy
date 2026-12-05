@@ -7,7 +7,7 @@ export const GEARBOX_POWER_SPLIT_EN: Record<string, GearboxTextEn> = {
     verifyNote:
       'Every tooth count of both planetary gearsets, the counter gears and the final drive, and the planet counts, come from the teardown in the ORNL/TM-2010/253 report (Table 2.6). They give a ring-to-differential ratio of 3.268; Toyota states 3.267. ' +
       'MG2\'s power, torque and speed (60 kW, 207 N·m, 13,500 rpm) and MG1\'s power (42 kW) come from ORNL and Toyota. MG1\'s torque (48 N·m) and speed limit (10,000 rpm) are not published for this generation: we took the torque that holds the engine at its peak torque with a fifth in hand, and the speed with a margin. ' +
-      'The module, helix angle and face width, the sun gear\'s profile shift (30 + 2·23 = 76, not 78, so without a shift the sun, planets and ring would not fit one carrier), the places of the sets and motors along the axis and the stator sizes are our estimates. ' +
+      'The module, helix angle and face width, the sun gear\'s profile shift (30 + 2·23 = 76, not 78, so without a shift the sun, planets and ring would not fit one carrier), the exact places of the sets and motors along the axis are our estimates; their order (MG1 between the bell housing and the gears, MG2 beyond them) and both motors\' laminations come from the same ORNL teardown. ' +
       'Toyota does not publish the control (when to start the engine, what speed to hold it at, how much to take from the battery). We wrote our own from what Toyota says: pulling away and driving up to 70 km/h on electricity, the engine on a hard pedal, a 180 km/h limit.',
   },
 };
