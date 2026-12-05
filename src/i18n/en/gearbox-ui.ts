@@ -39,6 +39,11 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'двигун крутить первинний вал, вихід вільний': 'the engine turns the input shaft, the output spins free',
   'Налаштувати': 'Setup',
   'чому шестерні крутяться завжди': 'why the gears always turn',
+  'Синхронізатор': 'Synchronizer',
+  'у повільному русі': 'in slow motion',
+  'Лабораторія синхронізатора': 'Synchronizer lab',
+  'Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.':
+    'Grind: the speeds did not match, and the sleeve forced its way past the synchronizer ring. Press the clutch (C) or match the revs: blip the throttle in neutral before a lower gear, lift off before a higher one.',
   'Шлях потужності': 'Power flow',
   'Демонстрація': 'Demonstration',
   'Назад': 'Back',

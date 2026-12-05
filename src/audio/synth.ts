@@ -13,6 +13,7 @@ import type { ValveTiming } from '../engine/spec.ts';
 import { interpolate, liveTiming } from '../engine/valve-control.ts';
 import { LOUDNESS_TRIM } from './loudness-trim.ts';
 import { Biquad, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
+import { GearVoice } from './gear-voice.ts';
 
 export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
 
@@ -285,6 +286,8 @@ export class EngineSynth {
 
   // The start itself isn't modelled: the engine turns over in silence and is heard from the moment it catches.
   private startGate = 0;
+  /** The gears' crunch and knocks, made the first time a load on the crank has a gear sound (gear-voice.ts). */
+  private gearVoice: GearVoice | null = null;
 
   private readonly dcL = new OnePoleHP();
   private readonly dcR = new OnePoleHP();
@@ -406,6 +409,8 @@ export class EngineSynth {
       if (s % every === 0) {
         sim.step(dt * every);
         if (this.cfg.valves) this.updateLive();
+        const gearSound = sim.crank?.load.gearSound?.();
+        if (gearSound) (this.gearVoice ??= new GearVoice(fs)).set(gearSound);
       }
       if (this.fadeRate > 0) {
         this.fade += this.fade < this.fadeTarget ? this.fadeRate : -this.fadeRate;
@@ -618,6 +623,13 @@ export class EngineSynth {
       const centre = air * 0.8 * this.mixIntake + mech * this.mixMech + turbo * Math.max(this.mixIntake, 0.45);
       let outL = exL * this.mixExhaust + centre;
       let outR = exR * this.mixExhaust + centre;
+      // The gearbox sits under the cabin: its crunch is louder inside than by the exhaust.
+      const gearVoice = this.gearVoice;
+      if (gearVoice && !gearVoice.idle) {
+        const gear = gearVoice.next() * (0.6 + 0.4 * this.mixCabin);
+        outL += gear;
+        outR += gear;
+      }
 
       if (this.mixCabin > 0.002) {
         const cabinL = this.cabinBoomL.process(this.cabinLpL.process(outL));
