@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { axleOf } from '../src/suspension-designer/design.ts';
 import { resolveChassis } from '../src/suspension-designer/constraints.ts';
-import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
+import { catalogueChassis, catalogueEntry } from '../src/suspension-designer/catalogue.ts';
+import { antiGeometry } from '../src/suspension/anti.ts';
+import { buildChassis } from '../src/suspension/chassis.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { CornerSolver } from '../src/suspension/solve.ts';
 import { macphersonJtekt } from '../src/suspension/templates/macpherson.ts';
@@ -29,6 +31,18 @@ describe('rear strut', () => {
     expect(rod.knuckle).toEqual([-tie.knuckle[0], tie.knuckle[1], tie.knuckle[2]]);
   });
 
+  it('mirrors the whole corner fore and aft, not the rod alone, so the knuckle moves as JTEKT measured it', () => {
+    const m = ([x, y, z]: readonly number[]): number[] => [-x!, y!, z!];
+    expect(rear.linkage.strut!.top).toEqual(m(front.linkage.strut!.top));
+    expect(rear.linkage.strut!.lower).toEqual(m(front.linkage.strut!.lower));
+    const [arm, frontArm] = [rear.linkage.wishbones[0]!, front.linkage.wishbones[0]!];
+    expect(arm.ball).toEqual(m(frontArm.ball));
+    // The bushes swap names: `front` stays the one further forward.
+    expect(arm.front).toEqual(m(frontArm.rear));
+    expect(arm.rear).toEqual(m(frontArm.front));
+    expect(arm.front[0]).toBeGreaterThan(arm.rear[0]);
+  });
+
   it('refuses a split steering axis', () => {
     expect(() => macphersonJtekt({ wheelCentreZM: 0.33, steered: false, knuckle: 'dual-axis' })).toThrow();
   });
@@ -48,6 +62,8 @@ describe('rear strut', () => {
     expect(toe(rear, 0.03)).toBeGreaterThan(0);
     expect(toe(front, 0.03)).toBeLessThan(0);
     expect(toe(rear, 0)).toBeCloseTo(0, 6);
+    // A mirror image turns the sign of toe and nothing else: the measured front's bump steer, toe-in instead of out.
+    for (const travel of [-0.06, -0.03, 0.03, 0.06]) expect(toe(rear, travel)).toBeCloseTo(-toe(front, travel), 9);
   });
 
   it('is a rear layout of the designer, plain and unsteered', () => {
@@ -83,5 +99,14 @@ describe('rear strut', () => {
     const both = at({ camberDeg: -1.8, toeDeg: 0.1 });
     expect(both.camber).toBeCloseTo(-1.8, 6);
     expect(both.toe).toBeCloseTo(0.1, 6);
+  });
+
+  it('holds the GT4\'s rear up under braking and down under drive, as the front strut holds its nose up', () => {
+    // The front's anti-dive mirrored: anti-lift and anti-squat at the rear. Left unmirrored, the front strut at the
+    // rear would give pro-lift and pro-squat (both negative).
+    const anti = antiGeometry(buildChassis(catalogueChassis(catalogueEntry('porsche-718-cayman-gt4')!.design)));
+    expect(anti.braking[0]).toBeGreaterThan(0);
+    expect(anti.braking[1]).toBeGreaterThan(0);
+    expect(anti.drive[1]).toBeGreaterThan(0);
   });
 });
