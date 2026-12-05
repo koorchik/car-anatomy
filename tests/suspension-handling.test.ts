@@ -517,6 +517,55 @@ describe('the ghost (stage P12b)', () => {
     two.car.snapshot(s2, 0);
     expect(s2).toEqual(s1);
   });
+
+  it('is drawn where the car is when it has the same setup and the same moment', async () => {
+    // The ghost stands on the moving ground and the car stays put while the ground moves under it: with the same frame
+    // both mappings must put every part in the same place, or an equal setup would not cover the car. (The ghost hides
+    // its overlays, so every mesh is compared, shown or not.)
+    const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+    const THREE = await import('three');
+    const { HandlingModel, newHandlingFrame } = await import('../src/scene/suspension/handling-model.ts');
+    const { designCorner } = await import('../src/suspension-designer/page-cars.ts');
+    const { factorySetup, resolveCorner } = await import('../src/suspension/setup.ts');
+    const { steadyRoll } = await import('../src/suspension/roll.ts');
+    const corner = (end: 'F' | 'R') => {
+      const c = designCorner(TYPICAL_RWD, end);
+      return resolveCorner(c, factorySetup(c));
+    };
+    const roll = {
+      chassis: rwd,
+      axles: [
+        { which: 'front' as const, corner: corner('F'), antiRollBar: true },
+        { which: 'rear' as const, corner: corner('R'), antiRollBar: true },
+      ] as const,
+    };
+    const model = new HandlingModel({ roll, circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M } });
+    model.setGhostCar(roll);
+    const frame = newHandlingFrame(steadyRoll(rwd, 0.5 * G)!);
+    frame.x = 31;
+    frame.y = -7;
+    frame.yaw = 2.2;
+    frame.rack = 0.01;
+    model.update(frame, frame);
+    model.group.updateMatrixWorld(true);
+    const ghost = (model as unknown as { ghost: { group: InstanceType<typeof THREE.Group> } }).ghost.group;
+    const places = (root: InstanceType<typeof THREE.Object3D>): number[] => {
+      const out: number[] = [];
+      const p = new THREE.Vector3();
+      root.traverse((o) => {
+        if ((o as InstanceType<typeof THREE.Mesh>).isMesh) out.push(...o.getWorldPosition(p).toArray());
+      });
+      return out;
+    };
+    const car = places(model.car.group);
+    const shadow = places(ghost);
+    expect(shadow.length).toBe(car.length);
+    expect(car.length).toBeGreaterThan(30);
+    for (let k = 0; k < car.length; k++) expect(shadow[k]!).toBeCloseTo(car[k]!, 4);
+    model.dispose();
+    vi.unstubAllGlobals();
+  });
 });
 
 describe('toe drag', () => {
