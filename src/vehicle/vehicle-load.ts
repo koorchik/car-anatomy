@@ -13,7 +13,8 @@
 // The chassis is the road's (longitudinal.ts), the lift's (lift.ts, stage C2: the wheels hang, and one wheel may be
 // braked on its own for the differential's demonstration) or the whole chassis on the road (road-chassis.ts, stage
 // C6a: the suspension's free car with its combined tyres, the steering held by the automatic driver); the rest of the
-// step is the same on all three.
+// step is the same on all three. On the whole chassis the road may be the test circuit, and then the lap's driver
+// (lap-driver.ts, stage C6b) works the pedals and the lever under the visitor's.
 //
 // Everything comes in as plain data (VehicleLoadSpec, built on the main thread by car-load.ts), so the audio thread
 // derives nothing. snapshot() and restore() carry the whole state between the worklet and the main-thread copy. No DOM
@@ -26,6 +27,7 @@ import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import { LapDriver, type LapDriverSpec } from './lap-driver.ts';
 import { LaunchDriver, type LaunchSpec } from './launch-driver.ts';
 import { LiftChassis, type LiftSpec } from './lift.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
@@ -62,6 +64,8 @@ export interface VehicleLoadSpec {
   rattle?: RattleSpec;
   /** The straight's standing start and stop (launch-driver.ts, stage C6a); absent: the car has no such run. */
   launch?: LaunchSpec;
+  /** The lap's driver (lap-driver.ts, stage C6b), on a road with a track; absent: the visitor drives alone. */
+  lap?: LapDriverSpec;
 }
 
 export type VehicleCommand =
@@ -80,6 +84,10 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'wheelBrake'; wheel: number; value: number }
   /** The straight's standing start and stop (launch-driver.ts): on starts it from a standstill, off gives the car back. */
   | { kind: 'vehicle'; action: 'launch'; on: boolean }
+  /** The lap driver's pace, a share of the canonical lap's speed (PACE_RANGE). */
+  | { kind: 'vehicle'; action: 'pace'; value: number }
+  /** The lap driver takes the lever back (true), or leaves it to the visitor (false). */
+  | { kind: 'vehicle'; action: 'lapGears'; driver: boolean }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -147,6 +155,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   private readonly drivenTyre: LongitudinalTyre;
   /** The straight's stopwatch, on a car that has the straight's run (straight-clock.ts). */
   readonly clock: StraightClock | null;
+  /** The lap's driver, on a car on the test circuit (lap-driver.ts). */
+  readonly lap: LapDriver | null;
 
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
@@ -165,6 +175,10 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.whine = spec.whine ? new GearWhine(spec.whine) : null;
     this.amt = spec.control.amt ? new AmtControl(spec.control.amt) : null;
     this.rattle = spec.rattle ? new GearRattle(spec.rattle) : null;
+    if (spec.lap && !(this.chassis instanceof RoadChassis)) throw new Error('vehicle: the lap driver needs the whole chassis on a track');
+    this.lap = spec.lap ? new LapDriver(spec.lap, this.chassis as RoadChassis) : null;
+    // The lap's driver downshifts on the move: the rev matching blips for it.
+    if (this.lap) this.control.revMatch = true;
   }
 
   active(): boolean {
@@ -195,6 +209,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     s.anchorAngle[CRANK_SLOT] = this.crankAngle;
     s.anchorSpeed[CRANK_SLOT] = input.omega;
     this.launch?.beforeControl(this.control, s, veh.bus, input, this.chassis.v, dt);
+    this.lap?.beforeControl(this.control, veh.bus, input, this.time, dt);
     if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
@@ -204,8 +219,10 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       if (own > bus.brakeNm[i]!) bus.brakeNm[i] = own;
     }
     this.launch?.afterControl(bus);
+    this.lap?.afterControl(bus);
     veh.step(dt);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
+    this.lap?.afterStep(this.control, bus, this.drivenTyre);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
     this.rattle?.update(s, dt);
     const S = s.core.springs;
@@ -246,7 +263,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
 
   /** The rev matching's blip, when it asks for more than the driver's pedal (control/manual.ts). */
   engineRequest(): EngineRequest | null {
-    const run = this.launch?.engineRequest();
+    const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
     if (run) return run;
     const shift = this.amt?.engineRequest();
     if (shift) return shift;
@@ -261,7 +278,20 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     const c = this.control;
     // The visitor's own lever, clutch or brake ends the straight's run: the car is theirs again.
     if (this.launch?.on && (cmd.action === 'gear' || cmd.action === 'clutch' || cmd.action === 'autoClutch' || (cmd.action === 'brake' && cmd.value > 0))) this.launch.stop(c);
+    const lap = this.lap;
+    // On the lap the driver keeps the brake: the visitor's goes over it (lap-driver.ts), and their gear takes the lever.
+    if (lap && cmd.action === 'brake') {
+      lap.visitorBrake = Math.min(1, Math.max(0, cmd.value));
+      return;
+    }
+    if (lap && cmd.action === 'gear') lap.ownGears = false;
     switch (cmd.action) {
+      case 'pace':
+        lap?.setPace(cmd.value);
+        break;
+      case 'lapGears':
+        if (lap) lap.ownGears = cmd.driver;
+        break;
       case 'gear': {
         const i = c.gearIndex(cmd.gear);
         if (i !== undefined) c.target = i;
@@ -358,7 +388,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -375,6 +405,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     const run = o + WHEELS + (this.amt?.snapshotSize() ?? 0);
     this.launch?.snapshot(values, run);
     this.clock?.snapshot(values, run + LaunchDriver.SNAPSHOT);
+    this.lap?.snapshot(values, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
     return { kind: 'vehicle', values };
   }
 
@@ -393,6 +424,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     const run = o + WHEELS + (this.amt?.snapshotSize() ?? 0);
     this.launch?.restore(v, run);
     this.clock?.restore(v, run + LaunchDriver.SNAPSHOT);
+    this.lap?.restore(v, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
     if (this.amt) {
       this.amt.restore(v, o + WHEELS);
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);
