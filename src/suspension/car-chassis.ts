@@ -245,18 +245,21 @@ function sweepOf(points: Vec3[], centre: Vec3): WheelSweep {
   return { reachM: reach, halfLengthM: half, innerY: inner, topZ: top };
 }
 
-/** The left corner of one axle from the car's choice, in the axle's own frame, before masses. */
-function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | null): AxleSpec {
+/**
+ * The left corner of one axle from the car's choice, in the axle's own frame, before masses. `diffOutput` is the
+ * driven axle's inner joint, 'typical' for a driven axle whose joint the template places, null for an undriven one.
+ */
+function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | 'typical' | null): AxleSpec {
   const track = which === 'front' ? car.body.trackFrontM : car.body.trackRearM;
   const h = tyreRadiiM(car)[which];
   const driven = diffOutput !== null;
+  const joint = diffOutput === 'typical' ? null : diffOutput;
   let spec: AxleSpec;
   if (choice.layout === 'macpherson') {
-    // JTEKT's measured strut, moved out to the car's track (its own is 1460 mm).
-    const jtekt = macphersonJtekt({ wheelCentreZM: h, knuckle: choice.knuckle });
+    // JTEKT's measured strut, moved out to the car's track (its own is 1460 mm). The front keeps JTEKT's rack; at the
+    // rear its tie rod is a toe link fixed to the body (the template's unsteered strut).
+    const jtekt = macphersonJtekt({ wheelCentreZM: h, knuckle: choice.knuckle, steered: which === 'front' });
     spec = widenCorner(jtekt, track / 2 - jtekt.wheelCentre[1]);
-    // The steered strut keeps JTEKT's rack; the rear of a car would need a toe link instead.
-    if (which === 'rear') throw new Error('A rear strut needs a toe link in place of the tie rod, which this stage does not build');
   } else {
     const defaults = multilinkDefaults(which);
     spec = multilink({
@@ -265,19 +268,34 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
       wheelCentreZM: h,
       driven,
       steered: which === 'front',
-      diffOutputYM: diffOutput ? diffOutput[1] : defaults.diffOutputYM,
+      diffOutputYM: joint ? joint[1] : defaults.diffOutputYM,
     });
   }
   if (!driven) return { ...spec, driven: false, diff: 'none', halfshaft: null };
+  if (!joint) {
+    // The typical inner joint, as the designer's typical axle has it (defaults.ts): level with the wheel centre, 0.25 m
+    // from the centre line for a strut (JTEKT's template before it is widened) and the multilink's own.
+    const d = spec.halfshaft!.diffOutput;
+    const y = choice.layout === 'macpherson' ? 0.25 : multilinkDefaults(which).diffOutputYM;
+    return { ...spec, driven: true, diff: 'body', halfshaft: { ...spec.halfshaft!, diffOutput: [d[0], y, h] } };
+  }
   // The inner joint exactly where the gearbox's stub ends.
-  return { ...spec, driven: true, diff: 'body', halfshaft: { ...spec.halfshaft!, diffOutput: diffOutput! } };
+  return { ...spec, driven: true, diff: 'body', halfshaft: { ...spec.halfshaft!, diffOutput: joint } };
 }
 
 /**
  * The chassis of a car: `drive` is its DriveCar's diffOutputs (front-axle frame), required for the driven axle. The
- * driven axle is the record's (car.drive); four-wheel drive needs both.
+ * driven axle is the record's (car.drive); four-wheel drive needs both. With `typicalJoints` a driven axle the
+ * drivetrain gives no joint for takes the template's typical one (the designer's catalogue does the same): a car whose
+ * gearbox the gearbox section does not have yet still has a chassis on the suspension pages and the model stand, while
+ * the car overview, which bolts the gearbox on, never asks for it.
  */
-export function carChassis(car: CarRecord, chassis: ChassisCar, diffOutputs: { front?: CarPoint; rear?: CarPoint }): CarChassis {
+export function carChassis(
+  car: CarRecord,
+  chassis: ChassisCar,
+  diffOutputs: { front?: CarPoint; rear?: CarPoint },
+  options: { typicalJoints?: boolean } = {},
+): CarChassis {
   if (chassis.car !== car.id) throw new Error(`The chassis of ${chassis.car} is not ${car.id}'s`);
   const body = bodyOf(car);
   const toCg = carFrameToCg(car);
@@ -286,9 +304,9 @@ export function carChassis(car: CarRecord, chassis: ChassisCar, diffOutputs: { f
     const x = which === 'front' ? 0 : -L;
     const drivenHere = car.drive === 'awd' || (car.drive === 'fwd') === (which === 'front');
     const joint = drivenHere ? diffOutputs[which] : undefined;
-    if (drivenHere && !joint) throw new Error(`${car.id}: the driven ${which} axle has no inner joints (DriveCar.driveline.diffOutputs)`);
+    if (drivenHere && !joint && !options.typicalJoints) throw new Error(`${car.id}: the driven ${which} axle has no inner joints (DriveCar.driveline.diffOutputs)`);
     // The joint in the axle's own frame.
-    const diffOutput: Vec3 | null = joint ? [joint[0] - x, joint[1], joint[2]] : null;
+    const diffOutput: Vec3 | 'typical' | null = joint ? [joint[0] - x, joint[1], joint[2]] : drivenHere ? 'typical' : null;
     const choice = which === 'front' ? chassis.front : chassis.rear;
     const spec = axleSpec(choice, which, car, diffOutput);
     const share = which === 'front' ? body.frontShare : 1 - body.frontShare;

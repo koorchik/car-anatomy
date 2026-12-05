@@ -7,6 +7,7 @@ import type { AutomaticCommand, AutomaticLoadSpec, AutomaticReadings, AutomaticS
 import type { CvtCommand, CvtLoadSpec, CvtReadings, CvtSnapshot } from '../vehicle/cvt-load.ts';
 import type { HybridCommand, HybridLoadSpec, HybridReadings, HybridSnapshot } from '../vehicle/hybrid-load.ts';
 import type { VehicleCommand, VehicleLoadSpec, VehicleReadings, VehicleSnapshot } from '../vehicle/vehicle-load.ts';
+import type { BikeReadings } from '../vehicle/bike-load.ts';
 import type { DynoCommand, DynoReadings, DynoSpec } from './dyno-load.ts';
 import type { EngineState } from './sim.ts';
 
@@ -103,7 +104,7 @@ export type LoadCommand = DynoCommand | VehicleCommand | HybridCommand | Automat
  * Drive.takeReadings default to it, so the dyno's code reads its fields directly).
  */
 export type LoadReadings = DynoReadings;
-/** Readings of any load; a page reads the kind it put on the crank. */
-export type AnyLoadReadings = DynoReadings | VehicleReadings | HybridReadings | AutomaticReadings | CvtReadings;
+/** Readings of any load; a page reads the kind it put on the crank. The motorcycle (stage K17a) runs on the main thread only. */
+export type AnyLoadReadings = DynoReadings | VehicleReadings | HybridReadings | AutomaticReadings | CvtReadings | BikeReadings;
 export type LoadSnapshot = VehicleSnapshot | HybridSnapshot | AutomaticSnapshot | CvtSnapshot;
 export type LoadFrame = VehicleFrame;

@@ -75,6 +75,7 @@ const BEETLE: PageCar = {
   ],
   sources: ['https://en.wikipedia.org/wiki/Volkswagen_Beetle', 'https://en.wikipedia.org/wiki/Swing_axle', 'https://www.lfs.net/attachment/44487'],
   unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size', 'barMmF'],
+  frontStandIn: true,
 };
 
 const TATRA_11: PageCar = {

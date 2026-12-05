@@ -12,7 +12,7 @@ interface Answer {
   error?: string;
 }
 
-/** The laps the scene keeps: six cars on three tyres would be eighteen, a visitor looks at a few. */
+/** The laps the scene keeps: every oil-page car on three tyres would be a score of laps, a visitor looks at a few. */
 const KEEP = 8;
 
 export class LapRunner {

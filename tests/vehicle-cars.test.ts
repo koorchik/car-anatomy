@@ -142,7 +142,10 @@ describe('car records', () => {
 });
 
 describe('derived models', () => {
-  /** The oil page's cars as its lap saw them before the records existed; stage A1b changed only mass, drag and tyres. */
+  /**
+   * The oil page's cars as its lap saw them before the records existed; stage A1b changed only mass, drag and tyres.
+   * The 911 Carrera T came with stage C1d, from its record.
+   */
   const BEFORE: Record<string, Pick<VehicleSpec, 'name' | 'drive' | 'drivenShare' | 'mount'>> = {
     'v8-cross/camaro-ss-lt1': { name: 'Chevrolet Camaro SS', drive: 'rwd', drivenShare: 0.48, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } },
     b4: { name: 'Subaru WRX STI', drive: 'awd', drivenShare: 1, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } },
@@ -150,9 +153,12 @@ describe('derived models', () => {
     'b6/porsche-cayman-981-3-4': { name: 'Porsche Cayman S (981)', drive: 'rwd', drivenShare: 0.55, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
     b6: { name: 'Porsche 911 GT3 (991.2)', drive: 'rwd', drivenShare: 0.61, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
     'v8-flat/corvette-z06-c8-lt6': { name: 'Chevrolet Corvette Z06 (C8)', drive: 'rwd', drivenShare: 0.6, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
+    'b6/porsche-992-carrera-3-0': { name: 'Porsche 911 Carrera T (992)', drive: 'rwd', drivenShare: 0.62, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
+    // Stage C8c, from its record.
+    'b6/porsche-718-gt4-4-0': { name: 'Porsche 718 Cayman GT4', drive: 'rwd', drivenShare: 0.56, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
   };
 
-  it('give the oil page its cars from their records: the same six, now with driver, road load and tyre radius', () => {
+  it('give the oil page its cars from their records: the same six and those added since, now with driver, road load and tyre radius', () => {
     expect(SUMP_CARS.map((c) => c.engineId)).toEqual(Object.keys(BEFORE));
     for (const sump of SUMP_CARS) {
       const car = CARS[sump.car!]!;
@@ -225,6 +231,7 @@ describe('road load', () => {
     'subaru-forester-sj': { list: '14tstcar.csv', vehicle: 'EBF-RE15', etwLb: 3750, A: 34.26, B: 0.129, C: 0.02487 },
     'subaru-wrx-sti-va': { list: '15tstcar.csv', vehicle: 'FBE-UG74', etwLb: 3750, A: 41, B: 0.5674, C: 0.01874 },
     'toyota-gr-supra-a90': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: 'W047372', etwLb: 3750, A: 46.2, B: 0, C: 0.01991 },
+    'toyota-land-cruiser-100': { list: '03tstcar.csv', vehicle: '03-UZJ1', etwLb: 6000, A: 40.661, B: 1.65336, C: 0.020788 },
     'toyota-prius-xw30': { list: '10tstcar.csv', vehicle: '10-ZW1H', etwLb: 3375, A: 20.234, B: 0.01993, C: 0.01874 },
   };
 

@@ -8,7 +8,7 @@ import { buildCarDrive } from '../src/data/car-drive.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { centreDistance, gearGeometry, helixForCentre, shiftSumForCentre, undercut } from '../src/drivetrain/gear-geometry.ts';
 import { gcd } from '../src/drivetrain/gear-pick.ts';
-import { quasiStaticRun } from '../src/drivetrain/runs.ts';
+import { quasiStaticRun, RUN } from '../src/drivetrain/runs.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../src/gearbox-designer/codec.ts';
 import { paramRange, resolveGearboxDesign, type NumericKey } from '../src/gearbox-designer/constraints.ts';
 import {
@@ -347,8 +347,13 @@ describe('catalogue copies and presets', () => {
     for (const id of Object.values(DRIVE_CARS).filter((c) => c.dynamics).map((c) => c.car)) {
       const ours = evaluateGearbox(designFromRecord(gearboxById(DRIVE_CARS[id]!.gearbox)!));
       const theirs = quasiStaticRun(buildCarDrive(id));
-      expect(Math.abs(ours.zeroTo100S! / theirs.zeroTo100S! - 1)).toBeLessThan(0.005);
-      expect(Math.abs(ours.zeroTo400mS! / theirs.zeroTo400mS! - 1)).toBeLessThan(0.005);
+      // runs.ts keeps the clutch open for RUN.shiftS; the designer waits longer where its synchroniser needs it (the
+      // M3 E46's 1→2 from 8000 rpm on the single cone it assumes), and the run is slower by at most that wait.
+      const extra = ours.shifts.reduce((sum, sh) => sum + (sh.pauseS - RUN.shiftS), 0);
+      for (const [a, b] of [[ours.zeroTo100S!, theirs.zeroTo100S!], [ours.zeroTo400mS!, theirs.zeroTo400mS!]] as const) {
+        expect(a / b - 1, id).toBeGreaterThan(-0.005);
+        expect((a - extra) / b - 1, id).toBeLessThan(0.005);
+      }
     }
   });
 

@@ -2,6 +2,7 @@
 // could not be verified, the sources), then the layout in general, as on the engine pages.
 
 import type { GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
@@ -55,6 +56,11 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
   }
   if (f.car && f.rollingRadiusMm !== null) rows.push([t('Шини'), t('{size}, радіус кочення {mm} мм', { size: escapeHtml(f.tyre), mm: num(f.rollingRadiusMm) })]);
   const published = p.ratios.length ? `<p class="note">${t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.', { ratios: figs(p.ratios) })}</p>` : '';
+  const amt = record.amt
+    ? `<h3>${t('Два керування')}</h3>
+      <p>${t('Цю коробку ставили з педаллю зчеплення й важелем або як {name}: зчеплення й муфти тоді рухає гідравлічний привід, а шестерні, синхронізатори й зчеплення ті самі. Перемикання робота — сім кроків: двигун скидає момент, зчеплення розмикається, муфта виходить у нейтраль, синхронізатор вирівнює оберти, муфта входить, зчеплення замикається, двигун повертає момент. У найшвидшій програмі без тяги {gap} мс.', { name: escapeHtml(record.amt.name), gap: num(tractionGapS(record.amt.timing) * 1000) })}</p>
+      <p class="note">${t('У режимі «В авто» перемикач «Керування» вибирає, хто перемикає, а демонстрація «Робот і механіка» порівнює обидва перемикання на графіку.')}</p>`
+    : '';
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
   const sources = record.sources.length
     ? `<p class="note small">${t('Джерела: {links}', { links: record.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`
@@ -77,6 +83,7 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
   return `<h3>${escapeHtml(record.name)}${f.car ? ` · ${escapeHtml(f.car.name)}` : ''}</h3>
     <dl class="figures">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     ${published}
+    ${amt}
     ${verify}
     ${sources}
     <p class="note">${t('На столі коробка крутиться без авто: двигун крутить первинний вал, вторинний крутиться вільно, а передачі вмикаються одразу, без зчеплення. Так видно саму кінематику: що крутиться і з якою швидкістю.')}</p>

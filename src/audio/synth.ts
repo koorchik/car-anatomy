@@ -17,6 +17,23 @@ import { GearVoice } from './gear-voice.ts';
 
 export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
 
+/**
+ * The gears' whine at each listening position, against its level by the exhaust (gearbox plan, mixing) [estimates].
+ * By the exhaust the car's trim sets it GEAR_MARGIN_DB under the engine on the pull in second. The bound for the
+ * others: SMT measured a mature electric car's gear orders at the driver's ear more than 20 dBA under the total noise,
+ * with only the road to mask them (research §18.1), so with an engine running they sit at least that far under
+ * anywhere. The cabin's filter takes the engine's highs and the bay's mix has less exhaust, so the whine's share grows
+ * there by itself: these gains keep it 20–25 dBA under on the pull in second (tests/drivetrain-sound.test.ts 5), the
+ * largest share in the cabin, where the box reaches through the floor and the tunnel.
+ */
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.9 };
+/**
+ * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where no engine masks them.
+ * A linear gain over the whine's level by the exhaust, +20 dB: most of the margin the trim took away comes back, and
+ * the whine stays a little under the level the engine had.
+ */
+export const GEAR_ONLY_MAKEUP = 10;
+
 const HOT_SOUND_SPEED = 480; // m/s in exhaust gas
 const COLD_SOUND_SPEED = 345; // m/s in intake air
 
@@ -247,6 +264,19 @@ export class EngineSynth {
   private targetIntake = 0.25;
   private targetMech = 0.2;
   private targetCabin = 0;
+  /** The gears' whine at the listening position (GEAR_AT), and the engine's share (0 with "Gearbox only"), smoothed. */
+  private mixGear = 1;
+  private targetGear = 1;
+  private mixEngine = 1;
+  private targetEngine = 1;
+  private gearOnly = false;
+  private listenAt: ListenPosition = 'exhaust';
+  /**
+   * Scale the engine and the whine, for the scripts that measure one without the other (calibrate-gears.ts): 0
+   * silences it, and the other stays as the listening position has it.
+   */
+  engineLevel = 1;
+  whineLevel = 1;
   private readonly cabinLpL = new Biquad();
   private readonly cabinLpR = new Biquad();
   private readonly cabinBoomL = new Biquad();
@@ -393,6 +423,19 @@ export class EngineSynth {
     this.targetIntake = mix[1]!;
     this.targetMech = mix[2]!;
     this.targetCabin = mix[3]!;
+    this.listenAt = pos;
+    this.aimGears();
+  }
+
+  /** "Gearbox only": the engine falls silent and the gears come up by GEAR_ONLY_MAKEUP, wherever the listener stands. */
+  setGearOnly(on: boolean): void {
+    this.gearOnly = on;
+    this.targetEngine = on ? 0 : 1;
+    this.aimGears();
+  }
+
+  private aimGears(): void {
+    this.targetGear = this.gearOnly ? GEAR_ONLY_MAKEUP : GEAR_AT[this.listenAt];
   }
 
   /** Render one block. `left` and `right` must be the same length. */
@@ -411,6 +454,8 @@ export class EngineSynth {
         if (this.cfg.valves) this.updateLive();
         const gearSound = sim.crank?.load.gearSound?.();
         if (gearSound) (this.gearVoice ??= new GearVoice(fs)).set(gearSound);
+        // The car taken off the crank: its whine fades out instead of holding its last tone.
+        else this.gearVoice?.setWhine(undefined);
       }
       if (this.fadeRate > 0) {
         this.fade += this.fade < this.fadeTarget ? this.fadeRate : -this.fadeRate;
@@ -623,19 +668,27 @@ export class EngineSynth {
       const centre = air * 0.8 * this.mixIntake + mech * this.mixMech + turbo * Math.max(this.mixIntake, 0.45);
       let outL = exL * this.mixExhaust + centre;
       let outR = exR * this.mixExhaust + centre;
-      // The gearbox sits under the cabin: its crunch is louder inside than by the exhaust.
-      const gearVoice = this.gearVoice;
-      if (gearVoice && !gearVoice.idle) {
-        const gear = gearVoice.next() * (0.6 + 0.4 * this.mixCabin);
-        outL += gear;
-        outR += gear;
-      }
-
       if (this.mixCabin > 0.002) {
         const cabinL = this.cabinBoomL.process(this.cabinLpL.process(outL));
         const cabinR = this.cabinBoomR.process(this.cabinLpR.process(outR));
         outL += (cabinL * 0.9 - outL) * this.mixCabin;
         outR += (cabinR * 0.9 - outR) * this.mixCabin;
+      }
+
+      // "Gearbox only" takes the engine out; the gears come after the cabin's filter, since the box reaches the cabin
+      // through the floor and the tunnel rather than through the bulkhead.
+      this.mixEngine += (this.targetEngine - this.mixEngine) * k * 4;
+      this.mixGear += (this.targetGear - this.mixGear) * k * 4;
+      outL *= this.mixEngine * this.engineLevel;
+      outR *= this.mixEngine * this.engineLevel;
+      const gearVoice = this.gearVoice;
+      if (gearVoice) {
+        let gear = 0;
+        // The gearbox sits under the cabin: its crunch is louder inside than by the exhaust.
+        if (!gearVoice.idle) gear += gearVoice.next() * (0.6 + 0.4 * this.mixCabin);
+        if (!gearVoice.whineIdle) gear += gearVoice.whine() * this.mixGear * this.whineLevel;
+        outL += gear;
+        outR += gear;
       }
 
       // An engine that won't catch keeps its pumping sound, or the failed start would seem like a dead button.

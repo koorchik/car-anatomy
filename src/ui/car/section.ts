@@ -37,6 +37,7 @@ import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
 import { allCarsHeadHtml, allCarsHtml, allCarsLabel } from './all-cars.ts';
 import { carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
+import { overviewFrameScale } from './frame.ts';
 import { focusCardHtml, panelHtml, summaryLine, titleHtml } from './markup.ts';
 import { OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import './car.css';
@@ -383,10 +384,9 @@ export class CarSection implements Section {
     model.highlightSystem(null);
     model.setCards(hover, null);
     this.drawPage(car, model);
-    // Every car of the overview is framed for the longest of them, so cars opened one after another show true size.
-    const longest = Math.max(...OVERVIEW_CARS.map((id) => carById(id)!.dimensions!.lengthM));
+    // Every car of the overview is framed for one sphere, so cars opened one after another show true size (frame.ts).
     this.ctx.stage.fitScale = this.small ? FIT.phone : FIT.wide;
-    this.ctx.stage.setModel(model, { home: HOME, frameScale: longest / car.dimensions!.lengthM });
+    this.ctx.stage.setModel(model, { home: HOME, frameScale: overviewFrameScale(model.group) });
     model.setView(this.ctx.view.mode);
     this.posed = null;
     this.ctx.slots.partCard.hidden = true;

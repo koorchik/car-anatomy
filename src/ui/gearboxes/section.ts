@@ -413,7 +413,7 @@ export class GearboxSection implements Section {
     const facts = car ? engineFacts(car.engine) : undefined;
     const engineName = facts?.engineCode ? facts.engineCode : d.engine.spec.example;
     this.el('gbx-title').textContent = layout.title;
-    this.el('gbx-steps').innerHTML = pageStepsHtml(GEARBOX_PAGES.filter((p) => GEARBOX_PAGES_SHOWN.includes(p.id)), record.id);
+    this.el('gbx-steps').innerHTML = pageStepsHtml(GEARBOX_PAGES_SHOWN.map((id) => ({ id })), record.id);
     this.el('gbx-nav').innerHTML = variantListHtml(d.page, record.id);
     this.showVariant();
     this.el('gbx-demo-open').hidden = !layout.demo;
@@ -867,7 +867,7 @@ export class GearboxSection implements Section {
       }
       this.routeDemo(true);
     });
-    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf']) {
+    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf', 'gbx-demo-gears', 'gbx-demo-smg']) {
       this.el(id).addEventListener('click', (event) => {
         const demo = (event.currentTarget as HTMLElement).dataset.carDemo as CarDemoId;
         this.ctx.router.replace({ query: { m: 'drive', demo } });
@@ -1059,6 +1059,9 @@ export class GearboxSection implements Section {
 
   private makeCarDemo(id: CarDemoId): CarDemo {
     if (id === 'dmf') return this.car!.dmfDemo();
+    if (id === 'gear-sound') return this.car!.gearSoundDemo();
+    // An address may ask for the SMG demonstration on a car whose box has no actuator: the shifting one instead.
+    if (id === 'smg' && this.car!.carDrive?.gearbox.amt) return this.car!.smgDemo();
     return id === 'pull-away' ? pullAwayDemo() : shiftingDemo(this.car!.carDrive!);
   }
 

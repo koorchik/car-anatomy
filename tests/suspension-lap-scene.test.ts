@@ -30,8 +30,8 @@ const max = (a: ArrayLike<number>): number => {
 };
 
 describe('the lap scene', () => {
-  it('has the six cars of the oil page, the Camaro first', () => {
-    expect(SUMP_CARS.map((c) => c.car)).toHaveLength(6);
+  it('has the cars of the oil page, each once, the Camaro first', () => {
+    expect(new Set(SUMP_CARS.map((c) => c.car)).size).toBe(SUMP_CARS.length);
     expect(SUMP_CARS[0]!.car).toBe('chevrolet-camaro-ss-gen6');
   });
 

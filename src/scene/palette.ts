@@ -60,6 +60,12 @@ export const DAMAGE = '#ff2a10';
 /** The gearbox's power path: warm orange, as bright as the share of the input power a mesh carries. */
 export const POWER = '#ea6a15';
 
+/**
+ * The two halves of a dual-clutch box (gearbox plan, demonstration 11): the odd speeds with their clutch and shaft
+ * blue, the even ones amber, in the 3D, on the dash and on the charts alike.
+ */
+export const DCT_SIDE = { odd: '#3f8fe0', even: '#e0a030' } as const;
+
 /** Hover highlight of a whole system in the car overview, as each section tints its own materials. */
 export const HIGHLIGHT = {
   /** The engine in the car overview. */
@@ -143,3 +149,8 @@ export const MEASURE = {
   /** The wheel's circle in the schematic. */
   wheel: '#9fb6bf',
 } as const;
+
+/** A steered solid axle's arcs in the steering scene's mechanism view (suspensions plan, the steering scene, step 8):
+ *  the drag link's knuckle end about the pitman ball, as orange as its line on the bump-steer chart, and the track
+ *  bar's axle end about its body mount. */
+export const STEER_ARC = { dragLink: '#ffb36b', trackBar: '#d8e2e6' } as const;

@@ -40,6 +40,11 @@ export interface StoryOptions {
    * in the lower gear, down to second (the sound's test 7 hears shifts both ways). Off: the car brakes in top gear.
    */
   downshift?: boolean;
+  /**
+   * The foot stays on the gas through an upshift: an automated manual's actuator takes the engine's torque away and
+   * gives it back itself (control/amt.ts, stage K17b), so the lever moves at once and the foot does not lift.
+   */
+  keepFoot?: boolean;
 }
 
 /** About the S14's power peak (6750 rpm) and 750 rpm under its limiter; a rule of thumb for any engine below. */
@@ -168,6 +173,20 @@ export class DriveStory {
     this.felt += (slip / (this.peakSlip * Math.max(v, SLIP_SPEED)) - this.felt) * Math.min(1, dt / FEEL_S);
   }
 
+  /** The lever into the next gear, and the shift recorded. */
+  private upshift(): void {
+    const { cd, sim, load } = this;
+    const from = cd.gears[this.gear]!;
+    const to = cd.gears[this.gear + 1]!;
+    this.shifts.push({
+      from: from.name, to: to.name, t: this.time, rpmBefore: sim.rpm, speedBefore: load.chassis.v, rpmDrop: (sim.rpm * to.ratio) / from.ratio,
+      tLocked: null, rpmLocked: null, speedLocked: null, rpmAtLock: null, rpmWheels: null,
+    });
+    this.gear++;
+    load.command({ kind: 'vehicle', action: 'gear', gear: to.name });
+    this.to('shift');
+  }
+
   /** Acts for the coming step of dt: the pedal, the lever and the brake. */
   drive(dt: number): void {
     const { load, sim, o, cd } = this;
@@ -195,29 +214,22 @@ export class DriveStory {
       case 'pull': {
         const top = this.gear === cd.gears.length - 1;
         this.want = Math.min(this.grip(), this.want + dt / CLOSE_S);
-        if (!top && sim.rpm >= o.shiftRpm) this.to('lift');
+        if (!top && sim.rpm >= o.shiftRpm) {
+          if (o.keepFoot) this.upshift();
+          else this.to('lift');
+        }
         else if (top && this.phaseTime >= o.topS) this.to('brake');
         break;
       }
       case 'lift':
         this.want = 0;
-        if (this.phaseTime >= LIFT_S) {
-          const from = cd.gears[this.gear]!;
-          const to = cd.gears[this.gear + 1]!;
-          this.shifts.push({
-            from: from.name, to: to.name, t: this.time, rpmBefore: sim.rpm, speedBefore: v, rpmDrop: (sim.rpm * to.ratio) / from.ratio,
-            tLocked: null, rpmLocked: null, speedLocked: null, rpmAtLock: null, rpmWheels: null,
-          });
-          this.gear++;
-          command(to.name);
-          this.to('shift');
-        }
+        if (this.phaseTime >= LIFT_S) this.upshift();
         break;
       case 'shift': {
         // The foot comes back as the clutch comes up, over its closing time.
         if (control.phase === 'closing' || control.phase === 'engaged') this.want = Math.min(this.grip(), this.want + dt / CLOSE_S);
         const rec = this.shifts.at(-1)!;
-        if (solver.state[control.spec.clutch] === LOCKED && control.phase !== 'shifting' && control.phase !== 'opening') {
+        if (solver.state[control.spec.clutch] === LOCKED && control.phase !== 'shifting' && control.phase !== 'opening' && !load.amt?.active) {
           rec.tLocked = this.time;
           rec.rpmLocked = sim.rpm;
           rec.speedLocked = v;

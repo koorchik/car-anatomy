@@ -3271,8 +3271,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 450,
       torqueRpm: 1950,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'exhaust', 'sump', 'phaseRange', 'switchRpm', 'lowCam'],
-      sources: ['https://www.auto-data.net/en/porsche-911-992-carrera-t-3.0-385hp-pdk-46703', 'https://www.thecarspec.net/car-detail/porsche-911-992-carrera-30-385-hp-pdk-2019', 'https://download.newsroom.porsche.com/dam/jcr:683ce58d-5a57-4bd0-bf5f-b1bf5fe1931d/2020_911_Carrera_and_911_Carrera_Cabriolet_US_specifications.pdf', 'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html'],
+      unverified: ['fuel', 'blockMaterial', 'exhaust', 'phaseRange', 'switchRpm', 'lowCam'],
+      sources: ['https://www.auto-data.net/en/porsche-911-992-carrera-t-3.0-385hp-pdk-46703', 'https://www.thecarspec.net/car-detail/porsche-911-992-carrera-30-385-hp-pdk-2019', 'https://download.newsroom.porsche.com/dam/jcr:683ce58d-5a57-4bd0-bf5f-b1bf5fe1931d/2020_911_Carrera_and_911_Carrera_Cabriolet_US_specifications.pdf', 'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html', 'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf'],
       factory: {
         idleRpm: 800,
         revTimeS: 0.56,

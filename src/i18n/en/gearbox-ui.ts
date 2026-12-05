@@ -228,4 +228,82 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'первинний вал з диском': 'input shaft with the disc',
   'з маховиком': 'with the flywheel',
   'мс': 'ms',
+  // The sound of the gears (stage K5): the drive panel's sound block and demonstration 5.
+  'Звук': 'Sound',
+  'Лише коробка': 'Gearbox only',
+  'Двигун замовкає, і чути самі шестерні, як в електромобілі: кожна пара завиває на частоті своїх зубців, і тон росте з обертами. Під двигуном їх майже не чути.':
+    'The engine goes quiet and you hear the gears alone, as in an electric car: each pair whines at its tooth frequency, and the pitch rises with rpm. Under the engine they are barely heard.',
+  'Зубці': 'Teeth',
+  'Косі, як у коробці': 'Helical, as built',
+  'Прямі': 'Straight-cut',
+  'Прямі зубці на тих самих шестернях: так звучала б коробка з прямозубими шестернями, як гоночна чи задній хід. Змінюється лише звук.':
+    'Straight-cut teeth on the same gears: how the box would sound with spur gears, like a racing box or reverse. Only the sound changes.',
+  'Звук зубців': 'The sound of the teeth',
+  '{a}/{b} — {hz} Гц': '{a}/{b}: {hz} Hz',
+  ' і ': ' and ',
+  'Лише коробка: друга передача': 'Gearbox only: second gear',
+  'Двигун прибрано зі звуку, тож чути саму коробку, як в електромобілі. Повний газ у другій. Момент несуть пари {pairs}, і кожна завиває на частоті своїх зубців: число зубців, помножене на оберти вала за секунду. На {rpm} об/хв це {tones}, і тон росте разом з обертами. Пари інших передач крутяться вхолосту й звучать тихіше.':
+    'The engine is taken out of the sound, so you hear the gearbox itself, as in an electric car. Full throttle in second. The torque goes through the pairs {pairs}, and each whines at its tooth frequency: the tooth count times the shaft\'s revolutions per second. At {rpm} rpm that is {tones}, and the pitch rises with rpm. The pairs of the other gears spin idle and sound quieter.',
+  'На {rpm} об/хв: {tones}.': 'At {rpm} rpm: {tones}.',
+  'Прямі зубці': 'Straight-cut teeth',
+  'Ті самі шестерні, але зубці прямі. Косий зуб входить у зачеплення поступово, вздовж похилої лінії, і поки одна пара виходить, наступна вже тримає. Прямий зуб входить одразу всією шириною, і жорсткість зачеплення стрибає щоразу, коли навантаження переходить з однієї пари на дві. Закон, підібраний на стенді NASA, дає для цих шестерень на повному газу на {db} дБ гучніше, на половині газу на {half} дБ.':
+    'The same gears, but with straight-cut teeth. A helical tooth comes into mesh gradually, along a slanting line, and while one pair leaves, the next already holds. A straight tooth comes in across its whole width at once, and the mesh stiffness jumps each time the load passes from one pair to two. The law fitted on NASA\'s test rig makes these gears {db} dB louder at full throttle and {half} dB louder at half throttle.',
+  'Прямі зубці на повному газу в другій гучніші на {db} дБ.': 'Straight-cut teeth are {db} dB louder at full throttle in second.',
+  'Двигун повертається': 'The engine comes back',
+  'Двигун знову чути. Біля вихлопу на розгоні в другій шестерні на {db} дБА тихіші за нього, і випуск їх майже повністю маскує. У салоні їхня частка більша: перегородка моторного відсіку глушить двигун, а коробка стоїть під підлогою. В електромобілі двигуна, що маскує шестерні, немає, лишається шум дороги, тому завивання там помітніше.':
+    'The engine is heard again. At the exhaust, accelerating in second, the gears are {db} dBA quieter than the engine, and the exhaust masks them almost completely. In the cabin their share is larger: the firewall muffles the engine, while the gearbox sits under the floor. An electric car has no engine to mask them, only the road noise, so the whine stands out more there.',
+  'Задній хід: момент іде через пари заднього ходу {pairs} з проміжною шестернею між ними, і зубці в них прямі, як у більшості механічних коробок. Тож задній хід під навантаженням завиває голосніше за передачі вперед, хоч їде повільно.':
+    'Reverse: the torque goes through the reverse pairs {pairs} with the idler gear between them, and their teeth are straight-cut, as in most manual gearboxes. So under load reverse whines louder than the forward gears, slow as it goes.',
+  'Задній хід: момент іде через пари {pairs} з проміжною шестернею. Зубці заднього ходу в цій коробці косі, як і в передач уперед.':
+    'Reverse: the torque goes through the pairs {pairs} with the idler gear. In this gearbox the reverse teeth are helical, like those of the forward gears.',
+  'Назад {kmh} км/год на {rpm} об/хв: {tones}.': 'Backward at {kmh} km/h and {rpm} rpm: {tones}.',
+  'Розгін до {below}-ї і далі в пряму {n}-у. У {below}-й найбільш навантажена пара несе на повному газу до {kn} кН. У прямій первинний вал з’єднано з вторинним напряму, і жодна пара моменту не несе: завивання майже зникає, лишається тихий шелест шестерень, що крутяться вхолосту.':
+    'Up to {below} and on into the direct {n}. In {below}, the most loaded pair carries up to {kn} kN at full throttle. In the direct gear the input shaft is joined straight to the output shaft and no pair carries torque: the whine all but vanishes, leaving a faint rustle of gears spinning idle.',
+  'У прямій жодне зачеплення не навантажене: на кожній парі 0 Н.': 'In the direct gear no mesh is loaded: 0 N on every pair.',
+  'Газ скинуто': 'Off the gas',
+  'Третя, повний газ, потім нога сходить з педалі, і двигун гальмує авто. Тепер зубці тиснуть один на одного іншими боками, а ці боки шліфують трохи інакше. Частота та сама, бо оберти ті самі, але завивання тихшає і змінює тембр, а з газом повертається.':
+    'Third, full throttle, then the foot comes off and the engine brakes the car. Now the teeth press on each other with their other flanks, which are ground a little differently. The pitch is the same, since the rpm is, but the whine gets quieter and changes its timbre, and comes back with the throttle.',
+  'Шестерні на {db} дБА тихіші за двигун біля вихлопу: на цьому розгоні їх налаштовано саме так. Це оцінка: SMT виміряв, що навіть в електромобілі біля вуха водія порядки шестерень більш ніж на 20 дБА тихіші за загальний шум, а двигун маскує їх ще сильніше.':
+    'The gears are {db} dBA quieter than the engine at the exhaust: on this pull they are set exactly so. It is an estimate: SMT measured that even in an electric car the gear orders at the driver\'s ear are more than 20 dBA under the total noise, and an engine masks them further.',
+  'Без газу через коробку йде лише гальмування двигуном, у кілька разів менший момент, тож завивання тихшає насамперед від меншого навантаження. Бік гальмування модель ще множить на 0,7 і зсуває фазу другої й третьої гармонік (це оцінка).':
+    'Off the gas only the engine braking goes through the box, a torque several times smaller, so the whine drops mainly because the load does. The model also scales the coasting flank by 0.7 and shifts the phase of the second and third harmonics (an estimate).',
+  // Demonstration 15, the automated manual's half: SMG II against the driver on the same box (stage K17b).
+  'Робот і механіка': 'Automated manual vs. manual',
+  'момент двигуна вниз': 'engine torque down',
+  'зчеплення розмикається': 'clutch disengages',
+  'синхронізація': 'synchronization',
+  'передача входить': 'gear goes in',
+  'зчеплення замикається': 'clutch engages',
+  'момент угору': 'torque up',
+  'Водій: {a}→{b} на {rpm} об/хв': 'The driver: {a}→{b} at {rpm} rpm',
+  '{name} вимкнено, перемикає водій: скидає газ, автозчеплення розмикає диск, важіль виводить муфту другої й вводить третю, синхронізатор вирівнює оберти, і зчеплення замикається. Поки диск розімкнений, авто котиться без тяги. На графіку прискорення авто за моделлю, перемикання починається на {before} мс.':
+    '{name} is off and the driver shifts: lifts off the gas, the auto clutch disengages the disc, the lever takes the sleeve out of second and into third, the synchronizer matches the speeds, and the clutch engages. While the disc is disengaged the car coasts with no drive. The chart shows the car\'s acceleration from the model; the shift starts at {before} ms.',
+  'Тяги немає {gap} мс, зчеплення знову тримає через {lock} мс після того, як водій скинув газ.':
+    'No drive for {gap} ms; the clutch holds again {lock} ms after the driver lifted off the gas.',
+  'водій': 'driver',
+  'Прискорення авто, модель {car}, та сама коробка.': 'Car acceleration, {car} model, the same transmission.',
+  '{name}: та сама коробка': '{name}: the same transmission',
+  'Тепер перемикає {name}: нога на газу, привід сам скидає момент двигуна, розмикає зчеплення, переводить муфти й замикає зчеплення. Ті самі шестерні й синхронізатори, але кожен крок триває десятки мілісекунд. Без тяги лише нейтраль, синхронізація й увімкнення: {gap} мс у найшвидшій програмі.':
+    'Now {name} shifts: the foot stays on the gas, and the actuator takes the engine\'s torque away, disengages the clutch, moves the sleeves and engages the clutch. The same gears and synchronizers, but each step takes tens of milliseconds. Only neutral, synchronization and engagement go without drive: {gap} ms in the fastest program.',
+  'Без тяги: {amt} мс проти {manual} мс у водія. Кроки приводу: {steps} мс. Через {after} мс після початку перемикання авто їде на {kmh} км/год швидше.':
+    'No drive: {amt} ms against the driver\'s {manual} ms. The actuator\'s steps: {steps} ms. {after} ms after the shift starts the car is {kmh} km/h faster.',
+  'Прискорення авто, модель {car}: обидва перемикання з одного моменту.': 'Car acceleration, {car} model: both shifts from the same moment.',
+  'Оберти після перемикання вгору': 'Revs after the upshift',
+  'Після перемикання оберти мусять упасти у відношенні чисел передач: {r3}/{r2}. Водій чекає, поки двигун сам скине оберти. {name} замикає зчеплення одразу, і диск, ковзаючи, тягне двигун униз; коли зчеплення замкнулося, двигун крутиться синхронно з новою передачею.':
+    'After the shift the revs must fall in the ratio of the gears: {r3}/{r2}. The driver waits for the engine to drop its revs by itself. {name} engages the clutch at once, and the slipping disc pulls the engine down; once the clutch has locked, the engine turns in step with the new gear.',
+  '{name}: {before} → {after} об/хв за {lock} мс; водій: {mbefore} → {mafter} об/хв за {mlock} мс. Розрахунок: {before} · {r3}/{r2} ≈ {drop} об/хв.':
+    '{name}: {before} → {after} rpm in {lock} ms; the driver: {mbefore} → {mafter} rpm in {mlock} ms. By the ratios: {before} · {r3}/{r2} ≈ {drop} rpm.',
+  'Оберти двигуна, модель {car}.': 'Engine speed, {car} model.',
+  // The drive panel's control switch and the article of a box with two controls (stage K17b).
+  'Керування': 'Control',
+  'Педаль і важіль': 'Pedal and lever',
+  '{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання. Нижчу передачу, на якій оберти вийшли б за відсічку, привід не вмикає. У справжньому авто важіль послідовний (на себе — вгору, від себе — вниз) і є пелюстки на кермі; тут передачу вибирають тією самою кулісою.':
+    '{name}: there is no clutch pedal. The actuator takes the engine\'s torque away, disengages the clutch, shifts and engages it again, and the foot stays on the gas. No drive for {gap} ms per shift. The actuator refuses a lower gear that would take the revs past the rev limiter. In the real car the lever is sequential (pull for up, push for down) and there are paddles on the steering wheel; here the gear is picked on the same gate.',
+  'Та сама коробка, але зчеплення й важіль ваші; автозчеплення допомагає. Перемкніть на {name}, щоб перемикав привід.':
+    'The same transmission, but the clutch and the lever are yours; the auto clutch helps. Switch to {name} to let the actuator shift.',
+  'Два керування': 'Two controls',
+  'Цю коробку ставили з педаллю зчеплення й важелем або як {name}: зчеплення й муфти тоді рухає гідравлічний привід, а шестерні, синхронізатори й зчеплення ті самі. Перемикання робота — сім кроків: двигун скидає момент, зчеплення розмикається, муфта виходить у нейтраль, синхронізатор вирівнює оберти, муфта входить, зчеплення замикається, двигун повертає момент. У найшвидшій програмі без тяги {gap} мс.':
+    'This transmission was fitted with a clutch pedal and a lever or as {name}: a hydraulic actuator then moves the clutch and the sleeves, while the gears, the synchronizers and the clutch are the same. An automated manual shift takes seven steps: the engine drops its torque, the clutch disengages, the sleeve goes to neutral, the synchronizer matches the speeds, the sleeve goes in, the clutch engages, and the engine brings its torque back. In the fastest program there is no drive for {gap} ms.',
+  'У режимі «В авто» перемикач «Керування» вибирає, хто перемикає, а демонстрація «Робот і механіка» порівнює обидва перемикання на графіку.':
+    'In the "In the car" mode the "Control" switch chooses who shifts, and the "Automated manual vs. manual" demonstration compares both shifts on a chart.',
 };

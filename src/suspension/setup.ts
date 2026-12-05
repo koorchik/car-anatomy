@@ -4,7 +4,7 @@
 //   - ride height moves the spring perch, so the static point slides along the kinematic curves (travel −Δh): with
 //     the factory alignment a lowered strut leans its wheel in and toes it out, as on the real car;
 //   - a static camber the visitor types is set at that static point by sliding the strut top mount (camber plates), a
-//     static toe by the tie-rod length; both are solved to 1e-10 rad, so the numbers typed are what the corner has.
+//     static toe by the length of the tie rod (a rear corner's toe link); both are solved to 1e-10 rad, so the numbers typed are what the corner has.
 //     Moving the top mount turns the knuckle against the tie rod (−1.5° of camber drags the JTEKT toe by −1.45°), so a
 //     camber change re-sets the toe the way a shop does after camber plates: to the value asked, or to the factory
 //     toe at this ride height;
@@ -113,7 +113,7 @@ export interface ResolvedCorner {
   tieRodM: number;
   tieRodChangeM: number;
   /** Whether the strut top mount was moved for a camber asked for, and the tie rod for a toe (asked for, or held while
-   *  the camber changes). A layout without the adjuster (no strut, no steered rod) keeps its hardware as drawn. */
+   *  the camber changes). A layout without the adjuster (no strut, no tie rod or toe link) keeps its hardware as drawn. */
   camberSet: boolean;
   toeSet: boolean;
   /** Travel at rest, m: −rideHeight. */
@@ -214,7 +214,10 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
   // Alignment: strut top shift (y) and tie-rod length so that camber and toe at rest are the ones asked for.
   const solver = new CornerSolver(spec);
   const strut = spec.linkage.strut;
-  const tieRow = solver.steerRow();
+  // The rod a shop turns for toe: the steered tie rod, or on an unsteered corner its toe link (the rods' rows follow the
+  // wishbones' two each in the solver).
+  const toeLink = spec.linkage.rods.findIndex((r) => r.id === 'toe-link');
+  const tieRow = solver.steerRow() >= 0 ? solver.steerRow() : toeLink >= 0 ? 2 * spec.linkage.wishbones.length + toeLink : -1;
   const tieRodDesign = tieRow >= 0 ? solver.lengthOf(tieRow) : 0;
   // The damper's end stops are hardware, so their lengths come from the corner as drawn, before any alignment.
   const { contactM, topOutM } = damperStops(spec);
