@@ -167,9 +167,18 @@ export class DifferentialSection implements Section {
     this.lent.clear();
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 360 : 400, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про міст') };
+    // On a desktop the demonstration's card stands at the stage's right, over the bench's dial and the axle's wheel:
+    // the model is framed beside it. On a phone it spans the stage's bottom and the stage keeps its frame.
+    const card = this.demo && !small ? this.el('gbd-demo').getBoundingClientRect() : null;
+    return {
+      right: narrow ? 360 : 400,
+      left: narrow ? 330 : 370,
+      dash: this.ctx.slots.dash.parent.offsetHeight,
+      rightLabel: t('Про міст'),
+      ...(card && card.width > 0 ? { cover: { right: Math.round(width - card.left + 8) } } : {}),
+    };
   }
 
   time(): TimeCapabilities {
@@ -415,6 +424,7 @@ export class DifferentialSection implements Section {
     if (!this.demo) return;
     this.demo = null;
     this.el('gbd-demo').hidden = true;
+    if (!this.away) this.ctx.panels.relayout();
     // The wheel-in-the-air step's example preload belongs to the demonstration: the visitor's plate pack is the car's own.
     if (this.rig.preloadNm !== undefined) {
       this.rig.setDevice(this.rig.device);
