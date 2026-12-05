@@ -193,6 +193,8 @@ export class GearboxDesignerPage {
     this.putButton.textContent = t('Поставити в авто');
     this.putButton.hidden = true;
     this.putButton.addEventListener('click', () => {
+      // The address this page has yet to write would land over the builder's once the push is made: drop it.
+      window.clearTimeout(this.urlTimer);
       putInCar({ gearbox: this.design });
       router.push(BACK_TO_BUILD);
     });

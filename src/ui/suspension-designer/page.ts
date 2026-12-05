@@ -213,6 +213,8 @@ export class SuspensionDesignerPage {
     $('sd-explode').addEventListener('input', (e) => this.model?.setExplode(Number((e.target as HTMLInputElement).value)));
     // Back into the car builder's build with this chassis (whole-car plan, the way there and back).
     $('sd-put-in-car').addEventListener('click', () => {
+      // The address this page has yet to write would land over the builder's once the push is made: drop it.
+      window.clearTimeout(this.urlTimer);
       putInCar({ suspension: this.ev.design });
       ctx.router.push(BACK_TO_BUILD);
     });

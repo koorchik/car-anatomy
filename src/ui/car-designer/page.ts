@@ -473,6 +473,9 @@ export class CarDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.shown || !this.build) return;
+      // A jump into a unit's designer may be under way (its hashchange not handled yet): its address must stay.
+      const now = this.ctx.router.current;
+      if (now.section !== 'car' || now.page !== 'designer') return;
       this.ctx.router.replace(carDesignerRoute(this.build));
     }, URL_DELAY_MS);
   }
