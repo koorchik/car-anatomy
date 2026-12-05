@@ -11,6 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { BIND_FULL_M } from '../../scene/suspension/solid-axle-model.ts';
 import { SolidRigModel, solidWheel } from '../../scene/suspension/solid-rig-model.ts';
@@ -115,12 +116,9 @@ export const solidToolsHtml = (): string => `<label class="tool susp-solid-tool 
 
 /** The scene's dash: the demonstrations, the chart, the numbers. */
 export const solidDashHtml = (): string => `<footer class="susp-dash susp-solid-dash" id="susp-solid-dash" hidden>
-      <section class="susp-dash-event">
-        <button type="button" class="btn primary" id="susp-solid-bind">${t('Показати закушування')}</button>
-        <button type="button" class="btn" id="susp-solid-level">${t('Рівно')}</button>
-        <p class="susp-dash-what" id="susp-solid-what"></p>
-        <span class="susp-solid-bind-short" id="susp-solid-bind-short"></span>
-      </section>
+      ${actionColumnHtml({ id: 'susp-solid-action', label: t('Показати закушування'), primaryId: 'susp-solid-bind', more: [{ id: 'susp-solid-level', label: t('Рівно') }] })}
+      <p class="susp-dash-what" id="susp-solid-what" hidden></p>
+      <span class="susp-solid-bind-short" id="susp-solid-bind-short" hidden></span>
       <section class="susp-dash-chart">
         <div class="susp-strip-legend" id="susp-solid-legend"></div>
         <canvas id="susp-solid-chart" role="img" aria-label="${t('Розвал зовнішнього колеса до дороги залежно від крену кузова: на мосту й на незалежній підвісці того самого авто')}"></canvas>

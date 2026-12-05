@@ -6,6 +6,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { newBumpSample, sampleTrace, traceSeconds } from '../../suspension/bump.ts';
 import type { RoadClass } from '../../suspension/road.ts';
@@ -65,11 +66,12 @@ const barHtml = (id: string, color: string): string => `<div class="susp-bar" da
 
 /** The scene's dash: the three bars of the triangle and the damping chart. */
 export const roadDashHtml = (): string => `<footer class="susp-dash susp-ride-dash" id="susp-road-dash" hidden>
+      ${actionColumnHtml({ id: 'susp-road-action', label: t('Спочатку'), primaryId: 'susp-road-again' })}
       <section class="susp-bars-box">
         <div class="susp-bars" id="susp-road-bars">
           ${barHtml('comfort', RIDE_COLORS.comfort)}${barHtml('grip', RIDE_COLORS.grip)}${barHtml('travel', RIDE_COLORS.travel)}
         </div>
-        <p class="susp-bars-foot"><span><span class="susp-alarm" id="susp-road-alarm"></span> <span id="susp-road-what"></span></span><span id="susp-road-status"></span></p>
+        <p class="susp-bars-foot"><span><span class="susp-alarm" id="susp-road-alarm" hidden></span> <span id="susp-road-what"></span></span><span id="susp-road-status" hidden></span></p>
       </section>
       <section class="susp-dash-chart">
         ${rideLegendHtml()}

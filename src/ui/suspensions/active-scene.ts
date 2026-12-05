@@ -6,6 +6,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { CornerFrame } from '../../scene/suspension/corner-model.ts';
 import {
@@ -64,6 +65,7 @@ export const activePanelHtml = (): string => `<section class="susp-bump-controls
     </section>`;
 
 export const activeDashHtml = (): string => `<footer class="susp-dash susp-pair-dash" id="susp-active-dash" hidden>
+      ${actionColumnHtml({ id: 'susp-active-action', label: t('Спочатку'), primaryId: 'susp-active-again' })}
       <section class="susp-dash-chart">
         ${activeLegendHtml()}
         <canvas id="susp-active-strip" aria-label="${t('Стрічка: дорога під колесом і висота кузова з пасивним і з вибраним амортизатором')}" role="img"></canvas>
