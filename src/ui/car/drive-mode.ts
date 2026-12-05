@@ -240,7 +240,8 @@ export class DriveMode {
   /** The lap's figures as last written, and when the map was last drawn (real ms). */
   private shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '', split: '' };
   private mapDrawn = 0;
-  /** The offer to drive without sound is up, and the visitor has kept the sound since the ladder last reached it. */
+  /** The offer to drive without sound is up, and the visitor has kept the sound (or turned it back on) since the ladder
+   *  last reached it. */
   private offered = false;
   private keptSound = false;
   private starting = false;
@@ -633,9 +634,13 @@ export class DriveMode {
   }
 
   private setMuted(muted: boolean): void {
+    const was = this.muted;
     this.muted = muted;
     this.syncSound();
     if (muted) this.drawOffer(false);
+    // Sound back on is the visitor's choice: the audio thread wakes on the rung it was paused on, and the offer would
+    // come straight back.
+    else if (was) this.keptSound = true;
   }
 
   /** The offer to drive without sound, written only when it changes. */
@@ -701,9 +706,10 @@ export class DriveMode {
     const snap = this.ctx.audio.snapshot;
     const v = snap?.vehicle;
     if (!snap || !v) return;
-    // The ladder's top rung (load-ladder.ts) asks for the offer; kept once, it comes again only after the rung drops.
+    // The ladder's top rung (load-ladder.ts) asks for the offer; kept once, it comes again only after the audio thread
+    // reports a lower rung. Muted, the snapshot is the local copy's and says nothing of the rung.
     const top = snap.ladder === 3;
-    if (!top) this.keptSound = false;
+    if (snap.ladder !== undefined && !top) this.keptSound = false;
     this.drawOffer(top && !this.muted && !this.keptSound);
     const spec = this.drive.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
