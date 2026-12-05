@@ -27,7 +27,7 @@ import { rigFrame, rigTravelRange } from '../../scene/suspension/rig-frame.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
+import type { KeyBinding, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import {
   BUMP_DEFAULT, BUMP_PUNCH, clampScene, newBumpSample, resolveBumpCorner, runBump, sampleTrace, traceSeconds, type BumpRun,
   type BumpScene, type ObstacleId, type WheelId,
@@ -45,7 +45,7 @@ import { pageCorner } from '../../suspension-designer/page-cars.ts';
 import { designSweep, morphCorner, rollCentreBySweep } from '../../suspension-designer/pivot-morph.ts';
 import { pageArticleHtml } from './article.ts';
 import { bumpCaption, bumpRows } from './bump-text.ts';
-import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from './keys.ts';
+import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from './keys.ts';
 import { dashHtml, obstacleSize, panelHtml, toolsHtml } from './markup.ts';
 import { pageTitle, sceneModes, sceneTarget } from './page-title.ts';
 import { choiceOf, type PageChoice } from './pages.ts';
@@ -178,6 +178,8 @@ export class SuspensionSection implements Section {
   private onStage: 'corner' | 'roll' | 'pitch' | 'tyre' | 'lap' | 'axle' | 'handling' | 'beam' | 'steering' = 'corner';
   /** Whether the shell last laid the page out for a phone. */
   private small = false;
+  /** Space, named after the scene shown in the help and the hint (sceneEventLabel). */
+  private eventKey: KeyBinding | null = null;
   /** The tyre scene (stage P11): its own tyre model, panel and dash. */
   private tyre!: TyreScene;
   /** The geometry of the model on the stage, and the choice it was made for. */
@@ -341,40 +343,39 @@ export class SuspensionSection implements Section {
       },
     });
     this.listen();
-    ctx.keys.bind(
-      SUSPENSION_KEY_CONTEXTS[0],
-      suspensionKeys({
-        event: () => {
-          if (this.scene === 'roll') {
-            this.rollScene.swerve();
-            return true;
-          }
-          if (this.scene === 'lap') {
-            this.lapScene.go();
-            return true;
-          }
-          if (this.scene === 'handling') {
-            this.handlingScene.restart();
-            return true;
-          }
-          if (this.scene === 'pitch') {
-            this.pitchScene.brake();
-            return true;
-          }
-          if (this.scene === 'road') {
-            this.road.restart();
-            return true;
-          }
-          if (this.scene === 'active') {
-            this.active.restart();
-            return true;
-          }
-          if (this.scene !== 'bump') return false;
-          this.restart();
+    const keyBindings = suspensionKeys({
+      event: () => {
+        if (this.scene === 'roll') {
+          this.rollScene.swerve();
           return true;
-        },
-      }),
-    );
+        }
+        if (this.scene === 'lap') {
+          this.lapScene.go();
+          return true;
+        }
+        if (this.scene === 'handling') {
+          this.handlingScene.restart();
+          return true;
+        }
+        if (this.scene === 'pitch') {
+          this.pitchScene.brake();
+          return true;
+        }
+        if (this.scene === 'road') {
+          this.road.restart();
+          return true;
+        }
+        if (this.scene === 'active') {
+          this.active.restart();
+          return true;
+        }
+        if (this.scene !== 'bump') return false;
+        this.restart();
+        return true;
+      },
+    });
+    this.eventKey = keyBindings.find((b) => b.codes.includes('Space')) ?? null;
+    ctx.keys.bind(SUSPENSION_KEY_CONTEXTS[0], keyBindings);
     this.apply();
     this.readout();
     window.__suspension = { stage: ctx.stage, section: this };
@@ -836,6 +837,8 @@ export class SuspensionSection implements Section {
     this.$('susp-active-dash').hidden = scene !== 'active';
     this.$('susp-steer-dash').hidden = scene !== 'steering';
     if (record) this.ctx.router.replace({ query: sceneTarget(this.choice, scene, scene === 'lap' ? this.lapScene.addressKeys() : {}).query });
+    // The help and the hint are drawn again with the title (ShellNav.render), Space named after this scene.
+    if (this.eventKey) this.eventKey.label = sceneEventLabel(scene);
     this.writeHeading();
     this.syncTravelSlider();
     // Another page keeps the scene and the dash but not always the tools row (a solid-axle page's steering scene has

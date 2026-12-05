@@ -30,6 +30,10 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Перешкода': 'Obstacle',
   'Наїхати': 'Drive over',
   'Наїхати на перешкоду': 'Drive over the obstacle',
+  // What Space does in each scene, in the help of the keys (keys.ts, sceneEventLabel).
+  'Почати коло': 'Start the lap',
+  'Почати маневр': 'Start the manoeuvre',
+  'Спочатку': 'Restart',
   'Пауза': 'Pause',
   'Продовжити': 'Resume',
   'Стрічка за останні 2 с: дорога, центр колеса, кузов і сила в плямі контакту': 'Strip chart of the last 2 s: the road, the wheel center, the body and the contact patch force',

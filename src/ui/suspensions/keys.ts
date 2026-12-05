@@ -5,11 +5,36 @@
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';
+import type { SceneId } from './scenes.ts';
 
 /** What the keys do; the section wires them to its scenes. */
 export interface SuspensionKeyActions {
   /** The scene's event: drive over the obstacle again. False when the scene shown has none. */
   event(): boolean;
+}
+
+/**
+ * What Space does in a scene, as the help and the hint name it: the scene's own button. Null where the scene has no
+ * event (the travel rig, the tyre, the shaker), so the help does not offer a key that does nothing there.
+ */
+export function sceneEventLabel(scene: SceneId): string | null {
+  switch (scene) {
+    case 'bump':
+      return t('Наїхати на перешкоду');
+    case 'roll':
+      return t('Різко повернути');
+    case 'pitch':
+      return t('Гальмо в підлогу');
+    case 'lap':
+      return t('Почати коло');
+    case 'handling':
+      return t('Почати маневр');
+    case 'road':
+    case 'active':
+      return t('Спочатку');
+    default:
+      return null;
+  }
 }
 
 /** The section's contexts, the most specific first. */
@@ -19,7 +44,8 @@ export function suspensionKeys(actions: SuspensionKeyActions): KeyBinding[] {
   return [
     {
       codes: ['Space'],
-      label: t('Наїхати на перешкоду'),
+      // The page's own scene until the section names the one shown (sceneEventLabel).
+      label: sceneEventLabel('bump'),
       down: (event) => {
         // A focused button or link takes Space itself, as a keyboard expects: the pause button pauses, a choice is chosen.
         if (inside(event.target, 'button, a[href], [role="button"]')) return false;

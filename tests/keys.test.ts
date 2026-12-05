@@ -11,7 +11,8 @@ import { SECTIONS } from '../src/shell/registry.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
-import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from '../src/ui/suspensions/keys.ts';
+import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from '../src/ui/suspensions/keys.ts';
+import { SCENES } from '../src/ui/suspensions/scenes.ts';
 import { GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
 import { OVERVIEW_KEY_CONTEXT } from '../src/ui/car/overview-keys.ts';
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
@@ -208,6 +209,17 @@ describe('keys of the site', () => {
     expect(found.filter((f) => !ALLOWED.includes(f))).toEqual([]);
     const keys = siteKeys();
     for (const code of SHELL_ONLY) expect(keys.of(SHELL_KEYS).some((b) => b.codes.includes(code)), code).toBe(true);
+  });
+
+  it('names Space after what it does in the suspension scene shown, and leaves it out where the scene has no event', () => {
+    const space = suspensionKeys({ event: () => true }).find((b) => b.codes.includes('Space'))!;
+    // The page opens on the obstacle, the first scene of a corner page.
+    expect(space.label).toBe('Наїхати на перешкоду');
+    expect(sceneEventLabel('roll')).toBe('Різко повернути');
+    // The rigs and the tyre wait for the visitor's slider: Space does nothing there, so the help does not offer it.
+    for (const scene of ['travel', 'tyre', 'shaker', 'springs', 'axle', 'steering'] as const) expect(sceneEventLabel(scene), scene).toBeNull();
+    const named = SCENES.filter((s) => sceneEventLabel(s) !== null);
+    expect(new Set(named.map((s) => sceneEventLabel(s))).size, 'each event its own name but the restarts').toBe(named.length - 1);
   });
 
   it('gives one key one name in every context that binds it', () => {
