@@ -1038,3 +1038,63 @@ body.section-suspensions.susp-scene-shaker {
 [data-susp-away] {
   display: none !important;
 }
+
+/* The springs and the active suspension (stage P14, springs-scene.ts and active-scene.ts): a chart and a drawing, or a
+ * strip and a chart, side by side; on a phone one above the other. SuspensionSection.layout gives the same heights. */
+body.section-suspensions:not(.susp-scene-springs) .susp-only-springs,
+body.section-suspensions:not(.susp-scene-active) .susp-only-active,
+body.section-suspensions:not(.susp-scene-springs):not(.susp-scene-active) .susp-only-stand {
+  display: none;
+}
+
+/* The loaded rig holds the corner still: true time is all it offers. */
+body.section-suspensions.susp-scene-springs .view-tools .tool:has(#speed) {
+  display: none;
+}
+
+body.section-suspensions.susp-scene-springs,
+body.section-suspensions.susp-scene-active {
+  --dash-h: 200px;
+}
+
+.susp-pair-dash {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+.susp-pair-dash.stale canvas {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+@media (max-width: 860px) {
+  body.section-suspensions.susp-scene-springs,
+  body.section-suspensions.susp-scene-active {
+    --dash-h: 330px;
+  }
+
+  .susp-pair-dash {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .susp-pair-dash > .susp-dash-chart {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .susp-pair-dash > section {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+}
+
+/* Seven scenes no longer fit one row of a phone: the switch wraps onto a second row inside the screen. */
+@media (max-width: 860px) {
+  body.section-suspensions .susp-scene-tool {
+    max-width: calc(100vw - 24px);
+  }
+
+  body.section-suspensions #susp-scene {
+    flex-wrap: wrap;
+  }
+}

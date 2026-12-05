@@ -9,6 +9,9 @@ import { BUMP_SPEED_KMH, OBSTACLE_IDS, WHEEL_IDS, type ObstacleId, type WheelId 
 import { rideArticleHtml } from './ride-article.ts';
 import { roadDashHtml, roadPanelHtml, rideWheelHtml } from './road-scene.ts';
 import { shakerDashHtml, shakerPanelHtml } from './shaker-scene.ts';
+import { springsDashHtml, springsPanelHtml } from './springs-scene.ts';
+import { activeDashHtml, activePanelHtml } from './active-scene.ts';
+import { springsArticleHtml } from './springs-article.ts';
 import { SCENES, sceneLabel } from './scenes.ts';
 import { setupPanelHtml } from './setup-panel.ts';
 import { stripLegendHtml } from './strip-chart.ts';
@@ -67,7 +70,9 @@ export const dashHtml = (): string => `<footer class="susp-dash" id="susp-dash" 
       <p class="visually-hidden" id="susp-live" aria-live="polite"></p>
     </footer>
     ${roadDashHtml()}
-    ${shakerDashHtml()}`;
+    ${shakerDashHtml()}
+    ${springsDashHtml()}
+    ${activeDashHtml()}`;
 
 export const obstacleLabel = (id: ObstacleId): string =>
   ({
@@ -126,11 +131,14 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
       </section>
       ${roadPanelHtml()}
       ${shakerPanelHtml()}
+      ${springsPanelHtml()}
+      ${activePanelHtml()}
       ${rideWheelHtml()}
       ${thirdSpringHtml()}
       ${rollPanelHtml()}
       ${setupPanelHtml()}
       ${rideArticleHtml()}
+      ${springsArticleHtml()}
       <div id="susp-article"></div>
       <p class="susp-note">${t('«Рентген» робить шину, диск і корпус амортизатора скляними, «Механізм» лишає самі ланки й шарніри. Клацни будь-яку деталь, щоб дізнатися, що вона робить.')}</p>
     </div>

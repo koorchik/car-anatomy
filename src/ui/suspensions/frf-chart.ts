@@ -9,9 +9,18 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { SinePoint } from '../../suspension/shaker.ts';
-import { SHAKER_BAND_HZ, SHAKER_ZETAS, type FrfCurve, type StandCurves } from '../../suspension/shaker-scene.ts';
+import { SHAKER_BAND_HZ, SHAKER_ZETAS, type FrfCurve } from '../../suspension/shaker-scene.ts';
 
 export type FrfQuantity = 'bodyAcc' | 'tyreForce';
+
+/** What the chart draws: the stand's curves (StandCurves) or the active scene's modes (stage P14). */
+export interface FrfCurves {
+  current: FrfCurve;
+  references: FrfCurve[];
+  body: { hz: number };
+  hop: { hz: number };
+  invariant: { hz: number; bodyAcc: number };
+}
 
 const COLORS = { bodyAcc: '#ece6d6', tyreForce: '#ffd23d' } as const;
 const PAD = { left: 40, right: 8, top: 18, bottom: 18 };
@@ -30,7 +39,9 @@ export class FrfChart {
   private readonly layer: HTMLCanvasElement;
   private readonly layerCtx: CanvasRenderingContext2D | null;
   private layerStale = true;
-  private curves: StandCurves | null = null;
+  private curves: FrfCurves | null = null;
+  /** The line at the top right that names the pale curves. */
+  private readonly referencesLabel: () => string;
   private points: readonly SinePoint[] = [];
   private hz = Number.NaN;
   private width = 0;
@@ -38,15 +49,16 @@ export class FrfChart {
   /** The value range of this corner's curves, kept so the moving frequency line does not rescale anything. */
   private range: [number, number] = [1e-3, 1];
 
-  constructor(canvas: HTMLCanvasElement, quantity: FrfQuantity) {
+  constructor(canvas: HTMLCanvasElement, quantity: FrfQuantity, referencesLabel?: () => string) {
     this.canvas = canvas;
     this.quantity = quantity;
+    this.referencesLabel = referencesLabel ?? (() => t('пунктир: ζ {zetas}', { zetas: SHAKER_ZETAS.map((z) => fmt(z, 1)).join(' · ') }));
     this.ctx = canvas.getContext('2d');
     this.layer = document.createElement('canvas');
     this.layerCtx = this.layer.getContext('2d');
   }
 
-  setCurves(curves: StandCurves): void {
+  setCurves(curves: FrfCurves): void {
     this.curves = curves;
     let lo = Infinity;
     let hi = 0;
@@ -143,7 +155,7 @@ export class FrfChart {
     ctx.textBaseline = 'top';
     ctx.fillText(frfTitle(q), x0, 2);
     ctx.textAlign = 'right';
-    ctx.fillText(t('пунктир: ζ {zetas}', { zetas: SHAKER_ZETAS.map((z) => fmt(z, 1)).join(' · ') }), x1, 2);
+    ctx.fillText(this.referencesLabel(), x1, 2);
     ctx.strokeStyle = 'rgba(236, 230, 214, 0.1)';
     ctx.textAlign = 'center';
     for (const f of TICKS_HZ) {
