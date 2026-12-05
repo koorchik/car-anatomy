@@ -146,7 +146,10 @@ export class DesignerHost {
   /** Each frame while the page is shown: the modes follow the dyno, which its own buttons switch too. */
   frame(rpm: number, running: boolean, throttle: number, dt: number, valves: Parameters<DesignerPage['frame']>[4]): void {
     this.page.frame(rpm, running, throttle, dt, valves);
-    if (this.onDyno !== this.dynoShown) this.syncHeading();
+    // Only the dyno's own buttons change it between addresses, and only once its code is here: before that the address
+    // says it (enter), and reading the address each frame would parse the design's long code sixty times a second.
+    const dyno = this.section.features.dyno;
+    if (dyno && dyno.isActive !== this.dynoShown) this.syncHeading();
   }
 
   syncHeading(): void {
