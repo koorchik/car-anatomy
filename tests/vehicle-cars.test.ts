@@ -225,6 +225,7 @@ describe('road load', () => {
     'subaru-forester-sj': { list: '14tstcar.csv', vehicle: 'EBF-RE15', etwLb: 3750, A: 34.26, B: 0.129, C: 0.02487 },
     'subaru-wrx-sti-va': { list: '15tstcar.csv', vehicle: 'FBE-UG74', etwLb: 3750, A: 41, B: 0.5674, C: 0.01874 },
     'toyota-gr-supra-a90': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: 'W047372', etwLb: 3750, A: 46.2, B: 0, C: 0.01991 },
+    'toyota-land-cruiser-100': { list: '03tstcar.csv', vehicle: '03-UZJ1', etwLb: 6000, A: 40.661, B: 1.65336, C: 0.020788 },
     'toyota-prius-xw30': { list: '10tstcar.csv', vehicle: '10-ZW1H', etwLb: 3375, A: 20.234, B: 0.01993, C: 0.01874 },
   };
 
