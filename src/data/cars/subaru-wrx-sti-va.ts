@@ -7,7 +7,8 @@
 // clearance (4.9 in) are the same specifications' (primary), as are the inverted struts in front and the double
 // wishbones at the rear (src/data/chassis/subaru-wrx-sti-va.ts). The overhangs, the side profile and where the engine,
 // bay, exhaust, tank, radiator and top-mounted intercooler sit are estimates (docs/vehicle-model.md); the crank's front
-// is placed so that the front differential in the gearbox's case stands on the front axle's line, the boxer ahead of it.
+// is placed so that the front differential in the gearbox's case stands 5 cm behind the front axle's line, the boxer
+// ahead of it, and the radiator still finds room in the nose.
 
 import type { CarRecord } from '../../vehicle/car.ts';
 
@@ -34,15 +35,15 @@ export const CAR: CarRecord = {
     rearOverhangM: 1.015,
     groundClearanceM: 0.124,
     shape: 'sedan',
-    profile: { bonnetFront: [0.84, 0.7], cowl: [-0.58, 0.96], roofX: [-1.25, -2.1] },
+    profile: { bonnetFront: [0.88, 0.68], cowl: [-0.58, 0.96], roofX: [-1.25, -2.1] },
   },
   packaging: {
-    // Timing end forward, ahead of the front axle; the front differential in the gearbox's case sits on the axle line.
-    crankFront: [0.65, 0, 0.4],
-    bay: { min: [-0.5, -0.62, 0.14], max: [0.78, 0.62, 0.7] },
+    // Timing end forward, ahead of the front axle; the front differential in the gearbox's case sits just behind it.
+    crankFront: [0.6, 0, 0.4],
+    bay: { min: [-0.5, -0.62, 0.14], max: [0.78, 0.62, 0.69] },
     exhaustExit: { at: [-3.6, 0.42, 0.3], side: 'both' },
     fuelTank: [-2.0, 0, 0.4],
-    radiator: { at: [0.8, 0, 0.45], side: 'centre' },
+    radiator: { at: [0.85, 0, 0.44], side: 'centre' },
     // Over the engine, under the bonnet's scoop.
     intercooler: { at: [0.3, 0, 0.74], side: 'centre' },
   },

@@ -14,6 +14,11 @@
 // up and z is backward, with the origin on the road under the middle of the wheelbase (1 unit = 100 mm, MM).
 //
 // A SceneModel<AwdFrame> (model-types.ts); the views, glow, ghost and pulling apart come from scene-base.ts.
+//
+// In a car (the overview, stage C8b, `inCar`) the model draws only what the car's other models do not: the centre unit
+// behind the gearbox's case, the propshaft to the rear axle and the rear axle's final drive. The gearbox page's
+// transaxle holds the front final drive, and the chassis the halfshafts and the wheels. The propshaft then starts at
+// the point the car gives, not the record's.
 
 import * as THREE from 'three';
 import type { AwdCar } from '../../drivetrain/awd-car.ts';
@@ -45,6 +50,8 @@ export interface AwdFrame {
 
 export interface AwdModelOptions {
   quality?: MeshQuality;
+  /** In a car: the centre unit and the propshaft's points, from the centre unit to the rear pinion's flange. */
+  inCar?: { points: readonly Vec3[] };
 }
 
 const M = 1000 * MM;
@@ -62,6 +69,8 @@ const AIR_DROP = 90;
 /** The centre drum's radius and half length, mm [illustration]. */
 const CENTRE_R = 78;
 const CENTRE_HALF = 70;
+/** How far the centre unit's housing reaches ahead of the unit's point, mm: a car puts the point this far behind the case. */
+export const CENTRE_AHEAD_MM = CENTRE_HALF + 60;
 
 const wrap = (a: number): number => a - Math.floor(a / TAU) * TAU;
 
@@ -79,7 +88,7 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
   private readonly wheelSpins: THREE.Group[] = [];
   private readonly halfSpins: Array<{ spin: THREE.Group; axisSign: number }> = [];
   private readonly halfMaterials: THREE.MeshStandardMaterial[] = [];
-  private readonly axles: Array<{ caseSpin: THREE.Group; pinionSpin: THREE.Group; sides: [THREE.Group, THREE.Group]; sign: number }> = [];
+  private readonly axles: Array<{ caseSpin: THREE.Group; pinionSpin: THREE.Group; sides: [THREE.Group, THREE.Group]; sign: number; index: 0 | 1 }> = [];
   private readonly roads: Array<{ group: THREE.Group; marks: THREE.Group; dry: THREE.Mesh; ice: THREE.Mesh }> = [];
   private readonly grounds: Array<AwdGround | null> = [null, null, null, null];
   private readonly propSpins: { front: THREE.Group[]; rear: THREE.Group[] } = { front: [], rear: [] };
@@ -96,7 +105,7 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
     super();
     const front = awd.driveline.diffOutputs.front;
     const rear = awd.driveline.diffOutputs.rear;
-    const points = awd.driveline.propshaft?.points;
+    const points = options.inCar?.points ?? awd.driveline.propshaft?.points;
     if (!front || !rear || !points || points.length < 2) throw new Error(`${car.id}: the AWD model draws two driven axles and a propshaft`);
     this.quality = options.quality ?? 'high';
     this.frontX = front[0];
@@ -122,14 +131,17 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
     const housing = this.own(castAluminiumMaterial());
     const housingGlass = () => this.glass('#9fb7c8', 0.035, 0.42);
     const centre = points[0]!;
-    this.buildGearbox(car, awd, centre, housing, housingGlass);
+    const inCar = !!options.inCar;
+    if (!inCar) this.buildGearbox(car, awd, centre, housing, housingGlass);
     this.buildCentre(awd, centre, steel, gearSteel, darkSteel, housing, housingGlass);
-    this.buildPropshafts(awd, points, front, centre, darkSteel);
-    this.buildAxle(0, front, awd.front.finalDrive.kind === 'helical', steel, gearSteel, housing, housingGlass);
+    this.buildPropshafts(awd, points, front, centre, darkSteel, !inCar);
+    if (!inCar) this.buildAxle(0, front, awd.front.finalDrive.kind === 'helical', steel, gearSteel, housing, housingGlass);
     this.buildAxle(1, rear, false, steel, gearSteel, housing, housingGlass);
-    this.buildHalfshafts(front, rear, rubber);
-    this.buildWheels(car, rubber);
-    this.buildRoads();
+    if (!inCar) {
+      this.buildHalfshafts(front, rear, rubber);
+      this.buildWheels(car, rubber);
+      this.buildRoads();
+    }
     this.setView('xray');
   }
 
@@ -260,7 +272,7 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
     group.add(couplingAt);
     this.buildCoupling(couplingAt, darkSteel, null, glass);
     // The extension housing round the centre unit.
-    const shell = this.mesh(lathe([[0, -CENTRE_HALF - 60], [120, -CENTRE_HALF - 60], [125, CENTRE_HALF + 40], [70, CENTRE_HALF + 90], [0, CENTRE_HALF + 90]], 36), housing, 'gbx-awd-centre-housing');
+    const shell = this.mesh(lathe([[0, -CENTRE_AHEAD_MM], [120, -CENTRE_AHEAD_MM], [125, CENTRE_HALF + 40], [70, CENTRE_HALF + 90], [0, CENTRE_HALF + 90]], 36), housing, 'gbx-awd-centre-housing');
     group.add(shell);
     this.shells.push({ mesh: shell, solid: housing, glass: glass() });
     this.explode(shell, new THREE.Vector3(0, 1, 0), 260);
@@ -290,11 +302,12 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
 
   // ---- Propshafts ----
 
-  private buildPropshafts(awd: AwdCar, points: readonly Vec3[], front: Vec3, centre: Vec3, darkSteel: THREE.Material): void {
+  private buildPropshafts(awd: AwdCar, points: readonly Vec3[], front: Vec3, centre: Vec3, darkSteel: THREE.Material, toFront = true): void {
     const rearPinion: Vec3 = [this.rearX + 0.17, 0, awd.driveline.diffOutputs.rear![2]];
     const rearPath: Vec3[] = [...points.slice(0, -1), points.at(-1)!, rearPinion];
-    this.shaftAlong(rearPath, awd.rear.shaft.tubeOuterMm / 2, 'rear', 'gbx-awd-prop-rear', darkSteel);
-    if (this.coupled) return;
+    // In a car, which stands still in the overview, the tubes go without their marks: three draws fewer on a phone.
+    this.shaftAlong(rearPath, awd.rear.shaft.tubeOuterMm / 2, 'rear', 'gbx-awd-prop-rear', darkSteel, toFront);
+    if (this.coupled || !toFront) return;
     // To the front axle: a propshaft beside the gearbox (the Land Cruiser's) or the drive pinion shaft inside it.
     const frontPinion: Vec3 = [this.frontX - 0.17, 0, front[2]];
     const start: Vec3 = this.transfer ? [centre[0] + 0.1, 0.12, centre[2] - 0.13] : [centre[0] + 0.05, 0, centre[2] - 0.08];
@@ -303,16 +316,18 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
   }
 
   /** Tubes along a polyline, each spinning about its own axis with the axle's shaft, a joint at each bend. */
-  private shaftAlong(path: readonly Vec3[], rMm: number, which: 'front' | 'rear', part: string, darkSteel: THREE.Material): void {
+  private shaftAlong(path: readonly Vec3[], rMm: number, which: 'front' | 'rear', part: string, darkSteel: THREE.Material, marks = true): void {
     for (let k = 0; k + 1 < path.length; k++) {
       const { group, length } = this.along(path[k]!, path[k + 1]!);
       const spin = new THREE.Group();
       group.add(spin);
       spin.add(this.mesh(zCylinder(Math.max(14, rMm) * MM, length * MM, 20, 0, 0, (length / 2) * MM), this.propMaterials[which], part));
       // A mark along the tube, so its turn reads.
-      const mark = this.mesh(new THREE.BoxGeometry(6 * MM, 6 * MM, Math.min(200, length * 0.5) * MM), this.lockMaterial, part);
-      mark.position.set(0, (Math.max(14, rMm) + 2) * MM, (length / 2) * MM);
-      spin.add(mark);
+      if (marks) {
+        const mark = this.mesh(new THREE.BoxGeometry(6 * MM, 6 * MM, Math.min(200, length * 0.5) * MM), this.lockMaterial, part);
+        mark.position.set(0, (Math.max(14, rMm) + 2) * MM, (length / 2) * MM);
+        spin.add(mark);
+      }
       if (k > 0) spin.add(this.mesh(merge([zCylinder((rMm + 12) * MM, 34 * MM, 16, 0, 0, 0)]), darkSteel, 'gbx-awd-ujoint'));
       this.propSpins[which].push(spin);
     }
@@ -380,7 +395,7 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
     axle.add(shell);
     this.shells.push({ mesh: shell, solid: housing, glass: glass() });
     this.explode(shell, new THREE.Vector3(0, 1, 0), 160);
-    this.axles.push({ caseSpin, pinionSpin, sides, sign: index === 0 ? 1 : -1 });
+    this.axles.push({ caseSpin, pinionSpin, sides, sign: index === 0 ? 1 : -1, index });
   }
 
   private buildHalfshafts(front: Vec3, rear: Vec3, rubber: THREE.Material): void {
@@ -513,8 +528,8 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
     for (const spin of this.propSpins.rear) spin.rotation.z = wrap(a.axles[1]!.prop);
     this.setGlow(this.propMaterials.front, Math.max(0, Math.min(1, frame.glowFront)));
     this.setGlow(this.propMaterials.rear, Math.max(0, Math.min(1, frame.glowRear)));
-    for (let k = 0; k < this.axles.length; k++) {
-      const axle = this.axles[k]!;
+    for (const axle of this.axles) {
+      const k = axle.index;
       const angles = a.axles[k]!;
       // The rear case turns about −X going forward; the front axle is the rear one turned, so +X in its own frame.
       axle.caseSpin.rotation.x = wrap(axle.sign * angles.diffCase);
@@ -525,7 +540,8 @@ export class AwdModel extends GearboxSceneBase implements SceneModel<AwdFrame> {
       left.rotation.x = wrap(axle.sign * angles.sides[0]);
       right.rotation.x = wrap(axle.sign * angles.sides[1]);
     }
-    for (let k = 0; k < 4; k++) {
+    // In a car the chassis draws the halfshafts and the wheels, and there is no road.
+    for (let k = 0; k < this.halfSpins.length; k++) {
       const h = this.halfSpins[k]!;
       const axle = a.axles[k < 2 ? 0 : 1]!;
       h.spin.rotation.z = wrap(h.axisSign * axle.sides[k % 2]!);

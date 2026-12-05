@@ -2,7 +2,8 @@
 // three sections at once, so it would draw several times the parts of any one page; the overview leaves out what
 // cannot be told apart at its distance and keeps the floor's shadow to the big bodies.
 //
-// Focus-only parts. The synchros, forks, rails, dog rings and bearings in the gearbox's glass case, the inner parts of a
+// Focus-only parts. The synchros, forks, rails, dog rings and bearings in the gearbox's glass case (and the gears inside
+// a four-wheel-drive car's centre unit and rear axle), the inner parts of a
 // damper (piston, oil, bump stop), and the engine's valve springs, cam phasers and lift-switching pins are drawn only
 // while a system with parts in their model is in focus: the gearbox, its final drive or its halfshafts for the
 // gearbox, the axle's suspension, steering, wheels, brakes or halfshafts for an axle, the engine or its oil for the
@@ -26,6 +27,13 @@ const GEARBOX_FOCUS_ONLY: ReadonlySet<string> = new Set([
   'gbx-rail',
   'gbx-dog-ring',
   'gbx-bearing',
+  // A four-wheel-drive car's centre gears and lock and its rear axle's gears (awd-model.ts, stage C8b): the centre
+  // drum and both differentials' cases stay, so the three differentials still show.
+  'gbx-awd-centre-gears',
+  'gbx-awd-centre-lock',
+  'gbx-awd-crown',
+  'gbx-awd-pinion',
+  'gbx-awd-side-gear',
 ]);
 
 /**

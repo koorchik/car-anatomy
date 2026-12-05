@@ -40,10 +40,10 @@ export const SUBARU_WRX_STI_VA: AwdCar = {
   clutch: { outerMm: 240, innerMm: 160, clampN: null },
   wheelInertia: 1.0,
   driveline: {
-    diffOutputs: { front: [0, 0.1217, 0.32], rear: [-2.65, 0.16, 0.32] },
+    diffOutputs: { front: [-0.0501, 0.1217, 0.32], rear: [-2.65, 0.16, 0.32] },
     propshaft: {
       points: [
-        [-0.588, 0, 0.32],
+        [-0.638, 0, 0.32],
         [-1.6, 0, 0.3],
         [-2.45, 0, 0.32],
       ],
