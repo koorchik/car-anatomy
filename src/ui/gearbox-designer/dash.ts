@@ -112,6 +112,11 @@ export class GearboxDesignerDash {
     this.gear(current);
   }
 
+  /** The volume the section plays at, set elsewhere too (the table's own slider on a catalogue page). */
+  volume(value: number): void {
+    this.action.setVolume(value);
+  }
+
   /** The gear engaged. */
   gear(name: string): void {
     this.current = name;

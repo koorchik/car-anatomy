@@ -1002,6 +1002,7 @@ export class GearboxSection implements Section {
     button.setAttribute('aria-pressed', String(this.muted));
     button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
     this.designerDash?.muted(this.muted);
+    this.designerDash?.volume(this.volume);
   }
 
   private async toggleIgnition(): Promise<void> {

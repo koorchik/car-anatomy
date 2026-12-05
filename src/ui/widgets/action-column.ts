@@ -77,6 +77,12 @@ export class ActionColumn {
     button.innerHTML = muted ? SOUND_OFF : SOUND_ON;
   }
 
+  /** Moves the volume slider to `value` (0–1), set elsewhere, without calling the handler back. */
+  setVolume(value: number): void {
+    const slider = this.root.querySelector<HTMLInputElement>('.action-volume');
+    if (slider && Number(slider.value) !== value) slider.value = String(value);
+  }
+
   toggleMute(): void {
     this.setMuted(!this.muted);
     this.handlers.mute?.(this.muted);
