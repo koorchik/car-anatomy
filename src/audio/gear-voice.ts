@@ -1,18 +1,28 @@
-// The gears' own voice, smallest version (gearbox plan, the sound; stage K4): the crunch of a synchroniser forced
-// through and the knock of teeth going in. The whine of the meshes and the rattle of loose gears come later (stages
-// 5 and 18b). No DOM and no Web Audio: it runs in the worklet beside EngineSynth, and in Node for the tests and the
-// lab's offline rendering.
+// The gears' own voice (gearbox plan, the sound): the crunch of a synchroniser forced through and the knock of teeth
+// going in (stage K4), and the whine of the meshes (stage K5). The rattle of loose gears comes later (stage 18b). No
+// DOM and no Web Audio: it runs in the worklet beside EngineSynth, and in Node for the tests and the lab's offline
+// rendering.
 //
 // - Crunch: while the sleeve skips over the dog teeth, each tooth gives a knock, so the voice is a sawtooth at the
 //   skipping rate z·|Δω|/2π (synchro.ts) with a grain of noise on every tooth, through a 2–5 kHz band (gearbox plan).
 //   Its pitch falls as the cone and the knocks bring the speeds together.
 // - Clunk: a short knock of a few case modes, its amplitude ∝ √E of the knock's energy E = ½·J·Δω² (gearbox plan).
 //
-// The levels are set by ear against the engine [estimate]; scripts/calibrate-gears.ts will set them from measurements
-// with the whine (stage 5).
+// - Whine (gear-whine.ts gives each mesh's tooth frequency and level): s = Σ_k a_k·sin(k·φ), k = 1…3, times
+//   (1 + m·cos θ_shaft) with m = 0.1, so the runout of the shaft puts sidebands at ±n_shaft/60 round every tone and
+//   makes it rough (Brecher, research §18.1). Each mesh keeps its own phase and integrates its frequency, so the tone
+//   stays continuous across the simulation's steps. On the coasting flank the level is 0.7 and the second and third
+//   harmonics shift in phase, so the tone changes when the foot comes off. The sum goes through three case resonances
+//   (1.2, 2.1 and 3.4 kHz, Q 6), so the level rises and falls as a tone sweeps through them, as on NASA's rig.
+//
+// The crunch's and the knock's levels are set by ear against the engine [estimate]; the whine's comes from the car's
+// trim (gear-trim.ts, scripts/calibrate-gears.ts).
 
 import { Biquad, Noise } from './dsp.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
+import type { MeshWhine } from '../drivetrain/gear-whine.ts';
+
+const TAU = 2 * Math.PI;
 
 /** Peak level of a crunch before the band, against the engine's soft-clipped ±1 [estimate]. */
 const CRUNCH_GAIN = 0.35;
@@ -31,6 +41,23 @@ const CLUNK_Q = 18;
 /** Energy of a knock heard at full level, J [estimate]: amplitude √(E/E_ref), at most 1. */
 const CLUNK_REF_J = 0.05;
 const CLUNK_GAIN = 0.5;
+
+/** Weights of the whine's first three harmonics [estimate; research §18.1: harmonics 1–3]. */
+const WHINE_HARMONICS: readonly [number, number, number] = [1, 0.5, 0.25];
+/** Depth of the shaft-rate modulation that makes the sidebands (gearbox plan). */
+const WHINE_MODULATION = 0.1;
+/** On the coasting flank: the level, and the phase shift of the second and third harmonics, rad (gearbox plan) [estimate]. */
+const COAST_LEVEL = 0.7;
+const COAST_PHASE: readonly [number, number] = [Math.PI / 2, Math.PI];
+/** The case's resonances, Hz, their Q and how far they lift a tone that sits on one, dB (gearbox plan) [estimates]. */
+const CASE_MODES = [1200, 2100, 3400] as const;
+const CASE_Q = 6;
+const CASE_LIFT_DB = 12;
+/** The whine's level and pitch follow the simulation within these times, s: no zipper between its steps. */
+const WHINE_LEVEL_S = 0.004;
+const WHINE_PITCH_S = 0.001;
+/** And the change of flank within this, s. */
+const COAST_S = 0.03;
 
 export class GearVoice {
   private readonly fs: number;
@@ -59,10 +86,15 @@ export class GearVoice {
     this.release = 1 - Math.exp(-1 / (CRUNCH_RELEASE_S * fs));
     // The pitch follows the slip within a millisecond: a step of the simulation lasts a third of one.
     this.glide = 1 - Math.exp(-1 / (0.001 * fs));
+    this.caseModes = CASE_MODES.map((hz) => new Biquad().peaking(hz, CASE_Q, CASE_LIFT_DB, fs));
+    this.levelGlide = 1 - Math.exp(-1 / (WHINE_LEVEL_S * fs));
+    this.pitchGlide = 1 - Math.exp(-1 / (WHINE_PITCH_S * fs));
+    this.coastGlide = 1 - Math.exp(-1 / (COAST_S * fs));
   }
 
   /** The transmission's sound on this step. Takes the knock's energy out of `sound` (it sets clunkJ back to 0). */
   set(sound: GearSound): void {
+    this.setWhine(sound.whine);
     if (sound.crunchHz > 0) {
       this.targetHz = sound.crunchHz;
       if (this.hz === 0) this.hz = sound.crunchHz;
@@ -79,6 +111,105 @@ export class GearVoice {
   }
 
   private ringing = 0;
+
+  // The whine: per mesh, tooth phase (cycles), shaft phase, and pitch and level now and where they head.
+  private whineSize = 0;
+  private toothPhase = new Float64Array(0);
+  private shaftPhase = new Float64Array(0);
+  private whineHz = new Float64Array(0);
+  private whineTargetHz = new Float64Array(0);
+  private shaftHz = new Float64Array(0);
+  private whineLevel = new Float64Array(0);
+  private whineTarget = new Float64Array(0);
+  private coast = 0;
+  private coastTarget = 0;
+  private readonly caseModes: Biquad[];
+  private readonly levelGlide: number;
+  private readonly pitchGlide: number;
+  private readonly coastGlide: number;
+  private whineAwake = false;
+
+  /** The meshes' whine on this step. */
+  setWhine(w: MeshWhine | undefined): void {
+    if (!w) {
+      this.whineTarget.fill(0);
+      return;
+    }
+    if (w.count !== this.whineSize) this.resize(w.count);
+    for (let j = 0; j < w.count; j++) {
+      const hz = w.hz[j]!;
+      // A tone past the band the voice can make is left out rather than folded back.
+      this.whineTarget[j] = hz > 20 && hz < 0.45 * this.fs ? w.level[j]! : 0;
+      if (this.whineLevel[j] === 0) this.whineHz[j] = hz;
+      this.whineTargetHz[j] = hz;
+      this.shaftHz[j] = w.shaftHz[j]!;
+      if (this.whineTarget[j]! > 0) this.whineAwake = true;
+    }
+    this.coastTarget = w.coast;
+  }
+
+  private resize(n: number): void {
+    this.whineSize = n;
+    this.toothPhase = new Float64Array(n);
+    this.shaftPhase = new Float64Array(n);
+    this.whineHz = new Float64Array(n);
+    this.whineTargetHz = new Float64Array(n);
+    this.shaftHz = new Float64Array(n);
+    this.whineLevel = new Float64Array(n);
+    this.whineTarget = new Float64Array(n);
+  }
+
+  /** Whether the whine is silent and nothing is coming: the synth can skip it. */
+  get whineIdle(): boolean {
+    return !this.whineAwake;
+  }
+
+  /** One sample of the whine, after the case. */
+  whine(): number {
+    if (!this.whineAwake) return 0;
+    const fs = this.fs;
+    this.coast += (this.coastTarget - this.coast) * this.coastGlide;
+    const flank = 1 - (1 - COAST_LEVEL) * this.coast;
+    const c2 = Math.cos(COAST_PHASE[0] * this.coast);
+    const s2 = Math.sin(COAST_PHASE[0] * this.coast);
+    const c3 = Math.cos(COAST_PHASE[1] * this.coast);
+    const s3 = Math.sin(COAST_PHASE[1] * this.coast);
+    const [a1, a2, a3] = WHINE_HARMONICS;
+    const nyquist = 0.45 * fs;
+    let sum = 0;
+    let any = false;
+    for (let j = 0; j < this.whineSize; j++) {
+      const target = this.whineTarget[j]!;
+      let level = this.whineLevel[j]!;
+      level += (target - level) * this.levelGlide;
+      if (level < 1e-7 && target === 0) level = 0;
+      this.whineLevel[j] = level;
+      if (level === 0) continue;
+      any = true;
+      const hz = (this.whineHz[j] = this.whineHz[j]! + (this.whineTargetHz[j]! - this.whineHz[j]!) * this.pitchGlide);
+      let p = this.toothPhase[j]! + hz / fs;
+      p -= Math.floor(p);
+      this.toothPhase[j] = p;
+      let q = this.shaftPhase[j]! + this.shaftHz[j]! / fs;
+      q -= Math.floor(q);
+      this.shaftPhase[j] = q;
+      const sn = Math.sin(TAU * p);
+      const cs = Math.cos(TAU * p);
+      // sin 2φ, cos 2φ, sin 3φ, cos 3φ from the first harmonic: one sine and one cosine per mesh.
+      const sn2 = 2 * sn * cs;
+      const cs2 = cs * cs - sn * sn;
+      const sn3 = sn * (3 - 4 * sn * sn);
+      const cs3 = cs * (4 * cs * cs - 3);
+      let tone = a1 * sn;
+      if (2 * hz < nyquist) tone += a2 * (sn2 * c2 + cs2 * s2);
+      if (3 * hz < nyquist) tone += a3 * (sn3 * c3 + cs3 * s3);
+      sum += tone * (1 + WHINE_MODULATION * Math.cos(TAU * q)) * level;
+    }
+    let y = sum * flank;
+    for (const mode of this.caseModes) y = mode.process(y);
+    if (!any && Math.abs(y) < 1e-7) this.whineAwake = false;
+    return y;
+  }
 
   /** One sample. */
   next(): number {
@@ -122,7 +253,7 @@ export function renderGearSound(states: (i: number, into: GearSound) => void, st
     sound.crunchHz = 0;
     states(i, sound);
     voice.set(sound);
-    for (let k = 0; k < every; k++) out[i * every + k] = voice.next();
+    for (let k = 0; k < every; k++) out[i * every + k] = voice.next() + voice.whine();
   }
   return out;
 }

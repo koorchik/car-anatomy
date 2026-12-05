@@ -98,6 +98,7 @@ export class Drive {
   /** Silenced by the page (pause): the audio thread stays suspended even when the tab comes back. */
   private paused = false;
   private listen: ListenPosition = 'exhaust';
+  private gearOnly = false;
   private lockedRpm: number | null = null;
   private pedal = 0;
   /** Set by start, cleared by stop: the audio thread's last report can still say running just after a stop. */
@@ -221,6 +222,7 @@ export class Drive {
       this.post({ type: 'config', config: this.config, running: false });
       this.post({ type: 'pedal', value: this.pedal });
       this.post({ type: 'listen', position: this.listen });
+      if (this.gearOnly) this.post({ type: 'gearOnly', on: true });
       if (this.lockedRpm !== null) this.post({ type: 'lock', rpm: this.lockedRpm, running: false });
       if (this.torqueMap) this.post({ type: 'torqueMap', map: this.torqueMap });
       if (this.loadSpec) this.post({ type: 'load', spec: this.loadSpec });
@@ -306,6 +308,18 @@ export class Drive {
   setListen(position: ListenPosition): void {
     this.listen = position;
     this.post({ type: 'listen', position });
+  }
+
+  /** Where the sound is heard from now. */
+  get listenPosition(): ListenPosition {
+    return this.listen;
+  }
+
+  /** «Лише коробка»: the engine silent, the gears of a car on the crank heard alone (stage K5). */
+  setGearOnly(on: boolean): void {
+    if (on === this.gearOnly) return;
+    this.gearOnly = on;
+    this.post({ type: 'gearOnly', on });
   }
 
   setVolume(volume: number, muted: boolean): void {
