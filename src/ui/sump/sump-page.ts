@@ -497,7 +497,7 @@ export class SumpPage {
     // A car of the selection is named as its option is; any other engine by its own name.
     const engineName = s.kind === 'car' ? (engineFacts(s.car.engineId)?.name ?? spec.example) : s.design.name;
     const name = s.kind === 'car' && sumpCarFor(s.car.engineId) ? carEngineName(s.car.vehicle.name, engineName) : engineName;
-    this.host.heading(title, t('{car} · {sump} · {mass} кг', { car: name, sump: SUMP_NAMES[this.sumpKind], mass: Math.round(this.car.massKg) }));
+    this.host.heading(title, t('{car} · {sump} · {mass} кг', { car: name, sump: SUMP_NAMES[this.sumpKind], mass: fmt(this.car.massKg, 0) }));
     this.trace = lapFor(this.designOf(s), this.publishedHp(s), this.car, this.tyre);
     if (newEngine) this.renderGearbox();
     this.time = Math.min(this.time, this.trace.lapTime);
