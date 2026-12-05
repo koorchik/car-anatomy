@@ -311,4 +311,41 @@ export const CAR_EN: Record<string, string> = {
     'The wheels turn apart: the left at {left} rpm, the right at {right} rpm. The differential holds only their sum, ω_l + ω_r = 2ω_c. Only a difference of torque at the wheels evens them out, and on the lift, with no road to push against, it is small, so the difference lasts a long time.',
   'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, головна передача, диференціал, піввісі, колеса.':
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the final drive, the differential, the halfshafts, the wheels.',
+  // Stage C8a: the M3 E30, its propshaft, rear axle and semi-trailing arms.
+  'Кардан і піввісі': 'Driveshaft and halfshafts',
+  'кардан із проміжною опорою': 'driveshaft with a center support bearing',
+  'Кардан несе обертання від коробки до заднього моста. Спереду гумова еластична муфта гасить ривки, посередині вал тримає проміжна опора, а два карданні шарніри дають йому згинатися. Карданний шарнір крутить вал нерівномірно, але два однакові кути з вилками в одній площині цю нерівномірність гасять. Від диференціала до задніх коліс ідуть піввісі з шарнірами рівних кутових швидкостей.':
+    'The driveshaft carries the turning from the gearbox to the rear axle. At the front a rubber flex disc softens the jolts, in the middle a center support bearing holds the shaft, and two U-joints let it bend. A U-joint turns its shaft unevenly, but two equal angles with the yokes in one plane cancel that out. From the differential to the rear wheels run halfshafts with constant-velocity joints.',
+  'Кардан, від фланця коробки до фланця головної передачі': 'Driveshaft, gearbox flange to final drive flange',
+  'Кут кожного карданного шарніра': 'Angle of each U-joint',
+  'Будову кардана взято з каталогу запчастин BMW, а де стоять опора, шарніри й фланці, оцінено за тим, де стоять двигун, коробка й задній міст.':
+    'The driveshaft’s make-up comes from BMW’s parts catalog; where its support bearing, joints and flanges sit is estimated from where the engine, the gearbox and the rear axle stand.',
+  'Зчеплення сидить на маховику, за ним коробка з проміжним валом. Головної передачі в ній немає: з фланця на її хвості обертання йде карданом до заднього моста.':
+    'The clutch sits on the flywheel, and behind it a gearbox with a countershaft. It has no final drive: from the flange at its tail the driveshaft carries the turning to the rear axle.',
+  'Головна передача стоїть в окремому картері заднього моста: ведуча шестерня на фланці кардана крутить велике ведене колесо й ще раз зменшує оберти. Диференціал у веденому колесі дає колесам крутитися з різною швидкістю в повороті, а дисковий самоблок тертям пакетів дисків подає більше моменту колесу, що тримає дорогу краще.':
+    'The final drive sits in a separate rear axle housing: the pinion on the driveshaft’s flange turns the large final drive gear and cuts the speed once more. The differential in that gear lets the wheels turn at different speeds in a turn, and the plate limited-slip differential, by the friction of its plate packs, sends more torque to the wheel that grips better.',
+  'Зубці головної передачі': 'Final drive teeth',
+  '{crown} : {pinion}': '{crown}:{pinion}',
+  'Блокування під тягою': 'Locking under power',
+  '{pct} %': '{pct}%',
+  'Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.':
+    'The maker publishes neither the locking under engine braking nor the preload of the limited-slip differential.',
+  'косі важелі': 'semi-trailing arms',
+  'Кожне колесо тримає один важіль, що хитається на осі, повернутій під кутом до поперечної осі авто. Схема компактна й лишає місце для заднього сидіння й багажника, але на ході колесо трохи змінює розвал і сходження, тож у різкому повороті воно саме підрулює. Піввісь іде від диференціала до колеса поруч із важелем.':
+    'Each wheel is held by one arm that swings on an axis turned at an angle to the car’s transverse axis. The layout is compact and leaves room for the rear seat and the trunk, but over its travel the wheel changes its camber and toe a little, so in a sharp turn it steers itself. The halfshaft runs from the differential to the wheel beside the arm.',
+  'Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці косих важелів.':
+    'The maker does not publish the arms’ mounting points: the geometry here is typical, as on the semi-trailing arm page.',
+  'Висота центра мас': 'Center of mass height',
+  'Моменти інерції: крен, тангаж, рискання': 'Moments of inertia: roll, pitch, yaw',
+  '{ixx}, {iyy}, {izz} кг·м²': '{ixx}, {iyy}, {izz} kg·m²',
+  'Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.':
+    'NHTSA measured the weight split, the center of mass height and the moments of inertia on another car with the same body, the {car}, so for this car they are approximate.',
+  'моменти інерції': 'moments of inertia',
+  'Задній міст і кардан': 'Rear axle and driveshaft',
+  'Сторінка диференціала з заднім мостом цього авто.': 'The differential page with this car’s rear axle.',
+  'розмір шин': 'tire size',
+  'коефіцієнт аеродинамічного опору': 'drag coefficient',
+  'площа лобової проєкції': 'frontal area',
+  'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, кардан, головна передача, диференціал, піввісі, колеса.':
+    'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
 };

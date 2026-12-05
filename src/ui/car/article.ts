@@ -3,6 +3,7 @@
 // and "Other layouts": the other cars of the overview with another layout. Every figure is the record's own.
 
 import { carById } from '../../data/cars.ts';
+import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
 import { engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGE_NAMES } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -17,7 +18,7 @@ export const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ 
 
 /** A suspension page's name, as the suspension pages name themselves. */
 export const suspensionPageName = (page: string): string =>
-  ({ macpherson: t('Стійка Макферсон'), 'double-wishbone': t('Подвійні поперечні важелі'), multilink: t('Багаторичажна підвіска') })[page] ?? page;
+  ({ macpherson: t('Стійка Макферсон'), 'double-wishbone': t('Подвійні поперечні важелі'), multilink: t('Багаторичажна підвіска'), 'semi-trailing': t('Косі важелі') })[page] ?? page;
 
 /** Why the car is laid out as it is: a paragraph per layout. */
 function layoutText(car: CarRecord): string {
@@ -41,6 +42,10 @@ const unverifiedName = (path: string): string =>
     mount: t('куди дивиться двигун'),
     'body.frontShare': t('розподіл ваги між осями'),
     'body.cgHeightM': t('висота центра мас'),
+    'body.inertia': t('моменти інерції'),
+    'tyre.size': t('розмір шин'),
+    'aero.cd': t('коефіцієнт аеродинамічного опору'),
+    'aero.areaM2': t('площа лобової проєкції'),
     'body.trackFrontM': t('колія спереду'),
     'body.trackRearM': t('колія ззаду'),
     'dimensions.frontOverhangM': t('звис спереду'),
@@ -65,7 +70,9 @@ const source = (href: string): string => {
 
 /** The pages of this car in the sections, as links. */
 export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
-  return carLinks(car, pages)
+  // The differential page's car has its rear axle and propshaft there, after its gearbox.
+  const axle = car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential') ? [`<a class="sibling" href="#/gearboxes/differential">${t('Задній міст і кардан')}</a>`] : [];
+  const links = carLinks(car, pages)
     .filter((link) => link.section !== 'car')
     .map((link) => {
       const text = {
@@ -77,6 +84,8 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
       }[link.section]();
       return `<a class="sibling" href="${escapeHtml(link.href)}">${text}</a>`;
     });
+  const after = links.findIndex((l) => l.includes('#/gearboxes/')) + 1;
+  return after > 0 ? [...links.slice(0, after), ...axle, ...links.slice(after)] : [...links, ...axle];
 }
 
 export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
@@ -101,6 +110,7 @@ export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
     ${links.length ? `<h3>${t('Це авто в розділах')}</h3><ul class="car-links">${links.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
     ${others.length ? `<h3>${t('Як ще буває')}</h3><ul class="car-links">${others.map((o) => `<li><a class="sibling" href="#/car/${escapeHtml(o.id)}">${escapeHtml(o.name)}</a>: ${summaryLine(o)}</li>`).join('')}</ul>` : ''}
     <p class="note">${t('Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.')}</p>
+    ${car.body.measuredOn ? `<p class="note">${t('Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.', { car: escapeHtml(car.body.measuredOn) })}</p>` : ''}
     ${car.unverified.length ? `<p class="verify">${t('Не звірено: {list}.', { list: car.unverified.map(unverifiedName).join(', ') })}</p>` : ''}
     ${car.sources.length ? `<p class="note small">${t('Джерела: {list}.', { list: car.sources.map(source).join(', ') })}</p>` : ''}`;
 }

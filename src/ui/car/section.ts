@@ -599,6 +599,6 @@ function whereText(target: SystemTarget): string {
     if (target.page === 'sump') return t('Сторінка «Олива на треку» з двигуном цього авто.');
     return target.query.l ? t('Сторінка двигуна цього авто з увімкненим шаром системи.') : t('Сторінка двигуна цього авто.');
   }
-  if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
+  if (target.section === 'gearboxes') return target.path[0] === 'differential' ? t('Сторінка диференціала з заднім мостом цього авто.') : t('Сторінка коробки цього авто.');
   return t('Сторінка підвіски цього авто.');
 }

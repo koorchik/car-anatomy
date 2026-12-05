@@ -37,6 +37,7 @@ export const CAR: CarRecord = {
     trackRearM: 1.424,
     inertia: { ixx: 381, iyy: 2011, izz: 2027, source: 'nhtsa' },
     seat: null,
+    measuredOn: 'BMW 325i (E30), 1986',
   },
   tyre: { size: '225/45 R16', id: 'classic' },
   roadLoad: null,

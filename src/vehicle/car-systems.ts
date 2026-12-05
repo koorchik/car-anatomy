@@ -4,8 +4,9 @@
 //
 // Drill-down. A system leads to the page of its section with this car (`car=`), when that page exists. Some sections
 // are not built yet, so a system leads where the plan says it does until then: the final drive to the gearbox's page,
-// the halfshafts, the steering and the wheels to the driven or front axle's suspension page. The brakes and the body
-// have no section: their card alone explains them.
+// the halfshafts, the steering and the wheels to the driven or front axle's suspension page. The car of the
+// differential page (the M3 E30, stage C8a) takes its final drive and its halfshafts with the propshaft to that page,
+// where the same axle turns. The brakes and the body have no section: their card alone explains them.
 //
 // The way back. 'Back to the car' leads to `#/car/<car>?focus=<system>`, where the system is the one the page shown is
 // about (focusForRoute). Several systems share a page (the exhaust and the engine both lead to the engine's page), so
@@ -13,6 +14,12 @@
 // one back (returnFocus).
 
 import type { CarRecord } from './car.ts';
+
+/**
+ * The car whose rear axle and propshaft the differential page shows (stage K6b); the page builds its axle from this
+ * car's records, and the overview leads this car's final drive and propshaft there.
+ */
+export const DIFFERENTIAL_PAGE_CAR = 'bmw-m3-e30';
 
 export type CarSystem =
   | 'engine'
@@ -84,6 +91,8 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     const path = car.gearbox?.split('/');
     return path && shown('gearboxes', path[0]!) ? { section: 'gearboxes', page: 'catalogue', path, query } : null;
   };
+  const axle = (): SystemTarget | null =>
+    car.id === DIFFERENTIAL_PAGE_CAR && shown('gearboxes', 'differential') ? { section: 'gearboxes', page: 'catalogue', path: ['differential'], query } : null;
   switch (system) {
     case 'engine':
     case 'exhaust':
@@ -96,10 +105,11 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     case 'air':
       return { section: 'engines', page: 'catalogue', path: engine, query: { l: LAYER[system]!, ...query } };
     case 'gearbox':
-    case 'final-drive':
       return gearbox();
+    case 'final-drive':
+      return axle() ?? gearbox();
     case 'halfshafts':
-      return suspension(drivenEnd(car)) ?? gearbox();
+      return axle() ?? suspension(drivenEnd(car)) ?? gearbox();
     case 'front-suspension':
     case 'steering':
     case 'wheels':
@@ -136,7 +146,8 @@ export function focusForRoute(route: RouteLike, car: CarRecord | undefined): Car
       return layers.length === 1 ? LAYER_SYSTEM[layers[0]!]! : 'engine';
     }
     case 'gearboxes':
-      return 'gearbox';
+      // The differential page is about a car's rear axle.
+      return route.path[0] === 'differential' ? 'final-drive' : 'gearbox';
     case 'suspensions': {
       const page = route.path[0];
       return car?.suspension && page === car.suspension.rear && page !== car.suspension.front ? 'rear-suspension' : 'front-suspension';

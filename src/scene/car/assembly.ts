@@ -23,7 +23,7 @@
 // the gearbox page's GearboxModel and the differential page's rear axle (AxleModel in its car mode): the propshaft
 // starts at the gearbox model's own output flange and runs on the gearbox's axis to the centre bearing, then to the
 // pinion flange of DriveCar.driveline.propshaft; the halfshafts and the wheels are the chassis's. Its final drive is
-// the 'final-drive' system, the propshaft goes with the halfshafts (the plan's one chip «Піввісі (або кардан)»), and it
+// the 'final-drive' system, the propshaft goes with the halfshafts (the plan's one chip for the halfshafts or the propshaft), and it
 // turns by the gearbox output's angle and the rear wheels' spin, so the lift needs nothing of its own for it.
 
 import * as THREE from 'three';

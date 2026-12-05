@@ -29,7 +29,8 @@
       "izz": 2027,
       "source": "nhtsa"
     },
-    "seat": null
+    "seat": null,
+    "measuredOn": "BMW 325i (E30), 1986"
   },
   "tyreRadiiM": {
     "front": 0.2953,
