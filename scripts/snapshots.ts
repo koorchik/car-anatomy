@@ -58,8 +58,8 @@ const PAGES: ShotPage[] = [
   {
     id: 'sump',
     hash: '#/sump',
-    // The panel's table of sumps fills in as each lap is worked out.
-    ready: `!!window.__engine.sump && document.body.innerText.includes('Мін. тиск') && !document.body.innerText.includes('Рахую коло')`,
+    // The panel's table of sumps fills in as each lap is worked out; it is on the tab 'Setup', hidden behind 'About oil'.
+    ready: `!!window.__engine.sump && document.querySelector('#sump-host').textContent.includes('Мін. тиск') && !document.body.textContent.includes('Рахую коло')`,
     // SwiftShader draws this one double-sided see-through surface in one of two ways from one browser to the next,
     // with the same vertices, matrices and draw order: it differs between two runs of unchanged code.
     canvasWithout: ['oil-body'],

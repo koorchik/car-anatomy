@@ -10,6 +10,9 @@ import { neighbourHref, neighbours, type SectionCatalogue } from '../src/shell/c
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
+import { SUMP_CARS } from '../src/data/sump-cars.ts';
+import { SumpPage } from '../src/ui/sump/sump-page.ts';
+import { sumpWalk } from '../src/ui/sump/walk.ts';
 
 const ENGLISH: Record<string, string> = Object.assign({}, UI_EN, ...(await Promise.all((Object.keys(DICTIONARIES) as DictionaryName[]).map((name) => DICTIONARIES[name].load()))));
 
@@ -126,5 +129,67 @@ describe('the shared navigation on old addresses', () => {
     const n = nav('#/engines/v8-cross?car=bmw-m3-e30', link);
     expect(n.prev!.href).toMatch(/car=bmw-m3-e30$/);
     expect(n.next!.href).toMatch(/car=bmw-m3-e30$/);
+  });
+});
+
+describe('the oil on track, a tool page of the engines that walks its own list', () => {
+  const engines = SECTIONS.find((s) => s.id === 'engines')!;
+  const catalogue = CATALOGUES.get(engines)!;
+  const SUMP_ROUTES = ['#/sump', '#/sump/b6/porsche-718-gt4-4-0', '#/sump/i4/civic-type-r-k20c1?k=dry&t=semi&o=-1&a=1&w=rear&ls=1200', '#/sump/v8-cross', '#/sump/design/abc'];
+
+  it('is no item of the catalogue: locate() finds nothing there and the page is a tool', () => {
+    for (const hash of SUMP_ROUTES) {
+      const route = parseRoute(hash);
+      expect(route.page, hash).toBe('sump');
+      expect(engines.kind(route), hash).toBe('tool');
+      expect(catalogue.locate(route), hash).toBeNull();
+    }
+  });
+
+  it('goes round its engines in their cars, the same list as its selector, each opening its car', () => {
+    /** The engine of the car a link of the walk opens. */
+    const opens = (href: string): string => {
+      const route = parseRoute(href);
+      expect(route.page, href).toBe('sump');
+      const { source } = SumpPage.parse(route);
+      if (source?.kind !== 'car') throw new Error(`${href} opens no car`);
+      return source.car.engineId;
+    };
+    const seen: string[] = [];
+    let at = SUMP_CARS[0]!.engineId;
+    for (let i = 0; i < SUMP_CARS.length; i++) {
+      seen.push(at);
+      const next = opens(sumpWalk(at).next.href);
+      // ← undoes →.
+      expect(opens(sumpWalk(next).prev.href), next).toBe(at);
+      at = next;
+    }
+    expect(seen).toEqual(SUMP_CARS.map((c) => c.engineId));
+    expect(at).toBe(SUMP_CARS[0]!.engineId);
+  });
+
+  it('puts an engine outside the list, or a design, before its first car', () => {
+    for (const id of ['v8-cross', null]) {
+      const walk = sumpWalk(id);
+      expect(walk.next.href).toBe(sumpWalk(SUMP_CARS[SUMP_CARS.length - 1]!.engineId).next.href);
+      expect(walk.prev.href).toBe(sumpWalk(SUMP_CARS[0]!.engineId).prev.href);
+    }
+  });
+
+  it('gives its ItemNav the neighbours of its own list, with «Усі двигуни», and no variants', () => {
+    const walk = sumpWalk('b6/porsche-718-gt4-4-0');
+    const link = (hash: string) => `${hash}${hash.includes('?') ? '&' : '?'}car=bmw-m3-e30`;
+    const { nav, variants } = itemNavModel(engines, catalogue, parseRoute('#/sump/b6/porsche-718-gt4-4-0?car=bmw-m3-e30'), link, walk);
+    expect(nav?.kind).toBe('tool');
+    expect(nav?.prev?.href).toBe(link(walk.prev.href));
+    expect(nav?.next?.href).toBe(link(walk.next.href));
+    expect(nav?.prev?.label).toBe(`${catalogue.words.prevItem()}: ${walk.prev.title}`);
+    expect(nav?.next?.label).toBe(`${catalogue.words.nextItem()}: ${walk.next.title}`);
+    expect(nav?.all.text).toMatch(/^Усі двигуни: \d/);
+    expect(nav?.designer).toBeUndefined();
+    expect(variants).toBeUndefined();
+    // A catalogue page keeps the catalogue's neighbours whatever a page says of a list.
+    const own = itemNavModel(engines, catalogue, parseRoute('#/engines/v8-cross'), undefined, walk).nav!;
+    expect(own.next?.href).not.toBe(walk.next.href);
   });
 });

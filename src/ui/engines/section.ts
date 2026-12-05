@@ -175,14 +175,18 @@ export class EnginesSection implements Section {
     this.features.dyno?.setView(mode);
   }
 
-  layout(_viewport: Viewport): PanelSizes {
+  layout(viewport: Viewport): PanelSizes {
     // The designer stands on the shell's frame (designer-host.ts), whose sizes these are: the same before the section's
     // words arrive and the frame takes over, so the page does not jump.
+    // So does the oil page, a tool page of the section with 'About oil' and 'Setup'. Its engine stands large, to show
+    // the oil: on a desktop it is framed under the TitleBlock, so that the page's name and its car stay readable.
+    const title = this.sump.on && !viewport.small ? this.ctx.slots.title.parent.getBoundingClientRect() : null;
     return {
-      right: this.onDesigner ? PANEL_RIGHT_W : 400,
+      ...(title && title.height > 0 ? { cover: { top: Math.round(title.bottom) } } : {}),
+      right: this.onDesigner || this.sump.on ? PANEL_RIGHT_W : 400,
       left: this.onDesigner ? PANEL_LEFT_W : 0,
       dash: this.sump.on ? $('sump-dash').offsetHeight : $('tacho-wrap').parentElement!.offsetHeight,
-      rightLabel: this.onDesigner ? t('Параметри') : this.sump.on ? t('Налаштування') : t('Про двигун'),
+      rightLabel: this.onDesigner ? t('Параметри') : this.sump.on ? t('Про оливу') : t('Про двигун'),
     };
   }
 
@@ -191,15 +195,17 @@ export class EnginesSection implements Section {
     this.dash.firing.resize(fb.clientWidth, fb.clientHeight);
     const sb = $('spectrum-body');
     this.dash.spectrum.resize(sb.clientWidth, sb.clientHeight);
-    if (this.sump.on) {
-      this.sump.page?.resize();
-      this.sump.placeSummary();
-    }
+    if (this.sump.on) this.sump.page?.resize();
     this.catalogue.fitVariants();
   }
 
   time(): TimeCapabilities {
     const modes = ['slow', 'readable', 'real'] as const;
+    // The oil page's lap keeps its own clock, ×1 and ×¼ in its dash: every speed stands inactive and says so.
+    if (this.sump.on) {
+      const lap = t('Коло йде за власним годинником сторінки: швидкість задають ×1 і ×¼ у нижній панелі.');
+      return { modes, unavailable: { slow: lap, readable: lap, real: lap, slowdown: lap } };
+    }
     // Slow motion locks the crank at walking pace, where no absorber can work.
     // The crank turns with the sound, so true physics cannot be slowed down here (time.ts shows the mode inactive).
     const slowdown = t('Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».');
@@ -371,12 +377,7 @@ export class EnginesSection implements Section {
       $('slow-value').textContent = String(this.slowRpm);
       if (time.mode === 'slow') this.drive.lock(this.slowRpm);
     });
-    this.ctx.tools.explode((x) => {
-      this.explode = x;
-      this.model?.setExplode(this.explode);
-      this.features.systems.setExplode(this.explode);
-      this.features.dyno?.setExplode(this.explode);
-    });
+    this.ctx.tools.explode(this.onExplode);
     $<HTMLInputElement>('shake').addEventListener('change', (event) => {
       this.shake = (event.target as HTMLInputElement).checked ? 2.6 : 0.45;
     });
@@ -387,6 +388,14 @@ export class EnginesSection implements Section {
       if (window.innerWidth <= 860) this.setPanel(false);
     });
   }
+
+  /** The shell's 'Take apart' slider moved: the model, the layers and the dyno follow. */
+  readonly onExplode = (x: number): void => {
+    this.explode = x;
+    this.model?.setExplode(this.explode);
+    this.features.systems.setExplode(this.explode);
+    this.features.dyno?.setExplode(this.explode);
+  };
 
   private bindKeys(): void {
     const { keys } = this.ctx;

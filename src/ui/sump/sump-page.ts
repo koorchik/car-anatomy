@@ -7,7 +7,6 @@
 
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { DEFAULT_SUMP_CAR, genericCar, SUMP_CARS, sumpCarFor, type SumpCar } from '../../data/sump-cars.ts';
-import { carEngineName } from './car-name.ts';
 import { sectorName, TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { isRotary, type Design } from '../../designer/design.ts';
@@ -39,11 +38,15 @@ import { lapMomentTime } from '../../vehicle/lap-moment.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
 import { Tacho } from '../widgets/tacho.ts';
+import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
+import type { StatusCardContent } from '../../shell/section.ts';
+import type { WalkLink } from '../../shell/title-block.ts';
 import { nextTask } from '../next-task.ts';
 import { sumpArticleHtml } from './article.ts';
 import { GgMeter, PressureGauge, StripChart, TrackMap } from './gauges.ts';
 import { suspensionLapTarget } from './lap-links.ts';
 import { carLapTarget } from '../car/lap-cars.ts';
+import { sumpCarTitle, sumpWalk } from './walk.ts';
 
 /** The lap's engine at a moment, for the sound: the lap-trace load's command and the engine's torque map. */
 export interface LapSound {
@@ -57,8 +60,12 @@ export interface LapSound {
 export interface SumpHost {
   /** Puts this engine on stage and gives back its model. */
   showEngine(engine: Engine, keepCamera: boolean): EngineModel;
-  /** Title and line under it. */
-  heading(title: string, sub: string): void;
+  /** Title, line under it, and the neighbours on the page's own list of engines (the shell's ItemNav and ← →). */
+  heading(title: string, sub: string, walk: { prev: WalkLink; next: WalkLink }): void;
+  /** The live card over the stage: the oil now. `more` holds the card's further lines, put under its title and line. */
+  status(content: StatusCardContent, more: HTMLElement): void;
+  /** The engine pages' one volume, which the action column's slider shares with the catalogue's dash. */
+  volume: { get(): number; set(value: number): void };
   /**
    * Starts the engine's sound on the first call; then the lap drives the engine under load (lap-trace-load.ts), so a
    * turbo engine keeps its boost. 'idle' lets it idle with the pedal up, null stops it.
@@ -168,8 +175,15 @@ const segmented = (label: string, options: Array<[string, string]>, onPick: (val
 
 export class SumpPage {
   private readonly host: SumpHost;
-  readonly panel: HTMLElement;
+  /**
+   * The right panel's tab 'Setup': the car, the sump, the tyres, the oil, the well, the accumulator, the same lap with
+   * the other sumps and the lap's worst moments.
+   */
+  readonly settings: HTMLElement;
+  /** The tab 'About oil': the article. */
+  readonly about: HTMLElement;
   readonly dash: HTMLElement;
+  /** The status card's lines under its title and line (SumpHost.status). */
   readonly summary: HTMLElement;
   private readonly live: HTMLElement;
   // Choices.
@@ -230,12 +244,11 @@ export class SumpPage {
   private readonly accRow: HTMLElement;
   private readonly table: HTMLElement;
   private readonly momentsList: HTMLElement;
-  private readonly playButton: HTMLButtonElement;
+  /** The dash's first column: 'Go', its speed and restart, the sound, the revs and the bearings. */
+  private readonly action: ActionColumn;
   private readonly speedButton: HTMLButtonElement;
-  private readonly soundButton: HTMLButtonElement;
   private readonly bearingBar: HTMLElement;
   private readonly bearingText: HTMLElement;
-  private readonly status: HTMLElement;
   private readonly failure: HTMLElement;
   private readonly lines: HTMLElement[];
   private readonly flags: HTMLElement;
@@ -249,13 +262,15 @@ export class SumpPage {
 
   constructor(host: SumpHost) {
     this.host = host;
-    this.panel = el('div', 'sump-panel');
+    this.settings = el('div', 'sump-panel');
+    this.about = el('div', 'sump-panel');
     this.dash = el('div', 'sump-dash-inner');
     this.summary = el('div', 'sump-summary-inner');
     this.live = el('div', 'visually-hidden');
     this.live.setAttribute('aria-live', 'polite');
 
-    // Panel: the car, the sump, the tyres, the oil, the well, the accumulator, the comparison, the worst moments, the article.
+    // The panel's two tabs. Setup: the car, the sump, the tyres, the oil, the well, the accumulator, the same lap with
+    // the other sumps and the lap's worst moments. About oil: the article.
     const carField = el('label', 'sump-field');
     carField.append(el('span', 'sump-label', t('Двигун і автомобіль')));
     this.carSelect = el('select', 'sump-select');
@@ -281,28 +296,35 @@ export class SumpPage {
     this.momentsList = el('div', 'sump-moments');
     const article = el('div', 'sump-article');
     article.innerHTML = sumpArticleHtml();
-    this.panel.append(carField, this.gearboxNote, this.lapLink, this.carLapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList, article);
+    this.settings.append(carField, this.gearboxNote, this.lapLink, this.carLapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList);
+    this.about.append(article);
 
-    // Dash: playback, tachometer, pressure, g-g, map, strip chart and the bearings.
-    const controls = el('section', 'sump-play');
-    this.playButton = el('button', 'ignition', t('Поїхали'));
-    this.playButton.type = 'button';
-    this.playButton.addEventListener('click', () => this.togglePlay());
+    // Dash: the shared action column ('Go', the speed of playback and the restart, the sound, the revs, the bearings),
+    // then the tachometer, pressure, g-g, map and strip chart.
+    const holder = el('div');
+    holder.innerHTML = actionColumnHtml({ id: 'sump-action', label: t('Поїхали'), sound: true, volume: host.volume.get() });
+    const controls = holder.firstElementChild as HTMLElement;
+    controls.classList.add('sump-play');
+    this.action = new ActionColumn(controls, {
+      primary: () => this.togglePlay(),
+      // The lap starts silent: the button is the page's sound, on and off, not a mute over a sound already playing.
+      mute: (muted) => this.setSound(!muted),
+      volume: (value) => host.volume.set(value),
+    });
+    this.action.setMuted(true);
     const row = el('div', 'sump-play-row');
     this.speedButton = el('button', 'btn', '×1');
     this.speedButton.type = 'button';
     this.speedButton.title = t('Швидкість програвання');
+    this.speedButton.setAttribute('aria-label', t('Швидкість програвання'));
     this.speedButton.addEventListener('click', () => this.setSpeed(this.speed === 1 ? 0.25 : 1));
-    this.soundButton = el('button', 'btn', t('Звук'));
-    this.soundButton.type = 'button';
-    this.soundButton.setAttribute('aria-pressed', 'false');
-    this.soundButton.addEventListener('click', () => this.toggleSound());
     const restart = el('button', 'btn', t('З початку'));
     restart.type = 'button';
     restart.addEventListener('click', () => this.seek(0));
     restart.classList.add('sump-restart');
+    row.append(this.speedButton, restart);
+    controls.querySelector('.action-primary')!.after(row);
     this.rpmText = el('span', 'sump-rpm');
-    row.append(this.speedButton, this.soundButton, restart, this.rpmText);
     const bearings = el('div', 'health sump-bearings');
     bearings.setAttribute('role', 'meter');
     bearings.setAttribute('aria-label', t('Ресурс вкладишів'));
@@ -315,7 +337,7 @@ export class SumpPage {
     track.append(this.bearingBar);
     this.bearingText = el('b', '', '100%');
     bearings.append(el('span', '', t('Вкладиші')), track, this.bearingText);
-    controls.append(this.playButton, row, bearings);
+    controls.append(this.rpmText, bearings);
     const tachoBox = el('section', 'sump-tacho');
     tachoBox.append(this.tacho.element);
     const gaugeBox = el('section', 'sump-instrument');
@@ -331,18 +353,14 @@ export class SumpPage {
     });
     const stripBox = el('section', 'sump-instrument sump-strip');
     stripBox.append(el('h4', '', t('Останні 20 секунд')), this.strip.element);
-    this.dash.append(controls, tachoBox, gaugeBox, ggBox, mapBox, stripBox);
+    this.dash.append(controls, tachoBox, gaugeBox, ggBox, mapBox, stripBox, this.live);
 
-    // Summary over the model.
-    this.status = el('p', 'sump-status');
-    // On a phone only the pressure and the pickup lines stay.
-    this.lines = [el('div', 'sump-line'), el('div', 'sump-line extra'), el('div', 'sump-line'), el('div', 'sump-line extra')];
+    // The status card's lines under its title (the pressure) and its line (where on the track, how fast).
+    this.lines = [el('div', 'sump-line'), el('div', 'sump-line'), el('div', 'sump-line extra')];
     this.flags = el('div', 'sump-flags');
     this.failure = el('div', 'sump-failure');
     this.failure.hidden = true;
-    this.summary.append(this.status, ...this.lines, this.flags, this.failure);
-    this.summary.setAttribute('role', 'status');
-    this.summary.setAttribute('aria-live', 'off');
+    this.summary.append(...this.lines, this.flags, this.failure);
   }
 
   /** The route's choices: #/sump/<engine id>?k=&t=&o=&a=&w=&ls=&lt= or #/sump/design/<code>?... */
@@ -373,6 +391,9 @@ export class SumpPage {
   enter(route: Route): void {
     const wasActive = this.active;
     this.active = true;
+    // The catalogue's dash may have moved the volume they share since the page was last shown.
+    const volume = this.dash.querySelector<HTMLInputElement>('.action-volume');
+    if (volume) volume.value = String(this.host.volume.get());
     const { source, params } = SumpPage.parse(route);
     const nextSource = source ?? (wasActive ? this.source : { kind: 'car', car: DEFAULT_SUMP_CAR });
     const changedEngine = !wasActive || this.sourceKey(nextSource) !== this.sourceKey(this.source);
@@ -434,7 +455,7 @@ export class SumpPage {
   }
 
   private fillCarSelect(): void {
-    const options: Array<[string, string]> = SUMP_CARS.map((c) => [c.engineId, carEngineName(c.vehicle.name, engineFacts(c.engineId)?.name ?? c.engineId)]);
+    const options: Array<[string, string]> = SUMP_CARS.map((c) => [c.engineId, sumpCarTitle(c.engineId, c.vehicle.name)]);
     const s = this.source;
     if (s.kind === 'car' && !sumpCarFor(s.car.engineId)) options.push([s.car.engineId, `${s.car.vehicle.name}`]);
     if (s.kind === 'design') options.push([`design/${s.code}`, t('Свій з конструктора: {name}', { name: s.design.name })]);
@@ -503,11 +524,11 @@ export class SumpPage {
     const title = t('Олива на треку');
     // A car of the selection is named as its option is; any other engine by its own name.
     const engineName = s.kind === 'car' ? (engineFacts(s.car.engineId)?.name ?? spec.example) : s.design.name;
-    const name = s.kind === 'car' && sumpCarFor(s.car.engineId) ? carEngineName(s.car.vehicle.name, engineName) : engineName;
+    const name = s.kind === 'car' && sumpCarFor(s.car.engineId) ? sumpCarTitle(s.car.engineId, s.car.vehicle.name) : engineName;
     // A car's record gives its kerb or EU mass and the lap carries one driver more (drivingMassKg), so the overview's
     // figure and this one differ by the driver; a generic car's mass is the model's own and has no such basis.
     const parts = { car: name, sump: SUMP_NAMES[this.sumpKind], mass: fmt(this.car.massKg, 0) };
-    this.host.heading(title, s.kind === 'car' && s.car.car ? t('{car} · {sump} · {mass} кг з водієм', parts) : t('{car} · {sump} · {mass} кг', parts));
+    this.host.heading(title, s.kind === 'car' && s.car.car ? t('{car} · {sump} · {mass} кг з водієм', parts) : t('{car} · {sump} · {mass} кг', parts), sumpWalk(s.kind === 'car' ? s.car.engineId : null));
     this.trace = lapFor(this.designOf(s), this.publishedHp(s), this.car, this.tyre);
     if (newEngine) this.renderGearbox();
     this.time = Math.min(this.time, this.trace.lapTime);
@@ -674,8 +695,7 @@ export class SumpPage {
   }
 
   private syncPlay(): void {
-    this.playButton.textContent = this.broken ? t('Відремонтувати') : this.playing ? t('Пауза') : t('Поїхали');
-    this.playButton.classList.toggle('on', this.playing);
+    this.action.setLabel(this.broken ? t('Відремонтувати') : this.playing ? t('Пауза') : t('Поїхали'), this.playing);
   }
 
   private setSpeed(speed: number): void {
@@ -685,9 +705,8 @@ export class SumpPage {
     this.idling = false;
   }
 
-  private toggleSound(): void {
-    this.soundOn = !this.soundOn;
-    this.soundButton.setAttribute('aria-pressed', String(this.soundOn));
+  private setSound(on: boolean): void {
+    this.soundOn = on;
     if (!this.soundOn) this.host.sound(null);
     this.lastSound = 0;
     this.idling = false;
@@ -714,18 +733,25 @@ export class SumpPage {
     this.syncPlay();
   }
 
-  /** Space plays and pauses, arrows move by five seconds. True if the key was handled. */
+  /**
+   * Space plays and pauses, , and . move by five seconds (← → are the shell's: another engine), M is the sound. True
+   * if the key was handled.
+   */
   key(event: KeyboardEvent): boolean {
     if (event.code === 'Space') {
       this.togglePlay();
       return true;
     }
-    if (event.code === 'ArrowRight' || event.code === 'ArrowLeft') {
-      this.seek(this.time + (event.code === 'ArrowRight' ? 5 : -5));
+    if (event.code === 'Period' || event.code === 'Comma') {
+      this.seek(this.time + (event.code === 'Period' ? 5 : -5));
       return true;
     }
-    // The layer keys and the ignition belong to the catalogue; the page drives the engine itself.
-    return event.code.startsWith('Digit') || event.code === 'KeyS';
+    if (event.code === 'KeyM') {
+      this.action.toggleMute();
+      return true;
+    }
+    // The layer keys, the gas and the ignition belong to the catalogue; the page drives the engine itself.
+    return /^Digit[4-7]$/.test(event.code) || event.code === 'ArrowUp' || event.code === 'KeyS';
   }
 
   resize(): void {
@@ -825,7 +851,7 @@ export class SumpPage {
     const smp = this.sample;
     const sector = smp.sector >= 0 ? sectorName(this.trace!.track.sectors[smp.sector]!.id) : '';
     this.rpmText.textContent = t('{rpm} об/хв, {gear}-а', { rpm: fmt(Math.round(smp.rpm), 0), gear: smp.gear });
-    this.status.textContent = run ? `${sector ? `${sector} · ` : ''}${t('{v} км/год', { v: Math.round(smp.v * 3.6) })}` : t('Рахую коло…');
+    const where = `${sector ? `${sector} · ` : ''}${t('{v} км/год', { v: Math.round(smp.v * 3.6) })}`;
     const lapTarget = suspensionLapTarget(this.car.carId, smp.s, this.tyre);
     this.lapLink.hidden = !lapTarget;
     if (lapTarget) this.lapLink.href = router.href(lapTarget);
@@ -835,23 +861,23 @@ export class SumpPage {
     if (!run) {
       for (const line of this.lines) line.textContent = '';
       this.flags.textContent = '';
+      this.host.status({ title: t('Рахую коло…'), text: where }, this.summary);
       return;
     }
     const p = run.pressure[i]!;
     const need = run.need[i]!;
     const low = p < need;
-    this.lines[0]!.textContent = t('Тиск {p} бар · потрібно не менше {need}', { p: fmt(p), need: fmt(need) });
-    this.lines[0]!.classList.toggle('bad', low);
     const heads = run.headL.reduce((sum, h) => sum + h[i]!, 0);
-    this.lines[1]!.textContent = this.sumpKind === 'dry'
+    this.lines[0]!.textContent = this.sumpKind === 'dry'
       ? t('У баку {tank} л · у головках {heads} · на стінках {walls}', { tank: fmt(run.tankL[i]!), heads: fmt(heads), walls: fmt(run.wallsL[i]!) })
       : t('У піддоні {pan} л · у головках {heads} · на стінках {walls}', { pan: fmt(run.panL[i]!), heads: fmt(heads), walls: fmt(run.wallsL[i]!) });
     const imm = run.immersion[i]!;
-    if (this.sumpKind === 'dry') this.lines[2]!.textContent = t('Насос тиску бере оливу з дна бака');
-    else this.lines[2]!.textContent = run.pickupOil[i]! < 0.98 ? t('Забірник хапає повітря') : t('Забірник під оливою на {mm} мм', { mm: Math.round(imm) });
-    this.lines[2]!.classList.toggle('bad', run.pickupOil[i]! < 0.98);
+    const air = run.pickupOil[i]! < 0.98;
+    if (this.sumpKind === 'dry') this.lines[1]!.textContent = t('Насос тиску бере оливу з дна бака');
+    else this.lines[1]!.textContent = air ? t('Забірник хапає повітря') : t('Забірник під оливою на {mm} мм', { mm: Math.round(imm) });
+    this.lines[1]!.classList.toggle('bad', air);
     const height = this.scene?.shape.crankHeightMm ?? 0;
-    this.lines[3]!.textContent = t('Вісь колінвала над дном піддона: {mm} мм', { mm: Math.round(height) });
+    this.lines[2]!.textContent = t('Вісь колінвала над дном піддона: {mm} мм', { mm: Math.round(height) });
     const flags: string[] = [];
     if (low) flags.push(t('Тиск нижче потрібного'));
     if (run.reserve[i]! <= 0) flags.push(t('Вкладиші без плівки оливи'));
@@ -859,6 +885,9 @@ export class SumpPage {
     if (this.accumulator && run.accOilL[i]! < run.accOilL[Math.max(0, i - 10)]! - 0.005) flags.push(t('Акумулятор віддає оливу'));
     this.flags.textContent = flags.join(' · ');
     this.flags.hidden = !flags.length;
+    // The card's title is the pressure, which the phone's strip shows collapsed; its tone says how bad the moment is.
+    const tone = this.broken || low ? 'bad' : air || flags.length ? 'warn' : 'info';
+    this.host.status({ title: t('Тиск {p} бар · потрібно не менше {need}', { p: fmt(p), need: fmt(need) }), text: where, tone }, this.summary);
     const announce = this.broken ? '' : low ? t('Тиск оливи нижче потрібного') : '';
     if (announce !== this.lastAnnounce) {
       this.lastAnnounce = announce;
@@ -875,10 +904,6 @@ export class SumpPage {
     if (this.broken) return;
     this.playing = on;
     this.syncPlay();
-  }
-
-  get liveRegion(): HTMLElement {
-    return this.live;
   }
 }
 
