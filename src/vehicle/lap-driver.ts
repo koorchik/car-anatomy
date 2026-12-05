@@ -209,6 +209,11 @@ export class LapDriver {
     return -1;
   }
 
+  /** Overall ratio, crank to wheels, of the run's gear `k` (an index into spec.gears). */
+  private ratio(control: ManualControl, k: number): number {
+    return control.spec.gears[this.spec.gears[k]!.index]!.ratio * this.spec.axleRatio;
+  }
+
   /** Sets the lever, the brake and the engine request for the coming step (before control.step). */
   beforeControl(control: ManualControl, bus: WheelBus, input: CrankInput, time: number, dt: number): void {
     const road = this.road;
@@ -254,11 +259,10 @@ export class LapDriver {
       } else if (k >= 0) {
         // The road's speed, not the driven wheels': a wheel spinning out of a corner does not call for a shift.
         const wheel = Math.abs(v) / ((bus.rEff[sp.driven[0]]! + bus.rEff[sp.driven[1]]!) / 2 || 0.3);
-        const ratio = (g: number): number => control.spec.gears[gears[g]!.index]!.ratio * sp.axleRatio;
-        if (k < gears.length - 1 && input.omega >= gears[k]!.upOmega && wheel * ratio(k) >= 0.9 * gears[k]!.upOmega) {
+        if (k < gears.length - 1 && input.omega >= gears[k]!.upOmega && wheel * this.ratio(control, k) >= 0.9 * gears[k]!.upOmega) {
           k++;
           control.target = gears[k]!.index;
-        } else if (k > 0 && wheel * ratio(k - 1) <= DOWN_SHARE * gears[k - 1]!.upOmega) {
+        } else if (k > 0 && wheel * this.ratio(control, k - 1) <= DOWN_SHARE * gears[k - 1]!.upOmega) {
           k--;
           control.target = gears[k]!.index;
         }

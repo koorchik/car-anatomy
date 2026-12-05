@@ -1,7 +1,8 @@
 // The test circuit as a path the automatic driver follows (stage C6b): the circuit's centre line, sampled every metre
 // by buildTrack, as plain data so it crosses to the audio thread with the rest of the drive. A closed loop: distance
 // along it wraps at the lap's length. The nearest point is searched near the last one found, so a step costs a few
-// dozen distances, and over the whole loop only when the car is far from where it was (a restored copy, a new drive).
+// dozen distances, and over the whole loop only when the car is far from where it was or the path has forgotten it (a
+// restored copy, a new drive).
 // No DOM, nothing allocated per step.
 
 import type { Path, PathPoint } from '../suspension/driver.ts';
@@ -35,8 +36,8 @@ const LOST_M = 25;
 export class TrackPath implements Path {
   readonly spec: TrackPathSpec;
   private readonly n: number;
-  /** The sample the last search found. */
-  private hint = 0;
+  /** The sample the last search found; −1: none yet (a new or restored copy), so the next search goes round the loop. */
+  private hint = -1;
 
   constructor(spec: TrackPathSpec) {
     this.spec = spec;
@@ -86,8 +87,16 @@ export class TrackPath implements Path {
     return best;
   }
 
+  /**
+   * Forgets where the car was: a restored copy's car may be anywhere, and the window round a stale sample can hold a
+   * wrong segment within LOST_M (its edge, a stretch short of the car), so the next search goes round the whole loop.
+   */
+  forget(): void {
+    this.hint = -1;
+  }
+
   locate(x: number, y: number, out: PathPoint): PathPoint {
-    const near = this.search(x, y, this.hint - BEHIND, this.hint + AHEAD, out);
+    const near = this.hint < 0 ? Infinity : this.search(x, y, this.hint - BEHIND, this.hint + AHEAD, out);
     if (near > LOST_M * LOST_M) this.search(x, y, 0, this.n - 1, out);
     if (out.s >= this.spec.length) out.s -= this.spec.length;
     return out;

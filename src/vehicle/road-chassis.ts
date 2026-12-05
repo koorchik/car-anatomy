@@ -174,6 +174,7 @@ export class RoadChassis implements ChassisPort {
   restore(from: Float64Array, offset: number): void {
     let o = offset;
     this.car.restore(from, o);
+    this.track?.forget();
     o += this.car.snapshotSize();
     this.driver.restore(from, o);
     o += PathFollower.SNAPSHOT;

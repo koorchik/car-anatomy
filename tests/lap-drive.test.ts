@@ -131,6 +131,27 @@ describe('the lap driver', () => {
     expect(copy.lap!.s).toBe(load.lap!.s);
   });
 
+  it('a copy that drove elsewhere finds the car again on restore, not the edge of where it was', () => {
+    // The main-thread copy keeps the place it last drove; the car on the audio thread has gone on since. The nearest
+    // segment within the window round that stale place would be its edge, short of the car.
+    const a = onLap(d);
+    const b = onLap(d);
+    for (let t = 0; t < 6; t += DT) {
+      a.sim.step(DT);
+      b.sim.step(DT);
+    }
+    const stale = b.lap.s;
+    while (a.lap.s < stale + 70) a.sim.step(DT);
+    b.load.restore(structuredClone(a.load.snapshot()));
+    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 0, engineNm: 150, engineInertia: d.map.inertia, state: 'running' };
+    for (let i = 0; i < 200; i++) {
+      expect(b.load.step(input, DT).torqueNm).toBe(a.load.step(input, DT).torqueNm);
+      expect(b.lap.s).toBe(a.lap.s);
+      expect(b.lap.offset).toBe(a.lap.offset);
+    }
+    expect(b.load.snapshot().values).toEqual(a.load.snapshot().values);
+  });
+
   it('rolls the body out of the carousel, a few degrees, and the oil feels about that much more of the turn', () => {
     const { sim, road, lap, spec } = onLap(d);
     const track = spec.chassis.kind === 'road' ? spec.chassis.core.track! : null;
