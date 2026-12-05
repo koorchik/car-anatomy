@@ -94,8 +94,9 @@ export const newTyreShare = (): TyreShare => ({
 /** Turns the prescribed accelerations into patch forces for one chassis. */
 export class WheelForces {
   readonly chassis: Chassis;
-  /** The car's tyre, fitted to its mean static wheel load. */
-  readonly tyre: MfSet;
+  /** The car's tyre, fitted to its mean static wheel load. The car's lap replay (lap-replay.ts) puts the lap's fitted
+   *  tyre in its place, so the chassis holds the lap's μ. */
+  tyre: MfSet;
   /** Each axle's share of the drive force (0 on an undriven axle). */
   readonly driveShare: readonly [number, number];
   readonly driven: readonly [boolean, boolean];
