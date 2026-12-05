@@ -8,6 +8,7 @@ import { contextTitle, keyCap, keyHelp, knownKey } from '../src/shell/key-help.t
 import { keyHintHtml } from '../src/shell/key-hint.ts';
 import { navBindings, navLabels } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
+import { parseRoute } from '../src/shell/routes.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
@@ -186,6 +187,19 @@ describe('keys of the site', () => {
     }
     // A page without modes or demonstrations leaves [ ] and D out of its help.
     expect(navLabels(ENGINE_CATALOGUE, true, { title: 'V8' })).toMatchObject({ mode: null, demos: null });
+  });
+
+  it('gives the gearbox designer «Усі коробки» on T and no neighbours on ← →, with the table\'s keys of its own', async () => {
+    const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
+    const route = parseRoute('#/gearboxes/designer?ret=car');
+    expect(entry.kind(route)).toBe('designer');
+    const labels = navLabels(await entry.catalogue(), entry.kind(route) === 'catalogue', { title: 'Своя коробка', actions: [{ key: 'put-in-car', label: 'Поставити в авто', run: () => undefined }] });
+    expect(labels).toEqual({ step: null, table: 'Усі коробки', mode: null, demos: null });
+    // The designer's dash is the shared widgets', its keys the table's: S starts, M mutes, Space and ↑ are the gas.
+    const keys = siteKeys();
+    const table = new Map(keys.of('gearboxes').flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
+    expect([...table.keys()]).toEqual(expect.arrayContaining(['KeyS', 'KeyM', 'Space', 'ArrowUp']));
+    expect(table.get('KeyM')).toBe('Вимкнути звук');
   });
 
   it('binds ← → T [ ] D only in the shell, from the registry', () => {

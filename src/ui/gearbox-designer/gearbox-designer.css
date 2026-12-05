@@ -180,3 +180,66 @@
 .param-segmented.gbd-type-grid button:nth-child(-n + 2) {
   border-bottom: 1px solid var(--rule);
 }
+
+/* The designer's dash on the shared widgets (dash.ts, stage U6): the action column and the gear selector are columns of
+ * the shared dash, laid out in a row by widgets.css; the section's tachometer, pedal and shafts' figures keep their
+ * widths in it, in the dash's order action → instruments → pedals → lever → figures. */
+body.gbd-on .dash > .gbx-tacho {
+  flex: 0 0 212px;
+}
+
+body.gbd-on .dash > .gbx-pedal {
+  flex: 0 0 108px;
+}
+
+body.gbd-on .dash > .gbx-gears-col {
+  order: 0;
+  flex: 1 1 0;
+  min-width: 200px;
+}
+
+body.gbd-on .dash > #gbd-gears .gear-gate {
+  grid-template-columns: repeat(6, 40px);
+}
+
+@media (max-width: 1240px) {
+  body.gbd-on .dash > .gbx-tacho {
+    flex-basis: 200px;
+  }
+
+  body.gbd-on .dash > .gbx-pedal {
+    flex-basis: 100px;
+  }
+}
+
+/* The figures stay open beside the parameters on a desktop (the plan of one layout, LeftPanel). */
+@media (min-width: 861px) {
+  body.gbd-on #results-close {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  body.gbd-on .dash > .gbx-pedal {
+    flex: 0 0 76px;
+    min-width: 76px;
+  }
+
+  body.gbd-on .dash > .gbx-gears-col {
+    flex: 0 0 auto;
+    min-width: 150px;
+  }
+
+  /* Three positions a row, so the start, the pedal and the lever fit a phone's width; four past seven speeds. */
+  body.gbd-on .dash > #gbd-gears .gear-gate {
+    grid-template-columns: repeat(3, 40px);
+  }
+
+  body.gbd-on .dash > #gbd-gears .gear-gate:has(> .gear-pos:nth-child(10)) {
+    grid-template-columns: repeat(4, 40px);
+  }
+
+  body.gbd-on .dash > #gbd-gears {
+    min-width: 0;
+  }
+}

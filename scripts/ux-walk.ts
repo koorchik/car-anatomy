@@ -50,6 +50,8 @@ const SCREENS: Screen[] = [
   { id: 'gbx-differential', hash: '#/gearboxes/differential', kind: 'catalogue' },
   { id: 'gbx-demo', hash: '#/gearboxes/manual-rwd?demo=synchro', kind: 'catalogue' },
   { id: 'gbx-designer', hash: '#/gearboxes/designer', kind: 'designer' },
+  { id: 'gbx-designer-from', hash: '#/gearboxes/designer/from/manual-rwd', kind: 'designer' },
+  { id: 'gbx-designer-car', hash: '#/gearboxes/designer?ret=car', kind: 'designer' },
   { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
   { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },
   { id: 'susp-designer', hash: '#/suspensions/designer', kind: 'designer' },

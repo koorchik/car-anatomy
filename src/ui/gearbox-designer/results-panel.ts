@@ -12,6 +12,7 @@ import { gearboxCausesOf, type GearboxCause } from '../../gearbox-designer/sensi
 import { runnable } from '../../gearbox-designer/drive-run.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { DESIGNER_WORDS } from '../widgets/designer-actions.ts';
 import { GEAR_COLOURS, movePlayhead, runSvg, tractionSvg } from './charts.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -185,8 +186,8 @@ export class GearboxResultsPanel {
     const runs = !this.design || runnable(this.design);
     const drive = `<button type="button" class="btn btn-primary${runs ? '' : ' gbd-off'}" data-act="drive"${this.running || !runs ? ' disabled' : ''}>${this.running ? t('Їде…') : t('Проїхати')}</button>`;
     const pin = this.pinned
-      ? `<button type="button" class="btn" data-act="unpin">${t('Прибрати порівняння')}</button>`
-      : `<button type="button" class="btn" data-act="pin">${t('Закріпити для порівняння')}</button>`;
+      ? `<button type="button" class="btn" data-act="unpin">${DESIGNER_WORDS.unpin()}</button>`
+      : `<button type="button" class="btn" data-act="pin">${DESIGNER_WORDS.pin()}</button>`;
     const note = runs ? '' : `<p class="note small">${t('Повного заїзду для коробки з двома зчепленнями й кулачкової ще немає: усі цифри тут рахує швидка модель.')}</p>`;
     this.actions.innerHTML = drive + pin + note;
   }

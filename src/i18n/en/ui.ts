@@ -223,4 +223,14 @@ export const UI_EN: Record<string, string> = {
   'км/год': 'km/h',
   // The way back to the car builder after ret=car (src/shell/menu-model.ts backLabel)
   '← До конструктора авто': '← Back to the car builder',
+  // The actions every designer shares (src/ui/widgets/designer-actions.ts)
+  'Почати з': 'Start from',
+  'Випадкова': 'Random',
+  'Випадковий': 'Random',
+  'Скинути': 'Reset',
+  'Копіювати посилання': 'Copy link',
+  'Посилання скопійовано': 'Link copied',
+  'Скопіюй з адресного рядка': 'Copy it from the address bar',
+  'Зафіксувати для порівняння': 'Save for comparison',
+  'Прибрати порівняння': 'Remove comparison',
 };
