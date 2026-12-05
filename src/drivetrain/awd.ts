@@ -228,6 +228,11 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   if (awd.clutch.clampN !== null) clutch.clampN = awd.clutch.clampN;
   const launch: LaunchParts = { engineInertia: map.inertia, damper: DISC_DAMPER, clutch };
   const centre: CentreDef = { ...awd.centre, ...o.centre };
+  // Centre gears turn both outputs together: unequal final drives would wind the locked centre up, and overallRatio
+  // takes them as one. Only a coupling, which slips by design, may join two (the GR Yaris's).
+  if (centre.device.kind !== 'coupling' && Math.abs(awd.front.finalDrive.ratio / awd.rear.finalDrive.ratio - 1) > 1e-3) {
+    throw new Error(`${car.id}: front and rear final drives ${awd.front.finalDrive.ratio} and ${awd.rear.finalDrive.ratio} differ behind centre gears`);
+  }
   const front = axleParts(awd.front, o.frontDifferential ?? awd.front.differential, awd.wheelInertia, [FL, FR]);
   const rear = axleParts(awd.rear, o.rearDifferential ?? awd.rear.differential, awd.wheelInertia, [RL, RR]);
   const draft = mergeDrafts(
@@ -279,6 +284,7 @@ export function overallRatio(ad: AwdDrive, gear: string, range: Range = 'high'):
   const g = ad.gears.find((x) => x.name === gear);
   if (!g) throw new Error(`${ad.car.id}: no forward gear ${gear}`);
   const t = ad.awd.transfer;
+  if (!t && range === 'low') throw new Error(`${ad.car.id}: no low range`);
   return g.ratio * (t ? t[range] : 1) * ad.awd.rear.finalDrive.ratio;
 }
 

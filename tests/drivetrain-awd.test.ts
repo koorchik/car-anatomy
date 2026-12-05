@@ -3,11 +3,11 @@
 // (planetary centre 41:59) carries the centre devices, the Land Cruiser 100 the transfer case's low range.
 import { describe, expect, it } from 'vitest';
 import { buildAwdDrive } from '../src/data/car-drive.ts';
-import { AWD_CARS } from '../src/data/awd-cars.ts';
+import { AWD_CARS, awdCarById } from '../src/data/awd-cars.ts';
 import { CARS } from '../src/data/cars.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import {
-  awdVehicle, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, CENTRE_CLUTCH, FRONT_HALFSHAFTS, FRONT_SHAFT, overallRatio, REAR_HALFSHAFTS, REAR_SHAFT,
+  awdDriveOf, awdVehicle, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, CENTRE_CLUTCH, FRONT_HALFSHAFTS, FRONT_SHAFT, overallRatio, REAR_HALFSHAFTS, REAR_SHAFT,
   setCentreClutch, setCentreLock, setRange, withoutFinalDrive, type AwdDrive, type AwdDriveOptions,
 } from '../src/drivetrain/awd.ts';
 import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
@@ -286,5 +286,11 @@ describe('18. four-wheel drive', () => {
     expect(() => sti({ centre: { device: { kind: 'plate' } } })).toThrow(/locking values/);
     // The STI has no low range.
     expect(() => setRange(awdVehicle(sti()).solver, 'low')).toThrow(/low range/);
+    expect(() => overallRatio(sti(), '1', 'low')).toThrow(/low range/);
+    // Centre gears with two different final drives would bind.
+    const records = { car: CARS['subaru-wrx-sti-va']!, awd: awdCarById('subaru-wrx-sti-va')!, gearbox: gearboxById('subaru-ty856')!, map: sti().map };
+    const odd = { ...records, awd: { ...records.awd, rear: { ...records.awd.rear, finalDrive: { ...records.awd.rear.finalDrive, ratio: 4.1 } } } };
+    expect(() => awdDriveOf(odd)).toThrow(/differ/);
+    expect(() => awdDriveOf(odd, { centre: { device: { kind: 'coupling', maxNm: 800, lagS: 0.1, control: 'slip' }, frontShare: 1, lock: false } })).not.toThrow();
   });
 });
