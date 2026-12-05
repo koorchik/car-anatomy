@@ -221,4 +221,6 @@ export const UI_EN: Record<string, string> = {
   'Передача вгору': 'Shift up',
   'Передача вниз': 'Shift down',
   'км/год': 'km/h',
+  // The way back to the car builder after ret=car (src/shell/menu-model.ts backLabel)
+  '← До конструктора авто': '← Back to the car builder',
 };

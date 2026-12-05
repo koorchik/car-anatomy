@@ -134,6 +134,11 @@ export function backToCar(route: Route): string | null {
   return formatRoute({ section: 'car', page: 'overview', path: [car], query: focus ? { focus } : {} });
 }
 
+/** What the way back says: to the car builder after ret=car (backToCar leads there), to the car otherwise. */
+export function backLabel(route: Pick<Route, 'query'>): string {
+  return route.query.ret === 'car' ? t('← До конструктора авто') : t('← До авто');
+}
+
 /**
  * 'On the car' (the whole-car plan, navigation): a page about a part of a car the overview shows (its engine's
  * variant, its suspension's page for it, its gearbox's page when no other car of the overview shares it) links to

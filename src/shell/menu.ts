@@ -3,7 +3,7 @@
 // menu-model.ts; this module only draws it and keeps the sheet's focus.
 
 import { t } from '../i18n/t.ts';
-import { backToCar, menuItems, onCar, type MenuItem } from './menu-model.ts';
+import { backLabel, backToCar, menuItems, onCar, type MenuItem } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import type { Route } from './routes.ts';
@@ -64,14 +64,14 @@ export class ShellMenu {
     el.tabs.hidden = el.tabs.innerHTML === '';
     // The same place says 'Back to the car' to a visitor who came from one, and 'On the car' on a page of a car's part.
     el.back.hidden = back === null && on === null;
-    el.back.textContent = on ? t('На авто: {car} · ціле авто', { car: on.name }) : t('← До авто');
+    el.back.textContent = on ? t('На авто: {car} · ціле авто', { car: on.name }) : backLabel(route);
     if (back !== null) el.back.href = back;
     else if (on) el.back.href = on.href;
     el.sheetBody.innerHTML = [
       // The site's name leads home, as in the top bar, which has no room for it on a narrow phone.
       `<a class="sheet-home" href="#/">${t('Анатомія авто')}</a>`,
       back !== null
-        ? `<a class="sheet-back" href="${esc(back)}">${t('← До авто')}</a>`
+        ? `<a class="sheet-back" href="${esc(back)}">${esc(backLabel(route))}</a>`
         : on
           ? `<a class="sheet-back" href="${esc(on.href)}">${esc(t('На авто: {car} · ціле авто', { car: on.name }))}</a>`
           : '',
