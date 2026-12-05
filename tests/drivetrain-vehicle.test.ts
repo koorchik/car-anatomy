@@ -1,4 +1,4 @@
-// The car on its drivetrain (gearbox plan, tests/drivetrain-vehicle 1–8, stage K2b): every car of DRIVE_CARS whose
+// The car on its drivetrain (gearbox plan, tests/drivetrain-vehicle 1–8, stage K2b; the AWD cars 1–3, stage K16b): every car of DRIVE_CARS whose
 // record has dynamics, the engine on the stub (the dyno's torque map), the longitudinal chassis, the site's tyre and
 // road load. Tests named "calibration" check the calibration script, not the model. Test 7 also holds the gearbox
 // designer's quasi-static model (stage K9a) to the whole model.
@@ -9,7 +9,10 @@ import { gearboxById } from '../src/data/gearboxes.ts';
 import { buildCarDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
 import { hybridLoadSpec } from '../src/drivetrain/power-split-car.ts';
 import { hybridRun } from '../src/drivetrain/power-split-runs.ts';
-import { buildCvtDrive } from '../src/data/car-drive.ts';
+import { buildAwdDrive, buildCvtDrive } from '../src/data/car-drive.ts';
+import { AWD_CARS } from '../src/data/awd-cars.ts';
+import { overallRatio } from '../src/drivetrain/awd.ts';
+import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
 import { cvtLoadSpec } from '../src/drivetrain/cvt-car.ts';
 import { cvtRun } from '../src/drivetrain/cvt-runs.ts';
 import { carVehicle, CLUTCH, CRANK, type CarDrive } from '../src/drivetrain/car-model.ts';
@@ -344,4 +347,58 @@ describe('1–3. the Forester on its CVT', () => {
     expect(Math.abs(end.kmh / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
     expect(Math.abs(end.rpm - end.targetRpm)).toBeLessThan(150);
   }, 120_000);
+});
+
+// Stage K16b: the cars of the four-wheel-drive page on their AWD drive (awd-runs.ts), the whole core at its stable
+// step. Two minutes of road take several seconds on a busy machine.
+describe('1–3. the four-wheel-drive cars', () => {
+  const awdCars = AWD_CARS.map((a) => CARS[a.car]!);
+
+  it('drives the WRX STI, the GR Yaris and the Land Cruiser 100', () => {
+    expect(awdCars.map((c) => c.id)).toEqual(expect.arrayContaining(['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100']));
+  });
+
+  it('1. none is calibrated on its top speed: the STI and the Land Cruiser have EPA rows, the GR Yaris is limited', () => {
+    for (const car of awdCars) expect(roadLoadRule(car), car.id).not.toBe('vmax');
+    expect(roadLoadRule(CARS['toyota-gr-yaris']!)).toBe('brochure');
+  });
+
+  it('2. the GR Yaris, limited: without the cap it passes the published 230 km/h, with it it stands there (±1 km/h)', () => {
+    const car = CARS['toyota-gr-yaris']!;
+    expect(car.published.vmaxLimited).toBe(true);
+    expect(nonEpaRule(car)).not.toBe('vmax');
+    const ad = buildAwdDrive(car.id);
+    const free = awdDynamicRun(ad, { maxS: 100, sampleS: 1 });
+    expect(free.endKmh).toBeGreaterThanOrEqual(car.published.vmaxKmh);
+    const capped = awdDynamicRun(ad, { maxS: 90, sampleS: 1, limitKmh: car.published.vmaxKmh });
+    expect(Math.abs(capped.endKmh - car.published.vmaxKmh)).toBeLessThan(1);
+    expect(Math.abs(capped.driftKmh)).toBeLessThan(0.5);
+  }, 180_000);
+
+  const timed = awdCars.filter((c) => c.published.zeroTo100S !== null);
+  it('3. has a published 0–100 km/h to check: the GR Yaris', () => expect(timed.map((c) => c.id)).toContain('toyota-gr-yaris'));
+  it.each(timed.map((c) => [c.id, c] as const))('3. %s: 0–100 km/h of the whole model within ±25 % of the published time', (id, car) => {
+    const run = awdDynamicRun(buildAwdDrive(id));
+    expect(Math.abs(run.zeroTo100S! / car.published.zeroTo100S! - 1)).toBeLessThan(0.25);
+  }, 60_000);
+
+  it('3. the WRX STI, EPA row and no limiter: the whole model settles within ±7 % of the published 255 km/h', () => {
+    const car = CARS['subaru-wrx-sti-va']!;
+    const run = awdDynamicRun(buildAwdDrive(car.id), { maxS: 120, sampleS: 1 });
+    expect(Math.abs(run.driftKmh)).toBeLessThan(0.5);
+    expect(Math.abs(run.endKmh / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
+  }, 180_000);
+
+  it('3. the Land Cruiser 100, the documented exception: its EPA row is the V8\'s, and the model is held by the rev limit in fifth', () => {
+    // docs/vehicle-model.md: the coast-down of the same body with the 2UZ-FE, since the diesel manual was not sold in
+    // the US; solved from 160 km/h instead the drag would be no car's. The model ends at the rev cut, about +10 %.
+    const car = CARS['toyota-land-cruiser-100']!;
+    const ad = buildAwdDrive(car.id);
+    const run = awdDynamicRun(ad, { maxS: 120, sampleS: 1 });
+    expect(run.gear).toBe('5');
+    const rpm = ((run.endKmh / KMH / ad.radius[RL]!) * overallRatio(ad, '5') * 30) / Math.PI;
+    expect(rpm).toBeGreaterThan(0.97 * ad.map.limitRpm);
+    expect(run.endKmh).toBeGreaterThan(car.published.vmaxKmh);
+    expect(run.endKmh / car.published.vmaxKmh - 1).toBeLessThan(0.12);
+  }, 180_000);
 });

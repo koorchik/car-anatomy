@@ -53,6 +53,8 @@ export const DICTIONARIES = {
   'gearbox-shift-lab': { module: 'src/i18n/en/gearbox-shift-lab.ts', load: () => import('./en/gearbox-shift-lab.ts').then((m) => m.GEARBOX_SHIFT_LAB_EN) },
   /** The dual-clutch page: its dash, scenes and chart, demonstration 11, the shift lab's cases and its part cards. */
   'gearbox-dct': { module: 'src/i18n/en/gearbox-dct-ui.ts', load: () => import('./en/gearbox-dct-ui.ts').then((m) => m.GEARBOX_DCT_UI_EN) },
+  /** The four-wheel-drive page: its dash, figures, demonstration 14, article and the driveline's part cards. */
+  'gearbox-awd': { module: 'src/i18n/en/gearbox-awd-ui.ts', load: () => import('./en/gearbox-awd-ui.ts').then((m) => m.GEARBOX_AWD_UI_EN) },
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },

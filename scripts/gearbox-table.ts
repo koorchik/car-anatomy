@@ -84,15 +84,21 @@ function print(record: GearboxRecord, car: DriveCar | null): void {
   console.log('state  kind           ratio      published  overall  loaded meshes');
   for (const s of box.states) {
     const k = Number(s.name);
-    const published = s.name === 'R' ? record.published.reverse : Number.isInteger(k) ? record.published.ratios[k - 1] : undefined;
+    const asPublished = s.name === 'R' ? record.published.reverse : Number.isInteger(k) ? record.published.ratios[k - 1] : undefined;
+    // A speed on a second output shaft is toothed for its overall ratio over the first final drive (catalogue.ts).
+    const second = record.published.secondFinalDrive;
+    const onSecond = second !== undefined && second.speeds.includes(s.name === 'R' ? 'R' : k);
+    const published = onSecond && asPublished != null ? (asPublished * second.ratio) / record.published.finalDrive! : asPublished;
     const own = speedRatio(box, s);
     const ratio = own === null ? '' : own.toFixed(5);
     const overall = s.ratio === null ? '' : inside !== null ? s.ratio.toFixed(3) : car ? (s.ratio * car.finalDrive.ratio).toFixed(3) : '';
     console.log(
-      s.name.padEnd(6), s.kind.padEnd(14), ratio.padStart(9), (published === undefined || published === null ? '' : published.toFixed(3)).padStart(10),
+      s.name.padEnd(6), s.kind.padEnd(14), ratio.padStart(9), (published === undefined || published === null ? '' : `${published.toFixed(3)}${onSecond ? '*' : ''}`).padStart(10),
       overall.padStart(8), ' ', s.loaded.map(mesh).join(', ') || (s.kind === 'gear' ? 'none: direct' : ''),
     );
   }
+  const second = record.published.secondFinalDrive;
+  if (second) console.log(`* on the second output shaft (final drive ${second.ratio}): published ratio × ${second.ratio} / ${record.published.finalDrive}`);
   // The helix as an angle and the hand of the first gear (its mate has the other hand).
   console.log('mesh                      teeth   m_n      helix  shift        a mm   eps_a  eps_b  undercut');
   for (const m of box.meshes) {
