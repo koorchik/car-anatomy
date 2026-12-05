@@ -39,6 +39,8 @@ const RIGID_ARM_R = 0.22;
 /** A swing axle drawn as its tube round the shaft and the radius rod that keeps the tube from turning: their radii. */
 const AXLE_TUBE_R = 0.3;
 const RADIUS_ROD_R = 0.12;
+/** Radius of the housing of the swing axle's joint at the tube's inner end. */
+const AXLE_JOINT_R = 0.42;
 /** The part key of a swing axle's arm (templates/pivot.ts). */
 const SWING_AXLE_PART = 'susp.swing-axle';
 
@@ -73,15 +75,19 @@ export class ArmView {
     this.ball0 = toScene(w.ball);
     this.ball.copy(this.ball0);
     this.axis = this.rear.clone().sub(this.front).normalize();
+    // A swing axle's inner end is its joint by the differential, not a rubber bush: a round housing on the tube, so
+    // a click on it reads the axle's card, which names the joint.
     const legs = axleTube
-      ? [capsule(this.front, this.ball0, AXLE_TUBE_R, AXLE_TUBE_R), capsule(this.rear, this.ball0, RADIUS_ROD_R, RADIUS_ROD_R)]
+      ? [
+          capsule(this.front, this.ball0, AXLE_TUBE_R, AXLE_TUBE_R),
+          capsule(this.rear, this.ball0, RADIUS_ROD_R, RADIUS_ROD_R),
+          new THREE.SphereGeometry(AXLE_JOINT_R, 20, 14).translate(this.front.x, this.front.y, this.front.z),
+        ]
       : [capsule(this.front, this.ball0, radius, radius * 0.9), capsule(this.rear, this.ball0, radius, radius * 0.9), webGeometry(this.front, this.rear, this.ball0, radius * 0.625)];
     this.arm = tag(new THREE.Mesh(merge(legs), m.arm), w.part);
     const s = radius / 0.16;
-    this.bushes = tag(
-      new THREE.Mesh(merge([boss(this.front, this.axis, 0.32 * s, 0.62 * s, 20), boss(this.rear, this.axis, 0.34 * s, 0.7 * s, 20)]), m.rubber),
-      'susp.bush',
-    );
+    const rearBush = boss(this.rear, this.axis, 0.34 * s, 0.7 * s, 20);
+    this.bushes = tag(new THREE.Mesh(axleTube ? rearBush : merge([boss(this.front, this.axis, 0.32 * s, 0.62 * s, 20), rearBush]), m.rubber), 'susp.bush');
     // The housing in the arm on the far side of the ball from the knuckle, and the boot over the stud towards it.
     const away = below ? DOWN : UP;
     this.joint = tag(
