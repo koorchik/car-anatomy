@@ -15,8 +15,8 @@
 //     of what its tyre can take: the ideal limit of an ABS, which the model has instead of one (the plan's honest
 //     limits);
 //   - the car stands: the brake comes off (the straight is flat), and the visitor has the car again, in neutral.
-// Any pedal, the lever or the clutch from the visitor ends it (VehicleLoad's commands). No DOM, nothing allocated per
-// step.
+// The brake, the lever or the clutch from the visitor ends it (VehicleLoad's commands), and so does an engine that
+// stops. No DOM, nothing allocated per step.
 
 import type { ManualControl } from '../drivetrain/control/manual.ts';
 import { clampPedal } from '../drivetrain/elements.ts';
@@ -124,6 +124,11 @@ export class LaunchDriver {
     control.pedal = 0;
   }
 
+  /** The control's name of the run's gear `k`. */
+  private gearName(control: ManualControl, k: number): string {
+    return control.spec.gears[this.spec.gears[k]!.index]!.name;
+  }
+
   private to(phase: LaunchPhase): void {
     this.phase = phase;
     this.time = 0;
@@ -134,9 +139,9 @@ export class LaunchDriver {
    * parts up, N·m at the crank; eased while the wheels slip past their peak slip, as the dynamic run's driver does.
    */
   private gripNm(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, v: number): number {
-    const [l, r] = this.spec.driven;
-    let force = 0;
-    for (const i of [l, r]) force += GRIP * tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+    const l = this.spec.driven[0];
+    const r = this.spec.driven[1];
+    let force = GRIP * (tyre.peakMu(bus.fz[l]!) * bus.fz[l]! * bus.surfaceMu[l]! + tyre.peakMu(bus.fz[r]!) * bus.fz[r]! * bus.surfaceMu[r]!);
     const gear = this.spec.gears[this.gear]!;
     force += (this.phase === 'launch' ? gear.downKg : gear.rotatingKg) * Math.max(0, this.felt);
     const allowed = this.spec.peakSlip * Math.max(v, SLIP_SPEED);
@@ -151,6 +156,12 @@ export class LaunchDriver {
    */
   beforeControl(control: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, v: number, dt: number): void {
     if (this.phase === 'off') return;
+    // An engine switched off or stalled ends the run short of the brakes: the car is the visitor's again, so the pedal
+    // is theirs and not held by a run that can no longer pull (the brakes go on without the engine).
+    if ((input.state === 'off' || input.state === 'stopping') && this.phase !== 'brake') {
+      this.stop(control);
+      return;
+    }
     this.time += dt;
     const sp = this.spec;
     const req = this.request;
@@ -158,14 +169,13 @@ export class LaunchDriver {
     req.maxNm = undefined;
     req.cutFuel = undefined;
     const gears = sp.gears;
-    const name = (k: number): string => control.spec.gears[gears[k]!.index]!.name;
     const clutch = control.spec.clutch;
     const grip = this.grip;
     switch (this.phase) {
       case 'rev':
         this.clamp = 0;
         req.throttle = input.omega < sp.launchOmega ? 1 : 0;
-        if (input.omega >= REV_SHARE * sp.launchOmega && control.gearIn(s) === name(0)) this.to('launch');
+        if (input.omega >= REV_SHARE * sp.launchOmega && control.gearIn(s) === this.gearName(control, 0)) this.to('launch');
         break;
       case 'launch': {
         this.ramp = Math.min(1, this.time / LAUNCH_RAMP_S);
@@ -173,7 +183,7 @@ export class LaunchDriver {
         req.maxNm = this.ramp * grip;
         // The clutch passes the engine's own torque and turns its speed toward the launch speed (as the auto clutch's
         // pull-away does, at the protocol's speed); it waits for the gear to be in.
-        const inGear = control.gearIn(s) === name(this.gear);
+        const inGear = control.gearIn(s) === this.gearName(control, this.gear);
         if (inGear) {
           const want = input.engineNm + HOLD_GAIN * input.engineInertia * (input.omega - sp.launchOmega);
           const E = s.core.elements;
@@ -209,7 +219,8 @@ export class LaunchDriver {
         break;
       case 'shift': {
         // The engine to the speed the new gear will turn it at: the driven wheels' through the gear.
-        const [l, r] = sp.driven;
+        const l = sp.driven[0];
+        const r = sp.driven[1];
         const wheel = (bus.omega[l]! + bus.omega[r]!) / 2;
         const target = wheel * control.spec.gears[gears[this.gear]!.index]!.ratio * sp.axleRatio;
         // The throttle stays open, so a turbo keeps its boost, and the torque held to what brings the engine there.
@@ -217,7 +228,7 @@ export class LaunchDriver {
         req.maxNm = Math.max(0, MATCH_GAIN * (target - input.omega)) * grip;
         if (input.omega > target) req.cutFuel = true;
         this.clamp = 0;
-        if (this.time >= gears[this.gear - 1]!.pauseS && control.gearIn(s) === name(this.gear)) this.to('close');
+        if (this.time >= gears[this.gear - 1]!.pauseS && control.gearIn(s) === this.gearName(control, this.gear)) this.to('close');
         break;
       }
       case 'close':
@@ -252,7 +263,8 @@ export class LaunchDriver {
   afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, v: number, ax: number, dt: number): void {
     if (this.phase === 'off') return;
     this.felt += (dt / (FEEL_S + dt)) * (ax - this.felt);
-    const [l, r] = this.spec.driven;
+    const l = this.spec.driven[0];
+    const r = this.spec.driven[1];
     const slip = (bus.omega[l]! * bus.rEff[l]! + bus.omega[r]! * bus.rEff[r]!) / 2 - v;
     this.slipFelt += (dt / (FEEL_S + dt)) * (slip - this.slipFelt);
     this.grip = this.gripNm(control, bus, tyre, v);

@@ -9,6 +9,9 @@ const STILL = 0.15;
 /** The brake counts as on above this share of the pedal. */
 const BRAKING = 0.05;
 
+/** Where within a step from speed v0 to v the speed crossed `mark`, as a share of the step. */
+const share = (mark: number, v0: number, v: number): number => (v === v0 ? 1 : Math.min(1, Math.max(0, (mark - v0) / (v - v0))));
+
 export class StraightClock {
   /** Seconds from the last standstill to 100 km/h, and from 100 km/h to a standstill with the brake on; NaN until done. */
   to100 = Number.NaN;
@@ -34,23 +37,22 @@ export class StraightClock {
     this.lastV = v;
     this.lastX = x;
     if (!(t > t0)) return;
-    const share = (mark: number): number => (v === v0 ? 1 : Math.min(1, Math.max(0, (mark - v0) / (v - v0))));
     if (v0 < STILL && v >= STILL) {
-      this.from = t0 + share(STILL) * (t - t0);
+      this.from = t0 + share(STILL, v0, v) * (t - t0);
       this.to100 = Number.NaN;
     } else if (v < STILL) this.from = Number.NaN;
     if (!Number.isNaN(this.from) && v0 < HUNDRED && v >= HUNDRED) {
-      this.to100 = t0 + share(HUNDRED) * (t - t0) - this.from;
+      this.to100 = t0 + share(HUNDRED, v0, v) * (t - t0) - this.from;
       this.from = Number.NaN;
     }
     const braking = brake > BRAKING;
     if (braking && v0 >= HUNDRED && v < HUNDRED) {
-      const s = share(HUNDRED);
+      const s = share(HUNDRED, v0, v);
       this.stopT = t0 + s * (t - t0);
       this.stopX = x0 + s * (x - x0);
     } else if (!Number.isNaN(this.stopT)) {
       if (v < STILL) {
-        const s = share(STILL);
+        const s = share(STILL, v0, v);
         this.stopS = t0 + s * (t - t0) - this.stopT;
         this.stopM = x0 + s * (x - x0) - this.stopX;
         this.stopT = Number.NaN;

@@ -503,6 +503,33 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(load.frame().straight!.to100).toBe(clock.to100);
   });
 
+  it('a copy that drove elsewhere takes the snapshot and goes on bit for bit: nothing of its own past stays', () => {
+    const a = launch(civicRun, 1 / 3000, 2.5);
+    const b = onRoad();
+    b.sim.startImmediately();
+    b.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
+    b.load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.5, 0.6, 0.7, 0.8] });
+    b.load.command({ kind: 'vehicle', action: 'brake', value: 0.6 });
+    for (let i = 0; i < 6000; i++) b.sim.step(1 / 3000);
+    b.load.restore(structuredClone(a.load.snapshot()));
+    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+    for (let i = 0; i < 3000; i++) {
+      input.omega = a.load.crankSpeed + 0.5 * Math.sin(i / 50);
+      expect(b.load.step(input, 1 / 3000).torqueNm).toBe(a.load.step(input, 1 / 3000).torqueNm);
+    }
+    expect(b.load.snapshot().values).toEqual(a.load.snapshot().values);
+  });
+
+  it('an engine switched off mid-run ends the run: the pedal is the visitor\'s again', () => {
+    const { sim, load } = launch(civicRun, 1 / 1000, 3);
+    expect(load.launch!.phase).not.toBe('off');
+    sim.stop();
+    for (let i = 0; i < 100; i++) sim.step(1 / 1000);
+    expect(load.launch!.on).toBe(false);
+    expect(load.engineRequest()).toBeNull();
+    expect(load.control.autoClutch).toBe(true);
+  });
+
   it('the visitor\'s lever ends the run and gives the car back with the auto clutch', () => {
     const { load } = launch(civicRun, 1 / 1000, 2);
     expect(load.launch!.on).toBe(true);
