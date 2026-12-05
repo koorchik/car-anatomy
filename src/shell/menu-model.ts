@@ -106,7 +106,7 @@ export function menuItems(sections: readonly SectionEntry[], route: Route, link:
       label: sectionLabel(id),
       href: pages.length ? link(pages[0]!.href) : null,
       current: here && pages.length > 0,
-      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(page.href), current: page.key === shown })),
+      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(here && page.at ? page.at(route) : page.href), current: page.key === shown })),
     });
   }
   return items;

@@ -15,6 +15,7 @@ import { awdCarById } from '../data/awd-cars.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
+import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
 import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
@@ -26,6 +27,8 @@ export interface MenuPage {
   readonly key: string;
   /** Where the tab leads, `#/…`. */
   readonly href: string;
+  /** Where the tab leads from a page of its own section, when that depends on the page: the lift of the car shown. */
+  at?(route: Route): string;
 }
 
 export interface SectionEntry {
@@ -95,7 +98,8 @@ export const SECTIONS: readonly SectionEntry[] = [
     ],
   },
   // The overview of a car (stage C1c gives it the menu's item; `?home=car` still opens it at the root, routes.ts homeFor).
-  // The car builder (stage C5) is its second tab.
+  // Its modes are the next tabs, as the whole-car plan has them, each leading to the mode of the car shown; the car
+  // builder (stage C5) is the last.
   {
     id: 'car',
     load: loadCar,
@@ -103,9 +107,13 @@ export const SECTIONS: readonly SectionEntry[] = [
     // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it.
     kind: designerOr,
     pages: [
-      { key: 'overview', href: `#/car/${DEFAULT_CAR}` },
+      { key: 'overview', href: `#/car/${DEFAULT_CAR}`, at: (route) => carModeTabHref(route, 'overview') },
+      { key: 'lift', href: carModeHref(DEFAULT_CAR, 'lift'), at: (route) => carModeTabHref(route, 'lift') },
+      { key: 'drive', href: carModeHref(DEFAULT_CAR, 'drive'), at: (route) => carModeTabHref(route, 'drive') },
+      { key: 'lap', href: carModeHref(DEFAULT_CAR, 'lap'), at: (route) => carModeTabHref(route, 'lap') },
       { key: 'designer', href: '#/car/designer' },
     ],
+    tab: (route) => carMode(route) ?? 'designer',
   },
 ];
 

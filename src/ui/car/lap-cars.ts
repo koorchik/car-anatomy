@@ -8,13 +8,12 @@
 import { chassisCarById } from '../../data/chassis.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { lapDistanceParam } from '../../vehicle/lap-moment.ts';
-import { OVERVIEW_CARS } from './overview-cars.ts';
+import { NOT_ON_OIL_PAGE, OVERVIEW_CARS } from './overview-cars.ts';
+
+export { NOT_ON_OIL_PAGE };
 
 /** The car lap's camera: behind the car and above it, a little to its left (scene: x the car's left, y up, z forward). */
 export const LAP_HOME: readonly [number, number, number] = [0.35, 0.38, -1];
-
-/** Overview cars that are not cars of the oil page yet, so the car lap cannot play them. */
-export const NOT_ON_OIL_PAGE: readonly string[] = ['bmw-m3-e30'];
 
 /** Whether the car lap plays car `carId`. */
 export const hasCarLap = (carId: string | undefined): boolean =>
