@@ -11,6 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { PitchModel, type PitchView } from '../../scene/suspension/pitch-model.ts';
@@ -85,12 +86,8 @@ export const pitchToolsHtml = (): string => `<label class="tool susp-ax-tool sus
 
 /** The scene's dash: the pedal's events, the chart, the numbers. */
 export const pitchDashHtml = (): string => `<footer class="susp-dash susp-pitch-dash" id="susp-pitch-dash" hidden>
-      <section class="susp-dash-event">
-        <button type="button" class="btn primary" id="susp-pitch-brake">${t('Гальмо в підлогу')}</button>
-        <button type="button" class="btn" id="susp-pitch-launch">${t('Газ у підлогу')}</button>
-        <button type="button" class="btn" id="susp-pitch-release">${t('Відпустити')}</button>
-        <p class="susp-dash-what" id="susp-pitch-what"></p>
-      </section>
+      ${actionColumnHtml({ id: 'susp-pitch-action', label: t('Гальмо в підлогу'), primaryId: 'susp-pitch-brake', more: [{ id: 'susp-pitch-launch', label: t('Газ у підлогу') }, { id: 'susp-pitch-release', label: t('Відпустити') }] })}
+      <p class="susp-dash-what" id="susp-pitch-what" hidden></p>
       <section class="susp-dash-chart">
         <div class="susp-strip-legend" id="susp-pitch-legend"></div>
         <canvas id="susp-pitch-chart" role="img" aria-label="${t('Тангаж кузова залежно від поздовжнього прискорення з різним анти-клюванням')}"></canvas>

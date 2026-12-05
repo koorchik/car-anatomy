@@ -1,10 +1,6 @@
 /* The solid-axle pages' rig (solid-scene.ts), under body.section-suspensions like suspensions.css. A solid-axle page
  * (body.susp-solid-page) offers the rig and the roll scene only; the corner pages do not offer the rig. */
 
-body.section-suspensions.susp-scene-axle {
-  --dash-h: 196px;
-}
-
 body.section-suspensions:not(.susp-scene-axle) .susp-only-axle {
   display: none;
 }
@@ -60,10 +56,6 @@ dl.susp-solid-numbers-phone,
 }
 
 @media (max-width: 860px) {
-  body.section-suspensions.susp-scene-axle {
-    --dash-h: 200px;
-  }
-
   .susp-solid-tool .tool-label {
     display: inline;
   }
@@ -81,19 +73,6 @@ dl.susp-solid-numbers-phone,
   .susp-solid-dash > .susp-dash-chart {
     grid-column: 1;
     grid-row: 1;
-  }
-
-  .susp-solid-dash > .susp-dash-event {
-    grid-row: 2;
-    flex-direction: row;
-    align-items: center;
-    padding: 6px 12px;
-    border-right: 0;
-    border-top: 1px solid var(--rule);
-  }
-
-  .susp-solid-dash > .susp-dash-event .btn {
-    width: auto;
   }
 
   .susp-solid-dash .susp-dash-what {

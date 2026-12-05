@@ -18,8 +18,11 @@ export interface PanelFrameSpec {
   kind: 'catalogue' | 'designer';
   /** The catalogue page has a settings tab. */
   settings?: boolean;
-  /** The page has a left panel, 'Performance'. */
-  left?: boolean;
+  /**
+   * The page has a left panel, 'Performance'. 'phone': only where the section's layout asks for one (PanelSizes.left
+   * above 0), such as a phone, whose dash has no room for the page's numbers.
+   */
+  left?: boolean | 'phone';
   /**
    * What 'About …' is about on this page, through t(), when it is not the section's item: a tool page's 'About oil'.
    * Left out, the section's words name it ('About the engine').
@@ -46,7 +49,8 @@ export const rightLabel = (spec: PanelFrameSpec, words: Pick<CatalogueWords, 'ab
 
 /** The sizes and names of a framed page, over what its section asked for (the dash, a card over the stage). */
 export function framedSizes(spec: PanelFrameSpec, asked: PanelSizes, words: Pick<CatalogueWords, 'about'>): PanelSizes {
-  return { ...asked, right: PANEL_RIGHT_W, left: spec.left ? PANEL_LEFT_W : 0, rightLabel: rightLabel(spec, words) };
+  const left = spec.left === true || (spec.left === 'phone' && asked.left > 0);
+  return { ...asked, right: PANEL_RIGHT_W, left: left ? PANEL_LEFT_W : 0, rightLabel: rightLabel(spec, words) };
 }
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

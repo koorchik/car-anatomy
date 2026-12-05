@@ -6,6 +6,7 @@
 // 'About the suspension'.
 
 import { t } from '../../i18n/t.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import { BUMP_SPEED_KMH, OBSTACLE_IDS, WHEEL_IDS, type ObstacleId, type WheelId } from '../../suspension/bump.ts';
 import { rideArticleHtml } from './ride-article.ts';
 import { roadDashHtml, roadPanelHtml, rideWheelHtml } from './road-scene.ts';
@@ -26,15 +27,13 @@ import { solidPanelHtml, solidToolsHtml } from './solid-scene.ts';
 import { handlingAboutHtml, handlingPanelHtml, handlingToolsHtml } from './handling-scene.ts';
 import { steeringAboutHtml, steeringPanelHtml, steeringToolsHtml } from './steering-scene.ts';
 
-/** The travel slider (the travel scene's), the explode and the overlays; the scenes are the TitleBlock's modes
- *  (page-title.ts). Travel in mm. */
-export const toolsHtml = (minMm: number, maxMm: number): string => `<label class="tool susp-travel-tool susp-only-travel">
+/** The scenes' own switches for the shell's ToolRow, after its 'Take apart' (ctx.tools.add): the travel slider (the
+ *  travel scene's), the whole car's sliders and cameras, and the corner's overlays. Each shows in its scene only
+ *  (suspensions.css); the scenes are the TitleBlock's modes (page-title.ts). Travel in mm. */
+export const toolsHtml = (minMm: number, maxMm: number): string => `<div class="susp-tools" id="susp-tools">
+    <label class="tool susp-travel-tool susp-only-travel">
       <span class="tool-label">${t('Хід колеса')}: <output id="susp-travel-value" for="susp-travel">0</output></span>
       <input type="range" id="susp-travel" min="${minMm}" max="${maxMm}" step="1" value="0" />
-    </label>
-    <label class="tool susp-explode-tool susp-only-travel susp-also-tyre">
-      <span class="tool-label">${t('Розібрати')}</span>
-      <input type="range" id="susp-explode" min="0" max="1" step="0.01" value="0" />
     </label>
     ${rollToolsHtml()}
     ${pitchToolsHtml()}
@@ -45,16 +44,13 @@ export const toolsHtml = (minMm: number, maxMm: number): string => `<label class
       <label class="check"><input type="checkbox" id="susp-forces" checked /> ${t('Сили')}</label>
       <label class="check"><input type="checkbox" id="susp-laser" checked /> ${t('Лазери')}</label>
     </div>
-  `;
+    </div>`;
 
 /** The bump scene's dash: drive again or pause, the strip chart, the numbers of the last run; then the dashes of the
  *  rough road and the shaker. */
 export const dashHtml = (): string => `<footer class="susp-dash" id="susp-dash" hidden>
-      <section class="susp-dash-event">
-        <button type="button" class="btn primary" id="susp-go">${t('Наїхати')}</button>
-        <button type="button" class="btn" id="susp-pause" aria-pressed="false">${t('Пауза')}</button>
-        <p class="susp-dash-what" id="susp-what"></p>
-      </section>
+      ${actionColumnHtml({ id: 'susp-bump-action', label: t('Наїхати'), primaryId: 'susp-go', more: [{ id: 'susp-pause', label: t('Пауза'), pressed: false }] })}
+      <p class="susp-dash-what" id="susp-what" hidden></p>
       <section class="susp-dash-chart">
         ${stripLegendHtml()}
         <canvas id="susp-strip" aria-label="${t('Стрічка за останні 2 с: дорога, центр колеса, кузов і сила в плямі контакту')}" role="img"></canvas>

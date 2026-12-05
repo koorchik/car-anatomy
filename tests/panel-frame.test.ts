@@ -16,6 +16,11 @@ describe('the panels’ frame', () => {
     expect([PANEL_RIGHT_W, PANEL_LEFT_W]).toEqual([380, 320]);
   });
 
+  it('gives a page with «Показники» on a phone only the left panel where its layout asks for one', () => {
+    expect(framedSizes({ kind: 'catalogue', left: 'phone' }, asked, words).left).toBe(PANEL_LEFT_W);
+    expect(framedSizes({ kind: 'catalogue', left: 'phone' }, { ...asked, left: 0 }, words).left).toBe(0);
+  });
+
   it('has the tabs «Про …» and «Налаштувати» only on a catalogue page with settings', () => {
     expect(panelTabs({ kind: 'catalogue', settings: true }, words).map((x) => x.label)).toEqual(['Про коробку', 'Налаштувати']);
     expect(panelTabs({ kind: 'catalogue' }, words)).toEqual([]);
