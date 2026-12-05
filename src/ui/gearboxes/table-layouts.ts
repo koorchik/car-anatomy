@@ -154,5 +154,7 @@ export function tableLayout(record: GearboxRecord, axleFinalDrive: number | null
       throw new Error(`${record.id}: a CVT is shown on its own page, not on the table`);
     case 'sequential':
       throw new Error(`${record.id}: a sequential box is shown on its own page, not on the table`);
+    case 'dct':
+      throw new Error(`${record.id}: a dual-clutch box is shown on its own page, not on the table`);
   }
 }
