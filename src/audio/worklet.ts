@@ -8,6 +8,7 @@ import { LoadedCrank, type CrankReadings } from '../engine/loaded-crank.ts';
 import { createLoad } from '../engine/loads.ts';
 import type { EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import { applyRung, LoadLadder, type LadderRung } from './load-ladder.ts';
 import { ProcessMeter, scopeClock, type LoadMethod } from './process-meter.ts';
 
 declare const sampleRate: number;
@@ -38,7 +39,12 @@ export type WorkletCommand =
    * one), with the state and speed of that copy's engine. `seq` comes back in every report from then on, so the main
    * thread can tell reports from before the hand-over, which describe a car it has driven on since.
    */
-  | { type: 'loadRestore'; snapshot: LoadSnapshot | null; state: EngineState; rpm: number; seq: number };
+  | { type: 'loadRestore'; snapshot: LoadSnapshot | null; state: EngineState; rpm: number; seq: number }
+  /**
+   * A synthetic load for checking the ladder on a fast machine (Drive.setBurden): process() spins this share of the
+   * block's time on top of its work. Only the browser checks send it; 0 is off.
+   */
+  | { type: 'burden'; share: number };
 
 export interface WorkletReport {
   angle: number;
@@ -63,6 +69,8 @@ export interface WorkletReport {
   loadMethod: LoadMethod;
   /** Samples per simulation step now: 16, or 32 while the thread runs short of time. */
   stepSamples: number;
+  /** The ladder's rung now (load-ladder.ts): 3 asks the page to offer the drive without sound. */
+  ladder: LadderRung;
 }
 
 const REPORT_EVERY = 512;
@@ -73,7 +81,12 @@ class EngineProcessor extends AudioWorkletProcessor {
   private torqueMap: EngineTorqueMap | null = null;
   private loadSpec: LoadSpec | null = null;
   private seq = 0;
-  private readonly meter = new ProcessMeter(scopeClock(), sampleRate);
+  private readonly clock = scopeClock();
+  private readonly meter = new ProcessMeter(this.clock, sampleRate);
+  private burden = 0;
+  private readonly ladder = new LoadLadder();
+  /** The meter's windows the ladder has seen. */
+  private windowsSeen = 0;
 
   constructor() {
     super();
@@ -133,6 +146,9 @@ class EngineProcessor extends AudioWorkletProcessor {
       case 'loadCommand':
         this.synth?.sim.crank?.load.command(cmd.command);
         break;
+      case 'burden':
+        this.burden = Math.max(0, Math.min(2, cmd.share));
+        break;
       case 'loadRestore': {
         this.seq = cmd.seq;
         const sim = this.synth?.sim;
@@ -161,18 +177,19 @@ class EngineProcessor extends AudioWorkletProcessor {
     const left = out[0]!;
     const right = out[1] ?? left;
     const synth = this.synth;
-    // Short of time for two windows running: a step twice as long, if the load on the crank is stable at it; with time
-    // to spare again, back to the fine one.
-    if (synth.stepSamples === 16) {
-      if (meter.wantsCoarse && (synth.sim.crank?.load.maxStepS?.() ?? Infinity) >= 32 / sampleRate) {
-        synth.stepSamples = 32;
-        meter.settle();
-      }
-    } else if (meter.wantsFine) {
-      synth.stepSamples = 16;
-      meter.settle();
+    // The ladder's rungs (load-ladder.ts): from the first, a step twice as long if the load on the crank is stable at
+    // it; from the second, the gears' light voice. The third is the page's to offer.
+    const ladder = this.ladder;
+    if (meter.windows !== this.windowsSeen) {
+      this.windowsSeen = meter.windows;
+      ladder.push(meter.share);
     }
+    applyRung(synth, ladder.rung, synth.sim.crank?.load.maxStepS?.() ?? Infinity, sampleRate);
     synth.process(left, right);
+    if (this.burden > 0) {
+      const until = this.clock.now() + (this.burden * left.length * 1000) / sampleRate;
+      while (this.clock.now() < until);
+    }
     this.sinceReport += left.length;
     if (this.sinceReport >= REPORT_EVERY) {
       this.sinceReport = 0;
@@ -193,6 +210,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         processShare: meter.share,
         loadMethod: meter.method,
         stepSamples: synth.stepSamples,
+        ladder: ladder.rung,
       };
       this.port.postMessage(report);
     }

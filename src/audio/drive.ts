@@ -8,6 +8,7 @@ import { createLoad } from '../engine/loads.ts';
 import { EngineSim, type EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { ValveState } from '../engine/valve-control.ts';
+import type { LadderRung } from './load-ladder.ts';
 import type { LoadMethod } from './process-meter.ts';
 import { synthConfig, type ListenPosition, type SynthConfig } from './synth.ts';
 import type { WorkletCommand, WorkletReport } from './worklet.ts';
@@ -35,6 +36,8 @@ export interface DriveSnapshot {
   processShare?: number;
   loadMethod?: LoadMethod;
   stepSamples?: number;
+  /** The ladder's rung on the audio thread (load-ladder.ts): 3 asks the page to offer the drive without sound. */
+  ladder?: LadderRung;
   /**
    * The main thread's check of the same: the share of wall time the audio clock fell behind over the last second or
    * more (AudioContext.getOutputTimestamp). Above 0 the output lost blocks, which is heard as crackle.
@@ -251,6 +254,14 @@ export class Drive {
     this.config = synthConfig(engine);
     this.local.configure(this.config.sim);
     this.post({ type: 'config', config: this.config, running });
+  }
+
+  /**
+   * A synthetic load on the audio thread, a share of the block's time spun in process() (the worklet's 'burden'): for
+   * checking the ladder (load-ladder.ts) in a browser on a fast machine, from the console or a test script. 0 is off.
+   */
+  setBurden(share: number): void {
+    this.post({ type: 'burden', share });
   }
 
   /** Loudness correction for the current engine, without touching its sound otherwise. */
@@ -487,6 +498,8 @@ export class Drive {
     const stamp = running && ctx && typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
     if (!stamp?.performanceTime || stamp.contextTime === undefined) {
       this.lagFrom.wall = 0;
+      // Muted or suspended: the last window's lag no longer describes anything.
+      if (!running) this.audioLag = undefined;
       return;
     }
     const from = this.lagFrom;
@@ -535,6 +548,7 @@ export class Drive {
         processShare: r.processShare,
         loadMethod: r.loadMethod,
         stepSamples: r.stepSamples,
+        ladder: r.ladder,
         audioLag: this.audioLag,
       };
     }
