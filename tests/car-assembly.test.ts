@@ -299,6 +299,27 @@ describe('the car as the overview assembles it', () => {
         if (x >= shape.lid.x0 && x <= shape.lid.x1 && Math.abs(y) <= shape.lid.halfY) worst = Math.max(worst, z - lidZ(shape, x, y));
       });
       expect(worst).toBeLessThan(0);
+      // So do the radiator and the intercooler with their hoses (the WRX STI's intercooler lies on the engine under the
+      // bonnet's scoop, which the body does not draw), and their cores' flat tops between the vertices too: the lid
+      // dips between the wings.
+      const underLid = (x: number, y: number): boolean => x >= shape.lid.x0 && x <= shape.lid.x1 && Math.abs(y) <= shape.lid.halfY;
+      for (const model of [assembly.radiator, assembly.intercooler]) {
+        if (!model) continue;
+        let over = -Infinity;
+        eachVertex(assembly, model.group, ([x, y, z]) => {
+          if (underLid(x, y)) over = Math.max(over, z - lidZ(shape, x, y));
+        });
+        for (const core of model.boxes) {
+          for (let i = 0; i <= 10; i++) {
+            for (let j = 0; j <= 10; j++) {
+              const x = core.min[0] + ((core.max[0] - core.min[0]) * i) / 10;
+              const y = core.min[1] + ((core.max[1] - core.min[1]) * j) / 10;
+              if (underLid(x, y)) over = Math.max(over, core.max[2] - lidZ(shape, x, y));
+            }
+          }
+        }
+        expect(over, model === assembly.radiator ? 'radiator' : 'intercooler').toBeLessThan(0);
+      }
       // Nowhere does the lid dip under the bay's top: an engine that fits the bay never comes through it.
       for (let i = 0; i <= 40; i++) {
         for (let j = -40; j <= 40; j++) {

@@ -45,7 +45,7 @@ export const CAR: CarRecord = {
     fuelTank: [-2.0, 0, 0.4],
     radiator: { at: [0.85, 0, 0.44], side: 'centre' },
     // Over the engine, under the bonnet's scoop.
-    intercooler: { at: [0.3, 0, 0.74], side: 'centre' },
+    intercooler: { at: [0.3, 0, 0.7], side: 'centre' },
   },
   published: { vmaxKmh: 255, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
   sources: [
