@@ -2,7 +2,8 @@
 // circuit on its own tyres. The lap is the site's canonical one, the same time as on the oil page and in the
 // suspensions' lap scene; the chassis plays it in the prescribed mode (lap-replay.ts), so the body rolls and pitches over
 // the floor, the wheels steer, turn and take their loads, the engine turns at the lap's revs and the gearbox glows along
-// the gear it is in. Under it the instruments: the tachometer with the speed and the gear, the oil pressure of the
+// the gear it is in. The circuit itself lies under the car and turns and moves under it (track-model.ts), so the car
+// keeps the camera's frame. Below the stage the instruments: the tachometer with the speed and the gear, the oil pressure of the
 // factory oil system, the g-g meter, the map and the four friction circles. The panel lists the worst moments of every
 // system, takes the moment to the oil page and the lap scene by its distance from the start (ls=), and says what the
 // model leaves out, the count of its impossible samples among it.
@@ -22,6 +23,8 @@ import { t } from '../../i18n/t.ts';
 import { buildersRule } from '../../lubrication/bearings.ts';
 import { carFrame, type CarAssembly, type CarFrame } from '../../scene/car/assembly.ts';
 import { toScene } from '../../scene/car/car-frame.ts';
+import { RoadRoom } from '../../scene/car/road-look.ts';
+import { TrackModel } from '../../scene/car/track-model.ts';
 import type { GearboxFrame } from '../../scene/gearbox/gearbox-model.ts';
 import type { SectionContext, Viewport } from '../../shell/section.ts';
 import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap-replay.ts';
@@ -140,6 +143,9 @@ export class CarLapMode {
   private neutral: GearboxFrame | null = null;
   private soundMap: EngineTorqueMap | null = null;
   private soundCar = '';
+  /** The circuit under the car, built once for the lap's track and kept while the mode is left and entered again. */
+  private road: TrackModel | null = null;
+  private readonly roadRoom = new RoadRoom();
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
@@ -204,6 +210,8 @@ export class CarLapMode {
     });
     // The instruments follow their boxes: the dash appears, a phone turns, a panel opens.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(this.dash);
+    // The road dims in the X-ray and the mechanism, so the car's systems stay in front of it.
+    ctx.view.onChange((mode) => this.road?.setView(mode));
     this.$('car-lap-moments').addEventListener('click', (e) => {
       const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-t]');
       if (button) this.showMoment(Number(button.dataset.t));
@@ -273,6 +281,7 @@ export class CarLapMode {
     // Another page may give the one Drive another engine before the lap comes back: it is set again then.
     this.soundCar = '';
     if (this.model) this.rest(this.model);
+    this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
     this.name(t('Про це авто'));
     this.dash.hidden = true;
@@ -480,6 +489,7 @@ export class CarLapMode {
     sampleLap(d.trace, this.time, smp);
     const rs = replayAt(d.replay, this.time, this.state);
     this.pose(model, d, smp, rs, step);
+    this.placeRoad(d, smp);
     this.tacho.update(smp.rpm, false);
     const run = d.run;
     const i = Math.min(run.count - 1, Math.floor(this.time / run.dt));
@@ -513,6 +523,29 @@ export class CarLapMode {
       this.lastSound = 0;
       this.setSound('idle');
     }
+  }
+
+  /**
+   * The circuit under the car, turned and moved so the car's centre of mass stands on the lap's place, facing along
+   * the track. Built the first time a lap comes (every car laps the same circuit), and put back on the stage after the
+   * mode was left. On a phone it comes only where the car leaves it its draw (RoadRoom).
+   */
+  private placeRoad(d: CarLapData, smp: LapSample): void {
+    const track = d.trace.track;
+    let road = this.road;
+    if (road && (road.track.def.id !== track.def.id || road.track.length !== track.length)) {
+      road.group.removeFromParent();
+      road.dispose();
+      road = this.road = null;
+    }
+    if (!road) {
+      road = this.road = new TrackModel(track);
+      road.setView(this.ctx.view.mode);
+    }
+    const stage = this.ctx.stage;
+    if (road.group.parent !== stage.scene) stage.scene.add(road.group);
+    road.group.visible = this.roadRoom.check(this.model!.group, this.ctx.view.mode, stage.shadows);
+    road.setPose(smp.x, smp.y, smp.heading, this.pivot.x, this.pivot.z);
   }
 
   /** The body over the road, the wheels, the steering, the engine and the gearbox at this moment. */
@@ -624,5 +657,8 @@ export class CarLapMode {
 
   dispose(): void {
     this.runner.dispose();
+    this.road?.group.removeFromParent();
+    this.road?.dispose();
+    this.road = null;
   }
 }
