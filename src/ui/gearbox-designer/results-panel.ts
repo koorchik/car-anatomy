@@ -285,12 +285,16 @@ export class GearboxResultsPanel {
     const sync12 = perf.synchro.shifts.find((s) => s.from === 1 && s.to === 2);
     const c = perf.clutch;
     const loudest = Math.max(...perf.tones.flatMap((g) => g.meshes.map((m) => m.db)));
+    // A dog box has no synchroniser: its shift rows say what it does instead.
+    const type = this.design?.type;
+    const sync: Array<[string, string]> =
+      type === 'dog' ? [] : [[type === 'dct' ? t('Попередній вибір 1→2') : t('Синхронізація 1→2'), sync12 ? t('{s} с', { s: num(sync12.timeS, 2) }) : '—']];
     const rows: Array<[string, string]> = [
       [t('Оберти на 100 і 120 км/год у вищій'), t('{a} і {b} об/хв', { a: num(perf.topRpmAt100), b: num(perf.topRpmAt120) })],
       [t('Смуга потужності'), t('{a}–{b} об/хв', { a: num(perf.powerBand[0]), b: num(perf.powerBand[1]) })],
       [t('Найкрутіший ухил рушання'), `${num(perf.startGradePct)} %`],
       ...this.shiftRows(),
-      [this.design?.type === 'dct' ? t('Попередній вибір 1→2') : t('Синхронізація 1→2'), sync12 ? t('{s} с', { s: num(sync12.timeS, 2) }) : '—'],
+      ...sync,
       [t('Запас зчеплення'), num(c.margin, 2)],
       [t('Робота зчеплення при рушанні'), t('{kj} кДж за {s} с', { kj: num(c.launchJ / 1000, 1), s: num(c.launchS, 2) })],
       [t('Частота демпфера'), t('{hz} Гц (спалахи на холостому {idle} Гц)', { hz: num(c.damperHz, 1), idle: num(c.idleFiringHz) })],
@@ -309,7 +313,8 @@ export class GearboxResultsPanel {
     return [
       [t('Перемикання'), t('{ms} мс без тяги, з відсічкою запалювання', { ms: num(dogs.shiftS * 1000) })],
       [t('Момент на кулачок'), t('{nm} Н·м на кожен із {n} у першій', { nm: num(dogs.torquePerDogNm), n: dogs.dogs })],
-      [t('Удар у зазорі кулачків'), t('{j} Дж на різкому газі в першій', { j: num(dogs.lashJ) })],
+      // An upper bound (dog-layout.ts): the engine's whole peak torque at once, with nothing in the drive giving way.
+      [t('Удар у зазорі кулачків'), t('до {j} Дж на різкому газі в першій', { j: num(dogs.lashJ) })],
     ];
   }
 }

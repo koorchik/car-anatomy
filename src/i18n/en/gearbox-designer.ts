@@ -12,7 +12,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'без розриву тяги: наступна передача вже ввімкнена на другому валу': 'without a break in drive: the next gear is already engaged on the other shaft',
   '{ms} мс без тяги, з відсічкою запалювання': '{ms} ms without drive, with the ignition cut',
   '{nm} Н·м на кожен із {n} у першій': '{nm} N·m on each of {n} in first',
-  '{j} Дж на різкому газі в першій': '{j} J on a stab of the throttle in first',
+  'до {j} Дж на різкому газі в першій': 'up to {j} J on a stab of the throttle in first',
   'Обидва зчеплення розімкнені: вторинні вали й диференціал стоять': 'Both clutches open: the output shafts and the differential stand still',
   'Стиснуте K1: задній хід через вал заднього ходу, колеса крутяться назад': 'K1 engaged: reverse through the reverse shaft, the wheels turn backward',
   'Стиснуте K1: внутрішній вал і непарна передача': 'K1 engaged: the inner shaft and an odd gear',
