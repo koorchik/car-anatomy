@@ -38,10 +38,10 @@ export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   ),
 );
 
-/** The car of a page's own corner in the roll scene; a twist-beam (stage P6a) or solid-axle (stage P6b) page's own
- *  typical car. */
+/** The car of a page's own corner in the roll and pitch scenes: the page's own typical car where it has one (the pivot,
+ *  pushrod, twist-beam and solid-axle pages), else the hot hatch for the strut and the typical rear-driven car. */
 export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
-  (page.beam || page.solid) && page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
+  page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
 
 /** The hot hatch as the handling scene's free car takes it: that car draws independent corners only, so the twist
  *  beam gives way to a typical multilink on the same track and tyres, with no bar. */

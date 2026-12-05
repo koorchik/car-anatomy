@@ -123,6 +123,9 @@ export interface PageCar {
   sources: string[];
   /** Figures not confirmed by a source, as the design's keys ('trackMmF', 'frontShare') or a fact's subject. */
   unverified: string[];
+  /** The design's front axle stands in for one the designer cannot build (the 2CV's leading arms, the Beetle's
+   *  trailing arms): the page shows the rear, and the steering scene says its front is not the car's. */
+  frontStandIn?: true;
 }
 
 /** A suspension page: its own corner (typical geometry, or the JTEKT's measured one) and its real cars. */
