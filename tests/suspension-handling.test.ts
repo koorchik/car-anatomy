@@ -144,7 +144,8 @@ describe('the skidpad', () => {
         expect(worst, car.link.car).toBeLessThan(0.05);
       }
     }
-  });
+    // A skidpad run per page car: the time grows with every car a page adds.
+  }, 60_000);
 
   it('rises slowly enough to be nearly a steady turn', () => {
     // The speed on the circle grows as √a_y, so the slow rise also accelerates the car along (0.17 g at 0.1 g): half
