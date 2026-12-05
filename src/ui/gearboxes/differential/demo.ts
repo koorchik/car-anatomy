@@ -6,7 +6,7 @@
 import type { CarDrive } from '../../../drivetrain/car-model.ts';
 import { cardanRatio, unevenness } from '../../../drivetrain/cardan.ts';
 import { HELICAL_TBR_ESTIMATE } from '../../../drivetrain/final-drive.ts';
-import { propshaftPose, type PropshaftLayout } from '../../../drivetrain/propshaft-pose.ts';
+import { benchPose, propshaftPose, type PropshaftLayout } from '../../../drivetrain/propshaft-pose.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { CLUTCH_CLOSE_S, DIFF_DEVICES, deviceDef, HILL_HOLD_S, limitGrade, type DiffDevice, type DiffRig, type LimitGrade, type RigReadings, type WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
@@ -143,7 +143,7 @@ export function differentialDemo(f: DiffDemoFacts): DemoStep[] {
     },
     {
       title: t('Те саме на ухилі'),
-      text: t('Сцена рахує межу для цього авто: лід тримає {ice} Н, тож обидва колеса разом тягнуть {drive} Н; кочення {roll} Н, маса {m} кг. sin θ = ({drive} − {roll}) / ({m} · 9,81), тобто {limit} %. Ставимо на 2 п. п. більше: {grade} %.', {
+      text: t('Сцена рахує межу для цього авто: лід тримає {ice} Н, тож обидва колеса разом тягнуть {drive} Н; кочення {roll} Н, маса {m} кг. sin θ = ({drive} − {roll}) / ({m} · 9,81), звідси ухил {limit} %. Ставимо на 2 п. п. більше: {grade} %.', {
         ice: num(open.iceN),
         drive: num(open.driveN),
         roll: num(open.rollN),
@@ -183,7 +183,7 @@ export function differentialDemo(f: DiffDemoFacts): DemoStep[] {
         });
       },
     },
-    airStep(),
+    airStep(f),
     {
       title: t('Заблокований у повороті'),
       text: t('Заблокований диференціал тягне все, але в повороті колеса мусять крутитися однаково, хоча шляхи різні. Шини проковзують і скрегочуть, а піввісі закручуються одна проти одної.'),
@@ -205,7 +205,7 @@ export function differentialDemo(f: DiffDemoFacts): DemoStep[] {
 }
 
 /** Step 5: the left wheel in the air, the devices one after another on the level, each for AIR_PHASE_S seconds. */
-function airStep(): DemoStep {
+function airStep(f: DiffDemoFacts): DemoStep {
   const phases: Array<{ device: DiffDevice; preloadNm?: number; name: () => string }> = [
     { device: 'open', name: () => t('вільний') },
     { device: 'helical', name: () => t('гвинтовий без стиснення') },
@@ -217,7 +217,12 @@ function airStep(): DemoStep {
   const found: string[] = [];
   return {
     title: t('Колесо в повітрі'),
-    text: t('Ліве колесо вивішене. Вільний і гвинтовий без попереднього стиснення безсилі: TBR × 0 = 0, тож авто стоїть навіть на рівному. Пакетний тягне лише своїм попереднім стисненням (у M3 E30 його не опубліковано, тут для прикладу {nm} Н·м), заблокований — усім. Пристрої йдуть по черзі.', { nm: EXAMPLE_PRELOAD_NM }),
+    text: t('Ліве колесо вивішене. Вільний і гвинтовий без попереднього стиснення безсилі: TBR × 0 = 0, тож авто стоїть навіть на рівному. Пакетний тягне лише завдяки попередньому стисненню (у M3 E30 його не опубліковано, тут для прикладу {nm} Н·м): з блокуванням {lock} % сухе колесо отримує {nm} / (1 − {s}) ≈ {calc} Н·м. Заблокований тягне всім. Пристрої йдуть по черзі.', {
+      nm: EXAMPLE_PRELOAD_NM,
+      lock: num(100 * f.plateLock),
+      s: num(f.plateLock, 2),
+      calc: num(EXAMPLE_PRELOAD_NM / (1 - f.plateLock)),
+    }),
     scene: { kind: 'axle', device: 'open', grounds: ['air', 'dry'], grade: 0, turn: null },
     result: ({ rig }, controls) => {
       if (!rig) return '';
@@ -238,7 +243,9 @@ function airStep(): DemoStep {
         }
       }
       const now = at < phases.length ? t('Зараз: {device}.', { device: phases[at]!.name() }) : '';
-      return [t('Момент на правому колесі:'), ...found, now].filter(Boolean).join(' ');
+      // Each device's figure on its own, so the line reads as a list.
+      const list = found.length ? `${found.join('; ')}.` : '';
+      return [t('Момент на правому колесі:'), list, now].filter(Boolean).join(' ');
     },
   };
 }
@@ -246,6 +253,7 @@ function airStep(): DemoStep {
 /** Demonstration 17: one joint, two in phase, two at 90°, a CV joint, the real E30 propshaft. */
 export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
   const beta = 30 * DEG;
+  const swing = { beta: Number.NaN, one: 0, two: 0 };
   const range = (b: number): string => t('від {lo} до {hi}', { lo: num(Math.cos(b), 3), hi: num(1 / Math.cos(b), 3) });
   const ratioNow = (view: DemoView): string => {
     const b = view.bench;
@@ -272,8 +280,13 @@ export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
       result: (view) => {
         const b = view.bench;
         if (!b) return '';
-        const one = 1 / Math.cos(b.beta) - Math.cos(b.beta);
-        return t('Розмах одного шарніра {one}, двох під 90° — близько {two}.', { one: num(one, 3), two: num(2 * one, 3) });
+        // Both from the joints' kinematics the bench is drawn by, once per bend.
+        if (swing.beta !== b.beta) {
+          swing.beta = b.beta;
+          swing.one = unevenness((th) => benchPose(b.beta, 1, 0, th).speeds[1]!, 360);
+          swing.two = unevenness((th) => benchPose(b.beta, 2, Math.PI / 2, th).speeds[2]!, 360);
+        }
+        return t('Розмах одного шарніра {one}, двох під 90° — {two}.', { one: num(swing.one, 3), two: num(swing.two, 3) });
       },
     },
     {

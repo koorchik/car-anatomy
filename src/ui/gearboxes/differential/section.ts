@@ -415,6 +415,11 @@ export class DifferentialSection implements Section {
     if (!this.demo) return;
     this.demo = null;
     this.el('gbd-demo').hidden = true;
+    // The wheel-in-the-air step's example preload belongs to the demonstration: the visitor's plate pack is the car's own.
+    if (this.rig.preloadNm !== undefined) {
+      this.rig.setDevice(this.rig.device);
+      this.syncControls();
+    }
   }
 
   private stepDemo(delta: number): void {
@@ -475,8 +480,9 @@ export class DifferentialSection implements Section {
       this.sinceFigures = 0;
       if (this.scene === 'axle') this.axleFigures();
       else this.benchFigures();
+      // The result line is written as often as the figures: its numbers are theirs.
+      this.demoFrame();
     }
-    this.demoFrame();
   }
 
   private drawAxle(): void {
@@ -507,13 +513,15 @@ export class DifferentialSection implements Section {
     if (!r) return;
     const rpm = (w: number): string => t('{rpm} об/хв', { rpm: num(Math.abs(w * RPM)) }) + (w * RPM < -2 ? ` ${t('назад')}` : '');
     // Each figure on its own unbroken span, so a narrow panel wraps between them, not inside one.
+    const nw = (part: string): string => `<span class="gbd-nw">${part}</span>`;
     const wheel = (i: 0 | 1): string =>
       [rpm(r.omega[i]), t('{nm} Н·м', { nm: num(r.torque[i]) }), t('{n} Н', { n: num(r.force[i]) }), ...(Math.abs(r.wheelSlip[i]) > 0.3 ? [t('ковзає {v} м/с', { v: num(r.wheelSlip[i], 1) })] : [])]
-        .map((part) => `<span class="gbd-nw">${part}</span>`)
+        .map(nw)
         .join(' · ');
-    this.put('gbd-fig-car', t('{kmh} км/год · {a} м/с²', { kmh: num(r.v * 3.6, 1), a: num(r.ax, 2) }));
+    this.put('gbd-fig-car', `${nw(t('{kmh} км/год', { kmh: num(r.v * 3.6, 1) }))} · ${nw(t('{a} м/с²', { a: num(r.ax, 2) }))}`, true);
     this.put('gbd-fig-case', rpm(r.caseOmega));
-    this.put('gbd-fig-spider', rpm(((r.sideOmega[0] - r.sideOmega[1]) / 2) * SIDE_TO_SPIDER));
+    // A spider gear on its pin turns one way or the other: no forward or backward to it.
+    this.put('gbd-fig-spider', t('{rpm} об/хв', { rpm: num(Math.abs(((r.sideOmega[0] - r.sideOmega[1]) / 2) * SIDE_TO_SPIDER * RPM)) }));
     this.put('gbd-fig-left', wheel(0), true);
     this.put('gbd-fig-right', wheel(1), true);
     const dev = this.rig.device;
