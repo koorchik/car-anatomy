@@ -46,10 +46,7 @@ export const HOME_EN: Record<string, string> = {
   '3.0 бітурбо, опозитна шістка · механіка · задній привід': '3.0 twin-turbo flat-six · manual · rear-wheel drive',
   '2.3, рядна четвірка · механіка · задній привід': '2.3 inline-four · manual · rear-wheel drive',
   '2.5 турбо, опозитна четвірка · механіка · повний привід': '2.5 turbo flat-four · manual · all-wheel drive',
-  'В огляді його ще немає, але вузли вже мають свої сторінки.': 'Not on the overview yet, but its parts already have their pages.',
-  'Двигун 4.0': '4.0 engine',
-  'Коробка PDK': 'PDK transmission',
-  'Задня підвіска': 'Rear suspension',
+  '4.0, опозитна шістка · PDK · задній привід': '4.0 flat-six · PDK · rear-wheel drive',
   'Чому хрестовий V8 не трясе': 'Why a cross-plane V8 does not shake',
   'Заведи V8 і ввімкни «Сили інерції»: многокутник покаже, які сили гасять одна одну, а що лишається противагам.':
     'Start the V8 and switch on “Inertia forces”: the force polygon shows which forces cancel each other and what is left to the counterweights.',

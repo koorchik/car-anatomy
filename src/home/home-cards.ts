@@ -139,6 +139,7 @@ export function readyCars(): ReadyCar[] {
   return [
     { id: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', years: '2017–2021', engine: 'front', drive: 'fwd', body: 'hatch', line: t('2.0 турбо, рядна четвірка · механіка · передній привід') },
     { id: 'porsche-911-carrera-t-992', name: 'Porsche 911 Carrera T (992)', years: '2022–2024', engine: 'rear', drive: 'rwd', body: 'fastback', line: t('3.0 бітурбо, опозитна шістка · механіка · задній привід') },
+    { id: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4', years: '2020–2023', engine: 'mid', drive: 'rwd', body: 'mid-coupe', line: t('4.0, опозитна шістка · PDK · задній привід') },
     { id: 'bmw-m3-e30', name: 'BMW M3 (E30)', years: '1986–1989', engine: 'front', drive: 'rwd', body: 'sedan', line: t('2.3, рядна четвірка · механіка · задній привід') },
     { id: 'subaru-wrx-sti-va', name: 'Subaru WRX STI', years: '2014–2021', engine: 'front', drive: 'awd', body: 'saloon', line: t('2.5 турбо, опозитна четвірка · механіка · повний привід') },
   ];
@@ -154,23 +155,8 @@ export interface PartsCar extends CarLayout {
 }
 
 export function partsCars(): PartsCar[] {
-  return [
-    {
-      id: 'porsche-718-cayman-gt4',
-      name: 'Porsche 718 Cayman GT4',
-      years: '2020–2023',
-      engine: 'mid',
-      drive: 'rwd',
-      body: 'mid-coupe',
-      line: t('В огляді його ще немає, але вузли вже мають свої сторінки.'),
-      links: [
-        { label: t('Двигун 4.0'), href: '#/engines/b6/porsche-718-gt4-4-0' },
-        { label: t('Коробка PDK'), href: '#/gearboxes/dct/porsche-718-cayman-gt4' },
-        { label: t('Задня підвіска'), href: '#/suspensions/macpherson/porsche-718-cayman-gt4' },
-        { label: t('Олива на треку'), href: '#/sump/b6/porsche-718-gt4-4-0' },
-      ],
-    },
-  ];
+  // Every car with pages for its parts is on the overview now; a new one waits here until its systems all have models.
+  return [];
 }
 
 export interface Demo {

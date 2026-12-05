@@ -6,17 +6,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAR_LIST, carById } from '../src/data/cars.ts';
-import { CATALOGUE, engineById, pageChoices } from '../src/data/engines.ts';
-import { gearboxById, GEARBOX_PAGES } from '../src/data/gearboxes.ts';
-import { sumpCarFor } from '../src/data/sump-cars.ts';
-import { suspensionCarLink, SUSPENSION_PAGE_IDS } from '../src/data/suspension-links.ts';
+import { CATALOGUE, pageChoices } from '../src/data/engines.ts';
+import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
+import { SUSPENSION_PAGE_IDS } from '../src/data/suspension-links.ts';
 import { encodeDesign } from '../src/designer/codec.ts';
 import { DEFAULT_DESIGN } from '../src/designer/design.ts';
 import { demos, designerCards, menuHref, partsCars, readyCars, sectionCards } from '../src/home/home-cards.ts';
 import { homeHtml } from '../src/home/home.ts';
 import { modelsAbout } from '../src/shell/model-note.ts';
 import { UI_EN } from '../src/i18n/en/ui.ts';
-import { pageHasCar, pageShown, SECTIONS } from '../src/shell/registry.ts';
+import { pageShown, SECTIONS } from '../src/shell/registry.ts';
 import { Router, type RouterWindow } from '../src/shell/router.ts';
 import { backToCar, menuItems, routeEntry } from '../src/shell/menu-model.ts';
 import { formatRoute, HOME, HOME_PAGE, homeFor, parseRoute, QUERY_KEYS, type Home } from '../src/shell/routes.ts';
@@ -155,22 +154,9 @@ describe('home', () => {
     }
   });
 
-  it('shows the 718 Cayman GT4 by its parts, each of which opens that car\'s page', () => {
-    const [gt4] = partsCars();
-    expect(gt4!.id).toBe('porsche-718-cayman-gt4');
-    const record = carById(gt4!.id)!;
-    expect(gt4!.name).toBe(record.name);
-    expect(gt4!.drive).toBe(record.drive);
-    expect(gt4!.engine).toBe(record.mount.position);
-    // Not on the overview yet: once it is, it moves to the ready cars.
-    expect(OVERVIEW_CARS).not.toContain(gt4!.id);
-    const [engine, gearbox, suspension, sump] = gt4!.links.map((link) => parseRoute(link.href));
-    expect(engineById(engine!.path.join('/'))?.id).toBe(record.engine);
-    expect(gearboxById(gearbox!.path.join('/'))?.id).toBe('dct/porsche-718-cayman-gt4');
-    expect(pageShown('gearboxes', gearbox!.path[0]!)).toBe(true);
-    expect(suspensionCarLink(suspension!.path[0]!, gt4!.id)).toBeDefined();
-    expect(pageHasCar('suspensions', suspension!.path[0]!, gt4!.id)).toBe(true);
-    expect(sumpCarFor(sump!.path.join('/'))?.engineId).toBe(record.engine);
+  it('shows the 718 Cayman GT4 among the ready cars, no car left waiting by its parts', () => {
+    expect(readyCars().map((car) => car.id)).toContain('porsche-718-cayman-gt4');
+    expect(partsCars()).toEqual([]);
   });
 
   it('starts from demonstrations that exist', () => {
