@@ -85,6 +85,38 @@ describe('backlash in a spring (Lagerberg and Egardt, ECC 2003)', () => {
   });
 });
 
+/** A body of 0.5 kg·m² on a spring of 5000 N·m/rad anchored to slot 0, a halfshaft on its wheel, with a backlash. */
+function anchored(lash: number): DrivetrainSolver {
+  const draft: CoreDraft = {
+    members: [{ id: 'a', inertia: 0.5 }],
+    links: [],
+    springs: [{ id: 's', a: 'a', b: null, anchor: 0, stiffness: 5000, damping: 7, lash }],
+    elements: [],
+    prefer: ['a'],
+    drag: null,
+    meshes: [],
+  };
+  return new DrivetrainSolver(buildCore(draft));
+}
+
+describe('backlash on a spring anchored to a turning wheel', () => {
+  it('keeps the gap where it is while both ends turn together, as the wheel moves only after each step', () => {
+    // The vehicle puts the wheel's angle and speed in before each step and moves the wheel after it (vehicle-step.ts).
+    const s = anchored(0.03);
+    const w = 50;
+    s.phiDot[0] = w;
+    const h = 1 / 3000;
+    for (let i = 0; i < 3000; i++) {
+      s.anchorAngle[0] = w * i * h;
+      s.anchorSpeed[0] = w;
+      s.step(h);
+    }
+    expect(Math.abs(s.backlash[0]!)).toBeLessThan(1e-3);
+    expect(s.lashHits).toBe(0);
+    expect(Math.abs(s.phiDot[0]! - w)).toBeLessThan(1e-6);
+  });
+});
+
 describe('the shunt after the gas goes down at once', () => {
   const cd = buildCarDrive(CAR);
   const spec = engineById(cd.car.engine)!;

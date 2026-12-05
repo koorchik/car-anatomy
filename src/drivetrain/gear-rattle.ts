@@ -9,9 +9,11 @@
 // in its backlash ±g relative to where its driver's tooth puts it. The solver gives the driver's motion: the loose
 // gear's member turns kinematically with its mesh, so its acceleration α_kin is what the shaft asks of the gear, and
 //
-//   ẍ = −α_kin − D·sign(ω_gear − ω_shaft)/J        between the flanks, |x| < g
+//   ẍ = −α_kin − D·sign(ω_kin + ẋ − ω_shaft)/J        between the flanks, |x| < g
 //
-// with D the drag of its bearing and the oil. At a flank the gear stays while the free motion pushes into it; reaching
+// with D the drag of its bearing and the oil, on the gear's own slip on its shaft. Where that slip is about nil (the
+// car come to rest in gear with the clutch down) the drag is static and holds the gear on its shaft, so a car standing
+// still does not rattle from the drag's sign alone. At a flank the gear stays while the free motion pushes into it; reaching
 // one with speed ẋ it strikes: ẋ ← −e·ẋ, and |ẋ| goes into the impacts the voice turns into a knock (gear-voice.ts).
 // The impacts take no energy the drivetrain notices (the plan: their energy is tiny), so nothing flows back.
 //
@@ -37,8 +39,12 @@ export const RATTLE_DRAG_NM = 0.04;
 export const RATTLE_RESTITUTION = 0.6;
 /** Substeps of the gear's flight per solver step: a crossing of the backlash takes a few milliseconds. */
 const SUBSTEPS = 4;
-/** Below this relative speed a gear that meets a flank it is pushed against stays on it, rad/s. */
-const STICK_SPEED = 1e-3;
+/**
+ * Below this relative speed a gear that meets a flank stays on it, and the touch is no strike, rad/s [estimate: under
+ * half a millimetre a second at the pitch circle the oil film squeezed out between the teeth takes the impact; with
+ * 0.001 the 911's gears behind a dual-mass flywheel still counted 170 such touches a second, 45 dB below the disc's].
+ */
+const STICK_SPEED = 1e-2;
 
 /** Plain data for the audio thread: one entry per loose gear of the gearbox. */
 export interface RattleSpec {
@@ -88,6 +94,8 @@ export class GearRattle {
   private readonly v: Float64Array;
   /** Each gear's kinematic speed on the last step, rad/s; NaN before the first. */
   private readonly last: Float64Array;
+  /** The speed of each gear's shaft on the last step, rad/s. */
+  private readonly lastShaft: Float64Array;
   /** The impacts since the reader last took them: Σ|ẋ|, rad/s, and their number; the reader sets both to 0. */
   impactSpeed = 0;
   impacts = 0;
@@ -100,6 +108,7 @@ export class GearRattle {
     this.x = new Float64Array(spec.count);
     this.v = new Float64Array(spec.count);
     this.last = new Float64Array(spec.count).fill(Number.NaN);
+    this.lastShaft = new Float64Array(spec.count);
   }
 
   /** Moves every loose gear through the step of `dt` the solver has just taken. */
@@ -109,29 +118,43 @@ export class GearRattle {
     const h = dt / SUBSTEPS;
     for (let j = 0; j < sp.count; j++) {
       const w = s.memberSpeed(sp.gear[j]!);
+      const ws = s.memberSpeed(sp.shaft[j]!);
       const before = this.last[j]!;
+      const shaftBefore = this.lastShaft[j]!;
       this.last[j] = w;
+      this.lastShaft[j] = ws;
       const e = sp.element[j]!;
-      const rel = w - s.memberSpeed(sp.shaft[j]!);
-      const drag = Math.abs(rel) > 1e-6 ? (-Math.sign(rel) * RATTLE_DRAG_NM) / sp.inertia[j]! : 0;
+      const rel = w - ws;
+      const most = RATTLE_DRAG_NM / sp.inertia[j]!;
       const g = sp.gap[j]!;
       // A gear its sleeve holds carries the torque: no rattle. A freshly seen or freshly let go gear starts at rest on
       // the flank its drag holds it against.
       if (Number.isNaN(before) || (e >= 0 && s.state[e] === LOCKED)) {
-        this.x[j] = drag > 0 ? g : drag < 0 ? -g : 0;
+        this.x[j] = rel < -1e-6 ? g : rel > 1e-6 ? -g : 0;
         this.v[j] = 0;
         continue;
       }
-      const free = -(w - before) / dt + drag;
+      const kin = (w - before) / dt;
+      const shaft = (ws - shaftBefore) / dt;
       let x = this.x[j]!;
       let v = this.v[j]!;
       for (let k = 0; k < SUBSTEPS; k++) {
+        // The drag acts on the gear's own slip on its shaft, its mesh's share and its flight's together. Where it can
+        // stop that slip within the substep, it holds the gear on the shaft (a car come to rest: nothing rattles)
+        // unless the shaft speeds up harder than the drag can follow.
+        const slip = rel + v;
+        let acc: number;
+        if (Math.abs(slip) > h * most) acc = -kin - Math.sign(slip) * most;
+        else if (Math.abs(shaft) <= most) {
+          v = -rel;
+          acc = shaft - kin;
+        } else acc = Math.sign(shaft) * most - kin;
         // Held against a flank while pushed into it.
-        if ((x >= g && free >= 0 && v >= 0) || (x <= -g && free <= 0 && v <= 0)) {
+        if ((x >= g && acc >= 0 && v >= 0) || (x <= -g && acc <= 0 && v <= 0)) {
           v = 0;
           continue;
         }
-        v += h * free;
+        v += h * acc;
         x += h * v;
         if (x > g || x < -g) {
           const wall = x > 0 ? g : -g;
@@ -145,7 +168,7 @@ export class GearRattle {
           }
           v = -RATTLE_RESTITUTION * v;
           // A rebound the push back into the flank stops within a substep is no flight: the gear stays on it.
-          if (Math.abs(v) < STICK_SPEED || (free * wall > 0 && Math.abs(v) < h * Math.abs(free))) v = 0;
+          if (Math.abs(v) < STICK_SPEED || (acc * wall > 0 && Math.abs(v) < h * Math.abs(acc))) v = 0;
         }
       }
       this.x[j] = x;

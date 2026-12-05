@@ -42,7 +42,9 @@
 // contact θ_b sits at ±α and the spring is the usual one about that offset; it lets go when its torque would pull
 // the other way. In the gap the spring passes nothing, and θ̇_b = ω_d + (k/c)(θ_d − θ_b) carries θ_b along with the
 // twist, integrated implicitly after the step; when it reaches the other edge the gap closes. The impact's energy,
-// ½·J·ω_d² with J the inertia the spring's row sees in the bare mass matrix, goes to lashEnergy for the knock.
+// ½·J·ω_d² with J the inertia the spring's row sees in the bare mass matrix, goes to lashEnergy for the knock; only
+// after a flight across a tenth of the gap (LASH_KNOCK_TRAVEL), and with the wheel's angle carried on by its speed
+// over the step, since an anchor moves only after it.
 
 import { DOG, type DrivetrainCore, FRICTION, ONEWAY, SYNCHRO, VARIATOR } from './core.ts';
 import { converterTorques, newConverterPoint, type ConverterPoint } from './converter.ts';
@@ -66,6 +68,11 @@ const NEGATIVE_SLOPE_SHARE = 0.5;
 const REGULARISE = 1e-12;
 /** A dog that closes with less slip than this makes no knock, rad/s. */
 const KNOCK_SLIP = 0.01;
+/**
+ * A backlash closes with a knock only after its gap has opened by this share of the whole gap [estimate: below it the
+ * contact merely let go for a step or two near zero torque; on the E30 such flights stay under 1 %].
+ */
+const LASH_KNOCK_TRAVEL = 0.1;
 
 export interface DrivetrainEvent {
   /** 'knock': a dog clutch closed with a speed difference; the energy went into the impact. */
@@ -165,6 +172,9 @@ export class DrivetrainSolver {
   private readonly lashSprings: Int32Array;
   private readonly engaged: Float64Array;
   private readonly lashInertia: Float64Array;
+  /** The lowest and the highest place each open gap has reached since it left its last edge, rad. */
+  private readonly lashLow: Float64Array;
+  private readonly lashHigh: Float64Array;
 
   constructor(core: DrivetrainCore) {
     this.core = core;
@@ -224,6 +234,8 @@ export class DrivetrainSolver {
     this.engaged = new Float64Array(S.ids.length).fill(1);
     this.lashSprings = Int32Array.from(S.ids.keys()).filter((j) => lash[j]! > 0);
     this.lashInertia = new Float64Array(S.ids.length);
+    this.lashLow = new Float64Array(S.ids.length);
+    this.lashHigh = new Float64Array(S.ids.length);
     for (let q = 0; q < this.lashSprings.length; q++) {
       const j = this.lashSprings[q]!;
       let rmr = 0;
@@ -300,25 +312,40 @@ export class DrivetrainSolver {
     }
   }
 
-  /** After the step: the open gaps move with the twist, θ̇_b = ω_d + (k/c)(θ_d − θ_b), implicitly; an edge reached closes the gap. */
+  /**
+   * After the step: the open gaps move with the twist, θ̇_b = ω_d + (k/c)(θ_d − θ_b), implicitly; an edge reached closes
+   * the gap. It knocks only after a flight across at least LASH_KNOCK_TRAVEL of the gap: near zero torque a contact
+   * lets go for a step and comes straight back while the steel swings, and that is no impact.
+   */
   private afterLash(h: number): void {
     const S = this.core.springs;
     for (let q = 0; q < this.lashSprings.length; q++) {
       const j = this.lashSprings[q]!;
-      if (this.engaged[j] === 1) continue;
+      if (this.engaged[j] === 1) {
+        this.lashLow[j] = this.lashHigh[j] = this.backlash[j]!;
+        continue;
+      }
       const a = S.lash[j]!;
-      const twist = this.springTwist(j);
+      // The members have moved on by the step but an anchor (a wheel) only moves after it, so its angle is taken where
+      // its speed carries it: otherwise a halfshaft's gap would drift by h·ω, half the gap at 50 rad/s.
+      const slot = S.anchor[j]!;
+      const twist = this.springTwist(j) - (slot >= 0 ? h * this.anchorSpeed[slot]! : 0);
       const rate = this.springRate(j);
       const kc = S.damping[j]! > 0 ? S.stiffness[j]! / S.damping[j]! : Number.POSITIVE_INFINITY;
       // Without damping θ_b follows the twist at once: the plain dead zone.
       let b = Number.isFinite(kc) ? (this.backlash[j]! + h * rate + h * kc * twist) / (1 + h * kc) : twist;
       if (b >= a || b <= -a) {
         b = b > 0 ? a : -a;
-        // Closing toward the edge: the impact, at the twist's rate.
-        if (rate * b > 0) {
+        // Closing toward the edge after a flight: the impact, at the twist's rate.
+        const travel = b > 0 ? a - this.lashLow[j]! : this.lashHigh[j]! + a;
+        if (rate * b > 0 && travel >= LASH_KNOCK_TRAVEL * 2 * a) {
           this.lashEnergy += (this.lashInertia[j]! * rate * rate) / 2;
           this.lashHits++;
         }
+        this.lashLow[j] = this.lashHigh[j] = b;
+      } else {
+        if (b < this.lashLow[j]!) this.lashLow[j] = b;
+        if (b > this.lashHigh[j]!) this.lashHigh[j] = b;
       }
       this.backlash[j] = b;
     }
@@ -391,6 +418,8 @@ export class DrivetrainSolver {
     this.time = from[o++]!;
     this.lossEnergy = from[o++]!;
     take(this.backlash);
+    this.lashLow.set(this.backlash);
+    this.lashHigh.set(this.backlash);
     // Contact is decided afresh at the next step from where each gap stands.
     this.engaged.fill(1);
     this.lashEnergy = 0;
