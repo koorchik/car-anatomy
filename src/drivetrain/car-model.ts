@@ -15,7 +15,7 @@ import { buildCore, CLUTCH, CRANK, DAMPER, gearboxDraft, gearLossDraft, launchDr
 import type { DriveCar } from './drive-car.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, PROPSHAFT, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion,
+  axleDraft, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, lashOf, HALFSHAFT_RIGHT, PROPSHAFT, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion,
   type AxleParts,
 } from './final-drive.ts';
 import { type Matrix, nullSpace } from './linalg.ts';
@@ -28,6 +28,11 @@ export interface CarDriveOptions {
   /** False bolts the pinion to the gearbox output: what the propshaft adds to the shunt. */
   propshaft?: boolean;
   damper?: DamperDef;
+  /**
+   * The driveline's backlash, times the usual (final-drive.ts, lashOf; stage K18b). Default 0, none: the car on the
+   * page and the shunt's lab ask for it, while the tables, the runs and the tests of the steady laws drive without.
+   */
+  lashScale?: number;
 }
 
 export interface CarGear {
@@ -113,6 +118,8 @@ export function carDriveOf(records: CarDriveRecords, o: CarDriveOptions = {}): C
     wheelInertia: dyn.wheelInertia,
     slots: driven,
   };
+  const lashScale = o.lashScale ?? 0;
+  if (lashScale > 0) axle.lash = lashOf(axle.ratio, propshaft !== null, lashScale);
   const draft = mergeDrafts(launchDraft(box.spec.input, launch), gearboxDraft(box), gearLossDraft(box), axleDraft(box.spec.output, axle));
   const r = tyreRadiiM(car);
   const gears = box.states

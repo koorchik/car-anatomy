@@ -56,6 +56,27 @@ export const PROPSHAFT_FITTINGS = 0.002;
 /** Material damping of the shafts as a damping ratio of the two masses each joins [gearbox plan: ζ ≈ 0.05]. */
 export const SHAFT_ZETA = 0.05;
 
+/**
+ * Backlash of a passenger car's driveline in first gear, the whole gap 2α referred to the wheels, rad (Lagerberg and
+ * Egardt, ECC 2003: 2α ≈ 0.06 rad; research §15.2). The model keeps it in every gear [estimate: the gearbox's own
+ * share shrinks in the higher gears] and splits it (lashOf).
+ */
+export const DRIVELINE_LASH_RAD = 0.06;
+/**
+ * Share of that backlash in the propshaft, the rest in the halfshafts [estimate: the crown wheel's and the gearbox's
+ * teeth sit ahead of the propshaft's far end, the side gears and the splines behind it].
+ */
+export const PROPSHAFT_LASH_SHARE = 0.5;
+
+/**
+ * The backlash of an axle with or without a propshaft, rad of each spring's own twist, `scale` times the usual one: the
+ * halfshafts take theirs at the wheels, the propshaft its share times the final drive's ratio.
+ */
+export function lashOf(ratio: number, propshaft: boolean, scale = 1): { halfshaftRad: number; propshaftRad: number } {
+  const share = propshaft ? PROPSHAFT_LASH_SHARE : 0;
+  return { halfshaftRad: scale * DRIVELINE_LASH_RAD * (1 - share), propshaftRad: scale * DRIVELINE_LASH_RAD * share * ratio };
+}
+
 /** Torsional stiffness of a solid round shaft, N·m/rad: G·π·d⁴/(32·L). */
 export const shaftTorsion = (diameterMm: number, lengthM: number): number => (STEEL_G * Math.PI * (diameterMm / 1000) ** 4) / (32 * lengthM);
 
@@ -91,6 +112,8 @@ export interface AxleParts {
   wheelInertia: number;
   /** Wheel slots (WheelBus indices) of the left and right halfshafts. */
   slots: [number, number];
+  /** Backlash in series with each halfshaft and the propshaft, the whole gap, rad of their own twist (lashOf); absent: none. */
+  lash?: { halfshaftRad: number; propshaftRad: number };
 }
 
 /**
@@ -125,7 +148,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
     d.links.push([[PROP_FRONT, 1], [output, -1]]);
     const k = parts.propshaft.stiffness;
     const pinionSide = PINION_INERTIA + sideShare + CASE_INERTIA / parts.ratio ** 2;
-    d.springs.push({ id: PROPSHAFT, a: PROP_FRONT, b: PINION, stiffness: k, damping: dampingFor(SHAFT_ZETA, k, sideShare, pinionSide) });
+    d.springs.push({ id: PROPSHAFT, a: PROP_FRONT, b: PINION, stiffness: k, damping: dampingFor(SHAFT_ZETA, k, sideShare, pinionSide), ...(parts.lash ? { lash: parts.lash.propshaftRad } : {}) });
   } else {
     d.links.push([[PINION, 1], [output, -1]]);
   }
@@ -136,9 +159,10 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   // (a wheel spinning on ice), so the shaft's own ζ is all it has.
   const k = parts.halfshaftStiffness;
   const c = 2 * SHAFT_ZETA * Math.sqrt(k * parts.wheelInertia);
+  const lash = parts.lash ? { lash: parts.lash.halfshaftRad } : {};
   d.springs.push(
-    { id: HALFSHAFT_LEFT, a: SIDE_LEFT, b: null, anchor: parts.slots[0], stiffness: k, damping: c },
-    { id: HALFSHAFT_RIGHT, a: SIDE_RIGHT, b: null, anchor: parts.slots[1], stiffness: k, damping: c },
+    { id: HALFSHAFT_LEFT, a: SIDE_LEFT, b: null, anchor: parts.slots[0], stiffness: k, damping: c, ...lash },
+    { id: HALFSHAFT_RIGHT, a: SIDE_RIGHT, b: null, anchor: parts.slots[1], stiffness: k, damping: c, ...lash },
   );
   const diff = parts.differential;
   switch (diff.kind) {

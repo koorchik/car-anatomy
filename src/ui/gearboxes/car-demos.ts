@@ -12,7 +12,7 @@ import { t } from '../../i18n/t.ts';
 import type { DriveSettings } from './drive-panel.ts';
 import type { TraceChart } from './trace-chart.ts';
 
-export const CAR_DEMO_IDS = ['pull-away', 'shifting', 'dmf', 'gear-sound', 'smg'] as const;
+export const CAR_DEMO_IDS = ['pull-away', 'shifting', 'dmf', 'shunt', 'gear-sound', 'smg'] as const;
 export type CarDemoId = (typeof CAR_DEMO_IDS)[number];
 
 /** What a step's driver sees each frame. */
@@ -43,6 +43,24 @@ export interface DemoControls {
   settings(patch: Partial<DriveSettings>): void;
   /** Starts the engine if it stands (the clutch is down by then). */
   start(): void;
+  /**
+   * Puts the page's car with another flywheel or backlash on the crank, standing in neutral (stage K18b); null brings
+   * the car's own back. The car leaves the step standing, so the swap back is not felt. Absent: the step keeps the car.
+   */
+  variant?(o: CarVariant | null): void;
+}
+
+/** The car on the page drives with the driveline's usual backlash (final-drive.ts, lashOf; stage K18b). */
+export const PAGE_LASH = 1;
+
+/** What a demonstration may change on the page's car (stage K18b). */
+export interface CarVariant {
+  /** The crank turns with each firing's torque (torque-ripple.ts), so the loose gears can rattle. */
+  ripple?: boolean;
+  /** A dual-mass flywheel instead of the clutch disc's damper. */
+  flywheel?: 'dmf';
+  /** The driveline's backlash, times the usual (final-drive.ts, lashOf). */
+  lashScale?: number;
 }
 
 export interface CarDemoStep {

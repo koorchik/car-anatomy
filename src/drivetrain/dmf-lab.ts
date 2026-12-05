@@ -2,7 +2,8 @@
 // once with the clutch disc's damper and once with a dual-mass flywheel, the crank turning with each firing's torque
 // (torque-ripple.ts through LoadedCrank and CrankLoad.wantsRipple). The same EngineSim, LoadedCrank and VehicleLoad as
 // the car on the page, stepped here on the main thread for a few seconds of simulated time; what comes out is the crank's
-// and the input shaft's speed over a few engine cycles and how far each swings. Main thread, scripts and tests only.
+// and the input shaft's speed over a few engine cycles and how far each swings, and how often the loose gears strike
+// in their backlash (gear-rattle.ts, stage 18b). Main thread, scripts and tests only.
 
 import { synthConfig } from '../audio/synth.ts';
 import { massesOf } from '../engine/balance-forces.ts';
@@ -59,6 +60,11 @@ export interface IdleTrace {
   /** The damper's mode with the clutch up in neutral, √(k(1/J₁ + 1/J₂))/2π, Hz, and the firing frequency, Hz. */
   modeHz: number;
   firingHz: number;
+  /** The loose gears' strikes in their backlash over the window, per second, and their mean speed, rad/s (gear-rattle.ts). */
+  rattlePerS: number;
+  rattleSpeed: number;
+  /** The fastest strike, rad/s. */
+  rattlePeak: number;
 }
 
 export interface IdleOptions {
@@ -115,6 +121,12 @@ export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: Da
   const input = loadSpec.control.input;
   for (let time = 0; time < (o.settleS ?? 4); time += dt) sim.step(dt);
 
+  const rattle = load.rattle;
+  if (rattle) {
+    rattle.impacts = 0;
+    rattle.impactSpeed = 0;
+    rattle.peak = 0;
+  }
   const perCycle = Math.round(720 / (6 * map.idleRpm) / dt);
   const shown = (o.cycles ?? 4) * perCycle;
   const steps = shown + perCycle;
@@ -142,5 +154,8 @@ export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: Da
     inputDeg: angleSwing(inputRipple, dt),
     modeHz: damperModeHz(cd, damper),
     firingHz: firingHz(map.idleRpm, spec.firingOrder.length),
+    rattlePerS: rattle ? rattle.impacts / (steps * dt) : 0,
+    rattleSpeed: rattle && rattle.impacts > 0 ? rattle.impactSpeed / rattle.impacts : 0,
+    rattlePeak: rattle?.peak ?? 0,
   };
 }
