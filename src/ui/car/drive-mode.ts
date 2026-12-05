@@ -20,6 +20,11 @@
 // the visitor's gas and brake go over the driver's while they are held, and a gear key takes the lever until «Gears to
 // the driver» gives it back. The circuit turns under the car (track-model.ts), and the map shows where it is. On both
 // roads the oil in the sump is stepped live from the car's accelerations (drive-oil.ts).
+//
+// Stage C6c: after a flying lap the caption puts its difference from the canonical lap down to the shifts, the driver
+// off the limit, and the chassis and tyre dynamics (lap-split.ts). While the audio thread cannot keep up even at the
+// ladder's top rung (load-ladder.ts), the caption offers the drive without sound: the main-thread copy steps the car
+// then.
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
@@ -81,6 +86,25 @@ const lapClock = (s: number): string => {
   const rest = s - m * 60;
   return `${m}:${rest < 10 ? '0' : ''}${num(rest, 1)}`;
 };
+
+/** Seconds with their sign, as the split shows them: +1.2 s in English. */
+const signed = (s: number): string => t('{s} с', { s: `${s < 0 ? '−' : '+'}${num(Math.abs(s), 1)}` });
+
+/** The last flying lap against the canonical one, or what comes after the second lap (lap-split.ts). */
+export function splitLine(l: LapFrame): string {
+  if (Number.isNaN(l.splitShift)) {
+    return t('Після другого кола тут з’явиться різниця з колом конструктора: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.');
+  }
+  return t('Коло {n}: {last} проти {l2} у конструктора, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.', {
+    n: String(l.laps),
+    last: lapClock(l.last),
+    l2: lapClock(l.l2),
+    diff: signed(l.last - l.l2),
+    shift: signed(l.splitShift),
+    off: signed(l.splitOffLimit),
+    chassis: signed(l.splitChassis),
+  });
+}
 
 /** The drive's two roads: the straight (stage C6a) and the test circuit (stage C6b). */
 export type DriveRoad = 'straight' | 'lap';
@@ -176,7 +200,15 @@ const captionHtml = (): string => `<section class="lift-caption drive-caption" i
       <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, відсотків швидкості канонічного кола')}" />
       <output id="drive-pace-out">${Math.round(DEFAULT_PACE * 100)} %</output></label>
     <p id="drive-caption-text"></p>
+    <p class="drive-split" id="drive-lap-split" hidden></p>
     <p class="drive-note" id="drive-note"></p>
+  </section>`;
+
+/** The ladder's offer to drive without sound (load-ladder.ts), over the stage apart from the caption. */
+const offerHtml = (): string => `<section class="drive-offer" id="drive-offer" role="alert" hidden>
+    <p>${t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.')}</p>
+    <button class="btn primary" id="drive-offer-mute" type="button">${t('Без звуку')}</button>
+    <button class="btn" id="drive-offer-keep" type="button">${t('Лишити звук')}</button>
   </section>`;
 
 const gaugesHtml = (): string => `<section class="drive-gauges" id="drive-gauges" hidden>
@@ -202,11 +234,15 @@ export class DriveMode {
   private roadKind: DriveRoad = 'straight';
   private pace = DEFAULT_PACE;
   private readonly gauges: HTMLElement;
+  private readonly offer: HTMLElement;
   private readonly map = new TrackMap();
   private readonly oil = new DriveOil();
   /** The lap's figures as last written, and when the map was last drawn (real ms). */
-  private shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '' };
+  private shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '', split: '' };
   private mapDrawn = 0;
+  /** The offer to drive without sound is up, and the visitor has kept the sound since the ladder last reached it. */
+  private offered = false;
+  private keptSound = false;
   private starting = false;
   private volume = 0.8;
   private muted = false;
@@ -240,6 +276,8 @@ export class DriveMode {
     this.caption = slots.status.parent.querySelector<HTMLElement>('#drive-caption')!;
     slots.status.add(gaugesHtml());
     this.gauges = slots.status.parent.querySelector<HTMLElement>('#drive-gauges')!;
+    slots.status.add(offerHtml());
+    this.offer = slots.status.parent.querySelector<HTMLElement>('#drive-offer')!;
     this.map.resize(150, 104);
     this.gauges.querySelector('#drive-map')!.prepend(this.map.element);
     this.gauges.append(this.oil.element);
@@ -282,7 +320,7 @@ export class DriveMode {
   private $<T extends HTMLElement = HTMLElement>(id: string): T {
     const known = this.found.get(id);
     if (known) return known as T;
-    for (const root of [...this.dash, this.caption, this.gauges]) {
+    for (const root of [...this.dash, this.caption, this.gauges, this.offer]) {
       const el = root.id === id ? root : root.querySelector<HTMLElement>(`#${id}`);
       if (el) {
         this.found.set(id, el);
@@ -331,6 +369,11 @@ export class DriveMode {
       this.setMuted(this.volume === 0);
     });
     this.$('drive-mute').addEventListener('click', () => this.setMuted(!this.muted));
+    this.$('drive-offer-mute').addEventListener('click', () => this.setMuted(true));
+    this.$('drive-offer-keep').addEventListener('click', () => {
+      this.keptSound = true;
+      this.drawOffer(false);
+    });
     const brake = this.$('drive-brake');
     brake.addEventListener('pointerdown', (event) => {
       brake.setPointerCapture(event.pointerId);
@@ -483,7 +526,9 @@ export class DriveMode {
     this.gauges.dataset.road = this.roadKind;
     this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
     this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
-    this.shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '' };
+    this.shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '', split: '' };
+    this.$('drive-lap-split').hidden = !lap;
+    this.caption.classList.remove('drive-has-split');
     this.shown.caption = '';
   }
 
@@ -590,6 +635,14 @@ export class DriveMode {
   private setMuted(muted: boolean): void {
     this.muted = muted;
     this.syncSound();
+    if (muted) this.drawOffer(false);
+  }
+
+  /** The offer to drive without sound, written only when it changes. */
+  private drawOffer(on: boolean): void {
+    if (on === this.offered) return;
+    this.offered = on;
+    this.$('drive-offer').hidden = !on;
   }
 
   /** The volume and the mute; muted, the audio thread stops and the main-thread copy steps the car on. */
@@ -648,6 +701,10 @@ export class DriveMode {
     const snap = this.ctx.audio.snapshot;
     const v = snap?.vehicle;
     if (!snap || !v) return;
+    // The ladder's top rung (load-ladder.ts) asks for the offer; kept once, it comes again only after the rung drops.
+    const top = snap.ladder === 3;
+    if (!top) this.keptSound = false;
+    this.drawOffer(top && !this.muted && !this.keptSound);
     const spec = this.drive.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
@@ -753,6 +810,16 @@ export class DriveMode {
       b.setAttribute('aria-pressed', String(l.ownGears));
       b.textContent = l.ownGears ? t('Передачі: водій') : t('Передачі: ви');
     }
+    // The last flying lap against L2, or what will come after the second lap.
+    const splitKey = Number.isNaN(l.splitShift) ? 'wait' : `${l.laps}`;
+    if (s.split !== splitKey) {
+      s.split = splitKey;
+      const el = this.$('drive-lap-split');
+      el.textContent = splitLine(l);
+      el.classList.toggle('drive-split-wait', splitKey === 'wait');
+      // A phone keeps the stage clear: the split takes the place of the driver's caption once there is one.
+      this.caption.classList.toggle('drive-has-split', splitKey !== 'wait');
+    }
     // The note changes only with the pace: worked out again then, not every frame.
     const noteKey = `${l.pace}:${l.plan}`;
     if (s.noteKey !== noteKey) {
@@ -814,10 +881,11 @@ export class DriveMode {
       if (on) parent.append(el);
       else el.remove();
     }
-    if (on) this.ctx.slots.status.parent.append(this.caption, this.gauges);
+    if (on) this.ctx.slots.status.parent.append(this.caption, this.gauges, this.offer);
     else {
       this.caption.remove();
       this.gauges.remove();
+      this.offer.remove();
     }
     this.caption.hidden = !on;
     this.gauges.hidden = !on;
