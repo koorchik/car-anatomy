@@ -223,8 +223,11 @@ export class CarDesignerPage {
     this.ctx.time.refresh();
     this.builtKey = '';
     // The results are half of the page, and outside a phone the shell has no button that brings the left panel back:
-    // a page that closed it (the gearbox designer below 1280 px does) must not take them away here.
+    // a page that closed it (the gearbox designer below 1280 px does) must not take them away here. On a phone the
+    // panels are sheets over the car, and a sheet left open by the page before (a unit's designer) would hide the car
+    // the visitor came back to see.
     if (window.innerWidth > PHONE_WIDTH) panels.setOpen('left', true);
+    else for (const side of ['left', 'right'] as const) panels.setOpen(side, false);
     panels.relayout();
   }
 
