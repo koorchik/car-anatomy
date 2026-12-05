@@ -301,10 +301,14 @@ export class Shell {
     new ResizeObserver(() => this.relayout()).observe(this.root);
     // On a phone the scale bar stands under the page's title block, whose height each page's buttons, cars and chips
     // decide (a variant list, the way back to the car, a row of demonstrations): a fixed place crossed them.
+    // The status cards keep clear of it too, where the stage is too narrow for both side by side.
     const title = this.root.querySelector<HTMLElement>('.engine-name');
     if (title) {
       const css = document.documentElement.style;
-      new ResizeObserver(() => css.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`)).observe(title);
+      new ResizeObserver(() => {
+        css.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`);
+        this.status.keepClear(title);
+      }).observe(title);
     }
     // The status cards stand under the hint of the keys, whose lines each page's keys decide.
     const hint = this.elements.hint;
@@ -633,6 +637,8 @@ export class Shell {
     const toolsH = el.tools.offsetHeight + 8;
     const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
     this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)) });
+    // The panel's width moved the status cards' column, which may meet the title block now or no longer.
+    this.status.keepClear(null);
     section.laidOut?.();
   }
 

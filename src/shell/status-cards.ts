@@ -76,6 +76,8 @@ export class ShellStatus implements StatusControl {
   /** Each section's cards by id: a section shown again gets its own back (section-dom.ts hides the others'). */
   private readonly cards = new Map<string, Card>();
   private shown: string | null = null;
+  /** The page's title block, which the column keeps clear of (keepClear). */
+  private title: HTMLElement | null = null;
 
   constructor(el: StatusElements) {
     this.el = el;
@@ -105,11 +107,31 @@ export class ShellStatus implements StatusControl {
     return card;
   }
 
+  /**
+   * Keeps the column off the page's title block (its name, the line under it, its buttons): where the stage is too
+   * narrow for both side by side (a small laptop beside the open panel), the column steps down under the block instead
+   * of covering it. Called again whenever either may have moved; a phone's strip stands at the bottom and ignores it.
+   */
+  keepClear(title: HTMLElement | null): void {
+    if (title) this.title = title;
+    const box = this.el.box;
+    if (!this.title || box.hidden) return;
+    const a = box.getBoundingClientRect();
+    const b = this.title.getBoundingClientRect();
+    const covers = a.width > 0 && b.width > 0 && b.height > 0 && a.left < b.right && b.left < a.right;
+    const clear = covers ? `${Math.ceil(b.bottom)}px` : '';
+    if (box.style.getPropertyValue('--status-clear') === clear) return;
+    if (clear) box.style.setProperty('--status-clear', clear);
+    else box.style.removeProperty('--status-clear');
+  }
+
   /** The strip follows the cards shown; again once the shell has shown the section's elements. */
   refresh(): void {
     const shown = [...this.cards.values()].filter((c) => c.shown).map((c) => c.content);
     const strip = statusStripText(shown);
+    const was = this.el.box.hidden;
     this.el.box.hidden = shown.length === 0;
+    if (was && !this.el.box.hidden) this.keepClear(null);
     this.el.strip.textContent = `${strip.text} ▾`;
     this.el.strip.dataset.tone = strip.tone;
     if (!shown.length) this.expand(false);
