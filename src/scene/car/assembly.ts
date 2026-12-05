@@ -449,10 +449,11 @@ export class CarAssembly implements SceneModel<CarFrame> {
       // radian off the pinion and their teeth would cut into each other; this way every mesh in the axle is exact.
       const a = axle.angles;
       a.propFront = a.pinion = frame.gearbox.angles[this.outputIndex] ?? 0;
-      const [l, r] = frame.chassis.rear.spin;
+      const spin = frame.chassis.rear.spin;
+      const half = (spin[0] - spin[1]) / 2;
       a.diffCase = a.pinion / this.axleModel.ratio;
-      a.sides[0] = a.wheels[0] = a.diffCase + (l - r) / 2;
-      a.sides[1] = a.wheels[1] = a.diffCase - (l - r) / 2;
+      a.sides[0] = a.wheels[0] = a.diffCase + half;
+      a.sides[1] = a.wheels[1] = a.diffCase - half;
       this.axleModel.update(axle);
     }
   }

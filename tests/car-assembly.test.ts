@@ -188,14 +188,15 @@ describe('the car as the overview assembles it', () => {
         return [v.z, v.x, v.y];
       };
       const frame = carFrame();
-      frame.gearbox = { angles: assembly.gearboxModel.box.members.map(() => 0), sleeves: {}, meshPower: [] };
+      const angles = assembly.gearboxModel.box.members.map(() => 0);
+      frame.gearbox = { angles, sleeves: {}, meshPower: [] };
       assembly.update(frame);
       assembly.group.updateMatrixWorld(true);
       const rest = (key: string) => partMesh(axle.group, key).getWorldQuaternion(new THREE.Quaternion());
       const [crown0, pinion0] = [rest('gbx-axle-crown'), rest('gbx-axle-pinion')];
       // The wheels reach the frame a little off the gearbox's angles (each continued on its own), and one turns faster.
       const out = 0.6;
-      frame.gearbox.angles[assembly.gearboxModel.box.members.indexOf(assembly.gearboxModel.box.spec.output)] = out;
+      angles[assembly.gearboxModel.box.members.indexOf(assembly.gearboxModel.box.spec.output)] = out;
       frame.chassis.rear.spin[0] = out / axle.ratio + 0.03;
       frame.chassis.rear.spin[1] = out / axle.ratio + 0.01;
       assembly.update(frame);
