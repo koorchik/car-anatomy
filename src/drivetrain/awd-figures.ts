@@ -16,7 +16,8 @@ const RPM = 30 / Math.PI;
 
 /**
  * Steady force at all four tyres at full load in gear `g` and range at road speed v, N; null past the rev limit. The
- * gear's and the final drive's efficiencies and the spin loss at the input as the core applies them; the transfer
+ * gear's efficiency and the spin loss at the input as the core applies them, then each final drive's on the share of
+ * the case torque its axle gets (s_f to the front; a coupling's front takes it all while it is open); the transfer
  * case's gears lose nothing in the model. Tyre slip is left out: a few per cent of speed at most.
  */
 export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: number, range: Range = 'high'): number | null {
@@ -25,7 +26,9 @@ export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: number, range: Range
   const omegaIn = (v / r) * overall;
   if (omegaIn * RPM > ad.map.limitRpm) return null;
   const spin = ad.spinLoss.a * Math.sign(omegaIn) + ad.spinLoss.b * omegaIn;
-  return (overall * ad.rear.efficiency * (g.efficiency * fullLoadTorque(ad.map, omegaIn) - spin)) / r;
+  const s = ad.centre.frontShare;
+  const axles = s * ad.front.efficiency + (1 - s) * ad.rear.efficiency;
+  return (overall * axles * (g.efficiency * fullLoadTorque(ad.map, omegaIn) - spin)) / r;
 }
 
 /** The best force any forward gear gives at v in this range, with the gear; null when every gear is past its limit. */
