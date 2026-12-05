@@ -68,7 +68,9 @@ export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: Tabl
   const drive = driveCarById(carId);
   const engine = car && engineById(car.engine);
   if (!car || !drive || !engine) throw new Error(`${carId}: the car mode needs the car, its drive record and its engine`);
-  const layout: GearboxRecord['layout'] = gearbox.layout.kind === 'transaxle' ? { kind: 'transaxle', desc: desc as TransaxleDesc } : { kind: 'layshaft', desc: desc as LayshaftDesc };
+  const kind = gearbox.layout.kind;
+  if (kind !== 'layshaft' && kind !== 'transaxle') throw new Error(`${carId}: the car mode drives a layshaft box or a transaxle, not a ${kind} one`);
+  const layout: GearboxRecord['layout'] = kind === 'transaxle' ? { kind, desc: desc as TransaxleDesc } : { kind, desc: desc as LayshaftDesc };
   return {
     car,
     drive: layout.kind === 'layshaft' ? { ...drive, finalDrive: { ...drive.finalDrive, ratio: finalDrive } } : drive,
