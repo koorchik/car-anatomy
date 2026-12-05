@@ -88,6 +88,20 @@ export function camberReversal(c: TravelCurves, from = 0): number | null {
 /** How far the camber must come back after its most negative point to count as turning back, degrees. */
 const CAMBER_TURN_DEG = 0.01;
 
+/**
+ * Whether the camber stays the same over the whole travel (to CAMBER_TURN_DEG): a trailing arm's pivot axis lies
+ * across the car, so the wheel only swings in its own plane.
+ */
+export function camberFlat(c: TravelCurves): boolean {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of c.camberDeg) {
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  }
+  return hi - lo < CAMBER_TURN_DEG;
+}
+
 /** Camber gained in bump from `from` to the reversal (or to the bump stop), degrees: negative is gained. */
 export function camberGainLeft(c: TravelCurves, from: number): number {
   const turn = camberReversal(c, from);
