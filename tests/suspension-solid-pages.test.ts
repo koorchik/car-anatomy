@@ -12,7 +12,7 @@ import { rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/
 import { Axle } from '../src/suspension/kinematics.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { axleRollCentre, steadyRoll } from '../src/suspension/roll.ts';
-import { SolidRig } from '../src/suspension/solid-rig.ts';
+import { cornerCamberRoad, SolidRig } from '../src/suspension/solid-rig.ts';
 import { defaultSceneOf, sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
 import { solidFrontViewSvg } from '../src/ui/suspensions/solid-front-view.ts';
 
@@ -57,6 +57,24 @@ describe('the solid-axle pages', () => {
     // At 5° of roll the independent axle's outer wheel leans out by degrees.
     const at = sweep.roll.findIndex((r) => r > 4.9 * DEG);
     expect(sweep.indep[at]!).toBeGreaterThan(0.5 * DEG);
+  });
+
+  it('puts the independent twin’s left wheel on the bump too, as the axle’s', () => {
+    const page = SOLID[0]!;
+    const design = page.base.design!();
+    const axle = new Axle(designCorner(independentTwin(design, 'R'), 'R').axle);
+    const [l0, r0] = cornerCamberRoad(axle, 0, 0);
+    const [l1, r1] = cornerCamberRoad(axle, 0, 0, 0.05);
+    // The bump lifts only the left wheel of an independent axle: its camber follows its own curve, the right one stays.
+    expect(r1).toBeCloseTo(r0, 12);
+    expect(l1 - l0).toBeCloseTo(axle.value('camber', 0.05) - axle.value('camber', 0), 12);
+    expect(Math.abs(l1 - l0)).toBeGreaterThan(0.1 * DEG);
+    // The solid axle tilts both wheels by the bump over the track.
+    const rig = new SolidRig(solidSpec(design, 'R'));
+    const out = rig.solve({ rollRad: 0, heaveM: 0, bumpM: 0.05 });
+    const tilt = Math.atan(0.05 / (2 * solidSpec(design, 'R').wheelCentre[1]));
+    expect(Math.abs(out.camberRoad[0] + tilt)).toBeLessThan(0.05 * DEG);
+    expect(Math.abs(out.camberRoad[1] - tilt)).toBeLessThan(0.05 * DEG);
   });
 
   it('binds four parallel links and a Panhard rod by the page’s demonstration and by heave, and the bushes show it', () => {

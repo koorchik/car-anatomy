@@ -432,7 +432,7 @@ export class SolidScene {
     const what = choice.page.id === 'de-dion' ? t('Труба де Діона') : t('Нерозрізний міст');
     $('susp-solid-car').textContent = [what, locatorLabel(own), choice.car ? choice.car.link.name : t('типова геометрія')].join(' · ');
     // The numbers.
-    const indep = cornerCamberRoad(this.indep!.axle, this.input.rollRad, this.input.heaveM);
+    const indep = cornerCamberRoad(this.indep!.axle, this.input.rollRad, this.input.heaveM, this.input.bumpM);
     const L = out.left;
     const rows: Array<{ id: string; label: string; value: string; alarm?: boolean }> = [
       { id: 'camber', label: t('Розвал до дороги, ліве / праве'), value: `${deg(out.camberRoad[0])} / ${deg(out.camberRoad[1])}` },

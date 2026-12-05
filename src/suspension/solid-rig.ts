@@ -116,17 +116,18 @@ export class SolidRig {
 }
 
 /**
- * Camber to the road of an independent corner's left and right wheels under the same rig (no bump): the wheels on the
- * road, the body rolled by φ about the road under the middle of the axle and lifted by the heave. Read from the corner's
- * table, so the corner's own lateral motion is left out (a few tenths of a millimetre of y_W).
+ * Camber to the road of an independent corner's left and right wheels under the same rig: the wheels on the road, the
+ * body rolled by φ about the road under the middle of the axle and lifted by the heave, the left wheel on the level top
+ * of the bump block. Read from the corner's table, so the corner's own lateral motion is left out (a few tenths of a
+ * millimetre of y_W).
  */
-export function cornerCamberRoad(axle: Axle, rollRad: number, heaveM: number): [number, number] {
+export function cornerCamberRoad(axle: Axle, rollRad: number, heaveM: number, bumpM = 0): [number, number] {
   const spec = axle.spec;
   const zW = spec.wheelCentre[2];
   const yW = spec.wheelCentre[1];
   const s = Math.sin(rollRad);
   const c = Math.cos(rollRad);
-  const qL = (zW + heaveM - yW * s) / c - zW;
+  const qL = (zW + heaveM + bumpM - yW * s) / c - zW;
   const qR = (zW + heaveM + yW * s) / c - zW;
   // The right corner is the left one mirrored: its camber at its own travel reads off the same table.
   return [axle.value('camber', qL) - rollRad, axle.value('camber', qR) + rollRad];
