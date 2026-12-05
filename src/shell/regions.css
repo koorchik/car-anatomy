@@ -2,6 +2,19 @@
  * the TitleBlock's rows after the Crumbs (ItemNav, VariantList, ModeTabs, PageActions), the loading states and the
  * table «Усі …». Only tokens here: tests/ui-tokens.test.ts allows this file no literal colour or radius. */
 
+/* A page on the shared regions has the whole stage's width for its TitleBlock, so that ItemNav with the designer's
+ * link stays one row between the panels; a page not on them keeps the narrower block its own markup was laid out for. */
+@media (min-width: 861px) {
+  .engine-name:has(> .title-shared:not([hidden])) {
+    max-width: min(680px, calc(100vw - var(--panel-w, 0px) - var(--left-w, 0px) - var(--s-6)));
+  }
+}
+
+/* The open list of modes stands over the tool row, the panels and the dash, under the dialogs. */
+.engine-name:has(.mode-menu-list:not([hidden])) {
+  z-index: var(--z-tools);
+}
+
 /* TitleBlock: the rows the shell draws, under the Crumbs, over whatever a section not yet on the regions draws. */
 .title-shared {
   display: flex;

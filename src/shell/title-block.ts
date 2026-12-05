@@ -159,6 +159,26 @@ export class TitleBlock {
       if (open) this.openModes(open.getAttribute('aria-expanded') !== 'true');
       else if (target.closest('.mode-menu-list a')) this.openModes(false);
     });
+    // The list of modes is a listbox: ↑ ↓ go through it, Esc closes it back onto its button. Taken here, before the
+    // shell's keys (on the window) would give ↑ to the gas and Esc to the part's card.
+    el.addEventListener('keydown', (event) => {
+      const list = this.el.querySelector<HTMLElement>('.mode-menu-list');
+      if (!list || list.hidden || !list.contains(event.target as Node)) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.openModes(false);
+        this.el.querySelector<HTMLElement>('.mode-menu-open')?.focus();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const links = [...list.querySelectorAll<HTMLElement>('a[href]')];
+        const at = links.indexOf(event.target as HTMLElement);
+        links[(at + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length]?.focus();
+      }
+    });
+    // A click anywhere else closes the list, as a menu does.
+    el.ownerDocument.addEventListener('pointerdown', (event) => {
+      if (!(event.target as Element).closest?.('.mode-menu')) this.openModes(false);
+    });
   }
 
   /** Draws the rows from h1 on; null clears the block, for a page that draws its own name still. */
@@ -204,6 +224,7 @@ export class TitleBlock {
     if (!button || !list) return;
     button.setAttribute('aria-expanded', String(open));
     list.hidden = !open;
-    if (open) list.querySelector<HTMLElement>('[aria-selected="true"] a, a')?.focus();
+    // The mode shown takes focus, else the first: a selector list would give whichever comes first in the list.
+    if (open) (list.querySelector<HTMLElement>('[aria-selected="true"] a[href]') ?? list.querySelector<HTMLElement>('a[href]'))?.focus();
   }
 }
