@@ -176,15 +176,20 @@ export class DifferentialSection implements Section {
 
   layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
+    const right = narrow ? 360 : 400;
     // On a desktop the demonstration's card stands at the stage's right, over the bench's dial and the axle's wheel:
     // the model is framed beside it. On a phone it spans the stage's bottom and the stage keeps its frame.
     const card = this.demo && !small ? this.el('gbd-demo').getBoundingClientRect() : null;
+    // The card stands 18 px left of the article panel (gearboxes.css, .gbx-demo). The shell sets the panel's width only
+    // after this call, so the card's own left edge is still where the last layout put it: measured from the panel
+    // the page is being laid out with instead, the model is framed beside the card rather than beside its old place.
+    const panelW = this.ctx.panels.isOpen('right') ? right : 0;
     return {
-      right: narrow ? 360 : 400,
+      right,
       left: narrow ? 330 : 370,
       dash: this.ctx.slots.dash.parent.offsetHeight,
       rightLabel: t('Про міст'),
-      ...(card && card.width > 0 ? { cover: { right: Math.round(width - card.left + 8) } } : {}),
+      ...(card && card.width > 0 ? { cover: { right: Math.round(panelW + 18 + card.width + 8) } } : {}),
     };
   }
 
