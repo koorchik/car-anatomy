@@ -21,6 +21,8 @@ const BUILDS = [
   ['911 with the W16', resolveBuild({ donor: 'porsche-911-carrera-t-992', engine: { catalogue: 'w16' } })] as const,
   ['Civic with an ideal eight-speed', resolveBuild({ donor: 'civic-type-r-fk8', gearbox: { ideal: { gears: 8, spread: 6 } } })] as const,
   ['Civic with a shorter final drive', resolveBuild({ donor: 'civic-type-r-fk8', finalDrive: 4.6 })] as const,
+  // The longest engine with the longer six-speed: the gearbox's flange comes back past where the E30's bearing stood.
+  ['E30 with a straight eight and the E46 box', resolveBuild({ donor: 'bmw-m3-e30', engine: { catalogue: 'i8' }, gearbox: { catalogue: 'manual-rwd/bmw-m3-e46' } })] as const,
 ];
 
 describe('the car builder in 3D', () => {
@@ -46,6 +48,15 @@ describe('the car builder in 3D', () => {
       const flange = model.gearboxModel.group.localToWorld(model.gearboxModel.anchors().output!.clone());
       const f = model.axleModel.layout.flange;
       expect(Math.hypot(flange.z / 10 - f[0], flange.x / 10 - f[1], flange.y / 10 - f[2])).toBeLessThan(1e-6);
+      // The shaft runs backward all the way: the bearing behind the flange by at least the record's share of the run,
+      // a rear tube behind it, and joints bent by no more than a swapped shaft's few degrees.
+      const L = model.axleModel.layout;
+      const points = DRIVE_CARS[p.donor.id]!.driveline.propshaft!.points;
+      const pinion = points[points.length - 1]!;
+      const share = (points[1]![0] - points[0]![0]) / (pinion[0] - points[0]![0]);
+      expect(f[0] - L.bearing[0]).toBeGreaterThanOrEqual(share * (f[0] - pinion[0]) - 1e-9);
+      expect(L.rearJoint[0]).toBeLessThan(L.centreJoint[0] - 0.2);
+      for (const a of L.angles) expect((a * 180) / Math.PI).toBeLessThan(15);
     }
   });
 

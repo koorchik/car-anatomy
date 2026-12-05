@@ -389,7 +389,9 @@ export class CarAssembly implements SceneModel<CarFrame> {
   /**
    * The propshaft's points in the front-axle frame: the gearbox model's output flange as the car holds it, the centre
    * bearing on the gearbox's axis where the record has it along the car (the flex disc keeps the front tube on that
-   * axis), and the record's pinion flange.
+   * axis), and the record's pinion flange. A longer engine or gearbox in the car builder pushes the flange back: then
+   * the bearing keeps the record's share of the shaft's run, as a shaft made for the swap would, so both tubes shorten
+   * together, instead of the bearing landing ahead of the flange and the shaft folding back on itself.
    */
   private propshaftPoints(drive: DriveCar): Vec3[] {
     const points = drive.driveline.propshaft!.points;
@@ -397,9 +399,11 @@ export class CarAssembly implements SceneModel<CarFrame> {
     const flange = fromScene(this.gearboxModel.group.localToWorld(box.output!.clone()));
     const front = fromScene(this.gearboxModel.group.localToWorld(box.input!.clone()));
     const axis = [flange[0] - front[0], flange[1] - front[1], flange[2] - front[2]];
-    const k = (points[1]![0] - flange[0]) / axis[0]!;
+    const pinion = points[points.length - 1]!;
+    const share = (points[1]![0] - points[0]![0]) / (pinion[0] - points[0]![0]);
+    const k = (Math.min(points[1]![0], flange[0] + share * (pinion[0] - flange[0])) - flange[0]) / axis[0]!;
     const bearing: Vec3 = [flange[0] + k * axis[0]!, flange[1] + k * axis[1]!, flange[2] + k * axis[2]!];
-    return [flange, bearing, points[points.length - 1]!];
+    return [flange, bearing, pinion];
   }
 
   /**
