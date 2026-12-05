@@ -60,8 +60,12 @@ export interface SystemTarget {
   query: Record<string, string>;
 }
 
-/** Whether a page of a section can be opened now (the shell's pageShown, by the id in its address). */
-export type PageShown = (section: 'gearboxes' | 'suspensions', page: string) => boolean;
+/**
+ * Whether a page of a section can be opened now (the shell's pageShown, by the id in its address). Given a car, whether
+ * that page also lists the car among its own: a suspension page shows only its real cars, and an address with another
+ * car's id opens the page's typical axle under that id.
+ */
+export type PageShown = (section: 'gearboxes' | 'suspensions', page: string, car?: string) => boolean;
 
 /** The engines' systems layer each system of the engine bay opens (`l=`). */
 const LAYER: Partial<Record<CarSystem, string>> = { cooling: 'coolant', fuel: 'fuel', air: 'air' };
@@ -78,7 +82,9 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
   const engine = car.engine.split('/');
   const suspension = (end: 'front' | 'rear'): SystemTarget | null => {
     const page = car.suspension?.[end];
-    return page && shown('suspensions', page) ? { section: 'suspensions', page: 'catalogue', path: [page, car.id], query } : null;
+    if (!page || !shown('suspensions', page)) return null;
+    // The page with this car when it lists the car, else the layout's own page; `car=` keeps the way back either way.
+    return { section: 'suspensions', page: 'catalogue', path: shown('suspensions', page, car.id) ? [page, car.id] : [page], query };
   };
   const gearbox = (): SystemTarget | null => {
     const path = car.gearbox?.split('/');

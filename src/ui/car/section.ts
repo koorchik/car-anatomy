@@ -25,7 +25,7 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import type { PartInfo } from '../../scene/parts-info.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import { pageShown } from '../../shell/registry.ts';
+import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
@@ -54,7 +54,7 @@ const PANEL_W = 380;
 const CAME_KEY = 'car-anatomy.car-came';
 
 /** Pages the overview may lead to. */
-const shown: PageShown = (section, page) => pageShown(section, page);
+const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
 const PAGES: PageIndex = pageIndex({
   engines: () => true,
   sump: () => true,
@@ -524,5 +524,6 @@ function whereText(target: SystemTarget): string {
     return target.query.l ? t('Сторінка двигуна цього авто з увімкненим шаром системи.') : t('Сторінка двигуна цього авто.');
   }
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
-  return t('Сторінка підвіски цього авто.');
+  // A suspension page that does not list this car yet shows the layout on its typical axle.
+  return target.path.length > 1 ? t('Сторінка підвіски цього авто.') : t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
 }

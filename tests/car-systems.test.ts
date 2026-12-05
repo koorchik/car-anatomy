@@ -4,13 +4,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
+import { suspensionCarLink } from '../src/data/suspension-links.ts';
 import { backToCar, onCar } from '../src/shell/menu-model.ts';
-import { pageShown } from '../src/shell/registry.ts';
+import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
 
-const shown: PageShown = (section, page) => pageShown(section, page);
+const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
 const cases = OVERVIEW_CARS.flatMap((carId) => CAR_SYSTEMS.map((system) => [carId, system] as const));
 
 /** The system the overview brings back after «← До авто» from `hash`, having gone in from `came`. */
@@ -39,6 +40,19 @@ describe('the overview drills into the sections', () => {
     expect(route.section).toBe(target!.section);
     expect(route.page).toBe(target!.page);
     expect(route.query.car).toBe(carId);
+    // A suspension page shows only the real cars it lists: an id it does not know would open its typical axle.
+    if (target!.section === 'suspensions' && target!.path.length > 1) expect(suspensionCarLink(target!.path[0]!, carId), target!.path.join('/')).toBeDefined();
+  });
+
+  it('leads to the layout’s own page when that page does not list the car', () => {
+    const civic = carById('civic-type-r-fk8')!;
+    const without: PageShown = (section, page, car) => car === undefined && pageShown(section, page);
+    for (const system of ['front-suspension', 'rear-suspension'] as const) {
+      const target = drillTarget(civic, system, without)!;
+      expect(target.path).toEqual([system === 'front-suspension' ? civic.suspension!.front : civic.suspension!.rear]);
+      expect(target.query.car).toBe(civic.id);
+      expect(back(formatRoute(target), civic.id, system)).toBe(system);
+    }
   });
 
   it.each(cases)('%s: %s comes back into focus through «← До авто»', (carId, system) => {
