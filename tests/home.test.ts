@@ -66,6 +66,12 @@ describe('home', () => {
   it('changes the empty address and nothing else', () => {
     expect(OLD_LINKS.length).toBeGreaterThan(500);
     for (const hash of OLD_LINKS) expect(parseRoute(hash, CAR), hash).toEqual(parseRoute(hash, ENGINES));
+    // And each still opens the section its first word names, whichever page the root shows.
+    const sectionOf: Record<string, string> = { engines: 'engines', designer: 'engines', sump: 'engines', gearboxes: 'gearboxes', suspensions: 'suspensions', car: 'car' };
+    for (const hash of OLD_LINKS) {
+      const first = hash.slice(2).split(/[/?]/)[0]!;
+      expect(parseRoute(hash, CAR).section, hash).toBe(sectionOf[first] ?? 'not-found');
+    }
   });
 
   it('shows at the root a car whose every system is real, and the section that draws it', () => {
