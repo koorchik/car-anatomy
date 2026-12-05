@@ -30,6 +30,8 @@ export const LOAD_INDEX_KG: Readonly<Record<number, number>> = {
  * number is the bound the tyre is rated over, not its limit.
  */
 export const SPEED_SYMBOL_KMH: Readonly<Record<string, { kmh: number; above?: true }>> = {
+  // Below L: the slow symbols of space-saver spares, trailers and utility tyres.
+  B: { kmh: 50 }, C: { kmh: 60 }, D: { kmh: 65 }, E: { kmh: 70 }, F: { kmh: 80 }, G: { kmh: 90 }, J: { kmh: 100 }, K: { kmh: 110 },
   L: { kmh: 120 }, M: { kmh: 130 }, N: { kmh: 140 }, P: { kmh: 150 }, Q: { kmh: 160 }, R: { kmh: 170 },
   S: { kmh: 180 }, T: { kmh: 190 }, U: { kmh: 200 }, H: { kmh: 210 }, V: { kmh: 240 }, Z: { kmh: 240, above: true },
   W: { kmh: 270 }, '(W)': { kmh: 270, above: true }, Y: { kmh: 300 }, '(Y)': { kmh: 300, above: true },
@@ -66,8 +68,9 @@ const CODE = /^\s*(?:P|LT)?\s*(\d{3})\s*\/\s*(\d{2})\s*([SHVZ]?)\s*(R|D|B|-)\s*-
 // or «97(Y)». A van tyre gives two indices, single and dual fitting, «104/102R»: the first is the tyre's own.
 const SERVICE = /^(\()?(\d{2,3})(?:\/\d{2,3})?(\()?([A-Z])?\)?$/;
 // Marks printed after the service description that change none of its numbers: XL or RF (reinforced: the load index
-// already says how much more it carries), SL (standard load).
-const TRAILING = /(?:XL|RF|SL|REINFORCED|EXTRALOAD)$/;
+// already says how much more it carries), SL (standard load), and the winter marks a shop lists with the size, M+S and
+// 3PMSF. A code may carry several («95Y XL M+S»): they come off one by one from the end.
+const TRAILING = /(?:XL|RF|SL|REINFORCED|EXTRALOAD|M\+S|M&S|3PMSF)$/;
 
 /** Reads a sidewall code; null for anything that is not one, so the visitor's typing never throws. */
 export function decodeSidewall(code: string): SidewallCode | null {
@@ -77,7 +80,8 @@ export function decodeSidewall(code: string): SidewallCode | null {
   const aspect = Number(m[2]);
   const rimIn = Number(m[5]);
   if (widthMm < 100 || aspect < 20 || rimIn < 8 || rimIn > 26) return null;
-  const rest = m[6]!.replace(/\s+/g, '').replace(TRAILING, '');
+  let rest = m[6]!.replace(/\s+/g, '');
+  for (let left = rest.replace(TRAILING, ''); left !== rest; left = rest.replace(TRAILING, '')) rest = left;
   const service = rest ? SERVICE.exec(rest) : null;
   if (rest && !service) return null;
   const oldSpeed = m[3] ?? '';

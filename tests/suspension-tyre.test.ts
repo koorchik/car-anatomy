@@ -697,6 +697,12 @@ describe('the sidewall code', () => {
     expect(decodeSidewall('235/40R-18 95Y XL')).toMatchObject({ size: { widthMm: 235, aspect: 40, rimIn: 18 }, loadKg: 690, speedKmh: 300 });
     expect(decodeSidewall('225/45 R17 94W RF')).toMatchObject({ loadKg: 670, speedKmh: 270 });
     expect(decodeSidewall('195/70 R15C 104/102R')).toMatchObject({ size: { widthMm: 195, rimIn: 15 }, loadIndex: 104, loadKg: 900, speedKmh: 170 });
+    // Several marks after the indices, as shops list winter and run-flat tyres, and the slow symbols of a spare.
+    expect(decodeSidewall('255/35 R19 96Y XL RF')).toMatchObject({ loadKg: 710, speedKmh: 300 });
+    expect(decodeSidewall('205/55 R16 94H XL M+S')).toMatchObject({ loadKg: 670, speedKmh: 210 });
+    expect(decodeSidewall('225/45 R17 94V XL 3PMSF')).toMatchObject({ loadKg: 670, speedKmh: 240 });
+    expect(decodeSidewall('205/55 R16 91J')).toMatchObject({ speedSymbol: 'J', speedKmh: 100 });
+    expect(decodeSidewall('205/55 R16 91K')).toMatchObject({ speedSymbol: 'K', speedKmh: 110 });
   });
 
   it('gives null, not an exception, for anything that is not a code', () => {
@@ -710,7 +716,7 @@ describe('the sidewall code', () => {
     for (let i = 1; i < lis.length; i++) expect(LOAD_INDEX_KG[lis[i]!]!).toBeGreaterThan(LOAD_INDEX_KG[lis[i - 1]!]!);
     // A step of the index is about 2.5 % of load all along (the table is a geometric series, rounded).
     for (let i = 1; i < lis.length; i++) expect(LOAD_INDEX_KG[lis[i]!]! / LOAD_INDEX_KG[lis[i - 1]!]!).toBeGreaterThan(1.01);
-    const order = ['L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'H', 'V', 'W', 'Y'];
+    const order = ['B', 'C', 'D', 'E', 'F', 'G', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'H', 'V', 'W', 'Y'];
     for (let i = 1; i < order.length; i++) expect(SPEED_SYMBOL_KMH[order[i]!]!.kmh).toBeGreaterThan(SPEED_SYMBOL_KMH[order[i - 1]!]!.kmh);
   });
 });
