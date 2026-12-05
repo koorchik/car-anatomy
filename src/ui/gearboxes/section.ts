@@ -867,7 +867,7 @@ export class GearboxSection implements Section {
       }
       this.routeDemo(true);
     });
-    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf', 'gbx-demo-gears']) {
+    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf', 'gbx-demo-gears', 'gbx-demo-smg']) {
       this.el(id).addEventListener('click', (event) => {
         const demo = (event.currentTarget as HTMLElement).dataset.carDemo as CarDemoId;
         this.ctx.router.replace({ query: { m: 'drive', demo } });
@@ -1060,6 +1060,8 @@ export class GearboxSection implements Section {
   private makeCarDemo(id: CarDemoId): CarDemo {
     if (id === 'dmf') return this.car!.dmfDemo();
     if (id === 'gear-sound') return this.car!.gearSoundDemo();
+    // An address may ask for the SMG demonstration on a car whose box has no actuator: the shifting one instead.
+    if (id === 'smg' && this.car!.carDrive?.gearbox.amt) return this.car!.smgDemo();
     return id === 'pull-away' ? pullAwayDemo() : shiftingDemo(this.car!.carDrive!);
   }
 

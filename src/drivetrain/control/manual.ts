@@ -30,6 +30,7 @@ import { pedalClamp, stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { SynchroDef } from '../spec.ts';
 import { DRIVER_SYNCHRO_SIZE, DriverSynchro } from '../synchro.ts';
+import type { AmtSpec } from './amt.ts';
 
 export interface ManualGear {
   /** As in the gear matrix: 'R', '1' … */
@@ -57,6 +58,8 @@ export interface ManualSpec {
   idleRpm: number;
   /** Brake torque each wheel holds with the pedal floored, N·m, FL, FR, RL, RR. */
   brakeNm: number[];
+  /** The same box with an automated manual's actuator as its second control (amt.ts, stage K17b). */
+  amt?: AmtSpec;
 }
 
 export const PHASES = ['engaged', 'opening', 'shifting', 'closing', 'launch'] as const;

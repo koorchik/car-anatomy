@@ -3,6 +3,7 @@
 // crank taken out of the drivetrain: LoadedCrank owns it.
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
+import { peakTorque } from '../engine/torque-map.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -53,6 +54,7 @@ export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
     sleeveN: RUN.sleeveN,
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
+    ...(cd.gearbox.amt ? { amt: { ...cd.gearbox.amt, peakNm: peakTorque(cd.map).nm, limitRpm: cd.map.limitRpm } } : {}),
   };
 }
 

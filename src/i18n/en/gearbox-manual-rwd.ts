@@ -12,6 +12,14 @@ export const GEARBOX_MANUAL_RWD_EN: Record<string, GearboxTextEn> = {
       'so the input shaft gear most likely has 23 teeth. We took 23/45 because its pairs get by with 1.75–2.25 mm modules. ' +
       'The reverse teeth (25 and 54 through a 19-tooth idler), the face widths, the helix hand and the reverse synchronizer are estimates.',
   },
+  'manual-rwd/bmw-m3-e46': {
+    verifyNote:
+      'The gear ratios 4.227 / 2.528 / 1.669 / 1.226 / 1.000 / 0.828 and the 3.746 reverse come from BMW\'s technical training for the M3 E46 (ST041) and again from the training for the M3 E92 (ST709). ' +
+      'The same training says that SMG II is the same S6S420G transmission with a hydraulic unit, a shift actuator on the back of the case and a clutch slave cylinder with a travel sensor, and describes a shift: the clutch disengages while the engine drops its torque, the actuator changes gear through the synchronizer, the clutch engages and the engine brings its torque back. It gives no times. ' +
+      'The 80 ms for the fastest SMG II shift comes from BMW\'s 2001 press release as a search engine quotes it and from the motoring press; we could not open the release itself. How these 80 ms split between the steps is our estimate. ' +
+      'The tooth counts, modules and helix angles are our reconstruction: with a 29/39 constant-mesh pair every ratio matches BMW\'s three places at any center distance from 80 to 90 mm, and 84 mm is an estimate. ' +
+      'Reverse 14/39 through an idler gives 3.746 too; with a 25° helix the 14-tooth gear is not undercut, so reverse is taken as helical. The face widths, the helix hand, the order of the sleeves and the shift pattern are estimates.',
+  },
 };
 
 /** English for the manual-rwd page's article. */
@@ -40,6 +48,7 @@ export const GEARBOX_MANUAL_RWD_ARTICLE_EN: GearboxArticle = {
   cars: [
     'BMW M3 (E30), 1986–1989: Getrag 265/5',
     'BMW E12, E28, E24 and E23 series: other versions of the Getrag 265',
+    'BMW M3 (E46), 2000–2006: Getrag S6S420G, six speeds, with a clutch pedal or as the SMG II automated manual',
     'Chevrolet Corvette C6: Tremec TR-6060, six speeds',
   ],
 };
