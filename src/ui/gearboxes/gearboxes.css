@@ -1093,15 +1093,11 @@ body.gbx-car .gbx-demo p {
 }
 
 /*
- * On a phone the car's title block carries the demonstrations' row as well: the scale bar goes under it, not over it.
- * The left panel's button names the drive panel, longer than the table's «Налаштувати»: in English both buttons of the
- * top bar did not fit and the article's went off the screen, so they shrink with an ellipsis, the drive panel's first.
+ * On a phone the left panel's button names the drive panel, longer than the table's «Налаштувати»: in English both
+ * buttons of the top bar did not fit and the article's went off the screen, so they shrink with an ellipsis, the drive
+ * panel's first. (The scale bar finds its place under the title block and its demonstrations' row by itself, shell.css.)
  */
 @media (max-width: 860px) {
-  body.gbx-car .scale-bar {
-    top: 206px;
-  }
-
   body.gbx-car .topbar #results-open,
   body.gbx-car .topbar #panel-open {
     min-width: 0;

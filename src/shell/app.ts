@@ -198,6 +198,13 @@ export class Shell {
     this.loaded.set(section.id, Promise.resolve(section));
     this.show(section);
     new ResizeObserver(() => this.relayout()).observe(this.root);
+    // On a phone the scale bar stands under the page's title block, whose height each page's buttons, cars and chips
+    // decide (a variant list, «← До авто», a row of demonstrations): a fixed place crossed them.
+    const title = this.root.querySelector<HTMLElement>('.engine-name');
+    if (title) {
+      const css = document.documentElement.style;
+      new ResizeObserver(() => css.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`)).observe(title);
+    }
     this.relayout();
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
