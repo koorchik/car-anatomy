@@ -20,7 +20,7 @@ import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const { CarAssembly, CAR_BANDS, carInputs } = await import('../src/scene/car/assembly.ts');
+const { CarAssembly, CAR_BANDS, carFrame, carInputs } = await import('../src/scene/car/assembly.ts');
 const { lidZ } = await import('../src/scene/car/body-shell.ts');
 const { SYSTEM_CARDS } = await import('../src/scene/car/parts.ts');
 const { PistonEngineModel } = await import('../src/scene/piston-engine.ts');
@@ -174,6 +174,36 @@ describe('the car as the overview assembles it', () => {
       // The drawn parts follow it: the gearbox's flange and the pinion's in the scene where the layout puts them.
       const drawnFlange = new THREE.Box3().setFromObject(partMesh(axle.group, 'gbx-axle-flex-disc'));
       expect(Math.abs(fromScene(drawnFlange.getCenter(new THREE.Vector3()))[0] - flange[0])).toBeLessThan(0.05);
+    });
+
+    it(`${id}: turns the crown wheel by the pinion through its teeth, whatever the wheels' angles say`, () => {
+      const axle = assembly.axleModel;
+      if (!axle) return;
+      // The world turn of a part from the car at rest, as a rotation vector in the car's frame.
+      const turn = (key: string, rest: THREE.Quaternion): Vec3 => {
+        assembly.group.updateMatrixWorld(true);
+        const q = partMesh(axle.group, key).getWorldQuaternion(new THREE.Quaternion()).multiply(rest.clone().invert());
+        const angle = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+        const v = new THREE.Vector3(q.x, q.y, q.z).normalize().multiplyScalar(angle * Math.sign(q.w || 1));
+        return [v.z, v.x, v.y];
+      };
+      const frame = carFrame();
+      frame.gearbox = { angles: assembly.gearboxModel.box.members.map(() => 0), sleeves: {}, meshPower: [] };
+      assembly.update(frame);
+      assembly.group.updateMatrixWorld(true);
+      const rest = (key: string) => partMesh(axle.group, key).getWorldQuaternion(new THREE.Quaternion());
+      const [crown0, pinion0] = [rest('gbx-axle-crown'), rest('gbx-axle-pinion')];
+      // The wheels reach the frame a little off the gearbox's angles (each continued on its own), and one turns faster.
+      const out = 0.6;
+      frame.gearbox.angles[assembly.gearboxModel.box.members.indexOf(assembly.gearboxModel.box.spec.output)] = out;
+      frame.chassis.rear.spin[0] = out / axle.ratio + 0.03;
+      frame.chassis.rear.spin[1] = out / axle.ratio + 0.01;
+      assembly.update(frame);
+      // The pinion turns with the gearbox output, clockwise from the front as the crank; the crown wheel forward with the
+      // wheels, by the pinion over the teeth ratio exactly.
+      near(turn('gbx-axle-pinion', pinion0), [-out, 0, 0], 1e-6, 'pinion');
+      near(turn('gbx-axle-crown', crown0), [0, out / axle.ratio, 0], 1e-6, 'crown wheel');
+      assembly.update(carFrame());
     });
 
     it(`${id}: keeps the propshaft and the rear axle above the floor and inside the body`, () => {

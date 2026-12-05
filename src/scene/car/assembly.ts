@@ -443,13 +443,16 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.chassisModel.update(frame.chassis);
     const axle = this.axleFrame;
     if (this.axleModel && axle) {
-      // The propshaft and the pinion by the gearbox output, the side gears with the rear wheels, the case between them.
+      // The propshaft and the pinion by the gearbox output, the case by the pinion through the drawn teeth, and the side
+      // gears round the case by the rear wheels' difference. The wheels' angles reach the frame apart from the gearbox's
+      // (each continued to the frame on its own), so the case taken from the wheels would sit a few hundredths of a
+      // radian off the pinion and their teeth would cut into each other; this way every mesh in the axle is exact.
       const a = axle.angles;
       a.propFront = a.pinion = frame.gearbox.angles[this.outputIndex] ?? 0;
       const [l, r] = frame.chassis.rear.spin;
-      a.sides[0] = a.wheels[0] = l;
-      a.sides[1] = a.wheels[1] = r;
-      a.diffCase = (l + r) / 2;
+      a.diffCase = a.pinion / this.axleModel.ratio;
+      a.sides[0] = a.wheels[0] = a.diffCase + (l - r) / 2;
+      a.sides[1] = a.wheels[1] = a.diffCase - (l - r) / 2;
       this.axleModel.update(axle);
     }
   }
