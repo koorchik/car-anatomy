@@ -36,7 +36,7 @@ import { Tacho } from '../../widgets/tacho.ts';
 import { SVG_SOUND_OFF, SVG_SOUND_ON } from '../markup.ts';
 import { variantListHtml } from '../page-nav.ts';
 import { dctArticleHtml } from './article.ts';
-import { chartSvg, runWindow } from './chart.ts';
+import { chartSvg, cursorX, runWindow } from './chart.ts';
 import { demoSteps, phaseNote, type DemoStep } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml, type Scene } from './markup.ts';
 import '../../engines/engines.css';
@@ -99,13 +99,19 @@ export class DctSection implements Section {
   private rpmShown = 0;
   private homedFor: FreezeOptions | null = null;
   private chartKey = '';
+  private cursor: SVGLineElement | null = null;
+  private cursorAt = '';
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
   private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
   private readonly shown: Record<string, string> = {};
+  private readonly els = new Map<string, HTMLElement>();
   /** The power path of each gear (forward gears, then reverse): each mesh's share of the input power. */
   private gearPower: number[][] = [];
   private frameState!: DctFrame;
+  /** Each synchroniser's row in a run's sleeve arrays (every run of a box lists them alike), and the lab's cases. */
+  private synchroAt = new Map<string, number>();
+  private readonly caseOf = new Map(DCT_LAB_CASES.map((c) => [c.id as string, c]));
 
   get drive(): Drive {
     return this.ctx.audio.drive(this.engine);
@@ -221,6 +227,7 @@ export class DctSection implements Section {
       return this.box.meshes.map((_, j) => s.meshLoads?.[j]?.power ?? 0);
     });
     this.frameState = { angles: new Float64Array(this.box.members.length), sleeves: {}, meshPower: new Float64Array(this.box.meshes.length), clutch: [0, 0] };
+    this.synchroAt = new Map(this.box.spec.elements.filter((e) => e.kind === 'synchro').map((e, k) => [e.id, k]));
     this.drive.setEngine(this.engine);
     this.tacho.configure(this.engine.spec.redlineRpm);
     if (this.engineOn) this.drive.start();
@@ -414,7 +421,7 @@ export class DctSection implements Section {
     this.el('gbd-demo').hidden = which !== 'next';
     if (which === 'lab' && !this.lab) {
       this.el('sq-lab').hidden = false;
-      this.lab = new ShiftQualityLab(this.root, dctShiftCases(), (id) => this.run(id as DctCaseId));
+      this.lab = new ShiftQualityLab(this.root, dctShiftCases(), (id) => this.run(id as DctCaseId), undefined, (id) => t('ковзання зчеплення {id}', { id }));
     } else if (which !== 'lab' && this.lab) {
       this.lab = null;
       this.el('sq-lab').hidden = true;
@@ -506,7 +513,7 @@ export class DctSection implements Section {
     const angles = fs.angles as Float64Array;
     for (let m = 0; m < angles.length; m++) angles[m] = lerp(run.angles[m]![k]!, run.angles[m]![k + 1]!, w);
     const sleeves = fs.sleeves as Record<string, number>;
-    const value = (id: string | null) => (id ? run.sleeve[run.synchros.indexOf(id)]![k]! : 0);
+    const value = (id: string | null) => (id ? run.sleeve[this.synchroAt.get(id)!]![k]! : 0);
     for (const s of this.box.spec.sleeves ?? []) sleeves[s.id] = value(s.back) - value(s.front);
     // The power path: each side's gear in, by the share of the torque its clutch carries.
     const power = fs.meshPower as Float64Array;
@@ -527,14 +534,16 @@ export class DctSection implements Section {
       }
     }
     const engineNm = Math.max(1, run.engineNm[k]!);
-    (fs as { clutch: readonly [number, number] }).clutch = this.glow ? [Math.min(1, k1 / engineNm), Math.min(1, k2 / engineNm)] : [0, 0];
+    const clutch = fs.clutch as [number, number];
+    clutch[0] = this.glow ? Math.min(1, k1 / engineNm) : 0;
+    clutch[1] = this.glow ? Math.min(1, k2 / engineNm) : 0;
     this.model?.update(fs);
     const rpm = lerp(run.engineRpm[k]!, run.engineRpm[k + 1]!, w);
     this.rpmShown = rpm;
     this.tacho.update(rpm, false);
     if (this.engineOn) {
       const drive = this.drive;
-      const which = DCT_LAB_CASES.find((c) => c.id === run.id)!;
+      const which = this.caseOf.get(run.id)!;
       const k0 = k0Of(run);
       // The engine's torque cut in the inertia phase lowers the pedal the sound hears: the "brap".
       const cut = Math.max(0.05, Math.min(1, run.engineNm[k]! / Math.max(1, run.engineNm[k0]!)));
@@ -555,16 +564,22 @@ export class DctSection implements Section {
     this.set('gbd-out', t('{nm} Н·м', { nm: num(run.outputNm[k]!) }));
     this.set('gbd-speed', t('{kmh} км/год', { kmh: num(run.kmh[k]!) }));
     this.set('gbd-note', phaseNote(run, k, at));
-    // The chart and the figures: redrawn when the run changes or the cursor moves a pixel.
-    const key = `${run.id}:${Math.round(at * 400)}`;
-    if (key !== this.chartKey) {
-      this.chartKey = key;
+    // The chart and the figures: drawn when the run changes; each frame only the cursor moves.
+    if (run.id !== this.chartKey) {
+      this.chartKey = run.id;
       this.el('gbd-chart').innerHTML = chartSvg(run, at);
+      this.cursor = this.root.querySelector<SVGLineElement>('#gbd-cursor');
       let min = Infinity;
       for (let i = Math.round(run.requestS / run.frameS); i <= Math.round((Number.isNaN(run.endS) ? run.durationS : run.endS) / run.frameS); i++) min = Math.min(min, run.outputNm[i]!);
       this.set('gbd-duration', t('{s} с', { s: num(run.figures.timeS, 2) }));
       this.set('gbd-min', t('{nm} Н·м', { nm: num(min) }));
       this.set('gbd-heat', t('{kj} кДж', { kj: num(run.figures.heatKJ, 1) }));
+    }
+    const x = cursorX(run, at).toFixed(1);
+    if (this.cursor && x !== this.cursorAt) {
+      this.cursorAt = x;
+      this.cursor.setAttribute('x1', x);
+      this.cursor.setAttribute('x2', x);
     }
   }
 
@@ -576,8 +591,14 @@ export class DctSection implements Section {
     this.el(id).textContent = text;
   }
 
+  /** The page's own elements by id; they live as long as the section, so each is looked up once. */
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
-    return this.root.querySelector<T>(`#${id}`)!;
+    let el = this.els.get(id);
+    if (!el) {
+      el = this.root.querySelector<HTMLElement>(`#${id}`)!;
+      this.els.set(id, el);
+    }
+    return el as T;
   }
 
   private lend(selector: string, text: string): void {

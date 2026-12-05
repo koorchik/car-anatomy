@@ -147,3 +147,10 @@
 .gbd-gears-col .gbd-clutches {
   max-width: 320px;
 }
+
+@media (max-width: 860px) {
+  /* The top bar's own "Графік" opens the same panel; without the copy the title row stays clear of the scale bar. */
+  #gbd-chart-toggle {
+    display: none;
+  }
+}

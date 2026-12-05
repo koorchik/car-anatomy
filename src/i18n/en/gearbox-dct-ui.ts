@@ -8,6 +8,7 @@ export const GEARBOX_DCT_UI_EN: Dictionary = {
   'Графік': 'Chart',
   'с': 's',
   'оберти двигуна': 'engine revs',
+  'ковзання зчеплення {id}': 'slip of clutch {id}',
   'Перемикання': 'Shift',
   'Якість перемикання': 'Shift quality',
   'Передачі': 'Gears',

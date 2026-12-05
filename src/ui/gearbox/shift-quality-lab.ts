@@ -76,8 +76,12 @@ export class ShiftQualityLab {
   private readonly shown: ShiftLabShown = { moved: 0, engineRpm: 0, gear: '' };
   private sx: (v: number) => number = (v) => v;
 
-  constructor(root: HTMLElement, cases: readonly ShiftLabCaseView[], runOf: (id: string) => ShiftLabRun, start?: string) {
+  private readonly slipLabel: (id: string) => string;
+
+  /** `slipLabel` names the oncoming element's slip panel: a planetary box's clutch packs, or a DCT's K1 and K2. */
+  constructor(root: HTMLElement, cases: readonly ShiftLabCaseView[], runOf: (id: string) => ShiftLabRun, start?: string, slipLabel?: (id: string) => string) {
     this.root = root;
+    this.slipLabel = slipLabel ?? ((id) => t('ковзання муфти {id}', { id }));
     this.cases = cases;
     this.runOf = runOf;
     this.current = cases.find((c) => c.id === start) ?? cases[0]!;
@@ -233,7 +237,7 @@ export class ShiftQualityLab {
       ${shade(r.inertiaPhase, 'sq-inertia')}
       ${panel(0, r.outputNm, 'gba-lab-pump', t('момент на виході'), t('Н·м'))}
       ${panel(1, r.jerk, 'gba-lab-engine', t('ривок'), t('м/с³'), true)}
-      ${panel(2, r.slipRpm, 'sq-slip', t('ковзання муфти {id}', { id: r.onElement }), t('об/хв'), true)}
+      ${panel(2, r.slipRpm, 'sq-slip', this.slipLabel(r.onElement), t('об/хв'), true)}
       ${ticks.join('')}
       <text class="gba-lab-tick" x="${W - PAD.r}" y="${H - 2}" text-anchor="end">${t('с')}</text>
       <line id="sq-cursor" class="sq-cursor" x1="0" x2="0" y1="${PAD.t}" y2="${H - PAD.b}"/>
