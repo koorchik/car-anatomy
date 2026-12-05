@@ -44,6 +44,10 @@ export const CAR_EN: Record<string, string> = {
   'Паливний бак': 'Fuel tank',
   'Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Форма тут умовна.':
     'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and moves the center of mass least as it empties. Its shape here is schematic.',
+  // The fuel line (stage C8d).
+  'Паливна магістраль': 'Fuel line',
+  'Трубка, якою насос у баку жене паливо під днищем до двигуна. Тут вона закінчується там, де на сторінці двигуна шар палива бере паливо: біля насоса високого тиску або паливної рампи. Коли у фокусі двигун або паливо, трубку позначено штрихами кольору шару палива. Шлях трубки тут типовий.':
+    'The line through which the pump in the tank sends fuel under the floor to the engine. Here it ends where the engine page’s fuel layer takes its fuel: at the high-pressure fuel pump or the fuel rail. With the engine or the fuel in focus, the line carries dashes in the fuel layer’s color. The line’s path here is typical.',
   'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.':
     'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. Its shape here is schematic.',
 
@@ -70,7 +74,7 @@ export const CAR_EN: Record<string, string> = {
   'Інтеркулер перед радіатором і патрубки наддуву: стиснене турбіною повітря охолоджується, перш ніж зайти в циліндри.':
     'The intercooler in front of the radiator and the charge pipes: the air the turbo compresses is cooled before it goes into the cylinders.',
   'Паливо': 'Fuel',
-  'Паливний бак під заднім сидінням.': 'The fuel tank under the rear seat.',
+  'Паливний бак і магістраль від нього до двигуна.': 'The fuel tank and the fuel line from it to the engine.',
   // The overview (stage C1b): the chips, the cards of the systems, the article and the table "All cars".
   'Головна передача й диференціал': 'Final drive and differential',
   'Остання пара шестерень перед колесами та диференціал, який дає колесам крутитися з різною швидкістю в повороті.': 'The last pair of gears before the wheels, and the differential that lets the wheels turn at different speeds in a corner.',
@@ -195,8 +199,8 @@ export const CAR_EN: Record<string, string> = {
     'The radiators sit in the nose, where there is the most air, and the engine is at the back, so the coolant goes to them and back through pipes under the floor along the whole car. The radiators’ size and the pipes’ path here are typical.',
   'Стиснене турбінами повітря гаряче. Інтеркулери лежать над двигуном під решіткою кришки моторного відсіку, і повітря крізь неї охолоджує їх, тож у циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулерів тут типовий, а патрубки до них ще не намальовано.':
     'Air compressed by the turbos is hot. The intercoolers lie over the engine under the grille of the engine lid, and air through it cools them, so denser air with more oxygen goes into the cylinders. The intercoolers’ size here is typical, and their pipes are not drawn yet.',
-  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.':
-    'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. The tank’s shape here is schematic, and the fuel line to the engine is not drawn yet.',
+  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Насос у баку жене паливо магістраллю під днищем через усе авто до двигуна. Форма бака й шлях магістралі тут умовні.':
+    'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. The pump in the tank sends fuel through the fuel line under the floor along the whole car to the engine. The tank’s shape and the line’s path here are schematic.',
   'Оболонка за розмірами справжнього авто. Кришку двигуна ззаду побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.':
     'A shell to the real car’s dimensions. The engine lid at the back is built from the same engine bay the fit check uses, so the picture and the check always agree. There are no doors, handles or lights: the body here only shows where everything sits.',
   'від колектора до зрізу': 'from the manifold to the exit',
@@ -215,7 +219,7 @@ export const CAR_EN: Record<string, string> = {
   'з інтеркулером': 'with intercooler',
   'Стиснене турбіною повітря гаряче. Інтеркулер перед радіатором охолоджує його зустрічним потоком, і в циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулера тут типовий.': 'Air compressed by the turbo is hot. The intercooler in front of the radiator cools it with the oncoming airflow, so denser air, and with it more oxygen, goes into the cylinders. The intercooler’s size here is typical.',
   '{bar} бар': '{bar} bar',
-  'Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.': 'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and shifts the center of mass less as it empties. The tank’s shape here is schematic, and the fuel line to the engine is not drawn yet.',
+  'Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Насос у баку жене паливо магістраллю під днищем до двигуна. Форма бака й шлях магістралі тут умовні.': 'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and shifts the center of mass less as it empties. The pump in the tank sends fuel through the fuel line under the floor to the engine. The tank’s shape and the line’s path here are schematic.',
   'Оболонка за розмірами справжнього авто. Капот побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.': 'A shell with the real car’s dimensions. The hood is built from the same engine bay that checks whether the engine fits, so the picture and the check always agree. There are no doors, handles or lights: here the body only shows where everything sits.',
   'Колія спереду, ззаду': 'Track front, rear',
   '{front} мм, {rear} мм': '{front} mm, {rear} mm',
