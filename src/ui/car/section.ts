@@ -199,7 +199,8 @@ export class CarSection implements Section {
       if (!this.shown || !down) return;
       const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
       down = null;
-      if (moved > 5) return;
+      // The lap has no focus: a click there only names the part (the shell's card), it does not leave the lap.
+      if (moved > 5 || this.lap?.isActive) return;
       const system = systemAt(event.clientX, event.clientY);
       if (system && system === this.focused) return;
       slots.partCard.hidden = true;
