@@ -137,8 +137,8 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
   'Нерухомий пакет пластин з обмоткою. Інвертор подає на неї трифазний струм або забирає з неї струм, який наводить ротор.':
     'A still stack of laminations with a winding. The inverter feeds it three-phase current or takes the current the rotor induces in it.',
   'Ротор MG2': 'MG2 rotor',
-  'Тяговий мотор: 60 кВт, 207 Н·м, до 13 500 об/хв. Через редукторний ряд тягне коронну, а отже колеса. Рушає сам, допомагає двигуну на розгоні й гальмує авто, заряджаючи батарею. Заднього ходу в коробці немає: MG2 просто крутиться назад.':
-    'The traction motor: 60 kW, 207 N·m, up to 13,500 rpm. Through the reduction gearset it pulls the ring, and so the wheels. It pulls away on its own, helps the engine when accelerating and brakes the car, charging the battery. The transaxle has no reverse gear: MG2 simply turns backward.',
+  'Тяговий мотор: 60 кВт, 207 Н·м, до 13 500 об/хв. Через редукторний ряд тягне коронну, а отже колеса. Рушає сам, допомагає двигуну на розгоні й гальмує авто, заряджаючи батарею. Заднього ходу в коробці немає: MG2 просто крутиться в інший бік, ніж під час руху вперед.':
+    'The traction motor: 60 kW, 207 N·m, up to 13,500 rpm. Through the reduction gearset it pulls the ring, and so the wheels. It pulls away on its own, helps the engine when accelerating and brakes the car, charging the battery. The transaxle has no reverse gear: MG2 simply turns the other way than when driving forward.',
   'Статор MG2': 'MG2 stator',
   'Нерухомий пакет пластин з обмоткою, з’єднаний з інвертором. Мідні лобові частини обмотки видно на обох торцях.':
     'A still stack of laminations with a winding, wired to the inverter. The copper end turns of the winding show at both ends.',
