@@ -1,0 +1,71 @@
+// Page de-dion (stage P6b): the typical de Dion tube on Watt's linkage with the differential on the body, and two real
+// cars, each written as a design (src/suspension-designer/page-cars.ts). English: src/i18n/en/suspension-de-dion.ts.
+//
+// What is sourced:
+// - Alfa Romeo 75 (1985–1992): the gearbox and clutch at the rear with the differential (a transaxle), so the weight is
+//   almost evenly split; torsion bars in front; a de Dion tube at the rear; the rear discs inboard by the differential;
+//   2510 mm wheelbase; 1100–1300 kg (Wikipedia, «Alfa Romeo 75»). The Alfetta family (Alfetta, GTV, 90, 75): double
+//   wishbones and torsion bars in front, the de Dion tube with Watt's linkage and inboard rear brakes (Wikipedia,
+//   «Alfa Romeo Alfetta»). Tracks by engine from an aggregator (cars-data): 2.0 1368/1358 mm, 3.0 V6 1396/1382 mm, the
+//   design takes the 2.0's. The mass the design takes (1200 kg, the middle of the range), the exact split, the centre
+//   of mass, the tyres and how the tube is held along the car are not checked.
+// - Smart Fortwo (451, 2006–2014): engine at the rear, rear-wheel drive, a de Dion rear axle; 1867 mm wheelbase;
+//   750–795 kg for the coupé; the lightest production car on sale in Europe (Wikipedia, «Smart Fortwo»). The tracks,
+//   the tyres, the weight split, the front suspension and how the tube is held are not checked.
+
+import { t } from '../../i18n/t.ts';
+import { designCorner, figuresDesign, independentTwin, TYPICAL_DE_DION, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { DRIVER_KG } from '../../vehicle/mass.ts';
+import { suspensionCarLink } from '../suspension-links.ts';
+
+const ALFA_75: PageCar = {
+  link: suspensionCarLink('de-dion', 'alfa-romeo-75')!,
+  design: figuresDesign({
+    car: 'alfa-romeo-75',
+    massKg: 1200 + DRIVER_KG,
+    frontShare: 0.5,
+    cgHeightMm: null,
+    wheelbaseMm: 2510,
+    trackMm: [1368, 1358],
+    drive: 'rwd',
+    tyres: ['195/60 R14', '195/60 R14'],
+    layouts: ['double-wishbone', 'de-dion'],
+    axles: [{}, { solidLateral: 'watt', brakeInboard: true }],
+  }),
+  facts: [
+    t('Коробка передач і зчеплення стоять ззаду в одному блоці з диференціалом, тож вага розподілена між осями майже порівну. Задні гальмівні диски сидять біля диференціала, а не в колесах, і не додають непідресореної маси.'),
+    t('Ззаду труба де Діона, яку впоперек тримає механізм Ватта, спереду подвійні важелі з торсіонами. Так влаштована вся родина Alfetta: Alfetta, GTV, 90 і 75.'),
+    t('База 2510 мм, маса 1100–1300 кг залежно від версії, дизайн бере 1200 кг. Колія 1368/1358 мм у версії 2.0 і 1396/1382 мм у 3.0 V6 за агрегатором cars-data, дизайн бере 2.0. Як труба тримається вздовж авто, сторінка не звірила: у дизайні чотири типові тяги.'),
+  ],
+  sources: ['https://en.wikipedia.org/wiki/Alfa_Romeo_75', 'https://en.wikipedia.org/wiki/Alfa_Romeo_Alfetta', 'https://cars-data.com/en/alfa-romeo/75/1985/3-0-v6--3407/specs'],
+  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size', 'solidLinksR'],
+};
+
+const SMART_FORTWO: PageCar = {
+  link: suspensionCarLink('de-dion', 'smart-fortwo-451')!,
+  design: figuresDesign({
+    car: 'smart-fortwo-451',
+    massKg: 750 + DRIVER_KG,
+    frontShare: 0.45,
+    cgHeightMm: null,
+    wheelbaseMm: 1867,
+    trackMm: [1283, 1385],
+    drive: 'rwd',
+    tyres: ['155/60 R15', '175/55 R15'],
+    layouts: ['macpherson', 'de-dion'],
+  }),
+  facts: [
+    t('Двигун ззаду, привід на задні колеса, ззаду труба де Діона: як у кожного де Діона, диференціал не на трубі, а на підресореній частині авто, і труба лише тримає маточини.'),
+    t('База 1867 мм, маса купе 750–795 кг. Друге покоління лишалося найлегшим серійним авто в продажу в Європі.'),
+    t('Колії, шини, розподіл ваги й передню підвіску сторінка не звірила. Як труба тримається вздовж і впоперек, теж не звірено, тож у дизайні типовий механізм Ватта сторінки.'),
+  ],
+  sources: ['https://en.wikipedia.org/wiki/Smart_Fortwo', 'https://en.wikipedia.org/wiki/De_Dion_tube'],
+  unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size', 'layoutF', 'solidLateralR', 'solidLinksR'],
+};
+
+export const DE_DION_PAGE: SuspensionPage = {
+  id: 'de-dion',
+  base: { end: 'R', corner: () => designCorner(independentTwin(TYPICAL_DE_DION, 'R'), 'R'), geometry: 'typical', design: () => TYPICAL_DE_DION },
+  cars: [ALFA_75, SMART_FORTWO],
+  solid: true,
+};

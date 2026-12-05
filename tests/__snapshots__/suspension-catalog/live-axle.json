@@ -1,0 +1,363 @@
+{
+ "page": {
+  "solid": {
+   "layout": "live-axle",
+   "track": 1.54,
+   "wheelCentre": [0, 0.77, 0.3076],
+   "rods": [
+    {
+     "id": "lower-left",
+     "body": [0.5487, 0.57, 0.246],
+     "axle": [0, 0.57, 0.2076]
+    },
+    {
+     "id": "lower-right",
+     "body": [0.5487, -0.57, 0.246],
+     "axle": [0, -0.57, 0.2076]
+    },
+    {
+     "id": "upper-left",
+     "body": [0.399, 0.47, 0.4555],
+     "axle": [0, 0.47, 0.4276]
+    },
+    {
+     "id": "upper-right",
+     "body": [0.399, -0.47, 0.4555],
+     "axle": [0, -0.47, 0.4276]
+    }
+   ],
+   "lateral": {
+    "kind": "panhard",
+    "body": [-0.1, -0.58, 0.4],
+    "axle": [-0.1, 0.55, 0.4]
+   },
+   "spring": {
+    "rate": 24256
+   },
+   "halfshaft": null,
+   "states": [
+    {
+     "travel": [-0.0379, 0.0391],
+     "camberRoad": [0, 0],
+     "bindMm": 0.005,
+     "shiftMm": -4.59,
+     "rcMm": 419.6
+    },
+    {
+     "travel": [-0.0079, 0.0691],
+     "camberRoad": [0, 0],
+     "bindMm": 0.291,
+     "shiftMm": -3.97,
+     "rcMm": 399.3
+    },
+    {
+     "travel": [0.05, 0],
+     "camberRoad": [-0.03247, 0.03247],
+     "bindMm": 0.155,
+     "shiftMm": 2.53,
+     "rcMm": 379.8
+    }
+   ]
+  },
+  "comparison": {
+   "layout": "multilink",
+   "track": 1.54,
+   "travel": {
+    "bumpM": 0.11,
+    "droopM": 0.1
+   },
+   "wishbones": [],
+   "rods": [
+    {
+     "id": "lower-front",
+     "body": [0.1392, 0.3581, 0.1815],
+     "knuckle": [0.0343, 0.6433, 0.1427],
+     "steer": false
+    },
+    {
+     "id": "lower-rear",
+     "body": [-0.1392, 0.3581, 0.1523],
+     "knuckle": [-0.0345, 0.6426, 0.1355],
+     "steer": false
+    },
+    {
+     "id": "upper-front",
+     "body": [0.1392, 0.4306, 0.4827],
+     "knuckle": [0.0183, 0.6651, 0.4717],
+     "steer": false
+    },
+    {
+     "id": "upper-rear",
+     "body": [-0.1392, 0.4306, 0.4534],
+     "knuckle": [-0.0183, 0.6651, 0.4678],
+     "steer": false
+    },
+    {
+     "id": "toe-link",
+     "body": [-0.15, 0.4194, 0.2396],
+     "knuckle": [-0.15, 0.6969, 0.22],
+     "steer": false
+    }
+   ],
+   "strut": null,
+   "knuckle": "plain",
+   "wheelCentre": [0, 0.77, 0.3076],
+   "spring": {
+    "rate": 73261,
+    "body": [-0.0712, 0.4641, 0.5131]
+   },
+   "halfshaft": {
+    "diffOutput": [0, 0.17, 0.3076],
+    "outerJoint": [0, 0.7177, 0.3076]
+   },
+   "sprungKg": 289,
+   "unsprungKg": 40,
+   "tyre": "street",
+   "tyreRadiusM": 0.3172,
+   "curves": {
+    "camber": [1.036, 0.607, 0, -0.803, -1.857],
+    "toe": [0.034, 0.004, 0, -0.003, -0.028],
+    "halfTrack": [-21.454, -7.977, 0, 3.07, 1.586],
+    "rcHeight": [309.158, 201.939, 104.897, 14.441, -70.934]
+   },
+   "camberReversal": null,
+   "joints": {
+    "plungeMm": [-0.5, 14.8],
+    "innerDeg": 11.5,
+    "outerDeg": 9.6
+   }
+  }
+ },
+ "ford-mustang-gt-s197": {
+  "solid": {
+   "layout": "live-axle",
+   "track": 1.588,
+   "wheelCentre": [0, 0.794, 0.3348],
+   "rods": [
+    {
+     "id": "lower-left",
+     "body": [0.5487, 0.594, 0.2732],
+     "axle": [0, 0.594, 0.2348]
+    },
+    {
+     "id": "lower-right",
+     "body": [0.5487, -0.594, 0.2732],
+     "axle": [0, -0.594, 0.2348]
+    },
+    {
+     "id": "upper",
+     "body": [0.399, 0, 0.4827],
+     "axle": [0, 0, 0.4548]
+    }
+   ],
+   "lateral": {
+    "kind": "panhard",
+    "body": [-0.1, -0.58, 0.4],
+    "axle": [-0.1, 0.55, 0.4]
+   },
+   "spring": {
+    "rate": 30242
+   },
+   "halfshaft": null,
+   "states": [
+    {
+     "travel": [-0.0391, 0.0403],
+     "camberRoad": [0, 0],
+     "bindMm": 0,
+     "shiftMm": -3.23,
+     "rcMm": 420.6
+    },
+    {
+     "travel": [-0.0091, 0.0703],
+     "camberRoad": [0, 0],
+     "bindMm": 0,
+     "shiftMm": -2.63,
+     "rcMm": 400.7
+    },
+    {
+     "travel": [0.05, 0],
+     "camberRoad": [-0.03149, 0.03149],
+     "bindMm": 0,
+     "shiftMm": 1.61,
+     "rcMm": 379.8
+    }
+   ]
+  },
+  "comparison": {
+   "layout": "multilink",
+   "track": 1.588,
+   "travel": {
+    "bumpM": 0.11,
+    "droopM": 0.1
+   },
+   "wishbones": [],
+   "rods": [
+    {
+     "id": "lower-front",
+     "body": [0.1392, 0.3796, 0.1815],
+     "knuckle": [0.0343, 0.6654, 0.1532],
+     "steer": false
+    },
+    {
+     "id": "lower-rear",
+     "body": [-0.1392, 0.3796, 0.1523],
+     "knuckle": [-0.0345, 0.665, 0.146],
+     "steer": false
+    },
+    {
+     "id": "upper-front",
+     "body": [0.1392, 0.4546, 0.4827],
+     "knuckle": [0.0183, 0.6891, 0.4717],
+     "steer": false
+    },
+    {
+     "id": "upper-rear",
+     "body": [-0.1392, 0.4546, 0.4534],
+     "knuckle": [-0.0183, 0.6891, 0.4678],
+     "steer": false
+    },
+    {
+     "id": "toe-link",
+     "body": [-0.15, 0.4433, 0.2325],
+     "knuckle": [-0.15, 0.7209, 0.22],
+     "steer": false
+    }
+   ],
+   "strut": null,
+   "knuckle": "plain",
+   "wheelCentre": [0, 0.794, 0.3348],
+   "spring": {
+    "rate": 86554,
+    "body": [-0.0711, 0.4861, 0.5199]
+   },
+   "halfshaft": {
+    "diffOutput": [0, 0.17, 0.3348],
+    "outerJoint": [0, 0.7388, 0.3348]
+   },
+   "sprungKg": 348.92,
+   "unsprungKg": 40,
+   "tyre": "street",
+   "tyreRadiusM": 0.3451,
+   "curves": {
+    "camber": [0.531, 0.371, 0, -0.586, -1.434],
+    "toe": [0.043, 0.005, 0, -0.004, -0.036],
+    "halfTrack": [-17.621, -6.107, 0, 1.218, -2.152],
+    "rcHeight": [281.033, 171.338, 71.432, -22.154, -110.718]
+   },
+   "camberReversal": null,
+   "joints": {
+    "plungeMm": [-0.1, 13.5],
+    "innerDeg": 11.2,
+    "outerDeg": 9.9
+   }
+  }
+ },
+ "jeep-wrangler-yj": {
+  "solid": {
+   "layout": "live-axle",
+   "track": 1.467,
+   "wheelCentre": [0, 0.7335, 0.3412],
+   "rods": [],
+   "lateral": {
+    "kind": "leaf",
+    "seat": [0, 0.5, 0.2712],
+    "rateNmm": 25.6
+   },
+   "spring": {
+    "rate": 25602
+   },
+   "halfshaft": null,
+   "states": [
+    {
+     "travel": [-0.0363, 0.037],
+     "camberRoad": [0, 0],
+     "bindMm": 0,
+     "shiftMm": 2.02,
+     "rcMm": 330
+    },
+    {
+     "travel": [-0.0064, 0.0669],
+     "camberRoad": [0, 0],
+     "bindMm": 0,
+     "shiftMm": 3.52,
+     "rcMm": 301.4
+    },
+    {
+     "travel": [0.05, 0],
+     "camberRoad": [-0.03409, 0.03409],
+     "bindMm": 0,
+     "shiftMm": -2.22,
+     "rcMm": 254.2
+    }
+   ]
+  },
+  "comparison": {
+   "layout": "multilink",
+   "track": 1.467,
+   "travel": {
+    "bumpM": 0.11,
+    "droopM": 0.1
+   },
+   "wishbones": [],
+   "rods": [
+    {
+     "id": "lower-front",
+     "body": [0.1392, 0.3151, 0.1815],
+     "knuckle": [0.0344, 0.6012, 0.1771],
+     "steer": false
+    },
+    {
+     "id": "lower-rear",
+     "body": [-0.1392, 0.3151, 0.1523],
+     "knuckle": [-0.0344, 0.6013, 0.1699],
+     "steer": false
+    },
+    {
+     "id": "upper-front",
+     "body": [0.1392, 0.3941, 0.4827],
+     "knuckle": [0.0183, 0.6286, 0.4717],
+     "steer": false
+    },
+    {
+     "id": "upper-rear",
+     "body": [-0.1392, 0.3941, 0.4534],
+     "knuckle": [-0.0183, 0.6286, 0.4678],
+     "steer": false
+    },
+    {
+     "id": "toe-link",
+     "body": [-0.15, 0.3853, 0.2143],
+     "knuckle": [-0.15, 0.6604, 0.22],
+     "steer": false
+    }
+   ],
+   "strut": null,
+   "knuckle": "plain",
+   "wheelCentre": [0, 0.7335, 0.3412],
+   "spring": {
+    "rate": 66634,
+    "body": [-0.0711, 0.4221, 0.5354]
+   },
+   "halfshaft": {
+    "diffOutput": [0, 0.17, 0.3412],
+    "outerJoint": [0, 0.6776, 0.3412]
+   },
+   "sprungKg": 302.68,
+   "unsprungKg": 40,
+   "tyre": "street",
+   "tyreRadiusM": 0.3518,
+   "curves": {
+    "camber": [-0.779, -0.247, 0, 0.001, -0.269],
+    "toe": [0.066, 0.007, 0, -0.007, -0.056],
+    "halfTrack": [-7.751, -1.227, 0, -3.782, -12.467],
+    "rcHeight": [169.421, 69.688, -23.961, -113.859, -200.555]
+   },
+   "camberReversal": null,
+   "joints": {
+    "plungeMm": [0, 14],
+    "innerDeg": 12.9,
+    "outerDeg": 13
+   }
+  }
+ }
+}

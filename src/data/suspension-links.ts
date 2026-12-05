@@ -6,7 +6,7 @@
 
 /** The suspension pages, in the order of the catalogue. The shell's registry takes them from here: a link from another
  *  section may lead to these and no others. */
-export const SUSPENSION_PAGE_IDS = ['macpherson', 'double-wishbone', 'multilink', 'trailing-arm', 'semi-trailing', 'swing-axle', 'pushrod'] as const;
+export const SUSPENSION_PAGE_IDS = ['macpherson', 'double-wishbone', 'multilink', 'trailing-arm', 'semi-trailing', 'swing-axle', 'live-axle', 'de-dion', 'pushrod'] as const;
 export type SuspensionPageId = (typeof SUSPENSION_PAGE_IDS)[number];
 
 export interface SuspensionCarLink {
@@ -36,6 +36,10 @@ export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'swing-axle', car: 'chevrolet-corvair', name: 'Chevrolet Corvair', years: '1960–1963', end: 'R', engine: null },
   { page: 'swing-axle', car: 'vw-beetle', name: 'Volkswagen Beetle', years: '1945–1967', end: 'R', engine: null },
   { page: 'swing-axle', car: 'tatra-11', name: 'Tatra 11', years: '1923–1927', end: 'R', engine: 'b2/tatra-11' },
+  { page: 'live-axle', car: 'ford-mustang-gt-s197', name: 'Ford Mustang GT (S197)', years: '2005–2014', end: 'R', engine: null },
+  { page: 'live-axle', car: 'jeep-wrangler-yj', name: 'Jeep Wrangler (YJ)', years: '1987–1995', end: 'R', engine: null },
+  { page: 'de-dion', car: 'alfa-romeo-75', name: 'Alfa Romeo 75', years: '1985–1992', end: 'R', engine: null },
+  { page: 'de-dion', car: 'smart-fortwo-451', name: 'Smart Fortwo (451)', years: '2006–2014', end: 'R', engine: null },
   { page: 'pushrod', car: 'formula-1-2022', name: 'Formula 1', years: '2022–2025', end: 'F', engine: null },
 ];
 

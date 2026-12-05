@@ -31,6 +31,8 @@ export const PAGE_COLORS: Record<SuspensionPageId, string> = {
   'trailing-arm': '#f4a3c8',
   'semi-trailing': '#c9a8ff',
   'swing-axle': '#ffe066',
+  'live-axle': '#ff8a80',
+  'de-dion': '#a7c4ff',
   pushrod: '#5eead4',
 };
 const TOE_BEFORE = '#ece6d6';
@@ -69,7 +71,7 @@ export const travelControlsHtml = (): string => `<section class="susp-travel-con
       <div class="susp-ctl">
         <span class="susp-ctl-head"><span>${t('Накласти криві')}</span></span>
         <div class="susp-overlays" id="susp-overlays">
-          ${SUSPENSION_PAGES.map((p) => `<label class="check" data-page="${p.id}"><input type="checkbox" value="${p.id}" /> <i style="--c: ${PAGE_COLORS[p.id]}"></i>${pageName(p.id)}</label>`).join('')}
+          ${SUSPENSION_PAGES.filter((p) => !p.solid).map((p) => `<label class="check" data-page="${p.id}"><input type="checkbox" value="${p.id}" /> <i style="--c: ${PAGE_COLORS[p.id]}"></i>${pageName(p.id)}</label>`).join('')}
         </div>
       </div>
       <section class="susp-links" id="susp-links">
@@ -220,7 +222,7 @@ export class TravelScene {
     const series: ChartSeries[] = [{ curves: this.own.curves, color: PAGE_COLORS[id], faint: false }];
     if (this.before) series.push({ curves: this.before, color: TOE_BEFORE, faint: true, only: ['toe'] });
     for (const other of SUSPENSION_PAGES) {
-      if (other.id === id || !this.overlays.has(other.id)) continue;
+      if (other.id === id || other.solid || !this.overlays.has(other.id)) continue;
       let curves = this.overlayCache.get(other.id);
       if (!curves) {
         curves = travelCurves(new Axle(other.base.corner().axle));

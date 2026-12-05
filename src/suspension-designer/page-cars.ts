@@ -7,7 +7,7 @@
 // stays typical, as catalogue.ts has it: the hardpoints (the templates' typical geometry on the car's track and tyres),
 // the springs (the typical ride frequency), the dampers («comfort»), the bars (BAR_TYPICAL_MM) and the unsprung masses.
 
-import type { ChassisSpec, CornerSpec, KnuckleKind } from '../suspension/spec.ts';
+import type { AxleSpec, ChassisSpec, CornerSpec, KnuckleKind, SolidAxleLinkage } from '../suspension/spec.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { asLinksCorner } from '../suspension/pivot-links.ts';
 import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarRecord } from '../vehicle/car.ts';
@@ -17,7 +17,7 @@ import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
 import { cornerSprungKg, resolveChassis } from './constraints.ts';
 import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
 import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
-import { designOf, isDriven, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
+import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
 
 /** A real car as the suspension pages know it: what its maker or a measurement gives, and what is typical. */
 export interface CarFigures {
@@ -38,6 +38,8 @@ export interface CarFigures {
   knuckle?: KnuckleKind;
   /** Which axles carry an anti-roll bar (the typical size when the maker gives none); both when left out. */
   bars?: readonly [boolean, boolean];
+  /** What the maker gives of an axle beyond the layout, front and rear: a solid axle's locator, a bar's own size. */
+  axles?: readonly [Partial<AxleParams>, Partial<AxleParams>];
 }
 
 /** One axle of the figures: the layout's typical geometry on the car's track and tyres. */
@@ -57,7 +59,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
     const split = SPLIT_KNUCKLE_DEFAULTS[knuckle];
     a = { ...a, knuckle, kingpinOffsetMm: Math.round(split.kingpinOffsetM * 1e6) / 1e3, kpiDeg: split.kpiDeg };
   }
-  return a;
+  return { ...a, ...f.axles?.[i] };
 }
 
 /** The design of a car's figures. Its `car` names the shared record when there is one (it keeps that car's road load,
@@ -134,12 +136,41 @@ export interface SuspensionPage {
     design?: () => ChassisDesign;
   };
   cars: readonly PageCar[];
+  /** A solid-axle page (live axle, de Dion; stage P6b): the axle shown is its design's solid one, and the corner
+   *  scenes give way to the solid axle's rig (src/ui/suspensions/solid-scene.ts). */
+  solid?: true;
 }
 
-/** The corner a page shows: its own, or the axle of one of its cars. */
+/** The corner a page shows: its own, or the axle of one of its cars. A solid-axle page has no corner of its own: the
+ *  corner it gives is its comparison, the same car on a typical independent axle (independentTwin). */
 export function pageCorner(page: SuspensionPage, car: PageCar | null): CornerSpec {
+  if (car && page.solid) return designCorner(independentTwin(car.design, car.link.end), car.link.end);
   return car ? designCorner(car.design, car.link.end) : page.base.corner();
 }
+
+/**
+ * The same car with its solid axle at `end` swapped for the typical independent one of that end (a multilink at the
+ * rear, double wishbones in front) on the same track, tyres, bar and unsprung mass: what the solid-axle pages set
+ * beside the axle, so the difference is the layout alone. A design whose axle is independent comes back as it is.
+ */
+export function independentTwin(design: ChassisDesign, end: AxleEnd): ChassisDesign {
+  const a = axleOf(design, end);
+  if (!isSolid(a.layout)) return design;
+  const layout: DesignLayout = end === 'R' ? 'multilink' : 'double-wishbone';
+  const keep = { trackMm: a.trackMm, tyreWidthMm: a.tyreWidthMm, tyreAspect: a.tyreAspect, rimIn: a.rimIn, barMm: a.barMm, barWallMm: a.barWallMm, unsprungKg: 40 };
+  return resolveChassis(withAxle(design, end, { ...typicalAxle(layout, end), ...keep }));
+}
+
+/** The solid axle at one end of a design, as the catalogue builds it. Throws when that axle is independent. */
+export function solidSpec(design: ChassisDesign, end: AxleEnd): AxleSpec<SolidAxleLinkage> {
+  const spec = catalogueChassis(design);
+  const axle = (end === 'F' ? spec.front : spec.rear).axle;
+  if (axle.linkage.kind !== 'solid') throw new Error(`The ${end} axle of ${design.car ?? 'the design'} is not a solid axle`);
+  return axle as AxleSpec<SolidAxleLinkage>;
+}
+
+/** The design a page or one of its cars stands for: the car's, or the page's own typical car. */
+export const choiceDesign = (page: SuspensionPage, car: PageCar | null): ChassisDesign | null => car?.design ?? page.base.design?.() ?? null;
 
 /** The typical car of the double wishbone and multilink pages: the default design driven at the rear, with a double
  *  wishbone in front and a multilink at the back, and a little more of its weight at the rear. Estimates throughout. */
@@ -159,4 +190,16 @@ export const TYPICAL_RWD_SEMI: ChassisDesign = Object.freeze(
  *  its weight on the rear wheels. Estimates throughout. */
 export const TYPICAL_REAR_ENGINE: ChassisDesign = Object.freeze(
   designOf({ ...DEFAULT_CAR, massKg: 1000, drive: 'rwd', frontShare: 0.42 }, typicalAxle('macpherson', 'F'), typicalAxle('swing-axle', 'R')),
+);
+
+/** The typical car of the live-axle page: the default rear-driven car with a live axle on four parallel links and a
+ *  Panhard rod (the template's typical intent), a strut in front. Estimates throughout. */
+export const TYPICAL_LIVE_AXLE: ChassisDesign = Object.freeze(
+  resolveChassis(designOf({ ...DEFAULT_CAR, drive: 'rwd', frontShare: 0.53 }, typicalAxle('macpherson', 'F'), typicalAxle('live-axle', 'R'))),
+);
+
+/** The typical car of the de Dion page: the same car with a de Dion tube on Watt's linkage and the differential on the
+ *  body. Estimates throughout. */
+export const TYPICAL_DE_DION: ChassisDesign = Object.freeze(
+  resolveChassis(designOf({ ...DEFAULT_CAR, drive: 'rwd', frontShare: 0.52 }, typicalAxle('macpherson', 'F'), typicalAxle('de-dion', 'R'))),
 );
