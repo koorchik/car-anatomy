@@ -245,16 +245,15 @@ export class FuelTankModel extends SimpleModel {
     // up into the tank. Scene x is the car's y, scene y its z.
     const notches = tunnels
       .map((t) => ({ lo: Math.max(-w, t.y - at[1] - t.halfWidth - TUNNEL_GAP_M), hi: Math.min(w, t.y - at[1] + t.halfWidth + TUNNEL_GAP_M), z: t.top + TUNNEL_GAP_M - at[2] }))
-      .filter((n) => n.lo < n.hi && n.z > -h && n.z < h)
-      .sort((a, b) => a.lo - b.lo);
+      .filter((n) => n.lo < n.hi && n.z > -h && n.z < h);
+    // Between each two edges the bottom clears the highest tunnel there, so tunnels that overlap make one notch.
+    const edges = [...new Set([-w, w, ...notches.flatMap((n) => [n.lo, n.hi])])].sort((a, b) => a - b);
     const bottom: Array<[number, number]> = [];
-    let y = -w;
-    for (const n of notches) {
-      if (n.lo > y) bottom.push([y, -h], [n.lo, -h]);
-      bottom.push([Math.max(n.lo, y), n.z], [n.hi, n.z]);
-      y = Math.max(y, n.hi);
+    for (let i = 1; i < edges.length; i++) {
+      const [a, b] = [edges[i - 1]!, edges[i]!];
+      const z = notches.reduce((top, n) => (n.lo < b && n.hi > a ? Math.max(top, n.z) : top), -h);
+      bottom.push([a, z], [b, z]);
     }
-    if (y < w) bottom.push([y, -h], [w, -h]);
     const outline = [...bottom, [w, h], [-w, h]].filter((p, i, all) => i === 0 || p[0] !== all[i - 1]![0] || p[1] !== all[i - 1]![1]);
     const shape = new THREE.Shape().moveTo(outline[0]![0] * 10, outline[0]![1] * 10);
     for (const [py, pz] of outline.slice(1)) shape.lineTo(py * 10, pz * 10);

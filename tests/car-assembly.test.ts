@@ -26,7 +26,7 @@ const { SYSTEM_CARDS } = await import('../src/scene/car/parts.ts');
 const { PistonEngineModel } = await import('../src/scene/piston-engine.ts');
 const { MM } = await import('../src/scene/geometry.ts');
 const { FUEL_LINE_R, roundedPath } = await import('../src/scene/car/fuel-line.ts');
-const { ANCILLARY } = await import('../src/scene/car/ancillaries.ts');
+const { ANCILLARY, FuelTankModel } = await import('../src/scene/car/ancillaries.ts');
 const { fuelPlan } = await import('../src/scene/systems/routes-fuel.ts');
 const { systemsOf } = await import('../src/engine/systems-spec.ts');
 
@@ -631,5 +631,32 @@ describe('the bonnet against an engine too tall for the bay', () => {
   it('leaves the Civic’s own bonnet whole', () => {
     expect(civic.chassisModel.shell!.lidCutouts).toEqual([]);
     expect(crankFrontZMm(civic.engine)).toBeGreaterThan(civic.engine.zMax);
+  });
+});
+
+describe('the fuel tank over what runs under it', () => {
+  /** The area of the tank's cross-section across the car, m². */
+  const sectionArea = (tunnels: ConstructorParameters<typeof FuelTankModel>[2]): number => {
+    const tank = new FuelTankModel([0, 0, 0.4], '#fff', tunnels);
+    let area = 0;
+    tank.group.traverse((o) => {
+      const shapes = ((o as THREE.Mesh).geometry as THREE.ExtrudeGeometry | undefined)?.parameters?.shapes;
+      if (!area && shapes) area = Math.abs(THREE.ShapeUtils.area((shapes as THREE.Shape).getPoints())) / 100;
+    });
+    return area;
+  };
+  const { width, height } = ANCILLARY.fuelTank;
+  const gap = 0.02;
+  const bottom = 0.4 - height / 2;
+
+  it('cuts one notch over each tunnel, and over two that overlap the higher one wherever it is', () => {
+    // A wide pipe tunnel and a narrow, higher one inside it (a propshaft over a muffler, say).
+    const wide = { y: 0, halfWidth: 0.1, top: bottom + 0.02 };
+    const narrow = { y: 0.03, halfWidth: 0.02, top: bottom + 0.06 };
+    const notch = (t: typeof wide) => 2 * (t.halfWidth + gap) * (t.top + gap - bottom);
+    expect(sectionArea([wide])).toBeCloseTo(width * height - notch(wide), 9);
+    const inner = 2 * (narrow.halfWidth + gap) * (narrow.top - wide.top);
+    expect(sectionArea([wide, narrow])).toBeCloseTo(width * height - notch(wide) - inner, 9);
+    expect(sectionArea([narrow, wide])).toBeCloseTo(sectionArea([wide, narrow]), 9);
   });
 });
