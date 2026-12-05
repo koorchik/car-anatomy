@@ -15,6 +15,7 @@
 //
 // The 3D: the road runs under the car (road-model.ts) while the car leans on its springs, its wheels spin and travel.
 
+import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
@@ -169,7 +170,11 @@ export class DriveMode {
   private clutchValue = 0;
   private clutchSent = -1;
   private clutchFilled = -1;
-  private heave0: number | null = null;
+  /** The body's pose when it came on the road: the 3D draws the car at rest, so it moves by the change from there. */
+  private rest: { heave: number; roll: number; pitch: number } | null = null;
+  /** The centre of mass in the car's scene frame (front axle at the origin), and a scratch vector. */
+  private readonly cg = new THREE.Vector3();
+  private readonly turned = new THREE.Vector3();
   private shown = { kmh: '', gear: '', caption: '', pressed: '', to100: '', stop: '', launch: '' };
   private readonly shownPose: TablePose = { angles: [], sleeves: {}, meshPower: [] };
 
@@ -290,7 +295,11 @@ export class DriveMode {
     this.road = new RoadModel();
     // The road goes on the scene itself, not among the stage's extras, so the framing stays the car's.
     stage.scene.add(this.road.group);
-    this.heave0 = null;
+    this.rest = null;
+    const chassis = drive.spec.chassis.kind === 'road' ? drive.spec.chassis.core.chassis : null;
+    // Scene frame (car-frame.ts): x the car's left, y up, z forward, 10 units a metre; the centre of mass lies `a`
+    // behind the front axle at its height.
+    this.cg.set(0, (chassis?.cgHeightM ?? 0) * 10, -(chassis?.a ?? 0) * 10);
     this.brakeSent = -1;
     this.brakeValue = 0;
     this.shown = { kmh: '', gear: '', caption: '', pressed: '', to100: '', stop: '', launch: '' };
@@ -533,10 +542,14 @@ export class DriveMode {
       front.travel[1] = body.travel[FR]!;
       rear.travel[0] = body.travel[RL]!;
       rear.travel[1] = body.travel[RR]!;
-      // The whole car leans and rises with its body (small angles), the wheels kept on the road by their travel.
-      this.heave0 ??= body.heave;
-      model.group.position.y = (body.heave - this.heave0) * 10;
-      model.group.rotation.set(body.pitch, body.yaw, body.roll, 'YXZ');
+      // The whole car leans and rises with its body (small angles) about its centre of mass, not about the front axle
+      // where the car's frame starts, the wheels kept on the road by their travel.
+      const rest = (this.rest ??= { heave: body.heave, roll: body.roll, pitch: body.pitch });
+      const group = model.group;
+      group.rotation.set(body.pitch - rest.pitch, body.yaw, body.roll - rest.roll, 'YXZ');
+      this.turned.copy(this.cg).applyEuler(group.rotation);
+      group.position.copy(this.cg).sub(this.turned);
+      group.position.y += (body.heave - rest.heave) * 10;
       this.road?.setDistance(body.x, body.y);
     }
   }
