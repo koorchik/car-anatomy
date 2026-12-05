@@ -19,7 +19,7 @@ import { solidFrontViewSvg } from '../src/ui/suspensions/solid-front-view.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 vi.stubGlobal('window', { devicePixelRatio: 1 });
-const { BIND_SHOWN_M, camberSweep, locatorOf, redundant, shaftState } = await import('../src/ui/suspensions/solid-scene.ts');
+const { BIND_SHOWN_M, bindDemoLocator, camberSweep, locatorOf, redundant, shaftState } = await import('../src/ui/suspensions/solid-scene.ts');
 const { BIND_FULL_M } = await import('../src/scene/suspension/solid-axle-model.ts');
 const { SolidRigModel, solidWheel } = await import('../src/scene/suspension/solid-rig-model.ts');
 const { RollModel } = await import('../src/scene/suspension/roll-model.ts');
@@ -84,6 +84,20 @@ describe('the solid-axle pages', () => {
     const row = rig.axle.solver.rows.indexOf(out.worst);
     expect(Math.abs(model.axle.residuals[row]!)).toBeCloseTo(out.bindM, 9);
     model.dispose();
+  });
+
+  it('binds every page and car by the demonstration, keeping a de Dion’s Watt’s linkage', () => {
+    const patch = { panhard4: { solidLateral: 'panhard', solidLinks: 'four' }, watt4: { solidLateral: 'watt', solidLinks: 'four' } } as const;
+    for (const { name, page, car } of choices) {
+      const end = car ? car.link.end : page.base.end;
+      const design = choiceDesign(page, car)!;
+      const own = locatorOf(axleOf(design, end));
+      const demo = bindDemoLocator(own);
+      expect(redundant(demo), name).toBe(true);
+      if (redundant(own)) expect(demo, name).toBe(own);
+      const rig = new SolidRig(solidSpec(withAxle(design, end, { ...patch[demo as keyof typeof patch], upperLinkAngleDeg: 0 }), end));
+      expect(rig.solve({ rollRad: 3 * DEG, heaveM: 0, bumpM: 0 }).bindM, name).toBeGreaterThan(BIND_FULL_M);
+    }
   });
 
   it('leaves the cars with exactly located axles free of binding', () => {

@@ -37,9 +37,13 @@ export const SOLID_UPPER_DEG: readonly [number, number] = [-6, 10];
 export const BIND_SHOWN_M = 0.0001;
 /** Points of the chart's sweep over the roll. */
 const SWEEP_N = 25;
-/** The demonstration of binding: four links and a Panhard rod, the upper links level against the lower ones' slope,
- *  the body rolled by 3°. */
+/** The demonstration of binding: four links and a lateral locator (the axle's own when it already has four links, so a
+ *  de Dion keeps its Watt's linkage; a Panhard rod otherwise), the upper links level against the lower ones' slope, the
+ *  body rolled by 3°. */
 const BIND_DEMO = { locator: 'panhard4' as const, upperDeg: 0, rollDeg: 3, heaveMm: 0, bumpMm: 0 };
+
+/** The locator the demonstration of binding sets on an axle whose own is `own`. */
+export const bindDemoLocator = (own: SolidLocator): SolidLocator => (redundant(own) ? own : BIND_DEMO.locator);
 
 /** What holds the axle, as the panel offers it. */
 export type SolidLocator = 'panhard4' | 'panhard3' | 'watt4' | 'triangulated' | 'leaf';
@@ -305,9 +309,10 @@ export class SolidScene {
     this.dirty = true;
   }
 
-  /** Four links and a Panhard rod, the upper ones no longer parallel, and the body rolled: the bushes bind. */
+  /** Four links and a lateral locator, the upper ones no longer parallel, and the body rolled: the bushes bind. */
   demoBind(): void {
-    this.locator = BIND_DEMO.locator;
+    const base = this.choice ? choiceDesign(this.choice.page, this.choice.car) : null;
+    this.locator = bindDemoLocator(base ? locatorOf(axleOf(base, this.end)) : BIND_DEMO.locator);
     this.upperDeg = BIND_DEMO.upperDeg;
     this.input = { rollRad: BIND_DEMO.rollDeg * DEG, heaveM: BIND_DEMO.heaveMm / 1000, bumpM: BIND_DEMO.bumpMm / 1000 };
     this.dirty = true;
