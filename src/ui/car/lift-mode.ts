@@ -630,12 +630,11 @@ export class LiftMode {
         if (!ratio) return '';
         const total = Math.abs(ratio);
         const fd = cd.drive.finalDrive.ratio;
-        return t('Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, головна передача, диференціал, піввісі, колеса.', {
-          gear: r.gear,
-          total: num(total, 2),
-          i: num(total / fd, 3),
-          fd: num(fd, 3),
-        });
+        const values = { gear: r.gear, total: num(total, 2), i: num(total / fd, 3), fd: num(fd, 3) };
+        // Behind a propshaft (the E30) the shaft glows too, between the gearbox and the final drive.
+        return this.model?.axleModel
+          ? t('Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, кардан, головна передача, диференціал, піввісі, колеса.', values)
+          : t('Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, головна передача, диференціал, піввісі, колеса.', values);
       }
     }
   }

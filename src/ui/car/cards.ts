@@ -75,6 +75,7 @@ const SUSPENSION: Record<string, () => string> = {
   macpherson: () => t('стійка Макферсон'),
   multilink: () => t('багаторичажна'),
   'double-wishbone': () => t('подвійні поперечні важелі'),
+  'semi-trailing': () => t('косі важелі'),
 };
 
 const SUMP: Record<string, () => string> = {
@@ -129,7 +130,15 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const farRadiator = radiatorFarFromEngine(car);
   const rearIntercooler = packaging?.intercooler ? packaging.intercooler.at[0] < -car.body.wheelbaseM : false;
   const frontTank = tankAhead(car);
-  const card = (system: CarSystem, kind: string | null, text: string, rows: Array<[string, string]> = [], note: string | null = null): SystemCard => ({ name: systemName(system), kind, text, rows, note });
+  // A gearbox without a final drive sends the power on by a propshaft to a separate rear axle (the E30, stage C8a).
+  const axle = assembly.axleModel;
+  const card = (system: CarSystem, kind: string | null, text: string, rows: Array<[string, string]> = [], note: string | null = null): SystemCard => ({
+    name: system === 'halfshafts' && axle ? t('Кардан і піввісі') : systemName(system),
+    kind,
+    text,
+    rows,
+    note,
+  });
 
   // ---- Engine ----
   const litres = num(assembly.engine.displacementCc / 1000, 1);
@@ -161,7 +170,9 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     speeds ? (manual ? t('механічна, {n}-ступенева', { n: speeds }) : t('автоматична, {n}-ступенева', { n: speeds })) : null,
     box?.kind === 'transaxle'
       ? t('Зчеплення сидить на маховику, за ним двовальна коробка: первинний вал від зчеплення, вторинний поруч. Головна пара й диференціал стоять у тому самому картері, тож від коробки одразу йдуть піввісі до коліс.')
-      : t('Зчеплення сидить на маховику, за ним коробка передач, від якої обертання йде далі до ведучих коліс.'),
+      : axle
+        ? t('Зчеплення сидить на маховику, за ним коробка з проміжним валом. Головної передачі в ній немає: з фланця на її хвості обертання йде карданом до заднього моста.')
+        : t('Зчеплення сидить на маховику, за ним коробка передач, від якої обертання йде далі до ведучих коліс.'),
     [
       ...(ratios.length ? [[t('Передаточні числа'), ratios.map(ratio).join(' · ')] as [string, string]] : []),
       ...(record?.published.reverse ? [[t('Задній хід'), ratio(record.published.reverse)] as [string, string]] : []),
@@ -171,14 +182,28 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const finalRatio = drive?.finalDrive.ratio ?? record?.published.finalDrive ?? null;
   const diff = drive?.differential;
   const unpublishedDiff = drive?.unverified.some((f) => f.startsWith('differential.')) ?? false;
+  // A plate differential's locking value under power, when the record has it from a source (the E30's 25 %).
+  const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && !drive!.unverified.includes('differential.lockDrive') ? diff.lockDrive : null;
+  const teeth = drive?.finalDrive.teeth && !drive.unverified.includes('finalDrive.teeth') ? drive.finalDrive.teeth : null;
   const finalDrive = card(
     'final-drive',
     diff ? DIFFERENTIAL[diff.kind]() : null,
     diff?.kind === 'helical' || diff?.kind === 'torsen'
       ? t('Остання пара шестерень зменшує оберти ще раз перед колесами, а диференціал дає колесам крутитися з різною швидкістю в повороті. Гвинтовий самоблок тертям своїх косозубих сателітів подає більше моменту колесу, що тримає дорогу краще. Колесо в повітрі опору не має, і тоді його тримає лише попереднє стиснення.')
-      : t('Остання пара шестерень зменшує оберти ще раз перед колесами, а диференціал дає колесам крутитися з різною швидкістю в повороті.'),
-    [...(finalRatio ? [[t('Головна передача'), ratio(finalRatio)] as [string, string]] : []), ...(diff ? [[t('Диференціал'), DIFFERENTIAL[diff.kind]()] as [string, string]] : [])],
-    unpublishedDiff ? t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.') : null,
+      : axle && diff?.kind === 'plate'
+        ? t('Головна передача стоїть в окремому картері заднього моста: ведуча шестерня на фланці кардана крутить велике ведене колесо й ще раз зменшує оберти. Диференціал у веденому колесі дає колесам крутитися з різною швидкістю в повороті, а дисковий самоблок тертям пакетів дисків подає більше моменту колесу, що тримає дорогу краще.')
+        : t('Остання пара шестерень зменшує оберти ще раз перед колесами, а диференціал дає колесам крутитися з різною швидкістю в повороті.'),
+    [
+      ...(finalRatio ? [[t('Головна передача'), ratio(finalRatio)] as [string, string]] : []),
+      ...(teeth ? [[t('Зубці головної передачі'), t('{crown} : {pinion}', { crown: teeth[1], pinion: teeth[0] })] as [string, string]] : []),
+      ...(diff ? [[t('Диференціал'), DIFFERENTIAL[diff.kind]()] as [string, string]] : []),
+      ...(lockShare !== null ? [[t('Блокування під тягою'), t('{pct} %', { pct: num(lockShare * 100) })] as [string, string]] : []),
+    ],
+    unpublishedDiff
+      ? lockShare !== null
+        ? t('Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.')
+        : t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
+      : null,
   );
 
   // ---- Halfshafts: inner joint to wheel centre, both sides ----
@@ -192,14 +217,30 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const right = shaftMm('right');
   const estimatedShafts = drive?.unverified.includes('driveline.diffOutputs') ?? true;
   const shaftValue = (mm: number): string => (estimatedShafts ? estimate(t('{mm} мм', { mm: num(mm) })) : t('{mm} мм', { mm: num(mm) }));
+  const shaftRows: Array<[string, string]> = [...(left !== null ? [[t('Ліва, від шарніра до колеса'), shaftValue(left)] as [string, string]] : []), ...(right !== null ? [[t('Права, від шарніра до колеса'), shaftValue(right)] as [string, string]] : [])];
+  // The propshaft as drawn: from the gearbox's flange over the centre bearing to the pinion's flange.
+  const prop = axle?.layout;
+  const span = (a: readonly number[], b: readonly number[]): number => Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!);
+  const propRows: Array<[string, string]> = prop
+    ? [
+        [t('Кардан, від фланця коробки до фланця головної передачі'), estimate(t('{m} м', { m: num(span(prop.flange, prop.bearing) + span(prop.bearing, prop.centreJoint) + span(prop.centreJoint, prop.rearJoint) + span(prop.rearJoint, prop.pinionFlange), 2) }))],
+        [t('Кут кожного карданного шарніра'), estimate(`${num(prop.angles[0] * DEG, 1)}°`)],
+      ]
+    : [];
   const halfshafts = card(
     'halfshafts',
-    left !== null && right !== null && Math.abs(left - right) < 5 ? t('однакової довжини') : null,
-    transverse
-      ? t('Вали від диференціала до коліс, з шарнірами рівних кутових швидкостей на обох кінцях: внутрішній дає валу ходити разом із підвіскою, зовнішній ще й повертатися з колесом. Диференціал стоїть не посередині, тож без проміжного вала піввісі були б різної довжини, а різні кути шарнірів смикали б кермо під газом.')
-      : t('Вали від диференціала до коліс, з шарнірами рівних кутових швидкостей на обох кінцях: вони дають валу ходити разом із підвіскою.'),
-    [...(left !== null ? [[t('Ліва, від шарніра до колеса'), shaftValue(left)] as [string, string]] : []), ...(right !== null ? [[t('Права, від шарніра до колеса'), shaftValue(right)] as [string, string]] : [])],
-    estimatedShafts ? t('Де саме стоять внутрішні шарніри, виробник не публікує: їх виведено з того, де стоїть коробка.') : null,
+    prop ? t('кардан із проміжною опорою') : left !== null && right !== null && Math.abs(left - right) < 5 ? t('однакової довжини') : null,
+    prop
+      ? t('Кардан несе обертання від коробки до заднього моста. Спереду гумова еластична муфта гасить ривки, посередині вал тримає проміжна опора, а два карданні шарніри дають йому згинатися. Карданний шарнір крутить вал нерівномірно, але два однакові кути з вилками в одній площині цю нерівномірність гасять. Від диференціала до задніх коліс ідуть піввісі з шарнірами рівних кутових швидкостей.')
+      : transverse
+        ? t('Вали від диференціала до коліс, з шарнірами рівних кутових швидкостей на обох кінцях: внутрішній дає валу ходити разом із підвіскою, зовнішній ще й повертатися з колесом. Диференціал стоїть не посередині, тож без проміжного вала піввісі були б різної довжини, а різні кути шарнірів смикали б кермо під газом.')
+        : t('Вали від диференціала до коліс, з шарнірами рівних кутових швидкостей на обох кінцях: вони дають валу ходити разом із підвіскою.'),
+    [...propRows, ...shaftRows],
+    prop
+      ? t('Будову кардана взято з каталогу запчастин BMW, а де стоять опора, шарніри й фланці, оцінено за тим, де стоять двигун, коробка й задній міст.')
+      : estimatedShafts
+        ? t('Де саме стоять внутрішні шарніри, виробник не публікує: їх виведено з того, де стоїть коробка.')
+        : null,
   );
 
   // ---- Suspension, steering, wheels, brakes ----
@@ -233,8 +274,11 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     rearKind,
     rear === 'multilink'
       ? t('Кожне колесо тримають кілька окремих тяг, і кожна задає свій рух: одні тримають розвал, інша сходження. Так можна налаштувати, як колесо повертається на ході й під бічною силою, окремо від того, як воно ходить угору й униз.')
-      : t('Підвіска задніх коліс: геометрія та сама, що на сторінці підвісок.'),
+      : rear === 'semi-trailing'
+        ? t('Кожне колесо тримає один важіль, що хитається на осі, повернутій під кутом до поперечної осі авто. Схема компактна й лишає місце для заднього сидіння й багажника, але на ході колесо трохи змінює розвал і сходження, тож у різкому повороті воно саме підрулює. Піввісь іде від диференціала до колеса поруч із важелем.')
+        : t('Підвіска задніх коліс: геометрія та сама, що на сторінці підвісок.'),
     [...(rearKind ? [[t('Тип'), rearKind] as [string, string]] : []), ...(chassis ? [[t('Стабілізатор'), chassis.antiRollBars.rear ? t('є') : t('немає')] as [string, string]] : [])],
+    rear === 'semi-trailing' ? t('Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці косих важелів.') : null,
   );
   const lock = assembly.chassisModel.chassis.front.lock;
   const turning = chassis?.turning;
@@ -341,8 +385,13 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
           [t('Колісна база'), fig(['body.wheelbaseM'], t('{mm} мм', { mm: num(car.body.wheelbaseM * 1000) }))],
           [t('Колія спереду, ззаду'), fig(['body.trackFrontM', 'body.trackRearM'], t('{front} мм, {rear} мм', { front: num(car.body.trackFrontM * 1000), rear: num(car.body.trackRearM * 1000) }))],
           [t('Дорожній просвіт'), fig(['dimensions.groundClearanceM'], t('{mm} мм', { mm: num(d.groundClearanceM * 1000) }))],
+          ...(car.body.cgHeightM !== null ? [[t('Висота центра мас'), fig(['body.cgHeightM'], t('{mm} мм', { mm: num(car.body.cgHeightM * 1000) }))] as [string, string]] : []),
+          ...(car.body.inertia && car.body.inertia.source !== 'estimate'
+            ? [[t('Моменти інерції: крен, тангаж, рискання'), fig(['body.inertia'], t('{ixx}, {iyy}, {izz} кг·м²', { ixx: num(car.body.inertia.ixx), iyy: num(car.body.inertia.iyy), izz: num(car.body.inertia.izz) }))] as [string, string]]
+            : []),
         ]
       : [],
+    car.body.measuredOn ? t('Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.', { car: car.body.measuredOn }) : null,
   );
   return {
     engine,

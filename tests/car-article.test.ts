@@ -73,3 +73,32 @@ describe('the oil card', () => {
     else expect(text, id).toContain('насос тиску');
   });
 });
+
+describe('the M3 E30 behind its propshaft (stage C8a)', () => {
+  const car = carById('bmw-m3-e30')!;
+  const assembly = new CarAssembly(carInputs(car.id));
+  const cards = systemCards(car, assembly);
+
+  it('names its halfshafts card for the propshaft too, with the shaft as drawn', () => {
+    expect(cards.halfshafts.name).toBe('Кардан і піввісі');
+    const length = cards.halfshafts.rows.find(([k]) => k.startsWith('Кардан'))!;
+    expect(length[1]).toContain('(оцінка)');
+    const angle = cards.halfshafts.rows.find(([k]) => k.startsWith('Кут'))!;
+    expect(angle[1]).toContain(`${(assembly.axleModel!.layout.angles[0] * 180 / Math.PI).toFixed(1).replace('.', ',')}°`);
+  });
+
+  it('gives its final drive the catalogue’s teeth and locking value, and its gearbox no final drive of its own', () => {
+    const rows = Object.fromEntries(cards['final-drive'].rows);
+    expect(rows['Головна передача']).toBe('3,25');
+    expect(rows['Зубці головної передачі']).toBe('39 : 12');
+    expect(rows['Блокування під тягою']).toBe('25 %');
+    expect(cards.gearbox.text).toContain('карданом');
+  });
+
+  it('says its split, centre of mass and inertias are a 325i’s, in the body card and the article', () => {
+    expect(cards.body.note).toContain('BMW 325i (E30), 1986');
+    expect(cards.body.rows.find(([k]) => k.startsWith('Моменти інерції'))![1]).toContain('(оцінка)');
+    expect(carArticleHtml(car, NO_PAGES)).toContain('BMW 325i (E30), 1986');
+    expect(cards['rear-suspension'].kind).toBe('косі важелі');
+  });
+});

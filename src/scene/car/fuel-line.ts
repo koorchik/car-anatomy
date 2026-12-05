@@ -17,7 +17,7 @@ import type { Box3 } from '../../vehicle/packaging.ts';
 import { flowMaterial, type FlowMaterial } from '../systems/flow-material.ts';
 import type { LayerPlan } from '../systems/route.ts';
 import { LAYER_STYLES } from '../systems/styles.ts';
-import { ANCILLARY, FuelTankModel, type HoseEnd } from './ancillaries.ts';
+import { ANCILLARY, FuelTankModel, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { toScene } from './car-frame.ts';
 
 /** The line's outer radius, m: a 10 mm line, a little thicker than the bare 8 mm pipe, so a phone shows it. */
@@ -37,6 +37,8 @@ const OUTLET_IN_M = 0.1;
 const BULKHEAD_ROOM_M = 0.03;
 /** How far ahead of the axle's line the line stays at the crossing height: as the coolant hoses (ancillaries.ts). */
 const AXLE_PASS_AHEAD_M = 0.3;
+/** Room between the line and an exhaust pipe it hops over, m. */
+const HOP_ROOM_M = 0.012;
 
 /**
  * Where the engine's feed ends: the last point of the fuel layer's first feed route (the pump's inlet, the rail's
@@ -62,6 +64,34 @@ export interface FuelLineSpace {
   axle: { x: number; passZ: number } | null;
   /** The coolant hoses' lane beside a distant engine, across the car: the line keeps outboard of it. */
   coolantY: number | null;
+  /**
+   * The exhaust's centreline, densely sampled, and its pipe's radius: where it crosses the line's lane under the floor
+   * (a down-pipe on the far side of a longitudinal engine, stage C8a) the line hops over it.
+   */
+  exhaust?: { points: readonly Vec3[]; radius: number };
+}
+
+/**
+ * A hop over the exhaust where it crosses the lane at (laneY, laneZ) between `from` and `to` (along `toward`), as four
+ * points; none when it does not cross there.
+ */
+function hopOverExhaust(exhaust: FuelLineSpace['exhaust'], laneY: number, laneZ: number, from: number, to: number, toward: number): Vec3[] {
+  if (!exhaust) return [];
+  const reach = exhaust.radius + FUEL_LINE_R + HOP_ROOM_M;
+  const ramp = 0.1;
+  const hits = exhaust.points.filter(
+    (p) => Math.abs(p[1] - laneY) < reach && Math.abs(p[2] - laneZ) < reach && (p[0] - from) * toward > ramp && (to - p[0]) * toward > ramp,
+  );
+  if (!hits.length) return [];
+  const xs = hits.map((p) => p[0]);
+  const [a, b] = toward > 0 ? [Math.min(...xs), Math.max(...xs)] : [Math.max(...xs), Math.min(...xs)];
+  const z = Math.max(...hits.map((p) => p[2])) + reach;
+  return [
+    [a - toward * ramp, laneY, laneZ],
+    [a - toward * 0.02, laneY, z],
+    [b + toward * 0.02, laneY, z],
+    [b + toward * ramp, laneY, laneZ],
+  ];
 }
 
 /** The tank's top, where the pump module sits, nearer the engine's end and beside the tunnel: the line's start. */
@@ -98,6 +128,7 @@ export function fuelLineRoute(tank: Vec3, inlet: HoseEnd, space: FuelLineSpace):
   const edge = tank[0] + toward * (depth / 2 + 0.06);
   const points: Vec3[] = [outlet, [outlet[0], outletY, top], [edge, outletY, top], [edge + toward * 0.05, outletY, laneZ + 0.05], [edge + toward * 0.12, outletY, laneZ]];
   if (outletY !== laneY) points.push([edge + toward * 0.3, laneY, laneZ]);
+  const runFrom = points[points.length - 1]![0];
   if (bulkheadX !== null) {
     // Into the bay under the bulkhead and up its engine side, where real feed lines run, not up the cabin's footwell.
     const climb = bulkheadX + toward * BULKHEAD_ROOM_M;
@@ -110,6 +141,7 @@ export function fuelLineRoute(tank: Vec3, inlet: HoseEnd, space: FuelLineSpace):
       const ahead = axle.x - toward * AXLE_PASS_AHEAD_M;
       points.push([ahead - toward * 0.3, laneY, laneZ], [ahead - toward * 0.1, laneY, axle.passZ], [ahead, laneY, axle.passZ], [axle.x + toward * AXLE_PASS_AHEAD_M, laneY, axle.passZ]);
     } else {
+      points.push(...hopOverExhaust(space.exhaust, laneY, laneZ, runFrom, lead[0] - toward * 0.35, toward));
       points.push([lead[0] - toward * 0.35, laneY, laneZ], [lead[0] - toward * 0.15, laneY, laneZ + 0.06]);
     }
     // Up beside the engine to the inlet's height, then across to it.
@@ -160,8 +192,8 @@ export class FuelSystemModel extends FuelTankModel {
   private readonly flow: FlowMaterial;
   private flowing = false;
 
-  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnel: { y: number; halfWidth: number; top: number } | null, part: string, route: Vec3[]) {
-    super(at, highlight, tunnel, part);
+  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnels: readonly TankTunnel[], part: string, route: Vec3[]) {
+    super(at, highlight, tunnels, part);
     this.route = route;
     const points = roundedPath(route).map((p) => toScene(p));
     const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');

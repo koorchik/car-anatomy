@@ -30,6 +30,7 @@ import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import type { CarRecord } from '../../../vehicle/car.ts';
+import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
 import { cardanChartSvg, benchSpeeds } from './cardan-chart.ts';
 import { differentialArticleHtml } from './article.ts';
 import { applyAxleScene, cardanDemo, DEMO_TURN_M, demoFacts, differentialDemo, type DemoControls, type DemoScene, type DemoStep, type DiffDemoFacts } from './demo.ts';
@@ -38,7 +39,7 @@ import '../../engines/engines.css';
 import '../gearboxes.css';
 import './differential.css';
 
-const CAR_ID = 'bmw-m3-e30';
+const CAR_ID = DIFFERENTIAL_PAGE_CAR;
 const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** Below this width a demonstration closes the article, so the card does not cover the axle. */

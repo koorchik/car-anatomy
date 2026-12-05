@@ -50,6 +50,13 @@ describe('the cars of the overview', () => {
           catalyst: { s: r(route.catalyst.s), at: rv(route.catalyst.at) },
           muffler: { s: r(route.muffler.s), at: rv(route.muffler.at), alongPipe: route.muffler.alongPipe },
         },
+        // A car behind a propshaft (stage C8a): where its joints stand; absent for a transaxle, so its file is as before.
+        propshaft: assembly.axleModel
+          ? (({ flange, bearing, centreJoint, rearJoint, pinionFlange, angles }) => ({
+              points: [flange, bearing, centreJoint, rearJoint, pinionFlange].map(rv),
+              anglesDeg: angles.map((a) => r((a * 180) / Math.PI)),
+            }))(assembly.axleModel.layout)
+          : undefined,
         systems: Object.keys(assembly.systems).sort(),
         trackLengthM: r(buildTrack(TEST_CIRCUIT).length),
       };

@@ -16,6 +16,10 @@
 // up and z is backward, with the origin on the road under the middle of the rear axle (1 unit = 100 mm, MM). Tooth
 // counts of the spider and side gears and the device's parts are drawn to look right, not data.
 //
+// In a car (the overview, stage C8a, `inCar`) the model draws the propshaft and the axle's final drive alone: the car's
+// gearbox model draws the gearbox with its output flange, so the propshaft starts at that flange; its chassis draws
+// the halfshafts and the wheels, and there is no road; only the car's own device is built.
+//
 // A SceneModel<AxleFrame> (model-types.ts); the views, glow, ghost and pulling apart come from scene-base.ts.
 
 import * as THREE from 'three';
@@ -42,6 +46,12 @@ export interface AxleFrame {
 
 export interface AxleModelOptions {
   quality?: MeshQuality;
+  /**
+   * In a car: the propshaft's points (gearbox output flange, centre bearing, pinion flange; front-axle frame) where the
+   * car's gearbox puts its flange, and the one device the car has. The gearbox's tail, the halfshafts, the wheels and the
+   * roads are left out.
+   */
+  inCar?: { points: readonly Vec3[]; device: DiffDevice };
 }
 
 const M = 1000 * MM;
@@ -100,6 +110,8 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
   private readonly track: number;
   private readonly tyreR: number;
   private device: DiffDevice | null = null;
+  /** The one device built in a car; null builds them all. */
+  private readonly only: DiffDevice | null;
   private readonly grounds: [WheelGround | null, WheelGround | null] = [null, null];
   /** Scratch for the crosses' poses: update allocates no THREE objects. */
   private readonly vx = new THREE.Vector3();
@@ -109,10 +121,11 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
 
   constructor(car: CarRecord, drive: DriveCar, options: AxleModelOptions = {}) {
     super();
-    const points = drive.driveline.propshaft?.points;
+    const points = options.inCar?.points ?? drive.driveline.propshaft?.points;
     const out = drive.driveline.diffOutputs.rear;
     if (!points || !out) throw new Error(`${car.id}: the axle model draws a rear axle with a propshaft`);
     this.quality = options.quality ?? 'high';
+    this.only = options.inCar?.device ?? null;
     this.layout = propshaftLayout(points);
     this.axleX = out[0];
     const [pinionTeeth, crownTeeth] = drive.finalDrive.teeth ?? [PINION_TEETH_DEFAULT, CROWN_TEETH_DEFAULT];
@@ -129,12 +142,14 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
       this.own(new THREE.MeshStandardMaterial({ color: '#9ea3a8', metalness: 1, roughness: 0.3 })),
     ];
     this.wheelCentres = [this.at([this.axleX, this.track / 2, this.tyreR]), this.at([this.axleX, -this.track / 2, this.tyreR])];
-    this.buildPropshaft(steel, darkSteel, rubber, tube);
+    this.buildPropshaft(steel, darkSteel, rubber, tube, !options.inCar);
     this.buildFinalDrive(steel, gearSteel, crownTeeth, pinionTeeth);
     this.buildDevices(steel, gearSteel, darkSteel);
-    this.buildHalfshafts(out, rubber);
-    this.buildWheels(car, rubber);
-    this.buildRoads();
+    if (!options.inCar) {
+      this.buildHalfshafts(out, rubber);
+      this.buildWheels(car, rubber);
+      this.buildRoads();
+    }
     this.setView('xray');
   }
 
@@ -168,16 +183,19 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
 
   // ---- Propshaft ----
 
-  private buildPropshaft(steel: THREE.Material, darkSteel: THREE.Material, rubber: THREE.Material, tube: THREE.Material): void {
+  private buildPropshaft(steel: THREE.Material, darkSteel: THREE.Material, rubber: THREE.Material, tube: THREE.Material, gearboxTail: boolean): void {
     const L = this.layout;
     const len = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 1000;
-    // The gearbox's tail and its output flange: the flange turns with the gearbox output, the tail stands.
+    // The gearbox's tail and its output flange: the flange turns with the gearbox output, the tail stands. In a car the
+    // gearbox model draws both.
     const head = this.frame(L.flange, L.axes[0], L.refs[0]);
-    const tail = this.mesh(lathe([[0, -260], [48, -260], [62, -150], [52, -40], [40, -24], [0, -24]], 32), darkSteel, 'gbx-axle-gearbox');
-    head.add(tail);
-    this.peripheral.push(tail);
     head.add(this.flangeSpin);
-    this.flangeSpin.add(this.mesh(merge([zCylinder(18 * MM, 30 * MM, 20, 0, 0, -12 * MM), this.spiderArms(56, 14, 0)]), steel, 'gbx-axle-gearbox'));
+    if (gearboxTail) {
+      const tail = this.mesh(lathe([[0, -260], [48, -260], [62, -150], [52, -40], [40, -24], [0, -24]], 32), darkSteel, 'gbx-axle-gearbox');
+      head.add(tail);
+      this.peripheral.push(tail);
+      this.flangeSpin.add(this.mesh(merge([zCylinder(18 * MM, 30 * MM, 20, 0, 0, -12 * MM), this.spiderArms(56, 14, 0)]), steel, 'gbx-axle-gearbox'));
+    }
     // The flex disc between the two three-armed flanges, turning with the front tube (its twist is a few tenths of a degree).
     const front = this.frame(L.flange, L.axes[0], L.refs[0]);
     const spin0 = new THREE.Group();
@@ -386,8 +404,15 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
       bevelParts.push(holder);
     }
     for (const device of ['open', 'plate', 'locked'] as const) this.devices[device].push(...bevelParts);
-    // Plate packs between each side gear and the case wall: outer plates turn with the case, inner ones with the side gear.
     const sideBack = bevelSize(side).cone * Math.cos((sideCone * Math.PI) / 180) + 4;
+    const built = (device: DiffDevice): boolean => this.only === null || this.only === device;
+    if (built('plate')) this.buildPlates(sideBack, darkSteel);
+    if (built('locked')) this.buildLock(sideBack, darkSteel);
+    if (built('helical')) this.buildHelical(gearSteel);
+  }
+
+  /** Plate packs between each side gear and the case wall: outer plates turn with the case, inner ones with the side gear. */
+  private buildPlates(sideBack: number, darkSteel: THREE.Material): void {
     const outerMat = this.own(new THREE.MeshStandardMaterial({ color: '#c9a04e', metalness: 0.9, roughness: 0.4 }));
     this.sideSpins.forEach((spin, s) => {
       const sign = s === 0 ? -1 : 1;
@@ -404,7 +429,10 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
       spin.add(inner);
       this.devices.plate.push(outer, inner);
     });
-    // The locked device: a dog collar on the right side gear's hub, in the case's teeth.
+  }
+
+  /** The locked device: a dog collar on the right side gear's hub, in the case's teeth. */
+  private buildLock(sideBack: number, darkSteel: THREE.Material): void {
     const collar = this.mesh(ringX(18, 40, 12, sideBack + 10), darkSteel, 'gbx-axle-lock');
     const dogs: THREE.BufferGeometry[] = [];
     for (let k = 0; k < 8; k++) {
@@ -417,7 +445,10 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     lock.add(collar, this.mesh(merge(dogs), darkSteel, 'gbx-axle-lock'));
     this.caseSpin.add(lock);
     this.devices.locked.push(lock);
-    // The helical device: two helical side gears and pairs of pinions in pockets of the case, parallel to the axle.
+  }
+
+  /** The helical device: two helical side gears and pairs of pinions in pockets of the case, parallel to the axle. */
+  private buildHelical(gearSteel: THREE.Material): void {
     const hSide = acquireGearGeometry({ teeth: HELICAL_SIDE_TEETH, module: HELICAL_MODULE, helix: 25, pressureAngle: 20, shift: 0, faceWidth: HELICAL_FACE, boreRadius: 10 }, this.quality);
     const hPin = acquireGearGeometry({ teeth: HELICAL_PINION_TEETH, module: HELICAL_MODULE, helix: -25, pressureAngle: 20, shift: 0, faceWidth: HELICAL_FACE * 1.7, boreRadius: 0 }, this.quality);
     this.acquired.push(hSide, hPin);
@@ -580,6 +611,8 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     for (const s of this.spiders) s.rotation.z = -spin;
     const helical = (half * HELICAL_SIDE_TEETH) / HELICAL_PINION_TEETH;
     for (const p of this.helicalPinions) p.spin.rotation.z = wrap(p.sign * helical);
+    // In a car the chassis turns the halfshafts and the wheels, and there is no road.
+    if (!this.roads.length) return;
     for (const s of [0, 1] as const) {
       const h = this.halfSpins[s]!;
       h.spin.rotation.z = wrap(h.axisSign * a.sides[s]);
