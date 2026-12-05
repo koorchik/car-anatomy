@@ -595,8 +595,10 @@ export class SuspensionSection implements Section {
   enter(route: Route, _from: Route | null): void {
     this.setChoice(choiceOf(route.path));
     const scene = sceneOn(sceneOf(route.query), this.isBeam);
+    // A scene the page does not have (a twist-beam page has no obstacle) gives way to its own, and the address says so.
+    const record = scene !== sceneOf(route.query);
     if (this.shown) {
-      this.setScene(scene, false);
+      this.setScene(scene, record);
       return;
     }
     this.shown = true;
@@ -636,7 +638,7 @@ export class SuspensionSection implements Section {
     this.onStage = 'corner';
     this.model.setView(view.mode);
     keys.use(SUSPENSION_KEY_CONTEXTS);
-    this.setScene(scene, false);
+    this.setScene(scene, record);
   }
 
   /** Shows a scene: its controls, its dash and its choice of time; `record` writes it into the address. */
