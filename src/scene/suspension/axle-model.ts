@@ -193,6 +193,28 @@ interface BarLayout {
   seat: BarEnd['seat'];
 }
 
+/**
+ * A geometry's mirror across the car's centre line (scene x = 0), for merging both sides of the axle into one mesh:
+ * what a group with scale x = −1 draws, with the triangles' winding turned back so their fronts still face out.
+ */
+function mirrored(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = (geometry.index ? geometry.toNonIndexed() : geometry.clone()).applyMatrix4(new THREE.Matrix4().makeScale(-1, 1, 1));
+  for (const attr of Object.values(out.attributes) as THREE.BufferAttribute[]) {
+    const n = attr.itemSize;
+    const a = attr.array;
+    for (let t = 0; t + 2 < attr.count; t += 3) {
+      for (let k = 0; k < n; k++) {
+        const i = (t + 1) * n + k;
+        const j = (t + 2) * n + k;
+        const v = a[i]!;
+        a[i] = a[j]!;
+        a[j] = v;
+      }
+    }
+  }
+  return out;
+}
+
 /** A polyline with its inner corners rounded off by quadratic arcs of `r`. */
 function roundedPath(points: THREE.Vector3[], r: number): THREE.CurvePath<THREE.Vector3> {
   const path = new THREE.CurvePath<THREE.Vector3>();
@@ -296,13 +318,12 @@ export class IndependentAxleModel implements AxleModel {
       across.push(slab(iso(rx, -yr, zr), iso(rx, yr, zr), UP, 0.5, 0.4));
       for (const s of [1, -1]) across.push(slab(iso(rx, s * yb, zr), iso(rx, s * yb, rz), X, 0.5, 0.35));
     }
+    // The subframe and the towers never move against the body: each is one mesh with both sides, a draw call apiece.
     const halfGeo = merge(half);
-    const subLeft = tag(new THREE.Mesh(halfGeo, m.subframe), key('susp.subframe'));
-    const subRight = tag(new THREE.Mesh(halfGeo, m.subframe), key('susp.subframe'));
-    const subMiddle = tag(new THREE.Mesh(merge(across), m.subframe), key('susp.subframe'));
-    this.subframe.add(subMiddle);
-    this.addSides(this.subframe, subLeft, subRight);
-    for (const mesh of [subLeft, subRight, subMiddle]) this.shells.push({ mesh, solid: m.subframe, glass: m.subframeGlass });
+    const subframe = tag(new THREE.Mesh(merge([halfGeo, mirrored(halfGeo), ...across]), m.subframe), key('susp.subframe'));
+    halfGeo.dispose();
+    this.subframe.add(subframe);
+    this.shells.push({ mesh: subframe, solid: m.subframe, glass: m.subframeGlass });
 
     // ---- Towers round the top mounts: the body the strut or the coilover pushes on ----
     const top = link.strut ? link.strut.top : spec.damper.body;
@@ -317,10 +338,10 @@ export class IndependentAxleModel implements AxleModel {
       UP,
       32,
     );
-    const towerLeft = tag(new THREE.Mesh(towerGeo, m.tower), key('susp.body'));
-    const towerRight = tag(new THREE.Mesh(towerGeo, m.tower), key('susp.body'));
-    towerLeft.renderOrder = towerRight.renderOrder = 2;
-    this.addSides(this.towers, towerLeft, towerRight);
+    const towers = tag(new THREE.Mesh(merge([towerGeo, mirrored(towerGeo)]), m.tower), key('susp.body'));
+    towerGeo.dispose();
+    towers.renderOrder = 2;
+    this.towers.add(towers);
 
     // ---- Anti-roll bar ----
     if (options.antiRollBar) this.buildBar(this.barLayout(options.corner), options.which, key, options.barStripe ?? false);
@@ -379,20 +400,10 @@ export class IndependentAxleModel implements AxleModel {
       this.orders.set(o, o.renderOrder);
     });
     // Shadows from the solid parts of the axle's own (the corners decide theirs).
-    for (const o of [subLeft, subRight, subMiddle, ...this.ends.flatMap((e) => [e.arm, e.link])]) o.castShadow = true;
+    for (const o of [subframe, ...this.ends.flatMap((e) => [e.arm, e.link])]) o.castShadow = true;
     if (this.rack) this.rack.housing.castShadow = true;
     this.setView('solid');
     this.update(this.frame);
-  }
-
-  /** Adds a part to the left side and its mirror twin to the right side, both under `parent`'s place in the axle. */
-  private addSides(parent: THREE.Group, left: THREE.Object3D, right: THREE.Object3D): void {
-    const l = new THREE.Group();
-    const r = new THREE.Group();
-    r.scale.x = -1;
-    l.add(left);
-    r.add(right);
-    parent.add(l, r);
   }
 
   /**
