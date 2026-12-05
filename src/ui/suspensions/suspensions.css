@@ -38,7 +38,6 @@ body.section-suspensions.susp-scene-pitch {
 
 /* A control or block the page hides keeps hidden whatever its display. */
 .susp-panel [hidden],
-.susp-title [hidden],
 .susp-dash [hidden] {
   display: none !important;
 }
@@ -332,22 +331,6 @@ body.section-suspensions.susp-scene-shaker {
     margin-left: 0;
   }
 
-  /* The scene switch scrolls sideways (suspensions plan, the phone): six scenes do not fit across. */
-  .susp-scene-tool {
-    max-width: calc(100vw - 32px);
-  }
-
-  #susp-scene {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  #susp-scene button {
-    white-space: nowrap;
-    flex: none;
-  }
-
   /* Two sliders side by side would read as one with two thumbs: on a phone each keeps its name. */
   .susp-travel-tool .tool-label,
   .susp-explode-tool .tool-label {
@@ -424,51 +407,6 @@ body.section-suspensions.susp-scene-shaker {
   .susp-number dd {
     text-align: left;
   }
-}
-
-/* Title: the page's name, its line, the way to the other pages and its cars. */
-.susp-title h1 {
-  margin-bottom: 2px;
-}
-
-.susp-title p {
-  margin: 0 0 8px;
-}
-
-.susp-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-  pointer-events: auto;
-}
-
-.susp-cars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  max-width: 560px;
-  pointer-events: auto;
-}
-
-.susp-car {
-  font-size: 13px;
-  padding: 2px 9px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  color: var(--bone-dim);
-  text-decoration: none;
-  background: rgba(11, 34, 42, 0.55);
-}
-
-.susp-car:hover {
-  color: var(--bone);
-}
-
-.susp-car.current {
-  color: #0b222a;
-  background: var(--bone);
-  border-color: var(--bone);
 }
 
 /* The travel scene's controls in the panel. */
@@ -874,20 +812,6 @@ body.section-suspensions.susp-scene-shaker {
   .susp-travel-numbers-phone .susp-number dd {
     text-align: right;
     white-space: nowrap;
-  }
-
-  .susp-cars {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: calc(100vw - 32px);
-  }
-
-  .susp-car {
-    white-space: nowrap;
-  }
-
-  .susp-nav .btn {
-    padding: 3px 10px;
   }
 
   body.section-suspensions.susp-scene-roll,
@@ -1539,12 +1463,6 @@ body.section-suspensions.susp-scene-lap {
   white-space: nowrap;
 }
 
-/* The tyre scene's tyre belongs to no page: the way to the other pages and their cars wait for the corner's scenes. */
-body.susp-scene-tyre .susp-nav,
-body.susp-scene-tyre .susp-cars {
-  display: none;
-}
-
 /* The lap scene's car has no parts to ask about: the shell's first-visit hint would promise cards it has not got. */
 body.susp-scene-lap .parts-callout {
   display: none;
@@ -1595,17 +1513,6 @@ body.section-suspensions.susp-scene-active {
   .susp-pair-dash > section {
     border-right: 0;
     border-bottom: 1px solid var(--rule);
-  }
-}
-
-/* Nine scenes no longer fit one row of a phone: the switch wraps onto a second row inside the screen. */
-@media (max-width: 860px) {
-  body.section-suspensions .susp-scene-tool {
-    max-width: calc(100vw - 24px);
-  }
-
-  body.section-suspensions #susp-scene {
-    flex-wrap: wrap;
   }
 }
 

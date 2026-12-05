@@ -13,51 +13,20 @@ export const SVG_SOUND_ON =
 export const SVG_SOUND_OFF =
   '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
-export const titleHtml = (): string => `<div class="gbx-title" id="gbx-title-block">
-    <h1 id="gbx-title"></h1>
-    <p class="gbx-sub" id="gbx-sub"></p>
-    <div class="gbx-mode-row">
-      <div class="segmented gbx-modes" role="group" aria-label="${t('Режим')}" id="gbx-modes">
-        <button type="button" data-mode="table" aria-pressed="true">${t('На столі')}</button>
-        <button type="button" data-mode="drive" aria-pressed="false">${t('В авто')}</button>
-      </div>
-      <p class="gbx-mode" id="gbx-mode-text">${t('двигун крутить первинний вал, вихід вільний')}</p>
-    </div>
-    <div class="gbx-title-row">
-      <button class="btn" id="gbx-setup-toggle" type="button" aria-controls="results-panel">${t('Налаштувати')}</button>
-      <a class="btn" id="gbx-designer-link" href="#/gearboxes/designer">${t('Своя коробка')}</a>
-      <button class="btn" id="gbx-demo-open" type="button">${t('Демонстрація')}<span class="gbx-long">: ${t('чому шестерні крутяться завжди')}</span></button>
-      <button class="btn" id="gbx-lab-open" type="button">${t('Синхронізатор')}<span class="gbx-long"> ${t('у повільному русі')}</span></button>
-      <button class="btn" id="gbx-teeth-open" type="button">${t('Зроби шестерню')}</button>
-      <span class="gbx-car-demos" id="gbx-car-demos" hidden>
-        <span class="gbx-car-demos-label">${t('Демонстрації')}:</span>
-        <button class="btn" id="gbx-demo-pull" type="button" data-car-demo="pull-away">${t('Рушаємо')}</button>
-        <button class="btn" id="gbx-demo-shift" type="button" data-car-demo="shifting">${t('Перемикання і оберти')}</button>
-        <button class="btn" id="gbx-demo-dmf" type="button" data-car-demo="dmf">${t('Навіщо двомасовий маховик')}</button>
-        <button class="btn" id="gbx-demo-shunt" type="button" data-car-demo="shunt">${t('Відчути ривок')}</button>
-        <button class="btn" id="gbx-demo-gears" type="button" data-car-demo="gear-sound">${t('Звук зубців')}</button>
-        <button class="btn" id="gbx-demo-smg" type="button" data-car-demo="smg" hidden>${t('Робот і механіка')}</button>
-      </span>
-      <span class="gbx-steps" id="gbx-steps"></span>
-    </div>
-    <div class="gbx-nav" id="gbx-nav"></div>
-  </div>`;
-
-export const toolsHtml = (): string => `<label class="tool tool-slow" id="gbx-slow-tool" hidden>
-      <span class="tool-label">${t('Оберти: {value} об/хв', { value: `<span id="gbx-slow-value">${SLOW_RPM_DEFAULT}</span>` })}</span>
-      <input type="range" id="gbx-slow-rpm" min="10" max="300" step="5" value="${SLOW_RPM_DEFAULT}" />
-    </label>
-    <label class="tool tool-explode" id="gbx-explode-tool">
-      <span class="tool-label">${t('Розібрати')}</span>
-      <input type="range" id="gbx-explode" min="0" max="1" step="0.01" value="0" />
-    </label>
-    <label class="check" id="gbx-engine-tool" hidden>
+// The page's switches in the shared tool row (ctx.tools.add), after the shell's 'Take apart'.
+export const toolsHtml = (): string => `<label class="check" id="gbx-engine-tool" hidden>
       <input type="checkbox" id="gbx-with-engine" />
       ${t('З двигуном')}
     </label>
     <label class="check" id="gbx-glow-tool">
       <input type="checkbox" id="gbx-glow" checked />
       ${t('Шлях потужності')}
+    </label>`;
+
+// The slow mode's revs, beside the speeds (ctx.tools.addSpeed).
+export const slowToolHtml = (): string => `<label class="tool tool-slow" id="gbx-slow-tool" hidden>
+      <span class="tool-label">${t('Оберти: {value} об/хв', { value: `<span id="gbx-slow-value">${SLOW_RPM_DEFAULT}</span>` })}</span>
+      <input type="range" id="gbx-slow-rpm" min="10" max="300" step="5" value="${SLOW_RPM_DEFAULT}" />
     </label>`;
 
 export const statusHtml = (): string => `${wheelRoadHtml()}
@@ -75,15 +44,20 @@ export const statusHtml = (): string => `${wheelRoadHtml()}
   </section>
   <section class="gbx-demo gbx-lab" id="gbx-lab" role="region" aria-live="polite" aria-label="${t('Лабораторія')}" hidden></section>`;
 
-// The designer's hosts (#/gearboxes/designer) stand beside the catalogue's article and panel; one pair shows at a time.
-export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbx-article" tabindex="0"></div>
-  <div class="panel-scroll gbd-panel" id="gbd-params" tabindex="0" hidden></div>`;
+// The right panel: 'About the transmission' and 'Setup' as the shared frame's tabs (page-frame.ts), and the designer's
+// parameters (#/gearboxes/designer) beside them; the designer hides the catalogue's two with data-gbx-off, which the
+// frame's tabs, writing `hidden`, leave alone.
+export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbx-article" data-panel-tab="about" tabindex="0"></div>
+  <div class="panel-scroll gbx-setup" id="gbx-setup" data-panel-tab="settings" tabindex="0"></div>
+  <div class="panel-scroll gbd-panel" id="gbx-designer-params" tabindex="0" hidden></div>`;
 
-// The left panel: the settings on the table, the drive panel in the car (drive-panel.ts fills it when the car mode loads),
-// and the designer's results beside them.
-export const resultsHtml = (): string => `<div class="panel-scroll gbx-setup" id="gbx-setup" tabindex="0"></div>
+// The left panel, 'Performance': what the mode shown does, then the gears' road speeds and the revs after each shift on
+// the table, the road and the charts in the car (drive-panel.ts fills it when the car mode loads), and the designer's
+// results beside them.
+export const resultsHtml = (): string => `<p class="gbx-mode-note" id="gbx-mode-note"></p>
+  <div class="panel-scroll gbx-figures" id="gbx-figures" tabindex="0"></div>
   <div class="panel-scroll gbx-drive" id="gbx-drive" tabindex="0" hidden></div>
-  <div class="panel-scroll gbd-panel" id="gbd-results" tabindex="0" hidden></div>`;
+  <div class="panel-scroll gbd-panel" id="gbx-designer-results" tabindex="0" hidden></div>`;
 
 export const dashHtml = (): string => `<section class="control-col gbx-control" id="gbx-control">
       ${ignitionHtml()}

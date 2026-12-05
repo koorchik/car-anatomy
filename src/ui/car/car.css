@@ -13,72 +13,6 @@ body.section-car .view-tools .tool:has(#speed) {
   display: none;
 }
 
-.car-title {
-  pointer-events: auto;
-  max-width: min(620px, calc(100vw - var(--panel-w, 0px) - 36px));
-}
-
-.car-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin: 8px 0 0;
-}
-
-.car-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-.car-list[hidden] {
-  display: none;
-}
-
-.car-item {
-  color: var(--bone-dim);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-}
-
-.car-item:hover,
-.car-item.current {
-  color: var(--bone);
-  border-bottom-color: var(--ignition);
-}
-
-.car-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 10px;
-}
-
-.car-chip {
-  font: inherit;
-  font-size: 13.5px;
-  color: var(--bone);
-  background: rgba(14, 42, 51, 0.72);
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  padding: 3px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.car-chip:hover {
-  background: var(--petrol-up);
-}
-
-.car-chip[aria-pressed='true'] {
-  background: var(--bone);
-  color: var(--petrol-deep);
-  border-color: var(--bone);
-  font-weight: 600;
-}
-
-.car-chip:focus-visible,
 .car-focus .btn:focus-visible {
   outline: 2px solid var(--ignition);
   outline-offset: 1px;
@@ -281,29 +215,6 @@ body.section-car .view-tools .tool:has(#speed) {
 }
 
 @media (max-width: 860px) {
-  .car-title {
-    max-width: none;
-  }
-
-  .car-title h1 {
-    font-size: 26px;
-  }
-
-  /* One row that scrolls sideways, so the chips do not cover the model. */
-  .car-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: calc(100vw - 32px);
-    scrollbar-width: none;
-    margin-top: 8px;
-  }
-
-  .car-chip {
-    font-size: 12.5px;
-    padding: 2px 8px;
-    flex: none;
-  }
-
   /* On a phone the card is a sheet at the bottom of the stage; the model is framed above it (layout()). */
   .car-focus {
     position: absolute;
@@ -373,10 +284,6 @@ body.section-car .view-tools .tool:has(#speed) {
 
 body.section-car.car-lift {
   --dash-h: 168px;
-}
-
-#car-lift-toggle {
-  text-decoration: none;
 }
 
 body.section-car.car-lift .dash {
@@ -707,10 +614,6 @@ body.section-car.car-lift .view-tools .tool:has(#speed) {
 
 /* «The drive» (stage C6a): the lift's dash and caption (body.car-lift lays them out), with 0–100 and 100–0 where the
  * lift has its wheels' figures, and the car picker in the caption. */
-
-#car-drive-toggle {
-  text-decoration: none;
-}
 
 .drive-launch[aria-pressed='true'] {
   background: var(--ignition);

@@ -14,7 +14,7 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/shell/shell.css': { colours: 24, radii: 18 },
   'src/ui/balance-panel.css': { colours: 3, radii: 5 },
   'src/ui/car-designer/car-designer.css': { colours: 13, radii: 3 },
-  'src/ui/car/car.css': { colours: 15, radii: 7 },
+  'src/ui/car/car.css': { colours: 14, radii: 6 },
   'src/ui/car/lap.css': { colours: 2, radii: 0 },
   'src/ui/engines/engines.css': { colours: 58, radii: 22 },
   'src/ui/gearbox-designer/gearbox-designer.css': { colours: 3, radii: 0 },
@@ -27,8 +27,8 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/ui/gearboxes/gearboxes.css': { colours: 60, radii: 9 },
   'src/ui/gearboxes/power-split/power-split.css': { colours: 1, radii: 0 },
   'src/ui/gearboxes/sequential/sequential.css': { colours: 5, radii: 1 },
-  'src/ui/suspension-designer/designer.css': { colours: 12, radii: 4 },
-  'src/ui/suspensions/suspensions.css': { colours: 30, radii: 9 },
+  'src/ui/suspension-designer/designer.css': { colours: 5, radii: 4 },
+  'src/ui/suspensions/suspensions.css': { colours: 28, radii: 8 },
 };
 
 const files = (dir: string): string[] =>

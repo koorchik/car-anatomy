@@ -1,5 +1,6 @@
 // The pages of the suspension section (stage P4): which page and car a route opens (#/suspensions/<page>/<car>), their
-// names, the line under the name, the list of the page's cars, and the block about the car that opens the article.
+// names, the line under the name (the shell's TitleBlock draws them, page-title.ts) and the block about the car that
+// opens the article.
 
 import { t } from '../../i18n/t.ts';
 import { pageCar, SUSPENSION_PAGES, suspensionPage } from '../../data/suspensions.ts';
@@ -23,12 +24,6 @@ export const choiceHref = (page: string, car: string | null = null): string => `
 
 /** The path of a choice, as the router writes it. */
 export const choicePath = (c: PageChoice): string[] => (c.car ? [c.page.id, c.car.link.car] : [c.page.id]);
-
-/** The page `direction` steps away from `id`, round the catalogue. */
-export function stepPage(id: string, direction: -1 | 1): SuspensionPage {
-  const i = SUSPENSION_PAGES.findIndex((p) => p.id === id);
-  return SUSPENSION_PAGES[(i + direction + SUSPENSION_PAGES.length) % SUSPENSION_PAGES.length]!;
-}
 
 export const pageName = (id: SuspensionPageId): string =>
   ({
@@ -68,16 +63,6 @@ export function titleOf(c: PageChoice): { title: string; sub: string } {
 }
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-
-/** The list under the title: the page's own corner and its cars, the one shown marked. */
-export function carsHtml(c: PageChoice): string {
-  const item = (href: string, text: string, current: boolean): string =>
-    `<a class="susp-car${current ? ' current' : ''}" href="${href}"${current ? ' aria-current="page"' : ''}>${escapeHtml(text)}</a>`;
-  return [
-    item(choiceHref(c.page.id), c.page.base.geometry === 'measured' ? t('Виміряна JTEKT') : t('Типова'), !c.car),
-    ...c.page.cars.map((car) => item(choiceHref(c.page.id, car.link.car), carName(car), c.car === car)),
-  ].join('');
-}
 
 /** What an unverified key of a car names, for the article. */
 const unverifiedName = (key: string): string =>

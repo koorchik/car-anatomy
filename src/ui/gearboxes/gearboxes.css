@@ -7,6 +7,29 @@
   display: none !important;
 }
 
+/* A body of the catalogue's panels while the designer shows (section.ts, designerChrome): the frame's tabs write
+ * `hidden` on them, so the designer takes them out with an attribute of its own. */
+[data-gbx-off] {
+  display: none !important;
+}
+
+/* What the mode shown does, at the top of 'Performance' (section.ts). */
+.gbx-mode-note {
+  flex: none;
+  margin: 0;
+  padding: var(--s-3) 14px 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+/* The button that brings 'Performance' back (page-frame.ts): a phone has it in the top bar. */
+@media (max-width: 860px) {
+  .page-actions [data-action="gbx-figures"] {
+    display: none;
+  }
+}
+
 .gbx-title {
   display: flex;
   flex-direction: column;
@@ -75,7 +98,7 @@
 }
 
 /* The dash of the table: start, tachometer, pedal, the gears and what the shafts do. */
-.dash:has(> .gbx-gears-col:not([data-section-away])) {
+.dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
   grid-template-columns: 172px 212px 108px minmax(240px, 1fr);
 }
 
@@ -167,7 +190,7 @@
 }
 
 /* The car's dash: the speed and the gear beside the tachometer, the brake beside the gas. */
-body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
   grid-template-columns: 172px 212px 150px 150px minmax(220px, 1fr);
 }
 
@@ -569,11 +592,11 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
 }
 
 @media (max-width: 1240px) {
-  .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: 158px 200px 100px minmax(200px, 1fr);
   }
 
-  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: 150px 180px 112px 150px minmax(200px, 1fr);
   }
 
@@ -584,7 +607,7 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
 
 @media (max-width: 860px) {
   /* A phone: the tachometer gives its column to the gears; the shafts' revs stand under the start button. */
-  .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 76px;
   }
 
@@ -660,8 +683,7 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
     font-size: 13px;
   }
 
-  /* The top bar has the button that opens the settings on a phone. */
-  #gbx-setup-toggle,
+  /* The long half of a button's name does not fit a phone's row. */
   .gbx-long {
     display: none;
   }
@@ -687,7 +709,7 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
   }
 
   /* The car on a phone: the speed and the gear under the start button, both pedals at the right, no figures. */
-  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) 112px;
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -737,7 +759,7 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
 /* ---- The full dash of the car (stage K3b) ---- */
 
 /* Three pedals in the order of a car: clutch, brake, gas. */
-body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
   grid-template-columns: 172px 212px 132px 236px minmax(250px, 1fr);
 }
 
@@ -933,14 +955,14 @@ body.gbx-car .gbx-hint {
 }
 
 @media (max-width: 1240px) {
-  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: 150px 180px 112px 190px minmax(220px, 1fr);
   }
 }
 
 @media (max-width: 860px) {
   /* A phone: start and speed at the left, the gate in the middle, three pedals at the right. */
-  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 150px;
   }
 
@@ -1148,8 +1170,8 @@ body.gbx-car .gbx-demo p {
   right: auto;
   width: min(380px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
   bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 18px);
-  /* Below the catalogue's sub-tabs at the top of the stage. */
-  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 112px);
+  /* Below the page's TitleBlock, whose name stays in sight. */
+  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - var(--title-bottom, 112px) - 36px);
   overflow-y: auto;
 }
 
@@ -1325,12 +1347,18 @@ body.gbx-car .gbx-demo p {
 }
 
 @media (max-width: 860px) {
-  /* On a phone the card stands over the title, so the close-up has the middle of the screen. */
+  /* On a phone the card stands under the title, at the top of the stage, so the close-up has the rest of it. The
+   * TitleBlock keeps only its way back, the name and the neighbours meanwhile: with all its rows the card would cover
+   * the close-up from the title down to the tool row. D still works, and the card has its own «Close». */
+  body:has(#gbx-lab:not([hidden]):not([data-gbx-page-away]):not([data-section-away])) #title-shared :is([data-region='sub'], [data-region='variants'], [data-region='modes'], [data-region='actions']) {
+    display: none;
+  }
+
   .gbx-lab {
     left: 10px;
     right: 10px;
     width: auto;
-    top: 52px;
+    top: calc(var(--title-bottom, 52px) + 6px);
     bottom: auto;
     max-height: 34dvh;
   }

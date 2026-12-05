@@ -15,6 +15,7 @@ import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
 import type { AutomaticLoadSpec } from '../../../vehicle/automatic-load.ts';
+import type { PageLookup } from '../page-scope.ts';
 
 const num = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 0 });
 const TAU = Math.PI * 2;
@@ -39,7 +40,7 @@ const PHASE_TEXT: Record<string, () => string> = {
 };
 
 export class AutomaticCarMode {
-  private readonly root: HTMLElement;
+  private readonly root: PageLookup;
   private readonly drive: () => Drive;
   private ad: AutomaticDrive | null = null;
   private spec: AutomaticLoadSpec | null = null;
@@ -65,7 +66,7 @@ export class AutomaticCarMode {
    */
   private asked: { selector: Selector; left: number } | null = null;
 
-  constructor(root: HTMLElement, drive: () => Drive) {
+  constructor(root: PageLookup, drive: () => Drive) {
     this.root = root;
     this.drive = drive;
     const pedal = this.el('gba-brake');

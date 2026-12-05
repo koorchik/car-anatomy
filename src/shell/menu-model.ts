@@ -106,7 +106,7 @@ export function menuItems(sections: readonly SectionEntry[], route: Route, link:
       label: sectionLabel(id),
       href: pages.length ? link(pages[0]!.href) : null,
       current: here && pages.length > 0,
-      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(page.href), current: page.key === shown })),
+      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(here && page.at ? page.at(route) : page.href), current: page.key === shown })),
     });
   }
   return items;
@@ -134,8 +134,8 @@ export function backToCar(route: Route): string | null {
   return formatRoute({ section: 'car', page: 'overview', path: [car], query: focus ? { focus } : {} });
 }
 
-/** What 'Back to the car' says: back to the car builder when that is where it leads (ret=car), else to the car. */
-export function backToCarLabel(route: Route): string {
+/** What the way back says: to the car builder after ret=car (backToCar leads there), to the car otherwise. */
+export function backLabel(route: Pick<Route, 'query'>): string {
   return route.query.ret === 'car' ? t('← До конструктора авто') : t('← До авто');
 }
 

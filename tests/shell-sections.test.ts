@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { ShellAudio } from '../src/shell/audio-host.ts';
-import { SECTION_AWAY, SectionDom, type DomElement } from '../src/shell/section-dom.ts';
+import { isAway, PAGE_AWAY, SECTION_AWAY, SectionDom, type DomElement } from '../src/shell/section-dom.ts';
 
 /** An element of the page as SectionDom sees it. */
 function element(name: string): DomElement & { name: string; away: boolean; isConnected: boolean } {
@@ -57,6 +57,15 @@ describe('the shared places', () => {
     tools.children.length = 0;
     dom.show('suspensions');
     expect(gone.away).toBe(false);
+  });
+
+  it('count an element of a page not shown as away, as one of a section not shown', () => {
+    // The tool row asks before offering its «Інструменти» menu: after the manual gearbox page, the automatic one got
+    // an empty menu of the manual page's hidden switches.
+    const with_ = (name: string | null) => ({ hasAttribute: (n: string) => n === name });
+    expect(isAway(with_(null))).toBe(false);
+    expect(isAway(with_(SECTION_AWAY))).toBe(true);
+    for (const name of Object.values(PAGE_AWAY)) expect(isAway(with_(name)), name).toBe(true);
   });
 });
 

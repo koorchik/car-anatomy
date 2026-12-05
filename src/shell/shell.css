@@ -210,8 +210,15 @@
   background: var(--petrol-up);
 }
 
+/* A chip that is a toggle (a car's system in focus) is a button: the page's font, and a hand over it. */
+button.chip {
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .chip[aria-current='true'],
-.chip[aria-current='page'] {
+.chip[aria-current='page'],
+.chip[aria-pressed='true'] {
   background: var(--bone);
   border-color: var(--bone);
   color: var(--petrol-deep);

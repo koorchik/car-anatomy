@@ -233,4 +233,6 @@ export const UI_EN: Record<string, string> = {
   'Передача вгору': 'Shift up',
   'Передача вниз': 'Shift down',
   'км/год': 'km/h',
+  // The gearbox's random design, feminine (src/ui/gearbox-designer, src/ui/widgets/designer-actions.ts)
+  'Випадкова': 'Random',
 };

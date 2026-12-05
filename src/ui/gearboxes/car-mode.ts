@@ -42,6 +42,7 @@ import { Gate, gateLayout } from './gate.ts';
 import { DYNO_RUNS_KEY, shiftHint } from './traction.ts';
 import type { TableDesc } from './table-layouts.ts';
 import { WheelRoad, wheelSlip } from './wheel-road.ts';
+import type { PageLookup } from './page-scope.ts';
 
 /** The brake key eases the pedal toward this far, of floored [estimate: a firm stop that does not lock dry tyres]. */
 const KEY_BRAKE = 0.6;
@@ -86,7 +87,7 @@ export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: Tabl
 }
 
 export class CarMode {
-  private readonly root: HTMLElement;
+  private readonly root: PageLookup;
   private readonly drive: () => Drive;
   readonly inset: WheelRoad;
   private cd: CarDrive | null = null;
@@ -129,7 +130,7 @@ export class CarMode {
    */
   private demo: { step: CarDemoStep; done: boolean; held: boolean; controls: DemoControls; view: DemoView; clock: number } | null = null;
 
-  constructor(root: HTMLElement, drive: () => Drive, runs: RunStore, engineHref: () => string) {
+  constructor(root: PageLookup, drive: () => Drive, runs: RunStore, engineHref: () => string) {
     this.root = root;
     this.drive = drive;
     this.inset = new WheelRoad(root);
@@ -393,7 +394,6 @@ export class CarMode {
     // Another car brings its own helpers: rev matching starts on where the maker fits it (the Civic's Rev-Match).
     // A box with an automated manual starts with its actuator shifting, the way the variant shows it.
     if (cd.car.id !== this.lastCar) this.panel.set({ revMatch: cd.drive.revMatch ?? false, amt: !!cd.gearbox.amt });
-    this.el('gbx-demo-smg').hidden = !cd.gearbox.amt;
     this.lastCar = cd.car.id;
     this.panel.enter(cd);
     // The car is new on the crank, standing in neutral: the visitor's helpers and road go on it.
@@ -547,7 +547,9 @@ export class CarMode {
 
   private show(on: boolean): void {
     for (const id of ['gbx-speedo', 'gbx-brake', 'gbx-clutch', 'gbx-car-figures', 'gbx-wheel-road', 'gbx-gate', 'gbx-drive']) this.el(id).hidden = !on;
-    for (const id of ['gbx-table-figures', 'gbx-gears', 'gbx-setup']) this.el(id).hidden = on;
+    // The table's figures give way to the road and the charts in 'Performance'; the settings stay (a box changed there
+    // goes onto the car, standing in neutral).
+    for (const id of ['gbx-table-figures', 'gbx-gears', 'gbx-figures']) this.el(id).hidden = on;
     if (!on) this.el('gbx-hint').hidden = true;
     document.body.classList.toggle('gbx-car', on);
   }

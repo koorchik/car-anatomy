@@ -195,8 +195,13 @@ export class ShellTime implements TimeControl {
     }
     const next = FALLBACK.find((mode) => choosable(offered, mode)) ?? offered.modes.find((mode) => choosable(offered, mode));
     if (next) this.apply(next);
-    // A page without motion in time: no mode is pressed, and the one chosen waits for the next page.
-    else setSegment(this.group, '');
+    // A page without motion in time: no mode is pressed, and the one chosen waits for the next page. The slow-down's
+    // factor list and clock, left from a page that ran slowed down, go with it.
+    else {
+      setSegment(this.group, '');
+      if (this.extras.factor) this.extras.factor.hidden = true;
+      this.clock(null);
+    }
   }
 
   /**

@@ -21,7 +21,7 @@ const OLD_NAMES = ['Закріпити для порівняння', 'Зафік
  * Designers that still write the words themselves until their stage moves them onto the shared regions (U6, U8, U9c).
  * The list only shrinks.
  */
-const NOT_YET = ['src/ui/gearbox-designer/page.ts', 'src/ui/gearbox-designer/results-panel.ts', 'src/ui/suspension-designer/controls.ts', 'src/ui/suspension-designer/page.ts', 'src/ui/car-designer/page.ts', 'src/ui/car-designer/panel.ts', 'src/ui/car-designer/results.ts'];
+const NOT_YET = ['src/ui/suspension-designer/controls.ts', 'src/ui/suspension-designer/page.ts', 'src/ui/car-designer/page.ts', 'src/ui/car-designer/panel.ts', 'src/ui/car-designer/results.ts'];
 
 describe('the designers’ shared actions', () => {
   it('have English in the dictionary every page has', () => {

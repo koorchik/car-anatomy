@@ -124,6 +124,26 @@ describe('the shared navigation on old addresses', () => {
     expect(nav('#/engines/v8-cross?m=dyno').next!.href).not.toContain('m=dyno');
   });
 
+  it('walks the suspension types from a car’s page in any scene, the car marked among the chips', async () => {
+    const { SUSPENSION_PAGES } = await import('../src/data/suspensions.ts');
+    const e = entry('suspensions');
+    const catalogue = CATALOGUES.get(e)!;
+    for (const page of SUSPENSION_PAGES) {
+      for (const car of page.cars) {
+        const hash = `#/suspensions/${page.id}/${car.link.car}?s=roll`;
+        const { nav: n, variants } = itemNavModel(e, catalogue, parseRoute(hash));
+        // ← → go to the next type itself, not to a car of it, and keep the scene.
+        expect(parseRoute(n!.next!.href).path, hash).toHaveLength(1);
+        expect(n!.next!.href, hash).toMatch(/\?s=roll$/);
+        expect(n!.prev!.href, hash).toMatch(/\?s=roll$/);
+        expect(n!.all.text).toMatch(/^Усі підвіски: \d/);
+        expect(n!.designer?.href).toBe('#/suspensions/designer');
+        const current = variants!.list.filter((v) => v.current);
+        expect(current.map((v) => parseRoute(v.href).path), hash).toEqual([[page.id, car.link.car]]);
+      }
+    }
+  });
+
   it('writes the neighbours as the router does, so the way back to the car stays', () => {
     const link = (hash: string) => `${hash}${hash.includes('?') ? '&' : '?'}car=bmw-m3-e30`;
     const n = nav('#/engines/v8-cross?car=bmw-m3-e30', link);
@@ -191,5 +211,39 @@ describe('the oil on track, a tool page of the engines that walks its own list',
     // A catalogue page keeps the catalogue's neighbours whatever a page says of a list.
     const own = itemNavModel(engines, catalogue, parseRoute('#/engines/v8-cross'), undefined, walk).nav!;
     expect(own.next?.href).not.toBe(walk.next.href);
+  });
+});
+
+describe('the gearboxes in the shared navigation', () => {
+  const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
+  const catalogue = CATALOGUES.get(entry)!;
+  const model = (hash: string) => itemNavModel(entry, catalogue, parseRoute(hash));
+  const nav = (hash: string) => model(hash).nav!;
+
+  it('walks every gearbox page a visitor can open, in the menu’s order', async () => {
+    const { GEARBOX_PAGES_SHOWN } = await import('../src/ui/gearboxes/load.ts');
+    expect(catalogue.items().map((i) => i.id)).toEqual([...GEARBOX_PAGES_SHOWN]);
+  });
+
+  it('opens the first page on the section’s own address, and goes round from both ends', () => {
+    expect(catalogue.locate(parseRoute('#/gearboxes'))?.item).toBe('manual-rwd');
+    expect(nav('#/gearboxes/manual-rwd').prev!.href).toBe('#/gearboxes/awd');
+    expect(nav('#/gearboxes/awd').next!.href).toBe('#/gearboxes/manual-rwd');
+  });
+
+  it('marks the variant shown among the page’s real gearboxes, and its own on the page’s address', () => {
+    const own = model('#/gearboxes/manual-rwd');
+    const e46 = model('#/gearboxes/manual-rwd/bmw-m3-e46');
+    expect(own.variants!.list.find((v) => v.current)?.href).toBe('#/gearboxes/manual-rwd');
+    expect(e46.variants!.list.find((v) => v.current)?.href).toBe('#/gearboxes/manual-rwd/bmw-m3-e46');
+    // The car's mode and a demonstration open keep the page and its neighbours.
+    expect(nav('#/gearboxes/manual-rwd/bmw-m3-e46?m=drive&demo=pull-away').next!.href).toBe('#/gearboxes/manual-transaxle');
+  });
+
+  it('leads from every catalogue page to the designer, and gives the designer «Усі коробки» alone', () => {
+    for (const item of catalogue.items()) expect(nav(item.href).designer?.href, item.href).toBe('#/gearboxes/designer');
+    const designer = nav('#/gearboxes/designer');
+    expect(designer.kind).toBe('designer');
+    expect(designer.designer).toBeUndefined();
   });
 });

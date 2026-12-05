@@ -1,5 +1,8 @@
 // The suspension designer's page (#/suspensions/designer[/<code>], stage P8c): the design's chassis in 3D, the panel of
-// controls on the right, the results on the left, a headline under the title. It keeps the design, the model's figures,
+// controls on the right, the results on the left, a headline under the title. Since stage U8 it stands on the shared
+// regions: the shell's TitleBlock (title.ts gives its name, line and 'Put in the car'), the panels' frame ('Performance'
+// 320 px, 'Parameters' 380 px), the shared 'Take apart' and 'Show' among the tools, the time group inactive (the
+// chassis stands still) and the note about the 3D as a status card. It keeps the design, the model's figures,
 // the graphs, the 3D and the address in step, each at its own pace, like the engine designer:
 //   - figures, character and diagnoses on every input, at once (evaluateChassis is a few milliseconds);
 //   - the graphs on the next frame, their exact solves remembered by each axle's geometry;
@@ -15,7 +18,8 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
 import { SpecChassisModel } from '../../scene/suspension/spec-chassis-model.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import type { PanelSizes, Route, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
+import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { evaluateChassis, type ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import { evaluateSteering, type SteeringPerformance } from '../../suspension/evaluate-steering.ts';
@@ -33,10 +37,10 @@ import { geometryKey, rimRadiusM } from '../../suspension-designer/geometry.ts';
 import { chassisPreset, randomChassis } from '../../suspension-designer/presets.ts';
 import { chassisMetrics } from '../../suspension-designer/sensitivity.ts';
 import { chassisToSpec, springRateNm } from '../../suspension-designer/to-spec.ts';
-import { fmt } from './charts.ts';
 import { ControlsPanel } from './controls.ts';
 import { optionLabel } from './params.ts';
 import { DesignerResults, type DesignCurves } from './results.ts';
+import { designerTitle } from './title.ts';
 import './designer.css';
 
 /** Where the visitor's design is kept between visits (suspensions plan, presets and links). */
@@ -48,7 +52,6 @@ const URL_DELAY_MS = 300;
 const HOME: readonly [number, number, number] = [-0.9, 0.55, 1];
 const BODY_CLASS = 'section-suspensions susp-designer';
 const PANEL_CLOSED = 'panel-closed';
-const DEG = 180 / Math.PI;
 
 /** The designer's address for a design. */
 export const chassisDesignerRoute = (design: ChassisDesign): RouteTarget => ({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
@@ -146,8 +149,6 @@ export function designCurves(ev: Evaluation): DesignCurves {
   };
 }
 
-const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-
 export class SuspensionDesignerPage {
   private ctx!: SectionContext;
   private panel!: ControlsPanel;
@@ -166,6 +167,12 @@ export class SuspensionDesignerPage {
   private drawRequested = false;
   private shown = false;
   private axleView: 'both' | 'front' | 'rear' = 'both';
+  /** 'Show: Whole car / Front / Rear', among the section's tools while the page is shown. */
+  private readonly axleTool = document.createElement('div');
+  /** The status card that says which axles the 3D draws only as wheels. */
+  private note3d: StatusCard | null = null;
+  /** The visitor came from the car builder: 'Put in the car' leads back there. */
+  private inCar = false;
   private borrowed: Array<() => void> = [];
   private homedFor: FreezeOptions | null = null;
   /** Counts the 3D rebuilds, for checks in the browser. */
@@ -183,45 +190,22 @@ export class SuspensionDesignerPage {
       random: () => this.setDesign(randomChassis(), t('Випадкова підвіска: усе в межах конструктора, але про розумність ніхто не дбав.')),
       reset: () => this.setDesign(DEFAULT_CHASSIS, t('Типове компактне передньопривідне авто: стійки спереду, багаторичажна ззаду.')),
       copy: (button) => void this.copyLink(button),
+      pin: () => this.pin(),
     });
     const { slots } = ctx;
-    slots.title.add(`<div class="sd-title">
-      <h1 id="sd-title">${t('Своя підвіска')}</h1>
-      <p id="sd-sub"></p>
-      <div class="sd-headline" id="sd-headline" aria-live="polite"></div>
-      <p class="sd-3d-note" id="sd-3d-note" hidden></p>
-      <div class="sd-nav"><button class="btn primary" id="sd-put-in-car" type="button" hidden>${t('Поставити в авто')}</button><a class="btn" id="sd-catalogue" href="#/suspensions">${t('Усі підвіски')}</a></div>
-    </div>`);
-    slots.tools.add(`<div class="tool sd-axle-tool">
-      <span class="tool-label">${t('Показати')}</span>
+    // The section's switch in the shared tool row; it goes in while the page is shown and out when it leaves.
+    this.axleTool.className = 'tool sd-axle-tool';
+    this.axleTool.innerHTML = `<span class="tool-label">${t('Показати')}</span>
       <div class="segmented" role="group" aria-label="${t('Показати')}" id="sd-axle">
         <button type="button" data-v="both" aria-pressed="true">${t('Усе авто')}</button>
-        <button type="button" data-v="front" aria-pressed="false">${t('Передня вісь')}</button>
-        <button type="button" data-v="rear" aria-pressed="false">${t('Задня вісь')}</button>
-      </div>
-    </div>
-    <label class="tool sd-explode-tool">
-      <span class="tool-label">${t('Розібрати')}</span>
-      <input type="range" id="sd-explode" min="0" max="1" step="0.01" value="0" />
-    </label>`);
-    slots.panel.add(this.panel.root);
-    slots.results.add(this.results.root);
-    const $ = (id: string): HTMLElement => slots.root.querySelector<HTMLElement>(`#${id}`)!;
-    for (const b of $('sd-axle').querySelectorAll<HTMLButtonElement>('button')) {
+        <button type="button" data-v="front" aria-pressed="false">${t('Передня')}</button>
+        <button type="button" data-v="rear" aria-pressed="false">${t('Задня')}</button>
+      </div>`;
+    for (const b of this.axleTool.querySelectorAll<HTMLButtonElement>('button')) {
       b.addEventListener('click', () => this.showAxle(b.dataset.v as 'both' | 'front' | 'rear'));
     }
-    $('sd-explode').addEventListener('input', (e) => this.model?.setExplode(Number((e.target as HTMLInputElement).value)));
-    // Back into the car builder's build with this chassis (whole-car plan, the way there and back).
-    $('sd-put-in-car').addEventListener('click', () => {
-      // The address this page has yet to write would land over the builder's once the push is made: drop it.
-      window.clearTimeout(this.urlTimer);
-      putInCar({ suspension: this.ev.design });
-      ctx.router.push(BACK_TO_BUILD);
-    });
-    $('sd-catalogue').addEventListener('click', (e) => {
-      e.preventDefault();
-      ctx.router.push({ section: 'suspensions', page: 'catalogue', path: [], query: {} });
-    });
+    slots.panel.add(this.panel.root);
+    slots.results.add(this.results.root);
     ctx.view.onChange((mode) => {
       if (this.shown) this.model?.setView(mode);
     });
@@ -241,8 +225,8 @@ export class SuspensionDesignerPage {
     const wanted = designFromPath(route.path);
     const first = !this.shown;
     if (first) this.present();
-    const put = this.ctx.slots.root.querySelector<HTMLElement>('#sd-put-in-car');
-    if (put) put.hidden = !cameFromCar(route);
+    this.inCar = cameFromCar(route);
+    this.writeTitle();
     if (wanted) {
       // The page's own address coming back (Back, or a reload) keeps the visitor's ghost.
       // A design carried from a page's Setup panel comes with its note.
@@ -263,8 +247,13 @@ export class SuspensionDesignerPage {
   /** Borrows the shared page for as long as the designer is shown. */
   private present(): void {
     this.shown = true;
-    const { stage, slots, audio, keys, panels } = this.ctx;
+    const { stage, slots, audio, keys, panels, tools, status } = this.ctx;
     audio.suspend();
+    // The shared frame of the panels: 'Performance' on the left, 'Parameters' on the right, the same names on a phone.
+    panels.frame({ kind: 'designer', left: true });
+    tools.explode((x) => this.model?.setExplode(x));
+    tools.add(this.axleTool);
+    this.note3d = status.card('sd-3d-note');
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
     const root = slots.root;
@@ -284,11 +273,9 @@ export class SuspensionDesignerPage {
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель обох осей твоєї підвіски. Перетягуй, щоб обертати, коліщатком наближай.'));
     attribute(root.querySelector('#panel'), 'aria-label', t('Параметри'));
-    attribute(results, 'aria-label', t('Результати'));
+    attribute(results, 'aria-label', t('Показники'));
     attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
     text('#panel-toggle-closed', t('Параметри'));
-    text('#results-open', t('Результати'));
-    text('.results-head h2', t('Результати'));
     const body = document.body;
     const own = [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));
@@ -313,7 +300,12 @@ export class SuspensionDesignerPage {
     this.shown = false;
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.urlTimer);
-    const { stage, slots } = this.ctx;
+    const { stage, slots, tools } = this.ctx;
+    // The page's tools leave the row with it: the catalogue's pages have tools of their own. The switch goes first, so
+    // that the row's refresh in explode(null) finds the phone's menu '⋯ Tools' empty and hides it.
+    this.axleTool.remove();
+    tools.explode(null);
+    this.note3d?.show(false);
     if (this.model) stage.release(this.model);
     this.model?.dispose();
     this.model = null;
@@ -378,24 +370,33 @@ export class SuspensionDesignerPage {
 
   /** The figures, the headline and the title: on every change, at once. */
   private writeNumbers(): void {
-    const { perf, steering, character, diagnoses, design } = this.ev;
+    const { perf, steering, character, diagnoses } = this.ev;
     this.results.update(perf, steering, character, diagnoses);
-    const root = this.ctx.slots.root;
-    const sub = root.querySelector<HTMLElement>('#sd-sub');
-    if (sub) sub.textContent = summaryOf(design);
-    const fatal = diagnoses.filter((d) => d.severity === 'fatal').length;
-    const warnings = diagnoses.filter((d) => d.severity === 'warning').length;
-    const head = root.querySelector<HTMLElement>('#sd-headline');
-    if (head) {
-      const item = (label: string, value: string, cls = ''): string => `<span class="sd-hl${cls}"><small>${escapeHtml(label)}</small> ${escapeHtml(value)}</span>`;
-      head.innerHTML = [
-        item(t('Характер'), character.label),
-        item(t('Скідпед'), t('{value} g', { value: fmt(perf.skidpadAcc / 9.80665, 2) })),
-        item(t('Недостатня'), t('{value}°/g', { value: fmt(perf.understeerPerG * DEG, 2) })),
-        item(t('Частота F / R'), `${fmt(perf.axles[0].rideHz, 2)} / ${fmt(perf.axles[1].rideHz, 2)} ${t('Гц')}`),
-        fatal ? item(t('Небезпечно'), String(fatal), ' sd-hl-fatal') : warnings ? item(t('Увага'), String(warnings), ' sd-hl-warn') : item(t('Діагнози'), t('чисто'), ' sd-hl-ok'),
-      ].join('');
-    }
+    this.writeTitle();
+  }
+
+  /** The shell's TitleBlock: the name, the line with the character and figures, 'Put in the car' from the builder. */
+  private writeTitle(): void {
+    if (!this.shown) return;
+    const { design, perf, character, diagnoses } = this.ev;
+    this.ctx.title.set(designerTitle({ design, perf, character, diagnoses, inCar: this.inCar, putInCar: () => this.putInCar() }));
+  }
+
+  /** Back into the car builder's build with this chassis (whole-car plan, the way there and back). */
+  private putInCar(): void {
+    // The address this page has yet to write would land over the builder's once the push is made: drop it.
+    window.clearTimeout(this.urlTimer);
+    putInCar({ suspension: this.ev.design });
+    this.ctx.router.push(BACK_TO_BUILD);
+  }
+
+  /** 'Save for comparison': the design shown becomes the pale ghost of the graphs, as a preset or a link does. */
+  private pin(): void {
+    this.base = this.ev;
+    this.baseCurves = null;
+    this.before = null;
+    this.panel.setNote(t('Зафіксовано: бліді лінії на графіках тепер показують цю підвіску.'));
+    this.requestDraw();
   }
 
   private requestDraw(): void {
@@ -451,7 +452,7 @@ export class SuspensionDesignerPage {
     model.show(this.axleView);
     stage.setModel(model, { home: HOME, keepCamera: !first, keepScale: !first });
     model.setView(view.mode);
-    model.setExplode(Number(this.ctx.slots.root.querySelector<HTMLInputElement>('#sd-explode')?.value ?? 0));
+    model.setExplode(Number(this.ctx.slots.root.querySelector<HTMLInputElement>('#explode')?.value ?? 0));
     this.writeAxleNote();
   }
 
@@ -459,16 +460,16 @@ export class SuspensionDesignerPage {
   private writeAxleNote(): void {
     const d = this.ev.design;
     const missing = (['F', 'R'] as const).filter((_, k) => !this.model?.axles[k]);
-    const note = this.ctx.slots.root.querySelector<HTMLElement>('#sd-3d-note');
+    const note = this.note3d;
     if (!note) return;
     const names = missing.map((end) => `${end === 'F' ? t('спереду') : t('ззаду')} ${optionLabel('layout', axleOf(d, end).layout).toLowerCase()}`).join(', ');
-    note.textContent = missing.length ? t('У 3D поки лише колеса: {axles}', { axles: names }) : '';
-    note.hidden = !missing.length;
+    if (missing.length) note.set({ text: t('У 3D поки лише колеса: {axles}', { axles: names }), tone: 'info' });
+    note.show(missing.length > 0);
   }
 
   private showAxle(which: 'both' | 'front' | 'rear'): void {
     this.axleView = which;
-    for (const b of this.ctx.slots.root.querySelectorAll<HTMLElement>('#sd-axle button')) b.setAttribute('aria-pressed', String(b.dataset.v === which));
+    for (const b of this.axleTool.querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.v === which));
     if (!this.model) return;
     this.model.show(which);
     // Framed afresh on what is shown.
@@ -512,9 +513,9 @@ export class SuspensionDesignerPage {
     }
   }
 
-  layout(viewport: Viewport): PanelSizes {
-    const narrow = viewport.width < 1280;
-    return { right: narrow ? 340 : 380, left: narrow ? 320 : 360, dash: 0, rightLabel: t('Параметри') };
+  layout(_viewport: Viewport): PanelSizes {
+    // The shared frame's sizes (panels.ts), which the shell applies once the section's words have come.
+    return { right: PANEL_RIGHT_W, left: PANEL_LEFT_W, dash: 0, rightLabel: t('Параметри') };
   }
 
   laidOut(): void {
@@ -522,7 +523,7 @@ export class SuspensionDesignerPage {
     this.measureTools();
   }
 
-  /** How high the tools row reaches above the stage's bottom, as --tools-h: two lines here, so the hint goes above them. */
+  /** How high the tools row reaches above the stage's bottom, as --tools-h, so the hint goes above it. */
   private measureTools(): void {
     if (!this.shown) return;
     const { root, tools } = this.ctx.slots;
@@ -533,15 +534,9 @@ export class SuspensionDesignerPage {
   }
 
   time(): TimeCapabilities {
-    // The chassis stands still: true time is all there is.
-    return { modes: ['real'] };
+    // The chassis stands still: the time group shows inactive, saying so.
+    return { modes: [] };
   }
-}
-
-/** The line under the title: the two layouts, the drive, the mass. */
-function summaryOf(d: ChassisDesign): string {
-  const drive = { fwd: t('передній привід'), rwd: t('задній привід'), awd: t('повний привід') }[d.drive];
-  return `${optionLabel('layout', d.layoutF)} / ${optionLabel('layout', d.layoutR)} · ${drive} · ${t('{value} кг', { value: fmt(d.massKg, 0) })}`;
 }
 
 declare global {

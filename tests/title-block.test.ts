@@ -95,8 +95,23 @@ describe('the title block', () => {
     expect(titleBlockHtml(designerTitle('<b>V12</b>', 'x & y', false))).toContain('<h1 data-region="title">&lt;b&gt;V12&lt;/b&gt;</h1><p class="title-sub" data-region="sub">x &amp; y</p>');
   });
 
-  it('shows an inactive mode without a link, with its reason', () => {
+  it('shows an inactive mode without a link, with its reason, still reachable from the keyboard', () => {
     const html = titleBlockHtml({ title: 'x', modes: [{ key: 'a', label: 'Огляд', href: '#/a', current: true }, { key: 'b', label: 'Стенд', href: '#/b', current: false, disabled: 'Не тут' }] });
-    expect(html).toContain('<a aria-disabled="true" title="Не тут">Стенд</a>');
+    expect(html).toContain('<a role="link" aria-disabled="true" tabindex="0" title="Не тут">Стенд</a>');
+  });
+
+  it('draws the actions that name a row of chips as one group of chips, after the buttons before them', () => {
+    const run = () => undefined;
+    const html = titleBlockHtml({
+      title: 'Honda Civic Type R (FK8)',
+      actions: [
+        { key: 'demos', label: 'Демонстрації: 2', run },
+        { key: 'system:engine', label: 'Двигун', run, pressed: true, chips: 'Системи авто' },
+        { key: 'system:body', label: 'Кузов', run, pressed: false, chips: 'Системи авто' },
+      ],
+    });
+    const actions = html.match(/<div class="page-actions" data-region="actions">(.*)<\/div><\/div>$/)![1]!;
+    expect(actions).toMatch(/^<button class="btn" type="button" data-action="demos">/);
+    expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button></div>');
   });
 });

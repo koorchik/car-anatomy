@@ -139,8 +139,10 @@ export const steeringPanelHtml = (): string => `<section class="susp-steer-contr
       <button type="button" class="btn" id="susp-steer-reset"></button>
       <dl class="susp-numbers susp-steer-numbers-phone" id="susp-steer-numbers-phone"></dl>
       <p><a href="#" id="susp-steer-designer">${t('Відкрити в конструкторі')}</a></p>
-      ${steeringArticleHtml()}
     </section>`;
+
+/** The scene's article, in the panel's tab about the suspension. */
+export const steeringAboutHtml = (): string => `<section class="susp-only-steering">${steeringArticleHtml()}</section>`;
 
 /** What the scene says about steering in general: gears, assists, their history. */
 export const steeringArticleHtml = (): string => `<article class="susp-steer-article">

@@ -11,6 +11,7 @@ import { KAIST_SHIFTS, type ShiftLabRun } from '../../drivetrain/lab/shift-quali
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import './shift-quality-lab.css';
+import type { PageLookup } from '../gearboxes/page-scope.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 /** The run plays from this long before the request to this long after the shift's end, s, then holds and starts again. */
@@ -64,7 +65,7 @@ export const shiftLabHtml = (): string => `<section class="gbx-demo gba-lab sq-l
   </section>`;
 
 export class ShiftQualityLab {
-  private readonly root: HTMLElement;
+  private readonly root: PageLookup;
   private readonly cases: readonly ShiftLabCaseView[];
   private readonly runOf: (id: string) => ShiftLabRun;
   private current: ShiftLabCaseView;
@@ -79,7 +80,7 @@ export class ShiftQualityLab {
   private readonly slipLabel: (id: string) => string;
 
   /** `slipLabel` names the oncoming element's slip panel: a planetary box's clutch packs, or a DCT's K1 and K2. */
-  constructor(root: HTMLElement, cases: readonly ShiftLabCaseView[], runOf: (id: string) => ShiftLabRun, start?: string, slipLabel?: (id: string) => string) {
+  constructor(root: PageLookup, cases: readonly ShiftLabCaseView[], runOf: (id: string) => ShiftLabRun, start?: string, slipLabel?: (id: string) => string) {
     this.root = root;
     this.slipLabel = slipLabel ?? ((id) => t('ковзання муфти {id}', { id }));
     this.cases = cases;

@@ -3,10 +3,12 @@
 // of its own: it fills the slots, borrows the shared page while shown and gives it back on leaving. This host mounts a
 // page the first time its address is opened (the designer's code comes as a chunk of its own), leaves one page before
 // entering the other, and hides what the page not shown put into the shared places, the way the shell does between
-// sections (section-dom.ts): each page's elements are claimed right after it mounts.
+// sections (section-dom.ts): each page's elements are claimed right after it mounts. The shell's TitleBlock and the
+// panels' frame are kept per section, so the host clears them between the pages and each page sets its own on enter.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
 import type { SuspensionSection } from './section.ts';
 
 /** The designer's page, fetched with its dictionary the first time it is opened. */
@@ -17,7 +19,7 @@ type DesignerModule = Awaited<ReturnType<typeof loadDesignerPage>>;
 type DesignerPage = InstanceType<DesignerModule['SuspensionDesignerPage']>;
 
 /** The attribute that hides a page's elements while the other page is shown (suspensions.css). */
-export const PAGE_AWAY = 'data-susp-away';
+export const PAGE_AWAY = SHELL_PAGE_AWAY.suspensions;
 
 type PageId = 'catalogue' | 'designer';
 
@@ -107,7 +109,17 @@ export class SuspensionsHost implements Section {
     }
     const page = this.page(id)!;
     if (this.shown !== id) {
+      // The catalogue's name, scenes and panel tabs are the section's in the shell: the designer draws its own name and
+      // panels until it says otherwise in its own enter.
+      if (id === 'designer') {
+        this.ctx.title.set(null);
+        this.ctx.panels.frame(null);
+      }
       if (this.shown) this.page(this.shown)!.leave(route);
+      // The shared TitleBlock and panels' frame are the section's in the shell: a page on them says its own on every
+      // enter, so what the other page said goes first (a page not on them draws its own name again).
+      this.ctx.title.set(null);
+      this.ctx.panels.frame(null);
       this.mountPage(id, page);
       this.shown = id;
       this.reveal(id);

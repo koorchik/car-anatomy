@@ -171,6 +171,9 @@ export class ShellNav {
         if (!id) return;
         if (state) this.states.set(id, state);
         else this.states.delete(id);
+        // A page that rewrote its address in place (router.replace: a scene the page has not) is drawn from that address.
+        const now = this.router.current;
+        if (this.route && now.section === this.route.section && now.page === this.route.page) this.route = now;
         if (state) document.title = t('{title}. Анатомія авто', { title: state.title });
         this.render();
       },

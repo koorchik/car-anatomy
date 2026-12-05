@@ -8,15 +8,16 @@ import { contextTitle, keyCap, keyHelp, knownKey } from '../src/shell/key-help.t
 import { keyHintHtml } from '../src/shell/key-hint.ts';
 import { navBindings, navLabels } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
+import { parseRoute } from '../src/shell/routes.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
-import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from '../src/ui/suspensions/keys.ts';
-import { GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
-import { OVERVIEW_KEY_CONTEXT } from '../src/ui/car/overview-keys.ts';
+import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from '../src/ui/suspensions/keys.ts';
+import { SCENES } from '../src/ui/suspensions/scenes.ts';
+import { designerDogKeys, GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
+import { OVERVIEW_KEY_CONTEXT, overviewKeys } from '../src/ui/car/overview-keys.ts';
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
 import { designerTitle } from '../src/ui/engines/designer-title.ts';
-import { parseRoute } from '../src/shell/routes.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 
 const noop = (): void => undefined;
@@ -38,12 +39,13 @@ function siteKeys(): ShellKeys {
   const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
-  keys.bind(SUSPENSION_KEY_CONTEXTS[0], suspensionKeys({ event: () => true, scene: noop }));
+  keys.bind(SUSPENSION_KEY_CONTEXTS[0], suspensionKeys({ event: () => true }));
   const gearboxes = gearboxKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop });
   keys.bind('gearboxes', gearboxes.gearboxes);
   keys.bind('gearboxes/drive', gearboxes.drive);
+  keys.bind(GEARBOX_KEY_CONTEXTS.designerDog[0], designerDogKeys(noop));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
-  keys.bind(OVERVIEW_KEY_CONTEXT, []);
+  keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
   return keys;
 }
 
@@ -80,6 +82,8 @@ describe('keys of the site', () => {
         // The first view's name follows the section (Section.solidLabel), and where there are gears the digits are the
         // gears, as on a gate (the views go by V there); every other key keeps the shell's meaning.
         if ((GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT) && /^Digit/.test(code)) continue;
+        // Esc closes the topmost thing, and in the car overview that is the system in focus (the plan's table of keys).
+        if (context === OVERVIEW_KEY_CONTEXT && code === 'Escape') continue;
         if (shell.has(code) && code !== 'Digit1') expect(binding.label, `${context} ${code}`).toBe(shell.get(code));
       }
     }
@@ -134,10 +138,10 @@ describe('keys of the site', () => {
 
   it('leaves the arrows to the panel when it is focused, so its article scrolls', () => {
     const steps: number[] = [];
-    const arrows = suspensionKeys({ event: () => true, scene: (d) => steps.push(d) }).find((b) => b.codes.includes('ArrowDown'))!;
+    const arrows = navBindings({ step: (d) => (steps.push(d), true), table: noop, mode: () => true, demos: () => true }).find((b) => b.codes.includes('ArrowRight'))!;
     const press = (target: unknown) => {
       let prevented = false;
-      const event = { code: 'ArrowDown', target, preventDefault: () => (prevented = true) } as unknown as KeyboardEvent;
+      const event = { code: 'ArrowRight', target, preventDefault: () => (prevented = true) } as unknown as KeyboardEvent;
       return { handled: arrows.down(event) !== false, prevented };
     };
     expect(press({ closest: () => ({}) })).toEqual({ handled: false, prevented: false });
@@ -148,18 +152,22 @@ describe('keys of the site', () => {
 
   it('leaves Space to a focused button, so the keyboard can press it', () => {
     let events = 0;
-    const space = suspensionKeys({ event: () => (events++, true), scene: noop }).find((b) => b.codes.includes('Space'))!;
+    const space = suspensionKeys({ event: () => (events++, true) }).find((b) => b.codes.includes('Space'))!;
     const press = (target: unknown) => space.down({ code: 'Space', target, preventDefault: noop } as unknown as KeyboardEvent) !== false;
     expect(press({ closest: (selector: string) => (selector.includes('button') ? {} : null) })).toBe(false);
     expect(press({ closest: () => null })).toBe(true);
     expect(events).toBe(1);
   });
 
-  it('gives the suspension pages the scene on the arrows up and down and V for the views', () => {
+  it('gives the suspension pages the scenes on [ and ] from the shell, Space for the event and V for the views', () => {
     const keys = siteKeys();
     const help = keyHelp([...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS], (context) => keys.of(context));
     const rows = help.flatMap((group) => group.rows);
-    expect(rows.find((row) => row.caps.includes('↑'))?.caps).toEqual(['↑', '↓']);
+    // ↑ ↓ are no scene any more: where there is no gas they do nothing.
+    expect(rows.find((row) => row.caps.includes('↑'))).toBeUndefined();
+    expect(keys.of(SUSPENSION_KEY_CONTEXTS[0]).flatMap((b) => b.codes)).toEqual(['Space']);
+    expect(rows.find((row) => row.caps.includes('['))?.caps).toEqual(['[', ']']);
+    expect(rows.find((row) => row.caps.includes('←'))).toBeDefined();
     expect(rows.find((row) => row.caps.includes('V'))).toBeDefined();
     expect(rows.find((row) => row.caps.includes('Пробіл'))).toBeDefined();
   });
@@ -228,6 +236,46 @@ describe('keys of the site', () => {
     expect(taken).toEqual(['Comma', 'Period', 'KeyM']);
   });
 
+  it('gives the gearbox designer «Усі коробки» on T and no neighbours on ← →, with the table\'s keys of its own', async () => {
+    const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
+    const route = parseRoute('#/gearboxes/designer?ret=car');
+    expect(entry.kind(route)).toBe('designer');
+    const labels = navLabels(await entry.catalogue(), entry.kind(route) === 'catalogue', { title: 'Своя коробка', actions: [{ key: 'put-in-car', label: 'Поставити в авто', run: () => undefined }] });
+    expect(labels).toEqual({ step: null, table: 'Усі коробки', mode: null, demos: null });
+    // The designer's dash is the shared widgets', its keys the table's: S starts, M mutes, Space and ↑ are the gas.
+    const keys = siteKeys();
+    const table = new Map(keys.of('gearboxes').flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
+    expect([...table.keys()]).toEqual(expect.arrayContaining(['KeyS', 'KeyM', 'Space', 'ArrowUp']));
+    expect(table.get('KeyM')).toBe('Вимкнути звук');
+    // Its dog box shows Q ▼ / E ▲ on the lever, so the help lists E and Q under «Своя коробка», with the same words as
+    // the sequential page's, over the table's keys.
+    const shifted: number[] = [];
+    for (const b of designerDogKeys((direction) => shifted.push(direction))) b.down({ code: b.codes[0] } as unknown as KeyboardEvent);
+    expect(shifted).toEqual([1, -1]);
+    const help = keyHelp([...GEARBOX_KEY_CONTEXTS.designerDog, SHELL_KEYS], (context) => keys.of(context));
+    expect(help[0]).toMatchObject({ title: 'Своя коробка', rows: [{ caps: ['E'], label: 'Передача вгору' }, { caps: ['Q'], label: 'Передача вниз' }] });
+    expect(help[1]!.rows.map((r) => r.label)).toContain('Запустити двигун');
+  });
+
+  it('leaves the car overview only Esc, back from a system in focus; the cars, the table and the modes are the shell’s', () => {
+    const keys = siteKeys();
+    expect(keys.of(OVERVIEW_KEY_CONTEXT).map((b) => b.codes)).toEqual([['Escape']]);
+    let focused = true;
+    const [esc] = overviewKeys(() => {
+      const was = focused;
+      focused = false;
+      return was;
+    });
+    const event = {} as KeyboardEvent;
+    // Esc leaves the focus first, then goes on to the shell (the part's card, the table).
+    expect(esc!.down!(event)).toBe(true);
+    expect(esc!.down!(event)).toBe(false);
+    const help = keyHelp([OVERVIEW_KEY_CONTEXT, SHELL_KEYS], (context) => keys.of(context));
+    const caps = help.flatMap((g) => g.rows.flatMap((row) => row.caps));
+    for (const cap of ['←', '→', 'T', '[', ']']) expect(caps, cap).toContain(cap);
+    expect(help.find((g) => g.context === OVERVIEW_KEY_CONTEXT)!.rows.flatMap((row) => row.caps)).toEqual(['Esc']);
+  });
+
   it('binds ← → T [ ] D only in the shell, from the registry', () => {
     // The automatic's lever has D for Drive, as the plan's table of keys has it.
     const ALLOWED = ['src/ui/gearboxes/automatic/section.ts KeyD'];
@@ -245,10 +293,21 @@ describe('keys of the site', () => {
     for (const code of SHELL_ONLY) expect(keys.of(SHELL_KEYS).some((b) => b.codes.includes(code)), code).toBe(true);
   });
 
+  it('names Space after what it does in the suspension scene shown, and leaves it out where the scene has no event', () => {
+    const space = suspensionKeys({ event: () => true }).find((b) => b.codes.includes('Space'))!;
+    // The page opens on the obstacle, the first scene of a corner page.
+    expect(space.label).toBe('Наїхати на перешкоду');
+    expect(sceneEventLabel('roll')).toBe('Різко повернути');
+    // The rigs and the tyre wait for the visitor's slider: Space does nothing there, so the help does not offer it.
+    for (const scene of ['travel', 'tyre', 'shaker', 'springs', 'axle', 'steering'] as const) expect(sceneEventLabel(scene), scene).toBeNull();
+    const named = SCENES.filter((s) => sceneEventLabel(s) !== null);
+    expect(new Set(named.map((s) => sceneEventLabel(s))).size, 'each event its own name but the restarts').toBe(named.length - 1);
+  });
+
   it('gives one key one name in every context that binds it', () => {
     // Space is the gas where there is an engine and the scene's event where there is none (the plan's table of keys);
-    // ↑ is a scene on the suspension pages until U7 moves the scenes to [ ]; Esc goes back from a car's system.
-    const ALLOWED = new Set(['Space', 'ArrowUp', 'ArrowDown', 'Escape']);
+    // Esc goes back from a car's system.
+    const ALLOWED = new Set(['Space', 'Escape']);
     const keys = siteKeys();
     const names = new Map<string, Set<string>>();
     for (const { context, binding } of keys.bindings()) {
