@@ -1,5 +1,5 @@
 // The engine pages' dash: start button, condition, sound, tachometer, pedal, the cycle in firing order and the
-// spectrum. The oil page has a dash of its own (sump-host.ts).
+// spectrum. The oil page has a dash of its own (sump-host.ts), which shares the volume.
 
 import type { ListenPosition } from '../../audio/synth.ts';
 import { t } from '../../i18n/t.ts';
@@ -22,7 +22,7 @@ export class EngineDash {
   private readonly section: EnginesSection;
   /** The rev limit the dial is drawn to now. */
   private tachoScale = 0;
-  private volume = 0.8;
+  private level = 0.8;
   private muted = false;
 
   constructor(section: EnginesSection) {
@@ -45,15 +45,38 @@ export class EngineDash {
       section.drive.setListen(value as ListenPosition);
     });
     $<HTMLInputElement>('volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.muted = this.volume === 0;
+      this.level = Number((event.target as HTMLInputElement).value);
+      this.muted = this.level === 0;
       this.syncSound();
     });
     $('mute').addEventListener('click', () => this.toggleMute());
   }
 
+  /** The volume, shared with the oil page's action column. */
+  get volume(): number {
+    return this.level;
+  }
+
+  /** Sets the volume from another page's slider (the oil page's), the catalogue's own slider with it. */
+  setVolume(value: number): void {
+    this.level = value;
+    this.muted = value === 0;
+    $<HTMLInputElement>('volume').value = String(value);
+    this.syncSound();
+  }
+
   toggleMute(): void {
     this.muted = !this.muted;
+    this.syncSound();
+  }
+
+  /**
+   * Lets the sound through again: the oil page's sound button is its sound on and off, so switching it on must not
+   * stay silent under a mute the visitor left on in the catalogue.
+   */
+  unmute(): void {
+    if (!this.muted) return;
+    this.muted = false;
     this.syncSound();
   }
 
@@ -73,7 +96,7 @@ export class EngineDash {
   }
 
   private syncSound(): void {
-    this.section.drive.setVolume(this.volume, this.muted);
+    this.section.drive.setVolume(this.level, this.muted);
     const button = $('mute');
     button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
     button.setAttribute('aria-pressed', String(this.muted));

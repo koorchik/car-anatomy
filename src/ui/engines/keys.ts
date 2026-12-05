@@ -59,18 +59,20 @@ export function engineKeys(actions: EngineKeyActions): { engines: KeyBinding[]; 
     layer('Digit6', 'fuel', t('Паливо')),
     layer('Digit7', 'air', t('Повітря')),
   ];
-  // The oil page plays its lap with Space and moves through it with the arrows; its engine is the lap's to drive.
+  // The oil page plays its lap with Space and moves through it with , and . (← → are the shell's: another engine of
+  // the page's list); M is its sound; its engine is the lap's to drive.
   const lap = (event: KeyboardEvent): boolean => {
     if (!actions.lap(event)) return false;
     event.preventDefault();
     return true;
   };
-  const digits = Array.from({ length: 10 }, (_, i) => `Digit${i}`);
   const sump: KeyBinding[] = [
     { codes: ['Space'], label: t('Поїхали або пауза'), down: lap },
-    { codes: ['ArrowLeft', 'ArrowRight'], label: t('На 5 с назад або вперед'), down: lap },
-    // Held back: the views, the layers and the ignition are the lap's here.
-    { codes: [...digits, 'KeyS'], label: null, down: lap },
+    { codes: ['Comma', 'Period'], label: t('На 5 с назад або вперед'), down: lap },
+    { codes: ['KeyM'], label: t('Вимкнути звук'), down: lap },
+    // Held back: the layers, the gas and the ignition are the lap's here. The views by number are the shell's, as its
+    // tool row's.
+    { codes: ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'ArrowUp', 'KeyS'], label: null, down: lap },
   ];
   return { engines, sump };
 }

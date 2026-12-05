@@ -7,7 +7,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import { neighbourHref, neighbours, type SectionCatalogue } from './catalogue.ts';
+import { neighbourHref, neighbours, type CatalogueItem, type SectionCatalogue } from './catalogue.ts';
 import { allLabel, catalogueBodyHtml, catalogueHeadHtml } from './catalogue-table.ts';
 import { sectionLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
@@ -15,6 +15,9 @@ import type { Router } from './router.ts';
 import { parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
 import { TitleBlock, type PageAction, type TitleBlockModel, type TitleState } from './title-block.ts';
+
+/** The neighbours ItemNav walks to: the catalogue's on a catalogue page, a tool page's own list (TitleState.walk). */
+type Walk = NonNullable<TitleState['walk']>;
 
 /** What the shell's other regions add to the navigation: the demonstrations' menu and their steps on ← →. */
 export interface NavExtras {
@@ -79,28 +82,41 @@ export function navLabels(catalogue: SectionCatalogue | null, walks: boolean, st
 }
 
 /**
- * ItemNav and VariantList for a route of a section: the neighbours and variants on a catalogue page, 'All …: N' and the
- * designer's link on every page that has them. `link` writes a page's `#/…` as the router would, with the visitor's
- * context (car=, ret=) kept. Pure, so the test of the registry walks every page with it.
+ * Where '‹ Previous / Next ›' and ← → lead from a route: the catalogue's neighbours on a catalogue page, a tool page's
+ * own list (`own`, TitleState.walk), nowhere (null) on a designer or a tool page without one.
  */
-export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, route: Route, link: (hash: string) => string = (hash) => hash): Pick<TitleBlockModel, 'nav' | 'variants'> {
+export function pageWalk(entry: SectionEntry, catalogue: SectionCatalogue, route: Route, own?: Walk): Walk | null {
+  const kind = entry.kind(route);
+  if (kind === 'tool') return own ?? null;
+  const at = kind === 'catalogue' ? neighbours(catalogue, route) : null;
+  const link = (item: CatalogueItem) => ({ href: neighbourHref(catalogue, route, item), title: item.title() });
+  return at ? { prev: link(at.prev), next: link(at.next) } : null;
+}
+
+/**
+ * ItemNav and VariantList for a route of a section: the neighbours (pageWalk) and the variants on a catalogue page,
+ * 'All …: N' and the designer's link on every page that has them. `link` writes a page's `#/…` as the router would,
+ * with the visitor's context (car=, ret=) kept. Pure, so the test of the registry walks every page with it.
+ */
+export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, route: Route, link: (hash: string) => string = (hash) => hash, own?: Walk): Pick<TitleBlockModel, 'nav' | 'variants'> {
   const words = catalogue.words;
   const kind = entry.kind(route);
   const at = kind === 'catalogue' ? neighbours(catalogue, route) : null;
+  const walk = pageWalk(entry, catalogue, route, own);
   const step = (side: 'prev' | 'next') => {
-    const item = at![side];
+    const next = walk![side];
     return {
-      href: link(neighbourHref(catalogue, route, item)),
+      href: link(next.href),
       text: side === 'prev' ? words.prev() : words.next(),
-      label: `${side === 'prev' ? words.prevItem() : words.nextItem()}: ${item.title()}`,
+      label: `${side === 'prev' ? words.prevItem() : words.nextItem()}: ${next.title}`,
     };
   };
   const designer = catalogue.designerHref?.(route) ?? null;
   const nav = {
     kind,
     label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: words.prev().toLocaleLowerCase(), next: words.next().toLocaleLowerCase() }),
-    prev: at ? step('prev') : undefined,
-    next: at ? step('next') : undefined,
+    prev: walk ? step('prev') : undefined,
+    next: walk ? step('next') : undefined,
     all: { text: allLabel(words, catalogue.count()) },
     designer: designer ? { href: link(designer) } : undefined,
   };
@@ -201,7 +217,7 @@ export class ShellNav {
     const model: TitleBlockModel = { title: state.title, sub: state.sub, modes: state.modes, modeLabel: state.modeLabel, actions: actions.length ? actions : undefined };
     const catalogue = this.catalogue;
     if (!catalogue) return model;
-    return { ...model, ...itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash)) };
+    return { ...model, ...itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash), state.walk) };
   }
 
   /** Draws the block again: the demonstrations offered or the card opened or closed. */
@@ -226,7 +242,7 @@ export class ShellNav {
       button.querySelector('.btn-count')!.textContent = `: ${catalogue.count().toLocaleString(numberLocale)}`;
     }
     const extra = this.extras.actions();
-    const labels = navLabels(catalogue, entry.kind(route) === 'catalogue', state && { ...state, actions: [...extra, ...(state.actions ?? [])] });
+    const labels = navLabels(catalogue, catalogue !== null && pageWalk(entry, catalogue, route, state?.walk) !== null, state && { ...state, actions: [...extra, ...(state.actions ?? [])] });
     const [step, table, mode, demos] = this.keys;
     const steps = this.extras.stepLabel();
     step!.label = steps ?? labels.step;
@@ -239,12 +255,13 @@ export class ShellNav {
 
   private step(direction: -1 | 1): boolean {
     if (this.extras.step(direction)) return true;
-    const catalogue = this.catalogue;
+    const entry = this.entry;
     const route = this.route;
-    if (!catalogue || !route || this.entry?.kind(route) !== 'catalogue') return false;
-    const at = neighbours(catalogue, route);
-    if (!at) return false;
-    this.router.push(parseRoute(neighbourHref(catalogue, route, direction < 0 ? at.prev : at.next)));
+    const catalogue = this.catalogue;
+    if (!entry || !route || !catalogue) return false;
+    const walk = pageWalk(entry, catalogue, route, this.states.get(entry.id)?.walk);
+    if (!walk) return false;
+    this.router.push(parseRoute(direction < 0 ? walk.prev.href : walk.next.href));
     return true;
   }
 

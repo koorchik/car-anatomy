@@ -43,6 +43,13 @@ export interface PageAction {
   chips?: string;
 }
 
+/** A neighbour on a tool page's own list (TitleState.walk). */
+export interface WalkLink {
+  /** `#/…`, through formatRoute. */
+  href: string;
+  title: string;
+}
+
 /** What a section says about the page it shows (SectionContext.title). */
 export interface TitleState {
   title: string;
@@ -52,6 +59,11 @@ export interface TitleState {
   /** What the modes are called when they become a list: 'Scene'. */
   modeLabel?: string;
   actions?: PageAction[];
+  /**
+   * A tool page's own list, which ItemNav's '‹ Previous / Next ›' and ← → walk in place of the catalogue's: the oil on
+   * track goes through its engines in their cars. Ignored on a catalogue page, whose neighbours are the catalogue's.
+   */
+  walk?: { prev: WalkLink; next: WalkLink };
 }
 
 /** ItemNav as drawn: the neighbours on a catalogue page, 'All …: N' on every page, the designer where there is one. */

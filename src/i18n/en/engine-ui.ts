@@ -26,7 +26,8 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Кожна компоновка зі своїми реальними двигунами. На значках видно напрям циліндрів, якщо дивитись на двигун спереду.': 'Each layout with its real engines. The icons show which way the cylinders point, looking at the engine from the front.',
   'Вимкнути звук': 'Mute',
   // The engine pages' keys and the time control (src/ui/engines/section.ts)
-  'Налаштування': 'Settings',
+  'Про оливу': 'About oil',
+  'Коло йде за власним годинником сторінки: швидкість задають ×1 і ×¼ у нижній панелі.': 'The lap runs on the page\'s own clock: set its speed with ×1 and ×¼ in the bottom panel.',
   'Стенд не працює на {rpm} об/хв': 'The dyno does not run at {rpm} rpm',
   'Олива': 'Oil',
   'Охолодження': 'Cooling',

@@ -99,7 +99,6 @@ export const dashHtml = (): string => `
   `;
 
 export const afterDashHtml = (): string => `<footer class="sump-dash" id="sump-dash" hidden></footer>
-  <div class="sump-summary" id="sump-summary" hidden></div>
 
   `;
 

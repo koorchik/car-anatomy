@@ -157,8 +157,8 @@ export class EnginesSection implements Section {
 
   /**
    * A catalogue page has the shared frame: 'About the engine' and 'Setup' in the right panel (panels.ts). The designer
-   * stands on a frame of its own (DesignerHost.regions), the oil page on none for now; neither shows the catalogue's
-   * article or setup.
+   * and the oil page stand on frames of their own (DesignerHost.regions, SumpMode.regions), already set when this runs;
+   * neither shows the catalogue's article or setup.
    */
   private syncPanel(): void {
     const page = this.shownPage();
@@ -172,14 +172,12 @@ export class EnginesSection implements Section {
       slots.panelTitle.textContent = t('Про двигун');
       panels.frame({ kind: 'catalogue', settings: true });
     } else {
-      // Out of the catalogue's frame first: it shows again the body its tabs hid. The designer's frame is already set.
-      if (page === 'sump') panels.frame(null);
       $('article').hidden = true;
       this.settings.root.hidden = true;
     }
   }
 
-  /** The page's name and the line under it: the catalogue's engine, the design, the oil page's engine and car. */
+  /** The page's name and the line under it: the catalogue's engine, the design. */
   setHeading(title: string, sub: string): void {
     this.heading = { title, sub };
     this.publishTitle();
@@ -187,7 +185,8 @@ export class EnginesSection implements Section {
 
   /**
    * What the page says of itself in the shell's TitleBlock: its name and line, and on a catalogue page the modes
-   * 'Overview / On the dyno'. The designer names itself (DesignerHost.syncHeading: the design, its modes). The panels'
+   * 'Overview / On the dyno'. The designer names itself (DesignerHost.syncHeading: the design, its modes), and so does
+   * the oil page (SumpMode.syncHeading: the engine and car, with the page's own list). The panels'
    * frame follows the page first: the TitleBlock redrawn under a stale frame would name the panel after the catalogue
    * on the designer (the shell names a framed panel on every redraw).
    */
@@ -197,6 +196,10 @@ export class EnginesSection implements Section {
     const page = this.shownPage();
     if (page === 'designer') {
       this.designer?.syncHeading();
+      return;
+    }
+    if (page === 'sump') {
+      this.sump.syncHeading();
       return;
     }
     if (!this.heading) return;
@@ -253,9 +256,17 @@ export class EnginesSection implements Section {
     this.ctx.panels.relayout();
     this.useKeys();
     this.applyView(view.mode);
-    $('slow-tool').hidden = time.mode !== 'slow';
+    this.syncSlowTool();
     // The oil page's lap holds the crank itself.
     if (!this.sump.on) this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+  }
+
+  /**
+   * The slow mode's revs beside the speeds: shown in slow motion, but not on the oil page, whose lap keeps its own
+   * clock and leaves the slow mode inactive while it waits for the next page.
+   */
+  syncSlowTool(): void {
+    $('slow-tool').hidden = this.ctx.time.mode !== 'slow' || this.sump.on;
   }
 
   /** The keys of the page shown: the oil page's own over the engines'. */
@@ -269,14 +280,18 @@ export class EnginesSection implements Section {
     this.features.dyno?.setView(mode);
   }
 
-  layout(_viewport: Viewport): PanelSizes {
+  layout(viewport: Viewport): PanelSizes {
     // The designer stands on the shell's frame (designer-host.ts), whose sizes these are: the same before the section's
     // words arrive and the frame takes over, so the page does not jump.
+    // So does the oil page, a tool page of the section with 'About oil' and 'Setup'. Its engine stands large, to show
+    // the oil: on a desktop it is framed under the TitleBlock, so that the page's name and its car stay readable.
+    const title = this.sump.on && !viewport.small ? this.ctx.slots.title.parent.getBoundingClientRect() : null;
     return {
-      right: this.onDesigner ? PANEL_RIGHT_W : 400,
+      ...(title && title.height > 0 ? { cover: { top: Math.round(title.bottom) } } : {}),
+      right: this.onDesigner || this.sump.on ? PANEL_RIGHT_W : 400,
       left: this.onDesigner ? PANEL_LEFT_W : 0,
       dash: this.sump.on ? $('sump-dash').offsetHeight : $('tacho-wrap').parentElement!.offsetHeight,
-      rightLabel: this.onDesigner ? t('Параметри') : this.sump.on ? t('Налаштування') : t('Про двигун'),
+      rightLabel: this.onDesigner ? t('Параметри') : this.sump.on ? t('Про оливу') : t('Про двигун'),
     };
   }
 
@@ -285,14 +300,16 @@ export class EnginesSection implements Section {
     this.dash.firing.resize(fb.clientWidth, fb.clientHeight);
     const sb = $('spectrum-body');
     this.dash.spectrum.resize(sb.clientWidth, sb.clientHeight);
-    if (this.sump.on) {
-      this.sump.page?.resize();
-      this.sump.placeSummary();
-    }
+    if (this.sump.on) this.sump.page?.resize();
   }
 
   time(): TimeCapabilities {
     const modes = ['slow', 'readable', 'real'] as const;
+    // The oil page's lap keeps its own clock, ×1 and ×¼ in its dash: every speed stands inactive and says so.
+    if (this.sump.on) {
+      const lap = t('Коло йде за власним годинником сторінки: швидкість задають ×1 і ×¼ у нижній панелі.');
+      return { modes, unavailable: { slow: lap, readable: lap, real: lap, slowdown: lap } };
+    }
     // Slow motion locks the crank at walking pace, where no absorber can work.
     // The crank turns with the sound, so true physics cannot be slowed down here (time.ts shows the mode inactive).
     const slowdown = t('Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».');
@@ -456,7 +473,7 @@ export class EnginesSection implements Section {
     });
     time.onChange((mode) => {
       if (this.away) return;
-      $('slow-tool').hidden = mode !== 'slow';
+      this.syncSlowTool();
       this.drive.lock(mode === 'slow' ? this.slowRpm : null);
     });
     $<HTMLInputElement>('slow-rpm').addEventListener('input', (event) => {
@@ -464,12 +481,7 @@ export class EnginesSection implements Section {
       $('slow-value').textContent = String(this.slowRpm);
       if (time.mode === 'slow') this.drive.lock(this.slowRpm);
     });
-    this.ctx.tools.explode((x) => {
-      this.explode = x;
-      this.model?.setExplode(this.explode);
-      this.features.systems.setExplode(this.explode);
-      this.features.dyno?.setExplode(this.explode);
-    });
+    this.ctx.tools.explode(this.onExplode);
     $<HTMLInputElement>('shake').addEventListener('change', (event) => {
       this.shake = (event.target as HTMLInputElement).checked ? 2.6 : 0.45;
     });
@@ -480,6 +492,14 @@ export class EnginesSection implements Section {
       if (window.innerWidth <= 860) this.setPanel(false);
     });
   }
+
+  /** The shell's 'Take apart' slider moved: the model, the layers and the dyno follow. */
+  readonly onExplode = (x: number): void => {
+    this.explode = x;
+    this.model?.setExplode(this.explode);
+    this.features.systems.setExplode(this.explode);
+    this.features.dyno?.setExplode(this.explode);
+  };
 
   private bindKeys(): void {
     const { keys } = this.ctx;

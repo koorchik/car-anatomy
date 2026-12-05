@@ -1595,10 +1595,9 @@
   }
 }
 
-/* Oil on track (#/sump): its own dash, panel and summary over the X-ray. */
+/* Oil on track (#/sump): its own dash and panel over the X-ray, on the shared regions (sump-host.ts). The tool row
+ * stays, with the views. */
 .sump-mode .dash,
-.sump-mode .view-tools,
-.sump-mode .hint,
 .sump-mode .parts-callout,
 .sump-mode .badge {
   display: none !important;
@@ -1619,6 +1618,15 @@
   display: grid;
   height: 100%;
   grid-template-columns: 196px 168px minmax(140px, 1fr) minmax(140px, 1fr) minmax(160px, 1.1fr) minmax(220px, 1.7fr);
+}
+
+/* The shared action column: 'Go', then its speed and restart, the sound, the revs and the bearings. */
+.sump-play {
+  gap: var(--s-1) !important;
+}
+
+.sump-play .action-primary {
+  min-height: 40px;
 }
 
 .sump-dash-inner > section {
@@ -1664,17 +1672,13 @@
 
 .sump-play-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s-1);
   align-items: center;
 }
 
 .sump-play-row .btn {
-  padding: 4px 9px;
-}
-
-.sump-play-row .btn[aria-pressed='true'] {
-  background: var(--petrol-lit);
+  flex: 1 1 auto;
+  padding: 3px 8px;
 }
 
 .sump-rpm {
@@ -1683,34 +1687,24 @@
   white-space: nowrap;
 }
 
-.sump-summary {
-  position: absolute;
-  right: calc(var(--panel-w) + 18px);
-  top: calc(var(--top-h) + 12px);
-  z-index: 5;
-  width: min(340px, calc(100vw - var(--panel-w) - 36px));
-  background: rgba(14, 42, 51, 0.8);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  pointer-events: none;
+/* The oil's live card (a shell status card): its title is the pressure, its line where and how fast, then these. */
+.sump-card .status-title {
+  font-size: 16px;
 }
 
-.sump-status {
-  margin: 0 0 2px;
-  color: var(--bone-dim);
-  font-size: 12.5px;
+.sump-summary-inner {
+  margin-top: var(--s-1);
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .sump-line.bad,
 .sump-flags {
-  color: #ff9a80;
+  color: var(--bad);
 }
 
 .sump-flags {
-  margin-top: 4px;
+  margin-top: var(--s-1);
   font-size: 12.5px;
 }
 
@@ -1742,10 +1736,8 @@
 }
 
 .sump-label {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--bone-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .sump-segmented {
@@ -1860,74 +1852,41 @@
   font-size: 15px;
 }
 
+/* A phone: the dash's columns in a row that scrolls sideways, the action column always first (the plan's dash). */
 @media (max-width: 860px) {
-  body.sump-mode {
-    --dash-h: 172px;
-  }
-
   .sump-dash-inner {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr) 54px;
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
 
   .sump-dash-inner > section {
-    padding: 6px;
-    border-bottom: 1px solid var(--rule);
+    flex: 0 0 148px;
+    padding: 6px 8px;
   }
 
-  .sump-tacho,
-  .sump-strip,
-  .sump-dash-inner h4 {
-    display: none !important;
+  .sump-dash-inner > .sump-play {
+    flex-basis: 172px;
   }
 
-  /* The bearings stay in the play row: their wear is what the page is about. */
-  .sump-play .sump-bearings {
-    flex: 1 1 auto;
-    min-width: 0;
+  .sump-dash-inner > .sump-map {
+    flex-basis: 168px;
   }
 
-  .sump-play {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    flex-direction: row !important;
-    align-items: center;
-    border-right: 0 !important;
-  }
-
-  .sump-play .ignition {
-    width: auto;
-    flex: none;
-    padding: 7px 14px;
-    font-size: 15px;
-  }
-
-  .sump-play-row {
-    flex-wrap: nowrap;
-  }
-
-  .sump-restart,
-  .sump-rpm {
-    display: none;
-  }
-
-  .sump-summary {
-    left: 10px;
-    right: auto;
-    top: calc(var(--top-h) + 52px);
-    width: calc(100vw - 20px);
-    font-size: 12.5px;
-    padding: 6px 10px;
+  .sump-dash-inner > .sump-strip {
+    flex-basis: 240px;
   }
 
   .sump-line.extra {
     display: none;
   }
 
-  /* The summary holds the top under the page's name; the view buttons are away here, so the bar keeps the bottom. */
-  .sump-mode .scale-bar {
-    top: auto;
-    bottom: calc(var(--dash-h) + 10px);
+  /* The page's name is the tool's, so the line under it is what says which engine and car laps: it stays on a phone. */
+  .sump-mode .engine-name .title-sub {
+    display: block;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.3;
   }
 }
 

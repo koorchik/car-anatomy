@@ -82,8 +82,6 @@ describe('keys of the site', () => {
         // The first view's name follows the section (Section.solidLabel), and where there are gears the digits are the
         // gears, as on a gate (the views go by V there); every other key keeps the shell's meaning.
         if ((GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT) && /^Digit/.test(code)) continue;
-        // The oil page's lap seeks on ← → until U4b moves it to , and . (the plan's table of keys).
-        if (context === 'engines/sump' && code.startsWith('Arrow')) continue;
         // Esc closes the topmost thing, and in the car overview that is the system in focus (the plan's table of keys).
         if (context === OVERVIEW_KEY_CONTEXT && code === 'Escape') continue;
         if (shell.has(code) && code !== 'Digit1') expect(binding.label, `${context} ${code}`).toBe(shell.get(code));
@@ -128,8 +126,10 @@ describe('keys of the site', () => {
     const keys = siteKeys();
     const sump = keyHelp([...ENGINE_KEY_CONTEXTS.sump, SHELL_KEYS], (context) => keys.of(context));
     const caps = sump.flatMap((group) => group.rows.flatMap((row) => row.caps));
-    // On the oil page the lap owns the digits and S: the layers, the views by number and the ignition are not offered.
-    for (const cap of ['1', '4', '7', 'S']) expect(caps, cap).not.toContain(cap);
+    // On the oil page the lap owns the layers' digits and S: the layers and the ignition are not offered. Its tool row
+    // has the views, so 1 2 3 are the shell's there as everywhere.
+    for (const cap of ['4', '7', 'S']) expect(caps, cap).not.toContain(cap);
+    expect(shellCaps(sump)).toEqual(expect.arrayContaining(['1', '2', '3']));
     expect(sump[0]!.rows.map((row) => row.caps)).toContainEqual(['Пробіл']);
     // Two keys for the gas share one row.
     const catalogue = keyHelp([...ENGINE_KEY_CONTEXTS.catalogue, SHELL_KEYS], (context) => keys.of(context));
@@ -207,6 +207,35 @@ describe('keys of the site', () => {
     }
   });
 
+  it('gives the oil page , and . for the lap, Space and M for its playback and sound, and the shell ← → for its engines', () => {
+    const keys = siteKeys();
+    const own = keys.of('engines/sump');
+    const label = (code: string) => own.find((b) => b.codes.includes(code))?.label;
+    expect(label('Comma')).toBe('На 5 с назад або вперед');
+    expect(label('Period')).toBe('На 5 с назад або вперед');
+    expect(label('Space')).toBe('Поїхали або пауза');
+    expect(label('KeyM')).toBe('Вимкнути звук');
+    expect(own.some((b) => b.codes.includes('ArrowLeft') || b.codes.includes('ArrowRight'))).toBe(false);
+    // The gas is held back with the layers and the ignition: the lap drives the engine.
+    expect(own.find((b) => b.codes.includes('ArrowUp'))?.label).toBeNull();
+    // The help says it: , . under the page, ← → under the shell as another engine of the page's list.
+    const help = keyHelp([...ENGINE_KEY_CONTEXTS.sump, SHELL_KEYS], (context) => keys.of(context));
+    expect(help.find((g) => g.context === 'engines/sump')!.rows.find((row) => row.caps.includes(','))?.caps).toEqual([',', '.']);
+    expect(help.find((g) => g.context === SHELL_KEYS)!.rows.find((row) => row.caps.includes('←'))?.label).toBe('Попередній або наступний двигун');
+    // Its page is a tool page that walks its own list (TitleState.walk): ← → are named after the engines there.
+    const engines = SECTIONS.find((s) => s.id === 'engines')!;
+    const route = parseRoute('#/sump/b6/porsche-718-gt4-4-0');
+    expect(engines.kind(route)).toBe('tool');
+    const walk = { prev: { href: '#/sump/a', title: 'A' }, next: { href: '#/sump/b', title: 'B' } };
+    expect(navLabels(ENGINE_CATALOGUE, true, { title: 'Олива на треку', walk }).step).toBe('Попередній або наступний двигун');
+    // The lap's seek and play go through the page: a key it does not take goes on to the contexts under it.
+    const taken: string[] = [];
+    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: (event) => (taken.push(event.code), event.code !== 'KeyM') }).sump;
+    const press = (code: string) => sump.find((b) => b.codes.includes(code))!.down({ code, preventDefault: noop } as unknown as KeyboardEvent);
+    expect([press('Comma'), press('Period'), press('KeyM')]).toEqual([true, true, false]);
+    expect(taken).toEqual(['Comma', 'Period', 'KeyM']);
+  });
+
   it('gives the gearbox designer «Усі коробки» on T and no neighbours on ← →, with the table\'s keys of its own', async () => {
     const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
     const route = parseRoute('#/gearboxes/designer?ret=car');
@@ -248,9 +277,8 @@ describe('keys of the site', () => {
   });
 
   it('binds ← → T [ ] D only in the shell, from the registry', () => {
-    // Left until their stages: the oil page's lap seeks on ← → until U4b moves it to , and .; the automatic's lever
-    // has D for Drive, as the plan's table of keys has it.
-    const ALLOWED = ['src/ui/engines/keys.ts ArrowLeft', 'src/ui/engines/keys.ts ArrowRight', 'src/ui/gearboxes/automatic/section.ts KeyD'];
+    // The automatic's lever has D for Drive, as the plan's table of keys has it.
+    const ALLOWED = ['src/ui/gearboxes/automatic/section.ts KeyD'];
     const SHELL_ONLY = ['ArrowLeft', 'ArrowRight', 'KeyT', 'BracketLeft', 'BracketRight', 'KeyD'];
     const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : name.endsWith('.ts') ? [join(dir, name)] : []));
     const found: string[] = [];
@@ -295,8 +323,6 @@ describe('keys of the site', () => {
         // The digits are the views in the shell and the gears where there are gears (the views go by V there).
         if (/^Digit/.test(code) && (GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT)) continue;
         if (code === 'Digit1') continue;
-        // The oil page's lap seeks on ← → until U4b moves it to , and .
-        if (context === 'engines/sump' && code.startsWith('Arrow')) continue;
         names.set(code, (names.get(code) ?? new Set()).add(binding.label));
       }
     }
