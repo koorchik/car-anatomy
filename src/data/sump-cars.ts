@@ -1,4 +1,4 @@
-// The cars of the oil-on-track page: six real engines that between them have all four kinds of sump, each in the car
+// The cars of the oil-on-track page: real engines that between them have all four kinds of sump, each in the car
 // it came in. The car itself (mass, drive, how the engine sits) is its shared record in src/data/cars/; this file only
 // says which well and why the car is here.
 
@@ -69,6 +69,14 @@ export const SUMP_CARS: SumpCar[] = [
     note: t('Шестиступінчастий сухий картер з окремим відкачуванням кожного відсіку колінвала.'),
     sources: ['https://gm-techlink.com/wp-content/uploads/2026/02/TechLink-engine-oil-capacities-2026_B.pdf'],
     unverified: [],
+  }),
+  // The overview's mid-engined car (stage C8c). Porsche's US technical specifications: "Integrated dry sump lubrication
+  // and demand-controlled oil pump" and 8,000 rpm. No oil capacity there: the systems model's estimate.
+  sumpCar('porsche-718-cayman-gt4', {
+    well: 'middle',
+    note: t('Інтегрований сухий картер, як у Cayman S, але на 4,0-літровому двигуні, що крутиться до 8000 об/хв, і на ширших шинах.'),
+    sources: ['https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF'],
+    unverified: ['oilL', 'well'],
   }),
 ];
 
