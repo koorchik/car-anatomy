@@ -7,12 +7,14 @@ import { MANUAL_TRANSAXLE } from './gearboxes/manual-transaxle.ts';
 import { TR6060_MZ6 } from './gearboxes/tr6060-mz6.ts';
 import { AUTOMATIC } from './gearboxes/automatic.ts';
 import { ZF_8HP45, ZF_8HP50, ZF_8HP70 } from './gearboxes/zf-8hp.ts';
+import { CVT } from './gearboxes/cvt.ts';
 import { TOYOTA_P410 } from './gearboxes/power-split.ts';
 
 export const GEARBOX_PAGES: GearboxPage[] = [
   MANUAL_RWD,
   MANUAL_TRANSAXLE,
   AUTOMATIC,
+  CVT,
 ];
 
 /**

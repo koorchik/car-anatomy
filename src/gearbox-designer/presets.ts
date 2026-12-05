@@ -53,6 +53,7 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
   const layout = record.layout;
   if (layout.kind === 'planetary') throw new Error(`${record.id}: the designer has no planetary type`);
   if (layout.kind === 'power-split') throw new Error(`${record.id}: the designer has no power-split type`);
+  if (layout.kind === 'cvt') throw new Error(`${record.id}: the designer has no CVT type`);
   const alpha = layout.desc.pressureAngle;
   const a = layout.desc.centreMm;
   const pair = (p: { teeth: [number, number]; module: number; faceWidth: number; shift?: [number, number] }): PairSetting => ({
