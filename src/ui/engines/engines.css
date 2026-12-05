@@ -1402,17 +1402,19 @@
  * gear's labels or the scale bar. A phone keeps the shell's strip over the tool row.
  */
 @media (min-width: 861px) {
+  /* --cards-top: where the column starts, which the systems' card measures its room from. */
   body[data-section='engines'] .status-cards {
-    top: max(calc(var(--hint-bottom, 120px) + var(--s-3)), calc(var(--top-h) + var(--forces-card-h, 0px) + 18px));
+    --cards-top: max(calc(var(--hint-bottom, 120px) + var(--s-3)), calc(var(--top-h) + var(--forces-card-h, 0px) + 18px));
+    top: var(--cards-top);
     width: min(330px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
   }
 
   body[data-section='engines']:has(.tool-systems.aside:not([data-section-away])) .status-cards {
-    top: calc(var(--top-h) + max(140px, var(--forces-card-h, 0px) + 80px));
+    --cards-top: calc(var(--top-h) + max(140px, var(--forces-card-h, 0px) + 80px));
   }
 
   body[data-section='engines'] .status-card[data-card='systems'] {
-    max-height: calc(100vh - var(--top-h) - var(--dash-h) - max(116px, var(--tools-h, 74px) + 42px) - max(var(--valve-state-h, 0px), 26px) - 8px - max(140px, var(--forces-card-h, 0px) + 80px));
+    max-height: calc(100vh - var(--cards-top) - var(--dash-h) - max(116px, var(--tools-h, 74px) + 42px) - max(var(--valve-state-h, 0px), 26px) - 8px);
     overflow-y: auto;
   }
 }
