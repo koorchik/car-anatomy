@@ -136,6 +136,10 @@ export interface GearboxPreset {
   id: string;
   name: string;
   design: GearboxDesign;
+  /** The catalogue record whose published figures the preset follows, when it is not a copy (scripts/gearbox-table.ts). */
+  record?: string;
+  /** What in it is published and what is not, shown under the presets while the design is the preset's. */
+  note?: string;
 }
 
 /** Copies of the catalogue: every gearbox record that sits in a car of the site. */
@@ -222,7 +226,8 @@ export function publishedRatioPresets(): GearboxPreset[] {
     factory: null,
   };
   d.progression = fitProgression(d, ratios);
-  return [{ id: 'pdk-992', name, design: resolveGearboxDesign(d) }];
+  const note = t('Числа передач, задній хід, головна передача й діаметр зовнішнього зчеплення — опубліковані Porsche. Зубці 1–4-ї передач реконструйовано, решту підібрав конструктор, а маса авто взята з версії з механічною коробкою.');
+  return [{ id: 'pdk-992', name, design: resolveGearboxDesign(d), record: pdk.id, note }];
 }
 
 /** The odd boxes of the plan. Their numbers are the designer's own, not a real car's. */

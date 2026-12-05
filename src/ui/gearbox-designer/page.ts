@@ -72,6 +72,9 @@ export class GearboxDesignerPage {
   private readonly presetSelect = document.createElement('select');
   private readonly copyButton = document.createElement('button');
   private readonly factoryNote = document.createElement('p');
+  /** A preset's note on what in it is published, shown while the design is still that preset's. */
+  private readonly presetNote = document.createElement('p');
+  private presetNoted: GearboxDesign | null = null;
   private presets: { real: GearboxPreset[]; odd: GearboxPreset[] } | null = null;
   private design: GearboxDesign = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
   private perf: GearboxPerformance = evaluateGearbox(this.design);
@@ -175,7 +178,11 @@ export class GearboxDesignerPage {
       const [kind, id] = this.presetSelect.value.split(':');
       const list = kind === 'real' ? this.presets?.real : this.presets?.odd;
       const preset = list?.find((p) => p.id === id);
-      if (preset) this.setDesign(preset.design);
+      if (preset) {
+        this.setDesign(preset.design);
+        this.presetNote.textContent = preset.note ?? '';
+        this.presetNoted = preset.note ? this.design : null;
+      }
       this.presetSelect.value = '';
     });
 
@@ -194,7 +201,9 @@ export class GearboxDesignerPage {
 
     this.factoryNote.className = 'factory-note';
     this.factoryNote.textContent = t('Копія коробки з каталогу з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
-    header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote);
+    this.presetNote.className = 'factory-note';
+    this.presetNote.hidden = true;
+    header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote, this.presetNote);
     this.controlsHost.append(header);
   }
 
@@ -306,6 +315,7 @@ export class GearboxDesignerPage {
     requestAnimationFrame(() => {
       this.drawRequested = false;
       this.factoryNote.hidden = !this.design.factory;
+      this.presetNote.hidden = this.presetNoted !== this.design;
       if (document.activeElement !== this.nameInput) this.nameInput.value = this.design.name;
       this.controls.sync(this.design, this.perf);
       this.results.update(this.design, this.perf, this.rel, this.diags);

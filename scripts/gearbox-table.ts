@@ -8,7 +8,7 @@
 // quasi-static and the whole model, and the shunt in every gear; then (stage K7) the car on the canonical lap with
 // its real gearbox against the stand-in box: lap times, sectors, the drive at a few speeds and the lap's top speed.
 // `--designer` prints the gearbox designer's model instead (stage K9a): for each copy of a catalogue gearbox in its
-// car (and the odd presets with `--designer all`), the teeth it picks, the ratios against their targets and the
+// car, the presets with a real box's published ratios (and the odd presets with `--designer all`), the teeth it picks, the ratios against their targets and the
 // published ones, and the quasi-static figures: v_max, revs in top, the rev drops and synchronisers on the upshifts,
 // the start grade, 0–100 km/h and 0–400 m; then (stage K9b) the teeth's bending and contact loads in every gear, the
 // synchronisers' hard shifts, the clutch and damper, the mesh tones, the mass, the verdict and the diagnoses. It opens
@@ -54,7 +54,7 @@ import { AIR_DENSITY } from '../src/vehicle/constants.ts';
 import { roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { staticWheelLoadN, tyreAt } from '../src/vehicle/tyre.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
-import { catalogueGearboxPresets, oddGearboxPresets, type GearboxPreset } from '../src/gearbox-designer/presets.ts';
+import { catalogueGearboxPresets, oddGearboxPresets, publishedRatioPresets, type GearboxPreset } from '../src/gearbox-designer/presets.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { diagnoseGearbox } from '../src/gearbox-designer/diagnostics.ts';
 import { tr6060Design } from '../src/gearbox-designer/mass.ts';
@@ -297,7 +297,7 @@ function printModes(box: Gearbox, car: DriveCar): void {
 function printDesigner(preset: GearboxPreset): void {
   const d = preset.design;
   const e = evaluateGearbox(d);
-  const record = d.factory ? gearboxById(d.factory.gearbox) : undefined;
+  const record = d.factory ? gearboxById(d.factory.gearbox) : preset.record ? gearboxById(preset.record) : undefined;
   const car = carById(d.car)!;
   const kmh = (v: number | null) => (v === null ? '—' : v.toFixed(0));
   console.log(
@@ -399,7 +399,7 @@ function printCalibration(): void {
 
 const ids = process.argv.slice(2);
 if (ids[0] === '--designer') {
-  const presets = [...catalogueGearboxPresets(), ...(ids[1] === 'all' ? oddGearboxPresets() : [])];
+  const presets = [...catalogueGearboxPresets(), ...publishedRatioPresets(), ...(ids[1] === 'all' ? oddGearboxPresets() : [])];
   printCalibration();
   for (const p of presets) printDesigner(p);
   process.exit(0);

@@ -783,6 +783,8 @@ describe('dual-clutch and dog boxes (stage K10b)', () => {
 
   it('keeps the PDK\'s published ratios: the record\'s low gears exactly, the picked ones within their grid', () => {
     const record = gearboxById('dct')!;
+    // A preset named after a real box that is not a copy of a record says what in it is published.
+    for (const p of publishedRatioPresets()) expect([p.record, Boolean(p.note)]).toEqual([record.id, true]);
     const e = evaluateGearbox(pdk);
     e.gears.forEach((g, i) => {
       const published = record.published.ratios[i]!;

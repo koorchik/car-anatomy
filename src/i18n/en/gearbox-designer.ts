@@ -25,6 +25,8 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Десять передач': 'Ten speeds',
   'Один конус на першій': 'Single cone on first',
   'Два зчеплення, передній привід': 'Dual-clutch, front-wheel drive',
+  'Числа передач, задній хід, головна передача й діаметр зовнішнього зчеплення — опубліковані Porsche. Зубці 1–4-ї передач реконструйовано, решту підібрав конструктор, а маса авто взята з версії з механічною коробкою.':
+    'The gear ratios, reverse, final drive and outer clutch diameter are Porsche\'s published figures. The teeth of gears 1–4 are reconstructed, the designer picked the rest, and the car\'s weight is the manual version\'s.',
   'Кулачкова гоночна': 'Racing dog box',
 
   // reliability.ts
