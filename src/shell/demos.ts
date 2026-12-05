@@ -120,7 +120,16 @@ export class ShellDemos implements DemosControl {
         const items = [...el.menu.querySelectorAll<HTMLElement>('[data-demo]')];
         const at = items.indexOf(event.target as HTMLElement);
         items[(at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        // A list going down has no left or right: the arrows must not walk the catalogue to another page under it.
+        event.preventDefault();
+        event.stopPropagation();
       }
+    });
+    // Tabbing out of the menu closes it, as a menu does.
+    el.menu.addEventListener('focusout', (event) => {
+      const to = event.relatedTarget as Element | null;
+      if (to && !el.menu.contains(to) && !to.closest?.('[data-action="demos"]')) this.showMenu(false);
     });
     el.menu.ownerDocument.addEventListener('pointerdown', (event) => {
       const target = event.target as Element;
