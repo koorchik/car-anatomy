@@ -218,6 +218,8 @@ export class ActiveScene {
 
   private writeStatus(): void {
     this.root.querySelector('#susp-active-dash')?.classList.toggle('stale', this.pending !== null && this.shown !== null);
+    // Until the first pair is ready the numbers say so, instead of standing empty.
+    if (!this.shown && this.pending) this.$('susp-active-comfort').textContent = t('рахую проїзд…');
   }
 
   private writeNumbers(): void {
