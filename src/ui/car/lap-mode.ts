@@ -39,6 +39,8 @@ import { FrictionCircles } from './friction-circles.ts';
 import type { CarLapData } from './lap-job.ts';
 import type { CarMoment } from './lap-moments.ts';
 import { CarLapRunner } from './lap-runner.ts';
+// The tachometer and the start button are styled by the engine pages' file, as on the gearbox pages.
+import '../engines/engines.css';
 import './lap.css';
 
 /** Height of the dash, px. */
@@ -187,6 +189,8 @@ export class CarLapMode {
       const at = this.map.timeAt(e.clientX - rect.left, e.clientY - rect.top);
       if (at !== null) this.seek(at);
     });
+    // The instruments follow their boxes: the dash appears, a phone turns, a panel opens.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(this.dash);
     this.$('car-lap-moments').addEventListener('click', (e) => {
       const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-t]');
       if (button) this.showMoment(Number(button.dataset.t));
@@ -202,8 +206,13 @@ export class CarLapMode {
   }
 
   /** For checks in the browser console. */
-  get debug(): { car: string | null; ready: boolean; time: number; playing: boolean; speed: number; sound: boolean; s: number; rpm: number; data: CarLapData | null } {
-    return { car: this.car?.id ?? null, ready: !!this.data, time: this.time, playing: this.playing, speed: this.speed, sound: this.soundOn, s: this.sample.s, rpm: this.sample.rpm, data: this.data };
+  get debug(): {
+    car: string | null; ready: boolean; time: number; playing: boolean; speed: number; sound: boolean; s: number; rpm: number; data: CarLapData | null;
+    engine: { state: string; rpm: number; boost: number } | null;
+  } {
+    const snap = this.ctx.audio.snapshot;
+    const engine = snap ? { state: snap.state, rpm: snap.rpm, boost: snap.boost } : null;
+    return { car: this.car?.id ?? null, ready: !!this.data, time: this.time, playing: this.playing, speed: this.speed, sound: this.soundOn, s: this.sample.s, rpm: this.sample.rpm, data: this.data, engine };
   }
 
   /** Into the mode with this car and its model, or another car while in it; `query` may carry a place to land on (ls=). */
@@ -214,7 +223,10 @@ export class CarLapMode {
     document.body.classList.add('car-lap');
     this.dash.hidden = false;
     this.panel.hidden = false;
-    if (first) this.ctx.audio.resume();
+    if (first) {
+      this.ctx.audio.resume();
+      this.ctx.slots.panelTitle.textContent = t('Про коло');
+    }
     if (this.car?.id !== car.id || this.model !== model) {
       if (this.model && this.model !== model) this.rest(this.model);
       if (this.car && this.car.id !== car.id) {
@@ -246,6 +258,7 @@ export class CarLapMode {
     this.soundOn = false;
     if (this.model) this.rest(this.model);
     document.body.classList.remove('car-lap');
+    this.ctx.slots.panelTitle.textContent = t('Про це авто');
     this.dash.hidden = true;
     this.panel.hidden = true;
     this.ctx.audio.suspend();
@@ -565,9 +578,11 @@ export class CarLapMode {
 
   /** The instruments fit their boxes. */
   resize(): void {
+    if (this.dash.hidden) return;
     const fit = (id: string, widget: { resize(w: number, h: number): void }): void => {
       const box = this.$(id);
-      widget.resize(box.clientWidth, box.clientHeight);
+      // A box not laid out yet still gets a canvas the dials can draw on.
+      widget.resize(Math.max(40, box.clientWidth), Math.max(40, box.clientHeight));
     };
     fit('car-lap-oil', this.gauge);
     fit('car-lap-gg', this.gg);

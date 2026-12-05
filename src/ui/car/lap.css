@@ -1,4 +1,8 @@
-/* The car's lap (stage C3b): its dash under the stage and its part of the panel. */
+/* The car's lap (stage C3b): its dash under the stage and its part of the panel. --dash-h is DASH_PX of lap-mode.ts. */
+
+body.section-car.car-lap {
+  --dash-h: 196px;
+}
 
 body.section-car.car-lap .car-chips,
 body.section-car.car-lap #car-article,
@@ -155,6 +159,10 @@ body.section-car.car-lap #car-lap-open {
 }
 
 @media (max-width: 860px) {
+  body.section-car.car-lap {
+    --dash-h: 236px;
+  }
+
   .car-lap-dash {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);

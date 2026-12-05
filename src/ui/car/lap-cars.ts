@@ -8,7 +8,7 @@ import { lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
 /** The car lap's camera: behind the car and above it, a little to its left (scene: x the car's left, y up, z forward). */
-export const LAP_HOME: readonly [number, number, number] = [0.3, 0.5, -1];
+export const LAP_HOME: readonly [number, number, number] = [0.35, 0.38, -1];
 
 /** Whether the car lap plays car `carId`. */
 export const hasCarLap = (carId: string | undefined): boolean =>
