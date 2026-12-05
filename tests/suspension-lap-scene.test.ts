@@ -131,6 +131,33 @@ describe('the lap scene', () => {
     }
   });
 
+  it('grows the front circles braking for the hairpin and the outer ones through the carousel', () => {
+    // Plan, the lap scene, step 3: braking moves load forward, a long turn moves it out, and a tyre's peak follows its load.
+    for (const c of SUMP_CARS) {
+      const d = data(c.car!, 'street');
+      const tr = d.transfer.trace;
+      const sector = (id: string): { s0: number; s1: number } => tr.track.sectors.find((x) => x.id === id)!;
+      const rest = wheelGrip(d.gc, 0, 0, 0, G, 'grip', newWheelGrip());
+      const w = newWheelGrip();
+      // The hardest braking on the straight before the hairpin.
+      const hairpin = sector('hairpin');
+      let brake = 0;
+      for (let i = Math.round(hairpin.s0 - 200); i < Math.round(hairpin.s0); i++) if (tr.ax[i]! < tr.ax[brake]!) brake = i;
+      expect(tr.ax[brake]!, c.car).toBeLessThan(-0.7 * G);
+      wheelGripAt(d.gc, tr, brake, 'grip', w);
+      for (const k of [0, 1]) expect(w.dx[k]!, `${c.car} front ${k}`).toBeGreaterThan(1.2 * rest.dx[k]!);
+      for (const k of [2, 3]) expect(w.dx[k]!, `${c.car} rear ${k}`).toBeLessThan(0.8 * rest.dx[k]!);
+      // The middle of the carousel: the outer wheels carry more and their circles are wider across.
+      const carousel = sector('carousel');
+      const mid = Math.round((carousel.s0 + carousel.s1) / 2);
+      wheelGripAt(d.gc, tr, mid, 'grip', w);
+      const outer = tr.ay[mid]! > 0 ? [1, 3] : [0, 2];
+      expect(Math.abs(tr.ay[mid]!), c.car).toBeGreaterThan(0.7 * G);
+      for (const k of outer) expect(w.dy[k]!, `${c.car} outer ${k}`).toBeGreaterThan(1.2 * rest.dy[k]!);
+      for (const k of [0, 1, 2, 3].filter((k) => !outer.includes(k))) expect(w.dy[k]!, `${c.car} inner ${k}`).toBeLessThan(0.8 * rest.dy[k]!);
+    }
+  });
+
   it('names what a moment does by its accelerations', () => {
     expect(momentKind(-8, 1)).toBe('brake');
     expect(momentKind(3, 0.5)).toBe('accel');
