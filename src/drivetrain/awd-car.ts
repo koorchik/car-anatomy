@@ -22,7 +22,7 @@ export interface CentreDef {
   frontShare: number;
   /** A dog the driver closes to lock the two outputs together. */
   lock: boolean;
-  /** A clutch between the outputs the driver or the control sets, its capacity at full command, N·m. Absent: none. */
+  /** A clutch between the outputs the driver or the control sets (setCentreClutch, 0–1), its kinetic capacity at full command, N·m. Absent: none. */
   clutchNm?: number;
 }
 

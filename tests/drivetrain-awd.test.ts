@@ -8,7 +8,7 @@ import { CARS } from '../src/data/cars.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import {
   awdVehicle, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, CENTRE_CLUTCH, FRONT_HALFSHAFTS, FRONT_SHAFT, overallRatio, REAR_HALFSHAFTS, REAR_SHAFT,
-  setCentreLock, setRange, withoutFinalDrive, type AwdDrive, type AwdDriveOptions,
+  setCentreClutch, setCentreLock, setRange, withoutFinalDrive, type AwdDrive, type AwdDriveOptions,
 } from '../src/drivetrain/awd.ts';
 import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
@@ -202,9 +202,13 @@ describe('18. four-wheel drive', () => {
     expect(shaftNm(s, REAR_SHAFT) / shaftNm(s, FRONT_SHAFT)).toBeGreaterThan(3 * (0.59 / 0.41));
   });
 
-  it("the DCCD's clutch, set to 200 N·m with the front axle on ice: it moves exactly its torque from the front output to the rear", () => {
+  it("the DCCD's clutch of 600 N·m set to a third, front axle on ice: it moves exactly 200 N·m from the front output to the rear", () => {
     const ad = sti({ centre: { clutchNm: 600 } });
-    const veh = frontIceRun(ad, 0, 4, (v) => (v.solver.command[elementIndex(v.solver.core, CENTRE_CLUTCH)] = 200), 4);
+    // Beyond 1 the level stays at the clutch's capacity.
+    const over = awdVehicle(ad);
+    setCentreClutch(over.solver, 5);
+    expect(over.solver.command[elementIndex(over.solver.core, CENTRE_CLUTCH)]).toBe(1);
+    const veh = frontIceRun(ad, 0, 4, (v) => setCentreClutch(v.solver, 1 / 3), 4);
     const s = veh.solver;
     expect(s.state[elementIndex(s.core, CENTRE_CLUTCH)]).toBe(SLIP);
     // T_front = s_f·T_case − C and T_rear = s_r·T_case + C, so T_rear − (s_r/s_f)·T_front = C/s_f.

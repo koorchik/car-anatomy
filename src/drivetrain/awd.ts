@@ -207,7 +207,8 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
   if (centre.lock) d.elements.push({ id: CENTRE_LOCK, kind: 'dog', a: CENTRE_FRONT, b: CENTRE_REAR });
   if (centre.clutchNm !== undefined) {
     if (!(centre.clutchNm > 0)) throw new Error('awd: a centre clutch needs a positive capacity');
-    d.elements.push({ id: CENTRE_CLUTCH, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: PLATE_UNIT });
+    // Command 0–1 like the gearbox clutch's: at 1 it slips at clutchNm (setCentreClutch).
+    d.elements.push({ id: CENTRE_CLUTCH, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: { ...PLATE_UNIT, clampN: centre.clutchNm } });
   }
   return d;
 }
@@ -263,6 +264,14 @@ export function setRange(solver: DrivetrainSolver, range: Range): void {
 /** The driver's centre lock (or the DCCD's top manual level): throws on a car without one. */
 export function setCentreLock(solver: DrivetrainSolver, locked: boolean): void {
   solver.command[elementIndex(solver.core, CENTRE_LOCK)] = locked ? 1 : 0;
+}
+
+/**
+ * The centre clutch (the DCCD) at `level` of its capacity, 0 open to 1 at the car's clutchNm; throws on a car without
+ * one. The level is the driver's dial or the control's output, never a torque above what the clutch holds.
+ */
+export function setCentreClutch(solver: DrivetrainSolver, level: number): void {
+  solver.command[elementIndex(solver.core, CENTRE_CLUTCH)] = Math.min(1, Math.max(0, level));
 }
 
 /** The overall ratio from the crank to the wheels in a gear and range, front and rear alike: gear · range · final drive. */
