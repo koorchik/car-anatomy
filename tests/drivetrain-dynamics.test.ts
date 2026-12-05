@@ -19,6 +19,9 @@ import { coneTorque, syncTime } from '../src/drivetrain/synchro-math.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { cardanRatio, singleJoint, twoJoints } from '../src/drivetrain/cardan.ts';
+import { DiffRig, limitGrade } from '../src/drivetrain/diff-rig.ts';
+import { benchPose, propshaftLayout, propshaftPose } from '../src/drivetrain/propshaft-pose.ts';
+import { driveCarById } from '../src/data/drive-cars.ts';
 import { buildCarDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
 import { carVehicle, type CarDrive } from '../src/drivetrain/car-model.ts';
 import { DISC } from '../src/drivetrain/core.ts';
@@ -607,6 +610,10 @@ describe('9. differentials', () => {
     const ch = chassisOf(carVehicle(open));
     const fIce = longitudinalPeakN(open.tyre.set, ch.axleLoads(0).rear / 2, 0, SURFACE_MU.ice);
     const limit = Math.tan(Math.asin((2 * fIce - ch.spec.roadLoad.a) / (ch.spec.roadLoad.massKg * G)));
+    // The scene of the differential page (stage K6b) sets this very grade for demonstration 6.
+    const scene = limitGrade(open);
+    expect(scene.grade).toBeCloseTo(limit, 12);
+    expect(scene.driveN).toBeCloseTo(2 * fIce, 9);
     // The brakes hold it while the clutch closes and the ice wheel spins up: that spin-up passes extra torque to the
     // other wheel for a moment, which the steady limit is not about.
     let top = 0;
@@ -690,6 +697,48 @@ describe('9. differentials', () => {
     expect(Math.abs(b.omega[RL]! - b.omega[RR]!)).toBeLessThan(1e-6);
     expect(b.driveNm[RR]!).toBeGreaterThan(200);
     expect(Math.abs(b.driveNm[RL]!)).toBeLessThan(0.02 * b.driveNm[RR]!);
+  });
+
+  // Stage K6b: the differential page's scene (diff-rig.ts), the same axle in a turn and on the limit grade.
+  const factory = driveCarById('bmw-m3-e30')!.differential;
+  const rig = () => new DiffRig({ build: (differential) => buildCarDrive('bmw-m3-e30', { differential }), factory });
+
+  it.each([10, 25])('a turn of radius %i m: the wheel centres differ by v·w/R, the open differential\'s wheels follow them and the case stays their mean', (R) => {
+    const r = rig();
+    r.setDevice('open');
+    r.setTurn(R);
+    r.go(true);
+    r.advance(6);
+    const x = r.readings();
+    const w = r.cd.car.body.trackRearM;
+    expect(x.v).toBeGreaterThan(4);
+    expect(Math.abs(x.ground[1] - x.ground[0] - (x.v * w) / R)).toBeLessThan(1e-9);
+    // Each wheel rolls on its own road (the tyres' slip under drive is small), so the wheels turn by the same ratio.
+    const rr = r.cd.radius[RL]!;
+    expect(Math.abs((x.omega[1] - x.omega[0]) * rr - (x.v * w) / R)).toBeLessThan(0.03 * ((x.v * w) / R));
+    expect(Math.abs(x.caseOmega - (x.sideOmega[0] + x.sideOmega[1]) / 2)).toBeLessThan(1e-9 * x.caseOmega);
+    // The open differential gives both the same torque in the turn.
+    expect(Math.abs(x.torque[0] / x.torque[1] - 1)).toBeLessThan(0.01);
+  });
+
+  it('the scene\'s limit grade by device grows open < plate < helical < locked; the helical device climbs the open limit plus 2 points', () => {
+    const cd = buildCarDrive('bmw-m3-e30');
+    const g = (d: DifferentialDef) => limitGrade(cd, d).grade;
+    const open = g({ kind: 'open' });
+    expect(open).toBeLessThan(g(factory));
+    expect(g(factory)).toBeLessThan(g({ kind: 'helical', tbr: HELICAL_TBR_ESTIMATE }));
+    expect(g({ kind: 'helical', tbr: HELICAL_TBR_ESTIMATE })).toBeLessThan(g({ kind: 'locked' }));
+    // The plate pack with S = 0.25: the dry wheel takes (1 + S)/(1 − S) times the ice's torque.
+    const pack = limitGrade(cd, factory);
+    expect(pack.driveN / pack.iceN).toBeCloseTo(1 + 1.25 / 0.75, 9);
+    const r = rig();
+    r.setDevice('helical');
+    r.setGround(0, 'ice');
+    r.setGrade(open + 0.02);
+    r.go(true);
+    r.advance(10);
+    expect(r.readings().v).toBeGreaterThan(0.1);
+    expect(r.readings().torque[1] / r.readings().torque[0]).toBeCloseTo(HELICAL_TBR_ESTIMATE, 1);
   });
 
   it('a Haldex-type coupling is not an axle differential, and a bias ratio below 1 does not build', () => {
@@ -866,6 +915,40 @@ describe('17. Cardan joints', () => {
 
   it.each([3, 10, 30])('two joints at %i° with the intermediate yokes in one plane turn the output evenly to 1e-9', (deg) => {
     for (const t of turn) expect(Math.abs(twoJoints(t, deg * DEG, 0) - 1)).toBeLessThan(1e-9);
+  });
+
+  // Stage K6b: the kinematics the 3D turns its shafts by (propshaft-pose.ts), which the bench and the axle draw.
+  const unwrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+  it.each([3, 10, 30])('the bench as drawn, one joint at %i°: its output shaft turns at cos β/(1 − sin²β·cos²θ), by its speed to 1e-9 and by its angle to 1e-6', (deg) => {
+    const beta = deg * DEG;
+    const h = 1e-5;
+    for (const t of turn) {
+      expect(Math.abs(benchPose(beta, 1, 0, t).speeds[1]! - cardanRatio(t, beta))).toBeLessThan(1e-9);
+      const d = unwrap(benchPose(beta, 1, 0, t + h).angles[1]! - benchPose(beta, 1, 0, t - h).angles[1]!) / (2 * h);
+      expect(Math.abs(d - cardanRatio(t, beta))).toBeLessThan(1e-6);
+    }
+  });
+
+  it('the bench as drawn, two joints at 30° in phase: the output\'s angle keeps the input\'s to 1e-9; at 90° it swings twice one joint\'s', () => {
+    const beta = 30 * DEG;
+    const lead = unwrap(benchPose(beta, 2, 0, 0).angles[2]!);
+    for (const t of turn) expect(Math.abs(unwrap(benchPose(beta, 2, 0, t).angles[2]! - t - lead))).toBeLessThan(1e-9);
+    const range = (f: (t: number) => number) => Math.max(...turn.map(f)) - Math.min(...turn.map(f));
+    const one = range((t) => benchPose(beta, 1, 0, t).speeds[1]!);
+    expect(one).toBeCloseTo(1 / Math.cos(beta) - Math.cos(beta), 6);
+    expect(range((t) => benchPose(beta, 2, Math.PI / 2, t).speeds[2]!) / one).toBeGreaterThan(1.9);
+  });
+
+  it('the E30 propshaft as drawn: two equal joint angles with the rear tube\'s yokes in one plane, the pinion even to 1e-9, the rear tube swinging 1/cos β − cos β', () => {
+    const layout = propshaftLayout(driveCarById('bmw-m3-e30')!.driveline.propshaft!.points);
+    const [a, b] = layout.angles;
+    expect(Math.abs(a - b)).toBeLessThan(1e-9);
+    // A few degrees, as a propshaft runs [the points are estimates]: a tenth of a per cent of unevenness or so.
+    expect(a / DEG).toBeGreaterThan(1);
+    expect(a / DEG).toBeLessThan(6);
+    for (const t of turn) expect(Math.abs(propshaftPose(layout, t).speeds[2] - 1)).toBeLessThan(1e-9);
+    const swing = Math.max(...turn.map((t) => propshaftPose(layout, t).speeds[1])) - Math.min(...turn.map((t) => propshaftPose(layout, t).speeds[1]));
+    expect(swing).toBeCloseTo(1 / Math.cos(a) - Math.cos(a), 8);
   });
 
   it('turning the intermediate yokes by 90° doubles the unevenness instead (10°: to 1 %)', () => {
