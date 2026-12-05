@@ -5,6 +5,7 @@ import { calibrateRoadLoad, drives, epaForceN, K_EPA_LIST, type EpaRow } from '.
 import { CAR_LIST, carById, CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
 import { hybridCarById } from '../src/data/hybrid-cars.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
@@ -557,15 +558,18 @@ describe('gearbox links', () => {
     '%s names a gearbox of its own, and its drive car names the same one',
     (_id, car) => {
       expect(gearboxById(car.gearbox!)?.car).toBe(car.id);
-      // A power-split car has no clutch and so no DriveCar: its hybrid record names the box (stage K15b).
-      expect(DRIVE_CARS[car.id]?.gearbox ?? hybridCarById(car.id)?.gearbox).toBe(car.gearbox);
+      // A power-split car has no clutch and so no DriveCar: its hybrid record names the box (stage K15b). A
+      // four-wheel-drive car has two driven axles and so its AWD record instead (stage C8b).
+      expect(DRIVE_CARS[car.id]?.gearbox ?? hybridCarById(car.id)?.gearbox ?? awdCarById(car.id)?.gearbox).toBe(car.gearbox);
     },
   );
 
   it("the drive car of every linked car has its driven axle's inner joints, a transaxle its final drive", () => {
     for (const car of CAR_LIST.filter((c) => c.gearbox !== null && !hybridCarById(c.id))) {
-      const drive = DRIVE_CARS[car.id]!;
-      const axle = car.drive === 'fwd' ? 'front' : 'rear';
+      // A four-wheel-drive car's front axle is the one its transaxle drives; its AWD record holds both axles.
+      const awd = awdCarById(car.id);
+      const drive = DRIVE_CARS[car.id] ?? { driveline: awd!.driveline, finalDrive: awd!.front.finalDrive };
+      const axle = car.drive === 'rwd' ? 'rear' : 'front';
       expect(drive.driveline.diffOutputs[axle], car.id).toBeDefined();
       // The left joint, inside the left wheel.
       const joint = drive.driveline.diffOutputs[axle]!;
@@ -579,11 +583,11 @@ describe('gearbox links', () => {
   });
 
   it('a transaxle car keeps the inner joint its gearbox gives, bolted to the engine at crankFront (to 1 mm)', () => {
-    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992']) {
+    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992', 'subaru-wrx-sti-va']) {
       const car = CARS[id]!;
-      const axle = car.drive === 'fwd' ? 'front' : 'rear';
+      const axle = car.drive === 'rwd' ? 'rear' : 'front';
       const joint = transaxleDiffOutput(car, buildEngine(engineById(car.engine)!), gearboxSpec(gearboxById(car.gearbox!)!));
-      const stored = DRIVE_CARS[id]!.driveline.diffOutputs[axle]!;
+      const stored = (DRIVE_CARS[id] ?? awdCarById(id)!).driveline.diffOutputs[axle]!;
       for (let k = 0; k < 3; k++) expect(Math.abs(stored[k]! - joint[k]!), `${id} ${k}`).toBeLessThanOrEqual(0.001);
       // The differential sits on the driven axle's line, a little below the wheel centres, and the halfshaft reaches
       // the wheel at less than 10° in plan and in elevation.

@@ -2,6 +2,12 @@
 // base car's curb weight, 3386 lb) and tracks (60.2 and 60.6 in) from Subaru of America's 2015 specifications, the
 // market whose EPA coast-down gives the road load. The weight split is the oil page's own figure; the top speed is
 // recalled and waits for Subaru's data.
+// The overview's fourth car (stage C8b): its gearbox is the TY856 of the awd page (src/data/gearboxes/awd.ts) and its
+// four-wheel drive the AWD record (src/data/awd-cars/). Length (180.9 in), width (70.7 in), height (58.1 in) and road
+// clearance (4.9 in) are the same specifications' (primary), as are the inverted struts in front and the double
+// wishbones at the rear (src/data/chassis/subaru-wrx-sti-va.ts). The overhangs, the side profile and where the engine,
+// bay, exhaust, tank, radiator and top-mounted intercooler sit are estimates (docs/vehicle-model.md); the crank's front
+// is placed so that the front differential in the gearbox's case stands on the front axle's line, the boxer ahead of it.
 
 import type { CarRecord } from '../../vehicle/car.ts';
 
@@ -10,8 +16,8 @@ export const CAR: CarRecord = {
   name: 'Subaru WRX STI',
   years: '2014-2021',
   engine: 'b4',
-  gearbox: null,
-  suspension: null,
+  gearbox: 'subaru-ty856',
+  suspension: { front: 'macpherson', rear: 'double-wishbone' },
   mount: { axis: 'longitudinal', front: 'forward', position: 'front' },
   massKg: 1536,
   massBasis: 'kerb',
@@ -20,12 +26,47 @@ export const CAR: CarRecord = {
   tyre: { size: '245/40 R18', id: 'street' },
   roadLoad: { a: 182.4, b: 5.646, c: 0.4171, source: 'EPA test car list MY2015 (15tstcar.csv): WRX STI, 2.5 L, 6MT, axle 3.90, vehicle FBE-UG74' },
   aero: null,
+  dimensions: {
+    lengthM: 4.595,
+    widthM: 1.796,
+    heightM: 1.476,
+    frontOverhangM: 0.93,
+    rearOverhangM: 1.015,
+    groundClearanceM: 0.124,
+    shape: 'sedan',
+    profile: { bonnetFront: [0.84, 0.7], cowl: [-0.58, 0.96], roofX: [-1.25, -2.1] },
+  },
+  packaging: {
+    // Timing end forward, ahead of the front axle; the front differential in the gearbox's case sits on the axle line.
+    crankFront: [0.65, 0, 0.4],
+    bay: { min: [-0.5, -0.62, 0.14], max: [0.78, 0.62, 0.7] },
+    exhaustExit: { at: [-3.6, 0.42, 0.3], side: 'both' },
+    fuelTank: [-2.0, 0, 0.4],
+    radiator: { at: [0.8, 0, 0.45], side: 'centre' },
+    // Over the engine, under the bonnet's scoop.
+    intercooler: { at: [0.3, 0, 0.74], side: 'centre' },
+  },
   published: { vmaxKmh: 255, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
   sources: [
     'https://web.archive.org/web/20211115224859/https://www.media.subaru-global.com/en/news/1831',
     'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
+    'https://media.subaru.com/download.do?id=559',
     'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
     'https://en.wikipedia.org/wiki/Subaru_WRX',
   ],
-  unverified: ['body.frontShare', 'body.cgHeightM', 'published.vmaxKmh', 'published.vmaxLimited'],
+  unverified: [
+    'body.frontShare',
+    'body.cgHeightM',
+    'published.vmaxKmh',
+    'published.vmaxLimited',
+    'dimensions.frontOverhangM',
+    'dimensions.rearOverhangM',
+    'dimensions.profile',
+    'packaging.crankFront',
+    'packaging.bay',
+    'packaging.exhaustExit',
+    'packaging.fuelTank',
+    'packaging.radiator',
+    'packaging.intercooler',
+  ],
 };

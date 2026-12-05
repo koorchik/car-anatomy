@@ -9,7 +9,7 @@
 //
 // What is the car's and what is typical: the layouts, the turning circle and the anti-roll bars are the maker's
 // (ChassisCar.sources). The hardpoints are not published: the strut corner is JTEKT's measured one moved out to the
-// car's track, the five-link and the semi-trailing arm are their templates' typical geometry; masses per corner are the template's 40 kg unsprung
+// car's track, the five-link, the double wishbone and the semi-trailing arm are their templates' typical geometry; masses per corner are the template's 40 kg unsprung
 // and the record's weight over the axle (docs/suspension-model.md, the chassis section).
 
 import type { CarPoint } from '../drivetrain/drive-car.ts';
@@ -18,6 +18,7 @@ import { outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
 import { Axle, newCornerSample } from './kinematics.ts';
 import { CornerSolver, POSE_SIZE } from './solve.ts';
 import type { AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, Vec3 } from './spec.ts';
+import { doubleWishbone, wishboneDefaults } from './templates/double-wishbone.ts';
 import { macphersonJtekt } from './templates/macpherson.ts';
 import { multilink, multilinkDefaults } from './templates/multilink.ts';
 import { asLinksCorner } from './pivot-links.ts';
@@ -25,7 +26,7 @@ import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
 
 /** How one axle of a real car is built: the layouts this stage has. */
-export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind } | { layout: 'multilink' } | { layout: 'semi-trailing' };
+export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind } | { layout: 'multilink' } | { layout: 'semi-trailing' } | { layout: 'double-wishbone' };
 
 /** What the suspension knows of a real car beyond its shared record (src/data/chassis/<id>.ts). */
 export interface ChassisCar {
@@ -269,6 +270,17 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
     const typical = PIVOT_TYPICAL['semi-trailing'];
     const pivotZM = h + (typical.pivotZM - typical.wheelCentreZM);
     spec = asLinksCorner(pivotAxle({ ...typical, trackM: track, wheelCentreZM: h, pivotZM, driven, diffOutputYM: joint ? joint[1] : typical.diffOutputYM }));
+  } else if (choice.layout === 'double-wishbone') {
+    // The template's typical double wishbone (the WRX STI's rear, stage C8b), as the designer's typical axle has it.
+    const defaults = wishboneDefaults(which);
+    spec = doubleWishbone({
+      ...defaults,
+      trackM: track,
+      wheelCentreZM: h,
+      driven,
+      steered: which === 'front',
+      diffOutputYM: joint ? joint[1] : defaults.diffOutputYM,
+    });
   } else {
     const defaults = multilinkDefaults(which);
     spec = multilink({
@@ -285,7 +297,14 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
     // The typical inner joint, as the designer's typical axle has it (defaults.ts): level with the wheel centre, 0.25 m
     // from the centre line for a strut (JTEKT's template before it is widened) and the multilink's own.
     const d = spec.halfshaft!.diffOutput;
-    const y = choice.layout === 'macpherson' ? 0.25 : choice.layout === 'semi-trailing' ? PIVOT_TYPICAL['semi-trailing'].diffOutputYM : multilinkDefaults(which).diffOutputYM;
+    const y =
+      choice.layout === 'macpherson'
+        ? 0.25
+        : choice.layout === 'semi-trailing'
+          ? PIVOT_TYPICAL['semi-trailing'].diffOutputYM
+          : choice.layout === 'double-wishbone'
+            ? wishboneDefaults(which).diffOutputYM
+            : multilinkDefaults(which).diffOutputYM;
     return { ...spec, driven: true, diff: 'body', halfshaft: { ...spec.halfshaft!, diffOutput: [d[0], y, h] } };
   }
   // The inner joint exactly where the gearbox's stub ends.
