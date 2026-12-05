@@ -254,7 +254,8 @@ export class GearboxSection implements Section {
       id = page ?? GEARBOX_PAGES_SHOWN[0]!;
       this.ctx.router.replace({ section: 'gearboxes', page: 'catalogue', path: [id] });
     }
-    if (id !== this.data.record.id) {
+    const otherPage = id !== this.data.record.id;
+    if (otherPage) {
       this.data = this.pageData(id);
       // Another car of the page or another page: its own engine turns the box, running on if it ran.
       this.drive.setEngine(this.data.engine);
@@ -265,7 +266,9 @@ export class GearboxSection implements Section {
     const carDemo = (CAR_DEMO_IDS as readonly string[]).includes(route.query.demo ?? '') ? (route.query.demo as CarDemoId) : null;
     // A demonstration in the car takes the page into the car.
     const mode: GearboxMode = route.query.m === 'drive' || carDemo ? 'drive' : 'table';
-    if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
+    // Another page or variant in the car puts its own car on the crank (or goes to the table if it has none to drive):
+    // the old one would drive on under the new page's engine, box and gate.
+    if (mode !== this.mode || (mode === 'drive' && (!this.car?.on || otherPage))) void this.setMode(mode);
     if (from === null || route.query.demo !== from.query.demo) {
       if (route.query.demo === DEMO_ID && this.mode === 'table') this.startDemo();
       else if (carDemo) {
