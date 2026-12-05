@@ -33,6 +33,7 @@ import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } fr
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './awd.css';
+import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const BASE_CAR = STI;
 const PHONE = 860;
@@ -63,7 +64,7 @@ export class AwdSection implements Section {
   readonly id = 'gearboxes' as const;
   readonly solidLabel = t('Трансмісія');
   private ctx!: SectionContext;
-  private root!: HTMLElement;
+  private root!: PageLookup;
   private carId = BASE_CAR;
   private car!: CarRecord;
   private rig!: AwdRig;
@@ -113,7 +114,7 @@ export class AwdSection implements Section {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
-    this.root = ctx.slots.root;
+    this.root = pageLookup(ctx);
     registerParts(AWD_PARTS);
     const { slots } = ctx;
     slots.title.add(titleHtml());
@@ -122,7 +123,7 @@ export class AwdSection implements Section {
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
-    this.el('gba-cars').innerHTML = AWD_CARS.map((a) => {
+    this.el('gbw-cars').innerHTML = AWD_CARS.map((a) => {
       const href = a.car === BASE_CAR ? '#/gearboxes/awd' : `#/gearboxes/awd/${a.car}`;
       return `<a class="btn" href="${href}" data-car="${a.car}" aria-current="false">${carById(a.car)!.name.replace(/^(Subaru|Toyota) /, '')}</a>`;
     }).join('');
@@ -166,7 +167,7 @@ export class AwdSection implements Section {
   layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
     const right = narrow ? 360 : 400;
-    const card = this.demo && !small ? this.el('gba-demo').getBoundingClientRect() : null;
+    const card = this.demo && !small ? this.el('gbw-demo').getBoundingClientRect() : null;
     // The card stands 18 px left of the article panel (gearboxes.css, .gbx-demo). The shell sets the panel's width only
     // after this call, so the card's own left edge is still where the last layout put it: measured from the panel
     // the page is being laid out with instead, the model is framed beside the card rather than beside its old place.
@@ -195,7 +196,7 @@ export class AwdSection implements Section {
     const first = ad.gears[0]!;
     this.glowWheelNm = (peakTorque(ad.map).nm * overallRatio(ad, first.name)) / 4;
     this.glowShaftNm = peakTorque(ad.map).nm * first.ratio;
-    for (const a of this.el('gba-cars').querySelectorAll<HTMLAnchorElement>('a[data-car]')) a.setAttribute('aria-current', String(a.dataset.car === id));
+    for (const a of this.el('gbw-cars').querySelectorAll<HTMLAnchorElement>('a[data-car]')) a.setAttribute('aria-current', String(a.dataset.car === id));
     this.showPage();
     for (const k of Object.keys(this.shown)) delete this.shown[k];
     this.readings = null;
@@ -224,17 +225,17 @@ export class AwdSection implements Section {
   private showPage(): void {
     const ad = this.rig.ad;
     const gearbox = gearboxById(ad.awd.gearbox)!;
-    this.el('gba-title').textContent = t('Повний привід');
+    this.el('gbw-title').textContent = t('Повний привід');
     const sub =
       this.carId === STI
         ? t('{car}: планетарний міжосьовий 41:59 із DCCD', { car: this.car.name })
         : this.carId === LAND_CRUISER
           ? t('{car}: роздавальна коробка зі зниженою передачею {low} і блокуванням міжосьового', { car: this.car.name, low: num(ad.awd.transfer!.low, 3) })
           : t('{car}: муфта підключення заднього моста GR-Four', { car: this.car.name });
-    this.el('gba-sub').textContent = sub;
+    this.el('gbw-sub').textContent = sub;
     const pctOr = (g: number | null) => (g === null ? null : 100 * g);
     const modes = this.rig.modes;
-    this.el('gba-article').innerHTML = awdArticleHtml({
+    this.el('gbw-article').innerHTML = awdArticleHtml({
       carId: this.carId,
       car: { name: this.car.name, years: this.car.years.replace('-', '–') },
       gearbox: { name: gearbox.name, ratios: gearbox.published.ratios, reverse: gearbox.published.reverse },
@@ -248,23 +249,23 @@ export class AwdSection implements Section {
       },
       sources: [...new Set([...ad.awd.sources, ...gearbox.sources, ...this.car.sources])],
     });
-    this.el('gba-mode').innerHTML = modes.map((m) => `<button type="button" data-value="${m}" aria-pressed="false">${this.modeName(m)}</button>`).join('');
-    this.el('gba-range-col').hidden = !this.rig.hasLowRange;
-    this.el('gba-fig-range-row').hidden = !this.rig.hasLowRange;
-    this.el('gba-range-block').hidden = !this.rig.hasLowRange;
-    this.el('gba-limits').innerHTML = modes
+    this.el('gbw-mode').innerHTML = modes.map((m) => `<button type="button" data-value="${m}" aria-pressed="false">${this.modeName(m)}</button>`).join('');
+    this.el('gbw-range-col').hidden = !this.rig.hasLowRange;
+    this.el('gbw-fig-range-row').hidden = !this.rig.hasLowRange;
+    this.el('gbw-range-block').hidden = !this.rig.hasLowRange;
+    this.el('gbw-limits').innerHTML = modes
       .map((m) => {
         const g = iceLimitGrade(ad, m);
         return `<div><dt>${this.modeName(m)}</dt><dd>${g === null ? t('до ємності муфти') : `${num(100 * g, 1)} %`}</dd></div>`;
       })
       .join('');
-    this.el('gba-limit-note').textContent =
+    this.el('gbw-limit-note').textContent =
       ad.awd.centre.device.kind === 'coupling'
         ? t('Без шестерень задня вісь отримує стільки, скільки тримає муфта, а не частку від передньої. Розімкнена муфта лишає авто передньопривідним.')
         : t('Передні шини тягнуть свій пік на льоду під навантаженням на ухилі; задня вісь отримує частку від цього за шестернями міжосьового (вільний), TBR разів більше (Torsen) або все, що тримають її шини (заблокований).');
     if (this.rig.hasLowRange) {
       const f = rangeForces(ad);
-      this.el('gba-range-forces').innerHTML = [
+      this.el('gbw-range-forces').innerHTML = [
         [t('Пряма, {rpm} об/хв', { rpm: num(AWD_RIG_RPM) }), t('{n} Н', { n: num(f.high) })],
         [t('Знижена, {rpm} об/хв', { rpm: num(AWD_RIG_RPM) }), t('{n} Н', { n: num(f.low!) })],
         [t('У скільки разів'), num(f.low! / f.high, 3)],
@@ -312,21 +313,21 @@ export class AwdSection implements Section {
     this.ctx.view.onChange((mode) => {
       if (!this.away) this.model?.setView(mode);
     });
-    this.el('gba-mode').addEventListener('click', (event) => {
+    this.el('gbw-mode').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
       if (!button) return;
       this.leaveDemoForHands();
       this.rig.setMode(button.dataset.value as CentreMode, false);
       this.syncControls();
     });
-    this.el('gba-range').addEventListener('click', (event) => {
+    this.el('gbw-range').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
       if (!button || !this.rig.hasLowRange) return;
       this.leaveDemoForHands();
       this.rig.setRange(button.dataset.value as Range);
       this.syncControls();
     });
-    this.el('gba-dash-wheels').addEventListener('click', (event) => {
+    this.el('gbw-dash-wheels').addEventListener('click', (event) => {
       const wheel = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-slot]');
       const preset = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
       if (!wheel && !preset) return;
@@ -341,34 +342,34 @@ export class AwdSection implements Section {
       }
       this.syncControls();
     });
-    this.el<HTMLInputElement>('gba-grade').addEventListener('input', (event) => {
+    this.el<HTMLInputElement>('gbw-grade').addEventListener('input', (event) => {
       this.leaveDemoForHands();
       this.rig.setGrade(Number((event.target as HTMLInputElement).value) / 100);
       this.syncControls();
     });
-    this.el('gba-go').addEventListener('click', () => {
+    this.el('gbw-go').addEventListener('click', () => {
       this.leaveDemoForHands();
       this.rig.go(!this.rig.isGoing);
       this.syncControls();
     });
-    this.el('gba-restart').addEventListener('click', () => {
+    this.el('gbw-restart').addEventListener('click', () => {
       this.rig.restart();
       if (this.demo) this.rig.go(true);
       this.syncControls();
     });
-    this.el<HTMLInputElement>('gba-explode').addEventListener('input', (event) => {
+    this.el<HTMLInputElement>('gbw-explode').addEventListener('input', (event) => {
       this.explode = Number((event.target as HTMLInputElement).value);
       this.model?.setExplode(this.explode);
     });
-    this.el('gba-figures-toggle').addEventListener('click', () => {
+    this.el('gbw-figures-toggle').addEventListener('click', () => {
       const { panels } = this.ctx;
       const open = !panels.isOpen('left');
       panels.setOpen('left', open);
       if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
       panels.relayout();
     });
-    this.el('gba-demo-ice').addEventListener('click', () => this.routeDemo(true));
-    this.el('gba-article').addEventListener('click', (event) => {
+    this.el('gbw-demo-ice').addEventListener('click', () => this.routeDemo(true));
+    this.el('gbw-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
       if (window.innerWidth <= PHONE) {
@@ -377,10 +378,10 @@ export class AwdSection implements Section {
       }
       this.routeDemo(true);
     });
-    this.el('gba-demo-close').addEventListener('click', () => this.routeDemo(false));
-    this.el('gba-demo-prev').addEventListener('click', () => this.stepDemo(-1));
-    this.el('gba-demo-next').addEventListener('click', () => this.stepDemo(1));
-    this.el('gba-demo-again').addEventListener('click', () => this.stepDemo(0));
+    this.el('gbw-demo-close').addEventListener('click', () => this.routeDemo(false));
+    this.el('gbw-demo-prev').addEventListener('click', () => this.stepDemo(-1));
+    this.el('gbw-demo-next').addEventListener('click', () => this.stepDemo(1));
+    this.el('gbw-demo-again').addEventListener('click', () => this.stepDemo(0));
   }
 
   private leaveDemoForHands(): void {
@@ -392,20 +393,20 @@ export class AwdSection implements Section {
       for (const b of this.el(id).querySelectorAll<HTMLButtonElement>('button[data-value]')) b.setAttribute('aria-pressed', String(b.dataset.value === value));
     };
     const rig = this.rig;
-    press('gba-mode', rig.mode);
-    press('gba-range', rig.range);
+    press('gbw-mode', rig.mode);
+    press('gbw-range', rig.range);
     const names: Record<AwdGround, string> = { dry: t('асфальт'), ice: t('лід'), air: t('у повітрі') };
     for (let k = 0; k < 4; k++) {
       const g = rig.ground(k);
-      const el = this.el(`gba-wheel-${k}`);
+      const el = this.el(`gbw-wheel-${k}`);
       el.textContent = names[g];
       el.parentElement!.dataset.ground = g;
     }
-    const grade = this.el<HTMLInputElement>('gba-grade');
+    const grade = this.el<HTMLInputElement>('gbw-grade');
     const pct = Math.round(rig.grade * 1000) / 10;
     if (Number(grade.value) !== pct) grade.value = String(pct);
-    this.el('gba-grade-value').textContent = num(100 * rig.grade, 1);
-    const go = this.el('gba-go');
+    this.el('gbw-grade-value').textContent = num(100 * rig.grade, 1);
+    const go = this.el('gbw-go');
     go.textContent = rig.isGoing ? t('Стоп') : t('Їхати');
     go.setAttribute('aria-pressed', String(rig.isGoing));
     this.sinceFigures = Number.POSITIVE_INFINITY;
@@ -421,7 +422,7 @@ export class AwdSection implements Section {
 
   private startDemo(): void {
     this.demo = { steps: awdDemo(this.demoFactsNow()), at: 0 };
-    this.el('gba-demo').hidden = false;
+    this.el('gbw-demo').hidden = false;
     if (window.innerWidth > PHONE) {
       const { panels } = this.ctx;
       panels.setOpen('left', true);
@@ -434,7 +435,7 @@ export class AwdSection implements Section {
   private closeDemo(): void {
     if (!this.demo) return;
     this.demo = null;
-    this.el('gba-demo').hidden = true;
+    this.el('gbw-demo').hidden = true;
     if (!this.away) this.ctx.panels.relayout();
     // The diagonal step's open axle differentials belong to the demonstration: the visitor's axles are the car's own.
     if (this.rig.openAxles) {
@@ -455,12 +456,12 @@ export class AwdSection implements Section {
     const demo = this.demo;
     if (!demo) return;
     const step = demo.steps[demo.at]!;
-    this.el('gba-demo-count').textContent = t('{title} · {n} з {count}', { title: t('Повний привід на льоду'), n: demo.at + 1, count: demo.steps.length });
-    this.el('gba-demo-title').textContent = step.title;
-    this.el('gba-demo-text').textContent = step.text;
-    this.el('gba-demo-result').hidden = true;
-    this.el<HTMLButtonElement>('gba-demo-prev').disabled = demo.at === 0;
-    this.el<HTMLButtonElement>('gba-demo-next').disabled = demo.at === demo.steps.length - 1;
+    this.el('gbw-demo-count').textContent = t('{title} · {n} з {count}', { title: t('Повний привід на льоду'), n: demo.at + 1, count: demo.steps.length });
+    this.el('gbw-demo-title').textContent = step.title;
+    this.el('gbw-demo-text').textContent = step.text;
+    this.el('gbw-demo-result').hidden = true;
+    this.el<HTMLButtonElement>('gbw-demo-prev').disabled = demo.at === 0;
+    this.el<HTMLButtonElement>('gbw-demo-next').disabled = demo.at === demo.steps.length - 1;
     this.applyScene(step.scene);
   }
 
@@ -521,7 +522,7 @@ export class AwdSection implements Section {
     if (!demo) return;
     const step = demo.steps[demo.at]!;
     const result = step.result({ rig: this.readings, car: this.carId }, this.demoControls);
-    const el = this.el('gba-demo-result');
+    const el = this.el('gbw-demo-result');
     if (result !== el.textContent) el.textContent = result;
     el.hidden = !result;
   }
@@ -531,9 +532,9 @@ export class AwdSection implements Section {
     if (!r) return;
     const nw = (part: string): string => `<span class="gba-nw">${part}</span>`;
     const rpm = (w: number): string => t('{rpm} об/хв', { rpm: num(Math.abs(w * RPM)) });
-    this.put('gba-fig-car', `${nw(t('{kmh} км/год', { kmh: num(r.v * 3.6, 1) }))} · ${nw(t('{a} м/с²', { a: num(r.ax, 2) }))}`, true);
-    this.put('gba-fig-front', `${nw(rpm(r.frontOmega))} · ${nw(t('{nm} Н·м', { nm: num(r.frontShaftNm) }))}`, true);
-    this.put('gba-fig-rear', `${nw(rpm(r.rearOmega))} · ${nw(t('{nm} Н·м', { nm: num(r.rearShaftNm) }))}`, true);
+    this.put('gbw-fig-car', `${nw(t('{kmh} км/год', { kmh: num(r.v * 3.6, 1) }))} · ${nw(t('{a} м/с²', { a: num(r.ax, 2) }))}`, true);
+    this.put('gbw-fig-front', `${nw(rpm(r.frontOmega))} · ${nw(t('{nm} Н·м', { nm: num(r.frontShaftNm) }))}`, true);
+    this.put('gbw-fig-rear', `${nw(rpm(r.rearOmega))} · ${nw(t('{nm} Н·м', { nm: num(r.rearShaftNm) }))}`, true);
     const mode = this.rig.mode;
     const coupled = this.rig.ad.centre.device.kind === 'coupling';
     const centre =
@@ -548,8 +549,8 @@ export class AwdSection implements Section {
             : coupled
               ? t('муфта розімкнена: веде лише передня вісь')
               : t('вільний: моменти валів {a}:{b}', { a: num(100 * this.rig.ad.centre.frontShare), b: num(100 * (1 - this.rig.ad.centre.frontShare)) });
-    this.put('gba-fig-centre', centre);
-    if (this.rig.hasLowRange) this.put('gba-fig-range', r.range === 'low' ? t('знижена, {k}', { k: num(this.rig.ad.awd.transfer!.low, 3) }) : t('пряма, 1,000'));
+    this.put('gbw-fig-centre', centre);
+    if (this.rig.hasLowRange) this.put('gbw-fig-range', r.range === 'low' ? t('знижена, {k}', { k: num(this.rig.ad.awd.transfer!.low, 3) }) : t('пряма, 1,000'));
     const names = [t('ПЛ'), t('ПП'), t('ЗЛ'), t('ЗП')];
     const wheels = names
       .map((name, k) => {
@@ -558,7 +559,7 @@ export class AwdSection implements Section {
         return `<div><dt>${name}</dt><dd>${parts}</dd></div>`;
       })
       .join('');
-    this.put('gba-wheels', wheels, true);
+    this.put('gbw-wheels', wheels, true);
     const limit = iceLimitGrade(this.rig.ad, mode);
     const frontIce = this.rig.ground(0) === 'ice' && this.rig.ground(1) === 'ice' && this.rig.ground(2) === 'dry' && this.rig.ground(3) === 'dry';
     const state = !this.rig.isGoing
@@ -570,7 +571,7 @@ export class AwdSection implements Section {
             state: r.v > 0.02 ? t('їде вгору') : r.v < -0.02 ? t('сповзає назад') : t('стоїть'),
           })
         : t('Їде: {kmh} км/год.', { kmh: num(r.v * 3.6, 1) });
-    this.put('gba-state', state);
+    this.put('gbw-state', state);
   }
 
   // ---- Helpers ----
@@ -587,7 +588,7 @@ export class AwdSection implements Section {
   }
 
   private lend(selector: string, text: string): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.text === undefined) was.text = el.textContent ?? '';
@@ -596,7 +597,7 @@ export class AwdSection implements Section {
   }
 
   private lendHidden(selector: string, hidden: boolean): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.hidden === undefined) was.hidden = el.hidden === true;

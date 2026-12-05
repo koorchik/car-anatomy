@@ -38,6 +38,7 @@ import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } fr
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './differential.css';
+import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const CAR_ID = DIFFERENTIAL_PAGE_CAR;
 const PHONE = 860;
@@ -67,7 +68,7 @@ export class DifferentialSection implements Section {
   readonly id = 'gearboxes' as const;
   readonly solidLabel = t('Міст');
   private ctx!: SectionContext;
-  private root!: HTMLElement;
+  private root!: PageLookup;
   private car!: CarRecord;
   private driveCar!: DriveCar;
   private rig!: DiffRig;
@@ -116,7 +117,7 @@ export class DifferentialSection implements Section {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
-    this.root = ctx.slots.root;
+    this.root = pageLookup(ctx);
     registerParts(DIFF_AXLE_PARTS);
     this.car = carById(CAR_ID)!;
     this.driveCar = driveCarById(CAR_ID)!;
@@ -180,7 +181,7 @@ export class DifferentialSection implements Section {
     const right = narrow ? 360 : 400;
     // On a desktop the demonstration's card stands at the stage's right, over the bench's dial and the axle's wheel:
     // the model is framed beside it. On a phone it spans the stage's bottom and the stage keeps its frame.
-    const card = this.demo && !small ? this.el('gbd-demo').getBoundingClientRect() : null;
+    const card = this.demo && !small ? this.el('gbf-demo').getBoundingClientRect() : null;
     // The card stands 18 px left of the article panel (gearboxes.css, .gbx-demo). The shell sets the panel's width only
     // after this call, so the card's own left edge is still where the last layout put it: measured from the panel
     // the page is being laid out with instead, the model is framed beside the card rather than beside its old place.
@@ -202,10 +203,10 @@ export class DifferentialSection implements Section {
 
   private showPage(): void {
     const fd = this.driveCar.finalDrive;
-    this.el('gbd-title').textContent = t('Диференціал і кардан');
-    this.el('gbd-sub').textContent = t('задній міст {car}: головна передача {ratio}, пакетний самоблок', { car: this.car.name, ratio: num(fd.ratio, 2) });
+    this.el('gbf-title').textContent = t('Диференціал і кардан');
+    this.el('gbf-sub').textContent = t('задній міст {car}: головна передача {ratio}, пакетний самоблок', { car: this.car.name, ratio: num(fd.ratio, 2) });
     const lock = this.facts.plateLock;
-    this.el('gbd-article').innerHTML = differentialArticleHtml({
+    this.el('gbf-article').innerHTML = differentialArticleHtml({
       car: { name: this.car.name, years: this.car.years.replace('-', '–') },
       finalDrive: { ratio: fd.ratio, teeth: fd.teeth },
       lockPct: 100 * lock,
@@ -216,14 +217,14 @@ export class DifferentialSection implements Section {
       sources: this.driveCar.sources,
     });
     const names: Record<DiffDevice, string> = { open: t('вільний'), plate: t('пакетний'), helical: t('гвинтовий'), locked: t('заблокований') };
-    this.el('gbd-limits').innerHTML = DIFF_DEVICES.map((d) => `<div><dt>${names[d]}</dt><dd>${num(100 * this.limits[d].grade, 1)} %</dd></div>`).join('');
+    this.el('gbf-limits').innerHTML = DIFF_DEVICES.map((d) => `<div><dt>${names[d]}</dt><dd>${num(100 * this.limits[d].grade, 1)} %</dd></div>`).join('');
     const o = this.limits.open;
-    this.el('gbd-limit-calc').textContent = t('Лід тримає {ice} Н під навантаженням колеса, кочення {roll} Н, маса {m} кг. Вільний дає обом колесам момент льоду: sin θ = (2·{ice} − {roll}) / ({m}·9,81). Самоблок дає сухому колесу TBR моментів льоду, заблокований — усе, що воно тримає.', {
+    this.el('gbf-limit-calc').textContent = t('Лід тримає {ice} Н під навантаженням колеса, кочення {roll} Н, маса {m} кг. Вільний дає обом колесам момент льоду: sin θ = (2·{ice} − {roll}) / ({m}·9,81). Самоблок дає сухому колесу TBR моментів льоду, заблокований — усе, що воно тримає.', {
       ice: num(o.iceN),
       roll: num(o.rollN),
       m: num(o.massKg),
     });
-    this.el('gbd-e30-prop').textContent = t('Кути шарнірів {a}° і {b}° (за точками сцени, оцінка), вилки задньої труби в одній площині: задня труба крутиться нерівномірно на ±{swing} %, фланець моста — рівно.', {
+    this.el('gbf-e30-prop').textContent = t('Кути шарнірів {a}° і {b}° (за точками сцени, оцінка), вилки задньої труби в одній площині: задня труба крутиться нерівномірно на ±{swing} %, фланець моста — рівно.', {
       a: num(this.layoutProp.angles[0] / DEG, 1),
       b: num(this.layoutProp.angles[1] / DEG, 1),
       swing: num((100 * this.facts.propSwing) / 2, 2),
@@ -277,14 +278,14 @@ export class DifferentialSection implements Section {
   private setScene(scene: Scene): void {
     const changed = scene !== this.scene || (scene === 'axle' ? !this.axle : !this.bench);
     this.scene = scene;
-    for (const b of this.el('gbd-scenes').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.scene === scene));
+    for (const b of this.el('gbf-scenes').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.scene === scene));
     const bench = scene === 'bench';
-    this.el('gbd-axle-figures').hidden = bench;
-    this.el('gbd-bench-figures').hidden = !bench;
-    for (const id of ['gbd-dash-device', 'gbd-dash-wheels', 'gbd-dash-road']) this.el(id).hidden = bench;
-    for (const id of ['gbd-dash-joints', 'gbd-dash-angle']) this.el(id).hidden = !bench;
-    this.el('gbd-explode-tool').hidden = bench;
-    this.el('gbd-scene-text').textContent = bench
+    this.el('gbf-axle-figures').hidden = bench;
+    this.el('gbf-bench-figures').hidden = !bench;
+    for (const id of ['gbf-dash-device', 'gbf-dash-wheels', 'gbf-dash-road']) this.el(id).hidden = bench;
+    for (const id of ['gbf-dash-joints', 'gbf-dash-angle']) this.el(id).hidden = !bench;
+    this.el('gbf-explode-tool').hidden = bench;
+    this.el('gbf-scene-text').textContent = bench
       ? t('вхідний вал крутиться рівно; жовта стрілка — вихід, сіра — рівна')
       : t('двигун тримає 2000 об/хв на першій; пристрій, колеса й дорогу вибираєте внизу');
     for (const k of Object.keys(this.shown)) delete this.shown[k];
@@ -306,7 +307,7 @@ export class DifferentialSection implements Section {
       this.axle?.setView(mode);
       this.bench?.setView(mode);
     });
-    this.el('gbd-scenes').addEventListener('click', (event) => {
+    this.el('gbf-scenes').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-scene]');
       if (button) this.routeScene(button.dataset.scene as Scene);
     });
@@ -319,51 +320,51 @@ export class DifferentialSection implements Section {
         this.syncControls();
       });
     };
-    choice('gbd-device', (v) => this.rig.setDevice(v as DiffDevice));
-    choice('gbd-left', (v) => this.rig.setGround(0, v as WheelGround));
-    choice('gbd-right', (v) => this.rig.setGround(1, v as WheelGround));
-    choice('gbd-turn', (v) => this.rig.setTurn(v === 'turn' ? DEMO_TURN_M : null));
-    choice('gbd-joints', (v) => {
+    choice('gbf-device', (v) => this.rig.setDevice(v as DiffDevice));
+    choice('gbf-left', (v) => this.rig.setGround(0, v as WheelGround));
+    choice('gbf-right', (v) => this.rig.setGround(1, v as WheelGround));
+    choice('gbf-turn', (v) => this.rig.setTurn(v === 'turn' ? DEMO_TURN_M : null));
+    choice('gbf-joints', (v) => {
       this.benchMode = v as BenchMode;
       this.refitBench();
     });
-    this.el<HTMLInputElement>('gbd-grade').addEventListener('input', (event) => {
+    this.el<HTMLInputElement>('gbf-grade').addEventListener('input', (event) => {
       this.leaveDemoForHands();
       this.rig.setGrade(Number((event.target as HTMLInputElement).value) / 100);
       this.syncControls();
     });
-    this.el<HTMLInputElement>('gbd-beta').addEventListener('input', (event) => {
+    this.el<HTMLInputElement>('gbf-beta').addEventListener('input', (event) => {
       this.beta = Number((event.target as HTMLInputElement).value) * DEG;
       this.syncControls();
     });
-    this.el<HTMLInputElement>('gbd-bench-rpm').addEventListener('input', (event) => {
+    this.el<HTMLInputElement>('gbf-bench-rpm').addEventListener('input', (event) => {
       this.benchRpm = Number((event.target as HTMLInputElement).value);
       this.syncControls();
     });
-    this.el('gbd-go').addEventListener('click', () => {
+    this.el('gbf-go').addEventListener('click', () => {
       this.leaveDemoForHands();
       this.rig.go(!this.rig.isGoing);
       this.syncControls();
     });
-    this.el('gbd-restart').addEventListener('click', () => {
+    this.el('gbf-restart').addEventListener('click', () => {
       this.rig.restart();
       if (this.demo) this.rig.go(true);
       this.syncControls();
     });
-    this.el<HTMLInputElement>('gbd-explode').addEventListener('input', (event) => {
+    this.el<HTMLInputElement>('gbf-explode').addEventListener('input', (event) => {
       this.explode = Number((event.target as HTMLInputElement).value);
       this.axle?.setExplode(this.explode);
     });
-    this.el('gbd-figures-toggle').addEventListener('click', () => {
+    this.el('gbf-figures-toggle').addEventListener('click', () => {
       const { panels } = this.ctx;
       const open = !panels.isOpen('left');
       panels.setOpen('left', open);
       if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
       panels.relayout();
     });
-    this.el('gbd-demo-diff').addEventListener('click', () => this.routeDemo('diff'));
-    this.el('gbd-demo-cardan').addEventListener('click', () => this.routeDemo('cardan'));
-    this.el('gbd-article').addEventListener('click', (event) => {
+    this.el('gbf-demo-diff').addEventListener('click', () => this.routeDemo('diff'));
+    this.el('gbf-demo-cardan').addEventListener('click', () => this.routeDemo('cardan'));
+    this.el('gbf-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
       if (window.innerWidth <= PHONE) {
@@ -372,10 +373,10 @@ export class DifferentialSection implements Section {
       }
       this.routeDemo(button.dataset.demo as DemoId);
     });
-    this.el('gbd-demo-close').addEventListener('click', () => this.routeDemo(null));
-    this.el('gbd-demo-prev').addEventListener('click', () => this.stepDemo(-1));
-    this.el('gbd-demo-next').addEventListener('click', () => this.stepDemo(1));
-    this.el('gbd-demo-again').addEventListener('click', () => this.stepDemo(0));
+    this.el('gbf-demo-close').addEventListener('click', () => this.routeDemo(null));
+    this.el('gbf-demo-prev').addEventListener('click', () => this.stepDemo(-1));
+    this.el('gbf-demo-next').addEventListener('click', () => this.stepDemo(1));
+    this.el('gbf-demo-again').addEventListener('click', () => this.stepDemo(0));
   }
 
   /** The visitor's own hands on the axle's controls: a running demonstration lets go of the scene. */
@@ -389,25 +390,25 @@ export class DifferentialSection implements Section {
       for (const b of this.el(id).querySelectorAll<HTMLButtonElement>('button[data-value]')) b.setAttribute('aria-pressed', String(b.dataset.value === value));
     };
     const rig = this.rig;
-    press('gbd-device', rig.device);
-    press('gbd-left', rig.ground(0));
-    press('gbd-right', rig.ground(1));
-    press('gbd-turn', rig.turnRadius ? 'turn' : 'straight');
-    press('gbd-joints', this.benchMode);
-    const grade = this.el<HTMLInputElement>('gbd-grade');
+    press('gbf-device', rig.device);
+    press('gbf-left', rig.ground(0));
+    press('gbf-right', rig.ground(1));
+    press('gbf-turn', rig.turnRadius ? 'turn' : 'straight');
+    press('gbf-joints', this.benchMode);
+    const grade = this.el<HTMLInputElement>('gbf-grade');
     const pct = Math.round(rig.grade * 1000) / 10;
     if (Number(grade.value) !== pct) grade.value = String(pct);
-    this.el('gbd-grade-value').textContent = num(100 * rig.grade, 1);
-    const go = this.el('gbd-go');
+    this.el('gbf-grade-value').textContent = num(100 * rig.grade, 1);
+    const go = this.el('gbf-go');
     go.textContent = rig.isGoing ? t('Стоп') : t('Їхати');
     go.setAttribute('aria-pressed', String(rig.isGoing));
-    const beta = this.el<HTMLInputElement>('gbd-beta');
+    const beta = this.el<HTMLInputElement>('gbf-beta');
     const deg = Math.round(this.beta / DEG);
     if (Number(beta.value) !== deg) beta.value = String(deg);
-    this.el('gbd-beta-value').textContent = String(deg);
-    const rpm = this.el<HTMLInputElement>('gbd-bench-rpm');
+    this.el('gbf-beta-value').textContent = String(deg);
+    const rpm = this.el<HTMLInputElement>('gbf-bench-rpm');
     if (Number(rpm.value) !== this.benchRpm) rpm.value = String(this.benchRpm);
-    this.el('gbd-bench-rpm-value').textContent = String(this.benchRpm);
+    this.el('gbf-bench-rpm-value').textContent = String(this.benchRpm);
     this.sinceFigures = Number.POSITIVE_INFINITY;
   }
 
@@ -421,7 +422,7 @@ export class DifferentialSection implements Section {
 
   private startDemo(id: DemoId): void {
     this.demo = { id, steps: this.demoSteps(id), at: 0 };
-    this.el('gbd-demo').hidden = false;
+    this.el('gbf-demo').hidden = false;
     // The figures are half of the demonstration and the axle the other half: the article gives way where room is short.
     if (window.innerWidth > PHONE) {
       const { panels } = this.ctx;
@@ -439,7 +440,7 @@ export class DifferentialSection implements Section {
   private closeDemo(): void {
     if (!this.demo) return;
     this.demo = null;
-    this.el('gbd-demo').hidden = true;
+    this.el('gbf-demo').hidden = true;
     if (!this.away) this.ctx.panels.relayout();
     // The wheel-in-the-air step's example preload belongs to the demonstration: the visitor's plate pack is the car's own.
     if (this.rig.preloadNm !== undefined) {
@@ -461,12 +462,12 @@ export class DifferentialSection implements Section {
     if (!demo) return;
     const step = demo.steps[demo.at]!;
     const title = demo.id === 'diff' ? t('Диференціал у повороті') : t('Кардан і ШРУС');
-    this.el('gbd-demo-count').textContent = t('{title} · {n} з {count}', { title, n: demo.at + 1, count: demo.steps.length });
-    this.el('gbd-demo-title').textContent = step.title;
-    this.el('gbd-demo-text').textContent = step.text;
-    this.el('gbd-demo-result').hidden = true;
-    this.el<HTMLButtonElement>('gbd-demo-prev').disabled = demo.at === 0;
-    this.el<HTMLButtonElement>('gbd-demo-next').disabled = demo.at === demo.steps.length - 1;
+    this.el('gbf-demo-count').textContent = t('{title} · {n} з {count}', { title, n: demo.at + 1, count: demo.steps.length });
+    this.el('gbf-demo-title').textContent = step.title;
+    this.el('gbf-demo-text').textContent = step.text;
+    this.el('gbf-demo-result').hidden = true;
+    this.el<HTMLButtonElement>('gbf-demo-prev').disabled = demo.at === 0;
+    this.el<HTMLButtonElement>('gbf-demo-next').disabled = demo.at === demo.steps.length - 1;
     this.applyScene(step.scene);
   }
 
@@ -544,7 +545,7 @@ export class DifferentialSection implements Section {
       bench: this.scene === 'bench' ? { beta: this.beta, mode: this.benchMode, theta: this.theta } : null,
     };
     const result = step.result(view, this.demoControls);
-    const el = this.el('gbd-demo-result');
+    const el = this.el('gbf-demo-result');
     if (result !== el.textContent) el.textContent = result;
     el.hidden = !result;
   }
@@ -559,12 +560,12 @@ export class DifferentialSection implements Section {
       [rpm(r.omega[i]), t('{nm} Н·м', { nm: num(r.torque[i]) }), t('{n} Н', { n: num(r.force[i]) }), ...(Math.abs(r.wheelSlip[i]) > 0.3 && this.rig.ground(i) !== 'air' ? [t('ковзає {v} м/с', { v: num(r.wheelSlip[i], 1) })] : [])]
         .map(nw)
         .join(' · ');
-    this.put('gbd-fig-car', `${nw(t('{kmh} км/год', { kmh: num(r.v * 3.6, 1) }))} · ${nw(t('{a} м/с²', { a: num(r.ax, 2) }))}`, true);
-    this.put('gbd-fig-case', rpm(r.caseOmega));
+    this.put('gbf-fig-car', `${nw(t('{kmh} км/год', { kmh: num(r.v * 3.6, 1) }))} · ${nw(t('{a} м/с²', { a: num(r.ax, 2) }))}`, true);
+    this.put('gbf-fig-case', rpm(r.caseOmega));
     // A spider gear on its pin turns one way or the other: no forward or backward to it.
-    this.put('gbd-fig-spider', t('{rpm} об/хв', { rpm: num(Math.abs(((r.sideOmega[0] - r.sideOmega[1]) / 2) * SIDE_TO_SPIDER * RPM)) }));
-    this.put('gbd-fig-left', wheel(0), true);
-    this.put('gbd-fig-right', wheel(1), true);
+    this.put('gbf-fig-spider', t('{rpm} об/хв', { rpm: num(Math.abs(((r.sideOmega[0] - r.sideOmega[1]) / 2) * SIDE_TO_SPIDER * RPM)) }));
+    this.put('gbf-fig-left', wheel(0), true);
+    this.put('gbf-fig-right', wheel(1), true);
     const dev = this.rig.device;
     const device =
       dev === 'open'
@@ -574,21 +575,21 @@ export class DifferentialSection implements Section {
           : r.slipping
             ? t('{name} ковзає, передає {nm} Н·м', { name: dev === 'plate' ? t('пакет') : t('гвинтовий'), nm: num(r.lsdNm) })
             : t('{name} тримає колеса разом', { name: dev === 'plate' ? t('пакет') : t('гвинтовий') });
-    this.put('gbd-fig-device', device);
+    this.put('gbf-fig-device', device);
     const limit = this.limits[dev].grade;
     const state = !this.rig.isGoing
       ? t('Авто стоїть на гальмах. Натисніть «Їхати».')
       : this.rig.grade > 0 && this.rig.ground(0) === 'ice' !== (this.rig.ground(1) === 'ice')
         ? t('Ухил {grade} %, межа цього пристрою {limit} %.', { grade: num(100 * this.rig.grade, 1), limit: num(100 * limit, 1) })
         : t('Їде: {kmh} км/год.', { kmh: num(r.v * 3.6, 1) });
-    this.put('gbd-state', state);
+    this.put('gbf-state', state);
   }
 
   private benchFigures(): void {
-    this.el('gbd-chart').innerHTML = cardanChartSvg(this.benchMode, this.beta, this.theta);
+    this.el('gbf-chart').innerHTML = cardanChartSvg(this.benchMode, this.beta, this.theta);
     const s = benchSpeeds(this.benchMode, this.beta, this.theta);
     const ratio = t('ω вих./ω вх. = {r}', { r: num(s.output, 3) });
-    this.put('gbd-ratio', ratio);
+    this.put('gbf-ratio', ratio);
     const lo = Math.cos(this.beta);
     const note =
       this.benchMode === 'single'
@@ -598,8 +599,8 @@ export class DifferentialSection implements Section {
           : this.benchMode === 'double-90'
             ? t('Вилки під 90°: нерівномірність двох шарнірів додається.')
             : t('ШРУС: вихід рівний на будь-якому куті.');
-    this.put('gbd-bench-note', note);
-    this.put('gbd-bench-state', ratio);
+    this.put('gbf-bench-note', note);
+    this.put('gbf-bench-state', ratio);
   }
 
   // ---- Helpers ----
@@ -617,7 +618,7 @@ export class DifferentialSection implements Section {
   }
 
   private lend(selector: string, text: string): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.text === undefined) was.text = el.textContent ?? '';
@@ -626,7 +627,7 @@ export class DifferentialSection implements Section {
   }
 
   private lendHidden(selector: string, hidden: boolean): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.hidden === undefined) was.hidden = el.hidden === true;

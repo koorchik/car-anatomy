@@ -2,13 +2,19 @@
 // manual pages (layshaft) are GearboxSection; a page with a section of its own (the planetary automatic, stage K11)
 // is listed in OWN_PAGES and loads as a chunk of its own the first time its address is opened. Each page is mounted
 // when it is first shown (never while the section is away: mounting sets the stage and the engine), into the same
-// slots, and what its mount put there is hidden while another page of the section shows, the way the shell hides
-// other sections (section-dom.ts): a page gets its elements back exactly as it left them. Only what a page's own
-// mount adds is its: other sections fill the same places, and their elements must never carry PAGE_AWAY.
+// slots, through a context of its own (page-scope.ts): what it adds there is recorded in its scope, its lookups search
+// only that, and it is hidden while another page of the section shows, the way the shell hides other sections
+// (section-dom.ts): a page gets its elements back exactly as it left them. Only what a page adds is its: other
+// sections fill the same places, and their elements must never carry PAGE_AWAY.
+//
+// What the shell keeps for the whole section (the TitleBlock's state, the panels' frame, the explode slider) is
+// cleared when another page comes: a page on the shared regions sets it again as it enters, a page not on them yet
+// draws its own.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { PageScope, scopedContext } from './page-scope.ts';
 import { GearboxSection } from './section.ts';
 
 /** The attribute that hides an element of a gearbox page not shown (gearboxes.css). */
@@ -52,8 +58,8 @@ export class GearboxPages implements Section {
   readonly id = 'gearboxes' as const;
   readonly solidLabel = t('Коробка');
   private ctx!: SectionContext;
-  private places: HTMLElement[] = [];
-  private readonly owners = new Map<Element, string>();
+  /** Each mounted page's elements. */
+  private readonly scopes = new Map<string, PageScope>();
   private readonly pages = new Map<string, GearboxPage>();
   /** Pages whose chunk has come while another address was shown: mounted when their address is. */
   private readonly unmounted = new Map<string, GearboxPage>();
@@ -77,11 +83,8 @@ export class GearboxPages implements Section {
   }
 
   mount(ctx: SectionContext): void {
-    const s = ctx.slots;
     // The way to every gearbox (the button 'All transmissions', T, ← →) is the shell's, from the section's catalogue.
     this.ctx = ctx;
-    this.places = [s.backdrop, s.actions, s.title, s.tools, s.status, s.panel, s.results, s.dash, s.afterDash].map((slot) => slot.parent);
-    this.places.push(s.root);
   }
 
   enter(route: Route, from: Route | null): void {
@@ -101,6 +104,7 @@ export class GearboxPages implements Section {
       if (!page && key !== 'manual') {
         // The page's chunk first; the page shown meanwhile has left and its elements are hidden.
         this.show(key);
+        this.clearShared();
         this.away = false;
         // No page's keys meanwhile; the shell's (T, ← →) still work.
         this.ctx.keys.use([]);
@@ -134,6 +138,7 @@ export class GearboxPages implements Section {
       this.current = { key, page };
       // The page enters as if it were shown for the first time since it left.
       fromForPage = null;
+      if (from !== null) this.clearShared();
     }
     const switched = fromForPage === null && from !== null;
     this.away = false;
@@ -172,25 +177,27 @@ export class GearboxPages implements Section {
     return id && OWN_PAGES[id] ? id : 'manual';
   }
 
-  /** Mounts a page: what its mount adds to the places is its. */
+  /** Mounts a page in a context of its own: what it adds through it is its. */
   private mountPage(key: string, page: GearboxPage): void {
-    const before = new Set<Element>();
-    for (const place of this.places) for (const el of Array.from(place.children)) before.add(el);
+    const scope = new PageScope();
+    this.scopes.set(key, scope);
     this.pages.set(key, page);
-    page.mount(this.ctx);
-    for (const place of this.places) {
-      for (const el of Array.from(place.children)) if (!before.has(el) && !this.owners.has(el)) this.owners.set(el, key);
-    }
+    page.mount(scopedContext(this.ctx, scope));
+  }
+
+  /** What the shell holds for the section, which the page that left may have set: the next page sets its own. */
+  private clearShared(): void {
+    this.ctx.title.set(null);
+    this.ctx.panels.frame(null);
+    this.ctx.tools.explode(null);
   }
 
   private show(key: string): void {
-    for (const [el, owner] of this.owners) {
-      if (!el.isConnected) {
-        this.owners.delete(el);
-        continue;
+    for (const [owner, scope] of this.scopes) {
+      for (const el of scope.elements) {
+        if (owner === key) el.removeAttribute(PAGE_AWAY);
+        else el.setAttribute(PAGE_AWAY, '');
       }
-      if (owner === key) el.removeAttribute(PAGE_AWAY);
-      else el.setAttribute(PAGE_AWAY, '');
     }
   }
 }

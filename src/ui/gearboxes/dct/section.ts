@@ -44,6 +44,7 @@ import '../gearboxes.css';
 import '../automatic/automatic.css';
 import '../cvt/cvt.css';
 import './dct.css';
+import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 type Run = DctLabResult['run'];
 
@@ -69,7 +70,7 @@ export class DctSection implements Section {
   readonly id = 'gearboxes' as const;
   readonly solidLabel = t('Коробка');
   private ctx!: SectionContext;
-  private root!: HTMLElement;
+  private root!: PageLookup;
   private page!: GearboxPage;
   private record!: GearboxRecord;
   private desc!: DctDesc;
@@ -133,7 +134,7 @@ export class DctSection implements Section {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
-    this.root = ctx.slots.root;
+    this.root = pageLookup(ctx);
     registerParts(GEARBOX_PARTS);
     registerParts(DCT_PARTS);
     this.page = GEARBOX_PAGES.find((p) => p.id === PAGE_ID)!;
@@ -602,7 +603,7 @@ export class DctSection implements Section {
   }
 
   private lend(selector: string, text: string): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.text === undefined) was.text = el.textContent ?? '';
@@ -611,7 +612,7 @@ export class DctSection implements Section {
   }
 
   private lendHidden(selector: string, hidden: boolean): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.hidden === undefined) was.hidden = el.hidden === true;

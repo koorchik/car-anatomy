@@ -77,13 +77,13 @@ export const statusHtml = (): string => `${wheelRoadHtml()}
 
 // The designer's hosts (#/gearboxes/designer) stand beside the catalogue's article and panel; one pair shows at a time.
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbx-article" tabindex="0"></div>
-  <div class="panel-scroll gbd-panel" id="gbd-params" tabindex="0" hidden></div>`;
+  <div class="panel-scroll gbd-panel" id="gbx-designer-params" tabindex="0" hidden></div>`;
 
 // The left panel: the settings on the table, the drive panel in the car (drive-panel.ts fills it when the car mode loads),
 // and the designer's results beside them.
 export const resultsHtml = (): string => `<div class="panel-scroll gbx-setup" id="gbx-setup" tabindex="0"></div>
   <div class="panel-scroll gbx-drive" id="gbx-drive" tabindex="0" hidden></div>
-  <div class="panel-scroll gbd-panel" id="gbd-results" tabindex="0" hidden></div>`;
+  <div class="panel-scroll gbd-panel" id="gbx-designer-results" tabindex="0" hidden></div>`;
 
 export const dashHtml = (): string => `<section class="control-col gbx-control" id="gbx-control">
       ${ignitionHtml()}

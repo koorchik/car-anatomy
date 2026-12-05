@@ -57,6 +57,7 @@ import { tableLayout, type AnyTableDesc, type TableDesc, type TableLayout, type 
 import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
+import { pageLookup, type PageLookup } from './page-scope.ts';
 
 const PHONE = 860;
 /** Below this width a desktop has no room for both side panels and the stage: the settings open in place of the article. */
@@ -121,7 +122,7 @@ export class GearboxSection implements Section {
   readonly id = 'gearboxes' as const;
   readonly solidLabel = t('Коробка');
   private ctx!: SectionContext;
-  private root!: HTMLElement;
+  private root!: PageLookup;
   private data!: PageData;
   private box!: Gearbox;
   /** The description the box was built from: a panel change that keeps it (the final drive) leaves the box alone. */
@@ -208,7 +209,7 @@ export class GearboxSection implements Section {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
-    this.root = ctx.slots.root;
+    this.root = pageLookup(ctx);
     registerParts(GEARBOX_PARTS);
     const { slots } = ctx;
     slots.title.add(titleHtml());
@@ -743,8 +744,8 @@ export class GearboxSection implements Section {
       },
       stopPlay: () => this.stopPlayback(),
     });
-    this.el('gbd-params').append(page.controlsHost);
-    this.el('gbd-results').append(page.results.root);
+    this.el('gbx-designer-params').append(page.controlsHost);
+    this.el('gbx-designer-results').append(page.results.root);
     return page;
   }
 
@@ -757,8 +758,8 @@ export class GearboxSection implements Section {
 
   /** What the catalogue shows and the designer does not, and the other way round. */
   private designerChrome(on: boolean): void {
-    this.el('gbd-params').hidden = !on;
-    this.el('gbd-results').hidden = !on;
+    this.el('gbx-designer-params').hidden = !on;
+    this.el('gbx-designer-results').hidden = !on;
     this.el('gbx-article').hidden = on;
     this.el('gbx-setup').hidden = on;
     this.el('gbx-modes').parentElement!.hidden = on;
@@ -1387,7 +1388,7 @@ export class GearboxSection implements Section {
 
   /** Gives a skeleton element another text while this section is shown. */
   private lend(selector: string, text: string): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.text === undefined) was.text = el.textContent ?? '';
@@ -1396,7 +1397,7 @@ export class GearboxSection implements Section {
   }
 
   private lendHidden(selector: string, hidden: boolean): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.hidden === undefined) was.hidden = el.hidden === true;

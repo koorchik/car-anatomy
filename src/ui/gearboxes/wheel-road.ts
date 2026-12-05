@@ -6,6 +6,7 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
+import type { PageLookup } from './page-scope.ts';
 
 /** Whole, and never '-0'. */
 const num = (v: number): string => (Math.round(v) || 0).toLocaleString(numberLocale);
@@ -44,7 +45,7 @@ export class WheelRoad {
   private shownSpeeds = '';
   private shownSlip = '';
 
-  constructor(root: ParentNode) {
+  constructor(root: PageLookup) {
     this.canvas = root.querySelector<HTMLCanvasElement>('#gbx-wheel-canvas')!;
     this.speeds = root.querySelector<HTMLElement>('#gbx-wheel-speeds')!;
     this.slip = root.querySelector<HTMLElement>('#gbx-wheel-slip')!;

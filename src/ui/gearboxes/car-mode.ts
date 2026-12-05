@@ -42,6 +42,7 @@ import { Gate, gateLayout } from './gate.ts';
 import { DYNO_RUNS_KEY, shiftHint } from './traction.ts';
 import type { TableDesc } from './table-layouts.ts';
 import { WheelRoad, wheelSlip } from './wheel-road.ts';
+import type { PageLookup } from './page-scope.ts';
 
 /** The brake key eases the pedal toward this far, of floored [estimate: a firm stop that does not lock dry tyres]. */
 const KEY_BRAKE = 0.6;
@@ -86,7 +87,7 @@ export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: Tabl
 }
 
 export class CarMode {
-  private readonly root: HTMLElement;
+  private readonly root: PageLookup;
   private readonly drive: () => Drive;
   readonly inset: WheelRoad;
   private cd: CarDrive | null = null;
@@ -129,7 +130,7 @@ export class CarMode {
    */
   private demo: { step: CarDemoStep; done: boolean; held: boolean; controls: DemoControls; view: DemoView; clock: number } | null = null;
 
-  constructor(root: HTMLElement, drive: () => Drive, runs: RunStore, engineHref: () => string) {
+  constructor(root: PageLookup, drive: () => Drive, runs: RunStore, engineHref: () => string) {
     this.root = root;
     this.drive = drive;
     this.inset = new WheelRoad(root);
