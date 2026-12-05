@@ -322,7 +322,8 @@ function judge(screen: Screen, [width, height]: [number, number], r: Regions): {
   if (r.toolGroups.includes('time') && r.timeModes.map((m) => m.split(':')[0]).join() !== 'slow,readable,real,slowdown') hard.push(`speeds: ${r.timeModes.join(', ')}`);
   if (!r.toolGroups.includes('view') || !r.toolGroups.includes('time')) soft.push(`tool row: ${r.toolGroups.join(' → ') || 'none'}`);
   if (r.legacyTools) (sharedTools(screen) ? hard : soft).push(`${r.legacyTools} tool(s) drawn by the section outside the ToolRow`);
-  if (r.ownExplode) hard.push(`${r.ownExplode} explode slider(s) of the section's own`);
+  // Only a section that has moved to the shared tools is held to it; one still on its own slider is reported.
+  if (r.ownExplode) (sharedTools(screen) ? hard : soft).push(`${r.ownExplode} explode slider(s) of the section's own`);
   if (sharedTools(screen) && !r.toolGroups.includes('time')) hard.push('the speeds are not in sight');
   if (phone && r.rightButton && !RIGHT_LABELS.test(r.rightButton)) soft.push(`phone right button «${r.rightButton}»`);
   if (phone && r.leftButton && !/^(Показники|Performance)$/.test(r.leftButton)) soft.push(`phone left button «${r.leftButton}»`);
