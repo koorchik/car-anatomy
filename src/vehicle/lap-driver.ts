@@ -106,6 +106,14 @@ const LINE_M = 40;
 const PHASE_NAMES = ['idle', 'drive', 'visitor'] as const;
 export type LapDriverPhase = (typeof PHASE_NAMES)[number];
 
+/**
+ * The drive from the engine is broken for a shift (lap-split.ts): the auto clutch is not engaged, the visitor's own
+ * clutch pedal is down (the auto clutch off), or the lever has asked for a gear whose sleeve is not yet in.
+ */
+export function declutched(control: Pick<ManualControl, 'phase' | 'clamp' | 'target' | 'sleeve'>): boolean {
+  return control.phase !== 'engaged' || control.clamp < 1 || control.target !== control.sleeve;
+}
+
 export class LapDriver {
   readonly spec: LapDriverSpec;
   private readonly road: RoadChassis;
@@ -345,8 +353,11 @@ export class LapDriver {
     for (let i = 0; i < WHEELS; i++) if (bus.brakeNm[i]! > this.brakeCap[i]!) bus.brakeNm[i] = this.brakeCap[i]!;
   }
 
-  /** After the car's step, from the bus it left: what the tyres allow on the next step. */
-  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre): void {
+  /**
+   * After the car's step, from the bus it left: what the tyres allow on the next step. `amtShifting` while an automated
+   * manual's actuator runs a shift (AmtControl.active): it holds the engine's torque back with the clutch still closed.
+   */
+  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, amtShifting = false): void {
     const sp = this.spec;
     // The differential splits the torque about evenly, so the wheel with less left (the inner one in a corner) sets it.
     let least = Number.POSITIVE_INFINITY;
@@ -368,7 +379,7 @@ export class LapDriver {
       const tyreNm = BRAKE_GRIP * Math.sqrt(Math.max(0, cap * cap - bus.fy[i]! * bus.fy[i]!)) * r;
       this.brakeCap[i] = locking ? 0 : Math.max(0, tyreNm + Math.min(0, bus.driveNm[i]!));
     }
-    // The step against L2: a shift while the auto clutch is not engaged, else how near the limit the busiest tyre is.
+    // The step against L2: a shift while the drive is broken, else how near the limit the busiest tyre is.
     const set = this.road.car.tyre.set;
     let usage = 0;
     for (let i = 0; i < WHEELS; i++) {
@@ -379,7 +390,7 @@ export class LapDriver {
       const y = bus.fy[i]! / lateralPeakN(set, fz, 0, mu);
       usage = Math.max(usage, Math.sqrt(x * x + y * y));
     }
-    this.split.classify(this.time, control.phase !== 'engaged', usage);
+    this.split.classify(this.time, amtShifting || declutched(control), usage);
   }
 
   /** The engine request of the coming step, or null while the visitor's own gas pedal drives the engine. */

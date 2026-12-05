@@ -10,6 +10,7 @@ import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { declutched } from '../src/vehicle/lap-driver.ts';
 import { LapSplit, SHIFT_TAIL_S } from '../src/vehicle/lap-split.ts';
 import { vehicleFrame } from '../src/vehicle/vehicle-frame.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
@@ -76,6 +77,18 @@ describe('the lap split', () => {
     expect(split.liveLast - split.l2Last).toBeCloseTo(shift! + offLimit! + chassis!, 9);
     // The line goes round: the distance wraps without a lap's worth of metres.
     expect(split.l2Last).toBeCloseTo((16 * 2.55) / 20, 6);
+  });
+
+  it('counts as a shift every way the drive from the engine is broken, not only the auto clutch', () => {
+    const engaged = { phase: 'engaged' as const, clamp: 1, target: 2, sleeve: 2 };
+    expect(declutched(engaged)).toBe(false);
+    expect(declutched({ ...engaged, phase: 'opening' })).toBe(true);
+    // The auto clutch off: the phase stays 'engaged' while the visitor's own pedal opens the clutch.
+    expect(declutched({ ...engaged, clamp: 0.4 })).toBe(true);
+    // A clutchless shift with the visitor's lever: the old sleeve is out, the new one not yet in.
+    expect(declutched({ ...engaged, target: 3, sleeve: -1 })).toBe(true);
+    // Coasting in neutral by choice is no shift.
+    expect(declutched({ ...engaged, target: -1, sleeve: -1 })).toBe(false);
   });
 
   it('goes on from a snapshot as from the lap itself', () => {

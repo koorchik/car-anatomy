@@ -4,14 +4,17 @@
 // that integral, dt − ds/v_L2(s): the time the step took less the time L2 takes over the same metres. The piece goes
 // to one of three sets, which do not overlap and cover the whole lap, so the three add up to Δt:
 //
-// - shifts: the auto clutch is not engaged (opening, shifting, closing or slipping for a start), and SHIFT_TAIL_S after;
+// - shifts: the drive is broken (the auto clutch not engaged: opening, shifting, closing or slipping for a start; the
+//   visitor's own clutch pedal down; a gear asked for and not yet in; an automated manual's actuator at work, its
+//   torque cut included), and SHIFT_TAIL_S after;
 // - the driver off the limit: the rest, where the most used of the four tyres uses less than AT_LIMIT of its friction
 //   ellipse (|F_x|/D_x, |F_y|/D_y with the Magic Formula's peaks at the tyre's load and the road's grip);
 // - chassis and tyre dynamics: the rest, where the car is at the limit and still not as quick as the quasi-static L2
 //   (the transient weight transfer, the tyres' relaxation, the compliance).
 //
-// The plan's shift set also counts the engine held back (cutFuel or maxNm in EngineRequest). The lap driver's maxNm is
-// its traction limiter, the tyres' grip, not a shift, so it is not counted: those metres are at the limit.
+// The plan's shift set also counts the engine held back (cutFuel or maxNm in EngineRequest). A shift's own cut counts
+// (the AMT's, inside its shift), but the lap driver's maxNm is its traction limiter, the tyres' grip, not a shift, so
+// it is not counted: those metres are at the limit.
 //
 // Grid: the steps are the integral's elements, so the sum misses the measured difference only by L2's own grid (its
 // lap time is a sum over 1 m samples) and by the part of a step the line falls in, both well under 0.05 s.
