@@ -116,6 +116,25 @@ describe('acceptance: pre-selection, no break in the pull, the unprepared kickdo
     expect(min).toBeGreaterThan(0.85 * before * (run.ratioTo / run.ratioFrom));
   });
 
+  it.each(ids.map((id) => [id] as const))('%s: the kickdown hands over without a step: the offgoing clutch, still slipping, is let go, not dropped', (id) => {
+    for (const { run } of [runs[id]!.ready, runs[id]!.cold]) {
+      const [t0, t1] = run.torquePhase!;
+      const off = run.clutchNm[1];
+      const te = run.engineNm[frameAt(run, t0)]!;
+      // A clutch dropped at once would lose its whole torque, about half the engine's, in one frame.
+      for (let k = frameAt(run, t0); k <= frameAt(run, t1) + 1; k++) expect(off[k - 1]! - off[k]!).toBeLessThan(0.1 * te);
+    }
+  });
+
+  it.each(ids.map((id) => [id] as const))('%s: after a kickdown under power the old gear stays waiting: the car speeds up, the next gear is the one up', (id) => {
+    for (const { run } of [runs[id]!.ready, runs[id]!.cold]) {
+      const last = run.frames - 1;
+      expect(run.waiting[last]).toBe(3);
+      expect(run.sleeve[run.synchros.indexOf('sync-4')]![last]).toBe(1);
+      expect(run.sleeve[run.synchros.indexOf('sync-2')]![last]).toBe(0);
+    }
+  });
+
   it.each(ids.map((id) => [id] as const))('%s: a kickdown to a gear that does not wait first changes the sleeves, so it takes longer', (id) => {
     const { ready, cold } = runs[id]!;
     expect(ready.run.selectPhase).toBeNull();

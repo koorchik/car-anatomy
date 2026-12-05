@@ -2,9 +2,10 @@
 // (lab/dct-shift.ts) on the same solver as the car: plain numbers, no allocation per step, no text.
 //
 // A gear is its side's clutch and its sleeve. The other side's clutch is open, so its shaft is free, and the control
-// keeps the gear it expects next engaged there (pre-selection: the next one up, or the next one down when asked):
-// it takes the old sleeve out (SLEEVE_OUT_S), pushes the new one in, and the synchroniser brings the free shaft to the
-// gear's speed. A shift to the gear that waits is a swap of the clutches alone:
+// keeps the gear it expects next engaged there (pre-selection: under power the next one up; a run's place() may put
+// another there, as a box does after slowing down): it takes the old sleeve out (SLEEVE_OUT_S), pushes the new one
+// in, and the synchroniser brings the free shaft to the gear's speed. A shift to the gear that waits is a swap of the
+// clutches alone:
 // - power-on upshift: the torque phase (the oncoming clutch takes the torque while the speeds are still the old
 //   gear's; the offgoing one lets go when its torque crosses zero), then the inertia phase (the oncoming clutch slips
 //   the engine down to the new gear's speed in `inertiaS`, the engine's torque cut by what its inertia gives back);
@@ -109,6 +110,8 @@ export class DctControl {
   private cOn = 0;
   private cOff = 0;
   private cut = 0;
+  /** The offgoing clamp when the downshift's torque phase began. */
+  private offStart = 0;
   /** The final target of a shift that goes through a gear between. */
   private goal = -1;
   private readonly G: number;
@@ -144,13 +147,6 @@ export class DctControl {
     this.phase = 'engaged';
     this.target = gear;
     this.goal = -1;
-  }
-
-  /** The gear the control should keep waiting: the next one up, or the next one down. */
-  expect(direction: 1 | -1): void {
-    const next = this.gear + direction;
-    const g = this.gearOf(next);
-    if (this.gear < this.G && g && next < this.G) this.want = next;
   }
 
   /** Asks for a shift to gear `to` (an index into spec.gears). */
@@ -328,15 +324,19 @@ export class DctControl {
           this.timer = 0;
           this.cOn = (1 + TORQUE_MARGIN) * Math.max(engineNm, 0);
           s.command[on] = clamp(this.cOn / mu(on), s.command[on]!, 1);
+          this.offStart = s.command[off]!;
           this.phase = 'down-torque';
         }
         return 0;
       }
       case 'down-torque': {
+        // The oncoming clutch locks at once (the engine is at its speed), but the offgoing one still slips and drags
+        // the old gear against it: it is let go over DOWN_TORQUE_S from where it was, not dropped, or the output
+        // steps.
         const share = Math.min(1, this.timer / DOWN_TORQUE_S);
         s.command[on] = Math.max(s.command[on]!, share);
-        s.command[off] = Math.min(s.command[off]!, 1 - share);
-        if (s.state[on] === LOCKED || share >= 1) {
+        s.command[off] = Math.min(s.command[off]!, this.offStart * (1 - share));
+        if (share >= 1) {
           s.command[off] = 0;
           this.enterFinish();
         }
@@ -352,9 +352,10 @@ export class DctControl {
           this.phase = 'engaged';
           this.off = -1;
           this.on = -1;
-          // The control now expects the next gear the same way: it changes the free side's sleeve over to it.
-          const next = this.gear + (up ? 1 : -1);
-          this.want = next >= 0 && next < this.G ? next : this.waiting;
+          // Under power the car speeds up, so the next gear up is the one to wait, after a kickdown too (there the old
+          // gear already waits and nothing moves); after an upshift the free side's sleeve changes over to it.
+          const next = this.gear + 1;
+          this.want = next < this.G ? next : this.waiting;
           if (this.goal >= 0) {
             const goal = this.goal;
             this.goal = -1;
