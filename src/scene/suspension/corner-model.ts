@@ -99,7 +99,7 @@ export function cornerGeometryKey(r: ResolvedCorner): string {
   return JSON.stringify([
     link.wishbones.map((w) => [w.front, w.rear, w.ball]),
     link.rods.map((rod) => [rod.body, rod.knuckle, !!rod.steer]),
-    link.strut ? [link.strut.top, link.strut.lower] : null,
+    link.strut ? [link.strut.top, link.strut.lower, link.strut.damper ?? 'conventional'] : null,
     link.knuckle ? [link.knuckle.kind, link.knuckle.axisLower, link.knuckle.axisUpper] : null,
     [spec.spring.body, spec.spring.wheel, spec.spring.on ?? null, spec.damper.body, spec.damper.wheel, spec.damper.on ?? null],
     spec.wheelCentre,
@@ -343,8 +343,11 @@ export class CornerModel implements SceneModel<CornerFrame> {
       this.lower0 = toScene(spec.damper.rocker ? spec.damper.rocker.elementEnd : (damperWheel as Vec3));
       this.unitSeat = seatOf(damperWheel as Vec3, spec.damper.on);
     }
+    // An inverted strut's lower seat sits on its inner tube just above the knuckle's clamp, under the body: drawing
+    // only, as the spec's seats are.
+    const inverted = strut?.damper === 'inverted';
     const seats = strut
-      ? spec.spring.strutSeats ?? { upperM: 0.03, lowerM: 0.15 }
+      ? { upperM: (spec.spring.strutSeats ?? { upperM: 0.03 }).upperM, lowerM: inverted ? DRAWING.invertedLowerSeatM : (spec.spring.strutSeats ?? { lowerM: 0.15 }).lowerM }
       : { upperM: DRAWING.coiloverUpperSeatM, lowerM: DRAWING.coiloverLowerSeatM };
     const meanR = strut ? DRAWING.springMeanRadiusM : DRAWING.coiloverSpringMeanRadiusM;
     this.springWire = springWireM(resolved.spring.rate, meanR) * 10;
@@ -352,8 +355,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
     this.damper = new DamperUnit(
       {
         strut: !!strut,
-        part: strut ? 'susp.strut' : 'susp.damper',
-        tubeR: (strut ? DRAWING.strutTubeRadiusM : DRAWING.coiloverTubeRadiusM) * 10,
+        part: inverted ? 'susp.strut-inverted' : strut ? 'susp.strut' : 'susp.damper',
+        tubeR: (inverted ? DRAWING.invertedBodyRadiusM : strut ? DRAWING.strutTubeRadiusM : DRAWING.coiloverTubeRadiusM) * 10,
         rodR: (strut ? DRAWING.rodRadiusM : DRAWING.coiloverRodRadiusM) * 10,
         springMeanR: meanR * 10,
         springTurns: DRAWING.springTurns,
@@ -367,6 +370,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
         guide: DRAWING.guideM * 10,
         wire: coilOnUnit ? this.springWire : null,
         seatR: meanR * 10 + 0.15,
+        inverted,
+        innerR: DRAWING.invertedTubeRadiusM * 10,
       },
       m,
       strut ? { lower: this.lower0, dir: strutDir0 } : null,
@@ -376,6 +381,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
     this.body.add(unit.topMount, unit.top);
     if (!strut) this.body.add(unit.bottom);
     this.solidOnly.push(unit.topMount, unit.upper, unit.rod, unit.bumpStop, unit.tube);
+    if (unit.seat) this.solidOnly.push(unit.seat);
     this.xrayOnly.push(unit.piston, unit.oil);
     this.shells.push({ mesh: unit.bumpStop, solid: m.bumpStop, glass: m.bumpStopGlass }, { mesh: unit.tube, solid: m.strut, glass: m.strutGlass });
     if (!strut && spec.damper.rocker) {
@@ -446,7 +452,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
       this.body.add(this.carrier);
       const clampFrom = this.lower0.clone().addScaledVector(strutDir0, tubeBottom - 0.04);
       const clampTo = this.lower0.clone().addScaledVector(strutDir0, 0.45);
-      const clampR = DRAWING.strutTubeRadiusM * 10 + 0.08;
+      const clampR = unit.clampR;
       const root = clampFrom.clone().lerp(clampTo, 0.35);
       // Round the back of the wheel, behind the caliper and clear of the halfshaft, at the hub's height.
       const behind = this.c0.clone().addScaledVector(this.spinAxis0, -1.05).addScaledVector(rear, 1.25);
@@ -462,7 +468,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
         ...this.linkSet.arms.flatMap((a) => armTo(root, { ...end({ at: a.ball0, kind: 'ball' }), via: [behind] })),
       ];
       const carrierMesh = tag(new THREE.Mesh(merge(carrierParts), m.carrier), split.carrierPart);
-      this.carrier.add(carrierMesh, unit.tube, unit.oil);
+      this.carrier.add(carrierMesh, ...unit.onKnuckle);
       axisTop = Math.max(pivots.above.y, upper.y);
     } else {
       this.carrier = null;
@@ -482,7 +488,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
           clamp: {
             from: this.lower0.clone().addScaledVector(strutDir0, tubeBottom - 0.04),
             to: this.lower0.clone().addScaledVector(strutDir0, 0.45),
-            radius: DRAWING.strutTubeRadiusM * 10 + 0.08,
+            radius: unit.clampR,
           },
           ends: [
             { at: ball0.clone().addScaledVector(UP, 0.25), axis: UP, radius: 0.24, length: 0.4, arm: 0.2 },
@@ -504,7 +510,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
       }
       const knuckleMesh = tag(new THREE.Mesh(knuckleGeo, m.knuckle), 'susp.knuckle');
       this.knuckle.add(knuckleMesh);
-      if (strut) this.knuckle.add(unit.tube, unit.oil);
+      if (strut) this.knuckle.add(...unit.onKnuckle);
     }
     this.axisTopY = axisTop + 1.5;
     // Caliper on the wheel knuckle, straddling the disc at the rear.
@@ -1057,15 +1063,15 @@ export class CornerModel implements SceneModel<CornerFrame> {
     const v = this.force;
     arrows.set('tyre', this.contact, v.set(0, f.tyreN, 0));
     // Along the unit, pushing its lower end away from the top mount: spring at its lower seat, damper and stop at the
-    // tube's top.
+    // tube's top (an inverted strut's damper at the piston on its inner tube, the stop on the seat under the body).
     const unit = this.damper;
     const down = this.v1.copy(this.lower).sub(this.top).normalize();
     const springAt = this.loneSpring ? this.v2.copy(this.springLower) : this.v2.copy(this.lower).addScaledVector(down, -unit.size.lowerSeat);
     const springDir = this.loneSpring ? this.v4.copy(this.springLower).sub(this.springTop).normalize() : down;
     arrows.set('spring', springAt, v.copy(springDir).multiplyScalar(f.springN));
-    const tubeTop = this.v3.copy(this.lower).addScaledVector(down, -unit.tubeTop);
+    const tubeTop = this.v3.copy(this.lower).addScaledVector(down, -(unit.size.inverted ? unit.innerTop : unit.stopSeat));
     arrows.set('damper', tubeTop, v.copy(down).multiplyScalar(f.damperN));
-    if (f.stopN !== 0) arrows.set('stop', this.forceB.copy(tubeTop).addScaledVector(down, -0.15), v.copy(down).multiplyScalar(f.stopN));
+    if (f.stopN !== 0) arrows.set('stop', this.forceB.copy(this.lower).addScaledVector(down, -unit.stopSeat - 0.15), v.copy(down).multiplyScalar(f.stopN));
     else arrows.hide('stop');
     const weight = this.resolved.unsprungKg * G;
     arrows.set('weight', this.wheelCentre, v.set(0, -weight, 0));

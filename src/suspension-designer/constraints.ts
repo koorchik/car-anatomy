@@ -13,7 +13,7 @@
 import { CARS } from '../data/cars.ts';
 import { tyreVertical } from '../vehicle/tyre-data.ts';
 import {
-  AXLE_KEYS, BOX_GEARS, CAR_KEYS, DAMPER_CHOICES, DAMPER_KINDS, DRIVES, FRONT_LAYOUTS, KNUCKLES, REAR_LAYOUTS,
+  AXLE_KEYS, BOX_GEARS, CAR_KEYS, DAMPER_CHOICES, DAMPER_KINDS, DRIVES, FRONT_LAYOUTS, KNUCKLES, REAR_LAYOUTS, STRUT_DAMPERS,
   SOLID_LATERALS, SOLID_LINKS, SPRING_KINDS, STEERING_ASSISTS, STEERING_GEARS, TYRES,
   axleOf, isDriven, withAxle, type AxleEnd, type AxleKey, type AxleParams, type ChassisDesign,
   type DesignLayout,
@@ -300,6 +300,7 @@ function typed(input: unknown): ChassisDesign {
     out[k('layout')] = oneOf(layouts, own(src, k('layout')), base[k('layout')] as DesignLayout);
     // A split steering axis steers; the rear strut's knuckle is plain.
     out[k('knuckle')] = end === 'R' ? 'plain' : oneOf(KNUCKLES, own(src, k('knuckle')), 'plain');
+    out[k('strutDamper')] = oneOf(STRUT_DAMPERS, own(src, k('strutDamper')), 'conventional');
     out[k('solidLateral')] = oneOf(SOLID_LATERALS, own(src, k('solidLateral')), 'panhard');
     out[k('solidLinks')] = oneOf(SOLID_LINKS, own(src, k('solidLinks')), 'four');
     out[k('damper')] = oneOf(DAMPER_CHOICES, own(src, k('damper')), 'comfort');

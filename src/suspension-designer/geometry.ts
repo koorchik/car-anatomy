@@ -86,7 +86,7 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
     case 'macpherson': {
       // A rear strut is unsteered: its tie rod is a toe link, its knuckle plain (the template's).
       const rear = end === 'R';
-      const jtekt = macphersonJtekt({ wheelCentreZM: zW, knuckle: rear ? 'plain' : a.knuckle, kingpinOffsetM: a.kingpinOffsetMm / 1000, kpiDeg: a.kpiDeg, steered: !rear });
+      const jtekt = macphersonJtekt({ wheelCentreZM: zW, knuckle: rear ? 'plain' : a.knuckle, kingpinOffsetM: a.kingpinOffsetMm / 1000, kpiDeg: a.kpiDeg, steered: !rear, damper: a.strutDamper });
       const spec = widenCorner(jtekt, trackM / 2 - jtekt.wheelCentre[1]);
       return driven ? withDiffOutput(spec, a, zW) : { ...spec, driven: false, diff: 'none', halfshaft: null };
     }
@@ -223,9 +223,10 @@ export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, whe
   return { spec, ...mr };
 }
 
-/** Parameters that move a point of the axle: everything but the spring, damper, bar, masses and brakes. */
+/** Parameters that move a point of the axle (everything but the spring, damper, bar, masses and brakes), and the
+ *  strut's damper, which the spec carries for the drawing. */
 const GEOMETRY_KEYS = [
-  'layout', 'trackMm', 'knuckle', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
+  'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
   'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodDzMm', 'sweepDeg',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'solidLateral', 'solidLinks', 'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg',

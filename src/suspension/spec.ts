@@ -32,7 +32,22 @@ export interface Wishbone { id: string; front: Vec3; rear: Vec3; ball: Vec3; par
  * direction of `top` at design) must pass through the top mount on the body. Two constraints. `topShift` moves the
  * top mount on the body (camber plates) without turning the axis inside the knuckle.
  */
-export interface StrutSpec { top: Vec3; lower: Vec3; topShift?: Vec3 }
+export interface StrutSpec {
+  top: Vec3;
+  lower: Vec3;
+  topShift?: Vec3;
+  /** How the damper sits in the strut; conventional when absent. Drawing and cards only: the model reads nothing
+   *  from it. */
+  damper?: StrutDamper;
+}
+
+/**
+ * The damper of a strut. 'conventional': the thick tube is clamped in the knuckle and the thin chrome rod goes up into
+ * the top mount. 'inverted' (upside-down): the thick body hangs from the top mount and a chrome inner tube, thinner than
+ * the body and far thicker than a rod, goes down into the knuckle.
+ */
+export type StrutDamper = 'conventional' | 'inverted';
+export const STRUT_DAMPERS = ['conventional', 'inverted'] as const satisfies readonly StrutDamper[];
 
 /**
  * The knuckle of a MacPherson strut. 'plain': rigid with the strut tube, so the steering axis runs from the lower ball

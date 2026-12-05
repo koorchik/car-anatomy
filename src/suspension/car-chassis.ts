@@ -17,7 +17,7 @@ import { bodyOf, carFrameToCg, tyreRadiiM, type CarRecord, type VehicleBody } fr
 import { outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
 import { Axle, newCornerSample } from './kinematics.ts';
 import { CornerSolver, POSE_SIZE } from './solve.ts';
-import type { AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, Vec3 } from './spec.ts';
+import type { AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, StrutDamper, Vec3 } from './spec.ts';
 import { doubleWishbone, wishboneDefaults } from './templates/double-wishbone.ts';
 import { macphersonJtekt } from './templates/macpherson.ts';
 import { multilink, multilinkDefaults } from './templates/multilink.ts';
@@ -26,7 +26,7 @@ import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
 
 /** How one axle of a real car is built: the layouts this stage has. */
-export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind } | { layout: 'multilink' } | { layout: 'semi-trailing' } | { layout: 'double-wishbone' };
+export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind; damper?: StrutDamper } | { layout: 'multilink' } | { layout: 'semi-trailing' } | { layout: 'double-wishbone' };
 
 /** What the suspension knows of a real car beyond its shared record (src/data/chassis/<id>.ts). */
 export interface ChassisCar {
@@ -261,7 +261,7 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
   if (choice.layout === 'macpherson') {
     // JTEKT's measured strut, moved out to the car's track (its own is 1460 mm). The front keeps JTEKT's rack; at the
     // rear its tie rod is a toe link fixed to the body (the template's unsteered strut).
-    const jtekt = macphersonJtekt({ wheelCentreZM: h, knuckle: choice.knuckle, steered: which === 'front' });
+    const jtekt = macphersonJtekt({ wheelCentreZM: h, knuckle: choice.knuckle, steered: which === 'front', damper: choice.damper });
     spec = widenCorner(jtekt, track / 2 - jtekt.wheelCentre[1]);
   } else if (choice.layout === 'semi-trailing') {
     // The template's typical semi-trailing arm (stage P5) on the car's track, its inner joint out to the gearbox's,

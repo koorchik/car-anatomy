@@ -8,7 +8,7 @@
 // in the design with its value, so switching back restores it; editChassis (edit.ts) sets the typical values of the
 // layout chosen. No visitor-facing text here: names live in the presets and on the page.
 
-import type { DamperKind, KnuckleKind, LayoutId } from '../suspension/spec.ts';
+import type { DamperKind, KnuckleKind, LayoutId, StrutDamper } from '../suspension/spec.ts';
 import type { SteeringAssist, SteeringGearKind } from '../suspension/steering.ts';
 import type { DamperPreset } from '../suspension/setup.ts';
 import type { SpringType } from '../suspension/spring-types.ts';
@@ -32,6 +32,8 @@ export type Drive = 'fwd' | 'rwd' | 'awd';
 export const DRIVES = ['fwd', 'rwd', 'awd'] as const satisfies readonly Drive[];
 
 export const KNUCKLES = ['plain', 'dual-axis', 'revoknuckle'] as const satisfies readonly KnuckleKind[];
+
+export { STRUT_DAMPERS } from '../suspension/spec.ts';
 
 /** What holds a solid axle across the car (templates/solid-axle.ts). */
 export type SolidLateralChoice = 'panhard' | 'watt' | 'triangulated' | 'leaf';
@@ -63,6 +65,9 @@ export interface AxleParams {
 
   // MacPherson strut: the knuckle, and the split steering axis of a dual-axis or RevoKnuckle knuckle.
   knuckle: KnuckleKind;
+  /** The damper in the strut, conventional or inverted (upside-down): the 3D and the part cards show it, the model
+   *  reads nothing from it, so it is no control of the panel (no figure would change). From the car's chassis data. */
+  strutDamper: StrutDamper;
   /** Kingpin offset at the hub of a split axis, mm (the plain knuckle's is fixed by its hardpoints). */
   kingpinOffsetMm: number;
 
@@ -212,7 +217,7 @@ export type DesignKey = keyof ChassisDesign;
 export const TYPICAL_RIDE_HZ: Record<AxleEnd, number> = { F: 1.3, R: 1.45 };
 
 export const AXLE_KEYS = [
-  'layout', 'trackMm', 'knuckle', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
+  'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
   'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodDzMm', 'sweepDeg',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'solidLateral', 'solidLinks', 'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg',

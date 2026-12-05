@@ -34,7 +34,7 @@ function shown(corner: CornerSpec) {
     travel: spec.travel,
     wishbones: link.wishbones.map((w) => ({ id: w.id, front: p(w.front), rear: p(w.rear), ball: p(w.ball) })),
     rods: link.rods.map((rod) => ({ id: rod.id, body: p(rod.body), knuckle: p(rod.knuckle), steer: !!rod.steer })),
-    strut: link.strut ? { top: p(link.strut.top), lower: p(link.strut.lower) } : null,
+    strut: link.strut ? { top: p(link.strut.top), lower: p(link.strut.lower), ...(link.strut.damper ? { damper: link.strut.damper } : {}) } : null,
     knuckle: link.knuckle?.kind ?? 'plain',
     wheelCentre: p(spec.wheelCentre),
     spring: { rate: r(spec.spring.rate, 0), body: p(spec.spring.body) },

@@ -31,7 +31,7 @@
 // corner gives the toe-in, but out of line with the knuckle's arc: three times the toe curve's bend. Porsche publishes
 // no hardpoints for its rear axle, so this is typical geometry, as the front is for any car but JTEKT's.
 
-import type { AxleSpec, CornerSpec, KnuckleKind, SplitKnuckle, Vec3 } from '../spec.ts';
+import type { AxleSpec, CornerSpec, KnuckleKind, SplitKnuckle, StrutDamper, Vec3 } from '../spec.ts';
 import { add, cross, dist, dot, scale, sub, unit } from '../vec.ts';
 import { TYRE_VERTICAL, TYRE_FILES } from '../../vehicle/tyre-data.ts';
 import { dampingFromZeta, G } from '../forces.ts';
@@ -74,6 +74,8 @@ export interface MacphersonIntent {
   /** False for a rear strut: the tie rod is a toe link fixed to the body, behind the axle (plain knuckle only). Default
    *  true. */
   steered?: boolean;
+  /** The damper in the strut: conventional (the default) or inverted. Drawing and cards only. */
+  damper?: StrutDamper;
 }
 
 /**
@@ -143,7 +145,7 @@ export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
           steer: steered,
         },
       ],
-      strut: { top, lower },
+      strut: { top, lower, ...(intent.damper === 'inverted' ? { damper: 'inverted' as const } : {}) },
       ...(split ? { knuckle: split.knuckle } : {}),
     },
     wheelCentre: wc,

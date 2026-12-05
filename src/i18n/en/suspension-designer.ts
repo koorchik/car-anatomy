@@ -268,6 +268,10 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Інша компоновка приносить свою типову геометрію й типову пружину.': 'Another layout brings its own typical geometry and typical spring.',
   'Колія': 'Track',
   'Ширша колія менше переносить вагу в повороті й піднімає поріг перекидання.': 'A wider track transfers less weight in a turn and raises the rollover threshold.',
+  'Амортизатор у стійці': 'Shock absorber in the strut',
+  'Звичайний чи перевернутий амортизатор у стійці. Береться з даних авто й видно його лише в 3D: на цифри моделі він не впливає.':
+    'A conventional or an upside-down shock absorber in the strut. It comes from the car\'s data and shows only in the 3D: it changes none of the model\'s figures.',
+  'Перевернутий': 'Upside-down',
   'Кулак на двох осях або RevoKnuckle повертає колесо на власній осі ближче до колеса: менше плече й менше смикає кермо під тягою.': 'A dual-axis knuckle or RevoKnuckle steers the wheel on its own axis closer to the wheel: a shorter offset and less tug at the steering wheel under power.',
   'Плече на осі колеса': 'Spindle offset',
   'Відстань від осі повороту до середини колеса на висоті маточини. Тяга на цьому плечі крутить кермо.': 'The distance from the steering axis to the middle of the wheel at hub height. Drive force on this offset turns the steering wheel.',

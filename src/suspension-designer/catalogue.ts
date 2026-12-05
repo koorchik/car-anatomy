@@ -52,7 +52,7 @@ function carAxle(car: CarRecord, chassis: ChassisCar, drive: DriveCar | undefine
     unsprungKg: UNSPRUNG_KG,
   };
   if (choice.layout === 'macpherson') {
-    a = { ...a, knuckle: choice.knuckle };
+    a = { ...a, knuckle: choice.knuckle, strutDamper: choice.damper ?? 'conventional' };
     if (choice.knuckle !== 'plain') {
       const split = SPLIT_KNUCKLE_DEFAULTS[choice.knuckle];
       a = { ...a, kingpinOffsetMm: mm(split.kingpinOffsetM), kpiDeg: split.kpiDeg };

@@ -120,6 +120,16 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Стійка': 'Strut',
   'Корпус амортизатора, жорстко з’єднаний з кулаком. У підвісці Макферсона він сам працює ланкою: його вісь тримає верх кулака, тому шток згинають бічні сили від колеса.':
     'The shock absorber body, fixed rigidly to the knuckle. In a MacPherson strut it is a link itself: its axis holds the top of the knuckle, so the wheel’s side forces bend the piston rod.',
+  'Перевернута стійка': 'Upside-down strut',
+  'Корпус амортизатора тут висить на верхній опорі, а не стоїть у кулаці: стійку перевернуто (upside-down). Як і звичайна стійка Макферсона, вона працює ланкою й тримає верх кулака, але бічні сили бере товста хромована труба, що глибоко заходить у корпус, а не тонкий шток. Тож стійка менше гнеться, а важкий корпус сидить на кузові, і з колесом ходить менша маса. Такі стійки стоять ззаду в Porsche 718 Cayman GT4, взяті з 911 GT3.':
+    'Here the shock absorber’s body hangs from the top mount instead of standing in the knuckle: the strut is upside-down. Like a conventional MacPherson strut it works as a link and holds the top of the knuckle, but the side forces go into a thick chrome tube reaching deep into the body, not into a thin piston rod. So the strut bends less, and the heavy body rides on the car, so less mass moves with the wheel. The Porsche 718 Cayman GT4 has these struts at the rear, taken from the 911 GT3.',
+  'Внутрішня труба стійки': 'Strut inner tube',
+  'Хромована труба перевернутої стійки, затиснута в кулаці, з нижньою чашкою пружини над затискачем. Ходить разом із колесом, ковзає в корпусі й несе на верхньому кінці поршень. Вона тонша за корпус, але набагато товща за шток звичайної стійки, тож менше гнеться під бічними силами.':
+    'The chrome tube of an upside-down strut, clamped in the knuckle, with the spring’s lower seat above the clamp. It moves with the wheel, slides in the body and carries the piston on its upper end. It is thinner than the body but far thicker than a conventional strut’s piston rod, so it bends less under side forces.',
+  'Тримає корпус перевернутої стійки в чашці кузова через гуму, яка гасить шум. Корпус проходить крізь опору, тож над нею видно його кришку. Зсув опори вбік змінює розвал.':
+    'Holds the upside-down strut’s body in the strut tower through rubber that keeps noise out. The body passes through the mount, so its cap shows above it. Moving the mount sideways changes the camber.',
+  'Пружний упор на внутрішній трубі під корпусом. Наприкінці ходу стиску корпус сідає на нього, упор різко твердне й не дає металу вдаритися в метал. Червоніє, коли стиснутий більш ніж на п’яту частину.':
+    'A flexible stop on the inner tube under the body. At the end of bump travel the body lands on it, and it stiffens sharply and keeps metal from hitting metal. It turns red when squeezed by more than a fifth.',
   'Шток амортизатора': 'Piston rod',
   'Хромований стрижень, закріплений у верхній опорі. Ковзає в корпусі, коли колесо ходить, і несе на нижньому кінці поршень.':
     'A chrome rod fixed in the strut mount. It slides in the body as the wheel moves and carries the piston on its lower end.',
@@ -416,6 +426,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Типова': 'Typical',
   'маса': 'mass',
   'розподіл ваги між осями': 'weight split between the axles',
+  'чи перевернуті й передні амортизатори (у 3D вони звичайні)': 'whether the front shocks are upside-down too (the 3D shows them conventional)',
   'висота центра мас': 'center of mass height',
   'колія спереду': 'front track',
   'колія ззаду': 'rear track',
