@@ -330,7 +330,7 @@ describe('the car as the overview assembles it', () => {
       }
     });
 
-    it(`${id}: runs the exhaust under the fuel tank, not through it`, () => {
+    it(`${id}: runs the exhaust and the propshaft under the fuel tank, not through it`, () => {
       const tank = assembly.fuelTank;
       if (!tank) return;
       // A rear engine's line ends behind the rear axle and never comes near a tank in the front.
@@ -348,9 +348,10 @@ describe('the car as the overview assembles it', () => {
       const up = new THREE.Vector3(0, 1, 0);
       const v = new THREE.Vector3();
       let near = 0;
-      assembly.exhaust.group.traverse((o) => {
+      const under = [assembly.exhaust.group, ...(assembly.axleModel ? [assembly.axleModel.group] : [])];
+      for (const root of under) root.traverse((o) => {
         const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh) return;
+        if (!mesh.isMesh || (root !== assembly.exhaust.group && !/prop|ujoint|flex|centre-bearing/.test(String(mesh.userData.part)))) return;
         const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
         for (let i = 0; i < pos.count; i++) {
           mesh.localToWorld(v.fromBufferAttribute(pos, i));
