@@ -154,19 +154,19 @@
 
 /* The CVT's dash has no pedal: start, tachometer and the figures, each in its own column (the table's dash keeps a
  * column for its pedal). The class pair outweighs the table's rule wherever the stylesheets land. */
-.dash:has(> .gbx-gears-col.gbc-figures-col:not([data-section-away])) {
+.dash:has(> .gbx-gears-col.gbc-figures-col:not([data-section-away]):not([data-gbx-page-away])) {
   grid-template-columns: 172px 212px minmax(240px, 1fr);
 }
 
 @media (max-width: 1240px) {
-  .dash:has(> .gbx-gears-col.gbc-figures-col:not([data-section-away])) {
+  .dash:has(> .gbx-gears-col.gbc-figures-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: 158px 200px minmax(200px, 1fr);
   }
 }
 
 @media (max-width: 860px) {
   /* A phone: the tachometer is hidden as on the table, and the ratio, the page's main figure, stays by its heading. */
-  .dash:has(> .gbx-gears-col.gbc-figures-col:not([data-section-away])) {
+  .dash:has(> .gbx-gears-col.gbc-figures-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
 

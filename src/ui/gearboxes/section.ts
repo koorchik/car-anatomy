@@ -565,6 +565,8 @@ export class GearboxSection implements Section {
     this.buildModel(false);
     this.model?.setView(view.mode);
     this.el('gbx-slow-tool').hidden = time.mode !== 'slow';
+    // The engine in front of the box is offered in the car only: a page left in the car comes back on the table.
+    this.el('gbx-engine-tool').hidden = this.mode !== 'drive';
     this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
     const small = window.innerWidth <= PHONE;
     panels.setOpen('right', !small);
