@@ -41,7 +41,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'чому шестерні крутяться завжди': 'why the gears always turn',
   'Синхронізатор': 'Synchronizer',
   'у повільному русі': 'in slow motion',
-  'Лабораторія синхронізатора': 'Synchronizer lab',
   'Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.':
     'Grind: the speeds did not match, and the sleeve forced its way past the synchronizer ring. Press the clutch (C) or match the revs: blip the throttle in neutral before a lower gear, lift off before a higher one.',
   'Шлях потужності': 'Power flow',
@@ -267,4 +266,15 @@ export const GEARBOX_UI_EN: Record<string, string> = {
     'The gears are {db} dBA quieter than the engine at the exhaust: on this pull they are set exactly so. It is an estimate: SMT measured that even in an electric car the gear orders at the driver\'s ear are more than 20 dBA under the total noise, and an engine masks them further.',
   'Без газу через коробку йде лише гальмування двигуном, у кілька разів менший момент, тож завивання тихшає насамперед від меншого навантаження. Бік гальмування модель ще множить на 0,7 і зсуває фазу другої й третьої гармонік (це оцінка).':
     'Off the gas only the engine braking goes through the box, a torque several times smaller, so the whine drops mainly because the load does. The model also scales the coasting flank by 0.7 and shifts the phase of the second and third harmonics (an estimate).',
+  'Зроби шестерню': 'Make a gear',
+  'Лабораторія': 'Lab',
+  'Як зроблено зубець': 'How a tooth is shaped',
+  'Профіль зубця — евольвента. Намотайте на коло нитку й змотуйте її натягнутою: кінець нитки малює саме цю криву. Нитка завжди перпендикулярна до кривої, тож дві евольвенти тиснуть одна на одну вздовж однієї прямої, і шестерні крутяться рівно, без ривків.':
+    'The tooth\'s profile is an involute. Wind a string around a circle and unwind it, keeping it taut: its end draws exactly this curve. The string is always perpendicular to the curve, so two involutes push on each other along one straight line, and the gears turn smoothly, without jerks.',
+  'Нитка змотується з основного кола, і її кінець малює евольвенту.': 'The string unwinds from the base circle, and its end draws the involute.',
+  'Зубці двох шестерень торкаються лише на спільній дотичній до їхніх основних кіл. Це лінія зачеплення: точка контакту біжить нею від вершини зубця колеса до вершини зубця шестірні. Поки одна пара не вийшла, наступна вже має ввійти, тож у контакті то одна, то дві пари.':
+    'The teeth of two gears touch only on the common tangent of their base circles. That is the line of action: the contact point runs along it from the tip of the wheel\'s tooth to the tip of the pinion\'s. Before one pair leaves, the next must already have come in, so one pair or two are in contact.',
+  'Середня кількість пар у контакті — коефіцієнт перекриття. У прямозубої пари він зазвичай від 1,3 до 1,8. Косий зубець заходить у зачеплення поступово, від одного торця до другого, і на всій ширині вінця пар у контакті більше: ε_γ = ε_α + ε_β. Тому косозубі пари тихіші.':
+    'The average number of pairs in contact is the contact ratio. On a spur pair it is usually 1.3 to 1.8. A helical tooth comes into mesh gradually, from one face to the other, and across the face width more pairs are in contact: ε_γ = ε_α + ε_β. That is why helical pairs are quieter.',
+  'Відкрити лабораторію зубця': 'Open the tooth lab',
 };

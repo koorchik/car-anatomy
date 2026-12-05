@@ -36,6 +36,18 @@ export interface ArticleFacts {
   demo: boolean;
 }
 
+/** The block about the tooth (stage K8): three figures, drawn and captioned by teeth-figures.ts once on screen. */
+function teethArticleHtml(): string {
+  return `<h3>${t('Як зроблено зубець')}</h3>
+    <p>${t('Профіль зубця — евольвента. Намотайте на коло нитку й змотуйте її натягнутою: кінець нитки малює саме цю криву. Нитка завжди перпендикулярна до кривої, тож дві евольвенти тиснуть одна на одну вздовж однієї прямої, і шестерні крутяться рівно, без ривків.')}</p>
+    <figure class="gbx-teeth-figure" data-teeth-fig="string"><figcaption>${t('Нитка змотується з основного кола, і її кінець малює евольвенту.')}</figcaption></figure>
+    <p>${t('Зубці двох шестерень торкаються лише на спільній дотичній до їхніх основних кіл. Це лінія зачеплення: точка контакту біжить нею від вершини зубця колеса до вершини зубця шестірні. Поки одна пара не вийшла, наступна вже має ввійти, тож у контакті то одна, то дві пари.')}</p>
+    <figure class="gbx-teeth-figure" data-teeth-fig="mesh"><figcaption data-teeth-count></figcaption></figure>
+    <p>${t('Середня кількість пар у контакті — коефіцієнт перекриття. У прямозубої пари він зазвичай від 1,3 до 1,8. Косий зубець заходить у зачеплення поступово, від одного торця до другого, і на всій ширині вінця пар у контакті більше: ε_γ = ε_α + ε_β. Тому косозубі пари тихіші.')}</p>
+    <figure class="gbx-teeth-figure" data-teeth-fig="counter"><figcaption data-teeth-counter></figcaption></figure>
+    <p><button class="btn" type="button" data-demo="teeth">${t('Відкрити лабораторію зубця')}</button></p>`;
+}
+
 export function gearboxArticleHtml(f: ArticleFacts): string {
   const record = f.record;
   const a = f.page.article;
@@ -65,6 +77,7 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
       <h3>${t('Як це влаштовано')}</h3>
       <p>${escapeHtml(a.how)}</p>
       ${f.demo ? `<p><button class="btn" type="button" data-demo="always-turning">${t('Показати: чому шестерні крутяться завжди')}</button></p>` : ''}
+      ${f.demo ? teethArticleHtml() : ''}
       <h3>${t('Як звучить')}</h3>
       <p>${escapeHtml(a.sound)}</p>
       <div class="pros-cons">
