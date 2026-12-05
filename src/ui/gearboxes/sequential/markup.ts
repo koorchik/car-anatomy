@@ -68,6 +68,6 @@ export const dashHtml = (): string => `<section class="control-col gbx-control" 
         <b class="gbq-gear" id="gbq-gear" aria-live="polite">N</b>
         <button class="btn gbq-tap" id="gbq-up" type="button" aria-label="${t('Передача вгору')}">E ▲</button>
       </div>
-      <p class="gbq-kmh"><b id="gbq-kmh">0</b> <span>${t('км/год')}</span> <span class="gbq-cut" id="gbq-cut" hidden>${t('відсічка запалювання')}</span></p>
+      <p class="gbq-kmh"><b id="gbq-kmh">0</b> <span>${t('км/год')}</span> <span class="gbq-cut" id="gbq-cut" hidden>${t('відсічка запалювання')}</span><span class="gbq-cut gbq-refused" id="gbq-refused" role="status" hidden></span></p>
       <button class="btn gbq-neutral" id="gbq-neutral" type="button">${t('Нейтраль')} <small>N</small></button>
     </section>`;

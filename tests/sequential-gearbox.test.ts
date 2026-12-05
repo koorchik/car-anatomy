@@ -172,4 +172,39 @@ describe('the CG125 on the road', () => {
     expect(r.load.knocks.length).toBe(knocks + 1);
     expect(DRUM_S).toBeLessThan(0.05);
   }, 30_000);
+
+  it('refuses a tap down, or out of neutral, that would drive the engine past its limiter at this road speed', () => {
+    const r = bikeRig(bd);
+    const c = r.load.control;
+    const s = r.load.solver;
+    const ratio = (gear: number): number => desc.speeds[gear - 1]!.teeth[1] / desc.speeds[gear - 1]!.teeth[0];
+    // The road speed above which a gear would put the crank past the limiter: v = ω_crank·r / (primary·i·chain).
+    const ceiling = (gear: number): number => kmhAt(bd, bd.map.limitRpm, ratio(gear));
+    let t = 0;
+    for (; t < 0.3; t += r.dt) r.sim.step(r.dt);
+    c.shift(-1, s);
+    for (; t < 30 && !(c.name === '4' && r.load.speed * 3.6 > ceiling(3) + 3); t += r.dt) {
+      r.sim.pedal = 1;
+      if (!c.busy && c.phase === 'ready' && c.name !== '4' && r.sim.rpm > 8400) c.shift(1, s);
+      r.sim.step(r.dt);
+    }
+    const kmh = r.load.speed * 3.6;
+    expect(kmh).toBeGreaterThan(ceiling(3));
+    expect(c.shift(-1, s)).toBe(false);
+    expect(c.name).toBe('4');
+    expect(c.busy).toBe(false);
+    // The rpm it reports is what third would force on the crank at this speed.
+    expect(c.refusedRpm).toBeCloseTo((bd.map.limitRpm * kmh) / ceiling(3), -1);
+    expect(c.refusedRpm).toBeGreaterThan(bd.map.limitRpm);
+    // Below that speed the same tap goes through and clears the note.
+    r.sim.pedal = 0;
+    r.load.control.brake = 1;
+    for (let k = 0; k < 20_000 && r.load.speed * 3.6 > ceiling(3) - 5; k++) r.sim.step(r.dt);
+    r.load.control.brake = 0;
+    expect(c.shift(-1, s)).toBe(true);
+    expect(c.refusedRpm).toBe(0);
+    for (let k = 0; k < 600; k++) r.sim.step(r.dt);
+    expect(c.name).toBe('3');
+    expect(r.sim.rpm).toBeLessThan(bd.map.limitRpm);
+  }, 30_000);
 });

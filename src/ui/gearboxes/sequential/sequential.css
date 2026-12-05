@@ -80,3 +80,27 @@
   color: #e8a33d;
   margin-left: 6px;
 }
+
+/* On a wide dash the lever keeps a hand's width: Q and E stay next to the gear they change, not at the dash's ends. */
+@media (min-width: 861px) {
+  .gbq-col {
+    max-width: 340px;
+  }
+}
+
+/* The km/h line holds the speed and at most one lamp: it never wraps, so the dash keeps its height. */
+.gbq-kmh {
+  white-space: nowrap;
+}
+
+/* A phone's lever column has no room for the speed and a lamp side by side: while the cut or a refused tap is lit,
+ * the lamp stands in the speed's place. */
+@media (max-width: 860px) {
+  .gbq-kmh:has(> .gbq-cut:not([hidden])) > :not(.gbq-cut) {
+    display: none;
+  }
+
+  .gbq-kmh .gbq-cut {
+    margin-left: 0;
+  }
+}

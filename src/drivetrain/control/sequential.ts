@@ -7,6 +7,9 @@
 // - down from a gear to a gear on the move: the old dog comes out, the control blips the throttle toward the speed the
 //   lower gear needs, and the new dog drops in once the revs are within MATCH of it, or after BLIP_MAX_S;
 // - from or into neutral, and at a standstill: the clutch opens first, as a rider pulls the lever, then the drum turns;
+// - a tap into a lower gear (or out of neutral) that would drive the engine past its limiter at this road speed is
+//   refused: the drum would let it through, and the dogs would force the crank to that speed, which breaks an engine
+//   (a "money shift"). The control keeps the rpm it would have taken in `refusedRpm` for the page to explain;
 // - pulling away, the clutch slips so as to hold the engine at LAUNCH_RPM (more with more throttle) until it locks,
 //   and near idle in a gear it lets go so the bike can stop without stalling.
 //
@@ -41,6 +44,8 @@ export interface SequentialSpec {
   /** Detent the drum rests at when the bike is put on the crank. */
   start: number;
   idleRpm: number;
+  /** The engine's limiter, rpm: no tap may put a gear in that would turn the crank faster. */
+  limitRpm: number;
 }
 
 export const SEQ_PHASES = ['ready', 'opening', 'turning', 'cut', 'blip', 'launch', 'closing'] as const;
@@ -72,7 +77,7 @@ const LET_GO_SHARE = 1.15;
 const HOLD_SHARE = 1.3;
 
 const RAD = Math.PI / 30;
-const SIZE = 12;
+const SIZE = 13;
 
 export class SequentialControl {
   readonly spec: SequentialSpec;
@@ -98,6 +103,8 @@ export class SequentialControl {
   private turned = 0;
   /** Shifts begun since the bike was put on the crank: a counter for the page and the runs. */
   shifts = 0;
+  /** The engine speed, rpm, the last refused tap would have forced on the crank; 0 when the last tap went through. */
+  refusedRpm = 0;
 
   constructor(spec: SequentialSpec) {
     this.spec = spec;
@@ -140,10 +147,24 @@ export class SequentialControl {
     return this.spec.detents.map((d) => d.name);
   }
 
+  /** Engine speed, rpm, that a gear forces on the crank at the countershaft's present speed. */
+  rpmIn(detent: number, s: DrivetrainSolver): number {
+    return (Math.abs(s.memberSpeed(this.spec.output)) * this.spec.detents[detent]!.ratio * this.spec.primary) / RAD;
+  }
+
   private begin(next: number, s: DrivetrainSolver): boolean {
     if (next === this.detent) return false;
     const from = this.spec.detents[this.detent]!;
     const to = this.spec.detents[next]!;
+    // Into a lower gear, or a gear out of neutral: refused when the road speed would take the crank past its limiter.
+    if (to.dog >= 0 && to.ratio > from.ratio) {
+      const rpm = this.rpmIn(next, s);
+      if (rpm > this.spec.limitRpm) {
+        this.refusedRpm = rpm;
+        return false;
+      }
+    }
+    this.refusedRpm = 0;
     this.target = next;
     this.t = 0;
     this.turned = 0;
@@ -281,6 +302,7 @@ export class SequentialControl {
     out[o + 9] = this.turned;
     out[o + 10] = this.shifts;
     out[o + 11] = this.cutLeft;
+    out[o + 12] = this.refusedRpm;
   }
 
   restore(from: Float64Array, o: number): void {
@@ -296,5 +318,6 @@ export class SequentialControl {
     this.turned = from[o + 9]!;
     this.shifts = from[o + 10]!;
     this.cutLeft = from[o + 11]!;
+    this.refusedRpm = from[o + 12]!;
   }
 }

@@ -52,6 +52,7 @@ export function sequentialSpec(bd: BikeDrive, core: BikeLoadSpec['drivetrain']):
     detents: bd.desc.drum.map((name) => ({ name, dog: name === 'N' ? -1 : elementIndex(core, dogId(Number(name))), ratio: name === 'N' ? 0 : ratioOf(name) })),
     start: bd.desc.drum.indexOf('N'),
     idleRpm: bd.map.idleRpm,
+    limitRpm: bd.map.limitRpm,
   };
 }
 

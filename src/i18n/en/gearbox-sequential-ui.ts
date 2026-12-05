@@ -93,6 +93,11 @@ export const GEARBOX_SEQUENTIAL_UI_EN: Dictionary = {
     'Full throttle from a standstill, shifting up at {rpm} rpm without the clutch: an ignition cut on every shift.',
   'оберти двигуна': 'engine revs',
   'відсічка запалювання': 'ignition cut',
+  'понад межу: {rpm} об/хв': 'over the limit: {rpm} rpm',
+  'На {gear}-й двигун крутився б {rpm} об/хв, а його межа {limit}. Справжній барабан пустив би, але двигун такого не витримав би.':
+    'In gear {gear} the engine would turn at {rpm} rpm, and its limit is {limit}. A real drum would let the shift through, but the engine would not survive it.',
+  'Перемикання вниз, яке закрутило б двигун понад межу обертів, модель не дає: справжній барабан пустив би, але двигун такого не витримав би.':
+    'The model refuses a downshift that would spin the engine past its rev limit: a real drum would let it through, but the engine would not survive it.',
   'Барабан': 'Drum',
   'Останній стук кулачків': 'Last dog clunk',
   'Останнє перемикання вгору': 'Last upshift',

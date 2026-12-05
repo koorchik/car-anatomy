@@ -21,7 +21,7 @@ import { chainRatio } from '../../../drivetrain/bike.ts';
 import { bikeRig, kmhAt, shiftRpmFor, type BikeDrive, type BikeRig, type BikeSample } from '../../../drivetrain/bike-runs.ts';
 import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
 import { memberIndex } from '../../../drivetrain/core.ts';
-import { primaryRatio } from '../../../drivetrain/layouts/sequential.ts';
+import { drumNext, primaryRatio } from '../../../drivetrain/layouts/sequential.ts';
 import { LOCKED } from '../../../drivetrain/solver.ts';
 import { buildEngine, type Engine } from '../../../engine/kinematics.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
@@ -64,6 +64,8 @@ const SLOWDOWN = [0.5, 0.25, 0.1] as const;
 /** The demonstration slows the bike this much from a tap until DEMO_AFTER_S after the dogs are in. */
 const DEMO_SLOW = 0.04;
 const DEMO_AFTER_S = 0.08;
+/** A refused tap's note stays on the dash this long, s of wall time. */
+const REFUSED_S = 2.5;
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const RPM = 30 / Math.PI;
@@ -100,6 +102,8 @@ export class SequentialSection implements Section {
   private lastShiftAt = -1;
   private samples: BikeSample[] = [];
   private chartCount = -1;
+  /** Wall-clock ms until which the dash shows why the last tap was refused. */
+  private refusedUntil = 0;
   private vmax: number | null = null;
   private shiftNote = '';
   private memberMap: number[] = [];
@@ -327,8 +331,22 @@ export class SequentialSection implements Section {
   private tap(dir: number): void {
     this.stopAuto();
     const r = this.rig;
-    const before = r.load.control.name;
-    if (r.load.control.shift(dir, r.load.solver)) this.noteTap(before);
+    const c = r.load.control;
+    const before = c.name;
+    if (c.shift(dir, r.load.solver)) this.noteTap(before);
+    else if (c.refusedRpm > 0) this.noteRefused(this.bd.desc.drum[drumNext(this.bd.desc.drum, c.detent, dir)]!, c.refusedRpm);
+  }
+
+  /** A tap the control refused because the lower gear would over-rev the engine: a note on the dash for a moment. */
+  private noteRefused(gear: string, rpm: number): void {
+    this.refusedUntil = performance.now() + REFUSED_S * 1000;
+    const el = this.el('gbq-refused');
+    el.textContent = t('понад межу: {rpm} об/хв', { rpm: num(Math.round(rpm / 100) * 100) });
+    el.title = t('На {gear}-й двигун крутився б {rpm} об/хв, а його межа {limit}. Справжній барабан пустив би, але двигун такого не витримав би.', {
+      gear,
+      rpm: num(Math.round(rpm / 100) * 100),
+      limit: num(this.bd.map.limitRpm),
+    });
   }
 
   private neutral(): void {
@@ -550,6 +568,7 @@ export class SequentialSection implements Section {
     this.set('gbq-gear', c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name);
     this.set('gbq-kmh', num(kmh));
     this.el('gbq-cut').hidden = !c.cut;
+    this.el('gbq-refused').hidden = performance.now() > this.refusedUntil;
     const turn = this.model ? this.model.turnAt(c.drum) : c.drum;
     this.set('gbq-drum', t('{name}, поворот {deg}°', { name: c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name, deg: num(turn * 60) }));
     this.set('gbq-clutch', s.state[c.spec.clutch] === LOCKED ? t('тримає') : c.clamp <= 0 ? t('вичавлене') : t('ковзає, {rpm} об/хв', { rpm: num(Math.abs(s.slip[c.spec.clutch]!) * RPM * c.spec.primary) }));
