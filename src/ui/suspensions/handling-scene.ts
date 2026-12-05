@@ -30,7 +30,7 @@ import { CornerSteering } from '../../suspension/steering.ts';
 import { axleRange } from '../../suspension-designer/constraints.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { designCorner } from '../../suspension-designer/page-cars.ts';
-import { inertiaSource, rollChassis, rollDesignOf, rollSpec, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
+import { inertiaSource, rollBaseDesign, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
 import type { TyreChoice } from '../../vehicle/tyre-data.ts';
 import { HANDLING_COLORS, HandlingChart, type SteerSeries } from './handling-chart.ts';
 import type { PageChoice } from './pages.ts';
@@ -253,9 +253,9 @@ export class HandlingScene {
 
   /** The design a choice and its edits give, and the car's id. */
   private designOf(edits: Edits): { design: ChassisDesign; carId: string | null } {
-    const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
-    const carId = choice.car ? choice.car.link.car : null;
-    let design = withBars(rollDesignOf(choice.page, choice.car), edits.bars[0], edits.bars[1]);
+    const shown = this.shownCar();
+    const carId = shown.car ? shown.car.link.car : null;
+    let design = withBars(shown.design, edits.bars[0], edits.bars[1]);
     for (const [i, end] of [[0, 'F'], [1, 'R']] as const) {
       const patch: { camberDeg?: number; toeDeg?: number } = {};
       const camber = edits.camber[i];
@@ -266,6 +266,13 @@ export class HandlingScene {
     }
     if (edits.tyre !== null) design = { ...design, tyre: edits.tyre };
     return { design, carId };
+  }
+
+  /** The car on the circle: the chosen one, or the page's typical car with its own corner (the page's base design,
+   *  where it has one) when there is no car or the 3D cannot draw it. */
+  private shownCar(): ReturnType<typeof sceneCarOf> {
+    const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
+    return sceneCarOf(choice.page, choice.car, choice.page.base.design?.() ?? rollBaseDesign(choice.page));
   }
 
   private clamp(design: ChassisDesign, end: AxleEnd, key: 'camberDeg' | 'toeDeg', v: number): number {
@@ -383,12 +390,23 @@ export class HandlingScene {
 
   private carLine(b: Built): string {
     const choice = this.choice;
-    const who = choice?.car
-      ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: choice.car.link.name })
-      : choice?.page.id === 'macpherson'
+    const shown = this.shownCar();
+    const left = shown.substituted
+      ? `${t('{car} має міст або балку, яких ця сцена ще не малює, тож коло їде типове авто цієї сторінки.', { car: shown.substituted.link.name })} `
+      : '';
+    const page = choice?.page;
+    const who = shown.car
+      ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: shown.car.link.name })
+      : page?.base.design
+        ? t('Типове авто цієї сторінки з її підвіскою (оцінка): {mass} кг, {share} % ваги спереду, центр мас на {cg} м.', {
+            mass: fmt(b.design.massKg, 0),
+            share: fmt(b.design.frontShare * 100, 0),
+            cg: fmt((b.design.cgHeightMm ?? 0) / 1000, 2),
+          })
+        : choice?.page.id === 'macpherson'
         ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT. Ззаду поки типова багаторичажна без стабілізатора; скручувана балка прийде в цю сцену зі своєю сторінкою.')
         : t('Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багаторичажна ззаду.');
-    return `${who} ${inertiaNote(inertiaSource(b.chassis.spec))}`;
+    return `${left}${who} ${inertiaNote(inertiaSource(b.chassis.spec))}`;
   }
 
   private writeLegend(): void {

@@ -18,7 +18,7 @@ import { catalogueChassis } from './catalogue.ts';
 import { resolveChassis } from './constraints.ts';
 import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
 import { axleOf, designOf, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
-import { TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
+import { designCorner, TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
 
 /** A bar as the scene offers it: none, the car's own, a thick one (THICK_BAR_MM), or a diameter in mm. */
 export type BarChoice = 'none' | 'factory' | 'thick' | number;
@@ -44,6 +44,29 @@ export const rollBaseDesign = (page: SuspensionPage): ChassisDesign => (page.id 
 
 /** The design the scene turns for a page and car, before its bars change. */
 export const rollDesignOf = (page: SuspensionPage, car: PageCar | null): ChassisDesign => (car ? car.design : rollBaseDesign(page));
+
+/** Whether the whole-chassis 3D (roll-model.ts) draws both axles of a design: it takes independent corners only, so
+ *  a beam or a solid axle (the Tatra 11's front) has no model there yet. */
+export function drawsBothAxles(design: ChassisDesign): boolean {
+  try {
+    designCorner(design, 'F');
+    designCorner(design, 'R');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The car a whole-chassis scene shows for a page and car: the car itself when the 3D draws it, otherwise `typical`
+ *  in its place (and `substituted` names the car left out, for the caption). */
+export function sceneCarOf(
+  page: SuspensionPage,
+  car: PageCar | null,
+  typical: ChassisDesign = rollBaseDesign(page),
+): { design: ChassisDesign; car: PageCar | null; substituted: PageCar | null } {
+  if (car && drawsBothAxles(car.design)) return { design: car.design, car, substituted: null };
+  return { design: typical, car: null, substituted: car };
+}
 
 /** The diameter a choice gives on one end of a design, mm (0: none). */
 export function barMmOf(design: ChassisDesign, end: AxleEnd, choice: BarChoice): number {

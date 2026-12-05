@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pageCar, suspensionPage, SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
-import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
+import { ROLL_HOT_HATCH, rollBaseDesign, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { CirclePath, PathFollower, SpeedController } from '../src/suspension/driver.ts';
 import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, FreeCar, type LinearTyres } from '../src/suspension/free-car.ts';
@@ -275,6 +275,49 @@ describe('the handling scene', () => {
     expect(p.z).toBeCloseTo(fx * 10, 6);
     expect(model.car.group.position.length()).toBe(0);
     model.dispose();
+    vi.unstubAllGlobals();
+  });
+
+  it('draws every page car, or the typical car in its place, with finite geometry', async () => {
+    // The stage frames the model by its bounding box: a NaN in any position spoils the camera and the console. A car
+    // the 3D cannot draw (the Tatra 11's front beam) gives way to the page's typical car, as the scene does.
+    const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+    const THREE = await import('three');
+    const { HandlingModel, newHandlingFrame } = await import('../src/scene/suspension/handling-model.ts');
+    const { designCorner } = await import('../src/suspension-designer/page-cars.ts');
+    const { factorySetup, resolveCorner } = await import('../src/suspension/setup.ts');
+    const { steadyRoll } = await import('../src/suspension/roll.ts');
+    for (const page of SUSPENSION_PAGES) {
+      for (const choice of [null, ...page.cars]) {
+        const shown = sceneCarOf(page, choice, page.base.design?.() ?? rollBaseDesign(page));
+        expect(shown.substituted === null, choice?.link.car).toBe(choice === null || choice.link.car !== 'tatra-11');
+        const id = shown.car?.link.car ?? null;
+        const chassis = rollChassis(rollSpec(shown.design, id));
+        const corner = (end: 'F' | 'R') => {
+          const c = designCorner(shown.design, end);
+          return resolveCorner(c, factorySetup(c));
+        };
+        const model = new HandlingModel({
+          roll: {
+            chassis,
+            axles: [
+              { which: 'front', corner: corner('F'), antiRollBar: true },
+              { which: 'rear', corner: corner('R'), antiRollBar: true },
+            ],
+          },
+          circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M },
+        });
+        model.update(newHandlingFrame(steadyRoll(chassis, 0.5 * G)!));
+        const bad: string[] = [];
+        model.group.traverse((o) => {
+          const position = (o as InstanceType<typeof THREE.Mesh>).geometry?.attributes?.position;
+          if (position && Array.from(position.array as ArrayLike<number>).some((v) => !Number.isFinite(v))) bad.push(String(o.userData.part ?? o.name));
+        });
+        expect(bad, `${page.id} ${id}`).toEqual([]);
+        model.dispose();
+      }
+    }
     vi.unstubAllGlobals();
   });
 });
