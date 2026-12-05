@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveGearboxDesign } from '../src/gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../src/gearbox-designer/design.ts';
-import { designCarDrive, designRun, runDifferential } from '../src/gearbox-designer/drive-run.ts';
+import { designCarDrive, designRun } from '../src/gearbox-designer/drive-run.ts';
+import { lockOfTbr } from '../src/drivetrain/final-drive.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { catalogueGearboxPresets } from '../src/gearbox-designer/presets.ts';
@@ -61,7 +62,10 @@ describe('«Проїхати»: the whole core against the panel', () => {
     }
   });
 
-  it('drives a helical differential as the plate one of the same torque split', () => {
-    expect(runDifferential({ ...own, diff: 'helical', tbr: 3 })).toEqual({ kind: 'plate', lockDrive: 0.5, lockCoast: 0.5, preloadNm: 0 });
+  it('drives a helical differential by the core\'s own helical law (stage K6a), with the design\'s bias ratio', () => {
+    const cd = designCarDrive({ ...own, diff: 'helical', tbr: 3 });
+    expect(cd.axle.differential).toEqual({ kind: 'helical', tbr: 3, preloadNm: 0 });
+    expect(cd.core.diffs.drive[0]).toBeCloseTo(lockOfTbr(3), 12);
+    expect(cd.core.diffs.coast[0]).toBeCloseTo(lockOfTbr(3), 12);
   });
 });
