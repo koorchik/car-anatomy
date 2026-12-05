@@ -13,8 +13,8 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
   'Конічний диск на валу шківа. Кут конуса малий, близько 11°, тож ланцюг затискається між щоками клином і передає момент тертям.':
     'A cone-shaped disc on the pulley\'s shaft. The cone angle is small, about 11°, so the chain is wedged between the sheaves and carries the torque by friction.',
   'Рухома щока з поршнем': 'Movable sheave with its piston',
-  'Ковзає по шліцах вала. За нею поршень: тиск оливи зсуває щоку. Щоб ланцюг піднявся на Δr, щока проходить 2·Δr·tan λ, кілька міліметрів на весь діапазон.':
-    'It slides on the shaft\'s splines. Behind it is a piston: oil pressure moves the sheave. For the chain to climb by Δr, the sheave travels 2·Δr·tan λ, a few millimeters over the whole range.',
+  'Ковзає по шліцах вала. За нею поршень: тиск оливи зсуває щоку. Щоб ланцюг піднявся на Δr, щока проходить 2·Δr·tan λ: у нашій моделі близько 18 мм на весь діапазон.':
+    'It slides on the shaft\'s splines. Behind it is a piston: oil pressure moves the sheave. For the chain to climb by Δr, the sheave travels 2·Δr·tan λ: about 18 mm over the whole range in our model.',
   'Ланцюг': 'Chain',
   'Пластини, з’єднані пальцями; торці пальців спираються на щоки й передають момент тертям. Довжина ланцюга стала, тож якщо він піднімається на одному шківі, то мусить опуститися на другому.':
     'Plates joined by pins; the ends of the pins bear on the sheaves and carry the torque by friction. The chain\'s length is fixed, so if it climbs on one pulley it must drop on the other.',
