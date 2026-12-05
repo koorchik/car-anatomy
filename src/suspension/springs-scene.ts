@@ -1,4 +1,4 @@
-// The springs scene (suspensions plan, scenes, «Пружини», stage P14): the page's corner on a stand with a load on it,
+// The springs scene (suspensions plan, scenes, the springs (`springs`), stage P14): the page's corner on a stand with a load on it,
 // 0–600 kg on top of the body's share, and five kinds of spring in its place. A steel coil, a torsion bar and a leaf
 // follow one linear law (each at its own motion ratio, which the corner's wheel rate already holds), so they share a
 // curve: the body sinks and its frequency falls as the load grows. A levelled air spring keeps its height and its
@@ -11,7 +11,7 @@
 // wheel rate scales with the spring's rate along its axis (the motion ratio does not change with the load, the stand
 // holds the wheel at its travel). Pure: no DOM, no text.
 
-import { G, gasSpringFor, P_ATM_PA } from './forces.ts';
+import { bumpStopForce, coilForce, G, gasSpringFor, gasSpringForce, P_ATM_PA } from './forces.ts';
 import type { ResolvedCorner } from './setup.ts';
 import { springUnderLoad, type SpringAtDesign, type SpringType } from './spring-types.ts';
 
@@ -128,3 +128,54 @@ export const CHART_LAWS: readonly { id: ElementId; law: SpringType }[] = [
   { id: 'air', law: 'air' },
   { id: 'hydro', law: 'hydro' },
 ];
+
+/** Where the stand holds the corner with a load on it: the wheel's travel, the forces along the spring and the stop. */
+export interface StandPose {
+  travel: number;
+  springN: number;
+  stopN: number;
+  /** Whether the bump stop carries part of the load. */
+  onStop: boolean;
+}
+
+/**
+ * The corner's equilibrium with `loadKg` on it, on its real tables: the spring through its varying motion ratio and
+ * the bump stop, which takes over when a steel spring (or an unlevelled gas spring) sinks onto it. A levelled spring
+ * stays at the corner's ride height with the force the load asks for.
+ */
+export function standPose(rc: ResolvedCorner, id: ElementId, levelled: boolean, loadKg: number): StandPose {
+  const axle = rc.axle;
+  const type = lawOf(id);
+  const q0 = rc.staticTravelM;
+  const len0 = axle.value('springLen', q0);
+  const gas = type === 'coil' ? null : gasSpringFor(type, rc.spring.staticN, rc.spring.rate, len0);
+  const sp = rc.spring;
+  const bs = rc.bumpStop;
+  const forces = (q: number): { springN: number; stopN: number; support: number } => {
+    const len = axle.value('springLen', q);
+    const springN = gas ? gasSpringForce(gas, len) : coilForce(sp.rate, sp.freeM, len, sp.rate2, sp.fromM);
+    const dl = axle.value('damperLen', q);
+    const stopN = dl < bs.contactM ? bumpStopForce(bs.contactM - dl, bs.rate, bs.lengthM) : 0;
+    return { springN, stopN, support: springN * axle.value('mrSpring', q) + stopN * axle.value('mrDamper', q) };
+  };
+  const rest = forces(q0);
+  const target = rest.support + loadKg * G;
+  if (levelled && gas) {
+    const mr = axle.value('mrSpring', q0);
+    return { travel: q0, springN: rest.springN + (target - rest.support) / mr, stopN: rest.stopN, onStop: rest.stopN > 0 };
+  }
+  let lo = q0;
+  let hi = rc.corner.axle.travel.bumpM;
+  if (forces(hi).support < target) {
+    const f = forces(hi);
+    return { travel: hi, springN: f.springN, stopN: f.stopN, onStop: true };
+  }
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (forces(mid).support < target) lo = mid;
+    else hi = mid;
+  }
+  const q = (lo + hi) / 2;
+  const f = forces(q);
+  return { travel: q, springN: f.springN, stopN: f.stopN, onStop: f.stopN > 0 };
+}

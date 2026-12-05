@@ -1,4 +1,4 @@
-// The active-suspension scene (suspensions plan, scenes, «Активна підвіска», stage P14): the page's corner drives a
+// The active-suspension scene (suspensions plan, scenes, the active suspension (`active`), stage P14): the page's corner drives a
 // fixed road with swells, a hump and a pothole, once with its passive damper and once with the damper the visitor
 // picks (damper-control.ts): adaptive at one of its settings, MagneRide as the semi-active skyhook, Mercedes ABC as an
 // active strut up to 5 Hz, and ABC with a camera that reads the road 15 m ahead (Magic Body Control). The runs give

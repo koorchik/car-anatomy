@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { G } from '../src/suspension/forces.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
-import { ELEMENTS, LOAD_KG, loadCurve, loadState, standSpring } from '../src/suspension/springs-scene.ts';
+import { ELEMENTS, LOAD_KG, loadCurve, loadState, standPose, standSpring } from '../src/suspension/springs-scene.ts';
 import { ACTIVE_MODES, ActiveRun, activeCurves, clampActive, ACTIVE_DEFAULT, modeLinear } from '../src/suspension/active-scene.ts';
 import { newQuarterGains, quarterGains } from '../src/suspension/evaluate.ts';
 import { postAmplitude } from '../src/suspension/shaker-scene.ts';
@@ -113,5 +113,24 @@ describe('active-suspension scene', () => {
   it('the scene from an address survives junk', () => {
     expect(clampActive({ mode: 'warp' as never, adaptive: 9, speedKmh: Number.NaN })).toEqual(ACTIVE_DEFAULT);
     expect(clampActive({ mode: 'preview', adaptive: 2, speedKmh: 500 }).speedKmh).toBe(130);
+  });
+});
+
+describe('the springs stand on the corner\'s tables', () => {
+  it('steel sinks onto the bump stop, which then carries the rest; levelled springs keep the ride height', () => {
+    const rest = standPose(rc, 'coil', true, 0);
+    expect(rest.travel).toBeCloseTo(rc.staticTravelM, 6);
+    expect(rest.onStop).toBe(false);
+    const light = standPose(rc, 'coil', true, 50);
+    expect(light.travel - rc.staticTravelM).toBeCloseTo(loadState(s, 'coil', true, 50).sagM, 2);
+    const heavy = standPose(rc, 'coil', true, 400);
+    expect(heavy.onStop).toBe(true);
+    expect(heavy.travel - rc.staticTravelM).toBeLessThan(loadState(s, 'coil', true, 400).sagM);
+    for (const id of ['air', 'hydro'] as const) {
+      const p = standPose(rc, id, true, 400);
+      expect(p.travel).toBe(rc.staticTravelM);
+      expect(p.springN).toBeGreaterThan(rc.spring.staticN);
+    }
+    expect(standPose(rc, 'air', false, 100).travel).toBeGreaterThan(rc.staticTravelM);
   });
 });
