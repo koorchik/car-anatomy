@@ -25,7 +25,7 @@ const RIGHT = 14;
 const RANGE: [number, number] = [-14000, 11000];
 const RPM = 30 / Math.PI;
 
-const num = (v: number): string => Math.round(v).toLocaleString(numberLocale);
+const num = (v: number): string => (Math.round(v) || 0).toLocaleString(numberLocale);
 
 export interface NomogramInput {
   box: Gearbox;
