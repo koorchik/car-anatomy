@@ -136,6 +136,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Підгазовка': 'Rev matching',
   'Перемикаючи вниз, система піднімає оберти до тих, які матиме нижча передача, і зчеплення замикається без ривка.':
     'On a downshift the system raises the revs to what the lower gear will need, and the clutch engages without a jolt.',
+  'У цього авто підгазовка заводська: виробник ставить її в коробку, і її можна вимкнути в налаштуваннях авто.':
+    'This car has rev matching from the factory: the maker fits it to the gearbox, and it can be switched off in the car\'s settings.',
   'Підказки перемикання': 'Shift hints',
   'Дорога': 'Road',
   'Ухил': 'Grade',

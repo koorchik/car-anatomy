@@ -254,6 +254,9 @@ export interface SpinLossDef {
  * angles, plate count and radii that produce S are not published for any car in the catalogue, so they are not data.
  * An absent preload, locking value or torque bias ratio means it is not published; the solver stage decides how to
  * treat it (Honda names the Civic's helical differential but no bias ratio, Porsche the 911's plate lock but no value).
+ * The solver (stage K6a) takes a helical or Torsen one by the same law with S = (TBR − 1)/(TBR + 1) on drive and
+ * coast, an absent ratio as HELICAL_TBR_ESTIMATE (final-drive.ts) and an absent preload as none. A viscous one's
+ * coefficient is the coupling's own between the two side gears, so the halfshafts differ by 2·c·Δω.
  */
 export type DifferentialDef =
   | { kind: 'open' }

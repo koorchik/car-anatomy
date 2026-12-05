@@ -23,6 +23,7 @@ import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { LayshaftDesc } from '../../drivetrain/layouts/layshaft.ts';
+import type { TransaxleDesc } from '../../drivetrain/layouts/transaxle.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -34,6 +35,7 @@ import { DrivePanel, gradeRad, type DriveSettings } from './drive-panel.ts';
 import { dmfDemo } from './dmf-demo.ts';
 import { Gate, gateLayout } from './gate.ts';
 import { DYNO_RUNS_KEY, shiftHint } from './traction.ts';
+import type { TableDesc } from './table-layouts.ts';
 import { WheelRoad, wheelSlip } from './wheel-road.ts';
 
 /** The brake key eases the pedal toward this far, of floored [estimate: a firm stop that does not lock dry tyres]. */
@@ -59,17 +61,21 @@ const CLUTCH_TEXT: Record<ClutchState, () => string> = {
 
 /**
  * The records of a page's car with the box and the final drive the panel has set: the car drives what the visitor sees
- * on the table. The engine's torque map is the catalogue's, as on the dyno.
+ * on the table. The engine's torque map is the catalogue's, as on the dyno. A transaxle (stage K6a) holds its final
+ * drive in its own description, so the axle's figure is the layshaft box's only.
  */
-export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: LayshaftDesc, finalDrive: number): CarDriveRecords {
+export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: TableDesc, finalDrive: number): CarDriveRecords {
   const car = carById(carId);
   const drive = driveCarById(carId);
   const engine = car && engineById(car.engine);
   if (!car || !drive || !engine) throw new Error(`${carId}: the car mode needs the car, its drive record and its engine`);
+  const kind = gearbox.layout.kind;
+  if (kind !== 'layshaft' && kind !== 'transaxle') throw new Error(`${carId}: the car mode drives a layshaft box or a transaxle, not a ${kind} one`);
+  const layout: GearboxRecord['layout'] = kind === 'transaxle' ? { kind, desc: desc as TransaxleDesc } : { kind, desc: desc as LayshaftDesc };
   return {
     car,
-    drive: { ...drive, finalDrive: { ...drive.finalDrive, ratio: finalDrive } },
-    gearbox: { ...gearbox, layout: { kind: 'layshaft', desc } },
+    drive: layout.kind === 'layshaft' ? { ...drive, finalDrive: { ...drive.finalDrive, ratio: finalDrive } } : drive,
+    gearbox: { ...gearbox, layout },
     map: catalogueTorqueMap(engine),
   };
 }
@@ -79,6 +85,8 @@ export class CarMode {
   private readonly drive: () => Drive;
   readonly inset: WheelRoad;
   private cd: CarDrive | null = null;
+  /** The car last on the crank: its helpers stay as the visitor left them until another car comes. */
+  private lastCar = '';
   private pose: DrivePose | null = null;
   /** The driven wheel the inset shows. */
   private wheel = 2;
@@ -312,7 +320,11 @@ export class CarMode {
     this.note = null;
     this.stopAsked = false;
     this.wasRunning = drive.snapshot().state === 'running';
-    this.gate.setLayout(gateLayout(records.gearbox.layout.kind === 'layshaft' ? records.gearbox.layout.desc.sleeves : []));
+    const layout = records.gearbox.layout;
+    this.gate.setLayout(layout.kind === 'layshaft' ? gateLayout(layout.desc.sleeves) : layout.kind === 'transaxle' ? gateLayout(layout.desc.sleeves, 'front') : gateLayout([]));
+    // Another car brings its own helpers: rev matching starts on where the maker fits it (the Civic's Rev-Match).
+    if (cd.car.id !== this.lastCar) this.panel.set({ revMatch: cd.drive.revMatch ?? false });
+    this.lastCar = cd.car.id;
     this.panel.enter(cd);
     // The car is new on the crank, standing in neutral: the visitor's helpers and road go on it.
     this.applySettings(this.panel.settings);
