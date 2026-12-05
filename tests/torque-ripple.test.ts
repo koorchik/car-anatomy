@@ -16,6 +16,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { cycleTorque, exhaustBarFor, PETROL_BURN, rippleTable, rippleTorque, wiebe, type RippleTable } from '../src/engine/torque-ripple.ts';
+import { dmfDemo } from '../src/ui/gearboxes/dmf-demo.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const CAR = 'bmw-m3-e30';
@@ -194,5 +195,20 @@ describe('the crank under a car idling in neutral, the clutch up', () => {
       expect(sim.physicalRipple).toBe(true);
       expect(((sim.angle - before + 720) % 720) / (sim.rpm * 6 * 0.001)).toBeCloseTo(1, 9);
     }
+  });
+
+  it('gives the demonstration its charts and numbers from the same runs', () => {
+    const demo = dmfDemo(cd);
+    expect(demo.steps).toHaveLength(2);
+    for (const step of demo.steps) {
+      const chart = step.chart!();
+      expect(chart.lines).toHaveLength(2);
+      for (const line of chart.lines) expect(line.values).toHaveLength(chart.t.length);
+      // Every line stays on the scale: the chart clamps nothing that matters.
+      for (const line of chart.lines) for (const v of line.values) expect(Math.abs(v - chart.centre)).toBeLessThanOrEqual(chart.half);
+      expect(step.result()).toMatch(/\d/);
+    }
+    // Two engine cycles of a four at idle.
+    expect(demo.steps[0]!.chart!().t.at(-1)! * cd.map.idleRpm * 6).toBeCloseTo(2 * 720, -1);
   });
 });

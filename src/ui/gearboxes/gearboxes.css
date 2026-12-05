@@ -975,6 +975,85 @@ body.gbx-car .gbx-pedal .pedal-text {
   display: none;
 }
 
+/* A card with a chart is the tallest: wider where there is room, and it scrolls rather than run off the top. */
+body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
+  max-height: calc(100vh - var(--top-h) - var(--dash-h) - var(--tools-h, 74px) - 16px);
+  overflow-y: auto;
+}
+
+@media (min-width: 861px) {
+  body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
+    width: min(430px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+  }
+}
+
+/* The dual-mass flywheel's chart on the light card (trace-chart.ts): the line that matters is the warm one. */
+.gbx-demo-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gbx-trace {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.gbx-trace-main {
+  stroke: #c4520d;
+  stroke-width: 2;
+}
+
+.gbx-trace-second {
+  stroke: var(--petrol-lit);
+}
+
+.gbx-trace-faint {
+  stroke: rgba(14, 42, 51, 0.4);
+  stroke-dasharray: 3 2;
+}
+
+.gbx-trace-grid {
+  stroke: rgba(14, 42, 51, 0.14);
+}
+
+.gbx-trace-label {
+  font-size: 9px;
+  fill: rgba(14, 42, 51, 0.7);
+}
+
+.gbx-demo p.gbx-trace-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 2px 0;
+  font-size: 12px;
+}
+
+.gbx-trace-key::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 2px solid #c4520d;
+}
+
+.gbx-trace-key-second::before {
+  border-top-color: var(--petrol-lit);
+}
+
+.gbx-trace-key-faint::before {
+  border-top: 2px dashed rgba(14, 42, 51, 0.4);
+}
+
+.gbx-demo p.gbx-trace-note {
+  font-size: 11.5px;
+  opacity: 0.75;
+  margin: 0 0 6px;
+}
+
 @media (max-width: 860px) {
   .gbx-car-demos-label {
     display: none;

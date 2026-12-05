@@ -15,7 +15,7 @@ import { rippleTable } from '../engine/torque-ripple.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
-import { carDriveOf, type CarDriveRecords } from './car-model.ts';
+import { carDriveOf, type CarDrive, type CarDriveRecords } from './car-model.ts';
 import type { DamperDef } from './spec.ts';
 
 const RPM = 30 / Math.PI;
@@ -26,6 +26,20 @@ export function mapWithRipple(map: EngineTorqueMap, spec: EngineSpec): EngineTor
   const ripple = rippleTable(buildEngine(spec), massesOf(spec).reciprocatingKg);
   return ripple ? { ...map, ripple } : map;
 }
+
+/**
+ * The damper's mode with the clutch up in neutral, √(k(1/J₁ + 1/J₂))/2π, Hz: the engine against the mass behind the
+ * spring with the disc's hub, the input shaft, the countershaft and every loose gear (tests/drivetrain-dynamics.test.ts).
+ */
+export function damperModeHz(cd: CarDrive, damper: DamperDef): number {
+  const core = cd.core;
+  const input = core.coords.indexOf(cd.box.spec.input);
+  const j2 = damper.inertia + core.mass[input * core.n + input]!;
+  return Math.sqrt(damper.stiffness * (1 / cd.map.inertia + 1 / j2)) / (2 * Math.PI);
+}
+
+/** Firing pulses per second of a four-stroke at this speed. */
+export const firingHz = (rpm: number, cylinders: number): number => (rpm / 60) * (cylinders / 2);
 
 export interface IdleTrace {
   damper: DamperDef;
@@ -116,7 +130,6 @@ export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: Da
   const crankRipple = withinCycle(crank, perCycle);
   const inputRipple = withinCycle(shaft, perCycle);
   const window = (values: number[]): number[] => values.slice(Math.floor(perCycle / 2), Math.floor(perCycle / 2) + crankRipple.length);
-  const j2 = damper.inertia + cd.core.mass[cd.core.coords.indexOf(cd.box.spec.input) * cd.core.n + cd.core.coords.indexOf(cd.box.spec.input)]!;
   return {
     damper,
     t: window(t),
@@ -127,7 +140,7 @@ export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: Da
     inputSwingRpm: halfSwing(inputRipple),
     crankDeg: angleSwing(crankRipple, dt),
     inputDeg: angleSwing(inputRipple, dt),
-    modeHz: Math.sqrt(damper.stiffness * (1 / map.inertia + 1 / j2)) / (2 * Math.PI),
-    firingHz: (map.idleRpm / 60) * (spec.firingOrder.length / 2),
+    modeHz: damperModeHz(cd, damper),
+    firingHz: firingHz(map.idleRpm, spec.firingOrder.length),
   };
 }
