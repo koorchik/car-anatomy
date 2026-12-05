@@ -6,7 +6,8 @@ import { t } from '../../../i18n/t.ts';
 
 const W = 320;
 const H = 170;
-const PAD = { l: 30, r: 30, t: 20, b: 22 };
+/** The top pad holds two rows: the scales' units, and below them the gear numbers. */
+const PAD = { l: 30, r: 30, t: 30, b: 22 };
 export const SEQ_CHART_KMH_MAX = 120;
 
 /** The chart of `samples` (oldest first) over the `seconds` up to the last one; revs to `rpmMax`. */
@@ -31,7 +32,7 @@ export function rideChartSvg(samples: readonly BikeSample[], seconds: number, rp
       parts.push(`<rect x="${x(cutFrom).toFixed(1)}" y="${PAD.t}" width="${Math.max(1.5, x(s.t) - x(cutFrom)).toFixed(1)}" height="${H - PAD.t - PAD.b}" class="cut"/>`);
       cutFrom = null;
     }
-    if (s.gear !== gear && s.gear !== 'N') parts.push(`<text x="${(x(s.t) + 2).toFixed(1)}" y="${PAD.t - 6}" class="axis gear">${s.gear}</text>`);
+    if (s.gear !== gear && s.gear !== 'N') parts.push(`<text x="${(x(s.t) + 2).toFixed(1)}" y="${PAD.t - 5}" class="axis gear">${s.gear}</text>`);
     gear = s.gear;
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('Оберти й швидкість у часі')}">

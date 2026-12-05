@@ -66,6 +66,9 @@ const DEMO_SLOW = 0.04;
 const DEMO_AFTER_S = 0.08;
 /** A refused tap's note stays on the dash this long, s of wall time. */
 const REFUSED_S = 2.5;
+/** The model's top speed counts only at a floored throttle and a speed that has stopped changing (km/h over 1 s). */
+const VMAX_PEDAL = 0.95;
+const VMAX_STEADY_KMH = 0.2;
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const RPM = 30 / Math.PI;
@@ -101,6 +104,8 @@ export class SequentialSection implements Section {
   private nextSample = 0;
   private lastShiftAt = -1;
   private samples: BikeSample[] = [];
+  /** Samples taken since the rig was made, and how many of them the chart last drew: the window itself stops growing. */
+  private sampleCount = 0;
   private chartCount = -1;
   /** Wall-clock ms until which the dash shows why the last tap was refused. */
   private refusedUntil = 0;
@@ -220,6 +225,7 @@ export class SequentialSection implements Section {
     this.angles = new Float64Array(this.memberMap.length);
     this.frameState.angles = this.angles;
     this.samples = [];
+    this.sampleCount = 0;
     this.nextSample = 0;
     this.lastShiftAt = -1;
     this.upshift = null;
@@ -529,15 +535,18 @@ export class SequentialSection implements Section {
       }
       if (load.time >= this.nextSample) {
         this.samples.push({ t: load.time, kmh: load.speed * 3.6, rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
+        this.sampleCount += 1;
         this.nextSample = load.time + SAMPLE_S;
         while (this.samples.length && this.samples[0]!.t < load.time - CHART_S) this.samples.shift();
       }
     }
     const kmh = load.speed * 3.6;
-    if (c.name === this.bd.desc.drum[this.bd.desc.drum.length - 1] && !c.busy && this.samples.length > 50) {
+    const floored = sim.pedal >= VMAX_PEDAL && c.brake === 0;
+    if (floored && c.name === this.bd.desc.drum[this.bd.desc.drum.length - 1] && !c.busy && this.samples.length > 50) {
       const back = this.samples[Math.max(0, this.samples.length - 50)]!;
-      // Steady in top gear: under 0.2 km/h more over the last second.
-      if (kmh - back.kmh < 0.2 && kmh > 60 && (this.vmax === null || Math.abs(kmh - this.vmax) > 0.5)) {
+      // Steady in top gear on a floored throttle: the speed changed by under 0.2 km/h over the last second. Only a
+      // higher steady speed replaces the one shown, so a run that has not settled yet cannot lower it.
+      if (Math.abs(kmh - back.kmh) < VMAX_STEADY_KMH && kmh > 60 && (this.vmax === null || kmh > this.vmax + 0.5)) {
         this.vmax = kmh;
         const el = this.root.querySelector<HTMLElement>('#gbq-vmax');
         if (el && this.bd.bike.published.vmaxKmh !== null) el.textContent = vmaxNote(this.bd.bike.published.vmaxKmh, Math.round(kmh));
@@ -582,7 +591,7 @@ export class SequentialSection implements Section {
       const slow = c.busy || c.cut || load.time - this.lastShiftAt < DEMO_AFTER_S + 0.05;
       this.set('gbq-demo-speed', slow ? t('уповільнено ×{k}', { k: num(1 / DEMO_SLOW) }) : '');
     }
-    const count = this.samples.length;
+    const count = this.sampleCount;
     if (count !== this.chartCount && (count - this.chartCount >= 5 || this.chartCount < 0)) {
       this.chartCount = count;
       this.el('gbq-chart').innerHTML = rideChartSvg(this.samples, CHART_S, Math.ceil(this.bd.map.limitRpm / 2000) * 2000);
