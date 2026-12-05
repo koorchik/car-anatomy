@@ -15,6 +15,8 @@ import { SUSPENSION_KEY_CONTEXTS, suspensionKeys } from '../src/ui/suspensions/k
 import { GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys } from '../src/ui/gearboxes/keys.ts';
 import { OVERVIEW_KEY_CONTEXT } from '../src/ui/car/overview-keys.ts';
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
+import { designerTitle } from '../src/ui/engines/designer-title.ts';
+import { parseRoute } from '../src/shell/routes.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 
 const noop = (): void => undefined;
@@ -186,6 +188,15 @@ describe('keys of the site', () => {
     }
     // A page without modes or demonstrations leaves [ ] and D out of its help.
     expect(navLabels(ENGINE_CATALOGUE, true, { title: 'V8' })).toMatchObject({ mode: null, demos: null });
+  });
+
+  it('gives the engine designer T and [ ] but not ← →: it is no item of the catalogue', () => {
+    const engines = SECTIONS.find((s) => s.id === 'engines')!;
+    for (const hash of ['#/designer', '#/designer/from/v8-cross']) {
+      const walks = engines.kind(parseRoute(hash)) === 'catalogue';
+      const labels = navLabels(ENGINE_CATALOGUE, walks, designerTitle('Мій двигун', '2,0 л', false));
+      expect(labels, hash).toEqual({ step: null, table: 'Усі двигуни', mode: 'Попередній або наступний режим', demos: null });
+    }
   });
 
   it('binds ← → T [ ] D only in the shell, from the registry', () => {

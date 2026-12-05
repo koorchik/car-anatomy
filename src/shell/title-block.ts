@@ -19,6 +19,11 @@ export interface PageMode {
   current: boolean;
   /** Why the mode cannot be chosen now; the tab is shown inactive with this as its hint. */
   disabled?: string;
+  /**
+   * The mode changes the page in place and makes no history entry (Router.swap), as in a designer, whose edits make
+   * none: Back leaves the page instead of bringing back the design an older entry holds.
+   */
+  replace?: boolean;
 }
 
 /** A button of the page's own (PageActions): the demonstrations' menu (key 'demos', D opens it), a page's window. */
@@ -106,7 +111,7 @@ export function modesHtml(modes: readonly PageMode[], label = t('Режим')): 
   const link = (m: PageMode, attrs = ''): string =>
     m.disabled
       ? `<a aria-disabled="true" title="${esc(m.disabled)}"${attrs}>${esc(m.label)}</a>`
-      : `<a href="${esc(m.href)}"${m.current ? ' aria-current="page"' : ''}${attrs}>${esc(m.label)}</a>`;
+      : `<a href="${esc(m.href)}"${m.current ? ' aria-current="page"' : ''}${m.replace ? ' data-replace' : ''}${attrs}>${esc(m.label)}</a>`;
   if (modes.length <= MAX_MODE_TABS) return `<div class="segmented mode-tabs" data-region="modes" role="group" aria-label="${esc(label)}">${modes.map((m) => link(m)).join('')}</div>`;
   const current = modes.find((m) => m.current) ?? modes[0]!;
   const options = modes.map((m) => `<li role="option" aria-selected="${m.current}">${link(m)}</li>`).join('');

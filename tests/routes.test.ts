@@ -97,7 +97,16 @@ function fakeWindow(hash: string): RouterWindow & { writes: string[] } {
   const writes: string[] = [];
   const win = {
     writes,
-    location: { hash, origin: 'https://example.org', pathname: '/car-anatomy/', search: '?lang=en' },
+    location: {
+      hash,
+      origin: 'https://example.org',
+      pathname: '/car-anatomy/',
+      search: '?lang=en',
+      replace(url: string): void {
+        win.location.hash = url;
+        writes.push(`swap ${url}`);
+      },
+    },
     history: {
       replaceState(_data: unknown, _unused: string, url?: string | null): void {
         win.location.hash = url ?? '';
@@ -299,6 +308,12 @@ describe('router', () => {
     router.replace({ query: { ...router.current.query, ...featureQuery(false, []) } });
     expect(win.location.hash).toBe('#/engines/i4?car=civic-type-r-fk8');
     expect(win.writes).toHaveLength(2);
+  });
+
+  it("goes to a designer's mode in place of the current entry, with the context kept", () => {
+    const win = fakeWindow('#/designer/abc?car=civic-type-r-fk8&ret=car');
+    new Router(() => win).swap(parseRoute('#/designer?m=dyno'));
+    expect(win.writes).toEqual(['swap #/designer?m=dyno&car=civic-type-r-fk8&ret=car']);
   });
 
   it('drops the context only when asked, and never shares it', () => {

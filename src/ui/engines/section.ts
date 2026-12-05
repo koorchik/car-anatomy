@@ -13,6 +13,7 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import { PistonEngineModel } from '../../scene/piston-engine.ts';
 import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
@@ -174,11 +175,12 @@ export class EnginesSection implements Section {
     this.features.dyno?.setView(mode);
   }
 
-  layout({ width }: Viewport): PanelSizes {
-    const narrowDesk = width < 1500;
+  layout(_viewport: Viewport): PanelSizes {
+    // The designer stands on the shell's frame (designer-host.ts), whose sizes these are: the same before the section's
+    // words arrive and the frame takes over, so the page does not jump.
     return {
-      right: this.onDesigner ? (narrowDesk ? 360 : 420) : 400,
-      left: this.onDesigner ? (narrowDesk ? 300 : 340) : 0,
+      right: this.onDesigner ? PANEL_RIGHT_W : 400,
+      left: this.onDesigner ? PANEL_LEFT_W : 0,
       dash: this.sump.on ? $('sump-dash').offsetHeight : $('tacho-wrap').parentElement!.offsetHeight,
       rightLabel: this.onDesigner ? t('Параметри') : this.sump.on ? t('Налаштування') : t('Про двигун'),
     };
@@ -337,17 +339,17 @@ export class EnginesSection implements Section {
       if (on) {
         panels.setOpen('right', !small);
         panels.setOpen('left', !small);
-        slots.panelTitle.textContent = t('Конструкція');
+        designer?.regions(true);
       } else {
         designer?.page.leave();
+        designer?.regions(false);
         panels.setOpen('right', !small);
         this.catalogue.load(this.catalogue.resolveEngine(), true);
       }
       panels.relayout();
     }
     if (this.onDesigner && designer) {
-      designer.page.enter(DESIGNER.value!.DesignerPage.designFromRoute(router.current));
-      designer.syncHeading();
+      designer.enter(router.current);
       slots.table.open(false);
     }
   }
@@ -511,7 +513,7 @@ export class EnginesSection implements Section {
 
     const { tacho, firing, spectrum, ignition } = this.dash;
     tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (this.onDesigner) this.designer?.page.frame(snap.rpm, running, snap.load, dt, snap.valves);
+    if (this.onDesigner) this.designer?.frame(snap.rpm, running, snap.load, dt, snap.valves);
     valves?.withhold(sump.on && !running);
     valves?.update(snap.valves, running && !demo);
     firing.setInactive(running ? (snap.valves?.off ?? NONE_RESTING) : NONE_RESTING);

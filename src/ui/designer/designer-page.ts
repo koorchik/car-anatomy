@@ -15,6 +15,7 @@ import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { liveTiming, type ValveState } from '../../engine/valve-control.ts';
 import { assessReliability, restartOutlook, wearNow, type LimitItem, type Reliability } from '../../designer/reliability.ts';
 import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivity.ts';
+import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
@@ -164,7 +165,7 @@ export class DesignerPage {
     const presetLabel = document.createElement('label');
     presetLabel.className = 'param-label';
     presetLabel.htmlFor = 'design-preset';
-    presetLabel.textContent = t('Почати з');
+    presetLabel.textContent = DESIGNER_ACTIONS.startFrom();
     this.presetSelect.id = 'design-preset';
     this.presetSelect.className = 'param-select';
     const placeholder = document.createElement('option');
@@ -197,16 +198,16 @@ export class DesignerPage {
     const random = document.createElement('button');
     random.type = 'button';
     random.className = 'btn';
-    random.textContent = t('Випадковий');
+    random.textContent = DESIGNER_ACTIONS.random();
     random.addEventListener('click', () => this.setDesign(randomDesign()));
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.className = 'btn';
-    reset.textContent = t('Скинути');
+    reset.textContent = DESIGNER_ACTIONS.reset();
     reset.addEventListener('click', () => this.setDesign(resolveDesign({ ...DEFAULT_DESIGN, throws: [] })));
     this.copyButton.type = 'button';
     this.copyButton.className = 'btn';
-    this.copyButton.textContent = t('Копіювати посилання');
+    this.copyButton.textContent = DESIGNER_ACTIONS.copyLink();
     this.copyButton.addEventListener('click', () => void this.copyLink());
     // The gearbox designer takes this engine as its car's (stage K10): #/gearboxes/designer/engine/<code>.
     const gearbox = document.createElement('button');
@@ -250,14 +251,14 @@ export class DesignerPage {
     const target = designerRoute(this.design);
     try {
       await navigator.clipboard.writeText(router.shareUrl(target));
-      this.copyButton.textContent = t('Посилання скопійовано');
+      this.copyButton.textContent = DESIGNER_ACTIONS.linkCopied();
     } catch {
       // Without clipboard access the address bar holds the link, as it would be shared: without the visitor's context.
       router.replace({ ...target, query: { car: null, ret: null } });
-      this.copyButton.textContent = t('Скопіюй з адресного рядка');
+      this.copyButton.textContent = DESIGNER_ACTIONS.copyFromBar();
     }
     window.setTimeout(() => {
-      this.copyButton.textContent = t('Копіювати посилання');
+      this.copyButton.textContent = DESIGNER_ACTIONS.copyLink();
     }, 2200);
   }
 
@@ -446,6 +447,11 @@ export class DesignerPage {
       return;
     }
     this.host.health(this.condition, wear.worst?.name ?? null, Math.min(1, wear.rate * 12));
+  }
+
+  /** Between enter() and leave(): the page is shown and its timers run. */
+  get isActive(): boolean {
+    return this.active;
   }
 
   get isBroken(): boolean {
