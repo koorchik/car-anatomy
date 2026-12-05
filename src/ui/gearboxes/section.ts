@@ -339,14 +339,17 @@ export class GearboxSection implements Section {
     if (!this.onDesigner) this.present();
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
+    // On a phone the lab's card stands over the top of the stage: the close-up is framed below it.
+    const card = this.lab && small ? this.el('gbx-lab').getBoundingClientRect() : null;
     return {
       right: narrow ? 360 : 400,
       // In the car the left panel holds the drive panel instead of the settings.
       left: narrow ? 300 : 340,
       dash: this.ctx.slots.dash.parent.offsetHeight,
       rightLabel: this.onDesigner ? t('Параметри') : t('Про коробку'),
+      ...(card && card.height > 0 ? { top: Math.round(card.bottom + 8) } : {}),
     };
   }
 
@@ -919,6 +922,8 @@ export class GearboxSection implements Section {
       this.car!.say(blocked);
       return;
     }
+    // The engine is the box's: starting it closes the lab, which plays a shift of its own.
+    if (this.lab) this.routeLab(false);
     this.demoMode = false;
     this.starting = true;
     this.ignition.show(true);
@@ -1002,8 +1007,11 @@ export class GearboxSection implements Section {
         volume: () => this.volume,
         close: () => this.routeLab(false),
       });
+      // The card stands where the page's title is: the title goes while the lab is open.
+      this.el('gbx-title-block').style.visibility = 'hidden';
       time.refresh();
       this.lab.begin();
+      panels.relayout();
     });
   }
 
@@ -1017,6 +1025,7 @@ export class GearboxSection implements Section {
     const host = this.el('gbx-lab');
     host.hidden = true;
     host.innerHTML = '';
+    this.el('gbx-title-block').style.visibility = '';
     if (!rebuild) {
       this.timeBefore = null;
       const model = lab.sceneModel;
@@ -1028,10 +1037,8 @@ export class GearboxSection implements Section {
     }
     this.buildModel(false);
     const { time, panels } = this.ctx;
-    if (this.leftBeforeLab && this.mode === 'table') {
-      panels.setOpen('left', true);
-      panels.relayout();
-    }
+    if (this.leftBeforeLab && this.mode === 'table') panels.setOpen('left', true);
+    panels.relayout();
     time.refresh();
     if (this.timeBefore && this.mode === 'table') time.set(this.timeBefore);
     this.timeBefore = null;

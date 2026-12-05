@@ -86,6 +86,11 @@ export interface PanelSizes {
   left: number;
   /** Height of the dash at the bottom, px. */
   dash: number;
+  /**
+   * What stands over the top of the stage, px from the window's top: the model is framed below it. The shell's top
+   * bar when left out; a card a page lays over the stage on a phone may ask for more.
+   */
+  top?: number;
   /** Name of the button that opens the right panel on a phone. */
   rightLabel: string;
 }

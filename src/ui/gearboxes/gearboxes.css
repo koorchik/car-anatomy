@@ -1039,7 +1039,8 @@ body.gbx-car .gbx-demo p {
   right: auto;
   width: min(380px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
   bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 18px);
-  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 84px);
+  /* Below the catalogue's sub-tabs at the top of the stage. */
+  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 112px);
   overflow-y: auto;
 }
 

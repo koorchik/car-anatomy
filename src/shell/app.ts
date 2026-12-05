@@ -367,7 +367,7 @@ export class Shell {
     document.body.classList.toggle('narrow-stage', !small && width - leftW - panelW < TABS_STAGE_WIDTH);
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
-    const topH = small ? 90 : 60;
+    const topH = sizes.top ?? (small ? 90 : 60);
     this.stage.resize(width, height, { left: leftW, right: panelW, top: topH, bottom: sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)) });
     section.laidOut?.();
   }
