@@ -117,7 +117,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'ковзання {slip} %': 'slip {slip}%',
 
   // The gearbox designer's place in the section (stage K10).
-  'Результати': 'Results',
   'Відкрити в конструкторі': 'Open in the designer',
 
   // The full dash of the car mode (stage K3b): the gate, the clutch, the drive panel and its charts.

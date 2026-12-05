@@ -1,13 +1,15 @@
 // The car builder's results (whole-car plan, results and comparison): the big figures (0–100, v_max, the lap, the
-// mass) with the level of each and the pinned build A beside them; the diagnoses; every figure of carMetrics with its
+// mass) with the level of each and the build saved for comparison beside them; the diagnoses; every figure of carMetrics with its
 // level; oil and wear on the lap (after a pause); the traction of every gear against the road load and the speed over
-// the lap, A pale under both; and the honest limits of the builder as a list.
+// the lap, the saved build pale under both; and the honest limits of the builder as a list.
 //
-// The row of buttons under the big figures holds "Drive" (stage C6a): the build on the straight (setDrive).
+// The row under the big figures holds 'Save for comparison' and, when the build cannot go on the straight, why: 'Drive'
+// itself is the page's primary action in the shell's TitleBlock (stage U9c, title.ts).
 
 import type { CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance, OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics, type CarMetric, type MetricLevel } from '../../car-designer/metrics.ts';
+import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
@@ -112,9 +114,7 @@ const BIG = ['zeroTo100', 'vmax', 'lap', 'mass'] as const;
 
 export class BuildResults {
   readonly root = document.createElement('div');
-  /** "Drive" (stage C6a): the row under the big figures. */
-  readonly driveSlot = document.createElement('div');
-  private readonly driveLink = document.createElement('a');
+  /** Why the build cannot go on the straight, under 'Save for comparison'; hidden when it can. */
   private readonly driveWhy = document.createElement('small');
   private readonly big = document.createElement('div');
   private readonly pinButton = document.createElement('button');
@@ -138,15 +138,10 @@ export class BuildResults {
     this.pinButton.className = 'btn';
     this.pinButton.id = 'cd-pin';
     this.pinButton.addEventListener('click', () => handlers.pin());
-    this.driveSlot.className = 'cd-drive-slot';
-    this.driveSlot.id = 'cd-drive-slot';
-    this.driveLink.className = 'btn primary';
-    this.driveLink.id = 'cd-drive';
-    this.driveLink.textContent = t('Поїхати');
     this.driveWhy.className = 'cd-drive-why';
+    this.driveWhy.id = 'cd-drive-why';
     this.driveWhy.hidden = true;
-    this.driveSlot.append(this.driveLink, this.driveWhy);
-    row.append(this.pinButton, this.driveSlot);
+    row.append(this.pinButton, this.driveWhy);
     this.diagnoses.className = 'cd-diagnoses';
     this.diagnoses.id = 'cd-diagnoses';
     this.table.className = 'cd-table';
@@ -185,8 +180,8 @@ export class BuildResults {
       row,
       head(t('Діагнози')),
       this.diagnoses,
-      card(t('Тяга на колесах'), t('Сила на колесах у кожній передачі проти опору руху (пунктир). Збірка A — бліда під нею.'), this.traction),
-      card(t('Швидкість на колі'), t('Канонічне коло сайту. Збірка A — бліда лінія.'), this.lap),
+      card(t('Тяга на колесах'), t('Сила на колесах у кожній передачі проти опору руху (пунктир). Зафіксована збірка бліда під нею.'), this.traction),
+      card(t('Швидкість на колі'), t('Канонічне коло сайту. Зафіксована збірка — бліда лінія.'), this.lap),
       head(t('Олива й знос на колі')),
       this.oil,
       head(t('Усі показники')),
@@ -196,24 +191,16 @@ export class BuildResults {
     this.setPinned(false);
   }
 
-  /** The pin's word: "Pin as A", or "Unpin A" while one is pinned. */
+  /** The pin's word: 'Save for comparison', or 'Remove comparison' while a build is saved. */
   setPinned(on: boolean): void {
-    this.pinButton.textContent = on ? t('Прибрати A') : t('Зафіксувати як A');
+    this.pinButton.textContent = on ? DESIGNER_ACTIONS.unpin() : DESIGNER_ACTIONS.pin();
     this.pinButton.setAttribute('aria-pressed', String(on));
   }
 
-  /** "Drive": the build's drive at `href`, or the reason it cannot go (the link then leads nowhere). */
-  setDrive(href: string | null, why: string): void {
-    const a = this.driveLink;
-    if (href) {
-      a.href = href;
-      a.removeAttribute('aria-disabled');
-    } else {
-      a.removeAttribute('href');
-      a.setAttribute('aria-disabled', 'true');
-    }
+  /** Why 'Drive' cannot take the build; empty when it can (the TitleBlock then offers it). */
+  setDrive(why: string): void {
     this.driveWhy.textContent = why;
-    this.driveWhy.hidden = !!href;
+    this.driveWhy.hidden = !why;
   }
 
   /** A newer build is being worked out: the figures shown are the last one's. */
@@ -250,7 +237,7 @@ export class BuildResults {
         <span class="cd-big-value">${escapeHtml(valueText(m))}</span>
         <span class="cd-level" title="${escapeHtml(LEVEL_HELP[m.level]())}">${escapeHtml(LEVELS[m.level]())}</span>
         ${extra.map((line) => `<span class="cd-big-extra">${escapeHtml(line)}</span>`).join('')}
-        ${a ? `<span class="cd-big-a">A ${escapeHtml(valueText(a))}${delta ? ` <b class="${deltaClass(m, a).trim()}">${escapeHtml(delta)}</b>` : ''}</span>` : ''}
+        ${a ? `<span class="cd-big-a">${escapeHtml(t('було {value}', { value: valueText(a) }))}${delta ? ` <b class="${deltaClass(m, a).trim()}">${escapeHtml(delta)}</b>` : ''}</span>` : ''}
       </div>`;
     }).join('');
     this.diagnoses.innerHTML = diagnoses.length
@@ -261,7 +248,7 @@ export class BuildResults {
           )
           .join('')
       : `<p class="cd-clean">${t('Діагнозів немає: збірка виглядає здоровою.')}</p>`;
-    this.table.innerHTML = `<table><thead><tr><th>${t('Показник')}</th><th>${t('Зараз')}</th>${was ? '<th>A</th>' : ''}<th>${t('Рівень')}</th></tr></thead><tbody>${now
+    this.table.innerHTML = `<table><thead><tr><th>${t('Показник')}</th><th>${t('Зараз')}</th>${was ? `<th>${t('Було')}</th>` : ''}<th>${t('Рівень')}</th></tr></thead><tbody>${now
       .map((m) => {
         const a = was ? byId(was, m.id) : null;
         const delta = a ? deltaText(m, a) : '';
@@ -298,7 +285,7 @@ export class BuildResults {
     rows.push([t('Ресурс двигуна за цим колом'), laps(ow.wearPerLap), a ? laps(a.wearPerLap) : null]);
     const pinned = !!last.pinned;
     this.oil.innerHTML = `${ow.oil ? '' : `<p class="cd-card-text">${t('Модель оливи охоплює лише поршневі двигуни.')}</p>`}<table><tbody>${rows
-      .map(([name, value, was]) => `<tr><th>${escapeHtml(name)}</th><td>${escapeHtml(value)}</td>${pinned ? `<td class="cd-a">${was === null ? '' : `A ${escapeHtml(was)}`}</td>` : ''}</tr>`)
+      .map(([name, value, was]) => `<tr><th>${escapeHtml(name)}</th><td>${escapeHtml(value)}</td>${pinned ? `<td class="cd-a">${was === null ? '' : escapeHtml(t('було {value}', { value: was }))}</td>` : ''}</tr>`)
       .join('')}</tbody></table>`;
   }
 }
