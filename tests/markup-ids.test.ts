@@ -26,46 +26,6 @@ const SECTIONS: Record<string, string> = {
 const SHELL = 'src/shell/app.ts';
 
 /**
- * Ids two pages of the gearbox section still share, until stage U5a gives every page of the section its own (the plan
- * of one layout, «План переходу»). This list only shrinks.
- */
-const ALLOWED = new Set<string>([
-  // The automatic's and the four-wheel-drive page's.
-  'gba-article',
-  'gba-demo',
-  'gba-demo-close',
-  'gba-demo-count',
-  'gba-demo-next',
-  'gba-demo-prev',
-  'gba-demo-text',
-  'gba-demo-title',
-  'gba-explode',
-  'gba-explode-tool',
-  'gba-state',
-  'gba-sub',
-  'gba-title',
-  'gba-title-block',
-  // The dual-clutch page's and the differential's.
-  'gbd-article',
-  'gbd-chart',
-  'gbd-demo',
-  'gbd-demo-again',
-  'gbd-demo-close',
-  'gbd-demo-count',
-  'gbd-demo-next',
-  'gbd-demo-text',
-  'gbd-demo-title',
-  'gbd-explode',
-  'gbd-explode-tool',
-  'gbd-scenes',
-  'gbd-sub',
-  'gbd-title',
-  'gbd-title-block',
-  // The manual pages' results and the dual-clutch page's.
-  'gbd-results',
-]);
-
-/**
  * Every module a section's page may load: its loader's static and lazy imports, not crossing into another section
  * (the registry, which a section reads for its links, imports every section's loader).
  */
@@ -95,13 +55,7 @@ function idsOf(start: string): Map<string, string[]> {
 
 describe('markup ids', () => {
   it.each(Object.keys(SECTIONS))('the %s section gives no id to two elements', (section) => {
-    const repeated = [...idsOf(SECTIONS[section]!)].filter(([id, files]) => files.length > 1 && !ALLOWED.has(id)).map(([id, files]) => `${id}: ${files.join(' and ')}`);
+    const repeated = [...idsOf(SECTIONS[section]!)].filter(([, files]) => files.length > 1).map(([id, files]) => `${id}: ${files.join(' and ')}`);
     expect(repeated).toEqual([]);
-  });
-
-  it('allows only ids that are still shared', () => {
-    const gearboxes = idsOf(SECTIONS.gearboxes!);
-    const stale = [...ALLOWED].filter((id) => (gearboxes.get(id)?.length ?? 0) < 2);
-    expect(stale, 'shared no more: take these off the list').toEqual([]);
   });
 });

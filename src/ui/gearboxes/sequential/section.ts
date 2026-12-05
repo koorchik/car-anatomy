@@ -44,6 +44,7 @@ import '../gearboxes.css';
 import '../automatic/automatic.css';
 import '../cvt/cvt.css';
 import './sequential.css';
+import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const PAGE_ID = 'sequential';
 const BIKE_ID = 'honda-cg125';
@@ -77,7 +78,7 @@ export class SequentialSection implements Section {
   readonly id = 'gearboxes' as const;
   readonly solidLabel = t('Коробка');
   private ctx!: SectionContext;
-  private root!: HTMLElement;
+  private root!: PageLookup;
   private page!: GearboxPage;
   private bd!: BikeDrive;
   private engine!: Engine;
@@ -132,7 +133,7 @@ export class SequentialSection implements Section {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
-    this.root = ctx.slots.root;
+    this.root = pageLookup(ctx);
     registerParts(SEQUENTIAL_PARTS);
     this.page = GEARBOX_PAGES.find((p) => p.id === PAGE_ID)!;
     if (this.page.base.layout.kind !== 'sequential') throw new Error(`${PAGE_ID}: not a sequential box`);
@@ -611,7 +612,7 @@ export class SequentialSection implements Section {
   }
 
   private lend(selector: string, text: string): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.text === undefined) was.text = el.textContent ?? '';
@@ -620,7 +621,7 @@ export class SequentialSection implements Section {
   }
 
   private lendHidden(selector: string, hidden: boolean): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.hidden === undefined) was.hidden = el.hidden === true;

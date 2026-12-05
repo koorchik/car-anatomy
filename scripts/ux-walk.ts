@@ -28,6 +28,10 @@ interface Screen {
   lang?: 'en';
   /** A catalogue page has both neighbours; a designer or a tool page «Усі …» only. Null: the home page, outside every section. */
   kind: 'catalogue' | 'designer' | 'tool' | null;
+  /** An address opened first in the same tab: the page under test comes after it, as a visitor's click would bring it. */
+  after?: string;
+  /** The page's own name and a piece of its own article: a page mounted before it must not lend it either. */
+  own?: { h1: string; article: string };
 }
 
 /** The audit's screens, in its order. */
@@ -54,6 +58,11 @@ const SCREENS: Screen[] = [
   { id: 'gbx-designer', hash: '#/gearboxes/designer', kind: 'designer' },
   { id: 'gbx-designer-from', hash: '#/gearboxes/designer/from/manual-rwd', kind: 'designer' },
   { id: 'gbx-designer-car', hash: '#/gearboxes/designer?ret=car', kind: 'designer' },
+  // The gearbox section keeps its pages mounted together: these once showed the page before's name and article.
+  { id: 'gbx-automatic-then-awd', after: '#/gearboxes/automatic', hash: '#/gearboxes/awd', kind: 'catalogue', own: { h1: 'Повний привід', article: 'Subaru' } },
+  // A page on the shared frame mounted for the first time after another page once came without its title and tabs.
+  { id: 'gbx-automatic-then-manual', after: '#/gearboxes/automatic', hash: '#/gearboxes/manual-rwd', kind: 'catalogue', own: { h1: 'Механічна коробка з проміжним валом', article: 'Getrag' } },
+  { id: 'gbx-differential-then-dct', after: '#/gearboxes/differential', hash: '#/gearboxes/dct', kind: 'catalogue', own: { h1: 'Коробка з двома зчепленнями', article: 'PDK' } },
   { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
   { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },
   { id: 'susp-car', hash: '#/suspensions/macpherson/porsche-718-cayman-gt4', kind: 'catalogue' },
@@ -147,6 +156,8 @@ interface Regions {
   panelTitle: string;
   canvasLabel: string;
   hint: string;
+  /** The start of the right panel's text shown. */
+  article: string;
 }
 
 const PROBE = `(() => {
@@ -191,6 +202,7 @@ const PROBE = `(() => {
     panelTitle: text(document.querySelector('#panel-title')),
     canvasLabel: document.querySelector('#stage')?.getAttribute('aria-label') ?? '',
     hint: text(document.querySelector('#hint')),
+    article: [...document.querySelectorAll('#panel .panel-scroll')].filter(shown).map(text).join(' ').slice(0, 300),
   };
 })()`;
 
@@ -296,6 +308,8 @@ function judge(screen: Screen, [width, height]: [number, number], r: Regions): {
   if (r.legacyTools) soft.push(`${r.legacyTools} tool(s) drawn by the section outside the ToolRow`);
   if (phone && r.rightButton && !RIGHT_LABELS.test(r.rightButton)) soft.push(`phone right button «${r.rightButton}»`);
   if (phone && r.leftButton && !/^(Показники|Performance)$/.test(r.leftButton)) soft.push(`phone left button «${r.leftButton}»`);
+  if (screen.own && r.h1[0] !== screen.own.h1) hard.push(`h1 «${r.h1.join(' | ')}», not «${screen.own.h1}»`);
+  if (screen.own && !r.article.includes(screen.own.article)) hard.push(`the article is not the page's own: «${r.article.slice(0, 80)}»`);
   return { hard, soft };
 }
 
@@ -313,8 +327,19 @@ async function main(): Promise<void> {
         const tab = await openTab(browser.cdp);
         try {
           await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 860 });
-          await tab.send('Page.navigate', { url: new URL(`?lang=${screen.lang ?? 'uk'}${screen.hash}`, options.url).href });
           const probe = screen.kind === null ? HOME_PROBE : PROBE;
+          if (screen.after) {
+            // The page before, settled, then the page under test in the same tab, as a link would bring it.
+            await tab.send('Page.navigate', { url: new URL(`?lang=${screen.lang ?? 'uk'}${screen.after}`, options.url).href });
+            for (let i = 0; i < 80; i++) {
+              await sleep(250);
+              const { result } = await tab.send<{ result: { value?: Regions } }>('Runtime.evaluate', { expression: probe, returnByValue: true });
+              if (result.value?.ready) break;
+            }
+            await sleep(1500);
+            await tab.send('Runtime.evaluate', { expression: `location.hash = ${JSON.stringify(screen.hash)}` });
+            await sleep(1000);
+          } else await tab.send('Page.navigate', { url: new URL(`?lang=${screen.lang ?? 'uk'}${screen.hash}`, options.url).href });
           let regions: Regions | HomeRegions | null = null;
           for (let i = 0; i < 80; i++) {
             await sleep(250);

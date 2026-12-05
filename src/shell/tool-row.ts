@@ -11,6 +11,7 @@
 // toolRowHtml() is pure for the tests; ShellToolRow works it on the page.
 
 import { t } from '../i18n/t.ts';
+import { isAway } from './section-dom.ts';
 import type { ToolsControl } from './section.ts';
 import { timeButtonsHtml, type TimeButtonState } from './time.ts';
 
@@ -95,7 +96,8 @@ export interface ToolRowElements {
 }
 
 /** Whether an element is a section's that is shown now: section-dom.ts marks another section's away. */
-const present = (el: Element): boolean => !el.hasAttribute('data-section-away');
+/** An element of the section and the page shown, not of one away. */
+const present = (el: Element): boolean => !isAway(el);
 
 export class ShellToolRow implements ToolsControl {
   private readonly el: ToolRowElements;

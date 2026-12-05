@@ -405,7 +405,7 @@ body.gba-car #gba-note {
 
 @media (max-width: 860px) {
   /* The selector needs the room the manual car gives its figures: a wider middle column, narrower pedals. */
-  body.gba-car .dash:has(> .gbx-gears-col:not([data-section-away])) {
+  body.gba-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
     grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.45fr) 100px;
   }
 

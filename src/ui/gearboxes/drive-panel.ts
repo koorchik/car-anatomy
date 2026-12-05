@@ -16,6 +16,7 @@ import type { DynoRuns } from '../dyno/dyno-panel.ts';
 import { StripChart, TractionChart } from './drive-charts.ts';
 import { DriveMeter, DriveStrip } from './drive-meter.ts';
 import { forceNow, traction } from './traction.ts';
+import type { PageLookup } from './page-scope.ts';
 
 /** The grade slider's range, %. */
 export const GRADE_MAX = 30;
@@ -143,7 +144,7 @@ export class DrivePanel {
   readonly meter = new DriveMeter();
   readonly strip = new DriveStrip();
   readonly settings: DriveSettings = { ...DEFAULT_DRIVE_SETTINGS };
-  private readonly root: HTMLElement;
+  private readonly root: PageLookup;
   private readonly host: DrivePanelHost;
   private readonly tractionChart: TractionChart;
   private readonly stripChart: StripChart;
@@ -153,7 +154,7 @@ export class DrivePanel {
   private sinceDraw = DRAW_S;
   private shown = { slip: '', temp: '', launch: '', total: '', to100: '', to400: '' };
 
-  constructor(root: HTMLElement, host: DrivePanelHost) {
+  constructor(root: PageLookup, host: DrivePanelHost) {
     this.root = root;
     this.host = host;
     this.el('gbx-drive').innerHTML = drivePanelHtml();

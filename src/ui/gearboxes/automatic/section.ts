@@ -50,6 +50,7 @@ import { nomogramSvg } from './nomogram-svg.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './automatic.css';
+import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const PAGE_ID = 'automatic';
 /** The key context of this page (the shell's KeyMap): its own, so that the manual page's bindings never reach it. */
@@ -80,7 +81,7 @@ export class AutomaticSection implements Section {
   readonly id = 'gearboxes' as const;
   readonly solidLabel = t('Коробка');
   private ctx!: SectionContext;
-  private root!: HTMLElement;
+  private root!: PageLookup;
   private page!: GearboxPage;
   private desc!: PlanetaryDesc;
   private box!: Gearbox;
@@ -134,7 +135,7 @@ export class AutomaticSection implements Section {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
-    this.root = ctx.slots.root;
+    this.root = pageLookup(ctx);
     registerParts(PLANETARY_PARTS);
     this.page = GEARBOX_PAGES.find((p) => p.id === PAGE_ID)!;
     if (this.page.base.layout.kind !== 'planetary') throw new Error(`${PAGE_ID}: not a planetary box`);
@@ -943,7 +944,7 @@ export class AutomaticSection implements Section {
   }
 
   private lend(selector: string, text: string): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.text === undefined) was.text = el.textContent ?? '';
@@ -952,7 +953,7 @@ export class AutomaticSection implements Section {
   }
 
   private lendHidden(selector: string, hidden: boolean): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.hidden === undefined) was.hidden = el.hidden === true;

@@ -7,6 +7,7 @@
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
 import { isDriveRoute } from './overview-cars.ts';
 import type { CarSection } from './section.ts';
 
@@ -20,7 +21,7 @@ type BuilderModule = Awaited<ReturnType<typeof loadBuilderPage>>;
 type BuilderPage = InstanceType<BuilderModule['CarDesignerPage']>;
 
 /** The attribute that hides a page's elements while the other page is shown (car.css). */
-export const PAGE_AWAY = 'data-car-away';
+export const PAGE_AWAY = SHELL_PAGE_AWAY.car;
 
 type PageId = 'overview' | 'designer';
 

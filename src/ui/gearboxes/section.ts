@@ -14,6 +14,10 @@
 // driven through the clutch to the wheels; the dash shows speed and gear, and the digits are the gears. Only the real
 // time there: a slowed wheel under a car at full speed would look like wheelspin. In the car, muting the sound stops
 // the audio thread and the main-thread copy drives on from where it was (Drive hands the car over both ways).
+//
+// The page stands in the frame every gearbox page shares (page-frame.ts, the plan of one layout): its name, line,
+// modes and demonstrations go to the shell's TitleBlock, which adds the way to the other gearboxes; the article and the
+// settings are the right panel's tabs, the figures and the car's road and charts the left panel, 'Performance'.
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
@@ -31,7 +35,7 @@ import { t } from '../../i18n/t.ts';
 import { GEARBOX_PARTS } from '../../scene/gearbox/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
+import type { PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
@@ -51,15 +55,18 @@ import type { PageLab, PageLabModule } from './page-lab.ts';
 import { alwaysTurningSteps, type DemoStep } from './demo.ts';
 import { designerDogKeys, GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
-import { dashHtml, panelHtml, resultsHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOUND_OFF, SVG_SOUND_ON, titleHtml, toolsHtml } from './markup.ts';
-import { pageStepsHtml, variantListHtml } from './page-nav.ts';
+import { dashHtml, panelHtml, resultsHtml, slowToolHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOUND_OFF, SVG_SOUND_ON, toolsHtml } from './markup.ts';
+import { GEARBOX_FRAME, GearboxDemoMenu, gearboxSubHtml, modeText, tableDriveModes, type GearboxDemo, type GearboxMode } from './page-frame.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { tableLayout, type AnyTableDesc, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
 import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
+import { pageLookup, type PageLookup } from './page-scope.ts';
 
 const PHONE = 860;
+/** The designer in the shared panels: its parameters on the right, its figures on the left, 'Performance'. */
+const DESIGNER_FRAME: PanelFrameSpec = { kind: 'designer', left: true };
 /** Below this width a desktop has no room for both side panels and the stage: the settings open in place of the article. */
 const BOTH_PANELS = 1200;
 /** The model is rebuilt from the panel at most this often, s: the numbers follow every move, the gears a beat later. */
@@ -103,7 +110,7 @@ const LAB_BOTH_PANELS = 1280;
 /** The car mode, fetched with the catalogue's torque maps the first time a visitor gets in. */
 const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./car-mode.ts'));
 
-export type GearboxMode = 'table' | 'drive';
+export type { GearboxMode };
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
@@ -122,7 +129,7 @@ export class GearboxSection implements Section {
   readonly id = 'gearboxes' as const;
   readonly solidLabel = t('Коробка');
   private ctx!: SectionContext;
-  private root!: HTMLElement;
+  private root!: PageLookup;
   private data!: PageData;
   private box!: Gearbox;
   /** The description the box was built from: a panel change that keeps it (the final drive) leaves the box alone. */
@@ -202,6 +209,10 @@ export class GearboxSection implements Section {
   onDesigner = false;
   /** Counts designer entries, so a chunk that loads late does not open the designer over a later address. */
   private designerTicket = 0;
+  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'). */
+  private demoMenu!: GearboxDemoMenu;
+  /** The line under the page's name, markup. */
+  private sub = '';
   /** The run of "Drive" being played back: its time, s, and who hears it. */
   private playback: { run: DesignRun; time: number; gear: string; at: (time: number | null) => void } | null = null;
 
@@ -212,12 +223,13 @@ export class GearboxSection implements Section {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
-    this.root = ctx.slots.root;
+    this.root = pageLookup(ctx);
     registerParts(GEARBOX_PARTS);
     const { slots } = ctx;
-    slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
+    ctx.tools.add(toolsHtml());
+    ctx.tools.addSpeed(slowToolHtml());
     slots.status.add(statusHtml());
+    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbx-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -267,15 +279,20 @@ export class GearboxSection implements Section {
     // The row of view tools wraps on a phone and in the longer language; the first-visit callout and the scale bar stand
     // above it through --tools-h, which on the engine pages their systems view measures.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
-    // The list of variants is laid out only once the section shows and the panels take their room.
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.showVariant()).observe(this.el('gbx-nav'));
-    // The title block grows with the car's demonstrations and a page's variants, down towards the wheel inset.
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fitInset()).observe(this.el('gbx-title-block'));
+    // The title block grows with a page's variants, down towards the wheel inset.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fitInset()).observe(slots.title.parent);
     this.showPage();
     this.present();
   }
 
   enter(route: Route, from: Route | null): void {
+    // The shell's 'Take apart' is the section's, for each of its pages: another page clears it, so it is asked for on
+    // every entry, and it starts assembled when this page comes after another one.
+    if (from === null) this.explode = 0;
+    this.ctx.tools.explode((x) => {
+      this.explode = x;
+      (this.composite ?? this.model)?.setExplode(x);
+    });
     if (this.away) this.resume();
     if (route.page === 'designer') {
       void this.enterDesigner(route);
@@ -327,7 +344,12 @@ export class GearboxSection implements Section {
     this.designerTicket++;
     this.stopPlayback();
     this.designer?.leave();
-    if (this.onDesigner) document.body.classList.remove('gbd-on');
+    // The designer's dash columns are not in the page's scope (page-scope.ts), which hides the rest while another
+    // gearbox page shows: they leave the dash with the page, and enterDesigner puts them back.
+    if (this.onDesigner) {
+      document.body.classList.remove('gbd-on');
+      this.designerDash?.show(false, null);
+    }
     this.closeDemo();
     this.closeCarDemo();
     this.closeLab(false);
@@ -343,6 +365,7 @@ export class GearboxSection implements Section {
     drive.stop();
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
+    this.demoMenu.open(false);
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.holding = false;
     // Off the stage before the next section's model comes; the box is rebuilt on return (present).
@@ -438,26 +461,11 @@ export class GearboxSection implements Section {
     const car = record.car ? CARS[record.car]! : null;
     const facts = car ? engineFacts(car.engine) : undefined;
     const engineName = facts?.engineCode ? facts.engineCode : d.engine.spec.example;
-    this.el('gbx-title').textContent = layout.title;
-    this.el('gbx-steps').innerHTML = pageStepsHtml(GEARBOX_PAGES_SHOWN.map((id) => ({ id })), record.id);
-    this.el('gbx-nav').innerHTML = variantListHtml(d.page, record.id);
-    this.showVariant();
-    this.el('gbx-demo-open').hidden = !layout.demo;
-    this.el('gbx-lab-open').hidden = !layout.demo || this.mode === 'drive';
-    this.el('gbx-teeth-open').hidden = !layout.demo || this.mode === 'drive';
-    this.el('gbx-sub').innerHTML = car
-      ? t('{gearbox} · на авто {car} · {engine}', {
-          gearbox: record.name,
-          car: car.name,
-          engine: `<a href="#/engines/${car.engine}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0) })}</a>`,
-        })
-      : record.name;
-    // The car mode drives the page's car: a box without one, or a car without dynamics, stays on the table.
-    this.el('gbx-modes').querySelector<HTMLElement>('[data-mode="drive"]')!.hidden = !this.carModeOffered();
-    // A new panel in a fresh element: the last page's panel leaves with its listeners.
-    const host = this.el('gbx-setup');
-    const fresh = host.cloneNode(false) as HTMLElement;
-    host.replaceWith(fresh);
+    this.sub = gearboxSubHtml(record.name, car?.name ?? null, car ? { href: `#/engines/${car.engine}`, name: engineName, powerHp: facts?.powerHp ?? 0 } : null, (v) => num(v));
+    // A new panel in a fresh element inside its host: the last page's panel leaves with its listeners, and the host,
+    // one of the page's own elements (page-scope.ts), stays.
+    const fresh = document.createElement('div');
+    this.el('gbx-setup').replaceChildren(fresh);
     this.setup = new SetupPanel(
       fresh,
       {
@@ -470,6 +478,7 @@ export class GearboxSection implements Section {
         openDesigner: () => void this.openDesignerFromPanel(),
       },
       (desc) => this.boxChanged(desc),
+      this.el('gbx-figures'),
     );
     this.el('gbx-article').innerHTML = gearboxArticleHtml({
       page: d.page,
@@ -492,16 +501,70 @@ export class GearboxSection implements Section {
     // Another page or car closes the lab: it plays the box it was opened on. Only now, with the new page's box built:
     // closing puts a model of this.box on the stage, and the new page's layout cannot draw the old page's box.
     if (this.lab || this.labWanted) this.routeLab(false);
+    this.showTitle();
+  }
+
+  /**
+   * What the page says of itself in the shared TitleBlock: its name and line, 'On the table / In the car' where its car can be
+   * driven, the menu of the demonstrations of the mode shown, and on a desktop the button that brings 'Performance' back.
+   */
+  private showTitle(): void {
+    if (this.away) return;
+    if (this.onDesigner) {
+      // The designer says what it is itself (its title.ts), 'Put in the car' among its actions after the car builder.
+      this.demoMenu.set([]);
+      if (this.designer) this.ctx.title.set(this.designer.titleState());
+      return;
+    }
+    const figures = { key: 'gbx-figures', label: t('Показники'), run: () => this.toggleSetup() };
+    this.demoMenu.set(this.demos());
+    const demos = this.demoMenu.action();
+    this.ctx.title.set({
+      title: this.data.layout.title,
+      sub: this.sub,
+      modes: tableDriveModes(this.ctx.router.current, this.mode, this.carModeOffered()),
+      actions: demos ? [demos, figures] : [figures],
+    });
+  }
+
+  /** The demonstrations and labs the menu offers: the table's on the table, the car's in the car. */
+  private demos(): GearboxDemo[] {
+    if (this.mode === 'drive') {
+      const car = (id: CarDemoId, title: string): GearboxDemo => ({
+        id,
+        title,
+        run: () => {
+          this.ctx.router.replace({ query: { m: 'drive', demo: id } });
+          if (this.car?.on) this.startCarDemo(id, 0);
+        },
+      });
+      const list = [car('pull-away', t('Рушаємо')), car('shifting', t('Перемикання і оберти')), car('dmf', t('Навіщо двомасовий маховик')), car('shunt', t('Відчути ривок')), car('gear-sound', t('Звук зубців'))];
+      // The robot's demonstration needs a box with an actuator.
+      if (this.car?.carDrive?.gearbox.amt) list.push(car('smg', t('Робот і механіка')));
+      return list;
+    }
+    if (!this.data.layout.demo) return [];
+    return [
+      { id: DEMO_ID, title: t('Чому шестерні крутяться завжди'), run: () => this.routeDemo(true) },
+      { id: 'synchro', title: t('Синхронізатор у повільному русі'), run: () => this.routeLab(true, 'synchro') },
+      { id: 'teeth', title: t('Зроби шестерню'), run: () => this.routeLab(true, 'teeth') },
+    ];
+  }
+
+  /** The line at the top of 'Performance' that says what the mode shown does; none in the designer. */
+  private showModeNote(): void {
+    const note = this.el('gbx-mode-note');
+    note.textContent = modeText(this.mode);
+    note.hidden = this.onDesigner;
   }
 
   /** The section on screen: the skeleton's labels for this page, the model on the stage, the panels, time and keys. */
   private present(): void {
     const { slots, view, time, panels, stage } = this.ctx;
     const designer = this.onDesigner;
-    // The left panel: the designer's results, the drive panel in the car, the settings on the table.
-    const panelName = designer ? t('Показники') : this.mode === 'drive' ? t('Дорога й графіки') : t('Налаштувати');
-    this.lend('#results-open', panelName);
-    this.lend('.results-head h2', panelName);
+    // A catalogue page stands in the shared frame, whose panels are named alike on every page; the designer too, with
+    // its 'Parameters' on the right and 'Performance' on the left (stage U6).
+    panels.frame(designer ? DESIGNER_FRAME : GEARBOX_FRAME);
     this.lend('#panel-toggle-closed', designer ? t('Параметри') : t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
@@ -517,20 +580,18 @@ export class GearboxSection implements Section {
     this.buildModel(false);
     this.model?.setView(view.mode);
     this.el('gbx-slow-tool').hidden = time.mode !== 'slow';
+    // The engine in front of the box is offered in the car only: a page left in the car comes back on the table.
+    this.el('gbx-engine-tool').hidden = this.mode !== 'drive';
     this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
     const small = window.innerWidth <= PHONE;
     panels.setOpen('right', !small);
-    // The designer's figures stay open beside its parameters on every desktop (the plan of one layout, LeftPanel).
-    panels.setOpen('left', !small && (designer || window.innerWidth >= BOTH_PANELS) && this.mode === 'table');
+    // The figures stay open beside the page on a wide desktop, and beside the designer's parameters on every desktop
+    // (the plan of one layout, LeftPanel).
+    panels.setOpen('left', !small && (designer || window.innerWidth >= BOTH_PANELS));
     panels.relayout();
     this.ctx.keys.use(this.keyContexts());
-  }
-
-  /** On a phone the list of variants is a row: the chosen one may be out of sight. */
-  private showVariant(): void {
-    const list = this.root.querySelector<HTMLElement>('#gbx-nav .variant-list');
-    const active = list?.querySelector<HTMLElement>('.active');
-    if (list && active) list.scrollLeft = active.offsetLeft - list.offsetLeft - 8;
+    this.showTitle();
+    this.showModeNote();
   }
 
   /** The panels or the window changed: the inset may meet the title block. */
@@ -547,7 +608,7 @@ export class GearboxSection implements Section {
     if (this.away) return;
     const inset = this.el('gbx-wheel-road');
     if (inset.hidden) return;
-    const block = this.el('gbx-title-block');
+    const block = this.ctx.slots.title.parent;
     const crowded = (): boolean => inset.getBoundingClientRect().top < block.getBoundingClientRect().bottom + 8;
     inset.classList.remove('compact', 'aside');
     if (!crowded()) return;
@@ -694,17 +755,9 @@ export class GearboxSection implements Section {
       this.timeBefore = null;
     }
     keys.use(this.keyContexts());
-    for (const button of this.el('gbx-modes').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-    this.el('gbx-mode-text').textContent = mode === 'drive' ? t('двигун через зчеплення й коробку везе авто, зчеплення працює саме') : t('двигун крутить первинний вал, вихід вільний');
-    // In the car the left panel is the drive panel: the box is set up on the table, and the car drives with it.
-    const panelName = mode === 'drive' ? t('Дорога й графіки') : t('Налаштувати');
-    this.el('gbx-setup-toggle').textContent = panelName;
-    this.lend('#results-open', panelName);
-    this.lend('.results-head h2', panelName);
-    this.el<HTMLButtonElement>('gbx-demo-open').hidden = mode === 'drive' || !this.data.layout.demo;
-    this.el('gbx-lab-open').hidden = mode === 'drive' || !this.data.layout.demo;
-    this.el('gbx-teeth-open').hidden = mode === 'drive' || !this.data.layout.demo;
-    this.el('gbx-car-demos').hidden = mode !== 'drive';
+    // The modes, and the demonstrations of the mode now shown, in the TitleBlock; what the mode does over the stage.
+    this.showTitle();
+    this.showModeNote();
     this.el('gbx-engine-tool').hidden = mode !== 'drive';
     // The engine stands in front of the box only in the car.
     if ((this.composite !== null) !== (this.withEngine && mode === 'drive' && this.engineView !== null)) this.buildModel(false);
@@ -718,12 +771,6 @@ export class GearboxSection implements Section {
   private carModeOffered(): boolean {
     const carId = this.data.record.car;
     return !this.onDesigner && !!carId && !!driveCarById(carId)?.dynamics;
-  }
-
-  /** A click on the mode buttons: the address changes, and enter() switches. */
-  private routeMode(mode: GearboxMode): void {
-    this.ctx.router.replace({ query: { m: mode === 'drive' ? 'drive' : null, demo: null } });
-    if (mode !== this.mode) void this.setMode(mode);
   }
 
   // ---- The designer (stage K10) ----
@@ -760,7 +807,9 @@ export class GearboxSection implements Section {
       showBox: (d) => this.useDesign(d),
       soundEngine: (d) => this.designEngine(d),
       // The shell's TitleBlock names the page (and the tab's title) from what the designer says.
-      heading: (state) => this.ctx.title.set(state),
+      heading: (state) => {
+        if (!this.away && this.onDesigner) this.ctx.title.set(state);
+      },
       startEngine: () => void this.pressThrottle(),
       play: (run, at) => {
         this.stopPlayback();
@@ -769,8 +818,8 @@ export class GearboxSection implements Section {
       },
       stopPlay: () => this.stopPlayback(),
     });
-    this.el('gbd-params').append(page.controlsHost);
-    this.el('gbd-results').append(page.results.root);
+    this.el('gbx-designer-params').append(page.controlsHost);
+    this.el('gbx-designer-results').append(page.results.root);
     this.designerDash = new module.GearboxDesignerDash(
       this.ctx.slots.dash.parent,
       {
@@ -804,29 +853,21 @@ export class GearboxSection implements Section {
   /**
    * What the catalogue shows and the designer does not, and the other way round. The designer is on the shared regions
    * (stage U6): the shell's TitleBlock names it, its panels are the frame's 'Performance' and 'Parameters', and its dash
-   * has the shared action column and gear selector in place of the table's start button and gear buttons.
+   * has the shared action column and gear selector in place of the table's start button and gear buttons. The
+   * catalogue's panel bodies are the frame's tabs, whose `hidden` the shell writes: the designer takes them out with an
+   * attribute of its own instead.
    */
   private designerChrome(on: boolean): void {
-    const { panels, title } = this.ctx;
-    this.el('gbx-title-block').hidden = on;
     this.el('gbx-control').hidden = on;
     this.el('gbx-gears').hidden = on;
     document.body.classList.toggle('gbd-on', on);
     this.designerDash?.show(on, this.el('gbx-gears').parentElement);
-    panels.frame(on ? { kind: 'designer', left: true } : null);
-    if (!on) title.set(null);
-    this.el('gbd-params').hidden = !on;
-    this.el('gbd-results').hidden = !on;
-    this.el('gbx-article').hidden = on;
-    this.el('gbx-setup').hidden = on;
-    this.el('gbx-modes').parentElement!.hidden = on;
-    this.el('gbx-nav').hidden = on;
-    this.el('gbx-steps').hidden = on;
-    this.el('gbx-designer-link').hidden = on;
-    this.el('gbx-demo-open').hidden = on || !this.data.layout.demo;
-    this.el('gbx-lab-open').hidden = on || !this.data.layout.demo;
-    this.el('gbx-teeth-open').hidden = on || !this.data.layout.demo;
-    this.el('gbx-setup-toggle').textContent = t('Налаштувати');
+    this.ctx.panels.frame(on ? DESIGNER_FRAME : GEARBOX_FRAME);
+    this.el('gbx-designer-params').hidden = !on;
+    this.el('gbx-designer-results').hidden = !on;
+    this.el('gbx-article').toggleAttribute('data-gbx-off', on);
+    this.el('gbx-setup').toggleAttribute('data-gbx-off', on);
+    this.el('gbx-figures').toggleAttribute('data-gbx-off', on);
   }
 
   /** A design whose geometry changed: its box on the table, rebuilt in 3D on the next rebuild. */
@@ -930,10 +971,6 @@ export class GearboxSection implements Section {
       this.el('gbx-slow-value').textContent = String(this.slowRpm);
       if (time.mode === 'slow') this.drive.lock(this.slowRpm);
     });
-    this.el<HTMLInputElement>('gbx-explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
-      (this.composite ?? this.model)?.setExplode(this.explode);
-    });
     this.el<HTMLInputElement>('gbx-with-engine').addEventListener('change', (event) => {
       this.withEngine = (event.target as HTMLInputElement).checked;
       void this.showEngine();
@@ -950,14 +987,6 @@ export class GearboxSection implements Section {
       this.muted = !this.muted;
       this.syncSound();
     });
-    this.el('gbx-modes').addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
-      if (button) this.routeMode(button.dataset.mode as GearboxMode);
-    });
-    this.el('gbx-setup-toggle').addEventListener('click', () => this.toggleSetup());
-    this.el('gbx-demo-open').addEventListener('click', () => this.routeDemo(true));
-    this.el('gbx-lab-open').addEventListener('click', () => this.routeLab(true, 'synchro'));
-    this.el('gbx-teeth-open').addEventListener('click', () => this.routeLab(true, 'teeth'));
     this.el('gbx-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -968,13 +997,6 @@ export class GearboxSection implements Section {
       if (button.dataset.demo === 'teeth') this.routeLab(true, 'teeth');
       else this.routeDemo(true);
     });
-    for (const id of ['gbx-demo-pull', 'gbx-demo-shift', 'gbx-demo-dmf', 'gbx-demo-shunt', 'gbx-demo-gears', 'gbx-demo-smg']) {
-      this.el(id).addEventListener('click', (event) => {
-        const demo = (event.currentTarget as HTMLElement).dataset.carDemo as CarDemoId;
-        this.ctx.router.replace({ query: { m: 'drive', demo } });
-        if (this.car?.on) this.startCarDemo(demo, 0);
-      });
-    }
     this.el('gbx-demo-close').addEventListener('click', () => this.routeDemo(false));
     this.el('gbx-demo-prev').addEventListener('click', () => (this.carDemo ? this.stepCarDemo(-1) : this.stepDemo(-1)));
     this.el('gbx-demo-next').addEventListener('click', () => (this.carDemo ? this.stepCarDemo(1) : this.stepDemo(1)));
@@ -1129,8 +1151,6 @@ export class GearboxSection implements Section {
         if (window.innerWidth < LAB_BOTH_PANELS) panels.setOpen('right', false);
       }
       this.lab = lab;
-      // The card stands where the page's title is: the title goes while the lab is open.
-      this.el('gbx-title-block').style.visibility = 'hidden';
       time.refresh();
       this.lab.begin();
       panels.relayout();
@@ -1147,7 +1167,6 @@ export class GearboxSection implements Section {
     const host = this.el('gbx-lab');
     host.hidden = true;
     host.innerHTML = '';
-    this.el('gbx-title-block').style.visibility = '';
     if (!rebuild) {
       this.timeBefore = null;
       const model = lab.sceneModel;
@@ -1447,7 +1466,7 @@ export class GearboxSection implements Section {
 
   /** Gives a skeleton element another text while this section is shown. */
   private lend(selector: string, text: string): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.text === undefined) was.text = el.textContent ?? '';
@@ -1456,7 +1475,7 @@ export class GearboxSection implements Section {
   }
 
   private lendHidden(selector: string, hidden: boolean): void {
-    const el = this.root.querySelector<HTMLElement>(selector);
+    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
     if (!el) return;
     const was = this.lent.get(el) ?? {};
     if (was.hidden === undefined) was.hidden = el.hidden === true;

@@ -8,6 +8,7 @@
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
 import type { SuspensionSection } from './section.ts';
 
 /** The designer's page, fetched with its dictionary the first time it is opened. */
@@ -18,7 +19,7 @@ type DesignerModule = Awaited<ReturnType<typeof loadDesignerPage>>;
 type DesignerPage = InstanceType<DesignerModule['SuspensionDesignerPage']>;
 
 /** The attribute that hides a page's elements while the other page is shown (suspensions.css). */
-export const PAGE_AWAY = 'data-susp-away';
+export const PAGE_AWAY = SHELL_PAGE_AWAY.suspensions;
 
 type PageId = 'catalogue' | 'designer';
 
