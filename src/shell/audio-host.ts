@@ -27,6 +27,10 @@ export class ShellAudio implements AudioHost {
     this.current?.pause(true);
   }
 
+  resume(): void {
+    if (this.suspended) this.release();
+  }
+
   /**
    * Between two sections, after the one left has let go: the load comes off, the throttle closes, the crank is free and
    * the engine stops, so a new section starts from a quiet engine whatever the last one left on it. A suspended sound

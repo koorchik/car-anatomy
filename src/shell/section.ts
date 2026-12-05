@@ -218,6 +218,11 @@ export interface AudioHost {
    * The next change of section gives the sound back, with the engine off: it never starts by itself.
    */
   suspend(): void;
+  /**
+   * Gives the sound back to a section that went quiet (suspend) for a mode of its own with an engine (the car's lap),
+   * with the engine off, as the next change of section would.
+   */
+  resume(): void;
 }
 
 /** Work done in pieces inside the frame's budget: laps, oil runs, road segments, sensitivity passes. */

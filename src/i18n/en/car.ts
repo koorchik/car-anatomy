@@ -246,4 +246,43 @@ export const CAR_EN: Record<string, string> = {
   '{litres} л': '{litres} L',
   'Картер': 'Sump',
   'Наддув': 'Boost',
+  // The car's lap (stage C3b: src/ui/car/lap-mode.ts, friction-circles.ts).
+  'Коло на треку': 'Lap of the track',
+  'Про коло': 'About the lap',
+  '{sector}: тиск оливи падає до {p} бар, а вкладишам треба {need}, {s} с': '{sector}: the oil pressure falls to {p} bar where the bearings need {need}, {s} s',
+  '{sector}: {wheel} колесо бере {u} % свого кола тертя': '{sector}: the {wheel} wheel uses {u}% of its friction circle',
+  '{sector}: {wheel} колесо тисне на відбійник із силою {kn} кН': '{sector}: the {wheel} wheel presses on its bump stop with {kn} kN',
+  '{sector}: найбільше навантаження, {wheel} колесо, {kn} кН, у {x} раза більше, ніж стоячи': '{sector}: the largest load, the {wheel} wheel, {kn} kN, {x} times its load standing still',
+  '{sector}: вкладиші зношуються найшвидше': '{sector}: the bearings wear fastest',
+  '{sector}: моделі шасі бракує {p} % зчеплення осі, {s} с': '{sector}: the chassis model is {p}% short of an axle’s grip, {s} s',
+  'Олива: тиск ніде не падає нижче потрібного.': 'Oil: the pressure never falls below what is needed.',
+  'Відбійники: жодне колесо до них не доходить.': 'Bump stops: no wheel reaches them.',
+  'Кола тертя шин': 'Tire friction circles',
+  'Коло авто': 'The car’s lap',
+  'Відкрити на сторінці оливи': 'Open on the oil page',
+  'Відкрити на сцені підвісок': 'Open in the suspension scene',
+  'Обидві кнопки відкривають те саме місце траси: посилання несе відстань від старту, а не час.': 'Both buttons open the same place of the track: the link carries the distance from the start, not the time.',
+  'Що модель не знає': 'What the model does not know',
+  'Назад до огляду авто': 'Back to the car overview',
+  'Коло не вдалося порахувати. Відкрий сторінку ще раз.': 'The lap could not be worked out. Open the page again.',
+  'Час кола {time}: той самий, що на сторінці оливи й у сцені «Коло» підвісок.': 'Lap time {time}: the same as on the oil page and in the suspensions’ “Lap” scene.',
+  'Кузов, колеса й їхні навантаження дає модель шасі, яка програє прискорення кола.': 'The body, the wheels and their loads come from the chassis model, which plays the lap’s accelerations.',
+  'Коло квазістатичне: у кожній точці траси авто на межі зчеплення, яку дає перенесення ваги, і перемикає передачі миттєво. Водій не помиляється й не береже шини.':
+    'The lap is quasi-static: at every point of the track the car is at the limit of grip that load transfer gives, and it shifts gears instantly. The driver makes no mistakes and does not save the tires.',
+  'Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини, амортизатори й стабілізатори типові для такого авто, а не заводські.':
+    'The body, its roll and dive and the wheel loads come from the chassis model in prescribed mode: it plays the lap’s accelerations with the tires’ 0.15 s lag, and it neither steers nor slides by itself. The suspension geometry, springs, dampers and anti-roll bars are typical for such a car, not the factory ones.',
+  'Шини моделі шасі підібрано так, щоб вона тримала μ кола на скідпеді й на гальмуванні по прямій, як і авто кола.':
+    'The chassis model’s tires are fitted so that it holds the lap’s μ on a skidpad and braking in a straight line, as the lap’s car does.',
+  'Неможливі миті: {share} % кола, {events} подій, найдовша {long} с, до {peak} % понад еліпс тертя осі. Тоді вісь у моделі шасі на мить потребує більше, ніж може дати: кузов перехитується після входу в поворот чи різкого гальмування, а квазістатичне коло цього не знає. Модель таких митей не обрізає.':
+    'Impossible moments: {share}% of the lap, {events} events, the longest {long} s, up to {peak}% over an axle’s friction ellipse. At such a moment an axle of the chassis model briefly needs more than it can give: the body overshoots after turning in or braking hard, which the quasi-static lap does not know. The model does not cut these moments off.',
+  'Коло авто їде лише на заводських шинах: на напівсліках і сліках модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.':
+    'The car’s lap runs on the factory tires only: on semi-slicks and slicks the chassis model, with typical geometry and an estimated center of mass, lifts its inner wheels or rolls over before the tires let go.',
+  'Притискної сили немає, опір повітря один для всіх швидкостей. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.':
+    'There is no downforce, and the drag is one for all speeds. There are no tire, brake or oil temperatures: the oil stays at 120 °C. There is no ABS or ESC, only the ideal limit of grip.',
+  'Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.':
+    'The oil is worked out for the factory sump, a full level and no accumulator, as on the oil page. In the oil model the engine does not lean with the body’s roll.',
+  'На ×¼ звук вимкнено': 'At ×¼ the sound is off',
+  '{v} км/год · {gear}-а передача': '{v} km/h · gear {gear}',
+  'Кола тертя чотирьох шин: передні вгорі, точка — сила шини як частка того, що шина може дати': 'Friction circles of the four tires: the front ones at the top, the dot is the tire’s force as a share of what the tire can give',
+  '{kn} кН': '{kn} kN',
 };
