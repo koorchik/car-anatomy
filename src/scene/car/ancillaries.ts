@@ -4,13 +4,16 @@
 // plan leaves the radiator off the engine page on purpose, as it would shrink the engine on screen; in a car it stands
 // where it is and shrinks nothing. The fuel line to the tank comes with stage C8.
 //
+// A rear engine (stage C1d) is a car's length from its radiators in the nose: its hoses go down beside the engine and
+// forward under the floor, the way a 911's coolant pipes run, instead of straight through the cabin.
+//
 // Front-axle frame (car.ts), metres; scene = (y, z, x)·10. Sizes are typical, not measured: no record gives them, and
 // the cards say so.
 
 import * as THREE from 'three';
 import type { PlacedPart, Vec3 } from '../../vehicle/car.ts';
 import { placedPoints, type Box3 } from '../../vehicle/packaging.ts';
-import { tubeAlong } from '../geometry.ts';
+import { merge, tubeAlong } from '../geometry.ts';
 import { toScene } from './car-frame.ts';
 import { SimpleModel } from './simple-model.ts';
 
@@ -71,6 +74,31 @@ function hoseCurve(from: HoseEnd, to: Vec3): THREE.Vector3[] {
   return [a, lead, middle, approach, to].map((p) => toScene(p));
 }
 
+/** A hose this much longer along the car than this crosses the car under the floor. */
+const UNDERFLOOR_FROM_M = 1.5;
+
+/** What a hose from a distant engine goes round: the engine's box and the height of its lane under the floor. */
+export interface Underfloor {
+  engine: Box3;
+  laneZ: number;
+}
+
+/**
+ * A hose from a distant engine (a rear one) to a port in the nose: out of the stub, round beside the engine, down to a
+ * lane under the floor on the port's side, forward along it, and up into the port from behind.
+ */
+function underfloorCurve(from: HoseEnd, to: Vec3, under: Underfloor): THREE.Vector3[] {
+  const a = from.at;
+  const lead: Vec3 = [a[0] + from.out[0] * 0.08, a[1] + from.out[1] * 0.08, a[2] + from.out[2] * 0.08];
+  const { engine, laneZ } = under;
+  const y = (Math.sign(to[1]) || 1) * (Math.max(Math.abs(engine.min[1]), Math.abs(engine.max[1])) + 0.06);
+  const ahead = engine.max[0] + 0.1;
+  // Two points at each end of the lane keep it level: a curve through one would sag under the floor between them.
+  const lane: Vec3[] = [ahead, ahead + 0.2, to[0] - 0.55, to[0] - 0.35].map((x) => [x, y, laneZ]);
+  const points: Vec3[] = [a, lead, [lead[0], y, lead[2]], ...lane, [to[0] - 0.08, to[1], to[2]], to];
+  return points.map((p) => toScene(p));
+}
+
 /** A core's outer box with its end tanks, front-axle frame. */
 function coreBox(at: Vec3, size: CoreSize): Box3 {
   const half: Vec3 = [(size.depth + 0.01) / 2, size.width / 2, (size.height + 0.02) / 2];
@@ -102,10 +130,10 @@ class ExchangerModel extends SimpleModel {
     const tankSolid = this.material('#2f3438', 0.3, 0.6);
     const glass = this.glass('#cfe3ea', 0.06, 0.45);
     this.shell(box(at, size.width - 2 * size.tank, size.height, size.depth), finSolid, glass, part);
-    for (const s of [1, -1]) {
-      const y = at[1] + s * (size.width / 2 - size.tank / 2);
-      this.shell(box([at[0], y, at[2]], size.tank, size.height + 0.02, size.depth + 0.01), tankSolid, glass, part);
-    }
+    // Both end tanks are one mesh: a draw call less per core, which a car with a pair of radiators and of intercoolers
+    // needs to stay within the phone's budget (stage C1d).
+    const tanks = [1, -1].map((s) => box([at[0], at[1] + s * (size.width / 2 - size.tank / 2), at[2]], size.tank, size.height + 0.02, size.depth + 0.01));
+    this.shell(merge(tanks), tankSolid, glass, part);
   }
 
   protected hose(points: THREE.Vector3[], radius: number, material: THREE.MeshStandardMaterial, part: string): void {
@@ -126,7 +154,7 @@ export class RadiatorModel extends ExchangerModel {
   /** Each core's outer box, front-axle frame: what the intercooler's pipes go round. */
   readonly boxes: Box3[];
 
-  constructor(part: PlacedPart, hoses: HoseEnd[], highlight: THREE.ColorRepresentation) {
+  constructor(part: PlacedPart, hoses: HoseEnd[], highlight: THREE.ColorRepresentation, underfloor: Underfloor | null = null) {
     super(highlight);
     const size = part.side === 'both' ? ANCILLARY.radiatorPair : ANCILLARY.radiator;
     const cores = placedPoints(part);
@@ -134,13 +162,18 @@ export class RadiatorModel extends ExchangerModel {
     for (const at of cores) this.core(at, size, 'car.radiator');
     const rubber = this.rubber();
     // Hot coolant to the top of the nearer tank, back from the bottom of the same side: as in a cross-flow radiator
-    // with both pipes on one side. A pair takes them on the nearer radiator.
+    // with both pipes on one side. A pair takes them on the nearer radiator; from a distant engine, one each, the hot
+    // one to the first, so the pipes run under both sides of the floor.
     const ends = [...hoses].sort((a, b) => b.at[2] - a.at[2]);
     ends.forEach((end, i) => {
-      const at = cores.reduce((best, c) => (Math.abs(c[1] - end.at[1]) < Math.abs(best[1] - end.at[1]) ? c : best));
+      const far = underfloor !== null && Math.abs(end.at[0] - cores[0]![0]) > UNDERFLOOR_FROM_M;
+      const at = far ? cores[i % cores.length]! : cores.reduce((best, c) => (Math.abs(c[1] - end.at[1]) < Math.abs(best[1] - end.at[1]) ? c : best));
       const ports = portsOf(at, size);
-      const side = end.at[1] >= at[1] ? ports.left : ports.right;
-      this.hose(hoseCurve(end, i === 0 ? side.top : side.bottom), ANCILLARY.coolantHoseR, rubber, 'car.coolant-hose');
+      // From a distant engine the pipe comes in at the radiator's inner tank, away from the wheel.
+      const side = far ? (at[1] >= 0 ? ports.right : ports.left) : end.at[1] >= at[1] ? ports.left : ports.right;
+      const port = i === 0 ? side.top : side.bottom;
+      if (far) this.solid(tubeAlong(underfloorCurve(end, port, underfloor), ANCILLARY.coolantHoseR * 10, 160, 10), rubber, 'car.coolant-hose');
+      else this.hose(hoseCurve(end, port), ANCILLARY.coolantHoseR, rubber, 'car.coolant-hose');
     });
   }
 }
@@ -179,12 +212,13 @@ export class IntercoolerModel extends ExchangerModel {
 const TUNNEL_GAP_M = 0.02;
 
 /**
- * The fuel tank: a flat box under the rear seat, at the record's point. Where the exhaust runs under it (`tunnel`: the
+ * The fuel tank: a flat box under the rear seat, or in the nose of a rear-engined car (`part` names its card), at the
+ * record's point. Where the exhaust runs under it (`tunnel`: the
  * pipe's centre y, its top's height), the tank is a saddle with a tunnel over the pipe, as real tanks over a centre
  * tunnel are; a flat bottom would sit on the pipe.
  */
 export class FuelTankModel extends SimpleModel {
-  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnel: { y: number; halfWidth: number; top: number } | null = null) {
+  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnel: { y: number; halfWidth: number; top: number } | null = null, part = 'car.fuel-tank') {
     super(highlight);
     const { width, height, depth } = ANCILLARY.fuelTank;
     const w = width / 2;
@@ -201,6 +235,6 @@ export class FuelTankModel extends SimpleModel {
     const g = new THREE.ExtrudeGeometry(shape, { depth: depth * 10, bevelEnabled: false });
     g.translate(0, 0, (-depth / 2) * 10);
     g.translate(...toScene(at).toArray());
-    this.shell(g, this.material('#3a4247', 0.2, 0.7), this.glass('#d8e6c8', 0.06, 0.4), 'car.fuel-tank');
+    this.shell(g, this.material('#3a4247', 0.2, 0.7), this.glass('#d8e6c8', 0.06, 0.4), part);
   }
 }

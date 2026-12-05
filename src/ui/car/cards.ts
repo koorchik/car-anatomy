@@ -4,8 +4,9 @@
 
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
-import { engineFacts } from '../../data/engines.ts';
+import { CATALOGUE, engineFacts } from '../../data/engines.ts';
 import { gearboxById } from '../../data/gearboxes.ts';
+import type { EngineVariant } from '../../designer/catalogue.ts';
 import { gearboxSpec } from '../../drivetrain/catalogue.ts';
 import type { DifferentialDef } from '../../drivetrain/spec.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
@@ -90,6 +91,13 @@ const FUEL: Record<string, () => string> = {
   dual: () => t('упорскування в канали й у циліндри'),
 };
 
+/** Whether the catalogue gives this engine's oil capacity: a variant's own systems, or its page's (variants don't inherit). */
+function oilGiven(engineId: string): boolean {
+  const [page, variant] = engineId.split('/');
+  const systems = variant ? (engineFacts(engineId) as EngineVariant | undefined)?.systems : CATALOGUE.find((e) => e.id === page)?.systems;
+  return systems?.oilL !== undefined;
+}
+
 /** Built once per car: the figures do not change while the car is shown. */
 export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSystem, SystemCard> {
   const spec = assembly.engine.spec;
@@ -101,6 +109,14 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const box = record ? gearboxSpec(record) : null;
   const anchors = assembly.anchors();
   const transverse = car.mount.axis === 'transverse';
+  // A rear engine (the 911) turns several texts round: the gearbox ahead of the engine, the radiators a car's length
+  // away, the intercoolers under the engine lid, the tank in the nose.
+  const rearward = car.mount.axis === 'longitudinal' && car.mount.front === 'rearward';
+  const packaging = car.packaging;
+  const engineX = packaging?.crankFront[0] ?? 0;
+  const farRadiator = packaging?.radiator ? Math.abs(packaging.radiator.at[0] - engineX) > 1.5 : false;
+  const rearIntercooler = packaging?.intercooler ? packaging.intercooler.at[0] < -car.body.wheelbaseM : false;
+  const frontTank = packaging?.fuelTank ? packaging.fuelTank[0] > -car.body.wheelbaseM / 2 : false;
   const card = (system: CarSystem, kind: string | null, text: string, rows: Array<[string, string]> = [], note: string | null = null): SystemCard => ({ name: systemName(system), kind, text, rows, note });
 
   // ---- Engine ----
@@ -118,7 +134,9 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     [facts?.engineCode, facts?.powerHp ? t('{hp} к.с.', { hp: num(facts.powerHp) }) : null].filter(Boolean).join(', ') || null,
     transverse
       ? t('Той самий двигун, що на його сторінці, у тому самому масштабі. Він стоїть поперек, тож коробка прикручена збоку, на одній лінії з колінвалом, і весь силовий агрегат уміщується між передніми колесами, звільняючи салон.')
-      : t('Той самий двигун, що на його сторінці, у тому самому масштабі. Він стоїть уздовж, а коробка прикручена позаду нього, на одній лінії з колінвалом.'),
+      : rearward
+        ? t('Той самий двигун, що на його сторінці, у тому самому масштабі. Він стоїть уздовж за задньою віссю, шківом назад, а коробка прикручена перед ним, між задніми колесами, на одній лінії з колінвалом.')
+        : t('Той самий двигун, що на його сторінці, у тому самому масштабі. Він стоїть уздовж, а коробка прикручена позаду нього, на одній лінії з колінвалом.'),
     engineRows,
   );
 
@@ -191,7 +209,9 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     frontKind,
     split
       ? t('У звичайної стійки колесо повертається разом з усією стійкою навколо лінії від верхньої опори до кульової опори, і ця лінія проходить далеко від колеса. Тут поворотний кулак крутиться на власній осі в носії, а стійка лишається нерухомою. Вісь повороту стоїть ближче до середини колеса, тож тяга під газом менше смикає кермо.')
-      : t('Підвіска передніх коліс разом із піввісями: геометрія та сама, що на сторінці підвісок.'),
+      : car.drive === 'rwd'
+        ? t('Підвіска передніх коліс: геометрія та сама, що на сторінці підвісок. Колеса тут лише кермують, піввісей до них немає.')
+        : t('Підвіска передніх коліс разом із піввісями: геометрія та сама, що на сторінці підвісок.'),
     frontRows,
     split ? t('Плече звичайної стійки взято з патенту Honda US8205900B1, розщеплених осей з того самого патенту (30–40 мм) і з даних Ford про RevoKnuckle (20–30 мм). Свого числа для Civic Type R Honda не публікує.') : null,
   );
@@ -247,16 +267,19 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const pipeM = spec.exhaust.pipeM;
   const exhaust = card(
     'exhaust',
-    spec.aspiration === 'turbo' ? t('від турбіни до зрізу') : t('від колектора до зрізу'),
-    t('Лінія від двигуна під днищем до зрізу ззаду: каталізатор одразу за двигуном, далі глушник. Довжину труб у синтезі звуку підібрано під звук двигуна, а не під це авто, тож вона розходиться з лінією, яку задає компоновка.'),
+    spec.aspiration === 'turbo' ? t('від турбіни до зрізу') : spec.aspiration === 'twin-turbo' || spec.aspiration === 'quad-turbo' ? t('від турбін до зрізу') : t('від колектора до зрізу'),
+    route.muffler.across
+      ? t('Двигун стоїть над самим зрізом, тож лінія коротка: від двигуна вниз, назад уздовж його боку, через каталізатор у глушник, що лежить поперек авто між двигуном і зрізом. Довжину труб у синтезі звуку підібрано під звук двигуна, а не під це авто, тож вона розходиться з лінією, яку задає компоновка.')
+      : t('Лінія від двигуна під днищем до зрізу ззаду: каталізатор одразу за двигуном, далі глушник. Довжину труб у синтезі звуку підібрано під звук двигуна, а не під це авто, тож вона розходиться з лінією, яку задає компоновка.'),
     [
       [t('Лінія в авто'), estimate(t('{m} м', { m: num(route.lengthM, 1) }))],
       [t('До глушника в синтезі звуку'), t('{m} м', { m: num(pipeM, 1) })],
-      [t('Глушник'), route.muffler.alongPipe ? t('там, куди його ставить синтез') : t('на своєму місці під задньою частиною')],
+      [t('Глушник'), route.muffler.alongPipe ? t('там, куди його ставить синтез') : route.muffler.across ? t('поперек авто за двигуном') : t('на своєму місці під задньою частиною')],
     ],
     t('Як вихлоп формує звук, пояснює стаття двигуна.'),
   );
-  const oilUnverified = facts?.unverified?.includes('oilL') ?? false;
+  // A capacity the catalogue does not give is the systems model's estimate from the displacement.
+  const oilUnverified = (facts?.unverified?.includes('oilL') ?? false) || !oilGiven(car.engine);
   const litresOil = t('{litres} л', { litres: num(systems.oilL, systems.oilL % 1 ? 1 : 0) });
   const oil = card(
     'oil',
@@ -272,26 +295,34 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const cooling = card(
     'cooling',
     systems.cooling === 'liquid' ? t('рідинне') : t('повітряне'),
-    t('Радіатор стоїть у носі, де повітря найбільше. Гаряча рідина від двигуна йде верхнім патрубком у радіатор, а охолоджена нижнім повертається до насоса. Розмір радіатора тут типовий.'),
+    farRadiator
+      ? t('Радіатори стоять у носі, де повітря найбільше, а двигун ззаду, тож рідина йде до них і назад трубами під днищем через усе авто. Розмір радіаторів і те, як проходять труби, тут типові.')
+      : t('Радіатор стоїть у носі, де повітря найбільше. Гаряча рідина від двигуна йде верхнім патрубком у радіатор, а охолоджена нижнім повертається до насоса. Розмір радіатора тут типовий.'),
     [[t('Охолодження'), systems.cooling === 'liquid' ? t('рідинне') : t('повітряне')]],
   );
   const air = card(
     'air',
     systems.intercooler > 0 ? t('з інтеркулером') : null,
-    t('Стиснене турбіною повітря гаряче. Інтеркулер перед радіатором охолоджує його зустрічним потоком, і в циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулера тут типовий.'),
+    rearIntercooler
+      ? t('Стиснене турбінами повітря гаряче. Інтеркулери лежать над двигуном під решіткою кришки моторного відсіку, і повітря крізь неї охолоджує їх, тож у циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулерів тут типовий, а патрубки до них ще не намальовано.')
+      : t('Стиснене турбіною повітря гаряче. Інтеркулер перед радіатором охолоджує його зустрічним потоком, і в циліндри заходить щільніше повітря, а з ним більше кисню. Розмір інтеркулера тут типовий.'),
     systems.boostBar > 0 ? [[t('Наддув'), t('{bar} бар', { bar: num(systems.boostBar, 1) })]] : [],
   );
   const fuel = card(
     'fuel',
     FUEL[systems.fuelSystem]?.() ?? null,
-    t('Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.'),
+    frontTank
+      ? t('Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.')
+      : t('Бак лежить під заднім сидінням, між колесами: там він найкраще захищений від удару і менше зсуває центр мас, коли порожніє. Форма бака тут умовна, а паливну лінію до двигуна ще не намальовано.'),
     FUEL[systems.fuelSystem] ? [[t('Подача палива'), FUEL[systems.fuelSystem]!()]] : [],
   );
   const d = car.dimensions;
   const body = card(
     'body',
     null,
-    t('Оболонка за розмірами справжнього авто. Капот побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.'),
+    car.mount.position === 'front'
+      ? t('Оболонка за розмірами справжнього авто. Капот побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.')
+      : t('Оболонка за розмірами справжнього авто. Кришку двигуна ззаду побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне. Дверей, ручок і фар немає: кузов тут лише показує, де все стоїть.'),
     d
       ? [
           [t('Довжина, ширина, висота'), t('{l} × {w} × {h} мм', { l: num(d.lengthM * 1000), w: num(d.widthM * 1000), h: num(d.heightM * 1000) })],

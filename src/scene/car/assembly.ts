@@ -34,7 +34,7 @@ import { sumpLayout } from '../../systems/sump.ts';
 import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { transaxleStubs } from '../../vehicle/gearbox-place.ts';
 import { mountMatrix } from '../../vehicle/mount.ts';
-import { bayOverflow, crankFrontZMm, flywheelRadiusMm, type BayOverflow } from '../../vehicle/packaging.ts';
+import { bayOverflow, crankFrontZMm, engineBoxInCar, flywheelRadiusMm, type BayOverflow } from '../../vehicle/packaging.ts';
 import type { GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
 import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
@@ -230,13 +230,16 @@ export class CarAssembly implements SceneModel<CarFrame> {
     const ancillary = HIGHLIGHT.ancillary;
     const anchors = this.engineModel.anchors();
     const inCar = (local: THREE.Vector3): Vec3 => fromScene(this.engineModel.group.localToWorld(local.clone()));
-    this.exhaust = new ExhaustModel(exhaustRoute(car, inCar(anchors.exhaust!), engine.spec.exhaust.pipeM), ancillary);
+    this.exhaust = new ExhaustModel(exhaustRoute(car, inCar(anchors.exhaust!), engine.spec.exhaust.pipeM, engineBoxInCar(car, engine)), ancillary);
     this.group.add(this.exhaust.group);
     const ends = this.hoseEnds();
-    this.radiator = packaging.radiator ? new RadiatorModel(packaging.radiator, ends.coolant, ancillary) : null;
+    const underfloor = { engine: engineBoxInCar(car, engine), laneZ: car.dimensions!.groundClearanceM + 0.04 };
+    this.radiator = packaging.radiator ? new RadiatorModel(packaging.radiator, ends.coolant, ancillary, underfloor) : null;
     this.intercooler = packaging.intercooler ? new IntercoolerModel(packaging.intercooler, ends.air, ancillary, this.radiator?.boxes ?? []) : null;
     const tunnel = this.exhaust.route.tunnel;
-    this.fuelTank = packaging.fuelTank ? new FuelTankModel(packaging.fuelTank, ancillary, { y: tunnel.y, halfWidth: EXHAUST.pipeR, top: tunnel.z + EXHAUST.pipeR }) : null;
+    // A tank ahead of the cabin (a rear engine's) has a card of its own.
+    const tankPart = packaging.fuelTank && packaging.fuelTank[0] > -car.body.wheelbaseM / 2 ? 'car.fuel-tank-front' : 'car.fuel-tank';
+    this.fuelTank = packaging.fuelTank ? new FuelTankModel(packaging.fuelTank, ancillary, { y: tunnel.y, halfWidth: EXHAUST.pipeR, top: tunnel.z + EXHAUST.pipeR }, tankPart) : null;
     for (const m of [this.radiator, this.intercooler, this.fuelTank]) if (m) this.group.add(m.group);
 
     // ---- Systems, bands and cards ----
