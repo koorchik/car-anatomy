@@ -124,6 +124,7 @@ export class SumpMode {
     if (on) {
       if (s.onDesigner) {
         s.designer?.page.leave();
+        s.designer?.regions(false);
         s.onDesigner = false;
         document.body.classList.remove('designer-mode');
         $('designer-host').hidden = true;

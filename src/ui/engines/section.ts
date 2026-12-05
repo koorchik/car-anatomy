@@ -337,17 +337,17 @@ export class EnginesSection implements Section {
       if (on) {
         panels.setOpen('right', !small);
         panels.setOpen('left', !small);
-        slots.panelTitle.textContent = t('Конструкція');
+        designer?.regions(true);
       } else {
         designer?.page.leave();
+        designer?.regions(false);
         panels.setOpen('right', !small);
         this.catalogue.load(this.catalogue.resolveEngine(), true);
       }
       panels.relayout();
     }
     if (this.onDesigner && designer) {
-      designer.page.enter(DESIGNER.value!.DesignerPage.designFromRoute(router.current));
-      designer.syncHeading();
+      designer.enter(router.current);
       slots.table.open(false);
     }
   }
@@ -511,7 +511,7 @@ export class EnginesSection implements Section {
 
     const { tacho, firing, spectrum, ignition } = this.dash;
     tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (this.onDesigner) this.designer?.page.frame(snap.rpm, running, snap.load, dt, snap.valves);
+    if (this.onDesigner) this.designer?.frame(snap.rpm, running, snap.load, dt, snap.valves);
     valves?.withhold(sump.on && !running);
     valves?.update(snap.valves, running && !demo);
     firing.setInactive(running ? (snap.valves?.off ?? NONE_RESTING) : NONE_RESTING);

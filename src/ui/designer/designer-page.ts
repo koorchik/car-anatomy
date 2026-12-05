@@ -449,6 +449,11 @@ export class DesignerPage {
     this.host.health(this.condition, wear.worst?.name ?? null, Math.min(1, wear.rate * 12));
   }
 
+  /** Between enter() and leave(): the page is shown and its timers run. */
+  get isActive(): boolean {
+    return this.active;
+  }
+
   get isBroken(): boolean {
     return this.broken;
   }

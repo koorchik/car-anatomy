@@ -93,6 +93,8 @@ export class Shell {
   /** The panels' frame each section on it asked for (panels.ts), and the right panel's tab it shows. */
   private readonly frames = new Map<string, PanelFrameSpec>();
   private readonly panelTab = new Map<string, PanelTab>();
+  /** The words the frame was last named after on a TitleBlock's drawing (nav.ts). */
+  private framedWords: object | null = null;
   /** The timer that shows a section's loading, and the address it is loading for. */
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly lost: NotFound;
@@ -186,8 +188,11 @@ export class Shell {
       router,
       () => {
         this.refreshHint();
-        // The frame names the panel after the section's words, which come with its catalogue.
-        if (this.shown && this.frames.has(this.shown.id)) {
+        // The frame names the panel after the section's words, which come with its catalogue: once they are here. A
+        // TitleBlock drawn again with the same words (a designer's name as it is typed) lays nothing out again.
+        const words = this.nav?.words ?? null;
+        if (this.shown && this.frames.has(this.shown.id) && words !== this.framedWords) {
+          this.framedWords = words;
           this.applyFrame();
           this.relayout();
         }

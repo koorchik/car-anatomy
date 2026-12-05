@@ -1,10 +1,20 @@
 // The designer page (`#/designer`) inside the engines section: what its DesignerPage asks of the page around it.
 // The designer's chunk starts here (chunks.ts): its code loads the first time the page is opened.
+//
+// The page stands on the shared regions (the plan of one layout, the designer's row of its matrix): the shell's
+// TitleBlock carries the design's name and line, 'All engines: N' without neighbours and the modes 'Overview / On the
+// dyno'; the right panel is 'Parameters' and the left one 'Performance', both in the shell's frame.
 
+import { encodeDesign } from '../../designer/codec.ts';
 import { t } from '../../i18n/t.ts';
-import { DesignerPage } from '../designer/designer-page.ts';
+import type { Route } from '../../shell/routes.ts';
+import { DesignerPage, designerAddress } from '../designer/designer-page.ts';
+import { designerTitle } from './designer-title.ts';
 import { $ } from './dom.ts';
 import type { EnginesSection } from './section.ts';
+
+/** The section's own name, line and buttons over the stage, which the shell's TitleBlock stands in for on this page. */
+const OWN_TITLE = ['#engine-title', '#engine-sub', '.engine-nav'];
 
 export { DesignerPage };
 
@@ -13,6 +23,11 @@ export class DesignerHost {
   private readonly section: EnginesSection;
   private lastDistress = 0;
   private lastZones: { safe: number; failure: number; cut: number } | null = null;
+  /** The page stands on the shared regions now (regions()). */
+  private framed = false;
+  /** What the TitleBlock was last given, so that a change elsewhere in the design does not lay the page out again. */
+  private titleShown = '';
+  private dynoShown = false;
 
   constructor(section: EnginesSection) {
     this.section = section;
@@ -82,9 +97,63 @@ export class DesignerHost {
     this.section.dash.zones(safe, failure, cut);
   }
 
+  /** On the dyno, or on the way there while its code loads. */
+  private get onDyno(): boolean {
+    const dyno = this.section.features.dyno;
+    return dyno ? dyno.isActive : this.section.ctx.router.current.query.m === 'dyno';
+  }
+
+  /**
+   * Puts the page onto the shared regions (on) or takes it off them, as the designer is opened or left for another page
+   * of the section: the panels' frame, and the TitleBlock in place of the section's own name and buttons.
+   */
+  regions(on: boolean): void {
+    const { ctx } = this.section;
+    if (on === this.framed) return;
+    this.framed = on;
+    for (const selector of OWN_TITLE) {
+      const el = ctx.slots.title.parent.querySelector<HTMLElement>(selector);
+      if (el) el.hidden = on;
+    }
+    this.titleShown = '';
+    if (!on) ctx.title.set(null);
+    ctx.panels.frame(on ? { kind: 'designer', left: true } : null);
+    if (on) this.syncHeading();
+  }
+
+  /**
+   * Each address of the designer. One that names the design on the page, or none (a mode's tab, the menu's tab), keeps
+   * it: nothing is rebuilt or heard anew, and the address gets the design's code back. Another one loads its design.
+   * On the page already, an address without m=dyno is the overview: the dyno comes off.
+   */
+  enter(route: Route): void {
+    const page = this.page;
+    const wasShown = page.isActive;
+    const code = route.path[0];
+    if (wasShown && (code === undefined || code === encodeDesign(page.current))) {
+      const { router } = this.section.ctx;
+      router.replace(designerAddress(page.current, router.current));
+    } else {
+      page.enter(DesignerPage.designFromRoute(route));
+    }
+    if (wasShown && route.query.m !== 'dyno') this.section.features.dyno?.setActive(false);
+    this.syncHeading();
+  }
+
+  /** Each frame while the page is shown: the modes follow the dyno, which its own buttons switch too. */
+  frame(rpm: number, running: boolean, throttle: number, dt: number, valves: Parameters<DesignerPage['frame']>[4]): void {
+    this.page.frame(rpm, running, throttle, dt, valves);
+    if (this.onDyno !== this.dynoShown) this.syncHeading();
+  }
+
   syncHeading(): void {
-    $('engine-title').textContent = this.page.title;
-    $('engine-sub').textContent = this.page.summary;
-    document.title = t('{title}. Анатомія авто', { title: this.page.title });
+    if (!this.framed || !this.section.onDesigner || this.section.away) return;
+    const onDyno = this.onDyno;
+    this.dynoShown = onDyno;
+    const state = designerTitle(this.page.title, this.page.summary, onDyno);
+    const key = JSON.stringify(state);
+    if (key === this.titleShown) return;
+    this.titleShown = key;
+    this.section.ctx.title.set(state);
   }
 }

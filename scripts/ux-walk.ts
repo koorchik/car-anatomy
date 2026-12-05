@@ -37,6 +37,8 @@ const SCREENS: Screen[] = [
   { id: 'eng-dyno', hash: '#/engines/v8-cross?m=dyno', kind: 'catalogue' },
   { id: 'eng-car', hash: '#/engines/s14?car=bmw-m3-e30', kind: 'catalogue' },
   { id: 'eng-designer', hash: '#/designer', kind: 'designer' },
+  { id: 'eng-designer-from', hash: '#/designer/from/b6/porsche-cayman-981-3-4', kind: 'designer' },
+  { id: 'eng-designer-car', hash: '#/designer/from/i4/civic-type-r-k20c1?car=civic-type-r-fk8&ret=car', kind: 'designer' },
   { id: 'sump', hash: '#/sump', kind: 'tool' },
   { id: 'gbx-manual-rwd', hash: '#/gearboxes/manual-rwd', kind: 'catalogue' },
   { id: 'gbx-manual-transaxle', hash: '#/gearboxes/manual-transaxle', kind: 'catalogue' },

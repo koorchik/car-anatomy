@@ -8,6 +8,7 @@ import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { MAX_MODE_TABS, REGIONS, titleBlockHtml, type TitleBlockModel } from '../src/shell/title-block.ts';
+import { designerTitle } from '../src/ui/engines/designer-title.ts';
 
 const regionsOf = (html: string): string[] => [...html.matchAll(/data-region="([a-z-]+)"/g)].map((m) => m[1]!).filter((r) => r !== 'title-block');
 
@@ -74,6 +75,24 @@ describe('the title block', () => {
     expect(html).toContain('Сцена: Сцена 2 ▾');
     expect(html.match(/role="option"/g)).toHaveLength(MAX_MODE_TABS + 1);
     expect(titleBlockHtml({ title: 'x', modes: modes.slice(0, MAX_MODE_TABS) })).toContain('class="segmented mode-tabs"');
+  });
+
+  it('gives the engine designer «Усі двигуни: N» without neighbours, and its modes', () => {
+    for (const hash of ['#/designer', '#/designer/from/v8-cross', '#/designer/abc?car=civic-type-r-fk8&ret=car']) {
+      const route = parseRoute(hash);
+      expect(engines.kind(route), hash).toBe('designer');
+      const html = titleBlockHtml({ ...designerTitle('Мій двигун', '2,0 л, бензин а-95, турбо', false), ...itemNavModel(engines, catalogue, route) });
+      expect(regionsOf(html), hash).toEqual(['title', 'sub', 'item-nav', 'modes']);
+      const nav = html.match(/<nav class="item-nav"[^>]*>(.*?)<\/nav>/)![1]!;
+      expect([...nav.matchAll(/class="btn (?:[a-z-]+ )*(item-[a-z]+)/g)].map((m) => m[1]), hash).toEqual(['item-all']);
+      expect(nav).toMatch(/>Усі двигуни: \d+</);
+      expect(html).not.toMatch(/item-prev|item-next|rel="(?:prev|next)"/);
+    }
+    const dyno = titleBlockHtml(designerTitle('Мій двигун', 'x', true));
+    expect(dyno).toMatch(/<a href="#\/designer\?m=dyno" aria-current="page">На стенді<\/a>/);
+    expect(dyno).toMatch(/<a href="#\/designer">Огляд<\/a>/);
+    // The design's name is the visitor's own text, the h1 shows it as text.
+    expect(titleBlockHtml(designerTitle('<b>V12</b>', 'x & y', false))).toContain('<h1 data-region="title">&lt;b&gt;V12&lt;/b&gt;</h1><p class="title-sub" data-region="sub">x &amp; y</p>');
   });
 
   it('shows an inactive mode without a link, with its reason', () => {

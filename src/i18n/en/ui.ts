@@ -57,7 +57,7 @@ export const UI_EN: Record<string, string> = {
   'Гібрид із розподілом потужності': 'Power-split hybrid',
   'Кулачкова коробка': 'Dog box',
 
-  // The actions every designer shares (src/i18n/designer-actions.ts)
+  // The actions every designer shares (src/i18n/designer-actions.ts), and the engine's modes on the designer's page
   'Почати з': 'Start from',
   'Випадковий': 'Random',
   'Скинути': 'Reset',
@@ -66,6 +66,7 @@ export const UI_EN: Record<string, string> = {
   'Скопіюй з адресного рядка': 'Copy it from the address bar',
   'Зафіксувати для порівняння': 'Save for comparison',
   'Прибрати порівняння': 'Remove comparison',
+  'На стенді': 'On the dyno',
 
   // Menu, keys, time and the lost address (src/shell/menu-model.ts, key-help.ts, time.ts, not-found.ts)
   'Авто': 'Cars',

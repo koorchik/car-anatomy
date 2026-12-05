@@ -38,7 +38,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Поїхали або пауза': 'Go or pause',
   'На 5 с назад або вперед': '5 s back or forward',
   'Запустити двигун': 'Start engine',
-  'Конструкція': 'Design',
   'Параметри': 'Parameters',
   'звук недоступний у цьому браузері': 'sound is not available in this browser',
   'звук недоступний': 'sound not available',
