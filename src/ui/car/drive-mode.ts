@@ -5,8 +5,8 @@
 //
 // The drive takes a build (the owner's amendment of 2026-11-13): a ready car is the build with only its donor, so
 // `#/car/<car>?m=drive` and `#/car/designer/<code>?m=drive` open the same drive, and the picker on the caption offers
-// every ready car and «My build». The engine, the gearbox, the final drive, the tyres, the mass and the oil are those
-// the car builder computes for the build (src/car-designer/drive.ts).
+// every ready car the drive takes (hasDrive) and «My build». The engine, the gearbox, the final drive, the tyres, the
+// mass and the oil are those the car builder computes for the build (src/car-designer/drive.ts).
 //
 // The visitor has the pedals, the clutch and the lever (the lift's keys and dash); the automatic driver holds the
 // steering. «0–100–0» (L) hands the pedals to the straight's run (launch-driver.ts): the quasi-static protocol of the
@@ -61,7 +61,7 @@ import { Tacho } from '../widgets/tacho.ts';
 import { escapeHtml } from './article.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { DriveOil } from './drive-oil.ts';
-import { OVERVIEW_CARS } from './overview-cars.ts';
+import { hasDrive, OVERVIEW_CARS } from './overview-cars.ts';
 import '../engines/engines.css';
 
 /** The brake pedal and its key ease toward floored, and how fast, 1/s. */
@@ -539,11 +539,13 @@ export class DriveMode {
     return this.on ? (small ? 214 + PHONE_CAPTION_PX : 168) : 0;
   }
 
-  /** The picker: every ready car and «My build», the one on the road selected. */
+  /** The picker: every ready car the drive takes and «My build», the one on the road selected. */
   private drawPicker(): void {
     const select = this.$<HTMLSelectElement>('drive-pick');
     const mine = this.choice?.kind === 'build' ? this.choice.build : storedBuild();
-    const cars = OVERVIEW_CARS.map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(carById(id)!.name)}</option>`).join('');
+    // A ready car the drive cannot take (the four-wheel-drive WRX STI, hasDrive) is not offered: picking it would only
+    // drop the visitor back on its overview.
+    const cars = OVERVIEW_CARS.filter(hasDrive).map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(carById(id)!.name)}</option>`).join('');
     select.innerHTML = `${cars}<option value="build"${mine ? '' : ' disabled'}>${t('Моя збірка')}</option>`;
     select.value = this.choice?.kind === 'car' ? this.choice.id : 'build';
   }
