@@ -18,16 +18,19 @@ import { GearVoice } from './gear-voice.ts';
 export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
 
 /**
- * The gears' whine at each listening position, against its level by the exhaust (gearbox plan, mixing) [estimates]:
- * by the exhaust the engine masks it by 20–30 dBA (SMT, research §18.1; the car's trim sets it 25 dBA under on a pull
- * in second). Under the hood the engine is as loud, and in the cabin the bulkhead takes the engine's highs while the
- * box sits under the floor and the tunnel, a little closer: there its share is the largest.
+ * The gears' whine at each listening position, against its level by the exhaust (gearbox plan, mixing) [estimates].
+ * By the exhaust the car's trim sets it GEAR_MARGIN_DB under the engine on the pull in second. The bound for the
+ * others: SMT measured a mature electric car's gear orders at the driver's ear more than 20 dBA under the total noise,
+ * with only the road to mask them (research §18.1), so with an engine running they sit at least that far under
+ * anywhere. The cabin's filter takes the engine's highs and the bay's mix has less exhaust, so the whine's share grows
+ * there by itself: these gains keep it 20–25 dBA under on the pull in second (tests/drivetrain-sound.test.ts 5), the
+ * largest share in the cabin, where the box reaches through the floor and the tunnel.
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 1, cabin: 1.25 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.9 };
 /**
- * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where nothing masks them
- * (SMT: about 37 dBA at the driver's ear, 20 dB and more under the overall noise of a combustion car). The whine comes
- * up by this much over its level by the exhaust, so the masking margin the trim took away is given back.
+ * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where no engine masks them.
+ * A linear gain over the whine's level by the exhaust, +20 dB: most of the margin the trim took away comes back, and
+ * the whine stays a little under the level the engine had.
  */
 export const GEAR_ONLY_MAKEUP = 10;
 

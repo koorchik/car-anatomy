@@ -46,8 +46,9 @@ export const STIFFNESS_RIPPLE = 0.1;
 export const ERROR_UM = 0.1;
 /**
  * By the exhaust, on a full-throttle pull in second, the gears sit this far under the engine, dB: the car's trim
- * (scripts/calibrate-gears.ts) sets it. SMT measured the gear orders of combustion cars 20 dB and more under the
- * overall noise (research §18.1); 25 is the middle of the gearbox plan's 20–30.
+ * (scripts/calibrate-gears.ts) sets it [estimate]. SMT measured a mature electric car's gear orders at the driver's
+ * ear more than 20 dBA under the total noise, with only the road to mask them (research §18.1); an engine masks them
+ * further, and 25 is the middle of the gearbox plan's 20–30.
  */
 export const GEAR_MARGIN_DB = 25;
 /** Sound level per m/s of tooth-frequency velocity ω_tooth·TE, before the car's trim (gear-trim.ts) [scale only]. */

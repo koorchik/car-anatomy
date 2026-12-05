@@ -1,6 +1,7 @@
 // Finds each car's whine trim so its gears sit GEAR_MARGIN_DB under its engine by the exhaust on the full-throttle
-// pull in second (scripts/gear-sound.ts): SMT measured the gear orders of combustion cars 20 dB and more under the
-// overall noise (research §18.1), and 25 dB is the middle of the gearbox plan's 20–30. Within a car the whine keeps
+// pull in second (scripts/gear-sound.ts): SMT measured a mature electric car's gear orders more than 20 dBA under the
+// total noise at the driver's ear (research §18.1), an engine masks them further, and 25 dB is the middle of the
+// gearbox plan's 20–30 [estimate]. Within a car the whine keeps
 // the physics of gear-whine.ts: other gears, loads, straight teeth and reverse change it from there.
 // Rewrites src/audio/gear-trim.ts: `node scripts/calibrate-gears.ts`. Run it after a change to gear-whine.ts, to the
 // whine in gear-voice.ts or the synth's mix, to a car's gearbox, or to its engine's loudness trim.

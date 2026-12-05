@@ -12,7 +12,7 @@ import { LAB_SYNCHRO, runSynchroLab } from '../src/drivetrain/synchro.ts';
 import { ERROR_UM, GEAR_MARGIN_DB, WHINE_GAIN, helixGainDb, whineFactor, type MeshWhine } from '../src/drivetrain/gear-whine.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { GEAR_TRIM } from '../src/audio/gear-trim.ts';
-import { dbA, launchRun, meshOrders, orderSpectrum, pullDb, secondGearPull, type Pull } from '../scripts/gear-sound.ts';
+import { dbA, launchRun, meshOrders, orderSpectrum, pullDb, secondGearPull } from '../scripts/gear-sound.ts';
 import type { DriveStory } from '../src/drivetrain/drive-story.ts';
 import { EngineSynth, synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
@@ -296,13 +296,17 @@ describe('3–5. the direct gear, idle meshes, reverse and the engine on top', (
     expect(Math.abs(dbA(gears.l, second.from, second.to) - dbA(engine.l, second.from, second.to) + GEAR_MARGIN_DB)).toBeLessThan(0.5);
   });
 
-  it('5. in the cabin the gears take a larger share than by the exhaust', () => {
-    const cabin = (part: 'gears' | 'engine'): Pull => secondGearPull(E30, { part, listen: 'cabin' });
-    const margin = pullDb(cabin('gears')) - pullDb(cabin('engine'));
-    expect(margin).toBeGreaterThan(-GEAR_MARGIN_DB + 4);
-    // Still under the engine: SMT's 20 dBA and more is the combustion car's margin (research §18.1).
-    expect(margin).toBeLessThan(-15);
-  }, 60_000);
+  it('5. under the hood and in the cabin the gears take a larger share than by the exhaust, the largest in the cabin', () => {
+    const margin = (listen: 'bay' | 'cabin'): number =>
+      pullDb(secondGearPull(E30, { part: 'gears', listen })) - pullDb(secondGearPull(E30, { part: 'engine', listen }));
+    const bay = margin('bay');
+    const cabin = margin('cabin');
+    expect(bay).toBeGreaterThan(-GEAR_MARGIN_DB + 1);
+    expect(cabin).toBeGreaterThan(bay);
+    // Still under the engine: SMT measured a mature electric car's gear orders at the driver's ear more than 20 dBA
+    // under the total noise with only the road to mask them (research §18.1); an engine running masks them further.
+    expect(Math.max(bay, cabin)).toBeLessThan(-20);
+  }, 120_000);
 });
 
 describe('the whine leaves with the car', () => {
