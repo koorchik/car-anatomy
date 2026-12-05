@@ -57,7 +57,7 @@ export class AutomaticCarMode {
   private brakeKey = false;
   private brakeKeyValue = 0;
   private brakeSent = -1;
-  private shown = { kmh: '', gear: '', speed: '', lockup: '', shift: '', selector: '', elements: '' };
+  private shown = { kmh: '', gear: '', lockup: '', shift: '', selector: '', elements: '' };
   private note: { text: string; left: number } | null = null;
   /**
    * The selector the visitor last moved to, until a frame shows it (or for ASKED_S): the frames come from the audio
@@ -121,7 +121,7 @@ export class AutomaticCarMode {
     drive.setLoad(spec);
     drive.loadCommand({ kind: 'automatic', action: 'select', selector: 'P' });
     this.brakeSent = -1;
-    this.shown = { kmh: '', gear: '', speed: '', lockup: '', shift: '', selector: '', elements: '' };
+    this.shown = { kmh: '', gear: '', lockup: '', shift: '', selector: '', elements: '' };
     this.note = null;
     this.asked = null;
     this.show(true);
@@ -194,10 +194,11 @@ export class AutomaticCarMode {
     const kmh = num(Math.abs(v.speed) * 3.6);
     const shifting = auto.phase !== 'engaged' && auto.phase !== 'engage';
     const gear = auto.selector === 'P' || auto.selector === 'N' ? auto.selector : shifting ? `${auto.from}→${auto.target}` : auto.selector === 'R' ? 'R' : `${auto.selector}${v.gear === 'N' ? '' : v.gear}`;
-    if (kmh !== s.kmh) this.el('gba-kmh').textContent = s.kmh = kmh;
+    if (kmh !== s.kmh) {
+      this.el('gba-kmh').textContent = s.kmh = kmh;
+      this.el('gba-car-speed').textContent = t('{kmh} км/год', { kmh });
+    }
     if (gear !== s.gear) this.el('gba-gear-now').textContent = s.gear = gear;
-    const speed = t('{kmh} км/год', { kmh });
-    if (speed !== s.speed) this.el('gba-car-speed').textContent = s.speed = speed;
     const slipRpm = Math.abs(v.clutchSlip) * RPM;
     const lockup = v.clutch <= 0.01 ? t('розімкнена') : t('замкнена, ковзає {rpm} об/хв', { rpm: num(slipRpm) });
     if (lockup !== s.lockup) this.el('gba-car-lockup').textContent = s.lockup = lockup;
@@ -225,9 +226,12 @@ export class AutomaticCarMode {
     };
     if (phi.length === n) for (let i = 0; i < this.rows.length; i++) pose.angles[i] = angle(this.rows[i]!);
     this.closed.clear();
-    this.elementIds.forEach((id, k) => {
-      if (clamps[k]! > CLOSED) this.closed.add(id);
-    });
+    let key = '';
+    for (let k = 0; k < this.elementIds.length; k++) {
+      if (clamps[k]! <= CLOSED) continue;
+      this.closed.add(this.elementIds[k]!);
+      key += this.elementIds[k]!;
+    }
     pose.closed = this.closed;
     const loads = this.gears.get(gear)?.meshLoads;
     for (let j = 0; j < pose.meshPower.length; j++) pose.meshPower[j] = loads ? (loads[j]?.power ?? 0) : 0;
@@ -243,7 +247,6 @@ export class AutomaticCarMode {
     if (sr > 0.87) c.stator = wrap(c.stator + (turbineRpm / RPM) * ((sr - 0.87) / 0.13) * dt);
     c.strength = Math.min(1, slip / 1200);
     c.flow = wrap(c.flow + TAU * (0.25 + 1.2 * c.strength) * dt * (c.strength > 0.02 ? 1 : 0));
-    const key = [...this.closed].join('');
     if (key !== this.shown.elements) {
       this.shown.elements = key;
       for (const b of this.root.querySelectorAll<HTMLButtonElement>('#gba-elements button')) b.setAttribute('aria-pressed', String(this.closed.has(b.dataset.element!)));

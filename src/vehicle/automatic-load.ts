@@ -244,7 +244,7 @@ export class AutomaticLoad implements CrankLoad<AutomaticReadings> {
     a.kickdown = c.kickdown;
     a.turbineRpm = s.memberSpeed(sp.turbine) * RPM;
     a.cut = Number.isFinite(c.maxNm);
-    sp.elements.forEach((e, k) => (a.elements[k] = s.command[e]!));
+    for (let k = 0; k < sp.elements.length; k++) a.elements[k] = s.command[sp.elements[k]!]!;
     return f;
   }
 
