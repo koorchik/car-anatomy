@@ -278,11 +278,13 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   for (const key of ['reverseRatio', 'finalDrive', 'pressureAngle', 'helix'] as const) d[key] = clamp(num(key), FIXED[key]!);
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
   d.ratios = Array.from({ length: n }, (_, i) => numIn(list(raw.ratios)[i], OVERRIDE.min, OVERRIDE.max));
-  // A dual-clutch or dog box picks all its teeth: its pairs have no hand-set form (and a dog box has no reverse).
+  // A dog box picks all its teeth: its pairs, all at one module, have no hand-set form, and it has no reverse. A
+  // dual-clutch box takes hand-set speed pairs (the PDK preset's low gears), but its reverse shaft is always picked
+  // (dct-layout.ts), so a reverse a link carries would only sit in the design unused.
   const picked = d.type === 'dog';
   d.pairs = Array.from({ length: n }, (_, i) => (picked ? null : cleanPair(list(raw.pairs)[i])));
   d.mainPair = d.type === 'layshaft' ? cleanPair(raw.mainPair) : null;
-  d.reverse = picked ? null : cleanReverse(raw.reverse, d.type);
+  d.reverse = picked || d.type === 'dct' ? null : cleanReverse(raw.reverse, d.type);
   d.finalPair = d.type === 'transaxle' ? cleanFinal(raw.finalPair, d.drive === 'fwd' ? 'helical' : 'bevel') : null;
   if (d.directGear) {
     d.ratios[d.directGear - 1] = null;

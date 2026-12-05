@@ -158,7 +158,8 @@ describe('1. resolveGearboxDesign', () => {
         expect(d.pairs.every((p) => p === null)).toBe(true);
         expect(designBuild(d).spec.gears.every((g) => g.helix === 0)).toBe(true);
       }
-      if (d.type === 'dct') expect(d.clutch).toBe('wet');
+      // A dual-clutch box picks its reverse shaft itself, so a hand-set reverse from a link is dropped, not kept unused.
+      if (d.type === 'dct') expect([d.clutch, d.reverse]).toEqual(['wet', null]);
     }
   });
 
@@ -777,6 +778,7 @@ describe('dual-clutch and dog boxes (stage K10b)', () => {
         expect(s.closed, s.name).toEqual([clutch, `sync-${s.name}`]);
       }
     }
+    expect(resolveGearboxDesign({ ...pdk, reverse: { teeth: [20, 30, 40], module: 2.5, helix: 0, faceWidth: 18 } }).reverse).toBeNull();
   });
 
   it('keeps the PDK\'s published ratios: the record\'s low gears exactly, the picked ones within their grid', () => {
