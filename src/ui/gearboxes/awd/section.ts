@@ -31,7 +31,7 @@ import { awdArticleHtml } from './article.ts';
 import { applyAwdScene, awdDemo, awdDemoFacts, LAND_CRUISER, STI, type AwdDemoControls, type AwdDemoFacts, type AwdDemoScene, type AwdDemoStep } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml, statusHtml } from './markup.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
-import { figuresAction, GearboxDemoMenu, ownPageFrame } from '../page-frame.ts';
+import { figuresAction, GearboxDemoMenu, ownPageFrame, ToolsHeight } from '../page-frame.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './awd.css';
@@ -101,6 +101,8 @@ export class AwdSection implements Section {
   /** The dash's action column: 'Drive' / 'Stop' and 'From the start'. */
   private action!: ActionColumn;
   private sub = '';
+  /** --tools-h for the callout and the scale bar above the row of view tools. */
+  private toolsHeight!: ToolsHeight;
 
   constructor() {
     this.demoControls = {
@@ -129,6 +131,7 @@ export class AwdSection implements Section {
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
+    this.toolsHeight = new ToolsHeight(slots.tools.parent);
     // The cars are the shell's VariantList, from the section's catalogue (catalogue.ts).
     this.action = new ActionColumn(this.el('gbw-action'), {
       primary: () => {
@@ -181,6 +184,7 @@ export class AwdSection implements Section {
     this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
+    this.toolsHeight.stop();
     this.model = null;
     for (const [el, was] of this.lent) {
       if (was.text !== undefined) el.textContent = was.text;
@@ -308,6 +312,7 @@ export class AwdSection implements Section {
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Повний привід') });
     this.fitScaleBefore = stage.fitScale;
+    this.toolsHeight.start();
     this.model = null;
     this.buildModel();
     const small = window.innerWidth <= PHONE;

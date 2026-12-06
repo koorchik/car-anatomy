@@ -36,7 +36,7 @@ import { differentialArticleHtml } from './article.ts';
 import { applyAxleScene, cardanDemo, DEMO_TURN_M, demoFacts, differentialDemo, type DemoControls, type DemoScene, type DemoStep, type DiffDemoFacts } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml, statusHtml } from './markup.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
-import { figuresAction, GearboxDemoMenu, ownPageFrame, queryModeHref } from '../page-frame.ts';
+import { figuresAction, GearboxDemoMenu, ownPageFrame, queryModeHref, ToolsHeight } from '../page-frame.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './differential.css';
@@ -110,6 +110,8 @@ export class DifferentialSection implements Section {
   /** The dash's action column: 'Drive' / 'Stop' and 'From the start'. */
   private action!: ActionColumn;
   private sub = '';
+  /** --tools-h for the callout and the scale bar above the row of view tools. */
+  private toolsHeight!: ToolsHeight;
 
   constructor() {
     this.demoControls = {
@@ -141,6 +143,7 @@ export class DifferentialSection implements Section {
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
+    this.toolsHeight = new ToolsHeight(slots.tools.parent);
     this.action = new ActionColumn(this.el('gbf-action'), {
       primary: () => {
         this.leaveDemoForHands();
@@ -214,6 +217,7 @@ export class DifferentialSection implements Section {
     this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
+    this.toolsHeight.stop();
     this.axle = null;
     this.bench = null;
     for (const [el, was] of this.lent) {
@@ -287,6 +291,7 @@ export class DifferentialSection implements Section {
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Диференціал і кардан') });
     this.fitScaleBefore = stage.fitScale;
+    this.toolsHeight.start();
     this.axle = null;
     this.bench = null;
     this.buildModel();

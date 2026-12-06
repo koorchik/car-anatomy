@@ -182,3 +182,39 @@ export function figuresAction(panels: PanelControl, bothPanels: number): PageAct
     },
   };
 }
+
+/**
+ * Keeps --tools-h at the height the row of view tools takes above the dash while the page is shown, so that the
+ * first-visit callout and the scale bar stand above the row (shell.css) when 'Take apart' wraps it onto a second line;
+ * the value found on start() is given back on stop(), for the page that comes next.
+ */
+export class ToolsHeight {
+  private readonly row: HTMLElement;
+  /** The value before start(); null while the page is not shown. */
+  private before: string | null = null;
+
+  constructor(row: HTMLElement) {
+    this.row = row;
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measure()).observe(row);
+  }
+
+  start(): void {
+    if (this.before === null) this.before = document.documentElement.style.getPropertyValue('--tools-h');
+    this.measure();
+  }
+
+  stop(): void {
+    if (this.before === null) return;
+    const root = document.documentElement.style;
+    if (this.before) root.setProperty('--tools-h', this.before);
+    else root.removeProperty('--tools-h');
+    this.before = null;
+  }
+
+  private measure(): void {
+    if (this.before === null || !this.row.offsetHeight) return;
+    const style = getComputedStyle(this.row);
+    const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
+    document.documentElement.style.setProperty('--tools-h', `${Math.round(this.row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
+  }
+}
