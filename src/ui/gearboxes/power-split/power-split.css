@@ -1,9 +1,10 @@
 /* The power-split page: its dash (the table's speed slider or the car's speed, MG1, MG2, the battery), the nomogram and
  * its figures. Everything else is styled as on the manual pages (gearboxes.css) and the automatic's (automatic.css). */
 
-/* The car's dash: the brake beside the gas, as on the manual car. */
-body.gbp-car .dash:has(> .gbp-col:not([data-gbx-page-away])) {
-  grid-template-columns: 172px 212px 150px minmax(240px, 1fr);
+/* The car's dash: the brake beside the gas, as on the manual car. The dash is a row of columns (widgets.css), so the
+ * pedals' column is as wide as two pedals with their names. */
+body.gbp-car .dash > .gbp-pedals {
+  min-width: 150px;
 }
 
 body.gbp-car .gbp-pedals {
@@ -169,19 +170,15 @@ body.gbp-car .gbp-pedals .latch {
 }
 
 @media (max-width: 1240px) {
-  body.gbp-car .dash:has(> .gbp-col:not([data-gbx-page-away])) {
-    grid-template-columns: 150px 180px 130px minmax(200px, 1fr);
+  body.gbp-car .dash > .gbp-pedals {
+    min-width: 130px;
   }
 }
 
 @media (max-width: 860px) {
-  .dash:has(> .gbp-col:not([data-gbx-page-away])),
-  body.gbp-car .dash:has(> .gbp-col:not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 76px;
-  }
-
-  body.gbp-car .dash:has(> .gbp-col:not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) 128px;
+  body.gbp-car .dash > .gbp-pedals {
+    flex: 0 0 auto;
+    min-width: 128px;
   }
 
   body.gbp-car .gbp-pedals .pedal-text {
