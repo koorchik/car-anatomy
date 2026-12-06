@@ -772,8 +772,8 @@ export class CarSection implements Section {
       const road = t('Авто, дорога й звук ідуть разом у реальному часі, тож сповільнити тут не можна нічого.');
       return { modes: ['real'], unavailable: { slow: road, readable: road, slowdown: road } };
     }
-    // The overview's car stands still.
-    return { modes: ['real'] };
+    // The overview's car stands still: the time group shows inactive, saying so, as in the designers.
+    return { modes: [] };
   }
 }
 

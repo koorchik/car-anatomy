@@ -103,6 +103,10 @@ const SCREENS: Screen[] = [
   { id: 'home', hash: '#/', kind: null },
   { id: 'eng-en', hash: '#/engines/v8-cross', kind: 'catalogue', lang: 'en' },
   { id: 'home-en', hash: '#/', kind: null, lang: 'en' },
+  // The English names of the other sections' panels must fit the phone's top bar too (stage U11).
+  { id: 'gbx-en', hash: '#/gearboxes/manual-rwd', kind: 'catalogue', lang: 'en' },
+  { id: 'susp-en', hash: '#/suspensions/double-wishbone', kind: 'catalogue', lang: 'en' },
+  { id: 'car-en', hash: '#/car/porsche-718-cayman-gt4', kind: 'catalogue', lang: 'en' },
   // Every gearbox demonstration and lab, from its address (stage U5c).
   ...(Object.entries(GEARBOX_DEMOS) as Array<[GearboxDemoPage, readonly { id: string }[]]>).flatMap(([page, list]) =>
     list.map((d): Screen => ({ id: `gbx-demo-${page}-${d.id}`, hash: demoAddress(page, d.id), kind: 'catalogue', demo: d.id })),
