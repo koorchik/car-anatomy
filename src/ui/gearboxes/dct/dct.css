@@ -27,7 +27,7 @@
  * take the panel's colours, as the CVT's chart does. */
 .gbd-chart .gba-lab-tick,
 .gbd-chart .gba-lab-key {
-  fill: var(--bone-dim, #9fb3b8);
+  fill: var(--bone-dim);
 }
 
 .gbd-chart .sq-frame {
