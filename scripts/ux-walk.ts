@@ -4,8 +4,9 @@
 // page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, and the
 // ToolRow's groups in the order View → Speed → Tools with the four speeds always there. On the home page it checks the
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
-// on every section's card. It reports the tools a section still draws outside the ToolRow and the panels' names too,
-// which later stages bring in line. Shots and the regions' contents land in .tmp/ux-walk/.
+// on every section's card. Every gearbox demonstration's address (?demo=, src/ui/gearboxes/demo-card.ts) is a screen
+// too, which must show the DemoCard under the page's h1. It reports the tools a section still draws outside the ToolRow
+// and the panels' names too, which later stages bring in line. Shots and the regions' contents land in .tmp/ux-walk/.
 //
 //   npx vite --port 5200 --strictPort &
 //   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 1440x900,390x844] [--out dir] [screen...]
@@ -17,6 +18,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchChrome, openTab, sleep } from './cdp.ts';
+import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
 
 const REPO = resolve(import.meta.dirname, '..');
 
@@ -32,6 +34,8 @@ interface Screen {
   after?: string;
   /** The page's own name and a piece of its own article: a page mounted before it must not lend it either. */
   own?: { h1: string; article: string };
+  /** The demonstration the address opens: the DemoCard must show it. */
+  demo?: string;
 }
 
 /** The audit's screens, in its order. */
@@ -57,7 +61,7 @@ const SCREENS: Screen[] = [
   { id: 'gbx-sequential', hash: '#/gearboxes/sequential', kind: 'catalogue' },
   { id: 'gbx-awd', hash: '#/gearboxes/awd', kind: 'catalogue' },
   { id: 'gbx-differential', hash: '#/gearboxes/differential', kind: 'catalogue' },
-  { id: 'gbx-demo', hash: '#/gearboxes/manual-rwd?demo=synchro', kind: 'catalogue' },
+  { id: 'gbx-demo', hash: '#/gearboxes/manual-rwd?demo=synchro', kind: 'catalogue', demo: 'synchro' },
   { id: 'gbx-designer', hash: '#/gearboxes/designer', kind: 'designer' },
   { id: 'gbx-designer-from', hash: '#/gearboxes/designer/from/manual-rwd', kind: 'designer' },
   { id: 'gbx-designer-car', hash: '#/gearboxes/designer?ret=car', kind: 'designer' },
@@ -99,6 +103,10 @@ const SCREENS: Screen[] = [
   { id: 'home', hash: '#/', kind: null },
   { id: 'eng-en', hash: '#/engines/v8-cross', kind: 'catalogue', lang: 'en' },
   { id: 'home-en', hash: '#/', kind: null, lang: 'en' },
+  // Every gearbox demonstration and lab, from its address (stage U5c).
+  ...(Object.entries(GEARBOX_DEMOS) as Array<[GearboxDemoPage, readonly { id: string }[]]>).flatMap(([page, list]) =>
+    list.map((d): Screen => ({ id: `gbx-demo-${page}-${d.id}`, hash: demoAddress(page, d.id), kind: 'catalogue', demo: d.id })),
+  ),
 ];
 
 interface Options {
@@ -174,6 +182,9 @@ interface Regions {
   hint: string;
   /** The start of the right panel's text shown. */
   article: string;
+  /** The shell's DemoCard is shown, and the step's name on it. */
+  demoCard: boolean;
+  demoStep: string;
 }
 
 const PROBE = `(() => {
@@ -220,6 +231,8 @@ const PROBE = `(() => {
     canvasLabel: document.querySelector('#stage')?.getAttribute('aria-label') ?? '',
     hint: text(document.querySelector('#hint')),
     article: [...document.querySelectorAll('#panel .panel-scroll')].filter(shown).map(text).join(' ').slice(0, 300),
+    demoCard: shown(document.querySelector('#demo-card')),
+    demoStep: text(document.querySelector('#demo-card .demo-card-title')),
   };
 })()`;
 
@@ -333,6 +346,8 @@ function judge(screen: Screen, [width, height]: [number, number], r: Regions): {
   if (phone && r.leftButton && !/^(Показники|Performance)$/.test(r.leftButton)) soft.push(`phone left button «${r.leftButton}»`);
   if (screen.own && r.h1[0] !== screen.own.h1) hard.push(`h1 «${r.h1.join(' | ')}», not «${screen.own.h1}»`);
   if (screen.own && !r.article.includes(screen.own.article)) hard.push(`the article is not the page's own: «${r.article.slice(0, 80)}»`);
+  if (screen.demo && !r.demoCard) hard.push(`no DemoCard for ?demo=${screen.demo}`);
+  if (screen.demo && r.demoCard && !r.demoStep) soft.push('the DemoCard has no step name');
   return { hard, soft };
 }
 
