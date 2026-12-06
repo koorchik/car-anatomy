@@ -10,23 +10,17 @@ import type { CatalogueItem, CatalogueVariant, SectionCatalogue } from '../../sh
 import type { Route } from '../../shell/routes.ts';
 import { allGearboxesTable, gearboxCount } from './all-gearboxes.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
+import { ownPage } from './own-pages.ts';
 
 const href = (path: string): string => `#/gearboxes/${path}`;
 
-/** Each page's name, as its title says it. */
+/** The manual pages' names, as their titles say them; a page with a section of its own declares its own (own-pages.ts). */
 const TITLES: Readonly<Record<string, () => string>> = {
   'manual-rwd': () => t('Механічна коробка з проміжним валом'),
   'manual-transaxle': () => t('Двовальна механічна коробка'),
-  automatic: () => t('Гідромеханічний автомат'),
-  cvt: () => t('Варіатор'),
-  dct: () => t('Коробка з двома зчепленнями'),
-  'power-split': () => t('Гібрид із розподілом потужності'),
-  sequential: () => t('Кулачкова коробка'),
-  differential: () => t('Диференціал і кардан'),
-  awd: () => t('Повний привід'),
 };
 
-export const gearboxPageTitle = (id: string): string => TITLES[id]?.() ?? id;
+export const gearboxPageTitle = (id: string): string => TITLES[id]?.() ?? ownPage('gearboxes', id)?.title() ?? id;
 
 /** A page's real gearboxes, its own first, each named by its car as the page's list names it; the awd page's cars. */
 function variantsOf(id: string): CatalogueVariant[] {

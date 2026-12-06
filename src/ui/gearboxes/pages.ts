@@ -1,6 +1,6 @@
 // The gearbox section as the shell sees it: one Section that hands each address to the page that shows it. The
 // manual pages (layshaft) are GearboxSection; a page with a section of its own (the planetary automatic, stage K11)
-// is listed in OWN_PAGES and loads as a chunk of its own the first time its address is opened. Each page is mounted
+// is declared in own-pages.ts and loads as a chunk of its own the first time its address is opened. Each page is mounted
 // when it is first shown (never while the section is away: mounting sets the stage and the engine), into the same
 // slots, through a context of its own (page-scope.ts): what it adds there is recorded in its scope, its lookups search
 // only that, and it is hidden while another page of the section shows, the way the shell hides other sections
@@ -11,49 +11,17 @@
 // cleared when another page comes: a page on the shared regions sets it again as it enters, a page not on them yet
 // draws its own.
 
-import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
+import { ownPage, type OwnPageSection } from './own-pages.ts';
 import { PageScope, scopedContext } from './page-scope.ts';
 import { GearboxSection } from './section.ts';
 
 /** The attribute that hides an element of a gearbox page not shown (gearboxes.css). */
 export const PAGE_AWAY = SHELL_PAGE_AWAY.gearboxes;
 
-/** Pages with a section of their own, by the id in `#/gearboxes/<page>`. */
-const OWN_PAGES: Record<string, () => Promise<GearboxPage>> = {
-  automatic: async () => {
-    const { AutomaticSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-automatic', 'gearbox-shift-lab'], () => import('./automatic/section.ts'));
-    return new AutomaticSection();
-  },
-  'power-split': async () => {
-    const { PowerSplitSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'presets', 'gearbox-power-split'], () => import('./power-split/section.ts'));
-    return new PowerSplitSection();
-  },
-  cvt: async () => {
-    const { CvtSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-cvt', 'presets'], () => import('./cvt/section.ts'));
-    return new CvtSection();
-  },
-  sequential: async () => {
-    const { SequentialSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-sequential', 'presets'], () => import('./sequential/section.ts'));
-    return new SequentialSection();
-  },
-  differential: async () => {
-    const { DifferentialSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'presets', 'gearbox-differential'], () => import('./differential/section.ts'));
-    return new DifferentialSection();
-  },
-  dct: async () => {
-    const { DctSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-dct', 'gearbox-shift-lab', 'presets'], () => import('./dct/section.ts'));
-    return new DctSection();
-  },
-  awd: async () => {
-    const { AwdSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'presets', 'gearbox-awd'], () => import('./awd/section.ts'));
-    return new AwdSection();
-  },
-};
-
-type GearboxPage = Section & { readonly drive?: unknown };
+type GearboxPage = OwnPageSection;
 
 export class GearboxPages implements Section {
   readonly id = 'gearboxes' as const;
@@ -115,7 +83,7 @@ export class GearboxPages implements Section {
         this.ctx.keys.use([]);
         if (!this.loading.has(key)) {
           this.loading.add(key);
-          OWN_PAGES[key]!().then(
+          ownPage('gearboxes', key)!.load().then(
             (loaded) => {
               this.loading.delete(key);
               const wanted = this.wanted;
@@ -175,7 +143,7 @@ export class GearboxPages implements Section {
 
   private keyOf(route: Route): string {
     const id = route.page === 'catalogue' ? route.path[0] : undefined;
-    return id && OWN_PAGES[id] ? id : 'manual';
+    return id && ownPage('gearboxes', id) ? id : 'manual';
   }
 
   /** Mounts a page in a context of its own: what it adds through it is its. */

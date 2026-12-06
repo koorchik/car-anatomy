@@ -225,6 +225,20 @@ describe('the gearboxes in the shared navigation', () => {
     expect(catalogue.items().map((i) => i.id)).toEqual([...GEARBOX_PAGES_SHOWN]);
   });
 
+  it('walks each page with a section of its own under the name and section it declares, so a page moves by its entry', async () => {
+    const { OWN_PAGES, ownPagesOf } = await import('../src/ui/gearboxes/own-pages.ts');
+    const items = catalogue.items();
+    for (const page of ownPagesOf('gearboxes')) {
+      const item = items.find((i) => i.id === page.id);
+      expect(item?.title(), page.id).toBe(page.title());
+      expect(catalogue.locate(parseRoute(item!.href))?.item).toBe(page.id);
+    }
+    // Every page is declared for one section, and the gearbox catalogue walks no other section's page.
+    for (const page of OWN_PAGES) expect(SECTIONS.map((s) => s.id), page.id).toContain(page.section);
+    const foreign = OWN_PAGES.filter((p) => p.section !== 'gearboxes').map((p) => p.id);
+    expect(items.filter((i) => foreign.includes(i.id))).toEqual([]);
+  });
+
   it('opens the first page on the section’s own address, and goes round from both ends', () => {
     expect(catalogue.locate(parseRoute('#/gearboxes'))?.item).toBe('manual-rwd');
     expect(nav('#/gearboxes/manual-rwd').prev!.href).toBe('#/gearboxes/awd');

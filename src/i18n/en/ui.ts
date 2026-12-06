@@ -58,6 +58,8 @@ export const UI_EN: Record<string, string> = {
   'Кулачкова коробка': 'Dog box',
   'Варіатор': 'CVT',
   'Коробка з двома зчепленнями': 'Dual-clutch transmission',
+  'Диференціал і кардан': 'Differential and driveshaft',
+  'Повний привід': 'All-wheel drive',
 
   // The actions every designer shares (src/i18n/designer-actions.ts), and the engine's modes on the designer's page
   'Почати з': 'Start from',
