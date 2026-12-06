@@ -69,7 +69,6 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
   'Пів газу з місця': 'Half throttle from rest',
   'заїзд пораховано моделлю наперед, сторінка його програє': 'the model computed the run ahead, and the page plays it',
   'Графік': 'Chart',
-  'Ремінь без ступенів': 'The belt without steps',
   'Режим варіатора': 'CVT mode',
   'Економ': 'Eco',
   'Спорт': 'Sport',

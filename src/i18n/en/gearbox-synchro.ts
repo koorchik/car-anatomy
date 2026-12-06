@@ -2,7 +2,6 @@
 // Loaded with the lab's chunk.
 
 export const GEARBOX_SYNCHRO_EN: Record<string, string> = {
-  'Синхронізатор у повільному русі · {n} з {count}': 'The synchronizer in slow motion · {n} of {count}',
   'Закрити': 'Close',
   'Назад': 'Back',
   'Далі': 'Next',

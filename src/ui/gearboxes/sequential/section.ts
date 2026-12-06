@@ -36,11 +36,12 @@ import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, sequentialKeys } from '../keys.ts';
-import { figuresAction, GearboxDemoMenu, ownPageFrame } from '../page-frame.ts';
+import { figuresAction, ownPageFrame } from '../page-frame.ts';
+import { demoTitle } from '../demo-card.ts';
 import { sequentialArticleHtml, vmaxNote } from './article.ts';
 import { rideChartSvg } from './chart.ts';
 import { demoCaption } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, toolsHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import '../automatic/automatic.css';
@@ -90,8 +91,9 @@ export class SequentialSection implements Section {
   private ignition!: EngineColumn;
   /** The lever Q ▼ / E ▲ with the gear engaged between (the shared gear selector). */
   private lever!: GearSelector;
-  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'), and the line under its name. */
-  private demoMenu!: GearboxDemoMenu;
+  /** The demonstration's words now, and the chip under them that says when the bike is slowed down. */
+  private caption: { title: string; text: string } = { title: '', text: '' };
+  private speedChip: HTMLElement | null = null;
   private sub = '';
   private pedal!: Pedal;
   private away = false;
@@ -149,8 +151,6 @@ export class SequentialSection implements Section {
     this.shiftRpm = Math.round(shiftRpmFor(this.bd.map) / 50) * 50;
     const { slots } = ctx;
     ctx.tools.add(toolsHtml());
-    slots.status.add(statusHtml());
-    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbq-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -192,7 +192,7 @@ export class SequentialSection implements Section {
     this.present();
   }
 
-  enter(route: Route, from: Route | null): void {
+  enter(_route: Route, from: Route | null): void {
     // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
     if (from === null) this.explode = 0;
     this.ctx.tools.explode((x) => {
@@ -201,15 +201,34 @@ export class SequentialSection implements Section {
     });
     if (this.away) this.resume();
     if (from === null) this.ctx.time.refresh();
-    if (from === null || route.query.demo !== from.query.demo) this.setDemo(route.query.demo === DEMO_ID);
     this.showTitle();
   }
 
   /** What the page says of itself in the shared TitleBlock: its name and line and its demonstration. */
   private showTitle(): void {
     if (this.away) return;
-    this.demoMenu.set([{ id: DEMO_ID, title: t('Кулачки й барабан'), run: () => this.routeDemo(true) }]);
-    this.ctx.title.set({ title: t('Кулачкова коробка'), sub: this.sub, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
+    // One step whose words follow the run (demoCaption, demo.ts); Again rides the run from its start.
+    const page = this;
+    this.ctx.demos.offer([
+      {
+        id: DEMO_ID,
+        title: demoTitle('sequential', DEMO_ID),
+        get steps() {
+          return [page.caption];
+        },
+        run: (_step, extra) => {
+          // The chip that says when the bike is slowed down, under the words.
+          const chip = document.createElement('span');
+          chip.className = 'gbq-chip';
+          extra.append(chip);
+          this.speedChip = chip;
+          if (this.demo) this.startRun();
+          else this.setDemo(true);
+        },
+        close: () => this.setDemo(false),
+      },
+    ]);
+    this.ctx.title.set({ title: t('Кулачкова коробка'), sub: this.sub, actions: [figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
@@ -222,7 +241,6 @@ export class SequentialSection implements Section {
     this.ignition.show(false);
     this.pedal.reset();
     this.ctx.keys.use([]);
-    this.demoMenu.open(false);
     this.ctx.time.clock(null);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
@@ -379,7 +397,7 @@ export class SequentialSection implements Section {
     this.auto = false;
     this.pedal.reset();
     this.throttle = 0;
-    if (this.demo) this.routeDemo(false);
+    if (this.demo) this.ctx.demos.open(null);
   }
 
   private startRun(): void {
@@ -401,11 +419,9 @@ export class SequentialSection implements Section {
       this.stopAuto();
       this.newRig();
     });
-    this.el('gbq-demo-again').addEventListener('click', () => this.startRun());
     this.el<HTMLInputElement>('gbq-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el('gbq-demo-close').addEventListener('click', () => this.routeDemo(false));
     this.el('gbq-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -413,19 +429,16 @@ export class SequentialSection implements Section {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
-      this.routeDemo(true);
+      this.ctx.demos.open(DEMO_ID);
     });
-  }
-
-  private routeDemo(on: boolean): void {
-    this.ctx.router.replace({ query: { demo: on ? DEMO_ID : null } });
-    this.setDemo(on);
   }
 
   private setDemo(on: boolean): void {
     if (on === this.demo) return;
     this.demo = on;
-    this.el('gbq-demo').hidden = !on;
+    // The card's words come with the next frame.
+    this.caption = { title: '', text: '' };
+    if (!on) this.speedChip = null;
     if (on) this.startRun();
     else if (this.auto) {
       this.auto = false;
@@ -568,10 +581,13 @@ export class SequentialSection implements Section {
     this.set('gbq-shift', this.shiftNote || '—');
     if (this.demo) {
       const cap = demoCaption({ control: c, solver: s, rpm: sim.rpm, kmh, knock, shiftRpm: this.shiftRpm, recentKnock: knock !== undefined && load.time - knock.t < 0.4 });
-      this.set('gbq-demo-title', cap.title);
-      this.set('gbq-demo-text', cap.text);
+      if (cap.title !== this.caption.title || cap.text !== this.caption.text) {
+        this.caption = cap;
+        this.ctx.demos.follow(0, cap);
+      }
       const slow = c.busy || c.cut || load.time - this.lastShiftAt < DEMO_AFTER_S + 0.05;
-      this.set('gbq-demo-speed', slow ? t('уповільнено ×{k}', { k: num(1 / DEMO_SLOW) }) : '');
+      const chip = slow ? t('уповільнено ×{k}', { k: num(1 / DEMO_SLOW) }) : '';
+      if (this.speedChip && this.speedChip.textContent !== chip) this.speedChip.textContent = chip;
     }
     const count = this.sampleCount;
     if (count !== this.chartCount && (count - this.chartCount >= 5 || this.chartCount < 0)) {

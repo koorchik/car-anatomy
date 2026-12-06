@@ -13,15 +13,6 @@ export const toolsHtml = (): string => `<label class="check" id="gbq-glow-tool">
       ${t('Шлях потужності')}
     </label>`;
 
-export const statusHtml = (): string => `<section class="gbx-demo gbq-demo" id="gbq-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
-    <header><span>${t('Кулачки й барабан')}</span><button class="btn" id="gbq-demo-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gbq-demo-title"></h3>
-    <p id="gbq-demo-text"></p>
-    <footer>
-      <button class="btn" id="gbq-demo-again" type="button">${t('Ще раз')}</button> <span class="gbq-chip" id="gbq-demo-speed"></span>
-    </footer>
-  </section>`;
-
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbq-article" data-panel-tab="about" tabindex="0"></div>`;
 
 // 'Performance': what the page shows, the run with the cuts, its chart and the drum's figures.

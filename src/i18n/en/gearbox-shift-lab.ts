@@ -12,7 +12,6 @@ export const GEARBOX_SHIFT_LAB_EN: Record<string, string> = {
   'Тривалість': 'Duration',
   'Тепло в муфтах': 'Heat in the clutches',
   'Злет обертів': 'Engine flare',
-  'Якість перемикання · {from} → {to}': 'Shift quality · {from} → {to}',
   '{j} м/с³': '{j} m/s³',
   '{kj} кДж': '{kj} kJ',
   'Модель': 'Model',
@@ -57,4 +56,5 @@ export const GEARBOX_SHIFT_LAB_EN: Record<string, string> = {
     'A torque phase of 0.2 s, an inertia phase of 0.4 s: a jerk of only {jerk} m/s³, but the clutch slips longer and takes {heat} kJ of heat.',
   'Фаза моменту 0,06 с, інерційна 0,12 с: перемикання за {s} с, ривок {jerk} м/с³, тепла лише {heat} кДж. У KAIST та сама картина: швидше перемикання дає більший ривок і менше тепла.':
     'A torque phase of 0.06 s, an inertia phase of 0.12 s: the shift takes {s} s, the jerk is {jerk} m/s³, the heat only {heat} kJ. KAIST shows the same: a quicker shift gives more jerk and less heat.',
+  '{from} → {to}: {case}': '{from} → {to}: {case}',
 };

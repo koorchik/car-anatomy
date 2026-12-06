@@ -4,18 +4,6 @@
 import { t } from '../../../i18n/t.ts';
 import { actionColumnHtml } from '../../widgets/action-column.ts';
 
-export const statusHtml = (): string => `<section class="gbx-demo gbd-demo" id="gbf-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
-    <header><span id="gbf-demo-count"></span><button class="btn" id="gbf-demo-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gbf-demo-title"></h3>
-    <p id="gbf-demo-text"></p>
-    <p class="gbx-demo-result" id="gbf-demo-result" hidden></p>
-    <footer>
-      <button class="btn" id="gbf-demo-again" type="button">${t('Ще раз')}</button>
-      <button class="btn" id="gbf-demo-prev" type="button">${t('Назад')}</button>
-      <button class="btn" id="gbf-demo-next" type="button">${t('Далі')}</button>
-    </footer>
-  </section>`;
-
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbf-article" data-panel-tab="about" tabindex="0"></div>`;
 
 const choices = (id: string, label: string, items: Array<[string, string]>): string => `<div class="gbd-choices" role="group" aria-label="${label}" id="${id}">

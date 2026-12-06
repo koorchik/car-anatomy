@@ -11,15 +11,6 @@ export const toolsHtml = (): string => `<label class="check" id="gbc-glow-tool">
       ${t('Шлях потужності')}
     </label>`;
 
-export const statusHtml = (): string => `<section class="gbx-demo gbc-demo" id="gbc-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
-    <header><span>${t('Ремінь без ступенів')}</span><button class="btn" id="gbc-demo-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gbc-demo-title"></h3>
-    <p id="gbc-demo-text"></p>
-    <footer>
-      <button class="btn" id="gbc-demo-again" type="button">${t('Ще раз')}</button>
-    </footer>
-  </section>`;
-
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbc-article" data-panel-tab="about" tabindex="0"></div>`;
 
 // 'Performance': which run plays, the variator's mode, the chart of the run and the variator's figures.

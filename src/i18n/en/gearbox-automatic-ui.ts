@@ -39,7 +39,6 @@ export const GEARBOX_AUTOMATIC_UI_EN: Record<string, string> = {
   'двигун крутить вхідний вал, вихід вільний': 'the engine turns the input shaft, the output is free',
   'Номограма важелів: кожен ряд — важіль із сонячною (S), водилом (C) і коронною (R) на відстанях, пропорційних зубцям. Висота точки — швидкість відносно входу, тож три точки ряду завжди на одній прямій. Однаковий колір — одна деталь, як у моделі.':
     'Lever diagram: each gearset is a lever with the sun (S), the carrier (C) and the ring (R) at distances proportional to the teeth. A point\'s height is its speed relative to the input, so the three points of a set always lie on one straight line. One color is one part, as in the model.',
-  'Матриця перемикань': 'Shift matrix',
   'Муфти й гальма': 'Clutches and brakes',
   'Вхідний вал': 'Input shaft',
   'Вихідний вал': 'Output shaft',
@@ -56,7 +55,6 @@ export const GEARBOX_AUTOMATIC_UI_EN: Record<string, string> = {
   'вхід тримається на картері, вихід вільно крутиться': 'the input is held to the case, the output turns freely',
   'заклинило: стоять і вхід, і вихід': 'jammed: both the input and the output stand',
   'Замкнено: {list} — {what}': 'Closed: {list} — {what}',
-  'Матриця 8HP · {n} з {count}': 'The 8HP matrix · {n} of {count}',
   'котиться, {rpm} об/хв': 'rolling, {rpm} rpm',
   '{from} → {to}: {off} відпускає, {on} замикає': '{from} → {to}: {off} lets go, {on} closes',
   'Три замкнені елементи лишають один рух': 'Three closed elements leave one motion',
@@ -94,7 +92,6 @@ export const GEARBOX_AUTOMATIC_UI_EN: Record<string, string> = {
   'Картер коробки': 'Transmission case',
   'Нерухомий корпус коробки. Гальма тримають частини рядів саме на ньому.': 'The fixed housing of the transmission. The brakes hold gearset parts against it.',
   // The car and the shifting (stage K12b).
-  'Якість перемикання': 'Shift quality',
   'Селектор': 'Selector',
   'Перемикання': 'Shift',
   'вмикається': 'engaging',
@@ -115,5 +112,4 @@ export const GEARBOX_AUTOMATIC_UI_EN: Record<string, string> = {
   'Показати: якість перемикання': 'Show: shift quality',
   'В авто Supra їде на цій коробці з гідротрансформатором: селектор P R N D M, газ і гальмо ваші, передачі вибирає керування. Обмежувач тримає 250 км/год, як у справжнього авто.':
     'In the car the Supra drives on this transmission with its torque converter: the selector P R N D M, the gas and the brake are yours, the control picks the gears. The limiter holds 250 km/h, as on the real car.',
-  'Лабораторія гідротрансформатора': 'Torque converter lab',
 };

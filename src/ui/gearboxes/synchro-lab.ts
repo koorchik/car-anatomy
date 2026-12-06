@@ -104,8 +104,8 @@ export interface SynchroLabHost {
   /** Sound off on the page. */
   muted: () => boolean;
   volume: () => number;
-  /** The visitor closed the lab. */
-  close: () => void;
+  /** The step shown and its words, whenever the lab moves to a step. */
+  told: (step: number, words: { title: string; text: string }) => void;
 }
 
 export class SynchroLab {
@@ -142,9 +142,9 @@ export class SynchroLab {
     this.listen();
   }
 
-  /** Shows the first step, once the page offers the lab's time modes. */
-  begin(): void {
-    this.go(0);
+  /** The steps' words, for the card the lab stands in (the shell's DemoCard). */
+  get stepWords(): ReadonlyArray<{ title: string; text: string }> {
+    return this.steps;
   }
 
   /** Whether this box can have the lab: gears 2 and 3 behind synchronisers. */
@@ -229,7 +229,8 @@ export class SynchroLab {
 
   // ---- Steps ----
 
-  private go(index: number): void {
+  /** Shows a step from its start: the run's stretch it tells, at the slow-down it suggests. Again is the same. */
+  go(index: number, _again = false): void {
     this.at = Math.max(0, Math.min(this.steps.length - 1, index));
     const step = this.steps[this.at]!;
     if (!step.free) {
@@ -242,11 +243,7 @@ export class SynchroLab {
     this.time = step.from(this.run);
     this.held = 0;
     this.host.time.set('slowdown', step.factor);
-    this.text('gbx-lab-count', t('Синхронізатор у повільному русі · {n} з {count}', { n: this.at + 1, count: this.steps.length }));
-    this.text('gbx-lab-title', step.title);
-    this.text('gbx-lab-text', step.text);
-    this.el<HTMLButtonElement>('gbx-lab-prev').disabled = this.at === 0;
-    this.el<HTMLButtonElement>('gbx-lab-next').disabled = this.at === this.steps.length - 1;
+    this.host.told(this.at, step);
     this.el<HTMLDetailsElement>('gbx-lab-settings').open = step.free === true;
     this.startSound();
   }
@@ -307,12 +304,6 @@ export class SynchroLab {
   // ---- Controls ----
 
   private listen(): void {
-    this.el('gbx-lab-close').addEventListener('click', () => this.host.close());
-    // On a phone the step's text shows two lines; a tap shows the rest.
-    this.el('gbx-lab-text').addEventListener('click', (e) => (e.currentTarget as HTMLElement).classList.toggle('open'));
-    this.el('gbx-lab-prev').addEventListener('click', () => this.go(this.at - 1));
-    this.el('gbx-lab-next').addEventListener('click', () => this.go(this.at + 1));
-    this.el('gbx-lab-again').addEventListener('click', () => this.go(this.at));
     this.el('gbx-lab-play').addEventListener('click', () => {
       this.playing = !this.playing;
       if (this.playing && this.time >= this.run.length * this.run.dt - this.run.dt) this.time = 0;
@@ -344,12 +335,7 @@ export class SynchroLab {
     this.settings = { ...this.settings, ...change };
     if (!this.steps[this.at]!.free) {
       this.at = this.steps.length - 1;
-      const step = this.steps[this.at]!;
-      this.text('gbx-lab-count', t('Синхронізатор у повільному русі · {n} з {count}', { n: this.at + 1, count: this.steps.length }));
-      this.text('gbx-lab-title', step.title);
-      this.text('gbx-lab-text', step.text);
-      this.el<HTMLButtonElement>('gbx-lab-prev').disabled = false;
-      this.el<HTMLButtonElement>('gbx-lab-next').disabled = true;
+      this.host.told(this.at, this.steps[this.at]!);
     }
     this.showSettings();
     this.compute();
@@ -502,10 +488,7 @@ export class SynchroLab {
 
 function labHtml(): string {
   const d = LAB_DEFAULTS;
-  return `<header><span id="gbx-lab-count"></span><button class="btn" id="gbx-lab-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gbx-lab-title"></h3>
-    <p id="gbx-lab-text"></p>
-    <div class="gbx-lab-play-row">
+  return `<div class="gbx-lab-play-row">
       <button class="btn" id="gbx-lab-play" type="button">${t('Пауза')}</button>
       <input type="range" id="gbx-lab-time" min="0" max="1000" step="1" value="0" aria-label="${t('Час перемикання')}" />
     </div>
@@ -538,12 +521,7 @@ function labHtml(): string {
         <input type="range" id="gbx-lab-cone" min="4" max="10" step="0.5" value="${d.cone}" /></label>
       <label class="check"><input type="checkbox" id="gbx-lab-cold" /> ${t('Холодна олива')}</label>
       <p class="small">${t('2→3 на {rpm} об/хв цієї коробки, униз — на тій самій швидкості авто. Кільце: один латунний конус 35 × 8 мм, тертя 0,09.', { rpm: num(LAB_RPM) })}</p>
-    </details>
-    <footer>
-      <button class="btn" id="gbx-lab-prev" type="button">${t('Назад')}</button>
-      <button class="btn" id="gbx-lab-again" type="button">${t('Ще раз')}</button>
-      <button class="btn" id="gbx-lab-next" type="button">${t('Далі')}</button>
-    </footer>`;
+    </details>`;
 }
 
 /** The section's way in (page-lab.ts): the lab on this box, or null when its gears 2 and 3 have no synchronisers. */

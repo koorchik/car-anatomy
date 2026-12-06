@@ -23,7 +23,7 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/ui/gearboxes/cvt/cvt.css': { colours: 8, radii: 1 },
   'src/ui/gearboxes/dct/dct.css': { colours: 4, radii: 1 },
   'src/ui/gearboxes/differential/differential.css': { colours: 2, radii: 1 },
-  'src/ui/gearboxes/gearboxes.css': { colours: 60, radii: 9 },
+  'src/ui/gearboxes/gearboxes.css': { colours: 59, radii: 8 },
   'src/ui/gearboxes/power-split/power-split.css': { colours: 1, radii: 0 },
   'src/ui/gearboxes/sequential/sequential.css': { colours: 5, radii: 1 },
   'src/ui/suspension-designer/designer.css': { colours: 5, radii: 4 },

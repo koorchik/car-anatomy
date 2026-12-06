@@ -29,9 +29,10 @@ import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, View
 import type { CarRecord } from '../../../vehicle/car.ts';
 import { awdArticleHtml } from './article.ts';
 import { applyAwdScene, awdDemo, awdDemoFacts, LAND_CRUISER, STI, type AwdDemoControls, type AwdDemoFacts, type AwdDemoScene, type AwdDemoStep } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml } from './markup.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
-import { figuresAction, GearboxDemoMenu, ownPageFrame, ToolsHeight } from '../page-frame.ts';
+import { figuresAction, ownPageFrame, ToolsHeight } from '../page-frame.ts';
+import { demoCardCover, demoTitle, resultLine, showResult } from '../demo-card.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './awd.css';
@@ -96,8 +97,8 @@ export class AwdSection implements Section {
   private readonly shown: Record<string, string> = {};
   private glowWheelNm = 1;
   private glowShaftNm = 1;
-  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'). */
-  private demoMenu!: GearboxDemoMenu;
+  /** The open step's result line in the demonstration's card. */
+  private result: HTMLElement | null = null;
   /** The dash's action column: 'Drive' / 'Stop' and 'From the start'. */
   private action!: ActionColumn;
   private sub = '';
@@ -126,8 +127,6 @@ export class AwdSection implements Section {
     this.root = pageLookup(ctx);
     registerParts(AWD_PARTS);
     const { slots } = ctx;
-    slots.status.add(statusHtml());
-    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbw-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -162,7 +161,6 @@ export class AwdSection implements Section {
     // the shell does not see, so a car link clicked during it comes from a route that never had demo=ice.
     if (!demo) this.closeDemo();
     if (car !== this.carId && !this.demo && !demo) this.setCar(car, true);
-    if (demo && !this.demo) this.startDemo();
     if (from === null) {
       this.ctx.time.refresh();
       this.ctx.panels.relayout();
@@ -173,15 +171,25 @@ export class AwdSection implements Section {
   /** What the page says of itself in the shared TitleBlock: its name, the car's driveline and its demonstration. */
   private showTitle(): void {
     if (this.away) return;
-    this.demoMenu.set([{ id: 'ice', title: t('Повний привід на льоду'), run: () => this.routeDemo(true) }]);
-    this.ctx.title.set({ title: t('Повний привід'), sub: this.sub, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
+    const page = this;
+    this.ctx.demos.offer([
+      {
+        id: 'ice',
+        title: demoTitle('awd', 'ice'),
+        get steps() {
+          return page.demo?.steps ?? awdDemo(page.demoFactsNow());
+        },
+        run: (step, extra) => this.playDemo(step, extra),
+        close: () => this.closeDemo(),
+      },
+    ]);
+    this.ctx.title.set({ title: t('Повний привід'), sub: this.sub, actions: [figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
     this.away = true;
     this.closeDemo();
     this.ctx.keys.use([]);
-    this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.toolsHeight.stop();
@@ -196,18 +204,10 @@ export class AwdSection implements Section {
   layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
     const right = narrow ? 360 : 400;
-    const card = this.demo && !small ? this.el('gbw-demo').getBoundingClientRect() : null;
-    // The card stands 18 px left of the article panel (gearboxes.css, .gbx-demo). The shell sets the panel's width only
-    // after this call, so the card's own left edge is still where the last layout put it: measured from the panel
-    // the page is being laid out with instead, the model is framed beside the card rather than beside its old place.
-    const panelW = this.ctx.panels.isOpen('right') ? right : 0;
-    return {
-      right,
-      left: narrow ? 330 : 370,
-      dash: this.ctx.slots.dash.parent.offsetHeight,
-      rightLabel: t('Про привід'),
-      ...(card && card.width > 0 ? { cover: { right: Math.round(panelW + 18 + card.width + 8) } } : {}),
-    };
+    const left = narrow ? 330 : 370;
+    // The model is framed beside the demonstration's card, measured from the left panel this layout opens.
+    const cover = this.demo ? demoCardCover(this.ctx.panels.isOpen('left') ? left : 0, small) : {};
+    return { right, left, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про привід'), ...cover };
   }
 
   time(): TimeCapabilities {
@@ -386,16 +386,12 @@ export class AwdSection implements Section {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
-      this.routeDemo(true);
+      this.ctx.demos.open('ice');
     });
-    this.el('gbw-demo-close').addEventListener('click', () => this.routeDemo(false));
-    this.el('gbw-demo-prev').addEventListener('click', () => this.stepDemo(-1));
-    this.el('gbw-demo-next').addEventListener('click', () => this.stepDemo(1));
-    this.el('gbw-demo-again').addEventListener('click', () => this.stepDemo(0));
   }
 
   private leaveDemoForHands(): void {
-    if (this.demo) this.routeDemo(false);
+    if (this.demo) this.ctx.demos.open(null);
   }
 
   private syncControls(): void {
@@ -423,15 +419,18 @@ export class AwdSection implements Section {
 
   // ---- Demonstration ----
 
-  private routeDemo(on: boolean): void {
-    this.ctx.router.replace({ query: { demo: on ? 'ice' : null } });
-    if (on) this.startDemo();
-    else this.closeDemo();
+  /** Plays step `at` from its start (the card's Back, Again, Next); the first opens the demonstration. */
+  private playDemo(at: number, extra: HTMLElement): void {
+    if (!this.demo) this.startDemo();
+    const demo = this.demo!;
+    demo.steps = awdDemo(this.demoFactsNow());
+    demo.at = Math.max(0, Math.min(demo.steps.length - 1, at));
+    this.result = resultLine(extra);
+    this.showDemoStep();
   }
 
   private startDemo(): void {
     this.demo = { steps: awdDemo(this.demoFactsNow()), at: 0 };
-    this.el('gbw-demo').hidden = false;
     if (window.innerWidth > PHONE) {
       const { panels } = this.ctx;
       panels.setOpen('left', true);
@@ -444,7 +443,7 @@ export class AwdSection implements Section {
   private closeDemo(): void {
     if (!this.demo) return;
     this.demo = null;
-    this.el('gbw-demo').hidden = true;
+    this.result = null;
     if (!this.away) this.ctx.panels.relayout();
     // The diagonal step's open axle differentials belong to the demonstration: the visitor's axles are the car's own.
     if (this.rig.openAxles) {
@@ -453,24 +452,10 @@ export class AwdSection implements Section {
     }
   }
 
-  private stepDemo(delta: number): void {
-    const demo = this.demo;
-    if (!demo) return;
-    demo.steps = awdDemo(this.demoFactsNow());
-    demo.at = Math.max(0, Math.min(demo.steps.length - 1, demo.at + delta));
-    this.showDemoStep();
-  }
-
   private showDemoStep(): void {
     const demo = this.demo;
     if (!demo) return;
     const step = demo.steps[demo.at]!;
-    this.el('gbw-demo-count').textContent = t('{title} · {n} з {count}', { title: t('Повний привід на льоду'), n: demo.at + 1, count: demo.steps.length });
-    this.el('gbw-demo-title').textContent = step.title;
-    this.el('gbw-demo-text').textContent = step.text;
-    this.el('gbw-demo-result').hidden = true;
-    this.el<HTMLButtonElement>('gbw-demo-prev').disabled = demo.at === 0;
-    this.el<HTMLButtonElement>('gbw-demo-next').disabled = demo.at === demo.steps.length - 1;
     this.applyScene(step.scene);
   }
 
@@ -531,9 +516,7 @@ export class AwdSection implements Section {
     if (!demo) return;
     const step = demo.steps[demo.at]!;
     const result = step.result({ rig: this.readings, car: this.carId }, this.demoControls);
-    const el = this.el('gbw-demo-result');
-    if (result !== el.textContent) el.textContent = result;
-    el.hidden = !result;
+    showResult(this.result, result);
   }
 
   private figures(): void {

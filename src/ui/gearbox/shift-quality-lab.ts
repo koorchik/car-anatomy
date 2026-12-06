@@ -44,8 +44,6 @@ export interface ShiftLabShown {
 }
 
 export const shiftLabHtml = (): string => `<section class="gbx-demo gba-lab sq-lab" id="sq-lab" role="region" aria-live="polite" aria-label="${t('Лабораторія')}" hidden>
-    <header><span id="sq-count"></span><button class="btn" id="sq-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="sq-title"></h3>
     <div class="segmented sq-cases" role="group" aria-label="${t('Як перемикати')}" id="sq-cases"></div>
     <div class="gba-lab-chart sq-chart" id="sq-chart"></div>
     <p class="sq-legend"><i class="sq-torque"></i>${t('фаза моменту')} <i class="sq-inertia"></i>${t('інерційна фаза')}</p>
@@ -57,11 +55,7 @@ export const shiftLabHtml = (): string => `<section class="gbx-demo gba-lab sq-l
       <div><dt>${t('Злет обертів')}</dt><dd id="sq-flare"></dd></div>
       <div><dt>${t('Двигун')}</dt><dd id="sq-engine"></dd></div>
     </dl>
-    <p id="sq-text"></p>
     <table class="sq-kaist" id="sq-kaist" hidden></table>
-    <footer>
-      <button class="btn" id="sq-again" type="button">${t('Ще раз')}</button>
-    </footer>
   </section>`;
 
 export class ShiftQualityLab {
@@ -78,6 +72,12 @@ export class ShiftQualityLab {
   private sx: (v: number) => number = (v) => v;
 
   private readonly slipLabel: (id: string) => string;
+  /**
+   * The case's words, for the card the lab stands in (the shell's DemoCard): its name with the shift, and what it shows.
+   * Called on each case chosen; the card's Again restarts the run.
+   */
+  told: ((words: { title: string; text: string }) => void) | null = null;
+  private words = { title: '', text: '' };
 
   /** `slipLabel` names the oncoming element's slip panel: a planetary box's clutch packs, or a DCT's K1 and K2. */
   constructor(root: PageLookup, cases: readonly ShiftLabCaseView[], runOf: (id: string) => ShiftLabRun, start?: string, slipLabel?: (id: string) => string) {
@@ -92,8 +92,12 @@ export class ShiftQualityLab {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-case]');
       if (button) this.select(button.dataset.case!);
     };
-    this.el('sq-again').onclick = () => this.restart();
     this.select(this.current.id);
+  }
+
+  /** The case on show's words: its name with the shift, and what it shows. */
+  get caseWords(): { title: string; text: string } {
+    return this.words;
   }
 
   /** The case on show. */
@@ -113,9 +117,8 @@ export class ShiftQualityLab {
     this.run = this.runOf(id);
     for (const b of this.el('sq-cases').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.case === id));
     const r = this.run;
-    this.set('sq-count', t('Якість перемикання · {from} → {to}', { from: r.from, to: r.to }));
-    this.set('sq-title', view.label);
-    this.set('sq-text', view.text(r, this.runOf(this.cases[0]!.id)));
+    this.words = { title: t('{from} → {to}: {case}', { from: r.from, to: r.to, case: view.label }), text: view.text(r, this.runOf(this.cases[0]!.id)) };
+    this.told?.(this.words);
     const f = r.figures;
     this.set('sq-dip', t('{nm} Н·м', { nm: num(f.dipNm) }));
     this.set('sq-jerk', t('{j} м/с³', { j: num(f.jerk) }));
@@ -127,7 +130,8 @@ export class ShiftQualityLab {
     this.restart();
   }
 
-  private restart(): void {
+  /** The run again from just before the request. */
+  restart(): void {
     this.time = Math.max(0, this.run.requestS - LEAD_S);
     this.held = 0;
     this.drawnIndex = -1;

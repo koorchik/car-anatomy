@@ -28,15 +28,16 @@ import { AxleModel, SIDE_TO_SPIDER } from '../../../scene/gearbox/axle-model.ts'
 import { CardanBenchModel, type BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import type { CarRecord } from '../../../vehicle/car.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
 import { cardanChartSvg, benchSpeeds } from './cardan-chart.ts';
 import { differentialArticleHtml } from './article.ts';
 import { applyAxleScene, cardanDemo, DEMO_TURN_M, demoFacts, differentialDemo, type DemoControls, type DemoScene, type DemoStep, type DiffDemoFacts } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml } from './markup.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
-import { figuresAction, GearboxDemoMenu, ownPageFrame, queryModeHref, ToolsHeight } from '../page-frame.ts';
+import { figuresAction, ownPageFrame, queryModeHref, ToolsHeight } from '../page-frame.ts';
+import { demoCardCover, demoTitle, resultLine, showResult } from '../demo-card.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './differential.css';
@@ -105,8 +106,8 @@ export class DifferentialSection implements Section {
   private readonly shown: Record<string, string> = {};
   /** The torque scale of the glow: the engine's peak through first and the final drive, split in two. */
   private glowScaleNm = 1;
-  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'). */
-  private demoMenu!: GearboxDemoMenu;
+  /** The open step's result line in the demonstration's card. */
+  private result: HTMLElement | null = null;
   /** The dash's action column: 'Drive' / 'Stop' and 'From the start'. */
   private action!: ActionColumn;
   private sub = '';
@@ -138,8 +139,6 @@ export class DifferentialSection implements Section {
     this.limits = this.facts.limits;
     this.glowScaleNm = (peakTorque(cd.map).nm * cd.gears[0]!.ratio * cd.axle.ratio) / 2;
     const { slots } = ctx;
-    slots.status.add(statusHtml());
-    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbf-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -165,13 +164,10 @@ export class DifferentialSection implements Section {
     }
     const demo = route.query.demo === 'diff' || route.query.demo === 'cardan' ? (route.query.demo as DemoId) : null;
     const scene: Scene = route.query.v === 'cardan' ? 'bench' : 'axle';
-    if (from === null || route.query.demo !== from.query.demo) {
-      if (demo) this.startDemo(demo);
-      else {
-        this.closeDemo();
-        this.setScene(scene);
-      }
-    } else if (!this.demo) this.setScene(scene);
+    // The shell's card opens and closes the demonstration the address names (demo-card.ts); an address without it
+    // closes it here first, so that the scene it names comes now.
+    if (!demo) this.closeDemo(false);
+    if (!this.demo) this.setScene(scene);
     if (from === null) {
       this.ctx.time.refresh();
       // The shell laid the page out before the section knew this page was the one shown: its panel names are this page's.
@@ -201,24 +197,32 @@ export class DifferentialSection implements Section {
   /** What the page says of itself in the shared TitleBlock: its name and line, its scenes and its demonstrations. */
   private showTitle(): void {
     if (this.away) return;
-    this.demoMenu.set([
-      { id: 'diff', title: t('Диференціал у повороті'), run: () => this.routeDemo('diff') },
-      { id: 'cardan', title: t('Кардан і ШРУС'), run: () => this.routeDemo('cardan') },
-    ]);
+    const demo = (id: DemoId): DemoEntry => {
+      const page = this;
+      return {
+        id,
+        title: demoTitle('differential', id),
+        get steps() {
+          return page.demo?.id === id ? page.demo.steps : page.demoSteps(id);
+        },
+        run: (step, extra) => this.playDemo(id, step, extra),
+        close: () => this.closeDemo(),
+      };
+    };
+    this.ctx.demos.offer([demo('diff'), demo('cardan')]);
     const route = this.ctx.router.current;
     // The scenes keep their address: the bench is ?v=cardan, as before the shared tabs.
     const modes = [
       { key: 'axle', label: t('Міст'), href: queryModeHref(route, 'v', null), current: this.scene === 'axle' },
       { key: 'bench', label: t('Кардан на стенді'), href: queryModeHref(route, 'v', 'cardan'), current: this.scene === 'bench' },
     ];
-    this.ctx.title.set({ title: t('Диференціал і кардан'), sub: this.sub, modes, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
+    this.ctx.title.set({ title: t('Диференціал і кардан'), sub: this.sub, modes, actions: [figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
     this.away = true;
     this.closeDemo();
     this.ctx.keys.use([]);
-    this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.toolsHeight.stop();
@@ -234,20 +238,10 @@ export class DifferentialSection implements Section {
   layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
     const right = narrow ? 360 : 400;
-    // On a desktop the demonstration's card stands at the stage's right, over the bench's dial and the axle's wheel:
-    // the model is framed beside it. On a phone it spans the stage's bottom and the stage keeps its frame.
-    const card = this.demo && !small ? this.el('gbf-demo').getBoundingClientRect() : null;
-    // The card stands 18 px left of the article panel (gearboxes.css, .gbx-demo). The shell sets the panel's width only
-    // after this call, so the card's own left edge is still where the last layout put it: measured from the panel
-    // the page is being laid out with instead, the model is framed beside the card rather than beside its old place.
-    const panelW = this.ctx.panels.isOpen('right') ? right : 0;
-    return {
-      right,
-      left: narrow ? 330 : 370,
-      dash: this.ctx.slots.dash.parent.offsetHeight,
-      rightLabel: t('Про міст'),
-      ...(card && card.width > 0 ? { cover: { right: Math.round(panelW + 18 + card.width + 8) } } : {}),
-    };
+    const left = narrow ? 330 : 370;
+    // On a desktop the model is framed beside the demonstration's card; on a phone the card is a sheet over the dash.
+    const cover = this.demo ? demoCardCover(this.ctx.panels.isOpen('left') ? left : 0, small) : {};
+    return { right, left, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про міст'), ...cover };
   }
 
   time(): TimeCapabilities {
@@ -397,17 +391,13 @@ export class DifferentialSection implements Section {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
-      this.routeDemo(button.dataset.demo as DemoId);
+      this.ctx.demos.open(button.dataset.demo as DemoId);
     });
-    this.el('gbf-demo-close').addEventListener('click', () => this.routeDemo(null));
-    this.el('gbf-demo-prev').addEventListener('click', () => this.stepDemo(-1));
-    this.el('gbf-demo-next').addEventListener('click', () => this.stepDemo(1));
-    this.el('gbf-demo-again').addEventListener('click', () => this.stepDemo(0));
   }
 
   /** The visitor's own hands on the axle's controls: a running demonstration lets go of the scene. */
   private leaveDemoForHands(): void {
-    if (this.demo && this.scene === 'axle') this.routeDemo(null);
+    if (this.demo && this.scene === 'axle') this.ctx.demos.open(null);
   }
 
   /** Shows the controls as the scene stands. */
@@ -439,17 +429,23 @@ export class DifferentialSection implements Section {
 
   // ---- Demonstrations ----
 
-  private routeDemo(id: DemoId | null): void {
-    // Closed, a demonstration leaves the scene it showed, and the address says which (the tabs' links compare with it).
-    const bench = id === 'cardan' || (id === null && this.scene === 'bench');
-    this.ctx.router.replace({ query: { demo: id, v: bench ? 'cardan' : null } });
-    if (id) this.startDemo(id);
-    else this.closeDemo();
+  /** Plays step `at` of a demonstration from its start (the card's Back, Again, Next); the first opens it. */
+  private playDemo(id: DemoId, at: number, extra: HTMLElement): void {
+    if (this.demo?.id !== id) {
+      this.closeDemo();
+      this.startDemo(id);
+    }
+    const demo = this.demo!;
+    demo.steps = this.demoSteps(id);
+    demo.at = Math.max(0, Math.min(demo.steps.length - 1, at));
+    this.result = resultLine(extra);
+    this.showDemoStep();
   }
 
   private startDemo(id: DemoId): void {
     this.demo = { id, steps: this.demoSteps(id), at: 0 };
-    this.el('gbf-demo').hidden = false;
+    // The address names the bench while the cardan's demonstration plays on it.
+    this.ctx.router.replace({ query: { ...this.ctx.router.current.query, v: id === 'cardan' ? 'cardan' : null } });
     // The figures are half of the demonstration and the axle the other half: the article gives way where room is short.
     if (window.innerWidth > PHONE) {
       const { panels } = this.ctx;
@@ -464,11 +460,16 @@ export class DifferentialSection implements Section {
     return id === 'diff' ? differentialDemo(this.facts) : cardanDemo(this.facts);
   }
 
-  private closeDemo(): void {
+  /** Closes the demonstration; `write` puts the scene it leaves into the address (not when the address closed it). */
+  private closeDemo(write = true): void {
     if (!this.demo) return;
     this.demo = null;
-    this.el('gbf-demo').hidden = true;
-    if (!this.away) this.ctx.panels.relayout();
+    this.result = null;
+    if (!this.away) {
+      // Closed, a demonstration leaves the scene it showed, and the address says which (the tabs' links compare with it).
+      if (write) this.ctx.router.replace({ query: { ...this.ctx.router.current.query, v: this.scene === 'bench' ? 'cardan' : null } });
+      this.ctx.panels.relayout();
+    }
     // The wheel-in-the-air step's example preload belongs to the demonstration: the visitor's plate pack is the car's own.
     if (this.rig.preloadNm !== undefined) {
       this.rig.setDevice(this.rig.device);
@@ -476,25 +477,10 @@ export class DifferentialSection implements Section {
     }
   }
 
-  private stepDemo(delta: number): void {
-    const demo = this.demo;
-    if (!demo) return;
-    demo.steps = this.demoSteps(demo.id);
-    demo.at = Math.max(0, Math.min(demo.steps.length - 1, demo.at + delta));
-    this.showDemoStep();
-  }
-
   private showDemoStep(): void {
     const demo = this.demo;
     if (!demo) return;
     const step = demo.steps[demo.at]!;
-    const title = demo.id === 'diff' ? t('Диференціал у повороті') : t('Кардан і ШРУС');
-    this.el('gbf-demo-count').textContent = t('{title} · {n} з {count}', { title, n: demo.at + 1, count: demo.steps.length });
-    this.el('gbf-demo-title').textContent = step.title;
-    this.el('gbf-demo-text').textContent = step.text;
-    this.el('gbf-demo-result').hidden = true;
-    this.el<HTMLButtonElement>('gbf-demo-prev').disabled = demo.at === 0;
-    this.el<HTMLButtonElement>('gbf-demo-next').disabled = demo.at === demo.steps.length - 1;
     this.applyScene(step.scene);
   }
 
@@ -572,9 +558,7 @@ export class DifferentialSection implements Section {
       bench: this.scene === 'bench' ? { beta: this.beta, mode: this.benchMode, theta: this.theta } : null,
     };
     const result = step.result(view, this.demoControls);
-    const el = this.el('gbf-demo-result');
-    if (result !== el.textContent) el.textContent = result;
-    el.hidden = !result;
+    showResult(this.result, result);
   }
 
   private axleFigures(): void {

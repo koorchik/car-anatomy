@@ -16,18 +16,6 @@ export const toolsHtml = (): string => `<label class="check" id="gbp-glow-tool">
       ${t('Шлях потужності')}
     </label>`;
 
-export const statusHtml = (): string => `<section class="gbx-demo" id="gbp-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
-    <header><span id="gbp-demo-count"></span><button class="btn" id="gbp-demo-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gbp-demo-title"></h3>
-    <p id="gbp-demo-text"></p>
-    <p class="gbx-demo-result" id="gbp-demo-result" hidden></p>
-    <footer>
-      <button class="btn" id="gbp-demo-again" type="button">${t('Ще раз')}</button>
-      <button class="btn" id="gbp-demo-prev" type="button">${t('Назад')}</button>
-      <button class="btn" id="gbp-demo-next" type="button">${t('Далі')}</button>
-    </footer>
-  </section>`;
-
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbp-article" data-panel-tab="about" tabindex="0"></div>`;
 
 const swatch = (color: string): string => `<i class="gbp-swatch" style="background:${color}"></i>`;

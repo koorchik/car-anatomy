@@ -10,7 +10,6 @@ export const GEARBOX_DCT_UI_EN: Dictionary = {
   'оберти двигуна': 'engine revs',
   'ковзання зчеплення {id}': 'slip of clutch {id}',
   'Перемикання': 'Shift',
-  'Якість перемикання': 'Shift quality',
   'Передачі': 'Gears',
   // The title, the scenes and the dash (src/ui/gearboxes/dct/markup.ts).
   'Коробка з двома зчепленнями': 'Dual-clutch transmission',
@@ -36,7 +35,6 @@ export const GEARBOX_DCT_UI_EN: Dictionary = {
   'момент зчеплень, Н·м': 'clutch torque, N·m',
   'оберти, об/хв': 'speed, rpm',
   // Demonstration 11 and the dash's line (demo.ts).
-  'Наступна передача вже крутиться · {k} з {n}': 'The next gear is already turning · {k} of {n}',
   'На другій уже ввімкнено третю': 'In second, third is already engaged',
   'K2 замкнене й везе авто на 2-й: парний бік бурштиновий і світиться. На непарному, синьому боці муфта 3-ї вже ввімкнена, а K1 відкрите, тож внутрішній вал вільно крутиться з обертами 3-ї, {waiting} об/хв, хоча двигун робить {engine}. Блок керування вгадав наступну передачу й приготував її заздалегідь.':
     'K2 is closed and drives the car in 2nd: the even side is amber and glows. On the odd, blue side the 3rd\'s sleeve is already engaged while K1 is open, so the inner shaft turns freely at 3rd\'s speed, {waiting} rpm, although the engine turns at {engine}. The control unit guessed the next gear and got it ready in advance.',
@@ -100,5 +98,4 @@ export const GEARBOX_DCT_UI_EN: Dictionary = {
   'Стала пара': 'Constant pair',
   'Шестерні обох вторинних валів крутять одне колесо на валу конічної шестерні. Porsche публікує число цієї пари окремо від головної передачі.':
     'The gears of both output shafts turn one wheel on the pinion shaft. Porsche publishes this pair\'s ratio apart from the final drive.',
-  'Наступна передача вже крутиться': 'The next gear is already turning',
 };

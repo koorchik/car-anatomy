@@ -11,10 +11,6 @@
   padding: 4px 6px;
 }
 
-.sq-lab #sq-text {
-  font-size: 13px;
-}
-
 .sq-chart .sq-frame {
   fill: none;
   stroke: rgba(14, 42, 51, 0.15);

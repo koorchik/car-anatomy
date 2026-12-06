@@ -21,21 +21,11 @@ export const toolsHtml = (): string => `<label class="check" id="gba-glow-tool">
       ${t('Шлях потужності')}
     </label>`;
 
-export const statusHtml = (): string => `<section class="gbx-demo" id="gba-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
-    <header><span id="gba-demo-count"></span><button class="btn" id="gba-demo-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gba-demo-title"></h3>
-    <p id="gba-demo-text"></p>
-    <footer>
-      <button class="btn" id="gba-demo-prev" type="button">${t('Назад')}</button>
-      <button class="btn" id="gba-demo-next" type="button">${t('Далі')}</button>
-    </footer>
-  </section>`;
-
-/** The torque converter's lab (demonstration 9): steps, readouts, a chart; converter-lab-ui.ts fills it. */
+/**
+ * The torque converter's lab (demonstration 9): readouts and a chart under the step's words in the shell's card
+ * (demo-card.ts); converter-lab-ui.ts fills it.
+ */
 export const labHtml = (): string => `<section class="gbx-demo gba-lab" id="gba-lab" role="region" aria-live="polite" aria-label="${t('Лабораторія')}" hidden>
-    <header><span id="gba-lab-count"></span><button class="btn" id="gba-lab-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gba-lab-title"></h3>
-    <p id="gba-lab-text"></p>
     <div class="gba-lab-chart" id="gba-lab-chart"></div>
     <dl class="gba-lab-figures">
       <div><dt>${t('Двигун і насос')}</dt><dd id="gba-lab-engine"></dd></div>
@@ -46,11 +36,6 @@ export const labHtml = (): string => `<section class="gbx-demo gba-lab" id="gba-
       <div><dt>${t('Автомобіль')}</dt><dd><span id="gba-lab-speed"></span> · <span id="gba-lab-controls"></span></dd></div>
     </dl>
     <p class="gba-lab-legend"><i class="pump"></i>${t('насос')} <i class="turbine"></i>${t('турбіна')} <i class="stator"></i>${t('реактор')} <i class="flow"></i>${t('потік оливи')}</p>
-    <footer>
-      <button class="btn" id="gba-lab-prev" type="button">${t('Назад')}</button>
-      <button class="btn" id="gba-lab-again" type="button">${t('Ще раз')}</button>
-      <button class="btn" id="gba-lab-next" type="button">${t('Далі')}</button>
-    </footer>
   </section>`;
 
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gba-article" data-panel-tab="about" tabindex="0"></div>`;

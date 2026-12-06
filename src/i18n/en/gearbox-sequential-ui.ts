@@ -89,7 +89,6 @@ export const GEARBOX_SEQUENTIAL_UI_EN: Dictionary = {
   'Мотоцикл на дорозі': 'Motorcycle on the road',
   'E — передача вгору, Q — вниз, пробіл — газ': 'E shifts up, Q down, space is the gas',
   'Графік': 'Chart',
-  'Кулачки й барабан': 'Dogs and the drum',
   'Розгін з відсічками': 'Flat-shift run',
   'Зупинити мотоцикл': 'Stop the motorcycle',
   'Повний газ із місця, перемикання вгору на {rpm} об/хв без зчеплення: відсічка запалювання на кожному.':
