@@ -9,7 +9,7 @@
 import { plural, t } from '../i18n/t.ts';
 import type { Router } from './router.ts';
 import type { Route } from './routes.ts';
-import type { DemoEntry, DemosControl } from './section.ts';
+import type { DemoEntry, DemoStep, DemosControl } from './section.ts';
 import type { PageAction } from './title-block.ts';
 
 export type { DemoEntry };
@@ -60,10 +60,13 @@ export function demoFromRoute(route: Pick<Route, 'query'>, offered: readonly Pic
   return id !== undefined && offered.some((d) => d.id === id) ? id : null;
 }
 
-/** The list of the menu. */
+/** The list of the menu: each with its steps, but a lab of one step with controls of its own (or not loaded yet) without. */
 export function demoMenuHtml(list: readonly Pick<DemoEntry, 'id' | 'title' | 'steps'>[]): string {
   return list
-    .map((d) => `<li role="none"><button type="button" role="menuitem" data-demo="${esc(d.id)}">${esc(d.title)} <small>${esc(stepsLabel(d.steps.length))}</small></button></li>`)
+    .map((d) => {
+      const steps = d.steps.length > 1 ? ` <small>${esc(stepsLabel(d.steps.length))}</small>` : '';
+      return `<li role="none"><button type="button" role="menuitem" data-demo="${esc(d.id)}">${esc(d.title)}${steps}</button></li>`;
+    })
     .join('');
 }
 
@@ -90,6 +93,8 @@ export class ShellDemos implements DemosControl {
   private readonly offers = new Map<string, readonly DemoEntry[]>();
   private shown: string | null = null;
   current: { id: string; step: number } | null = null;
+  /** The entry open: its close() is called even when a new list without it has replaced the one it came in. */
+  private entry: DemoEntry | null = null;
   /** Where focus was before the menu opened. */
   private opener: HTMLElement | null = null;
   /** Called when the list or the card changes: the TitleBlock's button and the keys' names follow. */
@@ -152,7 +157,9 @@ export class ShellDemos implements DemosControl {
   offer(list: readonly DemoEntry[]): void {
     if (!this.shown) return;
     this.offers.set(this.shown, list);
-    if (this.current && !list.some((d) => d.id === this.current!.id)) this.closeCard(false);
+    const same = this.current && list.find((d) => d.id === this.current!.id);
+    if (same) this.entry = same;
+    else if (this.current) this.closeCard(false);
     this.changed();
     this.fromRoute(this.router.current);
   }
@@ -184,6 +191,29 @@ export class ShellDemos implements DemosControl {
 
   get isOpen(): boolean {
     return this.current !== null;
+  }
+
+  follow(step: number, words?: DemoStep): void {
+    const entry = this.entry;
+    if (!this.current || !entry) return;
+    const count = entry.steps.length;
+    const at = Math.max(0, Math.min(count - 1, step));
+    const shown = words ?? entry.steps[at];
+    this.current = { id: entry.id, step: at };
+    const card = this.el.card;
+    const write = (selector: string, text: string): void => {
+      const el = card.querySelector<HTMLElement>(selector);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    write('.demo-card-count', demoCountLabel(at, count));
+    if (shown) {
+      write('.demo-card-title', shown.title);
+      write('.demo-card-text', shown.text);
+    }
+    const prev = card.querySelector<HTMLButtonElement>('[data-demo-move="prev"]');
+    const next = card.querySelector<HTMLButtonElement>('[data-demo-move="next"]');
+    if (prev) prev.disabled = at === 0;
+    if (next) next.disabled = at === count - 1;
   }
 
   /** A key while the card is open: ← → step, Esc closes. False when the card is closed or the key is not one of them. */
@@ -219,7 +249,14 @@ export class ShellDemos implements DemosControl {
   private play(entry: DemoEntry, step: number): void {
     const card = this.el.card;
     const focusIn = card.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.demoMove : undefined;
+    // Another demonstration from the menu while one is open: the section puts the page back from the first.
+    const before = this.entry;
+    if (before && before.id !== entry.id) {
+      this.entry = null;
+      before.close?.();
+    }
     this.current = { id: entry.id, step };
+    this.entry = entry;
     card.innerHTML = demoCardHtml(entry, step);
     card.setAttribute('aria-label', entry.title);
     card.hidden = false;
@@ -233,12 +270,15 @@ export class ShellDemos implements DemosControl {
   /** Closes the card; `write` takes the demonstration out of the address too (not when the address closed it). */
   private closeCard(write: boolean): void {
     const current = this.current;
+    const entry = this.entry;
     if (!current) return;
     this.current = null;
+    this.entry = null;
+    // The section first, while what it lent the card is still in the page: it takes it back.
+    entry?.close?.();
     this.el.card.hidden = true;
     this.el.card.replaceChildren();
     document.body.classList.remove('demo-open');
-    this.list.find((d) => d.id === current.id)?.close?.();
     if (write && this.router.current.query.demo === current.id) this.router.replace({ query: demoQuery(this.router.current.query, null) });
     this.changed();
   }

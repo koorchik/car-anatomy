@@ -66,7 +66,9 @@ describe('the demonstrations menu', () => {
     const html = demoMenuHtml([DEMO, { ...DEMO, id: 'teeth', title: 'Зубець', steps: DEMO.steps.slice(0, 1) }]);
     expect([...html.matchAll(/data-demo="([a-z]+)"/g)].map((m) => m[1])).toEqual(['synchro', 'teeth']);
     expect(html).toContain('3 кроки');
-    expect(html).toContain('1 крок');
+    // One step is a lab with controls of its own, or one whose steps come with its chunk: no count.
+    expect(html).not.toContain('1 крок');
+    expect(html).toContain('Зубець</button>');
   });
 
   it('tells a screen reader that its button opens a menu', () => {
@@ -92,3 +94,4 @@ describe('the address of a demonstration', () => {
     expect(demoFromRoute(parseRoute('#/gearboxes/manual-rwd'), [DEMO])).toBeNull();
   });
 });
+

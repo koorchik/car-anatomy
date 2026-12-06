@@ -331,6 +331,13 @@ export interface DemosControl {
   open(id: string | null, step?: number): void;
   /** The demonstration open and its step, or null. */
   readonly current: { id: string; step: number } | null;
+  /**
+   * The section moved the demonstration open to `step` itself (a lab's slider jumps to its experiment), or its words
+   * changed as it plays (a caption that follows the run): the card follows without playing the step again, and what the
+   * section put under the step's text stays. `words` replace the step's title and text; without them the card reads the
+   * entry's steps again.
+   */
+  follow(step: number, words?: DemoStep): void;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
