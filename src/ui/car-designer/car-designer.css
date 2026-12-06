@@ -6,12 +6,6 @@ body.car-designer {
   --dash-h: 0px;
 }
 
-/* The car stands still here: the time group shows inactive, saying so, as in the other designers (car.css hides it on
- * the overview). */
-body.section-car.car-designer .view-tools .tool:has(#speed) {
-  display: flex;
-}
-
 .cd-panel [hidden],
 .cd-results [hidden] {
   display: none !important;

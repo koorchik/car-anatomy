@@ -8,8 +8,7 @@ body.section-car {
 }
 
 body.section-car .dash,
-body.section-car #hint,
-body.section-car .view-tools .tool:has(#speed) {
+body.section-car #hint {
   display: none;
 }
 
@@ -311,11 +310,6 @@ body.section-car.car-lap .dash {
 /* The scenario's card takes the place of the first visit's note about the parts. */
 body.section-car.car-lift #parts-callout {
   display: none;
-}
-
-body.section-car.car-lift .view-tools .tool:has(#speed),
-body.section-car.car-lap .view-tools .tool:has(#speed) {
-  display: flex;
 }
 
 body.section-car .dash > .car-dash-tacho {

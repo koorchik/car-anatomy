@@ -48,8 +48,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Назад': 'Back',
   'Далі': 'Next',
   'Передача': 'Gear',
-  // The right panel's name and its button on a phone's top bar, beside «Performance»: as short as «Engine info».
-  'Про коробку': 'Transmission info',
+  // The right panel's name and its button on a phone's top bar, beside «Performance»: «About …» as on every page.
+  'Про коробку': 'About the gearbox',
   'Механічна коробка з проміжним валом': 'Manual transmission with a countershaft',
   '{gearbox} · на авто {car} · {engine}': '{gearbox} · in the {car} · {engine}',
   'двигун {name}, {hp} к.с.': '{name} engine, {hp} hp',
