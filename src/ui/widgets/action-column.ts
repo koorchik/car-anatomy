@@ -41,7 +41,7 @@ export function actionColumnHtml(model: ActionColumnModel): string {
   const more = model.more?.length
     ? `<div class="action-more">${model.more.map((b) => `<button class="btn action-more-btn" type="button" id="${esc(b.id)}"${b.pressed === undefined ? '' : ` aria-pressed="${b.pressed}"`}>${esc(b.label)}</button>`).join('')}</div>`
     : '';
-  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary"${primaryId} type="button">${esc(model.label)}</button>${more}${sound}${model.extra ?? ''}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
+  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary" type="button"${primaryId}>${esc(model.label)}</button>${more}${sound}${model.extra ?? ''}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
 }
 
 export interface ActionHandlers {

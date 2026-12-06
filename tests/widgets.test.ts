@@ -93,7 +93,7 @@ describe('the action column', () => {
   it("keeps a page's own button id and puts its extra markup between the sound and the line of state", () => {
     const html = actionColumnHtml({ id: 'engine-action', label: 'Запустити двигун', primaryId: 'ignition', sound: true, extra: '<div id="listen"></div>' });
     const at = (needle: string): number => html.indexOf(needle);
-    expect(html).toContain('class="btn primary action-primary" id="ignition"');
+    expect(html).toContain('class="btn primary action-primary" type="button" id="ignition"');
     expect(at('action-volume')).toBeLessThan(at('id="listen"'));
     expect(at('id="listen"')).toBeLessThan(at('action-status'));
     expect(actionColumnHtml({ id: 'bump', label: 'Наїхати' })).not.toContain('id="ignition"');
