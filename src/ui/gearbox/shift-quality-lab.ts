@@ -43,7 +43,7 @@ export interface ShiftLabShown {
   gear: string;
 }
 
-export const shiftLabHtml = (): string => `<section class="gbx-demo gba-lab sq-lab" id="sq-lab" role="region" aria-live="polite" aria-label="${t('Лабораторія')}" hidden>
+export const shiftLabHtml = (): string => `<section class="gbx-demo gba-lab sq-lab" id="sq-lab" role="group" aria-live="off" aria-label="${t('Лабораторія')}" hidden>
     <div class="segmented sq-cases" role="group" aria-label="${t('Як перемикати')}" id="sq-cases"></div>
     <div class="gba-lab-chart sq-chart" id="sq-chart"></div>
     <p class="sq-legend"><i class="sq-torque"></i>${t('фаза моменту')} <i class="sq-inertia"></i>${t('інерційна фаза')}</p>

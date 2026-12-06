@@ -32,7 +32,7 @@ export const slowToolHtml = (): string => `<label class="tool tool-slow" id="gbx
 // Over the stage: the wheel's inset, and the labs' host (synchro-lab.ts, teeth-lab.ts), whose controls and figures stand
 // in the shell's DemoCard under the step's words (demo-card.ts).
 export const statusHtml = (): string => `${wheelRoadHtml()}
-  <section class="gbx-demo gbx-lab" id="gbx-lab" role="region" aria-live="polite" aria-label="${t('Лабораторія')}" hidden></section>`;
+  <section class="gbx-demo gbx-lab" id="gbx-lab" role="group" aria-live="off" aria-label="${t('Лабораторія')}" hidden></section>`;
 
 // The right panel: 'About the transmission' and 'Setup' as the shared frame's tabs (page-frame.ts), and the designer's
 // parameters (#/gearboxes/designer) beside them; the designer hides the catalogue's two with data-gbx-off, which the

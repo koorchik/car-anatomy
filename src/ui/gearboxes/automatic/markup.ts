@@ -25,7 +25,7 @@ export const toolsHtml = (): string => `<label class="check" id="gba-glow-tool">
  * The torque converter's lab (demonstration 9): readouts and a chart under the step's words in the shell's card
  * (demo-card.ts); converter-lab-ui.ts fills it.
  */
-export const labHtml = (): string => `<section class="gbx-demo gba-lab" id="gba-lab" role="region" aria-live="polite" aria-label="${t('Лабораторія')}" hidden>
+export const labHtml = (): string => `<section class="gbx-demo gba-lab" id="gba-lab" role="group" aria-live="off" aria-label="${t('Лабораторія')}" hidden>
     <div class="gba-lab-chart" id="gba-lab-chart"></div>
     <dl class="gba-lab-figures">
       <div><dt>${t('Двигун і насос')}</dt><dd id="gba-lab-engine"></dd></div>
