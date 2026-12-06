@@ -192,8 +192,12 @@
   background: rgba(236, 230, 214, 0.1);
 }
 
-.control-col {
-  gap: 8px;
+/*
+ * The engine pages keep their own grid of the dash (shell.css, and wider on the dyno) with the shared action column in
+ * its first track: widgets.css would turn a dash with a widget column into a row of equal columns.
+ */
+.dash:has(> #engine-action:not([data-section-away])) {
+  display: grid;
 }
 
 .volume-row {
@@ -1283,7 +1287,7 @@
   color: var(--bone);
 }
 
-.designer-mode .control-col {
+.designer-mode #engine-action {
   gap: 5px;
 }
 

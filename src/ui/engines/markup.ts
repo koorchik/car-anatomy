@@ -4,16 +4,11 @@
 
 import { t } from '../../i18n/t.ts';
 import { legendHtml } from '../firing-diagram.ts';
-import { ignitionHtml } from '../widgets/ignition.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import { pedalHtml } from '../widgets/pedal.ts';
 import type { LayerKey } from './keys.ts';
 
 export const SLOW_RPM_DEFAULT = 40;
-
-export const SVG_SOUND_ON =
-  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6c1.5 1.6 1.5 4.4 0 6M14.2 3.8c2.8 3 2.8 7.4 0 10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-export const SVG_SOUND_OFF =
-  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
 export const badgeHtml = (): string => '<div class="badge" id="badge" aria-hidden="true"></div>';
 
@@ -69,22 +64,22 @@ export const panelHtml = (): string => `<div class="panel-scroll" id="article" d
 export const resultsHtml = (): string => `<div class="panel-scroll" id="results-host" tabindex="0"></div>
   `;
 
-export const dashHtml = (): string => `
-    <section class="control-col">
-      ${ignitionHtml()}
-      <div class="health" id="health" role="meter" aria-label="${t('Стан двигуна')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden>
+/** The engine's condition (the designer's wear) and where to listen from, inside the action column under its sound. */
+const actionExtraHtml = (): string => `<div class="health" id="health" role="meter" aria-label="${t('Стан двигуна')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden>
         <span>${t('Стан')}</span><i><u id="health-bar"></u></i><b id="health-value">100%</b>
-      </div>
-      <div class="volume-row">
-        <button class="btn icon-btn" id="mute" type="button" aria-label="${t('Вимкнути звук')}" aria-pressed="false">${SVG_SOUND_ON}</button>
-        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8" aria-label="${t('Гучність')}" />
       </div>
       <div class="listen-select" role="group" aria-label="${t('Звідки слухати')}" id="listen">
         <button type="button" data-v="exhaust" aria-pressed="true">${t('Біля вихлопу')}</button>
         <button type="button" data-v="bay" aria-pressed="false">${t('Під капотом')}</button>
         <button type="button" data-v="cabin" aria-pressed="false">${t('У салоні')}</button>
-      </div>
-    </section>
+      </div>`;
+
+/**
+ * The dash: the shared action column (the start button keeps its id `ignition`), the tachometer, the pedal, the cycle
+ * in firing order and the spectrum. The engine pages lay it out on their own grid (engines.css), which the dyno widens.
+ */
+export const dashHtml = (): string => `
+    ${actionColumnHtml({ id: 'engine-action', label: t('Запустити двигун'), primaryId: 'ignition', sound: true, volume: 0.8, extra: actionExtraHtml() })}
     <section class="tacho-wrap" id="tacho-wrap"></section>
     <section class="pedal-col">${pedalHtml()}</section>
     <section class="chart-col firing-col">

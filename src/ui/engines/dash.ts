@@ -1,16 +1,16 @@
-// The engine pages' dash: start button, condition, sound, tachometer, pedal, the cycle in firing order and the
-// spectrum. The oil page has a dash of its own (sump-host.ts), which shares the volume.
+// The engine pages' dash: the shared action column (start button, sound, and under them the condition and where to
+// listen from), tachometer, pedal, the cycle in firing order and the spectrum. The oil page has a dash of its own
+// (sump-host.ts), which shares the volume.
 
 import type { ListenPosition } from '../../audio/synth.ts';
 import { t } from '../../i18n/t.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { FiringDiagram } from '../firing-diagram.ts';
 import { Spectrum } from '../spectrum.ts';
-import { Ignition } from '../widgets/ignition.ts';
+import { ActionColumn } from '../widgets/action-column.ts';
 import { Pedal } from '../widgets/pedal.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { $ } from './dom.ts';
-import { SVG_SOUND_OFF, SVG_SOUND_ON } from './markup.ts';
 import type { EnginesSection } from './section.ts';
 
 export class EngineDash {
@@ -18,7 +18,9 @@ export class EngineDash {
   readonly firing: FiringDiagram;
   readonly spectrum: Spectrum;
   readonly pedal: Pedal;
-  readonly ignition: Ignition;
+  /** The start button, as the page reads and sets it: whether it shows a running engine. */
+  readonly ignition: { readonly on: boolean; show(on: boolean): void };
+  private readonly action: ActionColumn;
   private readonly section: EnginesSection;
   /** The rev limit the dial is drawn to now. */
   private tachoScale = 0;
@@ -38,18 +40,34 @@ export class EngineDash {
       setThrottle: (value) => section.drive.setPedal(value),
       press: () => void section.pressThrottle(),
     });
-    this.ignition = new Ignition(dash, () => void section.toggleIgnition());
+    this.action = new ActionColumn($('engine-action'), {
+      primary: () => void section.toggleIgnition(),
+      mute: (muted) => {
+        this.muted = muted;
+        this.syncSound();
+      },
+      volume: (value) => {
+        this.level = value;
+        this.muted = value === 0;
+        this.syncSound();
+      },
+    });
+    const action = this.action;
+    let on = false;
+    this.ignition = {
+      get on() {
+        return on;
+      },
+      show(next: boolean) {
+        on = next;
+        action.setLabel(next ? t('Заглушити') : t('Запустити двигун'), next);
+      },
+    };
     const listen = $('listen');
     onSegment(listen, (value) => {
       setSegment(listen, value);
       section.drive.setListen(value as ListenPosition);
     });
-    $<HTMLInputElement>('volume').addEventListener('input', (event) => {
-      this.level = Number((event.target as HTMLInputElement).value);
-      this.muted = this.level === 0;
-      this.syncSound();
-    });
-    $('mute').addEventListener('click', () => this.toggleMute());
   }
 
   /** The volume, shared with the oil page's action column. */
@@ -61,13 +79,12 @@ export class EngineDash {
   setVolume(value: number): void {
     this.level = value;
     this.muted = value === 0;
-    $<HTMLInputElement>('volume').value = String(value);
+    this.action.setVolume(value);
     this.syncSound();
   }
 
   toggleMute(): void {
-    this.muted = !this.muted;
-    this.syncSound();
+    this.action.toggleMute();
   }
 
   /**
@@ -97,9 +114,6 @@ export class EngineDash {
 
   private syncSound(): void {
     this.section.drive.setVolume(this.level, this.muted);
-    const button = $('mute');
-    button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    if (this.action.muted !== this.muted) this.action.setMuted(this.muted);
   }
 }

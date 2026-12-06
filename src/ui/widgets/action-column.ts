@@ -24,8 +24,10 @@ export interface ActionColumnModel {
   status?: string;
   /** The volume to start at, 0–1. */
   volume?: number;
-  /** The primary button's id, for a page that works it by id. */
+  /** The primary button's own id, where scripts and the page's tests find it by one (the engines' `ignition`). */
   primaryId?: string;
+  /** The page's own markup between the sound and the line of state: the engine's condition and where to listen from. */
+  extra?: string;
   /** Smaller buttons under the primary one: 'Pause', a second event of the page. */
   more?: ReadonlyArray<{ id: string; label: string; pressed?: boolean }>;
 }
@@ -39,7 +41,7 @@ export function actionColumnHtml(model: ActionColumnModel): string {
   const more = model.more?.length
     ? `<div class="action-more">${model.more.map((b) => `<button class="btn action-more-btn" type="button" id="${esc(b.id)}"${b.pressed === undefined ? '' : ` aria-pressed="${b.pressed}"`}>${esc(b.label)}</button>`).join('')}</div>`
     : '';
-  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary" type="button"${primaryId}>${esc(model.label)}</button>${more}${sound}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
+  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary" type="button"${primaryId}>${esc(model.label)}</button>${more}${sound}${model.extra ?? ''}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
 }
 
 export interface ActionHandlers {
