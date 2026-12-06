@@ -34,7 +34,9 @@ import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
 import { cardanChartSvg, benchSpeeds } from './cardan-chart.ts';
 import { differentialArticleHtml } from './article.ts';
 import { applyAxleScene, cardanDemo, DEMO_TURN_M, demoFacts, differentialDemo, type DemoControls, type DemoScene, type DemoStep, type DiffDemoFacts } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, statusHtml } from './markup.ts';
+import { ActionColumn } from '../../widgets/action-column.ts';
+import { figuresAction, GearboxDemoMenu, ownPageFrame, queryModeHref } from '../page-frame.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './differential.css';
@@ -103,6 +105,11 @@ export class DifferentialSection implements Section {
   private readonly shown: Record<string, string> = {};
   /** The torque scale of the glow: the engine's peak through first and the final drive, split in two. */
   private glowScaleNm = 1;
+  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'). */
+  private demoMenu!: GearboxDemoMenu;
+  /** The dash's action column: 'Drive' / 'Stop' and 'From the start'. */
+  private action!: ActionColumn;
+  private sub = '';
 
   constructor() {
     this.demoControls = {
@@ -129,18 +136,26 @@ export class DifferentialSection implements Section {
     this.limits = this.facts.limits;
     this.glowScaleNm = (peakTorque(cd.map).nm * cd.gears[0]!.ratio * cd.axle.ratio) / 2;
     const { slots } = ctx;
-    slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
     slots.status.add(statusHtml());
+    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbf-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
+    this.action = new ActionColumn(this.el('gbf-action'), {
+      primary: () => {
+        this.leaveDemoForHands();
+        this.rig.go(!this.rig.isGoing);
+        this.syncControls();
+      },
+    });
     this.listen();
     this.showPage();
     this.present();
   }
 
   enter(route: Route, from: Route | null): void {
+    // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
+    if (from === null) this.explode = 0;
     if (this.away) {
       this.away = false;
       this.present();
@@ -159,12 +174,44 @@ export class DifferentialSection implements Section {
       // The shell laid the page out before the section knew this page was the one shown: its panel names are this page's.
       this.ctx.panels.relayout();
     }
+    this.showExplode();
+    this.showTitle();
+  }
+
+  /** The shell's 'Take apart' takes the axle apart; the bench has nothing to take apart. */
+  private showExplode(): void {
+    if (this.away) return;
+    this.ctx.tools.explode(
+      this.scene === 'bench'
+        ? null
+        : (x) => {
+            this.explode = x;
+            this.axle?.setExplode(x);
+          },
+    );
+  }
+
+  /** What the page says of itself in the shared TitleBlock: its name and line, its scenes and its demonstrations. */
+  private showTitle(): void {
+    if (this.away) return;
+    this.demoMenu.set([
+      { id: 'diff', title: t('Диференціал у повороті'), run: () => this.routeDemo('diff') },
+      { id: 'cardan', title: t('Кардан і ШРУС'), run: () => this.routeDemo('cardan') },
+    ]);
+    const route = this.ctx.router.current;
+    // The scenes keep their address: the bench is ?v=cardan, as before the shared tabs.
+    const modes = [
+      { key: 'axle', label: t('Міст'), href: queryModeHref(route, 'v', null), current: this.scene === 'axle' },
+      { key: 'bench', label: t('Кардан на стенді'), href: queryModeHref(route, 'v', 'cardan'), current: this.scene === 'bench' },
+    ];
+    this.ctx.title.set({ title: t('Диференціал і кардан'), sub: this.sub, modes, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
     this.away = true;
     this.closeDemo();
     this.ctx.keys.use([]);
+    this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.axle = null;
@@ -203,8 +250,7 @@ export class DifferentialSection implements Section {
 
   private showPage(): void {
     const fd = this.driveCar.finalDrive;
-    this.el('gbf-title').textContent = t('Диференціал і кардан');
-    this.el('gbf-sub').textContent = t('задній міст {car}: головна передача {ratio}, пакетний самоблок', { car: this.car.name, ratio: num(fd.ratio, 2) });
+    this.sub = t('задній міст {car}: головна передача {ratio}, пакетний самоблок', { car: this.car.name, ratio: num(fd.ratio, 2) });
     const lock = this.facts.plateLock;
     this.el('gbf-article').innerHTML = differentialArticleHtml({
       car: { name: this.car.name, years: this.car.years.replace('-', '–') },
@@ -234,12 +280,11 @@ export class DifferentialSection implements Section {
 
   private present(): void {
     const { stage, panels } = this.ctx;
-    this.lend('#results-open', t('Числа'));
-    this.lend('.results-head h2', t('Числа моделі'));
+    // The shared frame names the panels: 'About the axle' on the right, 'Performance' on the left.
+    panels.frame(ownPageFrame(t('Про міст')));
     this.lend('#panel-toggle-closed', t('Про міст'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    this.ctx.slots.panelTitle.textContent = t('Про міст');
     document.title = t('{title}. Анатомія авто', { title: t('Диференціал і кардан') });
     this.fitScaleBefore = stage.fitScale;
     this.axle = null;
@@ -278,25 +323,19 @@ export class DifferentialSection implements Section {
   private setScene(scene: Scene): void {
     const changed = scene !== this.scene || (scene === 'axle' ? !this.axle : !this.bench);
     this.scene = scene;
-    for (const b of this.el('gbf-scenes').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.scene === scene));
     const bench = scene === 'bench';
     this.el('gbf-axle-figures').hidden = bench;
     this.el('gbf-bench-figures').hidden = !bench;
-    for (const id of ['gbf-dash-device', 'gbf-dash-wheels', 'gbf-dash-road']) this.el(id).hidden = bench;
+    for (const id of ['gbf-action', 'gbf-dash-device', 'gbf-dash-wheels', 'gbf-dash-road']) this.el(id).hidden = bench;
     for (const id of ['gbf-dash-joints', 'gbf-dash-angle']) this.el(id).hidden = !bench;
-    this.el('gbf-explode-tool').hidden = bench;
     this.el('gbf-scene-text').textContent = bench
       ? t('вхідний вал крутиться рівно; жовта стрілка — вихід, сіра — рівна')
       : t('двигун тримає 2000 об/хв на першій; пристрій, колеса й дорогу вибираєте внизу');
     for (const k of Object.keys(this.shown)) delete this.shown[k];
     this.sinceFigures = Number.POSITIVE_INFINITY;
     if (changed && !this.away) this.buildModel();
-  }
-
-  private routeScene(scene: Scene): void {
-    this.ctx.router.replace({ query: { v: scene === 'bench' ? 'cardan' : null, demo: null } });
-    this.closeDemo();
-    this.setScene(scene);
+    this.showExplode();
+    this.showTitle();
   }
 
   // ---- Controls ----
@@ -306,10 +345,6 @@ export class DifferentialSection implements Section {
       if (this.away) return;
       this.axle?.setView(mode);
       this.bench?.setView(mode);
-    });
-    this.el('gbf-scenes').addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-scene]');
-      if (button) this.routeScene(button.dataset.scene as Scene);
     });
     const choice = (id: string, apply: (value: string) => void): void => {
       this.el(id).addEventListener('click', (event) => {
@@ -341,29 +376,11 @@ export class DifferentialSection implements Section {
       this.benchRpm = Number((event.target as HTMLInputElement).value);
       this.syncControls();
     });
-    this.el('gbf-go').addEventListener('click', () => {
-      this.leaveDemoForHands();
-      this.rig.go(!this.rig.isGoing);
-      this.syncControls();
-    });
     this.el('gbf-restart').addEventListener('click', () => {
       this.rig.restart();
       if (this.demo) this.rig.go(true);
       this.syncControls();
     });
-    this.el<HTMLInputElement>('gbf-explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
-      this.axle?.setExplode(this.explode);
-    });
-    this.el('gbf-figures-toggle').addEventListener('click', () => {
-      const { panels } = this.ctx;
-      const open = !panels.isOpen('left');
-      panels.setOpen('left', open);
-      if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
-      panels.relayout();
-    });
-    this.el('gbf-demo-diff').addEventListener('click', () => this.routeDemo('diff'));
-    this.el('gbf-demo-cardan').addEventListener('click', () => this.routeDemo('cardan'));
     this.el('gbf-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -399,9 +416,8 @@ export class DifferentialSection implements Section {
     const pct = Math.round(rig.grade * 1000) / 10;
     if (Number(grade.value) !== pct) grade.value = String(pct);
     this.el('gbf-grade-value').textContent = num(100 * rig.grade, 1);
-    const go = this.el('gbf-go');
-    go.textContent = rig.isGoing ? t('Стоп') : t('Їхати');
-    go.setAttribute('aria-pressed', String(rig.isGoing));
+    this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
+    this.el('gbf-go').setAttribute('aria-pressed', String(rig.isGoing));
     const beta = this.el<HTMLInputElement>('gbf-beta');
     const deg = Math.round(this.beta / DEG);
     if (Number(beta.value) !== deg) beta.value = String(deg);
@@ -415,7 +431,9 @@ export class DifferentialSection implements Section {
   // ---- Demonstrations ----
 
   private routeDemo(id: DemoId | null): void {
-    this.ctx.router.replace({ query: { demo: id, v: id === 'cardan' ? 'cardan' : null } });
+    // Closed, a demonstration leaves the scene it showed, and the address says which (the tabs' links compare with it).
+    const bench = id === 'cardan' || (id === null && this.scene === 'bench');
+    this.ctx.router.replace({ query: { demo: id, v: bench ? 'cardan' : null } });
     if (id) this.startDemo(id);
     else this.closeDemo();
   }

@@ -21,8 +21,6 @@ export const GEARBOX_AWD_UI_EN: Record<string, string> = {
   '{n} Н': '{n} N',
   'Знижена, {rpm} об/хв': 'Low, {rpm} rpm',
   'У скільки разів': 'Ratio',
-  'Числа': 'Figures',
-  'Числа моделі': 'The model\'s figures',
   'асфальт': 'asphalt',
   'лід': 'ice',
   'у повітрі': 'in the air',

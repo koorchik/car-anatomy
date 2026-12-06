@@ -40,10 +40,18 @@ export type GearboxMode = 'table' | 'drive';
 
 /** The address of a mode of the page: ?m=drive for the car, none for the table; a demonstration open is left behind. */
 export function modeHref(route: Route, mode: GearboxMode): string {
+  return queryModeHref(route, 'm', mode === 'drive' ? 'drive' : null);
+}
+
+/**
+ * The address of a page's mode kept in its own key of the query (the differential's bench, ?v=cardan): the key set to
+ * `value`, or dropped for the page's first mode; a demonstration open is left behind.
+ */
+export function queryModeHref(route: Route, name: string, value: string | null): string {
   const query: Record<string, string> = {};
   // The visitor's context (car=, ret=) is the router's to add, as for every link of a page.
-  for (const [key, value] of Object.entries(route.query)) if (key !== 'm' && key !== 'demo' && !(CONTEXT_KEYS as readonly string[]).includes(key)) query[key] = value;
-  if (mode === 'drive') query.m = 'drive';
+  for (const [key, v] of Object.entries(route.query)) if (key !== name && key !== 'demo' && !(CONTEXT_KEYS as readonly string[]).includes(key)) query[key] = v;
+  if (value !== null) query[name] = value;
   return formatRoute({ ...route, query });
 }
 
