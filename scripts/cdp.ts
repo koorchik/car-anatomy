@@ -104,7 +104,16 @@ async function debuggerUrl(profile: string, port: number): Promise<string | null
   return null;
 }
 
-/** Starts headless Chromium on the software renderer, its DevTools on `port` (0: any free one), with a fresh `profile`. */
+/**
+ * How headless Chrome renders WebGL. On the GPU by default (CLAUDE.md: SwiftShader takes several CPU cores per 3D page
+ * on a shared machine); CHROME_GL=software falls back to SwiftShader on a machine without a GPU.
+ */
+export const rendererFlags = (): string[] =>
+  process.env.CHROME_GL === 'software'
+    ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+    : ['--use-angle=gl-egl', '--ignore-gpu-blocklist'];
+
+/** Starts headless Chromium, its DevTools on `port` (0: any free one), with a fresh `profile`. */
 export async function launchChrome(path: string, profile: string, port = 0): Promise<Browser> {
   rmSync(profile, { recursive: true, force: true });
   mkdirSync(profile, { recursive: true });
@@ -112,9 +121,7 @@ export async function launchChrome(path: string, profile: string, port = 0): Pro
     path,
     [
       '--headless=new',
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
-      '--ignore-gpu-blocklist',
+      ...rendererFlags(),
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${profile}`,
       '--no-first-run',

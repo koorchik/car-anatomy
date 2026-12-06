@@ -10,6 +10,7 @@
 // The section owns the stage and the time; this module owns the lap model while its scene is shown.
 
 import { t } from '../../i18n/t.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { SUMP_CARS } from '../../data/sump-cars.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -51,11 +52,8 @@ const lapTrack = (): Track => (track ??= buildTrack(TEST_CIRCUIT, 1));
 
 /** The scene's dash: go and pause, the g-g diagram, the map, the numbers. */
 export const lapDashHtml = (): string => `<footer class="susp-dash susp-lap-dash" id="susp-lap-dash" hidden>
-      <section class="susp-dash-event">
-        <button type="button" class="btn primary" id="susp-lap-go">${t('Поїхали')}</button>
-        <button type="button" class="btn" id="susp-lap-pause" aria-pressed="false">${t('Пауза')}</button>
-        <p class="susp-dash-what" id="susp-lap-what"></p>
-      </section>
+      ${actionColumnHtml({ id: 'susp-lap-action', label: t('Поїхали'), primaryId: 'susp-lap-go', more: [{ id: 'susp-lap-pause', label: t('Пауза'), pressed: false }] })}
+      <p class="susp-dash-what" id="susp-lap-what" hidden></p>
       <section class="susp-lap-gg-box">
         <h4>${t('Перевантаження')}</h4>
         <div class="susp-lap-canvas" id="susp-lap-gg"></div>

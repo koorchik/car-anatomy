@@ -4,8 +4,8 @@
 // the car's state between them, so a mute mid-launch goes on from the same speed.
 //
 // The drive takes a build (the owner's amendment of 2026-11-13): a ready car is the build with only its donor, so
-// `#/car/<car>?m=drive` and `#/car/designer/<code>?m=drive` open the same drive, and the picker on the caption offers
-// every ready car the drive takes (hasDrive) and «My build». The engine, the gearbox, the final drive, the tyres, the
+// `#/car/<car>?m=drive` and `#/car/designer/<code>?m=drive` open the same drive; the cars' ItemNav walks the ready cars
+// on their drive, and the card offers «My build» when the builder keeps one (stage U9b). The engine, the gearbox, the final drive, the tyres, the
 // mass and the oil are those the car builder computes for the build (src/car-designer/drive.ts).
 //
 // The visitor has the pedals, the clutch and the lever (the lift's keys and dash); the automatic driver holds the
@@ -23,8 +23,11 @@
 //
 // Stage C6c: after a flying lap the caption puts its difference from the canonical lap down to the shifts, the driver
 // off the limit, and the chassis and tyre dynamics (lap-split.ts). While the audio thread cannot keep up even at the
-// ladder's top rung (load-ladder.ts), a notice over the stage offers the drive without sound: the main-thread copy
-// steps the car then.
+// ladder's top rung (load-ladder.ts), a warning card offers the drive without sound: the main-thread copy steps the car
+// then.
+//
+// Stage U9b: the dash is the shared widgets' (car-dash.ts), and the words, the live oil and the warning are status
+// cards over the stage (ctx.status).
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
@@ -37,7 +40,6 @@ import { lapDriveSpec } from '../../car-designer/drive-lap.ts';
 import { resolveBuild } from '../../car-designer/resolve.ts';
 import { driveRoute } from '../../car-designer/routes.ts';
 import { keepBuild, keptBuild } from '../../car-designer/store.ts';
-import { carById } from '../../data/cars.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
@@ -48,20 +50,17 @@ import { RoadRoom } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
 import { TrackModel } from '../../scene/car/track-model.ts';
 import type { RouteTarget } from '../../shell/router.ts';
-import type { SectionContext } from '../../shell/section.ts';
+import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../../vehicle/lap-driver.ts';
 import type { LaunchPhase } from '../../vehicle/launch-driver.ts';
 import type { LapFrame, VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
-import { ignitionHtml, Ignition } from '../widgets/ignition.ts';
-import { Pedal, pedalHtml } from '../widgets/pedal.ts';
-import { Tacho } from '../widgets/tacho.ts';
-import { escapeHtml } from './article.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
+import { CarDash } from './car-dash.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { DriveOil } from './drive-oil.ts';
-import { hasDrive, OVERVIEW_CARS } from './overview-cars.ts';
 import '../engines/engines.css';
 
 /** The brake pedal and its key ease toward floored, and how fast, 1/s. */
@@ -71,13 +70,6 @@ const CLUTCH_DOWN_RATE = 8;
 const CLUTCH_UP_RATE = 0.6;
 /** How hard the engine shakes in its mounts in the car, of the engine page's [estimate]. */
 const ENGINE_SHAKE = 0.3;
-/** The caption's height the stage keeps clear on a phone, px. */
-const PHONE_CAPTION_PX = 120;
-
-const SOUND_ON =
-  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6c1.5 1.6 1.5 4.4 0 6M14.2 3.8c2.8 3 2.8 7.4 0 10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-const SOUND_OFF =
-  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
 const FORMATS = [0, 1, 2].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
 const num = (v: number, digits = 0): string => FORMATS[digits]!.format(v);
@@ -152,31 +144,8 @@ export async function prepareDrive(build: CarBuild): Promise<DriveBuild> {
   }
 }
 
-const dashHtml = (): string => `<section class="control-col lift-control" id="drive-control">
-      ${ignitionHtml()}
-      <div class="volume-row">
-        <button class="btn icon-btn" id="drive-mute" type="button" aria-label="${t('Вимкнути звук')}" aria-pressed="false">${SOUND_ON}</button>
-        <input type="range" id="drive-volume" min="0" max="1" step="0.01" value="0.8" aria-label="${t('Гучність')}" />
-      </div>
-    </section>
-    <section class="tacho-wrap lift-tacho" id="drive-tacho"></section>
-    <section class="lift-speedo">
-      <p class="lift-kmh"><b id="drive-kmh">0</b> <span>${t('км/год')}</span></p>
-      <p class="lift-gear-now" aria-live="polite"><span>${t('Передача')}</span> <b id="drive-gear-now">N</b></p>
-    </section>
-    <section class="pedal-col lift-pedals" id="drive-pedals">
-      <div class="pedal lift-clutch" id="drive-clutch" role="slider" tabindex="0" aria-label="${t('Педаль зчеплення')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="pedal-fill" id="drive-clutch-fill"></div>
-        <div class="pedal-text">${t('Зчеплення')}<small id="drive-clutch-key">${t('авто')}</small></div>
-      </div>${pedalHtml()}
-      <div class="pedal lift-brake" id="drive-brake" role="slider" tabindex="0" aria-label="${t('Педаль гальма')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="pedal-fill" id="drive-brake-fill"></div>
-        <div class="pedal-text">${t('Гальма')}<small>B</small></div>
-      </div>
-    </section>
-    <section class="lift-gears-col">
-      <div class="lift-gears" role="group" aria-label="${t('Передача')}" id="drive-gears"></div>
-      <div class="lift-buttons">
+/** The drive's own column of the dash: the run, the gears' owner, the clutch and the box, and the straight's or lap's figures. */
+const extraHtml = (): string => `<div class="lift-buttons">
         <button class="btn primary drive-launch" id="drive-launch" type="button" aria-pressed="false">${t('Розгін 0–100–0')} <kbd>L</kbd></button>
         <button class="btn drive-lap-gears" id="drive-lap-gears" type="button" aria-pressed="true" hidden>${t('Передачі: водій')}</button>
         <button class="btn lift-auto-clutch" id="drive-auto-clutch" type="button" aria-pressed="true">${t('Автозчеплення')}</button>
@@ -189,44 +158,53 @@ const dashHtml = (): string => `<section class="control-col lift-control" id="dr
       <dl class="lift-wheels drive-figures" id="drive-lap-figures" hidden>
         <div><dt id="drive-lap-n">${t('Коло')}</dt><dd id="drive-lap-now">—</dd></div>
         <div><dt>${t('Останнє коло')}</dt><dd id="drive-lap-last">—</dd></div>
-      </dl>
-    </section>`;
+      </dl>`;
 
-const captionHtml = (): string => `<section class="lift-caption drive-caption" id="drive-caption" hidden aria-live="polite">
-    <h2 id="drive-title">${t('Їзда: пряма')}</h2>
+/** What the drive's status card holds under its title: the roads, «My build», the pace and the words. */
+const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
     <div class="drive-roads" role="group" aria-label="${t('Траса')}">
       <button class="btn" type="button" data-road="straight" aria-pressed="true">${t('Розгін на прямій')}</button>
       <button class="btn" type="button" data-road="lap" aria-pressed="false">${t('Тестове коло')}</button>
+      <a class="btn link drive-mine" id="drive-mine" href="#/car" hidden>${t('Моя збірка')}</a>
     </div>
-    <label class="drive-pick"><span>${t('Авто й збірки')}</span> <select id="drive-pick"></select></label>
     <label class="drive-pace" id="drive-pace-row" hidden><span>${t('Темп')}</span>
       <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, відсотків швидкості канонічного кола')}" />
       <output id="drive-pace-out">${Math.round(DEFAULT_PACE * 100)} %</output></label>
-    <p id="drive-caption-text"></p>
+    <p class="drive-text" id="drive-caption-text" aria-live="polite"></p>
     <p class="drive-split" id="drive-lap-split" hidden></p>
     <p class="drive-note" id="drive-note"></p>
-  </section>`;
+  </div>`;
 
-/** The ladder's offer to drive without sound (load-ladder.ts), over the stage apart from the caption. */
-const offerHtml = (): string => `<section class="drive-offer" id="drive-offer" role="alert" hidden>
-    <p>${t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.')}</p>
+/** The ladder's offer to drive without sound (load-ladder.ts): the buttons under the warning card's words. */
+const offerHtml = (): string => `<div class="drive-offer" id="drive-offer">
     <button class="btn primary" id="drive-offer-mute" type="button">${t('Без звуку')}</button>
     <button class="btn" id="drive-offer-keep" type="button">${t('Лишити звук')}</button>
-  </section>`;
+  </div>`;
 
-const gaugesHtml = (): string => `<section class="drive-gauges" id="drive-gauges" hidden>
-    <div class="drive-map" id="drive-map" hidden><p class="drive-lap-note" id="drive-lap-note"></p></div>
-  </section>`;
+/** The lap's card: the map of the circuit with where the car is, and the pace's note. */
+const mapHtml = (): string => `<div class="drive-map" id="drive-map"><p class="drive-lap-note" id="drive-lap-note"></p></div>`;
+
+/** The live oil's card: the oil's instruments (drive-oil.ts). */
+const gaugesHtml = (): string => `<div class="drive-gauges" id="drive-gauges"></div>`;
+
+const fromHtml = (html: string): HTMLElement => {
+  const holder = document.createElement('div');
+  holder.innerHTML = html;
+  return holder.firstElementChild as HTMLElement;
+};
 
 export class DriveMode {
   private readonly ctx: SectionContext;
-  private readonly dash: HTMLElement[];
+  private readonly carDash: CarDash;
+  /** The status cards: the drive's words, the lap's map, the live oil, and the warning that offers the drive without sound. */
+  private readonly card: StatusCard;
+  private readonly mapCard: StatusCard;
+  private readonly oilCard: StatusCard;
+  private readonly offerCard: StatusCard;
+  /** What the drive's card holds under its title. */
   private readonly caption: HTMLElement;
   /** The elements $ found, so a frame does not search the page again. */
   private readonly found = new Map<string, HTMLElement>();
-  private readonly tacho = new Tacho();
-  private readonly pedal: Pedal;
-  private readonly ignition: Ignition;
   private model: CarAssembly | null = null;
   private drive: DriveBuild | null = null;
   private choice: DriveChoice | null = null;
@@ -271,7 +249,7 @@ export class DriveMode {
   /** The centre of mass in the car's scene frame (front axle at the origin), and a scratch vector. */
   private readonly cg = new THREE.Vector3();
   private readonly turned = new THREE.Vector3();
-  private shown = { kmh: '', gear: '', caption: '', pressed: '', to100: '', stop: '', launch: '' };
+  private shown = { caption: '', to100: '', stop: '', launch: '' };
   private readonly shownPose: TablePose = { angles: [], sleeves: {}, meshPower: [] };
 
   constructor(ctx: SectionContext) {
@@ -281,30 +259,43 @@ export class DriveMode {
       this.road?.setView(mode);
       this.track?.setView(mode);
     });
-    const { slots } = ctx;
-    const before = slots.dash.parent.children.length;
-    slots.dash.add(dashHtml());
-    this.dash = [...slots.dash.parent.children].slice(before) as HTMLElement[];
-    slots.status.add(captionHtml());
-    this.caption = slots.status.parent.querySelector<HTMLElement>('#drive-caption')!;
-    slots.status.add(gaugesHtml());
-    this.gauges = slots.status.parent.querySelector<HTMLElement>('#drive-gauges')!;
-    slots.status.add(offerHtml());
-    this.offer = slots.status.parent.querySelector<HTMLElement>('#drive-offer')!;
+    this.carDash = new CarDash(
+      { id: 'drive', extra: extraHtml() },
+      {
+        ignition: () => void this.toggleIgnition(),
+        mute: (muted) => this.setMuted(muted),
+        volume: (value) => {
+          this.volume = value;
+          this.setMuted(value === 0);
+        },
+        gear: (name) => this.gear(name),
+        throttle: (value) => this.engineDrive?.setPedal(value),
+        press: () => void this.pressThrottle(),
+      },
+    );
+    // The drive's card first: on a phone the strip names it.
+    this.card = ctx.status.card('drive');
+    this.caption = fromHtml(cardHtml());
+    this.mapCard = ctx.status.card('drive-map');
+    this.mapCard.set({ title: t('Коло') });
+    const mapBox = fromHtml(mapHtml());
+    this.mapCard.el.append(mapBox);
+    this.oilCard = ctx.status.card('drive-oil');
+    this.oilCard.set({ title: t('Олива наживо') });
+    this.gauges = fromHtml(gaugesHtml());
+    this.oilCard.el.append(this.gauges);
+    this.offerCard = ctx.status.card('drive-offer');
+    this.offerCard.set({ text: t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.'), tone: 'warn' });
+    this.offer = fromHtml(offerHtml());
+    this.offerCard.el.append(this.offer);
     this.map.resize(150, 104);
-    this.gauges.querySelector('#drive-map')!.prepend(this.map.element);
+    mapBox.prepend(this.map.element);
     this.gauges.append(this.oil.element);
-    this.$('drive-tacho').append(this.tacho.element);
-    this.ignition = new Ignition(this.$('drive-control'), () => void this.toggleIgnition());
-    this.pedal = new Pedal(this.$('drive-pedals'), {
-      setThrottle: (value) => this.engineDrive?.setPedal(value),
-      press: () => void this.pressThrottle(),
-    });
     this.listen();
     ctx.keys.bind(
       DRIVE_KEY_CONTEXT,
       driveKeys({
-        gas: (on) => this.pedal.holdKey(on),
+        gas: (on) => this.carDash.pedal.holdKey(on),
         ignition: () => void this.toggleIgnition(),
         mute: () => this.setMuted(!this.muted),
         gear: (name) => this.gear(name),
@@ -333,7 +324,7 @@ export class DriveMode {
   private $<T extends HTMLElement = HTMLElement>(id: string): T {
     const known = this.found.get(id);
     if (known) return known as T;
-    for (const root of [...this.dash, this.caption, this.gauges, this.offer]) {
+    for (const root of [...this.carDash.columns, this.caption, this.mapCard.el, this.gauges, this.offer]) {
       const el = root.id === id ? root : root.querySelector<HTMLElement>(`#${id}`);
       if (el) {
         this.found.set(id, el);
@@ -344,19 +335,9 @@ export class DriveMode {
   }
 
   private listen(): void {
-    this.$('drive-gears').addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-gear]');
-      if (button) this.gear(button.dataset.gear!);
-    });
     this.$('drive-launch').addEventListener('click', () => void this.launch());
     this.$('drive-auto-clutch').addEventListener('click', () => this.setAutoClutch(!this.autoClutch));
     this.$('drive-dct-auto').addEventListener('click', () => this.setBoxShifts(!this.boxShifts));
-    this.$<HTMLSelectElement>('drive-pick').addEventListener('change', (event) => {
-      const value = (event.target as HTMLSelectElement).value;
-      const build = value === 'build' ? storedBuild() : null;
-      const choice: DriveChoice | null = value === 'build' ? (build ? { kind: 'build', build } : null) : { kind: 'car', id: value };
-      if (choice) this.ctx.router.push(driveTarget(choice, this.roadKind));
-    });
     this.caption.querySelector('.drive-roads')!.addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-road]');
       if (button && this.choice) this.ctx.router.push(driveTarget(this.choice, button.dataset.road === 'lap' ? 'lap' : 'straight'));
@@ -378,11 +359,6 @@ export class DriveMode {
     const letClutchUp = (): void => this.holdClutch(false, 'pointer');
     clutch.addEventListener('pointerup', letClutchUp);
     clutch.addEventListener('pointercancel', letClutchUp);
-    this.$<HTMLInputElement>('drive-volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.setMuted(this.volume === 0);
-    });
-    this.$('drive-mute').addEventListener('click', () => this.setMuted(!this.muted));
     this.$('drive-offer-mute').addEventListener('click', () => this.setMuted(true));
     this.$('drive-offer-keep').addEventListener('click', () => {
       this.keptSound = true;
@@ -423,7 +399,7 @@ export class DriveMode {
     engineDrive.setTorqueMap(drive.map);
     engineDrive.setLoad(this.loadSpec());
     this.syncSound();
-    this.tacho.configure(drive.engine.spec.redlineRpm);
+    this.carDash.tacho.configure(drive.engine.spec.redlineRpm);
     this.placeRoad();
     this.oil.start(drive.perf);
     this.map.setLap(drive.perf.lap, null);
@@ -433,10 +409,8 @@ export class DriveMode {
     this.cg.set(0, (chassis?.cgHeightM ?? 0) * 10, -(chassis?.a ?? 0) * 10);
     this.brakeSent = this.brakeFilled = -1;
     this.brakeValue = 0;
-    this.shown = { kmh: '', gear: '', caption: '', pressed: '', to100: '', stop: '', launch: '' };
-    this.$('drive-gears').innerHTML = ['R', 'N', ...drive.spec.control.gears.map((g) => g.name).filter((n) => n !== 'R')]
-      .map((name) => `<button class="btn" type="button" data-gear="${escapeHtml(name)}" aria-pressed="false">${escapeHtml(name)}</button>`)
-      .join('');
+    this.shown = { caption: '', to100: '', stop: '', launch: '' };
+    this.carDash.setGears(drive.spec.control.gears.filter((g) => g.name !== 'R').length);
     this.autoClutch = true;
     this.clutchKey = this.clutchPointer = false;
     this.clutchValue = 0;
@@ -449,7 +423,7 @@ export class DriveMode {
     this.$('drive-dct-auto').hidden = !this.dual;
     this.drawBoxShifts();
     this.drawAutoClutch();
-    this.drawPicker();
+    this.drawMine();
     this.drawRoad();
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
     keys.use([DRIVE_KEY_CONTEXT, 'car']);
@@ -461,7 +435,7 @@ export class DriveMode {
     const model = this.model;
     if (!model) return;
     const drive = this.engineDrive!;
-    this.pedal.reset();
+    this.carDash.pedal.reset();
     drive.setLoad(null);
     drive.setTorqueMap(null);
     drive.stop();
@@ -469,7 +443,7 @@ export class DriveMode {
       this.pausedForMute = false;
       drive.pause(false);
     }
-    this.ignition.show(false);
+    this.carDash.engine(false);
     model.group.position.set(0, 0, 0);
     model.group.rotation.set(0, 0, 0);
     this.removeRoad();
@@ -517,7 +491,7 @@ export class DriveMode {
     if (!this.model || !this.drive || road === this.roadKind) return;
     this.roadKind = road;
     const drive = this.engineDrive!;
-    this.pedal.reset();
+    this.carDash.pedal.reset();
     drive.setLoad(this.loadSpec());
     this.brakeSent = this.clutchSent = -1;
     this.autoClutch = true;
@@ -530,7 +504,10 @@ export class DriveMode {
   /** What differs between the roads in the dash and the caption. */
   private drawRoad(): void {
     const lap = this.roadKind === 'lap';
-    this.$('drive-title').textContent = lap ? t('Їзда: коло') : t('Їзда: пряма');
+    this.card.set({ title: lap ? t('Їзда: коло') : t('Їзда: пряма') });
+    // The card writes its title anew when it changes: its controls go back under it.
+    if (this.caption.parentElement !== this.card.el) this.card.el.append(this.caption);
+    this.drawMine();
     for (const b of this.caption.querySelectorAll<HTMLButtonElement>('button[data-road]')) b.setAttribute('aria-pressed', String((b.dataset.road === 'lap') === lap));
     this.$('drive-launch').hidden = lap;
     this.$('drive-lap-gears').hidden = !lap;
@@ -538,7 +515,7 @@ export class DriveMode {
     this.$('drive-lap-figures').hidden = !lap;
     this.$('drive-pace-row').hidden = !lap;
     this.$('drive-note').hidden = lap;
-    this.$('drive-map').hidden = !lap;
+    this.mapCard.show(lap && this.on);
     this.gauges.dataset.road = this.roadKind;
     this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
     this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
@@ -549,18 +526,21 @@ export class DriveMode {
   }
 
   dashHeight(small: boolean): number {
-    return this.on ? (small ? 214 + PHONE_CAPTION_PX : 168) : 0;
+    return this.on ? dashHeight(168, small) : 0;
   }
 
-  /** The picker: every ready car the drive takes and «My build», the one on the road selected. */
-  private drawPicker(): void {
-    const select = this.$<HTMLSelectElement>('drive-pick');
-    const mine = this.choice?.kind === 'build' ? this.choice.build : storedBuild();
-    // A ready car the drive cannot take (the four-wheel-drive WRX STI, hasDrive) is not offered: picking it would only
-    // drop the visitor back on its overview.
-    const cars = OVERVIEW_CARS.filter(hasDrive).map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(carById(id)!.name)}</option>`).join('');
-    select.innerHTML = `${cars}<option value="build"${mine ? '' : ' disabled'}>${t('Моя збірка')}</option>`;
-    select.value = this.choice?.kind === 'car' ? this.choice.id : 'build';
+  /**
+   * «My build»: a link to the drive of the build the builder keeps, on this road, while a ready car is on it. The other
+   * ready cars are the ItemNav's (the shell walks the cars and keeps the mode).
+   */
+  private drawMine(): void {
+    const link = this.$<HTMLAnchorElement>('drive-mine');
+    const mine = this.choice?.kind === 'car' ? storedBuild() : null;
+    const href = mine ? this.ctx.router.href(driveTarget({ kind: 'build', build: mine }, this.roadKind)) : '';
+    // A build of only this car's donor drives at this very address: no link to the page the visitor is on.
+    const here = this.choice ? this.ctx.router.href(driveTarget(this.choice, this.roadKind)) : '';
+    link.hidden = !href || href === here;
+    if (!link.hidden) link.href = href;
   }
 
   /** What the build is, in a line: a ready car says nothing, a build names its donor and engine. */
@@ -600,7 +580,7 @@ export class DriveMode {
       await new Promise((resolve) => setTimeout(resolve, 900));
       if (this.engineDrive !== drive) return;
     }
-    this.pedal.reset();
+    this.carDash.pedal.reset();
     this.brakeSent = -1;
     // The run gives the car back with the auto clutch on (launch-driver.ts): the dash says so from the start.
     this.autoClutch = true;
@@ -681,7 +661,7 @@ export class DriveMode {
   private drawOffer(on: boolean): void {
     if (on === this.offered) return;
     this.offered = on;
-    this.$('drive-offer').hidden = !on;
+    this.offerCard.show(on && this.on);
   }
 
   /** The volume and the mute; muted, the audio thread stops and the main-thread copy steps the car on. */
@@ -693,10 +673,8 @@ export class DriveMode {
       this.pausedForMute = this.muted;
       drive.pause(this.muted);
     }
-    const button = this.$('drive-mute');
-    button.innerHTML = this.muted ? SOUND_OFF : SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.carDash.muted(this.muted);
+    this.carDash.volume(this.volume);
   }
 
   private async toggleIgnition(): Promise<void> {
@@ -705,11 +683,11 @@ export class DriveMode {
     const state = drive.snapshot().state;
     if (state === 'running' || state === 'cranking') {
       drive.stop();
-      this.ignition.show(false);
+      this.carDash.engine(false);
       return;
     }
     this.starting = true;
-    this.ignition.show(true);
+    this.carDash.engine(true);
     await drive.ensureAudio();
     if (this.engineDrive !== drive) return;
     drive.start();
@@ -726,7 +704,7 @@ export class DriveMode {
     const model = this.model;
     const drive = this.engineDrive;
     if (!model || !drive || !this.drive || !this.pose) return;
-    this.pedal.frame(dt);
+    this.carDash.pedal.frame(dt);
     const pressed = this.brakePointer || this.brakeKey;
     this.brakeValue += ((pressed ? 1 : 0) - this.brakeValue) * Math.min(1, BRAKE_RATE * dt);
     if (this.brakeValue < 0.005) this.brakeValue = 0;
@@ -747,8 +725,8 @@ export class DriveMode {
     this.drawOffer(top && !this.muted && !this.keptSound);
     const spec = this.drive.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
-    this.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (running !== this.ignition.on && !this.starting) this.ignition.show(running);
+    this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
+    if (running !== this.carDash.engineOn && !this.starting) this.carDash.engine(running);
     if (this.autoClutch) this.fillClutch(1 - v.clutch);
     const shownBrake = Math.round(v.brake * 100);
     if (shownBrake !== this.brakeFilled) {
@@ -816,16 +794,12 @@ export class DriveMode {
       s[key] = text;
       this.$(id).textContent = text;
     };
-    set('drive-kmh', 'kmh', num(Math.abs(v.speed) * 3.6));
     // A dual-clutch box shows the gear waiting on the free side too: the swap goes there.
     const waits = !!v.dct && v.dct.waiting !== 'N' && v.gear !== 'N' && v.gear === v.selected;
-    set('drive-gear-now', 'gear', v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear);
+    this.carDash.speed(v.speed * 3.6, v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear);
     set('drive-to100', 'to100', to100 === null ? '—' : t('{s} с', { s: num(to100, 2) }));
     set('drive-stop', 'stop', stopS === null || stopM === null ? '—' : t('{s} с, {m} м', { s: num(stopS, 2), m: num(stopM, 1) }));
-    if (v.selected !== s.pressed) {
-      s.pressed = v.selected;
-      for (const b of this.$('drive-gears').querySelectorAll<HTMLButtonElement>('button[data-gear]')) b.setAttribute('aria-pressed', String(b.dataset.gear === v.selected));
-    }
+    this.carDash.gear(v.selected);
     const phase = v.launch ?? 'off';
     if (phase !== s.launch) {
       s.launch = phase;
@@ -931,18 +905,14 @@ export class DriveMode {
   private show(on: boolean): void {
     // Only the dash of the mode on the road is in the page, so its ids (#ignition, #pedal) stay unique.
     const parent = this.ctx.slots.dash.parent;
-    for (const el of this.dash) {
+    for (const el of this.carDash.columns) {
       if (on) parent.append(el);
       else el.remove();
     }
-    if (on) this.ctx.slots.status.parent.append(this.caption, this.gauges, this.offer);
-    else {
-      this.caption.remove();
-      this.gauges.remove();
-      this.offer.remove();
-    }
-    this.caption.hidden = !on;
-    this.gauges.hidden = !on;
+    this.card.show(on);
+    this.mapCard.show(on && this.roadKind === 'lap');
+    this.oilCard.show(on);
+    this.offerCard.show(on && this.offered);
     document.body.classList.toggle('car-lift', on);
     document.body.classList.toggle('car-drive', on);
   }

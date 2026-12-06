@@ -74,6 +74,13 @@ const SCREENS: Screen[] = [
   { id: 'susp-lap', hash: '#/suspensions/macpherson/civic-type-r-fk8?s=lap', kind: 'catalogue' },
   { id: 'susp-handling', hash: '#/suspensions/double-wishbone?s=handling', kind: 'catalogue' },
   { id: 'susp-axle', hash: '#/suspensions/live-axle', kind: 'catalogue' },
+  { id: 'susp-road', hash: '#/suspensions/macpherson?s=road', kind: 'catalogue' },
+  { id: 'susp-shaker', hash: '#/suspensions/macpherson?s=shaker', kind: 'catalogue' },
+  { id: 'susp-pitch', hash: '#/suspensions/double-wishbone?s=pitch', kind: 'catalogue' },
+  { id: 'susp-steering', hash: '#/suspensions/macpherson?s=steering', kind: 'catalogue' },
+  { id: 'susp-springs', hash: '#/suspensions/multilink?s=springs', kind: 'catalogue' },
+  { id: 'susp-active', hash: '#/suspensions/macpherson?s=active', kind: 'catalogue' },
+  { id: 'susp-beam', hash: '#/suspensions/twist-beam', kind: 'catalogue' },
   { id: 'susp-designer', hash: '#/suspensions/designer', kind: 'designer' },
   { id: 'car', hash: '#/car/civic-type-r-fk8', kind: 'catalogue' },
   { id: 'car-911', hash: '#/car/porsche-911-carrera-t-992', kind: 'catalogue' },
@@ -84,6 +91,10 @@ const SCREENS: Screen[] = [
   { id: 'car-drive', hash: '#/car/bmw-m3-e30?m=drive', kind: 'catalogue' },
   // The M3 E30 has no lap (not on the oil page yet, lap-cars.ts): its ?m=lap is the overview, so the lap is the Civic's.
   { id: 'car-lap', hash: '#/car/civic-type-r-fk8?m=lap', kind: 'catalogue' },
+  // A second car for each mode (stage U9b): a front-drive car on the lift, the dual-clutch GT4 on the road, the 911's lap.
+  { id: 'car-lift-civic', hash: '#/car/civic-type-r-fk8?m=lift', kind: 'catalogue' },
+  { id: 'car-drive-gt4', hash: '#/car/porsche-718-cayman-gt4?m=drive', kind: 'catalogue' },
+  { id: 'car-lap-911', hash: '#/car/porsche-911-carrera-t-992?m=lap', kind: 'catalogue' },
   { id: 'car-designer', hash: '#/car/designer', kind: 'designer' },
   { id: 'home', hash: '#/', kind: null },
   { id: 'eng-en', hash: '#/engines/v8-cross', kind: 'catalogue', lang: 'en' },
@@ -154,6 +165,8 @@ interface Regions {
   timeModes: string[];
   /** How many of a section's own tools stand in the row outside the ToolRow's groups (slots.tools). */
   legacyTools: number;
+  /** Explode sliders shown besides the shell's #explode: a section's own. */
+  ownExplode: number;
   rightButton: string | null;
   leftButton: string | null;
   panelTitle: string;
@@ -200,6 +213,7 @@ const PROBE = `(() => {
     toolGroups,
     timeModes,
     legacyTools,
+    ownExplode: [...document.querySelectorAll('input[type="range"]')].filter((el) => el.id !== 'explode' && /explode/.test(el.id) && shown(el)).length,
     rightButton: shown(right) ? text(right) : null,
     leftButton: shown(left) ? text(left) : null,
     panelTitle: text(document.querySelector('#panel-title')),
@@ -279,6 +293,9 @@ function judgeHome([width]: [number, number], r: HomeRegions): { hard: string[];
 /** The phone's right-panel buttons the plan allows: «Про …» on a catalogue page, «Параметри» in a designer. */
 const RIGHT_LABELS = /^(Про |About |Параметри$|Parameters$|Settings$)/;
 
+/** Screens whose section has moved every tool into the ToolRow: a tool drawn outside it, or an explode slider of its own, breaks the contract. */
+const sharedTools = (screen: Screen): boolean => /^#\/suspensions\/(?!designer)/.test(screen.hash);
+
 interface Result {
   screen: string;
   size: string;
@@ -308,7 +325,10 @@ function judge(screen: Screen, [width, height]: [number, number], r: Regions): {
   if (r.toolGroups.join() !== groups.filter((g) => r.toolGroups.includes(g)).join()) hard.push(`ToolRow groups out of order: ${r.toolGroups.join(' → ')}`);
   if (r.toolGroups.includes('time') && r.timeModes.map((m) => m.split(':')[0]).join() !== 'slow,readable,real,slowdown') hard.push(`speeds: ${r.timeModes.join(', ')}`);
   if (!r.toolGroups.includes('view') || !r.toolGroups.includes('time')) soft.push(`tool row: ${r.toolGroups.join(' → ') || 'none'}`);
-  if (r.legacyTools) soft.push(`${r.legacyTools} tool(s) drawn by the section outside the ToolRow`);
+  if (r.legacyTools) (sharedTools(screen) ? hard : soft).push(`${r.legacyTools} tool(s) drawn by the section outside the ToolRow`);
+  // Only a section that has moved to the shared tools is held to it; one still on its own slider is reported.
+  if (r.ownExplode) (sharedTools(screen) ? hard : soft).push(`${r.ownExplode} explode slider(s) of the section's own`);
+  if (sharedTools(screen) && !r.toolGroups.includes('time')) hard.push('the speeds are not in sight');
   if (phone && r.rightButton && !RIGHT_LABELS.test(r.rightButton)) soft.push(`phone right button «${r.rightButton}»`);
   if (phone && r.leftButton && !/^(Показники|Performance)$/.test(r.leftButton)) soft.push(`phone left button «${r.leftButton}»`);
   if (screen.own && r.h1[0] !== screen.own.h1) hard.push(`h1 «${r.h1.join(' | ')}», not «${screen.own.h1}»`);

@@ -19,6 +19,9 @@ import { OVERVIEW_KEY_CONTEXT, overviewKeys } from '../src/ui/car/overview-keys.
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
 import { designerTitle } from '../src/ui/engines/designer-title.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
+import { DRIVE_KEY_CONTEXT, driveKeys } from '../src/ui/car/drive-keys.ts';
+import { LAP_KEY_CONTEXT, lapKeys } from '../src/ui/car/lap-keys.ts';
+import { gearSelectorKeys } from '../src/ui/widgets/gear-selector.ts';
 
 const noop = (): void => undefined;
 
@@ -45,6 +48,8 @@ function siteKeys(): ShellKeys {
   keys.bind('gearboxes/drive', gearboxes.drive);
   keys.bind(GEARBOX_KEY_CONTEXTS.designerDog[0], designerDogKeys(noop));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
+  keys.bind(DRIVE_KEY_CONTEXT, driveKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop, launch: noop }));
+  keys.bind(LAP_KEY_CONTEXT, lapKeys(() => true));
   keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
   return keys;
 }
@@ -57,6 +62,8 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
+  [DRIVE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
+  [LAP_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [SHELL_KEYS],
 ];
 
@@ -81,7 +88,7 @@ describe('keys of the site', () => {
       for (const code of binding.codes) {
         // The first view's name follows the section (Section.solidLabel), and where there are gears the digits are the
         // gears, as on a gate (the views go by V there); every other key keeps the shell's meaning.
-        if ((GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT) && /^Digit/.test(code)) continue;
+        if ((GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT || context === DRIVE_KEY_CONTEXT) && /^Digit/.test(code)) continue;
         // Esc closes the topmost thing, and in the car overview that is the system in focus (the plan's table of keys).
         if (context === OVERVIEW_KEY_CONTEXT && code === 'Escape') continue;
         if (shell.has(code) && code !== 'Digit1') expect(binding.label, `${context} ${code}`).toBe(shell.get(code));
@@ -311,6 +318,31 @@ describe('keys of the site', () => {
     expect(codes).toEqual(expect.arrayContaining(['Space', 'ArrowUp', 'KeyS', 'KeyM', 'Digit4', 'Digit5', 'Digit6', 'Digit7']));
   });
 
+  it('leaves ← → T [ ] D to the shell on the lift and the drive, whose gears are the gear selector\'s keys', () => {
+    const keys = siteKeys();
+    const selector = gearSelectorKeys({ variant: 'manual', gears: 8, current: 'N' }, { select: noop });
+    for (const context of [LIFT_KEY_CONTEXT, DRIVE_KEY_CONTEXT]) {
+      const bound = keys.of(context);
+      const codes = bound.flatMap((b) => b.codes);
+      for (const code of ['ArrowLeft', 'ArrowRight', 'KeyT', 'BracketLeft', 'BracketRight', 'KeyD']) expect(codes, `${context} ${code}`).not.toContain(code);
+      // The digits, R and N under the selector's names; Space and ↑ the gas, S the start, M the sound, B and C the pedals.
+      for (const key of selector) expect(bound.find((b) => b.codes.join() === key.codes.join())?.label, `${context} ${key.codes[0]}`).toBe(key.label);
+      expect(codes).toEqual(expect.arrayContaining(['Space', 'ArrowUp', 'KeyS', 'KeyM', 'KeyB', 'KeyC']));
+    }
+    // L, the run 0–100–0, is the drive's alone.
+    expect(keys.of(DRIVE_KEY_CONTEXT).flatMap((b) => b.codes)).toContain('KeyL');
+    expect(keys.of(LIFT_KEY_CONTEXT).flatMap((b) => b.codes)).not.toContain('KeyL');
+  });
+
+  it('plays the car\'s lap with the oil page\'s keys: Space, , and ., M', () => {
+    const keys = siteKeys();
+    const names = (context: string) => new Map(keys.of(context).flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
+    const lap = names(LAP_KEY_CONTEXT);
+    const sump = names('engines/sump');
+    for (const code of ['Space', 'Comma', 'Period', 'KeyM']) expect(lap.get(code), code).toBe(sump.get(code));
+    for (const code of ['ArrowLeft', 'ArrowRight', 'KeyT', 'BracketLeft', 'BracketRight', 'KeyD']) expect(lap.has(code), code).toBe(false);
+  });
+
   it('gives one key one name in every context that binds it', () => {
     // Space is the gas where there is an engine and the scene's event where there is none (the plan's table of keys);
     // Esc goes back from a car's system.
@@ -321,7 +353,7 @@ describe('keys of the site', () => {
       if (binding.label === null) continue;
       for (const code of binding.codes) {
         // The digits are the views in the shell and the gears where there are gears (the views go by V there).
-        if (/^Digit/.test(code) && (GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT)) continue;
+        if (/^Digit/.test(code) && (GEAR_KEY_CONTEXTS.includes(context) || context === LIFT_KEY_CONTEXT || context === DRIVE_KEY_CONTEXT)) continue;
         if (code === 'Digit1') continue;
         names.set(code, (names.get(code) ?? new Set()).add(binding.label));
       }

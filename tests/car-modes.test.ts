@@ -61,14 +61,15 @@ describe('the car’s modes', () => {
     expect(menuItems(SECTIONS, parseRoute('#/engines/i4')).find((item) => item.id === 'car')!.tabs.map((tab) => tab.href)).toEqual(car.pages!.map((p) => p.href));
   });
 
-  it('finds the car on every mode’s address, and ← → keep the mode', () => {
+  it('finds the car on every mode’s address, and ← → keep the mode, past a car without it', () => {
     for (const mode of CAR_MODES) {
       const route = parseRoute(carModeHref('porsche-718-cayman-gt4', mode));
       expect(CAR_CATALOGUE.locate(route), mode).toEqual({ item: 'porsche-718-cayman-gt4' });
       const { nav } = itemNavModel(car, CAR_CATALOGUE, route);
       const keep = mode === 'overview' ? '' : `?m=${mode}`;
       expect(nav!.prev!.href, mode).toBe(`#/car/porsche-911-carrera-t-992${keep}`);
-      expect(nav!.next!.href, mode).toBe(`#/car/bmw-m3-e30${keep}`);
+      // The M3 has no lap, so the lap steps on past it to the WRX STI's (SectionCatalogue.walks).
+      expect(nav!.next!.href, mode).toBe(mode === 'lap' ? '#/car/subaru-wrx-sti-va?m=lap' : `#/car/bmw-m3-e30${keep}`);
     }
   });
 

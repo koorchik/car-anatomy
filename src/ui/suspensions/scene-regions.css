@@ -1,0 +1,110 @@
+/* The suspension scenes on the shared regions (scene-regions.ts): the scenes' switches inside the ToolRow, the action
+ * column first in every dash, and on a phone one low dash whose columns scroll sideways while the numbers wait in
+ * «Показники». Loaded after suspensions.css, which keeps each scene's own grid on a desktop. Only tokens here. */
+
+/* The scenes' switches dissolve into the row on a desktop, like the shell's own groups; in the phone's «⋯ Інструменти»
+ * menu they stand one under another. */
+.susp-tools {
+  display: contents;
+}
+
+/* Narrower sliders than on the scenes' own row, so that a scene's switches keep beside the shell's on one line. */
+.susp-tools .susp-travel-tool input[type='range'] {
+  width: 160px;
+}
+
+/* The rough road's and the active suspension's dashes gain the action column in front of their charts. */
+.susp-ride-dash {
+  grid-template-columns: 150px minmax(300px, 1fr) minmax(300px, 1.1fr);
+}
+
+#susp-active-dash {
+  grid-template-columns: 150px minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+.susp-dash > .action-col .action-primary {
+  font-size: 16px;
+}
+
+/* The scenes' numbers in the left panel on a phone. */
+.susp-results .susp-dash-numbers {
+  padding: 0;
+}
+
+.susp-results .susp-numbers {
+  gap: var(--s-2);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow: visible;
+}
+
+.susp-results .susp-number dt {
+  white-space: normal;
+}
+
+@media (max-width: 860px) {
+  /* One low dash: the action column first, then each chart a column of its own, scrolled sideways. */
+  body.section-suspensions .susp-dash:not([hidden]) {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+  }
+
+  body.section-suspensions .susp-dash > section {
+    flex: 0 0 min(320px, 82vw);
+    min-width: 0;
+    padding: var(--s-2);
+    border: 0;
+    border-right: 1px solid var(--rule);
+    scroll-snap-align: start;
+  }
+
+  /* The ride triangle's three bars need the whole width to keep their words. */
+  body.section-suspensions .susp-dash > .susp-bars-box {
+    flex-basis: min(380px, 94vw);
+  }
+
+  body.section-suspensions .susp-dash > .action-col {
+    order: -1;
+    flex: 0 0 140px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.section-suspensions .susp-dash > .action-col .btn {
+    width: 100%;
+  }
+
+  .susp-dash > .action-col .action-primary {
+    font-size: 15px;
+  }
+}
+
+/* The suspension pages have no line of key hints over the stage (suspensions.css), so the status cards stand right
+ * under the top bar rather than where the hint would end. */
+@media (min-width: 861px) {
+  body.section-suspensions .status-cards {
+    top: calc(var(--top-h) + var(--s-3));
+  }
+}
+
+/* In «Показники» the column stands alone, without the dash's rule beside it. */
+.susp-results .susp-dash-numbers {
+  border: 0;
+}
+
+@media (max-width: 860px) {
+  /* The scenes' numbers live in «Показники» on a phone: the copies the scenes keep in «Налаштувати» would repeat them. */
+  body.section-suspensions .susp-panel dl[id$='-numbers-phone'] {
+    display: none;
+  }
+
+  /* The cards' strip keeps to one line, so it neither covers the model nor slides under the first visit's hint; a tap
+   * still opens the whole cards. */
+  body.section-suspensions .status-strip {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}

@@ -10,6 +10,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
@@ -129,8 +130,8 @@ export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp
       <input type="range" id="susp-ay" min="0" max="100" step="1" value="${Math.round(OPENING_G * 100)}" />
     </label>
     <div class="tool susp-only-roll">
-      <span class="tool-label">${t('Вигляд')}</span>
-      <div class="segmented" role="group" aria-label="${t('Вигляд')}" id="susp-roll-view">
+      <span class="tool-label">${t('Показати')}</span>
+      <div class="segmented" role="group" aria-label="${t('Показати')}" id="susp-roll-view">
         ${VIEWS.map((v) => `<button type="button" data-v="${v}" aria-pressed="false">${viewLabel(v)}</button>`).join('')}
       </div>
     </div>
@@ -138,11 +139,8 @@ export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp
 
 /** The scene's dash: the events, the chart, the numbers. */
 export const rollDashHtml = (): string => `<footer class="susp-dash susp-roll-dash" id="susp-roll-dash" hidden>
-      <section class="susp-dash-event">
-        <button type="button" class="btn primary" id="susp-swerve">${t('Різко повернути')}</button>
-        <button type="button" class="btn" id="susp-skidpad">${t('Скідпед')}</button>
-        <p class="susp-dash-what" id="susp-roll-what"></p>
-      </section>
+      ${actionColumnHtml({ id: 'susp-roll-action', label: t('Різко повернути'), primaryId: 'susp-swerve', more: [{ id: 'susp-skidpad', label: t('Скідпед') }] })}
+      <p class="susp-dash-what" id="susp-roll-what" hidden></p>
       <section class="susp-dash-chart">
         <div class="susp-strip-legend" id="susp-roll-legend"></div>
         <canvas id="susp-roll-chart" role="img" aria-label="${t('Розвал зовнішнього колеса до дороги залежно від бокового прискорення, або перенесення ваги в часі під час різкого повороту')}"></canvas>

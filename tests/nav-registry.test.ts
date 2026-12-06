@@ -247,3 +247,31 @@ describe('the gearboxes in the shared navigation', () => {
     expect(designer.designer).toBeUndefined();
   });
 });
+
+describe('the cars\' walk in a mode', () => {
+  const cars = CATALOGUES.get(SECTIONS.find((entry) => entry.id === 'car')!)!;
+
+  it('keeps the mode and passes over a car without it, so ← → never drop the visitor out of the mode', async () => {
+    const { CAR_MODES, carHasMode } = await import('../src/ui/car/modes.ts');
+    for (const mode of CAR_MODES) {
+      const ids = cars.items().map((item) => item.id).filter((id) => carHasMode(id, mode));
+      // Walking forward from the first car with the mode visits every car with it, once each, and none without.
+      const seen: string[] = [];
+      let route = parseRoute(`#/car/${ids[0]}${mode === 'overview' ? '' : `?m=${mode}`}`);
+      for (let i = 0; i < ids.length; i++) {
+        const at = neighbours(cars, route)!;
+        seen.push(at.item.id);
+        expect(carHasMode(at.prev.id, mode), `${mode} ← from ${at.item.id}`).toBe(true);
+        const href = neighbourHref(cars, route, at.next);
+        if (mode !== 'overview') expect(href, mode).toContain(`m=${mode}`);
+        route = parseRoute(href);
+      }
+      expect(seen, mode).toEqual(ids);
+    }
+    // The M3's drive steps on past the four-wheel-drive WRX STI, which has no drive, to the Civic's.
+    const m3 = neighbours(cars, parseRoute('#/car/bmw-m3-e30?m=drive'))!;
+    expect(m3.next.id).toBe('civic-type-r-fk8');
+    // Without a mode the walk goes through every car, the WRX STI too.
+    expect(neighbours(cars, parseRoute('#/car/bmw-m3-e30'))!.next.id).toBe('subaru-wrx-sti-va');
+  });
+});

@@ -8,6 +8,8 @@
 // (`?m=lift`, stage C2, lift-mode.ts, loaded on first use) raises the car, gives the sound back and puts the car on the
 // engine's crank. «The drive» (`?m=drive`, stage C6a, drive-mode.ts, loaded on first use) puts the car of a build on
 // the straight: `#/car/<car>?m=drive` drives a ready car, `#/car/designer/<code>?m=drive` the build of a link.
+// The lift, the drive and the lap are on the shared dash and status cards (stage U9b): their dash is the widgets'
+// (car-dash.ts, the lap's action column), their words are cards over the stage, and the way back is the tab 'Overview'.
 //
 // Budget (the whole-car plan, performance budget). The models leave out their small inner parts until a system of
 // theirs is in focus (scene/car/detail.ts), and on a phone the floor has no shadow, so the car stays within the draw
@@ -44,6 +46,7 @@ import { carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
 import { overviewFrameScale } from './frame.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
+import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
 import { CAR_MODES, carHasMode, carModeHref, type CarMode } from './modes.ts';
@@ -154,6 +157,7 @@ export class CarSection implements Section {
         return true;
       }),
     );
+    ctx.keys.bind(LAP_KEY_CONTEXT, lapKeys((event) => this.lap?.key(event) ?? false));
     window.__car = { stage: ctx.stage, section: this };
   }
 
@@ -382,6 +386,9 @@ export class CarSection implements Section {
         this.lapViewFor = this.model;
       }
       mode.enter(this.car, this.model, route.query);
+      this.ctx.keys.use([LAP_KEY_CONTEXT, this.id]);
+      // The lap's speeds stand inactive with their reason (time()).
+      this.ctx.time.refresh();
       this.ctx.panels.relayout();
     };
     if (this.lap) return go(this.lap);
@@ -401,6 +408,8 @@ export class CarSection implements Section {
     }
     this.lapViewFor = null;
     this.posed = null;
+    this.ctx.keys.use([this.id]);
+    this.ctx.time.refresh();
     this.ctx.panels.relayout();
   }
 
@@ -742,8 +751,29 @@ export class CarSection implements Section {
   }
 
   time(): TimeCapabilities {
-    // The overview's car stands still; on the lift «Readable» slows every turning part by one factor (the plan, time).
-    return { modes: this.lift?.on ? ['real', 'readable'] : ['real'] };
+    // The lap keeps its own clock, ×1 and ×¼ in its dash, as the oil page's does: every speed stands inactive and says so.
+    if (this.lap?.isActive) {
+      const lap = t('Коло йде за власним годинником сторінки: швидкість задають ×1 і ×¼ у нижній панелі.');
+      return { modes: ['real'], unavailable: { slow: lap, readable: lap, real: lap, slowdown: lap } };
+    }
+    // On the lift «Readable» slows every turning part by one factor (the plan, time); the revs are the gas's and the
+    // wheels', and the crank turns with the sound.
+    if (this.lift?.on) {
+      return {
+        modes: ['real', 'readable'],
+        unavailable: {
+          slow: t('На підйомнику оберти задають газ і колеса, тож тримати двигун на малих обертах тут не можна. Повільний рух дає «Наочно».'),
+          slowdown: t('Двигун і колеса крутяться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дає «Наочно».'),
+        },
+      };
+    }
+    // On the road the car, the road and the sound go in real time together.
+    if (this.drive?.on) {
+      const road = t('Авто, дорога й звук ідуть разом у реальному часі, тож сповільнити тут не можна нічого.');
+      return { modes: ['real'], unavailable: { slow: road, readable: road, slowdown: road } };
+    }
+    // The overview's car stands still.
+    return { modes: ['real'] };
   }
 }
 
