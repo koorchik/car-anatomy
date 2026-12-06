@@ -181,9 +181,13 @@ export class DifferentialSection implements Section {
     this.showTitle();
   }
 
-  /** The shell's 'Take apart' takes the axle apart; the bench has nothing to take apart. */
+  /**
+   * The shell's 'Take apart' takes the axle apart; the bench has nothing to take apart. The shell forgets the slider's
+   * value when the page hides it, so the axle comes back from the bench assembled, as the slider will show it.
+   */
   private showExplode(): void {
     if (this.away) return;
+    if (this.scene === 'bench') this.explode = 0;
     this.ctx.tools.explode(
       this.scene === 'bench'
         ? null
