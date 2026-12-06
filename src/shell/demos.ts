@@ -74,7 +74,7 @@ export function demoMenuHtml(list: readonly Pick<DemoEntry, 'id' | 'title' | 'st
 export function demoCardHtml(entry: Pick<DemoEntry, 'title' | 'steps'>, at: number): string {
   const step = entry.steps[at]!;
   const count = entry.steps.length;
-  return `<header class="demo-card-head"><span class="demo-card-name">${esc(entry.title)} · <span class="demo-card-count">${esc(demoCountLabel(at, count))}</span></span><button class="btn" type="button" data-demo-move="close">${esc(t('Закрити'))}</button></header>
+  return `<header class="demo-card-head"><span class="demo-card-name">${esc(entry.title)}<span class="demo-card-of"> · <span class="demo-card-count">${esc(demoCountLabel(at, count))}</span></span></span><button class="btn" type="button" data-demo-move="close">${esc(t('Закрити'))}</button></header>
       <h3 class="demo-card-title">${esc(step.title)}</h3>
       <p class="demo-card-text">${esc(step.text)}</p>
       <div class="demo-card-extra"></div>
@@ -201,6 +201,8 @@ export class ShellDemos implements DemosControl {
     const shown = words ?? entry.steps[at];
     this.current = { id: entry.id, step: at };
     const card = this.el.card;
+    // A lab's steps come with its chunk: the card drawn for the one step meanwhile gets its counter and arrows now.
+    card.classList.toggle('one-step', count < 2);
     const write = (selector: string, text: string): void => {
       const el = card.querySelector<HTMLElement>(selector);
       if (el && el.textContent !== text) el.textContent = text;
@@ -258,6 +260,7 @@ export class ShellDemos implements DemosControl {
     this.current = { id: entry.id, step };
     this.entry = entry;
     card.innerHTML = demoCardHtml(entry, step);
+    card.classList.toggle('one-step', entry.steps.length < 2);
     card.setAttribute('aria-label', entry.title);
     card.hidden = false;
     document.body.classList.add('demo-open');

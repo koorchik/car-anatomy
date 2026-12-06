@@ -203,6 +203,23 @@
   opacity: 0.8;
 }
 
+/* One step (a lab whose own controls choose what it plays, a run with words that follow it): no '1 of 1' and no Back or
+ * Next that could never be pressed; Again stays. */
+.demo-card.one-step .demo-card-of,
+.demo-card.one-step [data-demo-move='prev'],
+.demo-card.one-step [data-demo-move='next'] {
+  display: none;
+}
+
+/* A card taller than its room scrolls (a lab's controls, a chart): its buttons stay in sight at its foot. */
+.demo-card-foot {
+  position: sticky;
+  bottom: calc(-1 * var(--s-3));
+  margin: 0 calc(-1 * var(--s-3)) calc(-1 * var(--s-3));
+  padding: var(--s-2) var(--s-3) var(--s-3);
+  background: var(--bone);
+}
+
 .demo-card-title {
   margin: var(--s-1) 0 2px;
   font-family: var(--display);
