@@ -144,6 +144,12 @@ export function playbackKeys(actions: PlaybackKeyActions): KeyBinding[] {
   ];
 }
 
+/** The hybrid, on the table and in the car: the gas, the start and the mute as on every table, B the brake. */
+export function powerSplitKeys(actions: Pick<GearboxKeyActions, 'gas' | 'ignition' | 'mute' | 'brake'>): KeyBinding[] {
+  const keys = gearboxKeys({ ...actions, gear: () => {}, clutch: () => {} });
+  return [...keys.gearboxes, ...keys.drive.filter((k) => k.codes.includes('KeyB'))];
+}
+
 export interface SequentialKeyActions {
   gas(on: boolean): void;
   shift(direction: 1 | -1): void;

@@ -35,7 +35,7 @@ import type { HybridLoadSpec, HybridReadings } from '../../../vehicle/hybrid-loa
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
-import { gearboxKeys, OWN_KEY_CONTEXTS } from '../keys.ts';
+import { OWN_KEY_CONTEXTS, powerSplitKeys } from '../keys.ts';
 import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
 import { powerSplitArticleHtml } from './article.ts';
 import { powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from './demo.ts';
@@ -176,16 +176,15 @@ export class PowerSplitSection implements Section {
       },
     });
     this.listen();
-    const keys = gearboxKeys({
-      gas: (on) => this.pedal.holdKey(on),
-      ignition: () => void this.toggleIgnition(),
-      mute: () => this.ignition.toggleMute(),
-      gear: () => {},
-      brake: (on) => (this.brakeKey = on),
-      clutch: () => {},
-    });
-    // The gas, the start and the mute as on every table; the brake on B (the drive's own binding).
-    ctx.keys.bind(KEY_CONTEXT, [...keys.gearboxes, ...keys.drive.filter((k) => k.codes.includes('KeyB'))]);
+    ctx.keys.bind(
+      KEY_CONTEXT,
+      powerSplitKeys({
+        gas: (on) => this.pedal.holdKey(on),
+        ignition: () => void this.toggleIgnition(),
+        mute: () => this.ignition.toggleMute(),
+        brake: (on) => (this.brakeKey = on),
+      }),
+    );
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     this.showPage();
     this.present();
