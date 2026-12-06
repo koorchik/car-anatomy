@@ -20,10 +20,14 @@ function withMode(route: Route, mode: string | null): string {
   return formatRoute({ ...route, query });
 }
 
-/** The modes of a catalogue or a designer page: the overview and the dyno, the one shown marked. */
+/**
+ * The modes of a catalogue page: the overview and the dyno, the one shown marked. They swap the history entry, as the
+ * dyno's button did before them: an address without m= leaves the dyno on, so Back to an entry of the overview would
+ * keep the dyno and write m=dyno over that entry, and Back would seem to do nothing.
+ */
 export function engineModes(route: Route, dyno: boolean): PageMode[] {
   return [
-    { key: 'overview', label: t('Огляд'), href: withMode(route, dyno ? OVERVIEW_MODE : null), current: !dyno },
-    { key: 'dyno', label: t('На стенді'), href: withMode(route, 'dyno'), current: dyno },
+    { key: 'overview', label: t('Огляд'), href: withMode(route, dyno ? OVERVIEW_MODE : null), current: !dyno, replace: true },
+    { key: 'dyno', label: t('На стенді'), href: withMode(route, 'dyno'), current: dyno, replace: true },
   ];
 }

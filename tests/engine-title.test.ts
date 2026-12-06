@@ -23,4 +23,9 @@ describe('the engine pages’ modes', () => {
     expect(parseRoute(modes[0]!.href)).toMatchObject({ page: 'catalogue', path: ['b6', 'porsche-cayman-981-3-4'], query: { m: OVERVIEW_MODE } });
     expect(parseRoute(modes[1]!.href).query.m).toBe('dyno');
   });
+
+  // Back from the dyno would land on an address without m=, which leaves the dyno on: the modes make no entry.
+  it('changes the mode in place, without a history entry', () => {
+    for (const dyno of [false, true]) expect(engineModes(parseRoute('#/engines/v8-cross'), dyno).every((m) => m.replace)).toBe(true);
+  });
 });
