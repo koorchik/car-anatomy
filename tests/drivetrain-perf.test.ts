@@ -12,6 +12,10 @@ import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { carVehicle } from '../src/drivetrain/car-model.ts';
 
+// The microsecond budgets are set for a fast desktop. CI runners (CI=true, e.g. the Pages build) are slower and shared,
+// so there the same budgets get threefold slack; locally they stay strict.
+const SLACK = process.env.CI ? 3 : 1;
+
 // The cost is this thread's CPU time, not the wall clock: the machine that runs the tests is often shared, and a step
 // the scheduler set aside for others is not the step's cost. On a quiet machine the two agree.
 const cpuMicros = (): number => {
@@ -49,7 +53,7 @@ describe('15. budget', () => {
     // The state is the one the budget is about: slipping much of the time, on the falling part of μ(Δω).
     expect(slipping).toBeGreaterThan(0.3 * 30000);
     expect(maxSlip).toBeLessThan(4 * DRY_STRIBECK);
-    expect(us).toBeLessThan(10);
+    expect(us).toBeLessThan(10 * SLACK);
   });
 });
 
@@ -80,7 +84,7 @@ describe('15. budget with the car (stage K2b)', () => {
     const us = (cpuMicros() - t0) / 30000;
     expect(slipping).toBeGreaterThan(0.3 * 30000);
     expect(Math.abs(s.slip[clutch]!)).toBeLessThan(4 * DRY_STRIBECK);
-    expect(us).toBeLessThan(10);
+    expect(us).toBeLessThan(10 * SLACK);
   });
 });
 
@@ -127,6 +131,6 @@ describe('15. budget of the automatic (stage K12a)', () => {
     const us = (cpuMicros() - t0) / 30000;
     expect(slipping).toBeGreaterThan(0.9 * 30000);
     expect(converting).toBeGreaterThan(0.9 * 30000);
-    expect(us).toBeLessThan(20);
+    expect(us).toBeLessThan(20 * SLACK);
   });
 });
