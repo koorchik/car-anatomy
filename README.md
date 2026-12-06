@@ -1,7 +1,7 @@
 # Чекпоінт: розділ «Приводи»
 
 Створено 2026-12-05 о 23:25, коли в власника лишалося 6 % тижневого ліміту. Двигуни, коробки, підвіски, огляд цілого авто, конструктори, головна й таблиці «Усі …» зроблені й лежать у `main`. Лишилося два кроки, по черзі:
-1. **Доробити спільну навігацію** (план `docs/superpowers/plans/2026-12-05-ux-unify.md`): 14 з 17 етапів злито, лишилося U3 (доробити), U5b, U5c і перевірка U11.
+1. **Доробити спільну навігацію** (план `docs/superpowers/plans/2026-12-05-ux-unify.md`): 16 з 17 етапів злито, лишилася підсумкова перевірка U11 (її можна запустити з `onlyStages: ["U11"]`).
 2. **Новий розділ «Приводи»**: передній, задній і всі види повного приводу. Досліджено й сплановано, ще не почато.
 
 `main` = `next`. Деплой на GitHub Pages лише вручну (`gh workflow run pages.yml`): push у `main` сайт не оновлює. Деплой запускати лише за словом власника. Репозиторій публічний.
@@ -35,11 +35,11 @@
 
 ```json
 {"repo": "<repo>", "wt": "<repo>-wt", "date": "2026-12-05", "trailer": "", "maxLive": 9,
- "done": ["U1","U2","U10","U4a","U4b","U5a","U6","U7a","U7b","U8","U9a","U9b","U9c"],
- "partial": {"U3": "An interrupted run's commits for this stage were merged into next without the stage being finished or checked: the engine catalogue pages may be only partly on the shared regions. Check the acceptance against the plan and the shared layout, finish what is missing, test and verify in the browser."}}
+ "done": ["U1","U2","U3","U10","U4a","U4b","U5a","U5b","U5c","U6","U7a","U7b","U8","U9a","U9b","U9c"],
+ "partial": {}}
 ```
 
-Лишилися U3 (доробити), U5b, U5c (решта сторінок коробок; у `lane/ux-gearboxes` WIP-коміт) і підсумкова перевірка U11. Якщо на іншій машині, спершу `setup.sh` (крок 2 нижче) для гілок і worktree `next`. Що вже злито, перевір: `git log next --merges --format=%s | grep '^Merge U'`.
+Лишилася лише підсумкова перевірка U11. Якщо на іншій машині, спершу `setup.sh` (крок 2 нижче) для гілок і worktree `next`. Що вже злито, перевір: `git log next --merges --format=%s | grep '^Merge U'`.
 
 ### Кроки
 
