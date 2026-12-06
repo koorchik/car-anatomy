@@ -23,6 +23,21 @@
   stroke-width: 1.6;
 }
 
+/* The chart borrows the lab's ticks and frames, drawn for the lab's light card; on the dark 'Performance' panel they
+ * take the panel's colours, as the CVT's chart does. */
+.gbd-chart .gba-lab-tick,
+.gbd-chart .gba-lab-key {
+  fill: var(--bone-dim, #9fb3b8);
+}
+
+.gbd-chart .sq-frame {
+  stroke: var(--rule);
+}
+
+.gbd-chart .sq-cursor {
+  stroke: var(--bone);
+}
+
 .gbd-chart .gbd-k1 {
   stroke: #3f8fe0;
 }
