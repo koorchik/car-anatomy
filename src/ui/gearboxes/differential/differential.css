@@ -1,13 +1,15 @@
-/* The differential page: its dash (the device, each wheel's ground, the road and the go button; the Cardan bench's
- * joints and angle), the figures of the left panel and the bench's chart. Everything else is styled as on the other
- * gearbox pages (gearboxes.css). */
+/* The differential page: its dash (after the shared action column with the go button: the device, each wheel's
+ * ground, the road; the Cardan bench's joints and angle), the figures of the left panel and the bench's chart.
+ * Everything else is styled as on the other gearbox pages (gearboxes.css). The action column makes the dash a row of
+ * columns (widgets.css). */
 
-.dash:has(> .gbd-col:not([data-gbx-page-away])) {
-  grid-template-columns: minmax(200px, 1fr) minmax(220px, 1.1fr) minmax(220px, 1fr);
+.dash > .gbd-col {
+  flex: 1 1 0;
+  min-width: 200px;
 }
 
-.dash:has(> .gbd-col-bench:not([hidden]):not([data-gbx-page-away])) {
-  grid-template-columns: minmax(260px, 1.2fr) minmax(240px, 1fr);
+.dash > .gbd-col-wheels {
+  flex-grow: 1.1;
 }
 
 .dash > .gbd-col[hidden] {
@@ -60,18 +62,6 @@
 
 .gbd-range input {
   width: 100%;
-}
-
-.gbd-go-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.gbd-go[aria-pressed='true'] {
-  background: var(--bone);
-  color: var(--petrol-deep);
 }
 
 .gbd-ratio {
@@ -153,17 +143,10 @@
 }
 
 @media (max-width: 860px) {
-  .dash:has(> .gbd-col:not([data-gbx-page-away])),
-  .dash:has(> .gbd-col-bench:not([hidden]):not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-    overflow-y: auto;
-  }
-
-  .dash:has(> .gbd-col-bench:not([hidden]):not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
   .dash > .gbd-col {
+    flex: 0 0 auto;
+    min-width: 170px;
+    max-width: 230px;
     padding: 6px 7px;
     gap: 3px;
   }
@@ -183,19 +166,5 @@
 
   .gbd-ratio {
     font-size: 18px;
-  }
-
-  #gbf-figures-toggle {
-    display: none;
-  }
-
-  .gbd-go-row {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .gbd-go-row .btn {
-    padding: 4px 8px;
-    font-size: 12.5px;
   }
 }

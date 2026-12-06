@@ -12,7 +12,7 @@
 // The readable time slows the scene itself (fewer steps a frame), so the picture, the figures and the demonstration
 // stay one motion.
 
-import { AWD_CARS, awdCarById } from '../../../data/awd-cars.ts';
+import { awdCarById } from '../../../data/awd-cars.ts';
 import { buildAwdDrive } from '../../../data/car-drive.ts';
 import { carById } from '../../../data/cars.ts';
 import { gearboxById } from '../../../data/gearboxes.ts';
@@ -29,7 +29,9 @@ import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, View
 import type { CarRecord } from '../../../vehicle/car.ts';
 import { awdArticleHtml } from './article.ts';
 import { applyAwdScene, awdDemo, awdDemoFacts, LAND_CRUISER, STI, type AwdDemoControls, type AwdDemoFacts, type AwdDemoScene, type AwdDemoStep } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, statusHtml } from './markup.ts';
+import { ActionColumn } from '../../widgets/action-column.ts';
+import { figuresAction, GearboxDemoMenu, ownPageFrame, ToolsHeight } from '../page-frame.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './awd.css';
@@ -94,6 +96,13 @@ export class AwdSection implements Section {
   private readonly shown: Record<string, string> = {};
   private glowWheelNm = 1;
   private glowShaftNm = 1;
+  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'). */
+  private demoMenu!: GearboxDemoMenu;
+  /** The dash's action column: 'Drive' / 'Stop' and 'From the start'. */
+  private action!: ActionColumn;
+  private sub = '';
+  /** --tools-h for the callout and the scale bar above the row of view tools. */
+  private toolsHeight!: ToolsHeight;
 
   constructor() {
     this.demoControls = {
@@ -117,22 +126,32 @@ export class AwdSection implements Section {
     this.root = pageLookup(ctx);
     registerParts(AWD_PARTS);
     const { slots } = ctx;
-    slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
     slots.status.add(statusHtml());
+    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbw-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
-    this.el('gbw-cars').innerHTML = AWD_CARS.map((a) => {
-      const href = a.car === BASE_CAR ? '#/gearboxes/awd' : `#/gearboxes/awd/${a.car}`;
-      return `<a class="btn" href="${href}" data-car="${a.car}" aria-current="false">${carById(a.car)!.name.replace(/^(Subaru|Toyota) /, '')}</a>`;
-    }).join('');
+    this.toolsHeight = new ToolsHeight(slots.tools.parent);
+    // The cars are the shell's VariantList, from the section's catalogue (catalogue.ts).
+    this.action = new ActionColumn(this.el('gbw-action'), {
+      primary: () => {
+        this.leaveDemoForHands();
+        this.rig.go(!this.rig.isGoing);
+        this.syncControls();
+      },
+    });
     this.listen();
     this.setCar(BASE_CAR, false);
     this.present();
   }
 
   enter(route: Route, from: Route | null): void {
+    // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
+    if (from === null) this.explode = 0;
+    this.ctx.tools.explode((x) => {
+      this.explode = x;
+      this.model?.setExplode(x);
+    });
     if (this.away) {
       this.away = false;
       this.present();
@@ -148,14 +167,24 @@ export class AwdSection implements Section {
       this.ctx.time.refresh();
       this.ctx.panels.relayout();
     }
+    this.showTitle();
+  }
+
+  /** What the page says of itself in the shared TitleBlock: its name, the car's driveline and its demonstration. */
+  private showTitle(): void {
+    if (this.away) return;
+    this.demoMenu.set([{ id: 'ice', title: t('Повний привід на льоду'), run: () => this.routeDemo(true) }]);
+    this.ctx.title.set({ title: t('Повний привід'), sub: this.sub, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
     this.away = true;
     this.closeDemo();
     this.ctx.keys.use([]);
+    this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
+    this.toolsHeight.stop();
     this.model = null;
     for (const [el, was] of this.lent) {
       if (was.text !== undefined) el.textContent = was.text;
@@ -196,7 +225,6 @@ export class AwdSection implements Section {
     const first = ad.gears[0]!;
     this.glowWheelNm = (peakTorque(ad.map).nm * overallRatio(ad, first.name)) / 4;
     this.glowShaftNm = peakTorque(ad.map).nm * first.ratio;
-    for (const a of this.el('gbw-cars').querySelectorAll<HTMLAnchorElement>('a[data-car]')) a.setAttribute('aria-current', String(a.dataset.car === id));
     this.showPage();
     for (const k of Object.keys(this.shown)) delete this.shown[k];
     this.readings = null;
@@ -225,14 +253,13 @@ export class AwdSection implements Section {
   private showPage(): void {
     const ad = this.rig.ad;
     const gearbox = gearboxById(ad.awd.gearbox)!;
-    this.el('gbw-title').textContent = t('Повний привід');
-    const sub =
+    this.sub =
       this.carId === STI
         ? t('{car}: планетарний міжосьовий 41:59 із DCCD', { car: this.car.name })
         : this.carId === LAND_CRUISER
           ? t('{car}: роздавальна коробка зі зниженою передачею {low} і блокуванням міжосьового', { car: this.car.name, low: num(ad.awd.transfer!.low, 3) })
           : t('{car}: муфта підключення заднього моста GR-Four', { car: this.car.name });
-    this.el('gbw-sub').textContent = sub;
+    this.showTitle();
     const pctOr = (g: number | null) => (g === null ? null : 100 * g);
     const modes = this.rig.modes;
     this.el('gbw-article').innerHTML = awdArticleHtml({
@@ -278,14 +305,14 @@ export class AwdSection implements Section {
 
   private present(): void {
     const { stage, panels } = this.ctx;
-    this.lend('#results-open', t('Числа'));
-    this.lend('.results-head h2', t('Числа моделі'));
+    // The shared frame names the panels: 'About the drive' on the right, 'Performance' on the left.
+    panels.frame(ownPageFrame(t('Про привід')));
     this.lend('#panel-toggle-closed', t('Про привід'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    this.ctx.slots.panelTitle.textContent = t('Про привід');
     document.title = t('{title}. Анатомія авто', { title: t('Повний привід') });
     this.fitScaleBefore = stage.fitScale;
+    this.toolsHeight.start();
     this.model = null;
     this.buildModel();
     const small = window.innerWidth <= PHONE;
@@ -347,28 +374,11 @@ export class AwdSection implements Section {
       this.rig.setGrade(Number((event.target as HTMLInputElement).value) / 100);
       this.syncControls();
     });
-    this.el('gbw-go').addEventListener('click', () => {
-      this.leaveDemoForHands();
-      this.rig.go(!this.rig.isGoing);
-      this.syncControls();
-    });
     this.el('gbw-restart').addEventListener('click', () => {
       this.rig.restart();
       if (this.demo) this.rig.go(true);
       this.syncControls();
     });
-    this.el<HTMLInputElement>('gbw-explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
-      this.model?.setExplode(this.explode);
-    });
-    this.el('gbw-figures-toggle').addEventListener('click', () => {
-      const { panels } = this.ctx;
-      const open = !panels.isOpen('left');
-      panels.setOpen('left', open);
-      if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
-      panels.relayout();
-    });
-    this.el('gbw-demo-ice').addEventListener('click', () => this.routeDemo(true));
     this.el('gbw-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -406,9 +416,8 @@ export class AwdSection implements Section {
     const pct = Math.round(rig.grade * 1000) / 10;
     if (Number(grade.value) !== pct) grade.value = String(pct);
     this.el('gbw-grade-value').textContent = num(100 * rig.grade, 1);
-    const go = this.el('gbw-go');
-    go.textContent = rig.isGoing ? t('Стоп') : t('Їхати');
-    go.setAttribute('aria-pressed', String(rig.isGoing));
+    this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
+    this.el('gbw-go').setAttribute('aria-pressed', String(rig.isGoing));
     this.sinceFigures = Number.POSITIVE_INFINITY;
   }
 

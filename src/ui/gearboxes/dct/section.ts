@@ -31,14 +31,14 @@ import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dctShiftCases, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
-import { Ignition } from '../../widgets/ignition.ts';
 import { Tacho } from '../../widgets/tacho.ts';
-import { SVG_SOUND_OFF, SVG_SOUND_ON } from '../markup.ts';
-import { variantListHtml } from '../page-nav.ts';
+import { EngineColumn } from '../engine-column.ts';
+import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
+import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
 import { dctArticleHtml } from './article.ts';
 import { chartSvg, cursorX, runWindow } from './chart.ts';
 import { demoSteps, phaseNote, type DemoStep } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml, type Scene } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, statusHtml, toolsHtml, type Scene } from './markup.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import '../automatic/automatic.css';
@@ -49,6 +49,7 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 type Run = DctLabResult['run'];
 
 const PAGE_ID = 'dct';
+const KEY_CONTEXT = OWN_KEY_CONTEXTS.dct;
 const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** From the front left and above: the clutches, both output shafts and the reverse shaft show. */
@@ -80,7 +81,10 @@ export class DctSection implements Section {
   private readonly runs = new Map<string, Run>();
   private model: DctModel | null = null;
   private tacho!: Tacho;
-  private ignition!: Ignition;
+  private ignition!: EngineColumn;
+  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'), and the line under its name. */
+  private demoMenu!: GearboxDemoMenu;
+  private sub = '';
   private away = false;
   private scene: Scene = 'up-2-3';
   private demo: DemoStep[] | null = null;
@@ -139,21 +143,52 @@ export class DctSection implements Section {
     registerParts(DCT_PARTS);
     this.page = GEARBOX_PAGES.find((p) => p.id === PAGE_ID)!;
     const { slots } = ctx;
-    slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
+    ctx.tools.add(toolsHtml());
     slots.status.add(statusHtml());
+    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbd-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
     this.tacho = new Tacho();
     this.el('gbd-tacho').append(this.tacho.element);
-    this.ignition = new Ignition(this.el('gbd-control'), () => void this.toggleIgnition());
+    this.ignition = new EngineColumn(this.el('gbd-action'), {
+      primary: () => void this.toggleIgnition(),
+      mute: (muted) => {
+        this.muted = muted;
+        this.syncSound();
+      },
+      volume: (value) => {
+        this.volume = value;
+        this.muted = value === 0;
+        this.syncSound();
+      },
+    });
+    // The gas asks for the shift again from the driver's request, a silent engine starting first; S and M as on every
+    // page with sound.
+    ctx.keys.bind(
+      KEY_CONTEXT,
+      playbackKeys({
+        gas: (on) => {
+          if (!on) return;
+          if (!this.engineOn) void this.toggleIgnition();
+          this.again();
+        },
+        ignition: () => void this.toggleIgnition(),
+        mute: () => this.ignition.toggleMute(),
+      }),
+    );
     this.listen();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     this.setRecord(this.recordFor(ctx.router.current), false);
   }
 
   enter(route: Route, from: Route | null): void {
+    // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
+    if (from === null) this.explode = 0;
+    this.ctx.tools.explode((x) => {
+      this.explode = x;
+      this.model?.setExplode(x);
+    });
     const id = this.recordFor(route);
     if (this.away) {
       this.away = false;
@@ -169,6 +204,17 @@ export class DctSection implements Section {
     if (!this.slowed) this.slowed = this.ctx.time.set('slowdown', START_SLOWDOWN);
     const demo = route.query.demo ?? null;
     if (from === null || demo !== (from.query.demo ?? null)) this.setDemo(demo === DEMO_NEXT ? 'next' : demo === DEMO_LAB ? 'lab' : null);
+    this.showTitle();
+  }
+
+  /** What the page says of itself in the shared TitleBlock: its name and line and its demonstrations. */
+  private showTitle(): void {
+    if (this.away) return;
+    this.demoMenu.set([
+      { id: DEMO_NEXT, title: t('Наступна передача вже крутиться'), run: () => this.routeDemo('next') },
+      { id: DEMO_LAB, title: t('Якість перемикання'), run: () => this.routeDemo('lab') },
+    ]);
+    this.ctx.title.set({ title: t('Коробка з двома зчепленнями'), sub: this.sub, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
@@ -180,6 +226,7 @@ export class DctSection implements Section {
     this.engineOn = false;
     this.ignition.show(false);
     this.ctx.keys.use([]);
+    this.demoMenu.open(false);
     this.ctx.time.clock(null);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
@@ -275,13 +322,8 @@ export class DctSection implements Section {
     const engineName = facts?.engineCode ? facts.engineCode : this.engine.spec.example;
     const href = `#/engines/${car.engine}`;
     const shared = car.car ? carById(car.car) : undefined;
-    this.el('gbd-title').textContent = t('Коробка з двома зчепленнями');
-    this.el('gbd-sub').innerHTML = t('{gearbox} · на авто {car} · {engine}', {
-      gearbox: this.record.name,
-      car: car.name,
-      engine: `<a href="${href}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0) })}</a>`,
-    });
-    this.el('gbd-nav').innerHTML = variantListHtml(this.page, this.record.id);
+    this.sub = gearboxSubHtml(this.record.name, car.name, { href, name: engineName, powerHp: facts?.powerHp ?? 0 }, (v) => num(v));
+    this.showTitle();
     this.el('gbd-article').innerHTML = dctArticleHtml({
       page: this.page,
       record: this.record,
@@ -295,12 +337,11 @@ export class DctSection implements Section {
 
   private present(): void {
     const { view, panels, stage, time } = this.ctx;
-    this.lend('#results-open', t('Графік'));
-    this.lend('.results-head h2', t('Перемикання'));
+    // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
+    panels.frame(ownPageFrame());
     this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    this.ctx.slots.panelTitle.textContent = t('Про коробку');
     document.title = t('{title}. Анатомія авто', { title: t('Коробка з двома зчепленнями') });
     this.fitScaleBefore = stage.fitScale;
     this.toolsHBefore = document.documentElement.style.getPropertyValue('--tools-h');
@@ -312,8 +353,9 @@ export class DctSection implements Section {
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
     time.refresh();
-    this.ctx.keys.use([]);
+    this.ctx.keys.use([KEY_CONTEXT]);
     this.chartKey = '';
+    this.showTitle();
   }
 
   private buildModel(): void {
@@ -370,31 +412,9 @@ export class DctSection implements Section {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-scene]');
       if (button) this.setScene(button.dataset.scene as Scene);
     });
-    this.el<HTMLInputElement>('gbd-explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
-      this.model?.setExplode(this.explode);
-    });
     this.el<HTMLInputElement>('gbd-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el<HTMLInputElement>('gbd-volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.muted = this.volume === 0;
-      this.syncSound();
-    });
-    this.el('gbd-mute').addEventListener('click', () => {
-      this.muted = !this.muted;
-      this.syncSound();
-    });
-    this.el('gbd-chart-toggle').addEventListener('click', () => {
-      const { panels } = this.ctx;
-      const open = !panels.isOpen('right');
-      panels.setOpen('right', open);
-      if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
-      panels.relayout();
-    });
-    this.el('gbd-demo-open').addEventListener('click', () => this.routeDemo('next'));
-    this.el('gbd-lab-open').addEventListener('click', () => this.routeDemo('lab'));
     this.el('gbd-demo-close').addEventListener('click', () => this.routeDemo(null));
     this.el('sq-close').addEventListener('click', () => this.routeDemo(null));
     this.el('gbd-demo-again').addEventListener('click', () => this.again());
@@ -404,7 +424,7 @@ export class DctSection implements Section {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
       if (window.innerWidth <= PHONE) {
-        this.ctx.panels.setOpen('left', false);
+        this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
       this.routeDemo(button.dataset.demo === 'lab' ? 'lab' : 'next');
@@ -455,10 +475,7 @@ export class DctSection implements Section {
 
   private syncSound(): void {
     this.drive.setVolume(this.volume, this.muted);
-    const button = this.el('gbd-mute');
-    button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.ignition.setMuted(this.muted);
   }
 
   private async toggleIgnition(): Promise<void> {

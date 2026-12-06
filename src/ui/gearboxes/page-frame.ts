@@ -11,7 +11,7 @@
 import { t } from '../../i18n/t.ts';
 import { demoMenuLabel } from '../../shell/demos.ts';
 import { CONTEXT_KEYS, formatRoute, type Route } from '../../shell/routes.ts';
-import type { PanelFrameSpec, Slot } from '../../shell/section.ts';
+import type { PanelControl, PanelFrameSpec, Slot } from '../../shell/section.ts';
 import type { PageAction, PageMode } from '../../shell/title-block.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -40,10 +40,18 @@ export type GearboxMode = 'table' | 'drive';
 
 /** The address of a mode of the page: ?m=drive for the car, none for the table; a demonstration open is left behind. */
 export function modeHref(route: Route, mode: GearboxMode): string {
+  return queryModeHref(route, 'm', mode === 'drive' ? 'drive' : null);
+}
+
+/**
+ * The address of a page's mode kept in its own key of the query (the differential's bench, ?v=cardan): the key set to
+ * `value`, or dropped for the page's first mode; a demonstration open is left behind.
+ */
+export function queryModeHref(route: Route, name: string, value: string | null): string {
   const query: Record<string, string> = {};
   // The visitor's context (car=, ret=) is the router's to add, as for every link of a page.
-  for (const [key, value] of Object.entries(route.query)) if (key !== 'm' && key !== 'demo' && !(CONTEXT_KEYS as readonly string[]).includes(key)) query[key] = value;
-  if (mode === 'drive') query.m = 'drive';
+  for (const [key, v] of Object.entries(route.query)) if (key !== name && key !== 'demo' && !(CONTEXT_KEYS as readonly string[]).includes(key)) query[key] = v;
+  if (value !== null) query[name] = value;
   return formatRoute({ ...route, query });
 }
 
@@ -147,5 +155,66 @@ export class GearboxDemoMenu {
     el.hidden = false;
     button?.setAttribute('aria-expanded', 'true');
     el.querySelector<HTMLElement>('[data-demo]')?.focus();
+  }
+}
+
+/**
+ * A page with a section of its own (automatic, CVT, DCT, hybrid, sequential, AWD, differential) in the shared panels: its
+ * article under 'About …' on the right, what it computes and shows ('Performance': the nomogram, the chart, the figures)
+ * on the left. Its own settings stay in its dash, so the right panel has no second tab. `about` names the article when
+ * the page shows something other than a gearbox ('About the axle').
+ */
+export function ownPageFrame(about?: string): PanelFrameSpec {
+  return about ? { kind: 'catalogue', left: true, about } : { kind: 'catalogue', left: true };
+}
+
+/** The TitleBlock's button that brings 'Performance' back on a desktop (a phone has it in the top bar). */
+export function figuresAction(panels: PanelControl, bothPanels: number): PageAction {
+  return {
+    key: 'gbx-figures',
+    label: t('Показники'),
+    run: () => {
+      const open = !panels.isOpen('left');
+      panels.setOpen('left', open);
+      // A narrow desktop has room for one side panel beside the stage.
+      if (open && window.innerWidth < bothPanels) panels.setOpen('right', false);
+      panels.relayout();
+    },
+  };
+}
+
+/**
+ * Keeps --tools-h at the height the row of view tools takes above the dash while the page is shown, so that the
+ * first-visit callout and the scale bar stand above the row (shell.css) when 'Take apart' wraps it onto a second line;
+ * the value found on start() is given back on stop(), for the page that comes next.
+ */
+export class ToolsHeight {
+  private readonly row: HTMLElement;
+  /** The value before start(); null while the page is not shown. */
+  private before: string | null = null;
+
+  constructor(row: HTMLElement) {
+    this.row = row;
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measure()).observe(row);
+  }
+
+  start(): void {
+    if (this.before === null) this.before = document.documentElement.style.getPropertyValue('--tools-h');
+    this.measure();
+  }
+
+  stop(): void {
+    if (this.before === null) return;
+    const root = document.documentElement.style;
+    if (this.before) root.setProperty('--tools-h', this.before);
+    else root.removeProperty('--tools-h');
+    this.before = null;
+  }
+
+  private measure(): void {
+    if (this.before === null || !this.row.offsetHeight) return;
+    const style = getComputedStyle(this.row);
+    const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
+    document.documentElement.style.setProperty('--tools-h', `${Math.round(this.row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
   }
 }

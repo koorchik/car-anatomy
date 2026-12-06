@@ -2,28 +2,7 @@
 // (gbx-…) are shared where the piece looks the same.
 
 import { t } from '../../../i18n/t.ts';
-
-export const titleHtml = (): string => `<div class="gbx-title" id="gbf-title-block">
-    <h1 id="gbf-title"></h1>
-    <p class="gbx-sub" id="gbf-sub"></p>
-    <div class="gbx-mode-row">
-      <div class="segmented gbx-modes" role="group" aria-label="${t('Що показати')}" id="gbf-scenes">
-        <button type="button" data-scene="axle" aria-pressed="true">${t('Міст')}</button>
-        <button type="button" data-scene="bench" aria-pressed="false">${t('Кардан на стенді')}</button>
-      </div>
-      <p class="gbx-mode" id="gbf-scene-text"></p>
-    </div>
-    <div class="gbx-title-row">
-      <button class="btn" id="gbf-figures-toggle" type="button" aria-controls="results-panel">${t('Числа')}</button>
-      <button class="btn" id="gbf-demo-diff" type="button" title="${t('Демонстрація')}">▶ ${t('Диференціал у повороті')}</button>
-      <button class="btn" id="gbf-demo-cardan" type="button" title="${t('Демонстрація')}">▶ ${t('Кардан і ШРУС')}</button>
-    </div>
-  </div>`;
-
-export const toolsHtml = (): string => `<label class="tool tool-explode" id="gbf-explode-tool">
-      <span class="tool-label">${t('Розібрати')}</span>
-      <input type="range" id="gbf-explode" min="0" max="1" step="0.01" value="0" />
-    </label>`;
+import { actionColumnHtml } from '../../widgets/action-column.ts';
 
 export const statusHtml = (): string => `<section class="gbx-demo gbd-demo" id="gbf-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
     <header><span id="gbf-demo-count"></span><button class="btn" id="gbf-demo-close" type="button">${t('Закрити')}</button></header>
@@ -37,13 +16,15 @@ export const statusHtml = (): string => `<section class="gbx-demo gbd-demo" id="
     </footer>
   </section>`;
 
-export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbf-article" tabindex="0"></div>`;
+export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbf-article" data-panel-tab="about" tabindex="0"></div>`;
 
 const choices = (id: string, label: string, items: Array<[string, string]>): string => `<div class="gbd-choices" role="group" aria-label="${label}" id="${id}">
       ${items.map(([value, text]) => `<button type="button" data-value="${value}" aria-pressed="false">${text}</button>`).join('')}
     </div>`;
 
-export const resultsHtml = (): string => `<div class="panel-scroll gbd-figures" id="gbf-figures" tabindex="0">
+// 'Performance': what the scene shown does, then the model's figures (the axle's, or the bench's chart).
+export const resultsHtml = (): string => `<p class="gbx-mode-note" id="gbf-scene-text"></p>
+  <div class="panel-scroll gbd-figures" id="gbf-figures" tabindex="0">
     <div id="gbf-axle-figures">
       <p class="gbd-state" id="gbf-state"></p>
       <dl class="gbd-table">
@@ -67,7 +48,10 @@ export const resultsHtml = (): string => `<div class="panel-scroll gbd-figures" 
     </div>
   </div>`;
 
-export const dashHtml = (): string => `<section class="gbd-col gbd-col-device" id="gbf-dash-device">
+// The dash: the shared action column ('Drive', 'From the start') first, then the axle's own controls; on the bench
+// its joints and angle.
+export const dashHtml = (): string => `${actionColumnHtml({ id: 'gbf-action', label: t('Їхати'), primaryId: 'gbf-go', more: [{ id: 'gbf-restart', label: t('Спочатку') }] })}
+    <section class="gbd-col gbd-col-device" id="gbf-dash-device">
       <h4>${t('Пристрій у корпусі')}</h4>
       ${choices('gbf-device', t('Пристрій у корпусі'), [
         ['open', t('Вільний')],
@@ -100,10 +84,6 @@ export const dashHtml = (): string => `<section class="gbd-col gbd-col-device" i
         <span>${t('Ухил: {pct} %', { pct: '<b id="gbf-grade-value">0</b>' })}</span>
         <input type="range" id="gbf-grade" min="0" max="25" step="0.5" value="0" />
       </label>
-      <div class="gbd-go-row">
-        <button class="btn gbd-go" id="gbf-go" type="button" aria-pressed="false">${t('Їхати')}</button>
-        <button class="btn" id="gbf-restart" type="button">${t('Спочатку')}</button>
-      </div>
     </section>
     <section class="gbd-col gbd-col-bench" id="gbf-dash-joints" hidden>
       <h4>${t('Шарніри')}</h4>

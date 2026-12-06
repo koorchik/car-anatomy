@@ -32,14 +32,14 @@ import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, View
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../../vehicle/car.ts';
 import type { HybridLoadSpec, HybridReadings } from '../../../vehicle/hybrid-load.ts';
-import { Ignition } from '../../widgets/ignition.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
-import { gearboxKeys } from '../keys.ts';
-import { SVG_SOUND_OFF, SVG_SOUND_ON } from '../markup.ts';
+import { EngineColumn } from '../engine-column.ts';
+import { OWN_KEY_CONTEXTS, powerSplitKeys } from '../keys.ts';
+import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
 import { powerSplitArticleHtml } from './article.ts';
 import { powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, statusHtml, toolsHtml } from './markup.ts';
 import { powerSplitNomogramSvg } from './nomogram-svg.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
@@ -49,7 +49,7 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const PAGE_ID = 'power-split';
 const CAR_ID = 'toyota-prius-xw30';
-const KEY_CONTEXT = 'gearboxes/power-split';
+const KEY_CONTEXT = OWN_KEY_CONTEXTS.powerSplit;
 const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front right and above, the axis across the picture. */
@@ -87,7 +87,10 @@ export class PowerSplitSection implements Section {
   private model: PowerSplitModel | null = null;
   private tacho!: Tacho;
   private pedal!: Pedal;
-  private ignition!: Ignition;
+  private ignition!: EngineColumn;
+  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'), and the line under its name. */
+  private demoMenu!: GearboxDemoMenu;
+  private sub = '';
   private mode: Mode = 'table';
   private away = false;
   private starting = false;
@@ -148,9 +151,9 @@ export class PowerSplitSection implements Section {
     this.engine = buildEngine(this.pd.engine);
     this.engineMaxNm = Math.max(...this.pd.map.wotNm);
     const { slots } = ctx;
-    slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
+    ctx.tools.add(toolsHtml());
     slots.status.add(statusHtml());
+    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbp-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -160,21 +163,28 @@ export class PowerSplitSection implements Section {
     this.el('gbp-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
     this.pedal = new Pedal(this.el('gbp-pedal-col'), { setThrottle: (value) => this.setPedal(value), press: () => void this.pressThrottle() });
-    this.ignition = new Ignition(this.el('gbp-control'), () => void this.toggleIgnition());
-    this.listen();
-    const keys = gearboxKeys({
-      gas: (on) => this.pedal.holdKey(on),
-      ignition: () => void this.toggleIgnition(),
-      mute: () => {
-        this.muted = !this.muted;
+    this.ignition = new EngineColumn(this.el('gbp-action'), {
+      primary: () => void this.toggleIgnition(),
+      mute: (muted) => {
+        this.muted = muted;
         this.syncSound();
       },
-      gear: () => {},
-      brake: (on) => (this.brakeKey = on),
-      clutch: () => {},
+      volume: (value) => {
+        this.volume = value;
+        this.muted = value === 0;
+        this.syncSound();
+      },
     });
-    // The gas, the start and the mute as on every table; the brake on B (the drive's own binding).
-    ctx.keys.bind(KEY_CONTEXT, [...keys.gearboxes, ...keys.drive.filter((k) => k.codes.includes('KeyB'))]);
+    this.listen();
+    ctx.keys.bind(
+      KEY_CONTEXT,
+      powerSplitKeys({
+        gas: (on) => this.pedal.holdKey(on),
+        ignition: () => void this.toggleIgnition(),
+        mute: () => this.ignition.toggleMute(),
+        brake: (on) => (this.brakeKey = on),
+      }),
+    );
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     this.showPage();
     this.present();
@@ -182,6 +192,12 @@ export class PowerSplitSection implements Section {
   }
 
   enter(route: Route, from: Route | null): void {
+    // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
+    if (from === null) this.explode = 0;
+    this.ctx.tools.explode((x) => {
+      this.explode = x;
+      this.model?.setExplode(x);
+    });
     if (this.away) this.resume();
     const demo = route.query.demo === DEMO_ID;
     const mode: Mode = route.query.m === 'drive' || demo ? 'drive' : 'table';
@@ -192,6 +208,19 @@ export class PowerSplitSection implements Section {
     }
     // The shell asked for the time modes before this page was the one shown (its chunk came later): it offers its own.
     if (from === null) this.ctx.time.refresh();
+    this.showTitle();
+  }
+
+  /** What the page says of itself in the shared TitleBlock: its name and line, its modes and its demonstration. */
+  private showTitle(): void {
+    if (this.away) return;
+    this.demoMenu.set([{ id: DEMO_ID, title: t('Двигун, який не залежить від швидкості'), run: () => this.routeDemo(true) }]);
+    this.ctx.title.set({
+      title: t('Гібрид із розподілом потужності'),
+      sub: this.sub,
+      modes: tableDriveModes(this.ctx.router.current, this.mode, true),
+      actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)],
+    });
   }
 
   leave(): void {
@@ -203,6 +232,7 @@ export class PowerSplitSection implements Section {
     drive.lock(null);
     drive.stop();
     this.ctx.keys.use([]);
+    this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
@@ -251,12 +281,7 @@ export class PowerSplitSection implements Section {
     const engineName = facts?.engineCode ? facts.engineCode : this.engine.spec.example;
     const href = `#/engines/${this.pd.car.engine}`;
     const carName = `${this.pd.car.name} (XW30)`;
-    this.el('gbp-title').textContent = t('Гібрид із розподілом потужності');
-    this.el('gbp-sub').innerHTML = t('{gearbox} · на авто {car} · {engine}', {
-      gearbox: record.name,
-      car: carName,
-      engine: `<a href="${href}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0) })}</a>`,
-    });
+    this.sub = gearboxSubHtml(record.name, carName, { href, name: engineName, powerHp: facts?.powerHp ?? 0 }, (v) => num(v));
     const kin = this.pd.kin;
     this.el('gbp-article').innerHTML = powerSplitArticleHtml({
       page: this.page,
@@ -276,12 +301,11 @@ export class PowerSplitSection implements Section {
 
   private present(): void {
     const { view, panels, stage } = this.ctx;
-    this.lend('#results-open', t('Номограма'));
-    this.lend('.results-head h2', t('Номограма'));
+    // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
+    panels.frame(ownPageFrame());
     this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    this.ctx.slots.panelTitle.textContent = t('Про коробку');
     document.title = t('{title}. Анатомія авто', { title: t('Гібрид із розподілом потужності') });
     this.fitScaleBefore = stage.fitScale;
     this.toolsHBefore = document.documentElement.style.getPropertyValue('--tools-h');
@@ -294,6 +318,7 @@ export class PowerSplitSection implements Section {
     panels.relayout();
     this.ctx.keys.use([KEY_CONTEXT]);
     this.sinceNomogram = Number.POSITIVE_INFINITY;
+    this.showTitle();
   }
 
   private buildModel(): void {
@@ -306,12 +331,6 @@ export class PowerSplitSection implements Section {
   }
 
   // ---- Modes ----
-
-  private routeMode(mode: Mode): void {
-    this.ctx.router.replace({ query: { m: mode === 'drive' ? 'drive' : null, demo: null } });
-    this.closeDemo();
-    this.setMode(mode);
-  }
 
   private setMode(mode: Mode): void {
     if (mode === this.mode) return;
@@ -333,8 +352,7 @@ export class PowerSplitSection implements Section {
 
   private showMode(): void {
     const car = this.mode === 'drive';
-    for (const b of this.el('gbp-modes').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode));
-    this.el('gbp-mode-text').textContent = car
+    this.el('gbp-mode-note').textContent = car
       ? t('керування саме вирішує, коли MG1 запустить двигун і на яких обертах його тримати')
       : t('швидкість авто задає повзунок, двигун крутить водило, MG1 крутиться так, як велить ряд');
     this.el('gbp-speed-tool').hidden = car;
@@ -342,7 +360,7 @@ export class PowerSplitSection implements Section {
     this.el('gbp-brake').hidden = !car;
     this.el('gbp-battery-row').hidden = !car;
     this.el('gbp-fig-battery-row').hidden = !car;
-    this.el<HTMLButtonElement>('gbp-demo-open').hidden = false;
+    this.showTitle();
     document.body.classList.toggle('gbp-car', car);
     this.showIgnition();
     for (const k of Object.keys(this.shown)) delete this.shown[k];
@@ -352,7 +370,7 @@ export class PowerSplitSection implements Section {
   private showIgnition(): void {
     if (this.mode === 'drive') {
       this.ignition.show(this.ready);
-      this.el('gbp-control').querySelector<HTMLElement>('#ignition')!.textContent = this.ready ? t('Вимкнути систему') : t('Увімкнути систему');
+      this.ignition.setLabel(this.ready ? t('Вимкнути систему') : t('Увімкнути систему'), this.ready);
       return;
     }
     // Back on the table the button starts the engine again: its own words, not the car's system.
@@ -388,32 +406,13 @@ export class PowerSplitSection implements Section {
     view.onChange((mode) => {
       if (!this.away) this.model?.setView(mode);
     });
-    this.el('gbp-modes').addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
-      if (button) this.routeMode(button.dataset.mode as Mode);
-    });
     this.el<HTMLInputElement>('gbp-speed').addEventListener('input', (event) => {
       this.tableKmh = Number((event.target as HTMLInputElement).value);
       this.el('gbp-speed-value').textContent = String(this.tableKmh);
     });
-    this.el<HTMLInputElement>('gbp-explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
-      this.model?.setExplode(this.explode);
-    });
     this.el<HTMLInputElement>('gbp-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el<HTMLInputElement>('gbp-volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.muted = this.volume === 0;
-      this.syncSound();
-    });
-    this.el('gbp-mute').addEventListener('click', () => {
-      this.muted = !this.muted;
-      this.syncSound();
-    });
-    this.el('gbp-levers-toggle').addEventListener('click', () => this.toggleLevers());
-    this.el('gbp-demo-open').addEventListener('click', () => this.routeDemo(true));
     this.el('gbp-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -446,20 +445,9 @@ export class PowerSplitSection implements Section {
     brake.addEventListener('pointercancel', release);
   }
 
-  private toggleLevers(): void {
-    const { panels } = this.ctx;
-    const open = !panels.isOpen('left');
-    panels.setOpen('left', open);
-    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
-    panels.relayout();
-  }
-
   private syncSound(): void {
     this.drive.setVolume(this.volume, this.muted);
-    const button = this.el('gbp-mute');
-    button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.ignition.setMuted(this.muted);
   }
 
   private setPedal(value: number): void {

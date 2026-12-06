@@ -2,21 +2,7 @@
 // pages (gbx-…) are shared where the piece looks the same.
 
 import { t } from '../../../i18n/t.ts';
-
-export const titleHtml = (): string => `<div class="gbx-title" id="gbw-title-block">
-    <h1 id="gbw-title"></h1>
-    <p class="gbx-sub" id="gbw-sub"></p>
-    <nav class="gba-cars" aria-label="${t('Автомобіль')}" id="gbw-cars"></nav>
-    <div class="gbx-title-row">
-      <button class="btn" id="gbw-figures-toggle" type="button" aria-controls="results-panel">${t('Числа')}</button>
-      <button class="btn" id="gbw-demo-ice" type="button" title="${t('Демонстрація')}">▶ ${t('Повний привід на льоду')}</button>
-    </div>
-  </div>`;
-
-export const toolsHtml = (): string => `<label class="tool tool-explode" id="gbw-explode-tool">
-      <span class="tool-label">${t('Розібрати')}</span>
-      <input type="range" id="gbw-explode" min="0" max="1" step="0.01" value="0" />
-    </label>`;
+import { actionColumnHtml } from '../../widgets/action-column.ts';
 
 export const statusHtml = (): string => `<section class="gbx-demo gba-demo" id="gbw-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
     <header><span id="gbw-demo-count"></span><button class="btn" id="gbw-demo-close" type="button">${t('Закрити')}</button></header>
@@ -30,7 +16,7 @@ export const statusHtml = (): string => `<section class="gbx-demo gba-demo" id="
     </footer>
   </section>`;
 
-export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbw-article" tabindex="0"></div>`;
+export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbw-article" data-panel-tab="about" tabindex="0"></div>`;
 
 export const resultsHtml = (): string => `<div class="panel-scroll gba-figures" id="gbw-figures" tabindex="0">
     <p class="gba-state" id="gbw-state"></p>
@@ -55,7 +41,9 @@ export const resultsHtml = (): string => `<div class="panel-scroll gba-figures" 
 const wheelButton = (slot: number, label: string): string =>
   `<button type="button" class="gba-wheel" data-slot="${slot}" aria-label="${label}"><span class="gba-wheel-name">${label}</span><span class="gba-wheel-ground" id="gbw-wheel-${slot}"></span></button>`;
 
-export const dashHtml = (): string => `<section class="gba-col gba-col-centre" id="gbw-dash-centre">
+// The dash: the shared action column ('Drive', 'From the start') first, then the driveline's own controls.
+export const dashHtml = (): string => `${actionColumnHtml({ id: 'gbw-action', label: t('Їхати'), primaryId: 'gbw-go', more: [{ id: 'gbw-restart', label: t('Спочатку') }] })}
+    <section class="gba-col gba-col-centre" id="gbw-dash-centre">
       <h4>${t('Міжосьовий')}</h4>
       <div class="gba-choices" role="group" aria-label="${t('Міжосьовий')}" id="gbw-mode"></div>
       <div id="gbw-range-col">
@@ -84,8 +72,4 @@ export const dashHtml = (): string => `<section class="gba-col gba-col-centre" i
         <span>${t('Ухил: {pct} %', { pct: '<b id="gbw-grade-value">0</b>' })}</span>
         <input type="range" id="gbw-grade" min="0" max="40" step="0.5" value="0" />
       </label>
-      <div class="gba-go-row">
-        <button class="btn gba-go" id="gbw-go" type="button" aria-pressed="false">${t('Їхати')}</button>
-        <button class="btn" id="gbw-restart" type="button">${t('Спочатку')}</button>
-      </div>
     </section>`;

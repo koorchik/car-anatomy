@@ -2,7 +2,7 @@
  * they make. Only tokens here: tests/ui-tokens.test.ts allows this file no literal colour or radius. */
 
 /* A dash built from the widgets: its columns in a row, always action → instruments → pedals → lever → charts. */
-.dash:has(> .dash-col:not([data-section-away])) {
+.dash:has(> .dash-col:not([data-section-away]):not([data-gbx-page-away])) {
   display: flex;
 }
 
@@ -151,7 +151,7 @@
 
 @media (max-width: 860px) {
   /* The phone's dash: one height, its columns scroll sideways, the action column first. */
-  .dash:has(> .dash-col:not([data-section-away])) {
+  .dash:has(> .dash-col:not([data-section-away]):not([data-gbx-page-away])) {
     overflow-x: auto;
     scroll-snap-type: x proximity;
   }

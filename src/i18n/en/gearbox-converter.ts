@@ -16,7 +16,6 @@ export const GEARBOX_CONVERTER_EN: Record<string, string> = {
     'A plate between the turbine and the cover. Pressed by oil, it joins the engine to the transmission without the oil\'s slip, and the losses almost vanish. The control usually leaves a few tens of rpm of slip so that the engine\'s vibration does not reach the body.',
   // The lab, demonstration 9.
   'Лабораторія': 'Lab',
-  'гідротрансформатор': 'torque converter',
   'Гідротрансформатор': 'Torque converter',
   'Гідротрансформатор · {n} з {count}': 'Torque converter · {n} of {count}',
   'Ще раз': 'Again',

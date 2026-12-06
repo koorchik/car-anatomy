@@ -1,27 +1,5 @@
-/* The sequential page: the lever's taps and the gear, the cut lamp and the chart's cut bands. Everything else is styled
- * as on the other gearbox pages (gearboxes.css, automatic.css, cvt.css). */
-
-.gbq-lever {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 6px;
-}
-
-.gbq-tap {
-  font-family: var(--display);
-  font-weight: 700;
-  min-width: 52px;
-}
-
-.gbq-gear {
-  font-family: var(--display);
-  font-size: 34px;
-  line-height: 1;
-  text-align: center;
-  color: var(--bone);
-  white-space: nowrap;
-}
+/* The sequential page: the speed, the cut lamp and the chart's cut bands; the lever is the shared gear selector
+ * (widgets.css). Everything else is styled as on the other gearbox pages (gearboxes.css, automatic.css, cvt.css). */
 
 .gbq-kmh {
   margin: 6px 0 4px;

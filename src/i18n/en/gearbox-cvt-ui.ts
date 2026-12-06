@@ -69,7 +69,6 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
   'Пів газу з місця': 'Half throttle from rest',
   'заїзд пораховано моделлю наперед, сторінка його програє': 'the model computed the run ahead, and the page plays it',
   'Графік': 'Chart',
-  'ремінь без ступенів': 'the belt without steps',
   'Ремінь без ступенів': 'The belt without steps',
   'Режим варіатора': 'CVT mode',
   'Економ': 'Eco',
@@ -82,7 +81,6 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
   'Ланцюг несе / тримає': 'Chain carries / holds',
   'Час': 'Time',
   'Варіатор': 'CVT',
-  'Заїзд': 'Run',
   'Економ, газ наполовину: блок керування тримає найнижчі оберти, на яких двигун дає потрібну потужність, тож оберти стоять низько, а авто розганяється повільніше. На повному газу економ дає те саме, що «Спорт».':
     'Eco, half throttle: the control unit holds the lowest revs at which the engine gives the power asked for, so the revs stay low and the car gathers speed more slowly. At full throttle eco gives the same as Sport.',
   'Спорт: на повному газу двигун тримається на обертах найбільшої потужності, а число варіатора зменшується разом зі швидкістю.':

@@ -28,13 +28,14 @@ import { CvtModel, type CvtFrame } from '../../../scene/gearbox/cvt-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
-import { Ignition } from '../../widgets/ignition.ts';
 import { Tacho } from '../../widgets/tacho.ts';
-import { SVG_SOUND_OFF, SVG_SOUND_ON } from '../markup.ts';
+import { EngineColumn } from '../engine-column.ts';
+import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
+import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
 import { cvtArticleHtml } from './article.ts';
 import { chartSvg } from './chart.ts';
 import { caption, cvtPhase } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, statusHtml, toolsHtml } from './markup.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import '../automatic/automatic.css';
@@ -42,6 +43,7 @@ import './cvt.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const PAGE_ID = 'cvt';
+const KEY_CONTEXT = OWN_KEY_CONTEXTS.cvt;
 const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front left and above, so both pulleys and the chain show. */
@@ -79,7 +81,10 @@ export class CvtSection implements Section {
   private engine!: Engine;
   private model: CvtModel | null = null;
   private tacho!: Tacho;
-  private ignition!: Ignition;
+  private ignition!: EngineColumn;
+  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'), and the line under its name. */
+  private demoMenu!: GearboxDemoMenu;
+  private sub = '';
   private away = false;
   private mode: CvtMode = 'sport';
   private run!: CvtRun;
@@ -129,9 +134,9 @@ export class CvtSection implements Section {
     this.high = limits.high * reduction;
     this.engine = buildEngine(this.cd.engine);
     const { slots } = ctx;
-    slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
+    ctx.tools.add(toolsHtml());
     slots.status.add(statusHtml());
+    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbc-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -140,7 +145,31 @@ export class CvtSection implements Section {
     this.tacho = new Tacho();
     this.el('gbc-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new Ignition(this.el('gbc-control'), () => void this.toggleIgnition());
+    this.ignition = new EngineColumn(this.el('gbc-action'), {
+      primary: () => void this.toggleIgnition(),
+      mute: (muted) => {
+        this.muted = muted;
+        this.syncSound();
+      },
+      volume: (value) => {
+        this.volume = value;
+        this.muted = value === 0;
+        this.syncSound();
+      },
+    });
+    // The gas asks for the standing start again, a silent engine starting first; S and M as on every page with sound.
+    ctx.keys.bind(
+      KEY_CONTEXT,
+      playbackKeys({
+        gas: (on) => {
+          if (!on) return;
+          if (!this.engineOn) void this.toggleIgnition();
+          this.again();
+        },
+        ignition: () => void this.toggleIgnition(),
+        mute: () => this.ignition.toggleMute(),
+      }),
+    );
     this.listen();
     // The row of view tools wraps when the slow-down adds its own and in the longer language; the first-visit callout
     // and the scale bar stand above it through --tools-h, as on the other gearbox pages.
@@ -151,11 +180,25 @@ export class CvtSection implements Section {
   }
 
   enter(route: Route, from: Route | null): void {
+    // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
+    if (from === null) this.explode = 0;
+    this.ctx.tools.explode((x) => {
+      this.explode = x;
+      this.model?.setExplode(x);
+    });
     if (this.away) this.resume();
     // The section around the page asked for its time modes before this page was its current one.
     if (from === null) this.ctx.time.refresh();
     this.schedule();
     if (from === null || route.query.demo !== from.query.demo) this.setDemo(route.query.demo === DEMO_ID);
+    this.showTitle();
+  }
+
+  /** What the page says of itself in the shared TitleBlock: its name and line and its demonstration. */
+  private showTitle(): void {
+    if (this.away) return;
+    this.demoMenu.set([{ id: DEMO_ID, title: t('Ремінь без ступенів'), run: () => this.routeDemo(true) }]);
+    this.ctx.title.set({ title: t('Варіатор'), sub: this.sub, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
@@ -169,6 +212,7 @@ export class CvtSection implements Section {
     this.engineOn = false;
     this.ignition.show(false);
     this.ctx.keys.use([]);
+    this.demoMenu.open(false);
     this.ctx.time.clock(null);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
@@ -216,12 +260,7 @@ export class CvtSection implements Section {
     const facts = engineFacts(car.engine);
     const engineName = facts?.engineCode ? facts.engineCode : this.engine.spec.example;
     const href = `#/engines/${car.engine}`;
-    this.el('gbc-title').textContent = t('Варіатор');
-    this.el('gbc-sub').innerHTML = t('{gearbox} · на авто {car} · {engine}', {
-      gearbox: record.name,
-      car: car.name,
-      engine: `<a href="${href}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0) })}</a>`,
-    });
+    this.sub = gearboxSubHtml(record.name, car.name, { href, name: engineName, powerHp: facts?.powerHp ?? 0 }, (v) => num(v));
     this.el('gbc-article').innerHTML = cvtArticleHtml({
       page: this.page,
       desc: this.cd.desc,
@@ -237,12 +276,11 @@ export class CvtSection implements Section {
 
   private present(): void {
     const { view, panels, stage, time } = this.ctx;
-    this.lend('#results-open', t('Графік'));
-    this.lend('.results-head h2', t('Заїзд'));
+    // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
+    panels.frame(ownPageFrame());
     this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    this.ctx.slots.panelTitle.textContent = t('Про коробку');
     document.title = t('{title}. Анатомія авто', { title: t('Варіатор') });
     this.fitScaleBefore = stage.fitScale;
     this.toolsHBefore = document.documentElement.style.getPropertyValue('--tools-h');
@@ -254,8 +292,9 @@ export class CvtSection implements Section {
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
     time.refresh();
-    this.ctx.keys.use([]);
+    this.ctx.keys.use([KEY_CONTEXT]);
     this.chartAt = Number.NaN;
+    this.showTitle();
   }
 
   private buildModel(): void {
@@ -335,36 +374,15 @@ export class CvtSection implements Section {
     });
     this.el('gbc-again').addEventListener('click', () => this.again());
     this.el('gbc-demo-again').addEventListener('click', () => this.again());
-    this.el<HTMLInputElement>('gbc-explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
-      this.model?.setExplode(this.explode);
-    });
     this.el<HTMLInputElement>('gbc-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el<HTMLInputElement>('gbc-volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.muted = this.volume === 0;
-      this.syncSound();
-    });
-    this.el('gbc-mute').addEventListener('click', () => {
-      this.muted = !this.muted;
-      this.syncSound();
-    });
-    this.el('gbc-chart-toggle').addEventListener('click', () => {
-      const { panels } = this.ctx;
-      const open = !panels.isOpen('right');
-      panels.setOpen('right', open);
-      if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
-      panels.relayout();
-    });
-    this.el('gbc-demo-open').addEventListener('click', () => this.routeDemo(true));
     this.el('gbc-demo-close').addEventListener('click', () => this.routeDemo(false));
     this.el('gbc-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
       if (window.innerWidth <= PHONE) {
-        this.ctx.panels.setOpen('left', false);
+        this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
       this.routeDemo(true);
@@ -391,10 +409,7 @@ export class CvtSection implements Section {
 
   private syncSound(): void {
     this.drive.setVolume(this.volume, this.muted);
-    const button = this.el('gbc-mute');
-    button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.ignition.setMuted(this.muted);
   }
 
   private async toggleIgnition(): Promise<void> {

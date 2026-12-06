@@ -1,27 +1,15 @@
-/* The four-wheel-drive page: its car switch, its dash (the centre device and the range, the four wheels' grounds,
- * the road and the go button) and the figures of the left panel. Everything else is styled as on the other gearbox
- * pages (gearboxes.css). */
+/* The four-wheel-drive page: its dash (after the shared action column with the go button: the centre device and the
+ * range, the four wheels' grounds, the road) and the figures of the left panel. Everything else is styled as on the
+ * other gearbox pages (gearboxes.css). The action column makes the dash a row of columns (widgets.css). */
 
-.gba-cars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 4px 0 6px;
+.dash > .gba-col {
+  flex: 1 1 0;
+  min-width: 200px;
 }
 
-.gba-cars a {
-  text-decoration: none;
-  padding: 4px 10px;
-}
-
-.gba-cars a[aria-current='true'] {
-  background: var(--bone);
-  color: var(--petrol-deep);
-  font-weight: 600;
-}
-
-.dash:has(> .gba-col:not([data-gbx-page-away])) {
-  grid-template-columns: minmax(200px, 1fr) minmax(260px, 1.3fr) minmax(200px, 1fr);
+.dash > .gba-col-wheels {
+  flex-grow: 1.3;
+  min-width: 260px;
 }
 
 .gba-col {
@@ -119,18 +107,6 @@
   width: 100%;
 }
 
-.gba-go-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.gba-go[aria-pressed='true'] {
-  background: var(--bone);
-  color: var(--petrol-deep);
-}
-
 .gba-state {
   font-weight: 600;
   margin: 0 0 8px;
@@ -171,14 +147,17 @@
 }
 
 @media (max-width: 860px) {
-  .dash:has(> .gba-col:not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
-    overflow-y: auto;
-  }
-
   .dash > .gba-col {
+    flex: 0 0 auto;
+    min-width: 150px;
+    max-width: 200px;
     padding: 6px 7px;
     gap: 3px;
+  }
+
+  .dash > .gba-col-wheels {
+    min-width: 210px;
+    max-width: 240px;
   }
 
   .gba-col h4 {
@@ -212,18 +191,5 @@
 
   .gba-range-input {
     font-size: 12px;
-  }
-
-  #gbw-figures-toggle {
-    display: none;
-  }
-
-  .gba-go-row {
-    gap: 4px;
-  }
-
-  .gba-go-row .btn {
-    padding: 4px 8px;
-    font-size: 12.5px;
   }
 }

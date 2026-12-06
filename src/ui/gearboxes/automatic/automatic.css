@@ -348,49 +348,15 @@
   }
 }
 
-/* The car (stage K12b): the selector P R N D M and the − / + of M in place of the gear buttons. */
-.gba-selector {
-  justify-self: stretch;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.gba-selector[hidden],
-.gba-gears[hidden] {
-  display: none;
-}
-
-.gba-selector button {
-  font: inherit;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 18px;
-  padding: 5px 0;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: rgba(14, 42, 51, 0.6);
-  color: var(--bone);
-  cursor: pointer;
-  min-width: 0;
-}
-
-.gba-selector button:hover {
-  background: var(--petrol-up);
-}
-
-.gba-selector button[aria-pressed='true'] {
-  background: var(--bone);
-  color: var(--petrol-deep);
-  border-color: var(--bone);
-}
-
-.gba-selector button[data-tap] {
-  background: rgba(14, 42, 51, 0.35);
-}
-
 body.gba-car .gba-elements {
   justify-self: stretch;
+  /* The lever is a column of its own now (the shared gear selector): the clutches keep the room it left. */
+  min-width: 210px;
+}
+
+/* The brake beside the gas in the car, as on the manual pages. */
+body.gba-car .dash > .gbx-pedal {
+  min-width: 150px;
 }
 
 body.gba-car .gba-elements button:disabled {
@@ -404,29 +370,6 @@ body.gba-car #gba-note {
 }
 
 @media (max-width: 860px) {
-  /* The selector needs the room the manual car gives its figures: a wider middle column, narrower pedals. */
-  body.gba-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.45fr) 100px;
-  }
-
-  .gba-selector {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 3px;
-  }
-
-  .gba-selector button {
-    font-size: 15px;
-    padding: 5px 0;
-  }
-
-  .gba-selector button[data-tap='down'] {
-    grid-column: 1 / span 2;
-  }
-
-  .gba-selector button[data-tap='up'] {
-    grid-column: 4 / span 2;
-  }
-
   body.gba-car #gba-car-figures {
     display: none;
   }

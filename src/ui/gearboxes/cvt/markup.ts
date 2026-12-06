@@ -3,24 +3,10 @@
 // pages (gbx-…, gba-…) are shared where the piece looks the same.
 
 import { t } from '../../../i18n/t.ts';
-import { ignitionHtml } from '../../widgets/ignition.ts';
-import { SVG_SOUND_ON } from '../markup.ts';
+import { engineColumnHtml } from '../engine-column.ts';
 
-export const titleHtml = (): string => `<div class="gbx-title" id="gbc-title-block">
-    <h1 id="gbc-title"></h1>
-    <p class="gbx-sub" id="gbc-sub"></p>
-    <p class="gbx-mode"><b id="gbc-run-title">${t('Повний газ з місця')}</b> <span>${t('заїзд пораховано моделлю наперед, сторінка його програє')}</span></p>
-    <div class="gbx-title-row">
-      <button class="btn" id="gbc-chart-toggle" type="button" aria-controls="results-panel">${t('Графік')}</button>
-      <button class="btn" id="gbc-demo-open" type="button">${t('Демонстрація')}<span class="gbx-long">: ${t('ремінь без ступенів')}</span></button>
-    </div>
-  </div>`;
-
-export const toolsHtml = (): string => `<label class="tool tool-explode" id="gbc-explode-tool">
-      <span class="tool-label">${t('Розібрати')}</span>
-      <input type="range" id="gbc-explode" min="0" max="1" step="0.01" value="0" />
-    </label>
-    <label class="check" id="gbc-glow-tool">
+// The page's switch in the shared tool row (ctx.tools.add), after the shell's 'Take apart'.
+export const toolsHtml = (): string => `<label class="check" id="gbc-glow-tool">
       <input type="checkbox" id="gbc-glow" checked />
       ${t('Шлях потужності')}
     </label>`;
@@ -34,9 +20,11 @@ export const statusHtml = (): string => `<section class="gbx-demo gbc-demo" id="
     </footer>
   </section>`;
 
-export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbc-article" tabindex="0"></div>`;
+export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbc-article" data-panel-tab="about" tabindex="0"></div>`;
 
-export const resultsHtml = (): string => `<div class="panel-scroll gbc-results" id="gbc-results" tabindex="0">
+// 'Performance': which run plays, the variator's mode, the chart of the run and the variator's figures.
+export const resultsHtml = (): string => `<p class="gbx-mode-note"><b id="gbc-run-title">${t('Повний газ з місця')}</b> <span>${t('заїзд пораховано моделлю наперед, сторінка його програє')}</span></p>
+  <div class="panel-scroll gbc-results" id="gbc-results" tabindex="0">
     <div class="gbc-modes" role="group" aria-label="${t('Режим варіатора')}" id="gbc-modes">
       <button type="button" data-mode="eco" aria-pressed="false">${t('Економ')}</button>
       <button type="button" data-mode="sport" aria-pressed="true">${t('Спорт')}</button>
@@ -55,13 +43,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll gbc-results" 
     <button class="btn" id="gbc-again" type="button">${t('Ще раз')}</button>
   </div>`;
 
-export const dashHtml = (): string => `<section class="control-col gbx-control" id="gbc-control">
-      ${ignitionHtml()}
-      <div class="volume-row">
-        <button class="btn icon-btn" id="gbc-mute" type="button" aria-label="${t('Вимкнути звук')}" aria-pressed="false">${SVG_SOUND_ON}</button>
-        <input type="range" id="gbc-volume" min="0" max="1" step="0.01" value="0.8" aria-label="${t('Гучність')}" />
-      </div>
-    </section>
+export const dashHtml = (): string => `${engineColumnHtml('gbc-action')}
     <section class="tacho-wrap gbx-tacho" id="gbc-tacho"></section>
     <section class="gbx-gears-col gbc-figures-col">
       <h4>${t('Число')} <span id="gbc-ratio"></span></h4>

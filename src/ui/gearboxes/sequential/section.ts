@@ -30,15 +30,17 @@ import { SEQUENTIAL_PARTS } from '../../../scene/gearbox/sequential-parts.ts';
 import { SequentialModel, type SequentialFrame } from '../../../scene/gearbox/sequential-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
-import type { KeyBinding, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
-import { Ignition } from '../../widgets/ignition.ts';
+import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
-import { SVG_SOUND_OFF, SVG_SOUND_ON } from '../markup.ts';
+import { EngineColumn } from '../engine-column.ts';
+import { OWN_KEY_CONTEXTS, sequentialKeys } from '../keys.ts';
+import { figuresAction, GearboxDemoMenu, ownPageFrame } from '../page-frame.ts';
 import { sequentialArticleHtml, vmaxNote } from './article.ts';
 import { rideChartSvg } from './chart.ts';
 import { demoCaption } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, titleHtml, toolsHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, statusHtml, toolsHtml } from './markup.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import '../automatic/automatic.css';
@@ -48,7 +50,7 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const PAGE_ID = 'sequential';
 const BIKE_ID = 'honda-cg125';
-const KEY_CONTEXT = 'gearboxes/sequential';
+const KEY_CONTEXT = OWN_KEY_CONTEXTS.sequential;
 const DEMO_ID = 'dogs';
 const PHONE = 860;
 const BOTH_PANELS = 1200;
@@ -85,7 +87,12 @@ export class SequentialSection implements Section {
   private rig!: BikeRig;
   private model: SequentialModel | null = null;
   private tacho!: Tacho;
-  private ignition!: Ignition;
+  private ignition!: EngineColumn;
+  /** The lever Q ▼ / E ▲ with the gear engaged between (the shared gear selector). */
+  private lever!: GearSelector;
+  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'), and the line under its name. */
+  private demoMenu!: GearboxDemoMenu;
+  private sub = '';
   private pedal!: Pedal;
   private away = false;
   private throttle = 0;
@@ -141,9 +148,9 @@ export class SequentialSection implements Section {
     this.engine = buildEngine(this.bd.engine);
     this.shiftRpm = Math.round(shiftRpmFor(this.bd.map) / 50) * 50;
     const { slots } = ctx;
-    slots.title.add(titleHtml());
-    slots.tools.add(toolsHtml());
+    ctx.tools.add(toolsHtml());
     slots.status.add(statusHtml());
+    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbq-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -152,11 +159,33 @@ export class SequentialSection implements Section {
     this.tacho = new Tacho();
     this.el('gbq-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new Ignition(this.el('gbq-control'), () => void this.toggleIgnition());
+    this.ignition = new EngineColumn(this.el('gbq-action'), {
+      primary: () => void this.toggleIgnition(),
+      mute: (muted) => {
+        this.muted = muted;
+        this.syncSound();
+      },
+      volume: (value) => {
+        this.volume = value;
+        this.muted = value === 0;
+        this.syncSound();
+      },
+    });
+    this.lever = new GearSelector(this.el('gbq-lever'), { select: () => this.neutral(), shift: (direction) => this.tap(direction) });
     this.pedal = new Pedal(this.el('gbq-pedal-col'), { setThrottle: (value) => (this.throttle = value), press: () => void this.pressThrottle() });
     this.el('gbq-shift-rpm').textContent = num(this.shiftRpm);
     this.listen();
-    ctx.keys.bind(KEY_CONTEXT, this.keys());
+    ctx.keys.bind(
+      KEY_CONTEXT,
+      sequentialKeys({
+        gas: (on) => this.pedal.holdKey(on),
+        shift: (direction) => this.tap(direction),
+        neutral: () => this.neutral(),
+        brake: (on) => (this.brakeKey = on),
+        ignition: () => void this.toggleIgnition(),
+        mute: () => this.ignition.toggleMute(),
+      }),
+    );
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     this.newRig();
     this.showPage();
@@ -164,9 +193,23 @@ export class SequentialSection implements Section {
   }
 
   enter(route: Route, from: Route | null): void {
+    // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
+    if (from === null) this.explode = 0;
+    this.ctx.tools.explode((x) => {
+      this.explode = x;
+      this.model?.setExplode(x);
+    });
     if (this.away) this.resume();
     if (from === null) this.ctx.time.refresh();
     if (from === null || route.query.demo !== from.query.demo) this.setDemo(route.query.demo === DEMO_ID);
+    this.showTitle();
+  }
+
+  /** What the page says of itself in the shared TitleBlock: its name and line and its demonstration. */
+  private showTitle(): void {
+    if (this.away) return;
+    this.demoMenu.set([{ id: DEMO_ID, title: t('Кулачки й барабан'), run: () => this.routeDemo(true) }]);
+    this.ctx.title.set({ title: t('Кулачкова коробка'), sub: this.sub, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
@@ -179,6 +222,7 @@ export class SequentialSection implements Section {
     this.ignition.show(false);
     this.pedal.reset();
     this.ctx.keys.use([]);
+    this.demoMenu.open(false);
     this.ctx.time.clock(null);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
@@ -242,8 +286,7 @@ export class SequentialSection implements Section {
     const facts = engineFacts(bd.bike.engine);
     const engineName = facts?.name ?? this.engine.spec.example;
     const href = `#/engines/${bd.bike.engine}`;
-    this.el('gbq-title').textContent = t('Кулачкова коробка');
-    this.el('gbq-sub').innerHTML = t('{gearbox} · мотоцикл {bike} · {engine}', {
+    this.sub = t('{gearbox} · мотоцикл {bike} · {engine}', {
       gearbox: record.name,
       bike: bd.bike.name,
       engine: `<a href="${href}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0, 1) })}</a>`,
@@ -265,12 +308,11 @@ export class SequentialSection implements Section {
 
   private present(): void {
     const { panels, stage, time } = this.ctx;
-    this.lend('#results-open', t('Графік'));
-    this.lend('.results-head h2', t('Їзда'));
+    // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
+    panels.frame(ownPageFrame());
     this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    this.ctx.slots.panelTitle.textContent = t('Про коробку');
     document.title = t('{title}. Анатомія авто', { title: t('Кулачкова коробка') });
     this.fitScaleBefore = stage.fitScale;
     this.toolsHBefore = document.documentElement.style.getPropertyValue('--tools-h');
@@ -284,6 +326,7 @@ export class SequentialSection implements Section {
     this.ctx.keys.use([KEY_CONTEXT]);
     this.chartCount = -1;
     this.last = 0;
+    this.showTitle();
   }
 
   private buildModel(): void {
@@ -297,42 +340,6 @@ export class SequentialSection implements Section {
   }
 
   // ---- Controls ----
-
-  private keys(): KeyBinding[] {
-    const held = (act: (on: boolean) => void): Pick<KeyBinding, 'down' | 'up'> => ({
-      down: (event) => {
-        event.preventDefault();
-        if (!event.repeat) act(true);
-      },
-      up: (event) => {
-        event.preventDefault();
-        act(false);
-      },
-    });
-    const tap = (act: () => void): Pick<KeyBinding, 'down'> => ({
-      down: (event) => {
-        if (event.repeat) return;
-        act();
-      },
-    });
-    return [
-      { codes: ['Space'], reach: 'controls', label: t('Газ'), ...held((on) => this.pedal.holdKey(on)) },
-      { codes: ['ArrowUp'], label: t('Газ'), ...held((on) => this.pedal.holdKey(on)) },
-      { codes: ['KeyE'], label: t('Передача вгору'), ...tap(() => this.tap(1)) },
-      { codes: ['KeyQ'], label: t('Передача вниз'), ...tap(() => this.tap(-1)) },
-      { codes: ['KeyN'], label: t('Нейтраль'), ...tap(() => this.neutral()) },
-      { codes: ['KeyB'], label: t('Педаль гальма'), ...held((on) => (this.brakeKey = on)) },
-      { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => void this.toggleIgnition() },
-      {
-        codes: ['KeyM'],
-        label: t('Вимкнути звук'),
-        down: () => {
-          this.muted = !this.muted;
-          this.syncSound();
-        },
-      },
-    ];
-  }
 
   /** A tap of the lever by the visitor: the scripted rider lets go. */
   private tap(dir: number): void {
@@ -388,8 +395,6 @@ export class SequentialSection implements Section {
     view.onChange((mode) => {
       if (!this.away) this.model?.setView(mode);
     });
-    this.el('gbq-up').addEventListener('click', () => this.tap(1));
-    this.el('gbq-down').addEventListener('click', () => this.tap(-1));
     this.el('gbq-neutral').addEventListener('click', () => this.neutral());
     this.el('gbq-run').addEventListener('click', () => this.startRun());
     this.el('gbq-reset').addEventListener('click', () => {
@@ -397,36 +402,15 @@ export class SequentialSection implements Section {
       this.newRig();
     });
     this.el('gbq-demo-again').addEventListener('click', () => this.startRun());
-    this.el<HTMLInputElement>('gbq-explode').addEventListener('input', (event) => {
-      this.explode = Number((event.target as HTMLInputElement).value);
-      this.model?.setExplode(this.explode);
-    });
     this.el<HTMLInputElement>('gbq-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el<HTMLInputElement>('gbq-volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.muted = this.volume === 0;
-      this.syncSound();
-    });
-    this.el('gbq-mute').addEventListener('click', () => {
-      this.muted = !this.muted;
-      this.syncSound();
-    });
-    this.el('gbq-chart-toggle').addEventListener('click', () => {
-      const { panels } = this.ctx;
-      const open = !panels.isOpen('right');
-      panels.setOpen('right', open);
-      if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
-      panels.relayout();
-    });
-    this.el('gbq-demo-open').addEventListener('click', () => this.routeDemo(true));
     this.el('gbq-demo-close').addEventListener('click', () => this.routeDemo(false));
     this.el('gbq-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
       if (window.innerWidth <= PHONE) {
-        this.ctx.panels.setOpen('left', false);
+        this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
       this.routeDemo(true);
@@ -451,10 +435,7 @@ export class SequentialSection implements Section {
 
   private syncSound(): void {
     this.drive.setVolume(this.volume, this.muted);
-    const button = this.el('gbq-mute');
-    button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.ignition.setMuted(this.muted);
   }
 
   private async pressThrottle(): Promise<void> {
@@ -575,7 +556,7 @@ export class SequentialSection implements Section {
       drive.lock(Math.max(this.engine.spec.idleRpm, sim.rpm));
     }
     const kmh = load.speed * 3.6;
-    this.set('gbq-gear', c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name);
+    this.lever.set(c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name);
     this.set('gbq-kmh', num(kmh));
     this.el('gbq-cut').hidden = !c.cut;
     this.el('gbq-refused').hidden = performance.now() > this.refusedUntil;
