@@ -101,6 +101,11 @@ export interface SectionCatalogue {
   designerHref?(route: Route): string | null;
   /** Query keys a step to a neighbour keeps: the car's mode stays when ← goes to the next car. */
   readonly keep?: readonly string[];
+  /**
+   * Whether a step from `route` stops at `item`; one that does not is passed over. The cars' walk passes over a car
+   * without the mode kept (the four-wheel-drive WRX STI has no drive), so the step stays in the mode. All by default.
+   */
+  walks?(item: string, route: Route): boolean;
 }
 
 /**
@@ -117,7 +122,15 @@ export function neighbours(catalogue: SectionCatalogue, route: Route): { item: C
   const i = items.findIndex((item) => item.id === at.item);
   if (i < 0) return null;
   const n = items.length;
-  return { item: items[i]!, prev: items[(i - 1 + n) % n]!, next: items[(i + 1) % n]!, variant: at.variant };
+  // The nearest item each way that the walk stops at; with none, the plain neighbour.
+  const step = (dir: 1 | -1): CatalogueItem => {
+    for (let k = 1; k < n; k++) {
+      const item = items[(i + dir * k + n * k) % n]!;
+      if (!catalogue.walks || catalogue.walks(item.id, route)) return item;
+    }
+    return items[(i + dir + n) % n]!;
+  };
+  return { item: items[i]!, prev: step(-1), next: step(1), variant: at.variant };
 }
 
 /** Writes `query` onto a hash's own query: the keys a step keeps. */

@@ -19,6 +19,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { SNAPSHOT_FREEZE } from '../src/shell/freeze.ts';
+import { rendererFlags } from './cdp.ts';
 
 const REPO = resolve(import.meta.dirname, '..');
 /** Share of the canvas allowed to differ, and by how much a pixel may differ before it counts. */
@@ -261,9 +262,8 @@ async function launchChrome(path: string, profile: string): Promise<{ child: Chi
     path,
     [
       '--headless=new',
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
-      '--ignore-gpu-blocklist',
+      // GPU by default; references taken on the software renderer compare with CHROME_GL=software.
+      ...rendererFlags(),
       '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
       '--no-first-run',

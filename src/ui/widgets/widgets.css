@@ -39,6 +39,16 @@
   border-color: var(--bone-dim);
 }
 
+.action-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.action-more-btn {
+  flex: 1 1 auto;
+}
+
 .action-sound {
   display: flex;
   align-items: center;

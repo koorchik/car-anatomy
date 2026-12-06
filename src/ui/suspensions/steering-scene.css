@@ -1,10 +1,6 @@
 /* The steering scene (steering-scene.ts), under body.section-suspensions like suspensions.css. A page whose car has no
  * steering scene (body.susp-no-steering: its gear is not confirmed) does not offer the button. */
 
-body.section-suspensions.susp-scene-steering {
-  --dash-h: 210px;
-}
-
 body.section-suspensions:not(.susp-scene-steering) .susp-only-steering {
   display: none;
 }
@@ -12,8 +8,7 @@ body.section-suspensions:not(.susp-scene-steering) .susp-only-steering {
 /* The scene shows the whole front axle on its own model: the corner's overlays and its setup are not its; the steering
  * wheel stands still unless the visitor turns it. */
 body.susp-scene-steering .susp-checks,
-body.susp-scene-steering .susp-setup,
-body.susp-scene-steering .view-tools .tool:has(#speed) {
+body.susp-scene-steering .susp-setup {
   display: none;
 }
 
@@ -120,10 +115,6 @@ dl.susp-steer-numbers-phone {
 }
 
 @media (max-width: 860px) {
-  body.section-suspensions.susp-scene-steering {
-    --dash-h: 230px;
-  }
-
   .susp-steer-tool .tool-label {
     display: inline;
   }

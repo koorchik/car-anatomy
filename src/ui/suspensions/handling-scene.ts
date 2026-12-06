@@ -17,6 +17,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
@@ -122,11 +123,8 @@ export const handlingToolsHtml = (): string => `<div class="tool susp-only-handl
 
 /** The scene's dash: drive or pause, the chart, the numbers. */
 export const handlingDashHtml = (): string => `<footer class="susp-dash susp-handling-dash" id="susp-handling-dash" hidden>
-      <section class="susp-dash-event">
-        <button type="button" class="btn primary" id="susp-handling-go">${t('Поїхали')}</button>
-        <button type="button" class="btn" id="susp-handling-pause" aria-pressed="false">${t('Пауза')}</button>
-        <p class="susp-dash-what" id="susp-handling-what"></p>
-      </section>
+      ${actionColumnHtml({ id: 'susp-handling-action', label: t('Поїхали'), primaryId: 'susp-handling-go', more: [{ id: 'susp-handling-pause', label: t('Пауза'), pressed: false }] })}
+      <p class="susp-dash-what" id="susp-handling-what" hidden></p>
       <section class="susp-dash-chart">
         <div class="susp-strip-legend" id="susp-handling-legend"></div>
         <canvas id="susp-handling-chart" role="img" aria-label="${t('Графік вибраного маневру: скідпед, ривок керма, лосиний тест або гальмування в повороті')}"></canvas>

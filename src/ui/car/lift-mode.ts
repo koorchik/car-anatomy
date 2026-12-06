@@ -11,7 +11,8 @@
 // (the wheels stop and the auto clutch lets go, so the engine does not stall; with the auto clutch off it stalls unless
 // the driver presses the clutch, C or its pedal, as in a real car).
 //
-// The dash reads only drive.snapshot() (lift-readings.ts). The 3D: the engine turns by the crank's angle, the gearbox
+// The dash reads only drive.snapshot() (lift-readings.ts); it is built from the shared widgets (car-dash.ts, stage U9b),
+// and the scenario's words are the status card «On the lift» over the stage. The 3D: the engine turns by the crank's angle, the gearbox
 // by the drivetrain's base angles (DrivePose), the wheels by their own. In «Readable» time every angle moves on by one
 // factor k(n), so the gears stay in mesh.
 
@@ -26,15 +27,13 @@ import { t } from '../../i18n/t.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { LiftRig } from '../../scene/car/lift-model.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
-import type { SectionContext } from '../../shell/section.ts';
+import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
-import { ignitionHtml, Ignition } from '../widgets/ignition.ts';
-import { Pedal, pedalHtml } from '../widgets/pedal.ts';
-import { Tacho } from '../widgets/tacho.ts';
-import { escapeHtml } from './article.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
+import { CarDash } from './car-dash.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from './lift-keys.ts';
 import { liftReadings, type LiftReadings } from './lift-readings.ts';
 import '../engines/engines.css';
@@ -56,8 +55,6 @@ const CLUTCH_DOWN_RATE = 8;
 const CLUTCH_UP_RATE = 0.6;
 /** Below this the pedal does not hold the clutch open: pedalClamp's band starts at 0.75 (elements.ts). */
 const CLUTCH_DOWN = 0.75;
-/** The caption's height the stage keeps clear on a phone, px: its longest steps take about this many. */
-const PHONE_CAPTION_PX = 110;
 /**
  * The phone's draws (the plan's 250) and how many more the renderer makes than the meshes it draws, measured on the
  * Civic on the lift (transparent double-sided materials draw twice): the light glow comes only where it fits, so the
@@ -68,42 +65,12 @@ const PHONE_SLACK = 17;
 /** A stall's or a refused start's caption stays this long, s. */
 const NOTE_S = 6;
 
-const SOUND_ON =
-  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6c1.5 1.6 1.5 4.4 0 6M14.2 3.8c2.8 3 2.8 7.4 0 10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-const SOUND_OFF =
-  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-
 // Built once: the dash writes its figures every frame, and toLocaleString with options builds a formatter per call.
 const FORMATS = [0, 1, 2, 3].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
 const num = (v: number, digits = 0): string => FORMATS[digits]!.format(v);
 
-/** The lift's dash: start and sound, the tachometer, the speed and the gear, the pedals, the gears and the wheels. */
-const dashHtml = (): string => `<section class="control-col lift-control" id="lift-control">
-      ${ignitionHtml()}
-      <div class="volume-row">
-        <button class="btn icon-btn" id="lift-mute" type="button" aria-label="${t('Вимкнути звук')}" aria-pressed="false">${SOUND_ON}</button>
-        <input type="range" id="lift-volume" min="0" max="1" step="0.01" value="0.8" aria-label="${t('Гучність')}" />
-      </div>
-    </section>
-    <section class="tacho-wrap lift-tacho" id="lift-tacho"></section>
-    <section class="lift-speedo">
-      <p class="lift-kmh"><b id="lift-kmh">0</b> <span>${t('км/год')}</span></p>
-      <p class="lift-speedo-note">${t('якби колеса торкались дороги')}</p>
-      <p class="lift-gear-now" aria-live="polite"><span>${t('Передача')}</span> <b id="lift-gear-now">N</b></p>
-    </section>
-    <section class="pedal-col lift-pedals" id="lift-pedals">
-      <div class="pedal lift-clutch" id="lift-clutch" role="slider" tabindex="0" aria-label="${t('Педаль зчеплення')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="pedal-fill" id="lift-clutch-fill"></div>
-        <div class="pedal-text">${t('Зчеплення')}<small id="lift-clutch-key">${t('авто')}</small></div>
-      </div>${pedalHtml()}
-      <div class="pedal lift-brake" id="lift-brake" role="slider" tabindex="0" aria-label="${t('Педаль гальма')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="pedal-fill" id="lift-brake-fill"></div>
-        <div class="pedal-text">${t('Гальма')}<small>B</small></div>
-      </div>
-    </section>
-    <section class="lift-gears-col">
-      <div class="lift-gears" role="group" aria-label="${t('Передача')}" id="lift-gears"></div>
-      <div class="lift-buttons">
+/** The lift's own column of the dash: the left wheel's brake, the auto clutch and the wheels' speeds. */
+const extraHtml = (): string => `<div class="lift-buttons">
         <button class="btn lift-wheel-brake" id="lift-wheel-brake" type="button" aria-pressed="false" aria-label="${t('Пригальмувати ліве колесо')}"><span class="lift-long">${t('Пригальмувати ліве колесо')}</span><span class="lift-short" aria-hidden="true">${t('Гальмо лівого')}</span></button>
         <button class="btn lift-auto-clutch" id="lift-auto-clutch" type="button" aria-pressed="true">${t('Автозчеплення')}</button>
       </div>
@@ -112,24 +79,15 @@ const dashHtml = (): string => `<section class="control-col lift-control" id="li
         <div><dt>${t('Корпус диференціала')}</dt><dd id="lift-case"></dd></div>
         <div><dt>${t('Ліве колесо')}</dt><dd id="lift-left"></dd></div>
         <div><dt>${t('Праве колесо')}</dt><dd id="lift-right"></dd></div>
-      </dl>
-    </section>`;
-
-/** The caption of the scenario over the stage. */
-const captionHtml = (): string => `<section class="lift-caption" id="lift-caption" hidden aria-live="polite">
-    <h2>${t('На підйомнику')}</h2>
-    <p id="lift-caption-text"></p>
-  </section>`;
+      </dl>`;
 
 export class LiftMode {
   private readonly ctx: SectionContext;
-  private readonly dash: HTMLElement[];
-  private readonly caption: HTMLElement;
+  private readonly carDash: CarDash;
+  /** The scenario's words over the stage. */
+  private readonly card: StatusCard;
   /** The elements $ found, so a frame does not search the page again. */
   private readonly found = new Map<string, HTMLElement>();
-  private readonly tacho = new Tacho();
-  private readonly pedal: Pedal;
-  private readonly ignition: Ignition;
   private model: CarAssembly | null = null;
   private cd: CarDrive | null = null;
   private spec: VehicleLoadSpec | null = null;
@@ -162,7 +120,7 @@ export class LiftMode {
   private glowing = false;
   /** The page is laid out for a phone (dashHeight): the power's way glows lighter there. */
   private small = false;
-  private shown = { kmh: '', gear: '', crank: '', left: '', right: '', case: '', caption: '', pressed: '' };
+  private shown = { crank: '', left: '', right: '', case: '' };
   /** «Readable» time: the angles last reported and the angles shown, which move on by k(n) of their change. */
   private readonly raw = { theta: 0, wheels: new Float64Array(4), angles: [] as number[] };
   private readonly view = { theta: 0, wheels: new Float64Array(4), angles: [] as number[] };
@@ -171,24 +129,26 @@ export class LiftMode {
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
-    const { slots } = ctx;
-    const before = slots.dash.parent.children.length;
-    slots.dash.add(dashHtml());
-    this.dash = [...slots.dash.parent.children].slice(before) as HTMLElement[];
-    slots.status.add(captionHtml());
-    this.caption = slots.status.parent.querySelector<HTMLElement>('#lift-caption')!;
-    this.$('lift-tacho').append(this.tacho.element);
-    const control = this.$('lift-control');
-    this.ignition = new Ignition(control, () => void this.toggleIgnition());
-    this.pedal = new Pedal(this.$('lift-pedals'), {
-      setThrottle: (value) => this.drive?.setPedal(value),
-      press: () => void this.pressThrottle(),
-    });
+    this.carDash = new CarDash(
+      { id: 'lift', speedNote: t('якби колеса торкались дороги'), extra: extraHtml() },
+      {
+        ignition: () => void this.toggleIgnition(),
+        mute: (muted) => this.setMuted(muted),
+        volume: (value) => {
+          this.volume = value;
+          this.setMuted(value === 0);
+        },
+        gear: (name) => this.gear(name),
+        throttle: (value) => this.drive?.setPedal(value),
+        press: () => void this.pressThrottle(),
+      },
+    );
+    this.card = ctx.status.card('lift');
     this.listen();
     ctx.keys.bind(
       LIFT_KEY_CONTEXT,
       liftKeys({
-        gas: (on) => this.pedal.holdKey(on),
+        gas: (on) => this.carDash.pedal.holdKey(on),
         ignition: () => void this.toggleIgnition(),
         mute: () => this.setMuted(!this.muted),
         gear: (name) => this.gear(name),
@@ -207,11 +167,11 @@ export class LiftMode {
     return this.model ? this.ctx.audio.drive(this.model.engine) : null;
   }
 
-  /** An element of the lift's own, found in its dash and caption even while they are out of the page (show). */
+  /** An element of the lift's own, found in its dash even while it is out of the page (show). */
   private $<T extends HTMLElement = HTMLElement>(id: string): T {
     const known = this.found.get(id);
     if (known) return known as T;
-    for (const root of [...this.dash, this.caption]) {
+    for (const root of this.carDash.columns) {
       const el = root.id === id ? root : root.querySelector<HTMLElement>(`#${id}`);
       if (el) {
         this.found.set(id, el);
@@ -222,10 +182,6 @@ export class LiftMode {
   }
 
   private listen(): void {
-    this.$('lift-gears').addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-gear]');
-      if (button) this.gear(button.dataset.gear!);
-    });
     this.$('lift-wheel-brake').addEventListener('click', () => this.setLeftBraked(!this.leftBraked));
     this.$('lift-auto-clutch').addEventListener('click', () => this.setAutoClutch(!this.autoClutch));
     const clutch = this.$('lift-clutch');
@@ -243,11 +199,6 @@ export class LiftMode {
       if (!event.repeat) this.holdClutch(true, 'key');
     });
     clutch.addEventListener('keyup', () => this.holdClutch(false, 'key'));
-    this.$<HTMLInputElement>('lift-volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.setMuted(this.volume === 0);
-    });
-    this.$('lift-mute').addEventListener('click', () => this.setMuted(!this.muted));
     const brake = this.$('lift-brake');
     brake.addEventListener('pointerdown', (event) => {
       brake.setPointerCapture(event.pointerId);
@@ -290,7 +241,7 @@ export class LiftMode {
     drive.setTorqueMap(cd.map);
     drive.setLoad(spec);
     this.syncSound();
-    this.tacho.configure(model.engine.spec.redlineRpm);
+    this.carDash.tacho.configure(model.engine.spec.redlineRpm);
     this.rig = new LiftRig(model.car);
     stage.extras.add(this.rig.group);
     this.height = 0;
@@ -298,10 +249,8 @@ export class LiftMode {
     this.brakeSent = -1;
     this.brakeValue = 0;
     this.fresh = true;
-    this.shown = { kmh: '', gear: '', crank: '', left: '', right: '', case: '', caption: '', pressed: '' };
-    this.$('lift-gears').innerHTML = ['R', 'N', ...spec.control.gears.map((g) => g.name).filter((n) => n !== 'R')]
-      .map((name) => `<button class="btn" type="button" data-gear="${escapeHtml(name)}" aria-pressed="false">${escapeHtml(name)}</button>`)
-      .join('');
+    this.shown = { crank: '', left: '', right: '', case: '' };
+    this.carDash.setGears(spec.control.gears.filter((g) => g.name !== 'R').length);
     this.$('lift-wheel-brake').setAttribute('aria-pressed', 'false');
     // A new load starts with the auto clutch on: the dash says so, and the driver's clutch starts up.
     this.autoClutch = true;
@@ -327,7 +276,7 @@ export class LiftMode {
     const model = this.model;
     if (!model) return;
     const drive = this.drive!;
-    this.pedal.reset();
+    this.carDash.pedal.reset();
     drive.setLoad(null);
     drive.setTorqueMap(null);
     drive.stop();
@@ -335,7 +284,7 @@ export class LiftMode {
       this.pausedForMute = false;
       drive.pause(false);
     }
-    this.ignition.show(false);
+    this.carDash.engine(false);
     model.group.position.y = 0;
     model.glowPower(false);
     this.glowing = false;
@@ -356,18 +305,14 @@ export class LiftMode {
     this.show(false);
   }
 
-  /**
-   * The dash's height on this screen, px: what the stage frames the car above. On a phone the caption spans the
-   * stage's width over the dash, so the car is framed above it too: a fixed reserve, since a reserve that followed the
-   * caption's text would move the camera with every step of the scenario.
-   */
+  /** The dash's height on this screen, px: what the stage frames the car above (one of the shared heights). */
   dashHeight(small: boolean): number {
     // The glow follows the screen: a phone gets the light one (CarAssembly.glowPower).
     if (small !== this.small) {
       this.small = small;
       if (this.glowing) this.setGlow(true);
     }
-    return this.on ? (small ? 214 + PHONE_CAPTION_PX : 168) : 0;
+    return this.on ? dashHeight(168, small) : 0;
   }
 
   gear(name: string): void {
@@ -448,10 +393,8 @@ export class LiftMode {
       this.pausedForMute = this.muted;
       drive.pause(this.muted);
     }
-    const button = this.$('lift-mute');
-    button.innerHTML = this.muted ? SOUND_OFF : SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.carDash.muted(this.muted);
+    this.carDash.volume(this.volume);
   }
 
   private async toggleIgnition(): Promise<void> {
@@ -461,7 +404,7 @@ export class LiftMode {
     if (state === 'running' || state === 'cranking') {
       this.stopAsked = true;
       drive.stop();
-      this.ignition.show(false);
+      this.carDash.engine(false);
       return;
     }
     // With the driver's clutch the engine starts only in neutral or with the clutch down, as the car's interlock has it.
@@ -473,7 +416,7 @@ export class LiftMode {
     this.stopAsked = false;
     this.noteFor = 0;
     this.starting = true;
-    this.ignition.show(true);
+    this.carDash.engine(true);
     await drive.ensureAudio();
     if (this.drive !== drive) return;
     drive.start();
@@ -499,7 +442,7 @@ export class LiftMode {
     const model = this.model;
     const drive = this.drive;
     if (!model || !drive || !this.cd || !this.pose) return;
-    this.pedal.frame(dt);
+    this.carDash.pedal.frame(dt);
     this.height = Math.min(LIFT.heightM, this.height + (dt * LIFT.heightM) / RAISE_S);
     model.group.position.y = this.height * 10;
     this.rig?.setHeight(this.height);
@@ -521,8 +464,8 @@ export class LiftMode {
     if (!snap || !v) return;
     const spec = model.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
-    this.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (running !== this.ignition.on && !this.starting) this.ignition.show(running);
+    this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
+    if (running !== this.carDash.engineOn && !this.starting) this.carDash.engine(running);
     if (this.wasRunning && !running && !this.stopAsked && !this.starting) {
       this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).'));
     }
@@ -605,22 +548,15 @@ export class LiftMode {
       s[key] = text;
       this.$(id).textContent = text;
     };
-    set('lift-kmh', 'kmh', num(r.kmh));
-    set('lift-gear-now', 'gear', r.gear === r.selected ? r.gear : `${r.gear}→${r.selected}`);
+    this.carDash.speed(r.kmh, r.gear === r.selected ? r.gear : `${r.gear}→${r.selected}`);
     const rpm = (value: number): string => t('{rpm} об/хв', { rpm: num(value) });
     set('lift-crank', 'crank', rpm(r.crankRpm));
     set('lift-left', 'left', rpm(r.leftRpm));
     set('lift-right', 'right', rpm(r.rightRpm));
     set('lift-case', 'case', rpm(r.caseRpm));
-    if (r.selected !== s.pressed) {
-      s.pressed = r.selected;
-      for (const b of this.$('lift-gears').querySelectorAll<HTMLButtonElement>('button[data-gear]')) b.setAttribute('aria-pressed', String(b.dataset.gear === r.selected));
-    }
-    const text = this.captionText(r);
-    if (text !== s.caption) {
-      s.caption = text;
-      this.$('lift-caption-text').textContent = text;
-    }
+    this.carDash.gear(r.selected);
+    // The card writes its words only when they change.
+    this.card.set({ title: t('На підйомнику'), text: this.captionText(r) });
   }
 
   /** What the scenario's step shows, in words; a stall or a refused start for a while over it. */
@@ -708,13 +644,12 @@ export class LiftMode {
   private show(on: boolean): void {
     // Only the dash of the mode on show is in the page, so its ids (#ignition, #pedal) stay unique beside the drive's.
     const parent = this.ctx.slots.dash.parent;
-    for (const el of this.dash) {
+    for (const el of this.carDash.columns) {
       if (on) parent.append(el);
       else el.remove();
     }
-    if (on) this.ctx.slots.status.parent.append(this.caption);
-    else this.caption.remove();
-    this.caption.hidden = !on;
+    if (on) this.card.set({ title: t('На підйомнику'), text: t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).') });
+    this.card.show(on);
     document.body.classList.toggle('car-lift', on);
   }
 }

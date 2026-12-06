@@ -95,9 +95,11 @@ export interface ToolRowElements {
   speedExtra: HTMLElement;
 }
 
-/** Whether an element is a section's that is shown now: section-dom.ts marks another section's away. */
-/** An element of the section and the page shown, not of one away. */
-const present = (el: Element): boolean => !isAway(el);
+/**
+ * Whether an element is a section's that is shown now: section-dom.ts marks another section's away, and a section
+ * hides its own switches where its page has none.
+ */
+const present = (el: Element): boolean => !isAway(el) && !(el as HTMLElement).hidden;
 
 export class ShellToolRow implements ToolsControl {
   private readonly el: ToolRowElements;
