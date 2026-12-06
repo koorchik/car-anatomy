@@ -391,6 +391,13 @@
 
 body.gba-car .gba-elements {
   justify-self: stretch;
+  /* The lever is a column of its own now (the shared gear selector): the clutches keep the room it left. */
+  min-width: 210px;
+}
+
+/* The brake beside the gas in the car, as on the manual pages. */
+body.gba-car .dash > .gbx-pedal {
+  min-width: 150px;
 }
 
 body.gba-car .gba-elements button:disabled {
