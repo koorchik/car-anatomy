@@ -19,17 +19,8 @@ export const toolsHtml = (): string => `<label class="check" id="gbd-glow-tool">
       ${t('Шлях потужності')}
     </label>`;
 
-export const statusHtml = (): string => `<section class="gbx-demo gbd-demo" id="gbd-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
-    <header><span id="gbd-demo-count"></span><button class="btn" id="gbd-demo-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gbd-demo-title"></h3>
-    <p id="gbd-demo-text"></p>
-    <footer>
-      <button class="btn" id="gbd-demo-back" type="button">${t('Назад')}</button>
-      <button class="btn" id="gbd-demo-again" type="button">${t('Ще раз')}</button>
-      <button class="btn" id="gbd-demo-next" type="button">${t('Далі')}</button>
-    </footer>
-  </section>
-  ${shiftLabHtml()}`;
+// The shift-quality lab's figures and chart, which its demonstration shows in the shell's card (demo-card.ts).
+export const statusHtml = (): string => `${shiftLabHtml()}`;
 
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbd-article" data-panel-tab="about" tabindex="0"></div>`;
 

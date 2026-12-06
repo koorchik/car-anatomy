@@ -34,7 +34,8 @@ import { dctShiftCases, ShiftQualityLab } from '../../gearbox/shift-quality-lab.
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
-import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
+import { figuresAction, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
+import { CardBody, demoTitle } from '../demo-card.ts';
 import { dctArticleHtml } from './article.ts';
 import { chartSvg, cursorX, runWindow } from './chart.ts';
 import { demoSteps, phaseNote, type DemoStep } from './demo.ts';
@@ -82,8 +83,9 @@ export class DctSection implements Section {
   private model: DctModel | null = null;
   private tacho!: Tacho;
   private ignition!: EngineColumn;
-  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'), and the line under its name. */
-  private demoMenu!: GearboxDemoMenu;
+  /** The shift-quality lab's figures and chart, which its demonstration shows in the shell's card. */
+  private labBody!: CardBody;
+  /** The line under the page's name. */
   private sub = '';
   private away = false;
   private scene: Scene = 'up-2-3';
@@ -145,7 +147,7 @@ export class DctSection implements Section {
     const { slots } = ctx;
     ctx.tools.add(toolsHtml());
     slots.status.add(statusHtml());
-    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbd-demo-menu');
+    this.labBody = new CardBody(this.el('sq-lab'), this.root);
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -202,19 +204,49 @@ export class DctSection implements Section {
     if (from === null) this.ctx.time.refresh();
     // The first visit opens slowed down: a shift takes a few tenths of a second.
     if (!this.slowed) this.slowed = this.ctx.time.set('slowdown', START_SLOWDOWN);
-    const demo = route.query.demo ?? null;
-    if (from === null || demo !== (from.query.demo ?? null)) this.setDemo(demo === DEMO_NEXT ? 'next' : demo === DEMO_LAB ? 'lab' : null);
     this.showTitle();
   }
 
   /** What the page says of itself in the shared TitleBlock: its name and line and its demonstrations. */
   private showTitle(): void {
     if (this.away) return;
-    this.demoMenu.set([
-      { id: DEMO_NEXT, title: t('Наступна передача вже крутиться'), run: () => this.routeDemo('next') },
-      { id: DEMO_LAB, title: t('Якість перемикання'), run: () => this.routeDemo('lab') },
+    const page = this;
+    this.ctx.demos.offer([
+      {
+        id: DEMO_NEXT,
+        title: demoTitle('dct', DEMO_NEXT),
+        get steps() {
+          return page.demo ?? page.buildDemo();
+        },
+        run: (step) => {
+          if (!this.demo) this.setDemo('next');
+          this.demoAt = Math.max(0, Math.min(this.demo!.length - 1, step));
+          this.showStep();
+          this.again();
+        },
+        close: () => this.demo && this.setDemo(null),
+      },
+      {
+        // One step: the lab's cases are its own control, and the card's words follow the case chosen.
+        id: DEMO_LAB,
+        title: demoTitle('dct', DEMO_LAB),
+        get steps() {
+          return [page.lab?.caseWords ?? { title: demoTitle('dct', DEMO_LAB), text: '' }];
+        },
+        run: (_step, extra) => {
+          this.labBody.into(extra);
+          if (this.lab) {
+            this.lab.restart();
+            this.again();
+          } else this.setDemo('lab');
+        },
+        close: () => {
+          if (this.lab) this.setDemo(null);
+          this.labBody.back();
+        },
+      },
     ]);
-    this.ctx.title.set({ title: t('Коробка з двома зчепленнями'), sub: this.sub, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
+    this.ctx.title.set({ title: t('Коробка з двома зчепленнями'), sub: this.sub, actions: [figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
@@ -226,7 +258,6 @@ export class DctSection implements Section {
     this.engineOn = false;
     this.ignition.show(false);
     this.ctx.keys.use([]);
-    this.demoMenu.open(false);
     this.ctx.time.clock(null);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
@@ -279,9 +310,12 @@ export class DctSection implements Section {
     this.drive.setEngine(this.engine);
     this.tacho.configure(this.engine.spec.redlineRpm);
     if (this.engineOn) this.drive.start();
-    this.lab = null;
-    this.el('sq-lab').hidden = true;
-    if (this.demo) this.demo = this.buildDemo();
+    // Another box closes the lab (its runs were the old box's); the demonstration tells the new box's runs.
+    if (this.lab) this.ctx.demos.open(null);
+    if (this.demo) {
+      this.demo = this.buildDemo();
+      this.ctx.demos.follow(this.demoAt);
+    }
     this.showPage();
     this.again();
     if (show) this.present();
@@ -415,11 +449,6 @@ export class DctSection implements Section {
     this.el<HTMLInputElement>('gbd-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el('gbd-demo-close').addEventListener('click', () => this.routeDemo(null));
-    this.el('sq-close').addEventListener('click', () => this.routeDemo(null));
-    this.el('gbd-demo-again').addEventListener('click', () => this.again());
-    this.el('gbd-demo-back').addEventListener('click', () => this.stepDemo(-1));
-    this.el('gbd-demo-next').addEventListener('click', () => this.stepDemo(1));
     this.el('gbd-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -427,34 +456,21 @@ export class DctSection implements Section {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
-      this.routeDemo(button.dataset.demo === 'lab' ? 'lab' : 'next');
+      this.ctx.demos.open(button.dataset.demo === 'lab' ? DEMO_LAB : DEMO_NEXT);
     });
-  }
-
-  private routeDemo(which: 'next' | 'lab' | null): void {
-    this.ctx.router.replace({ query: { demo: which === 'next' ? DEMO_NEXT : which === 'lab' ? DEMO_LAB : null } });
-    this.setDemo(which);
   }
 
   private setDemo(which: 'next' | 'lab' | null): void {
     this.demo = which === 'next' ? this.buildDemo() : null;
     this.demoAt = 0;
-    this.el('gbd-demo').hidden = which !== 'next';
     if (which === 'lab' && !this.lab) {
-      this.el('sq-lab').hidden = false;
       this.lab = new ShiftQualityLab(this.root, dctShiftCases(), (id) => this.run(id as DctCaseId), undefined, (id) => t('ковзання зчеплення {id}', { id }));
+      this.lab.told = (words) => this.ctx.demos.follow(0, words);
+      this.ctx.demos.follow(0, this.lab.caseWords);
     } else if (which !== 'lab' && this.lab) {
       this.lab = null;
-      this.el('sq-lab').hidden = true;
     }
     if (which) this.ctx.time.set('slowdown', START_SLOWDOWN);
-    this.showStep();
-    this.again();
-  }
-
-  private stepDemo(by: 1 | -1): void {
-    if (!this.demo) return;
-    this.demoAt = Math.max(0, Math.min(this.demo.length - 1, this.demoAt + by));
     this.showStep();
     this.again();
   }
@@ -462,11 +478,6 @@ export class DctSection implements Section {
   private showStep(): void {
     if (!this.demo) return;
     const step = this.demo[this.demoAt]!;
-    this.set('gbd-demo-count', t('Наступна передача вже крутиться · {k} з {n}', { k: this.demoAt + 1, n: this.demo.length }));
-    this.set('gbd-demo-title', step.title);
-    this.set('gbd-demo-text', step.text);
-    this.el<HTMLButtonElement>('gbd-demo-back').disabled = this.demoAt === 0;
-    this.el<HTMLButtonElement>('gbd-demo-next').disabled = this.demoAt === this.demo.length - 1;
     if (step.scene !== this.scene) {
       this.scene = step.scene;
       this.renderScenes();

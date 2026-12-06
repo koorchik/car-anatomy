@@ -31,11 +31,12 @@ import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, View
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
-import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
+import { figuresAction, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
+import { demoTitle } from '../demo-card.ts';
 import { cvtArticleHtml } from './article.ts';
 import { chartSvg } from './chart.ts';
 import { caption, cvtPhase } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, toolsHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import '../automatic/automatic.css';
@@ -82,8 +83,9 @@ export class CvtSection implements Section {
   private model: CvtModel | null = null;
   private tacho!: Tacho;
   private ignition!: EngineColumn;
-  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'), and the line under its name. */
-  private demoMenu!: GearboxDemoMenu;
+  /** The demonstration's words now: the caption of the run's phase. */
+  private caption: { title: string; text: string } = { title: '', text: '' };
+  /** The line under the page's name. */
   private sub = '';
   private away = false;
   private mode: CvtMode = 'sport';
@@ -135,8 +137,6 @@ export class CvtSection implements Section {
     this.engine = buildEngine(this.cd.engine);
     const { slots } = ctx;
     ctx.tools.add(toolsHtml());
-    slots.status.add(statusHtml());
-    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbc-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -179,7 +179,7 @@ export class CvtSection implements Section {
     this.present();
   }
 
-  enter(route: Route, from: Route | null): void {
+  enter(_route: Route, from: Route | null): void {
     // The shell's 'Take apart' is the section's, for each of its pages: another page clears it.
     if (from === null) this.explode = 0;
     this.ctx.tools.explode((x) => {
@@ -190,15 +190,26 @@ export class CvtSection implements Section {
     // The section around the page asked for its time modes before this page was its current one.
     if (from === null) this.ctx.time.refresh();
     this.schedule();
-    if (from === null || route.query.demo !== from.query.demo) this.setDemo(route.query.demo === DEMO_ID);
     this.showTitle();
   }
 
   /** What the page says of itself in the shared TitleBlock: its name and line and its demonstration. */
   private showTitle(): void {
     if (this.away) return;
-    this.demoMenu.set([{ id: DEMO_ID, title: t('Ремінь без ступенів'), run: () => this.routeDemo(true) }]);
-    this.ctx.title.set({ title: t('Варіатор'), sub: this.sub, actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)] });
+    // One step whose words follow the run's phase (caption, demo.ts); Again plays the run from its start.
+    const page = this;
+    this.ctx.demos.offer([
+      {
+        id: DEMO_ID,
+        title: demoTitle('cvt', DEMO_ID),
+        get steps() {
+          return [page.caption];
+        },
+        run: () => (this.demo ? this.again() : this.setDemo(true)),
+        close: () => this.setDemo(false),
+      },
+    ]);
+    this.ctx.title.set({ title: t('Варіатор'), sub: this.sub, actions: [figuresAction(this.ctx.panels, BOTH_PANELS)] });
   }
 
   leave(): void {
@@ -212,7 +223,6 @@ export class CvtSection implements Section {
     this.engineOn = false;
     this.ignition.show(false);
     this.ctx.keys.use([]);
-    this.demoMenu.open(false);
     this.ctx.time.clock(null);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
@@ -373,11 +383,9 @@ export class CvtSection implements Section {
       if (button) this.setMode(button.dataset.mode as CvtMode);
     });
     this.el('gbc-again').addEventListener('click', () => this.again());
-    this.el('gbc-demo-again').addEventListener('click', () => this.again());
     this.el<HTMLInputElement>('gbc-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el('gbc-demo-close').addEventListener('click', () => this.routeDemo(false));
     this.el('gbc-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -385,19 +393,15 @@ export class CvtSection implements Section {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
-      this.routeDemo(true);
+      this.ctx.demos.open(DEMO_ID);
     });
-  }
-
-  private routeDemo(on: boolean): void {
-    this.ctx.router.replace({ query: { demo: on ? DEMO_ID : null } });
-    this.setDemo(on);
   }
 
   private setDemo(on: boolean): void {
     if (on === this.demo) return;
     this.demo = on;
-    this.el('gbc-demo').hidden = !on;
+    // The card's words come with the next frame's phase.
+    this.caption = { title: '', text: '' };
     if (on) {
       // The captions tell the full-throttle run in sport.
       if (this.mode !== 'sport') this.setMode('sport');
@@ -520,9 +524,9 @@ export class CvtSection implements Section {
     const steps = this.run.rig.load.control.spec.stepRatios;
     const c = caption(phase, x, steps);
     this.set('gbc-note', c.title);
-    if (this.demo) {
-      this.set('gbc-demo-title', c.title);
-      this.set('gbc-demo-text', c.text);
+    if (this.demo && (c.title !== this.caption.title || c.text !== this.caption.text)) {
+      this.caption = c;
+      this.ctx.demos.follow(0, c);
     }
     // The chart: redrawn when the cursor has moved a pixel or more samples have come.
     const count = this.run.samples.length;

@@ -26,8 +26,6 @@ export const GEARBOX_AWD_UI_EN: Record<string, string> = {
   'у повітрі': 'in the air',
   'Стоп': 'Stop',
   'Їхати': 'Go',
-  '{title} · {n} з {count}': '{title} · {n} of {count}',
-  'Повний привід на льоду': 'All-wheel drive on ice',
   '{a} м/с²': '{a} m/s²',
   'муфта тримає {nm} Н·м{slip}': 'the coupling holds {nm} N·m{slip}',
   ', ковзає': ', slipping',

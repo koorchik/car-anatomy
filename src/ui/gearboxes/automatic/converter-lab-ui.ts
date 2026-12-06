@@ -1,9 +1,9 @@
-// The torque converter's lab on the automatic page (stage K12a, demonstration 9): a card with four steps over one run
+// The torque converter's lab on the automatic page (stage K12a, demonstration 9): four steps over one run
 // computed ahead (src/drivetrain/converter-lab.ts), played back at the shell's slow-down. Each step plays its stretch
 // of the run in a loop, with a chart of its own: the stall test as the engine's full-load curve against the pump's
 // parabola (n/K)², the pull-away and the coupling point on the measured TR(SR) curve, the lock-up as the slip over
 // time at the speed the rig holds. The 3D gets the converter's wheels and the gearbox in first, turned at the run's
-// speeds.
+// speeds. The steps' words and buttons are the shell's DemoCard's (demo-card.ts); the lab fills the place under them.
 //
 // The stator's speed while it freewheels is not in the run (the model has no stator member): for the picture it turns
 // between standing at the coupling point and the turbine's speed at SR 1 [illustration]. The circulation arrows run
@@ -59,14 +59,16 @@ export class ConverterLabUi {
   private scaleX: (v: number) => number = (v) => v;
   private scaleY: (v: number) => number = (v) => v;
 
-  constructor(root: HTMLElement, run: ConverterLabRun) {
+  constructor(root: HTMLElement, run: ConverterLabRun, start = 0) {
     this.root = root;
     this.run = run;
     this.steps = this.buildSteps();
-    this.el('gba-lab-prev').addEventListener('click', () => this.go(this.at - 1));
-    this.el('gba-lab-next').addEventListener('click', () => this.go(this.at + 1));
-    this.el('gba-lab-again').addEventListener('click', () => this.go(this.at));
-    this.go(0);
+    this.go(start);
+  }
+
+  /** The steps' words, for the card. */
+  get stepWords(): ReadonlyArray<{ title: string; text: string }> {
+    return this.steps;
   }
 
   /** The run's time now, s. */
@@ -87,11 +89,6 @@ export class ConverterLabUi {
     const step = this.steps[this.at]!;
     this.time = step.from;
     this.held = 0;
-    this.set('gba-lab-count', t('Гідротрансформатор · {n} з {count}', { n: this.at + 1, count: this.steps.length }));
-    this.set('gba-lab-title', step.title);
-    this.set('gba-lab-text', step.text);
-    (this.el('gba-lab-prev') as HTMLButtonElement).disabled = this.at === 0;
-    (this.el('gba-lab-next') as HTMLButtonElement).disabled = this.at === this.steps.length - 1;
     this.el('gba-lab-chart').innerHTML = this.chartSvg(step.chart);
     this.drawnIndex = -1;
     this.update();

@@ -39,7 +39,6 @@ export const GEARBOX_TEETH_EN: Record<string, string> = {
   'Спробуйте самі': 'Try it yourself',
   'Менше зубців — менше перекриття й раніше підрізання. Додатне зміщення прибирає підрізання, але загострює вершину. Нахил додає перекриття по ширині. «Реально» крутить шестірню на {rpm} об/хв і дає почути, як пара завиває: тон дорівнює кількості зубців, помноженій на оберти за секунду.':
     'Fewer teeth mean less overlap and undercut sooner. A positive shift removes the undercut but sharpens the tip. A helix adds overlap across the face. Real time turns the pinion at {rpm} rpm so you can hear the pair whine: the tone is the tooth count times the revolutions per second.',
-  'Зроби шестерню · {n} з {count}': 'Make a gear · {n} of {count}',
   '{e} (за формулою {iso})': '{e} ({iso} by the formula)',
   'стоїть': 'stands still',
   '{hz} Гц': '{hz} Hz',

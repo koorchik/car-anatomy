@@ -32,7 +32,7 @@ import { PLANETARY_PARTS } from '../../../scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel, type PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
@@ -40,13 +40,14 @@ import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { automaticDriveKeys, gearboxKeys, OWN_KEY_CONTEXTS } from '../keys.ts';
 import { SLOW_RPM_DEFAULT } from '../markup.ts';
-import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame, tableDriveModes, type GearboxDemo } from '../page-frame.ts';
+import { figuresAction, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
+import { CardBody, demoTitle, loadingStep } from '../demo-card.ts';
 import { automaticArticleHtml } from './article.ts';
 import { ConverterLabUi } from './converter-lab-ui.ts';
 import { automaticShiftCases, shiftLabHtml, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
 import { AutomaticCarMode } from './car-mode.ts';
 import { matrixSteps, shiftChange, type MatrixStep } from './demo.ts';
-import { dashHtml, labHtml, panelHtml, resultsHtml, slowToolHtml, statusHtml, toolsHtml } from './markup.ts';
+import { dashHtml, labHtml, panelHtml, resultsHtml, slowToolHtml, toolsHtml } from './markup.ts';
 import { nomogramSvg } from './nomogram-svg.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
@@ -95,8 +96,10 @@ export class AutomaticSection implements Section {
   /** The table's gears R N 1…8, and the car's lever P R N D with Q ▼ / E ▲ (the shared gear selector). */
   private gears!: GearSelector;
   private lever!: GearSelector;
-  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'). */
-  private demoMenu!: GearboxDemoMenu;
+  /** The labs' readouts and charts, which their demonstrations show in the shell's card, and the converter lab's step asked for. */
+  private labBody!: CardBody;
+  private shiftBody!: CardBody;
+  private labStep = 0;
   /** The line under the page's name, markup. */
   private sub = '';
   private away = false;
@@ -156,10 +159,10 @@ export class AutomaticSection implements Section {
     const { slots } = ctx;
     ctx.tools.add(toolsHtml());
     ctx.tools.addSpeed(slowToolHtml());
-    slots.status.add(statusHtml());
     slots.status.add(labHtml());
     slots.status.add(shiftLabHtml());
-    this.demoMenu = new GearboxDemoMenu(slots.status, 'gba-demo-menu');
+    this.labBody = new CardBody(this.el('gba-lab'), this.root);
+    this.shiftBody = new CardBody(this.el('sq-lab'), this.root);
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml(this.box.spec.elements.map((e) => e.id), this.box.spec.states.filter((s) => /^\d+$/.test(s.name)).length));
@@ -221,14 +224,6 @@ export class AutomaticSection implements Section {
       this.model?.setExplode(x);
     });
     if (this.away) this.resume();
-    if (from === null || route.query.demo !== from.query.demo) {
-      if (route.query.demo === LAB_ID) this.openLab();
-      else if (this.lab) this.closeLab();
-      if (route.query.demo === SHIFT_ID) this.openShift();
-      else if (this.shift || this.shiftWanted) this.closeShift();
-      if (route.query.demo === DEMO_ID) this.startDemo();
-      else if (this.demo) this.closeDemo();
-    }
     const mode = route.query.m === 'drive' && !route.query.demo ? 'drive' : 'table';
     if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
     this.showTitle();
@@ -237,23 +232,76 @@ export class AutomaticSection implements Section {
   /** What the page says of itself in the shared TitleBlock: its name and line, its modes and its demonstrations. */
   private showTitle(): void {
     if (this.away) return;
-    this.demoMenu.set(this.demos());
-    const demos = this.demoMenu.action();
+    this.ctx.demos.offer(this.demos());
     const figures = figuresAction(this.ctx.panels, BOTH_PANELS);
     this.ctx.title.set({
       title: t('Гідромеханічний автомат'),
       sub: this.sub,
       modes: tableDriveModes(this.ctx.router.current, this.mode, true),
-      actions: demos ? [demos, figures] : [figures],
+      actions: [figures],
     });
   }
 
-  /** The demonstrations and labs the menu offers. */
-  private demos(): GearboxDemo[] {
+  /** The demonstrations and labs the menu offers; each takes the page back to the table. */
+  private demos(): DemoEntry[] {
+    const page = this;
     return [
-      { id: DEMO_ID, title: t('Матриця перемикань'), run: () => this.routeDemo(true) },
-      { id: LAB_ID, title: t('Лабораторія гідротрансформатора'), run: () => this.routeLab(true) },
-      { id: SHIFT_ID, title: t('Якість перемикання'), run: () => this.routeShift(true) },
+      {
+        id: DEMO_ID,
+        title: demoTitle('automatic', DEMO_ID),
+        get steps() {
+          return page.demo?.steps ?? matrixSteps(page.box);
+        },
+        run: (step) => {
+          if (!this.demo) {
+            this.leaveCar();
+            this.startDemo();
+          }
+          this.demo!.at = Math.max(0, Math.min(this.demo!.steps.length - 1, step));
+          this.showDemoStep();
+        },
+        close: () => this.closeDemo(),
+      },
+      {
+        id: LAB_ID,
+        title: demoTitle('automatic', LAB_ID),
+        get steps() {
+          return page.lab?.stepWords ?? [loadingStep()];
+        },
+        run: (step, extra) => {
+          this.labBody.into(extra);
+          this.labStep = step;
+          if (this.lab) this.lab.go(step);
+          else {
+            this.leaveCar();
+            this.openLab();
+          }
+        },
+        close: () => {
+          this.closeLab();
+          this.labBody.back();
+        },
+      },
+      {
+        // One step: the lab's cases are its own control, and the card's words follow the case chosen.
+        id: SHIFT_ID,
+        title: demoTitle('automatic', SHIFT_ID),
+        get steps() {
+          return [page.shift?.caseWords ?? loadingStep()];
+        },
+        run: (_step, extra) => {
+          this.shiftBody.into(extra);
+          if (this.shift) this.shift.restart();
+          else {
+            this.leaveCar();
+            this.openShift();
+          }
+        },
+        close: () => {
+          this.closeShift();
+          this.shiftBody.back();
+        },
+      },
     ];
   }
 
@@ -275,7 +323,6 @@ export class AutomaticSection implements Section {
     drive.lock(null);
     drive.stop();
     this.ctx.keys.use([]);
-    this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
@@ -433,8 +480,7 @@ export class AutomaticSection implements Section {
   private select(gear: string): void {
     if (this.mode === 'drive') return;
     // The lab plays its run in first; a gear or an element chosen by hand belongs to the table, so the lab closes.
-    if (this.lab) this.routeLab(false);
-    if (this.shift) this.routeShift(false);
+    if (this.lab || this.shift) this.ctx.demos.open(null);
     const before = this.table.gear;
     this.table.select(gear);
     this.lastShift = before && before !== gear && gear !== 'N' ? { from: before, to: gear } : null;
@@ -443,8 +489,7 @@ export class AutomaticSection implements Section {
 
   private toggleElement(id: string): void {
     if (this.mode === 'drive') return;
-    if (this.lab) this.routeLab(false);
-    if (this.shift) this.routeShift(false);
+    if (this.lab || this.shift) this.ctx.demos.open(null);
     this.table.toggle(id);
     this.lastShift = null;
     this.stateChanged();
@@ -478,8 +523,6 @@ export class AutomaticSection implements Section {
     this.el<HTMLInputElement>('gba-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
     });
-    this.el('gba-lab-close').addEventListener('click', () => this.routeLab(false));
-    this.el('sq-close').addEventListener('click', () => this.routeShift(false));
     this.el('gba-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -487,13 +530,8 @@ export class AutomaticSection implements Section {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
-      if (button.dataset.demo === LAB_ID) this.routeLab(true);
-      else if (button.dataset.demo === SHIFT_ID) this.routeShift(true);
-      else this.routeDemo(true);
+      this.ctx.demos.open(button.dataset.demo === LAB_ID ? LAB_ID : button.dataset.demo === SHIFT_ID ? SHIFT_ID : DEMO_ID);
     });
-    this.el('gba-demo-close').addEventListener('click', () => this.routeDemo(false));
-    this.el('gba-demo-prev').addEventListener('click', () => this.stepDemo(-1));
-    this.el('gba-demo-next').addEventListener('click', () => this.stepDemo(1));
   }
 
   private syncSound(): void {
@@ -503,8 +541,7 @@ export class AutomaticSection implements Section {
 
   private async toggleIgnition(): Promise<void> {
     // The lab replays its own engine; the live one starts only once it is closed.
-    if (this.lab) this.routeLab(false);
-    if (this.shift) this.routeShift(false);
+    if (this.lab || this.shift) this.ctx.demos.open(null);
     const drive = this.drive;
     const state = drive.snapshot().state;
     if (state === 'running' || state === 'cranking') {
@@ -541,24 +578,13 @@ export class AutomaticSection implements Section {
     if (state === 'off' || state === 'stopping') await this.toggleIgnition();
   }
 
-  // ---- Demonstration 8 ----
-
-  private routeDemo(on: boolean): void {
-    if (on) this.leaveCar();
-    this.ctx.router.replace({ query: { demo: on ? DEMO_ID : null } });
-    if (on) {
-      this.closeLab();
-      this.closeShift();
-      this.startDemo();
-    } else this.closeDemo();
-  }
-
   // ---- The car (stage K12b) ----
 
   /** A demonstration or a lab takes the page back to the table. */
   private leaveCar(): void {
     if (this.mode === 'drive') {
-      this.ctx.router.replace({ query: { m: null } });
+      // The query's other keys stay: the demonstration the card has just written among them.
+      this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: null } });
       void this.setMode('table');
     }
   }
@@ -622,13 +648,6 @@ export class AutomaticSection implements Section {
 
   // ---- Demonstration 10: the shift-quality lab ----
 
-  private routeShift(on: boolean): void {
-    if (on) this.leaveCar();
-    this.ctx.router.replace({ query: { demo: on ? SHIFT_ID : null } });
-    if (on) this.openShift();
-    else this.closeShift();
-  }
-
   private openShift(): void {
     if (this.shift || this.shiftWanted) return;
     this.shiftWanted = true;
@@ -647,9 +666,10 @@ export class AutomaticSection implements Section {
       this.ignition.show(false);
       this.beforeLab = [...this.table.closed];
       this.lastShift = null;
-      this.el('sq-lab').hidden = false;
       this.labRpmShown = Number.NaN;
       this.shift = new ShiftQualityLab(this.root, automaticShiftCases(), automaticShiftRun);
+      this.shift.told = (words) => this.ctx.demos.follow(0, words);
+      this.ctx.demos.follow(0, this.shift.caseWords);
       const { time } = this.ctx;
       time.refresh();
       time.set('slowdown', LAB_START);
@@ -662,7 +682,6 @@ export class AutomaticSection implements Section {
     if (!this.shift) return;
     this.readoutsFor.key = '';
     this.shift = null;
-    this.el('sq-lab').hidden = true;
     if (this.beforeLab) this.table.set(this.beforeLab);
     this.beforeLab = null;
     const { time } = this.ctx;
@@ -703,13 +722,6 @@ export class AutomaticSection implements Section {
 
   // ---- Demonstration 9: the torque converter's lab ----
 
-  private routeLab(on: boolean): void {
-    if (on) this.leaveCar();
-    this.ctx.router.replace({ query: { demo: on ? LAB_ID : null } });
-    if (on) this.openLab();
-    else this.closeLab();
-  }
-
   private openLab(): void {
     if (this.lab || this.labWanted) return;
     this.closeShift();
@@ -736,9 +748,10 @@ export class AutomaticSection implements Section {
     this.beforeLab = [...this.table.closed];
     this.table.select('1');
     this.lastShift = null;
-    this.el('gba-lab').hidden = false;
     this.labRpmShown = Number.NaN;
-    this.lab = new ConverterLabUi(this.el('gba-lab'), run);
+    this.lab = new ConverterLabUi(this.el('gba-lab'), run, this.labStep);
+    // The card had the lab's name while its run came: now its steps.
+    this.ctx.demos.follow(this.labStep);
     const { time } = this.ctx;
     time.refresh();
     time.set('slowdown', LAB_START);
@@ -750,7 +763,6 @@ export class AutomaticSection implements Section {
     if (!this.lab) return;
     this.readoutsFor.key = '';
     this.lab = null;
-    this.el('gba-lab').hidden = true;
     if (this.beforeLab) this.table.set(this.beforeLab);
     this.beforeLab = null;
     const { time } = this.ctx;
@@ -761,7 +773,6 @@ export class AutomaticSection implements Section {
 
   private startDemo(): void {
     this.demo = { steps: matrixSteps(this.box), at: 0 };
-    this.el('gba-demo').hidden = false;
     // The lever diagram is half of the demonstration: open it where there is room.
     if (window.innerWidth > PHONE && !this.ctx.panels.isOpen('left')) {
       this.ctx.panels.setOpen('left', true);
@@ -774,24 +785,12 @@ export class AutomaticSection implements Section {
   private closeDemo(): void {
     if (!this.demo) return;
     this.demo = null;
-    this.el('gba-demo').hidden = true;
-  }
-
-  private stepDemo(delta: number): void {
-    if (!this.demo) return;
-    this.demo.at = Math.max(0, Math.min(this.demo.steps.length - 1, this.demo.at + delta));
-    this.showDemoStep();
   }
 
   private showDemoStep(): void {
     const demo = this.demo;
     if (!demo) return;
     const step = demo.steps[demo.at]!;
-    this.el('gba-demo-count').textContent = t('Матриця 8HP · {n} з {count}', { n: demo.at + 1, count: demo.steps.length });
-    this.el('gba-demo-title').textContent = step.title;
-    this.el('gba-demo-text').textContent = step.text;
-    this.el<HTMLButtonElement>('gba-demo-prev').disabled = demo.at === 0;
-    this.el<HTMLButtonElement>('gba-demo-next').disabled = demo.at === demo.steps.length - 1;
     const before = this.table.gear;
     this.table.set(step.closed);
     const after = this.table.gear;

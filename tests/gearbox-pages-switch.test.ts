@@ -84,6 +84,7 @@ function context(): SectionContext {
     tools: { explode: (on: unknown) => (shell.explode = on), add: () => undefined, addSpeed: () => undefined },
     title: { set: (model: unknown) => (shell.title = model) },
     panels: { frame: (spec: unknown) => (shell.frame = spec) },
+    demos: { offer: () => undefined },
     keys: { use: () => undefined },
     time: { refresh: () => undefined },
   } as unknown as SectionContext;

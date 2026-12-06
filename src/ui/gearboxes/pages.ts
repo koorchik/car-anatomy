@@ -157,6 +157,8 @@ export class GearboxPages implements Section {
   /** What the shell holds for the section, which the page that left may have set: the next page sets its own. */
   private clearShared(): void {
     this.ctx.title.set(null);
+    // The page that left closes its demonstration's card; the next page offers its own list.
+    this.ctx.demos.offer([]);
     this.ctx.panels.frame(null);
     this.ctx.tools.explode(null);
   }

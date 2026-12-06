@@ -45,7 +45,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.':
     'Grind: the speeds did not match, and the sleeve forced its way past the synchronizer ring. Press the clutch (C) or match the revs: blip the throttle in neutral before a lower gear, lift off before a higher one.',
   'Шлях потужності': 'Power flow',
-  'Демонстрація': 'Demonstration',
   'Назад': 'Back',
   'Далі': 'Next',
   'Передача': 'Gear',
@@ -54,7 +53,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Механічна коробка з проміжним валом': 'Manual transmission with a countershaft',
   '{gearbox} · на авто {car} · {engine}': '{gearbox} · in the {car} · {engine}',
   'двигун {name}, {hp} к.с.': '{name} engine, {hp} hp',
-  'Чому шестерні крутяться завжди · {n} з {count}': 'Why the gears always turn · {n} of {count}',
   'назад': 'backward',
   'стоїть': 'stands still',
   'нейтраль': 'neutral',
@@ -170,7 +168,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   // Demonstrations 2 and 3, in the car.
   'Демонстрації': 'Demonstrations',
   'Ще раз': 'Again',
-  '{demo} · {n} з {count}': '{demo} · {n} of {count}',
   'Рушаємо': 'Pulling away',
   'Зчеплення відпускаємо повільно': 'Letting the clutch up slowly',
   'Автозчеплення вимкнено: педаль тепер у водія. Трохи газу, близько 2000 об/хв, і педаль повільно, за дві з половиною секунди, проходить місце, де диск починає тримати. Диск ковзає, оберти просідають, авто повзе, а лічильник енергії зчеплення в панелі «Показники» росте.':
@@ -372,4 +369,15 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Обери тип, число передач і зубці шестерень, а тоді подивись, як вона працює в авто.': 'Pick the type, the number of speeds and the gear teeth, then see how it works in a car.',
   'Момент — той, на який виробник розраховує вхідний вал; прочерк, де він його не публікує. У варіатора й гібрида немає сталих передач.':
     'Torque is what the maker rates the input shaft for; a dash where it is not published. A CVT and a hybrid have no fixed speeds.',
+  // The pages' demonstrations and labs, by their names in the menu (src/ui/gearboxes/demo-card.ts).
+  'Матриця перемикань': 'Shift matrix',
+  'Лабораторія гідротрансформатора': 'Torque converter lab',
+  'Якість перемикання': 'Shift quality',
+  'Ремінь без ступенів': 'The belt without steps',
+  'Наступна передача вже крутиться': 'The next gear is already turning',
+  'Двигун, який не залежить від швидкості': 'An engine independent of speed',
+  'Кулачки й барабан': 'Dogs and the drum',
+  'Повний привід на льоду': 'All-wheel drive on ice',
+  'Диференціал у повороті': 'The differential in a turn',
+  'Кардан і ШРУС': 'Driveshaft and CV joint',
 };

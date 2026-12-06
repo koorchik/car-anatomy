@@ -61,6 +61,9 @@ export class TeethLab {
   private readonly mesh = new MeshFigure(2.3);
   private readonly string = new StringFigure();
   private at = 0;
+  /** The step and words the card was last told. */
+  private toldAt = -1;
+  private toldText = '';
   private theta = 0;
   private stringClock = 0;
   private playing = true;
@@ -90,8 +93,9 @@ export class TeethLab {
     this.listen();
   }
 
-  begin(): void {
-    this.go(0);
+  /** The steps' words for the pair now, for the card the lab stands in (the shell's DemoCard). */
+  get stepWords(): ReadonlyArray<{ title: string; text: string }> {
+    return this.steps.map((s) => ({ title: s.title, text: s.text(this.lab) }));
   }
 
   get step(): number {
@@ -182,7 +186,7 @@ export class TeethLab {
   // ---- Steps ----
 
   /** Shows a step from its start. `keep`: the free step keeps the visitor's settings (the Again button), else it starts plain. */
-  private go(index: number, keep = false): void {
+  go(index: number, keep = false): void {
     this.at = Math.max(0, Math.min(this.steps.length - 1, index));
     const step = this.steps[this.at]!;
     if (!step.free || !keep) this.settings = { ...LAB_DEFAULTS, ...step.settings };
@@ -198,11 +202,12 @@ export class TeethLab {
 
   private showStep(): void {
     const step = this.steps[this.at]!;
-    this.text('gbx-teeth-count', t('Зроби шестерню · {n} з {count}', { n: this.at + 1, count: this.steps.length }));
-    this.text('gbx-teeth-title', step.title);
-    this.text('gbx-teeth-text', step.text(this.lab));
-    this.el<HTMLButtonElement>('gbx-teeth-prev').disabled = this.at === 0;
-    this.el<HTMLButtonElement>('gbx-teeth-next').disabled = this.at === this.steps.length - 1;
+    const words = { title: step.title, text: step.text(this.lab) };
+    if (this.at !== this.toldAt || words.text !== this.toldText) {
+      this.toldAt = this.at;
+      this.toldText = words.text;
+      this.host.told(this.at, words);
+    }
     this.mesh.svg.style.display = step.string ? 'none' : '';
     this.string.svg.style.display = step.string ? '' : 'none';
   }
@@ -266,11 +271,6 @@ export class TeethLab {
   // ---- Controls ----
 
   private listen(): void {
-    this.el('gbx-teeth-close').addEventListener('click', () => this.host.close());
-    this.el('gbx-teeth-text').addEventListener('click', (e) => (e.currentTarget as HTMLElement).classList.toggle('open'));
-    this.el('gbx-teeth-prev').addEventListener('click', () => this.go(this.at - 1));
-    this.el('gbx-teeth-next').addEventListener('click', () => this.go(this.at + 1));
-    this.el('gbx-teeth-again').addEventListener('click', () => this.go(this.at, true));
     this.el('gbx-teeth-play').addEventListener('click', () => {
       this.playing = !this.playing;
       this.showPlay();
@@ -435,10 +435,7 @@ export function openPageLab(root: HTMLElement, _box: Gearbox, host: PageLabHost)
 function labHtml(): string {
   const d = LAB_DEFAULTS;
   const r = LAB_RANGES;
-  return `<header><span id="gbx-teeth-count"></span><button class="btn" id="gbx-teeth-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gbx-teeth-title"></h3>
-    <p id="gbx-teeth-text"></p>
-    <div class="gbx-teeth-figure" id="gbx-teeth-figure"></div>
+  return `<div class="gbx-teeth-figure" id="gbx-teeth-figure"></div>
     <p class="gbx-teeth-legend small"><span><i class="line"></i>${t('лінія зачеплення')}</span> <span><i class="active"></i>${t('робоча ділянка')}</span> <span><i class="contact"></i>${t('контакт')}</span> <span><i class="cut"></i>${t('підрізання, перетин')}</span></p>
     <dl class="gbx-lab-figures">
       <div class="wide"><dt>${t('Пар у контакті')}</dt><dd id="gbx-teeth-pairs"></dd></div>
@@ -464,9 +461,5 @@ function labHtml(): string {
     <label class="gbx-lab-range"><span>${t('Помилка фази колеса')} <b id="gbx-teeth-phase-v"></b></span>
       <input type="range" id="gbx-teeth-phase" min="${r.phaseError[0]}" max="${r.phaseError[1]}" step="0.01" value="${d.phaseError}" /></label>
     <p class="small">${t('Модуль {m} мм, кут профілю 20°, ширина вінця {b} мм, колесо {z} зубців. Шестірня крутиться за годинниковою стрілкою й веде колесо.', { m: num(LAB_PAIR.module), b: num(LAB_PAIR.faceWidth), z: num(LAB_PAIR.wheelTeeth) })}</p>
-    <footer>
-      <button class="btn" id="gbx-teeth-prev" type="button">${t('Назад')}</button>
-      <button class="btn" id="gbx-teeth-again" type="button">${t('Ще раз')}</button>
-      <button class="btn" id="gbx-teeth-next" type="button">${t('Далі')}</button>
-    </footer>`;
+`;
 }

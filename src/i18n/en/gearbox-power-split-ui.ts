@@ -18,7 +18,6 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
   'швидкість авто задає повзунок, двигун крутить водило, MG1 крутиться так, як велить ряд': 'a slider sets the car\'s speed, the engine turns the carrier, MG1 turns as the gearset dictates',
   'Вимкнути систему': 'Switch system off',
   'Увімкнути систему': 'Switch system on',
-  'Двигун, який не залежить від швидкості · {n} з {count}': 'An engine independent of speed · {n} of {count}',
   '{kw} кВт · заряд {soc} %': '{kw} kW · charge {soc} %',
   'Увімкніть систему: двигун не запуститься, доки керування його не попросить. Тисніть газ, B — гальмо.':
     'Switch the system on: the engine will not start until the control asks for it. Press the gas; B is the brake.',
@@ -146,5 +145,4 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
     'Springs between the engine\'s flywheel and the input shaft soak up the firing pulses. There is no clutch here: the engine is always joined to the transaxle.',
   'Литий алюмінієвий корпус коробки, моторів і диференціала. У ньому стоять статори, і до нього прикручене водило редукторного ряду.':
     'The cast aluminum housing of the gears, the motors and the differential. The stators sit in it, and the reduction carrier is bolted to it.',
-  'Двигун, який не залежить від швидкості': 'An engine independent of speed',
 };

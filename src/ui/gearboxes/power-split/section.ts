@@ -36,10 +36,11 @@ import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, powerSplitKeys } from '../keys.ts';
-import { figuresAction, GearboxDemoMenu, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
+import { figuresAction, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
+import { demoTitle, resultLine, showResult } from '../demo-card.ts';
 import { powerSplitArticleHtml } from './article.ts';
 import { powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from './demo.ts';
-import { dashHtml, panelHtml, resultsHtml, statusHtml, toolsHtml } from './markup.ts';
+import { dashHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import { powerSplitNomogramSvg } from './nomogram-svg.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
@@ -88,8 +89,8 @@ export class PowerSplitSection implements Section {
   private tacho!: Tacho;
   private pedal!: Pedal;
   private ignition!: EngineColumn;
-  /** The menu of the page's demonstrations (the TitleBlock's 'Demonstrations: N ▾'), and the line under its name. */
-  private demoMenu!: GearboxDemoMenu;
+  /** The open step's result line in the demonstration's card. */
+  private result: HTMLElement | null = null;
   private sub = '';
   private mode: Mode = 'table';
   private away = false;
@@ -152,8 +153,6 @@ export class PowerSplitSection implements Section {
     this.engineMaxNm = Math.max(...this.pd.map.wotNm);
     const { slots } = ctx;
     ctx.tools.add(toolsHtml());
-    slots.status.add(statusHtml());
-    this.demoMenu = new GearboxDemoMenu(slots.status, 'gbp-demo-menu');
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
@@ -202,10 +201,8 @@ export class PowerSplitSection implements Section {
     const demo = route.query.demo === DEMO_ID;
     const mode: Mode = route.query.m === 'drive' || demo ? 'drive' : 'table';
     if (mode !== this.mode) this.setMode(mode);
-    if (from === null || route.query.demo !== from.query.demo) {
-      if (demo) this.startDemo();
-      else if (this.demo) this.closeDemo();
-    }
+    // The shell's card opens the demonstration the address names (demo-card.ts) and closes it when it names none.
+    if (!demo) this.closeDemo();
     // The shell asked for the time modes before this page was the one shown (its chunk came later): it offers its own.
     if (from === null) this.ctx.time.refresh();
     this.showTitle();
@@ -214,12 +211,23 @@ export class PowerSplitSection implements Section {
   /** What the page says of itself in the shared TitleBlock: its name and line, its modes and its demonstration. */
   private showTitle(): void {
     if (this.away) return;
-    this.demoMenu.set([{ id: DEMO_ID, title: t('Двигун, який не залежить від швидкості'), run: () => this.routeDemo(true) }]);
+    const page = this;
+    this.ctx.demos.offer([
+      {
+        id: DEMO_ID,
+        title: demoTitle('power-split', DEMO_ID),
+        get steps() {
+          return page.demo?.steps ?? page.demoSteps();
+        },
+        run: (step, extra) => this.playDemo(step, extra),
+        close: () => this.closeDemo(),
+      },
+    ]);
     this.ctx.title.set({
       title: t('Гібрид із розподілом потужності'),
       sub: this.sub,
       modes: tableDriveModes(this.ctx.router.current, this.mode, true),
-      actions: [this.demoMenu.action()!, figuresAction(this.ctx.panels, BOTH_PANELS)],
+      actions: [figuresAction(this.ctx.panels, BOTH_PANELS)],
     });
   }
 
@@ -232,7 +240,6 @@ export class PowerSplitSection implements Section {
     drive.lock(null);
     drive.stop();
     this.ctx.keys.use([]);
-    this.demoMenu.open(false);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
@@ -342,7 +349,7 @@ export class PowerSplitSection implements Section {
       drive.stop();
       this.ignition.show(false);
     } else {
-      this.closeDemo();
+      this.endDemo();
       this.takeCarOff();
     }
     // The car's speed is its own: the readable time slows only the picture, so both times are offered in both modes.
@@ -420,12 +427,8 @@ export class PowerSplitSection implements Section {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
-      this.routeDemo(true);
+      this.ctx.demos.open(DEMO_ID);
     });
-    this.el('gbp-demo-close').addEventListener('click', () => this.routeDemo(false));
-    this.el('gbp-demo-prev').addEventListener('click', () => this.stepDemo(-1));
-    this.el('gbp-demo-next').addEventListener('click', () => this.stepDemo(1));
-    this.el('gbp-demo-again').addEventListener('click', () => this.stepDemo(0));
     const brake = this.el('gbp-brake');
     const fromPointer = (event: PointerEvent): void => {
       const r = brake.getBoundingClientRect();
@@ -465,7 +468,7 @@ export class PowerSplitSection implements Section {
     const drive = this.drive;
     if (this.mode === 'drive') {
       if (this.ready) {
-        this.closeDemo();
+        this.endDemo();
         this.takeCarOff();
         return;
       }
@@ -502,19 +505,34 @@ export class PowerSplitSection implements Section {
 
   // ---- Demonstration 13 ----
 
-  private routeDemo(on: boolean): void {
-    this.ctx.router.replace({ query: { demo: on ? DEMO_ID : null, m: on ? 'drive' : this.mode === 'drive' ? 'drive' : null } });
-    if (on) {
-      if (this.mode !== 'drive') this.setMode('drive');
-      this.startDemo();
-    } else this.closeDemo();
+  private demoSteps(): SplitDemoStep[] {
+    return powerSplitDemo({ kin: this.pd.kin, radiusM: this.radius, evMaxKmh: this.pd.hybrid.control.evMaxKmh });
+  }
+
+  /**
+   * Plays step `at` from a fresh state of its own (the card's Back, Again, Next); the first opens the demonstration,
+   * which drives the car: the address says so.
+   */
+  private playDemo(at: number, extra: HTMLElement): void {
+    if (!this.demo) this.startDemo();
+    const demo = this.demo!;
+    // Steps keep their state: a new set of steps, so the step shown starts afresh.
+    demo.steps = this.demoSteps();
+    demo.at = Math.max(0, Math.min(demo.steps.length - 1, at));
+    this.result = resultLine(extra);
+    this.showDemoStep();
+  }
+
+  /** Closes the demonstration from the page (the system off, the table): the card closes with it. */
+  private endDemo(): void {
+    this.ctx.demos.open(null);
+    this.closeDemo();
   }
 
   private startDemo(): void {
+    if (this.ctx.router.current.query.m !== 'drive') this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: 'drive' } });
     if (this.mode !== 'drive') this.setMode('drive');
-    const kin = this.pd.kin;
-    this.demo = { steps: powerSplitDemo({ kin, radiusM: this.radius, evMaxKmh: this.pd.hybrid.control.evMaxKmh }), at: 0, done: false };
-    this.el('gbp-demo').hidden = false;
+    this.demo = { steps: this.demoSteps(), at: 0, done: false };
     // The nomogram is half of the demonstration: open it where there is room.
     if (window.innerWidth > PHONE && !this.ctx.panels.isOpen('left')) {
       this.ctx.panels.setOpen('left', true);
@@ -527,36 +545,17 @@ export class PowerSplitSection implements Section {
   private closeDemo(): void {
     if (!this.demo) return;
     this.demo = null;
-    this.el('gbp-demo').hidden = true;
+    this.result = null;
     if (this.ready) {
       this.demoControls.hold(null);
       this.demoControls.pedal(0);
     }
   }
 
-  /** −1 back, +1 on, 0 the same step again (each starts from a fresh state of its own). */
-  private stepDemo(delta: number): void {
-    const demo = this.demo;
-    if (!demo) return;
-    // Steps keep their state: a new set of steps, so the step shown starts afresh.
-    const at = Math.max(0, Math.min(demo.steps.length - 1, demo.at + delta));
-    const kin = this.pd.kin;
-    demo.steps = powerSplitDemo({ kin, radiusM: this.radius, evMaxKmh: this.pd.hybrid.control.evMaxKmh });
-    demo.at = at;
-    this.showDemoStep();
-  }
-
   private showDemoStep(): void {
     const demo = this.demo;
     if (!demo) return;
-    const step = demo.steps[demo.at]!;
     demo.done = false;
-    this.el('gbp-demo-count').textContent = t('Двигун, який не залежить від швидкості · {n} з {count}', { n: demo.at + 1, count: demo.steps.length });
-    this.el('gbp-demo-title').textContent = step.title;
-    this.el('gbp-demo-text').textContent = step.text;
-    this.el('gbp-demo-result').hidden = true;
-    this.el<HTMLButtonElement>('gbp-demo-prev').disabled = demo.at === 0;
-    this.el<HTMLButtonElement>('gbp-demo-next').disabled = demo.at === demo.steps.length - 1;
     this.pedal.reset();
     // The demonstration drives the car: its system goes on.
     if (!this.ready) void this.toggleIgnition();
@@ -578,9 +577,7 @@ export class PowerSplitSection implements Section {
       demo.done = step.frame(v, this.demoControls, dt);
     }
     const result = step.result();
-    const el = this.el('gbp-demo-result');
-    if (result !== el.textContent) el.textContent = result;
-    el.hidden = !result;
+    showResult(this.result, result);
   }
 
   // ---- Frame ----

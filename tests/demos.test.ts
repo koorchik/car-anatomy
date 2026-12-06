@@ -1,11 +1,14 @@
 // The demonstrations' menu and card (src/shell/demos.ts, the plan of one layout, DemoMenu and DemoCard): Back and Next
 // walk the steps and stop at the ends, Again plays the same step, ← → do the same while the card is open and Esc
 // closes it, and the address carries the demonstration open so that a link opens it and the page's other keys stay.
+// Every gearbox page's demonstration and lab is listed, and each opens from its address (stage U5c).
 
 import { describe, expect, it } from 'vitest';
 import { demoCardHtml, demoCountLabel, demoFromRoute, demoKeyMove, demoMenuHtml, demoMenuLabel, demoQuery, demoStepAfter, type DemoMove } from '../src/shell/demos.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { actionsHtml } from '../src/shell/title-block.ts';
+import { CAR_DEMO_IDS } from '../src/ui/gearboxes/car-demos.ts';
+import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
 
 const DEMO = {
   id: 'synchro',
@@ -66,7 +69,9 @@ describe('the demonstrations menu', () => {
     const html = demoMenuHtml([DEMO, { ...DEMO, id: 'teeth', title: 'Зубець', steps: DEMO.steps.slice(0, 1) }]);
     expect([...html.matchAll(/data-demo="([a-z]+)"/g)].map((m) => m[1])).toEqual(['synchro', 'teeth']);
     expect(html).toContain('3 кроки');
-    expect(html).toContain('1 крок');
+    // One step is a lab with controls of its own, or one whose steps come with its chunk: no count.
+    expect(html).not.toContain('1 крок');
+    expect(html).toContain('Зубець</button>');
   });
 
   it('tells a screen reader that its button opens a menu', () => {
@@ -90,5 +95,41 @@ describe('the address of a demonstration', () => {
     expect(demoQuery({ m: 'drive', demo: 'synchro' }, null)).toEqual({ m: 'drive', demo: null });
     expect(demoFromRoute(parseRoute('#/gearboxes/manual-rwd?demo=pull-away'), [DEMO])).toBeNull();
     expect(demoFromRoute(parseRoute('#/gearboxes/manual-rwd'), [DEMO])).toBeNull();
+  });
+});
+
+describe("the gearbox pages' demonstrations and labs", () => {
+  // Every one the gearbox pages offer through the shell's DemoMenu (src/ui/gearboxes/demo-card.ts), by page.
+  const EXPECTED: Record<GearboxDemoPage, string[]> = {
+    manual: ['always-turning', 'synchro', 'teeth', 'pull-away', 'shifting', 'dmf', 'shunt', 'gear-sound', 'smg'],
+    automatic: ['matrix', 'converter', 'shift'],
+    cvt: ['belt'],
+    dct: ['next', 'lab'],
+    'power-split': ['split'],
+    sequential: ['dogs'],
+    awd: ['ice'],
+    differential: ['diff', 'cardan'],
+  };
+
+  it('lists every one, each with a name, the car demonstrations of the manual pages among them', () => {
+    const listed = Object.fromEntries(Object.entries(GEARBOX_DEMOS).map(([page, list]) => [page, list.map((d) => d.id)]));
+    expect(listed).toEqual(EXPECTED);
+    for (const list of Object.values(GEARBOX_DEMOS)) for (const d of list) expect(d.title(), d.id).toMatch(/\S/);
+    expect(GEARBOX_DEMOS.manual.filter((d) => d.mode === 'drive').map((d) => d.id)).toEqual([...CAR_DEMO_IDS]);
+  });
+
+  it('opens each from its address and closes into the page without it', () => {
+    for (const [page, list] of Object.entries(GEARBOX_DEMOS) as Array<[GearboxDemoPage, readonly { id: string }[]]>) {
+      for (const { id } of list) {
+        const address = demoAddress(page, id);
+        const route = parseRoute(address);
+        expect(route.section, address).toBe('gearboxes');
+        expect(route.path[0], address).toBe(page === 'manual' ? 'manual-rwd' : page);
+        expect(demoFromRoute(route, list), address).toBe(id);
+        expect(formatRoute(route), address).toBe(address);
+        const closed = { ...route, query: Object.fromEntries(Object.entries(demoQuery(route.query, null)).filter((e): e is [string, string] => e[1] !== null)) };
+        expect(formatRoute(closed), address).toBe(address.replace(`?demo=${id}`, ''));
+      }
+    }
   });
 });

@@ -188,30 +188,7 @@
   }
 }
 
-/* The torque converter's lab (demonstration 9): the demonstration card, wider, with a chart and readouts. */
-/* The converter stands at the right end of the model, where the demo card sits: the lab's card goes to the left. */
-.gba-lab {
-  left: calc(var(--left-w) + 18px);
-  right: auto;
-  width: min(380px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
-  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 18px);
-  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 84px);
-  overflow-y: auto;
-}
-
-.gba-lab #gba-lab-text {
-  font-size: 13px;
-}
-
-.gba-lab footer {
-  gap: 6px;
-  position: sticky;
-  bottom: -12px;
-  margin: 0 -12px -12px;
-  padding: 8px 12px 12px;
-  background: var(--bone);
-}
-
+/* The torque converter's lab (demonstration 9) in the demonstration card: a chart and readouts. */
 .gba-lab-chart svg {
   display: block;
   width: 100%;
@@ -319,21 +296,6 @@
 }
 
 @media (max-width: 860px) {
-  .gba-lab footer {
-    bottom: -10px;
-    margin: 0 -10px -10px;
-    padding: 6px 10px 10px;
-  }
-
-  .gba-lab {
-    left: 10px;
-    right: 10px;
-    width: auto;
-    /* The card stands over the row of view tools, so it is shorter by that row too. */
-    max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - 40px);
-    overflow-y: auto;
-  }
-
   .gba-lab-chart svg {
     max-height: 96px;
   }
@@ -341,10 +303,6 @@
   /* The colours are in the model above; on a phone the card leaves it room instead. */
   .gba-lab-legend {
     display: none !important;
-  }
-
-  .gba-lab #gba-lab-text {
-    font-size: 13px;
   }
 }
 

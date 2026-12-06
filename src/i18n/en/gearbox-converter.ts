@@ -17,7 +17,6 @@ export const GEARBOX_CONVERTER_EN: Record<string, string> = {
   // The lab, demonstration 9.
   'Лабораторія': 'Lab',
   'Гідротрансформатор': 'Torque converter',
-  'Гідротрансформатор · {n} з {count}': 'Torque converter · {n} of {count}',
   'Ще раз': 'Again',
   'Лабораторія гідротрансформатора: перша передача, вхідний вал крутить турбіна': 'Torque converter lab: first gear, the turbine turns the input shaft',
   'Двигун і насос': 'Engine and impeller',

@@ -29,20 +29,10 @@ export const slowToolHtml = (): string => `<label class="tool tool-slow" id="gbx
       <input type="range" id="gbx-slow-rpm" min="10" max="300" step="5" value="${SLOW_RPM_DEFAULT}" />
     </label>`;
 
+// Over the stage: the wheel's inset, and the labs' host (synchro-lab.ts, teeth-lab.ts), whose controls and figures stand
+// in the shell's DemoCard under the step's words (demo-card.ts).
 export const statusHtml = (): string => `${wheelRoadHtml()}
-  <section class="gbx-demo" id="gbx-demo" role="region" aria-live="polite" aria-label="${t('Демонстрація')}" hidden>
-    <header><span id="gbx-demo-count"></span><button class="btn" id="gbx-demo-close" type="button">${t('Закрити')}</button></header>
-    <h3 id="gbx-demo-title"></h3>
-    <p id="gbx-demo-text"></p>
-    <div class="gbx-demo-chart" id="gbx-demo-chart" hidden></div>
-    <p class="gbx-demo-result" id="gbx-demo-result" hidden></p>
-    <footer>
-      <button class="btn" id="gbx-demo-again" type="button" hidden>${t('Ще раз')}</button>
-      <button class="btn" id="gbx-demo-prev" type="button">${t('Назад')}</button>
-      <button class="btn" id="gbx-demo-next" type="button">${t('Далі')}</button>
-    </footer>
-  </section>
-  <section class="gbx-demo gbx-lab" id="gbx-lab" role="region" aria-live="polite" aria-label="${t('Лабораторія')}" hidden></section>`;
+  <section class="gbx-demo gbx-lab" id="gbx-lab" role="group" aria-live="off" aria-label="${t('Лабораторія')}" hidden></section>`;
 
 // The right panel: 'About the transmission' and 'Setup' as the shared frame's tabs (page-frame.ts), and the designer's
 // parameters (#/gearboxes/designer) beside them; the designer hides the catalogue's two with data-gbx-off, which the

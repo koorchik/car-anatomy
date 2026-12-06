@@ -459,37 +459,11 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
   margin-top: 12px;
 }
 
-/* The demonstration card, at the bottom right of the stage over the bellhousing, so the gears stay in sight. */
+/* A page's piece in the shell's demonstration card (demo-card.ts, CardBody): a lab's controls and figures, a chart,
+ * a result. The card draws the frame, the step's words and the buttons. */
 .gbx-demo {
-  position: absolute;
-  z-index: 6;
-  right: calc(var(--panel-w) + 18px);
-  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 64px);
-  width: min(330px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
-  background: var(--bone);
-  color: var(--petrol-deep);
-  border-radius: 3px;
-  padding: 10px 12px 12px;
-  box-shadow: 0 4px 14px rgba(0, 15, 20, 0.35);
-}
-
-.gbx-demo header,
-.gbx-demo footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.gbx-demo header span {
-  font-size: 12.5px;
-  opacity: 0.75;
-}
-
-.gbx-demo h3 {
-  font-family: var(--display);
-  font-size: 22px;
-  margin: 4px 0 2px;
+  margin: 0;
+  padding: 0;
 }
 
 .gbx-demo p {
@@ -498,13 +472,13 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
   line-height: 1.35;
 }
 
-.gbx-demo .btn {
+.demo-card-extra .btn {
   background: transparent;
   color: var(--petrol-deep);
   border: 1px solid var(--petrol-deep);
 }
 
-.gbx-demo .btn:hover:not(:disabled) {
+.demo-card-extra .btn:hover:not(:disabled) {
   background: rgba(14, 42, 51, 0.12);
 }
 
@@ -594,22 +568,6 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
 
   .gbx-gear-note {
     display: none;
-  }
-
-  .gbx-demo {
-    left: 10px;
-    right: 10px;
-    width: auto;
-    bottom: calc(var(--dash-h) + 6px);
-    padding: 8px 10px 10px;
-  }
-
-  .gbx-demo h3 {
-    font-size: 19px;
-  }
-
-  .gbx-demo p {
-    font-size: 13.5px;
   }
 
   /* The car on a phone: the speed and the gear under the start button, both pedals at the right, no figures. */
@@ -935,18 +893,6 @@ body.gbx-car .gbx-pedal .pedal-text {
   display: none;
 }
 
-/* A card with a chart is the tallest: wider where there is room, and it scrolls rather than run off the top. */
-body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
-  max-height: calc(100vh - var(--top-h) - var(--dash-h) - var(--tools-h, 74px) - 16px);
-  overflow-y: auto;
-}
-
-@media (min-width: 861px) {
-  body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
-    width: min(430px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
-  }
-}
-
 /* The dual-mass flywheel's chart on the light card (trace-chart.ts): the line that matters is the warm one. */
 .gbx-demo-chart svg {
   display: block;
@@ -983,7 +929,7 @@ body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
   fill: rgba(14, 42, 51, 0.7);
 }
 
-.gbx-demo p.gbx-trace-legend {
+.demo-card-extra p.gbx-trace-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
@@ -1008,7 +954,7 @@ body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
   border-top: 2px dashed rgba(14, 42, 51, 0.4);
 }
 
-.gbx-demo p.gbx-trace-note {
+.demo-card-extra p.gbx-trace-note {
   font-size: 11.5px;
   opacity: 0.75;
   margin: 0 0 6px;
@@ -1018,16 +964,6 @@ body.gbx-car .gbx-demo:has(.gbx-demo-chart:not([hidden])) {
   .gbx-car-demos-label {
     display: none;
   }
-}
-
-/* In the car a step's card carries its result too: it sits lower, over the scale bar, and keeps clear of the title. */
-body.gbx-car .gbx-demo {
-  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 8px);
-}
-
-body.gbx-car .gbx-demo p {
-  font-size: 13.5px;
-  margin: 4px 0;
 }
 
 /* A narrow dash: three narrow pedals write their names along their length. */
@@ -1059,22 +995,8 @@ body.gbx-car .gbx-demo p {
   }
 }
 
-/* The synchroniser's lab (stage K4, demonstration 4): a card at the left of the stage with the steps, the run's time,
-   the bars of the blocking inequality and the settings. */
-.gbx-lab {
-  left: calc(var(--left-w) + 18px);
-  right: auto;
-  width: min(380px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
-  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 18px);
-  /* Below the page's TitleBlock, whose name stays in sight. */
-  max-height: calc(100dvh - var(--dash-h) - var(--tools-h, 74px) - var(--title-bottom, 112px) - 36px);
-  overflow-y: auto;
-}
-
-.gbx-lab #gbx-lab-text {
-  font-size: 13px;
-}
-
+/* The synchroniser's lab (stage K4, demonstration 4) in the demonstration card: the run's time, the bars of the
+   blocking inequality and the settings. */
 .gbx-lab .small {
   font-size: 12.5px;
   margin: 0 0 4px;
@@ -1233,60 +1155,9 @@ body.gbx-car .gbx-demo p {
   color: var(--bone);
 }
 
-.gbx-lab footer {
-  gap: 6px;
-  position: sticky;
-  bottom: -12px;
-  margin: 0 -12px -12px;
-  padding: 8px 12px 12px;
-  background: var(--bone);
-}
-
 @media (max-width: 860px) {
-  /* On a phone the card stands under the title, at the top of the stage, so the close-up has the rest of it. The
-   * TitleBlock keeps only its way back, the name and the neighbours meanwhile: with all its rows the card would cover
-   * the close-up from the title down to the tool row. D still works, and the card has its own «Close». */
-  body:has(#gbx-lab:not([hidden]):not([data-gbx-page-away]):not([data-section-away])) #title-shared :is([data-region='sub'], [data-region='variants'], [data-region='modes'], [data-region='actions']) {
-    display: none;
-  }
-
-  .gbx-lab {
-    left: 10px;
-    right: 10px;
-    width: auto;
-    top: calc(var(--title-bottom, 52px) + 6px);
-    bottom: auto;
-    max-height: 34dvh;
-  }
-
-  .gbx-lab #gbx-lab-text {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    cursor: pointer;
-  }
-
-  .gbx-lab #gbx-lab-text.open {
-    display: block;
-  }
-
-  .gbx-lab h3 {
-    font-size: 17px;
-  }
-
   .gbx-lab-quiet {
     display: none;
-  }
-
-  .gbx-lab footer {
-    bottom: -10px;
-    margin: 0 -10px -10px;
-    padding: 6px 10px 10px;
-  }
-
-  .gbx-lab #gbx-lab-text {
-    font-size: 12.5px;
   }
 
   .gbx-lab-bar {
@@ -1296,16 +1167,6 @@ body.gbx-car .gbx-demo p {
 
 /* The tooth lab (stage K8, demonstration 7) and the article's tooth figures: the transverse section of the pair, the
    string that draws the involute, the counter of pairs in contact. Strokes keep their width in pixels. */
-/* The tooth lab's card scrolls past its figure and controls: its header with Close stays in reach. */
-#gbx-lab > header:has(#gbx-teeth-close) {
-  position: sticky;
-  top: -10px;
-  z-index: 1;
-  margin: -10px -12px 0;
-  padding: 10px 12px 4px;
-  background: var(--bone);
-}
-
 .gbx-teeth-fig {
   display: block;
   width: 100%;
@@ -1532,24 +1393,7 @@ body.gbx-car .gbx-demo p {
   margin-bottom: 6px;
 }
 
-#gbx-teeth-text {
-  font-size: 13px;
-}
-
 @media (max-width: 860px) {
-  .gbx-lab #gbx-teeth-text {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    cursor: pointer;
-    font-size: 12.5px;
-  }
-
-  .gbx-lab #gbx-teeth-text.open {
-    display: block;
-  }
-
   #gbx-teeth-figure .gbx-teeth-fig {
     max-height: 120px;
   }
