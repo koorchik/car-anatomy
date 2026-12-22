@@ -27,6 +27,8 @@ export interface AxleAngles {
 
 /** AwdAngles (awd-rig.ts) without what is not drawn. An axle that is not driven has angles too; nothing reads them. */
 export interface DrivelineAngles {
+  /** The crankshaft, clockwise from the engine's front, where a frame has it; the engine stands still without it. */
+  engine?: number;
   rangeHigh: number;
   rangeLow: number;
   centreCase: number;

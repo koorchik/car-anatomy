@@ -1,0 +1,315 @@
+// A driven axle in 3D (stage V6a): the final drive (a bevel pair at the pinion's side of the axle, or a transverse box's
+// own helical pair), the differential's case with the device of its kind inside (diff-gears.ts; a viscous coupling as
+// the plate pack it is), and the halfshafts with a constant-velocity joint at each end. A beam axle has straight shafts
+// inside its tubes instead and tilts whole when one of its wheels goes up.
+//
+// The case turns by the frame's angle and the pinion by the case's times the drawn teeth, so the teeth always mesh.
+// Tooth counts of the final drive are the record's or the nearest to its ratio; the gears' size, the case and the
+// joints are drawn to look right, not data.
+//
+// Local frame of the axle: scene axes at the middle of the differential's case, X to the car's right.
+
+import * as THREE from 'three';
+import type { AxleAngles } from '../../drive-layout/driveline-frame.ts';
+import type { DiffDevice } from '../../drivetrain/diff-rig.ts';
+import { meshPhase } from '../../drivetrain/gear-geometry.ts';
+import type { Vec3 } from '../../vehicle/car.ts';
+import { acquireBevelGeometry, bevelSize, type BevelMeshSpec } from '../gearbox/bevel-mesh.ts';
+import { CASE_HALF, CASE_R, DiffGears } from '../gearbox/diff-gears.ts';
+import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
+import { lathe } from '../gearbox/scene-base.ts';
+import { merge, MM, zCylinder } from '../geometry.ts';
+import type { AxlePlan, DrivePlan } from './plan.ts';
+import { M, wrap, type TrainKit } from './train.ts';
+
+/** Crown wheel's outer pitch diameter as drawn, mm, and the width of its teeth: a passenger car's usual size. */
+const CROWN_DIAMETER = 188;
+const BEVEL_FACE = 26;
+/** The housing's nose round the pinion starts this far from the axle's middle, mm. */
+const NOSE_FROM = 50;
+/** Halfshaft radius, mm. */
+const SHAFT_R = 13;
+/** How far a joint's cup reaches each side of its middle, mm. */
+const CUP = 26;
+
+interface Side {
+  sign: -1 | 1;
+  /** Shaft between the joints: held at the outer joint, reaching in, so a lifted wheel draws it out of the inner one. */
+  holder: THREE.Group;
+  spin: THREE.Group;
+  outerCup: THREE.Group;
+  outerAt: THREE.Vector3;
+}
+
+/** A cone of rubber bellows from the cup at 0 along local Z, mm. */
+const boot = (z: number, dir: 1 | -1): THREE.BufferGeometry =>
+  lathe(outward([[44, 14], [46, 20], [38, 32], [40, 38], [31, 50], [32, 55], [23, 66], [SHAFT_R + 2, 84]].map(([r, dz]) => [r!, z + dir * dz!])), 20);
+
+/** A profile in the order of rising z, which turns a lathe's faces outward. */
+function outward(profile: Array<[number, number]>): Array<[number, number]> {
+  return profile[0]![1] <= profile.at(-1)![1] ? profile : [...profile].reverse();
+}
+
+/** Turns a geometry built round Z to lie along X. */
+const alongX = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateY(Math.PI / 2);
+
+export class AxleUnit {
+  readonly carrier = new THREE.Group();
+  /** Crown over pinion as drawn. */
+  readonly ratio: number;
+  /** +1 when the shaft that drives the axle turns with its angle about the way it runs, −1 for a front axle's. */
+  readonly spinSign: 1 | -1;
+  private readonly kit: TrainKit;
+  private readonly plan: DrivePlan;
+  private readonly caseSpin = new THREE.Group();
+  private readonly pinionSpin = new THREE.Group();
+  private readonly sideSpins: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
+  private readonly gears: DiffGears;
+  private readonly sides: Side[] = [];
+  private readonly lifts: [number, number] = [0, 0];
+  private readonly trackUnits: number;
+  private readonly baseY: number;
+  private readonly helical: boolean;
+
+  /** `half` are the materials of the left and right halfshaft, which glow with their torque. */
+  constructor(kit: TrainKit, on: THREE.Object3D, axle: AxlePlan, half: readonly [THREE.Material, THREE.Material]) {
+    const plan = axle.drive;
+    if (!plan) throw new Error(`the ${axle.which} axle is not driven`);
+    this.kit = kit;
+    this.plan = plan;
+    const [zp, zc] = plan.final.teeth;
+    this.ratio = zc / zp;
+    this.helical = plan.final.kind === 'helical';
+    this.spinSign = plan.pinionBehind ? -1 : 1;
+    this.carrier.position.copy(kit.at(plan.centre));
+    this.baseY = this.carrier.position.y;
+    this.trackUnits = (axle.wheels[0][1] - axle.wheels[1][1]) * M;
+    on.add(this.carrier);
+    this.carrier.add(this.caseSpin, ...this.sideSpins);
+    if (plan.final.kind === 'helical') this.buildHelical(plan.final);
+    else this.buildBevel(zp, zc);
+    // The case: a closed drum with the crown wheel's flange, glass in the X-ray.
+    kit.drum(
+      this.caseSpin,
+      alongX(lathe([[22, -CASE_HALF - 18], [30, -CASE_HALF - 18], [30, -CASE_HALF], [CASE_R, -CASE_HALF + 4], [CASE_R, CASE_HALF - 4], [30, CASE_HALF], [30, CASE_HALF + 18], [22, CASE_HALF + 18]], 36)),
+      'diff-case',
+    );
+    this.gears = new DiffGears({
+      maker: kit,
+      quality: kit.quality,
+      caseSpin: this.caseSpin,
+      sides: this.sideSpins,
+      steel: kit.steel,
+      gearSteel: kit.gearSteel,
+      darkSteel: kit.darkSteel,
+      plate: kit.metal('#c9a04e', 0.9, 0.4),
+      keys: { side: 'side-gear', spider: 'spider', plates: plan.viscous ? 'viscous' : 'plates', lock: 'diff-lock', helical: 'helical' },
+      built: () => true,
+    });
+    if (!plan.inBox) this.buildHousing(axle.which);
+    if (plan.solid) this.buildBeam(axle, half);
+    else [0, 1].forEach((s) => this.buildHalfshaft(s as 0 | 1, axle.wheels[s as 0 | 1], half[s]!));
+    this.turn({ prop: 0, pinion: 0, diffCase: 0, sides: [0, 0] });
+  }
+
+  // ---- Final drive ----
+
+  /** The way from the axle to its pinion, in the scene. */
+  private toPinion(): THREE.Vector3 {
+    const { plan } = this;
+    return new THREE.Vector3(0, 0, plan.pinionBehind ? 1 : -1);
+  }
+
+  private buildBevel(zp: number, zc: number): void {
+    const { kit, plan } = this;
+    const module = CROWN_DIAMETER / zc;
+    const cone = (Math.atan2(zc, zp) * 180) / Math.PI;
+    const crown: BevelMeshSpec = { teeth: zc, module, pressureAngle: 20, shift: 0, faceWidth: BEVEL_FACE, cone, boreRadius: CASE_R - 4 };
+    const pinion: BevelMeshSpec = { teeth: zp, module, pressureAngle: 20, shift: 0, faceWidth: BEVEL_FACE, cone: 90 - cone, boreRadius: 0 };
+    const crownGeom = kit.keep(acquireBevelGeometry(crown, kit.quality));
+    const pinionGeom = kit.keep(acquireBevelGeometry(pinion, kit.quality));
+    // Both gears have their own Z toward the common apex at the axle's middle and tooth 0 on their Y. The crown wheel
+    // stands on the side that takes the pinion's turn forward: left of a pinion ahead of the axle, right of one behind.
+    const d = this.toPinion();
+    const body = new THREE.Vector3(-this.spinSign, 0, 0);
+    const crownMesh = kit.mesh(crownGeom, kit.gearSteel, 'crown');
+    this.orient(crownMesh, body.clone().negate(), d);
+    // A gap of the crown wheel faces the pinion's tooth.
+    crownMesh.rotateZ(Math.PI / zc);
+    this.caseSpin.add(crownMesh);
+    const frame = new THREE.Group();
+    this.orient(frame, d.clone().negate(), body);
+    this.carrier.add(frame);
+    frame.add(this.pinionSpin);
+    this.pinionSpin.add(kit.mesh(pinionGeom, kit.gearSteel, 'pinion'));
+    // Its shaft from the heel of its teeth to the flange, or on into the gearbox it is cut on.
+    const heel = bevelSize(pinion).heelZ;
+    const end = -(plan.flangeM === null ? 110 - heel : plan.flangeM * 1000);
+    this.pinionSpin.add(kit.mesh(zCylinder(16 * MM, (heel - end) * MM, 20, 0, 0, ((heel + end) / 2) * MM), kit.steel, 'pinion'));
+  }
+
+  /** Points an object's local Z along `z` and its Y along `y`. */
+  private orient(object: THREE.Object3D, z: THREE.Vector3, y: THREE.Vector3): void {
+    object.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z));
+  }
+
+  /** A transverse box's final drive: the ring gear on the case and the output shaft's pinion, as its record cuts them. */
+  private buildHelical(final: Extract<DrivePlan['final'], { kind: 'helical' }>): void {
+    const { kit } = this;
+    const [zp, zr] = final.teeth;
+    const common = { module: final.module, pressureAngle: final.pressureAngle, faceWidth: final.faceMm };
+    const ring = kit.keep(acquireGearGeometry({ ...common, teeth: zr, helix: final.helix, shift: final.shift[1], boreRadius: CASE_R - 4 }, kit.quality));
+    const pinion = kit.keep(acquireGearGeometry({ ...common, teeth: zp, helix: -final.helix, shift: final.shift[0], boreRadius: 0 }, kit.quality));
+    // The gears are cut in the engine's frame, their Z toward its front: to the car's right for an engine whose front is
+    // there, and forward is then a clockwise turn seen from it.
+    const side = final.facesRight ? 1 : -1;
+    const [ahead, up] = final.pinion;
+    const at = new THREE.Vector3(-final.ringY * M, 0, 0);
+    const holder = new THREE.Group();
+    holder.rotation.y = (side * Math.PI) / 2;
+    holder.position.copy(at);
+    const ringMesh = kit.mesh(ring, kit.gearSteel, 'crown');
+    holder.add(ringMesh);
+    this.caseSpin.add(holder);
+    const pinionHolder = new THREE.Group();
+    pinionHolder.rotation.y = (side * Math.PI) / 2;
+    pinionHolder.position.set(at.x, up * M, -ahead * M);
+    this.carrier.add(pinionHolder);
+    pinionHolder.add(this.pinionSpin);
+    // Clockwise from up, seen from the gears' front: local X is forward for a front to the right.
+    const phi = Math.atan2(side * ahead, up);
+    const pinionMesh = kit.mesh(pinion, kit.gearSteel, 'pinion');
+    pinionMesh.rotation.z = -meshPhase(0, zr, zp, phi);
+    this.pinionSpin.add(pinionMesh);
+    // The output shaft it is cut on, on into the box, away from the engine.
+    this.pinionSpin.add(kit.mesh(zCylinder(15 * MM, 330 * MM, 20, 0, 0, -145 * MM), kit.steel, 'pinion'));
+  }
+
+  // ---- Housing, halfshafts ----
+
+  private buildHousing(which: AxlePlan['which']): void {
+    const { kit, plan } = this;
+    const parts = [alongX(lathe([[0, -126], [66, -126], [108, -80], [117, -20], [112, 50], [70, 112], [0, 112]], 40))];
+    if (plan.flangeM !== null && !plan.coupled) {
+      const nose = lathe([[0, -plan.flangeM * 1000 + 12], [44, -plan.flangeM * 1000 + 12], [58, -plan.flangeM * 1000 + 46], [74, -NOSE_FROM], [0, -NOSE_FROM]], 32);
+      if (plan.pinionBehind) nose.rotateY(Math.PI);
+      parts.push(nose);
+    }
+    if (plan.solid) {
+      // The beam: a tube each side out to the hub.
+      const reach = this.trackUnits / 2 / MM - 90;
+      for (const s of [-1, 1]) parts.push(alongX(zCylinder(42 * MM, (reach - 90) * MM, 24, 0, 0, (s * (reach + 90) * MM) / 2)));
+    }
+    kit.shell(this.carrier, merge(parts), which === 'front' ? 'front-diff' : 'rear-diff', plan.solid ? 0 : 170);
+  }
+
+  /** A beam axle's shafts: straight from the side gear to the hub, inside the tubes. */
+  private buildBeam(axle: AxlePlan, half: readonly [THREE.Material, THREE.Material]): void {
+    const { kit } = this;
+    this.sideSpins.forEach((spin, s) => {
+      const sign = s === 0 ? -1 : 1;
+      const reach = Math.abs(axle.wheels[s as 0 | 1][1]) * 1000 - 20;
+      const from = CASE_HALF - 24;
+      spin.add(kit.mesh(alongX(zCylinder(17 * MM, (reach - from) * MM, 20, 0, 0, (sign * (reach + from) * MM) / 2)), half[s]!, 'halfshaft'));
+    });
+  }
+
+  private buildHalfshaft(s: 0 | 1, wheel: Vec3, material: THREE.Material): void {
+    const { kit, plan } = this;
+    const sign = s === 0 ? -1 : 1;
+    const centre = kit.at(plan.centre);
+    const inner = kit.at(plan.inner[s]).sub(centre);
+    const outer = kit.at(plan.outer[s]).sub(centre);
+    // The side gear's stub out to the inner joint's cup: the Civic's right one crosses the car as a shaft of its own.
+    const from = CASE_HALF - 24;
+    const to = Math.abs(inner.x) / MM;
+    this.sideSpins[s].add(
+      kit.mesh(
+        merge([
+          alongX(zCylinder(16 * MM, Math.max(10, to - from - 10) * MM, 20, 0, 0, (sign * (to + from - 10) * MM) / 2)),
+          alongX(cup(sign).translate(0, 0, inner.x)),
+        ]),
+        material,
+        'cv',
+      ),
+    );
+    const holder = new THREE.Group();
+    this.carrier.add(holder);
+    const spin = new THREE.Group();
+    holder.add(spin);
+    const length = outer.distanceTo(inner) / MM;
+    spin.add(kit.mesh(merge([zCylinder(SHAFT_R * MM, length * MM, 16, 0, 0, (length / 2) * MM), zCylinder(24 * MM, 22 * MM, 12, 0, 0, 0), zCylinder(24 * MM, 22 * MM, 12, 0, 0, length * MM)]), material, 'halfshaft'));
+    spin.add(kit.mesh(merge([boot(0, 1), boot(length, -1)]), kit.rubber, 'boot'));
+    const outerCup = new THREE.Group();
+    outerCup.position.copy(outer);
+    // Out to the hub, whose middle is where the wheel's is.
+    const hub = Math.abs(wheel[1] - plan.outer[s][1]) * 1000 - CUP;
+    outerCup.add(kit.mesh(merge([alongX(cup(-sign as 1 | -1)), alongX(zCylinder(17 * MM, hub * MM, 20, 0, 0, sign * (CUP + hub / 2) * MM))]), material, 'cv'));
+    this.carrier.add(outerCup);
+    this.sides.push({ sign: sign as 1 | -1, holder, spin, outerCup, outerAt: outer });
+    this.pose(s);
+  }
+
+  /** Lays the shaft between its joints with the wheel where it stands now. */
+  private pose(s: 0 | 1): void {
+    const side = this.sides[s];
+    if (!side) return;
+    const centre = this.kit.at(this.plan.centre);
+    const inner = this.kit.at(this.plan.inner[s]).sub(centre);
+    side.outerCup.position.copy(side.outerAt);
+    side.outerCup.position.y += this.lifts[s] * M;
+    side.holder.position.copy(side.outerCup.position);
+    side.holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), inner.sub(side.holder.position).normalize());
+  }
+
+  // ---- Frame ----
+
+  /** The wheel of side `s` stands `height` m up: the halfshaft follows it, or the beam tilts. Gives the axle's own rise, m. */
+  lift(s: 0 | 1, height: number): number {
+    this.lifts[s] = height;
+    if (!this.plan.solid) {
+      this.pose(s);
+      return 0;
+    }
+    const [left, right] = this.lifts;
+    this.carrier.position.y = this.baseY + ((left + right) / 2) * M;
+    this.carrier.rotation.z = Math.atan2((right - left) * M, this.trackUnits);
+    return (left + right) / 2;
+  }
+
+  turn(a: AxleAngles, device: DiffDevice = this.plan.device): void {
+    // The case and everything on it turn about −X when the car goes forward.
+    this.caseSpin.rotation.x = -wrap(a.diffCase);
+    this.sideSpins[0].rotation.x = -wrap(a.sides[0]);
+    this.sideSpins[1].rotation.x = -wrap(a.sides[1]);
+    this.pinionSpin.rotation.z = this.pinionAngle(a.diffCase);
+    this.gears.show(device);
+    this.gears.turn(a.sides[0], a.sides[1]);
+    this.sides.forEach((side, s) => {
+      side.spin.rotation.z = wrap(side.sign * a.sides[s]!);
+      side.outerCup.rotation.x = -wrap(a.sides[s]!);
+    });
+  }
+
+  /** The pinion's angle in its own frame for the case's: a bevel's toward the axle, a helical one's against the ring. */
+  private pinionAngle(diffCase: number): number {
+    if (!this.helical) return wrap(this.spinSign * this.ratio * diffCase);
+    const final = this.plan.final as Extract<DrivePlan['final'], { kind: 'helical' }>;
+    return wrap((final.facesRight ? 1 : -1) * this.ratio * diffCase);
+  }
+
+  /** The case's angle as drawn, forward positive, rad. */
+  caseAngle(): number {
+    return -this.caseSpin.rotation.x;
+  }
+
+  get shownDevice(): DiffDevice | null {
+    return this.gears.shown;
+  }
+}
+
+/** A joint's cup round local Z with its open end toward `open`, its middle at the joint's. */
+function cup(open: 1 | -1): THREE.BufferGeometry {
+  const p: Array<[number, number]> = [[0, -CUP - 14], [20, -CUP - 14], [30, -CUP], [47, -CUP + 10], [48, CUP - 4], [42, CUP - 4], [40, 0], [0, -8]];
+  return lathe(outward(p.map(([r, z]) => [r, open * z])), 28);
+}

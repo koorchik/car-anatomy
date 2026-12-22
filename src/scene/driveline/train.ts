@@ -49,6 +49,8 @@ export interface TrainWheel {
   /** Radius of the rim. */
   rimMm: number;
   rimWidthMm: number;
+  /** Drawn with its brake disc and a closed rim, for a scene that comes up to it. */
+  disc?: boolean;
 }
 
 export interface CentreUnit {
@@ -62,6 +64,28 @@ export interface CentreUnit {
   stub: boolean;
 }
 
+/** What the units of a driveline are built with: the owner's materials and its ways of making parts (DrivelineTrain). */
+export interface TrainKit {
+  quality: MeshQuality;
+  steel: THREE.MeshStandardMaterial;
+  darkSteel: THREE.MeshStandardMaterial;
+  gearSteel: THREE.MeshStandardMaterial;
+  rubber: THREE.MeshStandardMaterial;
+  key(part: string): string;
+  at(p: Vec3): THREE.Vector3;
+  metal(color: string, metalness: number, roughness: number): THREE.MeshStandardMaterial;
+  mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: string): THREE.Mesh;
+  /** Of the cache: given back when the model is disposed. */
+  keep(geometry: THREE.BufferGeometry): THREE.BufferGeometry;
+  shell(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string, lift: number): THREE.Mesh;
+  drum(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string): THREE.Mesh;
+  /** Hidden in the mechanism view: it does not turn. */
+  still(object: THREE.Object3D): void;
+}
+
+/** A direction of the car's frame in the scene, into `out` when given. */
+export const sceneDir = (v: readonly [number, number, number], out = new THREE.Vector3()): THREE.Vector3 => out.set(-v[1], v[2], -v[0]).normalize();
+
 export type CentreDevice = 'gears' | 'torsen' | 'lock' | 'coupling';
 
 export abstract class DrivelineTrain extends GearboxSceneBase implements SceneModel<DrivelineFrame> {
@@ -69,6 +93,8 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   /** x of the middle of the wheelbase in the car frame, m. */
   protected readonly midX: number;
   private readonly prefix: string;
+  /** How dense the glass of the cases is, face on and at grazing angles. */
+  protected readonly caseGlass: readonly [number, number] = [0.035, 0.42];
   /** What new parts are put on: `mounted`, or the unit being built. */
   protected parent: THREE.Object3D = this.mounted;
 
@@ -123,6 +149,28 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     return this.prefix + part;
   }
 
+  /** This model's materials and ways of making parts, for the units it is built of. */
+  protected kit(): TrainKit {
+    return {
+      quality: this.quality,
+      steel: this.steel,
+      darkSteel: this.darkSteel,
+      gearSteel: this.gearSteel,
+      rubber: this.rubber,
+      key: (part) => this.key(part),
+      at: (p) => this.at(p),
+      metal: (color, metalness, roughness) => this.metal(color, metalness, roughness),
+      mesh: (geometry, material, part) => this.mesh(geometry, material, part),
+      keep: (geometry) => {
+        this.acquired.push(geometry);
+        return geometry;
+      },
+      shell: (on, geometry, part, lift) => this.shell(on, geometry, part, lift),
+      drum: (on, geometry, part) => this.drum(on, geometry, part),
+      still: (object) => void this.peripheral.push(object),
+    };
+  }
+
   /** A point of the car's frame in the scene, units. */
   at(p: Vec3): THREE.Vector3 {
     return new THREE.Vector3(-p[1] * M, p[2] * M, -(p[0] - this.midX) * M);
@@ -138,7 +186,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   protected shell(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string, lift: number): THREE.Mesh {
     const m = this.mesh(geometry, this.housing, part);
     on.add(m);
-    this.shells.push({ mesh: m, solid: this.housing, glass: this.glass('#9fb7c8', 0.035, 0.42) });
+    this.shells.push({ mesh: m, solid: this.housing, glass: this.glass('#9fb7c8', ...this.caseGlass) });
     if (lift > 0) this.explode(m, new THREE.Vector3(0, 1, 0), lift);
     return m;
   }
@@ -259,7 +307,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
 
   /** The next wheel in the order FL, FR, RL, RR, on `on`. */
   protected buildWheel(k: number, wheel: TrainWheel, alloy: THREE.Material, marker: THREE.Material, on: THREE.Object3D = this.parent): void {
-    const { radiusMm: r, widthMm: width, rimMm: rim, rimWidthMm } = wheel;
+    const { radiusMm: r, widthMm: width, rimMm: rim, rimWidthMm, disc } = wheel;
     const holder = new THREE.Group();
     holder.position.copy(this.at(wheel.at));
     // Local Z outward from the car, so the spokes face out.
@@ -276,16 +324,17 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     spin.add(this.mesh(tyre, this.rubber, 'wheel'));
     const half = rimWidthMm / 2;
     const spokes: THREE.BufferGeometry[] = [
-      lathe([[rim - 6, -half], [rim, -half], [rim - 10, -half + 14], [rim - 10, half - 14], [rim, half], [rim - 6, half]], 36),
+      lathe(disc ? RIM_CLOSED(rim, half) : [[rim - 6, -half], [rim, -half], [rim - 10, -half + 14], [rim - 10, half - 14], [rim, half], [rim - 6, half]], disc ? 48 : 36),
       zCylinder(70 * MM, 30 * MM, 24, 0, 0, 40 * MM),
     ];
     for (let n = 0; n < 5; n++) {
-      const spoke = new THREE.BoxGeometry(34 * MM, (rim - 70) * MM, 20 * MM);
-      spoke.translate(0, ((rim + 60) / 2) * MM, 46 * MM);
+      const spoke = new THREE.BoxGeometry((disc ? 52 : 34) * MM, (rim - (disc ? 90 : 70)) * MM, 20 * MM);
+      spoke.translate(0, ((rim + (disc ? 58 : 60)) / 2) * MM, 46 * MM);
       spoke.rotateZ((n * TAU) / 5);
       spokes.push(spoke);
     }
     spin.add(this.mesh(merge(spokes), alloy, 'wheel'));
+    if (disc) spin.add(this.mesh(merge([zCylinder((rim - 48) * MM, 26 * MM, 44, 0, 0, -8 * MM), zCylinder(88 * MM, 44 * MM, 28, 0, 0, 10 * MM)]), this.darkSteel, 'brake-disc'));
     // A mark on the sidewall, so the wheel's turn reads at any speed.
     const mark = this.mesh(new THREE.BoxGeometry(26 * MM, 50 * MM, 4 * MM), marker, 'wheel');
     mark.position.set(0, (r - 50) * MM, (width / 2 - 6) * MM);
@@ -298,7 +347,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   /** The road under each wheel (points on the road, FL, FR, RL, RR); `ramps` where a wheel can stand on one. */
   protected buildRoads(under: readonly Vec3[], ramps: boolean, on: (k: number) => THREE.Object3D = () => this.parent): void {
     this.roadMaterials.dry = this.metal('#3a3d42', 0, 0.95);
-    this.roadMaterials.ice = this.metal('#bfe3f2', 0.1, 0.15);
+    this.roadMaterials.ice = this.metal(ramps ? '#79c3e6' : '#bfe3f2', 0.1, 0.15);
     if (ramps) this.roadMaterials.snow = this.metal('#eef3f6', 0, 1);
     const markMat = this.metal('#e8e8e8', 0, 0.8);
     under.forEach((p, k) => {
@@ -421,6 +470,11 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     }
   }
 }
+
+/** A rim's profile that comes back along its inside, so it is no open sleeve from outside the car, mm. */
+const RIM_CLOSED = (rim: number, half: number): Array<[number, number]> => [
+  [rim - 16, half - 14], [rim - 16, -half + 14], [rim - 6, -half], [rim, -half], [rim - 10, -half + 14], [rim - 10, half - 14], [rim, half], [rim - 6, half], [rim - 16, half - 14],
+];
 
 /** A ramp over the road with the wheel on its flat top at y = 0, sloping down to the road ahead and behind, RAMP_M high. */
 function rampGeometry(): THREE.BufferGeometry {
