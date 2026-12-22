@@ -21,10 +21,10 @@ import { newOverlayFrame, overlayCarOf } from '../src/drive-layout/overlay-frame
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { BODY_PARTS } from '../src/scene/car/parts.ts';
-import { drivelineGeometryKey } from '../src/scene/driveline/geometry-key.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
+import { drivelineKey } from '../src/scene/driveline/plan-key.ts';
 import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan.ts';
 import { PACKS, STAGE_ROWS, stageLead, stagePlan, vectoringClutches } from '../src/scene/driveline/vectoring-plan.ts';
 
@@ -341,7 +341,7 @@ describe('a superposition stage', () => {
 });
 
 describe('the key a page rebuilds the model by', () => {
-  const key = (id: string, device?: AxleDevice): string => drivelineGeometryKey(inputs(id, device));
+  const key = (id: string, device?: AxleDevice): string => drivelineKey(inputs(id, device));
 
   it('changes with the unit and with what its gears are cut for', () => {
     const keys = [key(YARIS), key(YARIS, TWIN), key(YARIS, { ...TWIN, overspeed: 0.027 }), key(YARIS, SPORT), key(YARIS, { ...SPORT, ratio: 0.15 }), key(YARIS, { kind: 'plate', clutchNm: 0, lockDrive: 0.4, lockCoast: 0.2 } as unknown as AxleDevice), key(STI, SPORT)];
@@ -353,7 +353,7 @@ describe('the key a page rebuilds the model by', () => {
     expect(key(YARIS, { ...SPORT, maxDeltaNm: 900 })).toBe(key(YARIS, SPORT));
     const own = inputs(YARIS, TWIN);
     const heavier = { ...own, car: { ...own.car, body: { ...own.car.body, massKg: 2000 } } };
-    expect(drivelineGeometryKey(heavier)).toBe(drivelineGeometryKey(own));
-    expect(drivelineGeometryKey({ ...own, car: { ...own.car, tyre: { ...own.car.tyre, size: '205/45 R17' } } })).not.toBe(drivelineGeometryKey(own));
+    expect(drivelineKey(heavier)).toBe(drivelineKey(own));
+    expect(drivelineKey({ ...own, car: { ...own.car, tyre: { ...own.car.tyre, size: '205/45 R17' } } })).not.toBe(drivelineKey(own));
   });
 });

@@ -14,8 +14,8 @@ import { DrivelineOverlays, OVERLAY_LAYERS } from '../../src/scene/driveline/ove
 import { DRIVELINE_PARTS } from '../../src/scene/driveline/parts.ts';
 import type { DrivelineInputs } from '../../src/scene/driveline/plan.ts';
 import { stageLead, vectoringClutches } from '../../src/scene/driveline/vectoring-plan.ts';
+import { inputsOf } from '../driveline-samples.ts';
 import { defineModel, type Values } from '../model-api.ts';
-import { inputsOf } from './driveline.ts';
 
 /** The Focus RS's overspeed [secondary] and Audi's 10 % and 1800 N·m [primary]; the twin clutch's capacity is an estimate. */
 const UNITS: Record<string, VectoringUnit> = {

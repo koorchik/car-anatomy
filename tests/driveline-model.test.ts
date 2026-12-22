@@ -434,9 +434,8 @@ describe('the plan', () => {
   });
 
   it('says which kinds come later instead of drawing them wrong', () => {
-    const e30 = inputs('bmw-m3-e30');
-    const rear = { ...e30.driveline.rear!, hubRatio: 1.3 };
-    expect(() => planDriveline({ ...e30, driveline: { ...e30.driveline, rear } })).toThrow(/not drawn yet/);
+    const sti = inputs('subaru-wrx-sti-va');
+    expect(() => planDriveline({ ...sti, driveline: { ...sti.driveline, link: { kind: 'none' } } })).toThrow(/not drawn yet/);
   });
 });
 

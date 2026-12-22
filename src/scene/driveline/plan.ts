@@ -7,6 +7,7 @@
 // Front-axle frame of the car (x forward, y left, z up, metres, the origin on the road under the front axle). No three.js
 // of its own, but gearbox-place.ts brings it along, so only the main thread, scripts and tests import this.
 
+import { centreBodyOf, hungAxle, type CentreBody } from '../../drive-layout/driveline-frame.ts';
 import type { AxleDevice, AxleName, Driveline, DrivenAxle } from '../../drivetrain/driveline-record.ts';
 import type { DiffDevice } from '../../drivetrain/diff-rig.ts';
 import { dctFrame } from '../../drivetrain/layouts/dct.ts';
@@ -50,6 +51,15 @@ export type FinalPlan =
       pinion: [number, number];
     };
 
+/** A reduction in a wheel's hub: a spur pair whose pinion, on the halfshaft, stands straight above the wheel's axis. */
+export interface HubPlan {
+  /** Pinion and gear, the nearest to the record's ratio. */
+  teeth: [number, number];
+  module: number;
+  /** The halfshaft runs this far above the wheel's axis: the gears' centre distance, m. */
+  riseM: number;
+}
+
 export interface DrivePlan {
   /** Middle of the differential's case. */
   centre: Vec3;
@@ -73,6 +83,10 @@ export interface DrivePlan {
   coupled: boolean;
   /** A beam axle: the housing, both tubes and the wheels move as one. */
   solid: boolean;
+  /** Reductions in the hubs, null without them. Their one mesh turns the halfshafts against the wheels. */
+  hub: HubPlan | null;
+  /** The hubs let go of the halfshafts together with the part-time dog. */
+  freewheel: boolean;
 }
 
 export interface AxlePlan {
@@ -94,6 +108,12 @@ export interface CentrePlan {
   lock: boolean;
   /** Middle of the coupling's plate pack, null without one. */
   coupling: Vec3 | null;
+  /** The axle the coupling hangs on, null without one. */
+  hung: AxleName | null;
+  /** The body the car's own link has beyond the centre gears and the wet coupling (driveline-frame.ts). */
+  body: CentreBody | null;
+  /** Where the shaft to a separate front axle leaves beside the centre line; null when it runs in line. */
+  frontOutput: Vec3 | null;
 }
 
 export interface ShaftPlan {
@@ -114,18 +134,25 @@ export interface DrivelinePlan {
   placed: CarRecord;
   /** Height the engine's pan keeps above, m: the top of a separate front axle's housing under it; 0 without one. */
   panOverM: number;
-  estimated: Array<'engine' | 'front-shaft'>;
+  /** What is estimated: the engine's place, the front propshaft's, the size of the hub gears and which side of the wheel's axis the halfshaft is. */
+  estimated: Array<'engine' | 'front-shaft' | 'hubs'>;
 }
 
 /** The outer joint stands this far inboard of the wheel's centre, m, as on the AWD and the differential pages. */
 const OUTER_JOINT_IN_M = 0.08;
+/** Behind a hub reduction the joint stands further in: its case is between the joint and the brake, m. */
+const HUB_JOINT_IN_M = 0.14;
+/** Hub gears [illustration: no record publishes them]: the pinions tried, the module, mm, and the case's wall and gap. */
+const HUB_PINIONS: readonly [number, number] = [13, 18];
+const HUB_MODULE = 4;
+const HUB_WALL = 16;
 /** Where a front pinion's flange stands behind its axle when no record says, m [estimate, as the rear ones are given]. */
 const FRONT_FLANGE_M = 0.22;
 /** Past the centre unit's point its housing reaches this far back; the first joint of the shaft stands behind it, m. */
 const BEHIND_CENTRE_M = 0.21;
 /** The middle of a coupling behind the propshaft's end, where the pinion's nose would be, m. */
 const COUPLING_BEHIND_M = 0.09;
-/** The front output of a transfer case beside and below its middle, m [estimate]. */
+/** The output to a separate front axle beside and below the middle of the transfer case, m [estimate]. */
 const FRONT_OUTPUT: Vec3 = [0.1, 0.17, -0.1];
 /** A longitudinal engine without a place in its record: its middle behind the front axle, and its pan over the road, m. */
 const ENGINE_BEHIND_AXLE_M = 0.08;
@@ -135,6 +162,7 @@ const PAN_OVER_ROAD_M = 0.3;
 const AXLE_HOUSING_R_M = 0.125;
 
 const BACKWARD: Vec3 = [-1, 0, 0];
+const FORWARD: Vec3 = [1, 0, 0];
 
 const notDrawn = (d: Driveline, what: string): Error => new Error(`${d.car}: ${what} not drawn yet (stage V6c)`);
 
@@ -147,6 +175,14 @@ export function drawnTeeth(ratio: number, pinions: readonly [number, number] = [
     if (off(pair) < off(best) - 1e-9) best = pair;
   }
   return best;
+}
+
+/** The spur pair of a hub reduction, as big as stands inside the rim (`rimMm`, its radius) with its case. */
+function hubPlan(ratio: number, rimMm: number): HubPlan {
+  const [p, g] = drawnTeeth(ratio, HUB_PINIONS);
+  // From the wheel's axis up to the pinion's tips: the centre distance, the pinion's radius and its addendum, in modules.
+  const module = Math.min(HUB_MODULE, (rimMm - HUB_WALL - 24) / ((p + g) / 2 + p / 2 + 1));
+  return { teeth: [p, g], module, riseM: (module * (p + g)) / 2 / 1000 };
 }
 
 function deviceOf(d: Driveline, device: AxleDevice): { device: DiffDevice | null; viscous: boolean } {
@@ -235,24 +271,35 @@ function bevelTeeth(axle: DrivenAxle, spec: GearboxSpec, inBox: boolean): [numbe
   return crown?.cone !== undefined && pinion ? [pinion.teeth, crown.teeth] : drawnTeeth(axle.finalDrive.ratio);
 }
 
-/** The plan of a driveline of the kinds drawn today: one driven axle, centre gears, a coupling to the rear, or one shaft to both. */
+/**
+ * The plan of a driveline: one driven axle, centre gears, a coupling or a viscous unit to the other axle, a dog, or one
+ * shaft to both. Motors on the axles are another stage's (V6c-electric).
+ */
 export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const { car, driveline: d, engine, gearbox } = inputs;
   if ('motors' in d.power) throw notDrawn(d, 'motors on the axles are');
-  if (d.link?.kind === 'dog' || d.link?.kind === 'none') throw notDrawn(d, 'a drive without a centre device is');
-  if (d.link?.kind === 'coupling' && d.link.primary !== 'front') throw notDrawn(d, 'a coupling to the front axle is');
+  if (d.link?.kind === 'none') throw notDrawn(d, 'a drive without anything between the axles is');
+  const hung = hungAxle(d.link);
   const estimated: DrivelinePlan['estimated'] = [];
   if (!car.packaging) estimated.push('engine');
   const placed: CarRecord = car.packaging ? car : { ...car, packaging: packagingAt(car, engine, estimatedCrankFront(inputs)) };
   const inCase = finalDriveInBox(gearbox);
   const boxAxle: AxleName = car.mount.position === 'front' ? 'front' : 'rear';
   const toCar = gearboxToCar(placed, engine, inCase ? boxFrame(gearbox).bellhousing : 0);
-  const points = d.driveline.propshaft?.points ?? null;
+  // From the unit between the axles to the pinion, whichever way the record lists them.
+  const recorded = d.driveline.propshaft?.points ?? null;
+  const points = recorded && hung === 'front' && recorded[0]![0] > recorded.at(-1)![0] ? [...recorded].reverse() : recorded;
 
-  const drivePlan = (which: AxleName, axle: DrivenAxle, wheels: [Vec3, Vec3]): DrivePlan => {
-    const joint = d.driveline.diffOutputs[which];
-    if (!joint) throw new Error(`${d.car}: the driven ${which} axle has no inner joints (driveline.diffOutputs)`);
-    if (axle.hubRatio !== null) throw notDrawn(d, 'hub reductions are');
+  const drivePlan = (which: AxleName, axle: DrivenAxle, wheels: [Vec3, Vec3], rimMm: number): DrivePlan => {
+    const given = d.driveline.diffOutputs[which];
+    if (!given) throw new Error(`${d.car}: the driven ${which} axle has no inner joints (driveline.diffOutputs)`);
+    const solid = inputs.solidAxles?.includes(which) ?? false;
+    const hub = axle.hubRatio === null ? null : hubPlan(axle.hubRatio, rimMm);
+    if (hub && !estimated.includes('hubs')) estimated.push('hubs');
+    const joinZ = wheels[0][2] + (hub?.riseM ?? 0);
+    const joinIn = hub ? HUB_JOINT_IN_M : OUTER_JOINT_IN_M;
+    // A beam's shafts are straight, so hub reductions lift the whole beam over its wheels' axis.
+    const joint: Vec3 = hub && solid ? [given[0], given[1], joinZ] : given;
     const inBox = inCase && which === boxAxle;
     const helical = axle.finalDrive.kind === 'helical' && inBox ? helicalOf(gearbox, toCar, car.mount.front === 'right') : null;
     const vectoring = vectoringPlan(axle.device);
@@ -262,12 +309,12 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
     const front = which === 'front';
     // The middle of a transaxle's case tells which side of the crown wheel its pinion is on.
     const pinionBehind = inBox ? toCar([0, 0, transaxleMiddle(gearbox)])[0] < joint[0] : front;
-    const coupled = d.link?.kind === 'coupling' && which === 'rear';
-    const flange = inBox ? null : front ? FRONT_FLANGE_M : points ? points.at(-1)![0] - joint[0] - (coupled ? COUPLING_BEHIND_M : 0) : null;
+    const coupled = hung === which;
+    const flange = inBox ? null : front ? (coupled && points ? joint[0] - points.at(-1)![0] - COUPLING_BEHIND_M : FRONT_FLANGE_M) : points ? points.at(-1)![0] - joint[0] - (coupled ? COUPLING_BEHIND_M : 0) : null;
     return {
       centre,
       inner: [joint, [joint[0], -joint[1], joint[2]]],
-      outer: [[wheels[0][0], wheels[0][1] - OUTER_JOINT_IN_M, wheels[0][2]], [wheels[1][0], wheels[1][1] + OUTER_JOINT_IN_M, wheels[1][2]]],
+      outer: [[wheels[0][0], wheels[0][1] - joinIn, joinZ], [wheels[1][0], wheels[1][1] + joinIn, joinZ]],
       final: helical ?? { kind: 'bevel', teeth: bevelTeeth(axle, gearbox, inBox) },
       pinionBehind,
       flangeM: flange,
@@ -275,7 +322,9 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
       vectoring,
       inBox,
       coupled,
-      solid: inputs.solidAxles?.includes(which) ?? false,
+      solid,
+      hub,
+      freewheel: d.link?.kind === 'dog' && d.link.freewheelHubs && d.link.primary !== which,
     };
   };
   const axlePlan = (which: AxleName): AxlePlan => {
@@ -286,44 +335,53 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
       which,
       wheels,
       tyre: { radiusMm: wheels[0][2] * 1000, widthMm: size.widthMm, rimMm: size.rimIn * 12.7 },
-      drive: axle ? drivePlan(which, axle, wheels) : null,
+      drive: axle ? drivePlan(which, axle, wheels, size.rimIn * 12.7) : null,
     };
   };
   const front = axlePlan('front');
   const rear = axlePlan('rear');
 
-  const coupling = d.link?.kind === 'coupling';
   // A locked centre is how the core writes one shaft to both axles (THROUGH_SHAFT): there are no gears to draw.
   const through = d.link?.kind === 'centre' && d.link.centre.device.kind === 'locked';
   // From a transverse box a bevel pair at its final drive turns the drive back, and the shaft to the front axle is the box's own.
-  const bevelBox = coupling || (through && front.drive?.final.kind === 'helical');
+  const bevelBox = hung === 'rear' || (through && front.drive?.final.kind === 'helical');
   const shafts: ShaftPlan[] = [];
   let centre: CentrePlan | null = null;
-  if (points && d.rear?.shaft) {
-    const end = points.at(-1)!;
-    const c = rear.drive!.centre;
+  const far: AxleName = hung ?? 'rear';
+  const farDrive = (far === 'front' ? front : rear).drive;
+  // A beam lifted by its hubs takes the shaft's end up with its pinion.
+  const lift = farDrive?.solid && farDrive.hub ? farDrive.centre[2] - d.driveline.diffOutputs[far]![2] : 0;
+  const path = points?.map((p, k): Vec3 => (k === points.length - 1 ? [p[0], p[1], p[2] + lift] : p));
+  const farShaft = d[far]?.shaft;
+  if (path && farDrive && farShaft) {
+    const [c, end] = [farDrive.centre, path.at(-1)!];
     const out = unit([c[0] - end[0], c[1] - end[1], c[2] - end[2]]);
-    const gears = d.link?.kind === 'centre' && !bevelBox;
-    shafts.push({ axle: 'rear', chain: shaftChain(points, d.rear.shaft, BACKWARD, out, gears ? BEHIND_CENTRE_M : undefined), radiusMm: d.rear.shaft.tubeOuterMm / 2 });
+    const behindUnit = d.link !== null && hung === null && !bevelBox;
+    shafts.push({ axle: far, chain: shaftChain(path, farShaft, far === 'front' ? FORWARD : BACKWARD, out, behindUnit ? BEHIND_CENTRE_M : undefined), radiusMm: farShaft.tubeOuterMm / 2 });
   }
   if (d.link) {
-    if (!points) throw new Error(`${d.car}: a drive to both axles needs the propshaft's points`);
-    const at = points[0]!;
-    const end = points.at(-1)!;
+    if (!path) throw new Error(`${d.car}: a drive to both axles needs the propshaft's points`);
+    const at = path[0]!;
+    const end = path.at(-1)!;
+    // A front axle of its own takes its shaft from beside the gearbox; one in the gearbox's case from in line with it.
+    const beside = hung === null && front.drive !== null && !front.drive.inBox;
     centre = {
       at,
-      kind: coupling ? 'coupling' : through ? 'through' : 'gears',
+      kind: hung ? 'coupling' : through ? 'through' : 'gears',
       bevelBox,
       transfer: d.transfer !== null,
       lock: d.link.kind === 'centre' && d.link.centre.lock,
-      // Between the propshaft and the pinion, on the rear axle's nose.
-      coupling: coupling ? [end[0] - COUPLING_BEHIND_M, end[1], end[2]] : null,
+      // Between the propshaft and the pinion, on the nose of the axle that hangs there.
+      coupling: hung ? [end[0] + (hung === 'front' ? 1 : -1) * COUPLING_BEHIND_M, end[1], end[2]] : null,
+      hung,
+      body: centreBodyOf(d.link),
+      frontOutput: beside ? [at[0] + FRONT_OUTPUT[0], at[1] + FRONT_OUTPUT[1], at[2] + FRONT_OUTPUT[2]] : null,
     };
-    if (!bevelBox && d.front?.shaft && front.drive) {
+    if (!hung && !bevelBox && d.front?.shaft && front.drive) {
       const f = front.drive;
       const flange: Vec3 = [f.centre[0] - (f.flangeM ?? 0.14), 0, f.centre[2]];
-      const start: Vec3 = d.transfer ? [at[0] + FRONT_OUTPUT[0], at[1] + FRONT_OUTPUT[1], at[2] + FRONT_OUTPUT[2]] : [at[0] + 0.1, at[1], at[2]];
-      if (d.transfer) estimated.push('front-shaft');
+      const start: Vec3 = centre.frontOutput ?? [at[0] + 0.1, at[1], at[2]];
+      if (centre.frontOutput) estimated.push('front-shaft');
       const shaft = d.front.shaft;
       shafts.push({ axle: 'front', chain: shaftChain([start, flange], shaft, [1, 0, 0], [1, 0, 0]), radiusMm: shaft.tubeOuterMm / 2 });
     }
