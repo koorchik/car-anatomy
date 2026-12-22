@@ -14,9 +14,9 @@
 // off the tail.
 //
 // The mass is DIN, without a driver, and secondary (auto-data.net): no Porsche sheet of the Carrera 4 itself was found.
-// It is 50 kg over the Carrera's 1505 kg from the same kind of source, as much as Porsche's own DIN masses put the
-// Carrera 4S (1565 kg) over the Carrera S (1515 kg, from the 1480 kg of the manual and the 35 kg Porsche says it saves).
-// The front share is ours: the Carrera T's estimate with most of that 50 kg on the front axle.
+// It is 50 kg over the Carrera's 1505 kg from the same kind of source, and Porsche's US sheet puts the Carrera 4S as much,
+// 48 kg, over the Carrera S (3487 and 3382 lb). The front share is ours: the Carrera T's estimate, 561 kg on the front axle,
+// plus 45 of those 50 kg; the other 34 kg this car has over the Carrera T, mostly the PDK, go to the rear one.
 //
 // The road load is EPA's coast-down target for "911 Carrera 4" with 379 hp (SAE): tested on the PDK car with its front axle
 // at rest ("2-Wheel Drive, Rear" is the dynamometer's column), on the target of the Carrera 4.
@@ -38,7 +38,7 @@ export const CAR: CarRecord = {
   massKg: 1555,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.4, cgHeightM: null, wheelbaseM: 2.45, trackFrontM: 1.591, trackRearM: 1.557, inertia: null, seat: null },
+  body: { frontShare: 0.39, cgHeightM: null, wheelbaseM: 2.45, trackFrontM: 1.591, trackRearM: 1.557, inertia: null, seat: null },
   tyre: { size: '235/40 ZR19', sizeRear: '295/35 ZR20', id: 'street' },
   roadLoad: { a: 198, b: 6.66, c: 0.32789, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): 911 Carrera 4, 3.0 L, PDK, vehicle FE-992-PDK-21' },
   aero: null,

@@ -10,7 +10,9 @@
 // The front final drive, 3.33, is the front axle ratio in Porsche's US data sheet of the Carrera 4S, a PDK car; that the
 // manual cars have the same and that their front shaft runs at the speed of the rear pinion is our reading. It makes sense
 // of the figure: the front tyres are 6 % smaller than the rear ones, so 3.33 against 3.56 turns the front axle 0.3 % ahead
-// of the road, the way a clutch must be geared to pass its torque forward. A lead that small is within what the tyres'
+// of the road, the way a clutch must be geared to pass its torque forward (1.4 % on the tyres of the Carrera 4S, which did
+// have this gearbox). It does not hold for the PDK, whose rear pinion turns at 3.39 times the wheels: at that speed the front
+// axle would lag 4 %, so that box must turn the front shaft through gears the sheet does not name. A lead that small is within what the tyres'
 // wear moves, and Porsche gives none, so `overspeed` adds an estimated 0.5 % to the final drives: 0.8 % (couplingLead).
 //
 // Porsche publishes neither the capacity nor the lag of this clutch. 450 N·m lies between what it has said of others: 400
