@@ -2,10 +2,10 @@
 // the shared car record, the low range of the build order's A1.
 //
 // Toyota's New Car Features NCF147E, Appendix: Major Technical Specifications (primary): transfer case H4/L4 1.000 /
-// 2.488, differentials 3.909 front and rear, a dry single-plate diaphragm clutch. What the appendix does not say is the
-// centre device: permanent four-wheel drive with a centre differential the driver locks, as the build order states,
-// is taken as bevel gears 50:50 with a dog lock; secondary sources name a Torsen centre for some versions, which waits
-// for the drivetrain chapter of the same document. Both axle differentials are open (a rear lock was an option in some
+// 2.488, differentials 3.909 front and rear, a dry single-plate diaphragm clutch. The transfer chapter of the same
+// document (page CH-170, primary) names the centre device: the HF2A full-time transfer has a "straight bevel gear with
+// diff. lock mechanism". Straight bevel gears share the torque 50:50 [derived], and the lock is taken as a dog clutch.
+// Secondary sources name a Torsen centre for some V8 automatics; this document has none. Both axle differentials are open (a rear lock was an option in some
 // markets, unchecked); the final drives' teeth are not published.
 //
 // The dynamics are estimates until a workshop manual gives the sizes: a 300 mm clutch; a front propshaft of 50 × 2 mm
@@ -43,10 +43,8 @@ export const TOYOTA_LAND_CRUISER_100: AwdCar = {
       ],
     },
   },
-  sources: ['https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf'],
+  sources: ['https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf', 'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0170.pdf'],
   unverified: [
-    'centre.device',
-    'centre.lock',
     'front.differential',
     'rear.differential',
     'front.shaft',

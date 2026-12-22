@@ -7,8 +7,11 @@
 // body's, the row's own mass the heavier V8's. Solved from the top speed instead, the drag would be no car's (C_dA
 // above 2 m²), since the engine model holds more power at 160 km/h than the real car shows; with the coast-down the
 // model's top speed lies above the published one. The appendix names 275/70 R16 tyres only in a footnote, so the size
-// waits for the wheel table of a brochure. No CG height is published: the site's passenger-car estimate stands, low
-// for a tall off-roader. Its grip on the road is the classic tyre's, as for an all-terrain tread [estimate].
+// waits for the wheel table of a brochure. No CG height is published: the site's passenger-car estimate stands here, low
+// for a tall off-roader, and the drivetrains section keeps its own (src/data/drive-layouts.ts). Its grip on the road is the classic tyre's, as for an all-terrain tread [estimate].
+// The same column of the appendix, HDJ100R-GNMEZW, gives the outside: 4890 mm long (4940 with the electric winch), 1940
+// wide, 1880 high on steel springs without the roof rail (1920 with it, 1850 with the height-adjustable suspension),
+// overhangs 895 and 1145 mm. Its ground clearance is left blank there, so that and the side profile are estimates.
 
 import type { CarRecord } from '../../vehicle/car.ts';
 
@@ -27,7 +30,17 @@ export const CAR: CarRecord = {
   tyre: { size: '275/70 R16', id: 'classic' },
   roadLoad: { a: 180.87, b: 16.452, c: 0.4627, source: 'EPA test car list MY2003 (03tstcar.csv): LAND CRUISER WAGON 4WD, 4.7 L, L5, axle 4.10, vehicle 03-UZJ1' },
   aero: null,
+  dimensions: {
+    lengthM: 4.89,
+    widthM: 1.94,
+    heightM: 1.88,
+    frontOverhangM: 0.895,
+    rearOverhangM: 1.145,
+    groundClearanceM: 0.22,
+    shape: 'wagon',
+    profile: { bonnetFront: [0.75, 1.0], cowl: [-0.52, 1.18], roofX: [-1.2, -3.72] },
+  },
   published: { vmaxKmh: 160, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
   sources: ['https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf', 'https://www.epa.gov/sites/default/files/2016-07/03tstcar.csv'],
-  unverified: ['roadLoad', 'body.cgHeightM', 'tyre.size', 'tyre.id'],
+  unverified: ['roadLoad', 'body.cgHeightM', 'tyre.size', 'tyre.id', 'dimensions.groundClearanceM', 'dimensions.profile'],
 };
