@@ -41,6 +41,15 @@
 // them grows (the pendulum term of the roll gradient m_s·h′/(ΣK_φ − m_s·g·h′)). The side force acts at the road, the
 // unsprung mass's inertia at its wheel centre.
 //
+// Off the flat (drivetrains plan, stage V2d) the road under wheel i stands e_i = road[i] above the datum the heights are
+// measured from, so the forces of its patch act there: h becomes h − e_i in the arms of S_i, F_x,i and F_y,i. On a slope
+// a wheel touches the road ahead of its centre by r·tan θ_i (`slope`), while the arm of S_i above turns the contact point
+// with the body. Of the body's pitch the part θ_p that the four road heights give the car as a plane is therefore
+// taken back out, and each vertical force gets r·(tan θ_i − θ_p) of arm: nothing for a car that stands whole on an
+// incline, all of the slope for one wheel on a ramp. The drag's height h_a rises with the mean of the four. With the
+// road at 0 every term is the flat road's, to the bit. The angles stay small-angle ones: F_z is the vertical force and
+// the tyre's spring is read vertically, about 6 % off (1 − cos θ) on a 20° ramp.
+//
 // The prescribed forces, the wheel's limit and the shortfall of an impossible sample come from wheel-forces.ts: each
 // axle takes its share of m·a_y (the front b/L, so the car does not yaw), between its two wheels in proportion to their
 // loads; along the road the brake balance or the driven axles, the excess of a wheel at its limit passed on.
@@ -158,6 +167,8 @@ export class ChassisSim {
   /** Road height under each wheel and its rate, m and m/s, set by the caller (0 on a flat road). */
   readonly road = f4();
   readonly roadRate = f4();
+  /** Slope of the road under each wheel along the car, tan θ, positive uphill, set by the caller with the height. */
+  readonly slope = f4();
   readonly out: ChassisOut = newChassisOut();
   /** Shares the accelerations among the patches. */
   readonly forces: WheelForces;
@@ -199,6 +210,7 @@ export class ChassisSim {
     this.rolledOver = false;
     this.road.fill(0);
     this.roadRate.fill(0);
+    this.slope.fill(0);
     this.vel.fill(0);
     this.pos[0] = r.z;
     this.pos[1] = 0;
@@ -315,6 +327,12 @@ export class ChassisSim {
     let pitch = 0;
     let sumFy = 0;
     let sumFx = 0;
+    let raisedFy = 0;
+    let raisedFx = 0;
+    let ahead = 0;
+    const road = this.road;
+    const plane = (road[0] + road[1] - road[2] - road[3]) / (2 * (c.axleX[0] - c.axleX[1]));
+    const rise = (road[0] + road[1] + road[2] + road[3]) / 4;
     let unsprungRoll = 0;
     let unsprungPitch = 0;
     const tW = this.trackW;
@@ -323,19 +341,23 @@ export class ChassisSim {
       const s = samples[i];
       const S = sEl[i] + sJ[i];
       sumS += S;
-      roll += S * (s.contactY + phi * h);
-      pitch -= S * (c.axleX[k.axle] + s.contactX - xs - theta * h);
+      const e = road[i];
+      roll += S * (s.contactY + phi * (h - e));
+      pitch -= S * (c.axleX[k.axle] + s.contactX - xs - theta * (h - e));
       sumFy += fy[i];
       sumFx += fx[i];
+      raisedFy += e * fy[i];
+      raisedFx += e * fx[i];
+      ahead += fz[i] * (p[3 + i] - e) * (this.slope[i] - plane);
       unsprungRoll += k.unsprungKg * ay * (h - p[3 + i]);
       unsprungPitch += k.unsprungKg * accel * (h - p[3 + i]);
       // A live axle's pinion turns the axle against the engine: its left wheel down, its right one up.
       const prop = o.axlePropNm[k.axle] / tW[k.axle];
       a[3 + i] = (fz[i] - S + (k.side === 'left' ? -prop : prop)) / k.unsprungKg - G;
     }
-    roll += h * sumFy - unsprungRoll + o.propNm;
+    roll += h * sumFy - raisedFy - unsprungRoll + o.propNm;
     // The patch forces at the road, the wheels' inertia at their centres, the drag at its own height.
-    pitch += -h * sumFx + unsprungPitch + (c.spec.longitudinal.aeroHeightM - h) * o.dragN;
+    pitch += -h * sumFx + raisedFx - ahead + unsprungPitch + (c.spec.longitudinal.aeroHeightM + rise - h) * o.dragN;
     a[0] = sumS / sb.massKg - G;
     a[1] = roll / sb.ixx;
     a[2] = pitch / sb.iyy;
