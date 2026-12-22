@@ -21,10 +21,10 @@ import type { SceneModel, ViewMode } from '../model-types.ts';
 import { gearboxToCar } from '../../vehicle/gearbox-place.ts';
 import { AxleUnit } from './axle-unit.ts';
 import { drivelineBody, type DrivelineBody } from './car-body.ts';
-import { planDriveline, type DrivelineInputs, type DrivelinePlan } from './plan.ts';
+import { planDriveline, type CentrePlan, type DrivelineInputs, type DrivelinePlan } from './plan.ts';
 import { PowerUnit } from './power-unit.ts';
 import { ShaftUnit } from './shaft-unit.ts';
-import { DrivelineTrain } from './train.ts';
+import { CENTRE_AHEAD_MM, DrivelineTrain } from './train.ts';
 
 export interface DrivelineModelOptions {
   quality?: MeshQuality;
@@ -50,6 +50,8 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   private readonly units = new Map<UnitName, { group: THREE.Group; x: number }>();
   private readonly lockable: boolean;
   private readonly coupled: boolean;
+  /** One per wheel with a clutch of its own (FL, FR, RL, RR): its steel plates glow with the clamp. */
+  private readonly sideClutches: Array<THREE.MeshStandardMaterial | null> = [null, null, null, null];
 
   constructor(inputs: DrivelineInputs, options: DrivelineModelOptions = {}) {
     const plan = planDriveline(inputs);
@@ -63,8 +65,9 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     this.power = new PowerUnit(kit, this.place('power', back[0]), plan, inputs.engine, inputs.gearbox);
     if (plan.centre) {
       this.parent = this.place('centre', plan.centre.at[0]);
-      this.buildCentre({ ...plan.centre, stub: !this.coupled });
-      if (this.coupled) this.buildTransferGears(plan);
+      if (plan.centre.kind === 'through') this.buildThrough(plan.centre);
+      else this.buildCentre({ ...plan.centre, kind: plan.centre.kind, stub: !this.coupled });
+      if (plan.centre.bevelBox) this.buildTransferGears(plan);
     }
     for (const { axle, chain, radiusMm } of plan.shafts) {
       const name = `prop-${axle}` as const;
@@ -76,7 +79,9 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     const both = [plan.front, plan.rear] as const;
     both.forEach((axle, a) => {
       const on = this.place(axle.which, axle.wheels[0][0]);
-      if (axle.drive) this.axles[a] = new AxleUnit(kit, on, axle, [this.halfMaterials[2 * a]!, this.halfMaterials[2 * a + 1]!]);
+      if (axle.drive?.vectoring) for (const k of [2 * a, 2 * a + 1]) this.sideClutches[k] = this.metal('#b08d57', 0.8, 0.4);
+      const [left, right] = [this.sideClutches[2 * a], this.sideClutches[2 * a + 1]];
+      if (axle.drive) this.axles[a] = new AxleUnit(kit, on, axle, [this.halfMaterials[2 * a]!, this.halfMaterials[2 * a + 1]!], left && right ? [left, right] : undefined);
       axle.wheels.forEach((at, s) => {
         this.buildWheel(2 * a + s, { at, ...axle.tyre, rimWidthMm: Math.max(140, axle.tyre.widthMm * 0.86), disc: true }, alloy, marker, on);
       });
@@ -130,6 +135,22 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     this.shell(across, lathe([[0, at - 24], [reach * 0.6, at - 24], [reach + 10, at - 18], [reach + 10, at + 18], [reach * 0.6, at + 24], [0, at + 24]], 44), 'ptu', 160);
     const along = this.along([x, y, z], centre!.at).group;
     along.add(this.mesh(merge([lathe([[0, 18], [15, 18], [36, 62], [36, 72], [0, 72]], 32), zCylinder(15 * MM, 40 * MM, 20, 0, 0, 60 * MM)]), this.gearSteel, 'ptu'));
+  }
+
+  /**
+   * One shaft to both axles, with nothing between them that slips: out of a transverse box through a bevel box, out of a
+   * longitudinal one straight back through the housing the centre gears of another car would stand in. The shaft is a
+   * plain round bar, so it needs no angle.
+   */
+  private buildThrough({ at: [x, y, z], bevelBox }: CentrePlan): void {
+    const ahead = bevelBox ? 0.12 : CENTRE_AHEAD_MM / 1000;
+    const { group } = this.along([x + ahead, y, z], [x - 1, y, z]);
+    if (bevelBox) {
+      this.shell(group, lathe([[0, 0], [70, 0], [80, 40], [70, 120], [0, 120]], 28), 'ptu', 160);
+      return;
+    }
+    this.shell(group, lathe([[0, 0], [96, 0], [88, 160], [60, 290], [0, 290]], 36), 'through-shaft', 260);
+    group.add(this.mesh(merge([zCylinder(20 * MM, 340 * MM, 24, 0, 0, 160 * MM), zCylinder(34 * MM, 24 * MM, 24, 0, 0, 40 * MM)]), this.steel, 'through-shaft'));
   }
 
   /** Pulled apart, the units keep their order along the car and go apart from its middle. */
@@ -191,6 +212,9 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     const { axles } = frame.angles;
     this.axles.forEach((axle, a) => {
       if (axle) axle.turn(axles[a]!, frame.devices?.[a] ?? undefined);
+    });
+    this.sideClutches.forEach((material, k) => {
+      if (material) this.setGlow(material, Math.max(0, Math.min(1, frame.sideClutches?.[k] ?? 0)));
     });
     if (frame.angles.engine !== undefined) this.power.turn(frame.angles.engine);
     for (const which of ['front', 'rear'] as const) {
