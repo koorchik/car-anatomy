@@ -17,7 +17,7 @@ import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
-import { compareHref } from '../catalogue.ts';
+import { compareHref, layoutShown } from '../catalogue.ts';
 import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
 import { FIRST_LAYOUT, type OpenLayoutId } from '../open-layouts.ts';
 import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../pages.ts';
@@ -90,9 +90,10 @@ export class LayoutPages implements SceneHost {
   enter(route: Route, _from: Route | null): void {
     const at = layoutOfRoute(route);
     if (!at) {
-      // A layout whose page is still to come is raced in the comparison; one nobody knows opens the first page.
+      // A layout whose page is still to come is raced in the comparison; one whose car the comparison has not either, or
+      // that nobody knows, opens the first page.
       const layout = layoutPage(route.path[0] ?? '');
-      this.ctx.router.swap(parseRoute(layout && !layout.pending ? compareHref(layout.car) : layoutHref(FIRST_LAYOUT)));
+      this.ctx.router.swap(parseRoute(layout && layoutShown(layout.id) ? compareHref(layout.car) : layoutHref(FIRST_LAYOUT)));
       return;
     }
     const { id, car } = at;

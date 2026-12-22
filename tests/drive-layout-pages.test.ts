@@ -22,12 +22,13 @@ import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { parseRoute } from '../src/shell/routes.ts';
-import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref } from '../src/ui/drivetrains/catalogue.ts';
+import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
 import { linkedParts, pageLinks } from '../src/ui/drivetrains/layout/links.ts';
 import { SCENE_MODULES } from '../src/ui/drivetrains/layout/scenes.ts';
 import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
 import { stripFigures, stripSvg } from '../src/ui/drivetrains/layout/strip.ts';
+import { compareCarOf } from '../src/ui/drivetrains/race.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
 import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
 
@@ -335,6 +336,14 @@ describe('the pages and their addresses', () => {
     // Two groups: one driven axle, then both.
     expect(new Set(items.map((i) => i.group?.())).size).toBe(2);
   });
+
+  it('a layout with neither a page nor a car in the comparison is linked from nowhere: its link would open another car', () => {
+    for (const { id, car } of LAYOUT_PAGES) {
+      const at = parseRoute(layoutItemHref(id));
+      const opens = at.page === 'compare' ? compareCarOf(at.query) : layoutOfRoute(at)!.car;
+      expect(layoutShown(id), id).toBe(opens === car);
+    }
+  });
 });
 
 describe.each(OPEN)('the page %s', (id) => {
@@ -373,6 +382,7 @@ describe.each(OPEN)('the page %s', (id) => {
     const html = layoutArticleHtml({ article, records, stock: flowOf(carOf(id)).stock, links, compareHref: compareHref(carOf(id)) });
     expect(article.sources.length).toBeGreaterThan(0);
     for (const { href } of links) expect(parseRoute(href).section).not.toBe('not-found');
+    for (const other of article.seeAlso) expect(html.includes(`href="${layoutItemHref(other).replaceAll('&', '&amp;')}"`), other).toBe(layoutShown(other));
     expect(html).not.toMatch(/undefined|NaN/);
     for (const [key, part] of Object.entries(linkedParts(links))) {
       expect(part.text, key).toContain('<a href="#/');
