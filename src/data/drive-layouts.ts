@@ -29,6 +29,15 @@ export interface DriveLayoutRow {
   readonly powerHp: number;
   /** Used where the record has no body.cgHeightM of its own. */
   readonly cgHeight: CgHeight;
+  /** The body seen from above, m, for a car whose record has no dimensions of its own. */
+  readonly outline?: CarOutline;
+}
+
+/** What a drawing of the car from above needs, m. */
+export interface CarOutline {
+  readonly lengthM: number;
+  readonly widthM: number;
+  readonly frontOverhangM: number;
 }
 
 /** In the order the section walks them: one driven axle first, by where the engine sits, then the all-wheel drives. */
@@ -38,7 +47,8 @@ export const DRIVE_LAYOUTS: readonly DriveLayoutRow[] = [
   { id: 'mr', car: 'porsche-718-cayman-gt4', powerHp: 420, cgHeight: { m: 0.47, method: 'class' } },
   { id: 'rr', car: 'porsche-911-carrera-t-992', powerHp: 385, cgHeight: { m: 0.47, method: 'class' } },
   { id: 'awd-centre-lsd', car: 'subaru-wrx-sti-va', powerHp: 304, cgHeight: { m: 0.52, method: 'class' } },
-  { id: 'awd-full-time', car: 'toyota-land-cruiser-100', powerHp: 205, cgHeight: { m: 0.72, method: 'class' } },
+  // Dimensions: Toyota NCF147E, «Major Technical Specifications» (in the record's sources), its UZJ100 columns.
+  { id: 'awd-full-time', car: 'toyota-land-cruiser-100', powerHp: 205, cgHeight: { m: 0.72, method: 'class' }, outline: { lengthM: 4.89, widthM: 1.94, frontOverhangM: 0.895 } },
 ];
 
 const LAYOUT_LABELS: Readonly<Record<string, () => string>> = {
@@ -60,6 +70,9 @@ export function cgHeightOf(car: CarRecord): CgHeight {
   if (car.body.cgHeightM !== null) return { m: car.body.cgHeightM, method: 'measured' };
   return layoutOfCar(car.id)?.cgHeight ?? { m: 0.52, method: 'class' };
 }
+
+/** The car from above: its record's dimensions, else the ones kept here. */
+export const outlineOf = (car: CarRecord): CarOutline => car.dimensions ?? layoutOfCar(car.id)!.outline!;
 
 /** Front share of the torque the car's own centre gives while it slips freely; null for a car with one driven axle. */
 export const factorySplitOf = (carId: string): number | null => awdCarById(carId)?.centre.frontShare ?? null;

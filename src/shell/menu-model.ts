@@ -11,7 +11,7 @@ import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
 /** The sections in the order of the top menu. */
-export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'suspensions'];
+export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions'];
 
 /** Sections the menu leaves out until they have a page, instead of showing 'coming soon': the car comes with its own stage. */
 const HIDDEN_UNTIL_READY: readonly SectionId[] = ['car'];
@@ -20,6 +20,7 @@ const SECTION_LABELS: Record<SectionId, () => string> = {
   car: () => t('Авто'),
   engines: () => t('Двигуни'),
   gearboxes: () => t('Коробки передач'),
+  drivetrains: () => t('Приводи'),
   suspensions: () => t('Підвіски'),
 };
 
@@ -32,6 +33,7 @@ const TAB_LABELS: Record<string, () => string> = {
   'gearboxes/designer': () => t('Своя коробка'),
   // Not a tab: the car mode's keys in the help «?» (src/ui/gearboxes/keys.ts).
   'gearboxes/drive': () => t('В авто'),
+  'drivetrains/compare': () => t('Порівняти'),
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Своя підвіска'),
   'car/overview': () => t('Огляд'),

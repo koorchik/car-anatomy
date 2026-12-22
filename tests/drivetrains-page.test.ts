@@ -1,0 +1,128 @@
+// The comparison page of the drivetrains (`#/drivetrains`, stage V5a) without the DOM: every control of its panel moves
+// a figure the page shows, the site's own 0–100 stays the gearbox section's, and its addresses open the right car.
+
+import { describe, expect, it } from 'vitest';
+import { carById } from '../src/data/cars.ts';
+import { DRIVE_LAYOUTS, factorySetup } from '../src/data/drive-layouts.ts';
+import { LAUNCH_DISTANCE_M, LAUNCH_LANES } from '../src/drive-layout/launch-bound.ts';
+import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
+import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
+import { formatRoute, parseRoute } from '../src/shell/routes.ts';
+import { panelTabs } from '../src/shell/panels.ts';
+import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
+import { articleHtml } from '../src/ui/drivetrains/article.ts';
+import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
+import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { num, signed, splitLabel } from '../src/ui/drivetrains/words.ts';
+import { vehicleSpec } from '../src/vehicle/car.ts';
+import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+
+/** The figures as the page prints them: a change nobody can read does not count. */
+const shown = (race: Race): string[] => [
+  ...race.lanes.flatMap((l) => [num(l.limitG, 2), l.deltaS === null ? '' : signed(l.deltaS), l.by]),
+  splitLabel(race.idealShare),
+  num(race.vAwdKmh),
+  num(race.vOwnKmh),
+];
+
+describe('the panel of the comparison', () => {
+  const steps: Record<LaunchNumber, number> = { cgHeightM: 0.1, frontShare: 0.08, splitFront: 0.2, massKg: 300 };
+
+  it('has no control that is dead, on any car and road', () => {
+    for (const { car } of DRIVE_LAYOUTS)
+      for (const surface of SURFACE_IDS) {
+        const base = shown(raceOf(car, { surface }));
+        for (const key of Object.keys(LAUNCH_RANGES) as LaunchNumber[]) {
+          const change: Partial<LaunchSetup> = { surface, [key]: factorySetup(carById(car)!)[key] + steps[key] };
+          expect(shown(raceOf(car, change)), `${car} ${surface} ${key}`).not.toEqual(base);
+        }
+      }
+    const roads = SURFACE_IDS.map((surface) => shown(raceOf(DEFAULT_COMPARE_CAR, { surface })).join());
+    expect(new Set(roads).size).toBe(SURFACE_IDS.length);
+  });
+
+  it('holds every car as made within the sliders', () => {
+    for (const { car } of DRIVE_LAYOUTS) {
+      const race = raceOf(car);
+      expect(race.setup, car).toEqual(race.factory);
+    }
+  });
+
+  it('opens on Setup, and the visitor finds the article beside it', () => {
+    expect(panelTabs({ kind: 'catalogue', settings: true, left: true, first: 'settings' }, { about: () => 'a' }).map((x) => x.tab)).toEqual(['about', 'settings']);
+  });
+});
+
+describe('the race', () => {
+  it('measures the others from the own drive, which differs from itself by nothing', () => {
+    for (const { car } of DRIVE_LAYOUTS) {
+      const race = raceOf(car);
+      const own = race.lanes.find((l) => l.lane === race.own)!;
+      expect(own.deltaS, car).toBe(0);
+      const ideal = race.lanes[LAUNCH_LANES.indexOf('ideal')]!;
+      for (const lane of race.lanes) expect(ideal.trace.toDistanceS!, car).toBeLessThanOrEqual(lane.trace.toDistanceS! + 1e-9);
+    }
+  });
+
+  it('measures an all-wheel drive with a moved split from the split it was made with', () => {
+    const race = raceOf('subaru-wrx-sti-va', { splitFront: 0.7 });
+    expect(race.lanes[LAUNCH_LANES.indexOf('split')]!.deltaS).toBeGreaterThan(0.1);
+  });
+
+  it('gets every lane over the strip on every road', () => {
+    for (const { car } of DRIVE_LAYOUTS)
+      for (const surface of SURFACE_IDS)
+        for (const lane of raceOf(car, { surface }).lanes) {
+          expect(lane.trace.toDistanceS, `${car} ${surface} ${lane.lane}`).not.toBeNull();
+          expect(lane.trace.x.at(-1)!).toBeGreaterThanOrEqual(LAUNCH_DISTANCE_M);
+        }
+  });
+
+  it('draws in the chart the acceleration it drives with', () => {
+    const race = raceOf('civic-type-r-fk8');
+    for (const lane of race.lanes) {
+      const { v, dt } = lane.trace;
+      for (const i of [10, 150, 400]) expect((v[i + 1]! - v[i - 1]!) / (2 * dt)).toBeCloseTo(accelAt(race, lane, v[i]!), 1);
+    }
+  });
+});
+
+describe("the site's 0–100 of the own lane", () => {
+  it('is the gearbox section’s figure for the 718 Cayman GT4', () => {
+    const id = 'porsche-718-cayman-gt4';
+    expect(siteZeroTo100(id)).toBe(lapZeroTo100(vehicleSpec(carById(id)!)));
+    expect(siteZeroTo100(id)).toBeGreaterThan(raceOf(id).lanes[LAUNCH_LANES.indexOf('rwd')]!.trace.toSpeedS!);
+  });
+});
+
+describe('the addresses', () => {
+  it('open the comparison, its car and nothing else', () => {
+    expect(parseRoute('#/drivetrains')).toMatchObject({ section: 'drivetrains', page: 'compare', path: [] });
+    expect(formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: 'bmw-m3-e30', g: 'snow' } })).toBe('#/drivetrains?c=bmw-m3-e30&g=snow');
+    expect(compareCarOf({})).toBe(DEFAULT_COMPARE_CAR);
+    expect(compareCarOf({ c: 'bmw-m3-e30', car: 'civic-type-r-fk8' })).toBe('bmw-m3-e30');
+    // The visitor came from a car of the section; a car it does not list opens the page's own.
+    expect(compareCarOf({ car: 'civic-type-r-fk8' })).toBe('civic-type-r-fk8');
+    expect(compareCarOf({ c: 'nobody', car: 'toyota-prius-xw30' })).toBe(DEFAULT_COMPARE_CAR);
+  });
+
+  it('give the table a card for every layout, which opens its car', async () => {
+    const { cards } = await DRIVETRAIN_CATALOGUE.table();
+    expect(cards.map((c) => c.id)).toEqual(DRIVE_LAYOUTS.map((r) => r.id));
+    for (const card of cards) {
+      expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toEqual({ item: card.id });
+      expect(card.glyph).toContain('<svg');
+      expect(card.glyph).not.toContain('NaN');
+    }
+  });
+});
+
+describe('the article', () => {
+  it("shows the textbook's table for every car, with its caption", () => {
+    const html = articleHtml();
+    for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);
+    expect(html).toContain('Підручникові числа: μ поверхні, одна висота центра мас');
+    // The 718 GT4 on a dry road: the research's own numbers.
+    for (const cell of ['0,36', '0,71', '0,62', '0,23']) expect(html).toContain(`>${cell}</td>`);
+  });
+});

@@ -2,12 +2,12 @@
 // A pure module without the DOM, so it is tested in Node. The table follows the address scheme of the whole-car plan
 // (docs/superpowers/plans/2026-11-12-whole-car.md).
 
-export type SectionId = 'car' | 'engines' | 'gearboxes' | 'suspensions';
+export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions';
 
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
   section: SectionId | 'home' | 'not-found';
-  /** The page of the section: 'catalogue', 'designer', 'sump' or 'overview'; 'home' on the home page; empty for an address nobody knows. */
+  /** The page of the section: 'catalogue', 'designer', 'sump', 'compare' or 'overview'; 'home' on the home page; empty for an address nobody knows. */
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
@@ -29,6 +29,7 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'engines', page: 'sump', prefix: ['sump'] },
   { section: 'gearboxes', page: 'designer', prefix: ['gearboxes', 'designer'] },
   { section: 'gearboxes', page: 'catalogue', prefix: ['gearboxes'] },
+  { section: 'drivetrains', page: 'compare', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
@@ -67,6 +68,8 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   // #/sump/design/<code> is a design, #/sump/<engine> an engine.
   engines: ['design'],
   gearboxes: ['designer'],
+  // The drivetrains' designer is still to come (stage V9b); no layout may take its word.
+  drivetrains: ['designer'],
   suspensions: ['designer'],
   car: ['designer'],
 };
@@ -99,8 +102,10 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'w', sections: ['engines'], meaning: "where the oil page's sump has its well", values: { engines: ['front', 'middle', 'rear'] } },
   { key: 'focus', sections: ['car'], meaning: 'system in focus on the overview' },
   { key: 'l', sections: ['engines'], meaning: 'systems layers shown, comma-separated' },
-  { key: 'car', sections: ['engines', 'gearboxes', 'suspensions'], meaning: 'the car the visitor came from: context and the way back' },
-  { key: 'ret', sections: ['engines', 'gearboxes', 'suspensions'], meaning: 'came from the car designer', values: { engines: ['car'], gearboxes: ['car'], suspensions: ['car'] } },
+  { key: 'c', sections: ['drivetrains'], meaning: 'car of the comparison of drives' },
+  { key: 'g', sections: ['drivetrains'], meaning: 'road under the comparison of drives', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'] } },
+  { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions'], meaning: 'the car the visitor came from: context and the way back' },
+  { key: 'ret', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions'], meaning: 'came from the car designer', values: { engines: ['car'], gearboxes: ['car'], drivetrains: ['car'], suspensions: ['car'] } },
 ];
 
 /** The visitor's context: it rides along every address the router writes, unless a call drops it. */

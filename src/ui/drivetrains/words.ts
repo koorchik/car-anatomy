@@ -1,0 +1,48 @@
+// The words and numbers the comparison page writes in more than one place.
+
+import type { LaunchLane, LimitedBy } from '../../drive-layout/launch-bound.ts';
+import { numberLocale } from '../../i18n/locale.ts';
+import { t } from '../../i18n/t.ts';
+import type { SurfaceId } from '../../vehicle/surface.ts';
+
+export const num = (v: number, digits = 0): string => (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** With its sign: +1.2, −0.4, 0.0. */
+export const signed = (v: number, digits = 1): string => {
+  const r = Number(v.toFixed(digits));
+  return `${r > 0 ? '+' : r < 0 ? '−' : ''}${num(Math.abs(r), digits)}`;
+};
+
+export const pct = (share: number): string => num(100 * share);
+
+/** A share of the weight as its record has it: 44, but 53.3 and 56.5. */
+export const weightPct = (share: number): string => num(100 * share, Math.abs(100 * share - Math.round(100 * share)) < 0.05 ? 0 : 1);
+
+/** The fixed split as front to rear, 41:59. */
+export const splitLabel = (front: number): string => `${Math.round(100 * front)}:${100 - Math.round(100 * front)}`;
+
+export const laneName = (lane: LaunchLane, splitFront: number): string =>
+  ({
+    fwd: () => t('Передній'),
+    rwd: () => t('Задній'),
+    split: () => t('Повний {split}', { split: splitLabel(splitFront) }),
+    ideal: () => t('Повний ідеальний'),
+  })[lane]();
+
+export const limitWord = (by: LimitedBy): string =>
+  ({
+    front: () => t('передні шини'),
+    rear: () => t('задні шини'),
+    both: () => t('усі чотири разом'),
+    lift: () => t('передок відривається'),
+  })[by]();
+
+export const surfaceName = (id: SurfaceId): string =>
+  ({
+    dry: () => t('Сухо'),
+    wet: () => t('Мокро'),
+    snow: () => t('Сніг'),
+    ice: () => t('Лід'),
+  })[id]();
+
+export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

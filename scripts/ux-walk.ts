@@ -70,6 +70,8 @@ const SCREENS: Screen[] = [
   // A page on the shared frame mounted for the first time after another page once came without its title and tabs.
   { id: 'gbx-automatic-then-manual', after: '#/gearboxes/automatic', hash: '#/gearboxes/manual-rwd', kind: 'catalogue', own: { h1: 'Механічна коробка з проміжним валом', article: 'Getrag' } },
   { id: 'gbx-differential-then-dct', after: '#/gearboxes/differential', hash: '#/gearboxes/dct', kind: 'catalogue', own: { h1: 'Коробка з двома зчепленнями', article: 'PDK' } },
+  { id: 'drv-compare', hash: '#/drivetrains', kind: 'catalogue' },
+  { id: 'drv-compare-snow', hash: '#/drivetrains?c=subaru-wrx-sti-va&g=snow', kind: 'catalogue' },
   { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
   { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },
   { id: 'susp-car', hash: '#/suspensions/macpherson/porsche-718-cayman-gt4', kind: 'catalogue' },

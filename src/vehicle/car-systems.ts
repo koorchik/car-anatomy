@@ -156,7 +156,7 @@ const LAYER_SYSTEM: Record<string, CarSystem> = { oil: 'oil', coolant: 'cooling'
 /**
  * The system of `car` a page is about, for 'Back to the car': the engine for its pages and the designer, the oil for
  * the oil on track, the system of a layer when one alone is on, the gearbox, the steering and the wheels for the front
- * page's steering and tyre scenes, and otherwise the front or rear suspension by which end of the car the page's layout
+ * page's steering and tyre scenes, the final drive for the drivetrains, and otherwise the front or rear suspension by which end of the car the page's layout
  * is. Null for a page about none of them.
  */
 export function focusForRoute(route: RouteLike, car: CarRecord | undefined): CarSystem | null {
@@ -169,6 +169,9 @@ export function focusForRoute(route: RouteLike, car: CarRecord | undefined): Car
     case 'gearboxes':
       // The differential page is about a car's rear axle.
       return route.path[0] === 'differential' ? 'final-drive' : 'gearbox';
+    case 'drivetrains':
+      // Where the drive goes: the axles' own gears.
+      return 'final-drive';
     case 'suspensions': {
       const page = route.path[0];
       if (car?.suspension && page === car.suspension.rear && page !== car.suspension.front) return 'rear-suspension';

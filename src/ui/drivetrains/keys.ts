@@ -1,0 +1,24 @@
+// The keys of the drivetrains section, as bindings for the shell's KeyMap: Space starts the race again. ← → (another
+// drive), T and the views are the shell's. Without the DOM, so the test of the keys binds them as the section does.
+
+import { t } from '../../i18n/t.ts';
+import type { KeyBinding } from '../../shell/section.ts';
+
+export const DRIVETRAIN_KEY_CONTEXTS = ['drivetrains'] as const;
+
+export function drivetrainKeys(actions: { start(): void }): KeyBinding[] {
+  return [
+    {
+      codes: ['Space'],
+      label: t('Старт'),
+      down: (event) => {
+        // A focused button or link takes Space itself, as a keyboard expects.
+        const el = event.target as { closest?: (selector: string) => unknown } | null;
+        if (typeof el?.closest === 'function' && el.closest('button, a[href], [role="button"], select')) return false;
+        actions.start();
+        event.preventDefault();
+        return true;
+      },
+    },
+  ];
+}

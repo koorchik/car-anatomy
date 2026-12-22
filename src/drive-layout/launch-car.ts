@@ -66,6 +66,6 @@ export function launchCarOf(car: CarRecord, powerHp: number, setup: LaunchSetup)
     cgHeightM: setup.cgHeightM,
     peakMu: (fz) => tyre.peakMu(fz) * share,
     wheelPowerW: (powerHp / HP_PER_KW) * 1000 * DRIVE_EFFICIENCY,
-    resistanceN: (v) => (v > 0 ? roadLoadN(scaled, v, 0) : 0),
+    resistanceN: (v) => roadLoadN(scaled, v, 0),
   };
 }
