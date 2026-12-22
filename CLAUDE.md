@@ -328,7 +328,9 @@ node scripts/car-table.ts [id...]             # конструктор авто:
 
 #### Дані
 
-Реєстр розділу — `src/data/drive-layouts.ts`: компоновка, її авто, потужність і висота центра мас зі способом, яким її знають (`measured` чи `class`, рішення 14 плану). Нове авто розділу додавай туди, саме воно не з'явиться. Потужність там повторено, щоб сторінка не тягнула каталогу двигунів, і `tests/drive-layout-launch-bound.test.ts` звіряє її з `engineFacts()`.
+Реєстр `src/data/drive-layouts.ts` має рядок на сторінку (`LAYOUT_PAGES`), на сцену (`DRIVE_SCENES`) і на авто (`LAYOUT_CARS`). Етап, що робить сцену чи сторінку, дописує сторінку в `shown` рядка сцени. Нове авто: власний `Driveline` у `src/data/drivelines/<id>.ts` і рядок в `OWN_DRIVELINES` (лише якщо `DriveCar` чи `AwdCar` його не описують), `dimensions` у записі кузова, рядок у `LAYOUT_CARS`, і зняти `pending` зі сторінки: `tests/drive-layouts.test.ts` вимагає його рівно доти, доки приводу немає. Саме авто до розділу не потрапляє. Потужність у `LAYOUT_CARS` повторює каталог, щоб сторінка його не тягнула, і тест звіряє її з `engineFacts()`. Привід за id авто бери з `drivelineById`, а не з адаптерів.
+
+Висоту центра мас бери з `cgHeightOf` разом зі способом (`measured`, `ssf`, `class`) і показуй обидва; у `CarRecord` її не переносимо. `dimensions` запису можуть стояти без `packaging` (Land Cruiser 100, GR Yaris), тож код огляду й конструктора авто, якому потрібен відсік, питає `packaging`.
 
 #### 3D
 

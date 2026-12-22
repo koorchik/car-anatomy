@@ -159,9 +159,9 @@ describe('demonstration 14', () => {
     expect(forces.low! / forces.high).toBeCloseTo(2.488, 9);
     const step = awdDemo(facts)[4]!;
     expect(step.text).toContain('2,488');
-    // Toyota's appendix does not name the centre device: the caption says so.
-    expect(facts.lcCentreUnverified).toBe(true);
-    expect(step.text).toMatch(/перевірити|to be checked/);
+    // Toyota's transfer chapter names the centre device, so the caption has nothing left to check.
+    expect(buildAwdDrive(LAND_CRUISER).awd.unverified).not.toContain('centre.device');
+    expect(step.text).not.toMatch(/перевірити|to be checked/);
     const { line } = run(4, 2 * (HILL_PHASE_S + 2) + 0.2);
     const k = Number(/(\d+,\d+) раза менша/.exec(line)![1]!.replace(',', '.'));
     expect(Math.abs(k / 2.488 - 1)).toBeLessThan(0.02);
