@@ -139,7 +139,7 @@ export const placedPoints = (part: PlacedPart): Vec3[] => (part.side === 'both' 
  * Centre of a wheel: on its axle (x = 0 at the front, −wheelbase at the rear), half the axle's track out, at the tyre's
  * rolling radius. A gearbox's output flanges and a suspension's hubs start from here.
  */
-export function wheelCentre(car: CarRecord, axle: 'front' | 'rear', side: 'left' | 'right'): Vec3 {
+export function wheelCentre(car: Pick<CarRecord, 'body' | 'tyre'>, axle: 'front' | 'rear', side: 'left' | 'right'): Vec3 {
   const track = axle === 'front' ? car.body.trackFrontM : car.body.trackRearM;
   return [axle === 'front' ? 0 : -car.body.wheelbaseM, (side === 'left' ? 1 : -1) * (track / 2), tyreRadiiM(car)[axle]];
 }

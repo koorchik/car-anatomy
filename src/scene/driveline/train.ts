@@ -81,6 +81,8 @@ export interface TrainKit {
   drum(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string): THREE.Mesh;
   /** Hidden in the mechanism view: it does not turn. */
   still(object: THREE.Object3D): void;
+  /** Moves by `mm` in this direction of its parent's frame when the car is pulled apart. */
+  explode(object: THREE.Object3D, direction: THREE.Vector3, mm: number): void;
 }
 
 /** A direction of the car's frame in the scene, into `out` when given. */
@@ -168,6 +170,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
       shell: (on, geometry, part, lift) => this.shell(on, geometry, part, lift),
       drum: (on, geometry, part) => this.drum(on, geometry, part),
       still: (object) => void this.peripheral.push(object),
+      explode: (object, direction, mm) => this.explode(object, direction, mm),
     };
   }
 

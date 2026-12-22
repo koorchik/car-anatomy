@@ -6,12 +6,11 @@
 // Scene of the model (train.ts): x to the right, y up, z backward, the origin on the road under the wheelbase's middle.
 
 import * as THREE from 'three';
-import type { CarRecord } from '../../vehicle/car.ts';
-import { archFor, BodyShell, shellGlass, type WheelArch } from '../car/body-shell.ts';
+import { archFor, BodyShell, shellGlass, type ShellCar, type WheelArch } from '../car/body-shell.ts';
 import { extrude } from '../geometry.ts';
 import { tag, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT } from '../palette.ts';
-import type { AxlePlan, DrivelinePlan } from './plan.ts';
+import type { AxlePlan, CarPlan } from './plan.ts';
 import { M } from './train.ts';
 
 /** The paint of a body seen from outside. */
@@ -23,6 +22,9 @@ const STEER_ROOM_M = 0.16;
 const HEIGHT_IN_RADII = 4.75;
 const NOSE_M = 0.82;
 const TAIL_M = 0.85;
+
+/** The shell's parts whose cards speak of an engine, and the ones that stand for them in a car with motors. */
+const NO_ENGINE: Record<string, string> = { 'car.bonnet': 'drv.frunk', 'car.bulkhead': 'drv.bulkhead' };
 
 export interface DrivelineBody {
   readonly group: THREE.Group;
@@ -38,22 +40,26 @@ export interface DrivelineBody {
   dispose(): void;
 }
 
-const arch = (car: CarRecord, axle: AxlePlan): WheelArch => {
+const arch = (car: ShellCar, axle: AxlePlan): WheelArch => {
   const [x, , z] = axle.wheels[0];
   const inner = axle.wheels[0][1] - axle.tyre.widthMm / 2000 - (axle.which === 'front' ? STEER_ROOM_M : 0.02);
   return archFor(x, z, axle.tyre.radiusMm / 1000 + TRAVEL_M, Math.min(inner, car.body.trackFrontM / 2), null);
 };
 
 /** The car's own shell, painted in the view from outside. */
-function shellBody(plan: DrivelinePlan): DrivelineBody {
-  const car = plan.placed;
+function shellBody(plan: CarPlan): DrivelineBody {
+  const car = plan.shell;
   const shell = new BodyShell(car, [arch(car, plan.front), arch(car, plan.rear)], { paint: BODY_PAINT });
   // The shell's own scene looks forward along +Z with its origin under the front axle.
   shell.group.rotation.y = Math.PI;
   const group = new THREE.Group();
   group.position.z = plan.midX * M;
   group.add(shell.group);
-  shell.group.traverse((o) => (o.userData.pickLast = true));
+  shell.group.traverse((o) => {
+    o.userData.pickLast = true;
+    // No engine under the bonnet: the lid and the wall behind it have cards that say what is there.
+    if ('motors' in plan && NO_ENGINE[o.userData.part as string]) o.userData.part = NO_ENGINE[o.userData.part as string];
+  });
   return {
     group,
     simplified: false,
@@ -68,7 +74,7 @@ function shellBody(plan: DrivelinePlan): DrivelineBody {
 }
 
 /** The outline of the stand-in body from the side, scene units, with a round arch over each wheel. */
-function sideShape(plan: DrivelinePlan, height: number, floor: number): THREE.Shape {
+function sideShape(plan: CarPlan, height: number, floor: number): THREE.Shape {
   const L = -2 * plan.midX;
   // From the car's front-axle frame, with forward to the right of the drawing.
   const p = (x: number, z: number): [number, number] => [(x - plan.midX) * M, z * M];
@@ -107,7 +113,7 @@ class StandInBody implements DrivelineBody {
   private readonly shell: THREE.Mesh;
   private readonly edges: THREE.LineSegments;
 
-  constructor(plan: DrivelinePlan) {
+  constructor(plan: CarPlan) {
     const r = Math.max(plan.front.tyre.radiusMm, plan.rear.tyre.radiusMm) / 1000;
     this.heightM = r * HEIGHT_IN_RADII;
     const wide = Math.max(...[plan.front, plan.rear].map((a) => 2 * a.wheels[0][1] + a.tyre.widthMm / 1000)) + 0.04;
@@ -165,4 +171,4 @@ class StandInBody implements DrivelineBody {
 }
 
 /** The body of the car whose driveline this is: its own from its dimensions, a stand-in without them. */
-export const drivelineBody = (plan: DrivelinePlan): DrivelineBody => (plan.placed.dimensions ? shellBody(plan) : new StandInBody(plan));
+export const drivelineBody = (plan: CarPlan): DrivelineBody => (plan.shell.dimensions ? shellBody(plan) : new StandInBody(plan));

@@ -19,6 +19,7 @@ import type { CarPackaging, CarRecord, Vec3 } from '../../vehicle/car.ts';
 import { boxFrame, gearboxToCar } from '../../vehicle/gearbox-place.ts';
 import { engineBoxInCar, wheelCentre } from '../../vehicle/packaging.ts';
 import { parseTyreSize } from '../../vehicle/tyre-size.ts';
+import type { ShellCar } from '../car/body-shell.ts';
 
 /** The records a driveline is drawn from. */
 export interface DrivelineInputs {
@@ -47,6 +48,8 @@ export type FinalPlan =
       ringY: number;
       facesRight: boolean;
       pinion: [number, number];
+      /** The pinion's shaft from its middle, mm along the gears' own Z; absent: on into the gearbox, away from the engine. */
+      shaftMm?: readonly [number, number];
     };
 
 export interface DrivePlan {
@@ -96,13 +99,20 @@ export interface ShaftPlan {
   radiusMm: number;
 }
 
-export interface DrivelinePlan {
+/** What stands in the car whatever turns its wheels: an engine with its gearbox (DrivelinePlan) or motors (electric-plan.ts). */
+export interface CarPlan {
   /** x of the middle of the wheelbase: the model's origin. */
   midX: number;
   front: AxlePlan;
   rear: AxlePlan;
   centre: CentrePlan | null;
   shafts: ShaftPlan[];
+  /** The car its body is drawn from. */
+  shell: ShellCar;
+  estimated: readonly string[];
+}
+
+export interface DrivelinePlan extends CarPlan {
   /** The car with a place for its engine, the record's or the estimated one. */
   placed: CarRecord;
   /** Height the engine's pan keeps above, m: the top of a separate front axle's housing under it; 0 without one. */
@@ -111,7 +121,7 @@ export interface DrivelinePlan {
 }
 
 /** The outer joint stands this far inboard of the wheel's centre, m, as on the AWD and the differential pages. */
-const OUTER_JOINT_IN_M = 0.08;
+export const OUTER_JOINT_IN_M = 0.08;
 /** Where a front pinion's flange stands behind its axle when no record says, m [estimate, as the rear ones are given]. */
 const FRONT_FLANGE_M = 0.22;
 /** Past the centre unit's point its housing reaches this far back; the first joint of the shaft stands behind it, m. */
@@ -142,7 +152,7 @@ export function drawnTeeth(ratio: number, pinions: readonly [number, number] = [
   return best;
 }
 
-function deviceOf(d: Driveline, device: AxleDevice): { device: DiffDevice; viscous: boolean } {
+export function deviceOf(d: Driveline, device: AxleDevice): { device: DiffDevice; viscous: boolean } {
   switch (device.kind) {
     case 'open':
     case 'plate':
@@ -224,10 +234,17 @@ function bevelTeeth(axle: DrivenAxle, spec: GearboxSpec, inBox: boolean): [numbe
   return crown?.cone !== undefined && pinion ? [pinion.teeth, crown.teeth] : drawnTeeth(axle.finalDrive.ratio);
 }
 
+/** The two wheels of an axle where the record puts them, left and right, and the size of their tyres. */
+export function wheelsOf(car: Pick<CarRecord, 'body' | 'tyre'>, which: AxleName): Pick<AxlePlan, 'wheels' | 'tyre'> {
+  const wheels: [Vec3, Vec3] = [wheelCentre(car, which, 'left'), wheelCentre(car, which, 'right')];
+  const size = parseTyreSize(which === 'rear' ? (car.tyre.sizeRear ?? car.tyre.size) : car.tyre.size);
+  return { wheels, tyre: { radiusMm: wheels[0][2] * 1000, widthMm: size.widthMm, rimMm: size.rimIn * 12.7 } };
+}
+
 /** The plan of a driveline of the kinds the core builds today: one driven axle, centre gears, or a coupling to the rear. */
 export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const { car, driveline: d, engine, gearbox } = inputs;
-  if ('motors' in d.power) throw notDrawn(d, 'motors on the axles are');
+  if ('motors' in d.power) throw new Error(`${d.car}: motors on the axles have a plan of their own (electric-plan.ts)`);
   if (d.link?.kind === 'dog' || d.link?.kind === 'none') throw notDrawn(d, 'a drive without a centre device is');
   if (d.link?.kind === 'coupling' && d.link.primary !== 'front') throw notDrawn(d, 'a coupling to the front axle is');
   const estimated: DrivelinePlan['estimated'] = [];
@@ -265,15 +282,9 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
     };
   };
   const axlePlan = (which: AxleName): AxlePlan => {
-    const wheels: [Vec3, Vec3] = [wheelCentre(car, which, 'left'), wheelCentre(car, which, 'right')];
-    const size = parseTyreSize(which === 'rear' ? (car.tyre.sizeRear ?? car.tyre.size) : car.tyre.size);
+    const { wheels, tyre } = wheelsOf(car, which);
     const axle = d[which];
-    return {
-      which,
-      wheels,
-      tyre: { radiusMm: wheels[0][2] * 1000, widthMm: size.widthMm, rimMm: size.rimIn * 12.7 },
-      drive: axle ? drivePlan(which, axle, wheels) : null,
-    };
+    return { which, wheels, tyre, drive: axle ? drivePlan(which, axle, wheels) : null };
   };
   const front = axlePlan('front');
   const rear = axlePlan('rear');
@@ -310,7 +321,7 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
     }
   }
   const under = front.drive && !front.drive.inBox ? front.drive.centre[2] + AXLE_HOUSING_R_M : 0;
-  return { midX: -car.body.wheelbaseM / 2, front, rear, centre, shafts, placed, panOverM: under, estimated };
+  return { midX: -car.body.wheelbaseM / 2, front, rear, centre, shafts, placed, shell: placed, panOverM: under, estimated };
 }
 
 /** The middle of a transaxle's gears, z in its frame, mm. */
