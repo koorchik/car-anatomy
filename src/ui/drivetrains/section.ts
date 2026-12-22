@@ -10,6 +10,7 @@ import { layoutLabel, layoutOfCar, cgHeightOf, factorySplitOf } from '../../data
 import { LAUNCH_LANES, type LaunchLane } from '../../drive-layout/launch-bound.ts';
 import type { LaunchNumber, LaunchSetup } from '../../drive-layout/launch-car.ts';
 import { t } from '../../i18n/t.ts';
+import { leftLabel } from '../../shell/panels.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
@@ -22,22 +23,25 @@ import { dashHtml, raceHtml, resultsHtml, settingsHtml } from './markup.ts';
 import { compareCarOf, raceOf, type LaneResult, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
 import { SiteTimes } from './site-time.ts';
-import { esc, laneName, limitWord, num, pct, signed, splitLabel, surfaceName, weightPct } from './words.ts';
+import { esc, laneName, limitWord, num, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './drivetrains.css';
 
 const BODY_CLASS = 'section-drivetrains';
 const PANEL_CLOSED = 'panel-closed';
+const PHONE = 860;
 /** The cars stand on the line this long before they go, s. */
 const LEAD_S = 0.8;
 /** A lane that never gets over the strip does not hold the race up longer than this, s. */
 const LONGEST_S = 60;
 /** The two crossovers of an all-wheel drive this near each other read as one, km/h. */
 const CLOSE_KMH = 10;
+/** The least window for both side panels beside the lanes, px, as on the gearbox pages. */
+const BOTH_PANELS = 1200;
 const NUMBERS: readonly LaunchNumber[] = ['cgHeightM', 'frontShare', 'splitFront', 'massKg'];
 
 export class DrivetrainsSection implements Section {
   readonly id = 'drivetrains' as const;
-  readonly solidLabel = t('Авто');
+  readonly solidLabel = t('Кузов');
   private ctx!: SectionContext;
   private carId = '';
   /** What the visitor moved off the car's own figures. */
@@ -45,6 +49,8 @@ export class DrivetrainsSection implements Section {
   private race!: Race;
   private clock = -LEAD_S;
   private playing = false;
+  /** The section is on the page: between its enter() and leave(). */
+  private present = false;
   /** The page's 0–100 of the car shown; undefined until the worker has it. */
   private siteS: number | null | undefined;
   private readonly times = new SiteTimes();
@@ -54,6 +60,8 @@ export class DrivetrainsSection implements Section {
   private words!: Record<LaunchLane, LaneWords>;
   private borrowed: Array<() => void> = [];
   private dirty = true;
+  /** The title carries the button for the left panel. */
+  private figuresShown = false;
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   mount(ctx: SectionContext): void {
@@ -79,7 +87,7 @@ export class DrivetrainsSection implements Section {
       this.writeSurface('dry');
       this.recompute();
     });
-    ctx.keys.bind('drivetrains', drivetrainKeys({ start: () => this.start() }));
+    ctx.keys.bind('drivetrains', drivetrainKeys({ toggle: () => this.pause() }));
     ctx.view.onChange(() => (this.dirty = true));
     ctx.time.onChange(() => (this.dirty = true));
     // The race takes the room the title, the tool row and the panels leave: it follows that room, not only the shell's
@@ -94,8 +102,11 @@ export class DrivetrainsSection implements Section {
     }).observe(this.el('dl-chart'));
   }
 
-  enter(route: Route, from: Route | null): void {
-    if (from === null) this.present();
+  enter(route: Route, _from: Route | null): void {
+    // Coming from another section or the home page the shell gives that address as `from`: what the page takes of the
+    // shell's shared places is taken again after every leave(), not on the first enter alone.
+    const arriving = !this.present;
+    if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
     const asked = route.query.g as SurfaceId | undefined;
     const surface = asked !== undefined && SURFACE_IDS.includes(asked) ? asked : 'dry';
@@ -111,11 +122,12 @@ export class DrivetrainsSection implements Section {
       );
     } else if (surface !== was) {
       this.edit({ surface });
-    } else if (from === null) this.start(!this.reducedMotion);
+    } else if (arriving) this.start(!this.reducedMotion);
     this.showTitle();
   }
 
   leave(): void {
+    this.present = false;
     this.playing = false;
     this.ctx.time.clock(null);
     this.ctx.keys.use([]);
@@ -123,7 +135,11 @@ export class DrivetrainsSection implements Section {
     this.borrowed = [];
   }
 
-  layout({ small }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
+    // Both panels at once leave a narrow desktop's lanes no room, whichever way it came to that: the window made
+    // narrower, or the right panel opened again beside the left one. The left one gives way.
+    const { panels } = this.ctx;
+    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід') };
   }
 
@@ -131,6 +147,8 @@ export class DrivetrainsSection implements Section {
     this.view.resize();
     this.chart.resize();
     this.dirty = true;
+    // The first layout comes before the first race.
+    if (this.carId && this.figuresShown !== this.wantsFigures()) this.showTitle();
   }
 
   time(): TimeCapabilities {
@@ -246,7 +264,7 @@ export class DrivetrainsSection implements Section {
   private delta(lane: LaneResult): string {
     if (lane.trace.toSpeedS === null) return t('не дійде');
     if (lane.deltaS === null) return t('дійде');
-    return t('{d} с', { d: signed(lane.deltaS) });
+    return t('{d} с', { d: signedGap(lane.deltaS) });
   }
 
   private deltaNote(lane: LaneResult): string {
@@ -257,13 +275,16 @@ export class DrivetrainsSection implements Section {
 
   private writeWords(): void {
     const { race } = this;
+    // The gearbox section shows a car with one driven axle its 0–100; an all-wheel drive's run is shown only here.
+    const boxed = race.own !== 'split';
     const site = this.siteS === undefined ? t('рахую…') : this.siteS === null ? '—' : t('{s} с', { s: num(this.siteS, 1) });
     this.words = Object.fromEntries(
       race.lanes.map((lane): [LaunchLane, LaneWords] => {
         const name = laneName(lane.lane, race.setup.splitFront);
         if (lane.lane === race.own) {
           const when = this.siteCar();
-          return [lane.lane, { name, note: when ? t('0–100 за {s}, як у розділі коробок ({when})', { s: site, when }) : t('0–100 за {s}, як у розділі коробок', { s: site }), short: site, under: when || t('як у коробках') }];
+          const run = boxed ? t('0–100 за {s}, як у розділі коробок', { s: site }) : t('0–100 за {s}, повний заїзд із коробкою', { s: site });
+          return [lane.lane, { name, note: when ? t('{run} ({when})', { run, when }) : run, short: site, under: when || (boxed ? t('як у коробках') : t('з коробкою')) }];
         }
         return [lane.lane, { name, note: this.deltaNote(lane), short: this.delta(lane), under: t('модель') }];
       }),
@@ -336,12 +357,12 @@ export class DrivetrainsSection implements Section {
       put('when', own ? this.siteCar() : '');
       this.ctx.slots.root.querySelector(`#dl-now tr[data-lane="${lane.lane}"] [data-cell="name"]`)!.textContent = name;
     }
-    const lines = [t('Власний привід авто виділено, його час той самий, що в розділі коробок.')];
+    const lines = [race.own === 'split' ? t('Власний привід авто виділено, його час дає повний заїзд моделі з коробкою й перемиканнями.') : t('Власний привід авто виділено, його час той самий, що в розділі коробок.')];
     if (this.siteCar()) {
       const ownDelta = race.lanes[LAUNCH_LANES.indexOf(race.own)]!.deltaS;
       lines.push(t('Це час заводського авто на сухому, а різниці пораховано для вибраних умов.'));
       if (race.lanes[LAUNCH_LANES.indexOf(race.own)]!.trace.toSpeedS === null) lines.push(t('На цій дорозі власний привід до 100 не дійде: опір більший за тягу.'));
-      if (ownDelta) lines.push(t('З таким поділом власний привід іде на {d} с.', { d: signed(ownDelta) }));
+      if (ownDelta && Math.abs(ownDelta) >= TIE_S) lines.push(t('З таким поділом 0–100 власного приводу змінюється на {d} с.', { d: signedGap(ownDelta) }));
     }
     lines.push(t('Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.'));
     this.el('dl-time-note').textContent = lines.join(' ');
@@ -370,8 +391,26 @@ export class DrivetrainsSection implements Section {
 
   private showTitle(): void {
     const { record, setup } = this.race;
-    this.ctx.title.set({ title: t('Хто рушить першим'), sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}` });
+    this.figuresShown = this.wantsFigures();
+    this.ctx.title.set({
+      title: t('Хто рушить першим'),
+      sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}`,
+      actions: this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : [],
+    });
     document.title = t('{title}. Анатомія авто', { title: t('Хто рушить першим') });
+  }
+
+  /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
+  private wantsFigures(): boolean {
+    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+  }
+
+  private toggleFigures(): void {
+    const { panels } = this.ctx;
+    const open = !panels.isOpen('left');
+    panels.setOpen('left', open);
+    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
+    panels.relayout();
   }
 
   private draw(): void {
@@ -397,10 +436,11 @@ export class DrivetrainsSection implements Section {
 
   // ---- The shell's shared places
 
-  private present(): void {
+  private takePlaces(): void {
+    this.present = true;
     const { slots, audio, keys, panels } = this.ctx;
     audio.suspend();
-    const small = window.innerWidth <= 860;
+    const small = window.innerWidth <= PHONE;
     const results = slots.results.parent;
     const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const body = document.body;
@@ -417,7 +457,7 @@ export class DrivetrainsSection implements Section {
     keys.use(DRIVETRAIN_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
     panels.setOpen('right', !small);
-    panels.setOpen('left', !small);
+    panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     this.ctx.time.refresh();
     panels.relayout();
   }

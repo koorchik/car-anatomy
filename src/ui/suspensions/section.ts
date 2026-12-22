@@ -893,9 +893,10 @@ export class SuspensionSection implements Section {
     // the rig's true time, which the rig alone forced, does not replace it.
     if (scene === 'bump' && !this.openedSlow) {
       this.openedSlow = true;
-      time.set('slowdown', OPENING_FACTOR);
+      time.open('slowdown', OPENING_FACTOR);
     } else if (scene === 'bump' && this.bumpTime) {
-      time.set(this.bumpTime.mode, this.bumpTime.factor);
+      time.open(this.bumpTime.mode, this.bumpTime.factor);
+      this.bumpTime = null;
     }
     // The dash comes or goes and the tools row changes: the corner is framed again above them.
     this.ctx.panels.relayout();
@@ -1114,6 +1115,8 @@ export class SuspensionSection implements Section {
     if (!this.shown) return;
     this.shown = false;
     const { stage, slots, time } = this.ctx;
+    // The speed of the bump waits here for the visitor's return: the next section does not take it over.
+    if (this.scene === 'bump') this.bumpTime = { mode: time.mode, factor: time.factor };
     if (this.onStage === 'roll') this.dropRollModel();
     else if (this.onStage === 'pitch') this.dropPitchModel();
     else if (this.onStage === 'lap') this.dropLapModel();

@@ -30,9 +30,11 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   '{g} g': '{g} g',
   'Частка ваги й висота центра мас у більшості цих авто — оцінки, а не дані виробника.': 'The weight split and the center of mass height of most of these cars are estimates, not the maker’s figures.',
   // The race and its legend (race-view.ts, markup.ts)
+  'Кузов': 'Body',
   'Хто рушить першим': 'Who pulls away first',
   'Старт': 'Start',
   'Пауза': 'Pause',
+  'Старт або пауза': 'Start or pause',
   'Зараз': 'Now',
   'тяга осі': 'thrust of the axle',
   'скільки тримають її шини': 'what its tires can hold',
@@ -51,7 +53,9 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Повний ідеальний': 'All-wheel ideal',
   '0–100 за {s}, як у розділі коробок': '0–100 in {s}, as in the transmissions section',
   'Яке авто': 'Car',
-  '0–100 за {s}, як у розділі коробок ({when})': '0–100 in {s}, as in the transmissions section ({when})',
+  '0–100 за {s}, повний заїзд із коробкою': '0–100 in {s}, a full run with the gearbox',
+  '{run} ({when})': '{run} ({when})',
+  'з коробкою': 'with gearbox',
   'як у коробках': 'as in gearboxes',
   'заводське авто': 'factory car',
   'на сухому': 'on a dry road',
@@ -97,8 +101,9 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'усі чотири разом': 'all four together',
   'передок відривається': 'the nose lifting',
   'Власний привід авто виділено, його час той самий, що в розділі коробок.': 'The car’s own drive is in bold; its time is the one in the transmissions section.',
+  'Власний привід авто виділено, його час дає повний заїзд моделі з коробкою й перемиканнями.': 'The car’s own drive is in bold; its time is the model’s full run with the gearbox and its shifts.',
   'Це час заводського авто на сухому, а різниці пораховано для вибраних умов.': 'That is the factory car on a dry road; the differences are worked out for the conditions chosen.',
-  'З таким поділом власний привід іде на {d} с.': 'With this split its own drive changes by {d} s.',
+  'З таким поділом 0–100 власного приводу змінюється на {d} с.': 'With this split the 0–100 of its own drive changes by {d} s.',
   'Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.':
     'The rest is a model: the same car with another drive, the grip limit without shifts. “All-wheel ideal” is the closed-form limit of a locked center.',
   'Найкращий поділ': 'Best split',
@@ -140,11 +145,11 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Сніг, μ = 0,3': 'Snow, μ = 0.3',
   'перед': 'front',
   'зад': 'rear',
-  'Підручникові числа: μ поверхні, одна висота центра мас ({h} м; у M3 E30 виміряна). Доріжки на сцені рахують інакше: на шинах моделі, у яких μ падає з навантаженням, і з висотою центра мас цього авто. Тому їхні межі трохи інші.':
-    'Textbook figures: the surface’s μ and one height of the center of mass ({h} m; measured on the M3 E30). The lanes are worked out differently: on the model’s tires, whose μ falls with load, and with this car’s own center of mass. So their limits differ a little.',
+  'Підручникові числа: μ поверхні, одна висота центра мас ({h} м; у M3 E30 виміряна). Доріжки на сцені рахують інакше: на шинах моделі, у яких μ падає з навантаженням, і з висотою центра мас цього авто. Тому їхні межі інші.':
+    'Textbook figures: the surface’s μ and one height of the center of mass ({h} m; measured on the M3 E30). The lanes are worked out differently: on the model’s tires, whose μ falls with load, and with this car’s own center of mass. So their limits differ.',
   'Чого тут немає': 'What is left out',
-  'Перемикань, зчеплення й буксування: колеса стоять рівно на піку тертя, а коробка ідеальна. Це межа, а не заїзд. Повний заїзд із коробкою рахує розділ коробок передач, і цифра 0–100 на доріжці свого приводу взята звідти.':
-    'Shifts, the clutch and wheelspin: the wheels sit exactly at the peak of their friction and the transmission is ideal. This is a limit, not a run. The transmissions section works out the full run with the gearbox, and the 0–100 figure on the lane of the car’s own drive comes from there.',
+  'Перемикань, зчеплення й буксування: колеса стоять рівно на піку тертя, а коробка ідеальна. Це межа, а не заїзд. Повний заїзд із коробкою рахує модель розділу коробок передач, і цифра 0–100 на доріжці свого приводу взята звідти.':
+    'Shifts, the clutch and wheelspin: the wheels sit exactly at the peak of their friction and the transmission is ideal. This is a limit, not a run. The model of the transmissions section works out the full run with the gearbox, and the 0–100 figure on the lane of the car’s own drive comes from there.',
   'Самоблокувальних диференціалів і муфт справжніх авто. Доріжка «Повний» тримає незмінний поділ, як вільний міжосьовий диференціал, у якого ще не буксує жодне колесо. Доріжка «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.':
     'The limited-slip differentials and couplings of real cars. The “All-wheel” lane holds a fixed split, as an open center differential does until a wheel spins. The “All-wheel ideal” lane is the closed-form limit of a locked center.',
   'Підвіски: клювання й присідання змінюють лише позу кузова, а не те, скільки ваги переходить на задню вісь.': 'The suspension: dive and squat change only how the body sits, not how much load moves to the rear axle.',

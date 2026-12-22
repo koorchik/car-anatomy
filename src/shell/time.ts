@@ -100,7 +100,7 @@ export class ShellTime implements TimeControl {
   mode: TimeMode = 'readable';
   factor = 1;
   frozen: FreezeOptions | null = null;
-  /** The mode last chosen by the visitor or a page, which a fallback in refresh() does not replace. */
+  /** The mode last chosen by the visitor or a page's set(), which open() and a fallback in refresh() do not replace. */
   private chosen: { mode: TimeMode; factor: number } = { mode: 'readable', factor: 1 };
   private readonly group: HTMLElement;
   private readonly capabilities: () => TimeCapabilities;
@@ -150,7 +150,11 @@ export class ShellTime implements TimeControl {
     return true;
   }
 
-  /** set() without remembering the mode as chosen: a fallback for a page that does not offer the chosen one. */
+  open(mode: TimeMode, factor?: number): boolean {
+    return this.apply(mode, factor);
+  }
+
+  /** set() without remembering the mode as chosen: a scene's own start, a fallback for a page that does not offer the chosen one. */
   private apply(mode: TimeMode, factor?: number): boolean {
     const offered = this.capabilities();
     if (!choosable(offered, mode)) return false;
@@ -212,7 +216,12 @@ export class ShellTime implements TimeControl {
   showSection(): void {
     this.refresh();
     const { mode, factor } = this.chosen;
-    if (mode !== this.mode || factor !== this.factor) this.apply(mode, factor);
+    if ((mode === this.mode && factor === this.factor) || this.apply(mode, factor)) return;
+    // The chosen mode is not here, and the one that is came from the page before (open(), a fallback): this page starts
+    // where any page without the chosen mode does.
+    const offered = this.capabilities();
+    const next = FALLBACK.find((m) => choosable(offered, m));
+    if (next && next !== this.mode) this.apply(next);
   }
 
   clock(seconds: number | null): void {

@@ -1401,6 +1401,26 @@ input[type='range']::-moz-range-thumb {
   .topbar .brand {
     display: none;
   }
+
+  /* The panels' names are long in English ('About the suspension'): the right one gives way before it leaves the screen. */
+  .topbar {
+    gap: 6px;
+  }
+
+  .topbar > #results-open,
+  .topbar > #panel-open {
+    flex: none;
+    padding-inline: 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .topbar > #panel-open {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .visually-hidden {

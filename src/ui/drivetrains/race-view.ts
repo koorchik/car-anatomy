@@ -14,7 +14,7 @@ import { outlineOf, type CarOutline } from '../../data/drive-layouts.ts';
 import { t } from '../../i18n/t.ts';
 import { parseTyreSize, outerDiameterM } from '../../vehicle/tyre-size.ts';
 import type { Race } from './race.ts';
-import { num, signed } from './words.ts';
+import { num, signedGap, TIE_S } from './words.ts';
 
 /** The page's words of a lane, written by the section. */
 export interface LaneWords {
@@ -203,11 +203,12 @@ export class RaceView {
       const x = axisW + i * (laneW + gap);
       const words = at.words[lane.lane];
       const [first, ...rest] = words.name.split(' ');
-      this.text(first!, x + 5, 18, 13, this.c.bone, 'left', 600);
-      this.text(rest.join(' '), x + 5, 32, 13, this.c.bone, 'left', 600);
+      const room = laneW - 7;
+      this.fit(first!, x + 5, 18, 13, room, this.c.bone, 600);
+      this.fit(rest.join(' '), x + 5, 32, 13, room, this.c.bone, 600);
       const ink = lane.lane === race.own ? this.c.bone : this.c.dim;
-      this.text(words.short, x + 5, 47, 12, ink, 'left');
-      this.text(words.under, x + 5, 60, 11, ink, 'left');
+      this.fit(words.short, x + 5, 47, 12, room, ink);
+      this.fit(words.under, x + 5, 60, 11, room, ink);
       const m = this.moments[i]!;
       const nose = start + (Math.min(m.x, LAUNCH_DISTANCE_M) / LAUNCH_DISTANCE_M) * (end - start);
       g.save();
@@ -224,7 +225,9 @@ export class RaceView {
   private finishText(race: Race, i: number, time: number): string {
     const s = race.lanes[i]!.trace.toDistanceS;
     if (s === null || time < s) return '';
-    return s <= race.firstS ? t('перший') : t('{d} с', { d: signed(s - race.firstS) });
+    const late = s - race.firstS;
+    // A lane a few hundredths behind is not level with the first; one nearer than that is, as at the best split.
+    return late < TIE_S ? t('перший') : t('{d} с', { d: signedGap(late) });
   }
 
   /** Every 10 m of the strip; the start, each 20 m and the end carry a number. */
@@ -250,8 +253,13 @@ export class RaceView {
     g.stroke();
   }
 
-  private widthOf(text: string, size: number): number {
-    this.g.font = `400 ${size}px ${FONT}`;
+  /** Text from the left, smaller where a narrow lane has no room for it. */
+  private fit(text: string, x: number, y: number, size: number, room: number, colour: string, weight = 400): void {
+    this.text(text, x, y, Math.min(size, (size * room) / Math.max(1, this.widthOf(text, size, weight))), colour, 'left', weight);
+  }
+
+  private widthOf(text: string, size: number, weight = 400): number {
+    this.g.font = `${weight} ${size}px ${FONT}`;
     return this.g.measureText(text).width;
   }
 
