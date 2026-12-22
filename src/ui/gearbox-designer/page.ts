@@ -16,6 +16,7 @@ import { designRun, runnable, type DesignRun } from '../../gearbox-designer/driv
 import { editGearboxDesign } from '../../gearbox-designer/edit.ts';
 import { evaluateGearbox, type GearboxPerformance } from '../../gearbox-designer/evaluate.ts';
 import { DESIGN_ENGINE, engineSource } from '../../gearbox-designer/engine-source.ts';
+import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
 import { designFromTable, designTableRecord, recordById } from '../../gearbox-designer/from-table.ts';
 import { catalogueGearboxPresets, designFromRecord, oddGearboxPresets, publishedRatioPresets, type GearboxPreset } from '../../gearbox-designer/presets.ts';
 import { randomGearboxDesign } from '../../gearbox-designer/random.ts';
@@ -219,7 +220,6 @@ export class GearboxDesignerPage {
     });
 
     this.factoryNote.className = 'factory-note';
-    this.factoryNote.textContent = t('Коробка з каталогу без змін, з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
     this.presetNote.className = 'factory-note';
     this.presetNote.hidden = true;
     header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote, this.presetNote);
@@ -235,7 +235,7 @@ export class GearboxDesignerPage {
     const [first, ...rest] = route.path;
     if (first === 'from') {
       const record = recordById(rest.join('/'));
-      return record?.car ? designFromRecord(record) : null;
+      return record && hasDesignCopy(record) ? designFromRecord(record) : null;
     }
     if (first === 'engine') {
       const engine = `${DESIGN_ENGINE}${rest[0] ?? ''}`;
@@ -320,6 +320,11 @@ export class GearboxDesignerPage {
     requestAnimationFrame(() => {
       this.drawRequested = false;
       this.factoryNote.hidden = !this.design.factory;
+      // A dual-clutch copy keeps the published ratios, but not every tooth (dctDesignFromRecord).
+      this.factoryNote.textContent =
+        this.design.type === 'dct'
+          ? t('Коробка з каталогу без змін, з її опублікованими числами. Обидва вторинні вали конструктор ставить на одній міжосьовій, тож частину зубців підібрав сам. Перша інженерна зміна вмикає розрахунок за моделлю.')
+          : t('Коробка з каталогу без змін, з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
       this.presetNote.hidden = this.presetNoted !== this.design;
       if (document.activeElement !== this.nameInput) this.nameInput.value = this.design.name;
       this.controls.sync(this.design, this.perf);

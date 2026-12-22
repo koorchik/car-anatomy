@@ -87,7 +87,7 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
         engines: () => t('Двигун: {name}', { name: escapeHtml(engineFacts(car.engine)?.engineCode ?? engineById(car.engine)?.example ?? car.engine) }),
         sump: () => t('Олива на треку'),
         gearboxes: () => t('Коробка: {name}', { name: escapeHtml(GEARBOX_PAGE_NAMES[link.target] ?? link.target) }),
-        suspensions: () => `${link.target === car.suspension?.front ? t('Підвіска спереду') : t('Підвіска ззаду')}: ${escapeHtml(suspensionPageName(link.target))}`,
+        suspensions: () => `${link.axles === 'both' ? t('Підвіска спереду й ззаду') : link.axles === 'front' ? t('Підвіска спереду') : t('Підвіска ззаду')}: ${escapeHtml(suspensionPageName(link.target))}`,
         car: () => '',
       }[link.section]();
       return `<a class="sibling" href="${escapeHtml(link.href)}">${text}</a>`;

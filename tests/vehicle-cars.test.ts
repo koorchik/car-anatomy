@@ -533,6 +533,14 @@ describe('links between sections', () => {
     expect(carLinks(listed, pageIndex({ suspensions: (type) => type === 'semi-trailing' }, lists)).map((l) => l.href)).toEqual(['#/suspensions/semi-trailing/bmw-325i-e30']);
   });
 
+  it.each(CAR_LIST.filter((c) => c.suspension).map((c) => [c.id, c] as const))('%s: one suspension link for both axles where they share an address, else one an axle', (_id, car) => {
+    const { front, rear } = car.suspension!;
+    const pages = pageIndex({ suspensions: () => true }, { suspensions: (page, carId) => pageHasCar('suspensions', page, carId) });
+    const links = carLinks(car, pages).filter((l) => l.section === 'suspensions');
+    expect(links.map((l) => [l.target, l.axles])).toEqual(front === rear ? [[front, 'both']] : [[front, 'front'], [rear, 'rear']]);
+    expect(new Set(links.map((l) => l.href)).size).toBe(links.length);
+  });
+
   // With the shell's own test, as the overview's article and its «Усі авто» table build their links.
   it.each(CAR_LIST.map((c) => [c.id, c] as const))('%s: a suspension link names the car only on a page that lists it', (_id, car) => {
     const pages = pageIndex({ suspensions: () => true }, { suspensions: (page, carId) => pageHasCar('suspensions', page, carId) });
