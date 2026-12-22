@@ -58,6 +58,8 @@ export const DICTIONARIES = {
   /** The four-wheel-drive page: its dash, figures, demonstration 14, article and the driveline's part cards. */
   'gearbox-awd': { module: 'src/i18n/en/gearbox-awd-ui.ts', load: () => import('./en/gearbox-awd-ui.ts').then((m) => m.GEARBOX_AWD_UI_EN) },
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
+  /** The drivetrains section: the comparison of drives, its race, panel, chart, article and table. */
+  drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },

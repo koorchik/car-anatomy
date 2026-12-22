@@ -28,6 +28,8 @@ export interface PanelFrameSpec {
    * Left out, the section's words name it ('About the engine').
    */
   about?: string;
+  /** The tab a page opens on before the visitor has chosen one; 'about' when left out. */
+  first?: PanelTab;
 }
 
 export type PanelTab = 'about' | 'settings';

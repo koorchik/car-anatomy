@@ -14,7 +14,7 @@ import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'engine' | 'gearbox' | 'suspension' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -66,6 +66,10 @@ const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId 
   gearboxes: {
     text: () => t('Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид, диференціали й повний привід. Перемикай передачі на столі або в авто.'),
     art: 'gearbox',
+  },
+  drivetrains: {
+    text: () => t('Передній, задній і повний привід на тих самих авто. Постав їх на лінію старту на сухому чи на снігу й подивись, чиї колеса тримають, а чиї зриваються.'),
+    art: 'drivetrain',
   },
   suspensions: {
     text: () => t('Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.'),

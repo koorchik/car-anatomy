@@ -10,6 +10,8 @@ export const UI_EN: Record<string, string> = {
   'Двигуни': 'Engines',
   'Свій двигун': 'Design your own',
   'Коробки передач': 'Transmissions',
+  'Приводи': 'Drivetrains',
+  'Порівняти': 'Compare',
   'Підвіски': 'Suspensions',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
