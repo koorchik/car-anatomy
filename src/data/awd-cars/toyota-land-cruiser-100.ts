@@ -38,8 +38,9 @@ export const TOYOTA_LAND_CRUISER_100: AwdCar = {
     diffOutputs: { front: [0, 0.15, 0.38], rear: [-2.85, 0.15, 0.38] },
     propshaft: {
       points: [
-        [-1.25, 0, 0.45],
-        [-2.8, 0, 0.4],
+        // The pinion's flange stands ahead of the axle by the length of the housing's nose, as on the other cars.
+        [-1.05, 0, 0.45],
+        [-2.6, 0, 0.4],
       ],
     },
   },
