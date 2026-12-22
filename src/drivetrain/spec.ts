@@ -143,6 +143,8 @@ export interface GearboxSpec {
   elements: ElementDef[];
   /** In driver order: R, N, 1…n (or P, R, N, D for the selector). */
   states: GearState[];
+  /** The state of a creeper gear below first ('L'), last among the states: chosen by hand, never part of the shift order. */
+  crawler?: string;
   input: string;
   output: string;
   /** The solver stage adds the launch element, the damper and the spin losses; the kinematics needs none of them. */
@@ -282,7 +284,8 @@ export interface ViscousHumpDef {
  * coefficient is the coupling's own between the two side gears, so the halfshafts differ by 2·c·Δω.
  */
 export type DifferentialDef =
-  | { kind: 'open' }
+  /** `lock`: a dog the driver closes ties the side gears together (final-drive.ts, DIFF_LOCK); absent, there is none. */
+  | { kind: 'open'; lock?: true }
   | { kind: 'plate'; lockDrive?: number; lockCoast?: number; preloadNm?: number }
   | { kind: 'torsen' | 'helical'; tbr?: number; preloadNm?: number }
   /** `hump`: the self-locking after long slip, only between the axles (a centre device); absent, a plain damper. */

@@ -9,7 +9,14 @@
 // record's sources: «erster Gang hinten links»].
 
 import { t } from '../../i18n/t.ts';
-import type { SleeveDesc } from '../../drivetrain/layouts/layshaft.ts';
+import type { TransaxleSpeed } from '../../drivetrain/layouts/transaxle.ts';
+
+/** What a gate needs of a sleeve, of a layshaft box or a transaxle: the speeds on its two sides. */
+interface SleeveDesc {
+  readonly id: string;
+  readonly front: TransaxleSpeed | null;
+  readonly back: TransaxleSpeed | null;
+}
 
 export interface GateSlot {
   /** As in the gear matrix: 'R', '1' … */
@@ -25,7 +32,7 @@ export interface GateLayout {
   slots: GateSlot[];
 }
 
-const speedName = (s: number | 'R'): string => (s === 'R' ? 'R' : String(s));
+const speedName = (s: TransaxleSpeed): string => String(s);
 
 /**
  * The gate of a box with these sleeves. `forward`: which of a sleeve's speeds sits forward on the gate. The layshaft

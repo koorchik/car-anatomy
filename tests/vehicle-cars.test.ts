@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { calibrateRoadLoad, drives, epaForceN, K_EPA_LIST, type EpaRow } from '../scripts/calibrate-road-load.ts';
 import { CAR_LIST, carById, CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
+import { carEngineSpec } from '../src/data/car-engine.ts';
+import { buildTwoAxleDrive } from '../src/data/driveline-drive.ts';
+import { drivelineById, OWN_DRIVELINES } from '../src/data/drivelines.ts';
+import { awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
 import { hybridCarById } from '../src/data/hybrid-cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
@@ -59,6 +63,12 @@ import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
 
+/** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
+const drivelineGearbox = (id: string): string | undefined => {
+  const power = drivelineById(id)?.power;
+  return power && 'gearbox' in power ? power.gearbox : undefined;
+};
+
 /** Reads a dotted path like 'body.trackFrontM'; undefined when the record has no such field. */
 const at = (car: CarRecord, path: string): unknown =>
   path.split('.').reduce<unknown>((value, key) => (value !== null && typeof value === 'object' && key in value ? (value as Record<string, unknown>)[key] : undefined), car);
@@ -86,8 +96,9 @@ describe('car records', () => {
   });
 
   describe.each(CAR_LIST.map((c) => [c.id, c] as const))('%s', (_id, car) => {
-    it('drives a catalogue engine', () => {
-      expect(engineById(car.engine), car.engine).toBeDefined();
+    it('drives a catalogue engine, or a design of the engine designer', () => {
+      expect(carEngineSpec(car.engine), car.engine).toBeDefined();
+      expect(engineFacts(car.engine)?.powerHp, car.engine).toBeGreaterThan(0);
     });
 
     it('links to a gearbox and suspensions by name only once those sections have them', () => {
@@ -121,7 +132,8 @@ describe('car records', () => {
         expect(track).toBeGreaterThan(1.2);
         expect(track).toBeLessThan(1.8);
       }
-      expect(car.published.vmaxKmh).toBeGreaterThan(100);
+      // The slowest is the LuAZ-969M with 40 hp and a flat front.
+      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(90);
       expect(car.published.vmaxKmh).toBeLessThan(400);
       if (car.published.zeroTo100S !== null) expect(car.published.zeroTo100S).toBeGreaterThan(2);
       expect(car.years).toMatch(/^\d{4}-(\d{4})?$/);
@@ -284,6 +296,9 @@ describe('road load', () => {
       // A car the gearbox model drives is calibrated on its force at the wheels: the model's steady top speed is the
       // published one (the lap's ideal gearbox takes its real one at stage K7).
       expect(steadyTopSpeed(buildCarDrive(car.id), rl).v * 3.6).toBeCloseTo(car.published.vmaxKmh, 0);
+    } else if (OWN_DRIVELINES.some((o) => o.car === car.id)) {
+      // The same on a driveline of its own, with the rear axle out of gear.
+      expect(awdSteadyTopSpeed(buildTwoAxleDrive(car.id), rl).v * 3.6).toBeCloseTo(car.published.vmaxKmh, 0);
     } else {
       // The lap's own top speed with this road load is the published one.
       const design = designFromSpec(engineById(car.engine)!);
@@ -365,7 +380,8 @@ describe('dimensions and packaging', () => {
     it('adds the overhangs and the wheelbase up to the length', () => {
       expect(d.frontOverhangM + car.body.wheelbaseM + d.rearOverhangM).toBeCloseTo(d.lengthM, 3);
       expect(d.groundClearanceM).toBeGreaterThan(0.08);
-      expect(d.groundClearanceM).toBeLessThan(0.25);
+      // The LuAZ-969M stands 0.28 m over the road on its hub gears; the rest stay under 0.25.
+      expect(d.groundClearanceM).toBeLessThan(car.id === 'luaz-969m' ? 0.3 : 0.25);
       expect(d.widthM).toBeGreaterThan(Math.max(car.body.trackFrontM, car.body.trackRearM));
     });
 
@@ -574,16 +590,16 @@ describe('gearbox links', () => {
     (_id, car) => {
       expect(gearboxById(car.gearbox!)?.car).toBe(car.id);
       // A power-split car has no clutch and so no DriveCar: its hybrid record names the box (stage K15b). A
-      // four-wheel-drive car has two driven axles and so its AWD record instead (stage C8b).
-      expect(DRIVE_CARS[car.id]?.gearbox ?? hybridCarById(car.id)?.gearbox ?? awdCarById(car.id)?.gearbox).toBe(car.gearbox);
+      // four-wheel-drive car has two driven axles and so its AWD record instead (stage C8b), or a Driveline (V4b).
+      expect(DRIVE_CARS[car.id]?.gearbox ?? hybridCarById(car.id)?.gearbox ?? awdCarById(car.id)?.gearbox ?? drivelineGearbox(car.id)).toBe(car.gearbox);
     },
   );
 
   it("the drive car of every linked car has its driven axle's inner joints, a transaxle its final drive", () => {
     for (const car of CAR_LIST.filter((c) => c.gearbox !== null && !hybridCarById(c.id))) {
       // A four-wheel-drive car's front axle is the one its transaxle drives; its AWD record holds both axles.
-      const awd = awdCarById(car.id);
-      const drive = DRIVE_CARS[car.id] ?? { driveline: awd!.driveline, finalDrive: awd!.front.finalDrive };
+      const awd = awdCarById(car.id) ?? drivelineById(car.id);
+      const drive = DRIVE_CARS[car.id] ?? { driveline: awd!.driveline, finalDrive: awd!.front!.finalDrive };
       const axle = car.drive === 'rwd' ? 'rear' : 'front';
       expect(drive.driveline.diffOutputs[axle], car.id).toBeDefined();
       // The left joint, inside the left wheel.

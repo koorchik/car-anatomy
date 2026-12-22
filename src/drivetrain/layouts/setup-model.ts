@@ -40,6 +40,9 @@ import {
 } from './transaxle-setup.ts';
 import type { TransaxleDesc } from './transaxle.ts';
 
+/** The most numbered speeds the panel gives a box that has a creeper gear too. */
+const CRAWLER_SPEEDS = 5;
+
 /** One forward speed as the panel shows it. */
 export interface SetupRow {
   /** The two gears of the speed's own pair; null for a direct speed. */
@@ -108,7 +111,8 @@ export function layshaftSetupModel(factory: LayshaftDesc, finalDrive: number): S
 /** The transaxle page's panel: one pair per speed, and the final drive is a pair in the same case. */
 export function transaxleSetupModel(factory: TransaxleDesc): SetupModel<TransaxleDesc, TransaxleSetup> {
   return {
-    speedCounts: TRANSAXLE_SPEEDS,
+    // A box with a creeper keeps a sleeve and a case section for it, so a sixth speed would leave the 3D's draw budget.
+    speedCounts: factory.crawler ? TRANSAXLE_SPEEDS.filter((n) => n <= CRAWLER_SPEEDS) : TRANSAXLE_SPEEDS,
     ratioRange: TRANSAXLE_RATIO_RANGE,
     finalRange: TRANSAXLE_FINAL_RANGE,
     factory: factoryTransaxleSetup(factory),
