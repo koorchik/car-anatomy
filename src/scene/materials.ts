@@ -14,7 +14,7 @@ const noiseTexture = (size: number, draw: (ctx: CanvasRenderingContext2D, size: 
  * A fixed sequence of numbers in [0, 1) for the surface noise (mulberry32), so an engine looks the same on every visit
  * and two snapshots of one page can be compared.
  */
-const seeded = (seed: number): (() => number) => {
+export const seeded = (seed: number): (() => number) => {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;

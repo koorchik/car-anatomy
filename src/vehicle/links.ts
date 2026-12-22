@@ -12,6 +12,8 @@ export interface CarLink {
   target: string;
   /** Hash route, as in the address table of the whole-car plan. */
   href: string;
+  /** A suspension's link: the axles it leads to, both when the car's two axles share one address. */
+  axles?: 'front' | 'rear' | 'both';
 }
 
 /** Which pages exist now, and which cars a page shows among its own. */
@@ -38,8 +40,8 @@ export const carsWithEngine = (engineId: string, cars: readonly CarRecord[]): Ca
 /** Where this car appears across the site, in reading order: engine, oil on track, gearbox, suspensions, the car. */
 export function carLinks(car: CarRecord, pages: PageIndex): CarLink[] {
   const links: CarLink[] = [];
-  const add = (section: LinkSection, target: string, href: string): void => {
-    if (pages.has(section, target) && !links.some((l) => l.href === href)) links.push({ section, target, href });
+  const add = (section: LinkSection, target: string, href: string, axles?: CarLink['axles']): void => {
+    if (pages.has(section, target)) links.push({ section, target, href, ...(axles && { axles }) });
   };
   add('engines', car.engine, `#/engines/${car.engine}`);
   add('sump', car.engine, `#/sump/${car.engine}`);
@@ -48,8 +50,12 @@ export function carLinks(car: CarRecord, pages: PageIndex): CarLink[] {
     // A suspension page shows only the real cars it lists: another car's id would open its typical axle under that
     // car's name, so a car the page does not list yet gets the page of its type of suspension.
     const suspension = (page: string): string => `#/suspensions/${page}${pages.lists('suspensions', page, car.id) ? `/${car.id}` : ''}`;
-    add('suspensions', car.suspension.front, suspension(car.suspension.front));
-    add('suspensions', car.suspension.rear, suspension(car.suspension.rear));
+    const { front, rear } = car.suspension;
+    if (front === rear) add('suspensions', front, suspension(front), 'both');
+    else {
+      add('suspensions', front, suspension(front), 'front');
+      add('suspensions', rear, suspension(rear), 'rear');
+    }
   }
   add('car', car.id, `#/car/${car.id}`);
   return links;
