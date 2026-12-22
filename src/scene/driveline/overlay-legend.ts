@@ -37,11 +37,11 @@ export const OVERLAY_LEGEND: readonly LegendGroup[] = [
   },
   {
     layer: 'slip',
-    name: t('Ковзання шин'),
+    name: t('Поздовжнє ковзання шин'),
     scale: null,
     items: [
-      { shape: 'glow', color: COLOR.slipBelow, text: t('ковзання менше за пікове: шина тримає із запасом') },
-      { shape: 'glow', color: COLOR.slipNear, text: t('біля піку: більшої сили шина не дасть') },
+      { shape: 'glow', color: COLOR.slipBelow, text: t('менше за пікове: колесо майже котиться') },
+      { shape: 'glow', color: COLOR.slipNear, text: t('біля піку: на прямій більшої тяги чи гальмування шина не дасть') },
       { shape: 'glow', color: COLOR.slipPast, text: t('за піком: колесо буксує або ось-ось заблокується') },
       { shape: 'glow', color: COLOR.slipLocked, text: t('гальмо заблокувало колесо') },
     ],
@@ -82,6 +82,6 @@ export const OVERLAY_LEGEND: readonly LegendGroup[] = [
     layer: 'yaw',
     name: t('Момент рискання'),
     scale: t('1 кН·м = 500 мм дуги'),
-    items: [{ shape: 'arc', color: COLOR.yaw, text: t('момент M_z, що повертає авто навколо вертикальної осі') }],
+    items: [{ shape: 'arc', color: COLOR.yaw, text: t('момент M_z від різниці поздовжніх сил ліворуч і праворуч') }],
   },
 ];
