@@ -4,6 +4,7 @@
 
 import { t } from '../../../i18n/t.ts';
 import { OVERLAY_LEGEND, type LegendItem } from '../../../scene/driveline/overlay-legend.ts';
+import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import { SCENE_ATTR, type LayoutScene } from './scene.ts';
 import { setupPanelHtml } from './setup-panel.ts';
 
@@ -18,10 +19,16 @@ export const panelHtml = (): string => `<div class="panel-scroll" id="dlp-setup"
 
 const swatch = ({ shape, color, text }: LegendItem): string => `<li><i class="dlp-swatch" data-shape="${shape}" style="--c:${color}" aria-hidden="true"></i>${text}</li>`;
 
+/**
+ * Off until the visitor asks: the wind-up lights the same shafts as the power, and two glows on one shaft read as
+ * neither.
+ */
+const OFF_AT_FIRST: ReadonlySet<OverlayLayer> = new Set<OverlayLayer>(['windUp']);
+
 const legendHtml = (): string => `<h3>${t('Що намальовано')}</h3>
     ${OVERLAY_LEGEND.map(
       ({ layer, name, scale, items }) => `<div class="dlp-legend">
-      <label class="check"><input type="checkbox" data-layer="${layer}" checked />${name}</label>
+      <label class="check"><input type="checkbox" data-layer="${layer}"${OFF_AT_FIRST.has(layer) ? '' : ' checked'} />${name}</label>
       <ul>${items.map(swatch).join('')}</ul>
       ${scale ? `<p class="dl-note">${scale}</p>` : ''}
     </div>`,

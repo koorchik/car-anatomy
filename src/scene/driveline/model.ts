@@ -92,6 +92,11 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     this.setView('xray');
   }
 
+  /** Here the glow is what the picture is about, on thin shafts seen through the body's glass: it must name its colour at a third of the full power. */
+  protected override get glowGain(): number {
+    return 2;
+  }
+
   /** The record has no dimensions: the body drawn is a stand-in for the page to caption. */
   get simplifiedBody(): boolean {
     return this.body?.simplified ?? false;
