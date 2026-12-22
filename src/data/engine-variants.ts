@@ -1388,7 +1388,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       powerRpm: 6000,
       torqueNm: 440,
       torqueRpm: 2000,
-      voiceEvidence: 'sourced',
+      voiceEvidence: 'pops',
       unverified: ['firingOrder', 'idle', 'boostBar', 'rodLength'],
       sources: [
         'https://web.archive.org/web/20220323235442/https://media.ford.com/content/dam/fordmedia/Europe/documents/productReleases/Focus%20RS/FocusRS_TechnicalSpecifications_EU.pdf',
