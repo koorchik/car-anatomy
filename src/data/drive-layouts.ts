@@ -45,6 +45,9 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   // This generation's STI has no rating of its own; the 2020 WRX of the same body has a rollover risk of 10.1 %, which is
   // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true },
+  // The LuAZ's height was not published. 0.65 m is the class's (short off-roaders on independent suspension): a factor of
+  // 1.02 on its narrow track, under the wider Land Cruiser's, and the low flat-floored body keeps it under that car's height.
+  'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false },
   'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false },
 };
 
@@ -95,7 +98,7 @@ export const LAYOUT_PAGES: readonly DriveLayoutPage[] = [
   { id: 'fr', group: 'one-axle', j1952: null, car: 'bmw-m3-e30', variants: [] },
   { id: 'mr', group: 'one-axle', j1952: null, car: 'porsche-718-cayman-gt4', variants: [] },
   { id: 'rr', group: 'one-axle', j1952: null, car: 'porsche-911-carrera-t-992', variants: [] },
-  { id: 'part-time', group: 'awd', j1952: { cls: 'part-time' }, car: 'luaz-969m', variants: [], pending: true },
+  { id: 'part-time', group: 'awd', j1952: { cls: 'part-time' }, car: 'luaz-969m', variants: [] },
   { id: 'full-time', group: 'awd', j1952: { cls: 'full-time', kind: 'fixed' }, car: 'toyota-land-cruiser-100', variants: [] },
   { id: 'centre-lsd', group: 'awd', j1952: { cls: 'full-time', kind: 'variable' }, car: 'subaru-wrx-sti-va', variants: [] },
   { id: 'hang-on', group: 'awd', j1952: { cls: 'on-demand' }, car: 'toyota-gr-yaris', variants: [] },

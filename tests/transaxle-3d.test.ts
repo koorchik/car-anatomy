@@ -1,4 +1,4 @@
-// The two-shaft transaxle in 3D (stage K6a-3d): the Civic Type R FK8's and the 911 Carrera T's boxes mesh without
+// The two-shaft transaxle in 3D (stage K6a-3d): the Civic Type R FK8's, the 911 Carrera T's and the LuAZ-969M's boxes mesh without
 // overlapping (gear-geometry 1 on the drawn geometry, the crown wheel and pinion too), light the speed's pair and the
 // final drive, keep the budget, and their halfshaft stubs end on the inner joints the car records hold.
 
@@ -30,7 +30,10 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const BOXES = [
   { id: 'manual-transaxle', car: 'civic-type-r-fk8' },
   { id: 'manual-transaxle/porsche-911-carrera-t-992', car: 'porsche-911-carrera-t-992' },
+  { id: 'manual-transaxle/luaz-969m', car: 'luaz-969m' },
 ] as const;
+/** The boxes of the overview's cars, which have an engine bay and inner joints to stand in. */
+const PLACED = BOXES.filter(({ car }) => DRIVE_CARS[car]);
 const boxOf = (id: string): Gearbox => buildGearbox(gearboxSpec(gearboxById(id)!));
 const MM = 0.01;
 
@@ -321,28 +324,29 @@ describe('no part runs into a part of another member', () => {
     expect(clashesOf(boxOf(id))).toEqual({});
   });
 
-  // The settings panel of the page (stage K6a-geom): 4 and 7 speeds, the final drive at both ends of its slider, the
+  // The settings panel of the page (stage K6a-geom): the fewest and the most speeds (4 and 7; 5 beside a creeper), the final drive at both ends of its slider, the
   // speeds at both ends of theirs, and every speed as small as it goes with the final drive at its largest.
   it.each(BOXES)('$id, as the settings panel changes it', ({ id }) => {
     const factory = gearboxById(id)!.layout.desc as TransaxleDesc;
     const model = transaxleSetupModel(factory);
+    const most = Math.max(...model.speedCounts);
     const setups = [
       model.setSpeeds(model.factory, 4),
-      model.setSpeeds(model.factory, 7),
+      model.setSpeeds(model.factory, most),
       model.setFinalDrive(model.factory, model.finalRange[0]),
       model.setFinalDrive(model.factory, model.finalRange[1]),
     ];
     for (const end of model.ratioRange) {
-      let setup = model.setSpeeds(model.factory, 7);
-      for (let i = 0; i < 7; i++) {
+      let setup = model.setSpeeds(model.factory, most);
+      for (let i = 0; i < most; i++) {
         const teeth = model.teethForRatio(model.desc(setup), i, end);
         if (teeth) setup = model.setTeeth(setup, i, teeth);
       }
       setups.push(setup);
     }
     // Small loose gears next to a big ring gear: the thinnest rims the panel allows, under their sleeves' dog rings.
-    let thin = model.setFinalDrive(model.setSpeeds(model.factory, 7), model.finalRange[0]);
-    for (let i = 2; i < 7; i++) {
+    let thin = model.setFinalDrive(model.setSpeeds(model.factory, most), model.finalRange[0]);
+    for (let i = 2; i < most; i++) {
       const teeth = model.teethForRatio(model.desc(thin), i, model.ratioRange[1]);
       if (teeth) thin = model.setTeeth(thin, i, teeth);
     }
@@ -371,7 +375,7 @@ describe('in the car', () => {
     return [p.x / MM, p.y / MM, -p.z / MM];
   };
 
-  it.each(BOXES)('$id: the stub ends sit on the car’s inner joints, DriveCar.diffOutputs and its mirror', ({ id, car: carId }) => {
+  it.each(PLACED)('$id: the stub ends sit on the car’s inner joints, DriveCar.diffOutputs and its mirror', ({ id, car: carId }) => {
     const car = CARS[carId]!;
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
@@ -390,7 +394,7 @@ describe('in the car', () => {
     }
   });
 
-  it.each(BOXES)('$id: stays in the engine bay (a rear engine\'s box only across the car and in height)', ({ id, car: carId }) => {
+  it.each(PLACED)('$id: stays in the engine bay (a rear engine\'s box only across the car and in height)', ({ id, car: carId }) => {
     // A transverse box ends in the bay, short of the left wheel's inner side as it steers; the 911's reaches forward
     // past its bay under the rear seats, so only its width and height are held.
     const car = CARS[carId]!;
@@ -422,7 +426,7 @@ describe('in the car', () => {
     model.dispose();
   });
 
-  it.each(BOXES)('$id: the bellhousing meets the back of the engine block on the crank axis', ({ id, car: carId }) => {
+  it.each(PLACED)('$id: the bellhousing meets the back of the engine block on the crank axis', ({ id, car: carId }) => {
     const car = CARS[carId]!;
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
