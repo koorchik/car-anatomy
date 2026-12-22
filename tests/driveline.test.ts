@@ -275,8 +275,6 @@ describe('devices the description names before the core has them', () => {
       { kind: 'dog', primary: 'front', engaged: true, freewheelHubs: false },
     ];
     for (const link of links) expect(drive(sti(), { link }), link.kind).toThrow(/not yet.*V1b/);
-    const motor = { maxNm: 300, maxKw: 150, maxRpm: 16000 };
-    expect(drive(sti(), { power: { motors: { front: motor, rear: motor } }, link: { kind: 'none' } })).toThrow(/not yet.*V1d/);
     // The two-way centre lock is a field of today's CentreDef, so the AwdCar path must not pass it by either.
     const locks: Array<Partial<CentreDef>> = [{ lockToFront: 0.3 }, { lockToRear: 0.25 }];
     for (const lock of locks) {
@@ -291,6 +289,9 @@ describe('devices the description names before the core has them', () => {
     expect(drive(sti(), { driven: 'rear' })).toThrow(/alone/);
     expect(drive(sti(), { car: 'toyota-gr-yaris' })).toThrow(/body/);
     expect(drive(sti(), { power: { gearbox: 'manual-rwd' } })).toThrow(/gearbox/);
+    // Motors have no gearbox record to build from: their drive is electric.ts's (tests/driveline-electric.test.ts).
+    const motor = { maxNm: 300, maxKw: 150, maxRpm: 16000 };
+    expect(drive(sti(), { power: { motors: { front: motor, rear: motor } }, link: { kind: 'none' } })).toThrow(/electricDriveOf/);
     expect(drive(oneAxleRecords('bmw-m3-e30'), { clutch: null })).toThrow(/clutch/);
   });
 });
