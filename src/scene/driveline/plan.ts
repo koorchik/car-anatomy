@@ -19,6 +19,7 @@ import type { CarPackaging, CarRecord, Vec3 } from '../../vehicle/car.ts';
 import { boxFrame, gearboxToCar } from '../../vehicle/gearbox-place.ts';
 import { engineBoxInCar, wheelCentre } from '../../vehicle/packaging.ts';
 import { parseTyreSize } from '../../vehicle/tyre-size.ts';
+import { OVERDRIVEN_PINIONS, overdrivenRatio, vectoringPlan, type VectoringPlan } from './vectoring-plan.ts';
 
 /** The records a driveline is drawn from. */
 export interface DrivelineInputs {
@@ -60,9 +61,12 @@ export interface DrivePlan {
   pinionBehind: boolean;
   /** Where the pinion's flange stands, m from the axle's middle; null: the pinion is cut on a shaft of the gearbox. */
   flangeM: number | null;
-  device: DiffDevice;
+  /** Of the differential; null for the two clutches that stand in its place. */
+  device: DiffDevice | null;
   /** The device is a viscous coupling, drawn as the plate pack it is. */
   viscous: boolean;
+  /** The clutches for each wheel: in place of the differential, or beside an open one. */
+  vectoring: VectoringPlan | null;
   /** The final drive and the differential sit in the gearbox's case. */
   inBox: boolean;
   /** The drive comes through a coupling bolted to the housing in place of its nose. */
@@ -82,7 +86,10 @@ export interface AxlePlan {
 export interface CentrePlan {
   /** The centre unit's point: a transaxle's output, the transfer case, or the bevel box of a coupling car. */
   at: Vec3;
-  kind: 'gears' | 'coupling';
+  /** 'through': one shaft on to the rear axle with nothing on it, as a twin-clutch axle needs. */
+  kind: 'gears' | 'coupling' | 'through';
+  /** The drive leaves a transverse box by a bevel box at the front axle. */
+  bevelBox: boolean;
   transfer: boolean;
   lock: boolean;
   /** Middle of the coupling's plate pack, null without one. */
@@ -142,7 +149,7 @@ export function drawnTeeth(ratio: number, pinions: readonly [number, number] = [
   return best;
 }
 
-function deviceOf(d: Driveline, device: AxleDevice): { device: DiffDevice; viscous: boolean } {
+function deviceOf(d: Driveline, device: AxleDevice): { device: DiffDevice | null; viscous: boolean } {
   switch (device.kind) {
     case 'open':
     case 'plate':
@@ -156,8 +163,10 @@ function deviceOf(d: Driveline, device: AxleDevice): { device: DiffDevice; visco
     case 'coupling':
       throw new Error(`${d.car}: a coupling is no device of an axle`);
     case 'twin-clutch':
+      if (d.driven !== 'both') throw new Error(`${d.car}: a twin-clutch axle takes its drive from another driven axle`);
+      return { device: null, viscous: false };
     case 'superposition':
-      throw notDrawn(d, `a ${device.kind} axle is`);
+      return { device: 'open', viscous: false };
   }
 }
 
@@ -217,6 +226,8 @@ function helicalOf(spec: GearboxSpec, toCar: (p: GearboxPoint) => Vec3, facesRig
 
 /** Published teeth, or the gearbox's own crown wheel and pinion, or the nearest to the ratio. */
 function bevelTeeth(axle: DrivenAxle, spec: GearboxSpec, inBox: boolean): [number, number] {
+  // Geared to run ahead of the wheels, whatever teeth the other axle's pace would take.
+  if (axle.device.kind === 'twin-clutch') return drawnTeeth(overdrivenRatio(axle, axle.device.overspeed), OVERDRIVEN_PINIONS);
   if (axle.finalDrive.teeth) return axle.finalDrive.teeth;
   const fd = spec.finalDrive;
   const crown = inBox && fd ? spec.gears.find((g) => g.id === fd.ring) : undefined;
@@ -224,7 +235,7 @@ function bevelTeeth(axle: DrivenAxle, spec: GearboxSpec, inBox: boolean): [numbe
   return crown?.cone !== undefined && pinion ? [pinion.teeth, crown.teeth] : drawnTeeth(axle.finalDrive.ratio);
 }
 
-/** The plan of a driveline of the kinds the core builds today: one driven axle, centre gears, or a coupling to the rear. */
+/** The plan of a driveline of the kinds drawn today: one driven axle, centre gears, a coupling to the rear, or one shaft to both. */
 export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const { car, driveline: d, engine, gearbox } = inputs;
   if ('motors' in d.power) throw notDrawn(d, 'motors on the axles are');
@@ -244,6 +255,8 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
     if (axle.hubRatio !== null) throw notDrawn(d, 'hub reductions are');
     const inBox = inCase && which === boxAxle;
     const helical = axle.finalDrive.kind === 'helical' && inBox ? helicalOf(gearbox, toCar, car.mount.front === 'right') : null;
+    const vectoring = vectoringPlan(axle.device);
+    if (helical && vectoring?.kind === 'twin-clutch') throw new Error(`${d.car}: the gearbox's own final drive has no overspeed for a twin clutch`);
     // A transverse box has its differential to one side; a crown wheel's pinion stands on the car's middle.
     const centre: Vec3 = [joint[0], helical ? toCar(diffCentre(gearbox))[1] : 0, joint[2]];
     const front = which === 'front';
@@ -259,6 +272,7 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
       pinionBehind,
       flangeM: flange,
       ...deviceOf(d, axle.device),
+      vectoring,
       inBox,
       coupled,
       solid: inputs.solidAxles?.includes(which) ?? false,
@@ -278,29 +292,34 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const front = axlePlan('front');
   const rear = axlePlan('rear');
 
+  const coupling = d.link?.kind === 'coupling';
+  // A locked centre is how the core writes one shaft to both axles (THROUGH_SHAFT): there are no gears to draw.
+  const through = d.link?.kind === 'centre' && d.link.centre.device.kind === 'locked';
+  // From a transverse box a bevel pair at its final drive turns the drive back, and the shaft to the front axle is the box's own.
+  const bevelBox = coupling || (through && front.drive?.final.kind === 'helical');
   const shafts: ShaftPlan[] = [];
   let centre: CentrePlan | null = null;
   if (points && d.rear?.shaft) {
     const end = points.at(-1)!;
     const c = rear.drive!.centre;
     const out = unit([c[0] - end[0], c[1] - end[1], c[2] - end[2]]);
-    const gears = d.link?.kind === 'centre';
+    const gears = d.link?.kind === 'centre' && !bevelBox;
     shafts.push({ axle: 'rear', chain: shaftChain(points, d.rear.shaft, BACKWARD, out, gears ? BEHIND_CENTRE_M : undefined), radiusMm: d.rear.shaft.tubeOuterMm / 2 });
   }
   if (d.link) {
     if (!points) throw new Error(`${d.car}: a drive to both axles needs the propshaft's points`);
     const at = points[0]!;
-    const coupled = d.link.kind === 'coupling';
     const end = points.at(-1)!;
     centre = {
       at,
-      kind: coupled ? 'coupling' : 'gears',
+      kind: coupling ? 'coupling' : through ? 'through' : 'gears',
+      bevelBox,
       transfer: d.transfer !== null,
       lock: d.link.kind === 'centre' && d.link.centre.lock,
       // Between the propshaft and the pinion, on the rear axle's nose.
-      coupling: coupled ? [end[0] - COUPLING_BEHIND_M, end[1], end[2]] : null,
+      coupling: coupling ? [end[0] - COUPLING_BEHIND_M, end[1], end[2]] : null,
     };
-    if (!coupled && d.front?.shaft && front.drive) {
+    if (!bevelBox && d.front?.shaft && front.drive) {
       const f = front.drive;
       const flange: Vec3 = [f.centre[0] - (f.flangeM ?? 0.14), 0, f.centre[2]];
       const start: Vec3 = d.transfer ? [at[0] + FRONT_OUTPUT[0], at[1] + FRONT_OUTPUT[1], at[2] + FRONT_OUTPUT[2]] : [at[0] + 0.1, at[1], at[2]];

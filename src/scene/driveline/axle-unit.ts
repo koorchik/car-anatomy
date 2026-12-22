@@ -1,7 +1,8 @@
 // A driven axle in 3D (stage V6a): the final drive (a bevel pair at the pinion's side of the axle, or a transverse box's
 // own helical pair), the differential's case with the device of its kind inside (diff-gears.ts; a viscous coupling as
 // the plate pack it is), and the halfshafts with a constant-velocity joint at each end. A beam axle has straight shafts
-// inside its tubes instead and tilts whole when one of its wheels goes up.
+// inside its tubes instead and tilts whole when one of its wheels goes up. With a clutch for each wheel the case is the
+// clutches' drum instead, or a shorter one between two superposition stages (vectoring-unit.ts).
 //
 // The case turns by the frame's angle and the pinion by the case's times the drawn teeth, so the teeth always mesh.
 // Tooth counts of the final drive are the record's or the nearest to its ratio; the gears' size, the case and the
@@ -21,6 +22,8 @@ import { lathe } from '../gearbox/scene-base.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
 import type { AxlePlan, DrivePlan } from './plan.ts';
 import { M, wrap, type TrainKit } from './train.ts';
+import { STAGED_CASE_HALF, type VectoringPlan } from './vectoring-plan.ts';
+import { buildSideClutches, STAGED_HOUSING, stagedCase, SuperpositionStages } from './vectoring-unit.ts';
 
 /** Crown wheel's outer pitch diameter as drawn, mm, and the width of its teeth: a passenger car's usual size. */
 const CROWN_DIAMETER = 188;
@@ -68,7 +71,11 @@ export class AxleUnit {
   private readonly caseSpin = new THREE.Group();
   private readonly pinionSpin = new THREE.Group();
   private readonly sideSpins: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
-  private readonly gears: DiffGears;
+  /** Null where two clutches stand in place of the differential. */
+  private readonly gears: DiffGears | null;
+  private readonly stages: SuperpositionStages | null = null;
+  /** The halfshafts' stubs start this far from the middle of the axle, mm. */
+  private readonly stubFrom: number;
   private readonly sides: Side[] = [];
   private readonly lifts: [number, number] = [0, 0];
   private readonly trackUnits: number;
@@ -76,8 +83,11 @@ export class AxleUnit {
   private readonly helical: boolean;
   private readonly reach = new THREE.Vector3();
 
-  /** `half` are the materials of the left and right halfshaft, which glow with their torque. */
-  constructor(kit: TrainKit, on: THREE.Object3D, axle: AxlePlan, half: readonly [THREE.Material, THREE.Material]) {
+  /**
+   * `half` are the materials of the left and right halfshaft, which glow with their torque, and `clutches` those of the
+   * clutch of each wheel, on an axle that has them.
+   */
+  constructor(kit: TrainKit, on: THREE.Object3D, axle: AxlePlan, half: readonly [THREE.Material, THREE.Material], clutches?: readonly [THREE.Material, THREE.Material]) {
     const plan = axle.drive;
     if (!plan) throw new Error(`the ${axle.which} axle is not driven`);
     this.kit = kit;
@@ -93,13 +103,16 @@ export class AxleUnit {
     this.carrier.add(this.caseSpin, ...this.sideSpins);
     if (plan.final.kind === 'helical') this.buildHelical(plan.final);
     else this.buildBevel(zp, zc);
+    const { vectoring } = plan;
+    const twin = vectoring?.kind === 'twin-clutch';
+    this.stubFrom = twin ? 10 : vectoring ? 26 : CASE_HALF - 24;
     // The case: a closed drum with the crown wheel's flange, glass in the X-ray.
     kit.drum(
       this.caseSpin,
-      alongX(lathe([[22, -CASE_HALF - 18], [30, -CASE_HALF - 18], [30, -CASE_HALF], [CASE_R, -CASE_HALF + 4], [CASE_R, CASE_HALF - 4], [30, CASE_HALF], [30, CASE_HALF + 18], [22, CASE_HALF + 18]], 36)),
-      'diff-case',
+      alongX(vectoring && !twin ? lathe(stagedCase(CASE_R, STAGED_CASE_HALF), 36) : lathe([[22, -CASE_HALF - 18], [30, -CASE_HALF - 18], [30, -CASE_HALF], [CASE_R, -CASE_HALF + 4], [CASE_R, CASE_HALF - 4], [30, CASE_HALF], [30, CASE_HALF + 18], [22, CASE_HALF + 18]], 36)),
+      twin ? 'twin-drum' : 'diff-case',
     );
-    this.gears = new DiffGears({
+    this.gears = twin ? null : new DiffGears({
       maker: kit,
       quality: kit.quality,
       caseSpin: this.caseSpin,
@@ -109,8 +122,13 @@ export class AxleUnit {
       darkSteel: kit.darkSteel,
       plate: kit.metal('#c9a04e', 0.9, 0.4),
       keys: { side: 'side-gear', spider: 'spider', plates: plan.viscous ? 'viscous' : 'plates', lock: 'diff-lock', helical: 'helical' },
-      built: () => true,
+      // Between two stages there is room for the open gears alone.
+      built: (device) => !vectoring || device === 'open',
     });
+    if (vectoring) {
+      if (vectoring.kind === 'superposition') this.stages = new SuperpositionStages(kit, this.carrier, this.caseSpin, vectoring.stage);
+      buildSideClutches(kit, vectoring.kind, this.carrier, this.stages?.drums ?? [this.caseSpin, this.caseSpin], this.sideSpins, clutches ?? [kit.darkSteel, kit.darkSteel]);
+    }
     if (!plan.inBox) this.buildHousing(axle.which);
     if (plan.solid) this.buildBeam(axle, half);
     else [0, 1].forEach((s) => this.buildHalfshaft(s as 0 | 1, axle.wheels[s as 0 | 1], half[s]!));
@@ -137,7 +155,9 @@ export class AxleUnit {
     // stands on the side that takes the pinion's turn forward: left of a pinion ahead of the axle, right of one behind.
     const d = this.toPinion();
     const body = new THREE.Vector3(-this.spinSign, 0, 0);
-    const crownMesh = kit.mesh(crownGeom, kit.gearSteel, 'crown');
+    // A twin clutch's pair has its overspeed in its teeth, and a card of its own.
+    const [crownPart, pinionPart] = plan.vectoring?.kind === 'twin-clutch' ? ['overdrive-crown', 'overdrive-pinion'] : ['crown', 'pinion'];
+    const crownMesh = kit.mesh(crownGeom, kit.gearSteel, crownPart);
     this.orient(crownMesh, body.clone().negate(), d);
     // A gap of the crown wheel faces the pinion's tooth.
     crownMesh.rotateZ(Math.PI / zc);
@@ -146,11 +166,11 @@ export class AxleUnit {
     this.orient(frame, d.clone().negate(), body);
     this.carrier.add(frame);
     frame.add(this.pinionSpin);
-    this.pinionSpin.add(kit.mesh(pinionGeom, kit.gearSteel, 'pinion'));
+    this.pinionSpin.add(kit.mesh(pinionGeom, kit.gearSteel, pinionPart));
     // Its shaft from the heel of its teeth to the flange, or on into the gearbox it is cut on.
     const heel = bevelSize(pinion).heelZ;
     const end = -(plan.flangeM === null ? 110 - heel : plan.flangeM * 1000);
-    this.pinionSpin.add(kit.mesh(zCylinder(16 * MM, (heel - end) * MM, 20, 0, 0, ((heel + end) / 2) * MM), kit.steel, 'pinion'));
+    this.pinionSpin.add(kit.mesh(zCylinder(16 * MM, (heel - end) * MM, 20, 0, 0, ((heel + end) / 2) * MM), kit.steel, pinionPart));
   }
 
   /** Points an object's local Z along `z` and its Y along `y`. */
@@ -194,7 +214,9 @@ export class AxleUnit {
 
   private buildHousing(which: AxlePlan['which']): void {
     const { kit, plan } = this;
-    const parts = [alongX(lathe([[0, -126], [66, -126], [108, -80], [117, -20], [112, 50], [70, 112], [0, 112]], 40))];
+    const unit: Record<VectoringPlan['kind'], string> = { 'twin-clutch': 'twin-unit', superposition: 'sport-diff' };
+    const staged = plan.vectoring?.kind === 'superposition';
+    const parts = [alongX(staged ? lathe(STAGED_HOUSING, 40) : lathe([[0, -126], [66, -126], [108, -80], [117, -20], [112, 50], [70, 112], [0, 112]], 40))];
     if (plan.flangeM !== null && !plan.coupled) {
       const nose = lathe([[0, -plan.flangeM * 1000 + 12], [44, -plan.flangeM * 1000 + 12], [58, -plan.flangeM * 1000 + 46], [74, -NOSE_FROM], [0, -NOSE_FROM]], 32);
       if (plan.pinionBehind) nose.rotateY(Math.PI);
@@ -205,7 +227,7 @@ export class AxleUnit {
       const reach = this.trackUnits / 2 / MM - 90;
       for (const s of [-1, 1]) parts.push(alongX(zCylinder(42 * MM, (reach - 90) * MM, 24, 0, 0, (s * (reach + 90) * MM) / 2)));
     }
-    kit.shell(this.carrier, merge(parts), which === 'front' ? 'front-diff' : 'rear-diff', plan.solid ? 0 : 170);
+    kit.shell(this.carrier, merge(parts), plan.vectoring ? unit[plan.vectoring.kind] : which === 'front' ? 'front-diff' : 'rear-diff', plan.solid ? 0 : 170);
   }
 
   /** A beam axle's shafts: straight from the side gear to the hub, inside the tubes. */
@@ -214,7 +236,7 @@ export class AxleUnit {
     this.sideSpins.forEach((spin, s) => {
       const sign = s === 0 ? -1 : 1;
       const reach = Math.abs(axle.wheels[s as 0 | 1][1]) * 1000 - 20;
-      const from = CASE_HALF - 24;
+      const from = this.stubFrom;
       spin.add(kit.mesh(alongX(zCylinder(17 * MM, (reach - from) * MM, 20, 0, 0, (sign * (reach + from) * MM) / 2)), half[s]!, 'halfshaft'));
     });
   }
@@ -226,7 +248,7 @@ export class AxleUnit {
     const inner = kit.at(plan.inner[s]).sub(centre);
     const outer = kit.at(plan.outer[s]).sub(centre);
     // The side gear's stub out to the inner joint's cup: the Civic's right one crosses the car as a shaft of its own.
-    const from = CASE_HALF - 24;
+    const from = this.stubFrom;
     const to = Math.abs(inner.x) / MM;
     this.sideSpins[s].add(
       kit.mesh(
@@ -285,14 +307,18 @@ export class AxleUnit {
     return this.carrier.rotation.z;
   }
 
-  turn(a: AxleAngles, device: DiffDevice = this.plan.device): void {
+  turn(a: AxleAngles, device: DiffDevice | null = this.plan.device): void {
     // The case and everything on it turn about −X when the car goes forward.
     this.caseSpin.rotation.x = -wrap(a.diffCase);
     this.sideSpins[0].rotation.x = -wrap(a.sides[0]);
     this.sideSpins[1].rotation.x = -wrap(a.sides[1]);
     this.pinionSpin.rotation.z = this.pinionAngle(a.diffCase);
-    this.gears.show(device);
-    this.gears.turn(a.sides[0], a.sides[1]);
+    if (this.gears) {
+      // A comparison's device takes the place of a differential, never of one between two stages.
+      this.gears.show(this.stages || !device ? 'open' : device);
+      this.gears.turn(a.sides[0], a.sides[1]);
+    }
+    this.stages?.turn(a.diffCase);
     this.sides.forEach((side, s) => {
       side.spin.rotation.z = wrap(side.sign * a.sides[s]!);
       side.outerCup.rotation.x = -wrap(a.sides[s]!);
@@ -311,8 +337,8 @@ export class AxleUnit {
     return -this.caseSpin.rotation.x;
   }
 
-  get shownDevice(): DiffDevice | null {
-    return this.gears.shown;
+  get shownDevice(): DiffDevice | VectoringPlan['kind'] | null {
+    return this.plan.vectoring?.kind ?? this.gears?.shown ?? null;
   }
 }
 
