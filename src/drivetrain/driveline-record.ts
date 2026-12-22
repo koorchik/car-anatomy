@@ -154,14 +154,14 @@ const oneAxleRenames = (axle: AxleName): Renames => [
   ['dynamics.wheelInertia', 'wheelInertia'],
 ];
 
-const twoAxleRenames = (kind: InterAxleLink['kind']): Renames => [
+const twoAxleRenames = (link: InterAxleLink): Renames => [
   ['gearbox', 'power.gearbox'],
   ['front.differential', 'front.device'],
   ['rear.differential', 'rear.device'],
-  ...(kind === 'coupling'
+  ...(link.kind === 'coupling'
     ? ([['centre.device', 'link.coupling'], ['centre.overspeed', 'link.overspeed']] as const)
-    : kind === 'dog'
-      ? ([['centre.partTime', 'link']] as const)
+    : link.kind === 'dog'
+      ? ([[`${otherAxle(link.primary)}.freewheelHubs`, 'link.freewheelHubs'], ['centre.partTime.engaged', 'link.engaged'], ['centre.partTime', 'link']] as const)
       : ([['centre', 'link.centre']] as const)),
 ];
 
@@ -216,13 +216,15 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
 function linkOf(awd: AwdCar): InterAxleLink {
   const { centre } = awd;
   const device = centre.device;
+  // The coupling's link and the dog's have no place for these, and dropping one would describe another car.
+  const sensing = centre.lockToFront !== undefined || centre.lockToRear !== undefined;
   if (centre.partTime) {
+    if (device.kind !== 'open' || !centre.lock || sensing || centre.clutchNm !== undefined || centre.overspeed) throw new Error(`${awd.car}: a part-time drive has only its dog between the axles`);
     const primary = primaryOf(awd.car, centre);
     return { kind: 'dog', primary, engaged: centre.partTime.engaged, freewheelHubs: !!awd[otherAxle(primary)].freewheelHubs };
   }
   if (device.kind !== 'coupling') return { kind: 'centre', centre };
-  // The coupling link has no place for these, and dropping one would describe another car.
-  if (centre.lock || centre.clutchNm !== undefined) throw new Error(`${awd.car}: a coupling between the axles takes no lock or clutch of its own`);
+  if (centre.lock || sensing || centre.clutchNm !== undefined) throw new Error(`${awd.car}: a coupling between the axles takes no lock or clutch of its own`);
   const { maxNm, lagS, control } = device;
   return { kind: 'coupling', primary: primaryOf(awd.car, centre), coupling: { maxNm, lagS, control }, overspeed: centre.overspeed ?? 0 };
 }
@@ -248,7 +250,7 @@ export function drivelineOfAwdCar(awd: AwdCar): Driveline {
     wheelInertia: awd.wheelInertia,
     driveline: awd.driveline,
     sources: awd.sources,
-    unverified: renamed(awd.unverified, twoAxleRenames(link.kind)),
+    unverified: renamed(awd.unverified, twoAxleRenames(link)),
   };
 }
 
@@ -341,6 +343,6 @@ export function awdCarOf(d: Driveline): AwdCar {
     wheelInertia: d.wheelInertia,
     driveline: d.driveline,
     sources: d.sources,
-    unverified: renamed(d.unverified, back(twoAxleRenames(d.link.kind))),
+    unverified: renamed(d.unverified, back(twoAxleRenames(d.link))),
   };
 }

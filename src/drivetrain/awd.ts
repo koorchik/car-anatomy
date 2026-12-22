@@ -261,8 +261,8 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
   const device = centre.device;
   const primary = primaryAxle(centre);
   const driven = primary === 'rear' ? CENTRE_REAR : CENTRE_FRONT;
-  if (centre.partTime && !(primary && device.kind === 'open' && centre.lock)) {
-    throw new Error('awd: a part-time drive has no centre gears or device, only its dog: frontShare 1 or 0, an open device and a lock');
+  if (centre.partTime && !(primary && device.kind === 'open' && centre.lock && centre.clutchNm === undefined)) {
+    throw new Error('awd: a part-time drive has no centre gears, device or clutch, only its dog: frontShare 1 or 0, an open device and a lock');
   }
   if (centre.overspeed !== undefined) {
     if (!(centre.overspeed >= 0 && centre.overspeed < 1)) throw new Error(`awd: an overspeed of ${centre.overspeed}`);
@@ -417,6 +417,12 @@ export function couplingLead(ad: AwdDrive): number | null {
   const lead = (ad.front.ratio / ad.radius[FL]!) / (ad.rear.ratio / ad.radius[RL]!) - 1;
   return primary === 'front' ? lead : 1 / (1 + lead) - 1;
 }
+
+/**
+ * Radius of the wheels that overallRatio turns, m: the directly driven axle's; behind centre gears the rear's. On a car
+ * with other tyres at the front the two axles turn at different speeds on a straight road.
+ */
+export const primaryRadius = (ad: AwdDrive): number => ad.radius[primaryAxle(ad.centre) === 'front' ? FL : RL]!;
 
 /** The hump of the car's viscous centre coupling, for its control (control/viscous-hump.ts); null without one. */
 export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHumpDef } | null =>
