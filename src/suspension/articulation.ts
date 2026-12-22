@@ -63,7 +63,7 @@ export interface RampIndex {
   /** Ramp travel index, and the way up the ramp it stands for, m. */
   rti: number;
   climbM: number;
-  /** How high the front wheel then stands, m. */
+  /** How high the front wheel's contact point then stands, m (its centre rose by r·(1 − cos θ) less). */
   heightM: number;
   /** The wheel that left the ground (FL, FR, RL, RR as 0 to 3); null: none did over a whole wheelbase of the ramp. */
   lifted: number | null;
@@ -73,6 +73,8 @@ export interface RampIndex {
 
 /** Room before the ramp, m: the car sets off and settles at its speed on the flat. */
 const RUN_UP_M = 1;
+/** The index is one of a car standing still, so it climbs slower than the scenes: at 0.4 m/s the dampers move it by 1–2 %. */
+const INDEX_MS = 0.1;
 
 /** The ramp travel index of a car: creeps up the ramp until a wheel leaves the ground. */
 export function rampIndex(chassis: Chassis, options: Omit<CreepOptions, 'stopAtM'> & { side?: 'left' | 'right'; angleRad?: number } = {}): RampIndex {
@@ -81,7 +83,7 @@ export function rampIndex(chassis: Chassis, options: Omit<CreepOptions, 'stopAtM
   const wheel = options.side === 'right' ? 1 : 0;
   const foot = chassis.a + chassis.corners[wheel].tyre.freeRadiusM + RUN_UP_M;
   // Taller than a wheelbase of its length reaches, so the front wheel is on the slope to the end.
-  const run = new CreepRun(chassis, rampPaths(foot, { side: options.side, angleRad: angle, heightM: 2 * L * Math.sin(angle) }), options);
+  const run = new CreepRun(chassis, rampPaths(foot, { side: options.side, angleRad: angle, heightM: 2 * L * Math.sin(angle) }), { speedMs: INDEX_MS, ...options });
   const { car } = run;
   const fz = car.sim.out.fz;
   // The wheel touches the slope ahead of its centre, by r·sin θ.
