@@ -99,22 +99,24 @@ export function stripSvg(figures: StripFigures, fullW: number, { width, height }
   const span = width / (nodes.length + 0.7);
   const foot = height - FOOT;
   const tall = (foot - HEAD) * BAND;
-  const px = (w: number): number => (Math.abs(w) < NOTHING_W ? 0 : Math.min(tall, Math.max(LEAST_PX, (tall * Math.abs(w)) / fullW)));
   // While the car turns the engine the band is the power running back: pale, and its arrow stands at the engine.
   const back = nodes[0]!.w < -NOTHING_W;
+  const px = (w: number): number => (w < NOTHING_W ? 0 : Math.min(tall, Math.max(LEAST_PX, (tall * w) / fullW)));
+  /** The band of a power that runs the way the engine's does; one against it is no part of the band. */
+  const along = (w: number): number => px(back ? -w : w);
   const parts: string[] = [];
   const text = (x: number, y: number, words: string, cls: string): void => void parts.push(`<text x="${f1(x)}" y="${f1(y)}" class="${cls}">${words}</text>`);
   const band = (d: string, color: string): void => void parts.push(`<path d="${d}" fill="${color}"${back && color === POWER ? ' class="dlp-strip-back"' : ''}/>`);
   nodes.forEach(({ id, w, loss }, i) => {
     const x = i * span;
     const end = x + span;
-    const own = px(w);
+    const own = along(w);
     const lost = loss.w > NOTHING_W ? px(loss.w) : 0;
     const last = i === nodes.length - 1;
     // Where the loss leaves the band, past the words of the node.
     const turn = x + span * 0.62;
     if (!last && own > 0) {
-      const next = Math.min(own, px(nodes[i + 1]!.w));
+      const next = Math.min(own, along(nodes[i + 1]!.w));
       if (back) band(`M${f1(i === 0 ? x + ARROW : x)} ${HEAD}H${f1(end)}V${f1(HEAD + own)}H${f1(i === 0 ? x + ARROW : x)}Z`, POWER);
       else band(`M${f1(x)} ${HEAD}H${f1(end)}V${f1(HEAD + next)}H${f1(turn + 8)}L${f1(turn)} ${f1(HEAD + own)}H${f1(x)}Z`, POWER);
       if (back && i === 0) band(`M${f1(x + 2)} ${f1(HEAD + own / 2)}L${f1(x + ARROW)} ${f1(HEAD - 4)}V${f1(HEAD + own + 4)}Z`, POWER);
@@ -131,7 +133,7 @@ export function stripSvg(figures: StripFigures, fullW: number, { width, height }
   const tip = width - 26;
   let y = HEAD;
   wheels.forEach((wheel, k) => {
-    const own = px(wheel.w);
+    const own = along(wheel.w);
     if (own > 0) {
       const push = back ? own : Math.min(own, px(wheel.pushW));
       const slides = !back && wheel.slideW > NOTHING_W ? own - push : 0;

@@ -147,7 +147,7 @@ body.section-drive-layout {
 }
 
 /* The left panel */
-.dlp-results h3:first-child {
+.dlp-results > :first-child h3:first-child {
   margin-top: 0;
 }
 
@@ -299,9 +299,12 @@ body.section-drive-layout {
     flex: 0 0 388px;
   }
 
-  .dlp-strip-name,
-  .dlp-strip-lost {
+  .dlp-strip-name {
     font-size: 11.5px;
+  }
+
+  .dlp-strip-lost {
+    font-size: 10.5px;
   }
 
   .dlp-strip-kw {

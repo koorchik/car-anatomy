@@ -379,7 +379,7 @@ describe('the strip of power', () => {
 
   it('draws every state without a broken number, the power running back too', () => {
     const { rig, figures } = figuresOf({}, 0.5);
-    const back = { ...figures, nodes: figures.nodes.map((n) => ({ ...n, w: -Math.abs(n.w) })) };
+    const back = { ...figures, nodes: figures.nodes.map((n) => ({ ...n, w: -Math.abs(n.w) })), wheels: figures.wheels.map((w) => ({ ...w, w: -Math.abs(w.w) })) as typeof figures.wheels };
     const still = stripFigures(flowOf(GT4).flow, [2, 3]);
     for (const f of [figures, back, still]) {
       const svg = stripSvg(f, rig.fullW, size, names);
