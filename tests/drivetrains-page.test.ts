@@ -11,6 +11,7 @@ import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { panelTabs } from '../src/shell/panels.ts';
 import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 import { articleHtml } from '../src/ui/drivetrains/article.ts';
+import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
 import { num, signed, splitLabel } from '../src/ui/drivetrains/words.ts';
@@ -117,7 +118,25 @@ describe('the addresses', () => {
   });
 });
 
+describe('the keys', () => {
+  it('starts and pauses with Space, once for a key held down, and leaves a focused button its own', () => {
+    let toggles = 0;
+    const [space] = drivetrainKeys({ toggle: () => toggles++ });
+    const press = (repeat: boolean, button = false): unknown =>
+      space!.down!({ repeat, preventDefault: () => undefined, target: { closest: () => (button ? {} : null) } } as unknown as KeyboardEvent);
+    press(false);
+    press(true);
+    expect(toggles).toBe(1);
+    expect(press(false, true)).toBe(false);
+    expect(toggles).toBe(1);
+  });
+});
+
 describe('the article', () => {
+  it("marks the own drive of every car in both of the textbook's tables", () => {
+    expect(articleHtml().split('class="own"').length - 1).toBe(2 * DRIVE_LAYOUTS.length);
+  });
+
   it("shows the textbook's table for every car, with its caption", () => {
     const html = articleHtml();
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);

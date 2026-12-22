@@ -9,6 +9,8 @@ import { accelAt, type Race } from './race.ts';
 import { laneColours, type LaneColours } from './race-view.ts';
 import { num } from './words.ts';
 
+/** The numbers of the two marks need this much between them, px. */
+const MARK_GAP = 26;
 const FONT = "'Fira Sans', system-ui, sans-serif";
 
 export class AccelChart {
@@ -96,7 +98,9 @@ export class AccelChart {
       [race.vAwdKmh, dim],
       [race.vOwnKmh, bone],
     ];
-    for (const [v, colour] of marks) {
+    // Two numbers that would run into each other stand each on its own side.
+    const close = race.vOwnKmh <= vMax && x(race.vOwnKmh) - x(race.vAwdKmh) < MARK_GAP;
+    for (const [i, [v, colour]] of marks.entries()) {
       if (v > vMax) continue;
       g.strokeStyle = colour;
       g.lineWidth = 1;
@@ -106,7 +110,7 @@ export class AccelChart {
       g.lineTo(x(v), bottom);
       g.stroke();
       g.setLineDash([]);
-      text(num(v), x(v), top - 5, 'center', colour);
+      text(num(v), x(v) + (close ? 4 * i - 2 : 0), top - 5, close ? (i ? 'left' : 'right') : 'center', colour);
     }
     race.lanes.forEach((lane, i) => {
       const m = moments[i]!;

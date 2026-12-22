@@ -2,7 +2,7 @@
 // this model leaves out. The table is computed here from the closed forms, so it cannot drift from the page's maths; the
 // test of launch-bound.ts holds the same forms to the research's own numbers.
 
-import { DRIVE_LAYOUTS } from '../../data/drive-layouts.ts';
+import { DRIVE_LAYOUTS, factorySplitOf } from '../../data/drive-layouts.ts';
 import { carById } from '../../data/cars.ts';
 import { textbookIdealShare, textbookLimitG } from '../../drive-layout/launch-bound.ts';
 import { t } from '../../i18n/t.ts';
@@ -18,7 +18,7 @@ function table(mu: number): string {
   const rows = DRIVE_LAYOUTS.map(({ car: id }) => {
     const { name, drive, body } = carById(id)!;
     const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: body.cgHeightM ?? CG_HEIGHT_ESTIMATE_M };
-    const own = drive === 'fwd' ? 0 : drive === 'rwd' ? 1 : -1;
+    const own = COLUMNS.indexOf((drive === 'fwd' ? 1 : drive === 'rwd' ? 0 : factorySplitOf(id)) as (typeof COLUMNS)[number]);
     const cells = COLUMNS.map((s, i) => `<td${i === own ? ' class="own"' : ''}>${num(textbookLimitG(car, mu, s), 2)}</td>`).join('');
     return `<tr><th scope="row">${esc(name)}</th>${cells}<td>${num(textbookIdealShare(car, mu), 2)}</td></tr>`;
   }).join('');
@@ -38,10 +38,10 @@ export const articleHtml = (): string => `
     <h3>${t('Формули з підручника')}</h3>
     <p>${t('Скільки g дає кожен привід, якщо вважати, що μ у всіх шин однаковий. Виділено власний привід авто.')}</p>
     ${TABLE_MU.map(table).join('')}
-    <p class="note">${t('Підручникові числа: μ поверхні, одна висота центра мас ({h} м; у M3 E30 виміряна). Доріжки на сцені рахують інакше: на шинах моделі, у яких μ падає з навантаженням, і з висотою центра мас цього авто. Тому їхні межі трохи інші.', { h: num(CG_HEIGHT_ESTIMATE_M, 2) })}</p>
+    <p class="note">${t('Підручникові числа: μ поверхні, одна висота центра мас ({h} м; у M3 E30 виміряна). Доріжки на сцені рахують інакше: на шинах моделі, у яких μ падає з навантаженням, і з висотою центра мас цього авто. Тому їхні межі інші.', { h: num(CG_HEIGHT_ESTIMATE_M, 2) })}</p>
     <h3>${t('Чого тут немає')}</h3>
     <ul>
-      <li>${t('Перемикань, зчеплення й буксування: колеса стоять рівно на піку тертя, а коробка ідеальна. Це межа, а не заїзд. Повний заїзд із коробкою рахує розділ коробок передач, і цифра 0–100 на доріжці свого приводу взята звідти.')}</li>
+      <li>${t('Перемикань, зчеплення й буксування: колеса стоять рівно на піку тертя, а коробка ідеальна. Це межа, а не заїзд. Повний заїзд із коробкою рахує модель розділу коробок передач, і цифра 0–100 на доріжці свого приводу взята звідти.')}</li>
       <li>${t('Самоблокувальних диференціалів і муфт справжніх авто. Доріжка «Повний» тримає незмінний поділ, як вільний міжосьовий диференціал, у якого ще не буксує жодне колесо. Доріжка «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.')}</li>
       <li>${t('Підвіски: клювання й присідання змінюють лише позу кузова, а не те, скільки ваги переходить на задню вісь.')}</li>
       <li>${t('Ширших задніх шин: на обох осях стоїть та сама шина моделі, підібрана під середнє навантаження колеса. У Porsche 718 GT4 і 911 задні ширші, тож справжня задня вісь тримає трохи краще.')}</li>

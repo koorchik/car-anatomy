@@ -375,7 +375,7 @@ body.section-drivetrains .hint {
 }
 
 /* A laptop: the tool row on one line and a shorter legend leave the lanes their height. */
-@media (min-width: 861px) and (max-width: 1439px) {
+@media (min-width: 861px) and (max-width: 1599px) {
   body.section-drivetrains .view-tools {
     gap: var(--s-2) var(--s-3);
   }
@@ -389,7 +389,7 @@ body.section-drivetrains .hint {
 @media (min-width: 861px) and (max-height: 800px) {
   .dl-race {
     top: calc(var(--title-bottom, 200px) + var(--s-1));
-    bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-3));
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-3) + var(--s-2));
   }
 
   .dl-legend {
