@@ -150,6 +150,32 @@ function suspensionArt(): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The drivetrains: the same car from above on three lanes, driven by its front, its rear and all its wheels, and as far
+// along as each gets it in the same time.
+
+function drivetrainArt(): string {
+  const car = (y: number, go: number, driven: readonly number[]): string => {
+    const wheel = (x: number, on: boolean): string => [y - 11, y + 11].map((w) => `<path class="${on ? 'a-hot' : 'a-line'}" d="M${x - 6} ${w} H${x + 6}" stroke-width="5" />`).join('');
+    const arrow = (x: number): string => `<path class="a-hot" d="M${x} ${y} H${x + 17} M${x + 11} ${y - 5} L${x + 17} ${y} L${x + 11} ${y + 5}" stroke-width="3" />`;
+    return `<g class="move-lane" style="--go:${go}px">
+      ${[24, 60].map((x) => wheel(x, driven.includes(x))).join('')}
+      <rect class="a-strong" x="8" y="${y - 12}" width="66" height="24" rx="9" />
+      ${driven.map(arrow).join('')}
+    </g>`;
+  };
+  return svg(
+    '0 0 240 140',
+    `
+    <path class="a-ghost" d="M4 47 H236 M4 93 H236 M78 6 V134" />
+    <path class="a-line" d="M228 6 V134" stroke-dasharray="6 6" />
+    ${car(24, 62, [60])}
+    ${car(70, 96, [24])}
+    ${car(116, 140, [24, 60])}`,
+    'art-drivetrain',
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // The oil on track: a sump cut across, its oil sloshing away from the pickup in a corner.
 
 function oilArt(): string {
@@ -430,6 +456,7 @@ const ARTS: Record<ArtId, () => string> = {
   car: wholeCarArt,
   engine: engineArt,
   gearbox: gearboxArt,
+  drivetrain: drivetrainArt,
   suspension: suspensionArt,
   oil: oilArt,
   'engine-designer': engineDesignerArt,

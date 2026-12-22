@@ -13,8 +13,10 @@ import { peakTorque } from '../engine/torque-map.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { awdVehicle, CENTRE_FRONT, CENTRE_REAR, COUPLING, overallRatio, type AwdDrive } from './awd.ts';
+import { awdVehicle, CENTRE_FRONT, CENTRE_HUMP, CENTRE_REAR, COUPLING, humpOf, overallRatio, primaryRadius, type AwdDrive } from './awd.ts';
+import { primaryAxle } from './awd-car.ts';
 import { CouplingControl } from './control/coupling.ts';
+import { ViscousHumpControl } from './control/viscous-hump.ts';
 import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
@@ -29,6 +31,12 @@ const SLIP_SPEED = 3;
 /** Above the limit the electronics cut the torque to nothing over this much speed, m/s [estimate]. */
 const LIMITER_BAND = 0.2;
 const WHEELS4: readonly number[] = [FL, FR, RL, RR];
+
+/** The wheels the engine turns: all four, or the driven axle's alone while a part-time drive starts with its dog open. */
+const drivenWheels = ({ centre }: AwdDrive): readonly number[] => {
+  if (!centre.partTime || centre.partTime.engaged) return WHEELS4;
+  return primaryAxle(centre) === 'front' ? [FL, FR] : [RL, RR];
+};
 
 export interface AwdRunOptions {
   /** Run this long, s; without it the run stops once 100 km/h and 400 m are passed. */
@@ -68,10 +76,15 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
   const crank = memberIndex(core, CRANK);
   const clutch = elementIndex(core, CLUTCH);
   const E = core.elements;
-  const r = ad.radius[RL]!;
+  const r = primaryRadius(ad);
+  const driven = drivenWheels(ad);
+  /** Each wheel's speed over that of a wheel of radius r on the same road: 1 on a car with four alike tyres. */
+  const roll = WHEELS4.map((i) => ad.radius[i]! / r);
   const tyre = longitudinalOf(ad.tyre);
   const eta = axleEfficiency(ad);
   const coupling = ad.centre.device.kind === 'coupling' ? new CouplingControl(s, ad.centre.device, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+  const hot = humpOf(ad.centre);
+  const hump = hot && new ViscousHumpControl(s, hot, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
   const omegaL = Math.min(peakTorque(ad.map).rpm, RUN.launchShare * ad.map.limitRpm) / RPM;
   const shiftOmega = (ad.map.limitRpm - RUN.shiftMarginRpm) / RPM;
   const m = ch.spec.roadLoad.massKg;
@@ -99,12 +112,12 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
   const maxS = o.maxS ?? 60;
   while (veh.time < maxS) {
     const b = veh.bus;
-    const wheel = WHEELS4.reduce((sum, i) => sum + b.omega[i]!, 0) / 4;
+    const wheel = driven.reduce((sum, i) => sum + b.omega[i]! * roll[i]!, 0) / driven.length;
     const slip = wheel * r - ch.v;
     slipFelt += (dt / (RUN.feelS + dt)) * (slip - slipFelt);
     const allowed = peakSlip * Math.max(ch.v, SLIP_SPEED);
     const easing = slipFelt <= allowed ? 1 : Math.max(0, 2 - slipFelt / allowed);
-    const grip = WHEELS4.reduce((sum, i) => sum + RUN.gripTarget * tyre.peakMu(b.fz[i]!) * b.fz[i]! * b.surfaceMu[i]!, 0);
+    const grip = driven.reduce((sum, i) => sum + RUN.gripTarget * tyre.peakMu(b.fz[i]!) * b.fz[i]! * b.surfaceMu[i]!, 0);
     const limiter = o.limitKmh === undefined ? 1 : Math.max(0, Math.min(1, (o.limitKmh / KMH + LIMITER_BAND - ch.v) / LIMITER_BAND));
     const gear = ad.gears[g]!;
     const omegaE = s.memberSpeed(crank);
@@ -156,6 +169,7 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
       }
     }
     coupling?.step(s, dt, pedal, 0, ch.v);
+    hump?.step(s, dt);
     const [t0, v0, x0] = [veh.time, ch.v, ch.x];
     veh.step(dt);
     const [t1, v1, x1] = [veh.time, ch.v, ch.x];

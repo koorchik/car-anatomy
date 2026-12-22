@@ -5,7 +5,8 @@
 // case torque; a viscous one is a damper between them, a locked one a link (stage K6a). In a transaxle the case is the
 // gearbox's own output and the axle starts at the side gears. The
 // drivetrain ends on the halfshaft springs: they are anchored to the wheels, which belong to the chassis
-// (src/vehicle/wheel.ts).
+// (src/vehicle/wheel.ts). A hub reduction (a portal axle) is a mesh behind each side gear and a freewheeling hub a dog
+// there (stage V1b); the halfshaft's spring then stands behind both and is counted at the wheel (hubDraft).
 //
 // Data in, numbers out; the estimates are named where they are defined (docs/gearbox-model.md, the axle section).
 
@@ -25,6 +26,14 @@ export const HALFSHAFT_RIGHT = 'halfshaft-right';
 export const LSD = 'lsd';
 /** A viscous differential's coupling: a damper between the side gears. */
 export const VISCOUS = 'viscous';
+/** The wheel side of a hub reduction or a freewheeling hub, and the gear between the two when a hub has both. */
+export const HUB_LEFT = 'hub-left';
+export const HUB_RIGHT = 'hub-right';
+export const HUB_GEAR_LEFT = 'hub-gear-left';
+export const HUB_GEAR_RIGHT = 'hub-gear-right';
+/** The dogs of the freewheeling hubs. */
+export const HUB_LOCK_LEFT = 'hub-lock-left';
+export const HUB_LOCK_RIGHT = 'hub-lock-right';
 
 /**
  * Torque bias ratio of a helical (Torsen-type) differential whose maker publishes none, as for the Civic Type R
@@ -51,6 +60,8 @@ export const FINAL_DRIVE_EFFICIENCY: Readonly<Record<FinalDriveDesc['kind'], num
 export const PINION_INERTIA = 0.002;
 export const CASE_INERTIA = 0.03;
 export const SIDE_INERTIA = 0.004;
+/** What turns with the wheel in a hub ahead of its bearing: the reduction's big gear or the freewheel's body, kg·m² [estimate, of the side gear's order]. */
+export const HUB_INERTIA = 0.004;
 /** Yokes, flanges and joints at each end of a propshaft, kg·m² [estimate]. */
 export const PROPSHAFT_FITTINGS = 0.002;
 /** Material damping of the shafts as a damping ratio of the two masses each joins [gearbox plan: ζ ≈ 0.05]. */
@@ -92,8 +103,15 @@ export const tubeInertia = (outerMm: number, wallMm: number, lengthM: number): n
 export const seriesStiffness = (...k: number[]): number => 1 / k.reduce((s, v) => s + 1 / v, 0);
 
 export interface AxleParts {
-  /** Pinion to case, as published; 1 when the final drive is the gearbox's (`inBox`). */
+  /**
+   * Pinion to wheel: the final drive as published times the hub reduction, if there is one (`hubRatio`), and less the
+   * overspeed of an axle behind a coupling. The final drive's part is 1 when it is the gearbox's (`inBox`).
+   */
   ratio: number;
+  /** The part of `ratio` that is in the hubs, halfshaft over wheel (> 1 slows the wheel); absent: none. */
+  hubRatio?: number;
+  /** The wheels can be let go of the halfshafts: a dog in each hub (HUB_LOCK_LEFT, HUB_LOCK_RIGHT), open until commanded. */
+  freewheelHubs?: boolean;
   efficiency: number;
   /**
    * The gearbox's output is the differential case (a transaxle, GearboxSpec.finalDrive): the final drive's mesh and
@@ -112,7 +130,7 @@ export interface AxleParts {
   wheelInertia: number;
   /** Wheel slots (WheelBus indices) of the left and right halfshafts. */
   slots: [number, number];
-  /** Backlash in series with each halfshaft and the propshaft, the whole gap, rad of their own twist (lashOf); absent: none. */
+  /** Backlash in series with each halfshaft (at the wheel) and the propshaft (its own twist), the whole gap, rad (lashOf); absent: none. */
   lash?: { halfshaftRad: number; propshaftRad: number };
 }
 
@@ -126,6 +144,47 @@ export const PLATE_UNIT: FrictionDef = { faces: 1, rIn: 1000, rOut: 1000, muStat
 /** Every id an axle draft makes, in the order axleDraft prefixes them. */
 const AXLE_IDS = [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] as const;
 
+/** What an axle's record says of its reductions: DriveCar's and AwdCar's fields alike. */
+interface AxleRatios {
+  finalDrive: Pick<FinalDriveDesc, 'ratio'>;
+  hubRatio?: number;
+}
+
+/** An axle's reduction from its pinion to the wheels: the final drive as recorded and the hubs' reduction, if any. */
+export const axleRatio = (axle: AxleRatios): number => (axle.hubRatio === undefined ? axle.finalDrive.ratio : axle.finalDrive.ratio * axle.hubRatio);
+
+/** The hubs of an axle's record as its parts take them; nothing for an axle without a reduction or freewheels. */
+export const hubParts = (axle: Pick<AxleParts, 'hubRatio' | 'freewheelHubs'>): Pick<AxleParts, 'hubRatio' | 'freewheelHubs'> => ({
+  ...(axle.hubRatio === undefined ? {} : { hubRatio: axle.hubRatio }),
+  ...(axle.freewheelHubs ? { freewheelHubs: true } : {}),
+});
+
+/**
+ * The hubs of an axle, added to its draft: behind each side gear a mesh with the hub reduction, a dog with freewheeling
+ * hubs, both or neither. Returns the members the halfshaft springs start from, the side gears themselves without
+ * either. A real hub sits at the outer end of its halfshaft, but the wheel belongs to the chassis and only a spring may
+ * end on it, so the halfshaft's compliance stands behind the hub, counted at the wheel (k·i²): the statics is the same,
+ * and the side gear's member turns and stops as the halfshaft does. The hub's own mesh loss is left out.
+ */
+function hubDraft(d: CoreDraft, parts: AxleParts, prefix: string): [string, string] {
+  const side = (inner: string, gear: string, outer: string, lock: string): string => {
+    const [a, g, w, dog] = [prefix + inner, prefix + gear, prefix + outer, prefix + lock];
+    if (parts.hubRatio === undefined && !parts.freewheelHubs) return a;
+    d.members.push({ id: w, inertia: HUB_INERTIA });
+    let from = a;
+    if (parts.hubRatio !== undefined) {
+      // With a freewheel behind it the gear is a member of its own: it turns with the halfshaft, not with the wheel.
+      const to = parts.freewheelHubs ? g : w;
+      if (parts.freewheelHubs) d.members.push({ id: g, inertia: HUB_INERTIA });
+      d.links.push([[a, 1], [to, -parts.hubRatio]]);
+      from = to;
+    }
+    if (parts.freewheelHubs) d.elements.push({ id: dog, kind: 'dog', a: from, b: w });
+    return w;
+  };
+  return [side(SIDE_LEFT, HUB_GEAR_LEFT, HUB_LEFT, HUB_LOCK_LEFT), side(SIDE_RIGHT, HUB_GEAR_RIGHT, HUB_RIGHT, HUB_LOCK_RIGHT)];
+}
+
 /**
  * The axle on the gearbox output `output`: members, links, springs, the differential and the final drive's loss. A
  * four-wheel-drive car has two (awd.ts): `prefix` goes in front of every id of this axle, so the front and the rear
@@ -135,7 +194,11 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   const [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] = AXLE_IDS.map((id) => prefix + id);
   const d: CoreDraft = { members: [], links: [], springs: [], elements: [], prefer: [], drag: null, meshes: [], diffs: [], losses: [] };
   const sideShare = (parts.propshaft?.inertia ?? 0) / 2;
-  if (parts.inBox && (parts.propshaft || parts.ratio !== 1 || parts.efficiency !== 1)) throw new Error('axle: a final drive in the gearbox takes no propshaft, ratio or efficiency of its own');
+  const hub = parts.hubRatio ?? 1;
+  if (!(hub > 0)) throw new Error(`axle: a hub reduction of ${hub}`);
+  // Halfshaft springs carry the wheel's torque; the halfshaft itself, and so the case, carries it over the hub's ratio.
+  const caseRatio = hub === 1 ? parts.ratio : parts.ratio / hub;
+  if (parts.inBox && (parts.propshaft || parts.ratio !== hub || parts.efficiency !== 1)) throw new Error('axle: a final drive in the gearbox takes no propshaft, ratio or efficiency of its own');
   // In a transaxle the case is the gearbox's output member, its ring gear on it; the side gears turn about it.
   const caseId = parts.inBox ? output : DIFF_CASE;
   if (!parts.inBox) d.members.push({ id: PINION, inertia: PINION_INERTIA + sideShare }, { id: DIFF_CASE, inertia: CASE_INERTIA });
@@ -147,22 +210,24 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
     d.members.push({ id: PROP_FRONT, inertia: sideShare });
     d.links.push([[PROP_FRONT, 1], [output, -1]]);
     const k = parts.propshaft.stiffness;
-    const pinionSide = PINION_INERTIA + sideShare + CASE_INERTIA / parts.ratio ** 2;
+    const pinionSide = PINION_INERTIA + sideShare + CASE_INERTIA / caseRatio ** 2;
     d.springs.push({ id: PROPSHAFT, a: PROP_FRONT, b: PINION, stiffness: k, damping: dampingFor(SHAFT_ZETA, k, sideShare, pinionSide), ...(parts.lash ? { lash: parts.lash.propshaftRad } : {}) });
   } else {
     d.links.push([[PINION, 1], [output, -1]]);
   }
   // Final drive ω_pinion = i·ω_case, with the sign that keeps forward forward; Willis with equal side gears.
-  if (!parts.inBox) d.links.push([[PINION, 1], [DIFF_CASE, -parts.ratio]]);
+  if (!parts.inBox) d.links.push([[PINION, 1], [DIFF_CASE, -caseRatio]]);
   d.links.push([[SIDE_LEFT, 1], [SIDE_RIGHT, 1], [caseId, -2]]);
   // The halfshaft's damping is rated on the wheel swinging on it: the one mode the tyre does not damp when it slides
   // (a wheel spinning on ice), so the shaft's own ζ is all it has.
-  const k = parts.halfshaftStiffness;
+  // Counted at the wheel behind a hub reduction: the same twist energy, k·i².
+  const k = parts.halfshaftStiffness * hub * hub;
   const c = 2 * SHAFT_ZETA * Math.sqrt(k * parts.wheelInertia);
   const lash = parts.lash ? { lash: parts.lash.halfshaftRad } : {};
+  const [outLeft, outRight] = hubDraft(d, parts, prefix);
   d.springs.push(
-    { id: HALFSHAFT_LEFT, a: SIDE_LEFT, b: null, anchor: parts.slots[0], stiffness: k, damping: c, ...lash },
-    { id: HALFSHAFT_RIGHT, a: SIDE_RIGHT, b: null, anchor: parts.slots[1], stiffness: k, damping: c, ...lash },
+    { id: HALFSHAFT_LEFT, a: outLeft, b: null, anchor: parts.slots[0], stiffness: k, damping: c, ...lash },
+    { id: HALFSHAFT_RIGHT, a: outRight, b: null, anchor: parts.slots[1], stiffness: k, damping: c, ...lash },
   );
   const diff = parts.differential;
   switch (diff.kind) {
@@ -177,7 +242,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
       const element: DraftElement = { id: LSD, kind: 'friction', a: SIDE_LEFT, b: SIDE_RIGHT, friction: PLATE_UNIT };
       d.elements.push(element);
       // An unknown preload is taken as none: the locking value alone (docs/gearbox-model.md).
-      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: diff.lockDrive, lockCoast: diff.lockCoast, preloadNm: diff.preloadNm ?? 0 });
+      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: diff.lockDrive / hub, lockCoast: diff.lockCoast / hub, preloadNm: diff.preloadNm ?? 0 });
       break;
     }
     case 'torsen':
@@ -188,12 +253,13 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
       if (!(tbr >= 1)) throw new Error(`axle: a torque bias ratio of ${tbr} is below 1`);
       const lock = lockOfTbr(tbr);
       d.elements.push({ id: LSD, kind: 'friction', a: SIDE_LEFT, b: SIDE_RIGHT, friction: PLATE_UNIT });
-      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: lock, lockCoast: lock, preloadNm: diff.preloadNm ?? 0 });
+      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: lock / hub, lockCoast: lock / hub, preloadNm: diff.preloadNm ?? 0 });
       break;
     }
     case 'viscous':
       // The silicone between the plates shears: T = c·Δω between the side gears, a damper with no spring, so the
       // solver takes it implicitly with the other dampings.
+      if (diff.hump) throw new Error('axle: the hump of a viscous coupling is modelled only between the axles');
       if (!(diff.nmPerRadS > 0)) throw new Error('axle: a viscous differential needs a positive coefficient');
       d.springs.push({ id: VISCOUS, a: SIDE_LEFT, b: SIDE_RIGHT, stiffness: 0, damping: diff.nmPerRadS });
       break;
@@ -202,7 +268,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   }
   if (parts.inBox) return d;
   // The loaded loss (1 − η)·P on the torque the case passes on: share (1 − η)/η of the halfshafts' torque over the
-  // ratio, so that in steady drive T_case = η·i·T_pinion exactly.
+  // ratio, so that in steady drive T_case = η·i·T_pinion exactly (with hub reductions the wheels' torque over both ratios).
   d.losses!.push({ member: PINION, source: [[HALFSHAFT_LEFT, 1 / parts.ratio], [HALFSHAFT_RIGHT, 1 / parts.ratio]], share: (1 - parts.efficiency) / parts.efficiency });
   return d;
 }

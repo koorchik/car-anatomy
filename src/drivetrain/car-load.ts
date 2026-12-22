@@ -16,10 +16,9 @@ import { shiftMap } from './control/automatic.ts';
 import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
-import { AXLE_DOG, CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive } from './awd.ts';
+import { CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive } from './awd.ts';
 import type { DrivelineControlSpec } from './control/driveline.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
-import type { TwoAxleDrive } from './driveline.ts';
 import { rattleSpec } from './gear-rattle.ts';
 import { whineSpec } from './gear-whine.ts';
 import { stableStep } from './modes.ts';
@@ -106,9 +105,10 @@ function dctCarSpec(cd: CarDrive, core: DrivetrainCore, gears: ManualSpec['gears
 
 /**
  * What the car has between its axles, with indices of `core` (control/driveline.ts): whichever of the elements of awd.ts
- * the core was built with. `dogEngaged`: a part-time car starts with its second axle tied in.
+ * the core was built with. A part-time drive's dog is the element of the centre lock (centreDraft), but the driver works
+ * it otherwise, so it is the control's `dog` and not its `lock`.
  */
-export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore, dogEngaged = false): DrivelineControlSpec {
+export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): DrivelineControlSpec {
   const at = (id: string): number => core.elements.ids.indexOf(id);
   const shaft = (id: string): number => {
     const j = core.springs.ids.indexOf(id);
@@ -121,22 +121,20 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore, dogEnga
     const { kind: _, ...def } = device;
     coupling = { def, ids: { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR } };
   }
+  const hot = humpOf(ad.centre);
+  const partTime = ad.centre.partTime;
   return {
     coupling,
+    hump: hot && { def: hot, ids: { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR } },
     range: at(RANGE_HIGH) >= 0 ? { high: elementIndex(core, RANGE_HIGH), low: elementIndex(core, RANGE_LOW) } : null,
-    lock: at(CENTRE_LOCK),
+    lock: partTime ? -1 : at(CENTRE_LOCK),
     clutch: at(CENTRE_CLUTCH),
-    dog: at(AXLE_DOG),
-    dogEngaged,
+    dog: partTime ? elementIndex(core, CENTRE_LOCK) : -1,
+    dogEngaged: partTime?.engaged ?? false,
+    hubs: HUB_LOCKS.map(at).filter((e) => e >= 0),
     shafts: [shaft(FRONT_SHAFT), shaft(REAR_SHAFT)],
   };
 }
-
-/** The part-time dog a driveline's record starts the car with; a drive built from an AwdCar has none. */
-const dogEngagedOf = (ad: AwdDrive): boolean => {
-  const link = (ad as Partial<TwoAxleDrive>).driveline?.link;
-  return link?.kind === 'dog' && link.engaged;
-};
 
 /**
  * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
@@ -154,7 +152,7 @@ export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
     wheelInertia: Array.from(cd.wheelInertia),
     propshaft: core.springs.ids.indexOf('awd' in cd ? REAR_SHAFT : PROPSHAFT),
     control,
-    ...('awd' in cd ? { driveline: drivelineControlSpec(cd, core, dogEngagedOf(cd)) } : {}),
+    ...('awd' in cd ? { driveline: drivelineControlSpec(cd, core) } : {}),
     maxStepS: Math.min(0.001, stableStep(core)),
     whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1, control.gears.map((g) => g.clutch ?? control.clutch)),
     rattle: rattleSpec(cd.box, core),

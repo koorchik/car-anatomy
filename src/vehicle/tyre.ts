@@ -52,7 +52,7 @@ export interface MfForces {
 export const newMfForces = (): MfForces => ({ fx: 0, fy: 0, mz: 0, fx0: 0, fy0: 0, dx: 0, dy: 0, kx: 0, ky: 0, dFxdKappa: 0, eyRaw: 0, ey: 0 });
 
 /** Below this share of the dry friction the surface counts as none: the formula needs D > 0. */
-const MU_MIN = 1e-3;
+export const MU_MIN = 1e-3;
 
 const sgn = (x: number): number => (x >= 0 ? 1 : -1);
 

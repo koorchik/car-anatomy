@@ -16,7 +16,7 @@ import { buildCore, CLUTCH, CRANK, DAMPER, DISC_HUB_MEMBER, elementIndex, gearbo
 import type { DriveCar } from './drive-car.ts';
 import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, lashOf, HALFSHAFT_RIGHT, PROPSHAFT, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion,
+  axleDraft, axleRatio, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, hubParts, lashOf, HALFSHAFT_RIGHT, PROPSHAFT, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion,
   type AxleParts,
 } from './final-drive.ts';
 import { type Matrix, nullSpace } from './linalg.ts';
@@ -175,7 +175,8 @@ export function carDriveOf(records: CarDriveRecords, o: CarDriveOptions = {}): C
   const inBox = !!box.spec.finalDrive || dual;
   if (inBox && prop) throw new Error(`${carId}: a transaxle drives its wheels without a propshaft`);
   const axle: AxleParts = {
-    ratio: inBox ? 1 : drive.finalDrive.ratio,
+    ratio: inBox ? (dyn.hubRatio ?? 1) : axleRatio({ finalDrive: drive.finalDrive, hubRatio: dyn.hubRatio }),
+    ...hubParts(dyn),
     efficiency: inBox ? 1 : FINAL_DRIVE_EFFICIENCY[drive.finalDrive.kind],
     ...(inBox ? { inBox } : {}),
     differential: o.differential ?? drive.differential,

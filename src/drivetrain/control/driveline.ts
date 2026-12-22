@@ -4,7 +4,8 @@
 //   - the Haldex-type coupling (coupling.ts), fed with the throttle, the brake pedal and the road speed;
 //   - the transfer case's range (setRange in awd.ts does the same on a rig);
 //   - the driver's centre lock (setCentreLock) and the set centre clutch's level, the DCCD's dial (setCentreClutch);
-//   - the part-time dog that ties the second axle to the driven one.
+//   - the part-time dog that ties the second axle to the driven one, with that axle's freewheeling hubs;
+//   - the heat of a viscous centre coupling and the plates it makes touch (viscous-hump.ts).
 // Every one is an element of the core and this control writes its command on every step; a car has any of them or none
 // (DrivelineControlSpec), and a command for one it has not does nothing.
 //
@@ -15,7 +16,8 @@
 //     in neutral between them. The slip is asked for before the first dog comes out and not again after it: in neutral
 //     nothing would bring the gears to the case, since the engine turns them in a gear and nothing slows them out of one;
 //   - the part-time dog goes in once the two axles' shafts turn nearly alike (DOG_IN_SLIP), which they do on the move
-//     straight ahead. It comes out at once: a real one can hang on a wound-up driveline, which the model leaves out.
+//     straight ahead. The freewheeling hubs lock as soon as it is asked for, since the shaft behind open ones stands
+//     still and would never turn like the other. It comes out at once: a real one can hang on a wound-up driveline, which the model leaves out.
 // The centre lock closes at once, as on the four-wheel-drive page's rig (awd-rig.ts): on the WRX STI it stands for the
 // top level of the DCCD, a clutch that pulls the axles together whatever their slip.
 //
@@ -24,7 +26,9 @@
 
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { Range } from '../awd.ts';
+import type { ViscousHumpDef } from '../spec.ts';
 import { CouplingControl, type CouplingDef } from './coupling.ts';
+import { ViscousHumpControl } from './viscous-hump.ts';
 
 /** The range changes below this road speed, m/s [estimate: makers ask for a standing car or a walking pace]. */
 export const RANGE_STAND = 0.5;
@@ -34,6 +38,8 @@ export const DOG_IN_SLIP = 5;
 /** Plain data for either thread: element and spring indices of the load's core, −1 or null for what the car has not. */
 export interface DrivelineControlSpec {
   coupling: { def: CouplingDef; ids: { element: string; front: string; rear: string } } | null;
+  /** A viscous centre coupling whose plates touch when it is hot. */
+  hump: { def: { nmPerRadS: number; hump: ViscousHumpDef }; ids: { element: string; front: string; rear: string } } | null;
   /** The transfer case's two range dogs. */
   range: { high: number; low: number } | null;
   /** The driver's centre lock, a dog, and the set centre clutch, whose command is its level 0–1. */
@@ -42,6 +48,8 @@ export interface DrivelineControlSpec {
   /** The part-time dog, and whether the car starts with it in. */
   dog: number;
   dogEngaged: boolean;
+  /** The dogs of the second axle's freewheeling hubs, which go in with it. */
+  hubs: number[];
   /** The shafts to the front and the rear axle, springs, for the torque each takes. */
   shafts: [number, number];
 }
@@ -69,6 +77,7 @@ const RANGES = ['high', 'low'] as const;
 export class DrivelineControl {
   readonly spec: DrivelineControlSpec;
   readonly coupling: CouplingControl | null;
+  readonly hump: ViscousHumpControl | null;
   /** What the driver asks for. */
   range: Range = 'high';
   lock = false;
@@ -82,6 +91,7 @@ export class DrivelineControl {
   constructor(solver: DrivetrainSolver, spec: DrivelineControlSpec) {
     this.spec = spec;
     this.coupling = spec.coupling ? new CouplingControl(solver, spec.coupling.def, spec.coupling.ids) : null;
+    this.hump = spec.hump ? new ViscousHumpControl(solver, spec.hump.def, spec.hump.ids) : null;
     this.dog = this.dogIn = spec.dog >= 0 && spec.dogEngaged;
   }
 
@@ -109,6 +119,7 @@ export class DrivelineControl {
   step(s: DrivetrainSolver, throttle: number, brake: number, v: number, dt: number): void {
     const sp = this.spec;
     this.coupling?.step(s, dt, throttle, brake, v);
+    this.hump?.step(s, dt);
     if (sp.range) {
       if (this.rangeIn === 'none') this.rangeIn = this.range;
       else if (this.rangeIn !== this.range && Math.abs(v) < RANGE_STAND && Math.abs(s.slip[sp.range[this.range]]!) < DOG_IN_SLIP) this.rangeIn = 'none';
@@ -121,6 +132,7 @@ export class DrivelineControl {
       if (!this.dog) this.dogIn = false;
       else if (!this.dogIn && Math.abs(s.slip[sp.dog]!) < DOG_IN_SLIP) this.dogIn = true;
       s.command[sp.dog] = this.dogIn ? 1 : 0;
+      for (let i = 0; i < sp.hubs.length; i++) s.command[sp.hubs[i]!] = this.dog ? 1 : 0;
     }
   }
 
@@ -144,7 +156,7 @@ export class DrivelineControl {
   }
 
   /** Numbers in a snapshot. */
-  static readonly SNAPSHOT = 7;
+  static readonly SNAPSHOT = 10;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.coupling?.capacity ?? 0;
@@ -154,6 +166,7 @@ export class DrivelineControl {
     out[o + 4] = this.clutchLevel;
     out[o + 5] = this.dog ? 1 : 0;
     out[o + 6] = this.dogIn ? 1 : 0;
+    this.hump?.snapshot(out, o + 7);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -164,5 +177,6 @@ export class DrivelineControl {
     this.clutchLevel = from[o + 4]!;
     this.dog = from[o + 5] !== 0;
     this.dogIn = from[o + 6] !== 0;
+    this.hump?.restore(from, o + 7);
   }
 }

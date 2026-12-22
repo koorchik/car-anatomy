@@ -6,11 +6,12 @@ import { applyRung } from '../src/audio/load-ladder.ts';
 import { synthConfig } from '../src/audio/synth.ts';
 import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
 import { engineById } from '../src/data/engines.ts';
-import { AXLE_DOG, CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, RANGE_HIGH, RANGE_LOW, REAR_SHAFT } from '../src/drivetrain/awd.ts';
+import { CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, RANGE_HIGH, RANGE_LOW, REAR_SHAFT } from '../src/drivetrain/awd.ts';
+import type { CentreDef } from '../src/drivetrain/awd-car.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { BRAKE_ON, CouplingControl, taperShare, type CouplingDef } from '../src/drivetrain/control/coupling.ts';
 import { DOG_IN_SLIP, RANGE_STAND } from '../src/drivetrain/control/driveline.ts';
-import { buildCore, CRANK, elementIndex, memberIndex } from '../src/drivetrain/core.ts';
+import { CRANK, elementIndex, memberIndex } from '../src/drivetrain/core.ts';
 import { drivelineOfAwdCar, drivelineOfDriveCar, oneAxleDrive, twoAxleDrive, type TwoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { stableStep } from '../src/drivetrain/modes.ts';
 import { LOCKED, SLIP } from '../src/drivetrain/solver.ts';
@@ -238,13 +239,14 @@ describe('the control between the axles', () => {
   });
 
   it('the part-time dog goes in once the axles turn alike, and then they do', () => {
-    // Stage V1b builds this link from the car's record. Here the dog takes the coupling's place in the GR Yaris's
-    // drafts: the front driven, the rear tied to it by the dog alone.
-    const base = awdDrive(YARIS);
-    const draft = { ...base.draft, elements: base.draft.elements.map((e) => (e.id === COUPLING ? { id: AXLE_DOG, kind: 'dog' as const, a: e.a, b: e.b } : e)) };
-    const d: TwoAxleDrive = { ...base, draft, core: buildCore(draft), centre: { ...base.centre, device: { kind: 'open' } } };
+    // The GR Yaris with a dog in place of its coupling: the front driven, the rear tied to it by the dog alone.
+    const partTime = (engaged: boolean, freewheelHubs = false): TwoAxleDrive => {
+      const { car, awd, gearbox, map } = buildAwdDrive(YARIS);
+      return twoAxleDrive({ car, driveline: { ...drivelineOfAwdCar(awd), link: { kind: 'dog', primary: 'front', engaged, freewheelHubs } }, gearbox, map });
+    };
+    const d = partTime(false);
     const spec = vehicleLoadSpec(d);
-    expect(spec.driveline).toMatchObject({ coupling: null, dogEngaged: false });
+    expect(spec.driveline).toMatchObject({ coupling: null, dogEngaged: false, lock: -1, hubs: [] });
     expect(spec.driveline!.dog).toBeGreaterThanOrEqual(0);
     const r = rig(d, spec);
     command(r, { action: 'road', gradeRad: 0, surfaceMu: [ICE, ICE, 1, 1] });
@@ -265,7 +267,16 @@ describe('the control between the axles', () => {
     run(r, H);
     expect(r.load.frame().driveline!.dogHeld).toBe(false);
     // A record that starts engaged starts with it in.
-    expect(new VehicleLoad({ ...spec, driveline: { ...spec.driveline!, dogEngaged: true } }).driveline!.dogIn).toBe(true);
+    expect(new VehicleLoad(vehicleLoadSpec(partTime(true))).driveline!.dogIn).toBe(true);
+    // Freewheeling hubs lock with the ask, so the shaft that stood still comes up to speed and the dog finds its moment.
+    const hubs = rig(partTime(false, true));
+    pullAway(hubs, 0.3, 2);
+    expect(hubs.load.driveline!.spec.hubs).toHaveLength(2);
+    expect(Math.abs(outputs(hubs)[1])).toBeLessThan(0.1 * outputs(hubs)[0]);
+    command(hubs, { action: 'axleDog', engaged: true });
+    run(hubs, 1);
+    expect(hubs.load.frame().driveline!.dogHeld).toBe(true);
+    expect(Math.abs(outputs(hubs)[1] / outputs(hubs)[0] - 1)).toBeLessThan(1e-3);
   });
 });
 
@@ -409,6 +420,22 @@ describe('snapshot and restore across threads', () => {
     b.restore(structuredClone(a.snapshot()));
     const { range, rangeIn, lock, clutchLevel, dog, dogIn } = b.driveline!;
     expect({ range, rangeIn, lock, clutchLevel, dog, dogIn }).toEqual({ range: 'low', rangeIn: 'none', lock: true, clutchLevel: 0.35, dog: true, dogIn: true });
+  });
+
+  it("a viscous centre's hump heats in the load, and its heat travels", () => {
+    const { car, awd, gearbox, map } = buildAwdDrive(YARIS);
+    const hump = { maxNm: 600, onK: 5, offK: 2, heatJPerK: 100, coolingS: 60 };
+    const centre: CentreDef = { device: { kind: 'viscous', nmPerRadS: 20, hump }, frontShare: 1, lock: false };
+    const spec = vehicleLoadSpec(twoAxleDrive({ car, driveline: { ...drivelineOfAwdCar(awd), link: { kind: 'centre', centre } }, gearbox, map }));
+    const r = rig(awdDrive(YARIS), spec);
+    command(r, { action: 'road', gradeRad: 0, surfaceMu: [ICE, ICE, 1, 1] });
+    pullAway(r, 0.4, 2);
+    const hot = r.load.driveline!.hump!;
+    expect(hot.touching).toBe(true);
+    const copy = new VehicleLoad(spec);
+    copy.restore(structuredClone(r.load.snapshot()));
+    expect(copy.driveline!.hump).toMatchObject({ riseK: hot.riseK, touching: true });
+    expect(copy.snapshot().values).toEqual(r.load.snapshot().values);
   });
 
   it('mute mid-pull: the other thread\'s copy goes on from the same speed with the same engine', () => {

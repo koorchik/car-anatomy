@@ -4,19 +4,19 @@
 // are still written once. A car neither of them can describe (a part-time drive, two clutches in place of the rear
 // differential, a motor on each axle) is written as a Driveline.
 //
-// The shapes of the devices that come with stages V1b to V1d are declared here so that records and pages can name them;
+// The shapes of the devices that come with stages V1c and V1d are declared here so that records and pages can name them;
 // driveline.ts, which builds the core, refuses them with 'not yet' until they are in it.
 //
 // Types and adapters only: nothing here loads the gearbox derivation, so data files and registries may import it.
 
-import type { AwdAxle, AwdCar, CentreDef, TransferDef } from './awd-car.ts';
+import { primaryAxle, type AwdAxle, type AwdCar, type AxleName, type CentreDef, type TransferDef } from './awd-car.ts';
 import type { CouplingDef } from './control/coupling.ts';
 import type { DriveCar, DrivelineGeometry, FinalDriveDesc, PropshaftDef } from './drive-car.ts';
 import type { DifferentialDef } from './spec.ts';
 
 /** The axles the engine or the motors turn. */
 export type DrivenAxles = 'front' | 'rear' | 'both';
-export type AxleName = 'front' | 'rear';
+export type { AxleName };
 
 /** A motor on an axle, by the figures that bound its map; its reduction is the axle's final drive (stage V1d). */
 export interface MotorAxleDef {
@@ -71,7 +71,7 @@ export interface DrivenAxle {
   shaft: AwdAxle['shaft'] | null;
   /** One halfshaft as a solid steel shaft between its joints, mm and m. */
   halfshaft: AwdAxle['halfshaft'];
-  /** Reduction in each wheel hub, halfshaft over wheel (portal axles; stage V1b); null: the halfshaft turns the wheel. */
+  /** Reduction in each wheel hub, halfshaft over wheel (portal axles); null: the halfshaft turns the wheel. */
   hubRatio: number | null;
 }
 
@@ -81,11 +81,15 @@ export type InterAxleLink =
   | { kind: 'centre'; centre: CentreDef }
   /**
    * No gears: the `primary` axle is driven directly and the other one through the coupling. `overspeed` is the share by
-   * which the other axle is geared to run ahead of the road when the coupling is closed, so that the coupling slips a
-   * known way and its capacity caps the torque (stage V1b, as is a rear primary axle); 0: both geared alike.
+   * which the other axle is geared to run ahead of the primary one when the coupling is closed, so that the coupling
+   * slips a known way and its capacity caps the torque; it comes on top of the recorded final drives. 0: both geared as
+   * recorded.
    */
   | { kind: 'coupling'; primary: AxleName; coupling: CouplingDef; overspeed: number }
-  /** Part-time: the `primary` axle is always driven, a dog the driver closes ties the other to it with no differential between them (stage V1b). */
+  /**
+   * Part-time: the `primary` axle is always driven, a dog the driver closes ties the other to it with no differential
+   * between them. `engaged`: closed when the car starts; `freewheelHubs`: the other axle's hubs let go of it with the dog.
+   */
   | { kind: 'dog'; primary: AxleName; engaged: boolean; freewheelHubs: boolean }
   /** Nothing: each axle has its own motor (stage V1d). */
   | { kind: 'none' };
@@ -145,16 +149,28 @@ const oneAxleRenames = (axle: AxleName): Renames => [
   ['differential', `${axle}.device`],
   ['dynamics.propshaft', `${axle}.shaft`],
   ['dynamics.halfshaft', `${axle}.halfshaft`],
+  ['dynamics.hubRatio', `${axle}.hubRatio`],
   ['dynamics.clutch', 'clutch'],
   ['dynamics.wheelInertia', 'wheelInertia'],
 ];
 
-const twoAxleRenames = (coupling: boolean): Renames => [
+const twoAxleRenames = (link: InterAxleLink): Renames => [
   ['gearbox', 'power.gearbox'],
   ['front.differential', 'front.device'],
   ['rear.differential', 'rear.device'],
-  coupling ? ['centre.device', 'link.coupling'] : ['centre', 'link.centre'],
+  ...(link.kind === 'coupling'
+    ? ([['centre.device', 'link.coupling'], ['centre.overspeed', 'link.overspeed']] as const)
+    : link.kind === 'dog'
+      ? ([[`${otherAxle(link.primary)}.freewheelHubs`, 'link.freewheelHubs'], ['centre.partTime.engaged', 'link.engaged'], ['centre.partTime', 'link']] as const)
+      : ([['centre', 'link.centre']] as const)),
 ];
+
+const primaryOf = (car: string, centre: CentreDef): AxleName => {
+  const primary = primaryAxle(centre);
+  if (!primary) throw new Error(`${car}: without centre gears one axle is driven directly (frontShare 1 or 0)`);
+  return primary;
+};
+const otherAxle = (axle: AxleName): AxleName => (axle === 'front' ? 'rear' : 'front');
 
 /** Length of a shaft along the points a car's record gives it, m. */
 const pathLength = (points: DrivelineGeometry['propshaft']): number =>
@@ -176,7 +192,7 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
     device: drive.differential,
     shaft: dyn.propshaft ? { ...dyn.propshaft, lengthM: pathLength(drive.driveline.propshaft) } : null,
     halfshaft: dyn.halfshaft,
-    hubRatio: null,
+    hubRatio: dyn.hubRatio ?? null,
   };
   return {
     car,
@@ -196,34 +212,45 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
   };
 }
 
-/** The driveline of a four-wheel-drive car: its centre gears, or the Haldex-type coupling behind its driven front axle. */
-export function drivelineOfAwdCar(awd: AwdCar): Driveline {
+/** What joins the axles of a four-wheel-drive record: its centre gears, a Haldex-type coupling or a part-time dog. */
+function linkOf(awd: AwdCar): InterAxleLink {
   const { centre } = awd;
   const device = centre.device;
-  const coupling = (): CouplingDef => {
-    if (device.kind !== 'coupling') throw new Error(`${awd.car}: no coupling between the axles`);
-    const { kind: _, ...def } = device;
-    return def;
+  // The coupling's link and the dog's have no place for these, and dropping one would describe another car.
+  const sensing = centre.lockToFront !== undefined || centre.lockToRear !== undefined;
+  if (centre.partTime) {
+    if (device.kind !== 'open' || !centre.lock || sensing || centre.clutchNm !== undefined || centre.overspeed) throw new Error(`${awd.car}: a part-time drive has only its dog between the axles`);
+    const primary = primaryOf(awd.car, centre);
+    return { kind: 'dog', primary, engaged: centre.partTime.engaged, freewheelHubs: !!awd[otherAxle(primary)].freewheelHubs };
+  }
+  if (device.kind !== 'coupling') return { kind: 'centre', centre };
+  if (centre.lock || sensing || centre.clutchNm !== undefined) throw new Error(`${awd.car}: a coupling between the axles takes no lock or clutch of its own`);
+  const { kind: _, ...coupling } = device;
+  return { kind: 'coupling', primary: primaryOf(awd.car, centre), coupling, overspeed: centre.overspeed ?? 0 };
+}
+
+/** The driveline of a four-wheel-drive car. */
+export function drivelineOfAwdCar(awd: AwdCar): Driveline {
+  const link = linkOf(awd);
+  const axle = (name: AxleName): DrivenAxle => {
+    const { differential, hubRatio, freewheelHubs, ...rest } = awd[name];
+    if (freewheelHubs && !(link.kind === 'dog' && link.primary !== name)) throw new Error(`${awd.car}: freewheeling hubs belong to the part-time axle`);
+    return { ...rest, device: differential, hubRatio: hubRatio ?? null };
   };
-  // The coupling link has no place for these, and dropping one would describe another car.
-  if (device.kind === 'coupling' && (centre.lock || centre.clutchNm !== undefined)) throw new Error(`${awd.car}: a coupling between the axles takes no lock or clutch of its own`);
-  const axle = ({ differential, ...rest }: AwdAxle): DrivenAxle => ({ ...rest, device: differential, hubRatio: null });
   return {
     car: awd.car,
     power: { gearbox: awd.gearbox },
     driven: 'both',
     transfer: awd.transfer,
-    link: device.kind === 'coupling'
-      ? { kind: 'coupling', primary: 'front', coupling: coupling(), overspeed: 0 }
-      : { kind: 'centre', centre },
-    front: axle(awd.front),
-    rear: axle(awd.rear),
+    link,
+    front: axle('front'),
+    rear: axle('rear'),
     brake: null,
     clutch: awd.clutch,
     wheelInertia: awd.wheelInertia,
     driveline: awd.driveline,
     sources: awd.sources,
-    unverified: renamed(awd.unverified, twoAxleRenames(device.kind === 'coupling')),
+    unverified: renamed(awd.unverified, twoAxleRenames(link)),
   };
 }
 
@@ -240,7 +267,6 @@ function differentialOf(d: Driveline, axle: DrivenAxle): DifferentialDef {
   const device = axle.device;
   if (device.kind === 'twin-clutch') throw notYet(d, 'a twin-clutch axle is', 'V1c');
   if (device.kind === 'superposition') throw notYet(d, 'a superposition differential is', 'V1c');
-  if (axle.hubRatio !== null) throw notYet(d, 'hub reductions are', 'V1b');
   return device;
 }
 
@@ -251,11 +277,12 @@ function centreOf(d: Driveline, link: InterAxleLink): CentreDef {
       if (link.centre.device.kind === 'coupling') throw new Error(`${d.car}: a coupling is a link of its own, not a device on centre gears`);
       return link.centre;
     case 'coupling':
-      if (link.primary !== 'front') throw notYet(d, 'a coupling to the front axle is', 'V1b');
-      if (link.overspeed !== 0) throw notYet(d, "the second axle's overspeed is", 'V1b');
-      return { device: { kind: 'coupling', ...link.coupling }, frontShare: 1, lock: false };
+      return {
+        device: { kind: 'coupling', ...link.coupling }, frontShare: link.primary === 'front' ? 1 : 0, lock: false,
+        ...(link.overspeed === 0 ? {} : { overspeed: link.overspeed }),
+      };
     case 'dog':
-      throw notYet(d, 'a part-time drive is', 'V1b');
+      return { device: { kind: 'open' }, frontShare: link.primary === 'front' ? 1 : 0, lock: true, partTime: { engaged: link.engaged } };
     case 'none':
       // Reached only with a gearbox (gearboxOf): something must bring its torque to the second axle.
       throw new Error(`${d.car}: a gearbox that drives both axles needs a link between them`);
@@ -283,7 +310,7 @@ export function driveCarOf(d: Driveline): DriveCar {
     differential: differentialOf(d, axle),
     ...(d.revMatch === undefined ? {} : { revMatch: d.revMatch }),
     driveline: d.driveline,
-    dynamics: { clutch: d.clutch, propshaft, halfshaft: axle.halfshaft, wheelInertia: d.wheelInertia },
+    dynamics: { clutch: d.clutch, propshaft, halfshaft: axle.halfshaft, ...(axle.hubRatio === null ? {} : { hubRatio: axle.hubRatio }), wheelInertia: d.wheelInertia },
     sources: d.sources,
     unverified: renamed(d.unverified, back(oneAxleRenames(d.driven))),
   };
@@ -296,9 +323,14 @@ export function awdCarOf(d: Driveline): AwdCar {
   const centre = centreOf(d, d.link);
   if (!d.clutch) throw new Error(`${d.car}: a dual-clutch box in front of two driven axles is not modelled`);
   const axle = (name: AxleName): AwdAxle => {
-    const { device: _, hubRatio: __, shaft, ...rest } = d[name]!;
+    const { device: _, hubRatio, shaft, ...rest } = d[name]!;
     if (!shaft) throw new Error(`${d.car}: the ${name} axle needs the shaft from the link to its pinion`);
-    return { ...rest, shaft, differential: differentialOf(d, d[name]!) };
+    const link = d.link!;
+    return {
+      ...rest, shaft, differential: differentialOf(d, d[name]!),
+      ...(hubRatio === null ? {} : { hubRatio }),
+      ...(link.kind === 'dog' && link.freewheelHubs && link.primary !== name ? { freewheelHubs: true } : {}),
+    };
   };
   return {
     car: d.car,
@@ -311,6 +343,6 @@ export function awdCarOf(d: Driveline): AwdCar {
     wheelInertia: d.wheelInertia,
     driveline: d.driveline,
     sources: d.sources,
-    unverified: renamed(d.unverified, back(twoAxleRenames(d.link.kind === 'coupling'))),
+    unverified: renamed(d.unverified, back(twoAxleRenames(d.link))),
   };
 }
