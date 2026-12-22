@@ -76,6 +76,46 @@ export class SpeedController {
   }
 }
 
+/** The creeping driver's speed, m/s, the deceleration it plans its stop with and the one its brakes hold with, m/s²
+ *  [our choice: a walking pace on which the springs follow the road as if it stood still]. */
+export const CREEP_MS = 0.4;
+const CREEP_SLOWING = 0.3;
+const CREEP_HOLD = 4;
+/** The slowest it approaches the stop, m/s, so it gets there. */
+const CREEP_LAST_MS = 0.05;
+/** Distance from the stop at which the creeping driver puts the brakes on, m. */
+const CREEP_STOP_M = 0.005;
+
+/** Creeps to a place and holds the car there on its brakes (drivetrains plan, stage V2d): onto a ramp, into a ditch.
+ *  The speed controller finds the drive the slope asks for. */
+export class CreepDriver {
+  /** Where to stop, m along the straight; Infinity creeps on. */
+  stopAt: number;
+  speedMs: number;
+  /** The brakes are on; the driver does not take them off by itself. */
+  holding = false;
+  private readonly speed = new SpeedController();
+
+  constructor(stopAt = Infinity, speedMs = CREEP_MS) {
+    this.stopAt = stopAt;
+    this.speedMs = speedMs;
+  }
+
+  /** Sets off again for a further place. */
+  goOn(stopAt: number): void {
+    this.stopAt = stopAt;
+    this.holding = false;
+  }
+
+  /** Acceleration to ask, m/s², of a car at distance `x` moving at `u`. */
+  accel(x: number, u: number, dt: number): number {
+    const left = this.stopAt - x;
+    if (left <= CREEP_STOP_M) this.holding = true;
+    if (this.holding) return -CREEP_HOLD;
+    return this.speed.accel(Math.min(this.speedMs, Math.max(CREEP_LAST_MS, Math.sqrt(2 * CREEP_SLOWING * left))), 0, u, dt);
+  }
+}
+
 /** Where a car stands relative to a path. */
 export interface PathPoint {
   /** Distance along the path, m, and the signed distance off it, m (positive to the right of the path's direction). */
