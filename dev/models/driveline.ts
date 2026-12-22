@@ -1,14 +1,16 @@
 // The drivetrain section's driveline in its car (stage V6a) for every car the core drives: the BMW, the Civic, the two
-// Porsches and the three four-wheel-drive ones, and for the units none of them has (stage V6c) the samples of
-// driveline-samples.ts. Another body between the axles, or hub reductions, can go on any car they fit. The wheels roll at
-// the given speed; each wheel's ground and slip are set by hand, so a wheel on ice can spin while the others roll, and the
-// shafts follow from the wheels by the gears. A viewer's kinematics, not the core's: the drivetrain section drives the
-// same model from its rig.
+// Porsches, the three four-wheel-drive ones and one with a motor on each axle (../electric-demo.ts), and for the units
+// none of them has (stage V6c) the samples of driveline-samples.ts. Another body between the axles, or hub reductions,
+// can go on any car with a gearbox they fit. The wheels roll at the given speed; each wheel's ground and slip are set by
+// hand, so a wheel on ice can spin while the others roll, and the shafts follow from the wheels by the gears. A viewer's
+// kinematics, not the core's: the drivetrain section drives the same model from its rig.
 
 import { CENTRE_BODIES, DRIVELINE_GROUNDS, newDrivelineFrame, type CentreBody, type DrivelineGround } from '../../src/drive-layout/driveline-frame.ts';
 import { DrivelineModel } from '../../src/scene/driveline/model.ts';
 import { DRIVELINE_PARTS } from '../../src/scene/driveline/parts.ts';
+import type { DrivelineInputs } from '../../src/scene/driveline/plan.ts';
 import { BODY_PARTS } from '../../src/scene/car/parts.ts';
+import { ELECTRIC_DEMO } from '../electric-demo.ts';
 import { LUAZ_HUB_RATIO, sampleInputs, withHubs } from '../driveline-samples.ts';
 import { defineModel, type Values } from '../model-api.ts';
 
@@ -24,6 +26,7 @@ const CARS = [
   { value: 'part-time-transfer', label: 'Проба: роздавальна з кулачком, обгінні маточини' },
   { value: 'front-coupling', label: 'Проба: двигун позаду, муфта до передньої осі' },
   { value: 'front-viscous', label: 'Проба: двигун позаду, в\'язкісна муфта' },
+  { value: 'electric-demo', label: 'Мотор на кожній осі (без запису авто)' },
 ];
 const BODY_LABELS: Record<CentreBody, string> = { dog: 'кулачок', viscous: 'в\'язкісна', 'crown-gear': 'коронний', 'self-locking': 'планетарний самоблок' };
 const GROUND_LABELS: Record<DrivelineGround, string> = { dry: 'сухо', snow: 'сніг', ice: 'лід', air: 'повітря', ramp: 'рампа' };
@@ -44,14 +47,16 @@ export default defineModel({
     ...WHEELS.map((w) => ({ key: w, label: WHEEL_LABELS[w], kind: 'choice' as const, value: 'dry', options: DRIVELINE_GROUNDS.map((g) => ({ value: g, label: GROUND_LABELS[g] })) })),
     { key: 'spin', label: 'Колесо не на сухому крутиться швидше, разів', kind: 'range', min: 1, max: 5, step: 0.5, value: 1 },
     { key: 'glow', label: 'Момент, %', kind: 'range', min: 0, max: 100, step: 5, value: 60 },
+    { key: 'motors', label: 'Електрична потужність моторів, % (мінус: рекуперація)', kind: 'range', min: -100, max: 100, step: 5, value: 60 },
     { key: 'lock', label: 'Блокування або кулачок', kind: 'toggle', value: false },
     { key: 'rangeLow', label: 'Знижена передача', kind: 'toggle', value: false },
     { key: 'turn', label: 'Поза: пройдений шлях, м', kind: 'range', min: 0, max: 4, step: 0.01, value: 0 },
   ],
   create(values) {
-    const given = sampleInputs(String(values.car));
+    const id = String(values.car);
+    const withGearbox = (): DrivelineInputs => (values.hubs ? withHubs(sampleInputs(id), LUAZ_HUB_RATIO) : sampleInputs(id));
     const centre = values.centre === 'own' ? undefined : (String(values.centre) as CentreBody);
-    const model = new DrivelineModel(values.hubs ? withHubs(given, LUAZ_HUB_RATIO) : given, { quality: values.low ? 'low' : 'high', body: Boolean(values.body), centres: centre ? [centre] : [] });
+    const model = new DrivelineModel(id === 'electric-demo' ? ELECTRIC_DEMO : withGearbox(), { quality: values.low ? 'low' : 'high', body: Boolean(values.body), centres: centre ? [centre] : [] });
     const frame = newDrivelineFrame();
     if (centre) frame.centre = centre;
     const { plan } = model;
@@ -88,6 +93,7 @@ export default defineModel({
       const glow = Number(v.glow) / 100;
       frame.glowWheels = [plan.front, plan.front, plan.rear, plan.rear].map((axle) => (axle.drive ? glow : 0));
       frame.glowFront = frame.glowRear = glow;
+      frame.motors = [Number(v.motors) / 100, Number(v.motors) / 100];
       frame.locked = Boolean(v.lock);
       frame.range = v.rangeLow ? 'low' : 'high';
       frame.coupling = glow;

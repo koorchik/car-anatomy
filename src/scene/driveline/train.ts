@@ -89,6 +89,8 @@ export interface TrainKit {
   still(object: THREE.Object3D): void;
   /** Lights a material by the share of the most torque it carries or holds, 0–1. */
   glow(material: THREE.MeshStandardMaterial, share: number): void;
+  /** Moves by `mm` in this direction of its parent's frame when the car is pulled apart. */
+  explode(object: THREE.Object3D, direction: THREE.Vector3, mm: number): void;
 }
 
 /** A direction of the car's frame in the scene, into `out` when given. */
@@ -182,6 +184,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
       drum: (on, geometry, part) => this.drum(on, geometry, part),
       still: (object) => void this.peripheral.push(object),
       glow: (material, value) => this.setGlow(material, share(value)),
+      explode: (object, direction, mm) => this.explode(object, direction, mm),
     };
   }
 

@@ -3,6 +3,8 @@
 // (plan.ts); the engine and the gearbox are drawn from their own records, so what their bodies read is added. Torque
 // capacities, clutches' sizes and lags are not in it: they change what a frame says, not what is built.
 //
+// A car with motors on its axles has its own key, electricGeometryKey (electric-plan.ts).
+//
 // With the plan come the places of the units that can slip, for the overlays' heat (overlays.ts).
 //
 // No three.js.
@@ -13,7 +15,8 @@ import { engineEnvelope, flywheelRadiusMm } from '../../engine/envelope.ts';
 import { planDriveline, type DrivelineInputs, type DrivelinePlan } from './plan.ts';
 
 export function drivelineKey(inputs: DrivelineInputs, centres: readonly CentreBody[] = []): string {
-  const { placed, estimated: _, ...plan } = planDriveline(inputs);
+  // The shell is drawn from the placed car, whose shape is added below without its mass and figures.
+  const { placed, shell: _shell, estimated: _, ...plan } = planDriveline(inputs);
   const { engine, gearbox, driveline } = inputs;
   const { spec } = engine;
   return JSON.stringify([

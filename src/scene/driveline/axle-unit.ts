@@ -217,7 +217,8 @@ export class AxleUnit {
     pinionMesh.rotation.z = -meshPhase(0, zr, zp, phi);
     this.pinionSpin.add(pinionMesh);
     // The output shaft it is cut on, on into the box, away from the engine.
-    this.pinionSpin.add(kit.mesh(zCylinder(15 * MM, 330 * MM, 20, 0, 0, -145 * MM), kit.steel, 'pinion'));
+    const [from, to] = final.shaftMm ?? [-310, 20];
+    this.pinionSpin.add(kit.mesh(zCylinder(15 * MM, (to - from) * MM, 20, 0, 0, ((from + to) / 2) * MM), kit.steel, 'pinion'));
   }
 
   // ---- Housing, halfshafts ----
@@ -358,6 +359,11 @@ export class AxleUnit {
   /** A side's shaft at the wheel, behind the hub reduction if there is one, forward positive, rad. */
   atWheel(s: 0 | 1, a: AxleAngles): number {
     return this.hubs[s]?.atWheel(a.sides[s]) ?? a.sides[s];
+  }
+
+  /** What turns with the pinion, its Z along the pinion's shaft: a motor's reduction hangs its first wheel on it. */
+  get pinionShaft(): THREE.Group {
+    return this.pinionSpin;
   }
 
   /** The case's angle as drawn, forward positive, rad. */

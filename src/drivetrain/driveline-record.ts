@@ -26,6 +26,8 @@ export interface MotorAxleDef {
   maxNm: number;
   maxKw: number;
   maxRpm: number;
+  /** How the rotor makes its field: magnets in it, or currents induced in a cage. Only the drawing reads it; absent: not stated. */
+  machine?: 'permanent-magnet' | 'induction';
   /** The rotor's inertia, kg·m²; absent: not published, electric.ts estimates it from the torque. */
   rotorInertia?: number;
 }

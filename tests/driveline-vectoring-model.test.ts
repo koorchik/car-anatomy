@@ -198,7 +198,7 @@ describe.each(CASES)('%s on %s', (unit, id) => {
       expect(c.fullW).toBeGreaterThan(1000);
     });
     const frame = newOverlayFrame({ shafts: [], clutches });
-    const overlays = new DrivelineOverlays(overlayCarOf(model.plan.placed, [], clutches));
+    const overlays = new DrivelineOverlays(overlayCarOf(planDriveline(inputs(id, DEVICES[unit])).placed, [], clutches));
     const glow = (): boolean => {
       overlays.update(frame);
       let lit = false;

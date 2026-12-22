@@ -30,6 +30,8 @@ export abstract class GearboxSceneBase {
   /** Every material the model owns, for highlight, ghost, failure and dispose. */
   protected readonly materials = new Set<THREE.MeshStandardMaterial>();
   private readonly glow = new Map<THREE.MeshStandardMaterial, number>();
+  /** The colour of a glow that is not the power path's. */
+  private readonly glowColors = new Map<THREE.MeshStandardMaterial, THREE.Color>();
   private readonly damaged = new Set<THREE.MeshStandardMaterial>();
   /** Named points in the gearbox frame (scene units). */
   protected readonly points: Record<string, THREE.Vector3> = {};
@@ -66,10 +68,11 @@ export abstract class GearboxSceneBase {
     this.explodables.push({ object, base: object.position.clone(), direction: direction.multiplyScalar(scale * MM) });
   }
 
-  /** Sets a material's share of the power glow, 0–1, and repaints it when it changed. */
-  protected setGlow(material: THREE.MeshStandardMaterial, value: number): void {
-    if (Math.abs((this.glow.get(material) ?? 0) - value) < 1e-3) return;
+  /** Sets a material's share of its glow, 0–1, the power path's unless another colour is given, and repaints it when it changed. */
+  protected setGlow(material: THREE.MeshStandardMaterial, value: number, color: THREE.Color = POWER_GLOW): void {
+    if (Math.abs((this.glow.get(material) ?? 0) - value) < 1e-3 && (this.glowColors.get(material) ?? POWER_GLOW) === color) return;
     this.glow.set(material, value);
+    this.glowColors.set(material, color);
     this.paint(material);
   }
 
@@ -183,7 +186,7 @@ export abstract class GearboxSceneBase {
       m.emissive.copy(DAMAGE).multiplyScalar(1.3);
       return;
     }
-    m.emissive.copy(POWER_GLOW).multiplyScalar(GLOW_GAIN * (this.glow.get(m) ?? 0));
+    m.emissive.copy(this.glowColors.get(m) ?? POWER_GLOW).multiplyScalar(GLOW_GAIN * (this.glow.get(m) ?? 0));
     if (this.highlighted) m.emissive.add(HIGHLIGHT);
   }
 }

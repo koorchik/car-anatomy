@@ -12,7 +12,7 @@ import { BODY_PARTS } from '../../src/scene/car/parts.ts';
 import { DrivelineModel } from '../../src/scene/driveline/model.ts';
 import { DrivelineOverlays, OVERLAY_LAYERS } from '../../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../../src/scene/driveline/parts.ts';
-import type { DrivelineInputs } from '../../src/scene/driveline/plan.ts';
+import { planDriveline, type DrivelineInputs } from '../../src/scene/driveline/plan.ts';
 import { stageLead, vectoringClutches } from '../../src/scene/driveline/vectoring-plan.ts';
 import { inputsOf } from '../driveline-samples.ts';
 import { defineModel, type Values } from '../model-api.ts';
@@ -51,7 +51,7 @@ export default defineModel({
     const model = new DrivelineModel(inputs, { quality: values.low ? 'low' : 'high', body: Boolean(values.body) });
     const { plan } = model;
     const clutches = vectoringClutches(plan, inputs.driveline);
-    const overlays = new DrivelineOverlays(overlayCarOf(plan.placed, [], clutches));
+    const overlays = new DrivelineOverlays(overlayCarOf(planDriveline(inputs).placed, [], clutches));
     overlays.seat('gearbox', plan.midX);
     for (const layer of OVERLAY_LAYERS) overlays.setLayer(layer, layer === 'heat');
     model.group.add(overlays.group);

@@ -8,6 +8,7 @@
 // No DOM, no three.js, no text.
 
 import type { CentreMode } from '../drivetrain/awd-rig.ts';
+import { electricPower } from '../drivetrain/battery.ts';
 import type { Range } from '../drivetrain/awd.ts';
 import type { DiffDevice, RigAngles } from '../drivetrain/diff-rig.ts';
 import { primaryAxle } from '../drivetrain/awd-car.ts';
@@ -90,6 +91,16 @@ export interface DrivelineFrame {
   glowWheels: readonly number[];
   glowFront: number;
   glowRear: number;
+  /**
+   * The electric power of the front and the rear motor as a share of its most, −1…1: positive while it draws, negative
+   * while it gives back (motorPowerShare). Absent on a car without motors.
+   */
+  motors?: readonly [number, number];
+}
+
+/** A motor's electric power as a share of the most it draws, −1…1, from its torque, N·m, its speed, rad/s, and its peak power, kW. */
+export function motorPowerShare(nm: number, omega: number, maxKw: number): number {
+  return Math.max(-1, Math.min(1, electricPower(nm * omega) / electricPower(1000 * maxKw)));
 }
 
 export const newDrivelineAngles = (): DrivelineAngles => ({

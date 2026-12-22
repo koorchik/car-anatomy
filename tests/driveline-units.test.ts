@@ -311,7 +311,7 @@ describe('hub reductions', () => {
     const { drive, wheels } = raised.plan.rear;
     expect(drive!.centre[2]).toBeCloseTo(wheels[0][2] + drive!.hub!.riseM, 9);
     const plain = planDriveline(inputsOf('toyota-land-cruiser-100'));
-    const end = (p: typeof plain): number => p.shafts.find((s) => s.axle === 'rear')!.chain.end[2];
+    const end = (p: Pick<typeof plain, 'shafts'>): number => p.shafts.find((s) => s.axle === 'rear')!.chain.end[2];
     expect(end(raised.plan) - end(plain)).toBeCloseTo(drive!.centre[2] - plain.rear.drive!.centre[2], 9);
   });
 });
