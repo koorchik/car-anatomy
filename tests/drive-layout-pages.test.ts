@@ -312,8 +312,9 @@ it('every figure of a device is one of the panel’s', () => {
 });
 
 describe('where the weight goes on the pages of one driven axle', () => {
-  /** The load on the driven axle over a full launch on a dry road, against its load at rest: the least and the most of it. */
-  const swing = (id: DriveLayoutId): { least: number; most: number } => {
+  /** The load on the driven axle over a full launch on a dry road, against its load at rest: the least and the most of it,
+   *  and the axle's share of the car's weight, at rest and at the most. */
+  const swing = (id: DriveLayoutId): { least: number; most: number; restShare: number; share: number } => {
     const rig = flowOf(carOf(id));
     rig.apply(editDriveline(rig.setup, { input: 1 }, rig.stock));
     rig.go(true);
@@ -327,7 +328,8 @@ describe('where the weight goes on the pages of one driven axle', () => {
       least = Math.min(least, now);
       most = Math.max(most, now);
     }
-    return { least, most };
+    const restShare = at / (rest.restFrontN + rest.restRearN);
+    return { least, most, restShare, share: most * restShare };
   };
 
   it('off the driven axle on the Civic alone, whose bars are the shortest while it accelerates; onto it on the others', () => {
@@ -339,6 +341,12 @@ describe('where the weight goes on the pages of one driven axle', () => {
       expect(s.most, id).toBeGreaterThan(1.1);
       expect(s.least, id).toBeGreaterThan(1);
     }
+  });
+
+  it('most onto the 911’s driven axle, though the Civic’s carries as much of the car before the start', () => {
+    const rr = swing('rr');
+    expect(rr.restShare).toBeCloseTo(swing('fwd').restShare, 2);
+    for (const id of ['fwd', 'fr', 'mr'] as const) expect(rr.share, id).toBeGreaterThan(swing(id).share + 0.05);
   });
 
   const boundG = (id: DriveLayoutId, surface: SurfaceId): number => {
