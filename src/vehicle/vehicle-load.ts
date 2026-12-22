@@ -39,6 +39,7 @@ import { RoadChassis, type RoadSpec } from './road-chassis.ts';
 import { StraightClock } from './straight-clock.ts';
 import { vehicleFrame, type VehicleFrame } from './vehicle-frame.ts';
 import { longitudinalOf, type LongitudinalTyre, type Tyre } from './tyre.ts';
+import { newTyreSlip, tyreSlip, type TyreSlip } from './tyre-slip.ts';
 import { VehicleStep } from './vehicle-step.ts';
 import { WHEELS } from './wheel-bus.ts';
 
@@ -172,6 +173,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly whine: GearWhine | null;
   /** The loose gears' rattle, when the spec has it. */
   readonly rattle: GearRattle | null;
+  /** The tyres' slip for their voice, on the whole chassis (tyreSlip). */
+  private readonly slip: TyreSlip | null;
   /** The straight's run, when the spec has one, and the driven wheels' tyre it reads the grip of. */
   readonly launch: LaunchDriver | null;
   private readonly drivenTyre: LongitudinalTyre;
@@ -200,6 +203,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.driveline = spec.driveline ? new DrivelineControl(this.vehicle.solver, spec.driveline) : null;
     this.rattle = spec.rattle ? new GearRattle(spec.rattle) : null;
     if (spec.lap && !(this.chassis instanceof RoadChassis)) throw new Error('vehicle: the lap driver needs the whole chassis on a track');
+    this.slip = c.kind === 'road' ? newTyreSlip() : null;
     this.lap = spec.lap ? new LapDriver(spec.lap, this.chassis as RoadChassis) : null;
     // The lap's driver downshifts on the move: the rev matching blips for it.
     if (this.lap) this.control.revMatch = true;
@@ -290,6 +294,14 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       s.lashHits = 0;
     }
     return sound;
+  }
+
+  /**
+   * How the tyres slide on this step (tyre-slip.ts), for their voice. Only the whole chassis is heard, the overview's drive:
+   * the gearbox pages' longitudinal car is about its gears, and the lift has no road.
+   */
+  tyreSlip(): TyreSlip | null {
+    return this.slip && tyreSlip(this.vehicle.bus, this.slip);
   }
 
   /** The rev matching's blip, when it asks for more than the driver's pedal (control/manual.ts). */

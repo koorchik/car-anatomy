@@ -14,6 +14,7 @@ import { interpolate, liveTiming } from '../engine/valve-control.ts';
 import { LOUDNESS_TRIM } from './loudness-trim.ts';
 import { Biquad, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
 import { GearVoice } from './gear-voice.ts';
+import { TyreVoice } from './tyre-voice.ts';
 
 export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
 
@@ -33,6 +34,8 @@ export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, 
  * the whine stays a little under the level the engine had.
  */
 export const GEAR_ONLY_MAKEUP = 10;
+/** The sliding tyres at each listening position: under the car's floor and behind its glass they are quieter [estimates]. */
+const TYRES_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.7, cabin: 0.5 };
 
 const HOT_SOUND_SPEED = 480; // m/s in exhaust gas
 const COLD_SOUND_SPEED = 345; // m/s in intake air
@@ -274,11 +277,12 @@ export class EngineSynth {
   private gearOnly = false;
   private listenAt: ListenPosition = 'exhaust';
   /**
-   * Scale the engine and the whine, for the scripts that measure one without the other (calibrate-gears.ts): 0
-   * silences it, and the other stays as the listening position has it.
+   * Scale the engine, the whine and the tyres, for the scripts and tests that measure one without the others
+   * (calibrate-gears.ts): 0 silences it, and the others stay as the listening position has them.
    */
   engineLevel = 1;
   whineLevel = 1;
+  tyreLevel = 1;
   private readonly cabinLpL = new Biquad();
   private readonly cabinLpR = new Biquad();
   private readonly cabinBoomL = new Biquad();
@@ -320,6 +324,9 @@ export class EngineSynth {
   private startGate = 0;
   /** The gears' crunch and knocks, made the first time a load on the crank has a gear sound (gear-voice.ts). */
   private gearVoice: GearVoice | null = null;
+  /** The tyres sliding on the road, made the first time a load drives a whole car on it (tyre-voice.ts). */
+  private tyreVoice: TyreVoice | null = null;
+  private mixTyres = 1;
 
   private readonly dcL = new OnePoleHP();
   private readonly dcR = new OnePoleHP();
@@ -462,6 +469,10 @@ export class EngineSynth {
         }
         // The car taken off the crank: its whine fades out instead of holding its last tone.
         else this.gearVoice?.setWhine(undefined);
+        const slip = sim.crank?.load.tyreSlip?.() ?? null;
+        // Without a car on the road the voice made for one fades out, and an engine page never makes it.
+        if (slip) (this.tyreVoice ??= new TyreVoice(fs)).set(slip, every);
+        else this.tyreVoice?.set(null, every);
       }
       if (this.fadeRate > 0) {
         this.fade += this.fade < this.fadeTarget ? this.fadeRate : -this.fadeRate;
@@ -695,6 +706,15 @@ export class EngineSynth {
         if (!gearVoice.whineIdle) gear += gearVoice.whine() * this.mixGear * this.whineLevel;
         outL += gear;
         outR += gear;
+      }
+      const tyres = this.tyreVoice;
+      this.mixTyres += (TYRES_AT[this.listenAt] - this.mixTyres) * k;
+      if (tyres && !tyres.idle) {
+        tyres.next();
+        // Past the cabin's filter, which is the engine's bulkhead; "Gearbox only" silences the tyres with the engine.
+        const level = this.mixTyres * this.mixEngine * this.tyreLevel;
+        outL += tyres.left * level;
+        outR += tyres.right * level;
       }
 
       // An engine that won't catch keeps its pumping sound, or the failed start would seem like a dead button.
