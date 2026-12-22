@@ -16,6 +16,7 @@ import { designRun, runnable, type DesignRun } from '../../gearbox-designer/driv
 import { editGearboxDesign } from '../../gearbox-designer/edit.ts';
 import { evaluateGearbox, type GearboxPerformance } from '../../gearbox-designer/evaluate.ts';
 import { DESIGN_ENGINE, engineSource } from '../../gearbox-designer/engine-source.ts';
+import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
 import { designFromTable, designTableRecord, recordById } from '../../gearbox-designer/from-table.ts';
 import { catalogueGearboxPresets, designFromRecord, oddGearboxPresets, publishedRatioPresets, type GearboxPreset } from '../../gearbox-designer/presets.ts';
 import { randomGearboxDesign } from '../../gearbox-designer/random.ts';
@@ -235,7 +236,7 @@ export class GearboxDesignerPage {
     const [first, ...rest] = route.path;
     if (first === 'from') {
       const record = recordById(rest.join('/'));
-      return record?.car ? designFromRecord(record) : null;
+      return record && hasDesignCopy(record) ? designFromRecord(record) : null;
     }
     if (first === 'engine') {
       const engine = `${DESIGN_ENGINE}${rest[0] ?? ''}`;

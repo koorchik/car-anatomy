@@ -5,6 +5,7 @@
 import { AWD_CARS } from '../../data/awd-cars.ts';
 import { CARS, carById } from '../../data/cars.ts';
 import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
+import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, CatalogueVariant, SectionCatalogue } from '../../shell/catalogue.ts';
 import type { Route } from '../../shell/routes.ts';
@@ -62,6 +63,12 @@ export const GEARBOX_CATALOGUE: SectionCatalogue = {
   items: () => ITEMS,
   locate,
   count: gearboxCount,
-  designerHref: (route) => (locate(route) ? '#/gearboxes/designer' : null),
+  // Only where the designer opens with the very gearbox shown: elsewhere it would open with another one or a blank.
+  designerHref: (route) => {
+    const at = locate(route);
+    const id = at?.variant ?? at?.item;
+    const record = GEARBOX_PAGES.flatMap((p) => [p.base, ...p.variants]).find((r) => r.id === id);
+    return record && hasDesignCopy(record) ? href(`designer/from/${record.id}`) : null;
+  },
   table: async () => allGearboxesTable(gearboxPageTitle),
 };

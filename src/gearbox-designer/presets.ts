@@ -23,6 +23,7 @@ import { AIR_DENSITY, G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import { DCT_CARS } from '../data/gearboxes/dct.ts';
 import { drivenSize, resolveGearboxDesign, typeStart } from './constraints.ts';
+import { hasDesignCopy } from './copyable.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, GEAR_COUNTS, ladder, type GearboxDesign, type GearboxType, type PairSetting } from './design.ts';
 
 /** Porsche's US specifications give the 911 Carrera T's manual a 9.0 in (229 mm) clutch; the others take the core's 228 mm. */
@@ -47,7 +48,7 @@ const mostCommon = (values: number[]): number => {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
 };
 
-/** A catalogue gearbox in its car as a design. */
+/** A catalogue gearbox in its car as a design; throws for a record hasDesignCopy (copyable.ts) refuses. */
 export function designFromRecord(record: GearboxRecord): GearboxDesign {
   if (!record.car) throw new Error(`${record.id} sits in no car`);
   const car = CARS[record.car]!;
@@ -212,7 +213,7 @@ export interface GearboxPreset {
 
 /** Copies of the catalogue: every gearbox record that sits in a car of the site. */
 export const catalogueGearboxPresets = (): GearboxPreset[] =>
-  ALL_GEARBOXES.filter((g) => g.car && driveCarById(g.car)).map((g) => {
+  ALL_GEARBOXES.filter(hasDesignCopy).map((g) => {
     const design = designFromRecord(g);
     return { id: g.id, name: design.name, design };
   });

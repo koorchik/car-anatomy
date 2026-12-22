@@ -254,8 +254,35 @@ describe('the gearboxes in the shared navigation', () => {
     expect(nav('#/gearboxes/manual-rwd/bmw-m3-e46?m=drive&demo=pull-away').next!.href).toBe('#/gearboxes/manual-transaxle');
   });
 
-  it('leads from every catalogue page to the designer, and gives the designer «Усі коробки» alone', () => {
-    for (const item of catalogue.items()) expect(nav(item.href).designer?.href, item.href).toBe('#/gearboxes/designer');
+  it('leads to the designer only from a gearbox the designer opens as that very gearbox', async () => {
+    const { designFromRecord } = await import('../src/gearbox-designer/presets.ts');
+    const { recordById } = await import('../src/gearbox-designer/from-table.ts');
+    // Asked of the designer itself, not of the rule the link follows: null where it can make no copy.
+    const copyOf = (id: string): string | null => {
+      try {
+        return designFromRecord(recordById(id)!).factory?.gearbox ?? null;
+      } catch {
+        return null;
+      }
+    };
+    const linked: string[] = [];
+    for (const item of catalogue.items()) {
+      for (const page of [item, ...item.variants]) {
+        const link = nav(page.href).designer?.href;
+        expect(link, page.href).toBe(copyOf(page.id) === page.id ? `#/gearboxes/designer/from/${page.id}` : undefined);
+        if (!link) continue;
+        linked.push(page.id);
+        // The address carries the id whole, as the designer reads it back.
+        const route = parseRoute(link);
+        expect(route, link).toMatchObject({ section: 'gearboxes', page: 'designer', path: ['from', ...page.id.split('/')] });
+      }
+    }
+    expect([...new Set(linked)].sort()).toEqual(['dct/porsche-718-cayman-gt4', 'manual-rwd', 'manual-rwd/bmw-m3-e46', 'manual-transaxle', 'manual-transaxle/porsche-911-carrera-t-992']);
+    // The section's own address shows the first page's gearbox.
+    expect(nav('#/gearboxes').designer?.href).toBe('#/gearboxes/designer/from/manual-rwd');
+  });
+
+  it('gives the designer «Усі коробки» alone', () => {
     const designer = nav('#/gearboxes/designer');
     expect(designer.kind).toBe('designer');
     expect(designer.designer).toBeUndefined();
