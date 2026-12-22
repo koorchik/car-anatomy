@@ -108,7 +108,7 @@ export default defineModel({
     const overlayCar = { ...overlayCarOf(
       car,
       [{ id: 'prop-rear', points, radiusM: tube.tubeOuterMm / 2000, fullJ: twistEnergyJ(1500, k) }],
-      [{ id: 'centre', at: points[0]!, axis: [1, 0, 0], radiusM: 0.082, lengthM: 0.14, fullW: 20e3 }],
+      [{ id: 'centre', at: points[0]!, axis: [1, 0, 0], radiusM: 0.078, lengthM: 0.14, fullW: 20e3 }],
     ), axlesXM: axles };
     const overlays = new DrivelineOverlays(overlayCar).seat('gearbox', (axles[0] + axles[1]) / 2);
     const label = new TorqueSprite();

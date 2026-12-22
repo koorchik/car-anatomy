@@ -42,7 +42,10 @@ export const OVERLAY_CALLS = CALLS.forces + CALLS.glow + CALLS.circles + CALLS.l
 const WHEELS = 4;
 const isGlow = (layer: OverlayLayer): layer is 'slip' | 'heat' | 'windUp' => layer === 'slip' || layer === 'heat' || layer === 'windUp';
 
-/** The draw calls a phone has left for the overlays beside a model whose frame takes `modelCalls` (drawCalls, detail.ts). */
+/**
+ * The draw calls a phone has left for the overlays beside a model whose frame takes `modelCalls` (drawCalls, detail.ts).
+ * Count whatever else the scene draws into it, the drive mode's road (RoadRoom) included.
+ */
 export const overlayRoom = (modelCalls: number): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - modelCalls;
 
 /** Sizes that carry no number, scene units (1 = 100 mm). */
@@ -57,6 +60,7 @@ const BAR = { side: 0.8, out: 4.5, tick: 1.05, tickHeight: 0.05 };
 /** How much larger than the part a glow's shell is, and the brake disc's radius as a share of the wheel's. */
 const TYRE_SHELL = 1.012;
 const SHAFT_SHELL = 0.08;
+const CLUTCH_SHELL = 0.04;
 const DISC = { radius: 0.46, widthM: 0.034 };
 /** How much of a slip colour is added to the rubber: enough to name it, not to hide the tyre. */
 const SLIP_GAIN = 0.4;
@@ -235,7 +239,7 @@ export class DrivelineOverlays {
     for (const c of car.clutches) {
       const half = c.lengthM / 2 / (Math.hypot(...c.axis) || 1);
       const end = (sign: number): Vec3 => [c.at[0] + sign * half * c.axis[0], c.at[1] + sign * half * c.axis[1], c.at[2] + sign * half * c.axis[2]];
-      this.clutchShells.push(between(end(-1), end(1), c.radiusM * 10));
+      this.clutchShells.push(between(end(-1), end(1), c.radiusM * 10 + CLUTCH_SHELL));
     }
     this.glow = new Instances(shell, light, 2 * WHEELS + this.shaftShells.length + this.clutchShells.length, ON_TOP - 4);
     this.labels = car.shafts.map((s) => ({ id: s.id, at: labelPoint(s.points, s.radiusM), torqueNm: 0 }));
@@ -319,7 +323,8 @@ export class DrivelineOverlays {
       // The wheel's heading is (cos, sin) in the car's (x, y), which the scene draws along (z, x).
       const fx = f.fx[i]! * FORCE_SCALE;
       const fy = f.fy[i]! * FORCE_SCALE;
-      if (forces && (fx !== 0 || fy !== 0)) {
+      // Arrows hides what is shorter than half its width: such a wheel must not keep the empty meshes drawn.
+      if (forces && Math.max(Math.abs(fx), Math.abs(fy)) >= ARROW_WIDTH / 2) {
         this.forces.set(2 * i, x, y, z, fx * s, 0, fx * c);
         this.forces.set(2 * i + 1, x, y, z, fy * c, 0, -fy * s);
         arrows = true;
