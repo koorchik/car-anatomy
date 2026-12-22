@@ -15,7 +15,8 @@
 //     over the swap's fill and torque phases (SWAP_LEAD_S), the lever asks for the next gear and the foot stays down
 //     while the box swaps its clutches (control/dct-car.ts), as its quasi-static model shifts with no pause;
 //   - with both axles driven the grip and the slip are those of all four wheels, as awd-runs.ts has them; its box may turn
-//     its output against the crank (ManualSpec), so the ratios count by their size;
+//     its output against the crank (ManualSpec), so the ratios count by their size. Behind centre gears with nothing
+//     across them the foot gives what the weaker axle takes at their split, as awd-runs.ts does;
 //   - brake: past STOP_KMH (or at the top speed of a build short of it) the foot comes off, the lever goes to neutral, and the brakes hold each wheel at BRAKE_GRIP
 //     of what its tyre can take: the ideal limit of an ABS, which the model has instead of one (the plan's honest
 //     limits);
@@ -30,7 +31,7 @@ import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
 import type { CrankInput, EngineRequest } from '../engine/load.ts';
 import type { LongitudinalTyre } from './tyre.ts';
-import { WHEELS, type WheelBus } from './wheel-bus.ts';
+import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
 /** What the launch needs of the car beyond the control's own data, as plain data. */
 export interface LaunchSpec {
@@ -39,6 +40,12 @@ export interface LaunchSpec {
    * `axleRatio` is comes first.
    */
   driven: number[];
+  /**
+   * Centre gears with nothing across them: the front share of the thrust they hold, and the dog that locks them, an element
+   * of the load's core (−1 for none). While it is out the weaker axle sets what the tyres take. Absent: one driven
+   * axle, or a device that moves the torque by itself.
+   */
+  freeCentre?: { front: number; lock: number };
   /** The final drive outside the box (1 in a transaxle, whose gears are overall already), with a transfer case's high range. */
   axleRatio: number;
   /**
@@ -114,6 +121,8 @@ export class LaunchDriver {
    */
   private grip = 0;
   private readonly brakeCap = new Float64Array(WHEELS);
+  /** The centre gears share the thrust now, their lock out: set anew before every step. */
+  private centreFree = false;
   private readonly request: EngineRequest = {};
   /** The tyres hold the thrust now: the engine, past the ramps, gives all the torque they allow and has more. Read by records; no part of the run. */
   onLimit = false;
@@ -164,12 +173,20 @@ export class LaunchDriver {
    */
   private gripNm(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, v: number): number {
     const driven = this.spec.driven;
-    let peak = 0;
+    let front = 0;
+    let rear = 0;
     let surface = 0;
     for (let k = 0; k < driven.length; k++) {
       const i = driven[k]!;
       surface += bus.surfaceMu[i]! / driven.length;
-      peak += tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+      const peak = tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+      if (i === FL || i === FR) front += peak;
+      else rear += peak;
+    }
+    let peak = front + rear;
+    if (this.centreFree) {
+      const share = this.spec.freeCentre!.front;
+      peak = Math.min(peak, front / share, rear / (1 - share));
     }
     let force = GRIP * peak;
     const gear = this.spec.gears[this.gear]!;
@@ -209,6 +226,8 @@ export class LaunchDriver {
     const gears = sp.gears;
     const clutch = control.activeClutch;
     const grip = this.grip;
+    const centre = sp.freeCentre;
+    this.centreFree = !!centre && !(centre.lock >= 0 && s.state[centre.lock] === LOCKED);
     switch (this.phase) {
       case 'rev':
         this.clamp = 0;

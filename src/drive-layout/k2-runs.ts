@@ -78,7 +78,7 @@ export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimPar
     load: {
       ...base,
       chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: d.tyre, radius: Array.from(d.radius) } },
-      launch: { ...launchSpecOf(d, base.control), stopKmh: NEVER_KMH },
+      launch: { ...launchSpecOf(d, base), stopKmh: NEVER_KMH },
     },
     names,
     shafts: 'awd' in d ? [spring(FRONT_SHAFT), spring(REAR_SHAFT)] : front ? [spring(PROPSHAFT), -1] : [-1, spring(PROPSHAFT)],

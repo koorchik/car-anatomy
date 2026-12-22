@@ -57,7 +57,7 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const spec: VehicleLoadSpec = {
     ...base0,
     chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: cd.tyre, radius: Array.from(cd.radius) } },
-    launch: launchSpecOf(cd, base0.control, shifts),
+    launch: launchSpecOf(cd, base0, shifts),
   };
   return { build: perf.build, perf, engine: perf.engine.engine, map: cd.map, cd, spec };
 }

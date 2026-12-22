@@ -432,6 +432,13 @@ export function couplingLead(ad: AwdDrive): number | null {
  */
 export const primaryRadius = (ad: AwdDrive): number => ad.radius[primaryAxle(ad.centre) === 'front' ? FL : RL]!;
 
+/**
+ * Front share of the torque that centre gears hold with nothing across them to move it: an axle that lets go leaves the
+ * other its share and no more. Null for a car whose centre has a device of its own, a clutch or no gears.
+ */
+export const freeCentreShare = (centre: CentreDef): number | null =>
+  centre.device.kind === 'open' && primaryAxle(centre) === null && centre.clutchNm === undefined ? centre.frontShare : null;
+
 /** The hump of the car's viscous centre coupling, for its control (control/viscous-hump.ts); null without one. */
 export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHumpDef } | null =>
   centre.device.kind === 'viscous' && centre.device.hump ? { nmPerRadS: centre.device.nmPerRadS, hump: centre.device.hump } : null;

@@ -7,36 +7,44 @@ import { G } from '../vehicle/constants.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import type { LaunchSpec } from '../vehicle/launch-driver.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
-import { CENTRE_LOCK, overallRatio, RANGE_HIGH, type AwdDrive } from './awd.ts';
+import { CENTRE_FRONT, CENTRE_REAR, freeCentreShare, FRONT, HUB_LOCKS, overallRatio, RANGE_HIGH, REAR, type AwdDrive } from './awd.ts';
 import { primaryAxle } from './awd-car.ts';
 import { CRANK, gearHeld, isDualClutch, rigidMass, WHEEL_LEFT, type CarDrive } from './car-model.ts';
 import { buildCore, type CoreDraft } from './core.ts';
-import type { ManualSpec } from './control/manual.ts';
+import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
+import { SIDE_LEFT } from './final-drive.ts';
 import { launchOmega, RUN, runMasses, slipFor } from './runs.ts';
-
-const WHEEL = (slot: number): string => (slot === 0 ? WHEEL_LEFT : `wheel-${slot}`);
 
 /**
  * runMasses of a car with both axles driven: the mass at the tyres of everything that turns with the car in each gear,
  * the engine included (`locked`) and without it (`down`), over the body and nothing else (every wheel is driven). The
- * road ties the four wheels, so whatever sits between the axles turns with them; `lock` in, a centre with a lock is held.
+ * two axles' shafts turn alike, as they do on a straight road but for a small difference of the tyres, which a locked
+ * centre would call no motion at all; so whatever sits between the axles turns with them. Freewheeling hubs with their
+ * dogs out leave their axle's shafts standing.
  */
 export function awdRunMasses(ad: AwdDrive): { locked: number[]; down: number[]; body: number } {
   const body = drivingMassKg(ad.car);
-  const slots = [FL, FR, RL, RR];
-  const r0 = ad.radius[0]!;
+  // The axle that is always driven first: the mass is counted on its tyres.
+  const slots = primaryAxle(ad.centre) === 'front' ? [FL, FR, RL, RR] : [RL, RR, FL, FR];
+  const first = slots[0]!;
+  const wheel = (slot: number): string => (slot === first ? WHEEL_LEFT : `wheel-${slot}`);
+  const r0 = ad.radius[first]!;
+  const turns = (slot: number): number => (slot === RL || slot === RR ? ad.rear.ratio : ad.front.ratio);
+  const { partTime } = ad.centre;
   const draft: CoreDraft = {
     ...ad.draft,
-    members: [...ad.draft.members, ...slots.map((i) => ({ id: WHEEL(i), inertia: ad.wheelInertia[i]! + (i === 0 ? body * r0 * r0 : 0) }))],
-    links: [...ad.draft.links, ...slots.slice(1).map((i): CoreDraft['links'][number] => [[WHEEL(0), r0], [WHEEL(i), -ad.radius[i]!]])],
-    springs: ad.draft.springs.map((s) => (s.anchor === undefined || s.anchor >= WHEELS ? s : { id: s.id, a: s.a, b: WHEEL(s.anchor), stiffness: s.stiffness, damping: s.damping })),
+    members: [...ad.draft.members, ...slots.map((i) => ({ id: wheel(i), inertia: ad.wheelInertia[i]! + (i === first ? body * r0 * r0 : 0) }))],
+    links: [...ad.draft.links, ...slots.slice(1).map((i): CoreDraft['links'][number] => [[WHEEL_LEFT, turns(first)], [wheel(i), -turns(i)]])],
+    springs: ad.draft.springs.map((s) => (s.anchor === undefined || s.anchor >= WHEELS ? s : { id: s.id, a: s.a, b: wheel(s.anchor), stiffness: s.stiffness, damping: s.damping })),
   };
   const core = buildCore(draft);
-  const own = [RANGE_HIGH, ...(ad.centre.partTime ? [CENTRE_LOCK] : [])].filter((id) => core.elements.ids.includes(id));
+  const has = (id: string): boolean => core.elements.ids.includes(id);
+  const own = [RANGE_HIGH, ...(partTime?.engaged ? HUB_LOCKS : [])].filter(has);
+  const standing = partTime && !partTime.engaged && HUB_LOCKS.some(has) ? (first === FL ? [CENTRE_REAR, REAR + SIDE_LEFT] : [CENTRE_FRONT, FRONT + SIDE_LEFT]) : [];
   const wheels = { radius: ad.radius, driven: slots };
   return {
-    locked: ad.gears.map((_, k) => rigidMass(wheels, core, [...gearHeld(ad, k), ...own])),
-    down: ad.gears.map((_, k) => rigidMass(wheels, core, [...gearHeld(ad, k, false), ...own], [CRANK])),
+    locked: ad.gears.map((_, k) => rigidMass(wheels, core, [...gearHeld(ad, k), ...own], standing)),
+    down: ad.gears.map((_, k) => rigidMass(wheels, core, [...gearHeld(ad, k, false), ...own], [CRANK, ...standing])),
     body,
   };
 }
@@ -47,21 +55,32 @@ export interface LaunchShift {
   pauseS: number;
 }
 
-/** The driver's data for a drive whose load has the control `control`; `shifts` by gear, the protocol's own by default. */
-export function launchSpecOf(d: CarDrive | AwdDrive, control: ManualSpec, shifts: ReadonlyArray<LaunchShift | undefined> = []): LaunchSpec {
+/**
+ * The wheels the engine turns, the axle that is always driven first: all four, or that axle's alone while a part-time
+ * drive starts with its dog open.
+ */
+export function drivenWheels({ centre }: AwdDrive): readonly number[] {
+  const [front, rear] = [[FL, FR], [RL, RR]];
+  const [first, second] = primaryAxle(centre) === 'front' ? [front!, rear!] : [rear!, front!];
+  return centre.partTime && !centre.partTime.engaged ? first : [...first, ...second];
+}
+
+/** The driver's data for a drive on its load (vehicleLoadSpec); `shifts` by gear, the protocol's own by default. */
+export function launchSpecOf(d: CarDrive | AwdDrive, { control, driveline }: Pick<VehicleLoadSpec, 'control' | 'driveline'>, shifts: ReadonlyArray<LaunchShift | undefined> = []): LaunchSpec {
   const awd = 'awd' in d ? d : null;
   const one = 'awd' in d ? null : d;
   const masses = awd ? awdRunMasses(awd) : runMasses(one!);
   const m = drivingMassKg(d.car);
   const { frontShare } = d.car.body;
   // The outside ratio and loss: the axle's own, or the driven axle's behind the centre and the transfer case.
-  const primary = awd ? (primaryAxle(awd.centre) ?? 'rear') : null;
   const axleRatio = awd ? overallRatio(awd, awd.gears[0]!.name) / awd.gears[0]!.ratio : one!.axle.ratio;
   const front = awd ? (primaryAxle(awd.centre) === null ? awd.centre.frontShare : 0.5) : 0;
   const axleEfficiency = awd ? front * awd.front.efficiency + (1 - front) * awd.rear.efficiency : one!.axle.efficiency;
+  const split = awd && freeCentreShare(awd.centre);
   const share = awd ? 0.5 : d.car.drive === 'fwd' ? frontShare : 1 - frontShare;
   return {
-    driven: awd ? (primary === 'front' ? [FL, FR, RL, RR] : [RL, RR, FL, FR]) : [...one!.driven],
+    driven: [...(awd ? drivenWheels(awd) : one!.driven)],
+    ...(split ? { freeCentre: { front: split, lock: driveline?.lock ?? -1 } } : {}),
     axleRatio,
     gears: d.gears.map((g, k) => ({
       index: control.gears.findIndex((x) => x.name === g.name),
