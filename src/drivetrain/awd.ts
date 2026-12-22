@@ -35,6 +35,7 @@ import {
 import type { DrivetrainSolver } from './solver.ts';
 import type { DifferentialDef, GearboxSpec, SpinLossDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
+import { checkTwinClutches } from './vectoring-axle.ts';
 
 /** Prefixes of the two axles' ids (final-drive.ts). */
 export const FRONT = 'front-';
@@ -238,6 +239,7 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   }
   const front = axleParts(awd.front, o.frontDifferential, awd.wheelInertia, [FL, FR]);
   const rear = axleParts(awd.rear, o.rearDifferential, awd.wheelInertia, [RL, RR]);
+  checkTwinClutches(car.id, centre.device, front.vectoring, rear.vectoring);
   const draft = mergeDrafts(
     launchDraft(box.spec.input, launch),
     gearboxDraft(box),

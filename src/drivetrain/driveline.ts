@@ -30,6 +30,7 @@ import {
 } from './final-drive.ts';
 import type { DamperDef, DifferentialDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
+import { checkTwinClutches } from './vectoring-axle.ts';
 
 export * from './driveline-record.ts';
 
@@ -193,6 +194,7 @@ export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {})
   }
   const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential) }, d.wheelInertia, [FL, FR]);
   const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential) }, d.wheelInertia, [RL, RR]);
+  checkTwinClutches(d.car, centre.device, front.vectoring, rear.vectoring);
   return { ...common(records, { box, launch: launchParts(d, box, map), centre, front, rear }), awd, centre, front, rear };
 }
 

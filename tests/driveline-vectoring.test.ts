@@ -14,7 +14,7 @@ import { carDriveOf } from '../src/drivetrain/car-model.ts';
 import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from '../src/drivetrain/core.ts';
 import { TurningChassis } from '../src/drivetrain/diff-rig.ts';
 import {
-  drivelineDrive, drivelineOfAwdCar, drivelineOfDriveCar, THROUGH_SHAFT, twoAxleDrive, type AxleDevice, type Driveline, type DrivelineRecords, type TwoAxleDrive,
+  awdCarOf, driveCarOf, drivelineDrive, drivelineOfAwdCar, drivelineOfDriveCar, THROUGH_SHAFT, twoAxleDrive, type AxleDevice, type Driveline, type DrivelineRecords, type TwoAxleDrive,
 } from '../src/drivetrain/driveline.ts';
 import { DIFF_CASE, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { setSideClutches, type SuperpositionDef, type TwinClutchDef } from '../src/drivetrain/vectoring-axle.ts';
@@ -39,6 +39,8 @@ const on = (device: AxleDevice): TwoAxleDrive => {
   return twoAxleDrive(records({ link: THROUGH_SHAFT, front: { ...own.front!, device: { kind: 'open' } }, rear: { ...own.rear!, device } }));
 };
 const DRIVES = { twin: on(TWIN), sport: on(SPORT) };
+/** The same two clutches on the front axle, driven from the rear one. */
+const FRONT_TWIN = twoAxleDrive(records({ link: THROUGH_SHAFT, front: { ...records().driveline.front!, device: TWIN }, rear: { ...records().driveline.rear!, device: { kind: 'open' } } }));
 
 /** The car on a left turn of radius R through the middle of its rear axle, on the Focus RS's track and wheelbase. */
 class Turn {
@@ -378,6 +380,68 @@ describe('the control', () => {
     }
   });
 
+  it('never turns the car out of the bend: the inner wheel gets no more than the outer one, at any radius', () => {
+    // At 6 m/s the moment asked is small and the axle's share large, so the inner clutch has plenty to hold by itself
+    // where the outer one lets go, or is locked with less in it than it could hold.
+    const third = DRIVES.twin.gears[2]!;
+    const inNm = 1200 / (third.ratio * DRIVES.twin.awd.front.finalDrive.ratio);
+    for (const radius of [10, 15, 20, 30, 50, 200]) {
+      const turn = new Turn(DRIVES.twin, radius).roll(6);
+      const s = turn.veh.solver;
+      const control = new VectoringControl(s, TWIN, { ...body, trackM: FOCUS.trackM, wheelbaseM: FOCUS.wheelbaseM }, REAR);
+      const input = at({ v: 6, ay: 36 / radius, steerRad: Math.atan(FOCUS.wheelbaseM / radius) });
+      s.command[elementIndex(s.core, third.element)] = 600;
+      s.command[elementIndex(s.core, CLUTCH)] = 1;
+      const step = (): void => {
+        // A brake elsewhere keeps the speed: the turn is what is tested, not the pull.
+        turn.chassis.v = 6;
+        const ramp = Math.min(1, turn.veh.time / 1.5);
+        input.driveNm = 1200 * ramp;
+        s.memberTorque[memberIndex(s.core, CRANK)] = inNm * ramp;
+        control.step(s, H, input);
+      };
+      turn.mean(3.5, step);
+      const [inner, outer] = turn.mean(0.5, step);
+      expect(control.yawNm, `R ${radius}`).toBeGreaterThan(0);
+      expect(inner, `R ${radius}`).toBeGreaterThan(-1);
+      expect(outer - inner, `R ${radius}`).toBeGreaterThan(-1);
+      if (radius >= 50) expect(outer - inner, `R ${radius}`).toBeGreaterThan(10);
+    }
+  });
+
+  /** A control on housings that turn `speed` m/s fast at the tyre, after its lag has died down. */
+  const onHousing = (speed: number, input: VectoringInput, axle: 'front' | 'rear' = 'rear'): VectoringControl => {
+    const drive = axle === 'rear' ? DRIVES.twin : FRONT_TWIN;
+    const prefix = axle === 'rear' ? REAR : FRONT;
+    const s = awdVehicle(drive).solver;
+    const control = new VectoringControl(s, TWIN, vectoringBodyOf(drive.car, axle), prefix);
+    const housing = memberIndex(s.core, prefix + DIFF_CASE);
+    s.core.coords.forEach((_, k) => (s.phiDot[k] = s.core.P[housing * s.core.n + k]! === 0 ? 0 : 1));
+    const spin = speed / control.body.radiusM / s.memberSpeed(housing);
+    s.phiDot.forEach((x, k) => (s.phiDot[k] = x * spin));
+    for (let i = 0; i < 6000; i++) control.step(s, H, input);
+    return control;
+  };
+
+  it('drives a car that rolls back on a hill with its front wheels spinning, and one that backs away, but not the overrun', () => {
+    const half = (c: VectoringControl): number => (c.share * 1000) / 2;
+    const rolling = onHousing(2, at({ v: -0.3, driveNm: 1000 }));
+    expect(rolling.left).toBeCloseTo(0.9 * half(rolling), 6);
+    for (const v of [0, -0.5, -5]) {
+      const back = onHousing(v - 1, at({ v, driveNm: -1000 }));
+      expect(back.right, `v ${v}`).toBeCloseTo(half(back), 6);
+    }
+    expect(onHousing(10.2, at({ v: 10, driveNm: -1000 })).left).toBe(0);
+    expect(onHousing(-10.2, at({ v: -10, driveNm: 1000 })).left).toBe(0);
+  });
+
+  it('on a front axle counts the longer way its wheels go', () => {
+    // R = 6 m: the front axle's middle goes 9 % further than the rear one's, so a housing 5 % ahead of v outruns no wheel but the inner.
+    const input = at({ v: 6, ay: 6, steerRad: neutral(6, 6), driveNm: 1000 });
+    expect(onHousing(1.05 * 6, input, 'front').right).toBe(0);
+    expect(onHousing(1.4 * 6, input, 'front').right).toBeGreaterThan(100);
+  });
+
   it('hands its state over: a restored control goes on bit for bit', () => {
     const s = awdVehicle(DRIVES.twin).solver;
     const [a, b] = [new VectoringControl(s, TWIN, body, REAR), new VectoringControl(s, TWIN, body, REAR)];
@@ -415,6 +479,30 @@ describe('what the record refuses', () => {
     expect(() => on({ ...TWIN, overspeed: -0.01 })).toThrow(/slower/);
     expect(() => on({ ...SPORT, ratio: 0 })).toThrow(/slower/);
     expect(() => on({ ...SPORT, lagS: 0 })).toThrow(/lag/);
+    expect(() => on({ ...TWIN, maxShare: 1.2 })).toThrow(/between 0 and 1/);
+  });
+
+  it('the same from an AwdCar of its own, and a unit beside a differential that locks', () => {
+    const { car, awd, gearbox, map } = buildAwdDrive('subaru-wrx-sti-va');
+    const twin = { ...awd, rear: { ...awd.rear, differential: { kind: 'open' as const }, vectoring: TWIN } };
+    expect(() => awdDriveOf({ car, awd: twin, gearbox, map })).toThrow(/through shaft/);
+    // A slipping centre put in the through shaft's place is refused too; an open rear differential in the clutches' is not.
+    expect(() => twoAxleDrive({ ...records(), driveline: DRIVES.twin.driveline }, { centre: { device: { kind: 'open' } } })).toThrow(/through shaft/);
+    expect(() => awdDriveOf({ car, awd: twin, gearbox, map }, { rearDifferential: { kind: 'open' } })).not.toThrow();
+    const both = { ...awd, rear: { ...awd.rear, differential: { kind: 'plate' as const, lockDrive: 0.4, lockCoast: 0.2 }, vectoring: SPORT } };
+    expect(() => awdDriveOf({ car, awd: both, gearbox, map })).toThrow(/beside it/);
+    expect(() => drivelineOfAwdCar(both)).toThrow(/beside it/);
+  });
+
+  it('keeps an unconfirmed figure of the unit pointing at it, both ways', () => {
+    const awd = { ...DRIVES.twin.awd, unverified: ['rear.vectoring.overspeed', 'front.differential'] };
+    const line = drivelineOfAwdCar(awd);
+    expect(line.unverified).toEqual(['rear.device.overspeed', 'front.device']);
+    expect(awdCarOf(line).unverified).toEqual(awd.unverified);
+    const { drive } = buildCarDrive('bmw-m3-e30');
+    const sport = drivelineOfDriveCar({ ...drive, differential: { kind: 'open' }, vectoring: SPORT, unverified: ['vectoring.lagS'] });
+    expect(sport.unverified).toEqual(['rear.device.lagS']);
+    expect(driveCarOf(sport).unverified).toEqual(['vectoring.lagS']);
   });
 
   it('gives the records\' own builders the same core', () => {

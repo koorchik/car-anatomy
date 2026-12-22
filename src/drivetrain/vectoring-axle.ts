@@ -23,7 +23,7 @@
 import { elementIndex, type CoreDraft } from './core.ts';
 import { DRY_STRIBECK } from './elements.ts';
 import type { DrivetrainSolver } from './solver.ts';
-import type { FrictionDef } from './spec.ts';
+import type { DifferentialDef, FrictionDef } from './spec.ts';
 
 /**
  * Two clutches in place of a differential (GKN's Twinster, Honda's SH-AWD): the input turns faster than the
@@ -81,7 +81,20 @@ export const vectoringOverspeed = (unit: VectoringUnit): number => (unit.kind ==
 export function checkVectoring(unit: VectoringUnit): void {
   if (!(sideClutchMaxNm(unit) > 0)) throw new Error(`axle: a ${unit.kind} unit needs clutches with a positive capacity`);
   if (unit.kind === 'twin-clutch' ? !(unit.overspeed >= 0) : !(unit.ratio > 0)) throw new Error(`axle: a ${unit.kind} unit's input must not be slower than the wheels`);
+  if (unit.kind === 'twin-clutch' && unit.maxShare !== undefined && !(unit.maxShare >= 0 && unit.maxShare <= 1)) throw new Error(`axle: a share of the drive lies between 0 and 1, not ${unit.maxShare}`);
   if (unit.lagS !== undefined && !(unit.lagS > 0)) throw new Error(`axle: a ${unit.kind} unit's control needs a positive lag`);
+}
+
+/**
+ * Two clutches take their drive from the other axle's shaft: behind gears or a coupling that slip, their overspeed would
+ * slip away there, and with clutches on both axles no wheel would hold the input's speed. Both builders of a car with two
+ * driven axles ask this of the devices they are about to build (awd.ts, driveline.ts).
+ */
+export function checkTwinClutches(car: string, centre: DifferentialDef, front: VectoringUnit | undefined, rear: VectoringUnit | undefined): void {
+  const [f, r] = [front?.kind === 'twin-clutch', rear?.kind === 'twin-clutch'];
+  if (!f && !r) return;
+  if (f && r) throw new Error(`${car}: two clutches on both axles leave no wheel that drives the shaft between them`);
+  if (centre.kind !== 'locked') throw new Error(`${car}: a twin-clutch axle needs a through shaft from the other axle (THROUGH_SHAFT)`);
 }
 
 /** Adds the unit's stages and clutches to an axle's draft, between its case (or crown wheel) and its two sides. */

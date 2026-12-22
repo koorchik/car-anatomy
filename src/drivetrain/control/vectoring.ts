@@ -12,12 +12,15 @@
 // Superposition: the clutch of the side to push holds |ΔT|, up to the unit's limit; the drive torque does not matter.
 // Twin clutch: the axle gets a share of the drive torque, the share of the car's weight it carries now plus SHARE_PER_G
 // of a_y, no more than maxShare (70 % in Ford's and Honda's own words, research §6.7); ΔT moves it between the wheels, up to all of it on one.
-// Without drive torque there is nothing to share, and both clutches open.
+// Without drive torque there is nothing to share, and both clutches open; so they do on the overrun, except near a standstill,
+// where a car that rolls back on a hill still has to be driven off it.
 //
 // A closed clutch drives its wheel only while its input would turn the tyre faster than the road under it goes; else it
 // brakes the wheel it means to push (vectoring-limits.ts: the twin clutch's middle radii). The control compares the
 // input's speed with that road speed, v·(1 ± κ·t/2) with κ = a_y/v² the turn it feels, and lets the clutch go where the
-// input falls behind: the moment fades there instead of changing sign. The slip across the clutch would not tell: a
+// input falls behind. The inner clutch of the twin then holds no more than the outer one gives its wheel: the housing
+// outruns the inner wheel at every radius, and that clutch alone would turn the car out of the bend. So the moment fades
+// there instead of changing sign, and the axle gives its share back to the other one. The slip across the clutch would not tell: a
 // locked one has none, whichever way it pulls. The front tyres' own slip is in the input's speed, so it counts by itself.
 //
 // Signs of ISO 8855: a_y, δ and M_z are positive to the left, and in a left turn the right wheel is the outer one.
@@ -27,7 +30,7 @@ import { cgHeightM, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadCoeffs } from '../../vehicle/road-load.ts';
 import { elementIndex } from '../core.ts';
-import type { DrivetrainSolver } from '../solver.ts';
+import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, type VectoringUnit } from '../vectoring-axle.ts';
 
 /** Yaw moment into the turn per m·L·a_y [estimate: 1 g on a 1600 kg car of 2.65 m asks for 2.5 kN·m, over half of what Audi's 1800 N·m gives]. */
@@ -44,7 +47,10 @@ export const TWIN_CLUTCH_MAX_SHARE = 0.7;
 export const SUPERPOSITION_LAG_S = 0.03;
 /** Lead of a clutch's input over its wheel's road at which the clutch may hold all it is asked to, as a share of the speed [estimate]. */
 export const LEAD_BAND = 0.005;
-/** At a standstill nothing leads and both clutches must hold: there the input may be this much slower, m/s, and less up to PULL_AWAY [estimates]. */
+/**
+ * At a standstill nothing leads and both clutches must hold: there the input may be this much slower, m/s, and less up to
+ * PULL_AWAY, below which a car moving against its drive torque counts as rolling back, not as on the overrun [estimates].
+ */
 const LEAD_FLOOR = 0.05;
 const PULL_AWAY = 3;
 
@@ -84,7 +90,7 @@ export interface VectoringInput {
   ay: number;
   /** Angle of the front wheels, rad, positive to the left. */
   steerRad: number;
-  /** Torque the engine brings to all the driven wheels together, N·m, negative on the overrun: a twin clutch shares it. */
+  /** Torque the engine brings to all the driven wheels together, N·m, positive forward (so negative on the overrun, and when driving in reverse): a twin clutch shares it. */
   driveNm: number;
 }
 
@@ -129,14 +135,25 @@ export class VectoringControl {
     this.ix = { left, right, inLeft: E.b[left]!, inRight: E.b[right]! };
   }
 
-  /** How much of its torque the clutch on side `side` (1 right, −1 left) may hold, 0–1, by its input's lead over the road there. */
-  private lead(solver: DrivetrainSolver, input: number, side: number, i: VectoringInput): number {
+  /**
+   * How much of its torque the clutch on side `side` (1 right, −1 left) may hold, 0–1, by its input's lead over the road
+   * there in the direction `way` (1 forward, −1 back) it is meant to push.
+   */
+  private lead(solver: DrivetrainSolver, input: number, side: number, way: number, i: VectoringInput): number {
+    const { body } = this;
     const curvature = i.ay / Math.max(1, i.v * i.v);
-    const road = i.v * (1 + (side * curvature * this.body.trackM) / 2);
-    const ahead = (solver.memberSpeed(input) * this.body.radiusM - road) * (i.v < 0 ? -1 : 1);
+    // v is the rear axle's, and the middle of the front one goes round the longer √(R² + L²).
+    const middle = body.axle === 'front' ? Math.hypot(1, curvature * body.wheelbaseM) : 1;
+    const road = i.v * (middle + (side * curvature * body.trackM) / 2 / middle);
+    const ahead = (solver.memberSpeed(input) * body.radiusM - road) * way;
     const speed = Math.abs(i.v);
     const floor = LEAD_FLOOR * Math.max(0, 1 - speed / PULL_AWAY);
     return clamp((ahead + floor) / (LEAD_BAND * speed + floor), 0, 1);
+  }
+
+  /** What a clutch meant to hold `capacity` gives its wheel in the direction `way`: a locked one often less, a slipping one all of it. */
+  private given(solver: DrivetrainSolver, clutch: number, capacity: number, way: number): number {
+    return solver.state[clutch] === LOCKED ? Math.min(capacity, Math.max(0, way * solver.torque[clutch]!)) : capacity;
   }
 
   /** Moves both capacities toward the law's over a step of h seconds and writes them as the clutches' commands. */
@@ -146,19 +163,25 @@ export class VectoringControl {
     const delta = (2 * this.yawNm * body.radiusM) / body.trackM;
     let left: number;
     let right: number;
+    let way = 1;
     if (unit.kind === 'superposition') {
       left = Math.max(0, -delta);
       right = Math.max(0, delta);
     } else {
       this.share = targetShare(body, i, unit.maxShare);
-      // In reverse the drive torque is negative and so is the speed: the axle takes its share all the same.
-      const axle = this.share * Math.max(0, i.v < 0 ? -i.driveNm : i.driveNm);
+      // The torque drives, forward or in reverse, or it holds the car back: a brake at speed, a hill start's rollback at a crawl.
+      way = i.driveNm < 0 ? -1 : 1;
+      const drives = i.v * way >= 0 ? 1 : Math.max(0, 1 - Math.abs(i.v) / PULL_AWAY);
+      const axle = this.share * Math.abs(i.driveNm) * drives;
       const across = clamp(delta, -axle, axle);
       left = (axle - across) / 2;
       right = (axle + across) / 2;
     }
-    left = Math.min(this.max, left) * this.lead(solver, ix.inLeft, -1, i);
-    right = Math.min(this.max, right) * this.lead(solver, ix.inRight, 1, i);
+    left = Math.min(this.max, left) * this.lead(solver, ix.inLeft, -1, way, i);
+    right = Math.min(this.max, right) * this.lead(solver, ix.inRight, 1, way, i);
+    // A clutch let go must not leave the other one turning the car the wrong way (a superposition unit asks one side only).
+    if (delta > 0) left = Math.min(left, this.given(solver, ix.right, right, way));
+    else if (delta < 0) right = Math.min(right, this.given(solver, ix.left, left, way));
     const keep = Math.exp(-h / this.lagS);
     this.left = left + (this.left - left) * keep;
     this.right = right + (this.right - right) * keep;

@@ -126,22 +126,31 @@ const renamed = (paths: readonly string[], renames: Renames): string[] =>
 
 const back = (renames: Renames): Renames => renames.map(([from, to]) => [to, from] as const);
 
-const oneAxleRenames = (axle: AxleName): Renames => [
+/** The record's field that an axle's device comes from. */
+const deviceField = (vectoring: boolean): string => (vectoring ? 'vectoring' : 'differential');
+
+const oneAxleRenames = (axle: AxleName, vectoring: boolean): Renames => [
   ['gearbox', 'power.gearbox'],
   ['finalDrive', `${axle}.finalDrive`],
-  ['differential', `${axle}.device`],
+  [deviceField(vectoring), `${axle}.device`],
   ['dynamics.propshaft', `${axle}.shaft`],
   ['dynamics.halfshaft', `${axle}.halfshaft`],
   ['dynamics.clutch', 'clutch'],
   ['dynamics.wheelInertia', 'wheelInertia'],
 ];
 
-const twoAxleRenames = (coupling: boolean): Renames => [
+const twoAxleRenames = (coupling: boolean, front: boolean, rear: boolean): Renames => [
   ['gearbox', 'power.gearbox'],
-  ['front.differential', 'front.device'],
-  ['rear.differential', 'rear.device'],
+  [`front.${deviceField(front)}`, 'front.device'],
+  [`rear.${deviceField(rear)}`, 'rear.device'],
   coupling ? ['centre.device', 'link.coupling'] : ['centre', 'link.centre'],
 ];
+
+/** The one device of an axle whose record keeps a differential and a unit apart; a unit beside a differential that locks is a mistake. */
+function deviceOfAxle(car: string, axle: { differential: DifferentialDef; vectoring?: VectoringUnit }): AxleDevice {
+  if (axle.vectoring && axle.differential.kind !== 'open') throw new Error(`${car}: a ${axle.vectoring.kind} unit takes no ${axle.differential.kind} differential beside it`);
+  return axle.vectoring ?? axle.differential;
+}
 
 /** Length of a shaft along the points a car's record gives it, m. */
 const pathLength = (points: DrivelineGeometry['propshaft']): number =>
@@ -160,7 +169,7 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
   if (dyn.propshaft && (drive.driveline.propshaft?.points.length ?? 0) < 2) throw new Error(`${car}: a propshaft needs its points`);
   const driven: DrivenAxle = {
     finalDrive: drive.finalDrive,
-    device: drive.vectoring ?? drive.differential,
+    device: deviceOfAxle(car, drive),
     shaft: dyn.propshaft ? { ...dyn.propshaft, lengthM: pathLength(drive.driveline.propshaft) } : null,
     halfshaft: dyn.halfshaft,
     hubRatio: null,
@@ -179,7 +188,7 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
     driveline: drive.driveline,
     ...(drive.revMatch === undefined ? {} : { revMatch: drive.revMatch }),
     sources: drive.sources,
-    unverified: renamed(drive.unverified, oneAxleRenames(axle)),
+    unverified: renamed(drive.unverified, oneAxleRenames(axle, drive.vectoring !== undefined)),
   };
 }
 
@@ -189,7 +198,7 @@ export function drivelineOfAwdCar(awd: AwdCar): Driveline {
   const device = centre.device;
   // The coupling link has no place for these, and dropping one would describe another car.
   if (device.kind === 'coupling' && (centre.lock || centre.clutchNm !== undefined)) throw new Error(`${awd.car}: a coupling between the axles takes no lock or clutch of its own`);
-  const axle = ({ differential, vectoring, ...rest }: AwdAxle): DrivenAxle => ({ ...rest, device: vectoring ?? differential, hubRatio: null });
+  const axle = ({ differential, vectoring, ...rest }: AwdAxle): DrivenAxle => ({ ...rest, device: deviceOfAxle(awd.car, { differential, vectoring }), hubRatio: null });
   return {
     car: awd.car,
     power: { gearbox: awd.gearbox },
@@ -205,7 +214,7 @@ export function drivelineOfAwdCar(awd: AwdCar): Driveline {
     wheelInertia: awd.wheelInertia,
     driveline: awd.driveline,
     sources: awd.sources,
-    unverified: renamed(awd.unverified, twoAxleRenames(device.kind === 'coupling')),
+    unverified: renamed(awd.unverified, twoAxleRenames(device.kind === 'coupling', awd.front.vectoring !== undefined, awd.rear.vectoring !== undefined)),
   };
 }
 
@@ -224,17 +233,6 @@ function deviceOf(d: Driveline, axle: DrivenAxle): { differential: DifferentialD
   const { device } = axle;
   if (axle.hubRatio !== null) throw notYet(d, 'hub reductions are', 'V1b');
   return isVectoring(device) ? { differential: { kind: 'open' }, vectoring: device } : { differential: device };
-}
-
-/**
- * Two clutches take their drive from the other axle's shaft: behind gears or a coupling that slip, their overspeed would
- * slip away there, and with clutches on both axles no wheel would hold the input's speed.
- */
-function checkTwinClutches(d: Driveline): void {
-  const [front, rear] = [d.front, d.rear].map((axle) => axle?.device.kind === 'twin-clutch');
-  if (!front && !rear) return;
-  if (front && rear) throw new Error(`${d.car}: two clutches on both axles leave no wheel that drives the shaft between them`);
-  if (d.link?.kind !== 'centre' || d.link.centre.device.kind !== 'locked') throw new Error(`${d.car}: a twin-clutch axle needs a through shaft from the other axle (THROUGH_SHAFT)`);
 }
 
 /** The centre device of a link as the core's centreDraft takes it. */
@@ -281,7 +279,7 @@ export function driveCarOf(d: Driveline): DriveCar {
     driveline: d.driveline,
     dynamics: { clutch: d.clutch, propshaft, halfshaft: axle.halfshaft, wheelInertia: d.wheelInertia },
     sources: d.sources,
-    unverified: renamed(d.unverified, back(oneAxleRenames(d.driven))),
+    unverified: renamed(d.unverified, back(oneAxleRenames(d.driven, vectoring !== undefined))),
   };
 }
 
@@ -290,7 +288,6 @@ export function awdCarOf(d: Driveline): AwdCar {
   const gearbox = gearboxOf(d);
   if (d.driven !== 'both' || !d.front || !d.rear || !d.link) throw new Error(`${d.car}: an AwdCar has two driven axles and a link between them`);
   const centre = centreOf(d, d.link);
-  checkTwinClutches(d);
   if (!d.clutch) throw new Error(`${d.car}: a dual-clutch box in front of two driven axles is not modelled`);
   const axle = (name: AxleName): AwdAxle => {
     const { device: _, hubRatio: __, shaft, ...rest } = d[name]!;
@@ -308,6 +305,6 @@ export function awdCarOf(d: Driveline): AwdCar {
     wheelInertia: d.wheelInertia,
     driveline: d.driveline,
     sources: d.sources,
-    unverified: renamed(d.unverified, back(twoAxleRenames(d.link.kind === 'coupling'))),
+    unverified: renamed(d.unverified, back(twoAxleRenames(d.link.kind === 'coupling', isVectoring(d.front.device), isVectoring(d.rear.device)))),
   };
 }
