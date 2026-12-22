@@ -7,7 +7,7 @@
 //   - the circle: the car gathers the speed asked for before the record begins, and the record starts in the steady state;
 //     then the gas goes to a set pedal, with the steering held where it was or still following the circle, and which axle
 //     drives shows in the understeer angle;
-//   - the tight turn: from rest at a walking pace, nearly on full lock, on a dry road or a slippery one. With the axles tied
+//   - the tight turn: from rest at a walking pace, the front wheels turned by some 27–35°, on a dry road or a slippery one. With the axles tied
 //     the shafts wind up against the tyres (windup.ts); the car may be let to roll at the end, which shows what that costs.
 //
 // The run is worked out ahead and recorded at a fixed sample step (k2-record.ts), in portions: advance() takes a number
@@ -98,8 +98,8 @@ export const LAUNCH_RUN: LaunchRun = Object.freeze({ kind: 'launch', toKmh: 100,
 
 /** The gas in a turn: half a g at 50 km/h, then the floor with the steering held [our choice]. */
 export const CIRCLE_RUN: CircleRun = Object.freeze({ kind: 'circle', radiusM: 40, speedKmh: 50, step: Object.freeze({ atS: 1, pedal: 1, hands: 'held' as const }), maxS: 4 });
-/** The research's tight turn (§4.1): 6 m, about the smallest circle of a big off-roader, in first gear at a walking pace, where the
- *  clutch of the gearbox pages still slips. */
+/** The research's tight turn (§4.1, §6.1): the rear axle's middle on 6 m, in first gear at a walking pace, where the clutch
+ *  of the gearbox pages still slips. */
 export const TIGHT_TURN_RUN: TightTurnRun = Object.freeze({ kind: 'tight-turn', radiusM: 6, speedKmh: 8, coastAtS: null, maxS: 6 });
 
 /** Seconds between samples of the record: a frame of a 60 Hz picture. */

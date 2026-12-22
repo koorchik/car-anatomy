@@ -2,11 +2,13 @@
 // the picture, the captions and the tests read the same ones, at any playback speed and in either direction. The run
 // that fills it is k2-runs.ts; this file is light, for the page. No DOM, no text.
 
+import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 
 /** What is recorded of the car, in this order; SI, the axes and signs of BodyPose (road-chassis.ts). */
 export const K2_CAR = [
-  /** Road speed, m/s, position on the plane, m, heading, rad, and the acceleration along the car, m/s². */
+  /** Road speed, m/s, position on the plane, m, heading, rad, and the acceleration along the car, m/s². In a turn the
+   *  circle's centre stands at (0, radiusM), whatever way the car has gone before the record. */
   'v', 'x', 'y', 'yaw', 'ax',
   /** The sprung body: heave from design, m, roll (left side up), pitch (nose down), rad; the front wheels' steer, rad. */
   'heave', 'roll', 'pitch', 'steer',
@@ -30,7 +32,8 @@ export const K2_CAR = [
 
 /** What is recorded of every wheel, FL, FR, RL, RR. */
 export const K2_WHEEL = [
-  /** Load and the tyre's forces in the wheel's frame, N; its slip κ over at least LOW_SPEED_MS, as the overlays count it. */
+  /** Load and the tyre's forces in the wheel's frame, N; its slip κ over at least LOW_SPEED_MS, as the overlays count it: below
+   *  that speed waySlip() gives the slip over the wheel's own way. */
   'fz', 'fx', 'fy', 'kappa',
   /** Halfshaft torque on the hub, N·m; speed, rad/s, and angle turned, rad; travel from design, bump positive, m. */
   'driveNm', 'omega', 'angle', 'travel',
@@ -77,6 +80,16 @@ export type K2Moment = Record<K2CarChannel, number> & Record<K2WheelChannel, Flo
 
 export const newK2Moment = (): K2Moment =>
   Object.fromEntries([...K2_CAR.map((c) => [c, 0]), ...K2_WHEEL.map((c) => [c, new Float64Array(WHEELS)])]) as K2Moment;
+
+/** Slower than this a wheel's slip is read at it, m/s: a car that hardly moves has no way to count the slip over. */
+const WAY_MIN_MS = 0.1;
+
+/** A wheel's slip over its own way, ω·r/v − 1, at any speed: what the wind-up's closed forms are about (windup.ts). The
+ *  recorded κ is less than this below LOW_SPEED_MS, where the tight turn runs. */
+export function waySlip(m: K2Moment, wheel: number): number {
+  const v = Math.abs(m.vx[wheel]!);
+  return (m.kappa[wheel]! * Math.max(LOW_SPEED_MS, v)) / Math.max(WAY_MIN_MS, v);
+}
 
 export const k2Duration = (r: K2Record): number => (r.samples - 1) * r.sampleS;
 

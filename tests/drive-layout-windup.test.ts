@@ -10,9 +10,10 @@ import { carById } from '../src/data/cars.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { k2Build, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { isStandIn, k2ChassisDesign } from '../src/data/k2-chassis.ts';
-import { k2Duration, newK2Moment, sampleK2, type K2Moment, type K2Record } from '../src/drive-layout/k2-record.ts';
+import { k2Duration, newK2Moment, sampleK2, waySlip, type K2Moment, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { k2CarOf, K2Run, TIGHT_TURN_RUN } from '../src/drive-layout/k2-runs.ts';
 import { axleSpeedRatio, windupEnergy, windupLimitNm, windupTorque } from '../src/drive-layout/windup.ts';
+import type { AwdDrive } from '../src/drivetrain/awd.ts';
 import { drivelineOfAwdCar, twoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
@@ -60,7 +61,7 @@ const { radius, tyre } = build.drive;
 const WHEELBASE_M = carById(LC100)!.body.wheelbaseM;
 const RATIO = axleSpeedRatio(WHEELBASE_M, RADIUS_M);
 /** Shaft speed over wheel speed: the final drive of either axle. */
-const FINAL = (build.drive as { front?: { ratio: number } }).front?.ratio ?? Number.NaN;
+const { ratio: FINAL, efficiency: FINAL_EFFICIENCY } = (build.drive as AwdDrive).rear;
 
 /** An axle's true slip κ = ω·r/v − 1 (the record's own is over at least LOW_SPEED_MS). */
 const slip = (m: K2Moment, first: 0 | 2): number => ((m.omega[first]! + m.omega[first + 1]!) * radius[first]!) / (m.vx[first]! + m.vx[first + 1]!) - 1;
@@ -130,15 +131,35 @@ describe('the tight turn of the Land Cruiser 100', { timeout: 30_000 }, () => {
         gripN: SURFACE_MU[surface] * [m.fz[first]!, m.fz[first + 1]!].reduce((s, fz) => s + p.peakMu(fz) * fz, 0), radiusM: radius[first]!,
       });
       let most = 0;
+      let shaft = 0;
       for (let i = 0; i < r.samples; i++) {
         sampleK2(r, i * r.sampleS, m);
-        most = Math.max(most, (Math.abs(m.windupNm) * FINAL) / windupLimitNm(grip(0), grip(2)));
+        const limit = windupLimitNm(grip(0), grip(2));
+        most = Math.max(most, (Math.abs(m.windupNm) * FINAL) / limit);
+        shaft = Math.max(shaft, (Math.max(Math.abs(m.shaftFrontNm), Math.abs(m.shaftRearNm)) * FINAL) / limit);
         // The research's figure for the dry road, with a friction of 1 on the standing loads (§6.1).
         expect(Math.abs(m.windupNm) * FINAL).toBeLessThan(4343);
       }
       expect(most, surface).toBeLessThan(1);
       expect(most, surface).toBeGreaterThan(0.4);
+      // A shaft itself carries its share of the drive on top. On the dry road that still stays within the limit; on snow
+      // the rear tyres spin as the car sets off, and the shaft holds their whole grip, the final drive's loss and what
+      // spins the wheels up, 2-3 % more.
+      expect(shaft, surface).toBeGreaterThan(most);
+      if (surface === 'dry') expect(shaft).toBeLessThan(1);
+      else expect(shaft * FINAL_EFFICIENCY).toBeLessThan(1.03);
     }
+  });
+
+  it('gives the slip over the wheel’s own way, which the recorded κ is less than at this speed', () => {
+    const m = at(recordOf(tight('dry', true)), END_S);
+    for (let i = 0; i < 4; i++) {
+      const slip = (m.omega[i]! * radius[i]!) / m.vx[i]! - 1;
+      expect(waySlip(m, i)).toBeCloseTo(slip, 9);
+      expect(Math.abs(m.kappa[i]!)).toBeLessThan(Math.abs(slip));
+    }
+    // At rest there is no way to count it over, and it stays a number.
+    expect(waySlip(newK2Moment(), 0)).toBe(0);
   });
 
   it('a dry road winds the shafts up several times more than snow does', () => {
@@ -242,6 +263,13 @@ describe('the runs in a turn', { timeout: 30_000 }, () => {
     const { car, protocol } = k2RunOf(circle(CIVIC, 'own'));
     expect(() => new K2Run(car, { ...protocol, lockCentre: true })).toThrow(/centre-lock/);
     expect(() => new K2Run(car, { ...protocol, lockCentre: false })).not.toThrow();
+  });
+
+  it('take a field left undefined for one left out, as the key does', () => {
+    const bare = circle(GT4, 'own');
+    const loose = circle(GT4, 'own', { step: undefined, maxS: undefined, speedKmh: undefined });
+    expect(k2Key(loose)).toBe(k2Key(bare));
+    expect(k2RunOf(loose).protocol).toEqual(k2RunOf(bare).protocol);
   });
 
   it('have keys of their own', () => {
