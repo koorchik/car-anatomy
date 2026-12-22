@@ -61,6 +61,10 @@ export interface ElectricPlan extends CarPlan {
 export const LAMINATIONS = { statorOuter: 132, statorInner: 80.95, rotorOuter: 80.2, stackMm: 50.8, atNm: 207 } as const;
 /** How far the windings stand out of the stack at each end, mm. */
 export const END_TURN_MM = 26;
+/** Clearance and wall of the case round the stator and the gears, mm. */
+export const CASE_WALL_MM = 10;
+/** The front bulkhead stands at least this far behind the front motor's case, m. */
+const BULKHEAD_BEHIND_M = 0.02;
 
 /** Pitch radius of the gear on the differential's case and of the first pair's big one, mm: as drawn. */
 const RING_R = 100;
@@ -142,8 +146,11 @@ function finalOf(m: MotorPlan): FinalPlan {
   };
 }
 
-/** The luggage room under the bonnet stands in for the engine bay a body is drawn round: under the lid, between the axle and the nose. */
-function shellOf(car: ElectricInputs['car']): ShellCar {
+/**
+ * The luggage room under the bonnet stands in for the engine bay a body is drawn round: under the lid, from the
+ * windscreen to the nose. The bulkhead is at its cabin end, or behind the front motor where that reaches further back.
+ */
+function shellOf(car: ElectricInputs['car'], front: MotorPlan | null): ShellCar {
   const d = car.dimensions;
   if (!d) return { ...car, mount: { position: 'front' } };
   const { bonnetFront, cowl } = d.profile;
@@ -151,7 +158,8 @@ function shellOf(car: ElectricInputs['car']): ShellCar {
     min: [cowl[0] + 0.03, -0.45, d.groundClearanceM + 0.2],
     max: [bonnetFront[0] - 0.05, 0.45, Math.min(bonnetFront[1], cowl[1]) - 0.06],
   };
-  return { ...car, mount: { position: 'front' }, packaging: { bay } };
+  const behindMotor = front ? front.centre[0] + (front.rotor[0] - LAMINATIONS.statorOuter - CASE_WALL_MM) / 1000 - BULKHEAD_BEHIND_M : bay.min[0];
+  return { ...car, mount: { position: 'front' }, packaging: { bay }, bulkheadX: Math.min(bay.min[0], behindMotor) };
 }
 
 /** These records are of a car whose axles are turned by motors. */
@@ -201,7 +209,7 @@ export function planElectric({ car, driveline: d }: ElectricInputs): ElectricPla
     return { which, ...wheels, drive: axle ? drivePlan(which, axle, wheels) : null };
   };
   const [front, rear] = [axlePlan('front'), axlePlan('rear')];
-  return { midX: -car.body.wheelbaseM / 2, front, rear, centre: null, shafts: [], shell: shellOf(car), estimated, motors: [plans.front, plans.rear] };
+  return { midX: -car.body.wheelbaseM / 2, front, rear, centre: null, shafts: [], shell: shellOf(car, plans.front), estimated, motors: [plans.front, plans.rear] };
 }
 
 /**
@@ -211,6 +219,6 @@ export function planElectric({ car, driveline: d }: ElectricInputs): ElectricPla
  */
 export function electricGeometryKey(inputs: ElectricInputs): string {
   const { shell, ...plan } = planElectric(inputs);
-  const { id, dimensions, packaging, body: { wheelbaseM, trackFrontM, trackRearM } } = shell;
-  return JSON.stringify([plan, { id, dimensions, packaging, wheelbaseM, trackFrontM, trackRearM }]);
+  const { id, dimensions, packaging, bulkheadX, body: { wheelbaseM, trackFrontM, trackRearM } } = shell;
+  return JSON.stringify([plan, { id, dimensions, packaging, bulkheadX, wheelbaseM, trackFrontM, trackRearM }]);
 }

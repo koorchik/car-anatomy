@@ -246,6 +246,14 @@ it('gives a car with dimensions its own body, with room for luggage under the bo
   expect(parts.has('car.bonnet') || parts.has('car.bulkhead')).toBe(false);
   for (const part of parts) expect({ ...DRIVELINE_PARTS, ...BODY_PARTS }[part], part).toBeDefined();
   expect(build({ body: true }).simplifiedBody).toBe(true);
+  // The bulkhead goes behind the front motor and its inverter, not through them, and all of it stands under the bonnet.
+  const wall = range(points(model, meshesOf(model, 'drv.bulkhead')[0]!), 0)[1];
+  const lid = points(model, meshesOf(model, 'drv.frunk')[0]!);
+  for (const part of ['drv.motor-case', 'drv.inverter']) {
+    const drawn = points(model, on(model, part, 'front')[0]!);
+    expect(range(drawn, 0)[0], part).toBeGreaterThan(wall);
+    expect(range(drawn, 2)[1], part).toBeLessThan(range(lid, 2)[0]);
+  }
 });
 
 describe('the electric plan', () => {

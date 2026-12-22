@@ -27,6 +27,8 @@ import { BODY_PARTS } from './parts.ts';
 export type ShellCar = Pick<CarRecord, 'id' | 'body' | 'dimensions'> & {
   mount: Pick<CarRecord['mount'], 'position'>;
   packaging?: Pick<CarPackaging, 'bay'>;
+  /** Where the bulkhead stands when it is not at the bay's cabin end, m. */
+  bulkheadX?: number;
 };
 
 /** The top of the suspension's tower over a wheel (left side; the right is its mirror), front-axle frame, m. */
@@ -305,7 +307,7 @@ export function bodyShape(car: ShellCar, arches: WheelArch[]): BodyShape {
     halfY: Math.max(-bay.min[1], bay.max[1]),
     topZ: bayTop,
   };
-  const bulkX = engineAhead ? bay.min[0] : bay.max[0];
+  const bulkX = car.bulkheadX ?? (engineAhead ? bay.min[0] : bay.max[0]);
   const bulkArch = archAt(bulkX);
   const bulkhead: Bulkhead = {
     x: bulkX,

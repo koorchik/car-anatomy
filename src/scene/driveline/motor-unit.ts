@@ -17,14 +17,12 @@ import { CASE_R } from '../gearbox/diff-gears.ts';
 import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
 import { lathe, ring } from '../gearbox/scene-base.ts';
 import { extrude, hullShape, merge, MM, roundedRect, zCylinder } from '../geometry.ts';
-import { END_TURN_MM, LAMINATIONS, type MotorPlan } from './electric-plan.ts';
+import { CASE_WALL_MM as WALL, END_TURN_MM, LAMINATIONS, type MotorPlan } from './electric-plan.ts';
 import { wrap, type TrainKit } from './train.ts';
 
 const TAU = Math.PI * 2;
 /** Radius of the rotor's shaft, mm. */
 const SHAFT_R = 17;
-/** Clearance and wall of the case, mm. */
-const WALL = 10;
 /** Illustration: poles of a rotor with magnets, bars of a cage. */
 const POLES = 6;
 const BARS = 34;
