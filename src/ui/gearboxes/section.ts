@@ -49,7 +49,7 @@ import { Tacho } from '../widgets/tacho.ts';
 import { gearboxArticleHtml } from './article.ts';
 import type { EngineWithGearbox } from '../../scene/gearbox/engine-with-gearbox.ts';
 import type { FrameState } from '../../scene/model-types.ts';
-import { CAR_DEMO_IDS, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId } from './car-demos.ts';
+import { CAR_DEMO_IDS, carDemoIds, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId } from './car-demos.ts';
 import type { TraceChart } from './trace-chart.ts';
 import type { CarMode } from './car-mode.ts';
 import type { PageLab, PageLabModule } from './page-lab.ts';
@@ -546,8 +546,8 @@ export class GearboxSection implements Section {
         run: (step, extra) => this.playCarDemo(id, step, extra),
         close: () => this.closeCarDemo(),
       });
-      // The robot's demonstration needs a box with an actuator.
-      return CAR_DEMO_IDS.filter((id) => id !== 'smg' || this.data.record.amt).map(car);
+      const { record } = this.data;
+      return carDemoIds({ fourWheelDrive: !!record.car && CARS[record.car]?.drive === 'awd', amt: !!record.amt }).map(car);
     }
     if (!this.data.layout.demo) return [];
     const lab = (id: string): DemoEntry => ({
