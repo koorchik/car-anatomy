@@ -10,8 +10,10 @@
 //
 // A dog in the core locks at whatever slip it meets, with the impact that costs. A driver does not do that to a
 // transfer case, so two of them wait for their moment:
-//   - the range changes only with the car standing (RANGE_STAND), one dog out before the other goes in, and the second
-//     goes in once its gear turns with the case (DOG_IN_SLIP): between the two the transfer case is in neutral;
+//   - the range changes only with the car standing (RANGE_STAND) and the gear of the range asked for turning nearly
+//     with the case (DOG_IN_SLIP): then one dog comes out and the other goes in on the next step, with the transfer case
+//     in neutral between them. The slip is asked for before the first dog comes out and not again after it: in neutral
+//     nothing would bring the gears to the case, since the engine turns them in a gear and nothing slows them out of one;
 //   - the part-time dog goes in once the two axles' shafts turn nearly alike (DOG_IN_SLIP), which they do on the move
 //     straight ahead. It comes out at once: a real one can hang on a wound-up driveline, which the model leaves out.
 // The centre lock closes at once, as on the four-wheel-drive page's rig (awd-rig.ts): on the WRX STI it stands for the
@@ -46,7 +48,7 @@ export interface DrivelineControlSpec {
 
 /** What a page shows of the four-wheel drive (VehicleFrame.driveline). */
 export interface DrivelineFrame {
-  /** The range asked for, and the one whose dog is in: 'none' while the transfer case is in neutral. */
+  /** The range asked for, and the one whose dog is in: 'none' on the one step the transfer case is in neutral. */
   range: Range;
   rangeIn: Range | 'none';
   /** The centre lock and the part-time dog: asked for, and holding. */
@@ -108,9 +110,8 @@ export class DrivelineControl {
     const sp = this.spec;
     this.coupling?.step(s, dt, throttle, brake, v);
     if (sp.range) {
-      if (this.rangeIn === 'none') {
-        if (Math.abs(s.slip[sp.range[this.range]]!) < DOG_IN_SLIP) this.rangeIn = this.range;
-      } else if (this.rangeIn !== this.range && Math.abs(v) < RANGE_STAND) this.rangeIn = 'none';
+      if (this.rangeIn === 'none') this.rangeIn = this.range;
+      else if (this.rangeIn !== this.range && Math.abs(v) < RANGE_STAND && Math.abs(s.slip[sp.range[this.range]]!) < DOG_IN_SLIP) this.rangeIn = 'none';
       s.command[sp.range.high] = this.rangeIn === 'high' ? 1 : 0;
       s.command[sp.range.low] = this.rangeIn === 'low' ? 1 : 0;
     }

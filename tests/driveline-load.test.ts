@@ -200,6 +200,43 @@ describe('the control between the axles', () => {
     expect(Math.abs(r.load.chassis.v / v - 1)).toBeLessThan(0.03);
   });
 
+  it('a range the case cannot take yet leaves the old one in: the car keeps its drive', () => {
+    // Creeping in low first below RANGE_STAND, the high gear already turns 2.488 times the case: with the low dog taken
+    // out there, the transfer case would stay in neutral with the engine racing, or, with the gearbox in neutral, with
+    // its gears turning on for ever.
+    const creeping = rig(awdDrive(LC100));
+    command(creeping, { action: 'range', range: 'low' });
+    run(creeping, 0.1);
+    expect(creeping.load.frame().driveline!.rangeIn).toBe('low');
+    command(creeping, { action: 'gear', gear: '1' });
+    run(creeping, 0.5);
+    creeping.sim.pedal = 0.15;
+    for (let i = 0; i < 9000 && creeping.load.chassis.v < 0.84 * RANGE_STAND; i++) creeping.sim.step(H);
+    expect(creeping.load.chassis.v).toBeGreaterThan(0.8 * RANGE_STAND);
+    expect(creeping.load.chassis.v).toBeLessThan(RANGE_STAND);
+    // Asked for high with the wheels spinning on ice where the car stands: the same.
+    const spinning = rig(awdDrive(LC100));
+    command(spinning, { action: 'road', gradeRad: 0, surfaceMu: [0.02, 0.02, 0.02, 0.02] });
+    command(spinning, { action: 'gear', gear: '1' });
+    run(spinning, 0.5);
+    spinning.sim.pedal = 0.4;
+    for (let i = 0; i < 9000 && outputs(spinning)[1] < 30; i++) spinning.sim.step(H);
+    expect(outputs(spinning)[1]).toBeGreaterThanOrEqual(30);
+    expect(spinning.load.chassis.v).toBeLessThan(RANGE_STAND);
+    for (const [r, from, to] of [[creeping, 'low', 'high'], [spinning, 'high', 'low']] as const) {
+      command(r, { action: 'range', range: to });
+      run(r, 1, () => expect(r.load.driveline!.rangeIn).toBe(from));
+      // Stopped, it changes.
+      r.sim.pedal = 0;
+      command(r, { action: 'gear', gear: 'N' });
+      command(r, { action: 'brake', value: 0.3 });
+      let neutral = 0;
+      run(r, 12, () => { if (r.load.driveline!.rangeIn === 'none') neutral++; });
+      expect(neutral).toBe(1);
+      expect(r.load.frame().driveline!.rangeIn).toBe(to);
+    }
+  });
+
   it('the part-time dog goes in once the axles turn alike, and then they do', () => {
     // Stage V1b builds this link from the car's record. Here the dog takes the coupling's place in the GR Yaris's
     // drafts: the front driven, the rear tied to it by the dog alone.
@@ -358,6 +395,8 @@ describe('snapshot and restore across threads', () => {
       expect(copy.snapshot().values).toEqual(load.snapshot().values);
       expect(copy.frame()).toEqual(load.frame());
     }
+    // The Land Cruiser's change of range fell inside the run.
+    expect(load.driveline!.rangeIn).toBe(load.driveline!.range);
   });
 
   it('every field of the control travels, the ones that wait for their moment included', () => {
