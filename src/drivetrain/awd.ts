@@ -131,13 +131,15 @@ export function withoutFinalDrive(spec: GearboxSpec): GearboxSpec {
 }
 
 /** An axle's parts from its record: the shaft as a tube with its coupling in series, the hypoid's loaded loss. */
-function axleParts(axle: AwdAxle, differential: DifferentialDef, wheelInertia: number, slots: [number, number]): AxleParts {
+function axleParts(axle: AwdAxle, other: DifferentialDef | undefined, wheelInertia: number, slots: [number, number]): AxleParts {
   const s = axle.shaft;
   const tube = tubeTorsion(s.tubeOuterMm, s.tubeWallMm, s.lengthM);
   return {
     ratio: axle.finalDrive.ratio,
     efficiency: FINAL_DRIVE_EFFICIENCY[axle.finalDrive.kind],
-    differential,
+    differential: other ?? axle.differential,
+    // Another differential takes the whole device's place.
+    ...(axle.vectoring && !other ? { vectoring: axle.vectoring } : {}),
     propshaft: {
       stiffness: s.couplingNmPerRad === null ? tube : seriesStiffness(tube, s.couplingNmPerRad),
       inertia: tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS,
@@ -234,8 +236,8 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   if (centre.device.kind !== 'coupling' && Math.abs(awd.front.finalDrive.ratio / awd.rear.finalDrive.ratio - 1) > 1e-3) {
     throw new Error(`${car.id}: front and rear final drives ${awd.front.finalDrive.ratio} and ${awd.rear.finalDrive.ratio} differ behind centre gears`);
   }
-  const front = axleParts(awd.front, o.frontDifferential ?? awd.front.differential, awd.wheelInertia, [FL, FR]);
-  const rear = axleParts(awd.rear, o.rearDifferential ?? awd.rear.differential, awd.wheelInertia, [RL, RR]);
+  const front = axleParts(awd.front, o.frontDifferential, awd.wheelInertia, [FL, FR]);
+  const rear = axleParts(awd.rear, o.rearDifferential, awd.wheelInertia, [RL, RR]);
   const draft = mergeDrafts(
     launchDraft(box.spec.input, launch),
     gearboxDraft(box),

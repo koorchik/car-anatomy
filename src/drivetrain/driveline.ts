@@ -28,7 +28,7 @@ import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements
 import {
   axleDraft, FINAL_DRIVE_EFFICIENCY, lashOf, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
-import type { DamperDef } from './spec.ts';
+import type { DamperDef, DifferentialDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 
 export * from './driveline-record.ts';
@@ -98,6 +98,7 @@ function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | nu
     efficiency: inBox ? 1 : FINAL_DRIVE_EFFICIENCY[axle.finalDrive.kind],
     ...(inBox ? { inBox } : {}),
     differential: axle.differential,
+    ...(axle.vectoring ? { vectoring: axle.vectoring } : {}),
     propshaft: s && {
       stiffness: s.couplingNmPerRad === null ? tube : seriesStiffness(tube, s.couplingNmPerRad),
       inertia: tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS,
@@ -107,6 +108,10 @@ function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | nu
     slots,
   };
 }
+
+/** What an axle shares its torque by: its own device, or another differential in place of all of it. */
+const deviceOf = (own: Pick<AwdAxle, 'differential' | 'vectoring'>, other?: DifferentialDef): Pick<AwdAxle, 'differential' | 'vectoring'> =>
+  other ? { differential: other, vectoring: undefined } : { differential: own.differential, vectoring: own.vectoring };
 
 /** The engine, the damper and the clutch: a dual-clutch box has its clutches in its case, behind a dual-mass flywheel. */
 function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, damper?: DamperDef): LaunchParts {
@@ -168,7 +173,7 @@ export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions = {})
   if (inBox && own.shaft) throw new Error(`${d.car}: a transaxle drives its wheels without a propshaft`);
   const driven: [number, number] = d.driven === 'front' ? [FL, FR] : [RL, RR];
   const shaft = o.propshaft === false ? null : own.shaft;
-  const axle = axleParts({ ...own, shaft, differential: o.differential ?? drive.differential }, d.wheelInertia, driven, inBox);
+  const axle = axleParts({ ...own, shaft, ...deviceOf(drive, o.differential) }, d.wheelInertia, driven, inBox);
   const lashScale = o.lashScale ?? 0;
   if (lashScale > 0) axle.lash = lashOf(axle.ratio, axle.propshaft !== null, lashScale);
   const p: DrivelineParts = { box, launch: launchParts(d, box, map, o.damper), centre: null, front: null, rear: null, [d.driven]: axle };
@@ -186,8 +191,8 @@ export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {})
   if (centre.device.kind !== 'coupling' && Math.abs(awd.front.finalDrive.ratio / awd.rear.finalDrive.ratio - 1) > 1e-3) {
     throw new Error(`${d.car}: front and rear final drives ${awd.front.finalDrive.ratio} and ${awd.rear.finalDrive.ratio} differ behind centre gears`);
   }
-  const front = axleParts({ ...awd.front, differential: o.frontDifferential ?? awd.front.differential }, d.wheelInertia, [FL, FR]);
-  const rear = axleParts({ ...awd.rear, differential: o.rearDifferential ?? awd.rear.differential }, d.wheelInertia, [RL, RR]);
+  const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential) }, d.wheelInertia, [FL, FR]);
+  const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential) }, d.wheelInertia, [RL, RR]);
   return { ...common(records, { box, launch: launchParts(d, box, map), centre, front, rear }), awd, centre, front, rear };
 }
 

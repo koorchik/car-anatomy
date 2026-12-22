@@ -3,7 +3,8 @@
 // passes what the four tyres take, then full load; at the rev limit the foot comes off, the clutch opens, the next
 // sleeve goes in with the engine matched to it, the clutch closes and the torque comes back. The driver eases off when
 // the mean slip of the four wheels passes the tyre's peak slip. A coupling car's coupling (control/coupling.ts) is
-// stepped with the pedal as its throttle; a car with a transfer case drives in the high range. A limited car's
+// stepped with the pedal as its throttle, and an axle with a clutch for each wheel by its own control (control/vectoring.ts),
+// which without a turn only shares the drive; a car with a transfer case drives in the high range. A limited car's
 // electronics cut the torque above its published top speed (`limitKmh`), the way the Prius's cap does.
 //
 // The protocol is the one of runs.ts [estimate]; the figures are checked against the maker's 0–100 within ±25 % and
@@ -13,8 +14,9 @@ import { peakTorque } from '../engine/torque-map.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { awdVehicle, CENTRE_FRONT, CENTRE_REAR, COUPLING, overallRatio, type AwdDrive } from './awd.ts';
+import { awdVehicle, CENTRE_FRONT, CENTRE_REAR, COUPLING, FRONT, overallRatio, REAR, type AwdDrive } from './awd.ts';
 import { CouplingControl } from './control/coupling.ts';
+import { VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
 import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
@@ -72,6 +74,9 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
   const tyre = longitudinalOf(ad.tyre);
   const eta = axleEfficiency(ad);
   const coupling = ad.centre.device.kind === 'coupling' ? new CouplingControl(s, ad.centre.device, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+  const vectoring = ([[ad.front, 'front', FRONT], [ad.rear, 'rear', REAR]] as const).flatMap(([axle, name, prefix]) =>
+    axle.vectoring ? [new VectoringControl(s, axle.vectoring, vectoringBodyOf(ad.car, name), prefix)] : []);
+  const asked: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0 };
   const omegaL = Math.min(peakTorque(ad.map).rpm, RUN.launchShare * ad.map.limitRpm) / RPM;
   const shiftOmega = (ad.map.limitRpm - RUN.shiftMarginRpm) / RPM;
   const m = ch.spec.roadLoad.massKg;
@@ -156,6 +161,14 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
       }
     }
     coupling?.step(s, dt, pedal);
+    if (vectoring.length) {
+      asked.v = ch.v;
+      asked.ax = ch.ax;
+      // What the engine brings to the wheels in this gear: at launch through the clutch, whose torque the disc carries.
+      const input = phase === 'launch' ? -s.torque[clutch]! : s.memberTorque[crank]!;
+      asked.driveNm = Math.max(0, input) * overallRatio(ad, ad.gears[g]!.name) * eta;
+      for (const c of vectoring) c.step(s, dt, asked);
+    }
     const [t0, v0, x0] = [veh.time, ch.v, ch.x];
     veh.step(dt);
     const [t1, v1, x1] = [veh.time, ch.v, ch.x];

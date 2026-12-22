@@ -179,6 +179,8 @@ export function carDriveOf(records: CarDriveRecords, o: CarDriveOptions = {}): C
     efficiency: inBox ? 1 : FINAL_DRIVE_EFFICIENCY[drive.finalDrive.kind],
     ...(inBox ? { inBox } : {}),
     differential: o.differential ?? drive.differential,
+    // Another differential takes the whole device's place.
+    ...(drive.vectoring && !o.differential ? { vectoring: drive.vectoring } : {}),
     propshaft,
     halfshaftStiffness: shaftTorsion(dyn.halfshaft.diameterMm, dyn.halfshaft.lengthM),
     wheelInertia: dyn.wheelInertia,

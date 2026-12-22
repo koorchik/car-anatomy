@@ -1,0 +1,183 @@
+// The control of a vectoring axle (stage V1c; the drivetrains plan's vectoring regulator): from the turn the car makes and
+// the turn the driver asks for, a yaw moment; from that and the drive torque, the capacity of each side's clutch
+// (vectoring-axle.ts), which it writes every step behind a first-order lag, like the Haldex control (coupling.ts).
+//
+// THE LAW IS ILLUSTRATIVE. No maker publishes its map. It is the simplest one that does what the makers describe, and
+// every gain in it is an estimate named below:
+//   a_steer = v²·δ/L                          the turn a neutral car would make at this steer angle, within the grip,
+//   M_z = m·L·[YAW_PER_TURN·a_y + YAW_PER_UNDERSTEER·(a_steer − a_y)],
+// so a car that turns as asked gets a moment into the turn in proportion to it, one that runs wide gets more, and one
+// whose driver steers against the turn gets less and then the opposite. The torques follow from M_z = (F_right − F_left)·t/2:
+//   ΔT = 2·M_z·r/t.
+// Superposition: the clutch of the side to push holds |ΔT|, up to the unit's limit; the drive torque does not matter.
+// Twin clutch: the axle gets a share of the drive torque, the share of the car's weight it carries now plus SHARE_PER_G
+// of a_y, no more than maxShare (70 % in Ford's and Honda's own words, research §6.7); ΔT moves it between the wheels, up to all of it on one.
+// Without drive torque there is nothing to share, and both clutches open.
+//
+// A closed clutch drives its wheel only while its input would turn the tyre faster than the road under it goes; else it
+// brakes the wheel it means to push (vectoring-limits.ts: the twin clutch's middle radii). The control compares the
+// input's speed with that road speed, v·(1 ± κ·t/2) with κ = a_y/v² the turn it feels, and lets the clutch go where the
+// input falls behind: the moment fades there instead of changing sign. The slip across the clutch would not tell: a
+// locked one has none, whichever way it pulls. The front tyres' own slip is in the input's speed, so it counts by itself.
+//
+// Signs of ISO 8855: a_y, δ and M_z are positive to the left, and in a left turn the right wheel is the outer one.
+// No DOM: the worklet may run it.
+
+import { cgHeightM, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
+import { G } from '../../vehicle/constants.ts';
+import { roadLoadCoeffs } from '../../vehicle/road-load.ts';
+import { elementIndex } from '../core.ts';
+import type { DrivetrainSolver } from '../solver.ts';
+import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, type VectoringUnit } from '../vectoring-axle.ts';
+
+/** Yaw moment into the turn per m·L·a_y [estimate: 1 g on a 1600 kg car of 2.65 m asks for 2.5 kN·m, over half of what Audi's 1800 N·m gives]. */
+export const YAW_PER_TURN = 0.06;
+/** Yaw moment per m·L·(a_steer − a_y), what the car falls short of the steer angle [estimate: twice the first]. */
+export const YAW_PER_UNDERSTEER = 0.12;
+/** The control takes no steer angle for more than this turn, m/s² [estimate: a road tyre's grip on a dry road]. */
+export const STEER_GRIP = G;
+/** What a turn at 1 g adds to a twin-clutch axle's share of the drive [estimate: with the weight it gives Ford's 55 % example]. */
+export const SHARE_PER_G = 0.1;
+/** The most of the drive a twin-clutch axle gets: Ford's and Honda's published 70 % (research §6.7). */
+export const TWIN_CLUTCH_MAX_SHARE = 0.7;
+/** Lag of a superposition unit that gives none, s [Audi: "within a few hundredths of a second"; the figure is an estimate in that range]. */
+export const SUPERPOSITION_LAG_S = 0.03;
+/** Lead of a clutch's input over its wheel's road at which the clutch may hold all it is asked to, as a share of the speed [estimate]. */
+export const LEAD_BAND = 0.005;
+/** At a standstill nothing leads and both clutches must hold: there the input may be this much slower, m/s, and less up to PULL_AWAY [estimates]. */
+const LEAD_FLOOR = 0.05;
+const PULL_AWAY = 3;
+
+/** What the law needs to know about the car: driving mass, geometry and the axle with the unit. */
+export interface VectoringBody {
+  massKg: number;
+  wheelbaseM: number;
+  /** Track and rolling radius of the axle with the unit, m. */
+  trackM: number;
+  radiusM: number;
+  cgHeightM: number;
+  /** The axle's static share of the weight. */
+  weightShare: number;
+  axle: 'front' | 'rear';
+}
+
+export function vectoringBodyOf(car: CarRecord, axle: 'front' | 'rear' = 'rear'): VectoringBody {
+  const { body } = car;
+  const front = axle === 'front';
+  return {
+    massKg: roadLoadCoeffs(car).massKg,
+    wheelbaseM: body.wheelbaseM,
+    trackM: front ? body.trackFrontM : body.trackRearM,
+    radiusM: tyreRadiiM(car)[axle],
+    cgHeightM: cgHeightM(car),
+    weightShare: front ? body.frontShare : 1 - body.frontShare,
+    axle,
+  };
+}
+
+/** What the control reads each step. The caller owns the numbers, so that a step allocates nothing. */
+export interface VectoringInput {
+  /** Speed along the road, m/s; negative in reverse. */
+  v: number;
+  /** Acceleration along and across the car, m/s², the latter positive to the left. */
+  ax: number;
+  ay: number;
+  /** Angle of the front wheels, rad, positive to the left. */
+  steerRad: number;
+  /** Torque the engine brings to all the driven wheels together, N·m, negative on the overrun: a twin clutch shares it. */
+  driveNm: number;
+}
+
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+
+/** The yaw moment the law asks for, N·m, positive to the left; none in reverse. */
+export function targetYawNm(body: VectoringBody, i: VectoringInput): number {
+  if (i.v <= 0) return 0;
+  const asked = clamp((i.v * i.v * i.steerRad) / body.wheelbaseM, -STEER_GRIP, STEER_GRIP);
+  return body.massKg * body.wheelbaseM * (YAW_PER_TURN * i.ay + YAW_PER_UNDERSTEER * (asked - i.ay));
+}
+
+/** Share of the drive torque a twin-clutch axle is meant to get: its share of the weight, more of it in a turn. */
+export function targetShare(body: VectoringBody, i: VectoringInput, maxShare = TWIN_CLUTCH_MAX_SHARE): number {
+  const transfer = (i.ax * body.cgHeightM) / (G * body.wheelbaseM);
+  const weight = body.weightShare + (body.axle === 'rear' ? transfer : -transfer);
+  return clamp(weight + (SHARE_PER_G * Math.abs(i.ay)) / G, 0, maxShare);
+}
+
+export class VectoringControl {
+  readonly unit: VectoringUnit;
+  readonly body: VectoringBody;
+  /** The capacity each clutch holds now, N·m, behind the lag. */
+  left = 0;
+  right = 0;
+  /** What the law asked for in the last step: yaw moment, N·m, and the axle's share of the drive (0 for a superposition unit). */
+  yawNm = 0;
+  share = 0;
+  private readonly max: number;
+  private readonly lagS: number;
+  private readonly ix: { left: number; right: number; inLeft: number; inRight: number };
+
+  /** On a solver whose core has the unit; `prefix` names its axle (awd.ts), '' for a car's one driven axle. */
+  constructor(solver: DrivetrainSolver, unit: VectoringUnit, body: VectoringBody, prefix = '') {
+    this.unit = unit;
+    this.body = body;
+    this.max = sideClutchMaxNm(unit);
+    this.lagS = unit.lagS ?? SUPERPOSITION_LAG_S;
+    const E = solver.core.elements;
+    const left = elementIndex(solver.core, prefix + SIDE_CLUTCH_LEFT);
+    const right = elementIndex(solver.core, prefix + SIDE_CLUTCH_RIGHT);
+    this.ix = { left, right, inLeft: E.b[left]!, inRight: E.b[right]! };
+  }
+
+  /** How much of its torque the clutch on side `side` (1 right, −1 left) may hold, 0–1, by its input's lead over the road there. */
+  private lead(solver: DrivetrainSolver, input: number, side: number, i: VectoringInput): number {
+    const curvature = i.ay / Math.max(1, i.v * i.v);
+    const road = i.v * (1 + (side * curvature * this.body.trackM) / 2);
+    const ahead = (solver.memberSpeed(input) * this.body.radiusM - road) * (i.v < 0 ? -1 : 1);
+    const speed = Math.abs(i.v);
+    const floor = LEAD_FLOOR * Math.max(0, 1 - speed / PULL_AWAY);
+    return clamp((ahead + floor) / (LEAD_BAND * speed + floor), 0, 1);
+  }
+
+  /** Moves both capacities toward the law's over a step of h seconds and writes them as the clutches' commands. */
+  step(solver: DrivetrainSolver, h: number, i: VectoringInput): void {
+    const { unit, body, ix } = this;
+    this.yawNm = targetYawNm(body, i);
+    const delta = (2 * this.yawNm * body.radiusM) / body.trackM;
+    let left: number;
+    let right: number;
+    if (unit.kind === 'superposition') {
+      left = Math.max(0, -delta);
+      right = Math.max(0, delta);
+    } else {
+      this.share = targetShare(body, i, unit.maxShare);
+      // In reverse the drive torque is negative and so is the speed: the axle takes its share all the same.
+      const axle = this.share * Math.max(0, i.v < 0 ? -i.driveNm : i.driveNm);
+      const across = clamp(delta, -axle, axle);
+      left = (axle - across) / 2;
+      right = (axle + across) / 2;
+    }
+    left = Math.min(this.max, left) * this.lead(solver, ix.inLeft, -1, i);
+    right = Math.min(this.max, right) * this.lead(solver, ix.inRight, 1, i);
+    const keep = Math.exp(-h / this.lagS);
+    this.left = left + (this.left - left) * keep;
+    this.right = right + (this.right - right) * keep;
+    solver.command[ix.left] = this.left;
+    solver.command[ix.right] = this.right;
+  }
+
+  /** The state of the hand-over between threads: the two capacities. */
+  snapshotSize(): number {
+    return 2;
+  }
+
+  snapshot(out: Float64Array, offset: number): void {
+    out[offset] = this.left;
+    out[offset + 1] = this.right;
+  }
+
+  restore(from: Float64Array, offset: number): void {
+    this.left = from[offset]!;
+    this.right = from[offset + 1]!;
+  }
+}

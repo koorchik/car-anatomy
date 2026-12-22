@@ -2,7 +2,8 @@
 // halfshafts): the propshaft as a spring with its rubber coupling in series, the final drive as a mesh with its
 // loaded loss, the differential as a Willis row with equal side gears (ω_l + ω_r = 2·ω_case) and, for a plate or a
 // helical (Torsen) limited-slip differential, a friction element between the side gears whose capacity follows the
-// case torque; a viscous one is a damper between them, a locked one a link (stage K6a). In a transaxle the case is the
+// case torque; a viscous one is a damper between them, a locked one a link (stage K6a). A clutch for each wheel, on the
+// open differential or in its place, comes from vectoring-axle.ts. In a transaxle the case is the
 // gearbox's own output and the axle starts at the side gears. The
 // drivetrain ends on the halfshaft springs: they are anchored to the wheels, which belong to the chassis
 // (src/vehicle/wheel.ts).
@@ -13,6 +14,7 @@ import { type CoreDraft, type DraftElement } from './core.ts';
 import { dampingFor, DRY_STRIBECK } from './elements.ts';
 import type { DifferentialDef, FrictionDef } from './spec.ts';
 import type { FinalDriveDesc } from './drive-car.ts';
+import { addVectoring, type VectoringUnit } from './vectoring-axle.ts';
 
 export const PROP_FRONT = 'prop-front';
 export const PINION = 'pinion';
@@ -102,6 +104,11 @@ export interface AxleParts {
   inBox?: boolean;
   differential: DifferentialDef;
   /**
+   * A clutch for each wheel (vectoring-axle.ts): superposition stages on the open differential, or two clutches in its
+   * place, and then `differential` is 'open' and builds nothing.
+   */
+  vectoring?: VectoringUnit;
+  /**
    * Tube and coupling in series, N·m/rad, and the whole shaft's inertia with its fittings, split between its ends,
    * kg·m²; null bolts the pinion to the gearbox output.
    */
@@ -135,6 +142,12 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   const [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] = AXLE_IDS.map((id) => prefix + id);
   const d: CoreDraft = { members: [], links: [], springs: [], elements: [], prefer: [], drag: null, meshes: [], diffs: [], losses: [] };
   const sideShare = (parts.propshaft?.inertia ?? 0) / 2;
+  const unit = parts.vectoring;
+  if (unit && parts.differential.kind !== 'open') throw new Error(`axle: a ${unit.kind} unit takes no ${parts.differential.kind} differential beside it`);
+  const twin = unit?.kind === 'twin-clutch';
+  // Two clutches have no differential, and their housing (the case here) is geared to run ahead by the overspeed.
+  const ratio = twin ? parts.ratio / (1 + unit.overspeed) : parts.ratio;
+  if (twin && parts.inBox) throw new Error('axle: two clutches need a final drive of their own to run ahead');
   if (parts.inBox && (parts.propshaft || parts.ratio !== 1 || parts.efficiency !== 1)) throw new Error('axle: a final drive in the gearbox takes no propshaft, ratio or efficiency of its own');
   // In a transaxle the case is the gearbox's output member, its ring gear on it; the side gears turn about it.
   const caseId = parts.inBox ? output : DIFF_CASE;
@@ -147,14 +160,15 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
     d.members.push({ id: PROP_FRONT, inertia: sideShare });
     d.links.push([[PROP_FRONT, 1], [output, -1]]);
     const k = parts.propshaft.stiffness;
-    const pinionSide = PINION_INERTIA + sideShare + CASE_INERTIA / parts.ratio ** 2;
+    const pinionSide = PINION_INERTIA + sideShare + CASE_INERTIA / ratio ** 2;
     d.springs.push({ id: PROPSHAFT, a: PROP_FRONT, b: PINION, stiffness: k, damping: dampingFor(SHAFT_ZETA, k, sideShare, pinionSide), ...(parts.lash ? { lash: parts.lash.propshaftRad } : {}) });
   } else {
     d.links.push([[PINION, 1], [output, -1]]);
   }
   // Final drive ω_pinion = i·ω_case, with the sign that keeps forward forward; Willis with equal side gears.
-  if (!parts.inBox) d.links.push([[PINION, 1], [DIFF_CASE, -parts.ratio]]);
-  d.links.push([[SIDE_LEFT, 1], [SIDE_RIGHT, 1], [caseId, -2]]);
+  if (!parts.inBox) d.links.push([[PINION, 1], [DIFF_CASE, -ratio]]);
+  if (!twin) d.links.push([[SIDE_LEFT, 1], [SIDE_RIGHT, 1], [caseId, -2]]);
+  if (unit) addVectoring(d, unit, { prefix, case: caseId, left: SIDE_LEFT, right: SIDE_RIGHT });
   // The halfshaft's damping is rated on the wheel swinging on it: the one mode the tyre does not damp when it slides
   // (a wheel spinning on ice), so the shaft's own ζ is all it has.
   const k = parts.halfshaftStiffness;
@@ -203,6 +217,6 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   if (parts.inBox) return d;
   // The loaded loss (1 − η)·P on the torque the case passes on: share (1 − η)/η of the halfshafts' torque over the
   // ratio, so that in steady drive T_case = η·i·T_pinion exactly.
-  d.losses!.push({ member: PINION, source: [[HALFSHAFT_LEFT, 1 / parts.ratio], [HALFSHAFT_RIGHT, 1 / parts.ratio]], share: (1 - parts.efficiency) / parts.efficiency });
+  d.losses!.push({ member: PINION, source: [[HALFSHAFT_LEFT, 1 / ratio], [HALFSHAFT_RIGHT, 1 / ratio]], share: (1 - parts.efficiency) / parts.efficiency });
   return d;
 }

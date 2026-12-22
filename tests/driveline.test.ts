@@ -265,8 +265,6 @@ describe('devices the description names before the core has them', () => {
   it("throw 'not yet' rather than drive as something else", () => {
     const rear = sti().driveline.rear!;
     const axle = (change: Partial<DrivenAxle>) => drive(sti(), { rear: { ...rear, ...change } });
-    expect(axle({ device: { kind: 'twin-clutch', overspeed: 0.018, maxNm: 1000, lagS: 0.1 } })).toThrow(/not yet.*V1c/);
-    expect(axle({ device: { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 } })).toThrow(/not yet.*V1c/);
     expect(axle({ hubRatio: 1.3 })).toThrow(/not yet.*V1b/);
     const coupling = { maxNm: 1000, lagS: 0.1, control: 'slip' } as const;
     const links: InterAxleLink[] = [

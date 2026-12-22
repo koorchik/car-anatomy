@@ -94,6 +94,12 @@ export function biasRatio(def: DifferentialDef): number {
 export class TurningChassis extends LongitudinalChassis {
   /** 1/R of the path through the middle of the axles, 1/m; positive turns left, 0 runs straight. */
   curvature = 0;
+  /**
+   * Both axles drive: the turn's centre lies on the rear axle's line, `v` is the speed of that axle's middle, and the
+   * front axle's middle goes round √(R² + L²), its two wheels steered along that path. Off, the scenes of one driven
+   * axle: both axles go round R.
+   */
+  frontAhead = false;
   readonly trackFront: number;
   readonly trackRear: number;
 
@@ -106,10 +112,12 @@ export class TurningChassis extends LongitudinalChassis {
   override preStep(bus: WheelBus): void {
     super.preStep(bus);
     if (this.curvature === 0) return;
-    const front = (this.curvature * this.trackFront) / 2;
+    const stretch = this.frontAhead ? Math.hypot(1, this.curvature * this.spec.wheelbaseM) : 1;
+    // Along the steered wheels lies cos δ = R/√(R² + L²) of the speed the yaw gives each of them.
+    const front = (this.curvature * this.trackFront) / 2 / stretch;
     const rear = (this.curvature * this.trackRear) / 2;
-    bus.vx[FL] = this.v * (1 - front);
-    bus.vx[FR] = this.v * (1 + front);
+    bus.vx[FL] = this.v * (stretch - front);
+    bus.vx[FR] = this.v * (stretch + front);
     bus.vx[RL] = this.v * (1 - rear);
     bus.vx[RR] = this.v * (1 + rear);
   }
