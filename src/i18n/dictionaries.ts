@@ -63,7 +63,10 @@ export const DICTIONARIES = {
   /** The layouts' own pages (src/ui/drivetrains/layout/): their scenes, panels and the frame of the article. */
   'drivetrains-pages': { module: 'src/i18n/en/drivetrains-pages.ts', load: () => import('./en/drivetrains-pages.ts').then((m) => m.DRIVETRAINS_PAGES_EN) },
   /** A page's own article, one dictionary a page (src/data/drive-layouts/<page>.ts). */
+  'drivetrains-fwd': { module: 'src/i18n/en/drivetrains-fwd.ts', load: () => import('./en/drivetrains-fwd.ts').then((m) => m.DRIVETRAINS_FWD_EN) },
+  'drivetrains-fr': { module: 'src/i18n/en/drivetrains-fr.ts', load: () => import('./en/drivetrains-fr.ts').then((m) => m.DRIVETRAINS_FR_EN) },
   'drivetrains-mr': { module: 'src/i18n/en/drivetrains-mr.ts', load: () => import('./en/drivetrains-mr.ts').then((m) => m.DRIVETRAINS_MR_EN) },
+  'drivetrains-rr': { module: 'src/i18n/en/drivetrains-rr.ts', load: () => import('./en/drivetrains-rr.ts').then((m) => m.DRIVETRAINS_RR_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },

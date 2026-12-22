@@ -20,6 +20,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски й без звуку.':
     'The engine holds 2000 rpm in first gear, and the clutch lets through as much torque as the slider allows. The rest is computed by the driveline model: friction in the clutch and the differential, gear losses, twist of the halfshafts, tires with their limit, weight transfer. The body drives straight, without suspension and without sound.',
   'Джерела: {links}': 'Sources: {links}',
+  'Цей самий міст і кардан: як працює диференціал': 'This very axle and driveshaft: how a differential works',
   'Як працює диференціал і самоблок': 'How a differential and a limited slip work',
   'Усе авто: {name}': 'The whole car: {name}',
 
@@ -100,6 +101,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Ще до старту': 'Before it moves',
   'Ведуча вісь на рівному вже несе {n} % ваги: її стовпчики найвищі.': 'On the level the driven axle already carries {n}% of the weight: its bars are the tallest.',
   'Ведуча вісь на рівному несе лише {n} % ваги: її стовпчики нижчі.': 'On the level the driven axle carries only {n}% of the weight: its bars are the shorter ones.',
+  'Рушайте: розгін переносить вагу назад, і вони виростуть.': 'Drive off: acceleration moves weight to the rear, and they will grow.',
+  'Рушайте: розгін переносить вагу назад, і вони покоротшають.': 'Drive off: acceleration moves weight to the rear, and they will shrink.',
   'Тяги бракує: авто котиться назад': 'Not enough pull: the car rolls back',
   'Авто підганяє двигун: потужність іде назад': 'The car drives the engine: the power runs back',
   '{n} кН': '{n} kN',

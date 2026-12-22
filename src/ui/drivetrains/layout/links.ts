@@ -10,6 +10,7 @@ import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
 import type { PartDictionary, PartInfo } from '../../../scene/parts-registry.ts';
 import { pageShown } from '../../../shell/registry.ts';
 import { formatRoute } from '../../../shell/routes.ts';
+import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
 import { esc } from '../words.ts';
 
 export interface PageLink {
@@ -27,7 +28,7 @@ export function pageLinks({ car, driveline, gearbox }: DrivelineRecords): PageLi
   if (pageShown('gearboxes', box[0]!)) links.push({ id: 'gearbox', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: box, query: {} }), text: t('Коробка: {name}', { name: gearbox.name }) });
   const awd = driveline.driven === 'both';
   const diff = awd ? 'awd' : 'differential';
-  if (pageShown('gearboxes', diff)) links.push({ id: 'differential', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: [diff], query: {} }), text: t('Як працює диференціал і самоблок') });
+  if (pageShown('gearboxes', diff)) links.push({ id: 'differential', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: [diff], query: {} }), text: car.id === DIFFERENTIAL_PAGE_CAR ? t('Цей самий міст і кардан: як працює диференціал') : t('Як працює диференціал і самоблок') });
   if (car.packaging && pageShown('car', car.id)) links.push({ id: 'overview', href: formatRoute({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('Усе авто: {name}', { name: car.name }) });
   return links;
 }
