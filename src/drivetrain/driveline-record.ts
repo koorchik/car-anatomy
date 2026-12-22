@@ -4,8 +4,8 @@
 // are still written once. A car neither of them can describe (a part-time drive, two clutches in place of the rear
 // differential, a motor on each axle) is written as a Driveline.
 //
-// The shapes of the devices that come with stage V1d are declared here so that records and pages can name them;
-// driveline.ts, which builds the core, refuses them with 'not yet' until they are in it.
+// Every device named here has its place in the core: driveline.ts builds a car with a gearbox, electric.ts one with motors
+// on its axles, which has none. What neither can build is refused, never driven as something else.
 //
 // Types and adapters only: nothing here loads the gearbox derivation, so data files and registries may import it.
 
@@ -21,11 +21,13 @@ export type { SuperpositionDef, TwinClutchDef, VectoringUnit } from './vectoring
 export type DrivenAxles = 'front' | 'rear' | 'both';
 export type { AxleName };
 
-/** A motor on an axle, by the figures that bound its map; its reduction is the axle's final drive (stage V1d). */
+/** A motor on an axle, by the figures that bound its map; its reduction is the axle's final drive (electric.ts). */
 export interface MotorAxleDef {
   maxNm: number;
   maxKw: number;
   maxRpm: number;
+  /** The rotor's inertia, kg·m²; absent: not published, electric.ts estimates it from the torque. */
+  rotorInertia?: number;
 }
 
 /** A motor per driven axle, null on an axle without one. */
@@ -71,7 +73,7 @@ export type InterAxleLink =
    * between them. `engaged`: closed when the car starts; `freewheelHubs`: the other axle's hubs let go of it with the dog.
    */
   | { kind: 'dog'; primary: AxleName; engaged: boolean; freewheelHubs: boolean }
-  /** Nothing: each axle has its own motor (stage V1d). */
+  /** Nothing: each axle has its own motor (electric.ts). */
   | { kind: 'none' };
 
 /**
@@ -250,11 +252,9 @@ export function drivelineOfAwdCar(awd: AwdCar): Driveline {
   };
 }
 
-const notYet = (d: Driveline, what: string, stage: string): Error => new Error(`${d.car}: ${what} not yet in the core (stage ${stage})`);
-
-/** The gearbox a driveline runs from; motors come with stage V1d. */
+/** The gearbox a driveline runs from. Motors have none, and no DriveCar or AwdCar describes them: electric.ts builds their core. */
 function gearboxOf(d: Driveline): string {
-  if ('motors' in d.power) throw notYet(d, 'motors on the axles are', 'V1d');
+  if ('motors' in d.power) throw new Error(`${d.car}: motors on the axles take no gearbox; electricDriveOf (electric.ts) builds their drive`);
   return d.power.gearbox;
 }
 

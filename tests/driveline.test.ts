@@ -257,14 +257,9 @@ describe('the adapters', () => {
   });
 });
 
-describe('devices the description names before the core has them', () => {
+describe('descriptions the core has no drive for', () => {
   const sti = () => twoAxleRecords('subaru-wrx-sti-va');
   const drive = (records: DrivelineRecords, change: Partial<Driveline>) => () => drivelineDrive({ ...records, driveline: { ...records.driveline, ...change } });
-
-  it("throw 'not yet' rather than drive as something else", () => {
-    const motor = { maxNm: 300, maxKw: 150, maxRpm: 16000 };
-    expect(drive(sti(), { power: { motors: { front: motor, rear: motor } }, link: { kind: 'none' } })).toThrow(/not yet.*V1d/);
-  });
 
   it('a clutch for each wheel ahead of hub reductions is refused: its control reads the wheel at the clutch', () => {
     const { front, rear } = sti().driveline;
@@ -278,6 +273,9 @@ describe('devices the description names before the core has them', () => {
     expect(drive(sti(), { driven: 'rear' })).toThrow(/alone/);
     expect(drive(sti(), { car: 'toyota-gr-yaris' })).toThrow(/body/);
     expect(drive(sti(), { power: { gearbox: 'manual-rwd' } })).toThrow(/gearbox/);
+    // Motors have no gearbox record to build from: their drive is electric.ts's (tests/driveline-electric.test.ts).
+    const motor = { maxNm: 300, maxKw: 150, maxRpm: 16000 };
+    expect(drive(sti(), { power: { motors: { front: motor, rear: motor } }, link: { kind: 'none' } })).toThrow(/electricDriveOf/);
     expect(drive(oneAxleRecords('bmw-m3-e30'), { clutch: null })).toThrow(/clutch/);
   });
 });
