@@ -220,7 +220,6 @@ export class GearboxDesignerPage {
     });
 
     this.factoryNote.className = 'factory-note';
-    this.factoryNote.textContent = t('Коробка з каталогу без змін, з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
     this.presetNote.className = 'factory-note';
     this.presetNote.hidden = true;
     header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote, this.presetNote);
@@ -321,6 +320,11 @@ export class GearboxDesignerPage {
     requestAnimationFrame(() => {
       this.drawRequested = false;
       this.factoryNote.hidden = !this.design.factory;
+      // A dual-clutch copy keeps the published ratios, but not every tooth (dctDesignFromRecord).
+      this.factoryNote.textContent =
+        this.design.type === 'dct'
+          ? t('Коробка з каталогу без змін, з її опублікованими числами. Обидва вторинні вали конструктор ставить на одній міжосьовій, тож частину зубців підібрав сам. Перша інженерна зміна вмикає розрахунок за моделлю.')
+          : t('Коробка з каталогу без змін, з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.');
       this.presetNote.hidden = this.presetNoted !== this.design;
       if (document.activeElement !== this.nameInput) this.nameInput.value = this.design.name;
       this.controls.sync(this.design, this.perf);
