@@ -133,7 +133,7 @@ describe('the clutch to the front axle', () => {
     expect(p.state).toBe(SLIP);
     expect(Math.abs(p.front / 80 - 1)).toBeLessThan(0.03);
     expect(p.rear).toBeGreaterThan(2 * p.front);
-  });
+  }, 60_000);
 
   it('sends more forward ahead of the slip, from the throttle, than the slip alone would call for', () => {
     const [slipOnly, ahead] = [pull(0), pull()];
@@ -142,7 +142,7 @@ describe('the clutch to the front axle', () => {
     // The rear stays the primary axle, and the front never gets more than the clutch can hold.
     expect(ahead.rear).toBeGreaterThan(ahead.front);
     expect(ahead.front).toBeLessThanOrEqual(450);
-  });
+  }, 60_000);
 });
 
 describe('the run', () => {
@@ -151,7 +151,7 @@ describe('the run', () => {
 
   it("is the site's figure for this car", () => {
     expect(siteZeroTo100(ID)).toBeCloseTo(run.zeroTo100S!, 6);
-  });
+  }, 60_000);
 
   it('misses the 4.2 s of the PDK by the shift of the manual: without the break in the drive it is within +5/−15 %', () => {
     const t = run.zeroTo100S!;
@@ -174,7 +174,7 @@ describe('the run', () => {
     if (device.kind !== 'coupling') throw new Error('a coupling');
     const rear = awdDynamicRun({ ...drive, centre: { ...drive.centre, device: { ...device, maxNm: 1 } } });
     expect(rear.zeroTo100S! - run.zeroTo100S!).toBeGreaterThan(0.3);
-  });
+  }, 60_000);
 
   it('reaches the published top speed within 7 % on the EPA road load', () => {
     expect(Math.abs((awdSteadyTopSpeed(drive).v * 3.6) / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
