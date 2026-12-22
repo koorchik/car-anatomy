@@ -10,18 +10,48 @@
 import type { CentreMode } from '../drivetrain/awd-rig.ts';
 import type { Range } from '../drivetrain/awd.ts';
 import type { DiffDevice, RigAngles } from '../drivetrain/diff-rig.ts';
-import type { AxleName } from '../drivetrain/driveline-record.ts';
+import { primaryAxle } from '../drivetrain/awd-car.ts';
+import type { AxleName, InterAxleLink } from '../drivetrain/driveline-record.ts';
 
 /** What a wheel stands on; 'air' drops the road from under it, 'ramp' lifts the wheel. */
 export type DrivelineGround = 'dry' | 'ice' | 'snow' | 'air' | 'ramp';
 export const DRIVELINE_GROUNDS: readonly DrivelineGround[] = ['dry', 'snow', 'ice', 'air', 'ramp'];
+
+/**
+ * What can stand between the axles besides the centre gears, the Torsen and the wet coupling of CentreMode (stage V6c):
+ * the dog of a part-time drive, a viscous coupling (in the hang-on coupling's place, or beside centre gears), and Audi's
+ * two self-locking centres, the planetary one of 2005 and the crown-gear one of 2010.
+ */
+export type CentreBody = 'dog' | 'viscous' | 'crown-gear' | 'self-locking';
+export const CENTRE_BODIES: readonly CentreBody[] = ['dog', 'viscous', 'crown-gear', 'self-locking'];
+
+/**
+ * The body a car's own link has, null when the parts of CentreMode draw it. A record gives a torque-sensing centre by its
+ * law alone, so the two of Audi's are told apart by it: the crown-gear centre locks by another share each way, the
+ * planetary one alike and off 50:50 (docs/research/drivetrains.md §6.4).
+ */
+export function centreBodyOf(link: InterAxleLink | null): CentreBody | null {
+  if (link?.kind === 'dog') return 'dog';
+  if (link?.kind !== 'centre') return null;
+  const { device, frontShare, lockToFront, lockToRear } = link.centre;
+  if (device.kind === 'viscous') return 'viscous';
+  if (lockToFront === undefined || lockToRear === undefined) return null;
+  if (lockToFront !== lockToRear) return 'crown-gear';
+  return frontShare === 0.5 ? null : 'self-locking';
+}
+
+/** The axle that hangs behind a coupling or a viscous unit, null when nothing hangs: centre gears, a dog, one driven axle. */
+export function hungAxle(link: InterAxleLink | null): AxleName | null {
+  const primary = link?.kind === 'coupling' ? link.primary : link?.kind === 'centre' && link.centre.device.kind === 'viscous' ? primaryAxle(link.centre) : null;
+  return primary && (primary === 'front' ? 'rear' : 'front');
+}
 
 export interface AxleAngles {
   /** The shaft that brings the drive to the axle, at the end the drive comes from, and the pinion at the other. */
   prop: number;
   pinion: number;
   diffCase: number;
-  /** Left and right side gear with their halfshafts. */
+  /** Left and right side gear with their halfshafts: ahead of the hub reductions, forward positive like the wheels. */
   sides: [number, number];
 }
 
@@ -45,11 +75,13 @@ export interface DrivelineFrame {
   groundM?: readonly number[];
   /** The centre device at work; absent: the car's own. */
   mode?: CentreMode;
+  /** One of the other bodies in its place, of those the model was built with; absent: the car's own. */
+  centre?: CentreBody;
   /** The device in each axle's differential; absent: the car's own. */
   devices?: readonly [DiffDevice | null, DiffDevice | null];
-  /** The driver's centre lock is closed and holding. */
+  /** The driver's centre lock is closed and holding, or the part-time dog with its freewheeling hubs. */
   locked: boolean;
-  /** The coupling's capacity as a share of its most, 0–1. */
+  /** The coupling's capacity as a share of its most, 0–1; the friction of a viscous or a self-locking unit the same way. */
   coupling: number;
   range: Range;
   /** Share of the most torque each halfshaft and each axle's shaft carry, 0–1: how brightly it glows. */

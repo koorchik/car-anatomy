@@ -1,7 +1,8 @@
 // A driven axle in 3D (stage V6a): the final drive (a bevel pair at the pinion's side of the axle, or a transverse box's
 // own helical pair), the differential's case with the device of its kind inside (diff-gears.ts; a viscous coupling as
 // the plate pack it is), and the halfshafts with a constant-velocity joint at each end. A beam axle has straight shafts
-// inside its tubes instead and tilts whole when one of its wheels goes up.
+// inside its tubes instead and tilts whole when one of its wheels goes up. Hub reductions (hub-unit.ts) stand between the
+// outer joints and the wheels; their mesh turns everything ahead of it but the pinion the other way.
 //
 // The case turns by the frame's angle and the pinion by the case's times the drawn teeth, so the teeth always mesh.
 // Tooth counts of the final drive are the record's or the nearest to its ratio; the gears' size, the case and the
@@ -19,6 +20,7 @@ import { CASE_HALF, CASE_R, DiffGears } from '../gearbox/diff-gears.ts';
 import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
 import { lathe } from '../gearbox/scene-base.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
+import { HUB_GEARS_IN, HubReducer } from './hub-unit.ts';
 import type { AxlePlan, DrivePlan } from './plan.ts';
 import { M, wrap, type TrainKit } from './train.ts';
 
@@ -38,6 +40,8 @@ interface Side {
   holder: THREE.Group;
   spin: THREE.Group;
   outerCup: THREE.Group;
+  /** Carries what stands still at the wheel's end of the shaft and rises with the wheel. */
+  knuckle: THREE.Group;
   /** The two joints with the car level, in the axle's frame. */
   innerAt: THREE.Vector3;
   outerAt: THREE.Vector3;
@@ -63,6 +67,10 @@ export class AxleUnit {
   readonly ratio: number;
   /** +1 when the shaft that drives the axle turns with its angle about the way it runs, −1 for a front axle's. */
   readonly spinSign: 1 | -1;
+  /** −1 when the halfshafts and the case turn against the wheels, ahead of hub reductions. */
+  private readonly way: 1 | -1;
+  /** Hub reductions, left and right; empty without them. */
+  readonly hubs: HubReducer[] = [];
   private readonly kit: TrainKit;
   private readonly plan: DrivePlan;
   private readonly caseSpin = new THREE.Group();
@@ -86,6 +94,7 @@ export class AxleUnit {
     this.ratio = zc / zp;
     this.helical = plan.final.kind === 'helical';
     this.spinSign = plan.pinionBehind ? -1 : 1;
+    this.way = plan.hub ? -1 : 1;
     this.carrier.position.copy(kit.at(plan.centre));
     this.baseY = this.carrier.position.y;
     this.trackUnits = (axle.wheels[0][1] - axle.wheels[1][1]) * M;
@@ -134,9 +143,10 @@ export class AxleUnit {
     const crownGeom = kit.keep(acquireBevelGeometry(crown, kit.quality));
     const pinionGeom = kit.keep(acquireBevelGeometry(pinion, kit.quality));
     // Both gears have their own Z toward the common apex at the axle's middle and tooth 0 on their Y. The crown wheel
-    // stands on the side that takes the pinion's turn forward: left of a pinion ahead of the axle, right of one behind.
+    // stands on the side that takes the pinion's turn forward: left of a pinion ahead of the axle, right of one behind,
+    // and the other way round when hub reductions turn it back.
     const d = this.toPinion();
-    const body = new THREE.Vector3(-this.spinSign, 0, 0);
+    const body = new THREE.Vector3(-this.spinSign * this.way, 0, 0);
     const crownMesh = kit.mesh(crownGeom, kit.gearSteel, 'crown');
     this.orient(crownMesh, body.clone().negate(), d);
     // A gap of the crown wheel faces the pinion's tooth.
@@ -202,7 +212,7 @@ export class AxleUnit {
     }
     if (plan.solid) {
       // The beam: a tube each side out to the hub.
-      const reach = this.trackUnits / 2 / MM - 90;
+      const reach = this.trackUnits / 2 / MM - (plan.hub ? HUB_GEARS_IN + 18 : 90);
       for (const s of [-1, 1]) parts.push(alongX(zCylinder(42 * MM, (reach - 90) * MM, 24, 0, 0, (s * (reach + 90) * MM) / 2)));
     }
     kit.shell(this.carrier, merge(parts), which === 'front' ? 'front-diff' : 'rear-diff', plan.solid ? 0 : 170);
@@ -213,7 +223,10 @@ export class AxleUnit {
     const { kit } = this;
     this.sideSpins.forEach((spin, s) => {
       const sign = s === 0 ? -1 : 1;
-      const reach = Math.abs(axle.wheels[s as 0 | 1][1]) * 1000 - 20;
+      const wheelX = Math.abs(axle.wheels[s as 0 | 1][1]) * 1000;
+      const { hub, freewheel } = this.plan;
+      if (hub) this.hubs.push(new HubReducer(kit, { shaft: spin, carrier: this.carrier, wheelX: sign * wheelX, out: sign }, hub, half[s]!, freewheel));
+      const reach = wheelX - (hub ? HUB_GEARS_IN : 20);
       const from = CASE_HALF - 24;
       spin.add(kit.mesh(alongX(zCylinder(17 * MM, (reach - from) * MM, 20, 0, 0, (sign * (reach + from) * MM) / 2)), half[s]!, 'halfshaft'));
     });
@@ -247,11 +260,15 @@ export class AxleUnit {
     spin.add(kit.mesh(merge([boot(0, 1), boot(length, -1)]), kit.rubber, 'boot'));
     const outerCup = new THREE.Group();
     outerCup.position.copy(outer);
-    // Out to the hub, whose middle is where the wheel's is.
-    const hub = Math.abs(wheel[1] - plan.outer[s][1]) * 1000 - CUP;
-    outerCup.add(kit.mesh(merge([alongX(cup(-sign as 1 | -1)), alongX(zCylinder(17 * MM, hub * MM, 20, 0, 0, sign * (CUP + hub / 2) * MM))]), material, 'cv'));
-    this.carrier.add(outerCup);
-    this.sides.push({ sign: sign as 1 | -1, holder, spin, outerCup, innerAt: inner, outerAt: outer });
+    const knuckle = new THREE.Group();
+    // Out to the hub, whose middle is where the wheel's is; a reduction draws its own shafts.
+    const wheelX = Math.abs(wheel[1] - plan.outer[s][1]) * 1000;
+    const hub = wheelX - CUP;
+    const joint = alongX(cup(-sign as 1 | -1));
+    outerCup.add(kit.mesh(plan.hub ? joint : merge([joint, alongX(zCylinder(17 * MM, hub * MM, 20, 0, 0, sign * (CUP + hub / 2) * MM))]), material, 'cv'));
+    if (plan.hub) this.hubs.push(new HubReducer(kit, { shaft: outerCup, carrier: knuckle, wheelX: sign * wheelX, out: sign as 1 | -1 }, plan.hub, material as THREE.MeshStandardMaterial, plan.freewheel));
+    this.carrier.add(outerCup, knuckle);
+    this.sides.push({ sign: sign as 1 | -1, holder, spin, outerCup, knuckle, innerAt: inner, outerAt: outer });
     this.pose(s);
   }
 
@@ -261,6 +278,7 @@ export class AxleUnit {
     if (!side) return;
     side.outerCup.position.copy(side.outerAt);
     side.outerCup.position.y += this.lifts[s] * M;
+    side.knuckle.position.copy(side.outerCup.position);
     side.holder.position.copy(side.outerCup.position);
     side.holder.quaternion.setFromUnitVectors(LOCAL_Z, this.reach.subVectors(side.innerAt, side.holder.position).normalize());
   }
@@ -286,24 +304,33 @@ export class AxleUnit {
   }
 
   turn(a: AxleAngles, device: DiffDevice = this.plan.device): void {
-    // The case and everything on it turn about −X when the car goes forward.
-    this.caseSpin.rotation.x = -wrap(a.diffCase);
-    this.sideSpins[0].rotation.x = -wrap(a.sides[0]);
-    this.sideSpins[1].rotation.x = -wrap(a.sides[1]);
+    // The case and everything on it turn about −X when the car goes forward, about +X ahead of hub reductions.
+    const { way } = this;
+    const [left, right] = [way * a.sides[0], way * a.sides[1]];
+    this.caseSpin.rotation.x = -wrap(way * a.diffCase);
+    this.sideSpins[0].rotation.x = -wrap(left);
+    this.sideSpins[1].rotation.x = -wrap(right);
     this.pinionSpin.rotation.z = this.pinionAngle(a.diffCase);
     this.gears.show(device);
-    this.gears.turn(a.sides[0], a.sides[1]);
+    this.gears.turn(left, right);
     this.sides.forEach((side, s) => {
-      side.spin.rotation.z = wrap(side.sign * a.sides[s]!);
-      side.outerCup.rotation.x = -wrap(a.sides[s]!);
+      const angle = s === 0 ? left : right;
+      side.spin.rotation.z = wrap(side.sign * angle);
+      side.outerCup.rotation.x = -wrap(angle);
     });
+    this.hubs.forEach((hub, s) => hub.turn(a.sides[s]!));
   }
 
   /** The pinion's angle in its own frame for the case's: a bevel's toward the axle, a helical one's against the ring. */
   private pinionAngle(diffCase: number): number {
     if (!this.helical) return wrap(this.spinSign * this.ratio * diffCase);
     const final = this.plan.final as Extract<DrivePlan['final'], { kind: 'helical' }>;
-    return wrap((final.facesRight ? 1 : -1) * this.ratio * diffCase);
+    return wrap((final.facesRight ? 1 : -1) * this.way * this.ratio * diffCase);
+  }
+
+  /** A side's shaft at the wheel, behind the hub reduction if there is one, forward positive, rad. */
+  atWheel(s: 0 | 1, a: AxleAngles): number {
+    return this.hubs[s]?.atWheel(a.sides[s]) ?? a.sides[s];
   }
 
   /** The case's angle as drawn, forward positive, rad. */

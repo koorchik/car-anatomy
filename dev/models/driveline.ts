@@ -1,21 +1,14 @@
 // The drivetrain section's driveline in its car (stage V6a) for every car the core drives: the BMW, the Civic, the two
-// Porsches and the three four-wheel-drive ones. The wheels roll at the given speed; each wheel's ground and slip are set
+// Porsches and the three four-wheel-drive ones, and for the units none of them has (stage V6c) the samples of
+// driveline-samples.ts. Another body between the axles, or hub reductions, can go on any car they fit. The wheels roll at the given speed; each wheel's ground and slip are set
 // by hand, so a wheel on ice can spin while the others roll, and the shafts follow from the wheels by the gears. A viewer's
 // kinematics, not the core's: the drivetrain section drives the same model from its rig.
 
-import { AWD_CARS, awdCarById } from '../../src/data/awd-cars.ts';
-import { carById } from '../../src/data/cars.ts';
-import { DRIVE_CARS } from '../../src/data/drive-cars.ts';
-import { engineById } from '../../src/data/engines.ts';
-import { gearboxById } from '../../src/data/gearboxes.ts';
-import { gearboxSpec } from '../../src/drivetrain/catalogue.ts';
-import { drivelineOfAwdCar, drivelineOfDriveCar, type AxleName } from '../../src/drivetrain/driveline-record.ts';
-import { DRIVELINE_GROUNDS, newDrivelineFrame, type DrivelineGround } from '../../src/drive-layout/driveline-frame.ts';
-import { buildEngine } from '../../src/engine/kinematics.ts';
+import { CENTRE_BODIES, DRIVELINE_GROUNDS, newDrivelineFrame, type CentreBody, type DrivelineGround } from '../../src/drive-layout/driveline-frame.ts';
 import { DrivelineModel } from '../../src/scene/driveline/model.ts';
 import { DRIVELINE_PARTS } from '../../src/scene/driveline/parts.ts';
-import type { DrivelineInputs } from '../../src/scene/driveline/plan.ts';
 import { BODY_PARTS } from '../../src/scene/car/parts.ts';
+import { LUAZ_HUB_RATIO, sampleInputs, withHubs } from '../driveline-samples.ts';
 import { defineModel, type Values } from '../model-api.ts';
 
 const CARS = [
@@ -26,40 +19,40 @@ const CARS = [
   { value: 'subaru-wrx-sti-va', label: 'Subaru WRX STI (повний, самоблок)' },
   { value: 'toyota-gr-yaris', label: 'Toyota GR Yaris (муфта)' },
   { value: 'toyota-land-cruiser-100', label: 'Toyota Land Cruiser 100 (роздавальна)' },
+  { value: 'part-time', label: 'Проба: кулачок до задньої осі, колісні редуктори' },
+  { value: 'part-time-transfer', label: 'Проба: роздавальна з кулачком, обгінні маточини' },
+  { value: 'front-coupling', label: 'Проба: двигун позаду, муфта до передньої осі' },
+  { value: 'front-viscous', label: 'Проба: двигун позаду, в\'язкісна муфта' },
 ];
-/** The Land Cruiser's rear axle is a beam; its record says so in words only. */
-const SOLID: Record<string, readonly AxleName[]> = { 'toyota-land-cruiser-100': ['rear'] };
+const BODY_LABELS: Record<CentreBody, string> = { dog: 'кулачок', viscous: 'в\'язкісна', 'crown-gear': 'коронний', 'self-locking': 'планетарний самоблок' };
 const GROUND_LABELS: Record<DrivelineGround, string> = { dry: 'сухо', snow: 'сніг', ice: 'лід', air: 'повітря', ramp: 'рампа' };
 const WHEELS = ['fl', 'fr', 'rl', 'rr'] as const;
 const WHEEL_LABELS = { fl: 'Переднє ліве', fr: 'Переднє праве', rl: 'Заднє ліве', rr: 'Заднє праве' };
-
-/** Every record the model reads for a car. */
-export function inputsOf(id: string): DrivelineInputs {
-  const car = carById(id)!;
-  const awd = AWD_CARS.some((a) => a.car === id) ? awdCarById(id)! : null;
-  const driveline = awd ? drivelineOfAwdCar(awd) : drivelineOfDriveCar(DRIVE_CARS[id]!);
-  if (!('gearbox' in driveline.power)) throw new Error(`${id}: no gearbox`);
-  return { car, driveline, engine: buildEngine(engineById(car.engine)!), gearbox: gearboxSpec(gearboxById(driveline.power.gearbox)!), solidAxles: SOLID[id] ?? [] };
-}
 
 export default defineModel({
   title: 'Привід у авто: двигун, коробка, вали, мости, колеса',
   defaults: { view: 'xray' },
   controls: [
     { key: 'car', label: 'Авто', kind: 'choice', value: 'subaru-wrx-sti-va', rebuild: true, options: CARS },
+    { key: 'centre', label: 'Між осями', kind: 'choice', value: 'own', rebuild: true, options: [{ value: 'own', label: 'своє' }, ...CENTRE_BODIES.map((b) => ({ value: b, label: BODY_LABELS[b] }))] },
+    { key: 'hubs', label: 'Колісні редуктори 1,294', kind: 'toggle', value: false, rebuild: true },
+    { key: 'frontSpin', label: 'Передня вісь швидше, %', kind: 'range', min: 0, max: 100, step: 5, value: 0 },
     { key: 'body', label: 'Кузов', kind: 'toggle', value: true, rebuild: true },
     { key: 'low', label: 'Низька якість', kind: 'toggle', value: false, rebuild: true },
     { key: 'kmh', label: 'Швидкість, км/год', kind: 'range', min: 0, max: 30, step: 1, value: 3 },
     ...WHEELS.map((w) => ({ key: w, label: WHEEL_LABELS[w], kind: 'choice' as const, value: 'dry', options: DRIVELINE_GROUNDS.map((g) => ({ value: g, label: GROUND_LABELS[g] })) })),
     { key: 'spin', label: 'Колесо не на сухому крутиться швидше, разів', kind: 'range', min: 1, max: 5, step: 0.5, value: 1 },
     { key: 'glow', label: 'Момент, %', kind: 'range', min: 0, max: 100, step: 5, value: 60 },
-    { key: 'lock', label: 'Блокування міжосьового', kind: 'toggle', value: false },
+    { key: 'lock', label: 'Блокування або кулачок', kind: 'toggle', value: false },
     { key: 'rangeLow', label: 'Знижена передача', kind: 'toggle', value: false },
     { key: 'turn', label: 'Поза: пройдений шлях, м', kind: 'range', min: 0, max: 4, step: 0.01, value: 0 },
   ],
   create(values) {
-    const model = new DrivelineModel(inputsOf(String(values.car)), { quality: values.low ? 'low' : 'high', body: Boolean(values.body) });
+    const given = sampleInputs(String(values.car));
+    const centre = values.centre === 'own' ? undefined : (String(values.centre) as CentreBody);
+    const model = new DrivelineModel(values.hubs ? withHubs(given, LUAZ_HUB_RATIO) : given, { quality: values.low ? 'low' : 'high', body: Boolean(values.body), centres: centre ? [centre] : [] });
     const frame = newDrivelineFrame();
+    if (centre) frame.centre = centre;
     const { plan } = model;
     const angles = frame.angles;
     const wheels = [0, 0, 0, 0];
@@ -67,19 +60,23 @@ export default defineModel({
       for (let k = 0; k < 4; k++) {
         const slips = !['dry', 'ramp'].includes(String(v[WHEELS[k]!]));
         const r = (k < 2 ? plan.front : plan.rear).tyre.radiusMm / 1000;
-        wheels[k]! += ((slips ? Number(v.spin) : 1) * metres) / r;
+        wheels[k]! += ((slips ? Number(v.spin) : 1) * (k < 2 ? 1 + Number(v.frontSpin) / 100 : 1) * metres) / r;
         angles.wheels[k] = wheels[k]!;
         angles.roads[k]! += metres;
       }
       [plan.front, plan.rear].forEach((axle, a) => {
         const out = angles.axles[a]!;
-        out.sides[0] = wheels[2 * a]!;
-        out.sides[1] = wheels[2 * a + 1]!;
+        const [p, g] = axle.drive?.hub?.teeth ?? [1, 1];
+        // With freewheeling hubs open the whole axle stands.
+        if (axle.drive?.freewheel && !v.lock) return;
+        out.sides[0] = (wheels[2 * a]! * g) / p;
+        out.sides[1] = (wheels[2 * a + 1]! * g) / p;
         out.diffCase = (out.sides[0] + out.sides[1]) / 2;
         if (axle.drive) out.pinion = out.prop = (out.diffCase * axle.drive.final.teeth[1]) / axle.drive.final.teeth[0];
       });
       const [front, rear] = angles.axles as [(typeof angles.axles)[0], (typeof angles.axles)[0]];
-      if (plan.centre?.kind === 'coupling') rear.prop = front.pinion;
+      if (plan.centre?.hung === 'rear') rear.prop = front.pinion;
+      if (plan.centre?.hung === 'front') front.prop = rear.pinion;
       angles.centreCase = (front.pinion + rear.pinion) / 2;
       angles.rangeHigh = angles.centreCase;
       angles.rangeLow = -angles.centreCase * 0.7;
