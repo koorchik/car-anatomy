@@ -125,6 +125,7 @@ export const CAR_EN: Record<string, string> = {
   'Коробка: {name}': 'Transmission: {name}',
   'Підвіска спереду': 'Front suspension',
   'Підвіска ззаду': 'Rear suspension',
+  'Підвіска спереду й ззаду': 'Front and rear suspension',
   'Роки': 'Years',
   '{kg} кг, споряджена': '{kg} kg, curb',
   '{kg} кг': '{kg} kg',
