@@ -132,7 +132,7 @@ export function idealFrontShare(car: LaunchCar): number {
 /** Speed at which the power, not the tyres, starts to set a thrust: v* = η·P/T, m/s. */
 export const powerCrossover = (car: Pick<LaunchCar, 'wheelPowerW'>, thrustN: number): number => car.wheelPowerW / thrustN;
 
-/** One launch: x and v against time at a constant step, from rest until both goals are behind. */
+/** One launch: x and v against time at a constant step, from rest until both goals are behind or out of reach. */
 export interface LaunchTrace {
   lane: LaunchLane;
   dt: number;
@@ -141,7 +141,7 @@ export interface LaunchTrace {
   /** Thrust of the driven tyres, N. */
   thrust: Float64Array;
   limit: TractionLimit;
-  /** Seconds to LAUNCH_SPEED and to LAUNCH_DISTANCE_M; null if the launch never got there. */
+  /** Seconds to LAUNCH_SPEED and to LAUNCH_DISTANCE_M; null for a speed the resistance never lets the car reach. */
   toSpeedS: number | null;
   toDistanceS: number | null;
 }
@@ -151,7 +151,7 @@ export const LAUNCH_SPEED = 100 / 3.6;
 /** The strip of the race, m. */
 export const LAUNCH_DISTANCE_M = 100;
 export const LAUNCH_DT = 0.01;
-const LAUNCH_MAX_S = 150;
+const LAUNCH_MAX_S = 600;
 
 /**
  * a = (min(traction limit, power limit) − resistance)/m, integrated with a power that an ideal gearbox keeps at its
@@ -161,6 +161,9 @@ export function launch(car: LaunchCar, lane: LaunchLane, splitFront: number): La
   const limit = laneLimit(car, lane, splitFront);
   const thrustAt = (v: number): number => (v * limit.thrustN > car.wheelPowerW ? car.wheelPowerW / v : limit.thrustN);
   const accel = (v: number): number => Math.max(0, thrustAt(v) - car.resistanceN(v)) / car.massKg;
+  // The thrust only falls with speed and the resistance only grows, so a car with nothing to spare at LAUNCH_SPEED
+  // never gets there, however long it runs.
+  const reaches = accel(LAUNCH_SPEED) > 0;
   const xs = [0];
   const vs = [0];
   const thrusts = [thrustAt(0)];
@@ -169,7 +172,7 @@ export function launch(car: LaunchCar, lane: LaunchLane, splitFront: number): La
   let toSpeedS: number | null = null;
   let toDistanceS: number | null = null;
   const h = LAUNCH_DT;
-  for (let i = 1; i * h <= LAUNCH_MAX_S && (toSpeedS === null || toDistanceS === null); i++) {
+  for (let i = 1; i * h <= LAUNCH_MAX_S && ((reaches && toSpeedS === null) || toDistanceS === null); i++) {
     const mid = v + 0.5 * h * accel(v);
     const v1 = v + h * accel(mid);
     const x1 = x + h * mid;

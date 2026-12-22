@@ -118,6 +118,17 @@ describe('the bound on the tyres of the model', () => {
   });
 });
 
+describe('a lane with less grip than the own drive', () => {
+  it('still sits on its tyres at v*_own, where the ideal and the own drive already pull alike', () => {
+    // The front-driven GT4 carries less on its driven axle, so it needs more speed before the power is the smaller limit.
+    const car = carOf('porsche-718-cayman-gt4');
+    const front = laneLimit(car, 'fwd', 0.5).thrustN;
+    const vOwn = powerCrossover(car, laneLimit(car, 'rwd', 0.5).thrustN);
+    expect(front).toBeLessThan(car.wheelPowerW / (vOwn * 1.2));
+    expect(powerCrossover(car, front)).toBeGreaterThan(vOwn * 1.2);
+  });
+});
+
 describe('the launch', () => {
   const id = 'porsche-718-cayman-gt4';
   const car = carOf(id);
@@ -134,6 +145,23 @@ describe('the launch', () => {
     const time = Object.fromEntries(LAUNCH_LANES.map((lane) => [lane, launch(car, lane, 0.5).toSpeedS!]));
     expect(time.ideal!).toBeLessThan(time.rwd!);
     expect(time.rwd!).toBeLessThan(time.fwd!);
+  });
+
+  it('says a car never gets to 100 exactly when its thrust there is no more than its resistance', () => {
+    let never = 0;
+    for (const { car: each } of DRIVE_LAYOUTS)
+      for (const surface of SURFACE_IDS)
+        for (const massKg of [800, 1600, 3000]) {
+          const c = carOf(each, { surface, massKg });
+          const v = 100 / 3.6;
+          for (const lane of LAUNCH_LANES) {
+            const run = launch(c, lane, 0.5);
+            const spare = Math.min(run.limit.thrustN, c.wheelPowerW / v) - c.resistanceN(v);
+            expect(run.toSpeedS === null, `${each} ${surface} ${massKg} ${lane}`).toBe(spare <= 0);
+            if (run.toSpeedS === null) never++;
+          }
+        }
+    expect(never).toBeGreaterThan(0);
   });
 
   it('moves the load back by T·h/L and keeps the weight whole', () => {
