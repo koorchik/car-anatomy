@@ -144,8 +144,9 @@ export class BrakeControl {
   }
 
   /**
-   * Adds the control's torque to the brakes for the coming step of h: after whoever drives has written the pedal's into
-   * bus.brakeNm, before the car's step. `v` is the road speed, m/s, `steerRad` the front wheels' angle, `brake` the
+   * Holds each wheel with at least the control's torque over the coming step of h. Call it before the car's step, after
+   * the pedal's torque is on bus.brakeNm and after a driver in the load has cut it to what the tyres hold (lap-driver.ts,
+   * launch-driver.ts): a spinning wheel needs far more, since the drive's torque is on it as well. `v` is the road speed, m/s, `steerRad` the front wheels' angle, `brake` the
    * driver's pedal, 0–1.
    */
   step(bus: WheelBus, h: number, v: number, steerRad: number, brake: number): void {

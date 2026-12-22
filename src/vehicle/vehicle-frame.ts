@@ -56,7 +56,10 @@ export interface VehicleFrame {
    * 'engaged' between shifts), the gear waiting on the free side, and each clutch's clamp share, K1 and K2.
    */
   dct?: { auto: boolean; phase: string; waiting: string; clutch: [number, number] };
-  /** A car with both axles driven (control/driveline.ts): the range, the locks, the coupling and each axle's torque. */
+  /**
+   * A car with both axles driven (control/driveline.ts): the range, the locks, the coupling and each axle's torque; and
+   * a car of either kind whose brakes work for the driveline. With one driven axle only `brake` says anything.
+   */
   driveline?: DrivelineFrame;
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
   launch?: LaunchPhase;

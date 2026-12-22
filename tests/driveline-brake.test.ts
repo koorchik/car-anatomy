@@ -3,6 +3,10 @@
 // on a kinematic turn, the heat both put into the brakes, and the control in the car's load. The yaw moment on a car
 // that really turns belongs to stage V8c, where the circle is.
 import { describe, expect, it } from 'vitest';
+import { synthConfig } from '../src/audio/synth.ts';
+import { factoryBuild } from '../src/car-designer/build.ts';
+import { driveOf } from '../src/car-designer/drive.ts';
+import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
 import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
 import { AWD_RIG_STEP, AwdRig } from '../src/drivetrain/awd-rig.ts';
@@ -10,10 +14,13 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import {
   BRAKE_YAW_PER_TURN, BrakeControl, brakeControlSpec, brakeYawNm, EDL_THRESHOLD, GRIP_SLIP, YAW_SLIP,
 } from '../src/drivetrain/control/brakes.ts';
+import { NOTHING_BETWEEN } from '../src/drivetrain/control/driveline.ts';
 import { DiffRig, RIG_STEP } from '../src/drivetrain/diff-rig.ts';
 import { drivelineOfAwdCar, drivelineOfDriveCar, oneAxleDrive, twoAxleDrive, type BrakeControlDef } from '../src/drivetrain/driveline.ts';
 import type { CrankInput } from '../src/engine/load.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
+import { EngineSim } from '../src/engine/sim.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import { G } from '../src/vehicle/constants.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
@@ -359,6 +366,27 @@ describe("the brakes' control in the car's load", () => {
     // A car without the control has no such figures and ignores the switch.
     without.command({ kind: 'vehicle', action: 'brakeControl', edl: true, vectoring: true });
     expect(without.frame().driveline?.brake).toBeUndefined();
+  });
+
+  it("under the visitor's gas on the lap: the limit the lap's driver keeps its pedal to does not cut the EDL", () => {
+    const d = driveOf(factoryBuild(M3));
+    const pullAway = (edl: boolean) => {
+      const brake = brakeControlSpec(buildCarDrive(M3).car, { edl, vectoring: false });
+      const load = new VehicleLoad({ ...lapDriveSpec(d), driveline: { ...NOTHING_BETWEEN, brake } });
+      const sim = new EngineSim(synthConfig(d.engine).sim);
+      sim.attach(new LoadedCrank(d.map, load));
+      sim.startImmediately();
+      load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.1, 1, 0.1, 1] });
+      sim.pedal = 0.7;
+      for (let t = 0; t < 3; t += 0.001) sim.step(0.001);
+      return load;
+    };
+    const [edl, without] = [pullAway(true), pullAway(false)];
+    const { bus } = edl.vehicle;
+    // The tyre on ice holds some 60 N·m, and the brake much more: the rest is the drive's torque, which goes across.
+    expect(bus.brakeNm[RL]).toBeGreaterThan(3 * 0.1 * bus.fz[RL]! * bus.rEff[RL]!);
+    expect(bus.brakeNm[RL]).toBe(edl.driveline!.brakes!.torque[RL]);
+    expect(edl.chassis.v).toBeGreaterThan(2.5 * without.chassis.v);
   });
 
   it('the switch takes it off', () => {

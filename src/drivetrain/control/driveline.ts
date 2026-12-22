@@ -135,8 +135,9 @@ export class DrivelineControl {
 
   /**
    * Sets the commands for the coming step of dt: `throttle` and `brake` are the driver's pedals (or those of the driver
-   * in the load), 0–1, and `v` the road speed, m/s. The brakes' controls add to the torque the pedal has already put on
-   * `bus`; `steerRad` is the front wheels' angle, positive to the left, 0 on a chassis that only goes straight.
+   * in the load), 0–1, and `v` the road speed, m/s. The brakes' controls raise what the pedal has already put on `bus`,
+   * past the limit a driver in the load keeps to; `steerRad` is the front wheels' angle, positive to the left, 0 on a
+   * chassis that only goes straight.
    */
   step(s: DrivetrainSolver, throttle: number, brake: number, v: number, dt: number, bus: WheelBus, steerRad = 0): void {
     const sp = this.spec;

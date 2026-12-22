@@ -141,9 +141,9 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
 
 /**
  * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
- * any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has; behind both the propshaft whose torque reacts on the
- * body is the rear axle's, and the car starts in the high range with its centre open, a part-time one as its record
- * says. A clutch for each wheel has no control in the load yet (control/vectoring.ts), and without one a twin-clutch
+ * any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has. Behind
+ * both the propshaft whose torque reacts on the body is the rear axle's, and the car starts in the high range with its
+ * centre open, a part-time one as its record says. A clutch for each wheel has no control in the load yet (control/vectoring.ts), and without one a twin-clutch
  * axle would roll undriven, so such a car is refused.
  */
 export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {

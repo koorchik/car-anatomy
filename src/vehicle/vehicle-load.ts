@@ -243,12 +243,6 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, !!this.launch?.on || !!this.lap?.ownGears);
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
-    if (this.driveline) {
-      // The pedals of whoever drives: the straight's run and the lap's driver ask for their own throttle.
-      const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
-      const steer = this.chassis instanceof RoadChassis ? this.chassis.car.steer : 0;
-      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt, veh.bus, steer);
-    }
     const bus = veh.bus;
     const floored = this.control.spec.brakeNm;
     for (let i = 0; i < WHEELS; i++) {
@@ -257,6 +251,13 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     }
     this.launch?.afterControl(bus);
     this.lap?.afterControl(bus);
+    // After the drivers' own limit on their pedal: the EDL brakes a spinning wheel with far more than its tyre holds.
+    if (this.driveline) {
+      // The pedals of whoever drives: the straight's run and the lap's driver ask for their own throttle.
+      const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
+      const steer = this.chassis instanceof RoadChassis ? this.chassis.car.steer : 0;
+      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt, bus, steer);
+    }
     veh.step(dt);
     this.driveline?.afterStep(bus, dt);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
