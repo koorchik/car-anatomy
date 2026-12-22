@@ -14,7 +14,7 @@ import { drivelineDrive, drivelineOfAwdCar, drivelineOfDriveCar, type Driveline 
 import { buildEngine } from '../engine/kinematics.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import { buildChassis } from '../suspension/chassis.ts';
-import type { CarRecord } from '../vehicle/car.ts';
+import type { CarBody } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import { awdCarById } from './awd-cars.ts';
 import { carById } from './cars.ts';
@@ -54,7 +54,7 @@ export function ownDriveline(carId: string): Driveline | undefined {
 export const hasK2Car = (carId: string): boolean => !!catalogueEntry(carId) && !!ownDriveline(carId);
 
 /** The record with the visitor's figures on it. */
-const withFigures = (car: CarRecord, f: K2Figures): CarRecord => ({
+export const withFigures = <C extends CarBody>(car: C, f: K2Figures): C => ({
   ...car,
   ...(f.massKg === undefined ? {} : { massKg: f.massKg, massBasis: 'eu' as const }),
   body: { ...car.body, frontShare: f.frontShare ?? car.body.frontShare, cgHeightM: f.cgHeightM ?? car.body.cgHeightM },

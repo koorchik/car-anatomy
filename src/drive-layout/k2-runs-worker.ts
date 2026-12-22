@@ -2,7 +2,8 @@
 // laps, so that four lanes of a race never stall a frame. An answer carries its request's id, and its samples are
 // handed over, not copied. src/ui/drivetrains/k2-runner.ts asks and keeps the answers.
 
-import { k2RunOf, type K2Request } from '../data/k2-car.ts';
+import type { K2Request } from '../data/k2-car.ts';
+import { anyK2RunOf } from '../data/k2-electric.ts';
 
 interface Request {
   id: number;
@@ -14,7 +15,7 @@ const scope = self as unknown as { onmessage: ((e: MessageEvent<Request>) => voi
 scope.onmessage = (e) => {
   const { id, request } = e.data;
   try {
-    const record = k2RunOf(request).finish();
+    const record = anyK2RunOf(request).finish();
     scope.postMessage({ id, record }, [record.data.buffer as ArrayBuffer]);
   } catch (error) {
     scope.postMessage({ id, error: String(error) });

@@ -46,7 +46,7 @@ export interface K2Record {
   samples: number;
   /** `samples` rows of K2_STRIDE numbers. */
   data: Float64Array;
-  /** Names of the forward gears, first first. */
+  /** Names of the forward gears, first first; none for a car with motors (k2-electric.ts), whose crank, clutch and shafts to the axles are 0. */
   gears: string[];
   /** Seconds from t = 0 to 100 km/h and to 100 m; null for a mark the run did not reach. */
   to100KmhS: number | null;
