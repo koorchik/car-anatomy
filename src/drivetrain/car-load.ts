@@ -1,6 +1,7 @@
 // A catalogue car as a load on the crank (stage K2c): the plain data VehicleLoad needs, built once on the main thread
 // from the car's records, so the audio thread derives nothing. The same CarDrive as the tables and the runs, with the
-// crank taken out of the drivetrain: LoadedCrank owns it.
+// crank taken out of the drivetrain: LoadedCrank owns it. A car with both axles driven (AwdDrive, or drivelineDrive of
+// any Driveline, stage V2a) goes the same way, with the control of what sits between its axles beside the gearbox's.
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
 import { peakTorque } from '../engine/torque-map.ts';
@@ -15,7 +16,10 @@ import { shiftMap } from './control/automatic.ts';
 import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
+import { AXLE_DOG, CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive } from './awd.ts';
+import type { DrivelineControlSpec } from './control/driveline.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
+import type { TwoAxleDrive } from './driveline.ts';
 import { rattleSpec } from './gear-rattle.ts';
 import { whineSpec } from './gear-whine.ts';
 import { stableStep } from './modes.ts';
@@ -48,9 +52,13 @@ export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>): number[] {
  */
 const POWER_OFF_SHARE = 0.05;
 
-/** The auto clutch's and the lever's data from the derived gearbox, with element indices of `core`. */
-export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
-  const dual = isDualClutch(cd.box);
+/**
+ * The auto clutch's and the lever's data from the derived gearbox, with element indices of `core`. A two-shaft box
+ * without its final drive (withoutFinalDrive, the WRX STI's) turns its output against the crank, so its forward gears'
+ * ratios are negative here and reverse's positive, as its members turn.
+ */
+export function manualSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore): ManualSpec {
+  const dual = 'awd' in cd ? null : isDualClutch(cd.box) ? cd : null;
   const gears = cd.box.states
     .filter((s) => s.kind === 'gear' && s.ratio !== null)
     .map((s) => {
@@ -71,7 +79,7 @@ export function manualSpec(cd: CarDrive, core: DrivetrainCore): ManualSpec {
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
     ...(cd.gearbox.amt ? { amt: { ...cd.gearbox.amt, peakNm: peakTorque(cd.map).nm, limitRpm: cd.map.limitRpm } } : {}),
-    ...(dual ? { dct: dctCarSpec(cd, core, gears), clutches: [...new Set(cd.box.spec.elements.filter((e) => e.kind === 'clutch').map((e) => elementIndex(core, e.id)))] } : {}),
+    ...(dual ? { dct: dctCarSpec(dual, core, gears), clutches: [...new Set(cd.box.spec.elements.filter((e) => e.kind === 'clutch').map((e) => elementIndex(core, e.id)))] } : {}),
   };
 }
 
@@ -96,8 +104,46 @@ function dctCarSpec(cd: CarDrive, core: DrivetrainCore, gears: ManualSpec['gears
   };
 }
 
-/** The car standing in neutral with the clutch up, as plain data for createLoad on either thread. */
-export function vehicleLoadSpec(cd: CarDrive): VehicleLoadSpec {
+/**
+ * What the car has between its axles, with indices of `core` (control/driveline.ts): whichever of the elements of awd.ts
+ * the core was built with. `dogEngaged`: a part-time car starts with its second axle tied in.
+ */
+export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore, dogEngaged = false): DrivelineControlSpec {
+  const at = (id: string): number => core.elements.ids.indexOf(id);
+  const shaft = (id: string): number => {
+    const j = core.springs.ids.indexOf(id);
+    if (j < 0) throw new Error(`${ad.car.id}: no shaft ${id} in the drivetrain`);
+    return j;
+  };
+  const device = ad.centre.device;
+  let coupling: DrivelineControlSpec['coupling'] = null;
+  if (device.kind === 'coupling') {
+    const { kind: _, ...def } = device;
+    coupling = { def, ids: { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR } };
+  }
+  return {
+    coupling,
+    range: at(RANGE_HIGH) >= 0 ? { high: elementIndex(core, RANGE_HIGH), low: elementIndex(core, RANGE_LOW) } : null,
+    lock: at(CENTRE_LOCK),
+    clutch: at(CENTRE_CLUTCH),
+    dog: at(AXLE_DOG),
+    dogEngaged,
+    shafts: [shaft(FRONT_SHAFT), shaft(REAR_SHAFT)],
+  };
+}
+
+/** The part-time dog a driveline's record starts the car with; a drive built from an AwdCar has none. */
+const dogEngagedOf = (ad: AwdDrive): boolean => {
+  const link = (ad as Partial<TwoAxleDrive>).driveline?.link;
+  return link?.kind === 'dog' && link.engaged;
+};
+
+/**
+ * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
+ * any driveline (drivelineDrive), with one driven axle or both; behind both the propshaft whose torque reacts on the
+ * body is the rear axle's, and the car starts in the high range with its centre open.
+ */
+export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
   const core = buildCore(anchorCrank(cd.draft, CRANK_SLOT));
   const control = manualSpec(cd, core);
   return {
@@ -106,8 +152,9 @@ export function vehicleLoadSpec(cd: CarDrive): VehicleLoadSpec {
     chassis: { kind: 'longitudinal', core: longitudinalSpec(cd.car) },
     tyres: [cd.tyre, cd.tyre, cd.tyre, cd.tyre],
     wheelInertia: Array.from(cd.wheelInertia),
-    propshaft: core.springs.ids.indexOf(PROPSHAFT),
+    propshaft: core.springs.ids.indexOf('awd' in cd ? REAR_SHAFT : PROPSHAFT),
     control,
+    ...('awd' in cd ? { driveline: drivelineControlSpec(cd, core, dogEngagedOf(cd)) } : {}),
     maxStepS: Math.min(0.001, stableStep(core)),
     whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1, control.gears.map((g) => g.clutch ?? control.clutch)),
     rattle: rattleSpec(cd.box, core),

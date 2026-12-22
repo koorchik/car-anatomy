@@ -59,6 +59,11 @@ export const CENTRE_LSD = 'centre-lsd';
 export const CENTRE_CLUTCH = 'centre-clutch';
 export const COUPLING = 'coupling';
 export const CENTRE_VISCOUS = 'centre-viscous';
+/**
+ * The part-time dog that ties the second axle to the driven one (InterAxleLink 'dog'): the id the load's control looks
+ * for (car-load.ts). Its draft comes with stage V1b.
+ */
+export const AXLE_DOG = 'axle-dog';
 
 /**
  * Inertias of the centre case with its planet carrier or spider, each output with its gear, and each range gear of

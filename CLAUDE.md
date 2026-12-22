@@ -316,6 +316,8 @@ node scripts/car-table.ts [id...]             # конструктор авто:
 
 #### Шлях авто й заїзди
 
+`vehicleLoadSpec` бере `CarDrive` або `AwdDrive`, тож і будь-який привід із `drivelineDrive`. Усе між осями у навантаженні веде `DrivelineControl` (`src/drivetrain/control/driveline.ts`): муфту, понижену, блокування, рівень DCCD і кулачок part-time. Нову частину керування приводом додавай туди, а не гілкою у `VehicleLoad`: індекси елементів у `DrivelineControlSpec` (складає `drivelineControlSpec` у `car-load.ts`, бо `awd.ts` тягне `topology.ts` і воркету не годиться), стан у `snapshot`/`restore`, команду в `VehicleCommand`, показ у `VehicleFrame.driveline`. Команду для частини, якої авто не має, керування мовчки пропускає. Числа передач STI в `ManualSpec` від'ємні (вихід його коробки крутиться проти колінвала), тож формули, що ділять на `ratio`, мають це врахувати. `stableStep` повнопривідних авто коротший за 32 відліки, тому драбина лишає їх на 16; бюджет кроку з вільним шасі, 35 мкс, тримає `tests/drivetrain-perf.test.ts`.
+
 #### Дані
 
 #### 3D
