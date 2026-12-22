@@ -295,6 +295,10 @@ body.section-drivetrains .hint {
   line-height: 1.1;
 }
 
+.dl-now-unit {
+  display: none;
+}
+
 .dl-chart-col {
   display: flex;
   flex-direction: column;
@@ -429,6 +433,36 @@ body.section-drivetrains .hint {
 
   .dash > .dl-now {
     flex: 0 0 auto;
+  }
+
+  /* The speed and the gap both fit beside the buttons once the unit stands in the heading. */
+  .dl-now-unit {
+    display: inline;
+  }
+
+  .dl-row-unit {
+    display: none;
+  }
+
+  .dl-now-table {
+    font-size: 13px;
+  }
+
+  .dl-now-table .dl-chip {
+    margin-right: 5px;
+  }
+
+  .dl-now-table td {
+    padding-left: 6px;
+  }
+
+  .dl-now-table b {
+    display: inline-block;
+    min-width: 28px;
+  }
+
+  .dl-now-table td:last-child {
+    min-width: 54px;
   }
 
   .dash > .dl-chart-col {

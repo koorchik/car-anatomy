@@ -31,6 +31,8 @@ const PANEL_CLOSED = 'panel-closed';
 const LEAD_S = 0.8;
 /** A lane that never gets over the strip does not hold the race up longer than this, s. */
 const LONGEST_S = 60;
+/** The two crossovers of an all-wheel drive this near each other read as one, km/h. */
+const CLOSE_KMH = 10;
 const NUMBERS: readonly LaunchNumber[] = ['cgHeightM', 'frontShare', 'splitFront', 'massKg'];
 
 export class DrivetrainsSection implements Section {
@@ -180,9 +182,10 @@ export class DrivetrainsSection implements Section {
 
   private syncAction(): void {
     const pause = this.el('dl-pause');
-    const paused = !this.playing && !this.finished && this.clock >= 0;
+    // On the line and not going is waiting for the button, not a pause.
+    const paused = !this.playing && !this.finished && this.clock > -LEAD_S;
     pause.setAttribute('aria-pressed', String(paused));
-    this.action.setStatus(this.playing || this.clock < 0 ? '' : this.finished ? this.winnerLine() : t('Пауза'));
+    this.action.setStatus(paused ? t('Пауза') : !this.playing && this.finished ? this.winnerLine() : '');
   }
 
   private winnerLine(): string {
@@ -239,11 +242,17 @@ export class DrivetrainsSection implements Section {
     return this.race.setup.surface === 'dry' ? t('заводське авто') : t('на сухому');
   }
 
-  /** The difference of a lane from the car's own drive, or why there is none. */
+  /** The difference of a lane from the car's own drive, or in a word why there is none: short enough for a phone's lane. */
   private delta(lane: LaneResult): string {
-    if (lane.trace.toSpeedS === null) return t('до 100 не дійде');
-    if (lane.deltaS === null) return '';
+    if (lane.trace.toSpeedS === null) return t('не дійде');
+    if (lane.deltaS === null) return t('дійде');
     return t('{d} с', { d: signed(lane.deltaS) });
+  }
+
+  private deltaNote(lane: LaneResult): string {
+    if (lane.trace.toSpeedS === null) return t('до 100 не дійде: опір більший за тягу');
+    if (lane.deltaS === null) return t('до 100 дійде, а свій привід на цій дорозі ні');
+    return t('0–100: {d} проти свого приводу на цій дорозі, модель без перемикань', { d: this.delta(lane) });
   }
 
   private writeWords(): void {
@@ -256,8 +265,7 @@ export class DrivetrainsSection implements Section {
           const when = this.siteCar();
           return [lane.lane, { name, note: when ? t('0–100 за {s}, як у розділі коробок ({when})', { s: site, when }) : t('0–100 за {s}, як у розділі коробок', { s: site }), short: site, under: when || t('як у коробках') }];
         }
-        const delta = this.delta(lane);
-        return [lane.lane, { name, note: lane.deltaS === null ? delta : t('0–100: {d} проти свого приводу', { d: delta }), short: delta, under: '' }];
+        return [lane.lane, { name, note: this.deltaNote(lane), short: this.delta(lane), under: t('модель') }];
       }),
     ) as Record<LaunchLane, LaneWords>;
     this.el('dl-canvas').setAttribute(
@@ -302,7 +310,7 @@ export class DrivetrainsSection implements Section {
     put(
       'splitFront',
       splitLabel(setup.splitFront),
-      `${t('Риска: найкращий поділ для цих умов, {split}.', { split: splitLabel(race.idealShare) })} ${split === null ? t('Повного приводу в цього авто немає, тож 50:50 лише для порівняння.') : t('Заводський міжосьовий ділить {split}.', { split: splitLabel(split) })}`,
+      `${t('Риска: найкращий поділ для цих умов, {split}.', { split: splitLabel(race.idealShare) })} ${split === null ? t('Повного приводу в цього авто немає: цей поділ лише для порівняння.') : t('Заводський міжосьовий ділить {split}.', { split: splitLabel(split) })}`,
     );
     this.el('dl-split-mark').style.setProperty('--at', String(race.idealShare));
     put('massKg', t('{n} кг', { n: num(setup.massKg) }), setup.massKg !== factory.massKg ? t('у цього авто {n} кг', { n: num(factory.massKg) }) : '');
@@ -330,6 +338,7 @@ export class DrivetrainsSection implements Section {
     if (this.siteCar()) {
       const ownDelta = race.lanes[LAUNCH_LANES.indexOf(race.own)]!.deltaS;
       lines.push(t('Це час заводського авто на сухому, а різниці пораховано для вибраних умов.'));
+      if (race.lanes[LAUNCH_LANES.indexOf(race.own)]!.trace.toSpeedS === null) lines.push(t('На цій дорозі власний привід до 100 не дійде: опір більший за тягу.'));
       if (ownDelta) lines.push(t('З таким поділом власний привід іде на {d} с.', { d: signed(ownDelta) }));
     }
     lines.push(t('Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.'));
@@ -350,9 +359,11 @@ export class DrivetrainsSection implements Section {
     this.el('dl-v-note').textContent =
       race.vOwnKmh > top
         ? t('На такій дорозі потужності вистачає, щоб зривати шини до найвищої швидкості авто, тож перевага повного не зникає.')
-        : race.own === 'split'
-          ? t('Це авто вже повнопривідне, тож обидві швидкості близькі.')
-          : t('Далі всі чотири доріжки обмежує потужність, і вони прискорюються однаково.');
+        : race.own !== 'split'
+          ? t('Далі повний і свій привід обмежує потужність, і вони прискорюються однаково. Доріжка, чиї шини тримають ще менше, наздоганяє їхнє прискорення пізніше.')
+          : race.vOwnKmh - race.vAwdKmh < CLOSE_KMH
+            ? t('Це авто вже повнопривідне, тож обидві швидкості близькі.')
+            : t('Це авто вже повнопривідне, але його поділ тут далекий від найкращого, тож ідеальний веде довше.');
   }
 
   private showTitle(): void {

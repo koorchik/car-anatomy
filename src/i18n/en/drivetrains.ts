@@ -50,8 +50,13 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'як у коробках': 'as in gearboxes',
   'заводське авто': 'factory car',
   'на сухому': 'on a dry road',
-  '0–100: {d} проти свого приводу': '0–100: {d} against its own drive',
-  'до 100 не дійде': 'never gets to 100',
+  '0–100: {d} проти свого приводу на цій дорозі, модель без перемикань': '0–100: {d} against its own drive on this road, a model without shifts',
+  'модель': 'model',
+  'не дійде': 'never',
+  'дійде': 'gets there',
+  'до 100 не дійде: опір більший за тягу': 'never gets to 100: the resistance outgrows the thrust',
+  'до 100 дійде, а свій привід на цій дорозі ні': 'gets to 100, which its own drive never does on this road',
+  'На цій дорозі власний привід до 100 не дійде: опір більший за тягу.': 'On this road its own drive never gets to 100: the resistance outgrows the thrust.',
   'рахую…': 'working it out…',
   // The panel's Setup
   'Дорога': 'Road',
@@ -76,7 +81,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'у спокої': 'at rest',
   'у спокої; оцінка, а не дані виробника': 'at rest; an estimate, not the maker’s figure',
   'Риска: найкращий поділ для цих умов, {split}.': 'The mark: the best split for these conditions, {split}.',
-  'Повного приводу в цього авто немає, тож 50:50 лише для порівняння.': 'This car has no all-wheel drive, so 50:50 is only for comparison.',
+  'Повного приводу в цього авто немає: цей поділ лише для порівняння.': 'This car has no all-wheel drive: the split is only for comparison.',
   'Заводський міжосьовий ділить {split}.': 'The factory center differential splits {split}.',
   // The left panel
   '0–100': '0–100',
@@ -102,7 +107,10 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'На такій дорозі потужності вистачає, щоб зривати шини до найвищої швидкості авто, тож перевага повного не зникає.':
     'On such a road there is enough power to spin the tires up to the car’s top speed, so the lead of all-wheel drive never ends.',
   'Це авто вже повнопривідне, тож обидві швидкості близькі.': 'This car already has all-wheel drive, so the two speeds are close.',
-  'Далі всі чотири доріжки обмежує потужність, і вони прискорюються однаково.': 'Past it power limits all four lanes, and they accelerate alike.',
+  'Це авто вже повнопривідне, але його поділ тут далекий від найкращого, тож ідеальний веде довше.':
+    'This car already has all-wheel drive, but its split is far from the best one here, so the ideal one leads for longer.',
+  'Далі повний і свій привід обмежує потужність, і вони прискорюються однаково. Доріжка, чиї шини тримають ще менше, наздоганяє їхнє прискорення пізніше.':
+    'Past it power limits both all-wheel drive and the car’s own drive, and they accelerate alike. A lane whose tires hold even less catches up with their acceleration later.',
   // The dash's chart and the speeds
   'g': 'g',
   'Прискорення на межі шин і потужності': 'Acceleration at the limit of tires and power',
@@ -118,8 +126,8 @@ export const DRIVETRAINS_EN: Record<string, string> = {
     'A tire pulls harder the harder it is pressed onto the road. As the car accelerates, load moves to the rear axle: m·a·h/L of it, where h is the height of the center of mass and L the wheelbase. The front wheels lose load just when front-wheel drive needs it, and the rear wheels gain it.',
   'Повний привід штовхає обома осями. Але незмінний поділ моменту вичерпує одну вісь раніше за другу, і тоді зайве зчеплення другої пропадає. Ідеальний поділ s<sub>f</sub>* — той, за якого обидві осі доходять до межі разом. Він залежить від дороги: на сухому вага переходить сильно й ідеал зсувається назад, на снігу майже не переходить.':
     'All-wheel drive pushes with both axles. But a fixed torque split uses up one axle before the other, and the grip the other still has is wasted. The ideal split s<sub>f</sub>* is the one at which both axles reach their limit together. It depends on the road: on a dry one much load moves and the ideal shifts to the rear, on snow hardly any does.',
-  'Перевага повного тримається, доки авто впирається в шини. Щойно межею стає потужність, усі чотири приводи тягнуть однаково. Тому в потужного авто повний привід веде довше, а на мокрому й на снігу — довше, ніж на сухому.':
-    'All-wheel drive leads for as long as the tires hold the car back. Once power is the limit, all four drives pull alike. So all-wheel drive leads for longer in a powerful car, and for longer on a wet or snowy road than on a dry one.',
+  'Перевага повного тримається, доки авто впирається в шини. Щойно межею й для іншого приводу стає потужність, він тягне так само. Тому в потужного авто повний привід веде довше, а на мокрому й на снігу — довше, ніж на сухому.':
+    'All-wheel drive leads for as long as the tires hold the car back. Once power is the limit for the other drive too, it pulls just as hard. So all-wheel drive leads for longer in a powerful car, and for longer on a wet or snowy road than on a dry one.',
   'Формули з підручника': 'The textbook’s formulas',
   'Скільки g дає кожен привід, якщо вважати, що μ у всіх шин однаковий. Виділено власний привід авто.': 'How many g each drive gives if every tire has the same μ. The car’s own drive is highlighted.',
   'Сухо, μ = 1': 'Dry, μ = 1',
@@ -134,6 +142,8 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Самоблокувальних диференціалів і муфт справжніх авто. Доріжка «Повний» тримає незмінний поділ, як вільний міжосьовий диференціал, у якого ще не буксує жодне колесо. Доріжка «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.':
     'The limited-slip differentials and couplings of real cars. The “All-wheel” lane holds a fixed split, as an open center differential does until a wheel spins. The “All-wheel ideal” lane is the closed-form limit of a locked center.',
   'Підвіски: клювання й присідання змінюють лише позу кузова, а не те, скільки ваги переходить на задню вісь.': 'The suspension: dive and squat change only how the body sits, not how much load moves to the rear axle.',
+  'Ширших задніх шин: на обох осях стоїть та сама шина моделі, підібрана під середнє навантаження колеса. У Porsche 718 GT4 і 911 задні ширші, тож справжня задня вісь тримає трохи краще.':
+    'Wider rear tires: both axles carry the same model tire, fitted to the mean wheel load. The Porsche 718 GT4 and 911 have wider ones at the rear, so their real rear axle holds a little better.',
   'Різниці у втратах: до коліс доходить {n} % потужності в кожному приводі (оцінка), а справжній повний губить трохи більше.':
     'The difference in losses: {n}% of the power reaches the wheels in every drive (an estimate), while a real all-wheel drive loses a little more.',
 };

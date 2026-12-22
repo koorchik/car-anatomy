@@ -1,5 +1,5 @@
 // The dash's chart: the acceleration each drive allows against the speed. The flat part is the tyres' limit, the falling
-// one the power, the same for all four, so the curves join where the tyres stop mattering. A dot rides each curve in the
+// one the power, the same for all four, so each curve joins the others where its own tyres stop mattering. A dot rides each curve in the
 // race; two marks show where the ideal all-wheel drive and the car's own drive come off their tyres.
 
 import { G } from '../../vehicle/constants.ts';
@@ -91,7 +91,7 @@ export class AccelChart {
       g.stroke();
     });
     g.setLineDash([]);
-    // Where the power takes over: the ideal all-wheel drive's mark, then the own drive's, past which nobody leads.
+    // Where the power takes over: the ideal all-wheel drive's mark, then the own drive's, past which the all-wheel drive no longer leads it.
     const marks: Array<[number, string]> = [
       [race.vAwdKmh, dim],
       [race.vOwnKmh, bone],

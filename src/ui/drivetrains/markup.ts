@@ -73,8 +73,8 @@ export const resultsHtml = (): string => `<div class="panel-scroll dl-results" i
 
 export const dashHtml = (): string => `${actionColumnHtml({ id: 'dl-action', label: t('Старт'), primaryId: 'dl-start', more: [{ id: 'dl-pause', label: t('Пауза'), pressed: false }] })}
     <section class="dash-col dl-now" id="dl-now">
-      <h4>${t('Зараз')}</h4>
-      <table class="dl-now-table"><tbody>${LAUNCH_LANES.map((lane) => `<tr data-lane="${lane}"><th scope="row">${chip(lane)}<span data-cell="name"></span></th><td><b data-cell="v">0</b> ${t('км/год')}</td><td data-cell="gap"></td></tr>`).join('')}</tbody></table>
+      <h4>${t('Зараз')}<span class="dl-now-unit">${t('км/год')}</span></h4>
+      <table class="dl-now-table"><tbody>${LAUNCH_LANES.map((lane) => `<tr data-lane="${lane}"><th scope="row">${chip(lane)}<span data-cell="name"></span></th><td><b data-cell="v">0</b><span class="dl-row-unit"> ${t('км/год')}</span></td><td data-cell="gap"></td></tr>`).join('')}</tbody></table>
     </section>
     <section class="dash-col dl-chart-col">
       <h4>${t('Прискорення на межі шин і потужності')}</h4>
