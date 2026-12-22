@@ -10,6 +10,7 @@ import { chassisCore } from '../src/suspension/chassis-core.ts';
 import { buildChassis, CORNERS, type Chassis } from '../src/suspension/chassis.ts';
 import { G } from '../src/suspension/forces.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
+import { CREEP_MS } from '../src/suspension/driver.ts';
 import { diagonalDitchPaths, DITCH, EventRoad, pathRoads, RAMP_RAD, rampPaths, type PathEvents } from '../src/suspension/road.ts';
 import { chassisTyre } from '../src/suspension/statics.ts';
 import { RoadChassis, type RoadSpec } from '../src/vehicle/road-chassis.ts';
@@ -89,6 +90,61 @@ describe('a flat road', () => {
       expect(Math.abs(high.car.sim.out.fz[i]! / low.car.sim.out.fz[i]! - 1)).toBeLessThan(1e-3);
     }
   });
+
+  it('brakes and turns at speed the same way 0.3 m up, the drag and the patches with it', () => {
+    const c = rollChassis(rollSpec(TYPICAL_RWD, null));
+    const up: PathEvents['left'] = [{ kind: 'step', atM: -50, heightM: 0.3 }];
+    const cars = [new FreeCar(c), new FreeCar(c, { paths: pathRoads({ left: up, right: up }) })];
+    for (const car of cars) {
+      car.place(0, 0, 0, 40, 0);
+      car.steer = 0.01;
+      car.setDrive(-3);
+      for (let k = 0; k < 1500; k++) car.step(0.001);
+    }
+    const [low, high] = cars as [FreeCar, FreeCar];
+    for (let i = 0; i < 4; i++) expect(high.sim.out.fz[i]! / low.sim.out.fz[i]!).toBeCloseTo(1, 5);
+  });
+});
+
+describe('the creeping driver', () => {
+  const both = rampPaths(3, { heightM: 0.5 }).left;
+  const track = rwd.corners[0].y - rwd.corners[1].y;
+  it.each<[string, PathEvents, number]>([
+    ['one wheel up a ramp and off its top', rampPaths(3, { heightM: 0.3 }), 9],
+    ['both front wheels up a ramp', { left: both, right: both }, 9],
+    ['through the diagonal ditch', diagonalDitchPaths(6, rwd.wheelbaseM, track), 12],
+  ])('keeps its walking pace and stops where it was told: %s', (_, paths, stopAtM) => {
+    const run = new CreepRun(rwd, paths, { stopAtM });
+    // Neither stalled at the foot of a slope nor run away over its top, until it slows for the stop.
+    while (run.frontX < stopAtM - 0.4) {
+      run.step();
+      if (run.car.t < 2) continue;
+      expect(run.car.u).toBeGreaterThan(0.5 * CREEP_MS);
+      expect(run.car.u).toBeLessThan(2 * CREEP_MS);
+    }
+    while (!run.driver.holding && run.car.t < 60) run.step();
+    run.advance(1);
+    expect(Math.abs(run.frontX - stopAtM)).toBeLessThan(0.02);
+  });
+});
+
+describe('the work of a climb', () => {
+  it.each<[string, PathEvents, number]>([
+    ['the whole car onto a step up of 0.5 m', { left: rampPaths(3, { heightM: 0.5 }).left, right: rampPaths(3, { heightM: 0.5 }).left }, 0.5],
+    ['one side onto 0.15 m, the centre of mass half of it', rampPaths(3, { heightM: 0.15 }), 0.075],
+  ])('is the weight times the height: %s', (_, paths, riseM) => {
+    // What the hubs put in, from rest to rest and with the springs back where they were, went into the height and
+    // nothing else: the tyres hardly slip at this pace. Without the lean of the tyre's force it would be nothing.
+    const run = new CreepRun(rwd, paths, { stopAtM: 10 });
+    const { bus } = run.car;
+    let work = 0;
+    while (!run.driver.holding && run.car.t < 60) {
+      run.step();
+      for (let i = 0; i < 4; i++) work += (bus.driveNm[i]! - Math.sign(bus.omega[i]!) * bus.brakeNm[i]!) * bus.omega[i]! * run.dt;
+    }
+    expect(run.driver.holding).toBe(true);
+    expect(Math.abs(work / (rwd.massKg * G * riseM) - 1)).toBeLessThan(0.025);
+  });
 });
 
 describe('one wheel on a 20° ramp', () => {
@@ -128,6 +184,28 @@ describe('one wheel on a 20° ramp', () => {
     const brakes = car.bus.fx[0]! / Math.cos(RAMP_RAD) + car.bus.fx[1]! + car.bus.fx[2]! + car.bus.fx[3]!;
     expect(brakes / back).toBeGreaterThan(0.98);
     expect(brakes / back).toBeLessThan(1.02);
+  });
+
+  it.each(cars)('%s: the forces hold the car in balance where the wheels touch the road', (name, c) => {
+    // Moments about the centre of mass from the drawn geometry, not the model's own arms: each wheel centre where the
+    // pitched body holds it, its contact point ahead of it by r·tan θ on the slope, each patch at its road's height.
+    const { car } = runs.get(name)!;
+    const o = car.sim.out;
+    const cg = c.cgHeightM + o.z;
+    let moment = 0;
+    for (let i = 0; i < 4; i++) {
+      const e = car.sim.road[i]!;
+      const x = c.corners[i]!.x - o.pitch * (cg - o.wheelZ[i]!) + (o.wheelZ[i]! - e) * car.tanSlope[i]!;
+      moment += o.fz[i]! * x + o.fx[i]! * (cg - e);
+    }
+    // Of the weight on the wheelbase; leaving out the contact point ahead of the ramp wheel alone makes it 0.014.
+    expect(Math.abs(moment / (c.massKg * G * c.wheelbaseM))).toBeLessThan(0.002);
+  });
+
+  it('is the mirror image with the ramp under the right wheels', () => {
+    const left = runs.get('the typical rear-driven car')!.car.sim.out;
+    const right = held(rwd, rampPaths(FOOT, { side: 'right' }), FOOT + 0.3).car.sim.out;
+    for (const [l, r] of [[0, 1], [1, 0], [2, 3], [3, 2]] as const) expect(right.fz[r]! / left.fz[l]!).toBeCloseTo(1, 6);
   });
 
   it('stands the same at a third of the step', () => {

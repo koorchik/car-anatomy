@@ -46,9 +46,9 @@
 // a wheel touches the road ahead of its centre by r·tan θ_i (`slope`), while the arm of S_i above turns the contact point
 // with the body. Of the body's pitch the part θ_p that the four road heights give the car as a plane is therefore
 // taken back out, and each vertical force gets r·(tan θ_i − θ_p) of arm: nothing for a car that stands whole on an
-// incline, all of the slope for one wheel on a ramp. With the road at 0 every term is the flat road's, to the bit. The
-// angles stay small-angle ones: F_z is the vertical force and the tyre's spring is read vertically, about 6 % off
-// (1 − cos θ) on a 20° ramp.
+// incline, all of the slope for one wheel on a ramp. The drag's height h_a rises with the mean of the four. With the
+// road at 0 every term is the flat road's, to the bit. The angles stay small-angle ones: F_z is the vertical force and
+// the tyre's spring is read vertically, about 6 % off (1 − cos θ) on a 20° ramp.
 //
 // The prescribed forces, the wheel's limit and the shortfall of an impossible sample come from wheel-forces.ts: each
 // axle takes its share of m·a_y (the front b/L, so the car does not yaw), between its two wheels in proportion to their
@@ -332,6 +332,7 @@ export class ChassisSim {
     let ahead = 0;
     const road = this.road;
     const plane = (road[0] + road[1] - road[2] - road[3]) / (2 * (c.axleX[0] - c.axleX[1]));
+    const rise = (road[0] + road[1] + road[2] + road[3]) / 4;
     let unsprungRoll = 0;
     let unsprungPitch = 0;
     const tW = this.trackW;
@@ -356,7 +357,7 @@ export class ChassisSim {
     }
     roll += h * sumFy - raisedFy - unsprungRoll + o.propNm;
     // The patch forces at the road, the wheels' inertia at their centres, the drag at its own height.
-    pitch += -h * sumFx + raisedFx - ahead + unsprungPitch + (c.spec.longitudinal.aeroHeightM - h) * o.dragN;
+    pitch += -h * sumFx + raisedFx - ahead + unsprungPitch + (c.spec.longitudinal.aeroHeightM + rise - h) * o.dragN;
     a[0] = sumS / sb.massKg - G;
     a[1] = roll / sb.ixx;
     a[2] = pitch / sb.iyy;

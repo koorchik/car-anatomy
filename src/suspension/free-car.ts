@@ -260,6 +260,7 @@ export class FreeCar implements ChassisPort {
       for (let i = 0; i < WHEELS; i++) {
         this.sim.pos[3 + i]! += this.sim.road[i]!;
         this.sim.pos[0]! += this.sim.road[i]! / WHEELS;
+        this.bus.omega[i]! *= Math.hypot(1, this.sim.slope[i]!);
       }
     }
     this.sim.ay = this.ay;
