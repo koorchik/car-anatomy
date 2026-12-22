@@ -3,6 +3,7 @@
 // continues its angles to the frame by their speeds, as it does the crank's (DriveSnapshot.vehicle). Plain numbers and
 // typed arrays, for postMessage. No DOM and no text.
 
+import type { DrivelineFrame } from '../drivetrain/control/driveline.ts';
 import type { ShiftPhase } from '../drivetrain/control/manual.ts';
 import type { LapDriverPhase } from './lap-driver.ts';
 import type { LaunchPhase } from './launch-driver.ts';
@@ -55,6 +56,8 @@ export interface VehicleFrame {
    * 'engaged' between shifts), the gear waiting on the free side, and each clutch's clamp share, K1 and K2.
    */
   dct?: { auto: boolean; phase: string; waiting: string; clutch: [number, number] };
+  /** A car with both axles driven (control/driveline.ts): the range, the locks, the coupling and each axle's torque. */
+  driveline?: DrivelineFrame;
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
   launch?: LaunchPhase;
   /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
@@ -183,6 +186,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     d.clutch[0] = s.command[dct.clutches[0]]!;
     d.clutch[1] = s.command[dct.clutches[1]]!;
   }
+  if (load.driveline) f.driveline = load.driveline.frame(s, f.driveline);
   const clock = load.clock;
   if (clock) {
     const st = (f.straight ??= { to100: Number.NaN, stopS: Number.NaN, stopM: Number.NaN });

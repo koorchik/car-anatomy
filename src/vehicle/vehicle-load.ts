@@ -4,7 +4,8 @@
 // as the wheels are. One step:
 //   1. the crank angle moves on with the crank speed of this step (symplectic, as the drivetrain's own angles);
 //   2. the controls set the clutch, the sleeves and the brakes (control/manual.ts, or control/amt.ts during an
-//      automated manual's shift, or control/dct-car.ts, a dual-clutch box's unit over the manual control);
+//      automated manual's shift, or control/dct-car.ts, a dual-clutch box's unit over the manual control), and on a car
+//      with both axles driven what sits between them (control/driveline.ts: the coupling, the range, the locks);
 //   3. VehicleStep steps the chassis, the tyres, the drivetrain and the wheels against that angle and speed;
 //   4. the torque the damper passed to the crank goes back, with its slope c + k·dt for the semi-implicit crank.
 // active() is always true: the pedal asks the engine for torque, as an electronic throttle does, so in neutral a
@@ -20,9 +21,11 @@
 // derives nothing. snapshot() and restore() carry the whole state between the worklet and the main-thread copy. No DOM
 // and no text.
 
+import type { Range } from '../drivetrain/awd.ts';
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { AmtControl } from '../drivetrain/control/amt.ts';
 import { DctDrive } from '../drivetrain/control/dct-car.ts';
+import { DrivelineControl, type DrivelineControlSpec } from '../drivetrain/control/driveline.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
@@ -55,6 +58,8 @@ export interface VehicleLoadSpec {
   /** The propshaft spring, whose torque reacts on the body; −1 without one. */
   propshaft: number;
   control: ManualSpec;
+  /** What sits between the axles of a car that drives both (control/driveline.ts, stage V2a); absent: one driven axle. */
+  driveline?: DrivelineControlSpec;
   /** Longest stable step, s: the drivetrain's stableStep, at most 1 ms. */
   maxStepS: number;
   /** The crank turns with each firing's torque (CrankLoad.wantsRipple): the dual-mass flywheel's demonstration. */
@@ -91,6 +96,14 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'pace'; value: number }
   /** The lap driver takes the lever back (true), or leaves it to the visitor (false). */
   | { kind: 'vehicle'; action: 'lapGears'; driver: boolean }
+  /** The transfer case's range: it changes once the car stands (control/driveline.ts). Ignored on a car without one. */
+  | { kind: 'vehicle'; action: 'range'; range: Range }
+  /** The driver's centre lock. Ignored on a car without one, as the next two are. */
+  | { kind: 'vehicle'; action: 'centreLock'; locked: boolean }
+  /** The set centre clutch's level (the DCCD's dial), 0 open … 1 at its capacity. */
+  | { kind: 'vehicle'; action: 'centreClutch'; level: number }
+  /** The part-time dog that ties the second axle to the driven one: it goes in once their shafts turn alike. */
+  | { kind: 'vehicle'; action: 'axleDog'; engaged: boolean }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -138,6 +151,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly amt: AmtControl | null;
   /** A dual-clutch box's control unit (ManualSpec.dct); it drives `control` (control/dct-car.ts). */
   readonly dct: DctDrive | null;
+  /** The four-wheel drive's control, on a car with both axles driven (control/driveline.ts). */
+  readonly driveline: DrivelineControl | null;
   /** The crank as the drivetrain sees it: angle, rad, unwrapped, and speed, rad/s. */
   crankAngle = 0;
   crankSpeed = 0;
@@ -182,6 +197,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.whine = spec.whine ? new GearWhine(spec.whine) : null;
     this.amt = spec.control.amt ? new AmtControl(spec.control.amt) : null;
     this.dct = spec.control.dct ? new DctDrive(spec.control.dct) : null;
+    this.driveline = spec.driveline ? new DrivelineControl(this.vehicle.solver, spec.driveline) : null;
     this.rattle = spec.rattle ? new GearRattle(spec.rattle) : null;
     if (spec.lap && !(this.chassis instanceof RoadChassis)) throw new Error('vehicle: the lap driver needs the whole chassis on a track');
     this.lap = spec.lap ? new LapDriver(spec.lap, this.chassis as RoadChassis) : null;
@@ -222,6 +238,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, !!this.launch?.on || !!this.lap?.ownGears);
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
+    if (this.driveline) {
+      // The pedals of whoever drives: the straight's run and the lap's driver ask for their own throttle.
+      const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
+      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt);
+    }
     const bus = veh.bus;
     const floored = this.control.spec.brakeNm;
     for (let i = 0; i < WHEELS; i++) {
@@ -349,6 +370,18 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
         if (cmd.on && Math.abs(this.chassis.v) < 0.1) this.launch.start(c);
         else if (!cmd.on) this.launch.stop(c);
         break;
+      case 'range':
+        this.driveline?.setRange(cmd.range);
+        break;
+      case 'centreLock':
+        this.driveline?.setLock(cmd.locked);
+        break;
+      case 'centreClutch':
+        this.driveline?.setClutchLevel(cmd.level);
+        break;
+      case 'axleDog':
+        this.driveline?.setDog(cmd.engaged);
+        break;
       case 'road':
         // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.
         this.chassis.gradeRad = cmd.gradeRad;
@@ -413,7 +446,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.dct?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.dct?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0) + (this.driveline ? DrivelineControl.SNAPSHOT : 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -432,6 +465,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch?.snapshot(values, run);
     this.clock?.snapshot(values, run + LaunchDriver.SNAPSHOT);
     this.lap?.snapshot(values, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
+    this.driveline?.snapshot(values, values.length - DrivelineControl.SNAPSHOT);
     return { kind: 'vehicle', values };
   }
 
@@ -451,6 +485,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch?.restore(v, run);
     this.clock?.restore(v, run + LaunchDriver.SNAPSHOT);
     this.lap?.restore(v, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
+    this.driveline?.restore(v, v.length - DrivelineControl.SNAPSHOT);
     if (this.amt) {
       this.amt.restore(v, o + WHEELS);
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);

@@ -173,7 +173,7 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
         backT = veh.time;
       }
     }
-    coupling?.step(s, dt, pedal);
+    coupling?.step(s, dt, pedal, 0, ch.v);
     hump?.step(s, dt);
     if (vectoring.length) {
       asked.v = ch.v;

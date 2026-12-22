@@ -221,8 +221,8 @@ function linkOf(awd: AwdCar): InterAxleLink {
   }
   if (device.kind !== 'coupling') return { kind: 'centre', centre };
   if (centre.lock || sensing || centre.clutchNm !== undefined) throw new Error(`${awd.car}: a coupling between the axles takes no lock or clutch of its own`);
-  const { maxNm, lagS, control } = device;
-  return { kind: 'coupling', primary: primaryOf(awd.car, centre), coupling: { maxNm, lagS, control }, overspeed: centre.overspeed ?? 0 };
+  const { kind: _, ...coupling } = device;
+  return { kind: 'coupling', primary: primaryOf(awd.car, centre), coupling, overspeed: centre.overspeed ?? 0 };
 }
 
 /** The driveline of a four-wheel-drive car. */

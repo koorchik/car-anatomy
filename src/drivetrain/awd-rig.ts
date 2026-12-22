@@ -285,7 +285,7 @@ export class AwdRig {
     veh.bus.brakeNm[RL] = veh.bus.brakeNm[RR] = rear;
     // A coupling held open (the GR Yaris's 'open') keeps no capacity; its own control otherwise.
     if (this.coupling) {
-      if (this.mode === 'coupling') this.coupling.step(s, AWD_RIG_STEP, this.going ? 1 : 0);
+      if (this.mode === 'coupling') this.coupling.step(s, AWD_RIG_STEP, this.going ? 1 : 0, 0, this.chassis.v);
       else s.command[this.ix.coupling] = 0;
     }
     const b = veh.bus;

@@ -408,7 +408,8 @@ export function setFreewheelHubs(solver: DrivetrainSolver, locked: boolean): voi
     if (HUB_LOCKS.includes(id)) solver.command[e] = locked ? 1 : 0;
   });
 }
-const HUB_LOCKS: readonly string[] = [FRONT + HUB_LOCK_LEFT, FRONT + HUB_LOCK_RIGHT, REAR + HUB_LOCK_LEFT, REAR + HUB_LOCK_RIGHT];
+/** The dogs of the freewheeling hubs, both axles'. */
+export const HUB_LOCKS: readonly string[] = [FRONT + HUB_LOCK_LEFT, FRONT + HUB_LOCK_RIGHT, REAR + HUB_LOCK_LEFT, REAR + HUB_LOCK_RIGHT];
 
 /**
  * How much the axle behind a coupling runs ahead of the road with the coupling closed and no tyre slipping, by the
