@@ -60,6 +60,10 @@ export const DICTIONARIES = {
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
   /** The drivetrains section: the comparison of drives, its race, panel, chart, article and table. */
   drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
+  /** The layouts' own pages (src/ui/drivetrains/layout/): their scenes, panels and the frame of the article. */
+  'drivetrains-pages': { module: 'src/i18n/en/drivetrains-pages.ts', load: () => import('./en/drivetrains-pages.ts').then((m) => m.DRIVETRAINS_PAGES_EN) },
+  /** A page's own article, one dictionary a page (src/data/drive-layouts/<page>.ts). */
+  'drivetrains-mr': { module: 'src/i18n/en/drivetrains-mr.ts', load: () => import('./en/drivetrains-mr.ts').then((m) => m.DRIVETRAINS_MR_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },

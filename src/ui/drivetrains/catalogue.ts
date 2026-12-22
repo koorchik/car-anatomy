@@ -1,20 +1,33 @@
 // The drivetrains as the shell walks them (src/shell/catalogue.ts): a layout an item, shown on the car that stands for
-// it. Until the layouts have pages of their own (stage V5b1), an item opens the comparison with its car, and ← → keep the
-// road. Pure and without Three.js: the home page counts from it.
+// it, in the plan's two groups, one driven axle and both. An item opens its layout's page; one whose page is still to
+// come opens the comparison with its car. ← → keep the road there and the scene here. Pure and without Three.js: the
+// home page counts from it.
 
 import { carById } from '../../data/cars.ts';
-import { DRIVE_LAYOUTS, layoutLabel, layoutOfCar } from '../../data/drive-layouts.ts';
+import { DRIVE_LAYOUTS, layoutLabel, layoutOfCar, layoutPage, type DriveLayoutId, type J1952 } from '../../data/drive-layouts.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
 import { formatRoute, type Route } from '../../shell/routes.ts';
 import { layoutGlyph } from './glyph.ts';
+import { layoutHref, layoutOfRoute, layoutOpen } from './pages.ts';
 import { compareCarOf, raceOf } from './race.ts';
-import { laneName, num, weightPct } from './words.ts';
+import { groupName, j1952Name, laneName, num, weightPct } from './words.ts';
 
 /** The comparison's address for a car. */
 export const compareHref = (car: string): string => formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car } });
 
-const ITEMS: readonly CatalogueItem[] = DRIVE_LAYOUTS.map((r) => ({ id: r.id, href: compareHref(r.car), title: () => layoutLabel(r.id), variants: [] }));
+/** Where a layout is shown: its own page, or the comparison while it has none. */
+export const layoutItemHref = (id: DriveLayoutId): string => (layoutOpen(id) ? layoutHref(id) : compareHref(layoutPage(id)!.car));
+
+const ITEMS: readonly CatalogueItem[] = DRIVE_LAYOUTS.map((r) => ({
+  id: r.id,
+  href: layoutItemHref(r.id),
+  title: () => layoutLabel(r.id),
+  group: () => groupName(layoutPage(r.id)!.group),
+  variants: [],
+}));
+
+const withClass = (text: string, j1952: J1952 | null): string => (j1952 ? `${text} · ${j1952Name(j1952)}` : text);
 
 export const DRIVETRAIN_CATALOGUE: SectionCatalogue = {
   words: {
@@ -28,20 +41,28 @@ export const DRIVETRAIN_CATALOGUE: SectionCatalogue = {
     about: () => t('Про привід'),
   },
   items: () => ITEMS,
-  locate: (route: Route) => (route.section === 'drivetrains' && route.page === 'compare' ? { item: layoutOfCar(compareCarOf(route.query))!.id } : null),
+  locate: (route: Route) => {
+    if (route.section !== 'drivetrains') return null;
+    if (route.page === 'compare') return { item: layoutOfCar(compareCarOf(route.query))!.id };
+    const at = route.page === 'catalogue' ? layoutOfRoute(route) : null;
+    return at && { item: at.id };
+  },
   count: () => DRIVE_LAYOUTS.length,
-  keep: ['g'],
+  keep: ['g', 's'],
   table: async () => ({
     intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.'),
+    more: [{ href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') }],
     cards: DRIVE_LAYOUTS.map((r) => {
       const race = raceOf(r.car);
       const own = race.lanes.find((l) => l.lane === race.own)!;
       const car = carById(r.car)!;
+      const page = layoutPage(r.id)!;
       return {
         id: r.id,
-        href: compareHref(r.car),
+        href: layoutItemHref(r.id),
         title: layoutLabel(r.id),
-        sub: `${car.name}, ${car.years.replace('-', '–')}`,
+        sub: withClass(`${car.name}, ${car.years.replace('-', '–')}`, page.j1952),
+        group: groupName(page.group),
         glyph: layoutGlyph(car),
         numbers: [
           { label: t('Вага спереду'), value: t('{n} %', { n: weightPct(car.body.frontShare) }) },

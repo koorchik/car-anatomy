@@ -1,4 +1,4 @@
-// The scene «Потік потужності» of the drivetrains section (stage V5b1): where the engine's power goes on its way to the
+// The scene 'Power flow' of the drivetrains section (stage V5b1): where the engine's power goes on its way to the
 // road. The rig is the live scene of the differential page (diff-rig.ts): the engine held at 2000 rpm in first, stepped
 // at 1/3000 s by the page itself; the clutch lets in the torque the visitor asks for in place of a pedal.
 //
@@ -17,6 +17,7 @@ import { DiffRig, RIG_RPM, RIG_STEP, type RigAngles, type RigReadings, type Whee
 import { oneAxleDrive, type AxleName, type DrivelineRecords, type OneAxleDrive } from '../drivetrain/driveline.ts';
 import { LSD, PINION } from '../drivetrain/final-drive.ts';
 import { SLIP } from '../drivetrain/solver.ts';
+import type { DifferentialDef } from '../drivetrain/spec.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { drivingMassKg, tyreRadiiM } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
@@ -98,6 +99,16 @@ export const FLOW_CLUTCHES = ['clutch', 'device'] as const;
 const WINDOW_S = 1 / 60;
 const RAD = Math.PI / 30;
 
+/** The device between the driven wheels as the car is made. */
+function factoryDevice({ car, driveline }: DrivelineRecords): DifferentialDef {
+  const { device } = driveline.driven === 'front' ? driveline.front! : driveline.rear!;
+  if (device.kind === 'twin-clutch' || device.kind === 'superposition') throw new Error(`${car.id}: the flow scene has no ${device.kind} axle`);
+  return device;
+}
+
+/** The setup of a car with one driven axle as it is made, on a level dry road. */
+export const stockOf = (records: DrivelineRecords, cgHeightM: number): DrivelineSetup => stockSetup({ def: factoryDevice(records), cgHeightM, frontShare: records.car.body.frontShare });
+
 export class OneAxleFlow implements FlowRig {
   readonly rig: DiffRig;
   readonly stock: DrivelineSetup;
@@ -118,10 +129,8 @@ export class OneAxleFlow implements FlowRig {
   private ix!: { solver: object; crank: number; lsd: number; friction: number[]; finalLoss: number; prop: number; pinion: number };
 
   constructor(records: DrivelineRecords, stock: { cgHeightM: number }) {
-    const own = records.driveline.driven === 'front' ? records.driveline.front! : records.driveline.rear!;
-    const factory = own.device;
-    if (factory.kind === 'twin-clutch' || factory.kind === 'superposition') throw new Error(`${records.car.id}: the flow scene has no ${factory.kind} axle`);
-    this.stock = stockSetup({ def: factory, cgHeightM: stock.cgHeightM, frontShare: records.car.body.frontShare });
+    const factory = factoryDevice(records);
+    this.stock = stockOf(records, stock.cgHeightM);
     this.current = this.stock;
     this.axle = records.driveline.driven === 'front' ? 'front' : 'rear';
     this.rig = new DiffRig({ build: (differential) => oneAxleDrive(records, { differential }), factory, start: factory });
@@ -338,3 +347,11 @@ export class OneAxleFlow implements FlowRig {
 }
 
 const shareOf = (w: number, full: number): number => Math.min(1, Math.abs(w) / full);
+
+/** The most torque each kind of shaft carries in first with an open axle, N·m, and how stiff it is, N·m/rad: the scales the overlays light the shafts on. */
+export function shaftScales(cd: OneAxleDrive): { fullNm: { half: number; prop: number }; stiffness: { half: number; prop: number } } {
+  const input = mapValue(cd.map, cd.map.wotNm, RIG_RPM);
+  const box = Math.abs(cd.gears[0]!.ratio);
+  const prop = cd.axle.propshaft?.stiffness ?? cd.axle.halfshaftStiffness;
+  return { fullNm: { half: (input * box * cd.axle.ratio) / 2, prop: input * box }, stiffness: { half: cd.axle.halfshaftStiffness, prop } };
+}

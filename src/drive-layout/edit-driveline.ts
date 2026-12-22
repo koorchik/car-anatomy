@@ -1,5 +1,5 @@
-// What the visitor sets on a page of a car with one driven axle, and the one way to change it (drivetrains plan, «Панель
-// параметрів»): the device between the wheels with its figures, where the car carries its mass, the ground under each
+// What the visitor sets on a page of a car with one driven axle, and the one way to change it (drivetrains plan, the
+// panel's table): the device between the wheels with its figures, where the car carries its mass, the ground under each
 // wheel, the grade and the torque at the gearbox's input. Every change of the panel, the dash and an address goes through
 // editDriveline(), which knows what a change resets, as editDesign does for the engines; what comes out is always inside
 // the ranges. The rig (flow-rig.ts) takes the result and works out for itself what it must build again.

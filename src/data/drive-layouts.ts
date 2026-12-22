@@ -61,11 +61,18 @@ export interface J1952 {
   readonly kind?: 'fixed' | 'variable' | 'active' | 'independent';
 }
 
-/** A page's own article, written by the stage that makes the page. */
+/** A page's own article, written by the stage that makes the page: src/data/drive-layouts/<page>.ts, with its English in
+ *  src/i18n/en/drivetrains-<page>.ts. The page fetches it (src/ui/drivetrains/pages.ts), so the section's other pages
+ *  do not carry it. */
 export interface LayoutArticle {
+  /** The layout in two sentences. */
+  readonly lead: () => string;
   /** How it is built, and why so. */
   readonly how: () => string;
   readonly why: () => string;
+  /** What this very car does with it, by the maker's own words, and what nobody published. */
+  readonly car: () => string;
+  readonly verify: () => string;
   readonly pros: ReadonlyArray<() => string>;
   readonly cons: ReadonlyArray<() => string>;
   /** Other cars of the kind, a line each, without a model. */
@@ -86,7 +93,6 @@ export interface DriveLayoutPage {
   readonly variants: readonly string[];
   /** The car's record is still to come: such a page has nothing to show and stays closed. */
   readonly pending?: true;
-  readonly article?: LayoutArticle;
 }
 
 /** The pages in the order the section walks them. */

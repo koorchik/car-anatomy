@@ -1,6 +1,6 @@
 // The layout pages of the drivetrains section (stage V5b1): every open page builds its rig and its model, the scene
-// «Потік потужності» shows the powers the solver has, and no control of the panel is dead.
-import { describe, expect, it } from 'vitest';
+// 'Power flow' shows the powers the solver has, and no control of the panel is dead.
+import { describe, expect, it, vi } from 'vitest';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf, layoutPage, LAYOUT_PAGES, scenesOf, type DriveLayoutId } from '../src/data/drive-layouts.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
@@ -8,11 +8,31 @@ import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import {
   AXLE_DEVICES, defOf, DEVICE_NUMBERS, editDriveline, groundAt, isStock, SETUP_RANGES, setupBias, setupCoastBias, type DrivelineSetup, type SetupNumber,
 } from '../src/drive-layout/edit-driveline.ts';
-import { OneAxleFlow } from '../src/drive-layout/flow-rig.ts';
+import { OneAxleFlow, shaftScales } from '../src/drive-layout/flow-rig.ts';
 import { DiffRig, RIG_STEP } from '../src/drivetrain/diff-rig.ts';
 import { LSD } from '../src/drivetrain/final-drive.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
-import { twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
+import { newOverlayFrame, overlayCarOf, twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
+import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
+import { oneAxleDrive } from '../src/drivetrain/driveline.ts';
+import { engineById } from '../src/data/engines.ts';
+import { buildEngine } from '../src/engine/kinematics.ts';
+import { DrivelineModel } from '../src/scene/driveline/model.ts';
+import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
+import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
+import { parseRoute } from '../src/shell/routes.ts';
+import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref } from '../src/ui/drivetrains/catalogue.ts';
+import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
+import { linkedParts, pageLinks } from '../src/ui/drivetrains/layout/links.ts';
+import { SCENE_MODULES } from '../src/ui/drivetrains/layout/scenes.ts';
+import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
+import { stripFigures, stripSvg } from '../src/ui/drivetrains/layout/strip.ts';
+import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
+import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
+
+// The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
+const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
 /** The pages of one driven axle whose records are here, open or not: the next stage opens them on the same rig. */
 const ONE_AXLE = LAYOUT_PAGES.filter((p) => p.group === 'one-axle').map((p) => p.id);
@@ -254,5 +274,119 @@ describe('no control is dead', () => {
   it('every figure of a device is one of the panel’s', () => {
     for (const keys of Object.values(DEVICE_NUMBERS)) for (const key of keys) expect(SETUP_RANGES[key]).toBeDefined();
     expect(OPEN).toContain('mr');
+  });
+});
+
+describe('the pages and their addresses', () => {
+  it('open exactly the layouts that have a scene, in the registry’s order', () => {
+    expect([...OPEN_LAYOUTS]).toEqual(OPEN);
+    expect(Object.keys(LAYOUT_ROWS)).toEqual(OPEN);
+    expect(OPEN).toContain(FIRST_LAYOUT);
+  });
+
+  it('every scene shown has its module, so ?s= never opens an empty page', () => {
+    const made = SCENE_MODULES.map((m) => m.id);
+    for (const id of OPEN) for (const scene of scenesOf(id)) expect(made, `${id} ${scene}`).toContain(scene);
+  });
+
+  it('read the page and the car, and give an unknown car the page’s own', () => {
+    expect(layoutOfRoute(parseRoute('#/drivetrains/mr'))).toEqual({ id: 'mr', car: GT4 });
+    expect(layoutOfRoute(parseRoute(`#/drivetrains/mr/${GT4}`))).toEqual({ id: 'mr', car: GT4 });
+    expect(layoutOfRoute(parseRoute('#/drivetrains/mr/bmw-m3-e30'))).toEqual({ id: 'mr', car: GT4 });
+    expect(layoutOfRoute(parseRoute('#/drivetrains/nothing'))).toBeNull();
+    expect(layoutHref('mr', GT4)).toBe('#/drivetrains/mr');
+  });
+
+  it('the catalogue leads to a layout’s page when it is open and to the comparison until then', () => {
+    const items = DRIVETRAIN_CATALOGUE.items();
+    for (const item of items) {
+      const id = item.id as DriveLayoutId;
+      expect(item.href).toBe(OPEN.includes(id) ? layoutHref(id) : compareHref(carOf(id)));
+      expect(item.href).toBe(layoutItemHref(id));
+      expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(item.href!))?.item).toBe(id);
+    }
+    // Two groups: one driven axle, then both.
+    expect(new Set(items.map((i) => i.group?.())).size).toBe(2);
+  });
+});
+
+describe.each(OPEN)('the page %s', (id) => {
+  const records = drivelineRecords(carOf(id));
+
+  it('stands its driveline in the car with the overlays on its own shafts, wheels and clutch', () => {
+    const engine = buildEngine(engineById(records.car.engine)!);
+    const model = new DrivelineModel({ car: records.car, driveline: records.driveline, engine, gearbox: gearboxSpec(records.gearbox) }, { quality: 'low' });
+    const { plan } = model;
+    const scales = shaftScales(oneAxleDrive(records));
+    const shafts = shaftsOf(plan, scales.fullNm, scales.stiffness);
+    const flow = flowOf(carOf(id));
+    const car = overlayCarOf(records.car, shafts, clutchesOf(plan, engine));
+    const overlay = newOverlayFrame(car);
+    const pose = newDrivelineFrame();
+    flow.go(true);
+    flow.advance(0.5);
+    // A shaft more or less than the rig writes would leave a label without its torque.
+    flow.overlay(overlay);
+    flow.frame(pose);
+    expect(shafts.map((s) => s.id)).toHaveLength(overlay.shaftNm.length);
+    expect(Math.abs(overlay.shaftNm[0]!)).toBeGreaterThan(100);
+    model.update(pose);
+    const overlays = new DrivelineOverlays(car).seat('gearbox', plan.midX);
+    overlays.update(overlay);
+    expect(overlays.labels.map((l) => l.torqueNm)).toEqual([...overlay.shaftNm]);
+    // The device sits between the driven wheels, the clutch between the engine and the gearbox: both inside the wheelbase or just past the axle.
+    for (const { at } of car.clutches) expect(at[0]).toBeLessThan(0.5);
+    overlays.dispose();
+    model.dispose();
+  });
+
+  it('has an article with its sources, and links that open', async () => {
+    const article = await LAYOUT_ROWS[id as keyof typeof LAYOUT_ROWS].article();
+    const links = pageLinks(records);
+    const html = layoutArticleHtml({ article, records, stock: flowOf(carOf(id)).stock, links, compareHref: compareHref(carOf(id)) });
+    expect(article.sources.length).toBeGreaterThan(0);
+    for (const { href } of links) expect(parseRoute(href).section).not.toBe('not-found');
+    expect(html).not.toMatch(/undefined|NaN/);
+    for (const [key, part] of Object.entries(linkedParts(links))) {
+      expect(part.text, key).toContain('<a href="#/');
+      if (key.startsWith('drv.')) expect(DRIVELINE_PARTS[key], key).toBeDefined();
+    }
+  });
+});
+
+describe('the strip of power', () => {
+  const size = { width: 700, height: 170 };
+  const names = ['RL', 'RR'] as const;
+  const figuresOf = (change: Partial<DrivelineSetup>, seconds: number) => {
+    const rig = flowOf(GT4);
+    rig.apply(editDriveline(rig.setup, change, rig.stock));
+    rig.go(true);
+    rig.advance(seconds);
+    return { rig, figures: stripFigures(rig.flow, [2, 3]) };
+  };
+
+  it('carries the powers of the meter from node to node, each less what is lost before it', () => {
+    const { rig, figures } = figuresOf({ grounds: ['dry', 'dry', 'ice', 'dry'] }, 0.4);
+    const [engine, gearbox, axle, wheels] = figures.nodes;
+    expect(engine!.w).toBe(rig.flow.engineW);
+    expect(gearbox!.w).toBeCloseTo(engine!.w - engine!.loss.w, 6);
+    expect(axle!.w).toBeCloseTo(gearbox!.w - gearbox!.loss.w, 6);
+    // The axle's friction and the spin of what turns: nothing else stands between the axle and the hubs.
+    expect(wheels!.w).toBeCloseTo(axle!.w - axle!.loss.w - rig.flow.storedW, 3);
+    expect(figures.wheels[0].w + figures.wheels[1].w).toBeCloseTo(wheels!.w, 6);
+    expect(figures.wheels[0].slideW).toBeGreaterThan(figures.wheels[1].slideW);
+  });
+
+  it('draws every state without a broken number, the power running back too', () => {
+    const { rig, figures } = figuresOf({}, 0.5);
+    const back = { ...figures, nodes: figures.nodes.map((n) => ({ ...n, w: -Math.abs(n.w) })) };
+    const still = stripFigures(flowOf(GT4).flow, [2, 3]);
+    for (const f of [figures, back, still]) {
+      const svg = stripSvg(f, rig.fullW, size, names);
+      expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+      for (const [, x] of svg.matchAll(/ x="([-\d.]+)"/g)) expect(Number(x)).toBeLessThanOrEqual(size.width);
+    }
+    expect(stripSvg(back, rig.fullW, size, names)).toContain('dlp-strip-back');
+    expect(stripSvg(figures, rig.fullW, size, names)).not.toContain('dlp-strip-back');
   });
 });

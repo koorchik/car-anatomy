@@ -1,0 +1,327 @@
+// The pages of the layouts, #/drivetrains/<layout>[/<car>]?s=<scene> (stage V5b1): one page for every row of pages.ts.
+// It owns what the scenes share: the car with its records, the 3D (stage.ts), the visitor's setup, the panels, the title
+// and the address. The scene shown (scenes.ts) steps its rig and draws; another scene keeps the car and the setup, and
+// another car or layout starts from that car as made. No engine and no sound here: the scenes step on this thread.
+
+import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
+import { drivelineRecords } from '../../../data/driveline-drive.ts';
+import { editDriveline, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import { shaftScales, stockOf } from '../../../drive-layout/flow-rig.ts';
+import { oneAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
+import { t } from '../../../i18n/t.ts';
+import { registerParts } from '../../../scene/parts-registry.ts';
+import { BODY_PARTS } from '../../../scene/car/parts.ts';
+import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
+import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
+import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { parseRoute, type Route } from '../../../shell/routes.ts';
+import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
+import { compareHref } from '../catalogue.ts';
+import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
+import { FIRST_LAYOUT, type OpenLayoutId } from '../open-layouts.ts';
+import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../pages.ts';
+import { esc, j1952Name } from '../words.ts';
+import { layoutArticleHtml } from './article.ts';
+import { linkedParts, pageLinks } from './links.ts';
+import { labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
+import { SCENE_ATTR, type LayoutScene, type SceneHost } from './scene.ts';
+import { SCENE_MODULES } from './scenes.ts';
+import { SetupPanel } from './setup-panel.ts';
+import { LayoutStage } from './stage.ts';
+import './layout.css';
+
+const PHONE = 860;
+/** A desktop narrower than this has room for one side panel. */
+const BOTH_PANELS = 1200;
+const BODY_CLASS = 'section-drive-layout';
+const PANEL_CLOSED = 'panel-closed';
+/** How a page opens: up a gentle hill, where the power goes on flowing once the car has caught up with the engine. */
+const OPENING = { grade: 0.1 };
+
+export class LayoutPages implements SceneHost {
+  ctx!: SectionContext;
+  page!: DriveLayoutPage;
+  records!: DrivelineRecords;
+  setup!: DrivelineSetup;
+  stock!: DrivelineSetup;
+  stage!: LayoutStage;
+  private readonly scenes = new Map<SceneId, LayoutScene>(SCENE_MODULES.map((m) => [m.id, m.make()]));
+  private scene!: LayoutScene;
+  private panel!: SetupPanel;
+  private present = false;
+  private readonly borrowed: Array<() => void> = [];
+  private readonly shown = new Map<string, string>();
+  private readonly found = new Map<string, HTMLElement>();
+  private explode = 0;
+  private overlaysOn = true;
+  private figuresShown = false;
+  private homedFor: FreezeOptions | null = null;
+
+  mount(ctx: SectionContext): void {
+    this.ctx = ctx;
+    const { slots } = ctx;
+    registerParts(DRIVELINE_PARTS);
+    registerParts(BODY_PARTS);
+    const scenes = [...this.scenes.values()];
+    slots.status.add(labelsHtml());
+    slots.panel.add(panelHtml());
+    slots.results.add(resultsHtml(scenes));
+    for (const scene of scenes) {
+      const dash = document.createElement('template');
+      dash.innerHTML = scene.dash();
+      for (const col of Array.from(dash.content.children)) {
+        col.setAttribute(SCENE_ATTR, scene.id);
+        slots.dash.add(col);
+      }
+    }
+    this.panel = new SetupPanel(this);
+    for (const scene of scenes) scene.mount(this);
+    this.el('dlp-legend').addEventListener('change', (event) => {
+      const box = event.target as HTMLInputElement;
+      if (box.dataset.layer) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
+    });
+    ctx.keys.bind(LAYOUT_KEY_CONTEXTS[0], drivetrainKeys({ toggle: () => this.scene.toggle() }, t('Їхати або стати')));
+    ctx.view.onChange((mode) => {
+      if (this.present) this.stage.setView(mode);
+    });
+  }
+
+  enter(route: Route, _from: Route | null): void {
+    const at = layoutOfRoute(route);
+    if (!at) {
+      // A layout whose page is still to come is raced in the comparison; one nobody knows opens the first page.
+      const layout = layoutPage(route.path[0] ?? '');
+      this.ctx.router.swap(parseRoute(layout && !layout.pending ? compareHref(layout.car) : layoutHref(FIRST_LAYOUT)));
+      if (this.page) return;
+    }
+    const { id, car } = at ?? { id: FIRST_LAYOUT, car: layoutPage(FIRST_LAYOUT)!.car };
+    const arriving = !this.present;
+    const another = !this.page || id !== this.page.id || car !== this.records.car.id;
+    if (another) this.setCar(id, car);
+    if (arriving) this.takePlaces();
+    if (another || arriving) this.buildModel();
+    const scenes = scenesOf(id);
+    const asked = route.query.s as SceneId | undefined;
+    this.showScene(asked !== undefined && scenes.includes(asked) && this.scenes.has(asked) ? asked : scenes[0]!, another || arriving);
+    this.showTitle();
+    if (arriving) {
+      this.ctx.time.refresh();
+      // The scenes last a second or two: they open slowed down, and the visitor's own choice waits for the next section.
+      this.ctx.time.open('readable');
+    }
+  }
+
+  leave(): void {
+    this.present = false;
+    this.scene.leave();
+    this.stage.hide(this.ctx.stage);
+    this.ctx.keys.use([]);
+    this.ctx.slots.partCard.hidden = true;
+    for (const giveBack of this.borrowed.reverse()) giveBack();
+    this.borrowed.length = 0;
+  }
+
+  layout({ width, small }: Viewport): PanelSizes {
+    const { panels } = this.ctx;
+    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
+    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід') };
+  }
+
+  laidOut(): void {
+    if (this.page && this.present && this.figuresShown !== this.wantsFigures()) this.showTitle();
+  }
+
+  time(): TimeCapabilities {
+    return this.scene?.time() ?? { modes: ['readable', 'real'] };
+  }
+
+  frame(dt: number): void {
+    const { stage, time } = this.ctx;
+    const { frozen } = time;
+    this.scene.frame(frozen ? 0 : dt);
+    if (!frozen) this.homedFor = null;
+    else if (frozen !== this.homedFor) {
+      this.homedFor = frozen;
+      stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+    }
+    const labels = this.el('dlp-shafts').getBoundingClientRect();
+    const canvas = stage.renderer.domElement.getBoundingClientRect();
+    this.stage.label(stage.camera, { left: canvas.left - labels.left, top: canvas.top - labels.top, width: canvas.width, height: canvas.height });
+  }
+
+  // ---- For the scenes ----
+
+  edit(change: Partial<DrivelineSetup>): void {
+    const was = this.setup;
+    this.setup = editDriveline(was, change, this.stock);
+    this.stage.setFrontShare(this.setup.frontShare);
+    this.panel.write();
+    this.scene.edited(was);
+  }
+
+  el<T extends HTMLElement = HTMLElement>(id: string): T {
+    let el = this.found.get(id);
+    if (!el) {
+      el = this.ctx.slots.root.querySelector<HTMLElement>(`#${id}`)!;
+      this.found.set(id, el);
+    }
+    return el as T;
+  }
+
+  readonly put = (id: string, text: string): void => {
+    if (this.shown.get(id) === text) return;
+    this.shown.set(id, text);
+    this.el(id).textContent = text;
+  };
+
+  // ---- The car ----
+
+  private setCar(id: OpenLayoutId, car: string): void {
+    this.page = layoutPage(id)!;
+    this.records = drivelineRecords(car);
+    this.stock = stockOf(this.records, cgHeightOf(this.records.car).m);
+    this.setup = editDriveline(this.stock, OPENING, this.stock);
+    this.panel.write();
+    const about = this.el('dlp-about');
+    about.textContent = '';
+    LAYOUT_ROWS[id]
+      .article()
+      .then(
+        (article) => {
+          // The visitor may have gone on to another car while the article came.
+          if (this.page.id !== id || this.records.car.id !== car) return;
+          about.innerHTML = layoutArticleHtml({ article, records: this.records, stock: this.stock, links: pageLinks(this.records), compareHref: compareHref(car) });
+          about.scrollTop = 0;
+        },
+        (error: unknown) => console.error(error),
+      );
+  }
+
+  private buildModel(): void {
+    const { records } = this;
+    this.stage?.dispose();
+    const phone = window.innerWidth <= PHONE;
+    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...shaftScales(oneAxleDrive(records)) });
+    this.stage.show(this.ctx.stage);
+    this.stage.setFrontShare(this.setup.frontShare);
+    for (const box of this.el('dlp-legend').querySelectorAll<HTMLInputElement>('[data-layer]')) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
+    this.stage.setOverlays(this.overlaysOn);
+    this.stage.setView(this.ctx.view.mode);
+    this.stage.setExplode(this.explode);
+    this.ctx.slots.partCard.hidden = true;
+  }
+
+  private showScene(id: SceneId, anew: boolean): void {
+    if (this.scene?.id === id && !anew) return;
+    if (this.scene && this.scene.id !== id) this.scene.leave();
+    this.scene = this.scenes.get(id)!;
+    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
+    this.scene.enter();
+    this.scene.frame(0);
+    this.ctx.time.refresh();
+  }
+
+  // ---- What the page says ----
+
+  private showTitle(): void {
+    const { page, records, scene } = this;
+    const { car } = records;
+    this.figuresShown = this.wantsFigures();
+    const scenes = scenesOf(page.id).filter((id) => this.scenes.has(id));
+    const { router } = this.ctx;
+    const sceneHref = (id: SceneId): string => {
+      const { s: _s, ...query } = router.current.query;
+      return router.href({ ...router.current, query: id === scenes[0] ? query : { ...query, s: id } });
+    };
+    this.ctx.title.set({
+      title: layoutLabel(page.id),
+      sub: `${esc(car.name)}, ${esc(car.years.replace('-', '–'))}${page.j1952 ? ` · ${j1952Name(page.j1952)}` : ''}`,
+      // One scene needs no choice.
+      ...(scenes.length > 1
+        ? { modes: scenes.map((id) => ({ key: id, label: SCENE_MODULES.find((m) => m.id === id)!.label(), href: sceneHref(id), current: id === scene.id })), modeLabel: t('Сцена') }
+        : {}),
+      actions: [
+        ...(this.figuresShown ? [{ key: 'dl-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),
+      ],
+    });
+    document.title = t('{title}. Анатомія авто', { title: layoutLabel(page.id) });
+  }
+
+  /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
+  private wantsFigures(): boolean {
+    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+  }
+
+  private toggleFigures(): void {
+    const { panels } = this.ctx;
+    const open = !panels.isOpen('left');
+    panels.setOpen('left', open);
+    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
+    panels.relayout();
+  }
+
+  // ---- The shell's shared places ----
+
+  private takePlaces(): void {
+    this.present = true;
+    const { slots, audio, keys, panels, stage, tools } = this.ctx;
+    audio.suspend();
+    const small = window.innerWidth <= PHONE;
+    const results = slots.results.parent;
+    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
+    const { body } = document;
+    this.borrowed.push(
+      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про привід')),
+      this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
+      this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
+      // The body's classes are another section's modes but for the shell's own.
+      this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
+      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`),
+      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
+      this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
+      // No floor shadow on a phone: the shadow pass would draw every big body a second time.
+      this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !small),
+    );
+    const hint = slots.root.querySelector<HTMLElement>('#hint');
+    if (hint) this.borrowed.push(this.borrow(() => hint.hidden, (v) => (hint.hidden = v), true));
+    if (toggle) this.borrowed.push(this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про привід')));
+    this.explode = 0;
+    tools.explode((x) => {
+      this.explode = x;
+      this.stage.setExplode(x);
+    });
+    const holder = document.createElement('template');
+    holder.innerHTML = toolsHtml();
+    const box = holder.content.firstElementChild!;
+    const check = box.querySelector('input')!;
+    check.checked = this.overlaysOn;
+    check.addEventListener('change', () => {
+      this.overlaysOn = check.checked;
+      this.stage.setOverlays(check.checked);
+    });
+    tools.add(box);
+    this.borrowed.push(() => {
+      box.remove();
+      tools.explode(null);
+    });
+    keys.use(LAYOUT_KEY_CONTEXTS);
+    panels.frame({ kind: 'catalogue', settings: true, left: true });
+    panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
+    panels.setOpen('left', !small);
+    panels.relayout();
+  }
+
+  private dashPx(small: boolean): number {
+    const height = dashHeight(212, small);
+    if (this.present) document.body.style.setProperty('--dash-h', `${height}px`);
+    return height;
+  }
+
+  /** Puts `value` in a shared place and gives back what was there on leaving. */
+  private borrow<T>(get: () => T, set: (v: T) => void, value: T): () => void {
+    const before = get();
+    set(value);
+    return () => set(before);
+  }
+}

@@ -43,7 +43,7 @@ export interface PageAction {
   chips?: string;
 }
 
-/** A neighbour on a tool page's own list (TitleState.walk). */
+/** A neighbour on a page's own list (TitleState.walk). */
 export interface WalkLink {
   /** `#/…`, through formatRoute. */
   href: string;
@@ -60,8 +60,8 @@ export interface TitleState {
   modeLabel?: string;
   actions?: PageAction[];
   /**
-   * A tool page's own list, which ItemNav's '‹ Previous / Next ›' and ← → walk in place of the catalogue's: the oil on
-   * track goes through its engines in their cars. Ignored on a catalogue page, whose neighbours are the catalogue's.
+   * The page's own list, which ItemNav's '‹ Previous / Next ›' and ← → walk in place of the catalogue's: the oil on
+   * track goes through its engines in their cars, the comparison of drives through the cars it races.
    */
   walk?: { prev: WalkLink; next: WalkLink };
 }
