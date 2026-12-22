@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import type { LayshaftDesc } from '../src/drivetrain/layouts/layshaft.ts';
 import type { TransaxleDesc } from '../src/drivetrain/layouts/transaxle.ts';
+import { hasDesignCopy } from '../src/gearbox-designer/copyable.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../src/gearbox-designer/codec.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
@@ -23,7 +24,7 @@ describe('the panel "Set up" carries its box to the designer', () => {
   });
 
   it('as the catalogue copy for an untouched transaxle too, whose final drive the panel reads from its teeth', () => {
-    for (const record of GEARBOX_PAGES.find((p) => p.id === 'manual-transaxle')!.variants.concat(civic)) {
+    for (const record of GEARBOX_PAGES.find((p) => p.id === 'manual-transaxle')!.variants.concat(civic).filter(hasDesignCopy)) {
       const desc = record.layout.desc as TransaxleDesc;
       const d = designFromTable(record.id, desc, desc.final.teeth[1] / desc.final.teeth[0])!;
       expect(d.factory).toEqual({ gearbox: record.id });

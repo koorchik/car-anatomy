@@ -46,6 +46,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true },
   'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false },
+  'ford-focus-rs-mk3': { powerHp: 350, cgHeight: { m: 0.52, method: 'class' }, compared: false },
 };
 
 export type DriveLayoutId =
@@ -100,7 +101,7 @@ export const LAYOUT_PAGES: readonly DriveLayoutPage[] = [
   { id: 'centre-lsd', group: 'awd', j1952: { cls: 'full-time', kind: 'variable' }, car: 'subaru-wrx-sti-va', variants: [] },
   { id: 'hang-on', group: 'awd', j1952: { cls: 'on-demand' }, car: 'toyota-gr-yaris', variants: [] },
   { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [], pending: true },
-  { id: 'vectoring', group: 'awd', j1952: { cls: 'on-demand', kind: 'active' }, car: 'ford-focus-rs-mk3', variants: [], pending: true },
+  { id: 'vectoring', group: 'awd', j1952: { cls: 'on-demand', kind: 'active' }, car: 'ford-focus-rs-mk3', variants: [] },
   { id: 'electric', group: 'awd', j1952: { cls: 'on-demand', kind: 'independent' }, car: 'tesla-model-3-lr-awd', variants: [], pending: true },
 ];
 

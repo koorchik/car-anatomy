@@ -13,6 +13,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   ', {hp} к.с.': ', {hp} hp',
   'Шини': 'Tires',
   '{size}, радіус кочення {mm} мм': '{size}, rolling radius {mm} mm',
+  'Передачі {speeds} у справжній коробці йдуть через другу головну передачу, {second}. Число кожної з них вище зведено до першої, {first}: загальне число з колесами те саме.':
+    'In the real transmission, gears {speeds} run through a second final drive, {second}. Each of their ratios above is referred to the first one, {first}: the overall ratio to the wheels is the same.',
   'Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.':
     'Published ratios: {ratios}. The ratios above are computed from the tooth counts we reconstructed to match them.',
   'Показати: чому шестерні крутяться завжди': 'Show: why the gears always turn',

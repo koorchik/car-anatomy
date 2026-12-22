@@ -1,4 +1,4 @@
-// What the page manual-transaxle shows of its two gearboxes, pinned: the gears the 3D draws, the states the buttons
+// What the page manual-transaxle shows of its gearboxes, pinned: the gears the 3D draws, the states the buttons
 // select, the power path, and the figures of the settings panel (road speed in each gear, the revs after each shift).
 // If this fails, visitors get another gearbox. Update the snapshot only for an intended change (vitest -u), and list
 // it in the commit. Each gearbox page has its own snapshot file, so pages built in parallel do not touch one file.
@@ -19,6 +19,7 @@ const round = (v: number, digits = 4): number => Math.round(v * 10 ** digits) / 
 const RECORDS = [
   { id: 'manual-transaxle', first: 3.625 },
   { id: 'manual-transaxle/porsche-911-carrera-t-992', first: 3.9091 },
+  { id: 'manual-transaxle/ford-focus-rs-mk3', first: 3.2308 },
 ] as const;
 
 function page(id: string) {

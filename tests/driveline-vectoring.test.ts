@@ -1,9 +1,12 @@
 // Axles with a clutch for each wheel (stage V1c; drivetrains plan, «Тести» 8): where a turn lets the outer clutch push
 // its wheel, by the formula (vectoring-limits.ts) and by the core on a kinematic turn; what the two units do to the
 // wheels' torques; and the control that asks for a yaw moment. The figures come from the drivetrains research, §4.2, §6.7
-// and §11. The car under the devices is the WRX STI: the Focus RS's own record comes with stage V4d.
+// and §11. The car under the devices is the WRX STI, so that both units are compared on one car; the Focus RS drives with
+// its own record (stage V4d) where the turn's signs are checked.
 import { describe, expect, it } from 'vitest';
-import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
+import { buildAwdDrive, buildCarDrive, fourWheelDrive } from '../src/data/car-drive.ts';
+import { carById } from '../src/data/cars.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
 import { superpositionMinRadius, twinClutchMargin, twinClutchNoDrive, withFrontSlip, type TwinClutchGeometry } from '../src/drive-layout/vectoring-limits.ts';
 import { awdDriveOf, awdVehicle, FRONT, REAR, REAR_HALFSHAFTS, REAR_SHAFT } from '../src/drivetrain/awd.ts';
 import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
@@ -24,9 +27,10 @@ import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 
 const H = 1 / 3000;
-/** The Focus RS by the research: 1.8 % [secondary], track and wheelbase. */
-const FOCUS: TwinClutchGeometry = { overspeed: 0.018, trackM: 1.556, wheelbaseM: 2.648 };
-const TWIN: TwinClutchDef = { kind: 'twin-clutch', overspeed: FOCUS.overspeed, maxNm: 1500, lagS: 0.06 };
+/** The Focus RS by its records: 1.8 % [secondary], and Ford's rear track and wheelbase [primary]. */
+const RS = carById('ford-focus-rs-mk3')!.body;
+const TWIN = drivelineById('ford-focus-rs-mk3')!.rear!.device as TwinClutchDef;
+const FOCUS: TwinClutchGeometry = { overspeed: TWIN.overspeed, trackM: RS.trackRearM, wheelbaseM: RS.wheelbaseM };
 /** Audi's sport differential: 10 % faster than the case, 1800 N·m between the wheels [primary]. */
 const SPORT: SuperpositionDef = { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 };
 
@@ -112,6 +116,9 @@ describe('the limits of a turn (vectoring-limits.ts)', () => {
     [0.017, 1.6, 2.8, 5.3, 41],
     [0.018, 1.556, 2.648, 4.8, 38],
     [0.02, 1.556, 2.648, 4.9, 33.6],
+    // The Focus RS on Ford's own rear track and wheelbase, by the figure of its record and by the second one in print.
+    [0.018, 1.539, 2.647, 4.9, 37.5],
+    [0.02, 1.539, 2.647, 5.01, 33.1],
   ])('overspeed %f, track %f m, wheelbase %f m: no drive from %f to %f m', (overspeed, trackM, wheelbaseM, from, to) => {
     const g = { overspeed, trackM, wheelbaseM };
     const gap = twinClutchNoDrive(g)!;
@@ -187,6 +194,17 @@ describe('two clutches with a faster housing', () => {
     // The moment on the car, from the tyres' own forces: into the turn or against it.
     expect(Math.sign(turn.yawNm)).toBe(sign);
     expect(Math.abs(turn.yawNm)).toBeGreaterThan(50);
+  });
+
+  it.each([[50, 1], [15, -1], [4, 1]])('the Focus RS itself pulls away at R = %i m the same way, %i', (radius, sign) => {
+    const drive = fourWheelDrive('ford-focus-rs-mk3') as TwoAxleDrive;
+    const turn = new Turn(drive, radius);
+    setSideClutches(turn.veh.solver, TWIN, 0, 150, REAR);
+    turn.drive(drive.gears);
+    const outer = turn.mean(0.5)[1];
+    expect(Math.sign(outer)).toBe(sign);
+    expect(Math.abs(outer)).toBeGreaterThan(20);
+    expect(Math.sign(turn.yawNm)).toBe(sign);
   });
 
   it('a slipping clutch gives its wheel its capacity, whatever the other one holds', () => {

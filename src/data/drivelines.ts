@@ -7,9 +7,12 @@
 import { drivelineOfAwdCar, drivelineOfDriveCar, type Driveline } from '../drivetrain/driveline-record.ts';
 import { awdCarById } from './awd-cars.ts';
 import { driveCarById } from './drive-cars.ts';
+import { FORD_FOCUS_RS_MK3 } from './drivelines/ford-focus-rs-mk3.ts';
 
 /** The cars described as a Driveline, in the order of the section's pages. None of them has a DriveCar or an AwdCar. */
-export const OWN_DRIVELINES: readonly Driveline[] = [];
+export const OWN_DRIVELINES: readonly Driveline[] = [
+  FORD_FOCUS_RS_MK3,
+];
 
 const read = new Map<string, Driveline | undefined>();
 

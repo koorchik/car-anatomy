@@ -39,6 +39,7 @@ import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionCont
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
+import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
 import type { GearboxDesign } from '../../gearbox-designer/design.ts';
 import type { DesignRun } from '../../gearbox-designer/drive-run.ts';
 import type { GearboxDesignerDash } from '../gearbox-designer/dash.ts';
@@ -442,14 +443,14 @@ export class GearboxSection implements Section {
     const car = record.car ? CARS[record.car] : undefined;
     const spec = car ? engineById(car.engine) : undefined;
     if (!car || !spec) throw new Error(`${id}: the page needs its car and the car's engine`);
-    const driveCar = driveCarById(car.id);
-    if (!driveCar) throw new Error(`${id}: the page needs the drive record of ${car.id} for its final drive`);
     // The driven wheels' tyre: the 911's rear ones are bigger than its front ones.
     const tyre = car.drive === 'fwd' ? car.tyre.size : (car.tyre.sizeRear ?? car.tyre.size);
     return {
       page,
       record,
-      layout: tableLayout(record, driveCar.finalDrive.ratio),
+      // A transaxle has its final drive in its own case, so a car that drives both axles, whose driveline is no DriveCar,
+      // can show its box on the table; tableLayout refuses a layshaft box without one.
+      layout: tableLayout(record, driveCarById(car.id)?.finalDrive.ratio ?? null),
       engine: buildEngine(spec),
       radiusM: drivenTyreRadiusM(car),
       tyre,
@@ -477,7 +478,8 @@ export class GearboxSection implements Section {
         tyre: d.tyre,
         redlineRpm: d.engine.spec.redlineRpm,
         reverse: layout.reverse(layout.factory),
-        openDesigner: () => void this.openDesignerFromPanel(),
+        // The designer opens a box in a car it can copy (copyable.ts); a four-wheel-drive car's it cannot yet.
+        ...(hasDesignCopy(record) ? { openDesigner: () => void this.openDesignerFromPanel() } : {}),
       },
       (desc) => this.boxChanged(desc),
       this.el('gbx-figures'),

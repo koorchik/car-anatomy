@@ -68,6 +68,11 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
   }
   if (f.car && f.rollingRadiusMm !== null) rows.push([t('Шини'), t('{size}, радіус кочення {mm} мм', { size: escapeHtml(f.tyre), mm: num(f.rollingRadiusMm) })]);
   const published = p.ratios.length ? `<p class="note">${t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.', { ratios: figs(p.ratios) })}</p>` : '';
+  // The teeth of a box drawn with one output shaft give these speeds over the first final drive, so the two rows differ.
+  const second = p.secondFinalDrive;
+  const twoFinals = second && p.finalDrive
+    ? `<p class="note">${t('Передачі {speeds} у справжній коробці йдуть через другу головну передачу, {second}. Число кожної з них вище зведено до першої, {first}: загальне число з колесами те саме.', { speeds: second.speeds.join(', '), second: fig(second.ratio), first: fig(p.finalDrive) })}</p>`
+    : '';
   const amt = record.amt
     ? `<h3>${t('Два керування')}</h3>
       <p>${t('Цю коробку ставили з педаллю зчеплення й важелем або як {name}: зчеплення й муфти тоді рухає гідравлічний привід, а шестерні, синхронізатори й зчеплення ті самі. Перемикання робота — сім кроків: двигун скидає момент, зчеплення розмикається, муфта виходить у нейтраль, синхронізатор вирівнює оберти, муфта входить, зчеплення замикається, двигун повертає момент. У найшвидшій програмі без тяги {gap} мс.', { name: escapeHtml(record.amt.name), gap: num(tractionGapS(record.amt.timing) * 1000) })}</p>
@@ -96,6 +101,7 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
   return `<h3>${escapeHtml(record.name)}${f.car ? ` · ${escapeHtml(f.car.name)}` : ''}</h3>
     <dl class="figures">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     ${published}
+    ${twoFinals}
     ${amt}
     ${verify}
     ${sources}

@@ -30,7 +30,10 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const BOXES = [
   { id: 'manual-transaxle', car: 'civic-type-r-fk8' },
   { id: 'manual-transaxle/porsche-911-carrera-t-992', car: 'porsche-911-carrera-t-992' },
+  { id: 'manual-transaxle/ford-focus-rs-mk3', car: 'ford-focus-rs-mk3' },
 ] as const;
+/** The boxes of the cars whose engine bay is described: the Focus RS has no packaging and no DriveCar. */
+const IN_CAR = BOXES.filter((b) => CARS[b.car]!.packaging);
 const boxOf = (id: string): Gearbox => buildGearbox(gearboxSpec(gearboxById(id)!));
 const MM = 0.01;
 
@@ -371,7 +374,7 @@ describe('in the car', () => {
     return [p.x / MM, p.y / MM, -p.z / MM];
   };
 
-  it.each(BOXES)('$id: the stub ends sit on the car’s inner joints, DriveCar.diffOutputs and its mirror', ({ id, car: carId }) => {
+  it.each(IN_CAR)('$id: the stub ends sit on the car’s inner joints, DriveCar.diffOutputs and its mirror', ({ id, car: carId }) => {
     const car = CARS[carId]!;
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
@@ -390,7 +393,7 @@ describe('in the car', () => {
     }
   });
 
-  it.each(BOXES)('$id: stays in the engine bay (a rear engine\'s box only across the car and in height)', ({ id, car: carId }) => {
+  it.each(IN_CAR)('$id: stays in the engine bay (a rear engine\'s box only across the car and in height)', ({ id, car: carId }) => {
     // A transverse box ends in the bay, short of the left wheel's inner side as it steers; the 911's reaches forward
     // past its bay under the rear seats, so only its width and height are held.
     const car = CARS[carId]!;
@@ -422,7 +425,7 @@ describe('in the car', () => {
     model.dispose();
   });
 
-  it.each(BOXES)('$id: the bellhousing meets the back of the engine block on the crank axis', ({ id, car: carId }) => {
+  it.each(IN_CAR)('$id: the bellhousing meets the back of the engine block on the crank axis', ({ id, car: carId }) => {
     const car = CARS[carId]!;
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);

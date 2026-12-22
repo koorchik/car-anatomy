@@ -10,7 +10,7 @@ import { finalTeethForRatio, transaxleHelix, transaxlePairFits, TRANSAXLE_SPEEDS
 import { bevelSizes, TRANSAXLE_SHAFTS, transaxleSpec, type TransaxleDesc } from '../src/drivetrain/layouts/transaxle.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
 
-const BOXES = ['manual-transaxle', 'manual-transaxle/porsche-911-carrera-t-992'] as const;
+const BOXES = ['manual-transaxle', 'manual-transaxle/porsche-911-carrera-t-992', 'manual-transaxle/ford-focus-rs-mk3'] as const;
 const factoryOf = (id: string): TransaxleDesc => gearboxById(id)!.layout.desc as TransaxleDesc;
 
 /** Every speed pair spans the centre distance with its teeth, module and helix; the box builds. */

@@ -336,7 +336,9 @@ node scripts/car-table.ts [id...]             # конструктор авто:
 
 Реєстр `src/data/drive-layouts.ts` має рядок на сторінку (`LAYOUT_PAGES`), на сцену (`DRIVE_SCENES`) і на авто (`LAYOUT_CARS`). Етап, що робить сцену чи сторінку, дописує сторінку в `shown` рядка сцени. Нове авто: власний `Driveline` у `src/data/drivelines/<id>.ts` і рядок в `OWN_DRIVELINES` (лише якщо `DriveCar` чи `AwdCar` його не описують), `dimensions` у записі кузова, рядок у `LAYOUT_CARS`, і зняти `pending` зі сторінки: `tests/drive-layouts.test.ts` вимагає його рівно доти, доки приводу немає. Саме авто до розділу не потрапляє. Потужність у `LAYOUT_CARS` повторює каталог, щоб сторінка його не тягнула, і тест звіряє її з `engineFacts()`. Привід за id авто бери з `drivelineById`, а не з адаптерів.
 
-Висоту центра мас бери з `cgHeightOf` разом зі способом (`measured`, `ssf`, `class`) і показуй обидва; у `CarRecord` її не переносимо. `dimensions` запису можуть стояти без `packaging` (Land Cruiser 100, GR Yaris), тож код огляду й конструктора авто, якому потрібен відсік, питає `packaging`.
+Висоту центра мас бери з `cgHeightOf` разом зі способом (`measured`, `ssf`, `class`) і показуй обидва; у `CarRecord` її не переносимо. `dimensions` запису можуть стояти без `packaging` (Land Cruiser 100, GR Yaris, Focus RS), тож код огляду й конструктора авто, якому потрібен відсік, питає `packaging`.
+
+Привід на дві осі, хай чий у нього запис, складає `fourWheelDrive` (`src/data/car-drive.ts`). Вісь із двома муфтами (Focus RS): `link: THROUGH_SHAFT`, а `rear.finalDrive.ratio` дорівнює передній, бо перевищення йде поверх нього в `overspeed`. Коробка такого авто може мати власну сторінку без `DriveCar`: вона стоїть лише «на столі», `CarRecord.gearbox` лишається `null`, а записом, що називає її, є `Driveline.power`. Коробці з двома вторинними валами пиши `published.secondFinalDrive`.
 
 #### 3D
 
