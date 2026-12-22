@@ -2,10 +2,61 @@
 # Runs one heavy command (full test run, type check, build) at the lowest CPU and disk priority, a few at a time across
 # all agents, because the machine is shared with other projects. Usage: bash heavy.sh <command...>
 # HEAVY_SLOTS: how many may run at once (4). HEAVY_LANE=merge: a slot of its own, so merges never queue behind stages.
+#
+# A test run without file names (npx vitest run [--flags], npm test) is narrowed, so the suite is not repeated for
+# nothing: in a lane it runs the test files the lane's changes can reach (vitest --changed against next) plus those
+# that scan the repository's files; the whole suite runs once per merge batch, on next. Both get a 120 s test timeout,
+# so a busy machine does not fail tests that are only slow. HEAVY_FULL=1 runs the whole suite anywhere.
 set -u
 dir="${XDG_RUNTIME_DIR:-/tmp}/car-anatomy-heavy"
 mkdir -p "$dir"
-run() { exec nice -n 19 ionice -c 3 "$@"; }
+
+whole_suite() {
+  case "$*" in
+    'npm test' | 'npm run test') return 0 ;;
+    'npx vitest run'*) shift 3 ;;
+    *) return 1 ;;
+  esac
+  local a
+  for a in "$@"; do case "$a" in --changed* | --config* | --root*) return 1 ;; --*) ;; *) return 1 ;; esac; done
+}
+
+suite() {
+  local flags=() files=() a base branch slow=1 rc
+  if [ "$1" = npx ]; then shift 3; flags=("$@"); else flags=(--maxWorkers=6); fi
+  for a in "${flags[@]}"; do case "$a" in --testTimeout*) slow=0 ;; esac; done
+  [ $slow = 1 ] && flags+=(--testTimeout=120000)
+  branch=$(git branch --show-current 2>/dev/null)
+  if [ "${HEAVY_LANE:-}" != merge ] && [ "${HEAVY_FULL:-}" != 1 ] && [[ "$branch" == lane/* ]] &&
+    base=$(git merge-base HEAD next 2>/dev/null); then
+    local listed
+    if listed=$(npx vitest list --filesOnly --changed "$base" 2>/dev/null); then
+      mapfile -t files < <({
+        grep -oE 'tests/[^ ]+\.test\.ts' <<<"$listed"
+        grep -lE 'readFileSync|readdirSync|readFile\(|import\.meta\.glob|globSync' tests/*.test.ts
+        { git diff --name-only "$base"; git ls-files --others --exclude-standard; } |
+          sed -nE 's#^tests/__snapshots__/(.*\.test\.ts)\.snap$#tests/\1#p'
+      } | sort -u | while read -r f; do [ -f "$f" ] && echo "$f"; done)
+    fi
+  fi
+  if [ ${#files[@]} -gt 0 ]; then
+    echo "heavy.sh: running the ${#files[@]} test files this lane's changes can reach, of $(ls tests/*.test.ts | wc -l)."
+  fi
+  nice -n 19 ionice -c 3 npx vitest run "${flags[@]}" "${files[@]}"
+  rc=$?
+  if [ ${#files[@]} -gt 0 ]; then
+    echo "heavy.sh: exit $rc. This was NOT the whole suite: ${#files[@]} affected files. That is enough for a stage or its review: report it as «affected tests»; the merge agent runs the whole suite on next once per batch, so do not repeat it here."
+  else
+    echo "heavy.sh: exit $rc, the whole suite, with a 120 s test timeout."
+  fi
+  [ $rc -ne 0 ] && echo "heavy.sh: a wrong value is a real failure: fix it. If the only failures are wall-clock budgets (ms or µs limits) while the load average is above the core count, re-run those files alone once; if they still miss, name them in your report and go on. Do not compare them with an older commit: they are measured again on a quiet machine before main moves. Never loosen a budget."
+  exit $rc
+}
+
+run() {
+  if whole_suite "$@"; then suite "$@"; fi
+  exec nice -n 19 ionice -c 3 "$@"
+}
 if [ "${HEAVY_LANE:-}" = merge ]; then
   exec 9>"$dir/merge"; flock 9; run "$@"
 fi
