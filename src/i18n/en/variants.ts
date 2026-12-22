@@ -211,6 +211,12 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     cars: ['Honda Civic Type R FK8'],
     years: '2017-2021',
   },
+  'i4/focus-rs-mk3-ecoboost-23': {
+    name: 'Ford Focus RS Mk3',
+    note: 'Long-stroke next to the K20A: 87.5 by 94 mm, 2261 cc. A twin-scroll turbocharger and direct injection at 200 bar hold 440 N·m flat from 2000 to 4500 rpm, and up to 15 seconds of overboost give 470 N·m under hard acceleration. The exhaust manifold is cast into the head, so the way from the valves to the turbine is short. Ford left the pops in the exhaust on lift-off on purpose. Ford prints an 87.6 mm bore, but only 87.5 mm gives its 2261 cc.',
+    cars: ['Ford Focus RS Mk3'],
+    years: '2016-2018',
+  },
 
   i4d: {
     name: 'Volkswagen 1.9 TDI PD',

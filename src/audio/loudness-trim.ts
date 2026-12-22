@@ -51,6 +51,7 @@ export const LOUDNESS_TRIM: Record<string, number> = {
   'i4/bmw-m3-e30-s14': 0.285,
   'i4/zaz-1102-memz-245': 0.388,
   'i4/civic-type-r-k20c1': 0.530,
+  'i4/focus-rs-mk3-ecoboost-23': 0.522,
   'i4d/vw-20-tdi-ea288': 0.582,
   'i4d/bmw-320d-n47': 0.580,
   'i4d/mercedes-240d-om616': 0.388,
