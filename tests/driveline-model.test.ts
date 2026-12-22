@@ -41,6 +41,13 @@ function inputs(id: string): DrivelineInputs {
 
 const build = (id: string, options: DrivelineModelOptions = {}): DrivelineModel => new DrivelineModel(inputs(id), { quality: 'low', ...options });
 
+/** The same car as a record without dimensions, which every car drawn here has by now. */
+function unmeasured(id: string): DrivelineModel {
+  const { car, ...rest } = inputs(id);
+  const { dimensions: _, ...bare } = car;
+  return new DrivelineModel({ car: bare, ...rest }, { quality: 'low' });
+}
+
 const meshesOf = (model: DrivelineModel, part?: string): THREE.Mesh[] => {
   const found: THREE.Mesh[] = [];
   model.group.updateMatrixWorld(true);
@@ -186,10 +193,10 @@ describe.each(CARS)('%s', (id) => {
     });
   });
 
-  it('gets the body of its record, or the stand-in when the record has no dimensions', () => {
-    const own = !!car.dimensions;
-    expect(model.simplifiedBody).toBe(!own);
-    const body = points(model, meshesOf(model, own ? 'car.body' : 'drv.body'));
+  it.each([['the body of its record', true], ['the stand-in when the record has no dimensions', false]] as const)('gets %s', (_name, own) => {
+    const drawn = own ? model : unmeasured(id);
+    expect(drawn.simplifiedBody).toBe(!own);
+    const body = points(drawn, meshesOf(drawn, own ? 'car.body' : 'drv.body'));
     const across = body.map((p) => p[1]);
     const wide = body.reduce((a, p) => Math.max(a, p[1]), 0) - body.reduce((a, p) => Math.min(a, p[1]), 0);
     expect(across.length).toBeGreaterThan(50);
@@ -287,7 +294,8 @@ describe('a driveline as drawn', () => {
   });
 
   it('fades the stand-in body as a ghost, paint and glass, and takes it back', () => {
-    const model = build('toyota-gr-yaris');
+    const model = unmeasured('toyota-gr-yaris');
+    expect(model.simplifiedBody).toBe(true);
     const shell = (): THREE.MeshStandardMaterial => meshesOf(model, 'drv.body')[0]!.material as THREE.MeshStandardMaterial;
     for (const view of ['solid', 'xray'] as const) {
       model.setView(view);
