@@ -51,6 +51,8 @@ export interface DrivelineFrame {
   locked: boolean;
   /** The coupling's capacity as a share of its most, 0–1. */
   coupling: number;
+  /** Capacity of each wheel's own clutch as a share of its most, 0–1, on an axle that has them; absent: all open. */
+  sideClutches?: readonly number[];
   range: Range;
   /** Share of the most torque each halfshaft and each axle's shaft carry, 0–1: how brightly it glows. */
   glowWheels: readonly number[];
