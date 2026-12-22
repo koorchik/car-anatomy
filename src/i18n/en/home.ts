@@ -32,6 +32,8 @@ export const HOME_EN: Record<string, string> = {
     'From the flat twin to the V12 and the rotary, with over a hundred real engines. Turn one, start it, rev it and listen, put it on the dyno.',
   'Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид, диференціали й повний привід. Перемикай передачі на столі або в авто.':
     'Manuals, an automatic, a CVT, a dual-clutch, a sequential, a hybrid, differentials and all-wheel drive. Shift gears on the bench or in the car.',
+  'Передній, задній і повний привід на тих самих авто. Постав їх на лінію старту на сухому чи на снігу й подивись, чиї колеса тримають, а чиї зриваються.':
+    'Front-, rear- and all-wheel drive on the same cars. Line them up on a dry road or on snow and see whose wheels hold and whose let go.',
   'Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.':
     'Ten layouts, from the MacPherson strut to the pushrod, on real cars. Roll a wheel over a bump, measure body roll, the tire and the steering.',
   'Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло: олива хлюпає, тиск падає, вкладиші зношуються.':

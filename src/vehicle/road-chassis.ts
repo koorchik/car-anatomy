@@ -5,8 +5,9 @@
 // visitor has the pedals and the lever. On the lap (stage C6b) the road has the test circuit's centre line instead
 // (RoadSpec.track, track-path.ts): the car starts on its start line, and the driver follows that line.
 //
-// The road is flat: the grade a 'road' command sets is kept for the commands every chassis takes, and the free car
-// does not read it (the drive's straight has none). Each wheel's surface is the free car's own.
+// The road is flat unless the spec puts events under the wheel paths (RoadSpec.paths, drivetrains plan, stage V2d): a
+// ramp under one side, a ditch across. The grade a 'road' command sets is kept for the commands every chassis takes, and
+// the free car does not read it (the drive's straight has none). Each wheel's surface is the free car's own.
 //
 // Built from plain data (RoadSpec: the chassis as chassisCore gives it, the tyre and the drivetrain's rolling radii),
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
@@ -14,6 +15,7 @@
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
 import { DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
 import { FreeCar } from '../suspension/free-car.ts';
+import { pathRoads, type PathEvents } from '../suspension/road.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { TrackPath, type TrackPathSpec } from './track-path.ts';
 import type { Tyre } from './tyre.ts';
@@ -28,6 +30,9 @@ export interface RoadSpec {
   radius: number[];
   /** The circuit's centre line the driver follows (stage C6b); absent: the straight along x. */
   track?: TrackPathSpec;
+  /** What stands under the left and the right wheels along the straight; absent: a flat road. Not with a track, whose
+   *  distance is not the plane's x. */
+  paths?: PathEvents;
 }
 
 /** Where the body is, for the 3D: the car on the plane and the sprung body over its wheels. */
@@ -72,7 +77,8 @@ export class RoadChassis implements ChassisPort {
   constructor(spec: RoadSpec) {
     this.spec = spec;
     const chassis = chassisFromCore(spec.chassis);
-    this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius });
+    if (spec.paths && spec.track) throw new Error('vehicle: road events run along the straight, not a track');
+    this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius, paths: spec.paths ? pathRoads(spec.paths) : null });
     this.track = spec.track ? new TrackPath(spec.track) : null;
     this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, this.track ? LAP_DRIVER : DEFAULT_DRIVER);
     this.path = this.track ?? new StraightPath();

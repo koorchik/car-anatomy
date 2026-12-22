@@ -41,14 +41,26 @@
 // m·a·r/n on the n driven hubs (an open differential) or brake torques by the brake balance. With a drivetrain the
 // driveline writes driveNm itself (C6a) and FreeCar is its ChassisPort.
 //
-// No DOM, no allocation in a step: the same code may run in the worklet.
+// Off the flat (drivetrains plan, stage V2d): with road profiles under the wheel paths (FreeCarOptions.paths) each wheel
+// takes the height and the slope θ of the road where it stands, both enveloped by its tyre (road.ts). The body stays the
+// small-angle body over a level datum, so only the tyre leans: F_z is the vertical force of the patch, the wheel runs
+// along the slope 1/cos θ faster than the car does over the plane, and what the patch gives the car along the plane is
+//   F_x/cos θ − F_z·tan θ
+// (the tangential force T and the normal force N of a slope with F_z = N·cos θ + T·sin θ in place of N). The second term
+// is the climb's resistance; it passes through the wheel centre, so the links take it there (the rolling part below),
+// and it follows the road's own direction, not the wheel's steer. The profiles run along the plane's x axis.
+//
+// No DOM, no allocation in a step (a road segment is computed into its slot when a wheel reaches it): the same code may
+// run in the worklet.
 
 import type { Chassis } from './chassis.ts';
 import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { G } from './forces.ts';
+import { RoadBuffer, type WheelPaths } from './road.ts';
 import { chassisTyre } from './statics.ts';
 import type { ChassisPort } from '../vehicle/chassis-port.ts';
 import { aeroDragN, roadLoadN } from '../vehicle/road-load.ts';
+import { patchLengthM } from '../vehicle/tyre-data.ts';
 import { inclinationOf, newTyreForces, newTyreState, stepTyre, type Tyre, type TyreState } from '../vehicle/tyre.ts';
 import { stepWheels } from '../vehicle/wheel.ts';
 import { newWheelBus, WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
@@ -105,6 +117,8 @@ export interface FreeCarOptions {
   bus?: WheelBus;
   /** Terms turned off for the understeer breakdown (FreeCarTerms); all on by default. */
   terms?: Partial<FreeCarTerms>;
+  /** The road under the left and the right wheels along the plane's x axis (see the header); a flat road by default. */
+  paths?: WheelPaths | null;
 }
 
 /** Below this speed the slips of the linear tyres are taken at it, m/s (the linear limit runs at speed only). */
@@ -141,6 +155,13 @@ export class FreeCar implements ChassisPort {
   readonly alpha = new Float64Array(WHEELS);
   readonly complianceSteer = new Float64Array(WHEELS);
   readonly wheelInertia: Float64Array;
+  /** The road under each wheel in the last step: its slope along the plane's x axis, tan θ, and how much longer the way
+   *  along the wheel's heading is than on the flat, 1/cos θ (0 and 1 on a flat road). Its height and the slope along
+   *  the car are `sim.road` and `sim.slope`. */
+  readonly tanSlope = new Float64Array(WHEELS);
+  readonly alongSlope = new Float64Array(WHEELS).fill(1);
+  /** The enveloped profile under each wheel; null everywhere on a flat road. */
+  private ground: readonly (RoadBuffer | null)[] | null = null;
   private readonly states: TyreState[] = Array.from({ length: WHEELS }, newTyreState);
   private readonly force = newTyreForces();
   private readonly rEff = new Float64Array(WHEELS);
@@ -178,11 +199,41 @@ export class FreeCar implements ChassisPort {
     this.place(0, 0, 0, 0, 0);
     this.restToe.set(this.sim.out.toe);
     this.restCamber.set(this.sim.out.camberRoad);
+    const paths = options.paths;
+    if (paths && (paths.left || paths.right)) {
+      this.ground = chassis.corners.map((c) => {
+        const profile = paths[c.side];
+        const r = c.tyre.freeRadiusM;
+        return profile ? new RoadBuffer(profile, r, patchLengthM(r, r - c.restWheelZM)) : null;
+      });
+      this.place(0, 0, 0, 0, 0);
+    }
+  }
+
+  /** The road under each wheel where the car stands now: height and its rate into the body's model, slope for the tyres. */
+  private readGround(): void {
+    const g = this.ground;
+    if (!g) return;
+    const c = this.chassis.corners;
+    const cs = Math.cos(this.yaw);
+    const sn = Math.sin(this.yaw);
+    for (let i = 0; i < WHEELS; i++) {
+      const road = g[i];
+      if (!road) continue;
+      const k = c[i]!;
+      const x = this.x + k.x * cs - k.y * sn;
+      const slope = road.slopeAt(x);
+      this.sim.road[i] = road.heightAt(x);
+      this.sim.roadRate[i] = slope * (this.u * cs - this.v * sn - this.r * (k.x * sn + k.y * cs));
+      this.tanSlope[i] = slope;
+      this.sim.slope[i] = slope * cs;
+    }
   }
 
   /**
    * Puts the car at rest on its wheels at (x, y) heading `yaw`, moving at `u` m/s with yaw rate `r`, the wheels rolling
-   * with it and the tyres undeflected. The steer and the drive stay.
+   * with it and the tyres undeflected. The steer and the drive stay. Off the flat the wheels stand on the road and the
+   * body at the mean height of the four, level; it settles from there.
    */
   place(x: number, y: number, yaw: number, u: number, r: number): void {
     this.sim.reset();
@@ -203,6 +254,14 @@ export class FreeCar implements ChassisPort {
       this.bus.omega[i] = (u - r * c[i]!.y) / this.rEff[i]!;
       this.bus.angle[i] = 0;
       this.bus.fx[i] = this.bus.fy[i] = this.bus.mz[i] = 0;
+    }
+    if (this.ground) {
+      this.readGround();
+      for (let i = 0; i < WHEELS; i++) {
+        this.sim.pos[3 + i]! += this.sim.road[i]!;
+        this.sim.pos[0]! += this.sim.road[i]! / WHEELS;
+        this.bus.omega[i]! *= Math.hypot(1, this.sim.slope[i]!);
+      }
     }
     this.sim.ay = this.ay;
     this.sim.v = u;
@@ -250,6 +309,7 @@ export class FreeCar implements ChassisPort {
   preStep(bus: WheelBus): void {
     const o = this.sim.out;
     const c = this.chassis.corners;
+    this.readGround();
     for (let i = 0; i < WHEELS; i++) {
       const k = c[i]!;
       const d = this.steerOf(i);
@@ -258,7 +318,11 @@ export class FreeCar implements ChassisPort {
       const vy = this.v + this.r * k.x;
       const cs = Math.cos(d);
       const sn = Math.sin(d);
-      bus.vx[i] = vx * cs + vy * sn;
+      if (this.ground) {
+        const tan = this.tanSlope[i]! * Math.cos(this.yaw + d);
+        this.alongSlope[i] = Math.sqrt(1 + tan * tan);
+      }
+      bus.vx[i] = (vx * cs + vy * sn) * this.alongSlope[i]!;
       bus.vy[i] = -vx * sn + vy * cs;
       bus.fz[i] = o.fz[i]!;
       bus.camber[i] = this.linear ? 0 : this.terms.camberOnRoll ? o.camberRoad[i]! : this.restCamber[i]!;
@@ -317,6 +381,8 @@ export class FreeCar implements ChassisPort {
     let moment = 0;
     o.axlePropNm[0] = 0;
     o.axlePropNm[1] = 0;
+    const cosYaw = Math.cos(this.yaw);
+    const sinYaw = Math.sin(this.yaw);
     for (let i = 0; i < WHEELS; i++) {
       const k = c[i]!;
       const d = this.delta[i]!;
@@ -325,8 +391,11 @@ export class FreeCar implements ChassisPort {
       const roll = load > 0 ? (rolling * bus.fz[i]!) / load : 0;
       const fx = bus.fx[i]! + roll;
       const fy = bus.fy[i]!;
-      const FX = fx * cs - fy * sn;
-      const FY = fx * sn + fy * cs;
+      const along = this.alongSlope[i]!;
+      // The normal force leaning back along the road, down the slope.
+      const lean = this.tanSlope[i]! * bus.fz[i]!;
+      const FX = fx * along * cs - fy * sn - lean * cosYaw;
+      const FY = fx * along * sn + fy * cs + lean * sinYaw;
       o.fx[i] = FX;
       o.fy[i] = FY;
       // For the anti-geometry, each part of the force along the wheel through the point that holds its torque: the
@@ -335,9 +404,9 @@ export class FreeCar implements ChassisPort {
       // wheel up or down, at the wheel centre, since the hub's bearing passes no torque.
       const r = bus.rEff[i]!;
       const w = bus.omega[i]!;
-      const residual = (fx - bus.driveNm[i]! / r) * cs;
-      const brake = bus.brakeNm[i]! / r;
-      o.driveN[i] = (bus.driveNm[i]! / r) * cs;
+      const residual = (fx - bus.driveNm[i]! / r) * along * cs;
+      const brake = (bus.brakeNm[i]! / r) * along;
+      o.driveN[i] = (bus.driveNm[i]! / r) * along * cs;
       o.brakeN[i] = w !== 0 ? -Math.sign(w) * brake * cs : Math.max(-brake, Math.min(brake, residual));
       o.rollingN[i] = FX - o.driveN[i]! - o.brakeN[i]!;
       if (this.diffOnAxle[k.axle]) o.axlePropNm[k.axle]! += bus.driveNm[i]! / ch.spec.longitudinal.finalDrive;
@@ -414,6 +483,7 @@ export class FreeCar implements ChassisPort {
       this.states[i]!.ux = from[w + 2 * WHEELS + i]!;
       this.states[i]!.uy = from[w + 3 * WHEELS + i]!;
     }
+    this.readGround();
     this.sim.observe();
   }
 }

@@ -13,6 +13,7 @@ import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { awdCarById } from '../data/awd-cars.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
+import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
@@ -81,6 +82,15 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'catalogue', href: `#/gearboxes/${GEARBOX_PAGES_SHOWN[0]!}` },
       { key: 'designer', href: '#/gearboxes/designer' },
     ],
+  },
+  // Which axle drives the car (docs/superpowers/plans/2026-12-05-drivetrains.md). The comparison is the first page; the
+  // layouts' own pages (stage V5b1) and the designer (V9b) join the tabs when they exist.
+  {
+    id: 'drivetrains',
+    load: loadDrivetrains,
+    catalogue: () => withDictionaries(['drivetrains'], () => import('../ui/drivetrains/catalogue.ts')).then((m) => m.DRIVETRAIN_CATALOGUE),
+    kind: designerOr,
+    pages: [{ key: 'compare', href: '#/drivetrains' }],
   },
   {
     id: 'suspensions',
