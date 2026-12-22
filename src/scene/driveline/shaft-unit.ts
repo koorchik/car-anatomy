@@ -1,5 +1,5 @@
 // A propshaft in 3D (stage V6a) along a chain of propshaft-chain.ts: its tubes with a painted stripe, a yoke each side
-// of every joint with the cross between them, the centre bearing in its rubber mount, the flex disc, or, for a chain
+// of every joint with the cross between them, each centre bearing in its rubber mount, the flex disc, or, for a chain
 // without joints, the plain shaft inside the gearbox. Every shaft turns by the joints' own kinematics (cardan.ts), so a
 // bent shaft turns as unevenly as it does on the car.
 
@@ -62,7 +62,7 @@ export class ShaftUnit {
       }
       const a = jointAhead || flex ? YOKE : 0;
       const b = length - (jointBehind ? YOKE : 0);
-      const withBearing = chain.bearing !== null && k + 1 < joints.length + 1 && ends[k + 1] === this.jointBehindBearing();
+      const withBearing = k + 1 < joints.length + 1 && chain.bearings.some((b) => ends[k + 1] === this.jointBehind(b));
       const neck = withBearing ? 120 : NECK;
       const slim = joints.length === 0 || b - a < SHORT;
       const r = slim ? Math.min(radiusMm, 18) : radiusMm;
@@ -75,7 +75,7 @@ export class ShaftUnit {
       mark.position.set((r + 0.5) * MM, 0, ((a + b) / 2) * MM);
       spin.add(mark);
     }
-    if (chain.bearing) this.buildBearing(chain.bearing);
+    for (const bearing of chain.bearings) this.buildBearing(bearing);
     for (const joint of joints) {
       const g = new THREE.Group();
       g.position.copy(this.inPivot(joint));
@@ -85,10 +85,8 @@ export class ShaftUnit {
     }
   }
 
-  /** The joint the centre bearing carries: the first one past it. */
-  private jointBehindBearing(): Vec3 | undefined {
-    const b = this.chain.bearing;
-    if (!b) return undefined;
+  /** The joint a centre bearing carries: the first one past it. */
+  private jointBehind(b: Vec3): Vec3 | undefined {
     const { start, end, joints } = this.chain;
     const along = (p: Vec3): number => (p[0] - start[0]) * Math.sign(end[0] - start[0]);
     return joints.find((j) => along(j) > along(b));
@@ -120,10 +118,10 @@ export class ShaftUnit {
     spin.add(kit.mesh(flexDiscBolts(18), kit.darkSteel, 'flex-disc'));
   }
 
-  /** The bearing and its rubber mount, bolted to the body by a strap over it. */
+  /** A bearing and its rubber mount, bolted to the body by a strap over it. */
   private buildBearing(at: Vec3): void {
     const { kit } = this;
-    const before = this.chain.joints.findIndex((j) => j === this.jointBehindBearing());
+    const before = this.chain.joints.findIndex((j) => j === this.jointBehind(at));
     const g = this.frame(at, this.chain.axes[before]!, this.chain.refs[before]!);
     g.add(kit.mesh(lathe([[15, -7], [27.5, -7], [27.5, 7], [15, 7], [15, -7]], 24), kit.darkSteel, 'centre-bearing'));
     g.add(kit.mesh(lathe([[28, -16], [52, -16], [52, 16], [28, 16], [28, -16]], 28), kit.rubber, 'centre-bearing'));

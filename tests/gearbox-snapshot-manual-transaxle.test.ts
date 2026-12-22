@@ -20,6 +20,7 @@ const RECORDS = [
   { id: 'manual-transaxle', first: 3.625 },
   { id: 'manual-transaxle/porsche-911-carrera-t-992', first: 3.9091 },
   { id: 'manual-transaxle/luaz-969m', first: 3.8 },
+  { id: 'manual-transaxle/ford-focus-rs-mk3', first: 3.2308 },
 ] as const;
 
 function page(id: string) {

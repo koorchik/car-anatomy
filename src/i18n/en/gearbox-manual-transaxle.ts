@@ -31,6 +31,13 @@ export const GEARBOX_MANUAL_TRANSAXLE_EN: Record<string, GearboxTextEn> = {
       'The 1.294 hub reducers multiply the torque once more: they sit at the wheel hubs, so the transmission’s ratios leave them out, but the speeds in the table count them in. ' +
       'The order of the sleeves, the face widths and the place of the differential are estimates.',
   },
+  'manual-transaxle/ford-focus-rs-mk3': {
+    verifyNote:
+      'The gear ratios 3.231 / 1.952 / 1.321 / 1.029 / 1.129 / 0.943, the two final drives 4.063 and 2.955 and the 1.423 × 3.231 reverse come from the Ford of Europe technical specifications of the Focus RS. ' +
+      'Fifth, sixth and reverse run through the second final drive, 2.955, so the real transmission has two output shafts, each with its own pinion on a shared final drive gear. One 65-tooth gear gives both figures: 65/16 = 4.063 and 65/22 = 2.955. ' +
+      'Here there is one output shaft, and fifth, sixth and reverse have tooth counts that give the same overall ratio with the first final drive. ' +
+      'The tooth counts, modules, helix angles, the 82 mm center distance, the shaft positions, face widths, the order of the sleeves, the compound reverse idler (17 → 30 and 19 → 36) and the place of the differential are our reconstruction.',
+  },
 };
 
 /** English for the manual-transaxle page's article. */
@@ -61,6 +68,7 @@ export const GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN: GearboxArticle = {
     'Honda Civic Type R (FK8), 2017–2021: six speeds, a helical limited-slip differential',
     'Honda Civic Type R (FL5): the same gear set with a 3.842 final drive',
     'Porsche 911 Carrera T (992): seven speeds, a bevel final drive',
+    'Ford Focus RS Mk3: six speeds, two pinions on one final drive gear, and a drive to the rear axle beyond them',
     'ZAZ-1102 Tavria: a transverse MeMZ-245, the transmission and the final drive in one case',
     'LuAZ-969M: the engine ahead of the front axle, four speeds and a 7.2 creeper gear for rough ground',
   ],

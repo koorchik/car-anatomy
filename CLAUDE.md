@@ -344,11 +344,13 @@ node scripts/car-table.ts [id...]             # конструктор авто:
 
 Модель авто за його приводом складає `buildDrivelineDrive` (`src/data/driveline-drive.ts`), а повнопривідного, хай чий у нього запис, — `fourWheelDrive`: `buildAwdDrive` знає лише `AWD_CARS`. Модуль тягне слова конструктора двигуна, тож лише в шматку зі словником `presets`; `engineSource` у ньому не бери, бо той несе слова конструктора коробки. Якщо модель їде не з рідним агрегатом (911 Carrera 4 має механіку Carrera T замість PDK), постав `note` в рядку `LAYOUT_CARS`, лиши `CarRecord.gearbox` порожнім і поясни в тесті різницю з заводським часом (`tests/carrera-4.test.ts`).
 
-Висоту центра мас бери з `cgHeightOf` разом зі способом (`measured`, `ssf`, `class`) і показуй обидва; у `CarRecord` її не переносимо. `dimensions` запису можуть стояти без `packaging` (Land Cruiser 100, GR Yaris, ЛуАЗ-969М, 911 Carrera 4), тож код огляду й конструктора авто, якому потрібен відсік, питає `packaging`.
+Висоту центра мас бери з `cgHeightOf` разом зі способом (`measured`, `ssf`, `class`) і показуй обидва; у `CarRecord` її не переносимо. `dimensions` запису можуть стояти без `packaging` (Land Cruiser 100, GR Yaris, ЛуАЗ-969М, 911 Carrera 4, Focus RS), тож код огляду й конструктора авто, якому потрібен відсік, питає `packaging`.
 
 Двигун авто може бути не з каталогу, а дизайном конструктора (V4b, ЛуАЗ-969М): `CarRecord.engine` тоді `design:<код>`, а запис із фактами, читабельним дизайном і гучністю лежить у `src/data/design-engines.ts`. Код пишеться з дизайну (`encodeDesign(resolveDesign(…))`), і `tests/design-engines.test.ts` звіряє їх, цифри (±10 %) і гучність. Специфікацію двигуна авто бери з `carEngineSpec` (`src/data/car-engine.ts`), карту моменту з `engineSource`, посилання з `engineHref`, а не з `engineById` і `#/engines/…`: той такого двигуна не знає. Сторінка каже, що двигун — модель конструктора.
 
 Знижувальна передача (`TransaxleDesc.crawler`, стан `L`, `GearboxSpec.crawler`) стоїть окремо від передач: у приводі це `AwdDrive.crawler`, а не член `gears`, тож заїзди починають з першої й на неї не перемикаються. Блокування диференціала моста водієм — `lock` вільного диференціала, кулачок між напівосьовими шестернями, який вмикає `setDiffLock` (`awd.ts`). Навантаження авто (`VehicleLoad`) такої команди ще не має.
+
+Вісь із двома муфтами (V4d, Focus RS): `link: THROUGH_SHAFT`, а `rear.finalDrive.ratio` дорівнює передній, бо перевищення йде поверх нього в `overspeed`. Коробка авто без `DriveCar` може мати власну сторінку: вона стоїть лише «на столі», `CarRecord.gearbox` лишається `null`, а записом, що називає її, є `Driveline.power`; варіант сторінки називай id авто, бо за ним `gearboxPageOf` веде туди зі статті двигуна й таблиці авто. Коробці з двома вторинними валами пиши `published.secondFinalDrive`.
 
 #### 3D
 

@@ -47,7 +47,7 @@ export interface EngineFacts {
   torqueNm: number | null;
   torqueRpm: number | null;
   /** How the whistle, the dump valve and the pops were settled: from reports on this car, or the quiet default. */
-  voiceEvidence: 'sourced' | 'owner' | 'estimate' | 'default';
+  voiceEvidence: 'sourced' | 'pops' | 'owner' | 'estimate' | 'default';
   /** Field names that could not be confirmed against a source. */
   unverified: string[];
   /** What the sump label leaves out, for the article's lubrication line. */

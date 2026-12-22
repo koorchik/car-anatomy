@@ -1,5 +1,5 @@
 // Page manual-transaxle, the two-shaft manual with the final drive and the differential in its case: Honda Civic
-// Type R FK8 (the base) and Porsche 911 Carrera T (992) with the seven-speed manual (a variant).
+// Type R FK8 (the base), Porsche 911 Carrera T (992) with the seven-speed manual and Ford Focus RS Mk3 (variants).
 //
 // What is published (docs/gearbox-model.md, the manual-transaxle section):
 // - Civic: 3.625 / 2.115 / 1.529 / 1.125 / 0.911 / 0.734, reverse 3.757, final drive 4.111 and the helical limited-slip
@@ -7,6 +7,8 @@
 //   R FL5 has the same set with a 3.842 final drive (Honda, primary).
 // - 911 Carrera T: 3.91 / 2.29 / 1.58 / 1.18 / 0.94 / 0.79 / 0.62, reverse 3.55, final drive 3.56 and the 9.0 in
 //   (229 mm) clutch, from Porsche's US technical specifications (primary).
+// - Focus RS: 3.231 / 1.952 / 1.321 / 1.029 through a 4.063 final drive, 1.129 / 0.943 through a 2.955 one, and reverse as
+//   the product 1.423 × 3.231 × 2.955, from Ford of Europe's technical specifications (primary).
 //
 // Reconstructed (ours): every tooth count, module, helix and centre distance. We read Honda's figures as tooth ratios
 // cut after three places rather than rounded, since Honda gives sixth as 0.734 and DSPORT as 0.735; the Civic's teeth
@@ -14,7 +16,10 @@
 // FL5's 19/73 = 3.842, so both run on one centre distance in one case. No single reverse idler between shafts 80 mm
 // apart gives 3.757, so the Civic's reverse runs through a compound idler; so does the 911's, since a single idler
 // reaches 3.55 at 85 mm only with a 1.5 mm module, too fine for 450 N·m (docs/gearbox-model.md). The 911's pairs
-// reproduce Porsche's two places; its 9/32 crown wheel and pinion matches the 991 manual's 3.44 = 31/9. Shaft
+// reproduce Porsche's two places; its 9/32 crown wheel and pinion matches the 991 manual's 3.44 = 31/9. The Focus RS's
+// MMT6 has two output shafts, each with its pinion on the one ring gear: 65/16 = 4.0625 and 65/22 = 2.9545 give both of
+// Ford's final drives with one 65-tooth ring. The record has one output shaft, as the GR Yaris's does (awd.ts), so fifth,
+// sixth and reverse are toothed for their overall ratio over the first final drive (published.secondFinalDrive). Shaft
 // positions, face widths, hands, the sleeves' order and the differential's place are layout estimates.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
@@ -172,9 +177,62 @@ const LUAZ_969M: GearboxRecord = {
   unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'crawler', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
 };
 
+const FORD_FOCUS_RS_MK3: GearboxRecord = {
+  id: 'manual-transaxle/ford-focus-rs-mk3',
+  name: GEARBOX_PAGE_NAMES['manual-transaxle/ford-focus-rs-mk3']!,
+  car: 'ford-focus-rs-mk3',
+  layout: {
+    kind: 'transaxle',
+    desc: {
+      id: 'manual-transaxle/ford-focus-rs-mk3',
+      centreMm: 82,
+      outputDeg: 216,
+      pressureAngle: 20,
+      inputHand: 'right',
+      speeds: [
+        { teeth: [13, 42], module: 2.75, faceWidth: 24, shift: [0.3, -0.3] },
+        { teeth: [21, 41], module: 2.5, faceWidth: 22 },
+        { teeth: [28, 37], module: 2.25, faceWidth: 20 },
+        { teeth: [34, 35], module: 2.25, faceWidth: 18 },
+        // On the second output shaft in the real box: 1.129 × 2.955 / 4.063 and 0.943 × 2.955 / 4.063.
+        { teeth: [28, 23], module: 2.75, faceWidth: 17 },
+        { teeth: [35, 24], module: 2.5, faceWidth: 16 },
+      ],
+      // 1.423 × 3.231 × 2.955 / 4.063 = 3.344.
+      reverse: { teeth: [17, 30, 19, 36], module: 2.75, helix: 0, faceWidth: 20, side: 1, engage: 'synchro' },
+      sleeves: [
+        { id: '1-2', shaft: 'output', front: 1, back: 2 },
+        { id: '3-4', shaft: 'input', front: 3, back: 4 },
+        { id: '5-6', shaft: 'input', front: 5, back: 6 },
+        { id: 'R', shaft: 'output', front: 'R', back: null },
+      ],
+      sleeveWidth: 18,
+      final: { kind: 'helical', teeth: [16, 65], module: 3, faceWidth: 30, centreMm: 130, deg: 261 },
+      meshEfficiency: 0.99,
+    },
+  },
+  published: {
+    ratios: [3.231, 1.952, 1.321, 1.029, 1.129, 0.943],
+    reverse: 4.598,
+    ratedTorqueNm: null,
+    centreMm: null,
+    finalDrive: 4.063,
+    secondFinalDrive: { ratio: 2.955, speeds: [5, 6, 'R'] },
+  },
+  verifyNote:
+    'Передаточні числа 3,231 / 1,952 / 1,321 / 1,029 / 1,129 / 0,943, дві головні передачі 4,063 і 2,955 та задній хід 1,423 × 3,231 — з технічних характеристик Ford of Europe для Focus RS. ' +
+    'П’ята, шоста й задній хід ідуть через другу головну передачу, 2,955, тож у справжній коробці два вторинні вали, кожен зі своєю ведучою шестернею на спільному веденому колесі. Обидва числа дає одне колесо на 65 зубців: 65/16 = 4,063 і 65/22 = 2,955. ' +
+    'Тут вторинний вал один, а п’ята, шоста й задній хід дістали зубці, що з першою головною передачею дають те саме загальне число. ' +
+    'Зубці, модулі, кути нахилу, міжосьова 82 мм, розташування валів, ширини вінців, порядок муфт, подвійна проміжна шестерня заднього ходу (17 → 30 і 19 → 36) і місце диференціала — наша реконструкція.',
+  sources: [
+    'https://web.archive.org/web/20220323235442/https://media.ford.com/content/dam/fordmedia/Europe/documents/productReleases/Focus%20RS/FocusRS_TechnicalSpecifications_EU.pdf',
+  ],
+  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.centreMm', 'final.deg'],
+};
+
 // The article (stage K6a-geom). The layout, one mesh per speed and no direct drive: research §3.1; the helical final
 // drive of a transverse box and the bevel one of a longitudinal box: research §13; loaded meshes whine and an unloaded
-// direct drive does not: research §18.1; the cars: the records' sources (Honda Europe, Honda US for the FL5, Porsche);
+// direct drive does not: research §18.1; the cars: the records' sources (Honda Europe, Honda US for the FL5, Porsche, Ford);
 // the ZAZ-1102 Tavria's MeMZ-245 with its gearbox ratios and final drive in one table: the plant's data, build-order
 // document («Що відкладено»).
 const ARTICLE: GearboxArticle = {
@@ -204,11 +262,12 @@ const ARTICLE: GearboxArticle = {
     'Honda Civic Type R (FK8), 2017–2021: шість передач, гвинтовий самоблок',
     'Honda Civic Type R (FL5): той самий набір шестерень з головною передачею 3,842',
     'Porsche 911 Carrera T (992): сім передач, конічна головна пара',
+    'Ford Focus RS Mk3: шість передач, дві ведучі шестерні на одному веденому колесі, а далі ще й привід на задню вісь',
     'ЗАЗ-1102 «Таврія»: поперечний МеМЗ-245, коробка з головною передачею в одному картері',
     'ЛуАЗ-969М: двигун перед передньою віссю, чотири передачі, а ще знижувальна 7,2 для бездоріжжя',
   ],
 };
 
-export const MANUAL_TRANSAXLE: GearboxPage = { id: 'manual-transaxle', base: CIVIC_FK8, variants: [PORSCHE_992_CARRERA_T, LUAZ_969M], article: ARTICLE };
+export const MANUAL_TRANSAXLE: GearboxPage = { id: 'manual-transaxle', base: CIVIC_FK8, variants: [PORSCHE_992_CARRERA_T, LUAZ_969M, FORD_FOCUS_RS_MK3], article: ARTICLE };
 
 if (locale === 'en') applyGearboxEnglish(MANUAL_TRANSAXLE, GEARBOX_MANUAL_TRANSAXLE_EN, GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN);

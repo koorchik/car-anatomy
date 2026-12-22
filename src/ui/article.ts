@@ -2,7 +2,7 @@
 
 import { CAR_LIST } from '../data/cars.ts';
 import { ENGINES, engineFacts } from '../data/engines.ts';
-import { GEARBOX_PAGE_NAMES } from '../data/gearbox-names.ts';
+import { GEARBOX_PAGE_NAMES, gearboxPageOf } from '../data/gearbox-names.ts';
 import { SUSPENSION_CAR_LINKS } from '../data/suspension-links.ts';
 import type { EngineFacts } from '../designer/catalogue.ts';
 import { ALL_LAYERS, BalanceForces, atRpm, massesOf, roughly } from '../engine/balance-forces.ts';
@@ -64,7 +64,7 @@ const gearboxRows = (s: EngineSpec): string => {
   const pages = pageIndex({ gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!) });
   return carsWithEngine(s.id, CAR_LIST)
     .flatMap((car) =>
-      carLinks(car, pages)
+      carLinks({ ...car, gearbox: gearboxPageOf(car) }, pages)
         .filter((link) => link.section === 'gearboxes')
         .map((link) => `<div><dt>${t('Коробка')}</dt><dd><a class="sibling" href="${link.href}">${escapeHtml(GEARBOX_PAGE_NAMES[link.target] ?? link.target)}</a>, ${escapeHtml(car.name)}</dd></div>`),
     )
@@ -207,6 +207,7 @@ function voiceText(s: EngineSpec): string {
 /** The block about this exact engine, with the real figures it's compared against. */
 const VOICE_EVIDENCE: Record<EngineFacts['voiceEvidence'], string> = {
   sourced: t('Свист, скид тиску й прострели взято з оглядів цього авто.'),
+  pops: t('Прострели взято зі слів виробника. Про свист і скид тиску окремих свідчень не знайшлося, тому для них узято тихе значення, типове для заводського авто.'),
   owner: t('Свист, скид тиску й прострели взято зі слів власника цього авто.'),
   estimate: t('Свист, скид тиску й прострели оцінено за типом двигуна: окремих оглядів про це не знайшлося.'),
   default: t('Окремих свідчень про свист, скид тиску й прострели не знайшлося, тому взято тихе значення, типове для заводського авто.'),

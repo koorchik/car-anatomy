@@ -45,7 +45,7 @@ describe('catalogue', () => {
       expect(gearboxById(car.gearbox)?.car, car.car).toBe(car.car);
     }
     // A power-split car has no clutch and so no DriveCar: its hybrid record names the box instead (stage K15b); a
-    // four-wheel-drive car's AWD record does (stage K16a), or its Driveline where an AWD record cannot describe it (V4b).
+    // four-wheel-drive car's AWD record does (stage K16a), or its Driveline where an AWD record cannot describe it (V4b, V4d).
     for (const record of ALL_GEARBOXES.filter((g) => g.car !== null)) {
       expect(DRIVE_CARS[record.car!]?.gearbox ?? hybridCarById(record.car!)?.gearbox ?? awdCarById(record.car!)?.gearbox ?? drivelineGearbox(record.car!), record.id).toBe(record.id);
     }
@@ -118,13 +118,15 @@ describe('ratios from teeth', () => {
     }
   });
 
-  // Stage K16b: the boxes of the four-wheel-drive page. The STI's third and fourth and the GR Yaris's third are the
-  // nearest pairs a 15–35° helix allows (the records' notes), so every figure holds to 0.001, reverse to the pair found.
+  // Stage K16b: the boxes of the four-wheel-drive page, and the Focus RS's, whose second pinion is on the same ring
+  // gear. The STI's third and fourth and the GR Yaris's third are the nearest pairs a 15–35° helix allows (the records'
+  // notes), so every figure holds to 0.001, reverse to the pair found.
   it.each([
     ['subaru-ty856', 0.001],
     ['toyota-h151f', 0.001],
     ['toyota-gr-yaris-6mt', 0.001],
-  ] as const)('%s (awd page): the overall ratios from the teeth match the published ones', (id, tol) => {
+    ['manual-transaxle/ford-focus-rs-mk3', 0.001],
+  ] as const)('%s: the overall ratios from the teeth match the published ones', (id, tol) => {
     const record = gearboxById(id)!;
     const box = buildGearbox(gearboxSpec(record));
     const p = record.published;

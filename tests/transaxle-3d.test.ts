@@ -31,6 +31,7 @@ const BOXES = [
   { id: 'manual-transaxle', car: 'civic-type-r-fk8' },
   { id: 'manual-transaxle/porsche-911-carrera-t-992', car: 'porsche-911-carrera-t-992' },
   { id: 'manual-transaxle/luaz-969m', car: 'luaz-969m' },
+  { id: 'manual-transaxle/ford-focus-rs-mk3', car: 'ford-focus-rs-mk3' },
 ] as const;
 /** The boxes of the overview's cars, which have an engine bay and inner joints to stand in. */
 const PLACED = BOXES.filter(({ car }) => DRIVE_CARS[car]);
