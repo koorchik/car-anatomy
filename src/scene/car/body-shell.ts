@@ -592,7 +592,7 @@ function bulkheadGeometry(shape: BodyShape): THREE.BufferGeometry {
  * Glass (glassMaterial) whose Fresnel alpha also scales with the material's opacity, so a ghost can fade it: plain
  * glass sets its alpha in the shader and ignores opacity. Double-sided, so the far side of the body shows through.
  */
-function shellGlass(color: string, base: number, edge: number): THREE.MeshStandardMaterial {
+export function shellGlass(color: string, base: number, edge: number): THREE.MeshStandardMaterial {
   const m = glassMaterial(color, base, edge);
   const glass = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (shader, renderer) => {

@@ -38,8 +38,12 @@ interface Side {
   holder: THREE.Group;
   spin: THREE.Group;
   outerCup: THREE.Group;
+  /** The two joints with the car level, in the axle's frame. */
+  innerAt: THREE.Vector3;
   outerAt: THREE.Vector3;
 }
+
+const LOCAL_Z = new THREE.Vector3(0, 0, 1);
 
 /** A cone of rubber bellows from the cup at 0 along local Z, mm. */
 const boot = (z: number, dir: 1 | -1): THREE.BufferGeometry =>
@@ -70,6 +74,7 @@ export class AxleUnit {
   private readonly trackUnits: number;
   private readonly baseY: number;
   private readonly helical: boolean;
+  private readonly reach = new THREE.Vector3();
 
   /** `half` are the materials of the left and right halfshaft, which glow with their torque. */
   constructor(kit: TrainKit, on: THREE.Object3D, axle: AxlePlan, half: readonly [THREE.Material, THREE.Material]) {
@@ -246,7 +251,7 @@ export class AxleUnit {
     const hub = Math.abs(wheel[1] - plan.outer[s][1]) * 1000 - CUP;
     outerCup.add(kit.mesh(merge([alongX(cup(-sign as 1 | -1)), alongX(zCylinder(17 * MM, hub * MM, 20, 0, 0, sign * (CUP + hub / 2) * MM))]), material, 'cv'));
     this.carrier.add(outerCup);
-    this.sides.push({ sign: sign as 1 | -1, holder, spin, outerCup, outerAt: outer });
+    this.sides.push({ sign: sign as 1 | -1, holder, spin, outerCup, innerAt: inner, outerAt: outer });
     this.pose(s);
   }
 
@@ -254,12 +259,10 @@ export class AxleUnit {
   private pose(s: 0 | 1): void {
     const side = this.sides[s];
     if (!side) return;
-    const centre = this.kit.at(this.plan.centre);
-    const inner = this.kit.at(this.plan.inner[s]).sub(centre);
     side.outerCup.position.copy(side.outerAt);
     side.outerCup.position.y += this.lifts[s] * M;
     side.holder.position.copy(side.outerCup.position);
-    side.holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), inner.sub(side.holder.position).normalize());
+    side.holder.quaternion.setFromUnitVectors(LOCAL_Z, this.reach.subVectors(side.innerAt, side.holder.position).normalize());
   }
 
   // ---- Frame ----
@@ -275,6 +278,11 @@ export class AxleUnit {
     this.carrier.position.y = this.baseY + ((left + right) / 2) * M;
     this.carrier.rotation.z = Math.atan2((right - left) * M, this.trackUnits);
     return (left + right) / 2;
+  }
+
+  /** How far a beam axle tilts with its wheels at two heights, rad about the scene's Z; 0 for any other. */
+  get roll(): number {
+    return this.carrier.rotation.z;
   }
 
   turn(a: AxleAngles, device: DiffDevice = this.plan.device): void {

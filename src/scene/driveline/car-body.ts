@@ -7,9 +7,8 @@
 
 import * as THREE from 'three';
 import type { CarRecord } from '../../vehicle/car.ts';
-import { archFor, BodyShell, type WheelArch } from '../car/body-shell.ts';
+import { archFor, BodyShell, shellGlass, type WheelArch } from '../car/body-shell.ts';
 import { extrude } from '../geometry.ts';
-import { glassMaterial } from '../materials.ts';
 import { tag, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT } from '../palette.ts';
 import type { AxlePlan, DrivelinePlan } from './plan.ts';
@@ -115,8 +114,7 @@ class StandInBody implements DrivelineBody {
     const geometry = extrude(sideShape(plan, this.heightM, r * 0.62), wide * M, { thickness: 0.05 * M, segments: 3 }, 20);
     // Drawn along +X forward and extruded across: forward to −Z, the width along X.
     geometry.rotateY(Math.PI / 2);
-    this.glass = glassMaterial('#bcd9e4', 0.02, 0.3);
-    this.glass.side = THREE.DoubleSide;
+    this.glass = shellGlass('#bcd9e4', 0.02, 0.3);
     this.shell = tag(new THREE.Mesh(geometry, this.paint), 'drv.body');
     this.edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 28), this.lines);
     this.edges.raycast = () => {};
@@ -145,11 +143,13 @@ class StandInBody implements DrivelineBody {
 
   setGhost(alpha: number): void {
     const a = Math.min(1, Math.max(0, alpha));
+    // An opaque material's shader ignores its opacity, so it is built anew when it turns into a ghost and back.
+    if (this.paint.transparent !== a < 1) this.paint.needsUpdate = true;
     this.paint.transparent = a < 1;
     this.paint.depthWrite = a >= 1;
     this.paint.opacity = a;
+    this.glass.opacity = a;
     this.lines.opacity = 0.45 * a;
-    this.glass.visible = a > 0.05;
   }
 
   setRenderBand(base: number): void {

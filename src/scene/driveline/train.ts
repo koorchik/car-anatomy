@@ -310,7 +310,8 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     const { radiusMm: r, widthMm: width, rimMm: rim, rimWidthMm, disc } = wheel;
     const holder = new THREE.Group();
     holder.position.copy(this.at(wheel.at));
-    // Local Z outward from the car, so the spokes face out.
+    // Local Z outward from the car, so the spokes face out; the order lets leanWheels tilt that about the car's length.
+    holder.rotation.order = 'ZYX';
     holder.rotation.y = k % 2 === 0 ? -Math.PI / 2 : Math.PI / 2;
     on.add(holder);
     this.wheelHolders.push({ holder, y: holder.position.y });
@@ -417,6 +418,11 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
 
   /** The axles and the shafts of the model that draws them. */
   protected abstract turnShafts(frame: DrivelineFrame): void;
+
+  /** Both wheels of an axle (0 front, 1 rear) lean with the beam that carries them, rad about the scene's Z. */
+  protected leanWheels(axle: number, roll: number): void {
+    for (const k of [2 * axle, 2 * axle + 1]) this.wheelHolders[k]!.holder.rotation.z = roll;
+  }
 
   /** A wheel now stands `height` m above the level road: what it carries with it follows. */
   protected lifted(_wheel: number, _height: number): void {}

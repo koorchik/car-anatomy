@@ -227,24 +227,80 @@ describe('a driveline as drawn', () => {
     expect(Math.cos(shaft - (300 / rear.tyre.radiusMm) * (39 / 10))).toBeCloseTo(1, 6);
   });
 
-  it.each(['civic-type-r-fk8', 'bmw-m3-e30', 'subaru-wrx-sti-va', 'toyota-land-cruiser-100'])('meshes the final drive of %s: no tooth stands in the other gear’s', (id) => {
+  it.each(CARS)('meshes every final drive of %s: no tooth stands in the other gear’s', (id) => {
     const model = build(id, { body: false, quality: 'high' });
     model.group.updateMatrixWorld(true);
-    // The driven axle's gears, the rear one's where both are driven.
-    const ahead = model.plan.rear.drive === null;
     const box = new THREE.Box3();
-    const pick = (part: string): THREE.Mesh => meshesOf(model, part).find((m) => box.setFromObject(m).getCenter(new THREE.Vector3()).z < 0 === ahead)!;
-    const [crown, pinion] = [pick('drv.crown'), pick('drv.pinion')];
-    const share = (metres: number): number => {
-      model.update(rolled(model, metres));
-      model.group.updateMatrixWorld(true);
-      return insideShare(points(model, [pinion]), crown, model);
+    // The front axle's gears stand ahead of the middle of the wheelbase, on scene −Z.
+    const pick = (part: string, front: boolean): THREE.Mesh => meshesOf(model, part).find((m) => box.setFromObject(m).getCenter(new THREE.Vector3()).z < 0 === front)!;
+    for (const axle of [model.plan.front, model.plan.rear]) {
+      if (!axle.drive) continue;
+      const front = axle.which === 'front';
+      const [crown, pinion] = [pick('drv.crown', front), pick('drv.pinion', front)];
+      const share = (metres: number): number => {
+        model.update(rolled(model, metres));
+        model.group.updateMatrixWorld(true);
+        return insideShare(points(model, [pinion]), crown, model);
+      };
+      for (const metres of [0, 0.237]) expect(share(metres), `${axle.which} at ${metres} m`).toBeLessThan(0.004);
+      // The control: the same gears with the pinion half a tooth round stand in each other.
+      pinion.geometry = pinion.geometry.clone().rotateZ(Math.PI / axle.drive.final.teeth[0]);
+      expect(share(0.237), `${axle.which} half a tooth out`).toBeGreaterThan(0.02);
+    }
+  });
+
+  it.each(CARS)('turns everything on an axle of %s the way the car goes, and its shaft with its pinion', (id) => {
+    const model = build(id, { body: false });
+    /** How each mesh turns about the scene's axes while the car goes a little forward, rad per metre. */
+    const turning = (parts: string[]): Array<{ part: string; front: boolean; v: number[] }> => {
+      const list = parts.flatMap((part) => meshesOf(model, part).map((mesh) => ({ part, mesh })));
+      const pose = (metres: number): THREE.Quaternion[] => {
+        model.update(rolled(model, metres));
+        model.group.updateMatrixWorld(true);
+        return list.map(({ mesh }) => mesh.getWorldQuaternion(new THREE.Quaternion()));
+      };
+      const [before, after] = [pose(0.2), pose(0.204)];
+      return list.map(({ part, mesh }, k) => {
+        const q = after[k]!.multiply(before[k]!.invert());
+        const s = (Math.sign(q.w) * 2) / 0.004;
+        return { part, front: new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).z < 0, v: [q.x * s, q.y * s, q.z * s] };
+      });
     };
-    for (const metres of [0, 0.237]) expect(share(metres), `at ${metres} m`).toBeLessThan(0.004);
-    // The control: the same gears with the pinion half a tooth round stand in each other.
-    const { teeth } = (model.plan.rear.drive ?? model.plan.front.drive)!.final;
-    pinion.geometry = pinion.geometry.clone().rotateZ(Math.PI / teeth[0]);
-    expect(share(0.237), 'half a tooth out').toBeGreaterThan(0.02);
+    for (const axle of [model.plan.front, model.plan.rear]) {
+      if (!axle.drive) continue;
+      const mine = turning(['drv.wheel', 'drv.crown', 'drv.diff-case', 'drv.halfshaft', 'drv.cv']).filter((m) => m.front === (axle.which === 'front'));
+      expect(mine.length).toBeGreaterThan(5);
+      // Forward is a turn about the car's left, −X in the scene, at the wheels' speed.
+      for (const { part, v } of mine) expect(v[0]! * (axle.tyre.radiusMm / 1000), `${axle.which} ${part}`).toBeCloseTo(-1, 1);
+    }
+    const lengthwise = turning(['drv.pinion', 'drv.prop-front', 'drv.prop-rear']).filter((m) => Math.abs(m.v[2]!) > 1);
+    // The driver sees every shaft along the car turn one way: the drawing has the gearbox, the centre unit and both shafts in line.
+    for (const { part, v } of lengthwise) expect(v[2], part).toBeGreaterThan(8);
+  });
+
+  it('keeps the engine clear of a front axle under it', () => {
+    const model = build('toyota-land-cruiser-100', { body: false });
+    const top = (part: string): number => points(model, meshesOf(model, part).slice(0, 1)).reduce((a, p) => Math.max(a, p[2]), 0);
+    const engine = points(model, meshesOf(model, 'drv.engine')).reduce((a, p) => Math.min(a, p[2]), 9);
+    expect(top('drv.crown')).toBeLessThan(engine);
+    expect(top('drv.front-diff')).toBeLessThan(engine + 0.001);
+  });
+
+  it('fades the stand-in body as a ghost, paint and glass, and takes it back', () => {
+    const model = build('toyota-gr-yaris');
+    const shell = (): THREE.MeshStandardMaterial => meshesOf(model, 'drv.body')[0]!.material as THREE.MeshStandardMaterial;
+    for (const view of ['solid', 'xray'] as const) {
+      model.setView(view);
+      model.setGhost(1);
+      const version = shell().version;
+      model.setGhost(0.3);
+      expect(shell().opacity, view).toBeCloseTo(0.3, 9);
+      expect(shell().transparent, view).toBe(true);
+      // Three.js compiles an opaque material to ignore its opacity, so the paint has to be compiled again.
+      if (view === 'solid') expect(shell().version).toBeGreaterThan(version);
+      model.setGhost(1);
+      expect(shell().transparent, view).toBe(view === 'xray');
+    }
   });
 
   it('lifts a wheel on a ramp with its halfshaft, tilts a beam axle whole and drops the road from under a wheel in the air', () => {
@@ -259,6 +315,13 @@ describe('a driveline as drawn', () => {
     expect(wheels()[0]! - rest[0]!).toBeCloseTo(RAMP_M, 6);
     expect(wheels()[1]! - rest[1]!).toBeCloseTo(0, 9);
     expect(housing() - level).toBeCloseTo(RAMP_M / 2, 2);
+    // A beam's wheels stand square to it, so both lean as it tilts; the front wheels, each on its own, stay upright.
+    const tilt = Math.atan2(RAMP_M, model.plan.rear.wheels[0][1] * 2);
+    const lean = meshesOf(model, 'drv.brake-disc').map((m) => {
+      const axis = new THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld);
+      return Math.atan2(axis.y * Math.sign(axis.x), Math.abs(axis.x));
+    });
+    [0, 0, -tilt, -tilt].forEach((angle, k) => expect(lean[k]!, `wheel ${k}`).toBeCloseTo(angle, 9));
     const left = meshesOf(model, 'drv.halfshaft').filter((m) => middle(points(model, [m]))[1] > 0);
     expect(left.some((m) => points(model, [m]).some((p) => p[2] > model.plan.front.wheels[0][2] + RAMP_M - 0.03))).toBe(true);
     const roads = meshesOf(model).filter((m) => m.visible && ['drv.road', 'drv.ramp'].includes(String(m.userData.part)));
@@ -301,31 +364,43 @@ describe('a driveline as drawn', () => {
   });
 });
 
-/** Share of `probe` points that lie inside a gear's teeth: between its flanks as triangles, by a ray along the axle. */
+/** Share of `probe` points that lie inside a gear's teeth: an odd number of its triangles stand over them along one ray. */
 function insideShare(probe: readonly Vec3[], gear: THREE.Mesh, model: DrivelineModel): number {
-  const position = gear.geometry.getAttribute('position');
-  const index = gear.geometry.getIndex()!;
-  const inverse = gear.matrixWorld.clone().invert();
+  // The gear seen along the ray, near its axle: each vertex across the ray (u, v) and along it (w).
+  const w = new THREE.Vector3(0.0131, 0.0217, 1).normalize();
+  const u = new THREE.Vector3(1, 0, 0).cross(w).normalize();
+  const across = new THREE.Matrix4().makeBasis(u, new THREE.Vector3().crossVectors(w, u), w).invert();
+  const flat = gear.geometry.clone().applyMatrix4(across);
+  const position = flat.getAttribute('position');
+  const index = flat.getIndex()!;
+  const corners = Float64Array.from({ length: index.count * 3 }, (_, i) => position.array[index.getX(Math.floor(i / 3)) * 3 + (i % 3)]!);
+  flat.computeBoundingBox();
+  const box = flat.boundingBox!;
+  const toRay = across.multiply(gear.matrixWorld.clone().invert());
   const p = new THREE.Vector3();
-  const ray = new THREE.Ray();
-  const [a, b, c, hit] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  gear.geometry.computeBoundingBox();
-  const box = gear.geometry.boundingBox!;
   let inside = 0;
   for (const q of probe) {
-    p.set(-q[1] * 10, q[2] * 10, -(q[0] - model.plan.midX) * 10).applyMatrix4(inverse);
+    p.set(-q[1] * 10, q[2] * 10, -(q[0] - model.plan.midX) * 10).applyMatrix4(toRay);
     if (!box.containsPoint(p)) continue;
-    ray.origin.copy(p);
-    ray.direction.set(0.0131, 0.0217, 1).normalize();
-    let crossings = 0;
-    for (let i = 0; i < index.count; i += 3) {
-      a.fromBufferAttribute(position, index.getX(i));
-      b.fromBufferAttribute(position, index.getX(i + 1));
-      c.fromBufferAttribute(position, index.getX(i + 2));
-      if (ray.intersectTriangle(a, b, c, false, hit)) crossings++;
+    let odd = false;
+    for (let i = 0; i < corners.length; i += 9) {
+      const au = corners[i]! - p.x;
+      const av = corners[i + 1]! - p.y;
+      const bu = corners[i + 3]! - p.x;
+      const bv = corners[i + 4]! - p.y;
+      const cu = corners[i + 6]! - p.x;
+      const cv = corners[i + 7]! - p.y;
+      // Most triangles stand to one side of the ray.
+      if ((au > 0 && bu > 0 && cu > 0) || (au < 0 && bu < 0 && cu < 0) || (av > 0 && bv > 0 && cv > 0) || (av < 0 && bv < 0 && cv < 0)) continue;
+      const a = bu * cv - bv * cu;
+      const b = cu * av - cv * au;
+      const c = au * bv - av * bu;
+      if ((a < 0 || b < 0 || c < 0) && (a > 0 || b > 0 || c > 0)) continue;
+      if (a * corners[i + 2]! + b * corners[i + 5]! + c * corners[i + 8]! > (a + b + c) * p.z === a + b + c > 0) odd = !odd;
     }
-    if (crossings % 2 === 1) inside++;
+    if (odd) inside++;
   }
+  flat.dispose();
   return inside / probe.length;
 }
 

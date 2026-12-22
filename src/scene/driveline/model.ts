@@ -206,7 +206,10 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
 
   protected override lifted(wheel: number, height: number): void {
     const a = wheel < 2 ? 0 : 1;
-    const rise = this.axles[a]?.lift((wheel % 2) as 0 | 1, height) ?? 0;
+    const axle = this.axles[a];
+    if (!axle) return;
+    const rise = axle.lift((wheel % 2) as 0 | 1, height);
+    this.leanWheels(a, axle.roll);
     this.shafts[a === 0 ? 'front' : 'rear']?.lift(rise);
   }
 

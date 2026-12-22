@@ -105,7 +105,7 @@ export interface DrivelinePlan {
   shafts: ShaftPlan[];
   /** The car with a place for its engine, the record's or the estimated one. */
   placed: CarRecord;
-  /** Height the engine's pan keeps above, m: a front axle's housing and shaft under it; 0 without one. */
+  /** Height the engine's pan keeps above, m: the top of a separate front axle's housing under it; 0 without one. */
   panOverM: number;
   estimated: Array<'engine' | 'front-shaft'>;
 }
@@ -124,9 +124,8 @@ const FRONT_OUTPUT: Vec3 = [0.1, 0.17, -0.1];
 const ENGINE_BEHIND_AXLE_M = 0.08;
 const PAN_OVER_ROAD_M = 0.3;
 
-/** Room a crown wheel turns in, and a front pinion's yoke over its axis, m, as drawn. */
-const CROWN_R_M = 0.1;
-const YOKE_R_M = 0.06;
+/** Room over a separate front axle's middle for its housing, with the crown wheel in it (axle-unit.ts), m, as drawn. */
+const AXLE_HOUSING_R_M = 0.125;
 
 const BACKWARD: Vec3 = [-1, 0, 0];
 
@@ -192,9 +191,9 @@ function estimatedCrankFront({ car, driveline, engine, gearbox }: DrivelineInput
     return [joint[0] - c[0], car.mount.axis === 'transverse' ? joint[1] - left : 0, joint[2] - c[2]];
   }
   const box = engineBoxInCar(atOrigin, engine);
-  // Over a front axle of its own, whose crown wheel turns under the crankcase.
+  // Over a front axle of its own, whose housing stands under the crankcase.
   const crankcase = (engine.r + CRANKCASE_BORES * engine.spec.bore) / 1000;
-  const overAxle = joint ? joint[2] + CROWN_R_M + crankcase : 0;
+  const overAxle = joint ? joint[2] + AXLE_HOUSING_R_M + crankcase : 0;
   const z = Math.max(PAN_OVER_ROAD_M - box.min[2], driveline.driveline.propshaft?.points[0]?.[2] ?? 0, overAxle);
   return [-ENGINE_BEHIND_AXLE_M - (box.min[0] + box.max[0]) / 2, 0, z];
 }
@@ -310,7 +309,7 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
       shafts.push({ axle: 'front', chain: shaftChain([start, flange], shaft, [1, 0, 0], [1, 0, 0]), radiusMm: shaft.tubeOuterMm / 2 });
     }
   }
-  const under = front.drive && !front.drive.inBox ? front.drive.centre[2] + YOKE_R_M : 0;
+  const under = front.drive && !front.drive.inBox ? front.drive.centre[2] + AXLE_HOUSING_R_M : 0;
   return { midX: -car.body.wheelbaseM / 2, front, rear, centre, shafts, placed, panOverM: under, estimated };
 }
 
