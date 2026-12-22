@@ -6,7 +6,10 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { ELECTRIC_DEMO, withOneMotor } from '../dev/electric-demo.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
+import { electricCarById } from '../src/data/electric-cars.ts';
 import { THROUGH_SHAFT, type DrivenAxle, type Driveline, type ElectricAxles, type MotorAxleDef } from '../src/drivetrain/driveline-record.ts';
 import { motorPowerShare, newDrivelineFrame, type DrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
@@ -235,10 +238,10 @@ it('draws a car with one motor: the other axle has no shafts', () => {
   }
 });
 
-it('gives a car with dimensions its own body, with room for luggage under the bonnet', () => {
-  // Any measured body will do: what is under its bonnet is what the shell is told.
-  const { id, body, tyre, dimensions } = carById('civic-type-r-fk8')!;
-  const model = build({ body: true }, { ...ELECTRIC_DEMO, car: { id, body, tyre, dimensions } });
+// The Model 3 with its own driveline, and another measured body: what is under a bonnet is what the shell is told.
+it.each(['tesla-model-3-lr-awd', 'civic-type-r-fk8'])('gives %s, a car with dimensions, its own body, with room for luggage under the bonnet', (car) => {
+  const { id, body, tyre, dimensions } = carBodyById(car)!;
+  const model = build({ body: true }, { driveline: electricCarById(car) ? drivelineById(car)! : ELECTRIC_DEMO.driveline, car: { id, body, tyre, dimensions } });
   model.update(newDrivelineFrame());
   expect(model.simplifiedBody).toBe(false);
   const parts = new Set(meshesOf(model).map((m) => String(m.userData.part)));
