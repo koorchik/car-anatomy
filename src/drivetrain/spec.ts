@@ -253,6 +253,22 @@ export interface SpinLossDef {
 }
 
 /**
+ * The "hump" of a viscous coupling: after long slip the heated silicone swells until the plates touch, and the coupling
+ * all but locks until it cools (control/viscous-hump.ts, stage V1b). Temperatures are rises above the surroundings.
+ * No maker publishes these for a road car's coupling: they are estimates wherever they are used.
+ */
+export interface ViscousHumpDef {
+  /** What the touching plates hold at the hump's height, N·m between the coupling's two halves. */
+  maxNm: number;
+  /** The rise at which the plates touch, and the one at which they have let go again, K. */
+  onK: number;
+  offK: number;
+  /** Heat capacity of the plates, the housing and the fluid, J/K, and the time constant of their cooling, s. */
+  heatJPerK: number;
+  coolingS: number;
+}
+
+/**
  * How a differential shares torque between its two outputs.
  *
  * A plate (clutch-pack) differential is described the way makers publish it, by its locking value
@@ -269,7 +285,8 @@ export type DifferentialDef =
   | { kind: 'open' }
   | { kind: 'plate'; lockDrive?: number; lockCoast?: number; preloadNm?: number }
   | { kind: 'torsen' | 'helical'; tbr?: number; preloadNm?: number }
-  | { kind: 'viscous'; nmPerRadS: number }
+  /** `hump`: the self-locking after long slip, only between the axles (a centre device); absent, a plain damper. */
+  | { kind: 'viscous'; nmPerRadS: number; hump?: ViscousHumpDef }
   | { kind: 'locked' }
   /** Haldex-type, only as a centre device. */
   | { kind: 'coupling'; maxNm: number; lagS: number; control: 'slip' | 'predictive' };

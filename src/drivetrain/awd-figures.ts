@@ -58,7 +58,7 @@ export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoe
 /**
  * The steepest grade, as rise over run, on which the car still pulls away with both front wheels on a surface of
  * share `mu` (ice) and the rear ones dry, behind an open centre differential that gives the front `frontShare` of the
- * case torque: the front tyres pull their peak at their load on the grade, the rear axle gets (s_r/s_f) of it, and
+ * case torque (0: the rear is driven and nothing reaches the front): the front tyres pull their peak at their load on the grade, the rear axle gets (s_r/s_f) of it, and
  *   m·g·sin θ = F_front(θ)·(1 + s_r/s_f) − a,
  * with a the rolling part of the road load at rest. The front axle unloads as the grade grows (longitudinal.ts), so
  * the limit is found by bisection. The rear tyres must hold their share, or the dry axle is the limit instead.
@@ -69,8 +69,9 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
   const surplus = (grade: number): number => {
     ch.gradeRad = Math.atan(grade);
     const { front, rear } = ch.axleLoads(0);
-    const fFront = 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, mu);
-    const fRear = Math.min((fFront * (1 - frontShare)) / frontShare, 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, 1));
+    const fFront = frontShare === 0 ? 0 : 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, mu);
+    const share = frontShare === 0 ? Number.POSITIVE_INFINITY : (fFront * (1 - frontShare)) / frontShare;
+    const fRear = Math.min(share, 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, 1));
     return fFront + fRear - ch.spec.roadLoad.a - m * G * Math.sin(ch.gradeRad);
   };
   if (surplus(0) <= 0) return 0;

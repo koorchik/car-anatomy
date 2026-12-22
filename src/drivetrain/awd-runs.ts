@@ -13,8 +13,9 @@ import { peakTorque } from '../engine/torque-map.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { awdVehicle, CENTRE_FRONT, CENTRE_REAR, COUPLING, overallRatio, type AwdDrive } from './awd.ts';
+import { awdVehicle, CENTRE_FRONT, CENTRE_HUMP, CENTRE_REAR, COUPLING, humpOf, overallRatio, type AwdDrive } from './awd.ts';
 import { CouplingControl } from './control/coupling.ts';
+import { ViscousHumpControl } from './control/viscous-hump.ts';
 import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
@@ -72,6 +73,8 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
   const tyre = longitudinalOf(ad.tyre);
   const eta = axleEfficiency(ad);
   const coupling = ad.centre.device.kind === 'coupling' ? new CouplingControl(s, ad.centre.device, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+  const hot = humpOf(ad.centre);
+  const hump = hot && new ViscousHumpControl(s, hot, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
   const omegaL = Math.min(peakTorque(ad.map).rpm, RUN.launchShare * ad.map.limitRpm) / RPM;
   const shiftOmega = (ad.map.limitRpm - RUN.shiftMarginRpm) / RPM;
   const m = ch.spec.roadLoad.massKg;
@@ -156,6 +159,7 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
       }
     }
     coupling?.step(s, dt, pedal);
+    hump?.step(s, dt);
     const [t0, v0, x0] = [veh.time, ch.v, ch.x];
     veh.step(dt);
     const [t1, v1, x1] = [veh.time, ch.v, ch.x];

@@ -19,7 +19,7 @@ import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
   awdVehicle, CENTRE_CASE, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT, FRONT_SHAFT, overallRatio, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreLock,
-  setRange, type AwdDrive, type AwdDriveOptions, type Range,
+  setPartTime, setRange, type AwdDrive, type AwdDriveOptions, type Range,
 } from './awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
 import type { CentreDef } from './awd-car.ts';
@@ -66,8 +66,9 @@ export function centreModes(ad: AwdDrive): CentreMode[] {
   return ad.awd.centre.lock ? ['open', 'locked', 'torsen', 'coupling'] : ['open', 'torsen', 'coupling'];
 }
 
-/** The car's own centre device, as the page names it first. */
+/** The car's own centre device, as the page names it first; a part-time car starts with its dog as the record has it. */
 export function ownCentreMode(ad: AwdDrive): CentreMode {
+  if (ad.awd.centre.partTime?.engaged) return 'locked';
   return ad.awd.centre.device.kind === 'coupling' ? 'coupling' : 'open';
 }
 
@@ -75,15 +76,17 @@ export function ownCentreMode(ad: AwdDrive): CentreMode {
 export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef> | undefined {
   const own = ad.awd.centre;
   if (own.device.kind === 'coupling') return undefined;
+  // The comparison devices stand in place of a part-time car's dog.
+  const noDog = own.partTime ? { partTime: undefined } : {};
   switch (mode) {
     case 'open':
     case 'locked':
       // The car's own gears; the lock is a command (setCentreLock).
       return { device: { kind: 'open' }, lock: own.lock || mode === 'locked' };
     case 'torsen':
-      return { device: { kind: 'torsen', tbr: TORSEN_TBR }, frontShare: 0.5, lock: false };
+      return { device: { kind: 'torsen', tbr: TORSEN_TBR }, frontShare: 0.5, lock: false, ...noDog };
     case 'coupling':
-      return { device: { kind: 'coupling', ...DEMO_COUPLING }, frontShare: 1, lock: false };
+      return { device: { kind: 'coupling', ...DEMO_COUPLING }, frontShare: 1, lock: false, ...noDog };
   }
 }
 
@@ -95,7 +98,7 @@ export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef
 export function iceLimitGrade(ad: AwdDrive, mode: CentreMode): number | null {
   switch (mode) {
     case 'open':
-      return ad.awd.centre.device.kind === 'coupling' ? iceFrontLimitGrade(ad, 1 - 1e-9) : iceFrontLimitGrade(ad);
+      return ad.awd.centre.device.kind === 'coupling' ? iceFrontLimitGrade(ad, ad.awd.centre.frontShare === 0 ? 0 : 1 - 1e-9) : iceFrontLimitGrade(ad);
     case 'locked':
       return iceFrontLimitGrade(ad, 1e-9);
     case 'torsen':
@@ -413,7 +416,8 @@ export class AwdRig {
   }
 
   private applyCommands(): void {
-    if (this.ix.lock >= 0) setCentreLock(this.veh.solver, this.mode === 'locked');
+    if (this.ad.centre.partTime) setPartTime(this.veh.solver, this.mode === 'locked');
+    else if (this.ix.lock >= 0) setCentreLock(this.veh.solver, this.mode === 'locked');
   }
 
   private applyRoad(): void {
