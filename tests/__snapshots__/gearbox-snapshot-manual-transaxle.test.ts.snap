@@ -427,7 +427,7 @@ exports[`the gearbox page manual-transaxle > shows manual-transaxle/luaz-969m as
       "id": "idler-R",
       "member": "idler",
       "module": 2,
-      "teeth": 28,
+      "teeth": 29,
       "z": 109.3,
     },
     {
@@ -436,7 +436,7 @@ exports[`the gearbox page manual-transaxle > shows manual-transaxle/luaz-969m as
       "id": "idler-R2",
       "member": "idler",
       "module": 2,
-      "teeth": 18,
+      "teeth": 19,
       "z": 95.3,
     },
     {
@@ -445,7 +445,7 @@ exports[`the gearbox page manual-transaxle > shows manual-transaxle/luaz-969m as
       "id": "out-R",
       "member": "gear-R",
       "module": 2,
-      "teeth": 48,
+      "teeth": 49,
       "z": 95.3,
     },
     {
@@ -595,7 +595,7 @@ exports[`the gearbox page manual-transaxle > shows manual-transaxle/luaz-969m as
         0,
       ],
       "name": "R",
-      "ratio": -17.1111,
+      "ratio": -17.1393,
     },
     {
       "closed": [],

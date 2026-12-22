@@ -23,7 +23,7 @@ export const GEARBOX_MANUAL_TRANSAXLE_EN: Record<string, GearboxTextEn> = {
   'manual-transaxle/luaz-969m': {
     verifyNote:
       'The gear ratios 3.8 / 2.12 / 1.41 / 0.96, the 4.15 reverse and the 4.125 final drive come from the articles of LuAZ chief designer L. Perel (1975, 1978). They describe the transmission of the LuAZ-969A, which the LuAZ-969M inherited. ' +
-      'Ukrainian Wikipedia gives the 7.2 creeper gear for the LuAZ-969M too, but we found no factory source for this very car. ' +
+      'For the LuAZ-969M itself Ukrainian Wikipedia gives the same gears more precisely, 2.118 / 1.409 / 0.964, a 4.156 reverse and the 7.2 creeper gear, but we found no factory source for this very car. ' +
       'The tooth counts, modules, helix angles and center distance are our reconstruction, which gives these ratios. ' +
       'In the real transmission the creeper has several meshes in a case of its own at the back; their tooth counts were not published, so the model has one 10/72 pair with the same ratio. ' +
       'By the description all four speeds have synchronizers, while reverse and the creeper are engaged without them, at a standstill. ' +

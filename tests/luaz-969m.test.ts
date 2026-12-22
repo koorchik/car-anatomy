@@ -73,6 +73,8 @@ describe('the records', () => {
     ratios.forEach((r, k) => expect(Math.abs(own(String(k + 1)) - r), `gear ${k + 1}`).toBeLessThanOrEqual(0.005));
     expect(Math.abs(own('R') - reverse!)).toBeLessThanOrEqual(0.005);
     expect(Math.abs(own('L') - crawler!)).toBeLessThanOrEqual(0.005);
+    // Ukrainian Wikipedia's figures for the 969M itself, one place finer, come out of the same teeth.
+    for (const [name, r] of [['2', 2.118], ['3', 1.409], ['4', 0.964], ['R', 4.156]] as const) expect(Math.abs(own(name) - r), name).toBeLessThanOrEqual(0.0015);
     expect(finalRatio(box.spec)).toBeCloseTo(finalDrive!, 12);
     expect(box.spec.crawler).toBe('L');
     // Like first, the creeper turns the wheels ahead; its sleeve has no synchronizer.
@@ -167,7 +169,8 @@ describe('the driveline', () => {
   it('the lock is an element only of an axle that has one', () => {
     const ids = ad.core.elements.ids.filter((id) => id.endsWith(DIFF_LOCK));
     expect(ids).toEqual([REAR + DIFF_LOCK]);
-    expect(() => twoAxleDrive({ car, driveline: { ...line, rear: { ...line.rear!, device: { kind: 'open' } } }, gearbox: record, map: ad.map }).core.elements.ids).not.toThrow();
+    const plain = twoAxleDrive({ car, driveline: { ...line, rear: { ...line.rear!, device: { kind: 'open' } } }, gearbox: record, map: ad.map });
+    expect(plain.core.elements.ids.filter((id) => id.endsWith(DIFF_LOCK))).toEqual([]);
     // Asking an axle without one changes nothing.
     const veh = awdVehicle(ad);
     const before = Array.from(veh.solver.command);
