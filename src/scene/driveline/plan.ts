@@ -330,21 +330,21 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const shafts: ShaftPlan[] = [];
   let centre: CentrePlan | null = null;
   const far: AxleName = hung ?? 'rear';
+  const farDrive = (far === 'front' ? front : rear).drive;
+  // A beam lifted by its hubs takes the shaft's end up with its pinion.
+  const lift = farDrive?.solid && farDrive.hub ? farDrive.centre[2] - d.driveline.diffOutputs[far]![2] : 0;
+  const path = points?.map((p, k): Vec3 => (k === points.length - 1 ? [p[0], p[1], p[2] + lift] : p));
   const farShaft = d[far]?.shaft;
-  if (points && farShaft) {
-    const c = (far === 'front' ? front : rear).drive!;
-    // A beam lifted by its hubs takes the shaft's end up with its pinion.
-    const lift = c.solid && c.hub ? c.centre[2] - d.driveline.diffOutputs[far]![2] : 0;
-    const path = points.map((p, k): Vec3 => (k === points.length - 1 ? [p[0], p[1], p[2] + lift] : p));
-    const end = path.at(-1)!;
-    const out = unit([c.centre[0] - end[0], c.centre[1] - end[1], c.centre[2] - end[2]]);
+  if (path && farDrive && farShaft) {
+    const [c, end] = [farDrive.centre, path.at(-1)!];
+    const out = unit([c[0] - end[0], c[1] - end[1], c[2] - end[2]]);
     const behindUnit = d.link !== null && hung === null;
     shafts.push({ axle: far, chain: shaftChain(path, farShaft, far === 'front' ? FORWARD : BACKWARD, out, behindUnit ? BEHIND_CENTRE_M : undefined), radiusMm: farShaft.tubeOuterMm / 2 });
   }
   if (d.link) {
-    if (!points) throw new Error(`${d.car}: a drive to both axles needs the propshaft's points`);
-    const at = points[0]!;
-    const end = points.at(-1)!;
+    if (!path) throw new Error(`${d.car}: a drive to both axles needs the propshaft's points`);
+    const at = path[0]!;
+    const end = path.at(-1)!;
     // A front axle of its own takes its shaft from beside the gearbox; one in the gearbox's case from in line with it.
     const beside = hung === null && front.drive !== null && !front.drive.inBox;
     centre = {

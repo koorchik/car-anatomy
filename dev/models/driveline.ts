@@ -1,8 +1,9 @@
 // The drivetrain section's driveline in its car (stage V6a) for every car the core drives: the BMW, the Civic, the two
 // Porsches and the three four-wheel-drive ones, and for the units none of them has (stage V6c) the samples of
-// driveline-samples.ts. Another body between the axles, or hub reductions, can go on any car they fit. The wheels roll at the given speed; each wheel's ground and slip are set
-// by hand, so a wheel on ice can spin while the others roll, and the shafts follow from the wheels by the gears. A viewer's
-// kinematics, not the core's: the drivetrain section drives the same model from its rig.
+// driveline-samples.ts. Another body between the axles, or hub reductions, can go on any car they fit. The wheels roll at
+// the given speed; each wheel's ground and slip are set by hand, so a wheel on ice can spin while the others roll, and the
+// shafts follow from the wheels by the gears. A viewer's kinematics, not the core's: the drivetrain section drives the
+// same model from its rig.
 
 import { CENTRE_BODIES, DRIVELINE_GROUNDS, newDrivelineFrame, type CentreBody, type DrivelineGround } from '../../src/drive-layout/driveline-frame.ts';
 import { DrivelineModel } from '../../src/scene/driveline/model.ts';

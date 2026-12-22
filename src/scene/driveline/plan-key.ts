@@ -9,6 +9,7 @@
 
 import type { CentreBody } from '../../drive-layout/driveline-frame.ts';
 import type { OverlayClutch } from '../../drive-layout/overlay-frame.ts';
+import { engineEnvelope, flywheelRadiusMm } from '../../engine/envelope.ts';
 import { planDriveline, type DrivelineInputs, type DrivelinePlan } from './plan.ts';
 
 export function drivelineKey(inputs: DrivelineInputs, centres: readonly CentreBody[] = []): string {
@@ -19,7 +20,9 @@ export function drivelineKey(inputs: DrivelineInputs, centres: readonly CentreBo
     plan,
     [placed.packaging, placed.dimensions, placed.mount, placed.body.wheelbaseM],
     [spec.bore, spec.stroke, spec.valvetrain, engine.deck, engine.zMin, engine.zMax, engine.isRotary, engine.banks.map((b) => [b.alpha, b.cylinders])],
-    [gearbox.kind, gearbox.axes, gearbox.gears, gearbox.finalDrive ?? null],
+    // The pan by the oil it holds and the flywheel by its mass: power-unit.ts draws both.
+    [engineEnvelope(engine), flywheelRadiusMm(engine)],
+    [gearbox.kind, gearbox.axes, gearbox.members, gearbox.gears, gearbox.sleeves ?? null, gearbox.finalDrive ?? null],
     driveline.car,
     [...new Set(centres)].sort(),
   ]);

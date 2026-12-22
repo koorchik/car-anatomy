@@ -38,7 +38,7 @@ export function withHubs(inputs: DrivelineInputs, hubRatio: number): DrivelineIn
 /** The LuAZ-969M's hub reduction (docs/research/drivetrains.md §7.5). */
 export const LUAZ_HUB_RATIO = 1.294;
 
-/** The 911 with its front axle hung on the gearbox through `link`: a shaft along the whole car. The points are made up. */
+/** The 911 with its front axle hung on the gearbox through `link`: a shaft from the end of its gearbox along the whole car. The points are made up. */
 const hungFront = (link: InterAxleLink): DrivelineInputs =>
   changed('porsche-911-carrera-t-992', (d) => ({
     driven: 'both',
@@ -46,11 +46,11 @@ const hungFront = (link: InterAxleLink): DrivelineInputs =>
     front: {
       ...d.rear!,
       device: { kind: 'open' },
-      shaft: { tubeOuterMm: 45, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: false, lengthM: 1.4 },
+      shaft: { tubeOuterMm: 45, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: false, lengthM: 1.61 },
     },
     driveline: {
       diffOutputs: { ...d.driveline.diffOutputs, front: [0, 0.12, 0.33] },
-      propshaft: { points: [[-1.78, 0, 0.3], [-0.32, 0, 0.33]] },
+      propshaft: { points: [[-1.93, 0, 0.315], [-0.32, 0, 0.33]] },
     },
   }));
 
