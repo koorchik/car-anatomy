@@ -68,6 +68,11 @@ export abstract class GearboxSceneBase {
     this.explodables.push({ object, base: object.position.clone(), direction: direction.multiplyScalar(scale * MM) });
   }
 
+  /** How bright a full share of the power glows on this model. */
+  protected get glowGain(): number {
+    return GLOW_GAIN;
+  }
+
   /** Sets a material's share of its glow, 0–1, the power path's unless another colour is given, and repaints it when it changed. */
   protected setGlow(material: THREE.MeshStandardMaterial, value: number, color: THREE.Color = POWER_GLOW): void {
     if (Math.abs((this.glow.get(material) ?? 0) - value) < 1e-3 && (this.glowColors.get(material) ?? POWER_GLOW) === color) return;
@@ -186,7 +191,7 @@ export abstract class GearboxSceneBase {
       m.emissive.copy(DAMAGE).multiplyScalar(1.3);
       return;
     }
-    m.emissive.copy(this.glowColors.get(m) ?? POWER_GLOW).multiplyScalar(GLOW_GAIN * (this.glow.get(m) ?? 0));
+    m.emissive.copy(this.glowColors.get(m) ?? POWER_GLOW).multiplyScalar(this.glowGain * (this.glow.get(m) ?? 0));
     if (this.highlighted) m.emissive.add(HIGHLIGHT);
   }
 }

@@ -20,6 +20,8 @@ interface Pattern {
   page: string;
   /** The words the address starts with. */
   prefix: readonly string[];
+  /** Only the prefix itself: with more words after it the address is another page's. */
+  bare?: true;
 }
 
 /** In the order of the plan's table, where the first match wins: a section's designer comes before its catalogue. */
@@ -29,7 +31,8 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'engines', page: 'sump', prefix: ['sump'] },
   { section: 'gearboxes', page: 'designer', prefix: ['gearboxes', 'designer'] },
   { section: 'gearboxes', page: 'catalogue', prefix: ['gearboxes'] },
-  { section: 'drivetrains', page: 'compare', prefix: ['drivetrains'] },
+  { section: 'drivetrains', page: 'compare', prefix: ['drivetrains'], bare: true },
+  { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
@@ -88,9 +91,12 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'm', sections: ['engines', 'gearboxes', 'car'], meaning: 'mode of the page', values: { engines: ['dyno', 'overview'], gearboxes: ['table', 'drive'], car: ['lift', 'lap', 'drive'] } },
   {
     key: 's',
-    sections: ['suspensions'],
-    meaning: 'scene of the suspension page',
-    values: { suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active'] },
+    sections: ['suspensions', 'drivetrains'],
+    meaning: 'scene of the page',
+    values: {
+      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active'],
+      drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
+    },
   },
   { key: 'demo', sections: ['gearboxes'], meaning: 'demonstration of the gearbox' },
   { key: 'ls', sections: ['engines', 'suspensions', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
@@ -142,6 +148,7 @@ export function parseRoute(hash: string, home: Home = HOME): Route {
   const query = parseQuery(at < 0 ? '' : text.slice(at + 1));
   if (!words.length) return { section: home.section, page: home.page, path: [], query };
   for (const pattern of PATTERNS) {
+    if (pattern.bare && words.length > pattern.prefix.length) continue;
     if (pattern.prefix.every((word, i) => words[i] === word)) return { section: pattern.section, page: pattern.page, path: words.slice(pattern.prefix.length), query };
   }
   return { section: 'not-found', page: '', path: words, query };

@@ -1,0 +1,15 @@
+// The scenes the layout pages can show, a row a scene: its name in the page's modes and what makes it. Which page shows
+// which is in src/data/drive-layouts.ts (DRIVE_SCENES.shown).
+
+import type { SceneId } from '../../../data/drive-layouts.ts';
+import { t } from '../../../i18n/t.ts';
+import { FlowScene } from './flow-scene.ts';
+import type { LayoutScene } from './scene.ts';
+
+export interface SceneModule {
+  readonly id: SceneId;
+  label(): string;
+  make(): LayoutScene;
+}
+
+export const SCENE_MODULES: readonly SceneModule[] = [{ id: 'flow', label: () => t('Потік потужності'), make: () => new FlowScene() }];

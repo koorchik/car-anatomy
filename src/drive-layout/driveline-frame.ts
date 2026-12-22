@@ -15,8 +15,8 @@ import { primaryAxle } from '../drivetrain/awd-car.ts';
 import type { AxleName, InterAxleLink } from '../drivetrain/driveline-record.ts';
 
 /** What a wheel stands on; 'air' drops the road from under it, 'ramp' lifts the wheel. */
-export type DrivelineGround = 'dry' | 'ice' | 'snow' | 'air' | 'ramp';
-export const DRIVELINE_GROUNDS: readonly DrivelineGround[] = ['dry', 'snow', 'ice', 'air', 'ramp'];
+export type DrivelineGround = 'dry' | 'wet' | 'ice' | 'snow' | 'air' | 'ramp';
+export const DRIVELINE_GROUNDS: readonly DrivelineGround[] = ['dry', 'wet', 'snow', 'ice', 'air', 'ramp'];
 
 /**
  * What can stand between the axles besides the centre gears, the Torsen and the wet coupling of CentreMode (stage V6c):

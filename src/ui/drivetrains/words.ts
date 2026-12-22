@@ -1,11 +1,12 @@
-// The words and numbers the comparison page writes in more than one place.
+// The words and numbers the drivetrains section writes in more than one place.
 
+import type { DriveLayoutGroup, J1952 } from '../../data/drive-layouts.ts';
 import type { LaunchLane, LimitedBy } from '../../drive-layout/launch-bound.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 
-export const num = (v: number, digits = 0): string => (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const num = (v: number, digits = 0): string => (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 
 /** With its sign: +1.2, −0.4, 0.0. */
 export const signed = (v: number, digits = 1): string => {
@@ -52,3 +53,14 @@ export const surfaceName = (id: SurfaceId): string =>
   })[id]();
 
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** The two groups of the section's navigation. */
+export const groupName = (group: DriveLayoutGroup): string => (group === 'one-axle' ? t('Один ведучий міст') : t('Повний привід'));
+
+/** A four-wheel drive's class by SAE J1952, as it stands under the layout's name: the class alone, for the text of its subclasses was not read. */
+export const j1952Name = ({ cls }: J1952): string =>
+  ({
+    'part-time': () => t('клас J1952: part-time, другу вісь підключає водій'),
+    'full-time': () => t('клас J1952: full-time, обидві осі тягнуть завжди'),
+    'on-demand': () => t('клас J1952: on-demand, друга вісь за потреби'),
+  })[cls]();

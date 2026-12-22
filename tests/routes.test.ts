@@ -159,11 +159,24 @@ describe('routes', () => {
       expect(parseRoute(formatRoute(route)), hash).toEqual(route);
     }
     for (const pattern of PATTERNS) {
-      for (const path of [[], ['some-page'], ['some-page', 'some-variant']]) {
+      // A bare pattern has no path: a word after it is another page's, and that page has no address without one.
+      const words = pattern.prefix.join('/');
+      const paths = [[], ['some-page'], ['some-page', 'some-variant']];
+      const own = pattern.bare ? paths.slice(0, 1) : PATTERNS.some((p) => p.bare && p.prefix.join('/') === words) ? paths.slice(1) : paths;
+      for (const path of own) {
         const route: Route = { section: pattern.section, page: pattern.page, path, query: { m: 'drive', ls: '1250.5', car: 'civic-type-r-fk8', note: 'a b&c' } };
         expect(parseRoute(formatRoute(route))).toEqual(route);
       }
     }
+  });
+
+  it('tells the comparison of drives from the layouts’ own pages', () => {
+    expect(parseRoute('#/drivetrains')).toEqual({ section: 'drivetrains', page: 'compare', path: [], query: {} });
+    expect(parseRoute('#/drivetrains?c=bmw-m3-e30')).toMatchObject({ page: 'compare', query: { c: 'bmw-m3-e30' } });
+    expect(parseRoute('#/drivetrains/mr')).toEqual({ section: 'drivetrains', page: 'catalogue', path: ['mr'], query: {} });
+    const car = '#/drivetrains/mr/porsche-718-cayman-gt4?s=flow';
+    expect(parseRoute(car)).toEqual({ section: 'drivetrains', page: 'catalogue', path: ['mr', 'porsche-718-cayman-gt4'], query: { s: 'flow' } });
+    expect(formatRoute(parseRoute(car))).toBe(car);
   });
 
   it('writes the addresses the pages wrote before the router', () => {

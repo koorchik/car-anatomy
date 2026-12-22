@@ -148,6 +148,9 @@ export interface DrivelinePlan extends CarPlan {
   estimated: Array<'engine' | 'front-shaft' | 'hubs'>;
 }
 
+/** Whether an engine with its gearbox stands in the planned car, not motors on its axles. */
+export const hasEngine = (plan: CarPlan): plan is DrivelinePlan => 'placed' in plan;
+
 /** The outer joint stands this far inboard of the wheel's centre, m, as on the AWD and the differential pages. */
 export const OUTER_JOINT_IN_M = 0.08;
 /** Behind a hub reduction the joint stands further in: its case is between the joint and the brake, m. */

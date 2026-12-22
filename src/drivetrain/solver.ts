@@ -158,9 +158,10 @@ export class DrivetrainSolver {
   private readonly Sp: Float64Array;
   private readonly impulse: Float64Array;
   private readonly impact: Float64Array;
-  /** Magnitude of each torque-proportional loss for this step, N·m, and the torque it put on its member. */
+  /** The torque each torque-proportional loss put on its member in the last step, N·m (core.losses), against its rotation. */
+  readonly lossApplied: Float64Array;
+  /** Its magnitude for this step, N·m. */
   private readonly lossMag: Float64Array;
-  private readonly lossApplied: Float64Array;
   private dragApplied = 0;
   private rows = 0;
   /** The element rows as this step uses them (a variator's follows its ratio), and the inertia each slip sees. */

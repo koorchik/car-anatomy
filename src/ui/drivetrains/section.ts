@@ -6,21 +6,24 @@
 // The lane with the car's own axles carries the site's one 0–100 of this car, the gearbox section's run; the others say
 // only how much sooner or later than it they are. The race is a 2D picture: the 3D stage stands empty under it.
 
-import { layoutLabel, layoutOfCar, cgHeightOf, factorySplitOf } from '../../data/drive-layouts.ts';
+import { layoutLabel, layoutOfCar, factorySplitOf } from '../../data/drive-layouts.ts';
 import { LAUNCH_LANES, type LaunchLane } from '../../drive-layout/launch-bound.ts';
 import type { LaunchNumber, LaunchSetup } from '../../drive-layout/launch-car.ts';
 import { t } from '../../i18n/t.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { formatRoute, parseRoute } from '../../shell/routes.ts';
+import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { AccelChart } from './accel-chart.ts';
 import { articleHtml } from './article.ts';
+import { cgHeightNote, frontShareNote } from './figure-notes.ts';
 import { DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys } from './keys.ts';
 import { dashHtml, raceHtml, resultsHtml, settingsHtml } from './markup.ts';
-import { compareCarOf, raceOf, type LaneResult, type Race } from './race.ts';
+import { layoutHref, layoutOpen } from './pages.ts';
+import { COMPARE_CARS, compareCarOf, raceOf, type LaneResult, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
 import { SiteTimes } from './site-time.ts';
 import { esc, laneName, limitWord, num, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
@@ -41,7 +44,7 @@ const NUMBERS: readonly LaunchNumber[] = ['cgHeightM', 'frontShare', 'splitFront
 
 export class DrivetrainsSection implements Section {
   readonly id = 'drivetrains' as const;
-  readonly solidLabel = t('Кузов');
+  readonly solidLabel = t('Ціле авто');
   private ctx!: SectionContext;
   private carId = '';
   /** What the visitor moved off the car's own figures. */
@@ -310,24 +313,15 @@ export class DrivetrainsSection implements Section {
       this.el(`dl-${key}-value`).textContent = text;
       this.el(`dl-${key}-note`).textContent = note;
     };
-    const h = cgHeightOf(record);
     put(
       'cgHeightM',
       t('{h} м', { h: num(setup.cgHeightM, 2) }),
-      setup.cgHeightM !== factory.cgHeightM
-        ? t('у цього авто {h} м', { h: num(h.m, 2) })
-        : h.method === 'measured'
-          ? record.body.measuredOn
-            ? t('виміряна NHTSA на {car}', { car: record.body.measuredOn })
-            : t('виміряна')
-          : h.ssf
-            ? t('розрахунок із коефіцієнта стійкості NHTSA {n} для {car}', { n: num(h.ssf.factor, 2), car: h.ssf.ratedCar })
-            : t('оцінка за класом авто: виробник її не публікує'),
+      cgHeightNote(record, setup.cgHeightM, factory.cgHeightM),
     );
     put(
       'frontShare',
       t('{n} %', { n: weightPct(setup.frontShare) }),
-      setup.frontShare !== factory.frontShare ? t('у цього авто {n} %', { n: weightPct(factory.frontShare) }) : record.unverified.includes('body.frontShare') ? t('у спокої; оцінка, а не дані виробника') : t('у спокої'),
+      frontShareNote(record, setup.frontShare, factory.frontShare),
     );
     const split = factorySplitOf(this.carId);
     put(
@@ -391,13 +385,29 @@ export class DrivetrainsSection implements Section {
 
   private showTitle(): void {
     const { record, setup } = this.race;
+    const layout = layoutOfCar(this.carId)!.id;
     this.figuresShown = this.wantsFigures();
     this.ctx.title.set({
       title: t('Хто рушить першим'),
       sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}`,
-      actions: this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : [],
+      actions: [
+        ...(this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : []),
+        ...(layoutOpen(layout) ? [{ key: 'dl-layout', label: t('Його привід у 3D'), run: () => this.ctx.router.push(parseRoute(layoutHref(layout))) }] : []),
+      ],
+      walk: this.walk(),
     });
     document.title = t('{title}. Анатомія авто', { title: t('Хто рушить першим') });
+  }
+
+  /** ← → go through the cars raced here, on the same road; the catalogue's own items lead to the layouts' pages. */
+  private walk(): NonNullable<TitleState['walk']> {
+    const { g } = this.ctx.router.current.query;
+    const at = COMPARE_CARS.indexOf(this.carId);
+    const link = (step: number) => {
+      const car = COMPARE_CARS[(at + step + COMPARE_CARS.length) % COMPARE_CARS.length]!;
+      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id) };
+    };
+    return { prev: link(-1), next: link(1) };
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
