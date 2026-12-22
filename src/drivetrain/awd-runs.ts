@@ -45,6 +45,8 @@ export interface AwdRunOptions {
   limitKmh?: number;
   sampleS?: number;
   dt?: number;
+  /** Every wheel's surface as a share of dry friction (SURFACE_MU, vehicle/surface.ts); dry by default. */
+  surfaceMu?: number;
 }
 
 export interface AwdRunResult extends RunResult {
@@ -71,6 +73,7 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
   const { core } = s;
   const ch = veh.chassis as LongitudinalChassis;
   const dt = o.dt ?? awdStep(ad);
+  if (o.surfaceMu !== undefined) ch.surfaceMu.fill(o.surfaceMu);
   const sampleS = o.sampleS ?? 0.1;
   const result: AwdRunResult = { zeroTo100S: null, zeroTo400mS: null, at400mKmh: null, speeds: [], sampleS, endKmh: 0, driftKmh: 0, gear: '1' };
   const crank = memberIndex(core, CRANK);

@@ -121,7 +121,7 @@ export interface Driveline {
    * Dry single-plate clutch: facing diameters, mm; clamp null sizes it for CLUTCH_RESERVE times the engine's peak torque.
    * Null for a dual-clutch box, whose clutches are the gearbox record's own, and for motors.
    */
-  clutch: AwdCar['clutch'] | null;
+  clutch: AwdCar['clutch'];
   /** One wheel with its tyre, hub and brake disc, kg·m². */
   wheelInertia: number;
   driveline: DrivelineGeometry;
@@ -321,7 +321,6 @@ export function awdCarOf(d: Driveline): AwdCar {
   const gearbox = gearboxOf(d);
   if (d.driven !== 'both' || !d.front || !d.rear || !d.link) throw new Error(`${d.car}: an AwdCar has two driven axles and a link between them`);
   const centre = centreOf(d, d.link);
-  if (!d.clutch) throw new Error(`${d.car}: a dual-clutch box in front of two driven axles is not modelled`);
   const axle = (name: AxleName): AwdAxle => {
     const { device: _, hubRatio, shaft, ...rest } = d[name]!;
     if (!shaft) throw new Error(`${d.car}: the ${name} axle needs the shaft from the link to its pinion`);
