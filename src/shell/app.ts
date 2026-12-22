@@ -398,7 +398,7 @@ export class Shell {
       return;
     }
     const tabs = panelTabs(spec, words);
-    const chosen = this.panelTab.get(this.shown!.id) ?? 'about';
+    const chosen = this.panelTab.get(this.shown!.id) ?? spec.first ?? 'about';
     el.panelTabs.hidden = tabs.length === 0;
     el.panelTabs.innerHTML = panelTabsHtml(tabs, chosen);
     this.context.slots.panelTitle.textContent = rightLabel(spec, words);

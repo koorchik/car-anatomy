@@ -28,7 +28,12 @@ export type RoadEvent =
   /** Sharp-edged pothole `depthM` deep and `lengthM` long. */
   | { kind: 'pothole'; atM: number; lengthM: number; depthM: number }
   /** A kerb edge: the road steps by `heightM` (negative steps down) and stays there. */
-  | { kind: 'step'; atM: number; heightM: number };
+  | { kind: 'step'; atM: number; heightM: number }
+  /** A straight ramp from `atM` up at `angleRad`, level from `heightM` on. */
+  | { kind: 'ramp'; atM: number; angleRad: number; heightM: number }
+  /** A ditch `lengthM` long along the path between its edges, `depthM` deep, with banks at `bankRad`: a flat bottom, or a
+   *  V where the banks meet above that depth. */
+  | { kind: 'ditch'; atM: number; lengthM: number; depthM: number; bankRad: number };
 
 /** A flat road with events on it. Overlapping events add up. */
 export class EventRoad implements RoadProfile {
@@ -45,12 +50,65 @@ export class EventRoad implements RoadProfile {
         if (u > 0 && u < 1) y += (e.heightM * (1 - Math.cos(2 * Math.PI * u))) / 2;
       } else if (e.kind === 'pothole') {
         if (x >= e.atM && x < e.atM + e.lengthM) y -= e.depthM;
+      } else if (e.kind === 'ramp') {
+        if (x > e.atM) y += Math.min(e.heightM, (x - e.atM) * Math.tan(e.angleRad));
+      } else if (e.kind === 'ditch') {
+        const edge = Math.min(x - e.atM, e.atM + e.lengthM - x);
+        if (edge > 0) y -= Math.min(e.depthM, edge * Math.tan(e.bankRad));
       } else if (x >= e.atM) {
         y += e.heightM;
       }
     }
     return y;
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Two wheel paths with their own events (drivetrains plan, stage V2d): the left wheels run on one profile and the right
+// ones on another, both along the same x, so a ramp can stand under one side and a ditch can be crossed at an angle.
+// The events are plain data and cross to the audio thread or a worker as they are.
+
+export interface PathEvents {
+  left: readonly RoadEvent[];
+  right: readonly RoadEvent[];
+}
+
+/** The profile under the left and the right wheels; null is a flat road. */
+export interface WheelPaths {
+  left: RoadProfile | null;
+  right: RoadProfile | null;
+}
+
+export const pathRoads = (e: PathEvents): WheelPaths => ({
+  left: e.left.length > 0 ? new EventRoad(e.left) : null,
+  right: e.right.length > 0 ? new EventRoad(e.right) : null,
+});
+
+/** The ramp of the ramp travel index, rad: 20° (docs/research/drivetrains.md, 6.9). */
+export const RAMP_RAD = (20 * Math.PI) / 180;
+
+/** A ramp under the wheels of one side from `atM`, with its top `heightM` up; the other side stays on the flat. */
+export function rampPaths(atM: number, o: { side?: 'left' | 'right'; angleRad?: number; heightM?: number } = {}): PathEvents {
+  const ramp: RoadEvent[] = [{ kind: 'ramp', atM, angleRad: o.angleRad ?? RAMP_RAD, heightM: o.heightM ?? 1 }];
+  return o.side === 'right' ? { left: [], right: ramp } : { left: ramp, right: [] };
+}
+
+/** The ditch of the scenes, square across its own axis [our choice]: its width and depth, m, and its banks, rad. */
+export const DITCH = Object.freeze({ widthM: 0.8, depthM: 0.25, bankRad: (35 * Math.PI) / 180 });
+
+/**
+ * A straight ditch crossed at an angle, on the paths of a car `wheelbaseM` long and `trackM` wide. Its axis runs from
+ * the front left wheel to the rear right one, atan(track/wheelbase) off the direction of travel, so the car drops that
+ * diagonal in at the same moment and stands on the other: `atM` is where the left path meets the ditch's axis, and the
+ * right path meets it a wheelbase earlier. Along either path the ditch is longer than it is wide and its banks are
+ * flatter, both by the sine of the crossing angle.
+ */
+export function diagonalDitchPaths(atM: number, wheelbaseM: number, trackM: number, o: { widthM?: number; depthM?: number; bankRad?: number } = {}): PathEvents {
+  const sin = trackM / Math.hypot(trackM, wheelbaseM);
+  const lengthM = (o.widthM ?? DITCH.widthM) / sin;
+  const bankRad = Math.atan(Math.tan(o.bankRad ?? DITCH.bankRad) * sin);
+  const on = (axisM: number): RoadEvent[] => [{ kind: 'ditch', atM: axisM - lengthM / 2, lengthM, depthM: o.depthM ?? DITCH.depthM, bankRad }];
+  return { left: on(atM), right: on(atM - wheelbaseM) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

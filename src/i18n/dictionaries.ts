@@ -58,6 +58,8 @@ export const DICTIONARIES = {
   /** The four-wheel-drive page: its dash, figures, demonstration 14, article and the driveline's part cards. */
   'gearbox-awd': { module: 'src/i18n/en/gearbox-awd-ui.ts', load: () => import('./en/gearbox-awd-ui.ts').then((m) => m.GEARBOX_AWD_UI_EN) },
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
+  /** The drivetrains section: the comparison of drives, its race, panel, chart, article and table. */
+  drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },
@@ -65,6 +67,8 @@ export const DICTIONARIES = {
   'suspension-tyre': { module: 'src/i18n/en/suspension-tyre.ts', load: () => import('./en/suspension-tyre.ts').then((m) => m.SUSPENSION_TYRE_EN) },
   /** The steering scene of the suspension page and the cards of the steering's parts. */
   'suspension-steering': { module: 'src/i18n/en/suspension-steering.ts', load: () => import('./en/suspension-steering.ts').then((m) => m.SUSPENSION_STEERING_EN) },
+  /** The legend of the drivetrain section's overlays (src/scene/driveline/overlay-legend.ts), for every chunk that shows them. */
+  'driveline-overlays': { module: 'src/i18n/en/driveline-overlays.ts', load: () => import('./en/driveline-overlays.ts').then((m) => m.DRIVELINE_OVERLAYS_EN) },
 } satisfies Record<string, DictionaryModule>;
 
 export type DictionaryName = keyof typeof DICTIONARIES;

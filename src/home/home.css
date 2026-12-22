@@ -702,6 +702,7 @@ a.home-car:hover {
 .art .move-spring,
 .art .move-arm,
 .art .move-bump,
+.art .move-lane,
 .art .move-oil,
 .art .move-g,
 .art .move-knob,
@@ -766,6 +767,24 @@ a.home-car:hover {
 
 .art .move-bump {
   animation-name: art-bump-road;
+}
+
+.art .move-lane {
+  animation-name: art-race;
+  animation-duration: 3s;
+  animation-timing-function: ease-in;
+  animation-delay: -2.1s;
+}
+
+@keyframes art-race {
+  0% {
+    transform: translateX(0);
+  }
+
+  75%,
+  100% {
+    transform: translateX(var(--go));
+  }
 }
 
 .art .move-oil {
