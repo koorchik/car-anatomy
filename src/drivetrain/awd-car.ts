@@ -13,26 +13,46 @@ import type { DifferentialDef } from './spec.ts';
  * The gears of a centre differential share the torque of their case in a fixed proportion, `frontShare` to the front:
  * bevel gears 50:50, a planetary set any other (the WRX STI's 41:59). On top of the gears sit what the maker fits:
  * a torque-sensing lock (`device` 'torsen' or 'plate', the same law as an axle's, between the two outputs), a viscous
- * coupling, a lock the driver engages (`lock`), and an electronically set clutch (`clutchNm`, the DCCD). A Haldex-type
- * coupling has no gears: the front axle is driven, the rear one through the coupling (`device` 'coupling').
+ * coupling, a lock the driver engages (`lock`), and an electronically set clutch (`clutchNm`, the DCCD).
+ *
+ * Without gears one axle is driven directly and `frontShare` names it: 1 the front, 0 the rear (stage V1b). The other
+ * one is driven through a Haldex-type coupling (`device` 'coupling'), a viscous one (`device` 'viscous') or, in a
+ * part-time drive, a dog the driver closes (`partTime`).
  */
 export interface CentreDef {
   device: DifferentialDef;
-  /** Share of the case torque the gears give the front axle; 1 for a coupling, whose front is driven directly. */
+  /** Share of the case torque the gears give the front axle; without gears 1 for a front axle driven directly, 0 for a rear one. */
   frontShare: number;
   /** A dog the driver closes to lock the two outputs together. */
   lock: boolean;
   /** A clutch between the outputs the driver or the control sets (setCentreClutch, 0–1), its kinetic capacity at full command, N·m. Absent: none. */
-  clutchNm?: number;
+  clutchNm?: number | undefined;
   /**
    * A torque-sensing lock that differs with the way it passes torque (Audi's crown-gear and self-locking centres): the
    * share of the case torque it can add to the front axle's (k⁺) and take from it (k⁻), so the front axle's torque
-   * reaches (frontShare + lockToFront)·T_case one way and (frontShare − lockToRear)·T_case the other. Absent: the law
-   * of `device`, alike both ways. The core builds it from stage V1b on; until then centreDraft refuses it.
+   * reaches (frontShare + lockToFront)·T_case one way and (frontShare − lockToRear)·T_case the other, on drive and on
+   * coast alike. Both together or neither; only on a torque-sensing `device`, whose own bias they replace while its
+   * preload stays. Absent: the law of `device`, alike both ways.
    */
-  lockToFront?: number;
-  lockToRear?: number;
+  lockToFront?: number | undefined;
+  lockToRear?: number | undefined;
+  /**
+   * Without gears, behind a coupling: the share by which the axle behind it is geared to run ahead of the other one
+   * when the coupling is closed (0.01 is 1 %), so that the coupling slips a known way and its capacity caps the torque.
+   * It comes on top of the axles' recorded final drives, which describe both geared alike. Absent: 0.
+   */
+  overspeed?: number | undefined;
+  /**
+   * A part-time drive: no centre gears, and `lock` is the dog that ties the second axle to the driven one. `engaged`:
+   * the dog is closed when the car starts.
+   */
+  partTime?: { engaged: boolean } | undefined;
 }
+
+export type AxleName = 'front' | 'rear';
+
+/** The axle a centre without gears drives directly; null with gears. */
+export const primaryAxle = (centre: Pick<CentreDef, 'frontShare'>): AxleName | null => (centre.frontShare === 1 ? 'front' : centre.frontShare === 0 ? 'rear' : null);
 
 /** A two-speed transfer case, both ratios as published (input over output). */
 export interface TransferDef {
@@ -51,6 +71,10 @@ export interface AwdAxle {
   shaft: PropshaftDef & { lengthM: number };
   /** One halfshaft as a solid steel shaft between its joints, mm and m. */
   halfshaft: { diameterMm: number; lengthM: number };
+  /** Reduction in each wheel hub, halfshaft over wheel (portal axles); absent: the halfshaft turns the wheel. */
+  hubRatio?: number;
+  /** Dogs in the hubs that let the wheels turn without the halfshafts, on the part-time axle of a car that has them. */
+  freewheelHubs?: boolean;
 }
 
 export interface AwdCar {

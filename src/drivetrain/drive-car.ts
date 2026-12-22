@@ -61,6 +61,8 @@ export interface DrivelineDynamics {
   propshaft: PropshaftDef | null;
   /** One driven halfshaft as a solid steel shaft between its joints, mm and m. */
   halfshaft: { diameterMm: number; lengthM: number };
+  /** Reduction in each driven wheel's hub, halfshaft over wheel (portal axles); absent: the halfshaft turns the wheel. */
+  hubRatio?: number;
   /** One wheel with its tyre, hub and brake disc, kg·m². */
   wheelInertia: number;
 }

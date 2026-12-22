@@ -28,7 +28,7 @@ import { DCT_TUNING, DctControl } from './control/dct.ts';
 import { elementIndex, memberIndex } from './core.ts';
 import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
-import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
+import { DIFF_CASE, HUB_LEFT, HUB_RIGHT, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
 import { finalRatio } from './layouts/transaxle.ts';
 import { stableStep } from './modes.ts';
 import { LOCKED } from './solver.ts';
@@ -317,11 +317,13 @@ export function setRolling(cd: CarDrive, veh: VehicleStep, v: number, g: CarGear
     return;
   }
   // A transaxle's output shaft turns at the case times its final drive; its states' ratios are overall already.
-  const output = wheel * (cd.axle.inBox ? finalRatio(cd.box.spec)! : cd.axle.ratio);
+  const output = wheel * (cd.axle.inBox ? finalRatio(cd.box.spec)! * cd.axle.ratio : cd.axle.ratio);
+  // The halfshafts and the case; behind hub reductions they turn faster than the wheels.
+  const side = wheel * (cd.axle.hubRatio ?? 1);
   const input = wheel * cd.axle.ratio * g.ratio;
   const speeds: Record<string, number> = {
-    crank: input, disc: input, 'disc-hub': input, input, output, [PROP_FRONT]: output, [PINION]: output, [DIFF_CASE]: wheel, [SIDE_LEFT]: wheel, [SIDE_RIGHT]: wheel,
-    ...(cd.axle.inBox ? { [cd.box.spec.output]: wheel } : {}),
+    crank: input, disc: input, 'disc-hub': input, input, output, [PROP_FRONT]: output, [PINION]: output, [DIFF_CASE]: side, [SIDE_LEFT]: side, [SIDE_RIGHT]: side,
+    [HUB_LEFT]: wheel, [HUB_RIGHT]: wheel, ...(cd.axle.inBox ? { [cd.box.spec.output]: side } : {}),
   };
   const { core } = veh.solver;
   core.coords.forEach((id, k) => {
