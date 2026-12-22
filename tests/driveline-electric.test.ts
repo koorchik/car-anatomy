@@ -81,7 +81,7 @@ function rig(o: { ed?: ElectricDrive; mode?: SplitMode; pedal?: number; regen?: 
   return {
     ed, veh, chassis, control,
     step(h = H) {
-      control.step(veh.solver, chassis, h);
+      control.step(veh.solver, veh.bus, chassis, h);
       veh.step(h);
     },
   };
@@ -200,6 +200,7 @@ describe("the 'load' split", () => {
       for (const a of [c.front!, c.rear!]) {
         a.omega = (10 / RADIUS) * RATIO;
         a.sides.fill(10 / RADIUS);
+        a.wheels.fill(10 / RADIUS);
       }
       const hold = (ax: number, seconds: number) => {
         for (let i = 0; i < Math.round(seconds / h); i++) c.advance({ v: 10, ax }, h);
@@ -382,6 +383,17 @@ describe('the slip limit', () => {
     expect(used).toBeLessThanOrEqual(1);
   });
 
+  it('a pedal stamped on a dry road: the halfshafts winding up are no slip, and the car leaves with all the motors have', () => {
+    const r = rig({ pedal: 1 });
+    run(r, 1);
+    // Both peak torques on the whole turning mass for the second, less the lag and the wheels' first turn on standing tyres.
+    const { front, rear } = r.ed.control;
+    const push = (FINAL_DRIVE_EFFICIENCY.helical ** 2 * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(BODY.chassis.roadLoad, 0, 0);
+    const ideal = push / (MASS + (front!.inertia + rear!.inertia) / RADIUS ** 2);
+    expect(r.chassis.v).toBeGreaterThan(0.95 * ideal);
+    expect(r.chassis.v).toBeLessThan(ideal);
+  });
+
   it('one front wheel on ice: it is that wheel the limit holds, not the mean of the two the motor turns at', () => {
     const r = rig({ pedal: 0.5, mu: [0.1, 1, 1, 1] });
     run(r, 3);
@@ -399,6 +411,7 @@ describe('the slip limit', () => {
       for (const [a, left] of [[c.front!, FL], [c.rear!, RL]] as const) {
         a.sides[0] = wheelV[left]! / RADIUS;
         a.sides[1] = wheelV[left + 1]! / RADIUS;
+        a.wheels.splice(0, 2, ...a.sides);
         a.omega = (RATIO * (a.sides[0] + a.sides[1])) / 2;
       }
       c.advance({ v: 5, ax: 0, ...(road ? { wheelV: road } : {}) }, H);

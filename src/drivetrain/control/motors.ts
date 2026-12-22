@@ -12,17 +12,19 @@
 //    are the model's own; a car has to estimate both. The other modes hold a fixed share: '50:50', 'rear' (0) and 'front' (1).
 // 3. The limits. Each motor by its map (motorLimitNm); each axle by its slip: when either wheel runs more than
 //    SLIP_TARGET ahead of the road (behind it on recovery) a PI loop takes the motor's torque down to what keeps it
-//    there. So the control learns the friction from the slip and is never told it. It watches the wheels and not the
+//    there. So the control learns the friction from the slip and is never told it. It watches each side and not the
 //    motor: past the tyre's peak an open differential lets one wheel run away and the other grip again, and the
-//    motor's speed, their mean, would hide it. In 'load' what one axle cannot take goes to the other; a fixed share
-//    keeps to its share and loses it.
+//    motor's speed, their mean, would hide it. The wheel's own speed at the hub says when the loop takes hold, since a
+//    halfshaft winding up under a stamped pedal turns its inner end past the limit while the wheel still grips. Once it
+//    holds, the loop runs on that inner end, the motor's side of the shaft: through the shaft's spring it would swing.
+//    In 'load' what one axle cannot take goes to the other; a fixed share keeps to its share and loses it.
 // 4. The lag. The torque of each motor follows its target as a first-order lag of MOTOR_LAG_S, stepped exactly like the
 //    coupling's capacity (coupling.ts): T ← target + (T − target)·e^(−h/τ).
 //
 // The strategy is ours [estimates, docs/drivetrain-layout-model.md]. The battery's limits are left out.
 
 import { G } from '../../vehicle/constants.ts';
-import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
+import { FL, FR, RL, RR, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { electricPower } from '../battery.ts';
 import type { DrivetrainSolver } from '../solver.ts';
 import { limitMotor, type MotorLimits } from './ths.ts';
@@ -87,6 +89,9 @@ export interface MotorControlSpec {
   lagS: number;
 }
 
+/** What the control reads of the wheels: their spin, FL, FR, RL, RR, rad/s, as the coming step will find it. */
+export type WheelSpin = Pick<WheelBus, 'omega'>;
+
 /** What the control reads of the car's motion: the chassis's, for the coming step. */
 export interface MotorInput {
   /** Speed over the road, m/s, and the rate it changes at, m/s². */
@@ -129,12 +134,16 @@ export class MotorAxle {
   /** Torque at the rotor, N·m, and the speed it was set at, rad/s. */
   nm = 0;
   omega = 0;
-  /** Speeds of the left and the right wheel's shaft, rad/s. */
+  /** Speeds of the left and the right halfshaft at the differential, rad/s. */
   readonly sides: [number, number] = [0, 0];
+  /** Speeds of the left and the right wheel at the hub, rad/s. */
+  readonly wheels: [number, number] = [0, 0];
   /** The slip loop holds the axle; its integral, N·m at the wheels. */
   limiting = false;
   integral = 0;
-  /** Force at the tyres per N·m at the rotor. */
+  /** The loop's own slip was inside the limit at its last step. */
+  private inside = false;
+  /** Force at the tyres per N·m at the rotor, before the reduction's losses. */
   readonly gain: number;
   private readonly kp: number;
   private readonly ki: number;
@@ -146,11 +155,13 @@ export class MotorAxle {
     this.ki = this.kp / (LOOP_A * LOOP_A * lagS);
   }
 
-  read(s: DrivetrainSolver): void {
+  read(s: DrivetrainSolver, wheels: WheelSpin, left: number): void {
     const { motor, sides } = this.spec;
     this.omega = s.memberSpeed(motor);
     this.sides[0] = s.memberSpeed(sides[0]);
     this.sides[1] = s.memberSpeed(sides[1]);
+    this.wheels[0] = wheels.omega[left]!;
+    this.wheels[1] = wheels.omega[left + 1]!;
   }
 
   /** The most force the motor gives at the tyres in this direction, N. */
@@ -158,26 +169,37 @@ export class MotorAxle {
     return motorLimitNm(this.spec.limits, this.omega, dir) * this.gain;
   }
 
-  /** Speed still free before a wheel's slip reaches its limit, rad/s, the lesser of the two; negative past it. */
-  margin(dir: number, left: number, right: number): number {
-    return Math.min(this.sideMargin(dir, 0, left), this.sideMargin(dir, 1, right));
+  /**
+   * Speed still free before the slip reaches its limit, rad/s, the lesser of the two sides; negative past it. `at`: the
+   * wheels, or their shafts at the differential.
+   */
+  private margin(at: readonly [number, number], dir: number, left: number, right: number): number {
+    return Math.min(this.allowed(dir, left) - dir * at[0], this.allowed(dir, right) - dir * at[1]);
   }
 
-  private sideMargin(dir: number, side: 0 | 1, v: number): number {
-    return (Math.max(SLIP_TARGET * Math.abs(v), SLIP_FLOOR_MS) + dir * v) / this.spec.radius - dir * this.sides[side];
+  /** The fastest a wheel may turn in the direction `dir` with the road under it at `v`, rad/s. */
+  private allowed(dir: number, v: number): number {
+    return (Math.max(SLIP_TARGET * Math.abs(v), SLIP_FLOOR_MS) + dir * v) / this.spec.radius;
   }
 
-  /** The force the slip loop allows, N; no bound while it is not holding. Moves the loop over dt. */
-  slipForce(dir: number, margin: number, dt: number): number {
+  /** The force the slip loop allows, N, with the road at these speeds under the wheels; no bound while it is not holding. Moves the loop over dt. */
+  slipForce(dir: number, left: number, right: number, dt: number): number {
     const { ratio, radius, limits } = this.spec;
+    const margin = this.margin(this.sides, dir, left, right);
+    this.inside = margin > 0;
     if (!this.limiting) {
-      if (margin >= 0) return Number.POSITIVE_INFINITY;
+      if (this.margin(this.wheels, dir, left, right) >= 0) return Number.POSITIVE_INFINITY;
       // It takes hold at the torque the axle has now, so the hand-over is smooth.
       this.limiting = true;
       this.integral = Math.max(0, dir * this.nm) * ratio - this.kp * margin;
     }
     this.integral = clamp(this.integral + this.ki * margin * dt, 0, limits.maxNm * ratio);
     return Math.max(0, this.integral + this.kp * margin) / radius;
+  }
+
+  /** An axle asked for less than its loop allows, with the slip back inside the limit, is free again. */
+  settle(asked: number, allowed: number): void {
+    if (this.limiting && this.inside && asked < allowed) this.release();
   }
 
   release(): void {
@@ -244,16 +266,16 @@ export class MotorControl {
   }
 
   /** Reads the motors' speeds, moves the control over dt and writes the motors' torques for the coming step. */
-  step(s: DrivetrainSolver, input: MotorInput, dt: number): void {
+  step(s: DrivetrainSolver, wheels: WheelSpin, input: MotorInput, dt: number): void {
     const { front, rear } = this;
-    front?.read(s);
-    rear?.read(s);
+    front?.read(s, wheels, FL);
+    rear?.read(s, wheels, RL);
     this.advance(input, dt);
     if (front) s.memberTorque[front.spec.motor] = front.nm;
     if (rear) s.memberTorque[rear.spec.motor] = rear.nm;
   }
 
-  /** The control's own step at the speeds already read (`omega` and `sides` of each axle). */
+  /** The control's own step at the speeds already read (`omega`, `sides` and `wheels` of each axle). */
   advance(input: MotorInput, dt: number): void {
     const { front, rear } = this;
     const { v, wheelV } = input;
@@ -271,10 +293,8 @@ export class MotorControl {
     const ask = dir > 0 ? this.pedal * most : Math.min(most, this.regen * REGEN_G * this.spec.layout.massKg * G * clamp(v / REGEN_FADE_SPEED, 0, 1));
 
     // The limits: the map and the slip of each axle; in 'load' the rest goes to the axle that has room for it.
-    const marginF = front ? front.margin(dir, wheelV ? wheelV[FL]! : v, wheelV ? wheelV[FR]! : v) : 0;
-    const marginR = rear ? rear.margin(dir, wheelV ? wheelV[RL]! : v, wheelV ? wheelV[RR]! : v) : 0;
-    const slipF = this.slipBound(front, dir, marginF, ask, dt);
-    const slipR = this.slipBound(rear, dir, marginR, ask, dt);
+    const slipF = this.slipBound(front, dir, wheelV ? wheelV[FL]! : v, wheelV ? wheelV[FR]! : v, ask, dt);
+    const slipR = this.slipBound(rear, dir, wheelV ? wheelV[RL]! : v, wheelV ? wheelV[RR]! : v, ask, dt);
     const capF = Math.min(mapF, slipF);
     const capR = Math.min(mapR, slipR);
     let f = Math.min(share * ask, capF);
@@ -283,9 +303,8 @@ export class MotorControl {
       f += Math.min(ask - f - r, capF - f);
       r += Math.min(ask - f - r, capR - r);
     }
-    // An axle that asks for less than its slip loop allows, with the slip back inside the limit, is free again.
-    if (front?.limiting && marginF > 0 && f < slipF) front.release();
-    if (rear?.limiting && marginR > 0 && r < slipR) rear.release();
+    front?.settle(f, slipF);
+    rear?.settle(r, slipR);
 
     const k = this.keepOf;
     if (dt !== k.dt) {
@@ -310,11 +329,11 @@ export class MotorControl {
   }
 
   /** An axle's slip bound, N; an axle nobody asks anything of has none, whatever its wheels do. */
-  private slipBound(axle: MotorAxle | null, dir: number, margin: number, ask: number, dt: number): number {
+  private slipBound(axle: MotorAxle | null, dir: number, left: number, right: number, ask: number, dt: number): number {
     if (!axle) return 0;
     // A loop that held the axle the other way (drive before recovery) has nothing to say this way.
     if (!(ask > 0) || dir * axle.nm < 0) axle.release();
-    return ask > 0 ? axle.slipForce(dir, margin, dt) : Number.POSITIVE_INFINITY;
+    return ask > 0 ? axle.slipForce(dir, left, right, dt) : Number.POSITIVE_INFINITY;
   }
 
   private force(axle: MotorAxle | null): number {
