@@ -6,8 +6,7 @@ import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
 import { AWD_CARS } from '../src/data/awd-cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { AWD_RIG_RPM, AwdRig, centreModes, type CentreMode } from '../src/drivetrain/awd-rig.ts';
-import { awdDriveOf, type AwdDriveOptions, type Range } from '../src/drivetrain/awd.ts';
-import type { CentreDef } from '../src/drivetrain/awd-car.ts';
+import type { AwdDriveOptions, Range } from '../src/drivetrain/awd.ts';
 import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
 import { carVehicle, isDualClutch, type CarDrive, type CarDriveOptions } from '../src/drivetrain/car-model.ts';
 import { CRANK, DISC, elementIndex, memberIndex } from '../src/drivetrain/core.ts';
@@ -267,22 +266,8 @@ describe('devices the description names before the core has them', () => {
     const axle = (change: Partial<DrivenAxle>) => drive(sti(), { rear: { ...rear, ...change } });
     expect(axle({ device: { kind: 'twin-clutch', overspeed: 0.018, maxNm: 1000, lagS: 0.1 } })).toThrow(/not yet.*V1c/);
     expect(axle({ device: { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 } })).toThrow(/not yet.*V1c/);
-    expect(axle({ hubRatio: 1.3 })).toThrow(/not yet.*V1b/);
-    const coupling = { maxNm: 1000, lagS: 0.1, control: 'slip' } as const;
-    const links: InterAxleLink[] = [
-      { kind: 'coupling', primary: 'rear', coupling, overspeed: 0 },
-      { kind: 'coupling', primary: 'front', coupling, overspeed: 0.01 },
-      { kind: 'dog', primary: 'front', engaged: true, freewheelHubs: false },
-    ];
-    for (const link of links) expect(drive(sti(), { link }), link.kind).toThrow(/not yet.*V1b/);
     const motor = { maxNm: 300, maxKw: 150, maxRpm: 16000 };
     expect(drive(sti(), { power: { motors: { front: motor, rear: motor } }, link: { kind: 'none' } })).toThrow(/not yet.*V1d/);
-    // The two-way centre lock is a field of today's CentreDef, so the AwdCar path must not pass it by either.
-    const locks: Array<Partial<CentreDef>> = [{ lockToFront: 0.3 }, { lockToRear: 0.25 }];
-    for (const lock of locks) {
-      expect(drive(sti(), { link: { kind: 'centre', centre: { device: { kind: 'open' }, frontShare: 0.4, lock: false, ...lock } } })).toThrow(/not yet.*V1b/);
-      expect(() => awdDriveOf(buildAwdDrive('subaru-wrx-sti-va'), { centre: lock })).toThrow(/not yet.*V1b/);
-    }
   });
 
   it('a description that contradicts itself is refused', () => {

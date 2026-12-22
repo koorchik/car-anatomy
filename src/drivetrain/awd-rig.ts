@@ -18,11 +18,11 @@ import { SURFACE_MU } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
-  awdVehicle, CENTRE_CASE, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT, FRONT_SHAFT, overallRatio, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreLock,
-  setRange, type AwdDrive, type AwdDriveOptions, type Range,
+  awdVehicle, CENTRE_CASE, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT, FRONT_SHAFT, overallRatio, primaryRadius, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreLock,
+  setPartTime, setRange, type AwdDrive, type AwdDriveOptions, type Range,
 } from './awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
-import type { CentreDef } from './awd-car.ts';
+import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { CouplingControl } from './control/coupling.ts';
 import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
@@ -66,8 +66,9 @@ export function centreModes(ad: AwdDrive): CentreMode[] {
   return ad.awd.centre.lock ? ['open', 'locked', 'torsen', 'coupling'] : ['open', 'torsen', 'coupling'];
 }
 
-/** The car's own centre device, as the page names it first. */
+/** The car's own centre device, as the page names it first; a part-time car starts with its dog as the record has it. */
 export function ownCentreMode(ad: AwdDrive): CentreMode {
+  if (ad.awd.centre.partTime?.engaged) return 'locked';
   return ad.awd.centre.device.kind === 'coupling' ? 'coupling' : 'open';
 }
 
@@ -75,15 +76,19 @@ export function ownCentreMode(ad: AwdDrive): CentreMode {
 export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef> | undefined {
   const own = ad.awd.centre;
   if (own.device.kind === 'coupling') return undefined;
+  // The comparison takes the place of whatever the car has between its outputs: its lock's own values, its overspeed, its dog.
+  const bare = { lockToFront: undefined, lockToRear: undefined, overspeed: undefined };
   switch (mode) {
     case 'open':
     case 'locked':
       // The car's own gears; the lock is a command (setCentreLock).
-      return { device: { kind: 'open' }, lock: own.lock || mode === 'locked' };
+      if (primaryAxle(own) === null) return { ...bare, device: { kind: 'open' }, lock: own.lock || mode === 'locked' };
+      // No gears: with nothing between the outputs one axle drives alone, and the lock is a part-time dog.
+      return { ...bare, device: { kind: 'open' }, lock: true, clutchNm: undefined, partTime: own.partTime ?? { engaged: false } };
     case 'torsen':
-      return { device: { kind: 'torsen', tbr: TORSEN_TBR }, frontShare: 0.5, lock: false };
+      return { ...bare, device: { kind: 'torsen', tbr: TORSEN_TBR }, frontShare: 0.5, lock: false, partTime: undefined };
     case 'coupling':
-      return { device: { kind: 'coupling', ...DEMO_COUPLING }, frontShare: 1, lock: false };
+      return { ...bare, device: { kind: 'coupling', ...DEMO_COUPLING }, frontShare: 1, lock: false, partTime: undefined };
   }
 }
 
@@ -95,7 +100,7 @@ export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef
 export function iceLimitGrade(ad: AwdDrive, mode: CentreMode): number | null {
   switch (mode) {
     case 'open':
-      return ad.awd.centre.device.kind === 'coupling' ? iceFrontLimitGrade(ad, 1 - 1e-9) : iceFrontLimitGrade(ad);
+      return ad.awd.centre.device.kind === 'coupling' ? iceFrontLimitGrade(ad, ad.awd.centre.frontShare === 0 ? 0 : 1 - 1e-9) : iceFrontLimitGrade(ad);
     case 'locked':
       return iceFrontLimitGrade(ad, 1e-9);
     case 'torsen':
@@ -108,7 +113,7 @@ export function iceLimitGrade(ad: AwdDrive, mode: CentreMode): number | null {
 /** The steady force at the four tyres at full load in first at the held engine speed, high and low range, N. */
 export function rangeForces(ad: AwdDrive, rpm = AWD_RIG_RPM): { high: number; low: number | null } {
   const first = ad.gears[0]!;
-  const v = (range: Range) => ((rpm * RAD) / overallRatio(ad, first.name, range)) * ad.radius[RL]!;
+  const v = (range: Range) => ((rpm * RAD) / overallRatio(ad, first.name, range)) * primaryRadius(ad);
   return {
     high: awdWheelForceN(ad, first, v('high'), 'high')!,
     low: ad.awd.transfer ? awdWheelForceN(ad, first, v('low'), 'low')! : null,
@@ -413,7 +418,8 @@ export class AwdRig {
   }
 
   private applyCommands(): void {
-    if (this.ix.lock >= 0) setCentreLock(this.veh.solver, this.mode === 'locked');
+    if (this.ad.centre.partTime) setPartTime(this.veh.solver, this.mode === 'locked');
+    else if (this.ix.lock >= 0) setCentreLock(this.veh.solver, this.mode === 'locked');
   }
 
   private applyRoad(): void {

@@ -18,7 +18,9 @@ import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { centreDraft, CENTRE_FRONT, CENTRE_REAR, FRONT, REAR, withoutFinalDrive, type AwdDrive, type AwdDriveOptions } from './awd.ts';
+import {
+  centreDraft, CENTRE_FRONT, CENTRE_REAR, checkAxles, drivenRatio, freewheels, FRONT, REAR, withoutFinalDrive, type AwdDrive, type AwdDriveOptions,
+} from './awd.ts';
 import type { AwdAxle, CentreDef } from './awd-car.ts';
 import { gearParts, isDualClutch, type CarDrive, type CarDriveOptions, type CarGear } from './car-model.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
@@ -26,7 +28,7 @@ import { buildCore, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type 
 import { awdCarOf, driveCarOf, type DrivenAxles, type Driveline } from './driveline-record.ts';
 import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, FINAL_DRIVE_EFFICIENCY, lashOf, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
+  axleDraft, axleRatio, FINAL_DRIVE_EFFICIENCY, hubParts, lashOf, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
 import type { DamperDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
@@ -89,12 +91,16 @@ export function drivelineDraft(d: Driveline, p: DrivelineParts): CoreDraft {
   return mergeDrafts(...head, axleDraft(output, axle));
 }
 
-/** An axle sized from its record: the shaft as a tube with its coupling in series, the final drive's loaded loss. */
-function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | null }, wheelInertia: number, slots: [number, number], inBox = false): AxleParts {
+/**
+ * An axle sized from its record: the shaft as a tube with its coupling in series, the final drive's loaded loss. `ratio`
+ * is the pinion's to the wheels (axleRatio, drivenRatio); a final drive in the gearbox leaves only the hubs' of it.
+ */
+function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | null }, ratio: number, wheelInertia: number, slots: [number, number], inBox = false): AxleParts {
   const s = axle.shaft;
   const tube = s ? tubeTorsion(s.tubeOuterMm, s.tubeWallMm, s.lengthM) : 0;
   return {
-    ratio: inBox ? 1 : axle.finalDrive.ratio,
+    ratio: inBox ? (axle.hubRatio ?? 1) : ratio,
+    ...hubParts(axle),
     efficiency: inBox ? 1 : FINAL_DRIVE_EFFICIENCY[axle.finalDrive.kind],
     ...(inBox ? { inBox } : {}),
     differential: axle.differential,
@@ -168,7 +174,8 @@ export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions = {})
   if (inBox && own.shaft) throw new Error(`${d.car}: a transaxle drives its wheels without a propshaft`);
   const driven: [number, number] = d.driven === 'front' ? [FL, FR] : [RL, RR];
   const shaft = o.propshaft === false ? null : own.shaft;
-  const axle = axleParts({ ...own, shaft, differential: o.differential ?? drive.differential }, d.wheelInertia, driven, inBox);
+  const parts = { finalDrive: own.finalDrive, halfshaft: own.halfshaft, shaft, differential: o.differential ?? drive.differential, ...(own.hubRatio === null ? {} : { hubRatio: own.hubRatio }) };
+  const axle = axleParts(parts, axleRatio(parts), d.wheelInertia, driven, inBox);
   const lashScale = o.lashScale ?? 0;
   if (lashScale > 0) axle.lash = lashOf(axle.ratio, axle.propshaft !== null, lashScale);
   const p: DrivelineParts = { box, launch: launchParts(d, box, map, o.damper), centre: null, front: null, rear: null, [d.driven]: axle };
@@ -182,12 +189,9 @@ export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {})
   checkRecords(records);
   const box = buildGearbox(withoutFinalDrive(gearboxSpec(gearbox)));
   const centre: CentreDef = { ...awd.centre, ...o.centre };
-  // Centre gears turn both outputs together: unequal final drives would wind the locked centre up (awdDriveOf).
-  if (centre.device.kind !== 'coupling' && Math.abs(awd.front.finalDrive.ratio / awd.rear.finalDrive.ratio - 1) > 1e-3) {
-    throw new Error(`${d.car}: front and rear final drives ${awd.front.finalDrive.ratio} and ${awd.rear.finalDrive.ratio} differ behind centre gears`);
-  }
-  const front = axleParts({ ...awd.front, differential: o.frontDifferential ?? awd.front.differential }, d.wheelInertia, [FL, FR]);
-  const rear = axleParts({ ...awd.rear, differential: o.rearDifferential ?? awd.rear.differential }, d.wheelInertia, [RL, RR]);
+  checkAxles(d.car, awd, centre);
+  const front = axleParts({ ...awd.front, differential: o.frontDifferential ?? awd.front.differential, freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
+  const rear = axleParts({ ...awd.rear, differential: o.rearDifferential ?? awd.rear.differential, freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
   return { ...common(records, { box, launch: launchParts(d, box, map), centre, front, rear }), awd, centre, front, rear };
 }
 

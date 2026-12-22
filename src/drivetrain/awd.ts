@@ -15,6 +15,16 @@
 // viscous coupling (a damper), a set clutch (the DCCD) or, with no gears at all, a Haldex-type coupling whose
 // capacity a control sets (control/coupling.ts).
 //
+// Stage V1b adds, as drafts and elements alone (drivetrains plan, the new devices):
+//   - no gears with either axle driven directly (frontShare 1 or 0): the same coupling, a viscous one, or the dog of a
+//     part-time drive (CENTRE_LOCK) between the outputs. A clutch passes torque only from its faster side, so an axle
+//     behind a coupling may be geared to run ahead (CentreDef.overspeed): the coupling then slips a known way and its
+//     capacity is the torque, for as long as the driven axle's tyres do not slip less than the other's by more than that.
+//   - a torque-sensing lock with its own value each way, T_front = (s_f ± k)·T_case: two friction elements side by side,
+//     each behind a one-way clutch, so that one can only add torque to the front output and the other only take it
+//     (biasDraft). The mechanism picks its value itself, by the way the torque goes.
+//   - a viscous coupling's hump: a friction element beside the damper that control/viscous-hump.ts closes when hot.
+//
 // Main thread, scripts and tests: it derives the gearbox (topology.ts); the worklet would get the flat core.
 
 import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
@@ -23,17 +33,17 @@ import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.t
 import { longitudinalOf, tyreFor, type Tyre } from '../vehicle/tyre.ts';
 import { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import type { AwdAxle, AwdCar, CentreDef } from './awd-car.ts';
+import { primaryAxle, type AwdAxle, type AwdCar, type AxleName, type CentreDef } from './awd-car.ts';
 import type { CarGear } from './car-model.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
 import { CLUTCH, buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
+  axleDraft, axleRatio, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
   seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
 import type { DrivetrainSolver } from './solver.ts';
-import type { DifferentialDef, GearboxSpec, SpinLossDef } from './spec.ts';
+import type { DifferentialDef, GearboxSpec, SpinLossDef, ViscousHumpDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 
 /** Prefixes of the two axles' ids (final-drive.ts). */
@@ -59,6 +69,16 @@ export const CENTRE_LSD = 'centre-lsd';
 export const CENTRE_CLUTCH = 'centre-clutch';
 export const COUPLING = 'coupling';
 export const CENTRE_VISCOUS = 'centre-viscous';
+/** A viscous coupling's plates once the hump makes them touch: a friction element whose command is its capacity, N·m. */
+export const CENTRE_HUMP = 'centre-hump';
+/**
+ * A torque-sensing lock with a value each way (biasDraft): the friction element that can only add torque to the front
+ * output and the one that can only add it to the rear one, each with the member between it and its one-way clutch.
+ */
+export const CENTRE_BIAS_FRONT = 'centre-bias-front';
+export const CENTRE_BIAS_REAR = 'centre-bias-rear';
+export const CENTRE_BIAS_FRONT_WAY = 'centre-bias-front-way';
+export const CENTRE_BIAS_REAR_WAY = 'centre-bias-rear-way';
 
 /**
  * Inertias of the centre case with its planet carrier or spider, each output with its gear, and each range gear of
@@ -67,6 +87,18 @@ export const CENTRE_VISCOUS = 'centre-viscous';
 export const CENTRE_CASE_INERTIA = 0.01;
 export const CENTRE_OUTPUT_INERTIA = 0.003;
 export const RANGE_GEAR_INERTIA = 0.005;
+/** What turns between a one-way bias's plates and its one-way clutch, kg·m² [a modelling mass: small beside an output, big enough to divide by]. */
+const BIAS_INERTIA = 0.0005;
+/** Largest difference between the overall axle ratios a car ties together: through gears (a hair) and through a part-time dog, whose drive is wound up by it. */
+const GEARED_MISMATCH = 1e-3;
+const PART_TIME_MISMATCH = 0.02;
+/**
+ * The plates of a coupling that an overspeed keeps slipping for good, and of a viscous one in its hump, in the same
+ * torque units as PLATE_UNIT. A tenth of static excess, harmless on plates that lock or spin, would make these stick
+ * and slip at the few rad/s they run at, around a torque above the capacity; packs made to slip steadily are chosen for
+ * a flat friction curve, so what is left is the hair the lock needs [estimate].
+ */
+const SLIPPING_PLATES = { ...PLATE_UNIT, muStatic: 1.005 };
 
 export type Range = 'high' | 'low';
 
@@ -130,12 +162,37 @@ export function withoutFinalDrive(spec: GearboxSpec): GearboxSpec {
   };
 }
 
+/** The ratio an axle runs with: the one behind a coupling is geared ahead by the centre's overspeed. */
+export function drivenRatio(axle: Pick<AwdAxle, 'finalDrive' | 'hubRatio'>, name: AxleName, centre: CentreDef): number {
+  const primary = primaryAxle(centre);
+  return centre.overspeed && primary !== null && primary !== name ? axleRatio(axle) / (1 + centre.overspeed) : axleRatio(axle);
+}
+
+/** Whether an axle's hubs can let go: only behind a part-time dog, since any device put in its place keeps them locked. */
+export const freewheels = (axle: Pick<AwdAxle, 'freewheelHubs'>, centre: CentreDef): boolean => !!centre.partTime && !!axle.freewheelHubs;
+
+/**
+ * Refuses two axles geared apart where the device ties them: centre gears turn both outputs together, so unequal
+ * ratios would wind the locked centre up, and overallRatio takes them as one; a part-time dog bears what real pairs
+ * differ by. A coupling, which slips by design, may join any two. Refuses freewheeling hubs on the axle always driven.
+ */
+export function checkAxles(carId: string, awd: Pick<AwdCar, 'front' | 'rear'>, centre: CentreDef): void {
+  const primary = primaryAxle(centre);
+  if (primary && freewheels(awd[primary], centre)) throw new Error(`${carId}: freewheeling hubs on the axle that is always driven`);
+  const tied = centre.partTime ? PART_TIME_MISMATCH : primary === null ? GEARED_MISMATCH : Number.POSITIVE_INFINITY;
+  const [front, rear] = [axleRatio(awd.front), axleRatio(awd.rear)];
+  if (Math.abs(front / rear - 1) > tied) {
+    throw new Error(`${carId}: front and rear final drives ${front} and ${rear} differ behind ${centre.partTime ? 'a part-time dog' : 'centre gears'}`);
+  }
+}
+
 /** An axle's parts from its record: the shaft as a tube with its coupling in series, the hypoid's loaded loss. */
-function axleParts(axle: AwdAxle, differential: DifferentialDef, wheelInertia: number, slots: [number, number]): AxleParts {
+function axleParts(axle: AwdAxle, name: AxleName, centre: CentreDef, differential: DifferentialDef, wheelInertia: number, slots: [number, number]): AxleParts {
   const s = axle.shaft;
   const tube = tubeTorsion(s.tubeOuterMm, s.tubeWallMm, s.lengthM);
   return {
-    ratio: axle.finalDrive.ratio,
+    ratio: drivenRatio(axle, name, centre),
+    ...hubParts({ hubRatio: axle.hubRatio, freewheelHubs: freewheels(axle, centre) }),
     efficiency: FINAL_DRIVE_EFFICIENCY[axle.finalDrive.kind],
     differential,
     propshaft: {
@@ -146,6 +203,42 @@ function axleParts(axle: AwdAxle, differential: DifferentialDef, wheelInertia: n
     wheelInertia,
     slots,
   };
+}
+
+/**
+ * A torque-sensing lock between the outputs that may give the front output `toFront` of the case torque on top of the
+ * gears' share and take `toRear` from it: T_front between (s_f − k⁻) and (s_f + k⁺) of T_case, on drive and on coast.
+ * Two friction elements stand side by side, each behind a one-way clutch: the first can only push the front output
+ * forward, the second only the rear one, so the way the torque goes picks the element. On coast the case torque is
+ * negative and pushing the front output forward makes its share smaller, so each element takes the other's value there.
+ */
+function biasDraft(toFront: number, toRear: number, preloadNm: number): CoreDraft {
+  const plates = (id: string, a: string, b: string) => ({ id, kind: 'friction', a, b, friction: PLATE_UNIT }) as const;
+  // The law holds (preload + S·|T_case|)/2 (DraftDiff), so S is twice the share.
+  const law = (element: string, drive: number, coast: number) => ({ element, left: FRONT_SHAFT, right: REAR_SHAFT, lockDrive: 2 * drive, lockCoast: 2 * coast, preloadNm });
+  return {
+    members: [{ id: CENTRE_BIAS_FRONT, inertia: BIAS_INERTIA }, { id: CENTRE_BIAS_REAR, inertia: BIAS_INERTIA }],
+    links: [], springs: [], prefer: [], drag: null, meshes: [], losses: [],
+    elements: [
+      plates(CENTRE_BIAS_FRONT, CENTRE_BIAS_FRONT, CENTRE_REAR),
+      { id: CENTRE_BIAS_FRONT_WAY, kind: 'oneway', a: CENTRE_FRONT, b: CENTRE_BIAS_FRONT },
+      plates(CENTRE_BIAS_REAR, CENTRE_BIAS_REAR, CENTRE_FRONT),
+      { id: CENTRE_BIAS_REAR_WAY, kind: 'oneway', a: CENTRE_REAR, b: CENTRE_BIAS_REAR },
+    ],
+    diffs: [law(CENTRE_BIAS_FRONT, toFront, toRear), law(CENTRE_BIAS_REAR, toRear, toFront)],
+  };
+}
+
+/** A centre's own values each way, checked; null when the device's one law stands. */
+function biasOf(centre: CentreDef): { toFront: number; toRear: number; preloadNm: number } | null {
+  const { lockToFront: toFront, lockToRear: toRear, device, frontShare: s } = centre;
+  if (toFront === undefined && toRear === undefined) return null;
+  if (toFront === undefined || toRear === undefined) throw new Error('awd: a centre lock with its own value each way needs both, lockToFront and lockToRear');
+  if (device.kind !== 'torsen' && device.kind !== 'helical' && device.kind !== 'plate') throw new Error(`awd: lock values each way need a torque-sensing centre, not a ${device.kind} one`);
+  if (!(toFront >= 0 && toRear >= 0 && s + toFront <= 1 && s - toRear >= 0)) {
+    throw new Error(`awd: a front share of ${s} cannot move by +${toFront} and −${toRear}: it stays between 0 and 1`);
+  }
+  return { toFront, toRear, preloadNm: device.preloadNm ?? 0 };
 }
 
 /**
@@ -166,13 +259,25 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
     d.links.push([[output, 1], [CENTRE_CASE, -dir]]);
   }
   const device = centre.device;
-  if (centre.lockToFront !== undefined || centre.lockToRear !== undefined) throw new Error('awd: a centre lock with its own value each way is not yet in the core (stage V1b)');
+  const primary = primaryAxle(centre);
+  const driven = primary === 'rear' ? CENTRE_REAR : CENTRE_FRONT;
+  if (centre.partTime && !(primary && device.kind === 'open' && centre.lock && centre.clutchNm === undefined)) {
+    throw new Error('awd: a part-time drive has no centre gears, device or clutch, only its dog: frontShare 1 or 0, an open device and a lock');
+  }
+  if (centre.overspeed !== undefined) {
+    if (!(centre.overspeed >= 0 && centre.overspeed < 1)) throw new Error(`awd: an overspeed of ${centre.overspeed}`);
+    if (centre.overspeed > 0 && (!primary || centre.partTime)) throw new Error('awd: only an axle behind a coupling can be geared ahead: gears and a dog would wind up');
+  }
+  const bias = biasOf(centre);
   if (device.kind === 'coupling') {
-    // No gears: the front is driven, the rear through the coupling, whose command is its capacity in N·m.
-    if (centre.frontShare !== 1) throw new Error('awd: a Haldex-type coupling drives the front axle directly (frontShare 1)');
+    // No gears: one axle is driven, the other through the coupling, whose command is its capacity in N·m.
+    if (!primary) throw new Error('awd: a Haldex-type coupling drives one axle directly: the front (frontShare 1) or the rear (frontShare 0)');
     if (!(device.maxNm > 0 && device.lagS > 0)) throw new Error('awd: a coupling needs a positive capacity and lag');
-    d.links.push([[CENTRE_FRONT, 1], [CENTRE_CASE, -1]]);
-    d.elements.push({ id: COUPLING, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: PLATE_UNIT });
+    d.links.push([[driven, 1], [CENTRE_CASE, -1]]);
+    d.elements.push({ id: COUPLING, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: centre.overspeed ? SLIPPING_PLATES : PLATE_UNIT });
+  } else if (centre.partTime || (device.kind === 'viscous' && primary)) {
+    // No gears either: the part-time dog (CENTRE_LOCK below) or the viscous coupling is all that joins the outputs.
+    d.links.push([[driven, 1], [CENTRE_CASE, -1]]);
   } else {
     const s = centre.frontShare;
     if (!(s > 0 && s < 1)) throw new Error(`awd: a centre differential's front share must lie between 0 and 1, not ${s}`);
@@ -182,7 +287,14 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
     d.elements.push({ id: CENTRE_LSD, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: PLATE_UNIT });
     d.diffs!.push({ element: CENTRE_LSD, left: FRONT_SHAFT, right: REAR_SHAFT, lockDrive, lockCoast, preloadNm });
   };
-  switch (device.kind) {
+  // Alike both ways, the two values are the one law below and need one element.
+  if (bias && bias.toFront === bias.toRear) sensing(2 * bias.toFront, 2 * bias.toFront, bias.preloadNm);
+  else if (bias) {
+    const b = biasDraft(bias.toFront, bias.toRear, bias.preloadNm);
+    d.members.push(...b.members);
+    d.elements.push(...b.elements);
+    d.diffs!.push(...b.diffs!);
+  } else switch (device.kind) {
     case 'open':
     case 'coupling':
       break;
@@ -203,6 +315,7 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
     case 'viscous':
       if (!(device.nmPerRadS > 0)) throw new Error('awd: a viscous centre coupling needs a positive coefficient');
       d.springs.push({ id: CENTRE_VISCOUS, a: CENTRE_FRONT, b: CENTRE_REAR, stiffness: 0, damping: device.nmPerRadS });
+      if (device.hump) d.elements.push({ id: CENTRE_HUMP, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: SLIPPING_PLATES });
       break;
   }
   if (centre.lock) d.elements.push({ id: CENTRE_LOCK, kind: 'dog', a: CENTRE_FRONT, b: CENTRE_REAR });
@@ -229,13 +342,9 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   if (awd.clutch.clampN !== null) clutch.clampN = awd.clutch.clampN;
   const launch: LaunchParts = { engineInertia: map.inertia, damper: DISC_DAMPER, clutch };
   const centre: CentreDef = { ...awd.centre, ...o.centre };
-  // Centre gears turn both outputs together: unequal final drives would wind the locked centre up, and overallRatio
-  // takes them as one. Only a coupling, which slips by design, may join two (the GR Yaris's).
-  if (centre.device.kind !== 'coupling' && Math.abs(awd.front.finalDrive.ratio / awd.rear.finalDrive.ratio - 1) > 1e-3) {
-    throw new Error(`${car.id}: front and rear final drives ${awd.front.finalDrive.ratio} and ${awd.rear.finalDrive.ratio} differ behind centre gears`);
-  }
-  const front = axleParts(awd.front, o.frontDifferential ?? awd.front.differential, awd.wheelInertia, [FL, FR]);
-  const rear = axleParts(awd.rear, o.rearDifferential ?? awd.rear.differential, awd.wheelInertia, [RL, RR]);
+  checkAxles(car.id, awd, centre);
+  const front = axleParts(awd.front, 'front', centre, o.frontDifferential ?? awd.front.differential, awd.wheelInertia, [FL, FR]);
+  const rear = axleParts(awd.rear, 'rear', centre, o.rearDifferential ?? awd.rear.differential, awd.wheelInertia, [RL, RR]);
   const draft = mergeDrafts(
     launchDraft(box.spec.input, launch),
     gearboxDraft(box),
@@ -280,19 +389,62 @@ export function setCentreClutch(solver: DrivetrainSolver, level: number): void {
   solver.command[elementIndex(solver.core, CENTRE_CLUTCH)] = Math.min(1, Math.max(0, level));
 }
 
-/** The overall ratio from the crank to the wheels in a gear and range, front and rear alike: gear · range · final drive. */
+/**
+ * A part-time drive in or out: the dog between the axles and, on a car with freewheeling hubs, both hubs with it. The
+ * dog closes on whatever speeds it finds, as in the car: engage it standing still or with both shafts turning alike.
+ */
+export function setPartTime(solver: DrivetrainSolver, engaged: boolean): void {
+  setCentreLock(solver, engaged);
+  setFreewheelHubs(solver, engaged);
+}
+
+/** The freewheeling hubs alone, both together: locked to their halfshafts or let go. Nothing on a car without them. */
+export function setFreewheelHubs(solver: DrivetrainSolver, locked: boolean): void {
+  solver.core.elements.ids.forEach((id, e) => {
+    if (HUB_LOCKS.includes(id)) solver.command[e] = locked ? 1 : 0;
+  });
+}
+const HUB_LOCKS: readonly string[] = [FRONT + HUB_LOCK_LEFT, FRONT + HUB_LOCK_RIGHT, REAR + HUB_LOCK_LEFT, REAR + HUB_LOCK_RIGHT];
+
+/**
+ * How much the axle behind a coupling runs ahead of the road with the coupling closed and no tyre slipping, by the
+ * gearing it has and the tyres' rolling radii: the coupling slips the known way while its tyres slip less than this more
+ * than the driven axle's. Null behind centre gears or a dog.
+ */
+export function couplingLead(ad: AwdDrive): number | null {
+  const primary = primaryAxle(ad.centre);
+  if (!primary || ad.centre.partTime) return null;
+  const lead = (ad.front.ratio / ad.radius[FL]!) / (ad.rear.ratio / ad.radius[RL]!) - 1;
+  return primary === 'front' ? lead : 1 / (1 + lead) - 1;
+}
+
+/**
+ * Radius of the wheels that overallRatio turns, m: the directly driven axle's; behind centre gears the rear's. On a car
+ * with other tyres at the front the two axles turn at different speeds on a straight road.
+ */
+export const primaryRadius = (ad: AwdDrive): number => ad.radius[primaryAxle(ad.centre) === 'front' ? FL : RL]!;
+
+/** The hump of the car's viscous centre coupling, for its control (control/viscous-hump.ts); null without one. */
+export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHumpDef } | null =>
+  centre.device.kind === 'viscous' && centre.device.hump ? { nmPerRadS: centre.device.nmPerRadS, hump: centre.device.hump } : null;
+
+/**
+ * The overall ratio from the crank to the wheels in a gear and range: gear · range · final drive · hubs. Alike front and
+ * rear behind centre gears; without them, the directly driven axle's.
+ */
 export function overallRatio(ad: AwdDrive, gear: string, range: Range = 'high'): number {
   const g = ad.gears.find((x) => x.name === gear);
   if (!g) throw new Error(`${ad.car.id}: no forward gear ${gear}`);
   const t = ad.awd.transfer;
   if (!t && range === 'low') throw new Error(`${ad.car.id}: no low range`);
-  return g.ratio * (t ? t[range] : 1) * ad.awd.rear.finalDrive.ratio;
+  return g.ratio * (t ? t[range] : 1) * axleRatio(primaryAxle(ad.centre) === 'front' ? ad.awd.front : ad.awd.rear);
 }
 
-/** The car on the longitudinal chassis, standing still, in the high range. */
+/** The car on the longitudinal chassis, standing still, in the high range; a part-time drive in or out as its record starts it. */
 export function awdVehicle(ad: AwdDrive, chassis = new LongitudinalChassis(longitudinalSpec(ad.car))): VehicleStep {
   const tyre = longitudinalOf(ad.tyre);
   const veh = new VehicleStep({ core: ad.core, chassis, tyres: [tyre, tyre, tyre, tyre], wheelInertia: ad.wheelInertia, propshaft: ad.core.springs.ids.indexOf(REAR_SHAFT) });
   setRange(veh.solver, 'high');
+  if (ad.centre.partTime) setPartTime(veh.solver, ad.centre.partTime.engaged);
   return veh;
 }
