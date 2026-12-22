@@ -24,7 +24,7 @@ import { drivelineBody, type DrivelineBody } from './car-body.ts';
 import { planDriveline, type CentrePlan, type DrivelineInputs, type DrivelinePlan } from './plan.ts';
 import { PowerUnit } from './power-unit.ts';
 import { ShaftUnit } from './shaft-unit.ts';
-import { CENTRE_AHEAD_MM, DrivelineTrain } from './train.ts';
+import { CENTRE_AHEAD_MM, DrivelineTrain, TRANSFER_AHEAD_MM } from './train.ts';
 
 export interface DrivelineModelOptions {
   quality?: MeshQuality;
@@ -139,18 +139,20 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
 
   /**
    * One shaft to both axles, with nothing between them that slips: out of a transverse box through a bevel box, out of a
-   * longitudinal one straight back through the housing the centre gears of another car would stand in. The shaft is a
-   * plain round bar, so it needs no angle.
+   * longitudinal one straight back through the housing the centre gears of another car would stand in, or through the
+   * transfer case with its two ranges. The shaft is a plain round bar, so it needs no angle.
    */
-  private buildThrough({ at: [x, y, z], bevelBox }: CentrePlan): void {
-    const ahead = bevelBox ? 0.12 : CENTRE_AHEAD_MM / 1000;
-    const { group } = this.along([x + ahead, y, z], [x - 1, y, z]);
+  private buildThrough({ at, bevelBox, transfer }: CentrePlan): void {
+    const { group } = this.along(at, [at[0] - 1, at[1], at[2]]);
     if (bevelBox) {
-      this.shell(group, lathe([[0, 0], [70, 0], [80, 40], [70, 120], [0, 120]], 28), 'ptu', 160);
+      this.shell(group, lathe([[0, -120], [70, -120], [80, -80], [70, 0], [0, 0]], 28), 'ptu', 160);
       return;
     }
-    this.shell(group, lathe([[0, 0], [96, 0], [88, 160], [60, 290], [0, 290]], 36), 'through-shaft', 260);
-    group.add(this.mesh(merge([zCylinder(20 * MM, 340 * MM, 24, 0, 0, 160 * MM), zCylinder(34 * MM, 24 * MM, 24, 0, 0, 40 * MM)]), this.steel, 'through-shaft'));
+    if (transfer) this.buildTransferCase(group);
+    else this.shell(group, lathe([[0, -130], [96, -130], [88, 30], [60, 160], [0, 160]], 36), 'through-shaft', 260);
+    // From inside the gearbox's case to the propshaft's first joint.
+    const [from, to] = [-(transfer ? TRANSFER_AHEAD_MM : CENTRE_AHEAD_MM) - 10, 200];
+    group.add(this.mesh(merge([zCylinder(20 * MM, (to - from) * MM, 24, 0, 0, ((from + to) / 2) * MM), zCylinder(34 * MM, 24 * MM, 24, 0, 0, 0)]), this.steel, 'through-shaft'));
   }
 
   /** Pulled apart, the units keep their order along the car and go apart from its middle. */

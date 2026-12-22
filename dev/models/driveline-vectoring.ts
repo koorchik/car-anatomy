@@ -85,7 +85,8 @@ export default defineModel({
       rear.diffCase += r.rearCase * metres;
       front.prop = front.pinion += r.shaft * metres;
       rear.prop = rear.pinion += r.shaft * metres;
-      frame.angles.centreCase = front.pinion;
+      frame.angles.centreCase = frame.angles.rangeHigh = front.pinion;
+      frame.angles.rangeLow = -front.pinion * 0.7;
       frame.angles.engine = front.pinion * 2;
     };
     const paint = (v: Values): void => {
