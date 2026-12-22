@@ -200,6 +200,11 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
 export function drivelineOfAwdCar(awd: AwdCar): Driveline {
   const { centre } = awd;
   const device = centre.device;
+  const coupling = (): CouplingDef => {
+    if (device.kind !== 'coupling') throw new Error(`${awd.car}: no coupling between the axles`);
+    const { kind: _, ...def } = device;
+    return def;
+  };
   // The coupling link has no place for these, and dropping one would describe another car.
   if (device.kind === 'coupling' && (centre.lock || centre.clutchNm !== undefined)) throw new Error(`${awd.car}: a coupling between the axles takes no lock or clutch of its own`);
   const axle = ({ differential, ...rest }: AwdAxle): DrivenAxle => ({ ...rest, device: differential, hubRatio: null });
@@ -209,7 +214,7 @@ export function drivelineOfAwdCar(awd: AwdCar): Driveline {
     driven: 'both',
     transfer: awd.transfer,
     link: device.kind === 'coupling'
-      ? { kind: 'coupling', primary: 'front', coupling: { maxNm: device.maxNm, lagS: device.lagS, control: device.control }, overspeed: 0 }
+      ? { kind: 'coupling', primary: 'front', coupling: coupling(), overspeed: 0 }
       : { kind: 'centre', centre },
     front: axle(awd.front),
     rear: axle(awd.rear),

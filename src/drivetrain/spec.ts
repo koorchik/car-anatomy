@@ -272,4 +272,14 @@ export type DifferentialDef =
   | { kind: 'viscous'; nmPerRadS: number }
   | { kind: 'locked' }
   /** Haldex-type, only as a centre device. */
-  | { kind: 'coupling'; maxNm: number; lagS: number; control: 'slip' | 'predictive' };
+  | { kind: 'coupling'; maxNm: number; lagS: number; control: 'slip' | 'predictive'; openOnBrake?: boolean; taper?: SpeedTaper };
+
+/**
+ * A coupling's clamp fading with road speed: all of it up to fromMs, `share` of it from toMs on, m/s, straight between
+ * [the shape is ours; no maker's curve is known to the site].
+ */
+export interface SpeedTaper {
+  fromMs: number;
+  toMs: number;
+  share: number;
+}
