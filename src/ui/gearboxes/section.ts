@@ -22,7 +22,10 @@
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
 import { CARS } from '../../data/cars.ts';
+import { carEngineSpec } from '../../data/car-engine.ts';
+import { engineHref } from '../../data/design-engines.ts';
 import { driveCarById } from '../../data/drive-cars.ts';
+import { drivelineById } from '../../data/drivelines.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import type { GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
@@ -39,6 +42,7 @@ import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionCont
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
+import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
 import type { GearboxDesign } from '../../gearbox-designer/design.ts';
 import type { DesignRun } from '../../gearbox-designer/drive-run.ts';
 import type { GearboxDesignerDash } from '../gearbox-designer/dash.ts';
@@ -122,7 +126,9 @@ interface PageData {
   record: GearboxRecord;
   layout: TableLayout;
   engine: Engine;
+  /** The driven tyre's rolling radius, and the reduction in the wheel hubs behind the box: 1 without one. */
   radiusM: number;
+  hubRatio: number;
   tyre: string;
 }
 
@@ -440,18 +446,19 @@ export class GearboxSection implements Section {
     const page = GEARBOX_PAGES.find((p) => p.id === id.split('/')[0])!;
     const record = [page.base, ...page.variants].find((r) => r.id === id)!;
     const car = record.car ? CARS[record.car] : undefined;
-    const spec = car ? engineById(car.engine) : undefined;
+    const spec = car ? carEngineSpec(car.engine) : undefined;
     if (!car || !spec) throw new Error(`${id}: the page needs its car and the car's engine`);
+    // A layshaft box needs its car's final drive; a transaxle has its own, in a car without a DriveCar too.
     const driveCar = driveCarById(car.id);
-    if (!driveCar) throw new Error(`${id}: the page needs the drive record of ${car.id} for its final drive`);
     // The driven wheels' tyre: the 911's rear ones are bigger than its front ones.
     const tyre = car.drive === 'fwd' ? car.tyre.size : (car.tyre.sizeRear ?? car.tyre.size);
     return {
       page,
       record,
-      layout: tableLayout(record, driveCar.finalDrive.ratio),
+      layout: tableLayout(record, driveCar?.finalDrive.ratio ?? null),
       engine: buildEngine(spec),
       radiusM: drivenTyreRadiusM(car),
+      hubRatio: driveCar ? 1 : (drivelineById(car.id)?.front?.hubRatio ?? 1),
       tyre,
     };
   }
@@ -463,7 +470,7 @@ export class GearboxSection implements Section {
     const car = record.car ? CARS[record.car]! : null;
     const facts = car ? engineFacts(car.engine) : undefined;
     const engineName = facts?.engineCode ? facts.engineCode : d.engine.spec.example;
-    this.sub = gearboxSubHtml(record.name, car?.name ?? null, car ? { href: `#/engines/${car.engine}`, name: engineName, powerHp: facts?.powerHp ?? 0 } : null, (v) => num(v));
+    this.sub = gearboxSubHtml(record.name, car?.name ?? null, car ? { href: engineHref(car.engine), name: engineName, powerHp: facts?.powerHp ?? 0 } : null, (v) => num(v));
     // A new panel in a fresh element inside its host: the last page's panel leaves with its listeners, and the host,
     // one of the page's own elements (page-scope.ts), stays.
     const fresh = document.createElement('div');
@@ -474,10 +481,13 @@ export class GearboxSection implements Section {
         model: layout.setup!,
         labels: layout.labels!,
         radiusM: d.radiusM,
+        hubRatio: d.hubRatio,
         tyre: d.tyre,
         redlineRpm: d.engine.spec.redlineRpm,
         reverse: layout.reverse(layout.factory),
-        openDesigner: () => void this.openDesignerFromPanel(),
+        crawler: layout.crawler?.(layout.factory) ?? null,
+        // A box the designer cannot copy (no DriveCar of its car) has no way there.
+        ...(hasDesignCopy(record) ? { openDesigner: () => void this.openDesignerFromPanel() } : {}),
       },
       (desc) => this.boxChanged(desc),
       this.el('gbx-figures'),
@@ -488,8 +498,10 @@ export class GearboxSection implements Section {
       car,
       ratios: layout.ratios(layout.factory),
       reverse: layout.reverse(layout.factory),
+      crawler: layout.crawler?.(layout.factory) ?? null,
       finalDrive: layout.finalDrive,
-      engine: car ? { href: `#/engines/${car.engine}`, name: engineName, powerHp: facts?.powerHp ?? null } : null,
+      hubRatio: d.hubRatio,
+      engine: car ? { href: engineHref(car.engine), name: engineName, powerHp: facts?.powerHp ?? null, own: !engineById(car.engine) } : null,
       tyre: d.tyre,
       rollingRadiusMm: d.radiusM * 1000,
       demo: layout.demo,
@@ -713,13 +725,13 @@ export class GearboxSection implements Section {
   }
 
 
-  /** The gear buttons: R, N and every forward speed of the box. */
+  /** The gear buttons: R, N, the creeper of a box that has one and every forward speed. */
   private renderGears(): void {
-    const names = ['R', 'N', ...this.box.states.filter((s) => s.kind === 'gear' && s.name !== 'R').map((s) => s.name)].filter(
-      (name) => name === 'N' || this.box.states.some((s) => s.name === name),
-    );
+    const { crawler } = this.box.spec;
+    const speeds = this.box.states.filter((s) => s.kind === 'gear' && s.name !== 'R' && s.name !== crawler).map((s) => s.name);
+    const names = ['R', 'N', ...(crawler ? [crawler] : []), ...speeds].filter((name) => name === 'N' || this.box.states.some((s) => s.name === name));
     const selected = this.table.selected;
-    this.el('gbx-gears').innerHTML = names.map((name) => `<button type="button" data-gear="${name}" aria-pressed="${name === selected}">${name}</button>`).join('');
+    this.el('gbx-gears').innerHTML = names.map((name) => `<button type="button" data-gear="${name}"${name === crawler ? ` title="${t('Знижувальна передача')}" aria-label="${t('Знижувальна передача')}"` : ''} aria-pressed="${name === selected}">${name}</button>`).join('');
     this.pressedGear = selected;
     if (!this.designerDash) return;
     const sequential = this.designerDash.sequential;
@@ -918,7 +930,7 @@ export class GearboxSection implements Section {
     const layout: TableLayout = { ...module.designTableLayout(d, record), demo: false, title: d.name || t('Своя коробка') };
     const first = this.data.record.id !== 'designer';
     const kindChanged = this.data.layout.kind !== layout.kind;
-    this.data = { ...this.data, record, layout, radiusM: rollingRadiusM(parseTyreSize(d.tyreSize)), tyre: d.tyreSize };
+    this.data = { ...this.data, record, layout, radiusM: rollingRadiusM(parseTyreSize(d.tyreSize)), hubRatio: 1, tyre: d.tyreSize };
     if (first) {
       this.desc = layout.factory;
       this.box = layout.build(layout.factory);

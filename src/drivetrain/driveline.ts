@@ -132,11 +132,16 @@ function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, damper?: 
   return { engineInertia: map.inertia, damper: damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch };
 }
 
-/** The gears that take the car forward, first first, with the magnitude of the box's own ratio. */
-function forwardGears(box: Gearbox, dir: number): CarGear[] {
-  return box.states
+/**
+ * The gears that take the car forward, first first, with the magnitude of the box's own ratio. The creeper of a box that
+ * has one (GearboxSpec.crawler) stands apart: a run starts in first and never shifts into it.
+ */
+function forwardGears(box: Gearbox, dir: number): { gears: CarGear[]; crawler?: CarGear } {
+  const all = box.states
     .filter((s) => s.kind === 'gear' && s.ratio !== null && dir * s.ratio > 0)
     .map((s) => ({ name: s.name, ...gearParts(box, s), ratio: Math.abs(s.ratio!), efficiency: s.efficiency ?? 1 }));
+  const crawler = all.find((g) => g.name === box.spec.crawler);
+  return crawler ? { gears: all.filter((g) => g !== crawler), crawler } : { gears: all };
 }
 
 const DRIVE_OF: Record<DrivenAxles, CarRecord['drive']> = { front: 'fwd', rear: 'rwd', both: 'awd' };
@@ -159,7 +164,7 @@ function common(records: DrivelineRecords, p: DrivelineParts) {
     wheelInertia: Float64Array.of(j, j, j, j),
     radius: Float64Array.of(r.front, r.front, r.rear, r.rear),
     tyre: tyreFor(car),
-    gears: forwardGears(p.box, forwardOf(p.box, gearbox.id)),
+    ...forwardGears(p.box, forwardOf(p.box, gearbox.id)),
   };
 }
 
@@ -190,12 +195,13 @@ export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions = {})
 
 /** A driveline with both axles driven ready to drive, in the transfer case's neutral until a range is set, with awdDriveOf's options (awd.ts). */
 export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {}): TwoAxleDrive {
-  const { driveline: d, gearbox, map } = records;
+  const { car, driveline: d, gearbox, map } = records;
   const awd = awdCarOf(d);
   checkRecords(records);
   const box = buildGearbox(withoutFinalDrive(gearboxSpec(gearbox)));
   const centre: CentreDef = { ...awd.centre, ...o.centre };
-  checkAxles(d.car, awd, centre);
+  const roll = tyreRadiiM(car);
+  checkAxles(d.car, awd, centre, roll.front / roll.rear);
   const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential), freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
   const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
   checkTwinClutches(d.car, centre.device, front.vectoring, rear.vectoring);

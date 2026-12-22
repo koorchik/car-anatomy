@@ -134,7 +134,7 @@ export function cgToCarFrame(car: CarRecord): (p: Vec3) => Vec3 {
 export const cgPoint = (car: CarRecord): Vec3 => [-cgBehindFrontAxleM(car), 0, cgHeightM(car)];
 
 /** Rolling radius of each axle's tyres, m, from the sizes; the rear is the front's unless the car is staggered. */
-export const tyreRadiiM = (car: CarRecord): { front: number; rear: number } => ({
+export const tyreRadiiM = (car: Pick<CarRecord, 'tyre'>): { front: number; rear: number } => ({
   front: rollingRadiusM(parseTyreSize(car.tyre.size)),
   rear: rollingRadiusM(parseTyreSize(car.tyre.sizeRear ?? car.tyre.size)),
 });

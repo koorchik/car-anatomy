@@ -94,6 +94,7 @@ export const CAR_EN: Record<string, string> = {
   'інше авто': 'another car',
   'Справжні авто сайту. Цілком, з усіма системами разом, поки можна відкрити лише ті, кожна система яких уже має свою модель; решту видно в розділах.': 'The site’s real cars. As a whole car, with all its systems together, you can open only those whose every system already has its own model; the rest appear in the sections.',
   'огляд цілком': 'whole-car overview',
+  'Двигун, модель конструктора': 'Engine, the designer’s model',
   'Привід': 'Driven wheels',
   'Коробка': 'Transmission',
   'Підвіска': 'Suspension',

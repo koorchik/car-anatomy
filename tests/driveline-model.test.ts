@@ -24,6 +24,7 @@ import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { drawnTeeth, planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan.ts';
 import { RAMP_M } from '../src/scene/driveline/train.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
+import { insideShare } from './gear-inside.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -341,10 +342,11 @@ describe('a driveline as drawn', () => {
     expect(housing()).toBeCloseTo(level, 9);
   });
 
-  it('takes snow and ice as their own parts, and puts the units apart along the car', () => {
+  it('takes snow, ice and water as their own parts, and puts the units apart along the car', () => {
     const model = build('bmw-m3-e30', { body: false });
-    model.update({ ...newDrivelineFrame(), grounds: ['snow', 'ice', 'dry', 'dry'] });
+    model.update({ ...newDrivelineFrame(), grounds: ['snow', 'ice', 'wet', 'dry'] });
     expect(meshesOf(model, 'drv.snow')).toHaveLength(1);
+    expect(meshesOf(model, 'drv.wet')).toHaveLength(1);
     expect(meshesOf(model, 'drv.ice')).toHaveLength(1);
     const x = (part: string): number => middle(points(model, meshesOf(model, part).slice(0, 1)))[0];
     const before = [x('drv.engine'), x('drv.prop-rear'), x('drv.rear-diff')];
@@ -372,46 +374,6 @@ describe('a driveline as drawn', () => {
   });
 });
 
-/** Share of `probe` points that lie inside a gear's teeth: an odd number of its triangles stand over them along one ray. */
-function insideShare(probe: readonly Vec3[], gear: THREE.Mesh, model: DrivelineModel): number {
-  // The gear seen along the ray, near its axle: each vertex across the ray (u, v) and along it (w).
-  const w = new THREE.Vector3(0.0131, 0.0217, 1).normalize();
-  const u = new THREE.Vector3(1, 0, 0).cross(w).normalize();
-  const across = new THREE.Matrix4().makeBasis(u, new THREE.Vector3().crossVectors(w, u), w).invert();
-  const flat = gear.geometry.clone().applyMatrix4(across);
-  const position = flat.getAttribute('position');
-  const index = flat.getIndex()!;
-  const corners = Float64Array.from({ length: index.count * 3 }, (_, i) => position.array[index.getX(Math.floor(i / 3)) * 3 + (i % 3)]!);
-  flat.computeBoundingBox();
-  const box = flat.boundingBox!;
-  const toRay = across.multiply(gear.matrixWorld.clone().invert());
-  const p = new THREE.Vector3();
-  let inside = 0;
-  for (const q of probe) {
-    p.set(-q[1] * 10, q[2] * 10, -(q[0] - model.plan.midX) * 10).applyMatrix4(toRay);
-    if (!box.containsPoint(p)) continue;
-    let odd = false;
-    for (let i = 0; i < corners.length; i += 9) {
-      const au = corners[i]! - p.x;
-      const av = corners[i + 1]! - p.y;
-      const bu = corners[i + 3]! - p.x;
-      const bv = corners[i + 4]! - p.y;
-      const cu = corners[i + 6]! - p.x;
-      const cv = corners[i + 7]! - p.y;
-      // Most triangles stand to one side of the ray.
-      if ((au > 0 && bu > 0 && cu > 0) || (au < 0 && bu < 0 && cu < 0) || (av > 0 && bv > 0 && cv > 0) || (av < 0 && bv < 0 && cv < 0)) continue;
-      const a = bu * cv - bv * cu;
-      const b = cu * av - cv * au;
-      const c = au * bv - av * bu;
-      if ((a < 0 || b < 0 || c < 0) && (a > 0 || b > 0 || c > 0)) continue;
-      if (a * corners[i + 2]! + b * corners[i + 5]! + c * corners[i + 8]! > (a + b + c) * p.z === a + b + c > 0) odd = !odd;
-    }
-    if (odd) inside++;
-  }
-  flat.dispose();
-  return inside / probe.length;
-}
-
 describe('the plan', () => {
   it('estimates a place for the engine only where the record has none, clear of the road and of the front axle', () => {
     for (const id of CARS) {
@@ -434,11 +396,8 @@ describe('the plan', () => {
   });
 
   it('says which kinds come later instead of drawing them wrong', () => {
-    const e30 = inputs('bmw-m3-e30');
-    const rear = { ...e30.driveline.rear!, hubRatio: 1.3 };
-    expect(() => planDriveline({ ...e30, driveline: { ...e30.driveline, rear } })).toThrow(/not drawn yet/);
-    const twin = { ...e30.driveline.rear!, device: { kind: 'twin-clutch', overspeed: 0.02, maxNm: 1000, lagS: 0.1 } as const };
-    expect(() => planDriveline({ ...e30, driveline: { ...e30.driveline, rear: twin } })).toThrow(/not drawn yet/);
+    const sti = inputs('subaru-wrx-sti-va');
+    expect(() => planDriveline({ ...sti, driveline: { ...sti.driveline, link: { kind: 'none' } } })).toThrow(/not drawn yet/);
   });
 });
 

@@ -2,7 +2,8 @@
 // awd page's cars): runs.ts's protocol on four driven wheels. The engine is held at the launch speed while the clutch
 // passes what the four tyres take, then full load; at the rev limit the foot comes off, the clutch opens, the next
 // sleeve goes in with the engine matched to it, the clutch closes and the torque comes back. The driver eases off when
-// the mean slip of the four wheels passes the tyre's peak slip. A coupling car's coupling (control/coupling.ts) is
+// the mean slip of the four wheels passes the tyre's peak slip, and behind centre gears with nothing across them asks for
+// no more than the weaker axle takes at their split. A coupling car's coupling (control/coupling.ts) is
 // stepped with the pedal as its throttle, and an axle with a clutch for each wheel by its own control (control/vectoring.ts),
 // which without a turn only shares the drive; a car with a transfer case drives in the high range. A limited car's
 // electronics cut the torque above its published top speed (`limitKmh`), the way the Prius's cap does.
@@ -14,8 +15,7 @@ import { peakTorque } from '../engine/torque-map.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { awdVehicle, CENTRE_FRONT, CENTRE_HUMP, CENTRE_REAR, COUPLING, FRONT, humpOf, overallRatio, primaryRadius, REAR, type AwdDrive } from './awd.ts';
-import { primaryAxle } from './awd-car.ts';
+import { awdVehicle, CENTRE_FRONT, CENTRE_HUMP, CENTRE_REAR, COUPLING, freeCentreShare, FRONT, humpOf, overallRatio, primaryRadius, REAR, type AwdDrive } from './awd.ts';
 import { CouplingControl } from './control/coupling.ts';
 import { VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
 import { ViscousHumpControl } from './control/viscous-hump.ts';
@@ -23,6 +23,7 @@ import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
 import { stableStep } from './modes.ts';
+import { awdRunMasses, drivenWheels } from './launch-spec.ts';
 import { RUN, slipFor, type RunResult } from './runs.ts';
 import { LOCKED } from './solver.ts';
 
@@ -34,12 +35,6 @@ const SLIP_SPEED = 3;
 const LIMITER_BAND = 0.2;
 const WHEELS4: readonly number[] = [FL, FR, RL, RR];
 
-/** The wheels the engine turns: all four, or the driven axle's alone while a part-time drive starts with its dog open. */
-const drivenWheels = ({ centre }: AwdDrive): readonly number[] => {
-  if (!centre.partTime || centre.partTime.engaged) return WHEELS4;
-  return primaryAxle(centre) === 'front' ? [FL, FR] : [RL, RR];
-};
-
 export interface AwdRunOptions {
   /** Run this long, s; without it the run stops once 100 km/h and 400 m are passed. */
   maxS?: number;
@@ -47,6 +42,8 @@ export interface AwdRunOptions {
   limitKmh?: number;
   sampleS?: number;
   dt?: number;
+  /** Every wheel's surface as a share of dry friction (SURFACE_MU, vehicle/surface.ts); dry by default. */
+  surfaceMu?: number;
 }
 
 export interface AwdRunResult extends RunResult {
@@ -85,6 +82,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   const { core } = s;
   const ch = veh.chassis as LongitudinalChassis;
   const dt = o.dt ?? awdStep(ad);
+  if (o.surfaceMu !== undefined) ch.surfaceMu.fill(o.surfaceMu);
   const sampleS = o.sampleS ?? 0.1;
   const result: AwdRunResult = { zeroTo100S: null, zeroTo400mS: null, at400mKmh: null, speeds: [], sampleS, endKmh: 0, driftKmh: 0, gear: '1' };
   const crank = memberIndex(core, CRANK);
@@ -92,6 +90,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   const E = core.elements;
   const r = primaryRadius(ad);
   const driven = drivenWheels(ad);
+  const split = freeCentreShare(ad.centre);
   /** Each wheel's speed over that of a wheel of radius r on the same road: 1 on a car with four alike tyres. */
   const roll = WHEELS4.map((i) => ad.radius[i]! / r);
   const tyre = longitudinalOf(ad.tyre);
@@ -119,6 +118,8 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   let backT = Number.NEGATIVE_INFINITY;
   let slipFelt = 0;
   let pedal = 1;
+  let feel = 0;
+  const masses = awdRunMasses(ad);
   let before = 0;
   let nextSample = 0;
   let steps = 0;
@@ -134,15 +135,22 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     const slip = wheel * r - ch.v;
     slipFelt += (dt / (RUN.feelS + dt)) * (slip - slipFelt);
     const allowed = peakSlip * Math.max(ch.v, SLIP_SPEED);
-    const easing = slipFelt <= allowed ? 1 : Math.max(0, 2 - slipFelt / allowed);
-    const grip = driven.reduce((sum, i) => sum + RUN.gripTarget * tyre.peakMu(b.fz[i]!) * b.fz[i]! * b.surfaceMu[i]!, 0);
+    // The tyre peaks at a slip as much smaller as the friction, and the foot eases no faster there (launch-driver.ts).
+    const surface = driven.reduce((sum, i) => sum + b.surfaceMu[i]!, 0) / driven.length;
+    const easing = Math.min(1, Math.max(0, 1 + surface - slipFelt / allowed));
+    const peakOf = (i: number): number => tyre.peakMu(b.fz[i]!) * b.fz[i]! * b.surfaceMu[i]!;
+    const all = driven.reduce((sum, i) => sum + peakOf(i), 0);
+    const grip = RUN.gripTarget * (split === null ? all : Math.min(all, (peakOf(FL) + peakOf(FR)) / split, (peakOf(RL) + peakOf(RR)) / (1 - split)));
     const limiter = o.limitKmh === undefined ? 1 : Math.max(0, Math.min(1, (o.limitKmh / KMH + LIMITER_BAND - ch.v) / LIMITER_BAND));
     const gear = ad.gears[g]!;
     const omegaE = s.memberSpeed(crank);
     const omegaIn = wheel * overallRatio(ad, gear.name);
+    feel += (dt / (RUN.feelS + dt)) * (ch.ax - feel);
+    // What spins the turning parts up on the way, as runs.ts has it.
+    const spinUp = ((phase === 'launch' ? masses.down : masses.locked)[g]! - masses.body) * Math.max(0, feel);
     if (phase === 'launch') {
       const ramp = Math.min(1, veh.time / RUN.launchRampS);
-      const want = ramp * easing * Math.min(fullLoadTorque(ad.map, omegaL), inputFor(g, grip, omegaIn));
+      const want = ramp * easing * Math.min(fullLoadTorque(ad.map, omegaL), inputFor(g, grip + spinUp, omegaIn));
       const mu = stribeckMu(E.muStatic[clutch]!, E.muKinetic[clutch]!, E.stribeck[clutch]!, s.slip[clutch]!);
       s.command[clutch] = Math.min(1, Math.max(0, want) / (mu * E.scale[clutch]!));
       pedal = 1;
@@ -166,7 +174,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
       } else {
         const ramp = phase === 'lift' ? Math.max(0, 1 - (veh.time - liftT) / RUN.torqueRampS) : Math.min(1, (veh.time - backT) / RUN.torqueRampS);
         const full = fullLoadTorque(ad.map, omegaE);
-        const want = ramp * easing * limiter * Math.min(full, inputFor(g, grip, omegaIn));
+        const want = ramp * easing * limiter * Math.min(full, inputFor(g, grip + spinUp, omegaIn));
         pedal = full > 0 ? want / full : 0;
         s.memberTorque[crank] = omegaE * RPM > ad.map.limitRpm ? stubTorque(ad.map, omegaE, 1) : want;
       }

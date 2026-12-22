@@ -18,8 +18,10 @@
 // No DOM and no text: the page and the tests run it. The car's drive comes from a builder (src/data/car-drive.ts),
 // so this core file imports no data.
 
-import { type CarDrive, carVehicle } from './car-model.ts';
-import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import { type CarDrive, carVehicle, gearHeld } from './car-model.ts';
+import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
+import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import type { BrakeControlDef } from './driveline-record.ts';
 import {
   DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT,
 } from './final-drive.ts';
@@ -27,7 +29,7 @@ import { SLIP } from './solver.ts';
 import type { DifferentialDef } from './spec.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
-import { SURFACE_MU } from '../vehicle/surface.ts';
+import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
@@ -36,8 +38,8 @@ import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
 export type DiffDevice = 'open' | 'plate' | 'helical' | 'locked';
 export const DIFF_DEVICES: readonly DiffDevice[] = ['open', 'plate', 'helical', 'locked'];
 
-/** What a driven wheel stands on. */
-export type WheelGround = 'dry' | 'ice' | 'air';
+/** What a wheel stands on; the differential page offers dry, ice and air, the drivetrains' pages all of them. */
+export type WheelGround = SurfaceId | 'air';
 
 /** The scene's step, s: the core tests' 1/3000 s. */
 export const RIG_STEP = 1 / 3000;
@@ -51,6 +53,8 @@ export const CLUTCH_CLOSE_S = 1.5;
 export const HILL_HOLD_S = 3;
 /** Brake torque on each wheel while the car stands, N·m. */
 const HOLD_NM = 3000;
+/** Clamping of the sleeve in first, N; a dual-clutch box's waiting sleeve too. */
+const SLEEVE_N = 600;
 const RAD = Math.PI / 30;
 
 /**
@@ -201,6 +205,14 @@ export interface DiffRigOptions {
   build(differential: DifferentialDef): CarDrive;
   /** The car's own differential, which the plate device stands for. */
   factory: DifferentialDef;
+  /** The device the scene starts with, as setDef takes it; absent: the plate device. */
+  start?: DifferentialDef;
+}
+
+/** Where the car carries its mass, for a page that lets the visitor move it; absent: the record's. */
+export interface RigMass {
+  frontShare?: number;
+  cgHeightM?: number;
 }
 
 /**
@@ -215,7 +227,18 @@ export class DiffRig {
   cd!: CarDrive;
   veh!: VehicleStep;
   chassis!: TurningChassis;
+  /** What the brakes do for the axle (control/brakes.ts), with their heat; null without it. */
+  brakes: BrakeControl | null = null;
+  private brakeDef: BrakeControlDef | null = null;
   private grounds: [WheelGround, WheelGround] = ['dry', 'dry'];
+  /** The free axle's wheels, left and right. */
+  private freeGrounds: [WheelGround, WheelGround] = ['dry', 'dry'];
+  /** A device with figures of the visitor's own, in place of `device`. */
+  private custom: DifferentialDef | null = null;
+  private mass: RigMass = {};
+  private inputNm: number | null = null;
+  /** The hill hold lets go as soon as the axle pulls more than the grade, not after HILL_HOLD_S. */
+  holdToPull = false;
   private gradeValue = 0;
   private radius: number | null = null;
   private going = false;
@@ -224,10 +247,11 @@ export class DiffRig {
   private readonly roads: [number, number] = [0, 0];
   /** Time asked for that did not make a whole step yet, s. */
   private carryS = 0;
-  private ix!: { prop: number; pinion: number; diffCase: number; left: number; right: number; clutch: number; lsd: number };
+  private ix!: { prop: number; pinion: number; diffCase: number; left: number; right: number; clutch: number; /** The clutch's kinetic torque at full clamp, N·m. */ clutchNm: number; lsd: number };
 
   constructor(o: DiffRigOptions) {
     this.o = o;
+    this.custom = o.start ?? null;
     this.rebuild();
   }
 
@@ -246,9 +270,23 @@ export class DiffRig {
     if (device === this.device && preloadNm === this.preloadNm) return;
     this.device = device;
     this.preloadNm = preloadNm;
-    const wasGoing = this.going;
-    this.rebuild();
-    if (wasGoing) this.go(true);
+    this.custom = null;
+    this.restart();
+  }
+
+  /** Puts in a device with figures of its own (any bias ratio, any locking values); null: `device` again. */
+  setDef(def: DifferentialDef | null): void {
+    this.custom = def;
+    this.restart();
+  }
+
+  /**
+   * The brakes' traction control and vectoring, or null for none; the motion goes on. The vectoring takes the steer angle
+   * of the turn from its radius, δ = atan(L/R).
+   */
+  setBrakeControl(def: BrakeControlDef | null): void {
+    this.brakeDef = def;
+    this.brakes = def && new BrakeControl(brakeControlSpec(this.cd.car, def));
   }
 
   setGround(side: 0 | 1, ground: WheelGround): void {
@@ -258,6 +296,26 @@ export class DiffRig {
 
   ground(side: 0 | 1): WheelGround {
     return this.grounds[side];
+  }
+
+  /** The ground under a wheel of the axle that is not driven. */
+  setFreeGround(side: 0 | 1, ground: WheelGround): void {
+    this.freeGrounds[side] = ground;
+    this.applyRoad();
+  }
+
+  /** Moves the car's mass; the car goes on driving. */
+  setMass(mass: RigMass): void {
+    this.mass = mass;
+    this.applyMass();
+  }
+
+  /**
+   * The torque the clutch lets into the gearbox while it slips, N·m: the scene's stand-in for a pedal, since the engine
+   * is held at its speed. Null closes the clutch with all it has. A closed clutch passes what the road asks, up to this.
+   */
+  setInput(nm: number | null): void {
+    this.inputNm = nm;
   }
 
   /** Grade as tan θ, uphill positive. */
@@ -309,18 +367,33 @@ export class DiffRig {
   step(): void {
     const veh = this.veh;
     const since = veh.time - this.goneAt;
-    veh.solver.command[this.ix.clutch] = this.going ? Math.min(1, since / CLUTCH_CLOSE_S) : 0;
+    veh.solver.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.inputNm / this.ix.clutchNm, since / CLUTCH_CLOSE_S) : 0;
+    if (this.holdToPull && this.holdS > 0 && this.pulls()) this.holdS = 0;
+    // The hill hold is the free axle's: brakes on the driven one would hold the wheels the scene is about.
     const hold = !this.going ? HOLD_NM : 0;
-    const front = !this.going || since < this.holdS ? HOLD_NM : 0;
-    veh.bus.brakeNm[FL] = veh.bus.brakeNm[FR] = front;
-    veh.bus.brakeNm[RL] = veh.bus.brakeNm[RR] = hold;
+    const free = !this.going || since < this.holdS ? HOLD_NM : 0;
+    const fwd = this.cd.driven[0] === FL;
+    veh.bus.brakeNm[FL] = veh.bus.brakeNm[FR] = fwd ? hold : free;
+    veh.bus.brakeNm[RL] = veh.bus.brakeNm[RR] = fwd ? free : hold;
     const [l, r] = this.cd.driven;
     const b = veh.bus;
     const v0l = b.vx[l]!;
     const v0r = b.vx[r]!;
+    const ch = this.chassis;
+    // Whoever holds the car on the hill has a foot on the pedal: these controls wait until it is off.
+    this.brakes?.step(b, RIG_STEP, ch.v, Math.atan(ch.spec.wheelbaseM * ch.curvature), free > 0 ? 1 : 0);
     veh.step(RIG_STEP);
+    this.brakes?.afterStep(b, RIG_STEP);
     this.roads[0] += RIG_STEP * v0l;
     this.roads[1] += RIG_STEP * v0r;
+  }
+
+  /** Whether the driven tyres push harder than the grade and the rolling resistance hold the car back. */
+  private pulls(): boolean {
+    const b = this.veh.bus;
+    const [l, r] = this.cd.driven;
+    const { massKg, a } = this.chassis.spec.roadLoad;
+    return b.fx[l]! + b.fx[r]! > massKg * G * Math.sin(this.chassis.gradeRad) + a;
   }
 
   readings(out?: RigReadings): RigReadings {
@@ -376,7 +449,7 @@ export class DiffRig {
 
   /** The device as built now. */
   get def(): DifferentialDef {
-    return deviceDef(this.device, this.o.factory, this.preloadNm);
+    return this.custom ?? deviceDef(this.device, this.o.factory, this.preloadNm);
   }
 
   private rebuild(): void {
@@ -392,7 +465,9 @@ export class DiffRig {
     core.coords.forEach((id, k) => {
       if (id === CRANK || id === DISC) s.phiDot[k] = w;
     });
-    s.command[elementIndex(core, this.cd.gears[0]!.element)] = 600;
+    // First with its sleeve in, and in a dual-clutch box second's as well, waiting on the free side.
+    for (const id of gearHeld(this.cd, 0, false)) s.command[elementIndex(core, id)] = SLEEVE_N;
+    const clutch = elementIndex(core, this.cd.gears[0]!.clutch);
     const output = this.cd.box.spec.output;
     const has = (id: string) => core.members.includes(id);
     this.ix = {
@@ -401,26 +476,38 @@ export class DiffRig {
       diffCase: memberIndex(core, has(DIFF_CASE) ? DIFF_CASE : output),
       left: memberIndex(core, SIDE_LEFT),
       right: memberIndex(core, SIDE_RIGHT),
-      clutch: elementIndex(core, CLUTCH),
+      clutch,
+      clutchNm: core.elements.scale[clutch]! * core.elements.muKinetic[clutch]!,
       lsd: core.elements.ids.indexOf(LSD),
     };
+    this.setBrakeControl(this.brakeDef);
     this.going = false;
     this.goneAt = 0;
     this.holdS = 0;
     this.roads[0] = this.roads[1] = 0;
     this.carryS = 0;
+    this.applyMass();
     this.applyRoad();
+  }
+
+  private applyMass(): void {
+    const own = longitudinalSpec(this.cd.car);
+    this.chassis.spec.frontShare = this.mass.frontShare ?? own.frontShare;
+    this.chassis.spec.cgHeightM = this.mass.cgHeightM ?? own.cgHeightM;
   }
 
   private applyRoad(): void {
     const ch = this.chassis;
     ch.gradeRad = Math.atan(this.gradeValue);
     const [l, r] = this.cd.driven;
-    this.grounds.forEach((g, side) => {
-      const slot = side === 0 ? l : r;
-      ch.surfaceMu[slot] = g === 'ice' ? SURFACE_MU.ice : SURFACE_MU.dry;
+    const [fl, fr] = l === FL ? [RL, RR] : [FL, FR];
+    const put = (slot: number, g: WheelGround): void => {
+      ch.surfaceMu[slot] = SURFACE_MU[g === 'air' ? 'dry' : g];
       ch.lifted[slot] = g === 'air' ? 1 : 0;
-    });
+    };
+    put(l, this.grounds[0]);
+    put(r, this.grounds[1]);
+    put(fl, this.freeGrounds[0]);
+    put(fr, this.freeGrounds[1]);
   }
 }
-

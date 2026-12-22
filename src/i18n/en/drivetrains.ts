@@ -6,6 +6,8 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Двигун спереду, привід назад': 'Front engine, rear-wheel drive',
   'Двигун у базі, привід назад': 'Mid engine, rear-wheel drive',
   'Двигун за задньою віссю': 'Engine behind the rear axle',
+  'Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.':
+    'The real Carrera 4 has an eight-speed dual-clutch transmission (PDK). Porsche’s technical data do not say through which gears it turns the front axle, so in the model the car drives with the seven-speed manual of the Carrera T: Porsche sold the same one with all-wheel drive in the Carrera 4S and the Carrera 4 GTS. A manual breaks the drive at every shift, so the model accelerates slower than the maker’s figure.',
   'Повний привід, самоблокувальний міжосьовий': 'All-wheel drive, limited-slip center',
   'Постійний повний привід': 'Full-time all-wheel drive',
   'Повний привід, що підключає водій': 'Part-time four-wheel drive, engaged by the driver',
@@ -21,6 +23,13 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Попередній або наступний привід': 'Previous or next drivetrain',
   'інший привід': 'another drivetrain',
   'Про привід': 'About the drive',
+  'Один ведучий міст': 'One driven axle',
+  'Повний привід': 'All-wheel drive',
+  'клас J1952: part-time, другу вісь підключає водій': 'J1952 class: part-time, the driver engages the second axle',
+  'клас J1952: full-time, обидві осі тягнуть завжди': 'J1952 class: full-time, both axles always pull',
+  'клас J1952: on-demand, друга вісь за потреби': 'J1952 class: on-demand, the second axle when needed',
+  'Порівняти: хто рушить першим': 'Compare: who pulls away first',
+  'Його привід у 3D': 'Its drivetrain in 3D',
   'Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.':
     'Where the engine sits and which wheels it turns, on real cars. The limit is what the tires hold on a dry road while the car pulls away on its own drive.',
   'Вага спереду': 'Weight in front',
@@ -30,7 +39,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   '{g} g': '{g} g',
   'Частка ваги й висота центра мас у більшості цих авто — оцінки, а не дані виробника.': 'The weight split and the center of mass height of most of these cars are estimates, not the maker’s figures.',
   // The race and its legend (race-view.ts, markup.ts)
-  'Кузов': 'Body',
+  'Ціле авто': 'Whole car',
   'Хто рушить першим': 'Who pulls away first',
   'Старт': 'Start',
   'Пауза': 'Pause',

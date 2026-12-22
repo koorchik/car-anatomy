@@ -4,7 +4,7 @@
 //   outside 1.0-1.4 the script stops, because then something is wrong with the list, not with the rule;
 // - a car whose top speed no limiter holds and whose v_max is checked gets the C_dA at which the force at the wheels
 //   just matches the road load at v_max: from the gearbox model in the best gear if the car can drive (its DriveCar
-//   has dynamics, stage K2b), else from the lap's peak power;
+//   has dynamics, stage K2b, or its Driveline a gearbox, V4b), else from the lap's peak power;
 // - any other car gets the maker's Cd·A times k_EPA.
 // Rows are copied from the EPA test car lists as printed (lbf, lbf/mph, lbf/mph²); the cold CO rows, whose road load
 // EPA raises by 10 %, are never used.
@@ -14,10 +14,12 @@ import { pathToFileURL } from 'node:url';
 import { CAR_LIST } from '../src/data/cars.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
+import { decodeDesign } from '../src/designer/codec.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
-import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
-import { awdCarById } from '../src/data/awd-cars.ts';
+import { buildCarDrive } from '../src/data/car-drive.ts';
+import { DESIGN_ENGINE_PREFIX, designEngineById } from '../src/data/design-engines.ts';
+import { fourWheelDrive } from '../src/data/driveline-drive.ts';
 import { awdBestWheelForce, awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
@@ -25,6 +27,7 @@ import { lapTorqueCurve } from '../src/lubrication/torque.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { AIR_DENSITY, G } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
+import { isCrossPly } from '../src/vehicle/tyre-size.ts';
 import { topSpeed } from '../src/vehicle/powertrain.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, type RoadLoadTrim } from '../src/vehicle/road-load.ts';
 
@@ -155,11 +158,18 @@ const round = (x: number, digits: number): number => Number(x.toFixed(digits));
 /** A car the gearbox model can drive: its DriveCar has the dynamics of stage K2b. */
 export const drives = (car: CarRecord): boolean => !!driveCarById(car.id)?.dynamics;
 
+/**
+ * The largest C_dA that is still a car's, m². On cross-ply tyres and gear hubs the rolling part, a mean of cars on
+ * radials, falls short and the rest of it lands here, so such a car is held to its own outline taken whole, C_d = 1.
+ */
+const mostCdA = (car: CarRecord): number => (isCrossPly(car.tyre.size) && car.dimensions ? car.dimensions.widthM * car.dimensions.heightM : 1.5);
+
 /** The lap's peak engine power, W: the engine model scaled to the published figure, so it follows engineFacts. */
 function lapPeakPowerW(car: CarRecord): number {
   const spec = engineById(car.engine);
-  if (!spec) throw new Error(`${car.id}: no engine ${car.engine}`);
-  const design = designFromSpec(spec);
+  // An engine the catalogue has no page for is a design to begin with (src/data/design-engines.ts).
+  const design = spec ? designFromSpec(spec) : designEngineById(car.engine) && decodeDesign(car.engine.slice(DESIGN_ENGINE_PREFIX.length));
+  if (!design) throw new Error(`${car.id}: no engine ${car.engine}`);
   return lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine)?.powerHp ?? null).peakPowerW;
 }
 
@@ -204,9 +214,9 @@ export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibr
       const v = car.published.vmaxKmh / 3.6;
       const m = drivingMassKg(car);
       const rollingN = trim.rolling.aPerKg * m + trim.rolling.bPerKg * m * v;
-      // A four-wheel-drive car (stage K16a) drives on its own record, AwdCar.
-      const awd = !drives(car) && awdCarById(car.id);
-      const geared = drives(car) ? bestWheelForce(buildCarDrive(car.id), v) : awd ? awdBestWheelForce(buildAwdDrive(car.id), v) : null;
+      // A four-wheel-drive car (stage K16a) drives on its own record, AwdCar or Driveline.
+      const awd = drives(car) ? null : fourWheelDrive(car.id);
+      const geared = drives(car) ? bestWheelForce(buildCarDrive(car.id), v) : awd ? awdBestWheelForce(awd, v) : null;
       if ((drives(car) || awd) && !geared) throw new Error(`${car.id}: the gearbox model cannot reach ${car.published.vmaxKmh} km/h below the rev limit`);
       if (geared) {
         cdA = (geared.force - rollingN) / (0.5 * AIR_DENSITY * v * v);
@@ -220,7 +230,7 @@ export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibr
       cdA = car.aero!.cd * car.aero!.areaM2 * trim.kEpa;
       detail = `Cd ${car.aero!.cd} x ${car.aero!.areaM2} m² x k_EPA`;
     }
-    if (!(cdA > 0.3 && cdA < 1.5)) throw new Error(`${car.id}: C_dA ${cdA.toFixed(3)} m² is not a car's`);
+    if (!(cdA > 0.3 && cdA < mostCdA(car))) throw new Error(`${car.id}: C_dA ${cdA.toFixed(3)} m² is not a car's`);
     own[car.id] = { rule, cdA: round(cdA, 4) };
     solved.push({ id: car.id, rule, cdA: round(cdA, 4), detail });
   }
@@ -267,7 +277,8 @@ function report(cal: Calibration): void {
     const lap = topSpeed({ roadLoad: rl }, lapPeakPowerW(car), DRIVELINE.efficiency) * 3.6;
     // A car the gearbox model drives reaches its top speed there, on two driven wheels or four (stage K16a); the lap's
     // ideal gearbox comes after it (K7).
-    const geared = drives(car) ? steadyTopSpeed(buildCarDrive(car.id), rl) : awdCarById(car.id) ? awdSteadyTopSpeed(buildAwdDrive(car.id), rl) : null;
+    const awd = drives(car) ? null : fourWheelDrive(car.id);
+    const geared = drives(car) ? steadyTopSpeed(buildCarDrive(car.id), rl) : awd ? awdSteadyTopSpeed(awd, rl) : null;
     const vmax = geared ? geared.v * 3.6 : lap;
     const off = `${vmax >= car.published.vmaxKmh ? '+' : ''}${((vmax / car.published.vmaxKmh - 1) * 100).toFixed(1)} %${geared ? ` (gearbox; lap ${lap.toFixed(0)})` : ''}`;
     console.log(

@@ -39,7 +39,7 @@ import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
 import { CLUTCH, buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, axleRatio, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
+  axleDraft, axleRatio, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
   seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
 import type { DrivetrainSolver } from './solver.ts';
@@ -131,6 +131,8 @@ export interface AwdDrive {
   tyre: Tyre;
   /** Forward gears, first first: magnitude of the box's own ratio. */
   gears: CarGear[];
+  /** The gear below first of a box that has one (GearboxSpec.crawler): engaged standing, never part of a run's shifts. */
+  crawler?: CarGear;
 }
 
 /** The records an AWD car's drive is built from, found by the car's id in src/data/car-drive.ts. */
@@ -176,13 +178,15 @@ export const freewheels = (axle: Pick<AwdAxle, 'freewheelHubs'>, centre: CentreD
  * Refuses two axles geared apart where the device ties them: centre gears turn both outputs together, so unequal
  * ratios would wind the locked centre up, and overallRatio takes them as one; a part-time dog bears what real pairs
  * differ by. A coupling, which slips by design, may join any two. Refuses freewheeling hubs on the axle always driven.
+ * `roll` is the front tyres' rolling radius over the rear ones': ratios in that proportion wind nothing up either, since
+ * the two shafts then turn alike on a straight road (a car on staggered tyres, stage V2c1).
  */
-export function checkAxles(carId: string, awd: Pick<AwdCar, 'front' | 'rear'>, centre: CentreDef): void {
+export function checkAxles(carId: string, awd: Pick<AwdCar, 'front' | 'rear'>, centre: CentreDef, roll = 1): void {
   const primary = primaryAxle(centre);
   if (primary && freewheels(awd[primary], centre)) throw new Error(`${carId}: freewheeling hubs on the axle that is always driven`);
   const tied = centre.partTime ? PART_TIME_MISMATCH : primary === null ? GEARED_MISMATCH : Number.POSITIVE_INFINITY;
   const [front, rear] = [axleRatio(awd.front), axleRatio(awd.rear)];
-  if (Math.abs(front / rear - 1) > tied) {
+  if (Math.abs(front / rear - 1) > tied && Math.abs(front / rear / roll - 1) > tied) {
     throw new Error(`${carId}: front and rear final drives ${front} and ${rear} differ behind ${centre.partTime ? 'a part-time dog' : 'centre gears'}`);
   }
 }
@@ -341,6 +345,7 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   if (!first?.ratio) throw new Error(`${car.id}: gearbox ${gearbox.id} has no first gear`);
   const dir = Math.sign(first.ratio);
 
+  if (!awd.clutch) throw new Error(`${awd.car}: a dual-clutch box in front of two driven axles goes through twoAxleDrive (driveline.ts)`);
   const clutch = dryClutch(peakTorque(map).nm, awd.clutch.outerMm, awd.clutch.innerMm);
   if (awd.clutch.clampN !== null) clutch.clampN = awd.clutch.clampN;
   const launch: LaunchParts = { engineInertia: map.inertia, damper: DISC_DAMPER, clutch };
@@ -408,6 +413,16 @@ export function setFreewheelHubs(solver: DrivetrainSolver, locked: boolean): voi
     if (HUB_LOCKS.includes(id)) solver.command[e] = locked ? 1 : 0;
   });
 }
+
+/**
+ * The driver's lock of an axle's differential in or out: a dog between its side gears, on whatever slip it finds, as in
+ * the car: engage it standing still or straight ahead. Nothing on an axle whose differential has none.
+ */
+export function setDiffLock(solver: DrivetrainSolver, axle: AxleName, locked: boolean): void {
+  const e = solver.core.elements.ids.indexOf((axle === 'front' ? FRONT : REAR) + DIFF_LOCK);
+  if (e >= 0) solver.command[e] = locked ? 1 : 0;
+}
+
 /** The dogs of the freewheeling hubs, both axles'. */
 export const HUB_LOCKS: readonly string[] = [FRONT + HUB_LOCK_LEFT, FRONT + HUB_LOCK_RIGHT, REAR + HUB_LOCK_LEFT, REAR + HUB_LOCK_RIGHT];
 
@@ -429,6 +444,13 @@ export function couplingLead(ad: AwdDrive): number | null {
  */
 export const primaryRadius = (ad: AwdDrive): number => ad.radius[primaryAxle(ad.centre) === 'front' ? FL : RL]!;
 
+/**
+ * Front share of the torque that centre gears hold with nothing across them to move it: an axle that lets go leaves the
+ * other its share and no more. Null for a car whose centre has a device of its own, a clutch or no gears.
+ */
+export const freeCentreShare = (centre: CentreDef): number | null =>
+  centre.device.kind === 'open' && primaryAxle(centre) === null && centre.clutchNm === undefined ? centre.frontShare : null;
+
 /** The hump of the car's viscous centre coupling, for its control (control/viscous-hump.ts); null without one. */
 export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHumpDef } | null =>
   centre.device.kind === 'viscous' && centre.device.hump ? { nmPerRadS: centre.device.nmPerRadS, hump: centre.device.hump } : null;
@@ -438,7 +460,7 @@ export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHum
  * rear behind centre gears; without them, the directly driven axle's.
  */
 export function overallRatio(ad: AwdDrive, gear: string, range: Range = 'high'): number {
-  const g = ad.gears.find((x) => x.name === gear);
+  const g = ad.gears.find((x) => x.name === gear) ?? (ad.crawler?.name === gear ? ad.crawler : undefined);
   if (!g) throw new Error(`${ad.car.id}: no forward gear ${gear}`);
   const t = ad.awd.transfer;
   if (!t && range === 'low') throw new Error(`${ad.car.id}: no low range`);

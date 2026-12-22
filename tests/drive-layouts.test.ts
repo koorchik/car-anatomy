@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { AWD_CARS } from '../src/data/awd-cars.ts';
 import { carById } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
-import { cgHeightOf, DRIVE_LAYOUTS, DRIVE_SCENES, LAYOUT_CARS, LAYOUT_PAGES, layoutLabel, layoutPage, pageOfCar, scenesOf } from '../src/data/drive-layouts.ts';
+import { cgHeightOf, DRIVE_LAYOUTS, DRIVE_SCENES, factorySplitOf, LAYOUT_CARS, LAYOUT_PAGES, layoutLabel, layoutPage, pageOfCar, scenesOf } from '../src/data/drive-layouts.ts';
 import { drivelineById, OWN_DRIVELINES } from '../src/data/drivelines.ts';
 import { engineFacts } from '../src/data/engines.ts';
 import { drivelineOfAwdCar, drivelineOfDriveCar, type InterAxleLink } from '../src/drivetrain/driveline-record.ts';
@@ -57,9 +57,21 @@ describe('the pages', () => {
   it("join the axles the way their class says", () => {
     const linkOf = (id: string): InterAxleLink | null => drivelineById(layoutPage(id)!.car)!.link;
     for (const page of live.filter((p) => p.group === 'one-axle')) expect(linkOf(page.id), page.id).toBeNull();
+    expect(linkOf('part-time')).toMatchObject({ kind: 'dog', primary: 'front', engaged: false });
     expect(linkOf('full-time')).toMatchObject({ kind: 'centre', centre: { device: { kind: 'open' }, lock: true, frontShare: 0.5 } });
     expect(linkOf('centre-lsd')).toMatchObject({ kind: 'centre', centre: { frontShare: 0.41 } });
     expect(linkOf('hang-on')).toMatchObject({ kind: 'coupling', primary: 'front' });
+    expect(linkOf('hang-on-rear')).toMatchObject({ kind: 'coupling', primary: 'rear' });
+  });
+
+  it('knows the split of every four-wheel drive as made, whichever record describes it', () => {
+    const split = (id: string) => factorySplitOf(layoutPage(id)!.car);
+    expect(split('full-time')).toBe(0.5);
+    expect(split('centre-lsd')).toBe(0.41);
+    // Behind a coupling the axle driven directly has all of it until the plates close.
+    expect(split('hang-on')).toBe(1);
+    expect(split('hang-on-rear')).toBe(0);
+    for (const id of ['fwd', 'fr', 'mr', 'rr']) expect(split(id), id).toBeNull();
   });
 });
 

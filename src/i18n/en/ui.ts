@@ -12,6 +12,7 @@ export const UI_EN: Record<string, string> = {
   'Коробки передач': 'Transmissions',
   'Приводи': 'Drivetrains',
   'Порівняти': 'Compare',
+  'Компоновки': 'Layouts',
   'Підвіски': 'Suspensions',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
@@ -211,6 +212,9 @@ export const UI_EN: Record<string, string> = {
   'Упорскування вимкнене, але клапани працюють, і циліндр лише прокачує повітря. Так Porsche по черзі вимикає ряди, щоб обидва каталізатори гріліся рівно.': 'Injection is off but the valves keep working, so the cylinder only pumps air. Porsche rests its banks in turn like this so both catalytic converters stay evenly warm.',
   // Car names of the suspension pages that other sections link to (src/data/suspension-links.ts, loaded by the shell)
   'ЗАЗ-1102 «Таврія»': 'ZAZ-1102 Tavria',
+  // A car of the shell's car list and its engine (src/data/cars/luaz-969m.ts, src/data/design-engines.ts)
+  'ЛуАЗ-969М': 'LuAZ-969M',
+  'МеМЗ-969А': 'MeMZ-969A',
   'Поставити в авто': 'Put in the car',
   // The shared regions under and over the stage (src/shell/tool-row.ts, time.ts, status-cards.ts, demos.ts)
   'Розібрати': 'Take apart',

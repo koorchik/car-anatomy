@@ -20,8 +20,16 @@ import { glassMaterial } from '../materials.ts';
 import { markDamaged, tag, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT } from '../palette.ts';
 import type { PartInfo } from '../parts-info.ts';
-import type { CarRecord, Vec3 } from '../../vehicle/car.ts';
+import type { CarPackaging, CarRecord, Vec3 } from '../../vehicle/car.ts';
 import { BODY_PARTS } from './parts.ts';
+
+/** What a body is drawn from: a car's record, or as much of one as a car without an engine has. */
+export type ShellCar = Pick<CarRecord, 'id' | 'body' | 'dimensions'> & {
+  mount: Pick<CarRecord['mount'], 'position'>;
+  packaging?: Pick<CarPackaging, 'bay'>;
+  /** Where the bulkhead stands when it is not at the bay's cabin end, m. */
+  bulkheadX?: number;
+};
 
 /** The top of the suspension's tower over a wheel (left side; the right is its mirror), front-axle frame, m. */
 export interface ArchTower {
@@ -167,7 +175,7 @@ function insideHalf(half: Pt[], y: number, z: number): boolean {
 }
 
 /** The body's shape from the record and its wheel arches. */
-export function bodyShape(car: CarRecord, arches: WheelArch[]): BodyShape {
+export function bodyShape(car: ShellCar, arches: WheelArch[]): BodyShape {
   const d = car.dimensions;
   const p = car.packaging;
   if (!d || !p) throw new Error(`${car.id} has no dimensions and packaging yet`);
@@ -299,7 +307,7 @@ export function bodyShape(car: CarRecord, arches: WheelArch[]): BodyShape {
     halfY: Math.max(-bay.min[1], bay.max[1]),
     topZ: bayTop,
   };
-  const bulkX = engineAhead ? bay.min[0] : bay.max[0];
+  const bulkX = car.bulkheadX ?? (engineAhead ? bay.min[0] : bay.max[0]);
   const bulkArch = archAt(bulkX);
   const bulkhead: Bulkhead = {
     x: bulkX,
@@ -437,7 +445,7 @@ function topAt(half: Pt[], y: number): number {
 
 /** Lines of the silhouette: the top's centre line, both shoulders and sills (the sills trace the arches), and the
  *  sections at the windscreen's base, the roof's ends and both ends of the body. */
-function outlineGeometry(shape: BodyShape, car: CarRecord): THREE.BufferGeometry {
+function outlineGeometry(shape: BodyShape, car: ShellCar): THREE.BufferGeometry {
   const pos: number[] = [];
   const seg = (a: [number, number, number], b: [number, number, number]): void => {
     pos.push(a[1] * 10, a[2] * 10, a[0] * 10, b[1] * 10, b[2] * 10, b[0] * 10);
@@ -620,7 +628,7 @@ export interface BodyShellOptions {
 const WINDOW = new THREE.Color('#1c262c');
 
 /** Paints each vertex of the shell: a window where the panel above the belt line stands over it, the car's paint elsewhere. */
-function paintShell(geometry: THREE.BufferGeometry, shape: BodyShape, car: CarRecord, paint: THREE.Color): void {
+function paintShell(geometry: THREE.BufferGeometry, shape: BodyShape, car: ShellCar, paint: THREE.Color): void {
   const position = geometry.getAttribute('position');
   const colors = new Float32Array(position.count * 3);
   const rows = shape.stations.length;
@@ -669,7 +677,7 @@ export class BodyShell {
   /** Holes in the lid where an engine comes up through it (packaging.ts, bayOverflow). */
   readonly lidCutouts: readonly LidCutout[];
 
-  constructor(car: CarRecord, arches: WheelArch[], options: BodyShellOptions = {}) {
+  constructor(car: ShellCar, arches: WheelArch[], options: BodyShellOptions = {}) {
     this.shape = bodyShape(car, arches);
     this.lidCutouts = options.lidCutouts ?? [];
     this.painted = options.paint !== undefined;

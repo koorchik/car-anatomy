@@ -1,0 +1,97 @@
+// The engines of real cars that the engine designer stands for (src/data/design-engines.ts): the code a car record
+// holds is the design written beside it, the model lands on the published figures, and what the site stores is current.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { carEngineSpec } from '../src/data/car-engine.ts';
+import { CAR_LIST } from '../src/data/cars.ts';
+import { DESIGN_ENGINE_PREFIX, DESIGN_ENGINES, engineHref, MEMZ_969A } from '../src/data/design-engines.ts';
+import { engineById, engineFacts } from '../src/data/engines.ts';
+import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
+import { resolveDesign } from '../src/designer/constraints.ts';
+import { axisAngle } from '../src/designer/crank.ts';
+import { DEFAULT_DESIGN, displacementL, type Design } from '../src/designer/design.ts';
+import { diagnose } from '../src/designer/diagnostics.ts';
+import { measureTrim } from '../src/designer/loudness.ts';
+import { evaluate } from '../src/designer/physics.ts';
+import { HP_PER_KW, mapValue, peakTorque } from '../src/engine/torque-map.ts';
+import { DESIGN_ENGINE, engineSource } from '../src/gearbox-designer/engine-source.ts';
+import { reachable } from './import-graph.ts';
+
+const codeOf = (id: string): string => id.slice(DESIGN_ENGINE_PREFIX.length);
+
+/** The readable design with its crank: even firing in the order written, each pin where its cylinder's axis asks. */
+function designOf({ design, firing }: (typeof DESIGN_ENGINES)[number]): Design {
+  const d: Design = { ...DEFAULT_DESIGN, ...design, throws: firing.map(() => ({ pin: 0, turn: 0 })) };
+  firing.forEach((n, i) => {
+    const fire = (i * 720) / firing.length;
+    d.throws[n - 1] = { pin: (((axisAngle(d, n) - fire) % 360) + 360) % 360, turn: fire >= 360 ? 1 : 0 };
+  });
+  return resolveDesign(d);
+}
+
+describe.each(DESIGN_ENGINES.map((e) => [e.facts.engineCode, e] as const))('%s', (_code, own) => {
+  const design = decodeDesign(codeOf(own.id))!;
+  const spec = carEngineSpec(own.id)!;
+
+  it('is the design written beside its code, in the reach of every id reader', () => {
+    expect(encodeDesign(designOf(own))).toBe(codeOf(own.id));
+    expect(DESIGN_ENGINE).toBe(DESIGN_ENGINE_PREFIX);
+    expect(spec.firingOrder).toEqual(own.firing);
+    expect(engineSource(own.id)).not.toBeNull();
+  });
+
+  it('runs without a fatal diagnosis and keeps the measured trim of its sound', () => {
+    expect(diagnose(design, evaluate(design)).filter((d) => d.severity === 'fatal')).toEqual([]);
+    expect(spec.tuning?.trim).toBe(own.trim);
+    expect(Math.abs(measureTrim(spec) / own.trim - 1)).toBeLessThan(0.02);
+  });
+
+  it('has its facts from the list, and a page of no catalogue', () => {
+    expect(engineFacts(own.id)).toBe(own.facts);
+    expect(engineById(own.id)).toBeUndefined();
+    expect(CAR_LIST.some((car) => car.engine === own.id)).toBe(true);
+    expect(engineHref(own.id)).toBe(`#/designer/${codeOf(own.id)}`);
+  });
+});
+
+describe('MeMZ-969A against the figures published for it', () => {
+  const { map } = engineSource(MEMZ_969A.id)!;
+  const nm = (rpm: number) => mapValue(map, map.wotNm, rpm);
+  const hp = (rpm: number) => ((nm(rpm) * rpm * Math.PI) / 30000) * HP_PER_KW;
+
+  it('is a 90° V4 of 76 × 66 mm, 1198 cm³', () => {
+    const d = decodeDesign(codeOf(MEMZ_969A.id))!;
+    expect(d).toMatchObject({ layout: 'vee', cylinders: 4, veeAngle: 90, bore: 76, stroke: 66 });
+    expect(displacementL(d) * 1000).toBeCloseTo(1198, 0);
+  });
+
+  it('gives 40 hp at 4100–4300 rpm and 7.6 kgf·m at 2700–2900 rpm within 10 %', () => {
+    for (const rpm of [4100, 4200, 4300]) expect(Math.abs(hp(rpm) / 40 - 1), `${rpm} rpm`).toBeLessThan(0.1);
+    for (const rpm of [2700, 2800, 2900]) expect(Math.abs(nm(rpm) / (7.6 * 9.80665) - 1), `${rpm} rpm`).toBeLessThan(0.1);
+    // The peaks stand where the maker has them, within 10 % in speed too.
+    const powers = map.rpm.map(hp);
+    expect(Math.abs(map.rpm[powers.indexOf(Math.max(...powers))]! / 4200 - 1)).toBeLessThan(0.1);
+    expect(Math.abs(peakTorque(map).rpm / 2800 - 1)).toBeLessThan(0.1);
+  });
+});
+
+describe('in English', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('the link opens the designer on the same design under its Latin name', async () => {
+    vi.resetModules();
+    vi.stubGlobal('location', { search: '?lang=en' });
+    const en = await import('../src/data/design-engines.ts');
+    const href = en.engineHref(MEMZ_969A.id);
+    const d = decodeDesign(href.slice('#/designer/'.length))!;
+    expect(d.name).toBe('MeMZ-969A');
+    expect({ ...d, name: '' }).toEqual({ ...decodeDesign(codeOf(MEMZ_969A.id))!, name: '' });
+  });
+});
+
+it('the list is light: neither the catalogue nor the model comes with it', () => {
+  const files = [...reachable('src/data/design-engines.ts')];
+  for (const heavy of ['src/data/engines.ts', 'src/designer/physics.ts', 'src/designer/constraints.ts']) expect(files).not.toContain(heavy);
+});

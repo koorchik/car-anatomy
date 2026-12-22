@@ -12,7 +12,7 @@ import { parseRoute } from '../src/shell/routes.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
-import { DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
+import { DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../src/ui/drivetrains/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from '../src/ui/suspensions/keys.ts';
 import { SCENES } from '../src/ui/suspensions/scenes.ts';
 import { automaticDriveKeys, playbackKeys, designerDogKeys, GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys, OWN_KEY_CONTEXTS, powerSplitKeys, sequentialKeys } from '../src/ui/gearboxes/keys.ts';
@@ -45,6 +45,7 @@ function siteKeys(): ShellKeys {
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
   keys.bind(DRIVETRAIN_KEY_CONTEXTS[0], drivetrainKeys({ toggle: noop }));
+  keys.bind(LAYOUT_KEY_CONTEXTS[0], drivetrainKeys({ toggle: noop }));
   keys.bind(SUSPENSION_KEY_CONTEXTS[0], suspensionKeys({ event: () => true }));
   const gearboxes = gearboxKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop });
   keys.bind('gearboxes', gearboxes.gearboxes);
@@ -77,6 +78,7 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [OWN_KEY_CONTEXTS.sequential, SHELL_KEYS],
   [OWN_KEY_CONTEXTS.powerSplit, SHELL_KEYS],
   [...DRIVETRAIN_KEY_CONTEXTS, SHELL_KEYS],
+  [...LAYOUT_KEY_CONTEXTS, SHELL_KEYS],
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],

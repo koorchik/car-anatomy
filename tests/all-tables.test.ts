@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { AWD_CARS } from '../src/data/awd-cars.ts';
+import { engineHref } from '../src/data/design-engines.ts';
 import { CAR_LIST } from '../src/data/cars.ts';
 import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import { SUSPENSION_CAR_LINKS, SUSPENSION_PAGE_IDS } from '../src/data/suspension-links.ts';
@@ -119,11 +120,19 @@ describe('the table of all the cars', async () => {
         expect(overviewCarId(parseRoute(card.href!).path)).toBe(car.id);
       } else {
         expect(card.href, car.id).toBeNull();
-        expect((card.links ?? []).map((l) => l.href), car.id).toContain(`#/engines/${car.engine}`);
+        expect((card.links ?? []).map((l) => l.href), car.id).toContain(engineHref(car.engine));
       }
     });
     const html = catalogueBodyHtml(data, CAR_CATALOGUE.locate(parseRoute(`#/car/${OVERVIEW_CARS[0]}`)));
     expect([...html.matchAll(/class="cat-card current"><a class="cat-card-head" href="([^"]*)"/g)].map((m) => m[1])).toEqual([`#/car/${OVERVIEW_CARS[0]}`]);
+  });
+
+  it('leads from the LuAZ-969M to its engine in the engine designer, said to be the model, and to its gearbox', () => {
+    const luaz = CAR_LIST.find((c) => c.id === 'luaz-969m')!;
+    expect(data.cards[CAR_LIST.indexOf(luaz)]!.links).toEqual([
+      { href: engineHref(luaz.engine), title: 'МеМЗ-969А, 40 к.с.', sub: 'Двигун, модель конструктора' },
+      { href: '#/gearboxes/manual-transaxle/luaz-969m', title: 'LuAZ 4MT', sub: 'Коробка' },
+    ]);
   });
 
   it('leads from the 718 Cayman GT4 to its engine, its oil and both its suspensions', () => {

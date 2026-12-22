@@ -11,7 +11,7 @@
 import { t } from '../i18n/t.ts';
 import type { LaunchSetup } from '../drive-layout/launch-car.ts';
 import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarDimensions, type CarRecord } from '../vehicle/car.ts';
-import { awdCarById } from './awd-cars.ts';
+import { drivelineById } from './drivelines.ts';
 
 /** How a height of the centre of mass is known. */
 export type CgMethod = 'measured' | 'ssf' | 'class';
@@ -32,6 +32,8 @@ export interface LayoutCar {
   readonly cgHeight: CgHeight;
   /** Raced on the comparison page (#/drivetrains). */
   readonly compared: boolean;
+  /** What the model drives with in place of the car's own, for the page to say; absent: everything is the car's. */
+  readonly note?: () => string;
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
@@ -45,7 +47,15 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   // This generation's STI has no rating of its own; the 2020 WRX of the same body has a rollover risk of 10.1 %, which is
   // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true },
+  // The LuAZ's height was not published. 0.65 m is the class's (short off-roaders on independent suspension): a factor of
+  // 1.02 on its narrow track, under the wider Land Cruiser's, and the low flat-floored body keeps it under that car's height.
+  'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false },
   'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false },
+  'porsche-911-carrera-4-992': {
+    powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: false,
+    note: () =>
+      t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
+  },
 };
 
 export type DriveLayoutId =
@@ -61,11 +71,18 @@ export interface J1952 {
   readonly kind?: 'fixed' | 'variable' | 'active' | 'independent';
 }
 
-/** A page's own article, written by the stage that makes the page. */
+/** A page's own article, written by the stage that makes the page: src/data/drive-layouts/<page>.ts, with its English in
+ *  src/i18n/en/drivetrains-<page>.ts. The page fetches it (src/ui/drivetrains/pages.ts), so the section's other pages
+ *  do not carry it. */
 export interface LayoutArticle {
+  /** The layout in two sentences. */
+  readonly lead: () => string;
   /** How it is built, and why so. */
   readonly how: () => string;
   readonly why: () => string;
+  /** What this very car does with it, by the maker's own words, and what nobody published. */
+  readonly car: () => string;
+  readonly verify: () => string;
   readonly pros: ReadonlyArray<() => string>;
   readonly cons: ReadonlyArray<() => string>;
   /** Other cars of the kind, a line each, without a model. */
@@ -86,7 +103,6 @@ export interface DriveLayoutPage {
   readonly variants: readonly string[];
   /** The car's record is still to come: such a page has nothing to show and stays closed. */
   readonly pending?: true;
-  readonly article?: LayoutArticle;
 }
 
 /** The pages in the order the section walks them. */
@@ -95,11 +111,11 @@ export const LAYOUT_PAGES: readonly DriveLayoutPage[] = [
   { id: 'fr', group: 'one-axle', j1952: null, car: 'bmw-m3-e30', variants: [] },
   { id: 'mr', group: 'one-axle', j1952: null, car: 'porsche-718-cayman-gt4', variants: [] },
   { id: 'rr', group: 'one-axle', j1952: null, car: 'porsche-911-carrera-t-992', variants: [] },
-  { id: 'part-time', group: 'awd', j1952: { cls: 'part-time' }, car: 'luaz-969m', variants: [], pending: true },
+  { id: 'part-time', group: 'awd', j1952: { cls: 'part-time' }, car: 'luaz-969m', variants: [] },
   { id: 'full-time', group: 'awd', j1952: { cls: 'full-time', kind: 'fixed' }, car: 'toyota-land-cruiser-100', variants: [] },
   { id: 'centre-lsd', group: 'awd', j1952: { cls: 'full-time', kind: 'variable' }, car: 'subaru-wrx-sti-va', variants: [] },
   { id: 'hang-on', group: 'awd', j1952: { cls: 'on-demand' }, car: 'toyota-gr-yaris', variants: [] },
-  { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [], pending: true },
+  { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [] },
   { id: 'vectoring', group: 'awd', j1952: { cls: 'on-demand', kind: 'active' }, car: 'ford-focus-rs-mk3', variants: [], pending: true },
   { id: 'electric', group: 'awd', j1952: { cls: 'on-demand', kind: 'independent' }, car: 'tesla-model-3-lr-awd', variants: [], pending: true },
 ];
@@ -118,7 +134,7 @@ const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
 
 /** The scenes (`?s=`) in the order a page lists them; the first one a page shows is what it opens on. */
 export const DRIVE_SCENES: readonly DriveScene[] = [
-  { id: 'flow', pages: EVERY_PAGE, shown: [] },
+  { id: 'flow', pages: EVERY_PAGE, shown: ['mr'] },
   { id: 'launch', pages: EVERY_PAGE, shown: [] },
   { id: 'corner', pages: EVERY_PAGE, shown: [] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: [] },
@@ -178,8 +194,16 @@ export type CarOutline = Pick<CarDimensions, 'lengthM' | 'widthM' | 'frontOverha
 /** The car from above; every car the section shows has its dimensions. */
 export const outlineOf = (car: CarRecord): CarOutline => car.dimensions!;
 
-/** Front share of the torque the car's own centre gives while it slips freely; null for a car with one driven axle. */
-export const factorySplitOf = (carId: string): number | null => awdCarById(carId)?.centre.frontShare ?? null;
+/**
+ * Front share of the torque the car's own link gives while it slips freely: the centre gears' share, or all of it to the
+ * axle driven directly ahead of a coupling or a dog. Null for a car with one driven axle or without a link.
+ */
+export function factorySplitOf(carId: string): number | null {
+  const link = drivelineById(carId)?.link;
+  if (!link || link.kind === 'none') return null;
+  if (link.kind === 'centre') return link.centre.frontShare;
+  return link.primary === 'front' ? 1 : 0;
+}
 
 /** The split a car with one driven axle gets in the fixed-split lane until the visitor moves it. */
 const EVEN_SPLIT = 0.5;

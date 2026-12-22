@@ -96,7 +96,7 @@ export const carGears = (box: Gearbox): CarGear[] =>
  * with the crank anchored): its forward gears and reverse, each on its side's clutch and its sleeve, the basket, the
  * output and what turns with the basket while a clutch slips (the crank, the flywheel's secondary, the hub, the basket).
  */
-export function dctControlSpecOf(cd: CarDrive, core: DrivetrainCore): DctControlSpec {
+export function dctControlSpecOf(cd: Pick<CarDrive, 'box' | 'gears' | 'map' | 'launch'>, core: DrivetrainCore): DctControlSpec {
   const box = cd.box;
   const reverse = box.states.find((s) => s.kind === 'gear' && s.ratio !== null && s.ratio < 0);
   if (!isDualClutch(box) || !reverse) throw new Error(`${box.spec.id}: not a dual-clutch box with a reverse`);

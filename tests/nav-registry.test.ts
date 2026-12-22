@@ -208,9 +208,26 @@ describe('the oil on track, a tool page of the engines that walks its own list',
     expect(nav?.all.text).toMatch(/^Усі двигуни: \d/);
     expect(nav?.designer).toBeUndefined();
     expect(variants).toBeUndefined();
-    // A catalogue page keeps the catalogue's neighbours whatever a page says of a list.
-    const own = itemNavModel(engines, catalogue, parseRoute('#/engines/v8-cross'), undefined, walk).nav!;
-    expect(own.next?.href).not.toBe(walk.next.href);
+  });
+});
+
+describe('the comparison of drives, a catalogue page that walks its own cars', () => {
+  it('puts the page’s list before the catalogue’s neighbours and keeps «Усі …»', () => {
+    const drivetrains = SECTIONS.find((s) => s.id === 'drivetrains')!;
+    const catalogue = CATALOGUES.get(drivetrains)!;
+    const walk = { prev: { href: '#/drivetrains?c=bmw-m3-e30', title: 'one' }, next: { href: '#/drivetrains?c=toyota-gr-yaris', title: 'two' } };
+    const route = parseRoute('#/drivetrains?c=porsche-718-cayman-gt4');
+    // Of itself the catalogue would lead away, to the page of the next layout.
+    const own = itemNavModel(drivetrains, catalogue, route, undefined, walk).nav!;
+    expect([own.prev?.href, own.next?.href]).toEqual([walk.prev.href, walk.next.href]);
+    expect(own.all.text).toMatch(/^Усі приводи: \d/);
+  });
+
+  it('a layout’s page walks the layouts, its own scene kept', () => {
+    const drivetrains = SECTIONS.find((s) => s.id === 'drivetrains')!;
+    const { nav } = itemNavModel(drivetrains, CATALOGUES.get(drivetrains)!, parseRoute('#/drivetrains/mr?s=flow'));
+    expect(nav?.kind).toBe('catalogue');
+    expect(nav?.next?.href).toMatch(/s=flow$/);
   });
 });
 

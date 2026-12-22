@@ -1,11 +1,11 @@
-// What the page manual-transaxle shows of its two gearboxes, pinned: the gears the 3D draws, the states the buttons
+// What the page manual-transaxle shows of its gearboxes, pinned: the gears the 3D draws, the states the buttons
 // select, the power path, and the figures of the settings panel (road speed in each gear, the revs after each shift).
 // If this fails, visitors get another gearbox. Update the snapshot only for an intended change (vitest -u), and list
 // it in the commit. Each gearbox page has its own snapshot file, so pages built in parallel do not touch one file.
 
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
-import { engineById } from '../src/data/engines.ts';
+import { carEngineSpec } from '../src/data/car-engine.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { transaxleSetupModel } from '../src/drivetrain/layouts/setup-model.ts';
 import type { TransaxleSetup } from '../src/drivetrain/layouts/transaxle-setup.ts';
@@ -19,6 +19,7 @@ const round = (v: number, digits = 4): number => Math.round(v * 10 ** digits) / 
 const RECORDS = [
   { id: 'manual-transaxle', first: 3.625 },
   { id: 'manual-transaxle/porsche-911-carrera-t-992', first: 3.9091 },
+  { id: 'manual-transaxle/luaz-969m', first: 3.8 },
 ] as const;
 
 function page(id: string) {
@@ -26,7 +27,7 @@ function page(id: string) {
   const factory = record.layout.desc as TransaxleDesc;
   const car = carById(record.car!)!;
   const model = transaxleSetupModel(factory);
-  const redline = engineById(car.engine)!.redlineRpm;
+  const redline = carEngineSpec(car.engine)!.redlineRpm;
   const radius = drivenTyreRadiusM(car);
   /** Everything the page reads of a box as set on the panel. */
   const shown = (setup: TransaxleSetup) => {
