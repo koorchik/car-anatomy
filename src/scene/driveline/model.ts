@@ -21,7 +21,7 @@ import type { SceneModel, ViewMode } from '../model-types.ts';
 import { gearboxToCar } from '../../vehicle/gearbox-place.ts';
 import { AxleUnit } from './axle-unit.ts';
 import { drivelineBody, type DrivelineBody } from './car-body.ts';
-import { buildCentreBody, type CentreUnitBody } from './centre-bodies.ts';
+import { buildCentreBody, type CentreTurn, type CentreUnitBody } from './centre-bodies.ts';
 import { FreewheelHub } from './hub-unit.ts';
 import { planDriveline, type CentrePlan, type DrivelineInputs, type DrivelinePlan } from './plan.ts';
 import { PowerUnit } from './power-unit.ts';
@@ -55,6 +55,9 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   private readonly lockable: boolean;
   private readonly coupled: boolean;
   private readonly bodies = new Map<CentreBody, CentreUnitBody>();
+  private shown: CentreBody | null | undefined;
+  /** Written anew each frame. */
+  private readonly centreTurn: CentreTurn = { drive: 0, front: 0, rear: 0 };
   private readonly freewheels: Array<{ hub: FreewheelHub; axle: 0 | 1; side: 0 | 1 }> = [];
 
   constructor(inputs: DrivelineInputs, options: DrivelineModelOptions = {}) {
@@ -234,21 +237,34 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
 
   private turnCentre(frame: DrivelineFrame): void {
     const shown = this.bodyOf(frame);
+    if (shown !== this.shown) this.showBody(shown, frame);
+    const body = shown && this.bodies.get(shown);
+    if (!body) return;
+    // A viscous unit beside the gears stands where the driver's lock of the car's own centre would.
+    if (this.lockCollar) this.lockCollar.visible = false;
     const { axles, centreCase } = frame.angles;
-    if (this.couplingShell) this.couplingShell.userData.part = this.key(shown === 'viscous' ? 'viscous-housing' : 'coupling');
-    for (const [name, body] of this.bodies) {
-      body.group.visible = name === shown;
-      if (name !== shown) continue;
-      const hung = this.plan.centre!.hung;
-      if (hung) {
-        // Seen along the way the shaft runs, like the shaft itself (spinSign).
-        const a = hung === 'front' ? 0 : 1;
-        const { spinSign, ratio } = this.axles[a]!;
-        const behind = spinSign * ratio * axles[a]!.diffCase;
-        body.turn({ drive: spinSign * axles[a]!.prop, front: behind, rear: behind });
-      } else body.turn({ drive: centreCase, front: axles[0]!.prop, rear: axles[1]!.prop });
-      body.state(frame.locked, frame.coupling);
+    const hung = this.plan.centre!.hung;
+    const turn = this.centreTurn;
+    if (hung) {
+      // Seen along the way the shaft runs, like the shaft itself (spinSign).
+      const a = hung === 'front' ? 0 : 1;
+      const { spinSign, ratio } = this.axles[a]!;
+      turn.drive = spinSign * axles[a]!.prop;
+      turn.front = turn.rear = spinSign * ratio * axles[a]!.diffCase;
+    } else {
+      turn.drive = centreCase;
+      turn.front = axles[0]!.prop;
+      turn.rear = axles[1]!.prop;
     }
+    body.turn(turn);
+    body.state(frame.locked, frame.coupling);
+  }
+
+  private showBody(shown: CentreBody | null, frame: DrivelineFrame): void {
+    this.shown = shown;
+    for (const [name, body] of this.bodies) body.group.visible = name === shown;
+    if (this.couplingShell) this.couplingShell.userData.part = this.key(shown === 'viscous' ? 'viscous-housing' : 'coupling');
+    if (this.lockCollar && !shown) this.lockCollar.visible = ['open', 'locked'].includes(this.centreMode(frame) ?? '');
   }
 
   override update(frame: DrivelineFrame): void {
@@ -293,7 +309,7 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
 
   /** The body between the axles that shows in place of the parts of CentreMode, null when they do. */
   shownCentre(): CentreBody | null {
-    return [...this.bodies].find(([, body]) => body.group.visible)?.[0] ?? null;
+    return this.shown ?? null;
   }
 
   /** Whether each freewheeling hub ties its wheel to the halfshaft as drawn; empty without them. */

@@ -347,11 +347,65 @@ describe('a coupling to the front axle of a rear-driven car', () => {
     expect(meshesOf(model, 'drv.coupling')).toHaveLength(0);
   });
 
+  it('turns the viscous unit’s case the shaft’s way and pace, and its hub the pinion’s', () => {
+    const model = build('front-viscous');
+    const [prop] = turning(model, meshesOf(model, 'drv.prop-front').slice(0, 1), { ahead: 1.3 });
+    const [pinion] = turning(model, meshesOf(model, 'drv.pinion').filter((m) => middle(m).z < 0), { ahead: 1.3 });
+    const rates = turning(model, meshesOf(model, 'drv.viscous-unit'), { ahead: 1.3 }).map((v) => v.z);
+    for (const rate of [prop!.z, pinion!.z]) expect(Math.min(...rates.map((r) => Math.abs(r - rate)))).toBeLessThan(0.1);
+    expect(Math.abs(prop!.z - pinion!.z)).toBeGreaterThan(1);
+  });
+
+  it('goes up with a beam axle that hub reductions lift', () => {
+    const plain = sampleInputs('front-coupling');
+    const lifted = planDriveline({ ...withHubs(plain, LUAZ_HUB_RATIO), solidAxles: ['front'] });
+    const level = planDriveline({ ...plain, solidAxles: ['front'] });
+    const rise = lifted.front.drive!.centre[2] - level.front.drive!.centre[2];
+    expect(rise).toBeGreaterThan(0.05);
+    expect(lifted.centre!.coupling![2] - level.centre!.coupling![2]).toBeCloseTo(rise, 9);
+    expect(lifted.shafts[0]!.chain.end[2] - level.shafts[0]!.chain.end[2]).toBeCloseTo(rise, 9);
+  });
+
   it('keeps the rear coupling of a front-driven car as it was', () => {
     const model = build('toyota-gr-yaris');
     expect(model.plan.centre!.hung).toBe('rear');
     expect(meshesOf(model, 'drv.ptu').length).toBeGreaterThan(0);
     expect(model.plan.shafts.map((s) => s.axle)).toEqual(['rear']);
+  });
+});
+
+describe('a viscous unit beside centre gears', () => {
+  const model = build(STI, { centres: ['viscous'] });
+  const show = (metres: number, ahead: number, more: Partial<DrivelineFrame> = {}): void => {
+    model.update({ ...rolled(model, metres, { ahead }), centre: 'viscous', ...more });
+    model.group.updateMatrixWorld(true);
+  };
+
+  it('stands between the two outputs, as the core has it: its case turns with the front one, its hub with the rear', () => {
+    show(0.2, 1.3);
+    const meshes = meshesOf(model, 'drv.viscous-unit');
+    const pose = (metres: number): THREE.Quaternion[] => {
+      show(metres, 1.3);
+      return meshes.map((m) => m.getWorldQuaternion(new THREE.Quaternion()));
+    };
+    const [before, after] = [pose(0.2), pose(0.201)];
+    const rates = after.map((q, k) => 2 * q.multiply(before[k]!.invert()).z * 1000);
+    const prop = (ahead: number, a: 0 | 1): number => rolled(model, 1, { ahead }).angles.axles[a]!.prop;
+    expect(Math.max(...rates)).toBeCloseTo(prop(1.3, 0), 1);
+    expect(Math.min(...rates)).toBeCloseTo(prop(1.3, 1), 1);
+  });
+
+  it('takes the place of the driver’s lock, which comes back with the car’s own centre', () => {
+    const lock = (): number => meshesOf(model, 'drv.centre-lock').length;
+    for (const mode of ['open', 'locked'] as const) {
+      show(0.2, 1, { mode });
+      expect(lock(), mode).toBe(0);
+      expect(meshesOf(model, 'drv.centre-gears')).toHaveLength(1);
+    }
+    model.update(rolled(model, 0.2));
+    expect(lock()).toBe(1);
+    model.update({ ...rolled(model, 0.2), mode: 'torsen' });
+    expect(lock()).toBe(0);
   });
 });
 
@@ -393,6 +447,22 @@ describe('the self-locking centres', () => {
     const spin = rate('drv.centre', 'self-locking');
     expect(0.4 * sun + 0.6 * ring).toBeCloseTo(spin, 4);
     expect(sun).toBeGreaterThan(ring);
+    // The crown gears: the small one ahead with the front axle, the large one behind with the rear, round the same case.
+    show('crown-gear', 0.2, 1.2);
+    const crowns = meshesOf(model, 'drv.crown-gears');
+    const width = (m: THREE.Mesh): number => boxOf(m).getSize(new THREE.Vector3()).x;
+    const [small, large] = [...crowns].sort((a, b) => width(a) - width(b)) as [THREE.Mesh, THREE.Mesh];
+    expect(middle(small).z).toBeLessThan(middle(large).z);
+    const spun = (mesh: THREE.Mesh): number => {
+      const at = (metres: number): THREE.Quaternion => (show('crown-gear', metres, 1.2), mesh.getWorldQuaternion(new THREE.Quaternion()));
+      const before = at(0.2).invert();
+      return 2 * at(0.201).multiply(before).z * 1000;
+    };
+    const [f, r, c] = [spun(small), spun(large), spun(meshesOf(model, 'drv.centre')[0]!)];
+    expect(0.4 * f + 0.6 * r).toBeCloseTo(c, 3);
+    const axles = rolled(model, 1, { ahead: 1.2 }).angles.axles;
+    expect(f).toBeCloseTo(axles[0]!.prop, 1);
+    expect(r).toBeCloseTo(axles[1]!.prop, 1);
   });
 
   it('shows one centre at a time, the car’s own by default, and refuses one that was not built', () => {
@@ -443,6 +513,10 @@ describe('what a page reads of the units', () => {
     const coupling = (maxNm: number): string => drivelineKey(withLink({ kind: 'coupling', primary: 'front', coupling: { maxNm, lagS: maxNm / 4000, control: 'predictive' }, overspeed: 0 }));
     expect(coupling(400)).toBe(coupling(900));
     expect(drivelineKey(withLink({ ...dog, engaged: false }))).toBe(keys[1]);
+    // The engine is drawn too: another flywheel or pan is another picture.
+    const engine = (change: object): string => drivelineKey({ ...sti, engine: { ...sti.engine, spec: { ...sti.engine.spec, ...change } } });
+    expect(engine({ tuning: { ...sti.engine.spec.tuning, flywheelKg: 25 } })).not.toBe(keys[0]);
+    expect(engine({ systems: { ...sti.engine.spec.systems, oilL: 9 } })).not.toBe(keys[0]);
   });
 
   it('names where the heat of a slipping unit shows, and the unit for a focus', () => {

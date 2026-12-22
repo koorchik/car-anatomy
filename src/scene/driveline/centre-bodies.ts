@@ -244,7 +244,10 @@ function windowed(rIn: number, rOut: number, windows: number, slot: boolean): TH
   return shape;
 }
 
-/** Between the outputs of centre gears it is a short drum behind them; alone on an axle's nose it is the whole unit. */
+/**
+ * Beside centre gears it is a short drum behind them that joins the two outputs, as in the core (awd.ts): the case turns
+ * with the front one and the hub is on the rear one. Alone on an axle's nose it is the whole unit.
+ */
 function viscousCoupling(kit: TrainKit, beside: boolean): CentreUnitBody {
   const group = new THREE.Group();
   const [z, half, rOut, count] = beside ? [107, 20, 64, 7] : [0, 50, 84, 13];
@@ -263,8 +266,8 @@ function viscousCoupling(kit: TrainKit, beside: boolean): CentreUnitBody {
   if (!beside) drumSpin.add(kit.mesh(lathe([[0, -half - 34], [30, -half - 34], [38, -half - 6], [hub + 30, -half], [0, -half]], 28), kit.steel, 'viscous-unit'));
   return {
     group,
-    turn({ drive, rear }) {
-      drumSpin.rotation.z = wrap(drive);
+    turn({ drive, front, rear }) {
+      drumSpin.rotation.z = wrap(beside ? front : drive);
       hubSpin.rotation.z = wrap(rear);
     },
     state: (_closed, hold) => kit.glow(plate, hold),

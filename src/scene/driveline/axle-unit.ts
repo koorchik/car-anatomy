@@ -306,7 +306,8 @@ export class AxleUnit {
   turn(a: AxleAngles, device: DiffDevice = this.plan.device): void {
     // The case and everything on it turn about −X when the car goes forward, about +X ahead of hub reductions.
     const { way } = this;
-    const [left, right] = [way * a.sides[0], way * a.sides[1]];
+    const left = way * a.sides[0];
+    const right = way * a.sides[1];
     this.caseSpin.rotation.x = -wrap(way * a.diffCase);
     this.sideSpins[0].rotation.x = -wrap(left);
     this.sideSpins[1].rotation.x = -wrap(right);

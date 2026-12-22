@@ -122,6 +122,8 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   private unit: CentreUnit | null = null;
   /** Null: a unit of the owner's stands in place of all of them (centreMode). */
   private mode: CentreMode | null | undefined;
+  /** The driver's lock on centre gears that have one. */
+  protected lockCollar: THREE.Mesh | null = null;
   /** The housing of a coupling that hangs on an axle. */
   protected couplingShell: THREE.Mesh | null = null;
 
@@ -286,7 +288,8 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     // The driver's lock: a dog collar on the rear output, against the drum.
     if (unit.lock) {
       const collar = lathe([[30, CENTRE_HALF + 20], [52, CENTRE_HALF + 20], [52, CENTRE_HALF + 52], [30, CENTRE_HALF + 52], [30, CENTRE_HALF + 20]], 32);
-      this.device('lock', this.centreSpin, this.mesh(collar, this.lockMaterial, 'centre-lock'));
+      this.lockCollar = this.mesh(collar, this.lockMaterial, 'centre-lock');
+      this.device('lock', this.centreSpin, this.lockCollar);
     }
     // The comparison coupling in place of the centre gears.
     const couplingAt = new THREE.Group();
