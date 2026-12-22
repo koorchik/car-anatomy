@@ -89,8 +89,11 @@ export interface AwdCar {
   centre: CentreDef;
   front: AwdAxle;
   rear: AwdAxle;
-  /** Dry single-plate clutch: facing diameters, mm; clamp null sizes it for CLUTCH_RESERVE times the engine's peak torque. */
-  clutch: { outerMm: number; innerMm: number; clampN: number | null };
+  /**
+   * Dry single-plate clutch: facing diameters, mm; clamp null sizes it for CLUTCH_RESERVE times the engine's peak torque.
+   * Null for a dual-clutch box, whose clutches are the gearbox record's own (a lane of the K2 runs, stage V2c1).
+   */
+  clutch: { outerMm: number; innerMm: number; clampN: number | null } | null;
   /** One wheel with its tyre, hub and brake disc, kg·m². */
   wheelInertia: number;
   driveline: DrivelineGeometry;

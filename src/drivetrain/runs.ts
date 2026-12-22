@@ -64,7 +64,7 @@ export const RUN = {
 export const driveStep = (cd: CarDrive): number => Math.min(0.001, stableStep(cd.core));
 
 /** Engine speed of the launch, rad/s. */
-export const launchOmega = (cd: CarDrive): number => Math.min(peakTorque(cd.map).rpm, RUN.launchShare * cd.map.limitRpm) / RPM;
+export const launchOmega = (cd: Pick<CarDrive, 'map'>): number => Math.min(peakTorque(cd.map).rpm, RUN.launchShare * cd.map.limitRpm) / RPM;
 const shiftOmega = (cd: CarDrive): number => (cd.map.limitRpm - RUN.shiftMarginRpm) / RPM;
 
 /** Radius of the driven wheels, m. */

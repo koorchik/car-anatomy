@@ -9,12 +9,10 @@
 
 import { torqueMapFor } from '../designer/torque-map.ts';
 import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
-import { isDualClutch, type CarDrive } from '../drivetrain/car-model.ts';
+import type { CarDrive } from '../drivetrain/car-model.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
-import { launchOmega, runMasses, slipFor } from '../drivetrain/runs.ts';
-import { drivingMassKg } from '../vehicle/car.ts';
-import { G } from '../vehicle/constants.ts';
+import { launchSpecOf } from '../drivetrain/launch-spec.ts';
 import { designCarDrive } from '../gearbox-designer/drive-run.ts';
 import type { DesignEngine } from '../gearbox-designer/vehicle.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
@@ -56,24 +54,10 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const base0 = vehicleLoadSpec(cd);
   // The quasi-static model's upshifts and pauses, so the straight's run is the protocol of the builder's 0–100 km/h.
   const shifts = perf.gearbox.shifts;
-  const masses = runMasses(cd);
-  const share = cd.car.drive === 'fwd' ? cd.car.body.frontShare : 1 - cd.car.body.frontShare;
-  const staticLoad = (drivingMassKg(cd.car) * G * share) / 2;
-  const gears = cd.gears.map((g, k) => ({
-    index: base0.control.gears.findIndex((x) => x.name === g.name),
-    efficiency: g.efficiency,
-    shiftOmega: ((shifts[k]?.rpmBefore ?? cd.map.limitRpm) * Math.PI) / 30,
-    pauseS: shifts[k]?.pauseS ?? 0,
-    rotatingKg: masses.locked[k]! - masses.body,
-    downKg: masses.down[k]! - masses.body,
-  }));
   const spec: VehicleLoadSpec = {
     ...base0,
     chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: cd.tyre, radius: Array.from(cd.radius) } },
-    launch: {
-      driven: [cd.driven[0], cd.driven[1]], axleRatio: cd.axle.ratio, gears, launchOmega: launchOmega(cd), peakSlip: slipFor(cd, Number.POSITIVE_INFINITY, staticLoad),
-      ...(isDualClutch(cd.box) ? { powerShift: true } : {}),
-    },
+    launch: launchSpecOf(cd, base0, shifts),
   };
   return { build: perf.build, perf, engine: perf.engine.engine, map: cd.map, cd, spec };
 }

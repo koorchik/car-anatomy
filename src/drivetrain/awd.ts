@@ -176,13 +176,15 @@ export const freewheels = (axle: Pick<AwdAxle, 'freewheelHubs'>, centre: CentreD
  * Refuses two axles geared apart where the device ties them: centre gears turn both outputs together, so unequal
  * ratios would wind the locked centre up, and overallRatio takes them as one; a part-time dog bears what real pairs
  * differ by. A coupling, which slips by design, may join any two. Refuses freewheeling hubs on the axle always driven.
+ * `roll` is the front tyres' rolling radius over the rear ones': ratios in that proportion wind nothing up either, since
+ * the two shafts then turn alike on a straight road (a car on staggered tyres, stage V2c1).
  */
-export function checkAxles(carId: string, awd: Pick<AwdCar, 'front' | 'rear'>, centre: CentreDef): void {
+export function checkAxles(carId: string, awd: Pick<AwdCar, 'front' | 'rear'>, centre: CentreDef, roll = 1): void {
   const primary = primaryAxle(centre);
   if (primary && freewheels(awd[primary], centre)) throw new Error(`${carId}: freewheeling hubs on the axle that is always driven`);
   const tied = centre.partTime ? PART_TIME_MISMATCH : primary === null ? GEARED_MISMATCH : Number.POSITIVE_INFINITY;
   const [front, rear] = [axleRatio(awd.front), axleRatio(awd.rear)];
-  if (Math.abs(front / rear - 1) > tied) {
+  if (Math.abs(front / rear - 1) > tied && Math.abs(front / rear / roll - 1) > tied) {
     throw new Error(`${carId}: front and rear final drives ${front} and ${rear} differ behind ${centre.partTime ? 'a part-time dog' : 'centre gears'}`);
   }
 }
@@ -341,6 +343,7 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   if (!first?.ratio) throw new Error(`${car.id}: gearbox ${gearbox.id} has no first gear`);
   const dir = Math.sign(first.ratio);
 
+  if (!awd.clutch) throw new Error(`${awd.car}: a dual-clutch box in front of two driven axles goes through twoAxleDrive (driveline.ts)`);
   const clutch = dryClutch(peakTorque(map).nm, awd.clutch.outerMm, awd.clutch.innerMm);
   if (awd.clutch.clampN !== null) clutch.clampN = awd.clutch.clampN;
   const launch: LaunchParts = { engineInertia: map.inertia, damper: DISC_DAMPER, clutch };
@@ -428,6 +431,13 @@ export function couplingLead(ad: AwdDrive): number | null {
  * with other tyres at the front the two axles turn at different speeds on a straight road.
  */
 export const primaryRadius = (ad: AwdDrive): number => ad.radius[primaryAxle(ad.centre) === 'front' ? FL : RL]!;
+
+/**
+ * Front share of the torque that centre gears hold with nothing across them to move it: an axle that lets go leaves the
+ * other its share and no more. Null for a car whose centre has a device of its own, a clutch or no gears.
+ */
+export const freeCentreShare = (centre: CentreDef): number | null =>
+  centre.device.kind === 'open' && primaryAxle(centre) === null && centre.clutchNm === undefined ? centre.frontShare : null;
 
 /** The hump of the car's viscous centre coupling, for its control (control/viscous-hump.ts); null without one. */
 export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHumpDef } | null =>

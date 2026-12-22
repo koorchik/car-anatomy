@@ -17,7 +17,7 @@ import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
 import {
-  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
+  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
 } from './awd.ts';
 import { brakeControlSpec } from './control/brakes.ts';
 import { NOTHING_BETWEEN, type DrivelineControlSpec } from './control/driveline.ts';
@@ -61,7 +61,7 @@ const POWER_OFF_SHARE = 0.05;
  * ratios are negative here and reverse's positive, as its members turn.
  */
 export function manualSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore): ManualSpec {
-  const dual = 'awd' in cd ? null : isDualClutch(cd.box) ? cd : null;
+  const dual = isDualClutch(cd.box) ? cd : null;
   const gears = cd.box.states
     .filter((s) => s.kind === 'gear' && s.ratio !== null)
     .map((s) => {
@@ -87,20 +87,22 @@ export function manualSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore): Manua
 }
 
 /** What a dual-clutch box's control unit needs in the car (control/dct-car.ts), with element indices of `core`. */
-function dctCarSpec(cd: CarDrive, core: DrivetrainCore, gears: ManualSpec['gears']): DctCarSpec {
+function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: ManualSpec['gears']): DctCarSpec {
   const control = dctControlSpecOf(cd, core);
   const manual = [...control.gears, control.reverse].map((g) => gears.findIndex((x) => x.name === g.name));
-  const radiusM = cd.radius[cd.driven[0]]!;
+  // With both axles driven no wheel shows the road's speed by itself: the map takes the rear ones'.
+  const driven: readonly number[] = 'awd' in cd ? [FL, FR] : cd.driven;
+  const radiusM = 'awd' in cd ? primaryRadius(cd) : cd.radius[cd.driven[0]]!;
   const map = shiftMap({
     ratios: cd.gears.map((g) => g.ratio),
     efficiencies: cd.gears.map((g) => g.efficiency),
-    finalDrive: cd.axle.ratio,
+    finalDrive: 'awd' in cd ? overallRatio(cd, cd.gears[0]!.name) / cd.gears[0]!.ratio : cd.axle.ratio,
     radiusM,
     idleRpm: cd.map.idleRpm,
     limitRpm: cd.map.limitRpm,
     fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
   });
-  const undriven = [FL, FR, RL, RR].filter((i) => !cd.driven.includes(i)) as [number, number];
+  const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
   return {
     ...control, manual, map, radiusM, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
     idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,

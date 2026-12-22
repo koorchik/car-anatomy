@@ -190,12 +190,13 @@ export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions = {})
 
 /** A driveline with both axles driven ready to drive, in the transfer case's neutral until a range is set, with awdDriveOf's options (awd.ts). */
 export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {}): TwoAxleDrive {
-  const { driveline: d, gearbox, map } = records;
+  const { car, driveline: d, gearbox, map } = records;
   const awd = awdCarOf(d);
   checkRecords(records);
   const box = buildGearbox(withoutFinalDrive(gearboxSpec(gearbox)));
   const centre: CentreDef = { ...awd.centre, ...o.centre };
-  checkAxles(d.car, awd, centre);
+  const roll = tyreRadiiM(car);
+  checkAxles(d.car, awd, centre, roll.front / roll.rear);
   const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential), freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
   const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
   checkTwinClutches(d.car, centre.device, front.vectoring, rear.vectoring);
