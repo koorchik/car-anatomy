@@ -136,10 +136,11 @@ export function stripSvg(figures: StripFigures, fullW: number, { width, height }
     const own = along(wheel.w);
     if (own > 0) {
       const push = back ? own : Math.min(own, px(wheel.pushW));
-      const slides = !back && wheel.slideW > NOTHING_W ? own - push : 0;
+      // The rest of what is left spins the wheel itself up: the band narrows by it, as at every node.
+      const slides = !back && wheel.slideW > NOTHING_W ? Math.min(own - push, px(wheel.slideW)) : 0;
       if (back) band(`M${f1(x)} ${f1(y)}H${f1(tip)}V${f1(y + own)}H${f1(x)}Z`, POWER);
       else if (push > 0) band(`M${f1(x)} ${f1(y)}H${f1(tip - ARROW)}V${f1(y - 4)}L${f1(tip)} ${f1(y + push / 2)}L${f1(tip - ARROW)} ${f1(y + push + 4)}V${f1(y + push)}H${f1(x)}Z`, POWER);
-      if (slides > 0) band(`M${f1(x)} ${f1(y + push)}H${f1(x + span * 0.9)}L${f1(x + span * 0.9 - Math.min(slides, 14))} ${f1(y + own)}H${f1(x)}Z`, DRIVE_OVERLAY.slipPast);
+      if (slides > 0) band(`M${f1(x)} ${f1(y + push)}H${f1(x + span * 0.9)}L${f1(x + span * 0.9 - Math.min(slides, 14))} ${f1(y + push + slides)}H${f1(x)}Z`, DRIVE_OVERLAY.slipPast);
       text(tip + 4, y + own / 2 + 4, wheelNames[k]!, 'dlp-strip-lost');
     }
     y += Math.max(own, 8) + SPLIT;

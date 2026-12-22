@@ -20,6 +20,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
+import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref } from '../src/ui/drivetrains/catalogue.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
@@ -63,10 +64,11 @@ describe.each(ONE_AXLE)('the flow of power on the page %s', (id) => {
       gears += sign * solver.lossEnergy;
     };
     count(-1);
+    const spinBefore = wheelEnergy(bus, veh.wheelInertia);
     // Whole windows of the meter, so that its averages cover exactly the time between the two counts.
     const seconds = 0.5;
     const window = 0.1;
-    const shown = { engine: 0, clutch: 0, device: 0, gears: 0, hubs: 0, stored: 0, tyres: 0, push: 0 };
+    const shown = { engine: 0, clutch: 0, device: 0, gears: 0, hubs: 0, stored: 0, spin: 0, tyres: 0, push: 0 };
     let hubs = 0;
     for (let n = 0; n < Math.round(seconds / window); n++) {
       rig.advance(window);
@@ -78,6 +80,7 @@ describe.each(ONE_AXLE)('the flow of power on the page %s', (id) => {
       shown.gears += (f.gearboxW + f.finalDriveW) * window;
       shown.hubs += sum(f.wheelW) * window;
       shown.stored += f.storedW * window;
+      shown.spin += f.spinW * window;
       shown.tyres += sum(f.tyreW) * window;
       shown.push += sum(f.pushW) * window;
       hubs = sum(f.wheelW);
@@ -93,10 +96,9 @@ describe.each(ONE_AXLE)('the flow of power on the page %s', (id) => {
     if (ids.includes(LSD)) expect(shown.device).toBeGreaterThan(0);
     // What the meter calls stored is what the shafts gained in spin and twist, the damping's little heat with it.
     near(shown.stored, held() - before);
-    // At the hubs the power goes to the wheels' spin, the sliding and the push.
-    const wheels = 0.5 * veh.wheelInertia[slot]! * (bus.omega[slot]! ** 2 + bus.omega[slot + 1]! ** 2);
-    expect(shown.hubs).toBeGreaterThan(shown.push + shown.tyres - 0.02 * shown.engine);
-    expect(shown.hubs - shown.push - shown.tyres).toBeLessThan(wheels + 0.02 * shown.engine);
+    // At the hubs the power goes to the wheels' spin, the sliding and the push, and to nothing else.
+    near(shown.spin, wheelEnergy(bus, veh.wheelInertia) - spinBefore);
+    near(shown.hubs, shown.push + shown.tyres + shown.spin);
     expect(hubs).toBeGreaterThan(0);
   });
 
@@ -191,6 +193,18 @@ describe('the rig of the layout pages', () => {
       expect(rig.readings().v).toBeGreaterThan(3);
     }
   });
+
+  it('leaves a car with every wheel in the air where it hangs, whatever the grade', () => {
+    const rig = flowOf(GT4);
+    rig.apply(editDriveline(rig.setup, { grade: 0.3, grounds: ['air', 'air', 'air', 'air'] }, rig.stock));
+    rig.go(true);
+    rig.advance(2);
+    expect(rig.readings().v).toBe(0);
+    expect(rig.rig.veh.bus.omega[2]).toBeGreaterThan(5);
+    // Down on the road again it is on the grade, and the clutch takes it up.
+    rig.apply(editDriveline(rig.setup, { grounds: ['dry', 'dry', 'dry', 'dry'] }, rig.stock));
+    expect(rig.rig.grade).toBe(0.3);
+  });
 });
 
 describe('editDriveline', () => {
@@ -257,9 +271,22 @@ describe('no control is dead', () => {
     expect(moved(figures(base, 1), figures(editDriveline(base, { [key]: value }, stock), 1))).toBe(true);
   });
 
-  it('the overrun’s locking value, by the bias the panel shows beside it', () => {
-    // The scene never drives the engine from the wheels, and the panel says that the value works on overrun.
-    expect(setupCoastBias(editDriveline(stock, { lockCoast: 0.6 }, stock))).not.toBeCloseTo(setupCoastBias(stock), 2);
+  it('the overrun’s locking value, downhill, where the wheels turn the engine', () => {
+    const down = editDriveline(split, { grade: -0.2, input: 1 }, stock);
+    const [asMade, firm] = [down, editDriveline(down, { lockCoast: 0.6 }, stock)].map((setup) => {
+      const rig = flowOf(GT4);
+      rig.apply(setup);
+      rig.go(true);
+      rig.advance(4);
+      rig.advance(0.05);
+      expect(rig.flow.engineW).toBeLessThan(-1000);
+      const { driveNm } = rig.rig.veh.bus;
+      return { ratio: driveNm[3]! / driveNm[2]!, v: rig.readings().v, wanted: setupCoastBias(setup) };
+    });
+    // The pack slips: the wheel that holds brakes the car with its ratio of the torque the wheel on ice has.
+    expect(asMade!.ratio).toBeCloseTo(asMade!.wanted, 1);
+    expect(firm!.ratio).toBeGreaterThan(asMade!.ratio * 1.3);
+    expect(firm!.v).toBeLessThan(asMade!.v - 0.3);
   });
 
   it('every device and every ground', () => {

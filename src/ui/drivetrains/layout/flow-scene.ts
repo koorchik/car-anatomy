@@ -212,7 +212,7 @@ export class FlowScene implements LayoutScene {
     const { setup } = host;
     const text = {
       input: t('{n} % · {nm} Н·м', { n: pct(setup.input), nm: num(setup.input * rig.fullNm) }),
-      grade: t('{n} %', { n: pct(setup.grade) }),
+      grade: setup.grade < 0 ? t('{n} % униз', { n: pct(-setup.grade) }) : setup.grade > 0 ? t('{n} % угору', { n: pct(setup.grade) }) : t('рівно'),
     };
     for (const key of ['input', 'grade'] as const) {
       const input = host.el<HTMLInputElement>(`dlp-${key}`);
@@ -237,15 +237,22 @@ export class FlowScene implements LayoutScene {
   /** What the car does now, in a line under the button. */
   private state(): string {
     const { rig, readings: r } = this;
-    if (!rig.isGoing) return Math.abs(r.v) > 0.05 ? t('Гальмує') : t('Стоїть на гальмах');
+    if (rig.hangs) return t('Усі колеса в повітрі: авто висить на місці');
+    if (!rig.isGoing) {
+      if (Math.abs(r.v) <= 0.05) return t('Стоїть на гальмах');
+      return r.v * r.ax > 0 || r.v < 0 ? t('Гальма не тримають: авто сповзає') : t('Гальмує');
+    }
     if (r.v < -0.1) return t('Тяги бракує: авто котиться назад');
     const slides = this.driven.filter((k) => slipState(this.host.stage.overlay, k) === 'past');
+    if (rig.flow.engineW < -500) {
+      const back = t('Авто підганяє двигун: потужність іде назад');
+      return slides.length ? t('{back}. Ковзає: {wheels}', { back, wheels: slides.map((k) => WHEEL_NAMES[k]!().toLowerCase()).join(', ') }) : back;
+    }
     if (slides.length === 2) return t('Обидва ведучі колеса буксують');
     if (slides.length === 1) return t('Буксує: {wheel}', { wheel: WHEEL_NAMES[slides[0]!]!().toLowerCase() });
     if (r.v < 0.05 && this.host.setup.input === 0) return t('Зчеплення розімкнене: моменту немає');
     if (r.held) return t('Гальма тримають авто, доки зчеплення не потягне');
     if (r.clutchSlips) return t('Зчеплення ковзає й підтягує авто до двигуна');
-    if (this.rig.flow.engineW < -500) return t('Авто підганяє двигун: потужність іде назад');
     return t('Зчеплення замкнулося: колеса йдуть за двигуном');
   }
 
@@ -270,6 +277,7 @@ export class FlowScene implements LayoutScene {
   private writeFigures(): void {
     const { host, rig, readings: r } = this;
     const { put } = host;
+    host.stage.caption();
     const { flow } = rig;
     const overlay = host.stage.overlay;
     const scaleN = 1.25 * (r.restFrontN + r.restRearN);
@@ -302,7 +310,7 @@ export class FlowScene implements LayoutScene {
       ['clutch', flow.clutchW],
       ['gears', flow.gearboxW + flow.finalDriveW],
       ['device', flow.deviceW],
-      ['stored', flow.storedW],
+      ['stored', flow.storedW + flow.spinW],
       ['tyres', sum(flow.tyreW)],
       ['push', sum(flow.pushW)],
     ] as const) put(`dlp-p-${id}`, kw(w));

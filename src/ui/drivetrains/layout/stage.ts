@@ -168,16 +168,21 @@ export class LayoutStage {
     this.overlays.update(this.overlay);
   }
 
-  /** Writes the torques where the shafts are on the screen; `box` is the canvas's place in the labels' parent. */
+  /** Writes the torques of the frame drawn last on the shafts' labels: a scene calls it with its figures, so the two agree. */
+  caption(): void {
+    this.overlays.labels.forEach(({ torqueNm }, i) => {
+      const text = t('{nm} Н·м', { nm: num(torqueNm) });
+      if (text !== this.texts[i]) this.tags[i]!.textContent = this.texts[i] = text;
+    });
+  }
+
+  /** Puts the labels where the shafts are on the screen; `box` is the canvas's place in the labels' parent. */
   label(camera: THREE.Camera, box: { left: number; top: number; width: number; height: number }): void {
     const shown = this.on && !this.apart && this.view !== 'solid';
     if (shown) this.overlays.labels.forEach(({ at }, i) => this.overlays.group.localToWorld(this.screen[i]!.copy(at)).project(camera));
-    this.overlays.labels.forEach(({ torqueNm }, i) => {
-      const tag = this.tags[i]!;
+    this.tags.forEach((tag, i) => {
       if (tag.hidden === shown) tag.hidden = !shown;
       if (!shown) return;
-      const text = t('{nm} Н·м', { nm: num(torqueNm) });
-      if (text !== this.texts[i]) tag.textContent = this.texts[i] = text;
       const at = this.screen[i]!;
       const other = this.screen[this.partner[i]!]!;
       // The two halfshafts of an axle meet at the differential: their labels lean outwards, apart.

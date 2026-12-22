@@ -78,7 +78,7 @@ export class SetupPanel {
     const bias = (v: number): string => t('колесо, що тримає, отримує до {n} раза більший момент', { n: num(v, 2) });
     const texts: Record<PanelNumber, [string, string]> = {
       lockDrive: [t('{n} %', { n: pct(setup.lockDrive) }), bias(setupBias(setup))],
-      lockCoast: [t('{n} %', { n: pct(setup.lockCoast) }), t('{bias}. Працює, коли колеса крутять двигун: у потоці потужності він завжди тягне, тож там різниці немає', { bias: bias(setupCoastBias(setup)) })],
+      lockCoast: [t('{n} %', { n: pct(setup.lockCoast) }), t('{bias}. Працює, коли колеса крутять двигун: поставте ухил униз', { bias: bias(setupCoastBias(setup)) })],
       preloadNm: [t('{nm} Н·м', { nm: num(setup.preloadNm) }), t('цей момент самоблок тримає й без навантаження')],
       tbr: [num(setup.tbr, 1), bias(setup.tbr)],
       cgHeightM: [

@@ -29,7 +29,7 @@ export interface DrivelineSetup {
   readonly cgHeightM: number;
   readonly frontShare: number;
   readonly grounds: FourGrounds;
-  /** tan θ, uphill. */
+  /** tan θ, uphill; negative runs down, where the wheels turn the engine. */
   readonly grade: number;
   /** Share of the engine's full torque the clutch lets into the gearbox. */
   readonly input: number;
@@ -44,7 +44,7 @@ export const SETUP_RANGES: Readonly<Record<SetupNumber, { min: number; max: numb
   tbr: { min: 1.2, max: 5, step: 0.1 },
   cgHeightM: { min: 0.35, max: 0.9, step: 0.005 },
   frontShare: { min: 0.3, max: 0.7, step: 0.005 },
-  grade: { min: 0, max: 0.6, step: 0.01 },
+  grade: { min: -0.3, max: 0.6, step: 0.01 },
   input: { min: 0, max: 1, step: 0.05 },
 };
 const NUMBERS = Object.keys(SETUP_RANGES) as SetupNumber[];

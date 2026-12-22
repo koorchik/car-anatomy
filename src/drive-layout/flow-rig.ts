@@ -21,6 +21,7 @@ import type { DifferentialDef } from '../drivetrain/spec.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { drivingMassKg, tyreRadiiM } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
+import { wheelEnergy } from '../vehicle/wheel.ts';
 import { FL, WHEELS } from '../vehicle/wheel-bus.ts';
 import { oneAxleAngles, type DrivelineFrame } from './driveline-frame.ts';
 import { defOf, isStock, stockSetup, type DrivelineSetup } from './edit-driveline.ts';
@@ -44,12 +45,14 @@ export interface PowerFlow {
   pushW: Float64Array;
   /** Into the spin and the twist of the driveline, the engine's flywheel apart: it is held. */
   storedW: number;
+  /** Into the spin of the wheels themselves, past the hubs. */
+  spinW: number;
   /** The propshaft's, T·ω; 0 without one. */
   propW: number;
 }
 
 const newFlow = (): PowerFlow => ({
-  engineW: 0, clutchW: 0, gearboxW: 0, finalDriveW: 0, deviceW: 0, wheelW: new Float64Array(WHEELS), tyreW: new Float64Array(WHEELS), pushW: new Float64Array(WHEELS), storedW: 0, propW: 0,
+  engineW: 0, clutchW: 0, gearboxW: 0, finalDriveW: 0, deviceW: 0, wheelW: new Float64Array(WHEELS), tyreW: new Float64Array(WHEELS), pushW: new Float64Array(WHEELS), storedW: 0, spinW: 0, propW: 0,
 });
 
 export interface FlowReadings {
@@ -161,6 +164,11 @@ export class OneAxleFlow implements FlowRig {
     return this.rig.isGoing;
   }
 
+  /** No wheel stands on anything. */
+  get hangs(): boolean {
+    return this.current.grounds.every((g) => g === 'air');
+  }
+
   /** A device with other figures is another drivetrain and starts from rest; the rest changes under the moving car. */
   apply(setup: DrivelineSetup): void {
     const was = this.current;
@@ -182,7 +190,10 @@ export class OneAxleFlow implements FlowRig {
     rig.setGround(1, s.grounds[r]!);
     rig.setFreeGround(0, s.grounds[free]!);
     rig.setFreeGround(1, s.grounds[free + 1]!);
-    rig.setGrade(s.grade);
+    // With every wheel in the air nothing is left for the grade to act through: the car hangs still, as on a lift.
+    const hangs = this.hangs;
+    if (hangs) rig.chassis.v = 0;
+    rig.setGrade(hangs ? 0 : s.grade);
     rig.setInput(s.input * this.fullNm);
   }
 
@@ -230,7 +241,7 @@ export class OneAxleFlow implements FlowRig {
     if (this.windowS < WINDOW_S - RIG_STEP / 2) return;
     const { sum, flow } = this;
     const per = 1 / this.windowS;
-    for (const key of ['engineW', 'clutchW', 'gearboxW', 'finalDriveW', 'deviceW', 'storedW', 'propW'] as const) flow[key] = sum[key] * per;
+    for (const key of ['engineW', 'clutchW', 'gearboxW', 'finalDriveW', 'deviceW', 'storedW', 'spinW', 'propW'] as const) flow[key] = sum[key] * per;
     for (let i = 0; i < WHEELS; i++) {
       flow.wheelW[i] = sum.wheelW[i]! * per;
       flow.tyreW[i] = sum.tyreW[i]! * per;
@@ -250,6 +261,7 @@ export class OneAxleFlow implements FlowRig {
     for (const e of ix.friction) clutch -= solver.energy[e]!;
     const lsd = ix.lsd >= 0 ? solver.energy[ix.lsd]! : 0;
     const lost = solver.lossEnergy;
+    const spin = wheelEnergy(bus, rig.veh.wheelInertia);
     rig.step();
     for (const e of ix.friction) clutch += solver.energy[e]!;
     const device = ix.lsd >= 0 ? solver.energy[ix.lsd]! - lsd : 0;
@@ -266,6 +278,7 @@ export class OneAxleFlow implements FlowRig {
       if (this.slots.includes(i)) sum.tyreW[i]! += h * bus.fx[i]! * (bus.omega[i]! * bus.rEff[i]! - bus.vx[i]!);
     }
     if (ix.prop >= 0) sum.propW += h * bus.propNm * solver.memberSpeed(ix.pinion);
+    sum.spinW += wheelEnergy(bus, rig.veh.wheelInertia) - spin;
     sum.engineW += engine;
     sum.clutchW += clutch;
     sum.gearboxW += gearbox;
@@ -276,7 +289,7 @@ export class OneAxleFlow implements FlowRig {
   }
 
   private reset(f: PowerFlow): void {
-    f.engineW = f.clutchW = f.gearboxW = f.finalDriveW = f.deviceW = f.storedW = f.propW = 0;
+    f.engineW = f.clutchW = f.gearboxW = f.finalDriveW = f.deviceW = f.storedW = f.spinW = f.propW = 0;
     f.wheelW.fill(0);
     f.tyreW.fill(0);
     f.pushW.fill(0);
