@@ -309,10 +309,12 @@ describe('the cars\' walk in a mode', () => {
       }
       expect(seen, mode).toEqual(ids);
     }
-    // The M3's drive steps on past the four-wheel-drive WRX STI, which has no drive, to the Civic's.
-    const m3 = neighbours(cars, parseRoute('#/car/bmw-m3-e30?m=drive'))!;
-    expect(m3.next.id).toBe('civic-type-r-fk8');
-    // Without a mode the walk goes through every car, the WRX STI too.
-    expect(neighbours(cars, parseRoute('#/car/bmw-m3-e30'))!.next.id).toBe('subaru-wrx-sti-va');
+    // The lap steps from the 718 past the M3, which is not on the oil page and has no lap, to the WRX STI's.
+    const cayman = neighbours(cars, parseRoute('#/car/porsche-718-cayman-gt4?m=lap'))!;
+    expect(cayman.next.id).toBe('subaru-wrx-sti-va');
+    // The WRX STI drives too, so the M3's drive steps on to it.
+    expect(neighbours(cars, parseRoute('#/car/bmw-m3-e30?m=drive'))!.next.id).toBe('subaru-wrx-sti-va');
+    // Without a mode the walk goes through every car, the M3 too.
+    expect(neighbours(cars, parseRoute('#/car/porsche-718-cayman-gt4'))!.next.id).toBe('bmw-m3-e30');
   });
 });
