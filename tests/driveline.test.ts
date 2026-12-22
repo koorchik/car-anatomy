@@ -262,12 +262,14 @@ describe('devices the description names before the core has them', () => {
   const drive = (records: DrivelineRecords, change: Partial<Driveline>) => () => drivelineDrive({ ...records, driveline: { ...records.driveline, ...change } });
 
   it("throw 'not yet' rather than drive as something else", () => {
-    const rear = sti().driveline.rear!;
-    const axle = (change: Partial<DrivenAxle>) => drive(sti(), { rear: { ...rear, ...change } });
-    expect(axle({ device: { kind: 'twin-clutch', overspeed: 0.018, maxNm: 1000, lagS: 0.1 } })).toThrow(/not yet.*V1c/);
-    expect(axle({ device: { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 } })).toThrow(/not yet.*V1c/);
     const motor = { maxNm: 300, maxKw: 150, maxRpm: 16000 };
     expect(drive(sti(), { power: { motors: { front: motor, rear: motor } }, link: { kind: 'none' } })).toThrow(/not yet.*V1d/);
+  });
+
+  it('a clutch for each wheel ahead of hub reductions is refused: its control reads the wheel at the clutch', () => {
+    const { front, rear } = sti().driveline;
+    const device: DrivenAxle['device'] = { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 };
+    expect(drive(sti(), { front: { ...front!, hubRatio: 1.3 }, rear: { ...rear!, hubRatio: 1.3, device } })).toThrow(/hub reductions/);
   });
 
   it('a description that contradicts itself is refused', () => {

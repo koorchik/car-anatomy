@@ -45,6 +45,7 @@ import {
 import type { DrivetrainSolver } from './solver.ts';
 import type { DifferentialDef, GearboxSpec, SpinLossDef, ViscousHumpDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
+import { checkTwinClutches } from './vectoring-axle.ts';
 
 /** Prefixes of the two axles' ids (final-drive.ts). */
 export const FRONT = 'front-';
@@ -187,14 +188,16 @@ export function checkAxles(carId: string, awd: Pick<AwdCar, 'front' | 'rear'>, c
 }
 
 /** An axle's parts from its record: the shaft as a tube with its coupling in series, the hypoid's loaded loss. */
-function axleParts(axle: AwdAxle, name: AxleName, centre: CentreDef, differential: DifferentialDef, wheelInertia: number, slots: [number, number]): AxleParts {
+function axleParts(axle: AwdAxle, name: AxleName, centre: CentreDef, other: DifferentialDef | undefined, wheelInertia: number, slots: [number, number]): AxleParts {
   const s = axle.shaft;
   const tube = tubeTorsion(s.tubeOuterMm, s.tubeWallMm, s.lengthM);
   return {
     ratio: drivenRatio(axle, name, centre),
     ...hubParts({ hubRatio: axle.hubRatio, freewheelHubs: freewheels(axle, centre) }),
     efficiency: FINAL_DRIVE_EFFICIENCY[axle.finalDrive.kind],
-    differential,
+    differential: other ?? axle.differential,
+    // Another differential takes the whole device's place.
+    ...(axle.vectoring && !other ? { vectoring: axle.vectoring } : {}),
     propshaft: {
       stiffness: s.couplingNmPerRad === null ? tube : seriesStiffness(tube, s.couplingNmPerRad),
       inertia: tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS,
@@ -343,8 +346,9 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   const launch: LaunchParts = { engineInertia: map.inertia, damper: DISC_DAMPER, clutch };
   const centre: CentreDef = { ...awd.centre, ...o.centre };
   checkAxles(car.id, awd, centre);
-  const front = axleParts(awd.front, 'front', centre, o.frontDifferential ?? awd.front.differential, awd.wheelInertia, [FL, FR]);
-  const rear = axleParts(awd.rear, 'rear', centre, o.rearDifferential ?? awd.rear.differential, awd.wheelInertia, [RL, RR]);
+  const front = axleParts(awd.front, 'front', centre, o.frontDifferential, awd.wheelInertia, [FL, FR]);
+  const rear = axleParts(awd.rear, 'rear', centre, o.rearDifferential, awd.wheelInertia, [RL, RR]);
+  checkTwinClutches(car.id, centre.device, front.vectoring, rear.vectoring);
   const draft = mergeDrafts(
     launchDraft(box.spec.input, launch),
     gearboxDraft(box),

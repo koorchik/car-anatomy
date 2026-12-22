@@ -30,8 +30,9 @@ import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements
 import {
   axleDraft, axleRatio, FINAL_DRIVE_EFFICIENCY, hubParts, lashOf, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
-import type { DamperDef } from './spec.ts';
+import type { DamperDef, DifferentialDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
+import { checkTwinClutches } from './vectoring-axle.ts';
 
 export * from './driveline-record.ts';
 
@@ -104,6 +105,7 @@ function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | nu
     efficiency: inBox ? 1 : FINAL_DRIVE_EFFICIENCY[axle.finalDrive.kind],
     ...(inBox ? { inBox } : {}),
     differential: axle.differential,
+    ...(axle.vectoring ? { vectoring: axle.vectoring } : {}),
     propshaft: s && {
       stiffness: s.couplingNmPerRad === null ? tube : seriesStiffness(tube, s.couplingNmPerRad),
       inertia: tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS,
@@ -113,6 +115,10 @@ function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | nu
     slots,
   };
 }
+
+/** What an axle shares its torque by: its own device, or another differential in place of all of it. */
+const deviceOf = (own: Pick<AwdAxle, 'differential' | 'vectoring'>, other?: DifferentialDef): Pick<AwdAxle, 'differential' | 'vectoring'> =>
+  other ? { differential: other, vectoring: undefined } : { differential: own.differential, vectoring: own.vectoring };
 
 /** The engine, the damper and the clutch: a dual-clutch box has its clutches in its case, behind a dual-mass flywheel. */
 function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, damper?: DamperDef): LaunchParts {
@@ -174,7 +180,7 @@ export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions = {})
   if (inBox && own.shaft) throw new Error(`${d.car}: a transaxle drives its wheels without a propshaft`);
   const driven: [number, number] = d.driven === 'front' ? [FL, FR] : [RL, RR];
   const shaft = o.propshaft === false ? null : own.shaft;
-  const parts = { finalDrive: own.finalDrive, halfshaft: own.halfshaft, shaft, differential: o.differential ?? drive.differential, ...(own.hubRatio === null ? {} : { hubRatio: own.hubRatio }) };
+  const parts = { finalDrive: own.finalDrive, halfshaft: own.halfshaft, shaft, ...deviceOf(drive, o.differential), ...(own.hubRatio === null ? {} : { hubRatio: own.hubRatio }) };
   const axle = axleParts(parts, axleRatio(parts), d.wheelInertia, driven, inBox);
   const lashScale = o.lashScale ?? 0;
   if (lashScale > 0) axle.lash = lashOf(axle.ratio, axle.propshaft !== null, lashScale);
@@ -190,8 +196,9 @@ export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {})
   const box = buildGearbox(withoutFinalDrive(gearboxSpec(gearbox)));
   const centre: CentreDef = { ...awd.centre, ...o.centre };
   checkAxles(d.car, awd, centre);
-  const front = axleParts({ ...awd.front, differential: o.frontDifferential ?? awd.front.differential, freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
-  const rear = axleParts({ ...awd.rear, differential: o.rearDifferential ?? awd.rear.differential, freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
+  const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential), freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
+  const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
+  checkTwinClutches(d.car, centre.device, front.vectoring, rear.vectoring);
   return { ...common(records, { box, launch: launchParts(d, box, map), centre, front, rear }), awd, centre, front, rear };
 }
 

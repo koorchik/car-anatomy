@@ -4,7 +4,7 @@
 // are still written once. A car neither of them can describe (a part-time drive, two clutches in place of the rear
 // differential, a motor on each axle) is written as a Driveline.
 //
-// The shapes of the devices that come with stages V1c and V1d are declared here so that records and pages can name them;
+// The shapes of the devices that come with stage V1d are declared here so that records and pages can name them;
 // driveline.ts, which builds the core, refuses them with 'not yet' until they are in it.
 //
 // Types and adapters only: nothing here loads the gearbox derivation, so data files and registries may import it.
@@ -13,6 +13,9 @@ import { primaryAxle, type AwdAxle, type AwdCar, type AxleName, type CentreDef, 
 import type { CouplingDef } from './control/coupling.ts';
 import type { DriveCar, DrivelineGeometry, FinalDriveDesc, PropshaftDef } from './drive-car.ts';
 import type { DifferentialDef } from './spec.ts';
+import type { SuperpositionDef, TwinClutchDef, VectoringUnit } from './vectoring-axle.ts';
+
+export type { SuperpositionDef, TwinClutchDef, VectoringUnit } from './vectoring-axle.ts';
 
 /** The axles the engine or the motors turn. */
 export type DrivenAxles = 'front' | 'rear' | 'both';
@@ -33,29 +36,6 @@ export interface ElectricAxles {
 
 /** What turns the driveline: a gearbox record by its id (its engine is the car's), or motors. */
 export type DrivelinePower = { gearbox: string } | { motors: ElectricAxles };
-
-/**
- * Two clutches in place of a differential (GKN's Twinster, Honda's SH-AWD; stage V1c): the input turns faster than the
- * wheels by `overspeed` (0.018 is 1.8 %), so the closed clutch drives its wheel ahead of the other.
- */
-export interface TwinClutchDef {
-  kind: 'twin-clutch';
-  overspeed: number;
-  /** Capacity of each clutch at the halfshaft, N·m, and the lag of its control, s. */
-  maxNm: number;
-  lagS: number;
-}
-
-/**
- * An open differential with a superposition stage on each side (Audi's sport differential; stage V1c): a stage turns
- * `ratio` faster than the case (0.1 is 10 %) and its clutch brings the halfshaft of that side up to it.
- */
-export interface SuperpositionDef {
-  kind: 'superposition';
-  ratio: number;
-  /** The largest difference between the two halfshafts' torques, N·m. */
-  maxDeltaNm: number;
-}
 
 export type AxleDevice = DifferentialDef | TwinClutchDef | SuperpositionDef;
 
@@ -93,6 +73,13 @@ export type InterAxleLink =
   | { kind: 'dog'; primary: AxleName; engaged: boolean; freewheelHubs: boolean }
   /** Nothing: each axle has its own motor (stage V1d). */
   | { kind: 'none' };
+
+/**
+ * The two axles on one shaft, with nothing that slips or shares between them: how a twin-clutch axle hangs on the other
+ * one, whose final drive its overspeed is counted from. The core builds it as centre gears that never turn against each
+ * other (a locked centre), so `frontShare` is only what the steady figures weigh the final drives' losses by.
+ */
+export const THROUGH_SHAFT: InterAxleLink = { kind: 'centre', centre: { device: { kind: 'locked' }, frontShare: 0.5, lock: false } };
 
 /**
  * What the car's brakes do for the driveline (stage V2b): `edl` brakes a spinning wheel so that the other one of its
@@ -143,10 +130,13 @@ const renamed = (paths: readonly string[], renames: Renames): string[] =>
 
 const back = (renames: Renames): Renames => renames.map(([from, to]) => [to, from] as const);
 
-const oneAxleRenames = (axle: AxleName): Renames => [
+/** The record's field that an axle's device comes from. */
+const deviceField = (vectoring: boolean): string => (vectoring ? 'vectoring' : 'differential');
+
+const oneAxleRenames = (axle: AxleName, vectoring: boolean): Renames => [
   ['gearbox', 'power.gearbox'],
   ['finalDrive', `${axle}.finalDrive`],
-  ['differential', `${axle}.device`],
+  [deviceField(vectoring), `${axle}.device`],
   ['dynamics.propshaft', `${axle}.shaft`],
   ['dynamics.halfshaft', `${axle}.halfshaft`],
   ['dynamics.hubRatio', `${axle}.hubRatio`],
@@ -154,10 +144,10 @@ const oneAxleRenames = (axle: AxleName): Renames => [
   ['dynamics.wheelInertia', 'wheelInertia'],
 ];
 
-const twoAxleRenames = (link: InterAxleLink): Renames => [
+const twoAxleRenames = (link: InterAxleLink, front: boolean, rear: boolean): Renames => [
   ['gearbox', 'power.gearbox'],
-  ['front.differential', 'front.device'],
-  ['rear.differential', 'rear.device'],
+  [`front.${deviceField(front)}`, 'front.device'],
+  [`rear.${deviceField(rear)}`, 'rear.device'],
   ...(link.kind === 'coupling'
     ? ([['centre.device', 'link.coupling'], ['centre.overspeed', 'link.overspeed']] as const)
     : link.kind === 'dog'
@@ -171,6 +161,12 @@ const primaryOf = (car: string, centre: CentreDef): AxleName => {
   return primary;
 };
 const otherAxle = (axle: AxleName): AxleName => (axle === 'front' ? 'rear' : 'front');
+
+/** The one device of an axle whose record keeps a differential and a unit apart; a unit beside a differential that locks is a mistake. */
+function deviceOfAxle(car: string, axle: { differential: DifferentialDef; vectoring?: VectoringUnit }): AxleDevice {
+  if (axle.vectoring && axle.differential.kind !== 'open') throw new Error(`${car}: a ${axle.vectoring.kind} unit takes no ${axle.differential.kind} differential beside it`);
+  return axle.vectoring ?? axle.differential;
+}
 
 /** Length of a shaft along the points a car's record gives it, m. */
 const pathLength = (points: DrivelineGeometry['propshaft']): number =>
@@ -189,7 +185,7 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
   if (dyn.propshaft && (drive.driveline.propshaft?.points.length ?? 0) < 2) throw new Error(`${car}: a propshaft needs its points`);
   const driven: DrivenAxle = {
     finalDrive: drive.finalDrive,
-    device: drive.differential,
+    device: deviceOfAxle(car, drive),
     shaft: dyn.propshaft ? { ...dyn.propshaft, lengthM: pathLength(drive.driveline.propshaft) } : null,
     halfshaft: dyn.halfshaft,
     hubRatio: dyn.hubRatio ?? null,
@@ -208,7 +204,7 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
     driveline: drive.driveline,
     ...(drive.revMatch === undefined ? {} : { revMatch: drive.revMatch }),
     sources: drive.sources,
-    unverified: renamed(drive.unverified, oneAxleRenames(axle)),
+    unverified: renamed(drive.unverified, oneAxleRenames(axle, drive.vectoring !== undefined)),
   };
 }
 
@@ -233,9 +229,9 @@ function linkOf(awd: AwdCar): InterAxleLink {
 export function drivelineOfAwdCar(awd: AwdCar): Driveline {
   const link = linkOf(awd);
   const axle = (name: AxleName): DrivenAxle => {
-    const { differential, hubRatio, freewheelHubs, ...rest } = awd[name];
+    const { differential, vectoring, hubRatio, freewheelHubs, ...rest } = awd[name];
     if (freewheelHubs && !(link.kind === 'dog' && link.primary !== name)) throw new Error(`${awd.car}: freewheeling hubs belong to the part-time axle`);
-    return { ...rest, device: differential, hubRatio: hubRatio ?? null };
+    return { ...rest, device: deviceOfAxle(awd.car, { differential, vectoring }), hubRatio: hubRatio ?? null };
   };
   return {
     car: awd.car,
@@ -250,7 +246,7 @@ export function drivelineOfAwdCar(awd: AwdCar): Driveline {
     wheelInertia: awd.wheelInertia,
     driveline: awd.driveline,
     sources: awd.sources,
-    unverified: renamed(awd.unverified, twoAxleRenames(link)),
+    unverified: renamed(awd.unverified, twoAxleRenames(link, awd.front.vectoring !== undefined, awd.rear.vectoring !== undefined)),
   };
 }
 
@@ -262,12 +258,11 @@ function gearboxOf(d: Driveline): string {
   return d.power.gearbox;
 }
 
-/** An axle's device as a differential, the only kind the core builds; the two clutches and the superposition come with stage V1c. */
-function differentialOf(d: Driveline, axle: DrivenAxle): DifferentialDef {
-  const device = axle.device;
-  if (device.kind === 'twin-clutch') throw notYet(d, 'a twin-clutch axle is', 'V1c');
-  if (device.kind === 'superposition') throw notYet(d, 'a superposition differential is', 'V1c');
-  return device;
+const isVectoring = (device: AxleDevice): device is VectoringUnit => device.kind === 'twin-clutch' || device.kind === 'superposition';
+
+/** An axle's device as the records keep it: a differential, or a clutch for each wheel on the open one or in its place. */
+function deviceOf({ device }: DrivenAxle): { differential: DifferentialDef; vectoring?: VectoringUnit } {
+  return isVectoring(device) ? { differential: { kind: 'open' }, vectoring: device } : { differential: device };
 }
 
 /** The centre device of a link as the core's centreDraft takes it. */
@@ -298,6 +293,8 @@ export function driveCarOf(d: Driveline): DriveCar {
   const gearbox = gearboxOf(d);
   const axle = d[d.driven];
   if (!axle || d[d.driven === 'front' ? 'rear' : 'front'] || d.link || d.transfer) throw new Error(`${d.car}: with one driven axle a driveline describes that axle alone`);
+  const { differential, vectoring } = deviceOf(axle);
+  if (vectoring?.kind === 'twin-clutch') throw new Error(`${d.car}: a twin-clutch axle takes its drive from another driven axle`);
   let propshaft: PropshaftDef | null = null;
   if (axle.shaft) {
     const { lengthM: _, ...shaft } = axle.shaft;
@@ -307,12 +304,13 @@ export function driveCarOf(d: Driveline): DriveCar {
     car: d.car,
     gearbox,
     finalDrive: axle.finalDrive,
-    differential: differentialOf(d, axle),
+    differential,
+    ...(vectoring ? { vectoring } : {}),
     ...(d.revMatch === undefined ? {} : { revMatch: d.revMatch }),
     driveline: d.driveline,
     dynamics: { clutch: d.clutch, propshaft, halfshaft: axle.halfshaft, ...(axle.hubRatio === null ? {} : { hubRatio: axle.hubRatio }), wheelInertia: d.wheelInertia },
     sources: d.sources,
-    unverified: renamed(d.unverified, back(oneAxleRenames(d.driven))),
+    unverified: renamed(d.unverified, back(oneAxleRenames(d.driven, vectoring !== undefined))),
   };
 }
 
@@ -327,7 +325,7 @@ export function awdCarOf(d: Driveline): AwdCar {
     if (!shaft) throw new Error(`${d.car}: the ${name} axle needs the shaft from the link to its pinion`);
     const link = d.link!;
     return {
-      ...rest, shaft, differential: differentialOf(d, d[name]!),
+      ...rest, shaft, ...deviceOf(d[name]!),
       ...(hubRatio === null ? {} : { hubRatio }),
       ...(link.kind === 'dog' && link.freewheelHubs && link.primary !== name ? { freewheelHubs: true } : {}),
     };
@@ -343,6 +341,6 @@ export function awdCarOf(d: Driveline): AwdCar {
     wheelInertia: d.wheelInertia,
     driveline: d.driveline,
     sources: d.sources,
-    unverified: renamed(d.unverified, back(twoAxleRenames(d.link))),
+    unverified: renamed(d.unverified, back(twoAxleRenames(d.link, isVectoring(d.front.device), isVectoring(d.rear.device)))),
   };
 }
