@@ -43,7 +43,10 @@ export const ringRate = (s: StagePlan): number => s.caseSun / s.caseRing;
 /** How far the ring's axis stands from the axle's, mm. */
 export const eccentricMm = (s: StagePlan): number => (s.module * (s.caseRing - s.caseSun)) / 2;
 
-/** The stage whose teeth come nearest to a lead of `ratio` over the case (0.1 is 10 %). */
+/** How far a drawn stage's lead may be from the record's, as a share: the part's card says the lead is the true one. */
+const STAGE_MISS = 0.005;
+
+/** The stage whose teeth come nearest to a lead of `ratio` over the case (0.1 is 10 %); throws where none comes near, past some 21 %. */
 export function stagePlan(ratio: number): StagePlan {
   let best: StagePlan | null = null;
   let miss = Infinity;
@@ -56,7 +59,8 @@ export function stagePlan(ratio: number): StagePlan {
       }
     }
   }
-  return best!;
+  if (!best || miss > STAGE_MISS) throw new Error(`no superposition stage of these sizes runs ${ratio} ahead of its case`);
+  return best;
 }
 
 /** The drawing's plan of an axle's device; null for a differential. */

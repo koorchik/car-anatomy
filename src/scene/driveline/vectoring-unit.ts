@@ -132,9 +132,9 @@ export class SuperpositionStages {
 
   /** Turns both stages for the case's angle, rad, forward positive. */
   turn(diffCase: number): void {
-    for (const s of [0, 1] as const) {
-      this.rings[s].rotation.z = -wrap(ringRate(this.stage) * diffCase);
-      this.drums[s].rotation.x = -wrap((1 + stageLead(this.stage)) * diffCase);
-    }
+    const ring = -wrap(ringRate(this.stage) * diffCase);
+    const drum = -wrap((1 + stageLead(this.stage)) * diffCase);
+    this.rings[0].rotation.z = this.rings[1].rotation.z = ring;
+    this.drums[0].rotation.x = this.drums[1].rotation.x = drum;
   }
 }
