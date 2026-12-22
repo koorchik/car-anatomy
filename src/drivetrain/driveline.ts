@@ -7,7 +7,8 @@
 //                    └─ both: transfer case and centre device (centreDraft), then an axle draft per output
 //
 // What a driveline drives is the description's, not the car record's: `driven` may differ from CarRecord.drive, which is
-// how the section compares one car with another car's layout. drivelineDrive returns a CarDrive or an AwdDrive, so what
+// how the section compares one car with another car's layout. The drive then carries the car's record with `drive` set to
+// the description's (carOn), since its readers ask the record which wheels are driven. drivelineDrive returns a CarDrive or an AwdDrive, so what
 // takes those today (the rigs, runs.ts and awd-runs.ts, the car's load) takes any driveline.
 //
 // Main thread, scripts and tests: it derives the gearbox (topology.ts). Code that must stay light, or runs in the
@@ -22,7 +23,7 @@ import type { AwdAxle, CentreDef } from './awd-car.ts';
 import { gearParts, isDualClutch, type CarDrive, type CarDriveOptions, type CarGear } from './car-model.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
 import { buildCore, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type LaunchParts } from './core.ts';
-import { awdCarOf, driveCarOf, type Driveline } from './driveline-record.ts';
+import { awdCarOf, driveCarOf, type DrivenAxles, type Driveline } from './driveline-record.ts';
 import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
   axleDraft, FINAL_DRIVE_EFFICIENCY, lashOf, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
@@ -126,9 +127,18 @@ function forwardGears(box: Gearbox, dir: number): CarGear[] {
     .map((s) => ({ name: s.name, ...gearParts(box, s), ratio: Math.abs(s.ratio!), efficiency: s.efficiency ?? 1 }));
 }
 
+const DRIVE_OF: Record<DrivenAxles, CarRecord['drive']> = { front: 'fwd', rear: 'rwd', both: 'awd' };
+
+/**
+ * The car on the axles its driveline drives: the record itself when it says the same, else a copy with that `drive`. The
+ * runs, the differential's limit grade and the shunt's modes take the driven wheels' load and track by CarRecord.drive.
+ */
+const carOn = (car: CarRecord, driven: DrivenAxles): CarRecord => (car.drive === DRIVE_OF[driven] ? car : { ...car, drive: DRIVE_OF[driven] });
+
 /** What both kinds of drive share, from the records and the merged drafts. */
 function common(records: DrivelineRecords, p: DrivelineParts) {
-  const { car, driveline, gearbox, map } = records;
+  const { driveline, gearbox, map } = records;
+  const car = carOn(records.car, driveline.driven);
   const draft = drivelineDraft(driveline, p);
   const r = tyreRadiiM(car);
   const j = driveline.wheelInertia;

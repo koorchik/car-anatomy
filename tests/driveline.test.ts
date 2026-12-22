@@ -11,14 +11,16 @@ import type { CentreDef } from '../src/drivetrain/awd-car.ts';
 import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
 import { carVehicle, isDualClutch, type CarDrive, type CarDriveOptions } from '../src/drivetrain/car-model.ts';
 import { CRANK, DISC, elementIndex, memberIndex } from '../src/drivetrain/core.ts';
-import { DiffRig } from '../src/drivetrain/diff-rig.ts';
+import { DiffRig, limitGrade } from '../src/drivetrain/diff-rig.ts';
 import {
   awdCarOf, driveCarOf, drivelineDrive, drivelineOfAwdCar, drivelineOfDriveCar, oneAxleDrive, twoAxleDrive, type DrivenAxle, type Driveline, type DrivelineRecords,
   type InterAxleLink,
 } from '../src/drivetrain/driveline.ts';
 import { DMF_IDLE_DAMPER } from '../src/drivetrain/elements.ts';
-import { dynamicRun } from '../src/drivetrain/runs.ts';
+import { dynamicRun, quasiStaticRun } from '../src/drivetrain/runs.ts';
+import { cgHeightM } from '../src/vehicle/car.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
+import { reachable } from './import-graph.ts';
 
 const H = 1 / 3000;
 const LAUNCH_S = 3;
@@ -131,18 +133,51 @@ describe('one driven axle: the driveline of a DriveCar steps like carDriveOf', (
     expect(b.readings().v).toBeGreaterThan(1);
   });
 
-  it('drives the axle the description names, whatever the car record says', () => {
-    // The section's comparisons put another car's layout under a body: the E30's axle carried to the front wheels.
+  // The section's comparisons put another car's layout under a body: here a car's own axle carried to its other wheels.
+  const carried = (carId: string): CarDrive => {
+    const records = oneAxleRecords(carId);
+    const { driven, front, rear } = records.driveline;
+    return oneAxleDrive({ ...records, driveline: { ...records.driveline, driven: driven === 'front' ? 'rear' : 'front', front: rear, rear: front } });
+  };
+
+  it.each(['civic-type-r-fk8', 'porsche-718-cayman-gt4'])('%s on its other axle: the drive says so to all its readers, the catalogue record stays', (carId) => {
+    const own = buildCarDrive(carId);
+    const other = carried(carId);
+    const front = own.car.drive === 'fwd';
+    expect(other.driven).toEqual(front ? [2, 3] : [0, 1]);
+    expect(other.car).toEqual({ ...own.car, drive: front ? 'rwd' : 'fwd' });
+    expect(buildCarDrive(carId).car.drive).toBe(front ? 'fwd' : 'rwd');
+  });
+
+  it('a tail-heavy car climbs a worse grade on its front wheels, with one of them on ice, and starts slower', () => {
+    // 56 % of the GT4 stands on the rear axle and the grade moves more there, so the front wheels' grip is the less.
+    const [own, other] = [buildCarDrive('porsche-718-cayman-gt4'), carried('porsche-718-cayman-gt4')];
+    const [a, b] = [limitGrade(own), limitGrade(other)];
+    const { frontShare, wheelbaseM } = own.car.body;
+    // The front axle's load where the front-driven car stops climbing over the rear axle's where the car itself does;
+    // on a grade the front carries W·cos θ·(frontShare − (h/L)·tan θ) and the rear the rest of W·cos θ.
+    const h = cgHeightM(own.car);
+    const front = (grade: number) => frontShare - (h / wheelbaseM) * grade;
+    const loads = (front(b.grade) * Math.cos(Math.atan(b.grade))) / ((1 - front(a.grade)) * Math.cos(Math.atan(a.grade)));
+    // The tyre's peak friction falls a little with load, so the grip ratio stands somewhat above the loads'.
+    expect(b.iceN / a.iceN).toBeGreaterThan(loads);
+    expect(b.iceN / a.iceN).toBeLessThan(1.1 * loads);
+    expect(b.grade).toBeLessThan(a.grade);
+    // The quasi-static run and the whole core agree on the carried car as they do on the site's own (drivetrain-vehicle 7).
+    const [quasi, whole] = [quasiStaticRun(other), dynamicRun(other)].map((r) => r.zeroTo100S!);
+    expect(Math.abs(quasi! / whole! - 1)).toBeLessThan(0.03);
+    expect(whole).toBeGreaterThan(1.3 * dynamicRun(own).zeroTo100S!);
+  });
+
+  it('a car on both axles is a four-wheel-drive one to its readers and leaves the line faster than on its own', () => {
+    // The E30's rear axle at both ends of a locked centre: the wheels that only rolled now pull too.
     const records = oneAxleRecords('bmw-m3-e30');
     const { rear } = records.driveline;
-    const front = oneAxleDrive({ ...records, driveline: { ...records.driveline, driven: 'front', front: rear, rear: null } });
-    expect(front.driven).toEqual([0, 1]);
-    const veh = heldLaunch(front);
-    for (let i = 0; i < LAUNCH_S / H; i++) {
-      veh.solver.command[elementIndex(front.core, front.gears[0]!.clutch)] = Math.min(1, veh.time / CLUTCH_S);
-      veh.step(H);
-    }
-    expect(speedOf(veh)).toBeGreaterThan(2);
+    const link: InterAxleLink = { kind: 'centre', centre: { device: { kind: 'locked' }, frontShare: 0.5, lock: false } };
+    const both = twoAxleDrive({ ...records, driveline: { ...records.driveline, driven: 'both', front: rear, link } });
+    expect(both.car.drive).toBe('awd');
+    const [a, b] = [awdDynamicRun(both, { maxS: LAUNCH_S }), dynamicRun(buildCarDrive('bmw-m3-e30'), { maxS: LAUNCH_S })];
+    expect(a.speeds.at(-1)!).toBeGreaterThan(1.2 * b.speeds.at(-1)!);
   });
 });
 
@@ -188,6 +223,10 @@ describe('both axles driven: the driveline of an AwdCar steps like awdDriveOf', 
 });
 
 describe('the adapters', () => {
+  it('load no gearbox derivation: data files, registries and the worklet may import them', () => {
+    expect([...reachable('src/drivetrain/driveline-record.ts').keys()].filter((file) => /topology|gear-geometry/.test(file))).toEqual([]);
+  });
+
   it('lose no fact: read back, a driveline is the record it came from', () => {
     for (const id of ONE_AXLE) expect(driveCarOf(drivelineOfDriveCar(DRIVE_CARS[id]!)), id).toEqual(DRIVE_CARS[id]);
     for (const awd of AWD_CARS) expect(awdCarOf(drivelineOfAwdCar(awd)), awd.car).toEqual(awd);
@@ -197,6 +236,7 @@ describe('the adapters', () => {
     // The field itself may be absent (a bias ratio nobody publishes); what holds it must be there.
     for (const d of [...ONE_AXLE.map((id) => drivelineOfDriveCar(DRIVE_CARS[id]!)), ...AWD_CARS.map(drivelineOfAwdCar)]) {
       for (const path of d.unverified) {
+        expect(d, `${d.car}: ${path}`).toHaveProperty(path.split('.')[0]!);
         const holder = path.split('.').slice(0, -1).reduce<unknown>((o, key) => (o as Record<string, unknown> | null)?.[key], d);
         expect(typeof holder === 'object' && holder !== null, `${d.car}: ${path}`).toBe(true);
       }
