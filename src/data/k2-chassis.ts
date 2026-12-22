@@ -1,0 +1,31 @@
+// The chassis of a K2 car (stage V2c2): the suspension section's own (CHASSIS_CATALOGUE), or, for a car that section does
+// not have yet, a stand-in of typical axles with the layouts below on the record's mass, wheelbase, tracks and tyres. A
+// stand-in is not the car's suspension: its hardpoints, springs, dampers and bars are the designer's typical ones, so a
+// page may show how the car's drive pushes and turns it, but no figure of its suspension. It goes the day the car gets
+// its file in src/data/chassis/.
+
+import { catalogueEntry } from '../suspension-designer/catalogue.ts';
+import type { ChassisDesign } from '../suspension-designer/design.ts';
+import { figuresDesign, recordFigures, type CarFigures } from '../suspension-designer/page-cars.ts';
+import { carById } from './cars.ts';
+
+/** Layouts of the stand-ins, front and rear, by shared car id. */
+const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
+  // An independent front axle and a solid rear one on links (its AwdCar record): the kind of locator is typical.
+  'toyota-land-cruiser-100': ['double-wishbone', 'live-axle'],
+};
+
+const made = new Map<string, ChassisDesign>();
+
+/** The chassis design of a car, the same object on every call; undefined for a car with neither. */
+export function k2ChassisDesign(id: string): ChassisDesign | undefined {
+  const entry = catalogueEntry(id);
+  if (entry) return entry.design;
+  const car = carById(id);
+  if (!car || !Object.hasOwn(STAND_INS, id)) return undefined;
+  if (!made.has(id)) made.set(id, { ...figuresDesign(recordFigures(car, STAND_INS[id]!)), tyre: car.tyre.id });
+  return made.get(id);
+}
+
+/** Whether the car's chassis here is a stand-in, so a page can say so. */
+export const isStandIn = (id: string): boolean => !catalogueEntry(id) && !!k2ChassisDesign(id);

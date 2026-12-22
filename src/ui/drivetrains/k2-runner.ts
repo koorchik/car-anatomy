@@ -3,8 +3,9 @@
 // seen before costs nothing. Where a worker cannot start, the same run goes on the page's thread in portions, in a chunk
 // of its own, after the dictionaries its modules name.
 
-import type { K2Request } from '../../data/k2-car.ts';
+import type { K2Request, K2RunRequest } from '../../data/k2-car.ts';
 import type { K2Record } from '../../drive-layout/k2-record.ts';
+import type { CircleRun } from '../../drive-layout/k2-runs.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 
 interface Answer {
@@ -19,8 +20,14 @@ const KEEP = 24;
 const pause = (): Promise<void> => new Promise((done) => setTimeout(done));
 
 /** The key of a request, in one order of its fields: the same description, the same run. */
-export const k2Key = ({ car, lane, figures: f = {}, splitFront, surfaceMu, run = {} }: K2Request): string =>
-  JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, run.toKmh, run.toM, run.maxS]);
+export const k2Key = ({ car, lane, figures: f = {}, splitFront, surfaceMu, lockCentre, run = {} }: K2Request): string =>
+  JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, lockCentre, runKey(run)]);
+
+/** A run's changes to its protocol, in one order of their names. */
+const runKey = (run: K2RunRequest): unknown => {
+  const { kind = 'launch', step, ...rest } = run as Partial<CircleRun>;
+  return [kind, step && [step.atS, step.pedal, step.hands], step === null, Object.entries(rest).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))];
+};
 
 export class K2Runner {
   private worker: Worker | null | undefined;
