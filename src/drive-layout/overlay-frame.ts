@@ -12,7 +12,7 @@
 import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarRecord, type Vec3 } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
-import { lateralPeakN, longitudinalPeakN, LOW_SPEED_MS } from '../vehicle/tyre.ts';
+import { lateralPeakN, longitudinalPeakN, LOW_SPEED_MS, MU_MIN } from '../vehicle/tyre.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
 
@@ -93,7 +93,10 @@ export interface OverlayFrame {
   groundM: Float64Array;
   /** Friction power in each brake, W. */
   brakeW: Float64Array;
-  /** Yaw moment to show, N·m, positive turning the car to the left. */
+  /**
+   * Yaw moment of the wheels' longitudinal forces (driveYawNm), N·m, positive turning the car to the left. Not the total
+   * one: in a steady turn the side forces balance it.
+   */
   yawNm: number;
   /** By shaft of the car: the torque it carries, N·m, and the energy its twist stores, J. */
   shaftNm: Float64Array;
@@ -124,7 +127,10 @@ export const SLIP_PAST = 1.15;
 /** Slip as a share of the slip at the peak; 0 where no peak is known (a wheel off the ground). */
 export const slipShare = (kappa: number, kappaPeak: number): number => (kappaPeak > 0 ? Math.abs(kappa) / kappaPeak : 0);
 
-/** Wheel i's state, the one its tyre is coloured by. */
+/**
+ * Wheel i's state, the one its tyre is coloured by. It is the slip along the wheel alone, against the peak on a straight:
+ * a tyre that slides sideways may stay 'below', and its friction circle is what shows it has nothing left.
+ */
 export function slipState(f: OverlayFrame, i: number): SlipState {
   if (f.locked[i]) return 'locked';
   const u = slipShare(f.kappa[i]!, f.kappaPeak[i]!);
@@ -132,8 +138,12 @@ export function slipState(f: OverlayFrame, i: number): SlipState {
 }
 
 const PEAK_NODES = 33;
-/** Loads the table spans, as multiples of the load the tyre is fitted to. */
-const PEAK_SPAN = 4;
+/**
+ * Loads the table spans, as multiples of the load the tyre is fitted to; a heavier wheel keeps the last value. The
+ * published coefficients do not reach further: near three times the fitted load the 'classic' set's curve no longer has a
+ * peak at all, and its slip would come out some thirty times too large.
+ */
+const PEAK_SPAN = 2.5;
 
 /** The argument B·κ at which sin(C·atan(x − E·(x − atan x))) reaches 1. */
 function peakArgument(c: number, e: number): number {
@@ -175,7 +185,7 @@ export class PeakSlip {
     if (!(fz > 0)) return 0;
     const x = Math.min(PEAK_NODES - 1, Math.max(0, fz / this.stepN - 1));
     const i = Math.min(PEAK_NODES - 2, Math.floor(x));
-    return (this.table[i]! + (this.table[i + 1]! - this.table[i]!) * (x - i)) * surfaceMu;
+    return (this.table[i]! + (this.table[i + 1]! - this.table[i]!) * (x - i)) * Math.max(MU_MIN, surfaceMu);
   }
 }
 
@@ -194,13 +204,15 @@ export function wheelsFromBus(bus: WheelBus, set: MfSet, peak: PeakSlip, out: Ov
   for (let i = 0; i < WHEELS; i++) {
     const fz = bus.fz[i]!;
     const mu = bus.surfaceMu[i]!;
+    // The peaks at the wheel's own camber, as the tyre step takes them: only its square counts, so no sign by side.
+    const camber = bus.camber[i]!;
     const vx = bus.vx[i]!;
     const rim = bus.omega[i]! * bus.rEff[i]!;
     out.fz[i] = Math.max(0, fz);
     out.fx[i] = bus.fx[i]!;
     out.fy[i] = bus.fy[i]!;
-    out.dx[i] = longitudinalPeakN(set, fz, 0, mu);
-    out.dy[i] = lateralPeakN(set, fz, 0, mu);
+    out.dx[i] = longitudinalPeakN(set, fz, camber, mu);
+    out.dy[i] = lateralPeakN(set, fz, camber, mu);
     out.kappa[i] = (rim - vx) / Math.max(LOW_SPEED_MS, Math.abs(vx));
     out.kappaPeak[i] = peak.at(fz, mu);
     out.locked[i] = bus.brakeNm[i]! > 0 && Math.abs(vx) > LOCK_MS && Math.abs(rim) < 0.02 * Math.abs(vx) ? 1 : 0;
