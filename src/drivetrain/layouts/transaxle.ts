@@ -17,6 +17,9 @@ import { centreDistance, gearGeometry, helixForCentre } from '../gear-geometry.t
 import type { Gearbox, StateInfo } from '../topology.ts';
 import type { AxisDef, ElementDef, GearboxSpec, GearDef, GearState, MemberDef, MeshDef, SleevePlace } from '../spec.ts';
 
+/** What a sleeve side engages: a speed by its number, reverse, or the crawler ('L') below first. */
+export type TransaxleSpeed = number | 'R' | 'L';
+
 export interface TransaxlePairDesc {
   /** Input-shaft gear and output-shaft gear. */
   teeth: [number, number];
@@ -43,8 +46,8 @@ export interface TransaxleReverseDesc {
 export interface TransaxleSleeveDesc {
   id: string;
   shaft: 'input' | 'output';
-  front: number | 'R' | null;
-  back: number | 'R' | null;
+  front: TransaxleSpeed | null;
+  back: TransaxleSpeed | null;
 }
 
 /** The final drive: a helical pair on parallel axes, or a crown wheel and pinion on crossing ones. */
@@ -85,7 +88,12 @@ export interface TransaxleDesc {
   /** First, second, … in order. */
   speeds: TransaxlePairDesc[];
   reverse: TransaxleReverseDesc;
-  /** Front to back along the shafts. Each speed and reverse sits on one side of one sleeve. */
+  /**
+   * A creeper gear below first, for ground no road car sees (the LuAZ-969M): a pair of its own that a dog engages with
+   * the car standing. Its state is 'L', outside the numbered speeds: no run shifts through it.
+   */
+  crawler?: TransaxlePairDesc;
+  /** Front to back along the shafts. Each speed, reverse and the crawler sit on one side of one sleeve. */
   sleeves: TransaxleSleeveDesc[];
   /** Sleeve and hub width, mm. */
   sleeveWidth: number;
@@ -115,10 +123,10 @@ const ringInertia = (w: number, r1: number, r2: number): number => (STEEL * Math
 
 const DEG = Math.PI / 180;
 
-export const elementId = (speed: number | 'R'): string => `sync-${speed}`;
-export const stateName = (speed: number | 'R'): string => String(speed);
-export const inputGearId = (speed: number | 'R'): string => `in-${speed}`;
-export const outputGearId = (speed: number | 'R'): string => `out-${speed}`;
+export const elementId = (speed: TransaxleSpeed): string => `sync-${speed}`;
+export const stateName = (speed: TransaxleSpeed): string => String(speed);
+export const inputGearId = (speed: TransaxleSpeed): string => `in-${speed}`;
+export const outputGearId = (speed: TransaxleSpeed): string => `out-${speed}`;
 export const PINION = 'final-pinion';
 export const RING = 'final-ring';
 
@@ -149,19 +157,20 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
   };
 
   // Which sleeve and side engage each speed.
-  const sideOf = new Map<number | 'R', { sleeve: TransaxleSleeveDesc; side: 'front' | 'back' }>();
+  const sideOf = new Map<TransaxleSpeed, { sleeve: TransaxleSleeveDesc; side: 'front' | 'back' }>();
   for (const s of desc.sleeves) {
     for (const side of ['front', 'back'] as const) {
       const speed = s[side];
       if (speed === null) continue;
-      if (speed !== 'R' && !(Number.isInteger(speed) && speed >= 1 && speed <= desc.speeds.length)) {
+      if (speed === 'L' && !desc.crawler) throw new Error(`${desc.id}: sleeve ${s.id} engages a crawler the box does not have`);
+      if (speed !== 'R' && speed !== 'L' && !(Number.isInteger(speed) && speed >= 1 && speed <= desc.speeds.length)) {
         throw new Error(`${desc.id}: sleeve ${s.id} engages speed ${speed}, but the box has speeds 1–${desc.speeds.length}`);
       }
       if (sideOf.has(speed)) throw new Error(`${desc.id}: speed ${speed} sits on two sleeves`);
       sideOf.set(speed, { sleeve: s, side });
     }
   }
-  for (const speed of [...desc.speeds.map((_, i) => i + 1), 'R' as const]) if (!sideOf.has(speed)) throw new Error(`${desc.id}: speed ${speed} has no sleeve`);
+  for (const speed of [...desc.speeds.map((_, i) => i + 1), 'R' as const, ...(desc.crawler ? ['L' as const] : [])]) if (!sideOf.has(speed)) throw new Error(`${desc.id}: speed ${speed} has no sleeve`);
 
   const d = desc.outputDeg * DEG;
   const out = { x: a * Math.sin(d), y: a * Math.cos(d) };
@@ -219,10 +228,10 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
   }
   meshes.push({ a: PINION, b: RING });
 
-  const shaftOf = (speed: number | 'R'): 'input' | 'output' => sideOf.get(speed)!.sleeve.shaft;
+  const shaftOf = (speed: TransaxleSpeed): 'input' | 'output' => sideOf.get(speed)!.sleeve.shaft;
 
-  const addSpeed = (speed: number) => {
-    const pair = desc.speeds[speed - 1]!;
+  const addSpeed = (speed: number | 'L') => {
+    const pair = speed === 'L' ? desc.crawler! : desc.speeds[speed - 1]!;
     const beta = helixOf(pair, `speed ${speed}`);
     const shift = pair.shift ?? [0, 0];
     const gz = place(pair.faceWidth);
@@ -233,7 +242,7 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
       { id: outputGearId(speed), member: loose === 'output' ? `gear-${speed}` : 'output', teeth: pair.teeth[1], module: pair.module, helix: hand(-beta), pressureAngle: alpha, shift: shift[1], faceWidth: pair.faceWidth, z: gz },
     );
     meshes.push({ a: inputGearId(speed), b: outputGearId(speed) });
-    elements.push({ id: elementId(speed), kind: 'synchro', a: `gear-${speed}`, b: loose, actuator: sideOf.get(speed)!.sleeve.id });
+    elements.push({ id: elementId(speed), kind: speed === 'L' ? 'dog' : 'synchro', a: `gear-${speed}`, b: loose, actuator: sideOf.get(speed)!.sleeve.id });
   };
 
   const addReverse = (side: 'front' | 'back') => {
@@ -272,7 +281,7 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
     elements.push({ id: elementId('R'), kind: r.engage, a: 'gear-R', b: loose, actuator: sideOf.get('R')!.sleeve.id });
   };
 
-  const addSide = (speed: number | 'R' | null, side: 'front' | 'back') => {
+  const addSide = (speed: TransaxleSpeed | null, side: 'front' | 'back') => {
     if (speed === null) return;
     if (speed === 'R') addReverse(side);
     else addSpeed(speed);
@@ -300,6 +309,7 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
     { name: stateName('R'), closed: [elementId('R')] },
     { name: 'N', closed: [] },
     ...desc.speeds.map((_, i) => ({ name: stateName(i + 1), closed: [elementId(i + 1)] })),
+    ...(desc.crawler ? [{ name: stateName('L'), closed: [elementId('L')] }] : []),
   ];
   return {
     id: desc.id,
@@ -311,6 +321,7 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
     couplings: [],
     elements,
     states,
+    ...(desc.crawler ? { crawler: stateName('L') } : {}),
     input: 'input',
     output: 'diff',
     meshEfficiency: desc.meshEfficiency,

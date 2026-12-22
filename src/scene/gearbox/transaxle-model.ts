@@ -15,7 +15,7 @@
 // A SceneModel<GearboxFrame> (model-types.ts); what every gearbox model does the same way is in scene-base.ts.
 
 import * as THREE from 'three';
-import { transaxleFrame, TRANSAXLE_LAYOUT, TRANSAXLE_SHAFTS, type GearboxPoint, type TransaxleFrame } from '../../drivetrain/layouts/transaxle.ts';
+import { inputGearId, transaxleFrame, TRANSAXLE_LAYOUT, TRANSAXLE_SHAFTS, type GearboxPoint, type TransaxleFrame } from '../../drivetrain/layouts/transaxle.ts';
 import type { GearDef, SleevePlace } from '../../drivetrain/spec.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
 import { extrude, gearShape, hullShape, merge, MM, zCylinder, type Pulley2D } from '../geometry.ts';
@@ -45,6 +45,8 @@ const OUTPUT_SHAFT = TRANSAXLE_SHAFTS.output;
 const IDLER_SHAFT = 0.12;
 const IDLER_STUB = 8;
 const STUB_CLEAR = 1;
+/** mm ahead of the creeper's pinion where the input shaft steps down to it. */
+const NOSE_CLEAR = 2;
 const NEEDLE = TRANSAXLE_SHAFTS.needle;
 const HUB = 0.4;
 const SLEEVE = 0.52;
@@ -167,8 +169,9 @@ export class TransaxleModel extends GearboxSceneBase implements SceneModel<Gearb
 
   private shaftRadius(m: MemberView): number {
     const spec = this.box.spec;
-    // A shaft is never thicker than the root of a gear cut on it.
-    const roots = () => Math.min(...spec.gears.filter((g) => g.member === m.id && g.cone === undefined).map((g) => drawnGear({ ...g, boreRadius: 0 }).rf - 1));
+    // A shaft is never thicker than the root of a gear cut on it; the creeper's tiny pinion has a thinner end of its own.
+    const nose = this.crawlerPinion();
+    const roots = () => Math.min(...spec.gears.filter((g) => g.member === m.id && g.cone === undefined && g !== nose).map((g) => drawnGear({ ...g, boreRadius: 0 }).rf - 1));
     if (m.id === spec.input) return Math.min(INPUT_SHAFT * this.a, roots());
     if (m.id === spec.finalDrive!.shaft) return Math.min(OUTPUT_SHAFT * this.a, roots());
     // A loose gear turns on the shaft of its axis; the idler on a standing shaft of its own.
@@ -176,6 +179,12 @@ export class TransaxleModel extends GearboxSceneBase implements SceneModel<Gearb
     if (owner) return this.shaftRadius(owner);
     const rf = Math.min(...spec.gears.filter((g) => g.member === m.id).map((g) => drawnGear({ ...g, boreRadius: 0 }).rf));
     return Math.min(IDLER_SHAFT * this.a, 0.5 * rf);
+  }
+
+  /** The creeper's pinion where it is cut on the input shaft: behind every other gear, on a thinner end of the shaft. */
+  private crawlerPinion(): GearDef | undefined {
+    const spec = this.box.spec;
+    return spec.crawler === undefined ? undefined : spec.gears.find((g) => g.id === inputGearId('L') && g.member === spec.input);
   }
 
   private looseBore(m: MemberView, rf: number): number {
@@ -284,11 +293,19 @@ export class TransaxleModel extends GearboxSceneBase implements SceneModel<Gearb
       } else {
         continue;
       }
-      const geometry = zCylinder(r * MM, (to - from) * MM, segments, 0, 0, -((from + to) / 2) * MM);
+      const nose = m.id === spec.input ? this.crawlerPinion() : undefined;
+      const step = nose ? nose.z - nose.faceWidth / 2 - NOSE_CLEAR : to;
+      const geometry = zCylinder(r * MM, (step - from) * MM, segments, 0, 0, -((from + step) / 2) * MM);
       const part = m.id === spec.input ? 'gbx-ta-input' : m.id === fd.shaft ? 'gbx-ta-output' : 'gbx-ta-reverse-idler';
       const shaft = tag(new THREE.Mesh(geometry, this.steel), part);
       shaft.castShadow = true;
       (m.shaft ? m.spin : m.frame).add(shaft);
+      if (nose) {
+        const end = Math.min(r, drawnGear({ ...nose, boreRadius: 0 }).rf - 1);
+        const noseMesh = tag(new THREE.Mesh(zCylinder(end * MM, (to - step) * MM, segments, 0, 0, -((step + to) / 2) * MM), this.steel), part);
+        noseMesh.castShadow = true;
+        m.spin.add(noseMesh);
+      }
       if (m.id === spec.input) {
         const splineLength = 0.35 * L.bellhousingMm;
         const splines = extrude(gearShape(r * 1.08 * MM, r * 0.92 * MM, 18, 0), splineLength * MM, undefined, 8);
@@ -409,14 +426,19 @@ export class TransaxleModel extends GearboxSceneBase implements SceneModel<Gearb
         const dogMesh = tag(new THREE.Mesh(dog, dogSteel), 'gbx-dog-ring');
         dogMesh.castShadow = true;
         gearMember.spin.add(dogMesh);
+        // A gear engaged by a plain dog has no blocker ring to match its speed.
+        if (element.kind === 'dog') continue;
         blockers.get(shaft)!.push(ring(hubR - 4.5, hubR - 1, blockW, -(face - sideSign * (dogW + 0.5 + blockW / 2)), this.quality === 'low' ? 20 : 32));
       }
     }
     for (const [shaft, list] of hubs) {
       const hubMesh = tag(new THREE.Mesh(merge(list), syncSteel), 'gbx-ta-synchro-hub');
+      hubMesh.castShadow = true;
+      shaft.spin.add(hubMesh);
+      if (!blockers.get(shaft)!.length) continue;
       const blockerMesh = tag(new THREE.Mesh(merge(blockers.get(shaft)!), brass), 'gbx-blocker-ring');
-      hubMesh.castShadow = blockerMesh.castShadow = true;
-      shaft.spin.add(hubMesh, blockerMesh);
+      blockerMesh.castShadow = true;
+      shaft.spin.add(blockerMesh);
     }
   }
 
@@ -600,7 +622,8 @@ export class TransaxleModel extends GearboxSceneBase implements SceneModel<Gearb
     const bearings: THREE.BufferGeometry[] = [];
     for (const m of this.members) {
       if (!m.shaft || m.across !== null || m.id === spec.output) continue;
-      const r = this.shaftRadius(m) + 0.3;
+      const nose = m.id === spec.input ? this.crawlerPinion() : undefined;
+      const r = Math.min(this.shaftRadius(m), nose ? drawnGear({ ...nose, boreRadius: 0 }).rf - 1 : Infinity) + 0.3;
       const g = ring(r, r + 0.22 * a, L.wall - 1, -(caseBack - L.wall / 2), this.quality === 'low' ? 20 : 32);
       g.translate(m.x * MM, m.y * MM, 0);
       bearings.push(g);
