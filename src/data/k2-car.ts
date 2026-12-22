@@ -101,7 +101,9 @@ export function k2Build(r: Pick<K2Request, 'car' | 'lane' | 'figures' | 'splitFr
 
 /** A request's run, to be advanced. */
 export function k2RunOf(r: K2Request, stepS?: number): K2Run {
-  const run = { ...RUNS[r.run?.kind ?? 'launch'], ...r.run } as LaunchRun | CircleRun | TightTurnRun;
+  // A field left undefined is one left out, as k2Key counts it: a page may build its request with optional values.
+  const changes = Object.fromEntries(Object.entries(r.run ?? {}).filter(([, v]) => v !== undefined));
+  const run = { ...RUNS[r.run?.kind ?? 'launch'], ...changes } as LaunchRun | CircleRun | TightTurnRun;
   const lockCentre = r.lockCentre ?? (laneLocked(r.lane) ? true : undefined);
   return new K2Run(k2Build(r).car, { ...run, surfaceMu: r.surfaceMu, ...(lockCentre === undefined ? {} : { lockCentre }) }, stepS);
 }
