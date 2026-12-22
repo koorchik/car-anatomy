@@ -6,6 +6,8 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Двигун спереду, привід назад': 'Front engine, rear-wheel drive',
   'Двигун у базі, привід назад': 'Mid engine, rear-wheel drive',
   'Двигун за задньою віссю': 'Engine behind the rear axle',
+  'Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.':
+    'The real Carrera 4 has an eight-speed dual-clutch transmission (PDK). Porsche’s technical data do not say through which gears it turns the front axle, so in the model the car drives with the seven-speed manual of the Carrera T: Porsche sold the same one with all-wheel drive in the Carrera 4S and the Carrera 4 GTS. A manual breaks the drive at every shift, so the model accelerates slower than the maker’s figure.',
   'Повний привід, самоблокувальний міжосьовий': 'All-wheel drive, limited-slip center',
   'Постійний повний привід': 'Full-time all-wheel drive',
   'Повний привід, що підключає водій': 'Part-time four-wheel drive, engaged by the driver',
