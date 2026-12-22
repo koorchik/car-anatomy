@@ -17,9 +17,11 @@ import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
 import {
-  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
+  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
 } from './awd.ts';
-import type { DrivelineControlSpec } from './control/driveline.ts';
+import { brakeControlSpec } from './control/brakes.ts';
+import { NOTHING_BETWEEN, type DrivelineControlSpec } from './control/driveline.ts';
+import type { Driveline } from './driveline-record.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
 import { rattleSpec } from './gear-rattle.ts';
 import { whineSpec } from './gear-whine.ts';
@@ -59,7 +61,7 @@ const POWER_OFF_SHARE = 0.05;
  * ratios are negative here and reverse's positive, as its members turn.
  */
 export function manualSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore): ManualSpec {
-  const dual = 'awd' in cd ? null : isDualClutch(cd.box) ? cd : null;
+  const dual = isDualClutch(cd.box) ? cd : null;
   const gears = cd.box.states
     .filter((s) => s.kind === 'gear' && s.ratio !== null)
     .map((s) => {
@@ -85,20 +87,22 @@ export function manualSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore): Manua
 }
 
 /** What a dual-clutch box's control unit needs in the car (control/dct-car.ts), with element indices of `core`. */
-function dctCarSpec(cd: CarDrive, core: DrivetrainCore, gears: ManualSpec['gears']): DctCarSpec {
+function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: ManualSpec['gears']): DctCarSpec {
   const control = dctControlSpecOf(cd, core);
   const manual = [...control.gears, control.reverse].map((g) => gears.findIndex((x) => x.name === g.name));
-  const radiusM = cd.radius[cd.driven[0]]!;
+  // With both axles driven no wheel shows the road's speed by itself: the map takes the rear ones'.
+  const driven: readonly number[] = 'awd' in cd ? [FL, FR] : cd.driven;
+  const radiusM = 'awd' in cd ? primaryRadius(cd) : cd.radius[cd.driven[0]]!;
   const map = shiftMap({
     ratios: cd.gears.map((g) => g.ratio),
     efficiencies: cd.gears.map((g) => g.efficiency),
-    finalDrive: cd.axle.ratio,
+    finalDrive: 'awd' in cd ? overallRatio(cd, cd.gears[0]!.name) / cd.gears[0]!.ratio : cd.axle.ratio,
     radiusM,
     idleRpm: cd.map.idleRpm,
     limitRpm: cd.map.limitRpm,
     fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
   });
-  const undriven = [FL, FR, RL, RR].filter((i) => !cd.driven.includes(i)) as [number, number];
+  const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
   return {
     ...control, manual, map, radiusM, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
     idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,
@@ -139,15 +143,18 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
 
 /**
  * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
- * any driveline (drivelineDrive), with one driven axle or both; behind both the propshaft whose torque reacts on the
- * body is the rear axle's, and the car starts in the high range with its centre open, a part-time one as its record
- * says. A clutch for each wheel has no control in the load yet (control/vectoring.ts), and without one a twin-clutch
+ * any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has. Behind
+ * both the propshaft whose torque reacts on the body is the rear axle's, and the car starts in the high range with its
+ * centre open, a part-time one as its record says. A clutch for each wheel has no control in the load yet (control/vectoring.ts), and without one a twin-clutch
  * axle would roll undriven, so such a car is refused.
  */
 export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
   if (('awd' in cd ? [cd.front, cd.rear] : [cd.axle]).some((axle) => axle.vectoring)) throw new Error(`${cd.car.id}: a vectoring axle's control is not yet in the car's load`);
   const core = buildCore(anchorCrank(cd.draft, CRANK_SLOT));
   const control = manualSpec(cd, core);
+  // Only a drive built from a Driveline says what its brakes do (OneAxleDrive, TwoAxleDrive).
+  const def = (cd as { driveline?: Driveline }).driveline?.brake;
+  const between = 'awd' in cd ? drivelineControlSpec(cd, core) : def ? NOTHING_BETWEEN : null;
   return {
     kind: 'vehicle',
     drivetrain: core,
@@ -156,7 +163,7 @@ export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
     wheelInertia: Array.from(cd.wheelInertia),
     propshaft: core.springs.ids.indexOf('awd' in cd ? REAR_SHAFT : PROPSHAFT),
     control,
-    ...('awd' in cd ? { driveline: drivelineControlSpec(cd, core) } : {}),
+    ...(between ? { driveline: { ...between, ...(def ? { brake: brakeControlSpec(cd.car, def) } : {}) } } : {}),
     maxStepS: Math.min(0.001, stableStep(core)),
     whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1, control.gears.map((g) => g.clutch ?? control.clutch)),
     rattle: rattleSpec(cd.box, core),

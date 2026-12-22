@@ -23,8 +23,10 @@ import {
 } from './awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
 import { primaryAxle, type CentreDef } from './awd-car.ts';
+import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CouplingControl } from './control/coupling.ts';
 import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import type { BrakeControlDef } from './driveline-record.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
 import { LOCKED, SLIP } from './solver.ts';
 
@@ -176,6 +178,9 @@ export class AwdRig {
   ad!: AwdDrive;
   veh!: VehicleStep;
   chassis!: LongitudinalChassis;
+  /** What the brakes do for the driveline (control/brakes.ts), with their heat; null without it. */
+  brakes: BrakeControl | null = null;
+  private brakeDef: BrakeControlDef | null = null;
   /** The engine's held speed, rpm. */
   rpm = AWD_RIG_RPM;
   private coupling: CouplingControl | null = null;
@@ -223,6 +228,12 @@ export class AwdRig {
       this.rebuild();
       if (wasGoing) this.go(true);
     } else this.applyCommands();
+  }
+
+  /** The brakes' traction control on both axles, or null for none; the motion goes on. The scene has no turn to vector in. */
+  setBrakeControl(def: BrakeControlDef | null): void {
+    this.brakeDef = def;
+    this.brakes = def && new BrakeControl(brakeControlSpec(this.ad.car, def));
   }
 
   setGround(slot: number, ground: AwdGround): void {
@@ -290,7 +301,10 @@ export class AwdRig {
     }
     const b = veh.bus;
     for (let k = 0; k < 4; k++) this.roads[k]! += AWD_RIG_STEP * b.vx[SLOTS[k]!]!;
+    // Whoever holds the car on the hill has a foot on the pedal: the control waits until it is off.
+    this.brakes?.step(b, AWD_RIG_STEP, this.chassis.v, 0, rear > 0 ? 1 : 0);
     veh.step(AWD_RIG_STEP);
+    this.brakes?.afterStep(b, AWD_RIG_STEP);
   }
 
   readings(out?: AwdReadings): AwdReadings {
@@ -409,6 +423,7 @@ export class AwdRig {
     if (this.rangeValue === 'low' && !this.hasLowRange) this.rangeValue = 'high';
     setRange(s, this.rangeValue);
     this.applyCommands();
+    this.setBrakeControl(this.brakeDef);
     this.going = false;
     this.goneAt = 0;
     this.holdS = 0;

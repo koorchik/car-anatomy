@@ -19,7 +19,9 @@
 // so this core file imports no data.
 
 import { type CarDrive, carVehicle, gearHeld } from './car-model.ts';
+import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import type { BrakeControlDef } from './driveline-record.ts';
 import {
   DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT,
 } from './final-drive.ts';
@@ -225,6 +227,9 @@ export class DiffRig {
   cd!: CarDrive;
   veh!: VehicleStep;
   chassis!: TurningChassis;
+  /** What the brakes do for the axle (control/brakes.ts), with their heat; null without it. */
+  brakes: BrakeControl | null = null;
+  private brakeDef: BrakeControlDef | null = null;
   private grounds: [WheelGround, WheelGround] = ['dry', 'dry'];
   /** The free axle's wheels, left and right. */
   private freeGrounds: [WheelGround, WheelGround] = ['dry', 'dry'];
@@ -273,6 +278,15 @@ export class DiffRig {
   setDef(def: DifferentialDef | null): void {
     this.custom = def;
     this.restart();
+  }
+
+  /**
+   * The brakes' traction control and vectoring, or null for none; the motion goes on. The vectoring takes the steer angle
+   * of the turn from its radius, δ = atan(L/R).
+   */
+  setBrakeControl(def: BrakeControlDef | null): void {
+    this.brakeDef = def;
+    this.brakes = def && new BrakeControl(brakeControlSpec(this.cd.car, def));
   }
 
   setGround(side: 0 | 1, ground: WheelGround): void {
@@ -365,7 +379,11 @@ export class DiffRig {
     const b = veh.bus;
     const v0l = b.vx[l]!;
     const v0r = b.vx[r]!;
+    const ch = this.chassis;
+    // Whoever holds the car on the hill has a foot on the pedal: these controls wait until it is off.
+    this.brakes?.step(b, RIG_STEP, ch.v, Math.atan(ch.spec.wheelbaseM * ch.curvature), free > 0 ? 1 : 0);
     veh.step(RIG_STEP);
+    this.brakes?.afterStep(b, RIG_STEP);
     this.roads[0] += RIG_STEP * v0l;
     this.roads[1] += RIG_STEP * v0r;
   }
@@ -462,6 +480,7 @@ export class DiffRig {
       clutchNm: core.elements.scale[clutch]! * core.elements.muKinetic[clutch]!,
       lsd: core.elements.ids.indexOf(LSD),
     };
+    this.setBrakeControl(this.brakeDef);
     this.going = false;
     this.goneAt = 0;
     this.holdS = 0;

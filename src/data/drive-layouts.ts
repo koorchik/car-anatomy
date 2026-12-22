@@ -11,7 +11,7 @@
 import { t } from '../i18n/t.ts';
 import type { LaunchSetup } from '../drive-layout/launch-car.ts';
 import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarDimensions, type CarRecord } from '../vehicle/car.ts';
-import { awdCarById } from './awd-cars.ts';
+import { drivelineById } from './drivelines.ts';
 
 /** How a height of the centre of mass is known. */
 export type CgMethod = 'measured' | 'ssf' | 'class';
@@ -32,6 +32,8 @@ export interface LayoutCar {
   readonly cgHeight: CgHeight;
   /** Raced on the comparison page (#/drivetrains). */
   readonly compared: boolean;
+  /** What the model drives with in place of the car's own, for the page to say; absent: everything is the car's. */
+  readonly note?: () => string;
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
@@ -46,6 +48,11 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true },
   'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false },
+  'porsche-911-carrera-4-992': {
+    powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: false,
+    note: () =>
+      t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
+  },
 };
 
 export type DriveLayoutId =
@@ -105,7 +112,7 @@ export const LAYOUT_PAGES: readonly DriveLayoutPage[] = [
   { id: 'full-time', group: 'awd', j1952: { cls: 'full-time', kind: 'fixed' }, car: 'toyota-land-cruiser-100', variants: [] },
   { id: 'centre-lsd', group: 'awd', j1952: { cls: 'full-time', kind: 'variable' }, car: 'subaru-wrx-sti-va', variants: [] },
   { id: 'hang-on', group: 'awd', j1952: { cls: 'on-demand' }, car: 'toyota-gr-yaris', variants: [] },
-  { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [], pending: true },
+  { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [] },
   { id: 'vectoring', group: 'awd', j1952: { cls: 'on-demand', kind: 'active' }, car: 'ford-focus-rs-mk3', variants: [], pending: true },
   { id: 'electric', group: 'awd', j1952: { cls: 'on-demand', kind: 'independent' }, car: 'tesla-model-3-lr-awd', variants: [], pending: true },
 ];
@@ -184,8 +191,16 @@ export type CarOutline = Pick<CarDimensions, 'lengthM' | 'widthM' | 'frontOverha
 /** The car from above; every car the section shows has its dimensions. */
 export const outlineOf = (car: CarRecord): CarOutline => car.dimensions!;
 
-/** Front share of the torque the car's own centre gives while it slips freely; null for a car with one driven axle. */
-export const factorySplitOf = (carId: string): number | null => awdCarById(carId)?.centre.frontShare ?? null;
+/**
+ * Front share of the torque the car's own link gives while it slips freely: the centre gears' share, or all of it to the
+ * axle driven directly ahead of a coupling or a dog. Null for a car with one driven axle or without a link.
+ */
+export function factorySplitOf(carId: string): number | null {
+  const link = drivelineById(carId)?.link;
+  if (!link || link.kind === 'none') return null;
+  if (link.kind === 'centre') return link.centre.frontShare;
+  return link.primary === 'front' ? 1 : 0;
+}
 
 /** The split a car with one driven axle gets in the fixed-split lane until the visitor moves it. */
 const EVEN_SPLIT = 0.5;

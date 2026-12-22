@@ -37,6 +37,8 @@ const CENTRE_R = 78;
 const CENTRE_HALF = 70;
 /** How far the centre unit's housing reaches ahead of the unit's point, mm: a car puts the point this far behind the case. */
 export const CENTRE_AHEAD_MM = CENTRE_HALF + 60;
+/** The same of a transfer case. */
+export const TRANSFER_AHEAD_MM = 230;
 
 export const wrap = (a: number): number => a - Math.floor(a / TAU) * TAU;
 const share = (v: number): number => Math.max(0, Math.min(1, v));
@@ -62,6 +64,10 @@ export interface CentreUnit {
   coupling: Vec3 | null;
   /** The gearbox's output shaft ends at its case, so a stub joins it to the unit's gears. */
   stub: boolean;
+  /** The coupling hangs on the front axle, at the end of a shaft that comes straight out of the gearbox behind it. */
+  toFront?: boolean;
+  /** A slimmer housing under a part key of its own, round a unit without centre gears. */
+  slim?: string;
 }
 
 /** What the units of a driveline are built with: the owner's materials and its ways of making parts (DrivelineTrain). */
@@ -81,6 +87,8 @@ export interface TrainKit {
   drum(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string): THREE.Mesh;
   /** Hidden in the mechanism view: it does not turn. */
   still(object: THREE.Object3D): void;
+  /** Lights a material by the share of the most torque it carries or holds, 0–1. */
+  glow(material: THREE.MeshStandardMaterial, share: number): void;
 }
 
 /** A direction of the car's frame in the scene, into `out` when given. */
@@ -114,10 +122,15 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   private readonly rangeSpins: Record<Range, THREE.Group> = { high: new THREE.Group(), low: new THREE.Group() };
   private readonly devices: Record<CentreDevice, THREE.Object3D[]> = { gears: [], torsen: [], lock: [], coupling: [] };
   private unit: CentreUnit | null = null;
-  private mode: CentreMode | null = null;
+  /** Null: a unit of the owner's stands in place of all of them (centreMode). */
+  private mode: CentreMode | null | undefined;
+  /** The driver's lock on centre gears that have one. */
+  protected lockCollar: THREE.Mesh | null = null;
+  /** The housing of a coupling that hangs on an axle. */
+  protected couplingShell: THREE.Mesh | null = null;
 
-  private readonly wheelSpins: THREE.Group[] = [];
-  private readonly wheelHolders: Array<{ holder: THREE.Group; y: number }> = [];
+  protected readonly wheelSpins: THREE.Group[] = [];
+  protected readonly wheelHolders: Array<{ holder: THREE.Group; y: number }> = [];
   private readonly roads: Array<{ group: THREE.Group; marks: THREE.Group; slab: THREE.Mesh; ramp: THREE.Mesh | null }> = [];
   private readonly roadMaterials: Partial<Record<DrivelineGround, THREE.MeshStandardMaterial>> = {};
   private readonly grounds: Array<DrivelineGround | null> = [null, null, null, null];
@@ -168,6 +181,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
       shell: (on, geometry, part, lift) => this.shell(on, geometry, part, lift),
       drum: (on, geometry, part) => this.drum(on, geometry, part),
       still: (object) => void this.peripheral.push(object),
+      glow: (material, value) => this.setGlow(material, share(value)),
     };
   }
 
@@ -220,30 +234,17 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     const backward: Vec3 = [centre[0] - 1, centre[1], centre[2]];
     if (unit.kind === 'coupling') {
       // The transfer gear at the front axle: a small bevel box taking the drive back to the propshaft.
-      const { group } = this.along([centre[0] + 0.12, centre[1], centre[2]], backward);
-      this.shell(group, lathe([[0, 0], [70, 0], [80, 40], [70, 120], [0, 120]], 28), 'ptu', 160);
-      // The coupling stands ahead of the rear axle: its plate pack at the propshaft's end.
+      if (!unit.toFront) {
+        const { group } = this.along([centre[0] + 0.12, centre[1], centre[2]], backward);
+        this.shell(group, lathe([[0, 0], [70, 0], [80, 40], [70, 120], [0, 120]], 28), 'ptu', 160);
+      }
+      // The coupling stands on the nose of the axle it brings in: its plate pack at the propshaft's end.
       const end = unit.coupling!;
-      this.buildCoupling(this.along(end, [end[0] - 1, end[1], end[2]]).group, true);
+      this.buildCoupling(this.along(end, [end[0] + (unit.toFront ? 1 : -1), end[1], end[2]]).group, true);
       return;
     }
     const { group } = this.along(centre, backward);
-    // The transfer case's two range gears ahead of the centre drum, on the gearbox output (the Land Cruiser's).
-    if (unit.transfer) {
-      (['high', 'low'] as const).forEach((range, k) => {
-        const spin = this.rangeSpins[range];
-        spin.position.z = (-150 + k * 60) * MM;
-        group.add(spin);
-        const r = range === 'high' ? 70 : 100;
-        const teeth = range === 'high' ? 28 : 40;
-        const gear = extrude(gearShape(r * MM, (r - 7) * MM, teeth, 18 * MM), 22 * MM);
-        gear.translate(0, 0, -11 * MM);
-        spin.add(this.mesh(gear, this.rangeMaterials[range], range === 'high' ? 'range-high' : 'range-low'));
-      });
-      const box = lathe([[0, -230], [150, -230], [170, -170], [160, 120], [110, 170], [0, 170]], 36);
-      box.translate(0, -30 * MM, 0);
-      this.shell(group, box, 'transfer', 200);
-    }
+    if (unit.transfer) this.buildTransferCase(group);
     group.add(this.centreSpin);
     this.drum(
       this.centreSpin,
@@ -274,7 +275,8 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     // The driver's lock: a dog collar on the rear output, against the drum.
     if (unit.lock) {
       const collar = lathe([[30, CENTRE_HALF + 20], [52, CENTRE_HALF + 20], [52, CENTRE_HALF + 52], [30, CENTRE_HALF + 52], [30, CENTRE_HALF + 20]], 32);
-      this.device('lock', this.centreSpin, this.mesh(collar, this.lockMaterial, 'centre-lock'));
+      this.lockCollar = this.mesh(collar, this.lockMaterial, 'centre-lock');
+      this.device('lock', this.centreSpin, this.lockCollar);
     }
     // The comparison coupling in place of the centre gears.
     const couplingAt = new THREE.Group();
@@ -282,7 +284,25 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     group.add(couplingAt);
     this.buildCoupling(couplingAt, false);
     // The extension housing round the centre unit.
-    this.shell(group, lathe([[0, -CENTRE_AHEAD_MM], [120, -CENTRE_AHEAD_MM], [125, CENTRE_HALF + 40], [70, CENTRE_HALF + 90], [0, CENTRE_HALF + 90]], 36), 'centre-housing', 260);
+    const [r0, r1] = unit.slim ? [92, 98] : [120, 125];
+    this.shell(group, lathe([[0, -CENTRE_AHEAD_MM], [r0, -CENTRE_AHEAD_MM], [r1, CENTRE_HALF + 40], [70, CENTRE_HALF + 90], [0, CENTRE_HALF + 90]], 36), unit.slim ?? 'centre-housing', 260);
+  }
+
+  /** The transfer case's two range gears ahead of the centre unit's point, on the gearbox output (the Land Cruiser's). */
+  protected buildTransferCase(group: THREE.Group): void {
+    (['high', 'low'] as const).forEach((range, k) => {
+      const spin = this.rangeSpins[range];
+      spin.position.z = (-150 + k * 60) * MM;
+      group.add(spin);
+      const r = range === 'high' ? 70 : 100;
+      const teeth = range === 'high' ? 28 : 40;
+      const gear = extrude(gearShape(r * MM, (r - 7) * MM, teeth, 18 * MM), 22 * MM);
+      gear.translate(0, 0, -11 * MM);
+      spin.add(this.mesh(gear, this.rangeMaterials[range], range === 'high' ? 'range-high' : 'range-low'));
+    });
+    const box = lathe([[0, -TRANSFER_AHEAD_MM], [150, -TRANSFER_AHEAD_MM], [170, -170], [160, 120], [110, 170], [0, 170]], 36);
+    box.translate(0, -30 * MM, 0);
+    this.shell(group, box, 'transfer', 200);
   }
 
   private device(kind: CentreDevice, on: THREE.Object3D, mesh: THREE.Mesh): void {
@@ -300,7 +320,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     }
     this.device('coupling', group, this.mesh(merge(plates), this.couplingMaterial, 'coupling'));
     this.device('coupling', group, this.mesh(lathe([[60, -52], [72, -52], [72, 52], [60, 52], [60, -52]], 32), this.darkSteel, 'coupling'));
-    if (housed) this.shell(group, lathe([[0, -80], [96, -80], [100, 70], [60, 100], [0, 100]], 32), 'coupling', 160);
+    if (housed) this.couplingShell = this.shell(group, lathe([[0, -80], [96, -80], [100, 70], [60, 100], [0, 100]], 32), 'coupling', 160);
   }
 
   // ---- Wheels and road ----
@@ -406,9 +426,15 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     return this.unit?.kind === 'coupling' ? 'coupling' : 'open';
   }
 
-  private showMode(mode: CentreMode): void {
+  /** The mode whose parts show; null when a unit of the owner's stands in their place. */
+  protected centreMode(frame: DrivelineFrame): CentreMode | null {
+    return frame.mode ?? this.ownMode();
+  }
+
+  private showMode(mode: CentreMode | null): void {
     if (mode === this.mode) return;
     this.mode = mode;
+    this.centreSpin.visible = mode !== null;
     const coupled = this.unit?.kind === 'coupling';
     const show = (key: CentreDevice, on: boolean): void => {
       for (const o of this.devices[key]) o.visible = on;
@@ -434,15 +460,15 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   update(frame: DrivelineFrame): void {
     const a = frame.angles;
     if (this.unit) {
-      this.showMode(frame.mode ?? this.ownMode());
+      this.showMode(this.centreMode(frame));
       this.centreSpin.rotation.z = wrap(a.centreCase);
-      this.rangeSpins.high.rotation.z = wrap(a.rangeHigh);
-      this.rangeSpins.low.rotation.z = wrap(a.rangeLow);
-      this.setGlow(this.rangeMaterials.high, frame.range === 'high' ? 0.8 : 0);
-      this.setGlow(this.rangeMaterials.low, frame.range === 'low' ? 0.8 : 0);
       this.setGlow(this.lockMaterial, frame.locked ? 1 : 0);
       this.setGlow(this.couplingMaterial, share(frame.coupling));
     }
+    this.rangeSpins.high.rotation.z = wrap(a.rangeHigh);
+    this.rangeSpins.low.rotation.z = wrap(a.rangeLow);
+    this.setGlow(this.rangeMaterials.high, frame.range === 'high' ? 0.8 : 0);
+    this.setGlow(this.rangeMaterials.low, frame.range === 'low' ? 0.8 : 0);
     this.setGlow(this.propMaterials.front, share(frame.glowFront));
     this.setGlow(this.propMaterials.rear, share(frame.glowRear));
     this.turnShafts(frame);

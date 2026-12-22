@@ -3,7 +3,8 @@
 // than idle, and masked by the engine near the exhaust. Test 6 (stage K4): the crunch of a synchroniser forced through
 // sounds at the skipping rate of the dog teeth. Test 7 (stage K3a): the engine on its drivetrain sounds
 // sane through a whole drive, pull-away, every upshift, braking with downshifts and idle, as the worklet renders it,
-// at the usual step and at the coarse one the audio thread falls back to when it runs short of time.
+// at the usual step and at the coarse one the audio thread falls back to when it runs short of time. Then the tyres'
+// voice (drivetrains plan, stage V10a): louder with the slip power, silent without slip, and heard in «Їзда» alone.
 
 import { describe, expect, it } from 'vitest';
 import { peak, renderDrive, rmsDb, type DriveRender } from '../scripts/render-audio.ts';
@@ -20,7 +21,14 @@ import { engineById } from '../src/data/engines.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
-import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
+import { TYRE_GAIN, TyreVoice, tyreLevel } from '../src/audio/tyre-voice.ts';
+import { factoryBuild } from '../src/car-designer/build.ts';
+import { driveOf } from '../src/car-designer/drive.ts';
+import { newTyreSlip, tyreSlip } from '../src/vehicle/tyre-slip.ts';
+import { chassisFromCore } from '../src/suspension/chassis-core.ts';
+import { FreeCar } from '../src/suspension/free-car.ts';
+import { roadLoadN } from '../src/vehicle/road-load.ts';
 
 const FS = 48000;
 
@@ -338,6 +346,169 @@ describe('the whine leaves with the car', () => {
     level(0.5);
     expect(level(1)).toBeLessThan(revving - 60);
   });
+});
+
+describe("the tyres' voice (stage V10a)", () => {
+  /** The voice alone on wheels sliding steadily with these powers, W, and speeds, m/s, once it has settled. */
+  const steady = (powerW: number[], speed: number[], seconds = 2): { l: Float32Array; r: Float32Array } => {
+    const voice = new TyreVoice(FS);
+    const slip = newTyreSlip();
+    slip.powerW.set(powerW);
+    slip.speed.set(speed);
+    const settle = FS / 4;
+    const l = new Float32Array(seconds * FS);
+    const r = new Float32Array(seconds * FS);
+    for (let i = -settle; i < l.length; i++) {
+      if ((i + settle) % 16 === 0) voice.set(slip, 16);
+      if (!voice.idle) voice.next();
+      if (i >= 0) {
+        l[i] = voice.left;
+        r[i] = voice.right;
+      }
+    }
+    return { l, r };
+  };
+  const rms = (x: Float32Array): number => Math.sqrt(x.reduce((sum, y) => sum + y * y, 0) / x.length);
+
+  it('rises with the slip power from ten watts to a burnout, whatever the slip speed, by its own law to 1 dB', () => {
+    for (const speed of [0.1, 1, 10]) {
+      let before = 0;
+      for (const P of [10, 100, 300, 1000, 3000, 10_000, 30_000, 100_000]) {
+        const { l, r } = steady([P, 0, 0, 0], [speed, 0, 0, 0]);
+        const level = Math.hypot(rms(l), rms(r));
+        expect(level, `${P} W at ${speed} m/s`).toBeGreaterThan(before * 1.05);
+        expect(Math.abs(db(level / (TYRE_GAIN * tyreLevel(P)))), `${P} W at ${speed} m/s`).toBeLessThan(1);
+        before = level;
+      }
+    }
+  }, 60_000);
+
+  it('is silent at zero slip, to the last bit, and falls silent when the sliding stops or the car leaves', () => {
+    const { l, r } = steady([0, 0, 0, 0], [0, 0, 0, 0]);
+    expect(peak(l)).toBe(0);
+    expect(peak(r)).toBe(0);
+    for (const after of [newTyreSlip(), null]) {
+      const voice = new TyreVoice(FS);
+      const slip = newTyreSlip();
+      slip.powerW.fill(20_000);
+      slip.speed.fill(8);
+      for (let i = 0; i < FS / 2; i++) {
+        if (i % 16 === 0) voice.set(i < FS / 4 ? slip : after, 16);
+        voice.next();
+      }
+      expect(voice.idle).toBe(true);
+      expect(voice.left).toBe(0);
+    }
+  });
+
+  it('brightens with the slip speed at the same power', () => {
+    // The mean frequency by zero crossings: a sound's own measure, with no filter of the voice in it.
+    const crossings = (x: Float32Array): number => {
+      let n = 0;
+      for (let i = 1; i < x.length; i++) if (x[i - 1]! < 0 !== x[i]! < 0) n++;
+      return (n * FS) / (2 * x.length);
+    };
+    const heard = [1, 3, 10, 30].map((speed) => crossings(steady([10_000, 0, 0, 0], [speed, 0, 0, 0]).l));
+    for (let k = 1; k < heard.length; k++) expect(heard[k]!).toBeGreaterThan(heard[k - 1]! * 1.05);
+  });
+
+  it('comes from the side of the wheel that slides', () => {
+    [1, -1, 1, -1].forEach((left, wheel) => {
+      const power = [0, 0, 0, 0];
+      power[wheel] = 10_000;
+      const { l, r } = steady(power, [3, 3, 3, 3]);
+      expect(left * db(rms(l) / rms(r)), `wheel ${wheel}`).toBeGreaterThan(5);
+    });
+  });
+
+  it('the slip power is the energy the car loses: coasting in a bend either way, and with its wheels locked', () => {
+    const { chassis: road, launch } = driveOf(factoryBuild(E30)).spec;
+    if (road.kind !== 'road' || !launch) throw new Error('the drive has no whole chassis');
+    const chassis = chassisFromCore(road.core.chassis);
+    const dt = 1 / 3000;
+    const m = chassis.massKg;
+    /** Energy lost over `seconds` besides the road load, J, and the slip energy of the left and the right wheels, J. */
+    const coast = (steer: number, brakeNm: number, settle: number, seconds: number): { lost: number; left: number; right: number } => {
+      const car = new FreeCar(chassis, { tyre: road.core.tyre, radius: road.core.radius });
+      car.place(0, 0, 0, 16, 0);
+      car.steer = steer;
+      car.bus.brakeNm.fill(brakeNm);
+      const energy = (): number => {
+        let e = (m * (car.u ** 2 + car.v ** 2) + chassis.inertia.izz * car.r ** 2) / 2;
+        for (let i = 0; i < 4; i++) e += (car.wheelInertia[i]! * car.bus.omega[i]! ** 2) / 2;
+        return e;
+      };
+      const slip = newTyreSlip();
+      let [left, right, load] = [0, 0, 0];
+      for (let t = 0; t < settle; t += dt) car.step(dt);
+      const before = energy();
+      for (let t = 0; t < seconds; t += dt) {
+        load += roadLoadN(chassis.spec.longitudinal.roadLoad, car.u, 0) * car.u * dt;
+        car.step(dt);
+        const P = tyreSlip(car.bus, slip).powerW;
+        left += (P[0]! + P[2]!) * dt;
+        right += (P[1]! + P[3]!) * dt;
+      }
+      return { lost: before - energy() - load, left, right };
+    };
+    // A brisk bend to the left and to the right, where the aligning moments take the last few per cent; then 1 s with
+    // every wheel standing still.
+    for (const [steer, brake, settle] of [[0.07, 0, 1.5], [-0.07, 0, 1.5], [0, 20_000, 0.3]] as const) {
+      const { lost, left, right } = coast(steer, brake, settle, 1);
+      const what = `steer ${steer}, brake ${brake}`;
+      expect(lost, what).toBeGreaterThan(3000);
+      expect((left + right) / lost, what).toBeGreaterThan(0.95);
+      expect((left + right) / lost, what).toBeLessThan(1.05);
+      // The outer wheels carry the bend and lose the more.
+      if (steer !== 0) expect(Math.sign(right - left), what).toBe(Math.sign(steer));
+    }
+  }, 60_000);
+
+  /** What the tyres add to a car's sound with the pedal at `pedal` in first: the render with them minus the same without. */
+  const added = (map: LoadedCrank['map'], spec: VehicleLoadSpec, pedal: number, seconds: number): { tyres: Float32Array; powerW: number[] } => {
+    const config = synthConfig(buildEngine(engineById(carById(E30)!.engine)!));
+    const powerW: number[] = [];
+    const [withTyres, without] = [1, 0].map((level) => {
+      const synth = new EngineSynth(config, FS);
+      synth.engineLevel = 0;
+      synth.whineLevel = 0;
+      synth.tyreLevel = level;
+      const load = new VehicleLoad(spec);
+      synth.sim.attach(new LoadedCrank(map, load));
+      synth.sim.startImmediately();
+      load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
+      const l = new Float32Array(Math.floor((seconds * FS) / 128) * 128);
+      const r = new Float32Array(l.length);
+      for (let i = 0; i < l.length; i += 128) {
+        synth.sim.pedal = i / FS > 0.5 ? pedal : 0;
+        synth.process(l.subarray(i, i + 128), r.subarray(i, i + 128));
+        if (level === 1) powerW.push(load.tyreSlip()?.powerW.reduce((a, b) => a + b, 0) ?? 0);
+      }
+      return l;
+    });
+    return { tyres: withTyres!.map((x, i) => x - without![i]!), powerW };
+  };
+
+  it('in «Їзда» the E30 waits in silence, creeps off unheard and spins its tyres loud: the sound follows the power', () => {
+    const d = driveOf(factoryBuild(E30));
+    const floored = added(d.map, d.spec, 1, 3);
+    const gentle = added(d.map, d.spec, 0.15, 3);
+    // Second 1.5–3 of each: the wheels spin, or they roll.
+    const from = 1.5 * FS;
+    const mean = (x: number[]): number => x.slice(from / 128).reduce((a, b) => a + b, 0) / (x.length - from / 128);
+    expect(mean(floored.powerW)).toBeGreaterThan(20_000);
+    expect(mean(gentle.powerW)).toBeLessThan(500);
+    expect(rmsDb(floored.tyres, from)).toBeGreaterThan(-25);
+    expect(rmsDb(gentle.tyres, from)).toBeLessThan(rmsDb(floored.tyres, from) - 25);
+    expect(peak(floored.tyres.subarray(0, 0.4 * FS))).toBeLessThan(1e-3);
+    expect(finite(floored.tyres)).toBe(true);
+  }, 120_000);
+
+  it('the gearbox pages\' car makes no tyre sound: their engine and gears are heard as before, to the last bit', () => {
+    const cd = buildCarDrive(E30);
+    const { tyres } = added(cd.map, vehicleLoadSpec(cd), 1, 2);
+    expect(peak(tyres)).toBe(0);
+  }, 60_000);
 });
 
 /** The scripted drive through every gear to the brakes, heard as asked by the exhaust, with `stop` seeing every block. */

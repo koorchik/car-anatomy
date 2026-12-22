@@ -7,6 +7,7 @@ import type { AutomaticCommand, AutomaticLoadSpec, AutomaticReadings, AutomaticS
 import type { CvtCommand, CvtLoadSpec, CvtReadings, CvtSnapshot } from '../vehicle/cvt-load.ts';
 import type { HybridCommand, HybridLoadSpec, HybridReadings, HybridSnapshot } from '../vehicle/hybrid-load.ts';
 import type { LapTraceCommand, LapTraceReadings, LapTraceSpec } from '../vehicle/lap-trace-load.ts';
+import type { TyreSlip } from '../vehicle/tyre-slip.ts';
 import type { VehicleCommand, VehicleLoadSpec, VehicleReadings, VehicleSnapshot } from '../vehicle/vehicle-load.ts';
 import type { BikeReadings } from '../vehicle/bike-load.ts';
 import type { DynoCommand, DynoReadings, DynoSpec } from './dyno-load.ts';
@@ -92,6 +93,8 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   wantsRipple?(): boolean;
   /** What the gears sound like on this step, for a load with gears (gear-voice.ts); the voice takes the knocks out. */
   gearSound?(): GearSound | null;
+  /** How the tyres slide on this step, for a load that drives a whole car on the road (tyre-voice.ts); null: unheard. */
+  tyreSlip?(): TyreSlip | null;
 }
 
 /**

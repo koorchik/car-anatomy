@@ -35,7 +35,7 @@ export function lapDriveSpec(drive: DriveBuild, pace = DEFAULT_PACE): VehicleLoa
       lateralLimit: skidpad.limitAy,
       brakeDecel,
       massKg: spec.chassis.core.chassis.massKg,
-      driven: launch.driven,
+      driven: [launch.driven[0]!, launch.driven[1]!],
       axleRatio: launch.axleRatio,
       gears: launch.gears.map((g) => ({ index: g.index, efficiency: g.efficiency, upOmega: g.shiftOmega })),
       torqueRpm: [...map.rpm],
