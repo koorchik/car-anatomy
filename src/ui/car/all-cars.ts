@@ -6,6 +6,7 @@
 
 import { awdCarById } from '../../data/awd-cars.ts';
 import { CAR_LIST } from '../../data/cars.ts';
+import { designEngineById, engineHref } from '../../data/design-engines.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGE_NAMES } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -27,8 +28,10 @@ function engineLinks(car: CarRecord, pages: PageIndex): Link[] {
   // A catalogue page without a variant (the WRX STI's b4) has no engine code: its example names the engine.
   const name = facts?.engineCode ?? engineById(car.engine)?.example ?? car.engine;
   const title = facts?.powerHp ? `${name}, ${t('{hp} к.с.', { hp: num(facts.powerHp) })}` : name;
-  const links: Link[] = [{ href: pages.has('engines', car.engine) ? `#/engines/${car.engine}` : null, title, sub: t('Двигун') }];
-  if (pages.has('sump', car.engine)) links.push({ href: `#/sump/${car.engine}`, title: t('Олива на треку') });
+  // An engine without a page of the catalogue opens in the engine designer, whose model it is; the oil page has no such car.
+  const own = designEngineById(car.engine);
+  const links: Link[] = [{ href: own || pages.has('engines', car.engine) ? engineHref(car.engine) : null, title, sub: own ? t('Двигун, модель конструктора') : t('Двигун') }];
+  if (!own && pages.has('sump', car.engine)) links.push({ href: `#/sump/${car.engine}`, title: t('Олива на треку') });
   return links;
 }
 

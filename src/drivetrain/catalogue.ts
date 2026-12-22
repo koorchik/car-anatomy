@@ -28,6 +28,8 @@ export interface PublishedGearbox {
   ratios: number[];
   /** Magnitude, as published. */
   reverse: number | null;
+  /** A creeper gear below first, outside the forward ratios. */
+  crawler?: number;
   /** Torque the maker rates the input for, N·m. */
   ratedTorqueNm: number | null;
   /** Countershaft to mainshaft (or input to output shaft), mm. */

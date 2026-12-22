@@ -121,6 +121,57 @@ const PORSCHE_992_CARRERA_T: GearboxRecord = {
   unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
 };
 
+// The LuAZ-969M's box (stage V4b): the two-shaft box of the rear-engined Zaporozhets turned round to stand behind an
+// engine ahead of the front axle, with a creeper and the rear drive's dog in a case of their own at the back. The
+// published figures are the 969A's, from the chief designer's articles, the creeper's 7.2 beside them in the same table.
+// Ukrainian Wikipedia prints the 969M's own to three places (3.8, 2.118, 1.409, 0.964, reverse 4.156, creeper 7.2), and
+// the teeth are picked to give both sets: 36/17, 31/22 and 27/28 are the fractions behind those decimals.
+const LUAZ_969M: GearboxRecord = {
+  id: 'manual-transaxle/luaz-969m',
+  name: GEARBOX_PAGE_NAMES['manual-transaxle/luaz-969m']!,
+  car: 'luaz-969m',
+  layout: {
+    kind: 'transaxle',
+    desc: {
+      id: 'manual-transaxle/luaz-969m',
+      centreMm: 76,
+      // The pinion shaft under the input shaft, as in the 911's box.
+      outputDeg: 180,
+      pressureAngle: 20,
+      inputHand: 'right',
+      speeds: [
+        { teeth: [10, 38], module: 3, faceWidth: 20, shift: [0.45, -0.45] },
+        { teeth: [17, 36], module: 2.75, faceWidth: 18 },
+        { teeth: [22, 31], module: 2.75, faceWidth: 17 },
+        { teeth: [28, 27], module: 2.5, faceWidth: 16 },
+      ],
+      reverse: { teeth: [18, 29, 19, 49], module: 2, helix: 0, faceWidth: 14, side: 1, engage: 'dog' },
+      crawler: { teeth: [10, 72], module: 1.75, faceWidth: 18, shift: [0.45, -0.45] },
+      sleeves: [
+        { id: 'R', shaft: 'output', front: null, back: 'R' },
+        { id: '1-2', shaft: 'output', front: 1, back: 2 },
+        { id: '3-4', shaft: 'input', front: 3, back: 4 },
+        { id: 'L', shaft: 'output', front: null, back: 'L' },
+      ],
+      sleeveWidth: 18,
+      final: { kind: 'bevel', teeth: [8, 33], module: 4.5, faceWidth: 24, shift: 0.55, side: 1 },
+      meshEfficiency: 0.99,
+    },
+  },
+  published: { ratios: [3.8, 2.12, 1.41, 0.96], reverse: 4.15, crawler: 7.2, ratedTorqueNm: null, centreMm: null, finalDrive: 4.125 },
+  verifyNote:
+    'Передаточні числа 3,8 / 2,12 / 1,41 / 0,96, задній хід 4,15 і головна передача 4,125 — зі статей головного конструктора ЛуАЗ Л. Переля (1975, 1978). Вони описують коробку ЛуАЗ-969А, яку успадкував ЛуАЗ-969М. ' +
+    'Для самого ЛуАЗ-969М українська Вікіпедія наводить ті самі передачі точніше, 2,118 / 1,409 / 0,964, задній хід 4,156 і знижувальну 7,2, але заводського джерела саме для нього ми не знайшли. ' +
+    'Зубці, модулі, кути нахилу й міжосьова відстань — наша реконструкція, що дає ці числа. ' +
+    'У справжній коробці знижувальна передача має кілька зачеплень у власному картері позаду; скільки там зубців, не опубліковано, тож у моделі це одна пара 10/72 з тим самим числом. ' +
+    'За описом синхронізатори є на всіх чотирьох передачах, а задній хід і знижувальну вмикають без них, стоячи. ' +
+    'Головну пару справжнього авто зроблено зі спіральними зубцями, ми намалювали її прямозубою. ' +
+    'Ще множать момент колісні редуктори 1,294: вони стоять біля маточин, тож у числах коробки їх немає, але швидкості в таблиці їх ураховують. ' +
+    'Порядок муфт, ширини вінців і місце диференціала — оцінка.',
+  sources: ['https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969%D0%9C'],
+  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'crawler', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
+};
+
 // The article (stage K6a-geom). The layout, one mesh per speed and no direct drive: research §3.1; the helical final
 // drive of a transverse box and the bevel one of a longitudinal box: research §13; loaded meshes whine and an unloaded
 // direct drive does not: research §18.1; the cars: the records' sources (Honda Europe, Honda US for the FL5, Porsche);
@@ -154,9 +205,10 @@ const ARTICLE: GearboxArticle = {
     'Honda Civic Type R (FL5): той самий набір шестерень з головною передачею 3,842',
     'Porsche 911 Carrera T (992): сім передач, конічна головна пара',
     'ЗАЗ-1102 «Таврія»: поперечний МеМЗ-245, коробка з головною передачею в одному картері',
+    'ЛуАЗ-969М: двигун перед передньою віссю, чотири передачі, а ще знижувальна 7,2 для бездоріжжя',
   ],
 };
 
-export const MANUAL_TRANSAXLE: GearboxPage = { id: 'manual-transaxle', base: CIVIC_FK8, variants: [PORSCHE_992_CARRERA_T], article: ARTICLE };
+export const MANUAL_TRANSAXLE: GearboxPage = { id: 'manual-transaxle', base: CIVIC_FK8, variants: [PORSCHE_992_CARRERA_T, LUAZ_969M], article: ARTICLE };
 
 if (locale === 'en') applyGearboxEnglish(MANUAL_TRANSAXLE, GEARBOX_MANUAL_TRANSAXLE_EN, GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN);

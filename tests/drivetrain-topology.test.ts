@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_GEARBOXES, gearboxById } from '../src/data/gearboxes.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
 import { hybridCarById } from '../src/data/hybrid-cars.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { centreDistance, shiftSumForCentre } from '../src/drivetrain/gear-geometry.ts';
@@ -25,6 +26,11 @@ const civicRecord = gearboxById('manual-transaxle')!;
 const civic = buildGearbox(gearboxSpec(civicRecord));
 const p992Record = gearboxById('manual-transaxle/porsche-911-carrera-t-992')!;
 const p992 = buildGearbox(gearboxSpec(p992Record));
+/** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
+const drivelineGearbox = (id: string): string | undefined => {
+  const power = drivelineById(id)?.power;
+  return power && 'gearbox' in power ? power.gearbox : undefined;
+};
 const meshName = (box: typeof e30, j: number) => `${box.meshes[j]!.a}/${box.meshes[j]!.b}`;
 const forward = ['1', '2', '3', '4', '5'];
 
@@ -39,9 +45,9 @@ describe('catalogue', () => {
       expect(gearboxById(car.gearbox)?.car, car.car).toBe(car.car);
     }
     // A power-split car has no clutch and so no DriveCar: its hybrid record names the box instead (stage K15b); a
-    // four-wheel-drive car's AWD record does (stage K16a).
+    // four-wheel-drive car's AWD record does (stage K16a), or its Driveline where an AWD record cannot describe it (V4b).
     for (const record of ALL_GEARBOXES.filter((g) => g.car !== null)) {
-      expect(DRIVE_CARS[record.car!]?.gearbox ?? hybridCarById(record.car!)?.gearbox ?? awdCarById(record.car!)?.gearbox, record.id).toBe(record.id);
+      expect(DRIVE_CARS[record.car!]?.gearbox ?? hybridCarById(record.car!)?.gearbox ?? awdCarById(record.car!)?.gearbox ?? drivelineGearbox(record.car!), record.id).toBe(record.id);
     }
   });
 

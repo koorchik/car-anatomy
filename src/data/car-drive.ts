@@ -16,8 +16,6 @@ import { hybridCarById } from './hybrid-cars.ts';
 import { powerSplitDriveOf, type PowerSplitDrive } from '../drivetrain/power-split-car.ts';
 import { awdDriveOf, type AwdDrive, type AwdDriveOptions } from '../drivetrain/awd.ts';
 import { awdCarById } from './awd-cars.ts';
-import { drivelineDrive, type OneAxleDrive, type TwoAxleDrive } from '../drivetrain/driveline.ts';
-import { drivelineById } from './drivelines.ts';
 
 /** A car of DRIVE_CARS ready to drive: throws when its record has no dynamics yet. */
 export function buildCarDrive(carId: string, o: CarDriveOptions = {}): CarDrive {
@@ -90,25 +88,4 @@ export function buildAwdDrive(carId: string, o: AwdDriveOptions = {}): AwdDrive 
   const engine = engineById(car.engine);
   if (!gearbox || !engine) throw new Error(`${carId}: gearbox ${awd.gearbox} or engine ${car.engine} not in the catalogue`);
   return awdDriveOf({ car, awd, gearbox, map: catalogueTorqueMap(engine) }, o);
-}
-
-/** Any car with a gearbox and a driveline ready to drive, one with a Driveline of its own (src/data/drivelines/) as well (stage V4c). */
-export function buildDrivelineDrive(carId: string): OneAxleDrive | TwoAxleDrive {
-  const driveline = drivelineById(carId);
-  const car = carById(carId);
-  if (!driveline || !car) throw new Error(`no driveline of ${carId}`);
-  if (!('gearbox' in driveline.power)) throw new Error(`${carId}: motors on the axles take no gearbox`);
-  const gearbox = gearboxById(driveline.power.gearbox);
-  const engine = engineById(car.engine);
-  if (!gearbox || !engine) throw new Error(`${carId}: gearbox ${driveline.power.gearbox} or engine ${car.engine} not in the catalogue`);
-  return drivelineDrive({ car, driveline, gearbox, map: catalogueTorqueMap(engine) });
-}
-
-/** A car whose engine turns both axles ready to drive, from its AwdCar or its own Driveline; null for every other car. */
-export function fourWheelDrive(carId: string): AwdDrive | null {
-  if (awdCarById(carId)) return buildAwdDrive(carId);
-  const d = drivelineById(carId);
-  if (d?.driven !== 'both' || !('gearbox' in d.power)) return null;
-  const drive = buildDrivelineDrive(carId);
-  return 'awd' in drive ? drive : null;
 }

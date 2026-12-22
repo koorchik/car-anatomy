@@ -39,7 +39,7 @@ import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
 import { CLUTCH, buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, axleRatio, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
+  axleDraft, axleRatio, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
   seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
 import type { DrivetrainSolver } from './solver.ts';
@@ -131,6 +131,8 @@ export interface AwdDrive {
   tyre: Tyre;
   /** Forward gears, first first: magnitude of the box's own ratio. */
   gears: CarGear[];
+  /** The gear below first of a box that has one (GearboxSpec.crawler): engaged standing, never part of a run's shifts. */
+  crawler?: CarGear;
 }
 
 /** The records an AWD car's drive is built from, found by the car's id in src/data/car-drive.ts. */
@@ -411,6 +413,16 @@ export function setFreewheelHubs(solver: DrivetrainSolver, locked: boolean): voi
     if (HUB_LOCKS.includes(id)) solver.command[e] = locked ? 1 : 0;
   });
 }
+
+/**
+ * The driver's lock of an axle's differential in or out: a dog between its side gears, on whatever slip it finds, as in
+ * the car: engage it standing still or straight ahead. Nothing on an axle whose differential has none.
+ */
+export function setDiffLock(solver: DrivetrainSolver, axle: AxleName, locked: boolean): void {
+  const e = solver.core.elements.ids.indexOf((axle === 'front' ? FRONT : REAR) + DIFF_LOCK);
+  if (e >= 0) solver.command[e] = locked ? 1 : 0;
+}
+
 /** The dogs of the freewheeling hubs, both axles'. */
 export const HUB_LOCKS: readonly string[] = [FRONT + HUB_LOCK_LEFT, FRONT + HUB_LOCK_RIGHT, REAR + HUB_LOCK_LEFT, REAR + HUB_LOCK_RIGHT];
 
@@ -448,7 +460,7 @@ export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHum
  * rear behind centre gears; without them, the directly driven axle's.
  */
 export function overallRatio(ad: AwdDrive, gear: string, range: Range = 'high'): number {
-  const g = ad.gears.find((x) => x.name === gear);
+  const g = ad.gears.find((x) => x.name === gear) ?? (ad.crawler?.name === gear ? ad.crawler : undefined);
   if (!g) throw new Error(`${ad.car.id}: no forward gear ${gear}`);
   const t = ad.awd.transfer;
   if (!t && range === 'low') throw new Error(`${ad.car.id}: no low range`);

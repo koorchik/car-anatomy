@@ -1,6 +1,8 @@
 // Tyre sizes as printed on the sidewall and in makers' data: '245/30 R20', '235/40 ZR 19', '245/40 R18 97W', and the
 // US forms 'P225/75R15' (passenger) and 'LT265/75R16' (light truck), whose dimensions follow the same formula. A record
 // stores the size, never a radius: radii come from here, so they cannot disagree with the size.
+// A cross-ply size of the older kind, '5.90-13', gives the section and the rim in inches and no sidewall height: the
+// height was then nearly the section itself, and CROSS_PLY_ASPECT below stands for it.
 
 export interface TyreSize {
   /** Section width, mm. */
@@ -16,8 +18,19 @@ export interface TyreSize {
 // The rim may be followed by a load index or a letter such as the C of a van tyre, but not by another digit.
 const SIZE = /^\s*(?:P|LT)?\s*(\d{3})\s*\/\s*(\d{2})\s*([A-Z]?)\s*R\s*(\d{2}(?:\.\d)?)(?![\d.])/;
 
-/** Reads a metric size. Throws on anything else, so a mistyped record fails its test instead of rolling wrong. */
+/** A cross-ply size in inches: section, a hyphen for the bias carcass, rim. */
+const CROSS_PLY = /^\s*(\d{1,2}\.\d{1,2})\s*[-–]\s*(\d{2})(?![\d.])/;
+
+/** Sidewall height of a cross-ply tyre as a percentage of its section [estimate]. */
+export const CROSS_PLY_ASPECT = 95;
+
+/** A bias carcass, by its size: it rolls harder than the radials every other figure of the site is taken on. */
+export const isCrossPly = (size: string): boolean => CROSS_PLY.test(size);
+
+/** Reads a metric or a cross-ply size. Throws on anything else, so a mistyped record fails its test instead of rolling wrong. */
 export function parseTyreSize(size: string): TyreSize {
+  const old = CROSS_PLY.exec(size);
+  if (old) return { widthMm: Number(old[1]) * 25.4, aspect: CROSS_PLY_ASPECT, rimIn: Number(old[2]), speed: '' };
   const m = SIZE.exec(size);
   if (!m) throw new Error(`Not a tyre size: ${size}`);
   return { widthMm: Number(m[1]), aspect: Number(m[2]), rimIn: Number(m[4]), speed: m[3]! };

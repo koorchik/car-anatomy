@@ -57,6 +57,7 @@ describe('the pages', () => {
   it("join the axles the way their class says", () => {
     const linkOf = (id: string): InterAxleLink | null => drivelineById(layoutPage(id)!.car)!.link;
     for (const page of live.filter((p) => p.group === 'one-axle')) expect(linkOf(page.id), page.id).toBeNull();
+    expect(linkOf('part-time')).toMatchObject({ kind: 'dog', primary: 'front', engaged: false });
     expect(linkOf('full-time')).toMatchObject({ kind: 'centre', centre: { device: { kind: 'open' }, lock: true, frontShare: 0.5 } });
     expect(linkOf('centre-lsd')).toMatchObject({ kind: 'centre', centre: { frontShare: 0.41 } });
     expect(linkOf('hang-on')).toMatchObject({ kind: 'coupling', primary: 'front' });

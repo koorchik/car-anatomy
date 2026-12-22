@@ -2,7 +2,7 @@
 // halfshafts): the propshaft as a spring with its rubber coupling in series, the final drive as a mesh with its
 // loaded loss, the differential as a Willis row with equal side gears (ω_l + ω_r = 2·ω_case) and, for a plate or a
 // helical (Torsen) limited-slip differential, a friction element between the side gears whose capacity follows the
-// case torque; a viscous one is a damper between them, a locked one a link (stage K6a). A clutch for each wheel, on the
+// case torque; a viscous one is a damper between them, a locked one a link (stage K6a), an open one with a driver's lock a dog (stage V4b). A clutch for each wheel, on the
 // open differential or in its place, comes from vectoring-axle.ts. In a transaxle the case is the
 // gearbox's own output and the axle starts at the side gears. The
 // drivetrain ends on the halfshaft springs: they are anchored to the wheels, which belong to the chassis
@@ -28,6 +28,8 @@ export const HALFSHAFT_RIGHT = 'halfshaft-right';
 export const LSD = 'lsd';
 /** A viscous differential's coupling: a damper between the side gears. */
 export const VISCOUS = 'viscous';
+/** The driver's lock of an open differential: a dog between the side gears, open until commanded (setDiffLock in awd.ts). */
+export const DIFF_LOCK = 'diff-lock';
 /** The wheel side of a hub reduction or a freewheeling hub, and the gear between the two when a hub has both. */
 export const HUB_LEFT = 'hub-left';
 export const HUB_RIGHT = 'hub-right';
@@ -207,6 +209,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   if (unit && parts.differential.kind !== 'open') throw new Error(`axle: a ${unit.kind} unit takes no ${parts.differential.kind} differential beside it`);
   // The unit's control (control/vectoring.ts) reads the clutches' speeds and torques as the wheel's own.
   if (unit && (hub !== 1 || parts.freewheelHubs)) throw new Error(`axle: a ${unit.kind} unit is not modelled ahead of hub reductions or freewheeling hubs`);
+  if (unit && parts.differential.kind === 'open' && parts.differential.lock) throw new Error(`axle: a ${unit.kind} unit takes no lock beside it`);
   const twin = unit?.kind === 'twin-clutch';
   // Two clutches have no differential, and their housing (the case here) is geared to run ahead by the overspeed.
   const ratio = twin ? parts.ratio / (1 + unit.overspeed) : parts.ratio;
@@ -248,6 +251,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   const diff = parts.differential;
   switch (diff.kind) {
     case 'open':
+      if (diff.lock) d.elements.push({ id: prefix + DIFF_LOCK, kind: 'dog', a: SIDE_LEFT, b: SIDE_RIGHT });
       break;
     case 'locked':
       d.links.push([[SIDE_LEFT, 1], [SIDE_RIGHT, -1]]);

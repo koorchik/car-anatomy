@@ -5,7 +5,7 @@
 
 import { CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
-import { engineById } from '../src/data/engines.ts';
+import { carEngineSpec } from '../src/data/car-engine.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { TableDrive } from '../src/drivetrain/table-drive.ts';
@@ -24,7 +24,7 @@ export function transaxleViewer(recordId: string, title: string): ModelDef {
   const car = record.car ? CARS[record.car] : undefined;
   const drive = car ? DRIVE_CARS[car.id] : undefined;
   const joint = drive ? (drive.driveline.diffOutputs.front ?? drive.driveline.diffOutputs.rear) : undefined;
-  const engine = car ? buildEngine(engineById(car.engine)!) : undefined;
+  const engine = car ? buildEngine(carEngineSpec(car.engine)!) : undefined;
   const stubs = car && engine && joint ? transaxleStubs(car, engine, spec, joint) : undefined;
   // The bellhousing wraps the flywheel the car's engine model draws.
   const flywheel = engine ? flywheelRadiusMm(engine) : undefined;
