@@ -1,0 +1,127 @@
+// What the visitor sets on a page of a car with one driven axle, and the one way to change it (drivetrains plan, «Панель
+// параметрів»): the device between the wheels with its figures, where the car carries its mass, the ground under each
+// wheel, the grade and the torque at the gearbox's input. Every change of the panel, the dash and an address goes through
+// editDriveline(), which knows what a change resets, as editDesign does for the engines; what comes out is always inside
+// the ranges. The rig (flow-rig.ts) takes the result and works out for itself what it must build again.
+//
+// Wheels go FL, FR, RL, RR. No DOM, no text.
+
+import { biasRatio, type WheelGround } from '../drivetrain/diff-rig.ts';
+import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
+import type { DifferentialDef } from '../drivetrain/spec.ts';
+
+/** The devices the panel offers on a driven axle. */
+export type AxleDeviceKind = 'open' | 'plate' | 'helical' | 'locked';
+export const AXLE_DEVICES: readonly AxleDeviceKind[] = ['open', 'plate', 'helical', 'locked'];
+export const WHEEL_GROUNDS: readonly WheelGround[] = ['dry', 'wet', 'snow', 'ice', 'air'];
+
+export type FourGrounds = readonly [WheelGround, WheelGround, WheelGround, WheelGround];
+
+export interface DrivelineSetup {
+  readonly device: AxleDeviceKind;
+  /** The plate pack's locking value S = ΔT/T_case under load and on overrun. */
+  readonly lockDrive: number;
+  readonly lockCoast: number;
+  /** Torque the device holds before any load, N·m. */
+  readonly preloadNm: number;
+  /** The helical device's torque bias ratio. */
+  readonly tbr: number;
+  readonly cgHeightM: number;
+  readonly frontShare: number;
+  readonly grounds: FourGrounds;
+  /** tan θ, uphill. */
+  readonly grade: number;
+  /** Share of the engine's full torque the clutch lets into the gearbox. */
+  readonly input: number;
+}
+
+export type SetupNumber = Exclude<keyof DrivelineSetup, 'device' | 'grounds'>;
+
+export const SETUP_RANGES: Readonly<Record<SetupNumber, { min: number; max: number; step: number }>> = {
+  lockDrive: { min: 0, max: 0.8, step: 0.01 },
+  lockCoast: { min: 0, max: 0.8, step: 0.01 },
+  preloadNm: { min: 0, max: 200, step: 5 },
+  tbr: { min: 1.2, max: 5, step: 0.1 },
+  cgHeightM: { min: 0.35, max: 0.9, step: 0.005 },
+  frontShare: { min: 0.3, max: 0.7, step: 0.005 },
+  grade: { min: 0, max: 0.6, step: 0.01 },
+  input: { min: 0, max: 1, step: 0.05 },
+};
+const NUMBERS = Object.keys(SETUP_RANGES) as SetupNumber[];
+
+/** The figures each device takes; the rest of the device's figures mean nothing to it. */
+export const DEVICE_NUMBERS: Readonly<Record<AxleDeviceKind, readonly SetupNumber[]>> = {
+  open: [],
+  plate: ['lockDrive', 'lockCoast', 'preloadNm'],
+  helical: ['tbr', 'preloadNm'],
+  locked: [],
+};
+
+/** A plate pack for a car that has none of its own: in the middle of the road cars' published locking values. */
+const PLATE = { lockDrive: 0.3, lockCoast: 0.3 };
+/** The torque at the input a page opens with: enough for the tyres to work, short of what a wet road holds. */
+const INPUT = 0.5;
+
+/** A car as made: its own device and masses on a level dry road. */
+export interface StockDriveline {
+  readonly def: DifferentialDef;
+  readonly cgHeightM: number;
+  readonly frontShare: number;
+}
+
+export function stockSetup({ def, cgHeightM, frontShare }: StockDriveline): DrivelineSetup {
+  const geared = def.kind === 'torsen' || def.kind === 'helical';
+  return {
+    device: def.kind === 'plate' || def.kind === 'locked' || def.kind === 'open' ? def.kind : geared ? 'helical' : 'open',
+    lockDrive: def.kind === 'plate' ? (def.lockDrive ?? 0) : PLATE.lockDrive,
+    lockCoast: def.kind === 'plate' ? (def.lockCoast ?? 0) : PLATE.lockCoast,
+    preloadNm: def.kind === 'plate' || geared ? (def.preloadNm ?? 0) : 0,
+    tbr: geared ? (def.tbr ?? HELICAL_TBR_ESTIMATE) : HELICAL_TBR_ESTIMATE,
+    cgHeightM,
+    frontShare,
+    grounds: ['dry', 'dry', 'dry', 'dry'],
+    grade: 0,
+    input: INPUT,
+  };
+}
+
+/**
+ * The setup with one change made, inside the ranges. Another device brings its figures back to the stock ones: a locking
+ * value set on the last plate pack says nothing about the next. A number that is no number keeps what was there.
+ */
+export function editDriveline(setup: DrivelineSetup, change: Partial<DrivelineSetup>, stock: DrivelineSetup): DrivelineSetup {
+  const next = { ...setup, ...change };
+  if (!AXLE_DEVICES.includes(next.device)) next.device = setup.device;
+  if (next.device !== setup.device) for (const key of new Set(Object.values(DEVICE_NUMBERS).flat())) if (change[key] === undefined) next[key] = stock[key];
+  for (const key of NUMBERS) {
+    const { min, max } = SETUP_RANGES[key];
+    next[key] = Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : setup[key];
+  }
+  next.grounds = next.grounds.map((g, k) => (WHEEL_GROUNDS.includes(g) ? g : setup.grounds[k]!)) as unknown as FourGrounds;
+  return next;
+}
+
+/** The setup with wheel `k` on another ground. */
+export const groundAt = (setup: DrivelineSetup, k: number, ground: WheelGround): FourGrounds => setup.grounds.map((g, i) => (i === k ? ground : g)) as unknown as FourGrounds;
+
+/** The device as the core builds it. */
+export function defOf(setup: DrivelineSetup): DifferentialDef {
+  const preload = setup.preloadNm > 0 ? { preloadNm: setup.preloadNm } : {};
+  switch (setup.device) {
+    case 'plate':
+      return { kind: 'plate', lockDrive: setup.lockDrive, lockCoast: setup.lockCoast, ...preload };
+    case 'helical':
+      return { kind: 'helical', tbr: setup.tbr, ...preload };
+    default:
+      return { kind: setup.device };
+  }
+}
+
+/** How many times the slipping wheel's torque the device lets the other wheel have, without the preload; Infinity for a locked axle. */
+export const setupBias = (setup: DrivelineSetup): number => biasRatio(defOf(setup));
+/** The same on overrun, where a plate pack has a locking value of its own. */
+export const setupCoastBias = (setup: DrivelineSetup): number => biasRatio(defOf({ ...setup, lockDrive: setup.lockCoast }));
+
+/** Whether anything the panel holds (the device and the masses) differs from the car as made. */
+export const isStock = (setup: DrivelineSetup, stock: DrivelineSetup): boolean =>
+  setup.device === stock.device && setup.cgHeightM === stock.cgHeightM && setup.frontShare === stock.frontShare && DEVICE_NUMBERS[setup.device].every((k) => setup[k] === stock[k]);

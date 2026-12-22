@@ -29,7 +29,7 @@ const CARS = [
 ];
 /** The Land Cruiser's rear axle is a beam; its record says so in words only. */
 const SOLID: Record<string, readonly AxleName[]> = { 'toyota-land-cruiser-100': ['rear'] };
-const GROUND_LABELS: Record<DrivelineGround, string> = { dry: 'сухо', snow: 'сніг', ice: 'лід', air: 'повітря', ramp: 'рампа' };
+const GROUND_LABELS: Record<DrivelineGround, string> = { dry: 'сухо', wet: 'мокро', snow: 'сніг', ice: 'лід', air: 'повітря', ramp: 'рампа' };
 const WHEELS = ['fl', 'fr', 'rl', 'rr'] as const;
 const WHEEL_LABELS = { fl: 'Переднє ліве', fr: 'Переднє праве', rl: 'Заднє ліве', rr: 'Заднє праве' };
 

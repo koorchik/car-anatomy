@@ -13,8 +13,8 @@ import type { DiffDevice, RigAngles } from '../drivetrain/diff-rig.ts';
 import type { AxleName } from '../drivetrain/driveline-record.ts';
 
 /** What a wheel stands on; 'air' drops the road from under it, 'ramp' lifts the wheel. */
-export type DrivelineGround = 'dry' | 'ice' | 'snow' | 'air' | 'ramp';
-export const DRIVELINE_GROUNDS: readonly DrivelineGround[] = ['dry', 'snow', 'ice', 'air', 'ramp'];
+export type DrivelineGround = 'dry' | 'wet' | 'ice' | 'snow' | 'air' | 'ramp';
+export const DRIVELINE_GROUNDS: readonly DrivelineGround[] = ['dry', 'wet', 'snow', 'ice', 'air', 'ramp'];
 
 export interface AxleAngles {
   /** The shaft that brings the drive to the axle, at the end the drive comes from, and the pinion at the other. */

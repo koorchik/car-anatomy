@@ -349,7 +349,11 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   protected buildRoads(under: readonly Vec3[], ramps: boolean, on: (k: number) => THREE.Object3D = () => this.parent): void {
     this.roadMaterials.dry = this.metal('#3a3d42', 0, 0.95);
     this.roadMaterials.ice = this.metal(ramps ? '#79c3e6' : '#bfe3f2', 0.1, 0.15);
-    if (ramps) this.roadMaterials.snow = this.metal('#eef3f6', 0, 1);
+    if (ramps) {
+      this.roadMaterials.snow = this.metal('#eef3f6', 0, 1);
+      // Water over the asphalt: darker than dry and shining like the ice, but for the colour.
+      this.roadMaterials.wet = this.metal('#1f3d52', 0.35, 0.12);
+    }
     const markMat = this.metal('#e8e8e8', 0, 0.8);
     under.forEach((p, k) => {
       const group = new THREE.Group();

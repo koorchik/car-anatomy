@@ -341,10 +341,11 @@ describe('a driveline as drawn', () => {
     expect(housing()).toBeCloseTo(level, 9);
   });
 
-  it('takes snow and ice as their own parts, and puts the units apart along the car', () => {
+  it('takes snow, ice and water as their own parts, and puts the units apart along the car', () => {
     const model = build('bmw-m3-e30', { body: false });
-    model.update({ ...newDrivelineFrame(), grounds: ['snow', 'ice', 'dry', 'dry'] });
+    model.update({ ...newDrivelineFrame(), grounds: ['snow', 'ice', 'wet', 'dry'] });
     expect(meshesOf(model, 'drv.snow')).toHaveLength(1);
+    expect(meshesOf(model, 'drv.wet')).toHaveLength(1);
     expect(meshesOf(model, 'drv.ice')).toHaveLength(1);
     const x = (part: string): number => middle(points(model, meshesOf(model, part).slice(0, 1)))[0];
     const before = [x('drv.engine'), x('drv.prop-rear'), x('drv.rear-diff')];
