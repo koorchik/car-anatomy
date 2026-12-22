@@ -232,20 +232,23 @@ export function sweepPoints(corner: CornerSpec, wheel: WheelSize, lockRackM: num
   return points;
 }
 
+/**
+ * The accumulators live in a typed array on purpose. As four `let` numbers they came out wrong in about one process in
+ * seven on Node 26 (V8 14.6) once the function was optimised: the front axle's sweep, already returned, took the rear's
+ * values, and the body got the rear's arch at the front. Never seen on Node 24 or with either optimising tier off.
+ */
 function sweepOf(points: Vec3[], centre: Vec3): WheelSweep {
-  let reach = 0;
-  let half = 0;
-  let inner = Infinity;
-  let top = -Infinity;
+  // reach, half length, inner y, top z
+  const m = new Float64Array([0, 0, Infinity, -Infinity]);
   for (const p of points) {
     const dx = p[0] - centre[0];
     const dz = Math.max(0, p[2] - centre[2]);
-    reach = Math.max(reach, Math.hypot(dx, dz));
-    half = Math.max(half, Math.abs(dx));
-    inner = Math.min(inner, p[1]);
-    top = Math.max(top, p[2]);
+    m[0] = Math.max(m[0]!, Math.hypot(dx, dz));
+    m[1] = Math.max(m[1]!, Math.abs(dx));
+    m[2] = Math.min(m[2]!, p[1]);
+    m[3] = Math.max(m[3]!, p[2]);
   }
-  return { reachM: reach, halfLengthM: half, innerY: inner, topZ: top };
+  return { reachM: m[0]!, halfLengthM: m[1]!, innerY: m[2]!, topZ: m[3]! };
 }
 
 /**
