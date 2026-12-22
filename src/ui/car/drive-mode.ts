@@ -87,9 +87,9 @@ const signed = (s: number): string => t('{s} с', { s: `${s < 0 ? '−' : '+'}${
 /** The last flying lap against the canonical one, or what comes after the second lap (lap-split.ts). */
 export function splitLine(l: LapFrame): string {
   if (Number.isNaN(l.splitShift)) {
-    return t('Після другого кола тут з’явиться різниця з колом конструктора: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.');
+    return t('Після другого кола тут з’явиться різниця з розрахунковим колом: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.');
   }
-  return t('Коло {n}: {last} проти {l2} у конструктора, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.', {
+  return t('Коло {n}: {last} проти {l2} за розрахунком, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.', {
     n: String(l.laps),
     last: lapClock(l.last),
     l2: lapClock(l.l2),
@@ -849,7 +849,7 @@ export class DriveMode {
       set(
         'drive-lap-note',
         'note',
-        t('Коло конструктора {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.', {
+        t('Розрахункове коло {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.', {
           l2: lapClock(this.drive!.perf.lap.lapTime),
           pace: String(Math.round(l.pace * 100)),
           pred: lapClock(l.predicted),

@@ -608,7 +608,7 @@ export class LiftMode {
         const total = Math.abs(ratio);
         const fd = 'awd' in cd ? Math.abs(outsideRatio(cd, this.spec!)) : cd.drive.finalDrive.ratio;
         const values = { gear: r.gear, total: num(total, 2), i: num(total / fd, 3), fd: num(fd, 3) };
-        if ('awd' in cd) return t('Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.', values);
+        if ('awd' in cd) return t('Передача {gear}: колеса крутяться в середньому в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Міжосьовий диференціал відкритий, тож передня й задня осі можуть крутитися з різною швидкістю. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.', values);
         // Behind a propshaft (the E30) the shaft glows too, between the gearbox and the final drive.
         return this.model?.axleModel
           ? t('Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, кардан, головна передача, диференціал, піввісі, колеса.', values)
