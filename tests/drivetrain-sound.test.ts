@@ -25,7 +25,10 @@ import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.t
 import { TYRE_GAIN, TyreVoice, tyreLevel } from '../src/audio/tyre-voice.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
-import { newTyreSlip } from '../src/vehicle/tyre-slip.ts';
+import { newTyreSlip, tyreSlip } from '../src/vehicle/tyre-slip.ts';
+import { chassisFromCore } from '../src/suspension/chassis-core.ts';
+import { FreeCar } from '../src/suspension/free-car.ts';
+import { roadLoadN } from '../src/vehicle/road-load.ts';
 
 const FS = 48000;
 
@@ -417,6 +420,49 @@ describe("the tyres' voice (stage V10a)", () => {
       expect(left * db(rms(l) / rms(r)), `wheel ${wheel}`).toBeGreaterThan(5);
     });
   });
+
+  it('the slip power is the energy the car loses: coasting in a bend either way, and with its wheels locked', () => {
+    const { chassis: road, launch } = driveOf(factoryBuild(E30)).spec;
+    if (road.kind !== 'road' || !launch) throw new Error('the drive has no whole chassis');
+    const chassis = chassisFromCore(road.core.chassis);
+    const dt = 1 / 3000;
+    const m = chassis.massKg;
+    /** Energy lost over `seconds` besides the road load, J, and the slip energy of the left and the right wheels, J. */
+    const coast = (steer: number, brakeNm: number, settle: number, seconds: number): { lost: number; left: number; right: number } => {
+      const car = new FreeCar(chassis, { tyre: road.core.tyre, radius: road.core.radius });
+      car.place(0, 0, 0, 16, 0);
+      car.steer = steer;
+      car.bus.brakeNm.fill(brakeNm);
+      const energy = (): number => {
+        let e = (m * (car.u ** 2 + car.v ** 2) + chassis.inertia.izz * car.r ** 2) / 2;
+        for (let i = 0; i < 4; i++) e += (car.wheelInertia[i]! * car.bus.omega[i]! ** 2) / 2;
+        return e;
+      };
+      const slip = newTyreSlip();
+      let [left, right, load] = [0, 0, 0];
+      for (let t = 0; t < settle; t += dt) car.step(dt);
+      const before = energy();
+      for (let t = 0; t < seconds; t += dt) {
+        load += roadLoadN(chassis.spec.longitudinal.roadLoad, car.u, 0) * car.u * dt;
+        car.step(dt);
+        const P = tyreSlip(car.bus, slip).powerW;
+        left += (P[0]! + P[2]!) * dt;
+        right += (P[1]! + P[3]!) * dt;
+      }
+      return { lost: before - energy() - load, left, right };
+    };
+    // A brisk bend to the left and to the right, where the aligning moments take the last few per cent; then 1 s with
+    // every wheel standing still.
+    for (const [steer, brake, settle] of [[0.07, 0, 1.5], [-0.07, 0, 1.5], [0, 20_000, 0.3]] as const) {
+      const { lost, left, right } = coast(steer, brake, settle, 1);
+      const what = `steer ${steer}, brake ${brake}`;
+      expect(lost, what).toBeGreaterThan(3000);
+      expect((left + right) / lost, what).toBeGreaterThan(0.95);
+      expect((left + right) / lost, what).toBeLessThan(1.05);
+      // The outer wheels carry the bend and lose the more.
+      if (steer !== 0) expect(Math.sign(right - left), what).toBe(Math.sign(steer));
+    }
+  }, 60_000);
 
   /** What the tyres add to a car's sound with the pedal at `pedal` in first: the render with them minus the same without. */
   const added = (map: LoadedCrank['map'], spec: VehicleLoadSpec, pedal: number, seconds: number): { tyres: Float32Array; powerW: number[] } => {

@@ -11,7 +11,7 @@
 // - Place: each wheel is heard more on its own side, at equal power.
 //
 // The voice is noise through filters, not a recording, and its shape (P_half, the bands, the shares, the gain) is set
-// by ear and by measurement against the engine [estimates]; only the power and the speed it follows are the model's.
+// by measurement against the engine, not by ear [estimates]; only the power and the speed it follows are the model's.
 
 import { Biquad, Noise } from './dsp.ts';
 import type { TyreSlip } from '../vehicle/tyre-slip.ts';
