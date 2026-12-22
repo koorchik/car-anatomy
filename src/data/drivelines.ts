@@ -7,6 +7,7 @@
 import { drivelineOfAwdCar, drivelineOfDriveCar, type Driveline } from '../drivetrain/driveline-record.ts';
 import { awdCarById } from './awd-cars.ts';
 import { driveCarById } from './drive-cars.ts';
+import { FORD_FOCUS_RS_MK3 } from './drivelines/ford-focus-rs-mk3.ts';
 import { LUAZ_969M } from './drivelines/luaz-969m.ts';
 import { PORSCHE_911_CARRERA_4_992 } from './drivelines/porsche-911-carrera-4-992.ts';
 
@@ -14,6 +15,7 @@ import { PORSCHE_911_CARRERA_4_992 } from './drivelines/porsche-911-carrera-4-99
 export const OWN_DRIVELINES: readonly Driveline[] = [
   LUAZ_969M,
   PORSCHE_911_CARRERA_4_992,
+  FORD_FOCUS_RS_MK3,
 ];
 
 const read = new Map<string, Driveline | undefined>();

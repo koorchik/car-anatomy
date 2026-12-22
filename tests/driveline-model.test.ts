@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AWD_CARS, awdCarById } from '../src/data/awd-cars.ts';
 import { carById } from '../src/data/cars.ts';
 import { DRIVE_CARS, driveCarById } from '../src/data/drive-cars.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
 import { engineById } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
@@ -427,6 +428,26 @@ describe('a chain of propshafts', () => {
       // bends of a few degrees move it a fraction of a degree about that, never drifting.
       const off = out - theta - quarter;
       expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off)))).toBeLessThan(0.006);
+    }
+  });
+
+  it('carries a three-piece shaft on two centre bearings, the Focus RS’s', () => {
+    const { rear, driveline } = drivelineById('ford-focus-rs-mk3')!;
+    const { points } = driveline.propshaft!;
+    const chain = shaftChain(points, rear!.shaft!, [-1, 0, 0], [-1, 0, 0]);
+    expect(chain.joints).toHaveLength(4);
+    expect(chain.bearings).toEqual([points[1], points[2]]);
+    // A joint stands just behind each bearing, on the line of the tube it ends.
+    chain.bearings.forEach((b, k) => {
+      const joint = chain.joints[k + 1]!;
+      expect(b[0] - joint[0]).toBeGreaterThan(0);
+      expect(b[0] - joint[0]).toBeLessThan(0.15);
+    });
+    for (let k = 0; k < 24; k++) {
+      const theta = (k * Math.PI) / 12;
+      const off = chainPose(chain, theta).angles.at(-1)! - theta;
+      // An even number of joints: the last yoke stands where the first does, bar half a turn.
+      expect(Math.abs(Math.sin(off))).toBeLessThan(0.006);
     }
   });
 

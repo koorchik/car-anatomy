@@ -5,6 +5,9 @@
 // visitor has the pedals and the lever. On the lap (stage C6b) the road has the test circuit's centre line instead
 // (RoadSpec.track, track-path.ts): the car starts on its start line, and the driver follows that line.
 //
+// On a circle (RoadSpec.circle, drivetrains plan, stage V2c2) the same driver follows a circle of a given radius with the
+// rear axle, turning left: the steady circle and the tight turn of the K2 runs (drive-layout/k2-runs.ts).
+//
 // The road is flat unless the spec puts events under the wheel paths (RoadSpec.paths, drivetrains plan, stage V2d): a
 // ramp under one side, a ditch across. The grade a 'road' command sets is kept for the commands every chassis takes, and
 // the free car does not read it (the drive's straight has none). Each wheel's surface is the free car's own.
@@ -13,7 +16,7 @@
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
 
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
-import { DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
+import { CirclePath, DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
 import { FreeCar } from '../suspension/free-car.ts';
 import { pathRoads, type PathEvents } from '../suspension/road.ts';
 import type { ChassisPort } from './chassis-port.ts';
@@ -30,6 +33,10 @@ export interface RoadSpec {
   radius: number[];
   /** The circuit's centre line the driver follows (stage C6b); absent: the straight along x. */
   track?: TrackPathSpec;
+  /** A circle the middle of the rear axle is driven round, turning left, m: the car stands on it at the plane's origin,
+   *  heading along x, its wheels already turned to it. `driver`: the hands that hold it, the scenes' by default. Not with
+   *  a track or with road events. */
+  circle?: { radiusM: number; driver?: DriverParams };
   /** What stands under the left and the right wheels along the straight; absent: a flat road. Not with a track, whose
    *  distance is not the plane's x. */
   paths?: PathEvents;
@@ -79,9 +86,15 @@ export class RoadChassis implements ChassisPort {
     const chassis = chassisFromCore(spec.chassis);
     if (spec.paths && spec.track) throw new Error('vehicle: road events run along the straight, not a track');
     this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius, paths: spec.paths ? pathRoads(spec.paths) : null });
+    if (spec.circle && (spec.track || spec.paths)) throw new Error('vehicle: a circle runs on a flat road without a track');
     this.track = spec.track ? new TrackPath(spec.track) : null;
-    this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, this.track ? LAP_DRIVER : DEFAULT_DRIVER);
-    this.path = this.track ?? new StraightPath();
+    this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, this.track ? LAP_DRIVER : (spec.circle?.driver ?? DEFAULT_DRIVER));
+    this.path = this.track ?? (spec.circle ? new CirclePath(0, spec.circle.radiusM, spec.circle.radiusM) : new StraightPath());
+    if (spec.circle) {
+      this.car.place(chassis.b, 0, 0, 0, 0);
+      this.car.steer = Math.atan(chassis.wheelbaseM / spec.circle.radiusM);
+      this.driver.reset(this.car.steer);
+    }
     if (this.track) {
       // On the start line, along the line, with the rear axle on it, as the driver steers the rear axle along the path.
       const yaw = this.track.heading(0);

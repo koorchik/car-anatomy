@@ -199,6 +199,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'без прострелів': 'no overrun pops',
   'Голос: {parts}.': 'Sound: {parts}.',
   'Свист, скид тиску й прострели взято з оглядів цього авто.': 'Whistle, blow-off and overrun pops come from reviews of this car.',
+  'Прострели взято зі слів виробника. Про свист і скид тиску окремих свідчень не знайшлося, тому для них узято тихе значення, типове для заводського авто.': 'The overrun pops come from the manufacturer. No specific evidence on whistle or blow-off was found, so a quiet value typical of a factory car is used for them.',
   'Свист, скид тиску й прострели взято зі слів власника цього авто.': "Whistle, blow-off and overrun pops come from this car's owner.",
   'Свист, скид тиску й прострели оцінено за типом двигуна: окремих оглядів про це не знайшлося.': 'Whistle, blow-off and overrun pops are estimated from the engine type: no specific reviews cover them.',
   'Окремих свідчень про свист, скид тиску й прострели не знайшлося, тому взято тихе значення, типове для заводського авто.': 'No specific evidence on whistle, blow-off or overrun pops was found, so a quiet value typical of a factory car is used.',
