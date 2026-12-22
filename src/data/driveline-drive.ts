@@ -28,12 +28,13 @@ function engineMap(id: string): EngineTorqueMap | undefined {
   return design ? torqueMapFor(design, evaluate(design)) : undefined;
 }
 
-/** The records of a car with a driveline and a gearbox; throws for a car that has none. */
+/** The records of a car with a driveline and a gearbox; throws for a car that has none or has motors on its axles. */
 export function drivelineRecords(carId: string): DrivelineRecords {
   const car = carById(carId);
   const driveline = drivelineById(carId);
   if (!car || !driveline) throw new Error(`no driveline of ${carId}`);
-  const gearbox = 'gearbox' in driveline.power ? gearboxById(driveline.power.gearbox) : undefined;
+  if (!('gearbox' in driveline.power)) throw new Error(`${carId}: its axles are driven by motors, not by a gearbox`);
+  const gearbox = gearboxById(driveline.power.gearbox);
   const map = engineMap(car.engine);
   if (!gearbox || !map) throw new Error(`${carId}: its gearbox or its engine is not on the site`);
   return { car, driveline, gearbox, map };

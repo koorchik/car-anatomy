@@ -1,0 +1,33 @@
+// The layout pages of the drivetrains section a visitor can open (`#/drivetrains/<layout>[/<car>]`, stage V5b1), a row
+// a page: its article with the English it needs. Everything else a page shows it takes from the section's registry
+// (src/data/drive-layouts.ts), which also says what scenes it has; a stage that makes a page names it in open-layouts.ts,
+// adds its row here and turns its scenes on there. Pure and light: the catalogue reads it.
+
+import { layoutPage, type DriveLayoutId, type LayoutArticle } from '../../data/drive-layouts.ts';
+import { withDictionaries } from '../../i18n/dictionaries.ts';
+import { formatRoute, type Route } from '../../shell/routes.ts';
+import { OPEN_LAYOUTS, type OpenLayoutId } from './open-layouts.ts';
+
+export interface LayoutPageRow {
+  /** The page's article, fetched after its English. */
+  article(): Promise<LayoutArticle>;
+}
+
+export const LAYOUT_ROWS: Readonly<Record<OpenLayoutId, LayoutPageRow>> = {
+  mr: { article: () => withDictionaries(['drivetrains-mr'], () => import('../../data/drive-layouts/mr.ts')).then((m) => m.MR_ARTICLE) },
+};
+
+export const layoutOpen = (id: string): id is OpenLayoutId => OPEN_LAYOUTS.some((open) => open === id);
+
+/** The address of a layout's page; a car other than its own stands after it. */
+export const layoutHref = (id: DriveLayoutId, car?: string): string =>
+  formatRoute({ section: 'drivetrains', page: 'catalogue', path: car && car !== layoutPage(id)!.car ? [id, car] : [id], query: {} });
+
+/** The page and the car an address asks for: a layout nobody knows or whose page is still to come gives null, a car the page has not its own. */
+export function layoutOfRoute(route: Route): { id: OpenLayoutId; car: string } | null {
+  const id = route.path[0] ?? '';
+  if (!layoutOpen(id)) return null;
+  const page = layoutPage(id)!;
+  const car = route.path[1];
+  return { id, car: car !== undefined && page.variants.includes(car) ? car : page.car };
+}

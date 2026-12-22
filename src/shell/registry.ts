@@ -14,6 +14,7 @@ import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { awdCarById } from '../data/awd-cars.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadDrivetrains } from '../ui/drivetrains/load.ts';
+import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
@@ -83,14 +84,18 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/gearboxes/designer' },
     ],
   },
-  // Which axle drives the car (docs/superpowers/plans/2026-12-05-drivetrains.md). The comparison is the first page; the
-  // layouts' own pages (stage V5b1) and the designer (V9b) join the tabs when they exist.
+  // Which axle drives the car (docs/superpowers/plans/2026-12-05-drivetrains.md). The comparison is the first page, the
+  // layouts' own pages the next, opening on the mid-engined Porsche; the designer (V9b) joins the tabs when it exists.
   {
     id: 'drivetrains',
     load: loadDrivetrains,
+    openPages: OPEN_LAYOUTS,
     catalogue: () => withDictionaries(['drivetrains'], () => import('../ui/drivetrains/catalogue.ts')).then((m) => m.DRIVETRAIN_CATALOGUE),
     kind: designerOr,
-    pages: [{ key: 'compare', href: '#/drivetrains' }],
+    pages: [
+      { key: 'compare', href: '#/drivetrains' },
+      { key: 'catalogue', href: `#/drivetrains/${FIRST_LAYOUT}` },
+    ],
   },
   {
     id: 'suspensions',

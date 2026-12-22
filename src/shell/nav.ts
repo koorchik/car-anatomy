@@ -16,7 +16,7 @@ import { parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
 import { TitleBlock, type PageAction, type TitleBlockModel, type TitleState } from './title-block.ts';
 
-/** The neighbours ItemNav walks to: the catalogue's on a catalogue page, a tool page's own list (TitleState.walk). */
+/** The neighbours ItemNav walks to: the catalogue's on a catalogue page, or the page's own list (TitleState.walk). */
 type Walk = NonNullable<TitleState['walk']>;
 
 /** What the shell's other regions add to the navigation: the demonstrations' menu and their steps on ← →. */
@@ -82,12 +82,12 @@ export function navLabels(catalogue: SectionCatalogue | null, walks: boolean, st
 }
 
 /**
- * Where '‹ Previous / Next ›' and ← → lead from a route: the catalogue's neighbours on a catalogue page, a tool page's
- * own list (`own`, TitleState.walk), nowhere (null) on a designer or a tool page without one.
+ * Where '‹ Previous / Next ›' and ← → lead from a route: the page's own list where it gives one (`own`,
+ * TitleState.walk), else the catalogue's neighbours on a catalogue page, and nowhere (null) on a designer or a tool page.
  */
 export function pageWalk(entry: SectionEntry, catalogue: SectionCatalogue, route: Route, own?: Walk): Walk | null {
   const kind = entry.kind(route);
-  if (kind === 'tool') return own ?? null;
+  if (own) return own;
   const at = kind === 'catalogue' ? neighbours(catalogue, route) : null;
   const link = (item: CatalogueItem) => ({ href: neighbourHref(catalogue, route, item), title: item.title() });
   return at ? { prev: link(at.prev), next: link(at.next) } : null;
@@ -121,7 +121,7 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
     designer: designer ? { href: link(designer) } : undefined,
   };
   const variants =
-    at && at.item.variants.length > 1
+    at && !own && at.item.variants.length > 1
       ? { label: t('Реальні приклади: {title}', { title: at.item.title() }), list: at.item.variants.map((v) => ({ href: link(v.href), title: v.title(), current: v.id === at.variant })) }
       : undefined;
   return { nav, variants };

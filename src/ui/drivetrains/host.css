@@ -1,0 +1,135 @@
+/* What a page of the section not shown put into the shared places (host.ts). */
+[data-dl-away] {
+  display: none !important;
+}
+
+/* The controls and the figures every page of the section writes alike. */
+.dl-ctl {
+  margin-bottom: var(--s-4);
+}
+
+.dl-ctl-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: 2px;
+}
+
+.dl-ctl-head output {
+  font-weight: 600;
+}
+
+.dl-ctl select {
+  width: 100%;
+  padding: 7px 8px;
+  font: inherit;
+  color: var(--bone);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.dl-track {
+  position: relative;
+  display: block;
+}
+
+.dl-track input {
+  display: block;
+  width: 100%;
+}
+
+.dl-note {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+.dl-table + .dl-note,
+.dl-speeds + .dl-note {
+  margin-top: var(--s-2);
+}
+
+.dl-note:empty {
+  display: none;
+}
+
+.dl-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dl-table th,
+.dl-table td {
+  padding: 5px 0;
+  text-align: right;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+}
+
+.dl-table th + td,
+.dl-table td + td,
+.dl-table th + th {
+  padding-left: var(--s-3);
+  white-space: nowrap;
+}
+
+.dl-table thead th {
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.dl-table th:first-child {
+  text-align: left;
+}
+
+.dl-speeds {
+  margin: 0;
+}
+
+.dl-speeds > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dl-speeds dt {
+  line-height: 1.3;
+}
+
+.dl-speeds dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The sketches of the table of every drivetrain, which any page opens */
+.dl-glyph {
+  height: 72px;
+  width: auto;
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.dl-g-wheel {
+  fill: var(--petrol-deep);
+  stroke: var(--bone-dim);
+}
+
+.dl-g-body {
+  stroke: var(--bone);
+}
+
+.dl-g-drive {
+  stroke: #ea6a15;
+  stroke-width: 2.5;
+}
+
+.dl-g-engine {
+  fill: var(--bone-dim);
+}

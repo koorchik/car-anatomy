@@ -38,7 +38,7 @@ const electricInputs = (id: string): ElectricInputs | null => {
   return id === 'electric-demo' ? ELECTRIC_DEMO : car ? { car, driveline: drivelineById(id)! } : null;
 };
 const BODY_LABELS: Record<CentreBody, string> = { dog: 'кулачок', viscous: 'в\'язкісна', 'crown-gear': 'коронний', 'self-locking': 'планетарний самоблок' };
-const GROUND_LABELS: Record<DrivelineGround, string> = { dry: 'сухо', snow: 'сніг', ice: 'лід', air: 'повітря', ramp: 'рампа' };
+const GROUND_LABELS: Record<DrivelineGround, string> = { dry: 'сухо', wet: 'мокро', snow: 'сніг', ice: 'лід', air: 'повітря', ramp: 'рампа' };
 const WHEELS = ['fl', 'fr', 'rl', 'rr'] as const;
 const WHEEL_LABELS = { fl: 'Переднє ліве', fr: 'Переднє праве', rl: 'Заднє ліве', rr: 'Заднє праве' };
 
