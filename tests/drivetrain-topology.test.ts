@@ -117,8 +117,9 @@ describe('ratios from teeth', () => {
     }
   });
 
-  // Stage K16b: the boxes of the four-wheel-drive page, and the Focus RS's, whose second pinion is on the same ring gear. The STI's third and fourth and the GR Yaris's third are the
-  // nearest pairs a 15–35° helix allows (the records' notes), so every figure holds to 0.001, reverse to the pair found.
+  // Stage K16b: the boxes of the four-wheel-drive page, and the Focus RS's, whose second pinion is on the same ring
+  // gear. The STI's third and fourth and the GR Yaris's third are the nearest pairs a 15–35° helix allows (the records'
+  // notes), so every figure holds to 0.001, reverse to the pair found.
   it.each([
     ['subaru-ty856', 0.001],
     ['toyota-h151f', 0.001],

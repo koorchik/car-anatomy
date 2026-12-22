@@ -1,5 +1,5 @@
-// The Ford Focus RS Mk3 (stage V4d): its records against Ford's own figures, and the whole model on them: 0-100 km/h, the
-// top speed, and how much of the drive the two rear clutches may take.
+// The Ford Focus RS Mk3 (stage V4d): its records against Ford's own figures, and the whole model on them: 0-100 km/h
+// and the top speed.
 
 import { describe, expect, it } from 'vitest';
 import { fourWheelDrive } from '../src/data/car-drive.ts';
