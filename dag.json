@@ -754,5 +754,19 @@
     "brief": "Walk vectoring (the radius window with both roots), electric (timeline, regen, motor voice), the steer scene, the designer (presets, edits, diagnoses, link round trip, «Поставити в авто» and drive), the tyre voice in the drive mode and PageVoice on the pages; full test suite and build; phone and both languages. Fix small bugs; report big ones and the owner's real-phone list. Rules for every stage: work in your own worktree off next; commits in English with a why-body and no attribution lines; no absolute paths, usernames or hostnames in tracked files; core code (src/drivetrain, src/vehicle, src/drive-layout) has no DOM, Web Audio or t(); existing cores change only by addition; append what you built only to your own topic subsection of the «Приводи» section of CLAUDE.md and of docs/drivetrain-layout-model.md (subsections Ядро, Шлях авто й заїзди, Дані, 3D, Сторінки й сцени, Звук, Конструктор; whichever of V5a and V1a lands first creates both skeletons), and on a merge conflict there keep both sides; one figure per car: an absolute 0–100 or v_max shown for a car with a gearbox is the gearbox section's (lapZeroTo100 / runs.ts / awd-runs.ts), model lanes show differences; a generic scene stage turns the scene on for every page already in next, and a page stage that lands later turns on every generic scene already in next (scenes are rows in src/data/drive-layouts.ts); tsc --noEmit, npm test and npm run build green; catalog-snapshot and car-snapshot unchanged unless the brief says otherwise."
    }
   ]
+ },
+ {
+  "name": "small-fixes",
+  "slug": "small-fixes",
+  "stages": [
+   {
+    "id": "S1",
+    "title": "Small open items from the last review",
+    "ui": true,
+    "plan_ref": "CLAUDE.md",
+    "deps": [],
+    "brief": "Three small fixes left open by the last walk of the site. (1) On the gearbox pages whose type the gearbox designer cannot build (automatic, CVT, hybrid, AWD, differential, and any dct record it cannot copy) the title block's «✎ Змінити в конструкторі» opens a blank designer. Do not offer the link there: it appears only where the designer opens with that very gearbox; keep it on every page where it does. Test it over every gearbox page and variant from the registry. (2) The article of the Porsche 718 Cayman GT4 (whole-car overview) links only «Підвіска спереду», because carLinks drops the second link when both axles lead to the same address. One link that names both axles («Підвіска спереду й ззаду», English too) for every car where the addresses are equal, two links where they differ; test both. (3) src/scene/suspension/materials.ts uses Math.random for a texture although the scene must be deterministic (CLAUDE.md, «Перевірка в браузері»): give it the fixed-seed noise the other materials use. Nothing else: do not start any drivetrains work here."
+   }
+  ]
  }
 ]
