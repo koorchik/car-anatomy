@@ -1,7 +1,8 @@
 // The drivetrain section's driveline in its car (stage V6a) for every car the core drives: the BMW, the Civic, the two
-// Porsches, the three four-wheel-drive ones and one with a motor on each axle (../electric-demo.ts). The wheels roll at the given speed; each wheel's ground and slip are set
-// by hand, so a wheel on ice can spin while the others roll, and the shafts follow from the wheels by the gears. A viewer's
-// kinematics, not the core's: the drivetrain section drives the same model from its rig.
+// Porsches, the three four-wheel-drive ones and one with a motor on each axle (../electric-demo.ts). The wheels roll at
+// the given speed; each wheel's ground and slip are set by hand, so a wheel on ice can spin while the others roll, and the
+// shafts follow from the wheels by the gears. A viewer's kinematics, not the core's: the drivetrain section drives the
+// same model from its rig.
 
 import { AWD_CARS, awdCarById } from '../../src/data/awd-cars.ts';
 import { carById } from '../../src/data/cars.ts';

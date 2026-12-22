@@ -212,9 +212,4 @@ export class MotorUnit {
   turn(diffCase: number): void {
     this.rotorSpin.rotation.z = -wrap(this.ratio * diffCase);
   }
-
-  /** The rotor's angle as drawn, forward positive, rad. */
-  rotorAngle(): number {
-    return -this.rotorSpin.rotation.z;
-  }
 }

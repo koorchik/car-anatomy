@@ -7,10 +7,11 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { ELECTRIC_DEMO, withOneMotor } from '../dev/electric-demo.ts';
 import { carById } from '../src/data/cars.ts';
+import { THROUGH_SHAFT, type DrivenAxle, type Driveline, type ElectricAxles, type MotorAxleDef } from '../src/drivetrain/driveline-record.ts';
 import { motorPowerShare, newDrivelineFrame, type DrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { BODY_PARTS } from '../src/scene/car/parts.ts';
-import { LAMINATIONS, planElectric, reductionTeeth, type ElectricInputs } from '../src/scene/driveline/electric-plan.ts';
+import { electricGeometryKey, LAMINATIONS, planElectric, reductionTeeth, type ElectricInputs } from '../src/scene/driveline/electric-plan.ts';
 import { DrivelineModel, type DrivelineModelOptions } from '../src/scene/driveline/model.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan.ts';
@@ -269,6 +270,33 @@ describe('the electric plan', () => {
     expect(() => planDriveline(ELECTRIC_DEMO as unknown as DrivelineInputs)).toThrow(/electric-plan/);
     const axle = { ...ELECTRIC_DEMO.driveline.rear!, hubRatio: 1.2 };
     expect(() => planElectric({ ...ELECTRIC_DEMO, driveline: { ...ELECTRIC_DEMO.driveline, rear: axle } })).toThrow(/not drawn/);
+  });
+
+  it('refuses what the core refuses, instead of drawing another car', () => {
+    const { driveline } = ELECTRIC_DEMO;
+    const plan = (change: Partial<Driveline>) => () => planElectric({ ...ELECTRIC_DEMO, driveline: { ...driveline, ...change } });
+    const twin: DrivenAxle['device'] = { kind: 'twin-clutch', overspeed: 0.018, maxNm: 1500, lagS: 0.1 };
+    expect(plan({ rear: { ...driveline.rear!, device: twin } })).toThrow(/twin-clutch/);
+    expect(plan({ rear: null })).toThrow(/turns no axle/);
+    expect(plan({ link: THROUGH_SHAFT })).toThrow(/nothing joins/);
+  });
+
+  it('has a key that changes with the shape and with nothing else', () => {
+    const { car, driveline } = ELECTRIC_DEMO;
+    const own = electricGeometryKey(ELECTRIC_DEMO);
+    const withCar = (change: Partial<ElectricInputs['car']>): string => electricGeometryKey({ driveline, car: { ...car, ...change } });
+    const withRear = (motor: Partial<MotorAxleDef>, axle: Partial<DrivenAxle> = {}): string => {
+      const { motors } = driveline.power as { motors: ElectricAxles };
+      return electricGeometryKey({ car, driveline: { ...driveline, rear: { ...driveline.rear!, ...axle }, power: { motors: { ...motors, rear: { ...motors.rear!, ...motor } } } } });
+    };
+    const other = [
+      withRear({ maxNm: 404 }), withRear({ machine: 'induction' }), withRear({}, { finalDrive: { ...driveline.rear!.finalDrive, ratio: 9.73 } }),
+      withRear({}, { device: { kind: 'locked' } }), withCar({ tyre: { ...car.tyre, size: '235/35 R20' } }), withCar({ body: { ...car.body, wheelbaseM: 2.9 } }),
+      withCar({ dimensions: carById('civic-type-r-fk8')!.dimensions }), electricGeometryKey(withOneMotor('rear')), electricGeometryKey(withOneMotor('front')),
+    ];
+    expect(new Set([own, ...other]).size).toBe(other.length + 1);
+    expect(withRear({ maxKw: 202, maxRpm: 18000, rotorInertia: 0.05 })).toBe(own);
+    expect(withCar({ body: { ...car.body, frontShare: 0.46, cgHeightM: 0.45 } })).toBe(own);
   });
 });
 

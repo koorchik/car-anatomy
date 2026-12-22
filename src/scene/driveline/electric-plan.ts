@@ -162,6 +162,10 @@ export function planElectric({ car, driveline: d }: ElectricInputs): ElectricPla
   if (!('motors' in d.power)) throw new Error(`${d.car}: no motors on its axles`);
   if ((d.link && d.link.kind !== 'none') || d.transfer) throw new Error(`${d.car}: nothing joins two axles with a motor each`);
   const { motors } = d.power;
+  // What the core refuses (electric.ts) is not drawn as something else either.
+  for (const which of ['front', 'rear'] as const) {
+    if (motors[which] && !d[which]) throw new Error(`${d.car}: the ${which} motor turns no axle`);
+  }
   const estimated = ['motors'];
   const plans: Record<AxleName, MotorPlan | null> = { front: null, rear: null };
 
@@ -169,6 +173,8 @@ export function planElectric({ car, driveline: d }: ElectricInputs): ElectricPla
     const motor = motors[which];
     if (!motor) throw new Error(`${d.car}: the driven ${which} axle has no motor`);
     if (axle.hubRatio !== null || axle.shaft) throw new Error(`${d.car}: a motor on its axle with a shaft or hub reductions is not drawn`);
+    const { kind } = axle.device;
+    if (kind === 'twin-clutch' || kind === 'superposition') throw new Error(`${d.car}: a ${kind} unit on a motor's axle is not drawn`);
     const known = d.driveline.diffOutputs[which];
     if (!known) estimated.push(`${which}-joints`);
     const joint: Vec3 = known ?? [wheels[0][0], INNER_JOINT_M, wheels[0][2]];
@@ -196,4 +202,15 @@ export function planElectric({ car, driveline: d }: ElectricInputs): ElectricPla
   };
   const [front, rear] = [axlePlan('front'), axlePlan('rear')];
   return { midX: -car.body.wheelbaseM / 2, front, rear, centre: null, shafts: [], shell: shellOf(car), estimated, motors: [plans.front, plans.rear] };
+}
+
+/**
+ * When the car has to be built anew: two sets of records with the same key are the same drawing. It is made of the plan
+ * itself, so whatever a unit adds to its plan is in the key; of the body, only what its shell is drawn from. A motor's
+ * power, the car's mass and the inertias change no shape.
+ */
+export function electricGeometryKey(inputs: ElectricInputs): string {
+  const { shell, ...plan } = planElectric(inputs);
+  const { id, dimensions, packaging, body: { wheelbaseM, trackFrontM, trackRearM } } = shell;
+  return JSON.stringify([plan, { id, dimensions, packaging, wheelbaseM, trackFrontM, trackRearM }]);
 }
