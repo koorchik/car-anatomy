@@ -1,4 +1,5 @@
 import { catalogueSpec, type CatalogueEntry, type EngineFacts } from '../designer/catalogue.ts';
+import { designEngineById } from './design-engines.ts';
 import { ENGINE_VARIANTS } from './engine-variants.ts';
 import { applyEnglish } from '../i18n/en/apply.ts';
 import { locale } from '../i18n/locale.ts';
@@ -1253,8 +1254,10 @@ export const pageChoices = (id: string): Array<{ id: string; name: string }> => 
   return [{ id: page, name: known?.base.name ?? entry.example }, ...(known?.variants ?? []).map((v) => ({ id: `${page}/${v.id}`, name: v.name }))];
 };
 
-/** Facts about one engine for the article, where researched. */
+/** Facts about one engine for the article, where researched; those of a real car's designer engine too (design-engines.ts). */
 export const engineFacts = (id: string): EngineFacts | undefined => {
+  const own = designEngineById(id);
+  if (own) return own.facts;
   const [page, variantId] = id.split('/');
   const known = ENGINE_VARIANTS[page!];
   return variantId ? known?.variants.find((v) => v.id === variantId) : known?.base;
