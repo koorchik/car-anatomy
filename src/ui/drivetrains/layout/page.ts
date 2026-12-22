@@ -93,9 +93,9 @@ export class LayoutPages implements SceneHost {
       // A layout whose page is still to come is raced in the comparison; one nobody knows opens the first page.
       const layout = layoutPage(route.path[0] ?? '');
       this.ctx.router.swap(parseRoute(layout && !layout.pending ? compareHref(layout.car) : layoutHref(FIRST_LAYOUT)));
-      if (this.page) return;
+      return;
     }
-    const { id, car } = at ?? { id: FIRST_LAYOUT, car: layoutPage(FIRST_LAYOUT)!.car };
+    const { id, car } = at;
     const arriving = !this.present;
     const another = !this.page || id !== this.page.id || car !== this.records.car.id;
     if (another) this.setCar(id, car);
@@ -113,6 +113,8 @@ export class LayoutPages implements SceneHost {
   }
 
   leave(): void {
+    // Only passed through, on the way to where an unknown address leads: nothing was taken.
+    if (!this.present) return;
     this.present = false;
     this.scene.leave();
     this.stage.hide(this.ctx.stage);
@@ -129,7 +131,8 @@ export class LayoutPages implements SceneHost {
   }
 
   laidOut(): void {
-    if (this.page && this.present && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    // The first layout of an arrival comes before its scene.
+    if (this.present && this.scene && this.figuresShown !== this.wantsFigures()) this.showTitle();
   }
 
   time(): TimeCapabilities {
@@ -137,6 +140,7 @@ export class LayoutPages implements SceneHost {
   }
 
   frame(dt: number): void {
+    if (!this.present) return;
     const { stage, time } = this.ctx;
     const { frozen } = time;
     this.scene.frame(frozen ? 0 : dt);
