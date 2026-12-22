@@ -592,7 +592,7 @@ function bulkheadGeometry(shape: BodyShape): THREE.BufferGeometry {
  * Glass (glassMaterial) whose Fresnel alpha also scales with the material's opacity, so a ghost can fade it: plain
  * glass sets its alpha in the shader and ignores opacity. Double-sided, so the far side of the body shows through.
  */
-function shellGlass(color: string, base: number, edge: number): THREE.MeshStandardMaterial {
+export function shellGlass(color: string, base: number, edge: number): THREE.MeshStandardMaterial {
   const m = glassMaterial(color, base, edge);
   const glass = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (shader, renderer) => {
@@ -610,6 +610,42 @@ interface Look {
   bulkhead: THREE.MeshStandardMaterial;
 }
 
+export interface BodyShellOptions {
+  lidCutouts?: readonly LidCutout[];
+  /** Closed and painted in the «solid» view, with dark windows; absent: glass there too, as the chassis and the overview draw it. */
+  paint?: string;
+}
+
+/** The windows of a painted body. */
+const WINDOW = new THREE.Color('#1c262c');
+
+/** Paints each vertex of the shell: a window where the panel above the belt line stands over it, the car's paint elsewhere. */
+function paintShell(geometry: THREE.BufferGeometry, shape: BodyShape, car: CarRecord, paint: THREE.Color): void {
+  const position = geometry.getAttribute('position');
+  const colors = new Float32Array(position.count * 3);
+  const rows = shape.stations.length;
+  const { cowl, roofX } = car.dimensions!.profile;
+  // shellGeometry's order: per side, the panels one after another, each a grid of the stations.
+  let from = 0;
+  const windows = new Set<number>();
+  for (let side = 0; side < 2; side++) {
+    PANELS.forEach(([a, b], panel) => {
+      const cols = b - a + 1;
+      shape.stations.forEach((x, i) => {
+        for (let j = 0; j < cols; j++) {
+          const v = from + i * cols + j;
+          const glassHouse = x < cowl[0] - 0.06 && x > roofX[1] - 0.25;
+          const screen = x < cowl[0] - 0.02 && x > roofX[0] + 0.02;
+          if ((panel === 1 && glassHouse) || (panel === 0 && screen)) windows.add(v);
+        }
+      });
+      from += rows * cols;
+    });
+  }
+  for (let v = 0; v < position.count; v++) (windows.has(v) ? WINDOW : paint).toArray(colors, v * 3);
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
 /** The glass body with its bay lid and bulkhead, in the front-axle frame. */
 export class BodyShell {
   readonly group = new THREE.Group();
@@ -620,6 +656,7 @@ export class BodyShell {
   private readonly bulkhead: THREE.Mesh;
   private readonly lines: THREE.LineSegments;
   private readonly lidLines: THREE.LineSegments;
+  private readonly painted: boolean;
   private readonly solid: Look;
   private readonly xray: Look;
   private readonly lineMaterial = new THREE.LineBasicMaterial({ color: '#d4ebf2', transparent: true, opacity: 0.32, depthWrite: false });
@@ -632,16 +669,22 @@ export class BodyShell {
   /** Holes in the lid where an engine comes up through it (packaging.ts, bayOverflow). */
   readonly lidCutouts: readonly LidCutout[];
 
-  constructor(car: CarRecord, arches: WheelArch[], options: { lidCutouts?: readonly LidCutout[] } = {}) {
+  constructor(car: CarRecord, arches: WheelArch[], options: BodyShellOptions = {}) {
     this.shape = bodyShape(car, arches);
     this.lidCutouts = options.lidCutouts ?? [];
+    this.painted = options.paint !== undefined;
     const lidKey = this.shape.lid.kind === 'bonnet' ? 'car.bonnet' : 'car.engine-lid';
     this.parts = { 'car.body': BODY_PARTS['car.body']!, [lidKey]: BODY_PARTS[lidKey]!, 'car.bulkhead': BODY_PARTS['car.bulkhead']! };
     const glass = shellGlass;
-    this.solid = { shell: glass('#bcd9e4', 0.05, 0.42), lid: glass('#d3e9f1', 0.1, 0.5), bulkhead: glass('#bcd9e4', 0.07, 0.36) };
+    const painted = (vertexColors: boolean): THREE.MeshStandardMaterial =>
+      new THREE.MeshStandardMaterial({ color: vertexColors ? '#ffffff' : options.paint!, vertexColors, metalness: 0.35, roughness: 0.42, side: THREE.DoubleSide });
+    this.solid = options.paint
+      ? { shell: painted(true), lid: painted(false), bulkhead: painted(false) }
+      : { shell: glass('#bcd9e4', 0.05, 0.42), lid: glass('#d3e9f1', 0.1, 0.5), bulkhead: glass('#bcd9e4', 0.07, 0.36) };
     // The X-ray keeps the outline and the Fresnel edge only (whole-car plan, transparency).
     this.xray = { shell: glass('#bcd9e4', 0, 0.26), lid: glass('#d3e9f1', 0.02, 0.32), bulkhead: glass('#bcd9e4', 0, 0.22) };
     this.shell = tag(new THREE.Mesh(shellGeometry(this.shape), this.solid.shell), 'car.body');
+    if (options.paint) paintShell(this.shell.geometry, this.shape, car, new THREE.Color(options.paint));
     this.lid = tag(new THREE.Mesh(lidGeometry(this.shape, this.lidCutouts), this.solid.lid), lidKey);
     this.bulkhead = tag(new THREE.Mesh(bulkheadGeometry(this.shape), this.solid.bulkhead), 'car.bulkhead');
     this.lines = new THREE.LineSegments(outlineGeometry(this.shape, car), this.lineMaterial);
@@ -667,6 +710,8 @@ export class BodyShell {
     this.shell.material = look.shell;
     this.lid.material = look.lid;
     this.bulkhead.material = look.bulkhead;
+    // Glass casts no shadow; paint does.
+    if (this.painted) this.shell.castShadow = view === 'solid';
     this.fadeLines();
     this.group.visible = view !== 'mechanism';
   }
@@ -717,6 +762,14 @@ export class BodyShell {
   setGhost(alpha: number): void {
     this.ghost = Math.min(1, Math.max(0, alpha));
     for (const m of [...Object.values(this.solid), ...Object.values(this.xray)]) m.opacity = this.ghost;
+    // Paint is not see-through until it is a ghost.
+    if (this.painted) {
+      for (const m of Object.values(this.solid)) {
+        if (m.transparent !== this.ghost < 1) m.needsUpdate = true;
+        m.transparent = this.ghost < 1;
+        m.depthWrite = this.ghost >= 1;
+      }
+    }
     this.fadeLines();
   }
 
