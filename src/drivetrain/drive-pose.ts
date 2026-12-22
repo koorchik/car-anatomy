@@ -17,8 +17,9 @@ const BLOCKED_AT = 0.55;
 export class DrivePose {
   readonly box: Gearbox;
   private readonly core: DrivetrainCore;
-  /** The core's member of each of the box's members. */
+  /** The core's member of each of the box's members, and its turns per turn of that member: 1 but for the output below. */
   private readonly rows: Int32Array;
+  private readonly turns: Float64Array;
   private readonly sides: Map<string, { sleeve: SleevePlace; side: -1 | 1 }>;
   private readonly gears = new Map<string, StateInfo>();
   private readonly sleeveIds: string[];
@@ -26,10 +27,18 @@ export class DrivePose {
   /** Where each sleeve is going, rewritten every update. */
   private readonly target: Record<string, number>;
 
-  constructor(box: Gearbox, core: DrivetrainCore) {
+  /**
+   * `driven`: the box as the drivetrain runs it, when it is not the one drawn: in a car with both axles driven the
+   * transaxle's final drive sits behind the centre device (withoutFinalDrive), so the drawn box's output, its
+   * differential's case, turns with the output shaft through the drawn teeth.
+   */
+  constructor(box: Gearbox, core: DrivetrainCore, driven: Gearbox = box) {
     this.box = box;
     this.core = core;
-    this.rows = Int32Array.from(box.members, (id) => memberIndex(core, id));
+    const own = (id: string): boolean => driven === box || driven.members.includes(id);
+    this.rows = Int32Array.from(box.members, (id) => memberIndex(core, own(id) ? id : driven.spec.output));
+    const first = (b: Gearbox): number => b.states.find((s) => s.kind === 'gear' && s.ratio !== null)!.ratio!;
+    this.turns = Float64Array.from(box.members, (id) => (own(id) ? 1 : first(driven) / first(box)));
     this.sides = sleeveSides(box);
     for (const s of box.states) if (s.kind === 'gear') this.gears.set(s.name, s);
     this.sleeveIds = (box.spec.sleeves ?? []).map((s) => s.id);
@@ -48,7 +57,7 @@ export class DrivePose {
         const r = rows[i]! * n;
         let a = 0;
         for (let k = 0; k < n; k++) a += P[r + k]! * phi[k]!;
-        pose.angles[i] = a;
+        pose.angles[i] = a * this.turns[i]!;
       }
     }
 

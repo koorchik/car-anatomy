@@ -118,7 +118,7 @@ function engineDesign(build: CarBuild): Design {
   return lube ? { ...own, sump: lube.sump, oilL: lube.oilL } : own;
 }
 
-function engineParts(build: CarBuild, design: Design, perf: Performance): BuildEngineParts {
+export function engineParts(build: CarBuild, design: Design, perf: Performance): BuildEngineParts {
   const lube = build.lubrication;
   if ('catalogue' in build.engine) {
     const id = build.engine.catalogue;

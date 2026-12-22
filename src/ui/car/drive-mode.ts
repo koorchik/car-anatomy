@@ -391,7 +391,7 @@ export class DriveMode {
     this.roadKind = road;
     // A build's drive keeps it as the builder does a build it opens, so «My build» and the builder find it again.
     if (choice.kind === 'build') keepBuild(choice.build);
-    this.pose = new DrivePose(drive.cd.box, drive.spec.drivetrain);
+    this.pose = new DrivePose(model.gearboxModel.box, drive.spec.drivetrain, drive.cd.box);
     const { audio, keys } = this.ctx;
     audio.resume();
     const engineDrive = audio.drive(drive.engine);
@@ -547,7 +547,8 @@ export class DriveMode {
   private noteText(): string {
     const d = this.drive!;
     const perf = d.perf;
-    const base = t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
+    // The builder does not evaluate a car with both axles driven yet: its figure is the gearbox section's run of the car.
+    const base = 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
     if (this.choice?.kind !== 'build') return base;
     const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';

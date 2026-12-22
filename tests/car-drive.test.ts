@@ -10,6 +10,7 @@ import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { carDesignerRoute, driveProblem, driveRoute } from '../src/car-designer/routes.ts';
 import { forgetHeldBuild, keepBuild, keptBuild, resetBuildStore } from '../src/car-designer/store.ts';
+import type { CarDrive } from '../src/drivetrain/car-model.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
@@ -52,7 +53,7 @@ describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, bui
     const gears = drive.cd.gears;
     expect(gears.length).toBe(designer.gearbox.gears.length);
     gears.forEach((g, k) => {
-      const kmhPer1000 = ((1000 * Math.PI) / 30 / (g.ratio * drive.cd.axle.ratio)) * drive.cd.radius[drive.cd.driven[0]]! * KMH_PER_MS;
+      const kmhPer1000 = ((1000 * Math.PI) / 30 / (g.ratio * (drive.cd as CarDrive).axle.ratio)) * drive.cd.radius[(drive.cd as CarDrive).driven[0]]! * KMH_PER_MS;
       expect(kmhPer1000, `gear ${g.name}`).toBeCloseTo(designer.gearbox.gears[k]!.kmhPer1000, 6);
     });
   });

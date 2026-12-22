@@ -121,7 +121,7 @@ export function dctControlSpecOf(cd: CarDrive, core: DrivetrainCore): DctControl
  * A dual-clutch box runs with another gear's sleeve in on the free side (pre-selection: the next one up, or below top),
  * which holds the free input shaft; without it that shaft would turn on its own and the motion would not be one.
  */
-export function gearHeld(cd: CarDrive, k: number, clutch = true): string[] {
+export function gearHeld(cd: Pick<CarDrive, 'box' | 'gears'>, k: number, clutch = true): string[] {
   const g = cd.gears[k]!;
   const own = clutch ? [g.clutch, g.element] : [g.element];
   if (!isDualClutch(cd.box)) return own;
@@ -267,7 +267,7 @@ export function rollingSpeeds(cd: CarDrive, locked: string[], wheel: number): Fl
  * Mass at the tyres of everything that moves as one with these elements locked and these members held, the springs
  * taken as rigid, kg: 2·(kinetic energy) at 1 m/s. The rigid motion must be the only one left.
  */
-export function rigidMass(cd: CarDrive, core: DrivetrainCore, locked: string[], held: string[] = []): number {
+export function rigidMass(cd: { radius: ArrayLike<number>; driven: readonly number[] }, core: DrivetrainCore, locked: string[], held: string[] = []): number {
   const { n, P } = core;
   const rows: Matrix = [
     ...locked.map((id) => Array.from(core.elements.rows.subarray(core.elements.ids.indexOf(id) * n, (core.elements.ids.indexOf(id) + 1) * n))),
@@ -283,7 +283,7 @@ export function rigidMass(cd: CarDrive, core: DrivetrainCore, locked: string[], 
   for (let k = 0; k < n; k++) ww += P[wheel * n + k]! * v[k]!;
   let e = 0;
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) e += v[a]! * core.mass[a * n + b]! * v[b]!;
-  const speed = ww * cd.radius[cd.driven[0]]!;
+  const speed = ww * cd.radius[cd.driven[0]!]!;
   return e / (speed * speed);
 }
 

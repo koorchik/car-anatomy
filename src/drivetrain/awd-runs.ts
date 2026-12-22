@@ -66,8 +66,20 @@ const axleEfficiency = (ad: AwdDrive): number => {
   return s * ad.front.efficiency + (1 - s) * ad.rear.efficiency;
 };
 
+/** Steps of the core between the yields of awdRunSteps: a few milliseconds of work. */
+const RUN_SLICE = 250;
+
 /** The standing start and the run on to `maxS`, by the whole core on the longitudinal chassis. */
 export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult {
+  const steps = awdRunSteps(ad, o);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** awdDynamicRun in portions, for a page that spreads it over frames; the figures do not depend on where it stops. */
+export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<void, AwdRunResult, void> {
   const veh = awdVehicle(ad);
   const s = veh.solver;
   const { core } = s;
@@ -109,6 +121,7 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
   let pedal = 1;
   let before = 0;
   let nextSample = 0;
+  let steps = 0;
   s.drive[crank] = omegaL;
   core.coords.forEach((id, k) => {
     if (id === CRANK || id === DISC) s.phiDot[k] = omegaL;
@@ -200,6 +213,7 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
     }
     if (before === 0 && veh.time >= maxS - 10) before = v1;
     if (o.maxS === undefined && result.zeroTo100S !== null && result.zeroTo400mS !== null) break;
+    if (++steps % RUN_SLICE === 0) yield;
   }
   result.endKmh = ch.v * KMH;
   result.driftKmh = (ch.v - before) * KMH;

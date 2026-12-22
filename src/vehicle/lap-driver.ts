@@ -56,9 +56,11 @@ export interface LapDriverSpec {
   /** The canonical lap's strongest braking, m/s², positive. */
   brakeDecel: number;
   massKg: number;
-  /** Wheel slots of the left and right driven wheels. */
-  driven: [number, number];
-  /** The final drive outside the box (1 in a transaxle). */
+  /** Wheel slots of the driven wheels, both of an axle together; with both axles driven the one `axleRatio` is of comes first. */
+  driven: number[];
+  /** With both axles driven, the share of the wheels' torque each of `driven` gets; without it the two get a half each. */
+  shares?: number[];
+  /** The final drive outside the box, positive (1 in a transaxle). */
   axleRatio: number;
   /** The forward gears, first first: the control's index, the efficiency crank to wheels, and the upshift speed, rad/s. */
   gears: Array<{ index: number; efficiency: number; upOmega: number }>;
@@ -228,9 +230,9 @@ export class LapDriver {
     return -1;
   }
 
-  /** Overall ratio, crank to wheels, of the run's gear `k` (an index into spec.gears). */
+  /** Overall ratio, crank to wheels, of the run's gear `k` (an index into spec.gears), positive whichever way the box's output turns. */
   private ratio(control: ManualControl, k: number): number {
-    return control.spec.gears[this.spec.gears[k]!.index]!.ratio * this.spec.axleRatio;
+    return Math.abs(control.spec.gears[this.spec.gears[k]!.index]!.ratio) * this.spec.axleRatio;
   }
 
   /** Sets the lever, the brake and the engine request for the coming step (before control.step). */
@@ -283,7 +285,7 @@ export class LapDriver {
     // rolling backwards is stopped first), then up and down by the engine's speed.
     let k = this.gearNow(control);
     // The road's speed, not the driven wheels': a wheel spinning out of a corner does not call for a shift.
-    const wheel = Math.abs(v) / ((bus.rEff[sp.driven[0]]! + bus.rEff[sp.driven[1]]!) / 2 || 0.3);
+    const wheel = Math.abs(v) / ((bus.rEff[sp.driven[0]!]! + bus.rEff[sp.driven[1]!]!) / 2 || 0.3);
     const backwards = k < 0 && v < -0.1;
     // Out of reverse the auto clutch may be slipping as for a start ('launch'): the lever moves then too.
     if (this.ownGears && control.autoClutch && k < 0 && !backwards && (control.phase === 'engaged' || control.phase === 'launch')) {
@@ -313,8 +315,8 @@ export class LapDriver {
     const error = target - v;
     const asked = feed + SPEED_GAIN * error + this.integral;
     const g = k >= 0 ? gears[k]! : gears[0]!;
-    const radius = (bus.rEff[sp.driven[0]]! + bus.rEff[sp.driven[1]]!) / 2 || 0.3;
-    const overall = control.spec.gears[g.index]!.ratio * sp.axleRatio;
+    const radius = (bus.rEff[sp.driven[0]!]! + bus.rEff[sp.driven[1]!]!) / 2 || 0.3;
+    const overall = this.ratio(control, Math.max(0, k));
     const driveMaxN = (this.fullNm((input.omega * 30) / Math.PI) * overall * g.efficiency) / radius;
     let brakeMaxN = 0;
     for (let i = 0; i < WHEELS; i++) brakeMaxN += control.spec.brakeNm[i]! / (bus.rEff[i]! || radius);
@@ -359,17 +361,20 @@ export class LapDriver {
    */
   afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, amtShifting = false): void {
     const sp = this.spec;
-    // The differential splits the torque about evenly, so the wheel with less left (the inner one in a corner) sets it.
+    // The differentials split the torque in fixed shares, about evenly side to side, so the wheel with the least left for
+    // its share (the inner one in a corner) sets it. A lock that moves torque to the other wheels only gives more.
     let least = Number.POSITIVE_INFINITY;
-    for (const w of sp.driven) {
+    for (let n = 0; n < sp.driven.length; n++) {
+      const w = sp.driven[n]!;
       const cap = tyre.peakMu(bus.fz[w]!) * bus.fz[w]! * bus.surfaceMu[w]!;
-      least = Math.min(least, Math.sqrt(Math.max(0, cap * cap - bus.fy[w]! * bus.fy[w]!)));
+      const left = Math.sqrt(Math.max(0, cap * cap - bus.fy[w]! * bus.fy[w]!));
+      least = Math.min(least, sp.shares ? left / (2 * sp.shares[n]!) : left);
     }
     const force = 2 * GRIP * least;
     const k = Math.max(0, this.gearNow(control));
     const g = sp.gears[k]!;
-    const radius = (bus.rEff[sp.driven[0]]! + bus.rEff[sp.driven[1]]!) / 2;
-    this.grip = (force * radius) / (control.spec.gears[g.index]!.ratio * sp.axleRatio * g.efficiency);
+    const radius = (bus.rEff[sp.driven[0]!]! + bus.rEff[sp.driven[1]!]!) / 2;
+    this.grip = (force * radius) / (this.ratio(control, k) * g.efficiency);
     for (let i = 0; i < WHEELS; i++) {
       const cap = tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
       const r = bus.rEff[i]!;

@@ -422,6 +422,7 @@ export const CAR_EN: Record<string, string> = {
   'площа лобової проєкції': 'frontal area',
   'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, кардан, головна передача, диференціал, піввісі, колеса.':
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
+  'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.': 'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s way to all four wheels glows: the gear pair, the centre differential, the propshaft, both final drives and the half-shafts.',
   // «The drive» (stage C6a).
   'Поїхати': 'Drive',
   'Їзда: пряма': 'The drive: the straight',
@@ -430,6 +431,7 @@ export const CAR_EN: Record<string, string> = {
   'Розгін 0–100–0': 'Launch 0–100–0',
   '{s} с, {m} м': '{s} s, {m} m',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
+  'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
   'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
   'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
   'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',

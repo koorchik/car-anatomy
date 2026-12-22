@@ -29,9 +29,9 @@ describe('the car’s modes', () => {
   it('reads the mode an address shows: the one asked for when the car has it, else the overview', () => {
     expect(carMode(parseRoute('#/car/civic-type-r-fk8'))).toBe('overview');
     for (const mode of CAR_MODES) expect(carMode(parseRoute(carModeHref('civic-type-r-fk8', mode))), mode).toBe(mode);
-    // The M3 E30 is not on the oil page yet, so it has no lap; the WRX STI's drive is not modelled on the lift.
+    // The M3 E30 is not on the oil page yet, so it has no lap; the WRX STI goes on the lift with all four wheels driven.
     expect(carMode(parseRoute('#/car/bmw-m3-e30?m=lap'))).toBe('overview');
-    expect(carMode(parseRoute('#/car/subaru-wrx-sti-va?m=lift'))).toBe('overview');
+    expect(carMode(parseRoute('#/car/subaru-wrx-sti-va?m=lift'))).toBe('lift');
     // A link's build drives on the overview's page; the builder itself is no mode.
     expect(carMode(parseRoute('#/car/designer/abc?m=drive'))).toBe('drive');
     expect(carMode(parseRoute('#/car/designer'))).toBeNull();

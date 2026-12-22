@@ -13,9 +13,9 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { PEDAL_TOP_SPEED } from '../src/engine/sim.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { carById } from '../src/data/cars.ts';
-import { buildCarDrive } from '../src/data/car-drive.ts';
+import { buildAnyDrive } from '../src/data/car-drive.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
-import { DriveStory, type StoryOptions } from '../src/drivetrain/drive-story.ts';
+import { DriveStory, driverView, type StoryOptions } from '../src/drivetrain/drive-story.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { LapTraceLoad, lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../src/vehicle/lap-trace-follow.ts';
@@ -179,11 +179,12 @@ export function renderDrive(carId: string, story?: Partial<StoryOptions>, stepSa
   const car = carById(carId);
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
-  const cd = buildCarDrive(carId);
+  const built = buildAnyDrive(carId);
+  const cd = driverView(built);
   const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
   // The worklet's coarser step when the audio thread runs short (process-meter.ts).
   synth.stepSamples = stepSamples;
-  const load = new VehicleLoad(vehicleLoadSpec(cd));
+  const load = new VehicleLoad(vehicleLoadSpec(built));
   synth.sim.attach(new LoadedCrank(cd.map, load));
   const drive = new DriveStory(cd, load, synth.sim);
   Object.assign(drive.o, story);

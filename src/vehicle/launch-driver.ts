@@ -14,6 +14,8 @@
 //   - a dual-clutch box (LaunchSpec.powerShift) shifts without lifting: at the shift speed, less what the engine gains
 //     over the swap's fill and torque phases (SWAP_LEAD_S), the lever asks for the next gear and the foot stays down
 //     while the box swaps its clutches (control/dct-car.ts), as its quasi-static model shifts with no pause;
+//   - with both axles driven (stage V3a1) the grip and the slip are those of all four wheels, as awd-runs.ts has them; its
+//     box may turn its output against the crank (ManualSpec), so the ratios count by their size;
 //   - brake: past STOP_KMH (or at the top speed of a build short of it) the foot comes off, the lever goes to neutral, and the brakes hold each wheel at BRAKE_GRIP
 //     of what its tyre can take: the ideal limit of an ABS, which the model has instead of one (the plan's honest
 //     limits);
@@ -32,9 +34,9 @@ import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
 /** What the launch needs of the car beyond the control's own data, as plain data. */
 export interface LaunchSpec {
-  /** Wheel slots of the left and right driven wheels. */
-  driven: [number, number];
-  /** The final drive outside the box (1 in a transaxle, whose gears are overall already). */
+  /** Wheel slots of the driven wheels, both of an axle together; with both axles driven the one `axleRatio` is of comes first. */
+  driven: number[];
+  /** The final drive outside the box, positive (1 in a transaxle, whose gears are overall already). */
   axleRatio: number;
   /**
    * The forward gears, first first: the gear's index among the control's, its efficiency from the crank to the wheels,
@@ -140,6 +142,11 @@ export class LaunchDriver {
     return control.spec.gears[this.spec.gears[k]!.index]!.name;
   }
 
+  /** Overall ratio of the run's gear `k`, crank to wheels, positive whichever way the box's output turns. */
+  private overall(control: ManualControl, k: number): number {
+    return Math.abs(control.spec.gears[this.spec.gears[k]!.index]!.ratio) * this.spec.axleRatio;
+  }
+
   private to(phase: LaunchPhase): void {
     this.phase = phase;
     this.time = 0;
@@ -150,15 +157,19 @@ export class LaunchDriver {
    * parts up, N·m at the crank; eased while the wheels slip past their peak slip, as the dynamic run's driver does.
    */
   private gripNm(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, v: number): number {
-    const l = this.spec.driven[0];
-    const r = this.spec.driven[1];
-    let force = GRIP * (tyre.peakMu(bus.fz[l]!) * bus.fz[l]! * bus.surfaceMu[l]! + tyre.peakMu(bus.fz[r]!) * bus.fz[r]! * bus.surfaceMu[r]!);
+    const driven = this.spec.driven;
+    let peak = 0;
+    for (let k = 0; k < driven.length; k++) {
+      const i = driven[k]!;
+      peak += tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+    }
+    let force = GRIP * peak;
     const gear = this.spec.gears[this.gear]!;
     force += (this.phase === 'launch' ? gear.downKg : gear.rotatingKg) * Math.max(0, this.felt);
     const allowed = this.spec.peakSlip * Math.max(v, SLIP_SPEED);
     force *= this.slipFelt <= allowed ? 1 : Math.max(0, 2 - this.slipFelt / allowed);
-    const radius = (bus.rEff[l]! + bus.rEff[r]!) / 2;
-    return (force * radius) / (control.spec.gears[gear.index]!.ratio * this.spec.axleRatio * gear.efficiency);
+    const radius = (bus.rEff[driven[0]!]! + bus.rEff[driven[1]!]!) / 2;
+    return (force * radius) / (this.overall(control, this.gear) * gear.efficiency);
   }
 
   /**
@@ -219,9 +230,8 @@ export class LaunchDriver {
           control.autoClutch = true;
         } else if (sp.powerShift && this.gear < gears.length - 1) {
           // The engine's gain over the swap's first phases, from the car's acceleration through the gear.
-          const l = sp.driven[0];
-          const radius = (bus.rEff[l]! + bus.rEff[sp.driven[1]]!) / 2 || 0.3;
-          const rising = (Math.max(0, this.felt) / radius) * control.spec.gears[gears[this.gear]!.index]!.ratio * sp.axleRatio;
+          const radius = (bus.rEff[sp.driven[0]!]! + bus.rEff[sp.driven[1]!]!) / 2 || 0.3;
+          const rising = (Math.max(0, this.felt) / radius) * this.overall(control, this.gear);
           if (input.omega + rising * SWAP_LEAD_S >= gears[this.gear]!.shiftOmega) {
             control.target = gears[this.gear + 1]!.index;
             this.to('swap');
@@ -250,10 +260,8 @@ export class LaunchDriver {
         break;
       case 'shift': {
         // The engine to the speed the new gear will turn it at: the driven wheels' through the gear.
-        const l = sp.driven[0];
-        const r = sp.driven[1];
-        const wheel = (bus.omega[l]! + bus.omega[r]!) / 2;
-        const target = wheel * control.spec.gears[gears[this.gear]!.index]!.ratio * sp.axleRatio;
+        const wheel = (bus.omega[sp.driven[0]!]! + bus.omega[sp.driven[1]!]!) / 2;
+        const target = wheel * this.overall(control, this.gear);
         // The throttle stays open, so a turbo keeps its boost, and the torque held to what brings the engine there.
         req.throttle = 1;
         req.maxNm = Math.max(0, MATCH_GAIN * (target - input.omega)) * grip;
@@ -294,9 +302,10 @@ export class LaunchDriver {
   afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, v: number, ax: number, dt: number): void {
     if (this.phase === 'off') return;
     this.felt += (dt / (FEEL_S + dt)) * (ax - this.felt);
-    const l = this.spec.driven[0];
-    const r = this.spec.driven[1];
-    const slip = (bus.omega[l]! * bus.rEff[l]! + bus.omega[r]! * bus.rEff[r]!) / 2 - v;
+    const driven = this.spec.driven;
+    let rim = 0;
+    for (let k = 0; k < driven.length; k++) rim += bus.omega[driven[k]!]! * bus.rEff[driven[k]!]!;
+    const slip = rim / driven.length - v;
     this.slipFelt += (dt / (FEEL_S + dt)) * (slip - this.slipFelt);
     this.grip = this.gripNm(control, bus, tyre, v);
     for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;

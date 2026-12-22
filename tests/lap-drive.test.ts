@@ -17,12 +17,15 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { bodyFelt } from '../src/lubrication/live.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { carById } from '../src/data/cars.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../src/vehicle/lap-driver.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { LAP_TRACK_WIDTH_M, TrackPath } from '../src/vehicle/track-path.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const DT = 1 / 1000;
+/** Two laps of a four-wheel-drive car are some 500 thousand steps of a bigger core: more than the default five seconds. */
+const LAP_TIMEOUT = (id: string): number | undefined => (awdCarById(id) ? 60_000 : undefined);
 const drives = new Map<string, DriveBuild>();
 const driveFor = (id: string): DriveBuild => {
   let d = drives.get(id);
@@ -45,8 +48,10 @@ describe.each(OVERVIEW_CARS)('the lap driver in the %s', (id) => {
     const { sim, lap, spec } = onLap(driveFor(id));
     const halfWidth = carById(id)!.dimensions!.widthM / 2;
     let widest = 0;
-    for (let t = 0; t < 260 && lap.laps < 2; t += DT) {
-      sim.step(DT);
+    // A drivetrain with both axles driven steps shorter than a millisecond (VehicleLoadSpec.maxStepS).
+    const dt = spec.driveline ? spec.maxStepS : DT;
+    for (let t = 0; t < 260 && lap.laps < 2; t += dt) {
+      sim.step(dt);
       widest = Math.max(widest, Math.abs(lap.offset));
     }
     expect(lap.laps).toBe(2);
@@ -57,7 +62,7 @@ describe.each(OVERVIEW_CARS)('the lap driver in the %s', (id) => {
     expect(lap.lastLap).toBeLessThan(lap.planLapS * 1.15);
     // The plan is the canonical lap times the pace, held in the corners to what the car holds: never faster.
     expect(lap.planLapS).toBeGreaterThanOrEqual(spec.lap!.lapTimeS / DEFAULT_PACE - 1e-6);
-  });
+  }, LAP_TIMEOUT(id));
 });
 
 describe('the lap driver', () => {

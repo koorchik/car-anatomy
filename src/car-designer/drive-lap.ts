@@ -5,12 +5,17 @@
 // itself holds on the skidpad (skidpad.ts: the same free car, about 0.1 s of work), as lap-driver.ts explains. Main
 // thread only: it derives.
 
+import type { AwdDrive } from '../drivetrain/awd.ts';
 import { chassisFromCore } from '../suspension/chassis-core.ts';
 import { runSkidpad } from '../suspension/skidpad.ts';
 import { DEFAULT_PACE } from '../vehicle/lap-driver.ts';
 import { trackPathSpec } from '../vehicle/track-path.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
+import { RL } from '../vehicle/wheel-bus.ts';
 import type { DriveBuild } from './drive.ts';
+
+/** The share of the wheels' torque an axle of a four-wheel-drive car gets while nothing between the axles locks. */
+const axleShare = (cd: AwdDrive, front: boolean): number => (front ? cd.centre.frontShare : 1 - cd.centre.frontShare);
 
 /** The drive's car on the lap at `pace`, as plain data for createLoad on either thread. */
 export function lapDriveSpec(drive: DriveBuild, pace = DEFAULT_PACE): VehicleLoadSpec {
@@ -36,6 +41,7 @@ export function lapDriveSpec(drive: DriveBuild, pace = DEFAULT_PACE): VehicleLoa
       brakeDecel,
       massKg: spec.chassis.core.chassis.massKg,
       driven: launch.driven,
+      ...('awd' in drive.cd ? { shares: launch.driven.map((w) => axleShare(drive.cd as AwdDrive, w < RL) / 2) } : {}),
       axleRatio: launch.axleRatio,
       gears: launch.gears.map((g) => ({ index: g.index, efficiency: g.efficiency, upOmega: g.shiftOmega })),
       torqueRpm: [...map.rpm],
