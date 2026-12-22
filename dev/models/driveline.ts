@@ -1,5 +1,5 @@
 // The drivetrain section's driveline in its car (stage V6a) for every car the core drives: the BMW, the Civic, the two
-// Porsches and the three four-wheel-drive ones. The wheels roll at the given speed; each wheel's ground and slip are set
+// Porsches, the three four-wheel-drive ones and one with a motor on each axle (../electric-demo.ts). The wheels roll at the given speed; each wheel's ground and slip are set
 // by hand, so a wheel on ice can spin while the others roll, and the shafts follow from the wheels by the gears. A viewer's
 // kinematics, not the core's: the drivetrain section drives the same model from its rig.
 
@@ -14,8 +14,10 @@ import { DRIVELINE_GROUNDS, newDrivelineFrame, type DrivelineGround } from '../.
 import { buildEngine } from '../../src/engine/kinematics.ts';
 import { DrivelineModel } from '../../src/scene/driveline/model.ts';
 import { DRIVELINE_PARTS } from '../../src/scene/driveline/parts.ts';
+import type { ElectricInputs } from '../../src/scene/driveline/electric-plan.ts';
 import type { DrivelineInputs } from '../../src/scene/driveline/plan.ts';
 import { BODY_PARTS } from '../../src/scene/car/parts.ts';
+import { ELECTRIC_DEMO } from '../electric-demo.ts';
 import { defineModel, type Values } from '../model-api.ts';
 
 const CARS = [
@@ -26,6 +28,7 @@ const CARS = [
   { value: 'subaru-wrx-sti-va', label: 'Subaru WRX STI (повний, самоблок)' },
   { value: 'toyota-gr-yaris', label: 'Toyota GR Yaris (муфта)' },
   { value: 'toyota-land-cruiser-100', label: 'Toyota Land Cruiser 100 (роздавальна)' },
+  { value: 'electric-demo', label: 'Мотор на кожній осі (без запису авто)' },
 ];
 /** The Land Cruiser's rear axle is a beam; its record says so in words only. */
 const SOLID: Record<string, readonly AxleName[]> = { 'toyota-land-cruiser-100': ['rear'] };
@@ -34,7 +37,8 @@ const WHEELS = ['fl', 'fr', 'rl', 'rr'] as const;
 const WHEEL_LABELS = { fl: 'Переднє ліве', fr: 'Переднє праве', rl: 'Заднє ліве', rr: 'Заднє праве' };
 
 /** Every record the model reads for a car. */
-export function inputsOf(id: string): DrivelineInputs {
+export function inputsOf(id: string): DrivelineInputs | ElectricInputs {
+  if (id === 'electric-demo') return ELECTRIC_DEMO;
   const car = carById(id)!;
   const awd = AWD_CARS.some((a) => a.car === id) ? awdCarById(id)! : null;
   const driveline = awd ? drivelineOfAwdCar(awd) : drivelineOfDriveCar(DRIVE_CARS[id]!);
@@ -53,6 +57,7 @@ export default defineModel({
     ...WHEELS.map((w) => ({ key: w, label: WHEEL_LABELS[w], kind: 'choice' as const, value: 'dry', options: DRIVELINE_GROUNDS.map((g) => ({ value: g, label: GROUND_LABELS[g] })) })),
     { key: 'spin', label: 'Колесо не на сухому крутиться швидше, разів', kind: 'range', min: 1, max: 5, step: 0.5, value: 1 },
     { key: 'glow', label: 'Момент, %', kind: 'range', min: 0, max: 100, step: 5, value: 60 },
+    { key: 'motors', label: 'Електрична потужність моторів, % (мінус: рекуперація)', kind: 'range', min: -100, max: 100, step: 5, value: 60 },
     { key: 'lock', label: 'Блокування міжосьового', kind: 'toggle', value: false },
     { key: 'rangeLow', label: 'Знижена передача', kind: 'toggle', value: false },
     { key: 'turn', label: 'Поза: пройдений шлях, м', kind: 'range', min: 0, max: 4, step: 0.01, value: 0 },
@@ -90,6 +95,7 @@ export default defineModel({
       const glow = Number(v.glow) / 100;
       frame.glowWheels = [plan.front, plan.front, plan.rear, plan.rear].map((axle) => (axle.drive ? glow : 0));
       frame.glowFront = frame.glowRear = glow;
+      frame.motors = [Number(v.motors) / 100, Number(v.motors) / 100];
       frame.locked = Boolean(v.lock);
       frame.range = v.rangeLow ? 'low' : 'high';
       frame.coupling = glow;

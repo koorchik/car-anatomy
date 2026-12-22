@@ -61,6 +61,12 @@ export const DAMAGE = '#ff2a10';
 export const POWER = '#ea6a15';
 
 /**
+ * Electric power in a motor, as bright as its share of the motor's most: blue while the motor draws it, green while it
+ * gives it back (regeneration). Not the power path's orange, which is torque on its way through shafts and gears.
+ */
+export const MOTOR_POWER = { drive: '#3fa2ff', regen: '#35d96a' } as const;
+
+/**
  * The two halves of a dual-clutch box (gearbox plan, demonstration 11): the odd speeds with their clutch and shaft
  * blue, the even ones amber, in the 3D, on the dash and on the charts alike.
  */

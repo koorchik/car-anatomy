@@ -3,11 +3,13 @@
 // centre unit or the coupling with the transfer case, each driven axle with its final drive and the differential of its
 // kind, the halfshafts with their constant-velocity joints, the wheels at the tyres' true size with the road under each,
 // and the body round it all. Where every part stands is in plan.ts; what turns it is a DrivelineFrame, which a rig, a
-// recorded run or the drive mode fills.
+// recorded run or the drive mode fills. A car with motors on its axles (stage V6c-electric, electric-plan.ts) has a motor
+// with its reduction and inverter at each driven axle and nothing between them.
 //
 // Views (model-types.ts): «solid» is the painted car, «xray» its glass body with the driveline solid inside, the
 // cases in glass, and «mechanism» only what turns. Pulled apart, the units part along the car and the cases go up. The
-// halfshafts and the propshafts glow with the torque they carry.
+// halfshafts and the propshafts glow with the torque they carry, a motor with its electric power: in one colour while it
+// draws and in another while it gives back.
 //
 // Part keys start with `drv.` (parts.ts, registered by the page) and the body's with `car.`.
 
@@ -18,10 +20,13 @@ import type { MeshQuality } from '../gearbox/gear-mesh.ts';
 import { lathe } from '../gearbox/scene-base.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
 import type { SceneModel, ViewMode } from '../model-types.ts';
+import { MOTOR_POWER } from '../palette.ts';
 import { gearboxToCar } from '../../vehicle/gearbox-place.ts';
 import { AxleUnit } from './axle-unit.ts';
 import { drivelineBody, type DrivelineBody } from './car-body.ts';
-import { planDriveline, type DrivelineInputs, type DrivelinePlan } from './plan.ts';
+import { isElectric, planElectric, type ElectricInputs } from './electric-plan.ts';
+import { MotorUnit, type MotorMaterials } from './motor-unit.ts';
+import { planDriveline, type CarPlan, type DrivelineInputs } from './plan.ts';
 import { PowerUnit } from './power-unit.ts';
 import { ShaftUnit } from './shaft-unit.ts';
 import { DrivelineTrain } from './train.ts';
@@ -34,33 +39,42 @@ export interface DrivelineModelOptions {
 
 /** How far apart the units go when the car is pulled apart, mm, and how high the gearbox's case is lifted. */
 const SPREAD = 460;
+/** A motor's glow: drawing, and giving back; stronger than a shaft's, which is seen from its whole length. */
+const DRIVE_GLOW = new THREE.Color(MOTOR_POWER.drive).multiplyScalar(2.5);
+const REGEN_GLOW = new THREE.Color(MOTOR_POWER.regen).multiplyScalar(2.5);
 /** The body draws after everything inside it. */
 const BODY_ORDER = 60;
 
 type UnitName = 'front' | 'power' | 'centre' | 'prop-front' | 'prop-rear' | 'rear';
 
 export class DrivelineModel extends DrivelineTrain implements SceneModel<DrivelineFrame> {
-  readonly plan: DrivelinePlan;
+  readonly plan: CarPlan;
   /** Denser than on the bare driveline: these cases stand inside a glass body. */
   protected override readonly caseGlass: readonly [number, number] = [0.09, 0.62];
   private readonly axles: [AxleUnit | null, AxleUnit | null] = [null, null];
   private readonly shafts: Partial<Record<'front' | 'rear', ShaftUnit>> = {};
-  private readonly power: PowerUnit;
+  /** Null in a car with motors. */
+  private readonly power: PowerUnit | null = null;
+  private readonly motors: [MotorUnit | null, MotorUnit | null] = [null, null];
+  private readonly motorMaterials: [MotorMaterials | null, MotorMaterials | null] = [null, null];
   private readonly body: DrivelineBody | null;
   private readonly units = new Map<UnitName, { group: THREE.Group; x: number }>();
   private readonly lockable: boolean;
   private readonly coupled: boolean;
 
-  constructor(inputs: DrivelineInputs, options: DrivelineModelOptions = {}) {
-    const plan = planDriveline(inputs);
+  constructor(inputs: DrivelineInputs | ElectricInputs, options: DrivelineModelOptions = {}) {
+    const plan = isElectric(inputs) ? planElectric(inputs) : planDriveline(inputs);
     super(plan.midX, 'drv.', options.quality ?? 'high');
     this.plan = plan;
     this.lockable = plan.centre?.lock ?? false;
     this.coupled = plan.centre?.kind === 'coupling';
     const kit = this.kit();
     // The engine and the gearbox, by the crankshaft's front end of the record or of the plan.
-    const back = gearboxToCar(plan.placed, inputs.engine, 0)([0, 0, 0]);
-    this.power = new PowerUnit(kit, this.place('power', back[0]), plan, inputs.engine, inputs.gearbox);
+    if ('placed' in plan && 'engine' in inputs) {
+      const back = gearboxToCar(plan.placed, inputs.engine, 0)([0, 0, 0]);
+      this.power = new PowerUnit(kit, this.place('power', back[0]), plan, inputs.engine, inputs.gearbox);
+      this.points.engine = this.at(plan.placed.packaging!.crankFront);
+    }
     if (plan.centre) {
       this.parent = this.place('centre', plan.centre.at[0]);
       this.buildCentre({ ...plan.centre, stub: !this.coupled });
@@ -77,6 +91,13 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     both.forEach((axle, a) => {
       const on = this.place(axle.which, axle.wheels[0][0]);
       if (axle.drive) this.axles[a] = new AxleUnit(kit, on, axle, [this.halfMaterials[2 * a]!, this.halfMaterials[2 * a + 1]!]);
+      const motor = 'motors' in plan ? plan.motors[a] : null;
+      if (motor) {
+        const materials = { winding: this.metal('#b87333', 0.8, 0.4), rotor: this.metal('#8b939b', 0.8, 0.42) };
+        this.motorMaterials[a] = materials;
+        this.motors[a] = new MotorUnit(kit, on, motor, this.axles[a]!.pinionShaft, materials);
+        this.points[`motor-${axle.which}`] = this.at([motor.centre[0] + motor.rotor[0] / 1000, 0, motor.centre[2] + motor.rotor[1] / 1000]);
+      }
       axle.wheels.forEach((at, s) => {
         this.buildWheel(2 * a + s, { at, ...axle.tyre, rimWidthMm: Math.max(140, axle.tyre.widthMm * 0.86), disc: true }, alloy, marker, on);
       });
@@ -115,7 +136,7 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
    * a shaft across the car and a bevel pair onto the propshaft. Plain bodies without teeth, so they need no angle; the
    * unit's own gears are not published.
    */
-  private buildTransferGears({ front, centre }: DrivelinePlan): void {
+  private buildTransferGears({ front, centre }: CarPlan): void {
     const final = front.drive?.final;
     if (final?.kind !== 'helical') return;
     const ring = (final.module * final.teeth[1]) / 2 / Math.cos((final.helix * Math.PI) / 180);
@@ -139,8 +160,7 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   }
 
   private namePoints(): void {
-    const { front, rear, centre, placed } = this.plan;
-    this.points.engine = this.at(placed.packaging!.crankFront);
+    const { front, rear, centre } = this.plan;
     front.wheels.forEach((p, s) => (this.points[`wheel-${s === 0 ? 'fl' : 'fr'}`] = this.at(p)));
     rear.wheels.forEach((p, s) => (this.points[`wheel-${s === 0 ? 'rl' : 'rr'}`] = this.at(p)));
     if (front.drive) this.points['diff-front'] = this.at(front.drive.centre);
@@ -191,8 +211,15 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     const { axles } = frame.angles;
     this.axles.forEach((axle, a) => {
       if (axle) axle.turn(axles[a]!, frame.devices?.[a] ?? undefined);
+      this.motors[a]?.turn(axles[a]!.diffCase);
+      const materials = this.motorMaterials[a];
+      if (!materials) return;
+      const share = frame.motors?.[a as 0 | 1] ?? 0;
+      const color = share < 0 ? REGEN_GLOW : DRIVE_GLOW;
+      this.setGlow(materials.winding, Math.min(1, Math.abs(share)), color);
+      this.setGlow(materials.rotor, 0.4 * Math.min(1, Math.abs(share)), color);
     });
-    if (frame.angles.engine !== undefined) this.power.turn(frame.angles.engine);
+    if (frame.angles.engine !== undefined) this.power?.turn(frame.angles.engine);
     for (const which of ['front', 'rear'] as const) {
       const shaft = this.shafts[which];
       if (!shaft) continue;
@@ -218,6 +245,11 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   /** Each driven axle's case angle as drawn, forward positive, rad; null on an axle that is not driven. */
   caseAngles(): Array<number | null> {
     return this.axles.map((a) => a?.caseAngle() ?? null);
+  }
+
+  /** The motor on an axle, by the axle it turns. */
+  motorOn(axle: 'front' | 'rear'): MotorUnit | null {
+    return this.motors[axle === 'front' ? 0 : 1];
   }
 
   /** The device each driven axle shows. */
