@@ -87,9 +87,9 @@ const signed = (s: number): string => t('{s} с', { s: `${s < 0 ? '−' : '+'}${
 /** The last flying lap against the canonical one, or what comes after the second lap (lap-split.ts). */
 export function splitLine(l: LapFrame): string {
   if (Number.isNaN(l.splitShift)) {
-    return t('Після другого кола тут з’явиться різниця з колом конструктора: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.');
+    return t('Після другого кола тут з’явиться різниця з розрахунковим колом: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.');
   }
-  return t('Коло {n}: {last} проти {l2} у конструктора, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.', {
+  return t('Коло {n}: {last} проти {l2} за розрахунком, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.', {
     n: String(l.laps),
     last: lapClock(l.last),
     l2: lapClock(l.l2),
@@ -391,7 +391,7 @@ export class DriveMode {
     this.roadKind = road;
     // A build's drive keeps it as the builder does a build it opens, so «My build» and the builder find it again.
     if (choice.kind === 'build') keepBuild(choice.build);
-    this.pose = new DrivePose(drive.cd.box, drive.spec.drivetrain);
+    this.pose = new DrivePose(model.gearboxModel.box, drive.spec.drivetrain, drive.cd.box);
     const { audio, keys } = this.ctx;
     audio.resume();
     const engineDrive = audio.drive(drive.engine);
@@ -547,7 +547,8 @@ export class DriveMode {
   private noteText(): string {
     const d = this.drive!;
     const perf = d.perf;
-    const base = t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
+    // The builder does not evaluate a car with both axles driven yet: its figure is the gearbox section's run of the car.
+    const base = 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
     if (this.choice?.kind !== 'build') return base;
     const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
@@ -848,7 +849,7 @@ export class DriveMode {
       set(
         'drive-lap-note',
         'note',
-        t('Коло конструктора {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.', {
+        t('Розрахункове коло {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.', {
           l2: lapClock(this.drive!.perf.lap.lapTime),
           pace: String(Math.round(l.pace * 100)),
           pred: lapClock(l.predicted),

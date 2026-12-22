@@ -162,6 +162,11 @@ export class LaunchDriver {
     return control.spec.gears[this.spec.gears[k]!.index]!.name;
   }
 
+  /** Overall ratio of the run's gear `k`, crank to wheels, positive whichever way the box's output turns. */
+  private overall(control: ManualControl, k: number): number {
+    return Math.abs(control.spec.gears[this.spec.gears[k]!.index]!.ratio) * this.spec.axleRatio;
+  }
+
   private to(phase: LaunchPhase): void {
     this.phase = phase;
     this.time = 0;
@@ -198,7 +203,7 @@ export class LaunchDriver {
     const l = driven[0]!;
     const r = driven[1]!;
     const radius = (bus.rEff[l]! + bus.rEff[r]!) / 2;
-    const overall = Math.abs(control.spec.gears[gear.index]!.ratio) * this.spec.axleRatio;
+    const overall = this.overall(control, this.gear);
     const { a, b } = this.spec.spinLoss;
     const input = ((bus.omega[l]! + bus.omega[r]!) / 2) * overall;
     return ((force * radius) / overall + a * Math.sign(input) + b * input) / gear.efficiency;
@@ -274,7 +279,7 @@ export class LaunchDriver {
           // The engine's gain over the swap's first phases, from the car's acceleration through the gear.
           const l = sp.driven[0]!;
           const radius = (bus.rEff[l]! + bus.rEff[sp.driven[1]!]!) / 2 || 0.3;
-          const rising = (Math.max(0, this.felt) / radius) * Math.abs(control.spec.gears[gears[this.gear]!.index]!.ratio) * sp.axleRatio;
+          const rising = (Math.max(0, this.felt) / radius) * this.overall(control, this.gear);
           if (input.omega + rising * SWAP_LEAD_S >= gears[this.gear]!.shiftOmega) {
             control.target = gears[this.gear + 1]!.index;
             this.to('swap');
@@ -306,7 +311,7 @@ export class LaunchDriver {
         const l = sp.driven[0]!;
         const r = sp.driven[1]!;
         const wheel = (bus.omega[l]! + bus.omega[r]!) / 2;
-        const target = wheel * Math.abs(control.spec.gears[gears[this.gear]!.index]!.ratio) * sp.axleRatio;
+        const target = wheel * this.overall(control, this.gear);
         // The throttle stays open, so a turbo keeps its boost, and the torque held to what brings the engine there.
         req.throttle = 1;
         req.maxNm = Math.max(0, MATCH_GAIN * (target - input.omega)) * grip;

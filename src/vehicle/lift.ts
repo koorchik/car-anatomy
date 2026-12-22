@@ -5,7 +5,9 @@
 //
 // The dash's speed is the one the speedometer would show if the wheels touched the road: the driven wheels' mean
 // rim speed, ω·r. With an open differential that is the case's speed, ω_l + ω_r = 2·ω_case, so braking one wheel does
-// not move the needle. No DOM: the worklet steps it inside VehicleLoad.
+// not move the needle. With both axles driven (LiftSpec.frontShare, stage V3a1) it is the speed of the shaft into the
+// centre device: its gears turn that shaft at the axles' mean, each weighted by its share of the torque, so braking one
+// axle there does not move the needle either. No DOM: the worklet steps it inside VehicleLoad.
 
 import type { ChassisPort } from './chassis-port.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
@@ -26,8 +28,13 @@ export interface LiftSpec {
   /** Rolling radius of the front and the rear tyres, m: the speedometer's figure. */
   radiusFront: number;
   radiusRear: number;
-  /** Wheel slots of the left and right driven wheels. */
+  /** Wheel slots of the left and right driven wheels; with both axles driven, the rear ones. */
   driven: [number, number];
+  /**
+   * With both axles driven, the share of the torque the centre device gives the front one (CentreDef.frontShare: 1 or 0
+   * without centre gears, whose shaft turns with the axle driven directly). Absent: `driven` are the only driven wheels.
+   */
+  frontShare?: number;
 }
 
 export class LiftChassis implements ChassisPort {
@@ -64,7 +71,9 @@ export class LiftChassis implements ChassisPort {
 
   postStep(bus: WheelBus, dt: number): void {
     const [l, r] = this.spec.driven;
-    const v = 0.5 * (bus.omega[l]! * this.radius(l) + bus.omega[r]! * this.radius(r));
+    const pair = 0.5 * (bus.omega[l]! * this.radius(l) + bus.omega[r]! * this.radius(r));
+    const share = this.spec.frontShare;
+    const v = share === undefined ? pair : (1 - share) * pair + share * 0.5 * this.spec.radiusFront * (bus.omega[FL]! + bus.omega[FR]!);
     this.ax = (v - this.v) / dt;
     this.x += dt * v;
     this.v = v;

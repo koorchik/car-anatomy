@@ -4,6 +4,7 @@
 // calibration (calibrate-gears.ts), the gear orders (orders.ts --gears) and the sound's tests use it.
 
 import { buildCarDrive } from '../src/data/car-drive.ts';
+import { AWD_CARS } from '../src/data/awd-cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import type { DriveStory } from '../src/drivetrain/drive-story.ts';
 import type { EngineSynth, ListenPosition } from '../src/audio/synth.ts';
@@ -12,6 +13,7 @@ import { EngineSynth as Synth, synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
+import { hasDrive, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { VehicleLoad as Load } from '../src/vehicle/vehicle-load.ts';
@@ -19,10 +21,13 @@ import { renderDrive, rmsDb, type DriveRender } from './render-audio.ts';
 
 const FS = 48000;
 
-/** The cars with a manual box that drive (DriveCar.dynamics): the ones that whine. */
+/** The cars whose gearbox drives them on a page and whines: those of the gearbox section (DriveCar.dynamics), and the
+ *  car overview's with both axles driven (its lift and drive). */
 export const WHINING_CARS = Object.values(DRIVE_CARS)
   .filter((d) => d.dynamics)
-  .map((d) => d.car);
+  .map((d) => d.car)
+  .concat(AWD_CARS.filter((a) => hasDrive(a.car) && OVERVIEW_CARS.includes(a.car)).map((a) => a.car))
+  .sort();
 
 /** What to hear: the engine alone, the gears alone at their own level, or both, and from where. */
 export interface PullHearing {

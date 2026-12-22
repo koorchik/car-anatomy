@@ -287,7 +287,7 @@ export class CarSection implements Section {
       this.ctx.router.replace({ section: 'car', page: 'overview', path: [carId] });
     }
     // What the address asks of the car: the lap, the drive (a ready car, or a link's build), the lift. A car the drive
-    // or the lift does not take (a four-wheel-drive car) stays on the overview.
+    // or the lift does not take (one without a driveline) stays on the overview.
     const lap = route.query.m === 'lap' && hasCarLap(carId);
     const drive = route.query.m === 'drive' ? (linked !== null ? { code: linked } : hasDrive(carId) ? { car: carId } : null) : null;
     const lift = route.query.m === 'lift' && hasLift(carId);
@@ -367,7 +367,7 @@ export class CarSection implements Section {
       if (ticket !== this.liftTicket || !this.shown) return;
       // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
       // A ready car is the overview's own model; a build is drawn as the car builder draws it (driveAssembly).
-      this.showCar(built.perf.donor.id, choice.kind === 'car' ? undefined : m.driveAssembly(built.perf));
+      this.showCar(built.perf.donor.id, choice.kind === 'car' || !('gearbox' in built.perf) ? undefined : m.driveAssembly(built.perf));
       drive.enter(this.model!, built, choice, fell, this.driveRoad);
       this.afterLift();
     })();

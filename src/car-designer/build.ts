@@ -6,6 +6,7 @@
 // A ready car of the site is the build with nothing replaced (factoryBuild): the drive mode (stage C6a) takes a build,
 // so #/car/<car>?m=drive and #/car/designer/<code>?m=drive open the same drive. Plain data, no DOM and no text.
 
+import { awdCarById } from '../data/awd-cars.ts';
 import { CAR_LIST } from '../data/cars.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import type { Design } from '../designer/design.ts';
@@ -60,9 +61,15 @@ export const donorById = (id: string): CarRecord | undefined => DONORS.find((c) 
 /** The default donor: the Civic, as the plan's entry opens it. */
 export const DEFAULT_DONOR = 'civic-type-r-fk8';
 
+/**
+ * A ready car with both axles driven that is no donor yet (stage V3a1): the builder does not take it, but the drive takes
+ * its factory build (drive-awd.ts). It has a body to draw, as a donor has.
+ */
+export const readyAwdCar = (id: string): CarRecord | undefined => CAR_LIST.find((c) => c.id === id && c.dimensions && c.packaging && awdCarById(id) && !donorById(id));
+
 /** The car as it left the factory: its own engine and nothing replaced. */
 export const factoryBuild = (donor: string): CarBuild => {
-  const car = donorById(donor) ?? donorById(DEFAULT_DONOR)!;
+  const car = donorById(donor) ?? readyAwdCar(donor) ?? donorById(DEFAULT_DONOR)!;
   return { donor: car.id, engine: { catalogue: car.engine }, gearbox: null, finalDrive: null, differential: null, suspension: null, tyre: null, lubrication: null };
 };
 

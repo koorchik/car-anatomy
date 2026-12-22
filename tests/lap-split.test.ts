@@ -7,6 +7,7 @@ import { synthConfig } from '../src/audio/synth.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
@@ -16,6 +17,8 @@ import { vehicleFrame } from '../src/vehicle/vehicle-frame.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const DT = 1 / 1000;
+/** Two laps of a four-wheel-drive car are some 500 thousand steps of a bigger core: more than the default five seconds. */
+const LAP_TIMEOUT = (id: string): number | undefined => (awdCarById(id) ? 60_000 : undefined);
 
 describe.each(OVERVIEW_CARS)('the lap against L2 in the %s', (id) => {
   it('splits the flying lap into shifts, the driver off the limit and the chassis, adding up to the difference', () => {
@@ -26,12 +29,14 @@ describe.each(OVERVIEW_CARS)('the lap against L2 in the %s', (id) => {
     sim.attach(new LoadedCrank(d.map, load));
     sim.startImmediately();
     const lap = load.lap!;
-    for (let t = 0; t < 260 && lap.laps < 1; t += DT) sim.step(DT);
+    // A drivetrain with both axles driven steps shorter than a millisecond (VehicleLoadSpec.maxStepS).
+    const dt = spec.driveline ? spec.maxStepS : DT;
+    for (let t = 0; t < 260 && lap.laps < 1; t += dt) sim.step(dt);
     // The standing lap is no comparison: the frame keeps the split from the dash.
     expect(lap.laps).toBe(1);
     expect(lap.split.lastFlying).toBe(false);
     expect(vehicleFrame(load).lap!.splitShift).toBeNaN();
-    for (let t = 0; t < 260 && lap.laps < 2; t += DT) sim.step(DT);
+    for (let t = 0; t < 260 && lap.laps < 2; t += dt) sim.step(dt);
     expect(lap.laps).toBe(2);
     const split = lap.split;
     expect(split.lastFlying).toBe(true);
@@ -42,7 +47,7 @@ describe.each(OVERVIEW_CARS)('the lap against L2 in the %s', (id) => {
     expect(shift!).toBeGreaterThan(0);
     const f = vehicleFrame(load).lap!;
     expect(f.splitShift + f.splitOffLimit + f.splitChassis).toBeCloseTo(shift! + offLimit! + chassis!, 9);
-  });
+  }, LAP_TIMEOUT(id));
 });
 
 describe('the lap split', () => {

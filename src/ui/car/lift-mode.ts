@@ -17,10 +17,11 @@
 // factor k(n), so the gears stay in mesh.
 
 import type { Drive } from '../../audio/drive.ts';
-import { buildCarDrive } from '../../data/car-drive.ts';
+import { buildAnyDrive } from '../../data/car-drive.ts';
+import type { AwdDrive } from '../../drivetrain/awd.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
-import { liftLoadSpec, overallRatio } from '../../drivetrain/lift-load.ts';
+import { liftLoadSpec, liftSpec, outsideRatio, overallRatio } from '../../drivetrain/lift-load.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -89,7 +90,9 @@ export class LiftMode {
   /** The elements $ found, so a frame does not search the page again. */
   private readonly found = new Map<string, HTMLElement>();
   private model: CarAssembly | null = null;
-  private cd: CarDrive | null = null;
+  private cd: CarDrive | AwdDrive | null = null;
+  /** The left and right wheels the dash reads and the brake holds: the driven ones, the rear ones with both axles driven. */
+  private driven: [number, number] = [FL, FR];
   private spec: VehicleLoadSpec | null = null;
   private pose: DrivePose | null = null;
   private rig: LiftRig | null = null;
@@ -228,12 +231,13 @@ export class LiftMode {
   enter(model: CarAssembly): void {
     if (this.model === model) return;
     if (this.model) this.leave();
-    const cd = buildCarDrive(model.car.id);
+    const cd = buildAnyDrive(model.car.id);
     const spec = liftLoadSpec(cd);
     this.model = model;
     this.cd = cd;
     this.spec = spec;
-    this.pose = new DrivePose(cd.box, spec.drivetrain);
+    this.driven = liftSpec(cd).driven;
+    this.pose = new DrivePose(model.gearboxModel.box, spec.drivetrain, cd.box);
     const { audio, stage, keys } = this.ctx;
     audio.resume();
     const drive = audio.drive(model.engine);
@@ -323,7 +327,7 @@ export class LiftMode {
   private setLeftBraked(on: boolean): void {
     if (!this.cd) return;
     this.leftBraked = on;
-    this.drive?.loadCommand({ kind: 'vehicle', action: 'wheelBrake', wheel: this.cd.driven[0], value: on ? WHEEL_BRAKE : 0 });
+    this.drive?.loadCommand({ kind: 'vehicle', action: 'wheelBrake', wheel: this.driven[0], value: on ? WHEEL_BRAKE : 0 });
     this.$('lift-wheel-brake').setAttribute('aria-pressed', String(on));
   }
 
@@ -472,7 +476,7 @@ export class LiftMode {
     this.wasRunning = running;
     // The auto clutch's pedal: how far it has opened the clutch, so its work shows.
     if (this.autoClutch) this.fillClutch(1 - v.clutch);
-    const r = liftReadings(snap, this.cd.driven, this.leftBraked);
+    const r = liftReadings(snap, this.driven, this.leftBraked);
     if (r) this.drawDash(r);
 
     // The angles: as reported in real time, slowed by k(n) in «Readable» time.
@@ -602,8 +606,9 @@ export class LiftMode {
         const ratio = this.spec ? overallRatio(cd, this.spec, r.gear) : null;
         if (!ratio) return '';
         const total = Math.abs(ratio);
-        const fd = cd.drive.finalDrive.ratio;
+        const fd = 'awd' in cd ? Math.abs(outsideRatio(cd, this.spec!)) : cd.drive.finalDrive.ratio;
         const values = { gear: r.gear, total: num(total, 2), i: num(total / fd, 3), fd: num(fd, 3) };
+        if ('awd' in cd) return t('Передача {gear}: колеса крутяться в середньому в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Міжосьовий диференціал відкритий, тож передня й задня осі можуть крутитися з різною швидкістю. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.', values);
         // Behind a propshaft (the E30) the shaft glows too, between the gearbox and the final drive.
         return this.model?.axleModel
           ? t('Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, кардан, головна передача, диференціал, піввісі, колеса.', values)
@@ -618,8 +623,10 @@ export class LiftMode {
    * other kind is left to the figures, since every differential keeps ω_l + ω_r = 2ω_case.
    */
   private wheelBrakedText(r: LiftReadings): string {
-    const drive = this.cd!.drive;
-    const diff = drive.differential;
+    const cd = this.cd!;
+    const diff = 'awd' in cd ? cd.awd.rear.differential : cd.drive.differential;
+    // The makers of the four-wheel-drive cars publish no preload either: a record without one does not know it.
+    const unverified = 'awd' in cd || cd.drive.unverified.includes('differential.preloadNm');
     if (diff.kind === 'open') {
       return t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Вільний диференціал ділить момент навпіл, а праве колесо висить без опору, тож і лівому дістається лише тертя маточини. Так само буксує колесо в повітрі чи на льоду.');
     }
@@ -630,7 +637,7 @@ export class LiftMode {
           preload: num(preload),
         });
       }
-      return drive.unverified.includes('differential.preloadNm')
+      return unverified
         ? t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0). Тримало б лише попереднє стиснення, а виробник його не називає, тож модель рахує без нього. Так само буксує колесо в повітрі чи на льоду.')
         : t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0), а попереднього стиснення в нього немає. Так само буксує колесо в повітрі чи на льоду.');
     }

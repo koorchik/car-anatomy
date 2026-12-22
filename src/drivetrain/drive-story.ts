@@ -19,6 +19,8 @@ import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
+import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
+import { overallRatio, type AwdDrive } from './awd.ts';
 import type { CarDrive } from './car-model.ts';
 import { CLOSE_S } from './control/manual.ts';
 import { inputForForce, slipFor } from './runs.ts';
@@ -45,6 +47,18 @@ export interface StoryOptions {
    * gives it back itself (control/amt.ts, stage K17b), so the lever moves at once and the foot does not lift.
    */
   keepFoot?: boolean;
+}
+
+/**
+ * A drive as the story's driver sees it (stage V3a1). One with both axles driven is one axle of four wheels to the
+ * driver: their mean speed, the grip of all four, and the overall ratio and the axles' loss behind the gearbox.
+ */
+export function driverView(d: CarDrive | AwdDrive): CarDrive {
+  if (!('awd' in d)) return d;
+  const s = d.centre.device.kind === 'coupling' ? 0.5 : d.centre.frontShare;
+  const first = d.gears[0]!;
+  const axle = { ...d.rear, ratio: overallRatio(d, first.name) / first.ratio, efficiency: s * d.front.efficiency + (1 - s) * d.rear.efficiency };
+  return { ...d, axle, driven: [RL, RR, FL, FR] } as unknown as CarDrive;
 }
 
 /** About the S14's power peak (6750 rpm) and 750 rpm under its limiter; a rule of thumb for any engine below. */

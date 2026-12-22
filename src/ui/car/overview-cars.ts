@@ -2,7 +2,8 @@
 // its systems has a real model and a sourced record. Ids are those of src/data/cars/. A pure module: the routes' tests
 // read it without three.js.
 
-import { driveCarById } from '../../data/drive-cars.ts';
+import { drivelineById } from '../../data/drivelines.ts';
+import { drivable } from '../../vehicle/drivable.ts';
 
 export const OVERVIEW_CARS: readonly string[] = ['civic-type-r-fk8', 'porsche-911-carrera-t-992', 'porsche-718-cayman-gt4', 'bmw-m3-e30', 'subaru-wrx-sti-va'];
 
@@ -24,13 +25,10 @@ export const isDriveRoute = (route: { page: string; query: Readonly<Record<strin
   route.page === 'designer' && route.query.m === 'drive';
 
 /**
- * Whether the car goes on the lift (`?m=lift`, stage C2): its drivetrain is a DriveCar with one driven axle. A
- * four-wheel-drive car (the WRX STI) drives two axles through its centre unit, which the lift's load does not model yet.
+ * Whether the car goes on the lift (`?m=lift`, stage C2): the site has a driveline for it that the car's load can drive,
+ * with one driven axle or both (the WRX STI's four wheels, stage V3a1).
  */
-export const hasLift = (carId: string): boolean => !!driveCarById(carId);
+export const hasLift = (carId: string): boolean => drivable(drivelineById(carId));
 
-/**
- * Whether the drive (`?m=drive`, stage C6a) takes the car: it drives a ready car as the car builder's donor, and a
- * donor needs a DriveCar (DONORS in src/car-designer/build.ts), as the lift does.
- */
+/** Whether the drive (`?m=drive`, stage C6a) takes the car as made: the same load, on the road. */
 export const hasDrive = hasLift;

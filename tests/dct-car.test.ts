@@ -14,6 +14,7 @@ import { synthConfig } from '../src/audio/synth.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
+import type { CarDrive } from '../src/drivetrain/car-model.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { carVehicle } from '../src/drivetrain/car-model.ts';
@@ -55,7 +56,7 @@ describe('the PDK\'s gears in the car', () => {
     // The record's teeth give every figure to its published digit.
     cd.gears.forEach((g, k) => expect(g.ratio * cd.axle.ratio, g.name).toBeCloseTo(published[k]! * RA, 1));
     // The builder's copy picks the upper pairs at one centre distance: within one per cent.
-    drive.cd.gears.forEach((g, k) => expect(Math.abs((g.ratio * drive.cd.axle.ratio) / (published[k]! * RA) - 1), g.name).toBeLessThan(0.01));
+    drive.cd.gears.forEach((g, k) => expect(Math.abs((g.ratio * (drive.cd as CarDrive).axle.ratio) / (published[k]! * RA) - 1), g.name).toBeLessThan(0.01));
     // The final drive sits in the box: nothing applies 3.62 a second time.
     expect(cd.axle.ratio).toBe(1);
     expect(cd.gears.map((g) => g.clutch)).toEqual(['K1', 'K2', 'K1', 'K2', 'K1', 'K2', 'K1']);
@@ -156,7 +157,7 @@ describe('the car on the crank with its PDK', () => {
   it('a manual box, by comparison, breaks the drive for its shift', () => {
     const manual = driveOf(factoryBuild('porsche-911-carrera-t-992'));
     let least = Infinity;
-    dynamicRun(manual.cd, {
+    dynamicRun(manual.cd as CarDrive, {
       maxS: 8,
       observe: (veh, phase) => {
         if (phase === 'shift') least = Math.min(least, (veh.chassis as LongitudinalChassis).ax);

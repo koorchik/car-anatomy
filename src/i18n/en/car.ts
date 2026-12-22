@@ -423,6 +423,7 @@ export const CAR_EN: Record<string, string> = {
   'площа лобової проєкції': 'frontal area',
   'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Світиться шлях потужності: пара передачі, кардан, головна передача, диференціал, піввісі, колеса.':
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
+  'Передача {gear}: колеса крутяться в середньому в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Міжосьовий диференціал відкритий, тож передня й задня осі можуть крутитися з різною швидкістю. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.': 'Gear {gear}: on average the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The centre differential is open, so the front and the rear axle may turn at different speeds. The power\'s way to all four wheels glows: the gear pair, the centre differential, the propshaft, both final drives and the half-shafts.',
   // «The drive» (stage C6a).
   'Поїхати': 'Drive',
   'Їзда: пряма': 'The drive: the straight',
@@ -431,6 +432,7 @@ export const CAR_EN: Record<string, string> = {
   'Розгін 0–100–0': 'Launch 0–100–0',
   '{s} с, {m} м': '{s} s, {m} m',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
+  'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
   'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
   'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
   'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
@@ -497,8 +499,8 @@ export const CAR_EN: Record<string, string> = {
   'Передачі: ви': 'Gears: you',
   'Останнє коло': 'Last lap',
   'Коло {n}': 'Lap {n}',
-  'Коло конструктора {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.':
-    'The car builder\'s lap {l2}; at a pace of {pace}%, {pred}; the driver\'s plan with the car\'s limit in the corners: {plan}.',
+  'Розрахункове коло {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.':
+    'The calculated lap {l2}; at a pace of {pace}%, {pred}; the driver\'s plan with the car\'s limit in the corners: {plan}.',
   'Авто стоїть на старті кола. Заведіть двигун (S), і водій-автомат поїде сам.':
     'The car stands on the start line. Start the engine (S) and the automatic driver will drive off.',
   'Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.':
@@ -514,10 +516,10 @@ export const CAR_EN: Record<string, string> = {
   'Олива відходить від сітки забірника: насос хапає повітря': 'The oil leaves the pickup\'s screen: the pump gulps air',
   'Над сіткою забірника {mm} мм оливи': '{mm} mm of oil over the pickup\'s screen',
   // The live lap against the canonical one, and the ladder's offer to drive without sound (stage C6c).
-  'Після другого кола тут з’явиться різниця з колом конструктора: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.':
-    'After the second lap, the difference from the car builder\'s lap shows here: shifts, the driver off the limit, chassis and tire dynamics. The first lap starts from a standstill and does not count.',
-  'Коло {n}: {last} проти {l2} у конструктора, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.':
-    'Lap {n}: {last} against the car builder\'s {l2}, {diff}. Shifts {shift}, the driver off the limit {off}, chassis and tire dynamics {chassis}.',
+  'Після другого кола тут з’явиться різниця з розрахунковим колом: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.':
+    'After the second lap, the difference from the calculated lap shows here: shifts, the driver off the limit, chassis and tire dynamics. The first lap starts from a standstill and does not count.',
+  'Коло {n}: {last} проти {l2} за розрахунком, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.':
+    'Lap {n}: {last} against {l2} calculated, {diff}. Shifts {shift}, the driver off the limit {off}, chassis and tire dynamics {chassis}.',
   'Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.':
     'This device cannot compute the sound of the whole car in time, so it may crackle. Without sound the car drives on just as it was.',
   'Без звуку': 'No sound',
