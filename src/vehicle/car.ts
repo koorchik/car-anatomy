@@ -97,8 +97,9 @@ export interface CarRecord {
   roadLoad: RoadLoad | null;
   /** Maker's Cd and frontal area, for cars without an EPA row whose top speed says nothing about drag. */
   aero: { cd: number; areaM2: number } | null;
-  /** Filled for the cars of the overview (stage A1c: Civic, 911 Carrera T, M3 E30); checks in packaging.ts. */
+  /** Filled for the cars of the overview (stage A1c) and of the drivetrains section (stage V4a), which draws a body without a packaging. */
   dimensions?: CarDimensions;
+  /** Filled for the cars of the overview, always with the dimensions; checks in packaging.ts. */
   packaging?: CarPackaging;
   published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null };
   sources: string[];

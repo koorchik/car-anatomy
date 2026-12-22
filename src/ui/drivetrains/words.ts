@@ -13,6 +13,12 @@ export const signed = (v: number, digits = 1): string => {
   return `${r > 0 ? '+' : r < 0 ? '−' : ''}${num(Math.abs(r), digits)}`;
 };
 
+/** Two times nearer than this read the same even in hundredths, s. */
+export const TIE_S = 0.005;
+
+/** A difference of two times, s: tenths, but hundredths for one that tenths would call nothing. */
+export const signedGap = (s: number): string => signed(s, Math.abs(s) < 0.05 && Math.abs(s) >= TIE_S ? 2 : 1);
+
 export const pct = (share: number): string => num(100 * share);
 
 /** A share of the weight as its record has it: 44, but 53.3 and 56.5. */

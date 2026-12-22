@@ -43,7 +43,7 @@ function siteKeys(): ShellKeys {
   const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
-  keys.bind(DRIVETRAIN_KEY_CONTEXTS[0], drivetrainKeys({ start: () => undefined }));
+  keys.bind(DRIVETRAIN_KEY_CONTEXTS[0], drivetrainKeys({ toggle: noop }));
   keys.bind(SUSPENSION_KEY_CONTEXTS[0], suspensionKeys({ event: () => true }));
   const gearboxes = gearboxKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop });
   keys.bind('gearboxes', gearboxes.gearboxes);

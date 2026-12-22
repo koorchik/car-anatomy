@@ -70,10 +70,9 @@ export interface AwdDemoFacts {
   /** The STI's rolling resistance at rest, N, and the mass the drive accelerates with the wheels as the held engine has them, kg. */
   rollN: number;
   meqKg: number;
-  /** The Land Cruiser: its low range, the force at full load in first at the held speed in each range, the centre's status. */
+  /** The Land Cruiser: its low range, the force at full load in first at the held speed in each range. */
   lcLow: number;
   lcForces: { high: number; low: number };
-  lcCentreUnverified: boolean;
 }
 
 /** The captions' figures, from the two cars' own drives. */
@@ -91,7 +90,6 @@ export function awdDemoFacts(sti: AwdDrive, lc: AwdDrive): AwdDemoFacts {
     meqKg: spec.roadLoad.massKg + ((2 * J) / (r * r)) * (1 + k * k),
     lcLow: lc.awd.transfer!.low,
     lcForces: { high: forces.high, low: forces.low! },
-    lcCentreUnverified: lc.awd.unverified.includes('centre.device'),
   };
 }
 
@@ -267,18 +265,16 @@ function lowRangeStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGr
     },
     (range) => t('Зараз: {range}.', { range: names[range]() }),
   );
-  const note = f.lcCentreUnverified ? ` ${t('Тип міжосьового Land Cruiser 100 у технічних даних Toyota не названо: модель бере конічний 50:50 із блокуванням (перевірити).')}` : '';
   return {
     title: t('Знижена передача на тому самому підйомі'),
-    text:
-      t('Land Cruiser 100 на тому самому ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.', {
-        grade: pct(grade),
-        rpm: num(AWD_RIG_RPM),
-        low: num(f.lcLow, 3),
-        high: num(f.lcForces.high),
-        lowN: num(f.lcForces.low),
-        k: num(f.lcForces.low / f.lcForces.high, 3),
-      }) + note,
+    text: t('Land Cruiser 100 на тому самому ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.', {
+      grade: pct(grade),
+      rpm: num(AWD_RIG_RPM),
+      low: num(f.lcLow, 3),
+      high: num(f.lcForces.high),
+      lowN: num(f.lcForces.low),
+      k: num(f.lcForces.low / f.lcForces.high, 3),
+    }),
     scene: { car: LAND_CRUISER, mode: 'locked', grounds, grade, range: 'high' },
     result: ({ rig }, controls) => {
       if (!rig) return '';

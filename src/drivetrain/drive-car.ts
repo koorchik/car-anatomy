@@ -6,6 +6,7 @@
 // the wheels' inertia. A car without it can stand on the table but not drive.
 
 import type { DifferentialDef } from './spec.ts';
+import type { SuperpositionDef } from './vectoring-axle.ts';
 
 /**
  * A point in the car's FRONT-AXLE frame (ISO 8855: x forward, y left, z up, metres; origin on the road under the
@@ -74,6 +75,8 @@ export interface DriveCar {
   gearbox: string;
   finalDrive: FinalDriveDesc;
   differential: DifferentialDef;
+  /** Superposition stages on the open differential (stage V1c); two clutches need another driven axle to be driven from. */
+  vectoring?: SuperpositionDef;
   /**
    * The car's own rev matching on downshifts (Honda's Rev-Match on the Civic Type R), as its maker states it: the car
    * mode starts with the helper on. Absent: not stated, the helper starts off.

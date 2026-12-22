@@ -11,15 +11,16 @@ import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { panelTabs } from '../src/shell/panels.ts';
 import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 import { articleHtml } from '../src/ui/drivetrains/article.ts';
+import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
-import { num, signed, splitLabel } from '../src/ui/drivetrains/words.ts';
+import { num, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
 const shown = (race: Race): string[] => [
-  ...race.lanes.flatMap((l) => [num(l.limitG, 2), l.deltaS === null ? '' : signed(l.deltaS), l.by]),
+  ...race.lanes.flatMap((l) => [num(l.limitG, 2), l.deltaS === null ? '' : signedGap(l.deltaS), l.by]),
   splitLabel(race.idealShare),
   num(race.vAwdKmh),
   num(race.vOwnKmh),
@@ -87,6 +88,12 @@ describe('the race', () => {
   });
 });
 
+describe('a difference of two times', () => {
+  it('is never printed as nothing while there is one to read, nor as hundredths of nothing', () => {
+    expect([0.3, 0.05, 0.02, -0.025, 0.004, 0].map(signedGap)).toEqual(['+0,3', '+0,1', '+0,02', '−0,03', '0,0', '0,0']);
+  });
+});
+
 describe("the site's 0–100 of the own lane", () => {
   it('is the gearbox section’s figure for the 718 Cayman GT4', () => {
     const id = 'porsche-718-cayman-gt4';
@@ -117,7 +124,25 @@ describe('the addresses', () => {
   });
 });
 
+describe('the keys', () => {
+  it('starts and pauses with Space, once for a key held down, and leaves a focused button its own', () => {
+    let toggles = 0;
+    const [space] = drivetrainKeys({ toggle: () => toggles++ });
+    const press = (repeat: boolean, button = false): unknown =>
+      space!.down!({ repeat, preventDefault: () => undefined, target: { closest: () => (button ? {} : null) } } as unknown as KeyboardEvent);
+    press(false);
+    press(true);
+    expect(toggles).toBe(1);
+    expect(press(false, true)).toBe(false);
+    expect(toggles).toBe(1);
+  });
+});
+
 describe('the article', () => {
+  it("marks the own drive of every car in both of the textbook's tables", () => {
+    expect(articleHtml().split('class="own"').length - 1).toBe(2 * DRIVE_LAYOUTS.length);
+  });
+
   it("shows the textbook's table for every car, with its caption", () => {
     const html = articleHtml();
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);

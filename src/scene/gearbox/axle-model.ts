@@ -29,12 +29,16 @@ import type { DriveCar } from '../../drivetrain/drive-car.ts';
 import { propshaftLayout, propshaftPose, REAR_JOINT_AHEAD_M, type PropshaftLayout } from '../../drivetrain/propshaft-pose.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
-import { extrude, merge, MM, zCylinder } from '../geometry.ts';
+import { merge, MM, zCylinder } from '../geometry.ts';
 import { castAluminiumMaterial } from '../materials.ts';
 import { tag, type SceneModel } from '../model-types.ts';
 import { acquireBevelGeometry, bevelSize, type BevelMeshSpec } from './bevel-mesh.ts';
-import { acquireGearGeometry, type MeshQuality } from './gear-mesh.ts';
+import { CASE_HALF, CASE_R, DiffGears } from './diff-gears.ts';
+import type { MeshQuality } from './gear-mesh.ts';
 import { GearboxSceneBase, lathe } from './scene-base.ts';
+import { crossGeometry, flangeArms, flexDiscBolts, flexDiscGeometry, yokeGeometry } from './shaft-parts.ts';
+
+export { SIDE_TO_SPIDER } from './diff-gears.ts';
 
 export interface AxleFrame {
   angles: RigAngles;
@@ -61,22 +65,6 @@ const CROWN_TEETH_DEFAULT = 39;
 /** Crown wheel outer pitch diameter, mm: BMW's "type 188" axle [the type is the catalogue's; reading it as the crown wheel's diameter is an estimate]. */
 const CROWN_DIAMETER = 188;
 const BEVEL_FACE = 26;
-/** Spider and side gears as drawn [illustration: the teeth are not published]. */
-const SIDE_TEETH = 16;
-const SPIDER_TEETH = 10;
-const DIFF_MODULE = 4.2;
-/** How fast a spider gear turns on its pin per unit of half the side gears' difference. */
-export const SIDE_TO_SPIDER = SIDE_TEETH / SPIDER_TEETH;
-const DIFF_FACE = 11;
-/** Case radius and half length, mm [illustration]. */
-const CASE_R = 66;
-const CASE_HALF = 62;
-/** Helical device's side gears and pinions [illustration]. */
-const HELICAL_SIDE_TEETH = 18;
-const HELICAL_PINION_TEETH = 10;
-const HELICAL_MODULE = 2.6;
-const HELICAL_FACE = 30;
-const HELICAL_PAIRS = 3;
 /** Tyre and rim as drawn from the car's tyre size; rim width, mm. */
 const RIM_WIDTH = 190;
 /** Road strip under each wheel: width and length, mm, and the spacing of its marks. */
@@ -101,17 +89,12 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
   private readonly caseSpin = new THREE.Group();
   private readonly sideSpins: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
   private readonly wheelSpins: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
-  private readonly spiders: THREE.Group[] = [];
-  private readonly helicalPinions: Array<{ spin: THREE.Group; sign: number }> = [];
-  private readonly devices: Record<DiffDevice, THREE.Object3D[]> = { open: [], plate: [], helical: [], locked: [] };
+  private readonly gears: DiffGears;
   private readonly roads: Array<{ group: THREE.Group; marks: THREE.Group; dry: THREE.Mesh; ice: THREE.Mesh }> = [];
   private readonly halfMaterials: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
   private readonly wheelCentres: [THREE.Vector3, THREE.Vector3];
   private readonly track: number;
   private readonly tyreR: number;
-  private device: DiffDevice | null = null;
-  /** The one device built in a car; null builds them all. */
-  private readonly only: DiffDevice | null;
   private readonly grounds: [WheelGround | null, WheelGround | null] = [null, null];
   /** Scratch for the crosses' poses: update allocates no THREE objects. */
   private readonly vx = new THREE.Vector3();
@@ -125,7 +108,6 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     const out = drive.driveline.diffOutputs.rear;
     if (!points || !out) throw new Error(`${car.id}: the axle model draws a rear axle with a propshaft`);
     this.quality = options.quality ?? 'high';
-    this.only = options.inCar?.device ?? null;
     this.layout = propshaftLayout(points);
     this.axleX = out[0];
     const [pinionTeeth, crownTeeth] = drive.finalDrive.teeth ?? [PINION_TEETH_DEFAULT, CROWN_TEETH_DEFAULT];
@@ -144,7 +126,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     this.wheelCentres = [this.at([this.axleX, this.track / 2, this.tyreR]), this.at([this.axleX, -this.track / 2, this.tyreR])];
     this.buildPropshaft(steel, darkSteel, rubber, tube, !options.inCar);
     this.buildFinalDrive(steel, gearSteel, crownTeeth, pinionTeeth);
-    this.buildDevices(steel, gearSteel, darkSteel);
+    this.gears = this.buildDevices(steel, gearSteel, darkSteel, options.inCar?.device ?? null);
     if (!options.inCar) {
       this.buildHalfshafts(out, rubber);
       this.buildWheels(car, rubber);
@@ -194,23 +176,18 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
       const tail = this.mesh(lathe([[0, -260], [48, -260], [62, -150], [52, -40], [40, -24], [0, -24]], 32), darkSteel, 'gbx-axle-gearbox');
       head.add(tail);
       this.peripheral.push(tail);
-      this.flangeSpin.add(this.mesh(merge([zCylinder(18 * MM, 30 * MM, 20, 0, 0, -12 * MM), this.spiderArms(56, 14, 0)]), steel, 'gbx-axle-gearbox'));
+      this.flangeSpin.add(this.mesh(merge([zCylinder(18 * MM, 30 * MM, 20, 0, 0, -12 * MM), flangeArms(56, 14, 0)]), steel, 'gbx-axle-gearbox'));
     }
     // The flex disc between the two three-armed flanges, turning with the front tube (its twist is a few tenths of a degree).
     const front = this.frame(L.flange, L.axes[0], L.refs[0]);
     const spin0 = new THREE.Group();
     front.add(spin0);
     this.shafts.push(spin0);
-    const disc = this.mesh(this.flexDisc(), rubber, 'gbx-axle-flex-disc');
+    const disc = this.mesh(flexDiscGeometry(), rubber, 'gbx-axle-flex-disc');
     disc.position.z = 18 * MM;
     spin0.add(disc);
-    spin0.add(this.mesh(this.spiderArms(56, 14, Math.PI / 3, 36), steel, 'gbx-axle-flex-disc'));
-    const bolts: THREE.BufferGeometry[] = [];
-    for (let k = 0; k < 6; k++) {
-      const a = (k * Math.PI) / 3;
-      bolts.push(zCylinder(7 * MM, 70 * MM, 10, Math.cos(a) * 48 * MM, Math.sin(a) * 48 * MM, 18 * MM));
-    }
-    spin0.add(this.mesh(merge(bolts), darkSteel, 'gbx-axle-flex-disc'));
+    spin0.add(this.mesh(flangeArms(56, 14, Math.PI / 3, 36), steel, 'gbx-axle-flex-disc'));
+    spin0.add(this.mesh(flexDiscBolts(18), darkSteel, 'gbx-axle-flex-disc'));
     // Front tube: the shaft from the disc's flange to the slip spline, the centre bearing on it, then the centre yoke.
     const toBearing = len(L.flange, L.bearing);
     const toJoint = len(L.flange, L.centreJoint);
@@ -222,7 +199,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
       ),
     );
     spin0.add(this.mesh(zCylinder(26 * MM, 40 * MM, 24, 0, 0, (toBearing - 95) * MM), steel, 'gbx-axle-prop-front'));
-    spin0.add(this.yoke(toJoint, 1, steel));
+    spin0.add(this.mesh(yokeGeometry(toJoint, 1), steel, 'gbx-axle-ujoint'));
     // The centre bearing and its rubber mount stand on the body.
     const bearing = this.frame(L.bearing, L.axes[0], L.refs[0]);
     bearing.add(this.mesh(lathe([[15, -7], [27.5, -7], [27.5, 7], [15, 7], [15, -7]], 24), darkSteel, 'gbx-axle-centre-bearing'));
@@ -238,74 +215,23 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     rear.add(spin1);
     this.shafts.push(spin1);
     const rearLen = len(L.centreJoint, L.rearJoint);
-    spin1.add(this.yoke(0, -1, steel));
+    spin1.add(this.mesh(yokeGeometry(0, -1), steel, 'gbx-axle-ujoint'));
     spin1.add(this.mesh(lathe([[0, 40], [24, 40], [35, 90], [35, rearLen - 90], [24, rearLen - 40], [0, rearLen - 40]], 28), tube, 'gbx-axle-prop-rear'));
-    spin1.add(this.yoke(rearLen, 1, steel));
+    spin1.add(this.mesh(yokeGeometry(rearLen, 1), steel, 'gbx-axle-ujoint'));
     // The pinion's yoke and its four-bolt flange, then the pinion itself: one member.
     const pinionFrame = this.frame(L.rearJoint, L.axes[2], L.refs[2]);
     pinionFrame.add(this.pinionSpin);
     this.shafts.push(this.pinionSpin);
-    this.pinionSpin.add(this.yoke(0, -1, steel));
+    this.pinionSpin.add(this.mesh(yokeGeometry(0, -1), steel, 'gbx-axle-ujoint'));
     this.pinionSpin.add(this.mesh(zCylinder(46 * MM, 12 * MM, 28, 0, 0, 56 * MM), steel, 'gbx-axle-pinion'));
     // The two crosses.
     for (const at of [L.centreJoint, L.rearJoint]) {
       const g = new THREE.Group();
       g.position.copy(this.at(at));
-      const arms = merge([
-        new THREE.CylinderGeometry(8 * MM, 8 * MM, 76 * MM, 12).rotateZ(Math.PI / 2),
-        new THREE.CylinderGeometry(8 * MM, 8 * MM, 76 * MM, 12),
-        new THREE.BoxGeometry(22 * MM, 22 * MM, 22 * MM),
-      ]);
-      g.add(this.mesh(arms, darkSteel, 'gbx-axle-ujoint'));
+      g.add(this.mesh(crossGeometry(), darkSteel, 'gbx-axle-ujoint'));
       this.mounted.add(g);
       this.crosses.push(g);
     }
-  }
-
-  /** Three arms of a flange round local Z, with a boss for a bolt at the end of each, mm. */
-  private spiderArms(reach: number, width: number, phase: number, z = 0): THREE.BufferGeometry {
-    const parts: THREE.BufferGeometry[] = [];
-    for (let k = 0; k < 3; k++) {
-      const a = phase + (k * TAU) / 3;
-      const arm = new THREE.BoxGeometry(reach * MM, width * MM, 10 * MM);
-      arm.translate((reach / 2) * MM, 0, 0);
-      arm.rotateZ(a);
-      arm.translate(0, 0, z * MM);
-      parts.push(arm, zCylinder(11 * MM, 14 * MM, 14, Math.cos(a) * 48 * MM, Math.sin(a) * 48 * MM, z * MM));
-    }
-    return merge(parts);
-  }
-
-  /** The rubber flex disc: a rounded hexagon with six bolt bosses, round local Z, mm. */
-  private flexDisc(): THREE.BufferGeometry {
-    const shape = new THREE.Shape();
-    const n = 6;
-    for (let k = 0; k <= n * 8; k++) {
-      const a = (k / (n * 8)) * TAU;
-      const r = 62 + 8 * Math.cos(n * a);
-      const x = Math.cos(a) * r * MM;
-      const y = Math.sin(a) * r * MM;
-      if (k === 0) shape.moveTo(x, y);
-      else shape.lineTo(x, y);
-    }
-    const hole = new THREE.Path();
-    hole.absarc(0, 0, 24 * MM, 0, TAU, true);
-    shape.holes.push(hole);
-    const g = extrude(shape, 24 * MM);
-    g.translate(0, 0, -12 * MM);
-    return g;
-  }
-
-  /** A yoke whose fork reaches from z (mm) toward the joint by `toward` (−1 forward, +1 back): its pins along local X. */
-  private yoke(z: number, toward: 1 | -1, material: THREE.Material): THREE.Mesh {
-    const base = zCylinder(30 * MM, 18 * MM, 24, 0, 0, (z - toward * 40) * MM);
-    const arms: THREE.BufferGeometry[] = [base];
-    for (const side of [-1, 1]) {
-      const arm = new THREE.BoxGeometry(12 * MM, 30 * MM, 46 * MM);
-      arm.translate(side * 36 * MM, 0, (z - toward * 18) * MM);
-      arms.push(arm, zCylinder(12 * MM, 12 * MM, 14, 0, 0, 0).rotateY(Math.PI / 2).translate(side * 38 * MM, 0, z * MM));
-    }
-    return this.mesh(merge(arms), material, 'gbx-axle-ujoint');
   }
 
   // ---- Final drive and differential ----
@@ -365,119 +291,28 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     this.explode(noseMesh, new THREE.Vector3(0, 1, 0), 160);
   }
 
-  private buildDevices(steel: THREE.Material, gearSteel: THREE.Material, darkSteel: THREE.Material): void {
-    // Spider and side gears (open, plate and locked devices): straight bevels with their apex in the middle.
-    const sideCone = (Math.atan2(SIDE_TEETH, SPIDER_TEETH) * 180) / Math.PI;
-    const side: BevelMeshSpec = { teeth: SIDE_TEETH, module: DIFF_MODULE, pressureAngle: 20, shift: 0, faceWidth: DIFF_FACE, cone: sideCone, boreRadius: 12 };
-    const spider: BevelMeshSpec = { teeth: SPIDER_TEETH, module: DIFF_MODULE, pressureAngle: 20, shift: 0, faceWidth: DIFF_FACE, cone: 90 - sideCone, boreRadius: 7 };
-    const sideGeom = acquireBevelGeometry(side, this.quality);
-    const spiderGeom = acquireBevelGeometry(spider, this.quality);
-    this.acquired.push(sideGeom, spiderGeom);
+  /** The gears inside the case, and the one device built in a car; null builds them all. */
+  private buildDevices(steel: THREE.Material, gearSteel: THREE.Material, darkSteel: THREE.Material, only: DiffDevice | null): DiffGears {
     const axle = this.caseSpin.parent!;
-    const bevelParts: THREE.Object3D[] = [];
-    this.sideSpins.forEach((spin, s) => {
-      axle.add(spin);
-      const sideMesh = this.mesh(sideGeom, gearSteel, 'gbx-axle-side-gear');
-      const holder = new THREE.Group();
-      // Left (s 0) on −X with its Z toward +X; right on +X with its Z toward −X.
-      holder.rotation.y = s === 0 ? Math.PI / 2 : -Math.PI / 2;
-      holder.add(sideMesh);
-      spin.add(holder);
-      bevelParts.push(holder);
-      sideMesh.userData.side = s;
+    for (const spin of this.sideSpins) axle.add(spin);
+    return new DiffGears({
+      maker: {
+        mesh: (geometry, material, part) => this.mesh(geometry, material, part),
+        keep: (geometry) => {
+          this.acquired.push(geometry);
+          return geometry;
+        },
+      },
+      quality: this.quality,
+      caseSpin: this.caseSpin,
+      sides: this.sideSpins,
+      steel,
+      gearSteel,
+      darkSteel,
+      plate: this.own(new THREE.MeshStandardMaterial({ color: '#c9a04e', metalness: 0.9, roughness: 0.4 })),
+      keys: { side: 'gbx-axle-side-gear', spider: 'gbx-axle-spider', plates: 'gbx-axle-plates', lock: 'gbx-axle-lock', helical: 'gbx-axle-helical' },
+      built: (device) => only === null || only === device,
     });
-    // The cross pin and two spiders on it, turning with the case.
-    const pin = this.mesh(new THREE.CylinderGeometry(7 * MM, 7 * MM, 2 * (CASE_R - 6) * MM, 12), steel, 'gbx-axle-spider');
-    this.caseSpin.add(pin);
-    bevelParts.push(pin);
-    for (const up of [1, -1]) {
-      const holder = new THREE.Group();
-      // Its own Z toward the middle (−up along Y), its body outward.
-      holder.rotation.x = up > 0 ? Math.PI / 2 : -Math.PI / 2;
-      const spin = new THREE.Group();
-      holder.add(spin);
-      const m = this.mesh(spiderGeom, gearSteel, 'gbx-axle-spider');
-      m.rotation.z = Math.PI / SPIDER_TEETH;
-      spin.add(m);
-      this.caseSpin.add(holder);
-      this.spiders.push(spin);
-      bevelParts.push(holder);
-    }
-    for (const device of ['open', 'plate', 'locked'] as const) this.devices[device].push(...bevelParts);
-    const sideBack = bevelSize(side).cone * Math.cos((sideCone * Math.PI) / 180) + 4;
-    const built = (device: DiffDevice): boolean => this.only === null || this.only === device;
-    if (built('plate')) this.buildPlates(sideBack, darkSteel);
-    if (built('locked')) this.buildLock(sideBack, darkSteel);
-    if (built('helical')) this.buildHelical(gearSteel);
-  }
-
-  /** Plate packs between each side gear and the case wall: outer plates turn with the case, inner ones with the side gear. */
-  private buildPlates(sideBack: number, darkSteel: THREE.Material): void {
-    const outerMat = this.own(new THREE.MeshStandardMaterial({ color: '#c9a04e', metalness: 0.9, roughness: 0.4 }));
-    this.sideSpins.forEach((spin, s) => {
-      const sign = s === 0 ? -1 : 1;
-      const outers: THREE.BufferGeometry[] = [];
-      const inners: THREE.BufferGeometry[] = [];
-      for (let k = 0; k < 7; k++) {
-        const x = sign * (sideBack + 3 + k * 4.4);
-        const g = (k % 2 === 0 ? ringX(30, CASE_R - 6, 2.2, x) : ringX(18, CASE_R - 16, 2.2, x));
-        (k % 2 === 0 ? outers : inners).push(g);
-      }
-      const outer = this.mesh(merge(outers), outerMat, 'gbx-axle-plates');
-      this.caseSpin.add(outer);
-      const inner = this.mesh(merge(inners), darkSteel, 'gbx-axle-plates');
-      spin.add(inner);
-      this.devices.plate.push(outer, inner);
-    });
-  }
-
-  /** The locked device: a dog collar on the right side gear's hub, in the case's teeth. */
-  private buildLock(sideBack: number, darkSteel: THREE.Material): void {
-    const collar = this.mesh(ringX(18, 40, 12, sideBack + 10), darkSteel, 'gbx-axle-lock');
-    const dogs: THREE.BufferGeometry[] = [];
-    for (let k = 0; k < 8; k++) {
-      const a = (k * TAU) / 8;
-      const d = new THREE.BoxGeometry(10 * MM, 10 * MM, 10 * MM);
-      d.translate((sideBack + 10) * MM, Math.cos(a) * 44 * MM, Math.sin(a) * 44 * MM);
-      dogs.push(d);
-    }
-    const lock = new THREE.Group();
-    lock.add(collar, this.mesh(merge(dogs), darkSteel, 'gbx-axle-lock'));
-    this.caseSpin.add(lock);
-    this.devices.locked.push(lock);
-  }
-
-  /** The helical device: two helical side gears and pairs of pinions in pockets of the case, parallel to the axle. */
-  private buildHelical(gearSteel: THREE.Material): void {
-    const hSide = acquireGearGeometry({ teeth: HELICAL_SIDE_TEETH, module: HELICAL_MODULE, helix: 25, pressureAngle: 20, shift: 0, faceWidth: HELICAL_FACE, boreRadius: 10 }, this.quality);
-    const hPin = acquireGearGeometry({ teeth: HELICAL_PINION_TEETH, module: HELICAL_MODULE, helix: -25, pressureAngle: 20, shift: 0, faceWidth: HELICAL_FACE * 1.7, boreRadius: 0 }, this.quality);
-    this.acquired.push(hSide, hPin);
-    const rSide = (HELICAL_SIDE_TEETH * HELICAL_MODULE) / 2 / Math.cos((25 * Math.PI) / 180);
-    const rPin = (HELICAL_PINION_TEETH * HELICAL_MODULE) / 2 / Math.cos((25 * Math.PI) / 180);
-    this.sideSpins.forEach((spin, s) => {
-      const holder = new THREE.Group();
-      holder.rotation.y = Math.PI / 2;
-      holder.position.x = (s === 0 ? -1 : 1) * (HELICAL_FACE / 2 + 2) * MM;
-      holder.add(this.mesh(hSide, gearSteel, 'gbx-axle-helical'));
-      spin.add(holder);
-      this.devices.helical.push(holder);
-    });
-    for (let k = 0; k < HELICAL_PAIRS; k++) {
-      const a = (k * TAU) / HELICAL_PAIRS;
-      for (const s of [0, 1]) {
-        const ang = a + (s === 0 ? -0.33 : 0.33);
-        const r = rSide + rPin + 0.5;
-        const holder = new THREE.Group();
-        holder.rotation.y = Math.PI / 2;
-        holder.position.set((s === 0 ? -1 : 1) * 14 * MM, Math.cos(ang) * r * MM, Math.sin(ang) * r * MM);
-        const spinP = new THREE.Group();
-        holder.add(spinP);
-        spinP.add(this.mesh(hPin, gearSteel, 'gbx-axle-helical'));
-        this.caseSpin.add(holder);
-        this.helicalPinions.push({ spin: spinP, sign: s === 0 ? 1 : -1 });
-        this.devices.helical.push(holder);
-      }
-    }
   }
 
   // ---- Halfshafts, wheels, road ----
@@ -581,16 +416,12 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
 
   /** Each spider gear's angle on its pin as drawn, relative to the case, rad. */
   spiderAngles(): number[] {
-    return this.spiders.map((s) => s.rotation.z);
+    return this.gears.spiderAngles();
   }
 
   update(frame: AxleFrame): void {
     const a = frame.angles;
-    if (frame.device !== this.device) {
-      this.device = frame.device;
-      for (const parts of Object.values(this.devices)) for (const p of parts) p.visible = false;
-      for (const p of this.devices[frame.device]) p.visible = true;
-    }
+    this.gears.show(frame.device);
     // The propshaft from the pinion's angle through the joints, the gearbox flange at the gearbox output's.
     this.flangeSpin.rotation.z = wrap(a.propFront);
     const pose = propshaftPose(this.layout, wrap(a.pinion));
@@ -605,12 +436,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     this.caseSpin.rotation.x = -wrap(a.diffCase);
     this.sideSpins[0].rotation.x = -wrap(a.sides[0]);
     this.sideSpins[1].rotation.x = -wrap(a.sides[1]);
-    // Relative to the case each spider turns by half the side gears' difference times the teeth ratio.
-    const half = (a.sides[0] - a.sides[1]) / 2;
-    const spin = wrap(-half * SIDE_TO_SPIDER);
-    for (const s of this.spiders) s.rotation.z = -spin;
-    const helical = (half * HELICAL_SIDE_TEETH) / HELICAL_PINION_TEETH;
-    for (const p of this.helicalPinions) p.spin.rotation.z = wrap(p.sign * helical);
+    this.gears.turn(a.sides[0], a.sides[1]);
     // In a car the chassis turns the halfshafts and the wheels, and there is no road.
     if (!this.roads.length) return;
     for (const s of [0, 1] as const) {
@@ -632,13 +458,4 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
       this.setGlow(this.halfMaterials[s], Math.max(0, Math.min(1, frame.glow[s])));
     }
   }
-}
-
-/** A flat ring round scene X: radii and thickness in mm, its middle at x mm. */
-function ringX(rIn: number, rOut: number, width: number, x: number): THREE.BufferGeometry {
-  const h = width / 2;
-  const g = lathe([[rIn, -h], [rOut, -h], [rOut, h], [rIn, h], [rIn, -h]], 36);
-  g.rotateY(Math.PI / 2);
-  g.translate(x * MM, 0, 0);
-  return g;
 }

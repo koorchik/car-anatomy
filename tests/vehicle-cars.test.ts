@@ -344,9 +344,11 @@ describe('dimensions and packaging', () => {
   };
   const middleX = (box: Box3): number => (box.min[0] + box.max[0]) / 2;
 
-  it('are given for the cars of the overview, both or neither', () => {
+  it('are given for the cars of the overview, a packaging never without the dimensions', () => {
     expect(packed.map((c) => c.id)).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992']));
-    for (const car of CAR_LIST) expect(!!car.dimensions, car.id).toBe(!!car.packaging);
+    for (const car of packed) expect(car.dimensions, car.id).toBeDefined();
+    // The drivetrains section draws its cars' bodies, which needs no packaging.
+    for (const id of ['toyota-land-cruiser-100', 'toyota-gr-yaris']) expect(CARS[id]!.dimensions, id).toBeDefined();
   });
 
   it('give the 911 its staggered tyres, a larger radius at the rear', () => {
@@ -356,9 +358,8 @@ describe('dimensions and packaging', () => {
     expect(vehicleSpec(car).tyreRadiusM).toBe(tyreRadiiM(car).rear);
   });
 
-  describe.each(cases)('%s', (_id, car) => {
+  describe.each(CAR_LIST.filter((c) => c.dimensions).map((c) => [c.id, c] as const))('%s: the body', (_id, car) => {
     const d = car.dimensions!;
-    const p = car.packaging!;
 
     it('adds the overhangs and the wheelbase up to the length', () => {
       expect(d.frontOverhangM + car.body.wheelbaseM + d.rearOverhangM).toBeCloseTo(d.lengthM, 3);
@@ -380,6 +381,11 @@ describe('dimensions and packaging', () => {
       expect(cz).toBeGreaterThan(bz);
       expect(cz).toBeLessThan(d.heightM);
     });
+  });
+
+  describe.each(cases)('%s', (_id, car) => {
+    const d = car.dimensions!;
+    const p = car.packaging!;
 
     it('takes its packaging points to the CG frame and back, and the CG to (0, 0, h)', () => {
       const toCg = carFrameToCg(car);
@@ -670,6 +676,22 @@ describe('names of the vehicle core', () => {
       expect(imports.filter((i) => i.includes('/i18n/')), file).toEqual([]);
       expect(imports.filter((i) => i.includes('/data/')), file).toEqual([]);
     }
+  });
+});
+
+describe("the four-wheel drives' outside sizes (stage V4a)", () => {
+  const unverified = (id: string) => CARS[id]!.unverified.filter((p) => p.startsWith('dimensions.'));
+
+  it('are, on the Land Cruiser 100, the column of its own version in Toyota NCF147E', () => {
+    const car = CARS['toyota-land-cruiser-100']!;
+    expect(car.dimensions).toMatchObject({ lengthM: 4.89, widthM: 1.94, heightM: 1.88, frontOverhangM: 0.895, rearOverhangM: 1.145 });
+    expect(unverified(car.id)).toEqual(['dimensions.groundClearanceM', 'dimensions.profile']);
+  });
+
+  it("are, on the GR Yaris, the 2020 car's, with the 2024 facelift's clearance marked", () => {
+    const car = CARS['toyota-gr-yaris']!;
+    expect(car.dimensions).toMatchObject({ lengthM: 3.995, widthM: 1.805, heightM: 1.46, groundClearanceM: 0.124 });
+    expect(unverified(car.id)).toEqual(['dimensions.frontOverhangM', 'dimensions.rearOverhangM', 'dimensions.groundClearanceM', 'dimensions.profile']);
   });
 });
 

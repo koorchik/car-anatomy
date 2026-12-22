@@ -2,10 +2,10 @@
 // control for everything between the gearbox and the axles that the rigs set by hand, so that the car on the crank
 // (VehicleLoad) has it on either thread:
 //   - the Haldex-type coupling (coupling.ts), fed with the throttle, the brake pedal and the road speed;
+//   - the hump of a viscous coupling (viscous-hump.ts), a thermal state of its own;
 //   - the transfer case's range (setRange in awd.ts does the same on a rig);
 //   - the driver's centre lock (setCentreLock) and the set centre clutch's level, the DCCD's dial (setCentreClutch);
-//   - the part-time dog that ties the second axle to the driven one, with that axle's freewheeling hubs;
-//   - the heat of a viscous centre coupling and the plates it makes touch (viscous-hump.ts).
+//   - the part-time dog that ties the second axle to the driven one, with the freewheeling hubs (setPartTime).
 // Every one is an element of the core and this control writes its command on every step; a car has any of them or none
 // (DrivelineControlSpec), and a command for one it has not does nothing.
 //
@@ -16,8 +16,9 @@
 //     in neutral between them. The slip is asked for before the first dog comes out and not again after it: in neutral
 //     nothing would bring the gears to the case, since the engine turns them in a gear and nothing slows them out of one;
 //   - the part-time dog goes in once the two axles' shafts turn nearly alike (DOG_IN_SLIP), which they do on the move
-//     straight ahead. The freewheeling hubs lock as soon as it is asked for, since the shaft behind open ones stands
-//     still and would never turn like the other. It comes out at once: a real one can hang on a wound-up driveline, which the model leaves out.
+//     straight ahead. It comes out at once: a real one can hang on a wound-up driveline, which the model leaves out.
+//     Freewheeling hubs go in and out with it, so on a car that has them all three wait for each other: let go, the axle's
+//     shafts stand still while its wheels roll, and so the dogs go in only with the car next to standing.
 // The centre lock closes at once, as on the four-wheel-drive page's rig (awd-rig.ts): on the WRX STI it stands for the
 // top level of the DCCD, a clutch that pulls the axles together whatever their slip.
 //
@@ -25,8 +26,8 @@
 // thread (car-load.ts), since the ids live beside the gearbox derivation; snapshot() carries the whole state.
 
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
-import type { Range } from '../awd.ts';
 import type { ViscousHumpDef } from '../spec.ts';
+import type { Range } from '../awd.ts';
 import { CouplingControl, type CouplingDef } from './coupling.ts';
 import { ViscousHumpControl } from './viscous-hump.ts';
 
@@ -38,18 +39,17 @@ export const DOG_IN_SLIP = 5;
 /** Plain data for either thread: element and spring indices of the load's core, −1 or null for what the car has not. */
 export interface DrivelineControlSpec {
   coupling: { def: CouplingDef; ids: { element: string; front: string; rear: string } } | null;
-  /** A viscous centre coupling whose plates touch when it is hot. */
+  /** The hump of a viscous coupling between the axles. */
   hump: { def: { nmPerRadS: number; hump: ViscousHumpDef }; ids: { element: string; front: string; rear: string } } | null;
   /** The transfer case's two range dogs. */
   range: { high: number; low: number } | null;
   /** The driver's centre lock, a dog, and the set centre clutch, whose command is its level 0–1. */
   lock: number;
   clutch: number;
-  /** The part-time dog, and whether the car starts with it in. */
+  /** The part-time dog with the dogs of the freewheeling hubs, if any, and whether the car starts with them in. */
   dog: number;
+  hubs: readonly number[];
   dogEngaged: boolean;
-  /** The dogs of the second axle's freewheeling hubs, which go in with it. */
-  hubs: number[];
   /** The shafts to the front and the rear axle, springs, for the torque each takes. */
   shafts: [number, number];
 }
@@ -130,10 +130,16 @@ export class DrivelineControl {
     if (sp.clutch >= 0) s.command[sp.clutch] = this.clutchLevel;
     if (sp.dog >= 0) {
       if (!this.dog) this.dogIn = false;
-      else if (!this.dogIn && Math.abs(s.slip[sp.dog]!) < DOG_IN_SLIP) this.dogIn = true;
+      else if (!this.dogIn && this.dogsAlike(s)) this.dogIn = true;
       s.command[sp.dog] = this.dogIn ? 1 : 0;
-      for (let i = 0; i < sp.hubs.length; i++) s.command[sp.hubs[i]!] = this.dog ? 1 : 0;
+      for (const hub of sp.hubs) s.command[hub] = this.dogIn ? 1 : 0;
     }
+  }
+
+  /** Whether the part-time dog and the hubs' dogs all turn nearly alike with what they join. */
+  private dogsAlike(s: DrivetrainSolver): boolean {
+    for (const hub of this.spec.hubs) if (Math.abs(s.slip[hub]!) >= DOG_IN_SLIP) return false;
+    return Math.abs(s.slip[this.spec.dog]!) < DOG_IN_SLIP;
   }
 
   /** The dash's figures, new or into `into`. */

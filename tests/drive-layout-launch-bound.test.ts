@@ -196,7 +196,7 @@ describe("the section's cars", () => {
       const record = carById(id)!;
       expect(record, id).toBeDefined();
       const h = cgHeightOf(record);
-      expect(h.method).toBe(record.body.cgHeightM === null ? 'class' : 'measured');
+      expect(h.method === 'measured').toBe(record.body.cgHeightM !== null);
       expect(h.m).toBeGreaterThan(0.4);
       expect(h.m).toBeLessThan(0.8);
       expect(layoutOfCar(id)!.powerHp, id).toBe(engineFacts(record.engine)?.powerHp);

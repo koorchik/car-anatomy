@@ -16,7 +16,9 @@ import { shiftMap } from './control/automatic.ts';
 import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
-import { CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive } from './awd.ts';
+import {
+  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
+} from './awd.ts';
 import type { DrivelineControlSpec } from './control/driveline.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
 import { rattleSpec } from './gear-rattle.ts';
@@ -107,8 +109,7 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
 
 /**
  * What the car has between its axles, with indices of `core` (control/driveline.ts): whichever of the elements of awd.ts
- * the core was built with. A part-time drive's dog is the element of the centre lock (centreDraft), but the driver works
- * it otherwise, so it is the control's `dog` and not its `lock`.
+ * the core was built with. On a part-time car the lock between the outputs is its dog, with the freewheeling hubs.
  */
 export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): DrivelineControlSpec {
   const at = (id: string): number => core.elements.ids.indexOf(id);
@@ -124,7 +125,7 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
     coupling = { def, ids: { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR } };
   }
   const hot = humpOf(ad.centre);
-  const partTime = ad.centre.partTime;
+  const { partTime } = ad.centre;
   return {
     coupling,
     hump: hot && { def: hot, ids: { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR } },
@@ -132,8 +133,8 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
     lock: partTime ? -1 : at(CENTRE_LOCK),
     clutch: at(CENTRE_CLUTCH),
     dog: partTime ? elementIndex(core, CENTRE_LOCK) : -1,
+    hubs: partTime ? HUB_LOCKS.map(at).filter((e) => e >= 0) : [],
     dogEngaged: partTime?.engaged ?? false,
-    hubs: HUB_LOCKS.map(at).filter((e) => e >= 0),
     shafts: [shaft(FRONT_SHAFT), shaft(REAR_SHAFT)],
   };
 }
@@ -141,9 +142,12 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
 /**
  * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
  * any driveline (drivelineDrive), with one driven axle or both; behind both the propshaft whose torque reacts on the
- * body is the rear axle's, and the car starts in the high range with its centre open.
+ * body is the rear axle's, and the car starts in the high range with its centre open, a part-time one as its record
+ * says. A clutch for each wheel has no control in the load yet (control/vectoring.ts), and without one a twin-clutch
+ * axle would roll undriven, so such a car is refused.
  */
 export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
+  if (('awd' in cd ? [cd.front, cd.rear] : [cd.axle]).some((axle) => axle.vectoring)) throw new Error(`${cd.car.id}: a vectoring axle's control is not yet in the car's load`);
   const core = buildCore(anchorCrank(cd.draft, CRANK_SLOT));
   const control = manualSpec(cd, core);
   return {

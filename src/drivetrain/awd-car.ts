@@ -6,6 +6,7 @@
 
 import type { DrivelineGeometry, FinalDriveDesc, PropshaftDef } from './drive-car.ts';
 import type { DifferentialDef } from './spec.ts';
+import type { VectoringUnit } from './vectoring-axle.ts';
 
 /**
  * The device between the front and the rear output (stage K16a; research §13, §14).
@@ -64,6 +65,8 @@ export interface TransferDef {
 export interface AwdAxle {
   finalDrive: FinalDriveDesc;
   differential: DifferentialDef;
+  /** A clutch for each wheel (stage V1c), on the open differential or in its place; `differential` is 'open' then. */
+  vectoring?: VectoringUnit;
   /**
    * Shaft from the centre device to this axle's pinion: a propshaft, or a short shaft inside the gearbox (the STI's
    * front drive pinion shaft). Its length is given here, since a shaft inside the case has no driveline points.

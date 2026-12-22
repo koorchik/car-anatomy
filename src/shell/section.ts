@@ -174,6 +174,11 @@ export interface TimeControl {
   readonly frozen: FreezeOptions | null;
   /** Chooses a mode, as the control would. A mode the page does not offer, or not now, is refused: false. */
   set(mode: TimeMode, factor?: number): boolean;
+  /**
+   * The speed a scene starts at by itself, before the visitor has chosen one: as set(), but it stays with the section.
+   * Another section goes back to the visitor's own choice, and never starts slowed down because this one did.
+   */
+  open(mode: TimeMode, factor?: number): boolean;
   /** Called after every accepted set(). Gives back the function that removes the listener. */
   onChange(listener: (mode: TimeMode) => void): () => void;
   /**
