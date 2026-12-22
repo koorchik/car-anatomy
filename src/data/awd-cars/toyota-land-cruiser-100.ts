@@ -5,8 +5,8 @@
 // 2.488, differentials 3.909 front and rear, a dry single-plate diaphragm clutch. The transfer chapter of the same
 // document (page CH-170, primary) names the centre device: the HF2A full-time transfer has a "straight bevel gear with
 // diff. lock mechanism". Straight bevel gears share the torque 50:50 [derived], and the lock is taken as a dog clutch.
-// Secondary sources name a Torsen centre for some V8 automatics; this document has none. Both axle differentials are open (a rear lock was an option in some
-// markets, unchecked); the final drives' teeth are not published.
+// Secondary sources name a Torsen centre for some V8 automatics; this document has none. Both axle differentials are
+// open (a rear lock was an option in some markets, unchecked); the final drives' teeth are not published.
 //
 // The dynamics are estimates until a workshop manual gives the sizes: a 300 mm clutch; a front propshaft of 50 × 2 mm
 // over 1.0 m and a rear one of 76 × 2 mm over 1.6 m, both with universal joints; 30 mm front halfshafts of the

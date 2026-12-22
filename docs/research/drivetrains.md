@@ -30,8 +30,8 @@
 |---|---|
 | Porsche Torque Vectoring на 718 Cayman GT4 | **[П]** Прес-кит Porsche 2020 «718 Spyder / 718 Cayman GT4», розділ «Limited slip differential and Porsche Torque Vectoring (PTV)»: механічний самоблок «22 percent in traction and 27 percent in overrun» (це механіка; PDK — 30/37 %, рядок вище), «Porsche Torque Vectoring assists steering precision and agility through targeted braking applications to the inner rear wheel». <https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF>. Отже, PTV на GT4 гальмівна, поряд із механічним самоблоком |
 | Перевищення задньої осі Ford Focus RS Mk3 | **[В]** autorevue.at зі слів інженера Ford: «die Hinterachse 1.8% schneller übersetzt, als die Vorderachse» <https://autorevue.at/autowelt/ford-focus-rs-allradantrieb-technik>. GKN підтверджує якісно, що Twinster «drives the rear wheels faster than the front» [В, прес-реліз GKN через PR Newswire]. Число 2 % (evo) цього разу не відкривали [Н]. Беремо 1,8 % [В] як значення запису, 2 % як другу оцінку |
-| Розміри Land Cruiser 100 | **[П]** NCF147E, Appendix «Major Technical Specifications» (m_ap_0306, уже в `sources` запису): довжина 4890, ширина 1940, висота 1850–1930 мм за комплектацією, звиси 895 / 1145 мм, база 2850, колії 1620/1615. Стовпці UZJ100; що HDJ100 має ті самі зовнішні розміри, звіряє V4a за тим самим додатком <https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf> |
-| Розміри GR Yaris | **[П]** Toyota (GB), технічні характеристики 2024: довжина 3995, ширина 1805, висота 1455, база 2560, колії 1535/1565, кліренс 124 мм <https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf>. Запис описує авто 2020 (база 2558, висота 1460): довжину й кліренс 2024 року беремо з позначкою, звиси — оцінка за силуетом |
+| Розміри Land Cruiser 100 | **[П]** NCF147E, Appendix «Major Technical Specifications» (m_ap_0306, уже в `sources` запису): довжина 4890, ширина 1940, висота 1880 мм (1850 з AHC, +40 з рейлінгами), звиси 895 / 1145 мм, база 2850, колії 1620/1615. Стовпець HDJ100R-GNMEZW повторює ці числа за UZJ100 (звірено на V4a) <https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf> |
+| Розміри GR Yaris | **[П]** Toyota (GB), технічні характеристики 2024: довжина 3995, ширина 1805, висота 1455, база 2560, колії 1535/1565, кліренс 124 мм <https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf>. Запис описує авто 2020 (база 2558, висота 1460): довжину, ширину й висоту беремо з релізу 2020 року, кліренс 2024 року — з позначкою (V4a), звиси — оцінка за силуетом |
 | GR Yaris, передаточні числа осей | **[П, запис]** Toyota: передня й задня осі мають «slightly different gear ratios», чисел немає. Запис нині ставить їх рівними |
 | NHTSA SSF Land Cruiser 100 і WRX STI | **WRX знайдено на етапі V4a:** SSF 1,45 WRX 2020 року з набору NCAP і DOT HS 812 444 (`docs/drivetrain-layout-model.md`, «Висота центра мас»); Land Cruiser 100 і LX 470 NHTSA не оцінювала. Раніше: API NHTSA (`api.nhtsa.gov/SafetyRatings`) для Land Cruiser 2003, 2006, 2007 повертає порожньо; пошук дав лише опис методу. SSF = t/(2h) [П, NHTSA, метод]. Число SSF ≈ 1,1 для LC100 з критики [Н] |
 | Шини моделі проти μ поверхні | **[П, код]** `src/vehicle/tyre.ts`: `peakMu(fz)` є в кожної шини; `tyreAt` ставить `LMUX = μ/PDX1`, тож пік на номінальному навантаженні дорівнює `TYRE_MU[id]` (classic 0,8, street 1,0, semi 1,25, slick 1,6), а сирий набір street має `PDX1 = 1,1739`, `PDX2 = −0,164`. LC100 їде на `classic` (0,8). Отже, межі з μ поверхні (розділ 3.2) не збігаються з межами шин моделі; розділ 3.4 |
@@ -139,7 +139,7 @@ F_zr = m·g·(1 − φ) + m·a_x·h/L
 
 Виробники h не публікують. Від неї залежать усі межі зчеплення, s_f* і закручування, тож одна оцінка 0,52 м для всіх авто дає неправильний порядок для позашляховика й низьких спортивних авто. Метод за спаданням надійності:
 1. виміряно (NHTSA, `measuredOn`): E30, 0,533 м за 325i [П];
-2. NHTSA SSF, де авто оцінене: h = t/(2·SSF) [метод П; числа для LC100 і STI цього разу не знайдено];
+2. NHTSA SSF, де авто оцінене: h = t/(2·SSF) [метод П]: STI — 0,53 м за SSF 1,45 WRX того самого кузова (V4a); LC100 NHTSA не оцінювала;
 3. оцінка за класом [Н]: низькі спортивні авто з двигуном посередині чи ззаду ≈ 0,45–0,48 м; хетчбеки й седани ≈ 0,50–0,55 м; високий позашляховик рамної будови ≈ 0,70–0,75 м (для LC100 з t = 1,62 м це відповідає SSF ≈ 1,08–1,16, у межах того, що критика назвала ≈ 1,1 [Н]).
 Кожне значення в розділі має позначку методу, а повзунок h лишається на кожній сторінці.
 
@@ -409,7 +409,7 @@ Audi RS 6 C8 той самий 40:60 з 70/85 [П] <https://www.audi.com/en/the-
 | Задній міст | 9,5″, чотири сателіти; опції LSD або блокування | [П] |
 | Навантаження | 1475 / 1135 кг = 56,5 / 43,5 | [П, запис] |
 | Розміри | довжина 4890, ширина 1940, висота 1880 мм на сталевих пружинах (1850 з AHC, +40 з рейлінгами), звиси 895 / 1145 мм | [П, NCF147E m_ap_0306, стовпець HDJ100R-GNMEZW, V4a] |
-| Висота центра мас | не опублікована; оцінка за класом ≈ 0,72 м, SSF не знайдено | [Н], розділ 3.5 |
+| Висота центра мас | не опублікована; оцінка за класом ≈ 0,72 м, NHTSA авто не оцінювала | [Н], розділ 3.5 |
 
 Висновок для запису: у `src/data/awd-cars/toyota-land-cruiser-100.ts` поля `centre.device` і `centre.lock` можна прибрати з `unverified` для ринку NCF147E з посиланням на m_ch_0170. Вторинні джерела згадують Torsen на деяких V8 з автоматом; NCF147E його не показує.
 

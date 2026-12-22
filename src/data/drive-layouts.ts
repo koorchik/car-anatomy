@@ -42,7 +42,8 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   // NHTSA never rated a Land Cruiser 100 or a Lexus LX 470. 0.72 m gives it a factor of 1.12, among the ones NHTSA gives
   // Toyota's other body-on-frame cars: 4Runner 1.12-1.17, FJ Cruiser 1.10, Sequoia 1.20 (DOT HS 812 444, appendix).
   'toyota-land-cruiser-100': { powerHp: 205, cgHeight: { m: 0.72, method: 'class' }, compared: true },
-  // The STI itself has no rating; the 2020 WRX of the same body has a rollover risk of 10.1 %, NHTSA's factor of 1.45.
+  // This generation's STI has no rating of its own; the 2020 WRX of the same body has a rollover risk of 10.1 %, which is
+  // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true },
   'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false },
 };

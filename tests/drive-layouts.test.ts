@@ -103,10 +103,22 @@ describe("the section's cars", () => {
     }
   });
 
+  it("takes the STI's factor from the rollover risk NHTSA publishes for the WRX of its body", () => {
+    // NHTSA's risk in a single-vehicle crash of a car that did not tip in the test, by its SSF: the curve its 43 factors
+    // from 0.92 to 1.83 and the ratings of the same cars lie on (docs/drivetrain-layout-model.md).
+    const risk = (ssf: number) => 1 / (1 + Math.exp(2.8891 + 1.1686 * Math.log(ssf - 0.9)));
+    expect(risk(1.12)).toBeCloseTo(0.246, 3); // Toyota 4Runner 2010-2013
+    expect(risk(1.44)).toBeCloseTo(0.103, 3); // Subaru Impreza WRX/STI 2012-2014
+    // The published 0.101, to its three decimals, leaves one factor of two decimals.
+    const fits = Array.from({ length: 100 }, (_, i) => (100 + i) / 100).filter((ssf) => Math.round(risk(ssf) * 1000) === 101);
+    expect(fits).toEqual([LAYOUT_CARS['subaru-wrx-sti-va']!.cgHeight.ssf!.factor]);
+  });
+
   it('puts the tall off-roader highest and the mid- and rear-engined cars lowest', () => {
     const h = (id: string) => LAYOUT_CARS[id]!.cgHeight.m;
-    const heights = Object.keys(LAYOUT_CARS).sort((a, b) => h(a) - h(b));
-    expect(heights.slice(0, 2).sort()).toEqual(['porsche-718-cayman-gt4', 'porsche-911-carrera-t-992']);
+    const heights = (front: boolean) => Object.keys(LAYOUT_CARS).filter((id) => carById(id) && (carById(id)!.mount.position === 'front') === front).map(h);
+    expect(Math.max(...heights(false))).toBeLessThan(Math.min(...heights(true)));
+    expect(Math.max(...Object.keys(LAYOUT_CARS).map(h))).toBe(h('toyota-land-cruiser-100'));
     // Its factor stays among those NHTSA gives Toyota's other body-on-frame cars, 1.10 to 1.20.
     const lc = carById('toyota-land-cruiser-100')!.body;
     const factor = (lc.trackFrontM + lc.trackRearM) / 4 / h('toyota-land-cruiser-100');
