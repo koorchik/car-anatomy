@@ -233,22 +233,42 @@ export function sweepPoints(corner: CornerSpec, wheel: WheelSize, lockRackM: num
 }
 
 /**
- * The accumulators live in a typed array on purpose. As four `let` numbers they came out wrong in about one process in
- * seven on Node 26 (V8 14.6) once the function was optimised: the front axle's sweep, already returned, took the rear's
- * values, and the body got the rear's arch at the front. Never seen on Node 24 or with either optimising tier off.
+ * A sweep that keeps its numbers in an array of its own and reads them through getters, on purpose. As an object literal
+ * of four numbers it came out wrong in about one process in ten on Node 26 (V8 14.6): the literal was right when it was
+ * returned, but the optimised code let the next literal share its boxed numbers, so making the rear axle's sweep rewrote
+ * the front's, and the body got the rear's arch at the front. How the numbers are accumulated does not matter.
  */
-function sweepOf(points: Vec3[], centre: Vec3): WheelSweep {
-  // reach, half length, inner y, top z
-  const m = new Float64Array([0, 0, Infinity, -Infinity]);
-  for (const p of points) {
-    const dx = p[0] - centre[0];
-    const dz = Math.max(0, p[2] - centre[2]);
-    m[0] = Math.max(m[0]!, Math.hypot(dx, dz));
-    m[1] = Math.max(m[1]!, Math.abs(dx));
-    m[2] = Math.min(m[2]!, p[1]);
-    m[3] = Math.max(m[3]!, p[2]);
+class MeasuredSweep implements WheelSweep {
+  /** Reach, half length, inner y, top z. */
+  private readonly m = new Float64Array([0, 0, Infinity, -Infinity]);
+
+  constructor(points: Vec3[], centre: Vec3) {
+    const m = this.m;
+    for (const p of points) {
+      const dx = p[0] - centre[0];
+      const dz = Math.max(0, p[2] - centre[2]);
+      m[0] = Math.max(m[0]!, Math.hypot(dx, dz));
+      m[1] = Math.max(m[1]!, Math.abs(dx));
+      m[2] = Math.min(m[2]!, p[1]);
+      m[3] = Math.max(m[3]!, p[2]);
+    }
   }
-  return { reachM: m[0]!, halfLengthM: m[1]!, innerY: m[2]!, topZ: m[3]! };
+
+  get reachM(): number {
+    return this.m[0]!;
+  }
+
+  get halfLengthM(): number {
+    return this.m[1]!;
+  }
+
+  get innerY(): number {
+    return this.m[2]!;
+  }
+
+  get topZ(): number {
+    return this.m[3]!;
+  }
 }
 
 /**
@@ -352,7 +372,7 @@ export function carChassis(
     };
     const steered = spec.linkage.rods.some((r) => r.steer);
     const lock = steered ? steerLock(spec, lockFromTurning(chassis.turning, L, wheel.tyreWidthM)) : null;
-    const sweep = sweepOf(sweepPoints(corner, wheel, lock ? lock.rackM : null), spec.wheelCentre);
+    const sweep = new MeasuredSweep(sweepPoints(corner, wheel, lock ? lock.rackM : null), spec.wheelCentre);
     return {
       which,
       layout: spec.layout,
