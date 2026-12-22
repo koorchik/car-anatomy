@@ -366,6 +366,8 @@ export class LapDriver {
     let least = Number.POSITIVE_INFINITY;
     for (let n = 0; n < sp.driven.length; n++) {
       const w = sp.driven[n]!;
+      // An axle that gets no fixed share (behind a coupling) sets no limit.
+      if (sp.shares && !(sp.shares[n]! > 0)) continue;
       const cap = tyre.peakMu(bus.fz[w]!) * bus.fz[w]! * bus.surfaceMu[w]!;
       const left = Math.sqrt(Math.max(0, cap * cap - bus.fy[w]! * bus.fy[w]!));
       least = Math.min(least, sp.shares ? left / (2 * sp.shares[n]!) : left);
