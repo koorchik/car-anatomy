@@ -45,6 +45,8 @@ export class DrivetrainsSection implements Section {
   private race!: Race;
   private clock = -LEAD_S;
   private playing = false;
+  /** The section is on the page: between its enter() and leave(). */
+  private present = false;
   /** The page's 0–100 of the car shown; undefined until the worker has it. */
   private siteS: number | null | undefined;
   private readonly times = new SiteTimes();
@@ -94,8 +96,11 @@ export class DrivetrainsSection implements Section {
     }).observe(this.el('dl-chart'));
   }
 
-  enter(route: Route, from: Route | null): void {
-    if (from === null) this.present();
+  enter(route: Route, _from: Route | null): void {
+    // Coming from another section or the home page the shell gives that address as `from`: what the page takes of the
+    // shell's shared places is taken again after every leave(), not on the first enter alone.
+    const arriving = !this.present;
+    if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
     const asked = route.query.g as SurfaceId | undefined;
     const surface = asked !== undefined && SURFACE_IDS.includes(asked) ? asked : 'dry';
@@ -111,11 +116,12 @@ export class DrivetrainsSection implements Section {
       );
     } else if (surface !== was) {
       this.edit({ surface });
-    } else if (from === null) this.start(!this.reducedMotion);
+    } else if (arriving) this.start(!this.reducedMotion);
     this.showTitle();
   }
 
   leave(): void {
+    this.present = false;
     this.playing = false;
     this.ctx.time.clock(null);
     this.ctx.keys.use([]);
@@ -395,7 +401,8 @@ export class DrivetrainsSection implements Section {
 
   // ---- The shell's shared places
 
-  private present(): void {
+  private takePlaces(): void {
+    this.present = true;
     const { slots, audio, keys, panels } = this.ctx;
     audio.suspend();
     const small = window.innerWidth <= 860;
