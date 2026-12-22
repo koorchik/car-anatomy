@@ -4,7 +4,7 @@
 // one part tints nothing else.
 
 import * as THREE from 'three';
-import { castBumpTexture, glassMaterial } from '../materials.ts';
+import { castBumpTexture, glassMaterial, seeded } from '../materials.ts';
 import { FLUID } from '../palette.ts';
 import { pressOntoRoad, pressedDepthMaterial, type RoadPressUniforms } from './tyre-press.ts';
 
@@ -60,12 +60,13 @@ const treadTexture = (): THREE.Texture => {
 const asphaltTexture = (): THREE.Texture => {
   asphalt ??= (() => {
     const tex = noiseTexture(512, (ctx, size) => {
+      const random = seeded(3);
       ctx.fillStyle = '#3d4044';
       ctx.fillRect(0, 0, size, size);
       for (let i = 0; i < 26000; i++) {
-        const v = 40 + Math.random() * 60;
+        const v = 40 + random() * 60;
         ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
-        ctx.fillRect(Math.random() * size, Math.random() * size, 1 + Math.random() * 2, 1 + Math.random() * 2);
+        ctx.fillRect(random() * size, random() * size, 1 + random() * 2, 1 + random() * 2);
       }
       ctx.fillStyle = '#d9d6cc';
       // Rows are v (across), columns u (along): a dash over the first half of the tile, near the outer edge.
