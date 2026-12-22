@@ -155,7 +155,7 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
         backT = veh.time;
       }
     }
-    coupling?.step(s, dt, pedal);
+    coupling?.step(s, dt, pedal, 0, ch.v);
     const [t0, v0, x0] = [veh.time, ch.v, ch.x];
     veh.step(dt);
     const [t1, v1, x1] = [veh.time, ch.v, ch.x];
