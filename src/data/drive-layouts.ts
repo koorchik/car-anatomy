@@ -32,6 +32,8 @@ export interface LayoutCar {
   readonly cgHeight: CgHeight;
   /** Raced on the comparison page (#/drivetrains). */
   readonly compared: boolean;
+  /** What the model drives with in place of the car's own, for the page to say; absent: everything is the car's. */
+  readonly note?: () => string;
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
@@ -46,6 +48,11 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true },
   'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false },
+  'porsche-911-carrera-4-992': {
+    powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: false,
+    note: () =>
+      t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Повного приводу за такою коробкою наша модель ще не вміє, тому авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
+  },
 };
 
 export type DriveLayoutId =
@@ -99,7 +106,7 @@ export const LAYOUT_PAGES: readonly DriveLayoutPage[] = [
   { id: 'full-time', group: 'awd', j1952: { cls: 'full-time', kind: 'fixed' }, car: 'toyota-land-cruiser-100', variants: [] },
   { id: 'centre-lsd', group: 'awd', j1952: { cls: 'full-time', kind: 'variable' }, car: 'subaru-wrx-sti-va', variants: [] },
   { id: 'hang-on', group: 'awd', j1952: { cls: 'on-demand' }, car: 'toyota-gr-yaris', variants: [] },
-  { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [], pending: true },
+  { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [] },
   { id: 'vectoring', group: 'awd', j1952: { cls: 'on-demand', kind: 'active' }, car: 'ford-focus-rs-mk3', variants: [], pending: true },
   { id: 'electric', group: 'awd', j1952: { cls: 'on-demand', kind: 'independent' }, car: 'tesla-model-3-lr-awd', variants: [], pending: true },
 ];

@@ -60,6 +60,7 @@ describe('the pages', () => {
     expect(linkOf('full-time')).toMatchObject({ kind: 'centre', centre: { device: { kind: 'open' }, lock: true, frontShare: 0.5 } });
     expect(linkOf('centre-lsd')).toMatchObject({ kind: 'centre', centre: { frontShare: 0.41 } });
     expect(linkOf('hang-on')).toMatchObject({ kind: 'coupling', primary: 'front' });
+    expect(linkOf('hang-on-rear')).toMatchObject({ kind: 'coupling', primary: 'rear' });
   });
 });
 

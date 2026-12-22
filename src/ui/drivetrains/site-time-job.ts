@@ -2,14 +2,14 @@
 // axle has it from lapZeroTo100, an all-wheel drive from its own run of the driveline's model (awd-runs.ts). Either takes
 // up to half a second, so the page asks a worker for it (site-time.ts).
 
-import { awdCarById } from '../../data/awd-cars.ts';
-import { buildAwdDrive } from '../../data/car-drive.ts';
+import { fourWheelDrive } from '../../data/car-drive.ts';
 import { carById } from '../../data/cars.ts';
 import { awdDynamicRun } from '../../drivetrain/awd-runs.ts';
 import { lapZeroTo100 } from '../../lubrication/scenario.ts';
 import { vehicleSpec } from '../../vehicle/car.ts';
 
 export function siteZeroTo100(carId: string): number | null {
-  if (awdCarById(carId)) return awdDynamicRun(buildAwdDrive(carId)).zeroTo100S;
+  const four = fourWheelDrive(carId);
+  if (four) return awdDynamicRun(four).zeroTo100S;
   return lapZeroTo100(vehicleSpec(carById(carId)!));
 }

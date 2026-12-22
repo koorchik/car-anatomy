@@ -336,7 +336,9 @@ node scripts/car-table.ts [id...]             # конструктор авто:
 
 Реєстр `src/data/drive-layouts.ts` має рядок на сторінку (`LAYOUT_PAGES`), на сцену (`DRIVE_SCENES`) і на авто (`LAYOUT_CARS`). Етап, що робить сцену чи сторінку, дописує сторінку в `shown` рядка сцени. Нове авто: власний `Driveline` у `src/data/drivelines/<id>.ts` і рядок в `OWN_DRIVELINES` (лише якщо `DriveCar` чи `AwdCar` його не описують), `dimensions` у записі кузова, рядок у `LAYOUT_CARS`, і зняти `pending` зі сторінки: `tests/drive-layouts.test.ts` вимагає його рівно доти, доки приводу немає. Саме авто до розділу не потрапляє. Потужність у `LAYOUT_CARS` повторює каталог, щоб сторінка його не тягнула, і тест звіряє її з `engineFacts()`. Привід за id авто бери з `drivelineById`, а не з адаптерів.
 
-Висоту центра мас бери з `cgHeightOf` разом зі способом (`measured`, `ssf`, `class`) і показуй обидва; у `CarRecord` її не переносимо. `dimensions` запису можуть стояти без `packaging` (Land Cruiser 100, GR Yaris), тож код огляду й конструктора авто, якому потрібен відсік, питає `packaging`.
+Модель авто за його приводом складає `buildDrivelineDrive` (`src/data/car-drive.ts`), а повнопривідного, хай чий у нього запис, — `fourWheelDrive`: `buildAwdDrive` знає лише `AWD_CARS`. Якщо модель їде не з рідним агрегатом (911 Carrera 4 має механіку Carrera T замість PDK), постав `note` в рядку `LAYOUT_CARS`, лиши `CarRecord.gearbox` порожнім і поясни в тесті різницю з заводським часом (`tests/carrera-4.test.ts`).
+
+Висоту центра мас бери з `cgHeightOf` разом зі способом (`measured`, `ssf`, `class`) і показуй обидва; у `CarRecord` її не переносимо. `dimensions` запису можуть стояти без `packaging` (Land Cruiser 100, GR Yaris, 911 Carrera 4), тож код огляду й конструктора авто, якому потрібен відсік, питає `packaging`.
 
 #### 3D
 

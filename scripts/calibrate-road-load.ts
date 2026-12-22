@@ -16,8 +16,7 @@ import { driveCarById } from '../src/data/drive-cars.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
-import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
-import { awdCarById } from '../src/data/awd-cars.ts';
+import { buildCarDrive, fourWheelDrive } from '../src/data/car-drive.ts';
 import { awdBestWheelForce, awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
@@ -204,9 +203,9 @@ export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibr
       const v = car.published.vmaxKmh / 3.6;
       const m = drivingMassKg(car);
       const rollingN = trim.rolling.aPerKg * m + trim.rolling.bPerKg * m * v;
-      // A four-wheel-drive car (stage K16a) drives on its own record, AwdCar.
-      const awd = !drives(car) && awdCarById(car.id);
-      const geared = drives(car) ? bestWheelForce(buildCarDrive(car.id), v) : awd ? awdBestWheelForce(buildAwdDrive(car.id), v) : null;
+      // A four-wheel-drive car (stage K16a) drives on its own record, AwdCar or Driveline.
+      const awd = drives(car) ? null : fourWheelDrive(car.id);
+      const geared = drives(car) ? bestWheelForce(buildCarDrive(car.id), v) : awd ? awdBestWheelForce(awd, v) : null;
       if ((drives(car) || awd) && !geared) throw new Error(`${car.id}: the gearbox model cannot reach ${car.published.vmaxKmh} km/h below the rev limit`);
       if (geared) {
         cdA = (geared.force - rollingN) / (0.5 * AIR_DENSITY * v * v);
@@ -267,7 +266,8 @@ function report(cal: Calibration): void {
     const lap = topSpeed({ roadLoad: rl }, lapPeakPowerW(car), DRIVELINE.efficiency) * 3.6;
     // A car the gearbox model drives reaches its top speed there, on two driven wheels or four (stage K16a); the lap's
     // ideal gearbox comes after it (K7).
-    const geared = drives(car) ? steadyTopSpeed(buildCarDrive(car.id), rl) : awdCarById(car.id) ? awdSteadyTopSpeed(buildAwdDrive(car.id), rl) : null;
+    const awd = drives(car) ? null : fourWheelDrive(car.id);
+    const geared = drives(car) ? steadyTopSpeed(buildCarDrive(car.id), rl) : awd ? awdSteadyTopSpeed(awd, rl) : null;
     const vmax = geared ? geared.v * 3.6 : lap;
     const off = `${vmax >= car.published.vmaxKmh ? '+' : ''}${((vmax / car.published.vmaxKmh - 1) * 100).toFixed(1)} %${geared ? ` (gearbox; lap ${lap.toFixed(0)})` : ''}`;
     console.log(
