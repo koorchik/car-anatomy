@@ -273,8 +273,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
   readonly awdModel: AwdModel | null;
   private readonly awdFrame: AwdFrame | null;
   /** A four-wheel-drive car's final drives: the propshaft turns `front` times as fast as the front case, `rear` times
-   *  as fast as the rear one. */
-  private readonly awdRatios: { front: number; rear: number };
+   *  as fast as the rear one; `share` is the torque share of the front axle at the centre device. */
+  private readonly awdRatios: { front: number; rear: number; share: number };
   readonly chassisModel: ChassisModel;
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
@@ -365,7 +365,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
       model.group.position.copy(toScene([midX, 0, 0]));
       this.group.add(model.group);
       this.awdModel = model;
-      this.awdRatios = { front: awd.front.finalDrive.ratio, rear: awd.rear.finalDrive.ratio };
+      this.awdRatios = { front: awd.front.finalDrive.ratio, rear: awd.rear.finalDrive.ratio, share: awd.centre.frontShare };
       this.awdFrame = {
         angles: newAwdAngles(),
         mode: 'open',
@@ -380,7 +380,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     } else {
       this.awdModel = null;
       this.awdFrame = null;
-      this.awdRatios = { front: 1, rear: 1 };
+      this.awdRatios = { front: 1, rear: 1, share: 0 };
     }
 
     // ---- Chassis and body, with the lid open where the engine comes through ----
@@ -577,17 +577,25 @@ export class CarAssembly implements SceneModel<CarFrame> {
     }
     const awd = this.awdFrame;
     if (this.awdModel && awd) {
-      // The transaxle's output is the front differential's case; the centre unit and the propshaft turn as many times
-      // faster as the front final drive's ratio, the rear case as many times slower as the rear one's, and the side
-      // gears follow as on the separate axle above.
+      // The transaxle's output is the front differential's case, drawn in mesh with the shaft into the centre device,
+      // which turns as many times faster as the front final drive's ratio. The centre gears hold only the axles' mean,
+      // each weighted by its share of the torque: ω_in = s·ω_f + (1 − s)·ω_r. So the propshaft runs behind that shaft by
+      // what the front wheels have turned over the rear ones (a rear wheel braked on the lift), and the rear final drive
+      // and its side gears follow the propshaft as on the separate axle above, every mesh exact.
       const a = awd.angles;
-      const prop = (frame.gearbox.angles[this.outputIndex] ?? 0) * this.awdRatios.front;
-      a.output = a.centreCase = a.centreFront = a.centreRear = prop;
+      const ratios = this.awdRatios;
+      const shaft = (frame.gearbox.angles[this.outputIndex] ?? 0) * ratios.front;
+      const f = frame.chassis.front.spin;
+      const r = frame.chassis.rear.spin;
+      const apart = ((f[0] + f[1]) * ratios.front - (r[0] + r[1]) * ratios.rear) / 2;
+      const prop = shaft - ratios.share * apart;
+      a.output = a.centreCase = shaft;
+      a.centreFront = prop + apart;
+      a.centreRear = prop;
       const rear = a.axles[1]!;
       rear.prop = rear.pinion = prop;
-      rear.diffCase = prop / this.awdRatios.rear;
-      const spin = frame.chassis.rear.spin;
-      const half = (spin[0] - spin[1]) / 2;
+      rear.diffCase = prop / ratios.rear;
+      const half = (r[0] - r[1]) / 2;
       rear.sides[0] = rear.diffCase + half;
       rear.sides[1] = rear.diffCase - half;
       this.awdModel.update(awd);

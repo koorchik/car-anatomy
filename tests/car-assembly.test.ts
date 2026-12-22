@@ -265,6 +265,37 @@ describe('the car as the overview assembles it', () => {
       assembly.update(carFrame());
     });
 
+    it(`${id}: lets the centre device part the axles: the propshaft turns with the rear wheels, not the gearbox`, () => {
+      const model = assembly.awdModel;
+      if (!model) return;
+      const share = awdCarById(id)!.centre.frontShare;
+      const { members, spec } = assembly.gearboxModel.box;
+      // The angle of the rear case when the shaft into the centre device would turn wheels by `turned` rad.
+      const rearCase = (turned: number, front: number, left: number, right: number): number => {
+        const frame = carFrame();
+        const angles = members.map(() => 0);
+        angles[members.indexOf(spec.output)] = turned;
+        frame.gearbox = { angles, sleeves: {}, meshPower: [] };
+        frame.chassis.front.spin.fill(front);
+        frame.chassis.rear.spin[0] = left;
+        frame.chassis.rear.spin[1] = right;
+        assembly.update(frame);
+        const cases = model.caseAngles();
+        // The model wraps its angles: back into −π…π.
+        const a = cases[cases.length - 1]!;
+        return a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+      };
+      // Straight ahead both axles turn with the gearbox.
+      expect(rearCase(0.5, 0.5, 0.5, 0.5)).toBeCloseTo(0.5, 9);
+      // One rear wheel held, the other at 0.4: the rear case at their mean, and the front axle makes up the gears' mean.
+      const front = (0.5 - (1 - share) * 0.2) / share;
+      expect(front).toBeGreaterThan(0.5);
+      expect(rearCase(0.5, front, 0, 0.4)).toBeCloseTo(0.2, 9);
+      // The whole rear axle held: the propshaft stands while the gearbox turns the front wheels.
+      expect(rearCase(0.5, 0.5 / share, 0, 0)).toBeCloseTo(0, 9);
+      assembly.update(carFrame());
+    });
+
     it(`${id}: keeps the propshaft and the rear axle above the floor and inside the body`, () => {
       const axle = assembly.axleModel ?? assembly.awdModel;
       if (!axle) return;
