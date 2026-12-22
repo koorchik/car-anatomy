@@ -1,11 +1,14 @@
 // The drivetrain section's driveline in its car (stage V6a) for every car the core drives: the BMW, the Civic, the two
-// Porsches, the three four-wheel-drive ones and one with a motor on each axle (../electric-demo.ts), and for the units
+// Porsches, the three four-wheel-drive ones, the Tesla and a car without dimensions like it (../electric-demo.ts), and for the units
 // none of them has (stage V6c) the samples of driveline-samples.ts. Another body between the axles, or hub reductions,
 // can go on any car with a gearbox they fit. The wheels roll at the given speed; each wheel's ground and slip are set by
 // hand, so a wheel on ice can spin while the others roll, and the shafts follow from the wheels by the gears. A viewer's
 // kinematics, not the core's: the drivetrain section drives the same model from its rig.
 
 import { CENTRE_BODIES, DRIVELINE_GROUNDS, newDrivelineFrame, type CentreBody, type DrivelineGround } from '../../src/drive-layout/driveline-frame.ts';
+import { drivelineById } from '../../src/data/drivelines.ts';
+import { electricCarById } from '../../src/data/electric-cars.ts';
+import type { ElectricInputs } from '../../src/scene/driveline/electric-plan.ts';
 import { DrivelineModel } from '../../src/scene/driveline/model.ts';
 import { DRIVELINE_PARTS } from '../../src/scene/driveline/parts.ts';
 import type { DrivelineInputs } from '../../src/scene/driveline/plan.ts';
@@ -26,8 +29,14 @@ const CARS = [
   { value: 'part-time-transfer', label: 'Проба: роздавальна з кулачком, обгінні маточини' },
   { value: 'front-coupling', label: 'Проба: двигун позаду, муфта до передньої осі' },
   { value: 'front-viscous', label: 'Проба: двигун позаду, в\'язкісна муфта' },
-  { value: 'electric-demo', label: 'Мотор на кожній осі (без запису авто)' },
+  { value: 'tesla-model-3-lr-awd', label: 'Tesla Model 3 Long Range AWD (мотор на кожній осі)' },
+  { value: 'electric-demo', label: 'Мотор на кожній осі (авто без розмірів)' },
 ];
+/** The inputs of a car with motors; null for one with a gearbox. */
+const electricInputs = (id: string): ElectricInputs | null => {
+  const car = electricCarById(id);
+  return id === 'electric-demo' ? ELECTRIC_DEMO : car ? { car, driveline: drivelineById(id)! } : null;
+};
 const BODY_LABELS: Record<CentreBody, string> = { dog: 'кулачок', viscous: 'в\'язкісна', 'crown-gear': 'коронний', 'self-locking': 'планетарний самоблок' };
 const GROUND_LABELS: Record<DrivelineGround, string> = { dry: 'сухо', snow: 'сніг', ice: 'лід', air: 'повітря', ramp: 'рампа' };
 const WHEELS = ['fl', 'fr', 'rl', 'rr'] as const;
@@ -56,7 +65,7 @@ export default defineModel({
     const id = String(values.car);
     const withGearbox = (): DrivelineInputs => (values.hubs ? withHubs(sampleInputs(id), LUAZ_HUB_RATIO) : sampleInputs(id));
     const centre = values.centre === 'own' ? undefined : (String(values.centre) as CentreBody);
-    const model = new DrivelineModel(id === 'electric-demo' ? ELECTRIC_DEMO : withGearbox(), { quality: values.low ? 'low' : 'high', body: Boolean(values.body), centres: centre ? [centre] : [] });
+    const model = new DrivelineModel(electricInputs(id) ?? withGearbox(), { quality: values.low ? 'low' : 'high', body: Boolean(values.body), centres: centre ? [centre] : [] });
     const frame = newDrivelineFrame();
     if (centre) frame.centre = centre;
     const { plan } = model;

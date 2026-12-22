@@ -8,10 +8,12 @@ import { drivelineOfAwdCar, drivelineOfDriveCar, type Driveline } from '../drive
 import { awdCarById } from './awd-cars.ts';
 import { driveCarById } from './drive-cars.ts';
 import { PORSCHE_911_CARRERA_4_992 } from './drivelines/porsche-911-carrera-4-992.ts';
+import { TESLA_MODEL_3_LR_AWD } from './drivelines/tesla-model-3-lr-awd.ts';
 
 /** The cars described as a Driveline, in the order of the section's pages. None of them has a DriveCar or an AwdCar. */
 export const OWN_DRIVELINES: readonly Driveline[] = [
   PORSCHE_911_CARRERA_4_992,
+  TESLA_MODEL_3_LR_AWD,
 ];
 
 const read = new Map<string, Driveline | undefined>();

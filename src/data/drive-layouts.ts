@@ -10,7 +10,7 @@
 
 import { t } from '../i18n/t.ts';
 import type { LaunchSetup } from '../drive-layout/launch-car.ts';
-import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarDimensions, type CarRecord } from '../vehicle/car.ts';
+import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarBody, type CarDimensions } from '../vehicle/car.ts';
 import { drivelineById } from './drivelines.ts';
 
 /** How a height of the centre of mass is known. */
@@ -26,7 +26,8 @@ export interface CgHeight {
 /** What the section needs of a car beyond its record. */
 export interface LayoutCar {
   /** Power of the car's engine as the engine catalogue has it, metric hp: kept here so that the section's page need not
-   *  fetch the whole catalogue; tests/drive-layouts.test.ts holds it to engineFacts(). */
+   *  fetch the whole catalogue; tests/drive-layouts.test.ts holds it to engineFacts(). A car with motors: the sum of
+   *  their peak powers. */
   readonly powerHp: number;
   /** The record's own body.cgHeightM where it has one, which is then 'measured'. */
   readonly cgHeight: CgHeight;
@@ -53,6 +54,9 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
     note: () =>
       t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
   },
+  // 137 + 180 kW. NHTSA rated the Model 3 of 2018-2023 at a rollover risk of 6.6 %, which is its factor of 1.71 or 1.72
+  // on the curve of the WRX's; either one makes 0.46 m.
+  'tesla-model-3-lr-awd': { powerHp: 431, cgHeight: { m: 0.46, method: 'ssf', ssf: { factor: 1.71, ratedCar: 'Tesla Model 3 2018' } }, compared: false },
 };
 
 export type DriveLayoutId =
@@ -108,7 +112,7 @@ export const LAYOUT_PAGES: readonly DriveLayoutPage[] = [
   { id: 'hang-on', group: 'awd', j1952: { cls: 'on-demand' }, car: 'toyota-gr-yaris', variants: [] },
   { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [] },
   { id: 'vectoring', group: 'awd', j1952: { cls: 'on-demand', kind: 'active' }, car: 'ford-focus-rs-mk3', variants: [], pending: true },
-  { id: 'electric', group: 'awd', j1952: { cls: 'on-demand', kind: 'independent' }, car: 'tesla-model-3-lr-awd', variants: [], pending: true },
+  { id: 'electric', group: 'awd', j1952: { cls: 'on-demand', kind: 'independent' }, car: 'tesla-model-3-lr-awd', variants: [] },
 ];
 
 export type SceneId = 'flow' | 'launch' | 'corner' | 'ice' | 'steer' | 'air' | 'split' | 'tight-turn' | 'low' | 'timeline' | 'vector';
@@ -174,7 +178,7 @@ export const layoutById = (id: string): DriveLayoutRow | undefined => DRIVE_LAYO
 export const layoutOfCar = (car: string): DriveLayoutRow | undefined => DRIVE_LAYOUTS.find((r) => r.car === car);
 
 /** The height of a car's centre of mass for this section, with its method: the record's own measurement first. */
-export function cgHeightOf(car: CarRecord): CgHeight {
+export function cgHeightOf(car: CarBody): CgHeight {
   if (car.body.cgHeightM !== null) return { m: car.body.cgHeightM, method: 'measured' };
   return LAYOUT_CARS[car.id]?.cgHeight ?? { m: CG_HEIGHT_ESTIMATE_M, method: 'class' };
 }
@@ -183,7 +187,7 @@ export function cgHeightOf(car: CarRecord): CgHeight {
 export type CarOutline = Pick<CarDimensions, 'lengthM' | 'widthM' | 'frontOverhangM'>;
 
 /** The car from above; every car the section shows has its dimensions. */
-export const outlineOf = (car: CarRecord): CarOutline => car.dimensions!;
+export const outlineOf = (car: CarBody): CarOutline => car.dimensions!;
 
 /**
  * Front share of the torque the car's own link gives while it slips freely: the centre gears' share, or all of it to the
@@ -200,7 +204,7 @@ export function factorySplitOf(carId: string): number | null {
 const EVEN_SPLIT = 0.5;
 
 /** The car as made, on a dry road: where the page's panel starts and 'Factory' returns to. */
-export const factorySetup = (car: CarRecord): LaunchSetup => ({
+export const factorySetup = (car: CarBody): LaunchSetup => ({
   surface: 'dry',
   massKg: drivingMassKg(car),
   frontShare: car.body.frontShare,
