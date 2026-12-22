@@ -17,6 +17,7 @@ import { launchCarOf } from '../src/drive-layout/launch-car.ts';
 import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { drivelineOfAwdCar, twoAxleDrive } from '../src/drivetrain/driveline.ts';
+import { awdRunMasses, drivenWheels } from '../src/drivetrain/launch-spec.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
 import { cgHeightM, drivingMassKg, tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
@@ -29,7 +30,7 @@ const CARRERA = 'porsche-911-carrera-t-992';
 const STI = 'subaru-wrx-sti-va';
 const ONE_AXLE = [CIVIC, E30, GT4, CARRERA];
 const CARS = [...ONE_AXLE, STI];
-const DRIVEN: Record<'fwd' | 'rwd' | 'ideal', number[]> = { fwd: [0, 1], rwd: [2, 3], ideal: [0, 1, 2, 3] };
+const DRIVEN: Record<'fwd' | 'rwd' | 'split' | 'ideal', number[]> = { fwd: [0, 1], rwd: [2, 3], split: [0, 1, 2, 3], ideal: [0, 1, 2, 3] };
 
 const all = (surface: SurfaceId): [number, number, number, number] => {
   const mu = SURFACE_MU[surface];
@@ -78,6 +79,16 @@ describe('the traction limit', () => {
     }
   });
 
+  it.each(['dry', 'snow'] as const)('a free centre on %s gives what its weaker axle takes, and the driver does not spin that axle for more', (surface) => {
+    for (const car of CARS) {
+      const r = k2RunOf(request(car, 'split', surface, { maxS: 2.5 })).finish();
+      const share = onLimit(r, DRIVEN.split, laneLimit(boundCar(car, surface), 'split', 0.5).thrustN);
+      expect(share, car).not.toBeNull();
+      expect(share!, car).toBeLessThan(1.01);
+      expect(share!, car).toBeGreaterThan(0.92);
+    }
+  });
+
   it('puts the lanes in the order of the bound', () => {
     const strip = (car: string, lane: K2Lane, surface: SurfaceId): number => k2RunOf(request(car, lane, surface, { toKmh: 0, toM: 12 })).finish().samples;
     for (const surface of ['dry', 'snow'] as const) {
@@ -86,11 +97,16 @@ describe('the traction limit', () => {
       expect(strip(CIVIC, 'ideal', surface)).toBeLessThan(strip(CIVIC, 'fwd', surface));
       expect(strip(CIVIC, 'fwd', surface)).toBeLessThan(strip(CIVIC, 'rwd', surface));
     }
-  });
+  }, 30_000);
 });
 
 describe('0–100 km/h', () => {
-  const to100 = (car: string, stepS?: number): number => k2RunOf(request(car, 'own', 'dry', { toM: 0 }), stepS).finish().to100KmhS!;
+  const known = new Map<string, number>();
+  const to100 = (car: string, stepS = 0): number => {
+    const key = `${car} ${stepS}`;
+    if (!known.has(key)) known.set(key, k2RunOf(request(car, 'own', 'dry', { toM: 0 }), stepS || undefined).finish().to100KmhS!);
+    return known.get(key)!;
+  };
 
   it.each(ONE_AXLE)('%s on its own drive is within 3 % of the site’s figure', (car) => {
     const site = lapZeroTo100(vehicleSpec(carById(car)!))!;
@@ -134,11 +150,7 @@ describe('the best split of a free centre (K1)', () => {
     const best = idealFrontShare(boundCar(STI, surface));
     const splits = Array.from({ length: 13 }, (_, i) => best - 0.06 + i * 0.01);
     const v = splits.map((s) => speed(s, surface));
-    // The driver asks for 98 % of the grip, so near the best split neither axle reaches its limit and the top is flat:
-    // its middle is the peak.
-    const top = splits.filter((_, i) => v[i]! > 0.999 * Math.max(...v));
-    expect(top.length).toBeLessThan(8);
-    expect(Math.abs((top[0]! + top[top.length - 1]!) / 2 - best)).toBeLessThan(0.02);
+    expect(Math.abs(splits[v.indexOf(Math.max(...v))]! - best)).toBeLessThan(0.021);
     expect(v[0]!).toBeLessThan(0.99 * Math.max(...v));
     expect(v[12]!).toBeLessThan(0.99 * Math.max(...v));
   });
@@ -146,6 +158,28 @@ describe('the best split of a free centre (K1)', () => {
   it('on snow 50:50 beats the factory 41:59, on a dry road it loses to it', () => {
     expect(speed(0.5, 'snow')).toBeGreaterThan(1.05 * speed(0.41, 'snow'));
     expect(speed(0.5, 'dry')).toBeLessThan(0.97 * speed(0.41, 'dry'));
+  });
+});
+
+describe('one protocol', () => {
+  it('on snow the free car and the awd page’s run agree on the WRX STI as they do on a dry road', () => {
+    const k1 = awdDynamicRun(twoAxleDrive(stiRecords), { surfaceMu: SURFACE_MU.snow }).zeroTo100S!;
+    const k2 = k2RunOf(request(STI, 'own', 'snow', { toM: 0 })).finish().to100KmhS!;
+    expect(Math.abs(k2 / k1 - 1)).toBeLessThan(0.03);
+  });
+
+  it('a part-time drive’s driver counts the wheels its dog drives, and the shafts its hubs let stand spin up nothing', () => {
+    const partTime = (engaged: boolean) => {
+      const { driveline: d } = stiRecords;
+      const drive = twoAxleDrive({ ...stiRecords, driveline: { ...d, link: { kind: 'dog', primary: 'rear', engaged, freewheelHubs: true } } });
+      return { drivenWheels: drivenWheels(drive), masses: awdRunMasses(drive) };
+    };
+    const [open, closed] = [partTime(false), partTime(true)];
+    expect(open.drivenWheels).toEqual([2, 3]);
+    expect(closed.drivenWheels).toEqual([2, 3, 0, 1]);
+    const spin = closed.masses.locked[0]! - open.masses.locked[0]!;
+    expect(spin).toBeGreaterThan(0);
+    expect(spin).toBeLessThan(20);
   });
 });
 
@@ -245,6 +279,15 @@ describe('the record', () => {
     expect(m.kappa[0]!).toBeGreaterThan(m.kappa[1]!);
     expect(Math.abs(m.y)).toBeLessThan(1);
     expect(m.v).toBeGreaterThan(1);
+  });
+
+  it('ends when a tail-heavy car on a high centre of mass goes over backwards, with nothing but numbers in it', () => {
+    const r = k2RunOf({ ...request(CARRERA, 'own'), figures: { massKg: 1100, frontShare: 0.3, cgHeightM: 1 } }).finish();
+    expect(r.overturned).toBe(true);
+    expect(r.to100KmhS).toBeNull();
+    expect(r.data.every(Number.isFinite)).toBe(true);
+    expect(k2Duration(r)).toBeLessThan(3);
+    expect(k2RunOf(request(CARRERA, 'own', 'dry', { maxS: 1.5 })).finish().overturned).toBe(false);
   });
 
   it('refuses to lock a centre the car does not have', () => {

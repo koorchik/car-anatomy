@@ -20,6 +20,7 @@ import { EngineSim, type SimParams } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
+import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
 import { newBodyPose, type RoadChassis } from '../vehicle/road-chassis.ts';
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { CRANK_SLOT, VehicleLoad, type VehicleLoadSpec, type VehicleReadings } from '../vehicle/vehicle-load.ts';
@@ -44,7 +45,7 @@ export interface K2Protocol {
   surfaceMu: [number, number, number, number];
   /** Locks the centre between the axles before the start; only a car with such a lock takes it. */
   lockCentre: boolean;
-  /** The run ends once both are behind, km/h and m, or after `maxS` seconds from the start. */
+  /** The run ends once both are behind, km/h and m, or after `maxS` seconds from the start, or with the car on its back. */
   toKmh: number;
   toM: number;
   maxS: number;
@@ -93,6 +94,8 @@ export class K2Run {
   readonly sim: EngineSim;
   readonly stepS: number;
   done = false;
+  /** Ended by the car going over backwards. */
+  overturned = false;
   /** Seconds since the clutch began to pass torque; NaN before that. */
   t = Number.NaN;
   private readonly chassis: RoadChassis;
@@ -145,7 +148,7 @@ export class K2Run {
   get record(): K2Record {
     const data = new Float64Array(this.rows.length * K2_STRIDE);
     this.rows.forEach((row, i) => data.set(row, i * K2_STRIDE));
-    return { sampleS: K2_SAMPLE_S, samples: this.rows.length, data, gears: [...this.car.names], to100KmhS: this.to100KmhS, to100MS: this.to100MS };
+    return { sampleS: K2_SAMPLE_S, samples: this.rows.length, data, gears: [...this.car.names], to100KmhS: this.to100KmhS, to100MS: this.to100MS, overturned: this.overturned };
   }
 
   private command(cmd: LoadCommand): void {
@@ -168,6 +171,11 @@ export class K2Run {
       this.x0 = this.chassis.x;
       this.lastV = v;
       this.sample();
+      return;
+    }
+    // Past this the small-angle body no longer holds, as in roll (chassis-sim.ts), and a few steps on it is NaN.
+    if (!(Math.abs(this.chassis.pose(this.body).pitch) <= ROLLOVER_RAD)) {
+      this.done = this.overturned = true;
       return;
     }
     this.since++;

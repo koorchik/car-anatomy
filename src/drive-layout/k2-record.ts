@@ -51,6 +51,8 @@ export interface K2Record {
   /** Seconds from t = 0 to 100 km/h and to 100 m; null for a mark the run did not reach. */
   to100KmhS: number | null;
   to100MS: number | null;
+  /** The front wheels lifted and the car went over backwards (a high, light, tail-heavy one): the record ends there. */
+  overturned: boolean;
 }
 
 export type K2Moment = Record<K2CarChannel, number> & Record<K2WheelChannel, Float64Array>;
