@@ -98,6 +98,22 @@ describe('ShellTime', () => {
     expect(time.mode).toBe('slow');
   });
 
+  it('leaves the speed a scene opened at by itself with that section', () => {
+    const { time, state } = setup({ modes: ['slow', 'readable', 'real'] });
+    // The suspensions' obstacle opens ten times slowed down; the race of the drives also offers that factor.
+    state.offer = { modes: ['real', 'slowdown'], slowdown: [0.25, 0.1] };
+    time.showSection();
+    expect(time.open('slowdown', 0.1)).toBe(true);
+    expect([time.mode, time.factor]).toEqual(['slowdown', 0.1]);
+    state.offer = { modes: ['real', 'slowdown'], slowdown: [0.5, 0.25, 0.1] };
+    time.showSection();
+    expect([time.mode, time.factor]).toEqual(['real', 1]);
+    // What the visitor chose himself goes with him.
+    time.set('slowdown', 0.1);
+    time.showSection();
+    expect([time.mode, time.factor]).toEqual(['slowdown', 0.1]);
+  });
+
   it('keeps a fallback within a page: only a change of section goes back to the chosen mode', () => {
     const { time, state } = setup({ modes: ['slow', 'readable', 'real'] });
     time.set('slow');
