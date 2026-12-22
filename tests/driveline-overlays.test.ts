@@ -3,7 +3,7 @@
 // is measured against the peak of the very tyre the forces come from.
 
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import {
   BRAKE_FULL_W, driveYawNm, newOverlayFrame, overlayCarOf, PeakSlip, SLIP_NEAR, SLIP_PAST, slipState, twistEnergyJ, wheelsFromBus, type OverlayCar, type OverlayFrame,
@@ -14,7 +14,9 @@ import { DrivelineOverlays, FORCE_SCALE, heatColor, OVERLAY_CALLS, OVERLAY_LAYER
 import { OVERLAY_LEGEND } from '../src/scene/driveline/overlay-legend.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
-import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreFor } from '../src/vehicle/tyre.ts';
+import { inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, newTyreState, stepTyre, tyreAt, tyreFor } from '../src/vehicle/tyre.ts';
+import { TYRE_SETS } from '../src/vehicle/tyre-data.ts';
+import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { newWheelBus } from '../src/vehicle/wheel-bus.ts';
 
 const STI = CARS['subaru-wrx-sti-va']!;
@@ -198,6 +200,21 @@ describe('what is drawn', () => {
     o.dispose();
   });
 
+  it('makes no call for forces too small for an arrow', () => {
+    const o = new DrivelineOverlays(CAR);
+    o.setLayer('circles', false);
+    const f = newOverlayFrame(CAR);
+    // A car held on its brakes: the tyres' residual forces, a few newtons.
+    f.fx.set([3, -2, 5, 1]);
+    f.fy.fill(-20);
+    o.update(f);
+    expect(drawCalls(o.group)).toBe(0);
+    f.fx[0] = 1000;
+    o.update(f);
+    expect(drawCalls(o.group)).toBe(2);
+    o.dispose();
+  });
+
   it('takes ten draw calls at the most, the same with more shafts and clutches', () => {
     const many: OverlayCar = { ...CAR, shafts: [CAR.shafts[0]!, CAR.shafts[0]!, CAR.shafts[0]!], clutches: [CAR.clutches[0]!, CAR.clutches[0]!] };
     for (const car of [CAR, many]) {
@@ -257,22 +274,27 @@ describe('what is drawn', () => {
 });
 
 describe('the phone’s budget', () => {
-  it('holds with the overlays over every car of the overview in the X-ray', async () => {
+  let assembly: typeof import('../src/scene/car/assembly.ts');
+  beforeAll(async () => {
     const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
-    const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
-    for (const id of OVERVIEW_CARS) {
-      const car = new CarAssembly(carInputs(id));
-      car.setView('xray');
-      const calls = drawCalls(car.group);
-      const o = new DrivelineOverlays(overlayCarOf(CARS[id]!));
-      o.fit(overlayRoom(calls));
-      o.update({ ...busy(), shaftNm: new Float64Array(0), shaftJ: new Float64Array(0), clutchW: new Float64Array(0) });
-      expect(calls + drawCalls(o.group) + PHONE_DRAWS.reserve, id).toBeLessThanOrEqual(PHONE_DRAWS.budget);
-      o.dispose();
-      car.dispose();
-    }
+    assembly = await import('../src/scene/car/assembly.ts');
+  });
+  afterAll(() => {
     vi.unstubAllGlobals();
+  });
+
+  // A car a test: building one takes a second or two on a busy machine.
+  it.each([...OVERVIEW_CARS])('holds with the overlays over the overview’s %s in the X-ray', (id) => {
+    const car = new assembly.CarAssembly(assembly.carInputs(id));
+    car.setView('xray');
+    const calls = drawCalls(car.group);
+    const o = new DrivelineOverlays(overlayCarOf(CARS[id]!));
+    o.fit(overlayRoom(calls));
+    o.update({ ...busy(), shaftNm: new Float64Array(0), shaftJ: new Float64Array(0), clutchW: new Float64Array(0) });
+    expect(calls + drawCalls(o.group) + PHONE_DRAWS.reserve).toBeLessThanOrEqual(PHONE_DRAWS.budget);
+    o.dispose();
+    car.dispose();
   });
 });
 
@@ -301,6 +323,20 @@ describe('slip', () => {
     expect(peak.at(0)).toBe(0);
   });
 
+  it('has a sane peak for every tyre, whatever the wheel carries', () => {
+    // At any load the 'classic' set's own peak stays near 0.1–0.14 while it has one; extrapolated coefficients lose it.
+    for (const id of Object.keys(TYRE_SETS) as TyreId[]) {
+      const peak = new PeakSlip(tyreAt(id, 4000).set);
+      for (let share = 0.05; share < 8; share *= 1.2) {
+        const at = peak.at(share * 4000);
+        expect(at, `${id} at ${share.toFixed(2)} of the load`).toBeGreaterThan(0.08);
+        expect(at, `${id} at ${share.toFixed(2)} of the load`).toBeLessThan(0.3);
+      }
+      // A surface with no friction leaves the peak the tyre model's floor of μ, not none: a wheel spinning on it is past it.
+      expect(peak.at(4000, 0)).toBeGreaterThan(0);
+    }
+  });
+
   it('names and colours a tyre by its share of the peak, green to red, blue when its brake holds it', () => {
     const f = newOverlayFrame(CAR);
     f.kappaPeak.fill(0.1);
@@ -315,6 +351,25 @@ describe('slip', () => {
     expect(`#${slipColor(0, true, c).getHexString()}`).toBe(legend(3));
     // A wheel that only rolls is not lit.
     expect(slipColor(0, false, c).getHex()).toBe(0);
+  });
+
+  it('takes the circles at the wheels’ camber, as the tyre step does', () => {
+    const bus = newWheelBus();
+    const f = newOverlayFrame(CAR);
+    bus.fz.set([4000, 5000, 3000, 6000]);
+    bus.rEff.fill(0.32);
+    bus.vx.fill(20);
+    bus.omega.fill(20 / 0.32);
+    bus.camber.set([-0.05, 0.03, -0.02, 0.08]);
+    bus.surfaceMu[2] = 0.3;
+    wheelsFromBus(bus, TYRE.set, new PeakSlip(TYRE.set), f);
+    const out = newTyreForces();
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2 === 0 ? 'left' : 'right';
+      stepTyre(TYRE, side, newTyreState(), bus.omega[i]!, 0.32, 20, 0, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, 1e-3, out);
+      expect(f.dx[i]).toBeCloseTo(out.dx, 6);
+      expect(f.dy[i]).toBeCloseTo(out.dy, 6);
+    }
   });
 
   it('comes from the wheels’ port as the tyre model means it', () => {
