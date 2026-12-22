@@ -80,7 +80,7 @@ export function launchSpecOf(d: CarDrive | AwdDrive, { control, driveline }: Pic
   const share = awd ? 0.5 : d.car.drive === 'fwd' ? frontShare : 1 - frontShare;
   return {
     driven: [...(awd ? drivenWheels(awd) : one!.driven)],
-    ...(split ? { freeCentre: { front: split, lock: driveline?.lock ?? -1 } } : {}),
+    ...(split ? { freeCentre: { front: split, lock: driveline?.lock ?? -1, clutch: driveline?.clutch ?? -1 } } : {}),
     axleRatio,
     gears: d.gears.map((g, k) => ({
       index: control.gears.findIndex((x) => x.name === g.name),

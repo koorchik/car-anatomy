@@ -117,6 +117,21 @@ describe('on the road', () => {
   });
 });
 
+describe('the standing start with the driver in the load', () => {
+  it('holds the engine to the weaker axle while the clutch is open, and uses both axles\' grip once a level is set', () => {
+    const to100 = (n: number): number => {
+      const r = rig(drive.spec);
+      r.level(n);
+      r.send({ action: 'launch', on: true });
+      for (let t = 0; t < 12 && !r.load.frame().straight?.to100; t += 0.1) r.run(0.1);
+      return r.load.frame().straight!.to100!;
+    };
+    const open = to100(0);
+    expect(Math.abs(open / drive.perf.zeroTo100S! - 1)).toBeLessThan(0.05);
+    for (const n of [1, 6]) expect(to100(n), `level ${n}`).toBeLessThan(open - 0.03);
+  }, 60_000);
+});
+
 describe('on the lift', () => {
   it('one wheel braked: the open centre parts the axles about their weighted mean, and a level ties them again', () => {
     const r = rig(liftLoadSpec(buildAnyDrive(STI)));
