@@ -34,7 +34,7 @@ export interface K2Runnable {
 }
 
 /** The record as the section drives it: with the registry's height of the centre of mass and the visitor's figures. */
-const carWith = (car: ElectricCar, f: K2Figures = {}): ElectricCar => withFigures(car, { cgHeightM: cgHeightOf(car).m, ...f });
+const carWith = (car: ElectricCar, f: K2Figures = {}): ElectricCar => withFigures(car, { ...f, cgHeightM: f.cgHeightM ?? cgHeightOf(car).m });
 
 /** An electric car ready to drive on its own driveline. The tyre stays fitted to the car as made, as k2Build keeps it. */
 export function electricDriveById(id: string, figures?: K2Figures): ElectricDrive {

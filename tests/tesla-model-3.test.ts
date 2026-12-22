@@ -214,7 +214,9 @@ describe('the K2 launch', () => {
     const m = newK2Moment();
     expect(sampleK2(whole, -1, m)).toMatchObject({ x: 0, gear: -1, rpm: 0, shaftFrontNm: 0, shaftRearNm: 0 });
     expect(Math.abs(m.v)).toBeLessThan(0.01);
-    expect(m.fz.reduce((a, b) => a + b, 0) / (1975 * G)).toBeCloseTo(1, 2);
+    // The stand-in chassis carries the manual's axle loads, with the driver.
+    expect((m.fz[0]! + m.fz[1]!) / 9667).toBeCloseTo(1, 2);
+    expect((m.fz[2]! + m.fz[3]!) / 9708).toBeCloseTo(1, 2);
     const fine = electricRunOf(r, 1 / 6000).finish();
     const at = sampleK2(whole, 0.8, m).v;
     expect(sampleK2(fine, 0.8, m).v / at).toBeCloseTo(1, 2);
@@ -224,6 +226,9 @@ describe('the K2 launch', () => {
     const chassis = electricChassis(ID, { massKg: 2300, cgHeightM: 0.6, frontShare: 0.45 });
     expect(chassis.spec.longitudinal.roadLoad.massKg).toBe(2300);
     expect(chassis.spec.longitudinal.roadLoad.c).toBe(car.roadLoad!.c);
+    // A figure named but left empty stays the car's own, the section's height of the centre of mass too.
+    expect(electricChassis(ID, { massKg: undefined, cgHeightM: undefined })).toEqual(electricChassis(ID));
+    expect(electricDriveById(ID, { cgHeightM: undefined }).control.layout.cgHeightM).toBe(0.46);
     const laden = electricRunOf({ ...request('dry', { toM: 0 }), figures: { massKg: 2300 } }).finish();
     expect(laden.to100KmhS!).toBeGreaterThan(electricRunOf(request('dry', { toM: 0 })).finish().to100KmhS!);
     expect(() => electricRunOf({ ...request(), lane: 'fwd' })).toThrow(/lane/);
