@@ -1,12 +1,14 @@
-// A recorded K2 run (stage V2c1): what the worker sends and a scene plays. Plain numbers at a fixed sample step, so
+// A recorded K2 run (stages V2c1, V2c2): what the worker sends and a scene plays. Plain numbers at a fixed sample step, so
 // the picture, the captions and the tests read the same ones, at any playback speed and in either direction. The run
 // that fills it is k2-runs.ts; this file is light, for the page. No DOM, no text.
 
+import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 
 /** What is recorded of the car, in this order; SI, the axes and signs of BodyPose (road-chassis.ts). */
 export const K2_CAR = [
-  /** Road speed, m/s, position on the plane, m, heading, rad, and the acceleration along the car, m/s². */
+  /** Road speed, m/s, position on the plane, m, heading, rad, and the acceleration along the car, m/s². In a turn the
+   *  circle's centre stands at (0, radiusM), whatever way the car has gone before the record. */
   'v', 'x', 'y', 'yaw', 'ax',
   /** The sprung body: heave from design, m, roll (left side up), pitch (nose down), rad; the front wheels' steer, rad. */
   'heave', 'roll', 'pitch', 'steer',
@@ -16,14 +18,27 @@ export const K2_CAR = [
   'shaftFrontNm', 'shaftRearNm',
   /** The forward gear that holds, an index into `gears`, −1 in none; 1 while the tyres and not the engine hold the thrust. */
   'gear', 'onLimit',
+  /** The turn (stage V2c2): acceleration to the left, m/s², yaw rate, rad/s, side slip of the centre of mass, rad, the
+   *  understeer angle δ − L·r/u, rad, as skidpad.ts has it, and how far the rear axle is outside its path, m. */
+  'ay', 'yawRate', 'beta', 'understeer', 'offset',
+  /** The driver's gas pedal, 0…1, on the circle and the tight turn; the launch's driver asks for torque, not travel: 0. */
+  'pedal',
+  /** Speed of the front and the rear axle's shaft at its final drive, rad/s; 0 for an axle without a shaft. */
+  'shaftFrontRad', 'shaftRearRad',
+  /** The torque the two axles hold against each other through a tied centre, N·m in the shaft to the rear axle on top of
+   *  its share of the drive (windup.ts), and the energy it keeps in the two shafts, J. 0 with one driven axle. */
+  'windupNm', 'windupJ',
 ] as const;
 
 /** What is recorded of every wheel, FL, FR, RL, RR. */
 export const K2_WHEEL = [
-  /** Load and the tyre's forces in the wheel's frame, N; its slip κ over at least LOW_SPEED_MS, as the overlays count it. */
+  /** Load and the tyre's forces in the wheel's frame, N; its slip κ over at least LOW_SPEED_MS, as the overlays count it: below
+   *  that speed waySlip() gives the slip over the wheel's own way. */
   'fz', 'fx', 'fy', 'kappa',
   /** Halfshaft torque on the hub, N·m; speed, rad/s, and angle turned, rad; travel from design, bump positive, m. */
   'driveNm', 'omega', 'angle', 'travel',
+  /** Speed of the wheel over the road along its own heading, m/s, and its slip angle, rad (stage V2c2). */
+  'vx', 'alpha',
 ] as const;
 
 export type K2CarChannel = (typeof K2_CAR)[number];
@@ -41,7 +56,8 @@ export const carChannel = (c: K2CarChannel): number => CAR_AT[c];
 export const wheelChannel = (c: K2WheelChannel, wheel: number): number => WHEEL_AT[c] + wheel;
 
 export interface K2Record {
-  /** Seconds between samples; the first is the moment the clutch starts to pass torque, t = 0. */
+  /** Seconds between samples. The first, t = 0, is the moment the clutch starts to pass torque, and on the circle a
+   *  moment of the steady state its run-up ended in. */
   sampleS: number;
   samples: number;
   /** `samples` rows of K2_STRIDE numbers. */
@@ -53,12 +69,27 @@ export interface K2Record {
   to100MS: number | null;
   /** The front wheels lifted and the car went over backwards (a high, light, tail-heavy one): the record ends there. */
   overturned: boolean;
+  /** The car turned sideways to its way on the circle (SPUN_RAD): the record ends there. */
+  spun: boolean;
+  /** The circle's car held the speed asked for on its radius when the record began; false: its tyres or its engine did
+   *  not let it, and the record shows what it did instead. True for every other run. */
+  steady: boolean;
 }
 
 export type K2Moment = Record<K2CarChannel, number> & Record<K2WheelChannel, Float64Array>;
 
 export const newK2Moment = (): K2Moment =>
   Object.fromEntries([...K2_CAR.map((c) => [c, 0]), ...K2_WHEEL.map((c) => [c, new Float64Array(WHEELS)])]) as K2Moment;
+
+/** Slower than this a wheel's slip is read at it, m/s: a car that hardly moves has no way to count the slip over. */
+const WAY_MIN_MS = 0.1;
+
+/** A wheel's slip over its own way, ω·r/v − 1, at any speed: what the wind-up's closed forms are about (windup.ts). The
+ *  recorded κ is less than this below LOW_SPEED_MS, where the tight turn runs. */
+export function waySlip(m: K2Moment, wheel: number): number {
+  const v = Math.abs(m.vx[wheel]!);
+  return (m.kappa[wheel]! * Math.max(LOW_SPEED_MS, v)) / Math.max(WAY_MIN_MS, v);
+}
 
 export const k2Duration = (r: K2Record): number => (r.samples - 1) * r.sampleS;
 
