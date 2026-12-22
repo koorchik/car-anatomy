@@ -58,7 +58,10 @@ export interface VehicleLoadSpec {
   /** The propshaft spring, whose torque reacts on the body; −1 without one. */
   propshaft: number;
   control: ManualSpec;
-  /** What sits between the axles of a car that drives both (control/driveline.ts, stage V2a); absent: one driven axle. */
+  /**
+   * What sits between the axles of a car that drives both (control/driveline.ts, stage V2a) and what the brakes do for
+   * its driveline (stage V2b); absent: one driven axle and no such brakes.
+   */
   driveline?: DrivelineControlSpec;
   /** Longest stable step, s: the drivetrain's stableStep, at most 1 ms. */
   maxStepS: number;
@@ -104,6 +107,8 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'centreClutch'; level: number }
   /** The part-time dog that ties the second axle to the driven one: it goes in once their shafts turn alike. */
   | { kind: 'vehicle'; action: 'axleDog'; engaged: boolean }
+  /** The brakes that work for the driveline (control/brakes.ts): the EDL and the vectoring, each on or off. Ignored on a car without them. */
+  | { kind: 'vehicle'; action: 'brakeControl'; edl: boolean; vectoring: boolean }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -241,7 +246,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.driveline) {
       // The pedals of whoever drives: the straight's run and the lap's driver ask for their own throttle.
       const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
-      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt);
+      const steer = this.chassis instanceof RoadChassis ? this.chassis.car.steer : 0;
+      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt, veh.bus, steer);
     }
     const bus = veh.bus;
     const floored = this.control.spec.brakeNm;
@@ -252,6 +258,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch?.afterControl(bus);
     this.lap?.afterControl(bus);
     veh.step(dt);
+    this.driveline?.afterStep(bus, dt);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
     this.lap?.afterStep(this.control, bus, this.drivenTyre, this.amt?.active);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
@@ -382,6 +389,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       case 'axleDog':
         this.driveline?.setDog(cmd.engaged);
         break;
+      case 'brakeControl':
+        this.driveline?.setBrakes(cmd.edl, cmd.vectoring);
+        break;
       case 'road':
         // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.
         this.chassis.gradeRad = cmd.gradeRad;
@@ -446,7 +456,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.dct?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0) + (this.driveline ? DrivelineControl.SNAPSHOT : 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.dct?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0) + (this.driveline?.snapshotSize() ?? 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -465,7 +475,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch?.snapshot(values, run);
     this.clock?.snapshot(values, run + LaunchDriver.SNAPSHOT);
     this.lap?.snapshot(values, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
-    this.driveline?.snapshot(values, values.length - DrivelineControl.SNAPSHOT);
+    if (this.driveline) this.driveline.snapshot(values, values.length - this.driveline.snapshotSize());
     return { kind: 'vehicle', values };
   }
 
@@ -485,7 +495,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch?.restore(v, run);
     this.clock?.restore(v, run + LaunchDriver.SNAPSHOT);
     this.lap?.restore(v, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
-    this.driveline?.restore(v, v.length - DrivelineControl.SNAPSHOT);
+    if (this.driveline) this.driveline.restore(v, v.length - this.driveline.snapshotSize());
     if (this.amt) {
       this.amt.restore(v, o + WHEELS);
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);

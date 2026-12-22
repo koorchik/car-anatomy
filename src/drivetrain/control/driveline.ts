@@ -5,7 +5,8 @@
 //   - the hump of a viscous coupling (viscous-hump.ts), a thermal state of its own;
 //   - the transfer case's range (setRange in awd.ts does the same on a rig);
 //   - the driver's centre lock (setCentreLock) and the set centre clutch's level, the DCCD's dial (setCentreClutch);
-//   - the part-time dog that ties the second axle to the driven one, with the freewheeling hubs (setPartTime).
+//   - the part-time dog that ties the second axle to the driven one, with the freewheeling hubs (setPartTime);
+//   - the brakes that work for the driveline (brakes.ts, stage V2b), which a car with one driven axle may have as well.
 // Every one is an element of the core and this control writes its command on every step; a car has any of them or none
 // (DrivelineControlSpec), and a command for one it has not does nothing.
 //
@@ -28,6 +29,8 @@
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { ViscousHumpDef } from '../spec.ts';
 import type { Range } from '../awd.ts';
+import type { WheelBus } from '../../vehicle/wheel-bus.ts';
+import { BrakeControl, type BrakeControlFrame, type BrakeControlSpec } from './brakes.ts';
 import { CouplingControl, type CouplingDef } from './coupling.ts';
 import { ViscousHumpControl } from './viscous-hump.ts';
 
@@ -50,9 +53,16 @@ export interface DrivelineControlSpec {
   dog: number;
   hubs: readonly number[];
   dogEngaged: boolean;
-  /** The shafts to the front and the rear axle, springs, for the torque each takes. */
+  /** The shafts to the front and the rear axle, springs, for the torque each takes; −1 with one driven axle. */
   shafts: [number, number];
+  /** The brakes' traction control and vectoring; absent: the car has neither. */
+  brake?: BrakeControlSpec;
 }
+
+/** Nothing between the axles: a car with one driven axle, whose only control is its brakes'. */
+export const NOTHING_BETWEEN: Readonly<DrivelineControlSpec> = Object.freeze({
+  coupling: null, hump: null, range: null, lock: -1, clutch: -1, dog: -1, hubs: [], dogEngaged: false, shafts: [-1, -1] as [number, number],
+});
 
 /** What a page shows of the four-wheel drive (VehicleFrame.driveline). */
 export interface DrivelineFrame {
@@ -70,6 +80,8 @@ export interface DrivelineFrame {
   /** Torque in the shaft to each axle, N·m, positive driving the car forward. */
   frontNm: number;
   rearNm: number;
+  /** What the brakes do for the driveline, on a car that has it (brakes.ts). */
+  brake?: BrakeControlFrame;
 }
 
 const RANGES = ['high', 'low'] as const;
@@ -78,6 +90,7 @@ export class DrivelineControl {
   readonly spec: DrivelineControlSpec;
   readonly coupling: CouplingControl | null;
   readonly hump: ViscousHumpControl | null;
+  readonly brakes: BrakeControl | null;
   /** What the driver asks for. */
   range: Range = 'high';
   lock = false;
@@ -92,6 +105,7 @@ export class DrivelineControl {
     this.spec = spec;
     this.coupling = spec.coupling ? new CouplingControl(solver, spec.coupling.def, spec.coupling.ids) : null;
     this.hump = spec.hump ? new ViscousHumpControl(solver, spec.hump.def, spec.hump.ids) : null;
+    this.brakes = spec.brake ? new BrakeControl(spec.brake) : null;
     this.dog = this.dogIn = spec.dog >= 0 && spec.dogEngaged;
   }
 
@@ -112,12 +126,21 @@ export class DrivelineControl {
     if (this.spec.dog >= 0) this.dog = engaged;
   }
 
+  /** The brakes' two controls, each on or off. */
+  setBrakes(edl: boolean, vectoring: boolean): void {
+    if (!this.brakes) return;
+    this.brakes.edl = edl;
+    this.brakes.vectoring = vectoring;
+  }
+
   /**
    * Sets the commands for the coming step of dt: `throttle` and `brake` are the driver's pedals (or those of the driver
-   * in the load), 0–1, and `v` the road speed, m/s.
+   * in the load), 0–1, and `v` the road speed, m/s. The brakes' controls add to the torque the pedal has already put on
+   * `bus`; `steerRad` is the front wheels' angle, positive to the left, 0 on a chassis that only goes straight.
    */
-  step(s: DrivetrainSolver, throttle: number, brake: number, v: number, dt: number): void {
+  step(s: DrivetrainSolver, throttle: number, brake: number, v: number, dt: number, bus: WheelBus, steerRad = 0): void {
     const sp = this.spec;
+    this.brakes?.step(bus, dt, v, steerRad, brake);
     this.coupling?.step(s, dt, throttle, brake, v);
     this.hump?.step(s, dt);
     if (sp.range) {
@@ -134,6 +157,11 @@ export class DrivelineControl {
       s.command[sp.dog] = this.dogIn ? 1 : 0;
       for (const hub of sp.hubs) s.command[hub] = this.dogIn ? 1 : 0;
     }
+  }
+
+  /** After the car's step: the heat the brakes took in it. */
+  afterStep(bus: WheelBus, dt: number): void {
+    this.brakes?.afterStep(bus, dt);
   }
 
   /** Whether the part-time dog and the hubs' dogs all turn nearly alike with what they join. */
@@ -156,13 +184,18 @@ export class DrivelineControl {
     f.dogHeld = sp.dog >= 0 && s.state[sp.dog] === LOCKED;
     f.clutchLevel = this.clutchLevel;
     f.couplingNm = this.coupling?.capacity ?? 0;
-    f.frontNm = s.springApplied[sp.shafts[0]]!;
-    f.rearNm = s.springApplied[sp.shafts[1]]!;
+    f.frontNm = sp.shafts[0] >= 0 ? s.springApplied[sp.shafts[0]]! : 0;
+    f.rearNm = sp.shafts[1] >= 0 ? s.springApplied[sp.shafts[1]]! : 0;
+    if (this.brakes) f.brake = this.brakes.frame(f.brake);
     return f;
   }
 
-  /** Numbers in a snapshot. */
+  /** Numbers in a snapshot without the brakes' own, and with them. */
   static readonly SNAPSHOT = 10;
+
+  snapshotSize(): number {
+    return DrivelineControl.SNAPSHOT + (this.brakes ? BrakeControl.SNAPSHOT : 0);
+  }
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.coupling?.capacity ?? 0;
@@ -173,6 +206,7 @@ export class DrivelineControl {
     out[o + 5] = this.dog ? 1 : 0;
     out[o + 6] = this.dogIn ? 1 : 0;
     this.hump?.snapshot(out, o + 7);
+    this.brakes?.snapshot(out, o + DrivelineControl.SNAPSHOT);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -184,5 +218,6 @@ export class DrivelineControl {
     this.dog = from[o + 5] !== 0;
     this.dogIn = from[o + 6] !== 0;
     this.hump?.restore(from, o + 7);
+    this.brakes?.restore(from, o + DrivelineControl.SNAPSHOT);
   }
 }
