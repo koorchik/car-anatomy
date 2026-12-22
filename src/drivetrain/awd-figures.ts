@@ -9,7 +9,7 @@ import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import { G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { overallRatio, type AwdDrive, type Range } from './awd.ts';
+import { overallRatio, primaryRadius, type AwdDrive, type Range } from './awd.ts';
 import type { CarGear } from './car-model.ts';
 import { fullLoadTorque } from './engine-stub.ts';
 
@@ -22,7 +22,7 @@ const RPM = 30 / Math.PI;
  * case's gears lose nothing in the model. Tyre slip is left out: a few per cent of speed at most.
  */
 export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: number, range: Range = 'high'): number | null {
-  const r = ad.radius[RL]!;
+  const r = primaryRadius(ad);
   const overall = overallRatio(ad, g.name, range);
   const omegaIn = (v / r) * overall;
   if (omegaIn * RPM > ad.map.limitRpm) return null;
@@ -58,7 +58,8 @@ export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoe
 /**
  * The steepest grade, as rise over run, on which the car still pulls away with both front wheels on a surface of
  * share `mu` (ice) and the rear ones dry, behind an open centre differential that gives the front `frontShare` of the
- * case torque (0: the rear is driven and nothing reaches the front): the front tyres pull their peak at their load on the grade, the rear axle gets (s_r/s_f) of it, and
+ * case torque (0: only the rear is driven, and the ice does not limit it): the front tyres pull their peak at their load
+ * on the grade, the rear axle gets (s_r/s_f) of it, and
  *   m·g·sin θ = F_front(θ)·(1 + s_r/s_f) − a,
  * with a the rolling part of the road load at rest. The front axle unloads as the grade grows (longitudinal.ts), so
  * the limit is found by bisection. The rear tyres must hold their share, or the dry axle is the limit instead.

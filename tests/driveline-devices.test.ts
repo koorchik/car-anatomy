@@ -71,9 +71,11 @@ const cap = (nm: number) => (s: DrivetrainSolver) => void (s.command[elementInde
 describe('a coupling passes torque only from the faster shaft: the rear axle driven, the front behind it', () => {
   it('without overspeed the front gets nothing while it is not slower: level speeds pass nothing, a faster front is held back', () => {
     const ad = coupled('rear');
-    // The coupling closes on shafts that turn alike, with the case torque already on the rear: nothing to pass.
-    const level = bench(ad, { front: 30, rear: 30, caseNm: 0, seconds: 1, each: cap(300) });
-    expect(Math.abs(shaft(level, FRONT_SHAFT))).toBeLessThan(1);
+    // The coupling closes at 1 s on shafts that turn alike, with the case torque already on the rear: nothing to pass.
+    const level = bench(ad, { front: 30, rear: 30, caseNm: 400, seconds: 1.5, each: (s, t) => cap(t < 1 ? 0 : 300)(s) });
+    expect(level.state[elementIndex(ad.core, COUPLING)]).toBe(LOCKED);
+    expect(Math.abs(shaft(level, FRONT_SHAFT))).toBeLessThan(2);
+    expect(shaft(level, REAR_SHAFT)).toBeCloseTo(400, -1);
     const loaded = bench(ad, { front: 35, rear: 30, caseNm: 400, seconds: 1.5, each: cap(300) });
     expect(loaded.state[elementIndex(ad.core, COUPLING)]).toBe(SLIP);
     expect(shaft(loaded, FRONT_SHAFT)).toBeCloseTo(-300, 0);
@@ -281,6 +283,61 @@ describe('a part-time drive: a dog and no centre gears', () => {
     // The front axle on ice alone climbs next to nothing; a driven rear one on dry road does not mind it.
     expect(iceLimitGrade(rear, 'open')).toBeGreaterThan(5 * iceLimitGrade(front, 'open')!);
     expect(iceLimitGrade(rear, 'locked')).toBeGreaterThan(iceLimitGrade(rear, 'open')!);
+  });
+});
+
+describe('the rig and the figures on cars with these devices', () => {
+  const rigOf = (ad: AwdDrive) => new AwdRig({ build: (o) => awdDriveOf(ad, o) });
+  const crown = withCentre({ device: { kind: 'torsen' }, frontShare: 0.4, lock: false, lockToFront: 0.3, lockToRear: 0.25 });
+  const gearless = withCentre({ device: { kind: 'viscous', nmPerRadS: 20 }, frontShare: 0, lock: false, overspeed: 0.01 });
+
+  it('every centre the rig offers builds, and a comparison device brings nothing of the own one', () => {
+    for (const ad of [crown, gearless, partTime('front')]) {
+      const rig = rigOf(ad);
+      for (const mode of rig.modes) {
+        rig.setMode(mode);
+        const { lockToFront, lockToRear, overspeed } = rig.ad.centre;
+        expect([lockToFront, lockToRear, overspeed], mode).toEqual([undefined, undefined, undefined]);
+      }
+    }
+    // The Torsen of the comparison is the STI's own comparison Torsen, not one with the crown gears' limits.
+    const [a, b] = [rigOf(crown), rigOf(base)];
+    for (const rig of [a, b]) rig.setMode('torsen');
+    expect(a.ad.core.diffs).toEqual(b.ad.core.diffs);
+  });
+
+  it('a centre without gears held open leaves the driven axle alone: a rear one on dry road does not mind the ice under the front', () => {
+    const rig = rigOf(gearless);
+    rig.setMode('open');
+    rig.setGround(0, 'ice');
+    rig.setGround(1, 'ice');
+    rig.go(true);
+    rig.advance(1.5);
+    const r = rig.readings();
+    expect(Math.abs(r.frontShaftNm)).toBeLessThan(0.05 * r.rearShaftNm);
+    expect(r.v).toBeGreaterThan(2);
+  });
+
+  it("the driver of the standing start watches the driven wheels: with the front let go its tyres' size changes nothing", () => {
+    const start = (front: string) => {
+      const ad = partTime('rear', { engaged: false, hubRatio: null });
+      const tyre = { ...base.car.tyre, size: front, sizeRear: base.car.tyre.size };
+      return awdDynamicRun(twoAxleDrive({ car: { ...base.car, tyre }, driveline: { ...drivelineOfAwdCar(ad.awd) }, gearbox: base.gearbox, map: base.map }), {}).zeroTo100S!;
+    };
+    expect(start('225/35 R18') / start(base.car.tyre.size)).toBeCloseTo(1, 2);
+  });
+
+  it('the force at the tyres is taken on the radius of the axle the engine turns', () => {
+    const size = base.car.tyre.size;
+    const force = (primary: 'front' | 'rear') => {
+      const ad = awdDriveOf({ ...base, car: { ...base.car, tyre: { ...base.car.tyre, size: '225/35 R18', sizeRear: size } }, awd: coupled(primary).awd });
+      const radius = ad.radius[primary === 'front' ? FL : RL]!;
+      // Both at the same engine speed, so the same torque.
+      return { n: awdWheelForceN(ad, ad.gears[0]!, 10 * radius)!, radius, eta: ad[primary].efficiency };
+    };
+    const [f, r] = [force('front'), force('rear')];
+    expect(f.radius).toBeLessThan(0.97 * r.radius);
+    expect(f.n / f.eta / (r.n / r.eta)).toBeCloseTo(r.radius / f.radius, 6);
   });
 });
 
@@ -513,9 +570,22 @@ describe('the description reads the devices both ways', () => {
       // The AwdCar path builds the same car.
       expect(drive.core).toEqual(awdDriveOf({ ...base, awd: drive.awd }).core);
     }
+    // What the record has not confirmed about the hubs' freewheels is said of the link, and comes back.
+    const jeep: Driveline = { ...records().driveline, link: links[3]!, unverified: ['link.engaged', 'link.freewheelHubs', 'link'] };
+    expect(awdCarOf(jeep).unverified).toEqual(['centre.partTime.engaged', 'front.freewheelHubs', 'centre.partTime']);
+    expect(drivelineOfAwdCar(awdCarOf(jeep))).toEqual(jeep);
     const one = drivelineOfDriveCar(buildCarDrive('bmw-m3-e30').drive);
     const portal: Driveline = { ...one, rear: { ...one.rear!, hubRatio: 1.25 } };
     expect(drivelineOfDriveCar(driveCarOf(portal))).toEqual(portal);
+  });
+
+  it('refuses a record with more between the axles than its link can say', () => {
+    const dog: CentreDef = { device: { kind: 'open' }, frontShare: 1, lock: true, partTime: { engaged: false } };
+    const read = (centre: CentreDef) => () => drivelineOfAwdCar({ ...base.awd, centre });
+    expect(read({ ...dog, clutchNm: 300 })).toThrow(/only its dog/);
+    expect(read({ ...dog, device: { kind: 'viscous', nmPerRadS: 20 } })).toThrow(/only its dog/);
+    expect(read({ ...coupled('rear').awd.centre, lockToFront: 0.2, lockToRear: 0.2 })).toThrow(/coupling/);
+    expect(() => withCentre({ ...dog, clutchNm: 300 })).toThrow(/only its dog/);
   });
 
   it('refuses hubs that let go of an axle always driven', () => {

@@ -26,7 +26,7 @@ export interface CentreDef {
   /** A dog the driver closes to lock the two outputs together. */
   lock: boolean;
   /** A clutch between the outputs the driver or the control sets (setCentreClutch, 0–1), its kinetic capacity at full command, N·m. Absent: none. */
-  clutchNm?: number;
+  clutchNm?: number | undefined;
   /**
    * A torque-sensing lock that differs with the way it passes torque (Audi's crown-gear and self-locking centres): the
    * share of the case torque it can add to the front axle's (k⁺) and take from it (k⁻), so the front axle's torque
@@ -34,14 +34,14 @@ export interface CentreDef {
    * coast alike. Both together or neither; only on a torque-sensing `device`, whose own bias they replace while its
    * preload stays. Absent: the law of `device`, alike both ways.
    */
-  lockToFront?: number;
-  lockToRear?: number;
+  lockToFront?: number | undefined;
+  lockToRear?: number | undefined;
   /**
    * Without gears, behind a coupling: the share by which the axle behind it is geared to run ahead of the other one
    * when the coupling is closed (0.01 is 1 %), so that the coupling slips a known way and its capacity caps the torque.
    * It comes on top of the axles' recorded final drives, which describe both geared alike. Absent: 0.
    */
-  overspeed?: number;
+  overspeed?: number | undefined;
   /**
    * A part-time drive: no centre gears, and `lock` is the dog that ties the second axle to the driven one. `engaged`:
    * the dog is closed when the car starts.
