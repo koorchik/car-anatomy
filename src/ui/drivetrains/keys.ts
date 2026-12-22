@@ -1,5 +1,6 @@
-// The keys of the drivetrains section, as bindings for the shell's KeyMap: Space starts the race, pauses it and lets it go on. ← → (another
-// drive), T and the views are the shell's. Without the DOM, so the test of the keys binds them as the section does.
+// The keys of the drivetrains section, as bindings for the shell's KeyMap: Space starts the race, pauses it and lets it
+// go on. ← → (another drive), T and the views are the shell's. Without the DOM, so the test of the keys binds them as
+// the section does.
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';

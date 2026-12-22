@@ -23,7 +23,7 @@ import { dashHtml, raceHtml, resultsHtml, settingsHtml } from './markup.ts';
 import { compareCarOf, raceOf, type LaneResult, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
 import { SiteTimes } from './site-time.ts';
-import { esc, laneName, limitWord, num, pct, signed, splitLabel, surfaceName, weightPct } from './words.ts';
+import { esc, laneName, limitWord, num, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './drivetrains.css';
 
 const BODY_CLASS = 'section-drivetrains';
@@ -41,7 +41,7 @@ const NUMBERS: readonly LaunchNumber[] = ['cgHeightM', 'frontShare', 'splitFront
 
 export class DrivetrainsSection implements Section {
   readonly id = 'drivetrains' as const;
-  readonly solidLabel = t('Авто');
+  readonly solidLabel = t('Кузов');
   private ctx!: SectionContext;
   private carId = '';
   /** What the visitor moved off the car's own figures. */
@@ -135,7 +135,11 @@ export class DrivetrainsSection implements Section {
     this.borrowed = [];
   }
 
-  layout({ small }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
+    // Both panels at once leave a narrow desktop's lanes no room, whichever way it came to that: the window made
+    // narrower, or the right panel opened again beside the left one. The left one gives way.
+    const { panels } = this.ctx;
+    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід') };
   }
 
@@ -260,7 +264,7 @@ export class DrivetrainsSection implements Section {
   private delta(lane: LaneResult): string {
     if (lane.trace.toSpeedS === null) return t('не дійде');
     if (lane.deltaS === null) return t('дійде');
-    return t('{d} с', { d: signed(lane.deltaS) });
+    return t('{d} с', { d: signedGap(lane.deltaS) });
   }
 
   private deltaNote(lane: LaneResult): string {
@@ -356,7 +360,7 @@ export class DrivetrainsSection implements Section {
       const ownDelta = race.lanes[LAUNCH_LANES.indexOf(race.own)]!.deltaS;
       lines.push(t('Це час заводського авто на сухому, а різниці пораховано для вибраних умов.'));
       if (race.lanes[LAUNCH_LANES.indexOf(race.own)]!.trace.toSpeedS === null) lines.push(t('На цій дорозі власний привід до 100 не дійде: опір більший за тягу.'));
-      if (ownDelta) lines.push(t('З таким поділом власний привід іде на {d} с.', { d: signed(ownDelta) }));
+      if (ownDelta && Math.abs(ownDelta) >= TIE_S) lines.push(t('З таким поділом 0–100 власного приводу змінюється на {d} с.', { d: signedGap(ownDelta) }));
     }
     lines.push(t('Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.'));
     this.el('dl-time-note').textContent = lines.join(' ');

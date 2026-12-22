@@ -381,7 +381,7 @@ body.section-drivetrains .hint {
   }
 
   body.section-drivetrains .view-tools .segmented button {
-    padding-inline: 7px;
+    padding-inline: 6px;
     font-size: 13.5px;
   }
 }
@@ -467,5 +467,33 @@ body.section-drivetrains .hint {
 
   .dash > .dl-chart-col {
     flex: 0 0 300px;
+  }
+}
+
+/* The narrowest phones: the speeds and the gaps still fit beside the buttons. */
+@media (max-width: 380px) {
+  .dash > .dl-now {
+    padding-inline: 7px;
+  }
+
+  .dl-now-table {
+    font-size: 12px;
+  }
+
+  .dl-now-table .dl-chip {
+    margin-right: 4px;
+  }
+
+  .dl-now-table td {
+    padding-left: 4px;
+  }
+
+  .dl-now-table b {
+    min-width: 25px;
+    font-size: 19px;
+  }
+
+  .dl-now-table td:last-child {
+    min-width: 47px;
   }
 }

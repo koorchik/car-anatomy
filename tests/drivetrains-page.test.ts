@@ -14,13 +14,13 @@ import { articleHtml } from '../src/ui/drivetrains/article.ts';
 import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
-import { num, signed, splitLabel } from '../src/ui/drivetrains/words.ts';
+import { num, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
 const shown = (race: Race): string[] => [
-  ...race.lanes.flatMap((l) => [num(l.limitG, 2), l.deltaS === null ? '' : signed(l.deltaS), l.by]),
+  ...race.lanes.flatMap((l) => [num(l.limitG, 2), l.deltaS === null ? '' : signedGap(l.deltaS), l.by]),
   splitLabel(race.idealShare),
   num(race.vAwdKmh),
   num(race.vOwnKmh),
@@ -85,6 +85,12 @@ describe('the race', () => {
       const { v, dt } = lane.trace;
       for (const i of [10, 150, 400]) expect((v[i + 1]! - v[i - 1]!) / (2 * dt)).toBeCloseTo(accelAt(race, lane, v[i]!), 1);
     }
+  });
+});
+
+describe('a difference of two times', () => {
+  it('is never printed as nothing while there is one to read, nor as hundredths of nothing', () => {
+    expect([0.3, 0.05, 0.02, -0.025, 0.004, 0].map(signedGap)).toEqual(['+0,3', '+0,1', '+0,02', '−0,03', '0,0', '0,0']);
   });
 });
 

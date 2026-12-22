@@ -38,10 +38,10 @@ afterAll(() => vi.unstubAllGlobals());
 const { DrivetrainsSection } = await import('../src/ui/drivetrains/section.ts');
 
 const shell = { keys: [] as readonly string[], frames: 0, suspended: 0, title: '' };
+const open = { left: false, right: false };
 
 function context(): SectionContext {
   const slot = () => ({ parent: element(), add: () => undefined });
-  const open = { left: false, right: false };
   return {
     slots: { status: slot(), panel: slot(), results: slot(), dash: slot(), root: element(), panelTitle: element(), partCard: element() },
     audio: { suspend: () => shell.suspended++ },
@@ -78,6 +78,19 @@ describe('coming to the comparison', () => {
     }
     expect(shell.frames).toBe(2);
     expect(shell.suspended).toBe(2);
+  });
+
+  it('gives the lanes of a narrow desktop their room: the left panel gives way to the right one', () => {
+    section.enter(here, null);
+    expect(open).toEqual({ left: true, right: true });
+    section.layout({ width: 1200, height: 800, small: false });
+    expect(open).toEqual({ left: true, right: true });
+    section.layout({ width: 1024, height: 768, small: false });
+    expect(open).toEqual({ left: false, right: true });
+    // The left panel alone stays.
+    Object.assign(open, { left: true, right: false });
+    section.layout({ width: 1024, height: 768, small: false });
+    expect(open).toEqual({ left: true, right: false });
   });
 
   it('takes them once while the visitor stays', () => {

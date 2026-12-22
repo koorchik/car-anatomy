@@ -14,7 +14,7 @@ import { outlineOf, type CarOutline } from '../../data/drive-layouts.ts';
 import { t } from '../../i18n/t.ts';
 import { parseTyreSize, outerDiameterM } from '../../vehicle/tyre-size.ts';
 import type { Race } from './race.ts';
-import { num, signed } from './words.ts';
+import { num, signedGap, TIE_S } from './words.ts';
 
 /** The page's words of a lane, written by the section. */
 export interface LaneWords {
@@ -226,8 +226,8 @@ export class RaceView {
     const s = race.lanes[i]!.trace.toDistanceS;
     if (s === null || time < s) return '';
     const late = s - race.firstS;
-    // A lane a few hundredths behind is not level with the first.
-    return late <= 0 ? t('перший') : t('{d} с', { d: signed(late, late < 0.05 ? 2 : 1) });
+    // A lane a few hundredths behind is not level with the first; one nearer than that is, as at the best split.
+    return late < TIE_S ? t('перший') : t('{d} с', { d: signedGap(late) });
   }
 
   /** Every 10 m of the strip; the start, each 20 m and the end carry a number. */

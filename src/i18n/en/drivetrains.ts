@@ -25,6 +25,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   '{g} g': '{g} g',
   'Частка ваги й висота центра мас у більшості цих авто — оцінки, а не дані виробника.': 'The weight split and the center of mass height of most of these cars are estimates, not the maker’s figures.',
   // The race and its legend (race-view.ts, markup.ts)
+  'Кузов': 'Body',
   'Хто рушить першим': 'Who pulls away first',
   'Старт': 'Start',
   'Пауза': 'Pause',
@@ -96,7 +97,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Власний привід авто виділено, його час той самий, що в розділі коробок.': 'The car’s own drive is in bold; its time is the one in the transmissions section.',
   'Власний привід авто виділено, його час дає повний заїзд моделі з коробкою й перемиканнями.': 'The car’s own drive is in bold; its time is the model’s full run with the gearbox and its shifts.',
   'Це час заводського авто на сухому, а різниці пораховано для вибраних умов.': 'That is the factory car on a dry road; the differences are worked out for the conditions chosen.',
-  'З таким поділом власний привід іде на {d} с.': 'With this split its own drive changes by {d} s.',
+  'З таким поділом 0–100 власного приводу змінюється на {d} с.': 'With this split the 0–100 of its own drive changes by {d} s.',
   'Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.':
     'The rest is a model: the same car with another drive, the grip limit without shifts. “All-wheel ideal” is the closed-form limit of a locked center.',
   'Найкращий поділ': 'Best split',
