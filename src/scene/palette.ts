@@ -154,3 +154,33 @@ export const MEASURE = {
  *  the drag link's knuckle end about the pitman ball, as orange as its line on the bump-steer chart, and the track
  *  bar's axle end about its body mount. */
 export const STEER_ARC = { dragLink: '#ffb36b', trackBar: '#d8e2e6' } as const;
+
+/**
+ * The drivetrain section's overlays (drivetrains plan, 3D → overlays; whole-car plan, decision 23: an overlay's colours
+ * are its own and its legend names them, only white for a sum, grey for a weight and yellow for the tyre are shared).
+ */
+export const DRIVE_OVERLAY = {
+  /** The tyre's forces: along the wheel the tyre's yellow, across it a paler one; their sum is the white dot. */
+  along: SUSPENSION_FORCE.tyre,
+  across: '#fff3b0',
+  sum: '#ffffff',
+  /** A friction circle with force to spare, and one the tyre uses up. */
+  circle: '#ece6d6',
+  circleFull: '#ff3b30',
+  /** An axle's load, what it gained over its load at rest, and what it lost. */
+  load: SUSPENSION_FORCE.weight,
+  loadGained: '#4fd1b0',
+  loadLost: '#4b5a60',
+  loadRest: '#ece6d6',
+  yaw: BALANCE_FORCE.couple,
+  /** The tyre by its slip: below the peak, near it, past it, and held still by its brake. */
+  slipBelow: '#2fbf5b',
+  slipNear: '#ffb020',
+  slipPast: '#ff3320',
+  slipLocked: '#3d8bff',
+  /** The energy a twisted shaft stores: violet, so it does not read as the power path's orange or as heat. */
+  windUp: '#a46bff',
+  /** Friction heat of a clutch or a brake, from its first glow to white hot. */
+  heat: '#ff4a12',
+  heatHot: '#ffd9a0',
+} as const;
