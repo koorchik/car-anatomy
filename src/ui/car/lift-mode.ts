@@ -18,6 +18,7 @@
 
 import type { Drive } from '../../audio/drive.ts';
 import { buildAnyDrive } from '../../data/car-drive.ts';
+import { centreLevelsOf } from '../../data/centre-levels.ts';
 import type { AwdDrive } from '../../drivetrain/awd.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
@@ -35,6 +36,8 @@ import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CarDash } from './car-dash.ts';
+import { CentreDash } from './centre-dash.ts';
+import type { CentreReadings } from './centre-readings.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from './lift-keys.ts';
 import { liftReadings, type LiftReadings } from './lift-readings.ts';
 import '../engines/engines.css';
@@ -85,6 +88,9 @@ const extraHtml = (): string => `<div class="lift-buttons">
 export class LiftMode {
   private readonly ctx: SectionContext;
   private readonly carDash: CarDash;
+  /** The centre differential's column, on a car whose centre lock is set in levels (the WRX STI's DCCD, stage V3b). */
+  private readonly centre: CentreDash;
+  private axles: CentreReadings | null = null;
   /** The scenario's words over the stage. */
   private readonly card: StatusCard;
   /** The elements $ found, so a frame does not search the page again. */
@@ -146,6 +152,7 @@ export class LiftMode {
         press: () => void this.pressThrottle(),
       },
     );
+    this.centre = new CentreDash(ctx, 'lift-centre', 'speed', () => this.drive);
     this.card = ctx.status.card('lift');
     this.listen();
     ctx.keys.bind(
@@ -271,7 +278,10 @@ export class LiftMode {
     this.wasRunning = this.stopAsked = false;
     this.note = '';
     this.noteFor = 0;
-    keys.use([LIFT_KEY_CONTEXT, 'car']);
+    this.centre.setCar('awd' in cd ? cd : null, centreLevelsOf(model.car.id));
+    this.axles = null;
+    keys.use([LIFT_KEY_CONTEXT, ...this.centre.keys, 'car']);
+    this.nameWheels('awd' in cd);
     this.show(true);
   }
 
@@ -297,6 +307,7 @@ export class LiftMode {
       this.rig.dispose();
       this.rig = null;
     }
+    this.centre.setCar(null, null);
     this.model = null;
     this.cd = null;
     this.spec = null;
@@ -322,6 +333,21 @@ export class LiftMode {
   gear(name: string): void {
     if (!this.spec || (name !== 'N' && !this.spec.control.gears.some((g) => g.name === name))) return;
     this.drive?.loadCommand({ kind: 'vehicle', action: 'gear', gear: name });
+  }
+
+  /** The wheel's brake and the figures named after the wheels they are of: a car with four driven ones reads its rear pair. */
+  private nameWheels(four: boolean): void {
+    const brake = this.$('lift-wheel-brake');
+    const long = four ? t('Пригальмувати одне колесо') : t('Пригальмувати ліве колесо');
+    brake.setAttribute('aria-label', long);
+    brake.querySelector('.lift-long')!.textContent = long;
+    brake.querySelector('.lift-short')!.textContent = four ? t('Гальмо колеса') : t('Гальмо лівого');
+    const name = (id: string, text: string): void => {
+      this.$(id).previousElementSibling!.textContent = text;
+    };
+    name('lift-case', four ? t('Корпус заднього') : t('Корпус диференціала'));
+    name('lift-left', four ? t('Заднє ліве') : t('Ліве колесо'));
+    name('lift-right', four ? t('Заднє праве') : t('Праве колесо'));
   }
 
   private setLeftBraked(on: boolean): void {
@@ -476,6 +502,7 @@ export class LiftMode {
     this.wasRunning = running;
     // The auto clutch's pedal: how far it has opened the clutch, so its work shows.
     if (this.autoClutch) this.fillClutch(1 - v.clutch);
+    this.axles = this.centre.frame(v);
     const r = liftReadings(snap, this.driven, this.leftBraked);
     if (r) this.drawDash(r);
 
@@ -597,6 +624,12 @@ export class LiftMode {
       case 'wheel-braked':
         return this.wheelBrakedText(r);
       case 'uneven':
+        if ('awd' in cd) {
+          return t('Задні колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. Диференціал тримає лише їхню суму, а міжосьовий — лише зважене середнє осей, тож різниця тримається довго: на підйомнику, без опору дороги, вирівнювати їх майже нічому.', {
+            left: num(r.leftRpm),
+            right: num(r.rightRpm),
+          });
+        }
         return t('Колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. Диференціал тримає лише їхню суму, ω_л + ω_п = 2ω_к. Вирівнює їх тільки різниця моментів на колесах, а на підйомнику, без опору дороги, вона мала, тож різниця тримається довго.', {
           left: num(r.leftRpm),
           right: num(r.rightRpm),
@@ -608,6 +641,7 @@ export class LiftMode {
         const total = Math.abs(ratio);
         const fd = 'awd' in cd ? Math.abs(outsideRatio(cd, this.spec!)) : cd.drive.finalDrive.ratio;
         const values = { gear: r.gear, total: num(total, 2), i: num(total / fd, 3), fd: num(fd, 3) };
+        if ('awd' in cd && this.axles?.held) return t('Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. {name} тримає міжосьовий, тож передня й задня осі крутяться разом. Пригальмуйте одне колесо, а тоді відпустіть {name} (−) до 0, і осі розійдуться.', { ...values, name: centreLevelsOf(cd.car.id)?.name ?? '' });
         if ('awd' in cd) return t('Передача {gear}: колеса крутяться в середньому в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Міжосьовий диференціал відкритий, тож передня й задня осі можуть крутитися з різною швидкістю. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.', values);
         // Behind a propshaft (the E30) the shaft glows too, between the gearbox and the final drive.
         return this.model?.axleModel
@@ -624,6 +658,7 @@ export class LiftMode {
    */
   private wheelBrakedText(r: LiftReadings): string {
     const cd = this.cd!;
+    if ('awd' in cd && this.axles) return this.axlesPartedText(cd, this.axles, r);
     const diff = 'awd' in cd ? cd.awd.rear.differential : cd.drive.differential;
     // The makers of the four-wheel-drive cars publish no preload either: a record without one does not know it.
     const unverified = 'awd' in cd || cd.drive.unverified.includes('differential.preloadNm');
@@ -648,10 +683,27 @@ export class LiftMode {
     });
   }
 
+  /**
+   * One rear wheel braked on a car with a centre differential: open, its gears hold only the axles' weighted mean, so
+   * the speed the rear axle loses goes to the front one; held, the axles turn as one and the other rear wheel takes it.
+   */
+  private axlesPartedText(cd: AwdDrive, a: CentreReadings, r: LiftReadings): string {
+    const share = cd.centre.frontShare;
+    const name = centreLevelsOf(cd.car.id)?.name ?? '';
+    if (a.held) {
+      return t('Заднє ліве колесо стоїть, але {name} тримає осі разом: передня {front} об/хв, задня {rear} об/хв. Швидкість, якої воно не взяло, дістається лише сусідньому: праве заднє крутиться вдвічі швидше за свою вісь, {right} об/хв.', {
+        name, front: num(a.frontRpm), rear: num(a.rearRpm), right: num(r.rightRpm),
+      });
+    }
+    return t('Заднє ліве колесо стоїть, і міжосьовий розводить осі: передня {front} об/хв, задня {rear} об/хв. Його шестерні тримають лише зважене середнє, {sf}·ω_пер + {sr}·ω_зад = {mean} об/хв, тож швидкість, якої бракує ззаду, дістається передній осі. Додайте рівень {name} (+), і осі зрівняються.', {
+      name, front: num(a.frontRpm), rear: num(a.rearRpm), sf: num(share, 2), sr: num(1 - share, 2), mean: num(share * a.frontRpm + (1 - share) * a.rearRpm),
+    });
+  }
+
   private show(on: boolean): void {
     // Only the dash of the mode on show is in the page, so its ids (#ignition, #pedal) stay unique beside the drive's.
     const parent = this.ctx.slots.dash.parent;
-    for (const el of this.carDash.columns) {
+    for (const el of this.carDash.columnsWith(this.centre.column)) {
       if (on) parent.append(el);
       else el.remove();
     }

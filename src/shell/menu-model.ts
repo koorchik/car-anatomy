@@ -48,6 +48,7 @@ const TAB_LABELS: Record<string, () => string> = {
  * The help takes every heading from here (keyContextLabel), so it never shows a context's id.
  */
 const KEY_CONTEXT_LABELS: Record<string, () => string> = {
+  'car/centre': () => t('Міжосьовий диференціал'),
   'gearboxes/automatic': () => t('Гідромеханічний автомат'),
   'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
   'gearboxes/cvt': () => t('Варіатор'),

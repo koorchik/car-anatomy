@@ -3,7 +3,8 @@
 // together from the models the site already has for the car:
 //
 // - the drivetrain is the car's Driveline (buildAwdLineDrive: its AwdCar through drivelineOfAwdCar) with its catalogue
-//   engine and gearbox, and the load carries the control of what sits between the axles (VehicleLoadSpec.driveline);
+//   engine and gearbox, and the load carries the control of what sits between the axles (VehicleLoadSpec.driveline),
+//   with the clutch of the driver's levels on a car that has them (src/data/centre-levels.ts);
 // - the engine, its sump and its oil are the catalogue's, as the builder has them for a donor (engineParts);
 // - the chassis is the suspension catalogue's design of the car;
 // - 0–100 km/h is the gearbox section's run of a four-wheel-drive car (awd-runs.ts): one figure per car on the site;
@@ -12,6 +13,7 @@
 // Generators, like the builder's evaluation: a page spreads the work over frames (driveSteps). Main thread only.
 
 import { buildAwdLineDrive } from '../data/car-drive.ts';
+import { centreLevelOptions } from '../data/centre-levels.ts';
 import { awdRunSteps } from '../drivetrain/awd-runs.ts';
 import { CENTRE_LOCK, overallRatio, RANGE_HIGH, type AwdDrive } from '../drivetrain/awd.ts';
 import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
@@ -83,7 +85,7 @@ export function* awdDriveSteps(car: CarRecord, build: CarBuild): Generator<void,
   const design = engineDesignOf(build.engine);
   const engine = engineParts(build, design, enginePerf(design));
   yield;
-  const cd = buildAwdLineDrive(car.id);
+  const cd = buildAwdLineDrive(car.id, centreLevelOptions(car.id));
   yield;
   const run = yield* awdRunSteps(cd);
   const vehicle = vehicleSpec(car);

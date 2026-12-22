@@ -266,6 +266,39 @@ export const CAR_EN: Record<string, string> = {
   '{litres} л': '{litres} L',
   'Картер': 'Sump',
   'Наддув': 'Boost',
+  // The centre differential's levels on the lift and in the drive (src/ui/car/centre-dash.ts, centre-keys.ts).
+  'Блокування міжосьового слабше або сильніше': 'Center lock weaker or stronger',
+  'Відкритий: момент ділять шестерні, {front}:{rear}': 'Open: the gears split the torque, {front}:{rear}',
+  'Заблоковано: осі крутяться разом': 'Locked: the axles turn together',
+  'Муфта тримає: осі крутяться разом': 'The clutch holds: the axles turn together',
+  'Муфта ковзає й переносить {nm} Н·м (оцінка)': 'The clutch slips and carries {nm} N·m (estimate)',
+  'перед': 'front',
+  'зад': 'rear',
+  'Передня вісь': 'Front axle',
+  'Задня вісь': 'Rear axle',
+  'Момент на осях': 'Torque at the axles',
+  'Рівень {name}': '{name} level',
+  '{name}: {n} з {of}': '{name}: {n} of {of}',
+  'Блокування слабше (−)': 'Weaker lock (−)',
+  'Блокування сильніше (+)': 'Stronger lock (+)',
+  'Блокування слабше': 'Weaker lock',
+  'Блокування сильніше': 'Stronger lock',
+  'Поділ шестерень: {front}:{rear}': 'The gears\' split: {front}:{rear}',
+  '{name} — {n} ручних рівнів (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка, а автоматичного режиму в моделі немає.':
+    '{name}: {n} manual levels (− and +). The capacity of its clutch is not published, {nm} N·m is our estimate, and the model has no automatic mode.',
+  'Пригальмувати одне колесо': 'Brake one wheel',
+  'Гальмо колеса': 'Brake wheel',
+  'Корпус заднього': 'Rear case',
+  'Заднє ліве': 'Rear left',
+  'Заднє праве': 'Rear right',
+  'Задні колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. Диференціал тримає лише їхню суму, а міжосьовий — лише зважене середнє осей, тож різниця тримається довго: на підйомнику, без опору дороги, вирівнювати їх майже нічому.':
+    'The rear wheels turn at different speeds: left {left} rpm, right {right} rpm. The differential holds only their sum, and the center one only the axles\' weighted mean, so the difference lasts long: on the lift, with no road to push against, there is next to nothing to even them out.',
+  'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. {name} тримає міжосьовий, тож передня й задня осі крутяться разом. Пригальмуйте одне колесо, а тоді відпустіть {name} (−) до 0, і осі розійдуться.':
+    'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The {name} holds the center differential, so the front and rear axles turn together. Brake one wheel, then take the {name} (−) down to 0, and the axles part.',
+  'Заднє ліве колесо стоїть, але {name} тримає осі разом: передня {front} об/хв, задня {rear} об/хв. Швидкість, якої воно не взяло, дістається лише сусідньому: праве заднє крутиться вдвічі швидше за свою вісь, {right} об/хв.':
+    'The rear left wheel stands still, but the {name} holds the axles together: front {front} rpm, rear {rear} rpm. The speed it does not take goes only to its neighbor: the rear right wheel turns twice as fast as its axle, {right} rpm.',
+  'Заднє ліве колесо стоїть, і міжосьовий розводить осі: передня {front} об/хв, задня {rear} об/хв. Його шестерні тримають лише зважене середнє, {sf}·ω_пер + {sr}·ω_зад = {mean} об/хв, тож швидкість, якої бракує ззаду, дістається передній осі. Додайте рівень {name} (+), і осі зрівняються.':
+    'The rear left wheel stands still, and the center differential lets the axles part: front {front} rpm, rear {rear} rpm. Its gears hold only the weighted mean, {sf}·ω_front + {sr}·ω_rear = {mean} rpm, so the speed the rear lacks goes to the front axle. Raise the {name} level (+), and the axles even out.',
   // «On the lift» (src/ui/car/lift-mode.ts, lift-keys.ts).
   'На підйомнику': 'On the lift',
   'Цей привід на підйомнику ще не змодельовано': 'This drivetrain is not modelled on the lift yet',

@@ -40,6 +40,7 @@ import { lapDriveSpec } from '../../car-designer/drive-lap.ts';
 import { resolveBuild } from '../../car-designer/resolve.ts';
 import { driveRoute } from '../../car-designer/routes.ts';
 import { keepBuild, keptBuild } from '../../car-designer/store.ts';
+import { centreLevelsOf } from '../../data/centre-levels.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
@@ -59,6 +60,7 @@ import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CarDash } from './car-dash.ts';
+import { CentreDash } from './centre-dash.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { DriveOil } from './drive-oil.ts';
 import '../engines/engines.css';
@@ -196,6 +198,8 @@ const fromHtml = (html: string): HTMLElement => {
 export class DriveMode {
   private readonly ctx: SectionContext;
   private readonly carDash: CarDash;
+  /** The centre differential's column, on a car whose centre lock is set in levels (the WRX STI's DCCD, stage V3b). */
+  private readonly centre: CentreDash;
   /** The status cards: the drive's words, the lap's map, the live oil, and the warning that offers the drive without sound. */
   private readonly card: StatusCard;
   private readonly mapCard: StatusCard;
@@ -273,6 +277,7 @@ export class DriveMode {
         press: () => void this.pressThrottle(),
       },
     );
+    this.centre = new CentreDash(ctx, 'drive-centre', 'torque', () => this.engineDrive);
     // The drive's card first: on a phone the strip names it.
     this.card = ctx.status.card('drive');
     this.caption = fromHtml(cardHtml());
@@ -426,7 +431,8 @@ export class DriveMode {
     this.drawMine();
     this.drawRoad();
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
-    keys.use([DRIVE_KEY_CONTEXT, 'car']);
+    this.centre.setCar('awd' in drive.cd ? drive.cd : null, centreLevelsOf(drive.perf.donor.id));
+    keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);
     this.show(true);
   }
 
@@ -448,6 +454,7 @@ export class DriveMode {
     model.group.rotation.set(0, 0, 0);
     this.removeRoad();
     this.oil.stop();
+    this.centre.setCar(null, null);
     this.model = null;
     this.drive = null;
     this.pose = null;
@@ -493,6 +500,7 @@ export class DriveMode {
     const drive = this.engineDrive!;
     this.carDash.pedal.reset();
     drive.setLoad(this.loadSpec());
+    this.centre.resend();
     this.brakeSent = this.clutchSent = -1;
     this.autoClutch = true;
     this.drawAutoClutch();
@@ -549,6 +557,8 @@ export class DriveMode {
     const perf = d.perf;
     // The builder does not evaluate a car with both axles driven yet: its figure is the gearbox section's run of the car.
     const base = 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
+    const levels = 'awd' in d.cd ? centreLevelsOf(d.cd.car.id) : null;
+    if (levels) return `${base} ${t('{name} — {n} ручних рівнів (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка, а автоматичного режиму в моделі немає.', { name: levels.name, n: levels.levels, nm: num(levels.clutchNm) })}`;
     if (this.choice?.kind !== 'build') return base;
     const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
@@ -739,6 +749,7 @@ export class DriveMode {
     const known = (x: number | undefined): number | null => (x === undefined || Number.isNaN(x) ? null : x);
     this.drawDash(v, running, known(st?.to100), known(st?.stopS), known(st?.stopM));
     if (v.lap) this.drawLap(v.lap);
+    this.centre.frame(v);
 
     const pose = this.pose.update(v, dt);
     const e = frame.engine;
@@ -906,7 +917,7 @@ export class DriveMode {
   private show(on: boolean): void {
     // Only the dash of the mode on the road is in the page, so its ids (#ignition, #pedal) stay unique.
     const parent = this.ctx.slots.dash.parent;
-    for (const el of this.carDash.columns) {
+    for (const el of this.carDash.columnsWith(this.centre.column)) {
       if (on) parent.append(el);
       else el.remove();
     }

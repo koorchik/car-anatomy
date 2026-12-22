@@ -64,8 +64,9 @@ export interface DrivelineFrame {
   lockHeld: boolean;
   dog: boolean;
   dogHeld: boolean;
-  /** The set centre clutch's level, 0–1, and the coupling's capacity now, N·m. */
+  /** The set centre clutch's level, 0–1, whether it holds the outputs together, and the coupling's capacity now, N·m. */
   clutchLevel: number;
+  clutchHeld: boolean;
   couplingNm: number;
   /** Torque in the shaft to each axle, N·m, positive driving the car forward. */
   frontNm: number;
@@ -146,7 +147,7 @@ export class DrivelineControl {
   frame(s: DrivetrainSolver, into?: DrivelineFrame): DrivelineFrame {
     const sp = this.spec;
     const f: DrivelineFrame = into ?? {
-      range: 'high', rangeIn: 'high', lock: false, lockHeld: false, dog: false, dogHeld: false, clutchLevel: 0, couplingNm: 0, frontNm: 0, rearNm: 0,
+      range: 'high', rangeIn: 'high', lock: false, lockHeld: false, dog: false, dogHeld: false, clutchLevel: 0, clutchHeld: false, couplingNm: 0, frontNm: 0, rearNm: 0,
     };
     f.range = this.range;
     f.rangeIn = this.rangeIn;
@@ -155,6 +156,7 @@ export class DrivelineControl {
     f.dog = this.dog;
     f.dogHeld = sp.dog >= 0 && s.state[sp.dog] === LOCKED;
     f.clutchLevel = this.clutchLevel;
+    f.clutchHeld = sp.clutch >= 0 && s.state[sp.clutch] === LOCKED;
     f.couplingNm = this.coupling?.capacity ?? 0;
     f.frontNm = s.springApplied[sp.shafts[0]]!;
     f.rearNm = s.springApplied[sp.shafts[1]]!;
