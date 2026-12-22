@@ -40,12 +40,14 @@ describe('the gearbox section', () => {
     expect(parseRoute('#/gearboxes/manual-rwd')).toMatchObject({ section: 'gearboxes', page: 'catalogue', path: ['manual-rwd'] });
   });
 
-  it('is named in the articles of the engines of the M3 E30, the Civic Type R and the 911 Carrera T, and in no other', () => {
+  it('is named in the articles of the engines of the M3 E30, the Civic Type R and the 911 Carrera T and the Focus RS, and in no other', () => {
     const s14 = articleHtml(buildEngine(engineById('i4/bmw-m3-e30-s14')!));
     expect(s14).toContain('href="#/gearboxes/manual-rwd">Getrag 265/5</a>');
     expect(articleHtml(buildEngine(engineById('i4/civic-type-r-k20c1')!))).toContain('href="#/gearboxes/manual-transaxle">Honda 6MT</a>');
     // A variant's link leads to page/variant.
     expect(articleHtml(buildEngine(engineById('b6/porsche-992-carrera-3-0')!))).toContain('href="#/gearboxes/manual-transaxle/porsche-911-carrera-t-992">Porsche 7MT</a>');
+    // A four-wheel-drive car's record names no gearbox; its variant of the page is found by the car's id.
+    expect(articleHtml(buildEngine(engineById('i4/focus-rs-mk3-ecoboost-23')!))).toContain('href="#/gearboxes/manual-transaxle/ford-focus-rs-mk3">Ford MMT6</a>');
     expect(articleHtml(buildEngine(engineById('i4')!))).not.toContain('#/gearboxes/');
   });
 

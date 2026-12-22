@@ -7,7 +7,7 @@
 import { awdCarById } from '../../data/awd-cars.ts';
 import { CAR_LIST } from '../../data/cars.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
-import { GEARBOX_PAGE_NAMES } from '../../data/gearbox-names.ts';
+import { GEARBOX_PAGE_NAMES, gearboxPageOf } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
@@ -34,7 +34,8 @@ function engineLinks(car: CarRecord, pages: PageIndex): Link[] {
 
 function gearboxLinks(car: CarRecord, pages: PageIndex): Link[] {
   const links: Link[] = [];
-  if (car.gearbox && pages.has('gearboxes', car.gearbox)) links.push({ href: `#/gearboxes/${car.gearbox}`, title: GEARBOX_PAGE_NAMES[car.gearbox] ?? car.gearbox, sub: t('Коробка') });
+  const box = gearboxPageOf(car);
+  if (box && pages.has('gearboxes', box)) links.push({ href: `#/gearboxes/${box}`, title: GEARBOX_PAGE_NAMES[box] ?? box, sub: t('Коробка') });
   // A car of the awd page has its gearbox, centre unit, propshaft and both axles there (stage C8b).
   if (car.drive === 'awd' && awdCarById(car.id) && pages.has('gearboxes', 'awd')) links.push({ href: `#/gearboxes/awd/${car.id}`, title: t('Повний привід: коробка, міжосьовий диференціал і мости') });
   if (car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential')) links.push({ href: '#/gearboxes/differential', title: t('Задній міст і кардан') });

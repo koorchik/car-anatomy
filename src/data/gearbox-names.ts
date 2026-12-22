@@ -16,3 +16,10 @@ export const GEARBOX_PAGE_NAMES: Readonly<Record<string, string>> = {
   'dct/vw-dq250-golf-gtd': 'VW DSG DQ250',
   'dct/porsche-718-cayman-gt4': 'Porsche PDK (7)',
 };
+
+/**
+ * The gearbox page a link from the car leads to: the record's, or for a four-wheel-drive car, whose record leaves
+ * `gearbox` null for the overview and the car builder, the variant with the car's own id. Null when no page shows its box.
+ */
+export const gearboxPageOf = (car: { id: string; gearbox: string | null }): string | null =>
+  car.gearbox ?? Object.keys(GEARBOX_PAGE_NAMES).find((id) => id.endsWith(`/${car.id}`)) ?? null;

@@ -338,7 +338,7 @@ node scripts/car-table.ts [id...]             # конструктор авто:
 
 Висоту центра мас бери з `cgHeightOf` разом зі способом (`measured`, `ssf`, `class`) і показуй обидва; у `CarRecord` її не переносимо. `dimensions` запису можуть стояти без `packaging` (Land Cruiser 100, GR Yaris, Focus RS), тож код огляду й конструктора авто, якому потрібен відсік, питає `packaging`.
 
-Привід на дві осі, хай чий у нього запис, складає `fourWheelDrive` (`src/data/car-drive.ts`). Вісь із двома муфтами (Focus RS): `link: THROUGH_SHAFT`, а `rear.finalDrive.ratio` дорівнює передній, бо перевищення йде поверх нього в `overspeed`. Коробка такого авто може мати власну сторінку без `DriveCar`: вона стоїть лише «на столі», `CarRecord.gearbox` лишається `null`, а записом, що називає її, є `Driveline.power`. Коробці з двома вторинними валами пиши `published.secondFinalDrive`.
+Привід на дві осі, хай чий у нього запис, складає `fourWheelDrive` (`src/data/car-drive.ts`). Вісь із двома муфтами (Focus RS): `link: THROUGH_SHAFT`, а `rear.finalDrive.ratio` дорівнює передній, бо перевищення йде поверх нього в `overspeed`. Коробка такого авто може мати власну сторінку без `DriveCar`: вона стоїть лише «на столі», `CarRecord.gearbox` лишається `null`, а записом, що називає її, є `Driveline.power`; варіант сторінки називай id авто, бо за ним `gearboxPageOf` веде туди зі статті двигуна й таблиці авто. Коробці з двома вторинними валами пиши `published.secondFinalDrive`.
 
 #### 3D
 

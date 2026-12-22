@@ -135,4 +135,9 @@ describe('the table of all the cars', async () => {
     const gearbox = CAR_LIST[i]!.gearbox;
     if (gearbox) expect(hrefs).toContain(`#/gearboxes/${gearbox}`);
   });
+
+  it('leads from the Focus RS to its gearbox, which its record leaves to its driveline', () => {
+    const card = data.cards[CAR_LIST.findIndex((c) => c.id === 'ford-focus-rs-mk3')]!;
+    expect((card.links ?? []).map((l) => l.href)).toContain('#/gearboxes/manual-transaxle/ford-focus-rs-mk3');
+  });
 });
