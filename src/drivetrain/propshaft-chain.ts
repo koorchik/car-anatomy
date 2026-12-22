@@ -7,6 +7,7 @@
 //   0 joints  a shaft inside the gearbox, stiff from end to end (the WRX STI's front pinion shaft)
 //   2 joints  one tube, a joint at each end (the Land Cruiser's), or with a centre bearing the E30's
 //   3 joints  two tubes on a centre bearing, joints at both ends and behind the bearing (the WRX STI's rear one)
+//   4 joints  three tubes on two centre bearings, a joint behind each and at both ends (the Focus RS's)
 //
 // The joints' second yokes stand in one plane with the first, as a shaft is assembled. With three joints whose bends do
 // not cancel, the pinion turns a little unevenly, as it does on the car.
@@ -29,8 +30,10 @@ export interface ShaftChain {
   angles: number[];
   /** Each shaft's zero angle: a direction across its axis, as near to straight up as the axis allows. */
   refs: Vec3[];
-  /** Middle of the centre bearing, null without one. */
+  /** Middle of the centre bearing, the first of two in a three-piece shaft; null without one. */
   bearing: Vec3 | null;
+  /** Middles of all the centre bearings, in order. */
+  bearings: Vec3[];
   /** The chain starts with a rubber flex disc. */
   flex: boolean;
 }
@@ -38,9 +41,9 @@ export interface ShaftChain {
 const UP: Vec3 = [0, 0, 1];
 const add = (a: Vec3, b: Vec3, k: number): Vec3 => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
 
-function chainOf(start: Vec3, end: Vec3, joints: Vec3[], first: Vec3, last: Vec3, bearing: Vec3 | null, flex: boolean): ShaftChain {
+function chainOf(start: Vec3, end: Vec3, joints: Vec3[], first: Vec3, last: Vec3, bearings: Vec3[], flex: boolean): ShaftChain {
   const axes = joints.length === 0 ? [unitBetween(start, end)] : [first, ...joints.slice(1).map((j, k) => unitBetween(joints[k]!, j)), last];
-  return { start, end, joints, axes, angles: axes.slice(1).map((a, k) => axisAngle(axes[k]!, a)), refs: axes.map((a) => across(a, UP)), bearing, flex };
+  return { start, end, joints, axes, angles: axes.slice(1).map((a, k) => axisAngle(axes[k]!, a)), refs: axes.map((a) => across(a, UP)), bearing: bearings[0] ?? null, bearings, flex };
 }
 
 /**
@@ -49,21 +52,23 @@ function chainOf(start: Vec3, end: Vec3, joints: Vec3[], first: Vec3, last: Vec3
  * comes out of).
  */
 export function shaftChain(points: readonly Vec3[], def: Pick<PropshaftDef, 'ujoints' | 'couplingNmPerRad'>, into: Vec3, out: Vec3, firstJointM = REAR_JOINT_AHEAD_M): ShaftChain {
-  if (points.length < 2 || points.length > 3) throw new Error(`propshaft: ${points.length} points; one or two shafts are drawn`);
+  if (points.length < 2 || points.length > 4) throw new Error(`propshaft: ${points.length} points; one to three shafts are drawn`);
   const start = points[0]!;
   const end = points.at(-1)!;
   const flex = def.couplingNmPerRad !== null;
-  if (def.ujoints === 0) return chainOf(start, end, [], into, out, null, flex);
+  if (def.ujoints === 0) return chainOf(start, end, [], into, out, [], flex);
   if (points.length === 3 && def.ujoints === 2) {
     const l = propshaftLayout(points);
-    return { start, end, joints: [l.centreJoint, l.rearJoint], axes: [...l.axes], angles: [...l.angles], refs: [...l.refs], bearing: l.bearing, flex };
+    return { start, end, joints: [l.centreJoint, l.rearJoint], axes: [...l.axes], angles: [...l.angles], refs: [...l.refs], bearing: l.bearing, bearings: [l.bearing], flex };
   }
   if (def.ujoints !== points.length) throw new Error(`propshaft: ${def.ujoints} joints on ${points.length} points`);
   const first = add(start, into, firstJointM);
   const last = add(end, out, -REAR_JOINT_AHEAD_M);
-  if (points.length === 2) return chainOf(start, end, [first, last], into, out, null, flex);
-  const bearing = points[1]!;
-  return chainOf(start, end, [first, add(bearing, unitBetween(first, bearing), JOINT_BEHIND_BEARING_M), last], into, out, bearing, flex);
+  const bearings = points.slice(1, -1);
+  // Each tube ends in a bearing with the next joint just behind it; the last tube hangs between two joints.
+  const joints = [first];
+  for (const bearing of bearings) joints.push(add(bearing, unitBetween(joints.at(-1)!, bearing), JOINT_BEHIND_BEARING_M));
+  return chainOf(start, end, [...joints, last], into, out, bearings, flex);
 }
 
 /** What the 3D sets each frame: each shaft's angle about its axis from its ref, rad, and each joint's cross by its two arms. */
