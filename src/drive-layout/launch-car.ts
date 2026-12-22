@@ -3,7 +3,7 @@
 // wheel load; a heavier setup keeps that tyre, so its friction falls a little, as a real tyre's does. No DOM, no t().
 
 import { HP_PER_KW } from '../engine/torque-map.ts';
-import { drivingMassKg, type CarRecord } from '../vehicle/car.ts';
+import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { roadLoadCoeffs, roadLoadN } from '../vehicle/road-load.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import { longitudinalOf, tyreFor } from '../vehicle/tyre.ts';
@@ -50,10 +50,10 @@ export function clampSetup(setup: LaunchSetup, factory: LaunchSetup): LaunchSetu
 }
 
 /** The lane that drives the car's own axles: an all-wheel drive is the fixed split. */
-export const ownLane = (car: Pick<CarRecord, 'drive'>): LaunchLane => (car.drive === 'awd' ? 'split' : car.drive);
+export const ownLane = (car: Pick<CarBody, 'drive'>): LaunchLane => (car.drive === 'awd' ? 'split' : car.drive);
 
 /** The car of a setup. Rolling resistance grows with the mass, drag does not. */
-export function launchCarOf(car: CarRecord, powerHp: number, setup: LaunchSetup): LaunchCar {
+export function launchCarOf(car: CarBody, powerHp: number, setup: LaunchSetup): LaunchCar {
   const tyre = longitudinalOf(tyreFor(car));
   const share = SURFACE_MU[setup.surface];
   const load = roadLoadCoeffs(car);

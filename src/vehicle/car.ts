@@ -73,19 +73,17 @@ export interface CarPackaging {
   intercooler: PlacedPart | null;
 }
 
-export interface CarRecord {
+/**
+ * What every car of the site has, whatever turns its wheels: its mass, its body and tyres, what the road and the air hold
+ * it back with, and its published figures. The models of the road, the body and the tyre read no more than this; a car
+ * with an engine is a CarRecord, a car with motors an ElectricCar (src/data/electric-cars.ts).
+ */
+export interface CarBody {
   /** Shared by every section: 'civic-type-r-fk8', 'bmw-m3-e30'. Never 'designer'. */
   id: string;
   /** Make and model as the maker writes them, the same in both languages. */
   name: string;
   years: string;
-  /** Catalogue engine: page or page/variant. */
-  engine: string;
-  /** Gearbox page or page/variant; null until the gearbox section has this car's gearbox. */
-  gearbox: string | null;
-  /** Suspension layouts of the two axles; null until the suspension section has this car. */
-  suspension: { front: string; rear: string } | null;
-  mount: EngineMount;
   massKg: number;
   /** 'kerb' excludes the driver, 'eu' includes 75 kg, 'measured' is the NHTSA test mass. drivingMassKg() adds the driver once. */
   massBasis: 'kerb' | 'eu' | 'measured';
@@ -99,55 +97,77 @@ export interface CarRecord {
   aero: { cd: number; areaM2: number } | null;
   /** Filled for the cars of the overview (stage A1c) and of the drivetrains section (stage V4a), which draws a body without a packaging. */
   dimensions?: CarDimensions;
-  /** Filled for the cars of the overview, always with the dimensions; checks in packaging.ts. */
-  packaging?: CarPackaging;
   published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null };
   sources: string[];
   /** Fields not confirmed by a source, as paths into the record: 'massKg', 'body.trackFrontM', 'tyre.size'. */
   unverified: string[];
 }
 
+export interface CarRecord extends CarBody {
+  /** Catalogue engine: page or page/variant. */
+  engine: string;
+  /** Gearbox page or page/variant; null until the gearbox section has this car's gearbox. */
+  gearbox: string | null;
+  /** Suspension layouts of the two axles; null until the suspension section has this car. */
+  suspension: { front: string; rear: string } | null;
+  mount: EngineMount;
+  /** Filled for the cars of the overview, always with the dimensions; checks in packaging.ts. */
+  packaging?: CarPackaging;
+}
+
+/**
+ * A car with motors on its axles in place of an engine, a gearbox and a mount (stage V4e). What drives it is its
+ * Driveline (src/data/drivelines/). It is no CarRecord, so the overview, the lap and the designers never see it.
+ */
+export interface ElectricCar extends CarBody {
+  dimensions: CarDimensions;
+  /** The maker's own names of the motors, null on an axle without one. */
+  motorCodes: { front: string | null; rear: string | null };
+}
+
 /** CG height of a record without one, m: NHTSA measured 0.50-0.57 m on passenger cars (docs/vehicle-model.md). */
 export const CG_HEIGHT_ESTIMATE_M = 0.52;
 
 /** Share of the weight on the driven wheels at rest; all of it on four-wheel drive. */
-export const drivenShare = (car: CarRecord): number => (car.drive === 'awd' ? 1 : car.drive === 'fwd' ? car.body.frontShare : 1 - car.body.frontShare);
+export const drivenShare = (car: CarBody): number => (car.drive === 'awd' ? 1 : car.drive === 'fwd' ? car.body.frontShare : 1 - car.body.frontShare);
 
 /** Distance from the front axle back to the centre of mass, m: a = L·(1 − frontShare). */
-export const cgBehindFrontAxleM = (car: CarRecord): number => car.body.wheelbaseM * (1 - car.body.frontShare);
+export const cgBehindFrontAxleM = (car: CarBody): number => car.body.wheelbaseM * (1 - car.body.frontShare);
 
-export const cgHeightM = (car: CarRecord): number => car.body.cgHeightM ?? CG_HEIGHT_ESTIMATE_M;
+export const cgHeightM = (car: CarBody): number => car.body.cgHeightM ?? CG_HEIGHT_ESTIMATE_M;
 
 /** Front-axle frame to CG frame: x + a, with a = L·(1 − frontShare); y and z unchanged. */
-export function carFrameToCg(car: CarRecord): (p: Vec3) => Vec3 {
+export function carFrameToCg(car: CarBody): (p: Vec3) => Vec3 {
   const a = cgBehindFrontAxleM(car);
   return (p) => [p[0] + a, p[1], p[2]];
 }
 
 /** CG frame back to the front-axle frame. */
-export function cgToCarFrame(car: CarRecord): (p: Vec3) => Vec3 {
+export function cgToCarFrame(car: CarBody): (p: Vec3) => Vec3 {
   const a = cgBehindFrontAxleM(car);
   return (p) => [p[0] - a, p[1], p[2]];
 }
 
 /** The centre of mass in the front-axle frame: (−a, 0, cgHeight). */
-export const cgPoint = (car: CarRecord): Vec3 => [-cgBehindFrontAxleM(car), 0, cgHeightM(car)];
+export const cgPoint = (car: CarBody): Vec3 => [-cgBehindFrontAxleM(car), 0, cgHeightM(car)];
 
 /** Rolling radius of each axle's tyres, m, from the sizes; the rear is the front's unless the car is staggered. */
-export const tyreRadiiM = (car: Pick<CarRecord, 'tyre'>): { front: number; rear: number } => ({
+export const tyreRadiiM = (car: Pick<CarBody, 'tyre'>): { front: number; rear: number } => ({
   front: rollingRadiusM(parseTyreSize(car.tyre.size)),
   rear: rollingRadiusM(parseTyreSize(car.tyre.sizeRear ?? car.tyre.size)),
 });
 
 /** The radius the point-mass lap turns into speed: the driven axle's, the rear on four-wheel drive. */
-export const drivenTyreRadiusM = (car: CarRecord): number => (car.drive === 'fwd' ? tyreRadiiM(car).front : tyreRadiiM(car).rear);
+export const drivenTyreRadiusM = (car: CarBody): number => (car.drive === 'fwd' ? tyreRadiiM(car).front : tyreRadiiM(car).rear);
 
 /**
  * The lap's VehicleSpec, derived and never stored a second time: the mass with the driver, the road load by the
  * C_dA rule (roadLoadCoeffs, the same coefficients every section gets) and the driven tyres' radius. No car has
- * downforce data yet, so clA is 0.
+ * downforce data yet, so clA is 0. A car without an engine gets everything but its mount.
  */
-export function vehicleSpec(car: CarRecord): VehicleSpec {
+export function vehicleSpec(car: CarRecord): VehicleSpec;
+export function vehicleSpec(car: CarBody): Omit<VehicleSpec, 'mount'>;
+export function vehicleSpec(car: CarBody & Partial<Pick<CarRecord, 'mount'>>): Omit<VehicleSpec, 'mount'> & Partial<Pick<VehicleSpec, 'mount'>> {
   return {
     name: car.name,
     carId: car.id,
@@ -157,9 +177,9 @@ export function vehicleSpec(car: CarRecord): VehicleSpec {
     tyreRadiusM: drivenTyreRadiusM(car),
     drive: car.drive,
     drivenShare: drivenShare(car),
-    mount: car.mount,
+    ...(car.mount ? { mount: car.mount } : {}),
   };
 }
 
 /** The suspension plan's VehicleBody with the mass, for ChassisSpec: the same mass as vehicleSpec. */
-export const bodyOf = (car: CarRecord): VehicleBody & { massKg: number } => ({ ...car.body, massKg: drivingMassKg(car) });
+export const bodyOf = (car: CarBody): VehicleBody & { massKg: number } => ({ ...car.body, massKg: drivingMassKg(car) });

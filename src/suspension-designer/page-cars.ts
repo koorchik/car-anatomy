@@ -10,7 +10,7 @@
 import type { AxleSpec, ChassisSpec, CornerSpec, KnuckleKind, SolidAxleLinkage } from '../suspension/spec.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { asLinksCorner } from '../suspension/pivot-links.ts';
-import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarRecord } from '../vehicle/car.ts';
+import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { CARS } from '../data/cars.ts';
 import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
@@ -74,8 +74,8 @@ export function figuresDesign(f: CarFigures): ChassisDesign {
   ));
 }
 
-/** The figures of a shared car record, with the layouts the record does not hold yet. */
-export function recordFigures(car: CarRecord, layouts: CarFigures['layouts'], extra: Partial<CarFigures> = {}): CarFigures {
+/** The figures of a car, with the layouts its record does not hold. */
+export function recordFigures(car: CarBody, layouts: CarFigures['layouts'], extra: Partial<CarFigures> = {}): CarFigures {
   return {
     car: car.id,
     massKg: drivingMassKg(car),
