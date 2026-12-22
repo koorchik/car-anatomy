@@ -114,6 +114,8 @@ describe('the teeth that give the overspeed', () => {
       expect(s.caseRing - s.caseSun).toBeGreaterThanOrEqual(12);
     }
     expect(stageLead(stagePlan(0.1))).toBeCloseTo(0.1, 12);
+    // Past what such a ring can give it says so, instead of drawing a slower drum than the record's.
+    expect(() => stagePlan(0.3)).toThrow(/ahead of its case/);
   });
 });
 
@@ -234,12 +236,36 @@ describe('a twin-clutch axle', () => {
     }
   });
 
+  it('keeps the transfer case with its two ranges, without the centre gears', () => {
+    const model = build(CRUISER, TWIN);
+    for (const part of ['centre', 'centre-gears', 'centre-lock']) expect(meshesOf(model, part), part).toHaveLength(0);
+    const ends = (part: string): [number, number] => {
+      const box = new THREE.Box3();
+      for (const m of meshesOf(model, part)) box.expandByObject(m, true);
+      return [box.min.z, box.max.z];
+    };
+    // One shaft runs from the gearbox right through the case to the propshaft: nothing starts in the air.
+    const [shaft, transfer, gearbox, rear] = [ends('through-shaft'), ends('transfer'), ends('gearbox'), ends('prop-rear')];
+    expect(shaft[0]).toBeLessThan(gearbox[1]);
+    expect(shaft[1]).toBeGreaterThan(transfer[1]);
+    expect(shaft[1]).toBeGreaterThan(rear[0]);
+    const high = meshesOf(model, 'range-high')[0]!;
+    const frame = newDrivelineFrame();
+    frame.angles.rangeHigh = 0.4;
+    model.update(newDrivelineFrame());
+    const before = high.getWorldQuaternion(new THREE.Quaternion());
+    model.update(frame);
+    model.group.updateMatrixWorld(true);
+    expect(high.getWorldQuaternion(new THREE.Quaternion()).angleTo(before)).toBeCloseTo(0.4, 6);
+    expect((high.material as THREE.MeshStandardMaterial).emissive.r).toBeGreaterThan(0);
+  });
+
   it('turns its shaft with the front pinion, so the drum leads the wheels on the straight', () => {
     const model = build(YARIS, TWIN);
     const teeth = (axle: 'front' | 'rear'): number => model.plan[axle].drive!.final.teeth[1] / model.plan[axle].drive!.final.teeth[0];
     const wheel = 0.2;
     const drum = (wheel * teeth('front')) / teeth('rear');
-    expect(drum / wheel - 1).toBeCloseTo(TWIN.overspeed, 2);
+    expect(Math.abs(drum / wheel - 1 - TWIN.overspeed)).toBeLessThan(0.002);
     model.update(posed(drum, wheel, wheel));
     expect(model.caseAngles()[1]).toBeCloseTo(drum, 9);
     expect(Math.cos(model.shaftTo('rear')!.shaftAngles()[0]! - wheel * teeth('front'))).toBeCloseTo(1, 6);
