@@ -1,0 +1,187 @@
+// Any driveline of the site as a drivetrain the solver steps (stage V1a; the drivetrains plan's description of a
+// driveline): the plain description (driveline-record.ts, re-exported here with its adapters) turned into the core's
+// drafts, the same ones carDriveOf (car-model.ts) and awdDriveOf (awd.ts) merge for DriveCar and AwdCar. A car whose
+// description came from one of those records gets the core it always had, bit for bit (tests/driveline.test.ts).
+//
+//   gearbox ─ launch ┬─ one driven axle: the axle draft on the gearbox output
+//                    └─ both: transfer case and centre device (centreDraft), then an axle draft per output
+//
+// What a driveline drives is the description's, not the car record's: `driven` may differ from CarRecord.drive, which is
+// how the section compares one car with another car's layout. drivelineDrive returns a CarDrive or an AwdDrive, so what
+// takes those today (the rigs, runs.ts and awd-runs.ts, the car's load) takes any driveline.
+//
+// Main thread, scripts and tests: it derives the gearbox (topology.ts). Code that must stay light, or runs in the
+// worklet, imports driveline-record.ts or types alone.
+
+import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
+import { tyreFor } from '../vehicle/tyre.ts';
+import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
+import { centreDraft, CENTRE_FRONT, CENTRE_REAR, FRONT, REAR, withoutFinalDrive, type AwdDrive, type AwdDriveOptions } from './awd.ts';
+import type { AwdAxle, CentreDef } from './awd-car.ts';
+import { gearParts, isDualClutch, type CarDrive, type CarDriveOptions, type CarGear } from './car-model.ts';
+import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
+import { buildCore, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type LaunchParts } from './core.ts';
+import { awdCarOf, driveCarOf, type Driveline } from './driveline-record.ts';
+import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
+import {
+  axleDraft, FINAL_DRIVE_EFFICIENCY, lashOf, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
+} from './final-drive.ts';
+import type { DamperDef } from './spec.ts';
+import { buildGearbox, type Gearbox } from './topology.ts';
+
+export * from './driveline-record.ts';
+
+/** The records a driveline's drive is built from; the caller finds them by the car's id (src/data/). */
+export interface DrivelineRecords {
+  car: CarRecord;
+  driveline: Driveline;
+  gearbox: GearboxRecord;
+  /** The engine's torque map, catalogueTorqueMap of the car's engine. */
+  map: EngineTorqueMap;
+}
+
+/** What drivelineDraft puts together: the parts sized from the records. An axle that is not driven is null. */
+export interface DrivelineParts {
+  /** The gearbox as the drivetrain runs it: with both axles driven a transaxle's own final drive is taken out (withoutFinalDrive). */
+  box: Gearbox;
+  launch: LaunchParts;
+  /** The device between the axles; null with one driven axle. */
+  centre: CentreDef | null;
+  front: AxleParts | null;
+  rear: AxleParts | null;
+}
+
+/** A driveline with one driven axle, ready to drive: all of a CarDrive and the description it came from. */
+export interface OneAxleDrive extends CarDrive {
+  driveline: Driveline;
+}
+
+/** A driveline with both axles driven, ready to drive: all of an AwdDrive and the description it came from. */
+export interface TwoAxleDrive extends AwdDrive {
+  driveline: Driveline;
+}
+
+/** Which way the gearbox output turns when the car goes forward, ±1: a two-shaft box without its final drive turns against the crank. */
+function forwardOf(box: Gearbox, gearboxId: string): number {
+  const first = box.states.find((s) => s.name === '1');
+  if (!first?.ratio) throw new Error(`gearbox ${gearboxId} has no first gear`);
+  return Math.sign(first.ratio);
+}
+
+/**
+ * The drafts of a driveline, merged: the launch, the gearbox with its losses, and either the axle on the gearbox output
+ * or the transfer case, the centre device and both axles. The order is that of carDriveOf and awdDriveOf, since the
+ * base coordinates, and so the last bits of every step, follow it.
+ */
+export function drivelineDraft(d: Driveline, p: DrivelineParts): CoreDraft {
+  const { input, output } = p.box.spec;
+  const head = [launchDraft(input, p.launch), gearboxDraft(p.box), gearLossDraft(p.box)];
+  const dir = forwardOf(p.box, p.box.spec.id);
+  if (d.driven === 'both') {
+    if (!p.centre || !p.front || !p.rear) throw new Error(`${d.car}: two driven axles need both axles' parts and the device between them`);
+    return mergeDrafts(...head, centreDraft(output, dir, p.centre, d.transfer), axleDraft(CENTRE_FRONT, p.front, FRONT), axleDraft(CENTRE_REAR, p.rear, REAR));
+  }
+  const axle = p[d.driven];
+  if (!axle) throw new Error(`${d.car}: the driven ${d.driven} axle has no parts`);
+  if (dir < 0) throw new Error(`${d.car}: gearbox ${p.box.spec.id} turns the axle backwards in first`);
+  return mergeDrafts(...head, axleDraft(output, axle));
+}
+
+/** An axle sized from its record: the shaft as a tube with its coupling in series, the final drive's loaded loss. */
+function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | null }, wheelInertia: number, slots: [number, number], inBox = false): AxleParts {
+  const s = axle.shaft;
+  const tube = s ? tubeTorsion(s.tubeOuterMm, s.tubeWallMm, s.lengthM) : 0;
+  return {
+    ratio: inBox ? 1 : axle.finalDrive.ratio,
+    efficiency: inBox ? 1 : FINAL_DRIVE_EFFICIENCY[axle.finalDrive.kind],
+    ...(inBox ? { inBox } : {}),
+    differential: axle.differential,
+    propshaft: s && {
+      stiffness: s.couplingNmPerRad === null ? tube : seriesStiffness(tube, s.couplingNmPerRad),
+      inertia: tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS,
+    },
+    halfshaftStiffness: shaftTorsion(axle.halfshaft.diameterMm, axle.halfshaft.lengthM),
+    wheelInertia,
+    slots,
+  };
+}
+
+/** The engine, the damper and the clutch: a dual-clutch box has its clutches in its case, behind a dual-mass flywheel. */
+function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, damper?: DamperDef): LaunchParts {
+  const dual = isDualClutch(box);
+  if (dual !== (d.clutch === null)) throw new Error(`${d.car}: a dual-clutch box and only it takes its clutches from the gearbox record`);
+  let clutch: LaunchParts['clutch'] = null;
+  if (d.clutch) {
+    clutch = dryClutch(peakTorque(map).nm, d.clutch.outerMm, d.clutch.innerMm);
+    if (d.clutch.clampN !== null) clutch.clampN = d.clutch.clampN;
+  }
+  return { engineInertia: map.inertia, damper: damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch };
+}
+
+/** The gears that take the car forward, first first, with the magnitude of the box's own ratio. */
+function forwardGears(box: Gearbox, dir: number): CarGear[] {
+  return box.states
+    .filter((s) => s.kind === 'gear' && s.ratio !== null && dir * s.ratio > 0)
+    .map((s) => ({ name: s.name, ...gearParts(box, s), ratio: Math.abs(s.ratio!), efficiency: s.efficiency ?? 1 }));
+}
+
+/** What both kinds of drive share, from the records and the merged drafts. */
+function common(records: DrivelineRecords, p: DrivelineParts) {
+  const { car, driveline, gearbox, map } = records;
+  const draft = drivelineDraft(driveline, p);
+  const r = tyreRadiiM(car);
+  const j = driveline.wheelInertia;
+  return {
+    car, driveline, gearbox, box: p.box, map, launch: p.launch, spinLoss: p.box.spec.spinLoss ?? MANUAL_SPIN_LOSS, draft, core: buildCore(draft),
+    wheelInertia: Float64Array.of(j, j, j, j),
+    radius: Float64Array.of(r.front, r.front, r.rear, r.rear),
+    tyre: tyreFor(car),
+    gears: forwardGears(p.box, forwardOf(p.box, gearbox.id)),
+  };
+}
+
+const checkRecords = ({ car, driveline: d, gearbox }: DrivelineRecords): void => {
+  if (d.car !== car.id) throw new Error(`the driveline of ${d.car} on the body of ${car.id}`);
+  if (!('gearbox' in d.power) || d.power.gearbox !== gearbox.id) throw new Error(`${d.car}: gearbox ${gearbox.id} is not the driveline's`);
+};
+
+/** A driveline with one driven axle ready to drive, with carDriveOf's options (car-model.ts). */
+export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions = {}): OneAxleDrive {
+  const { driveline: d, gearbox, map } = records;
+  const drive = driveCarOf(d);
+  checkRecords(records);
+  const own = d.driven === 'front' ? d.front! : d.rear!;
+  const box = buildGearbox(gearboxSpec(gearbox));
+  // A transaxle's final drive is in its case (spec.finalDrive), so the axle starts at the side gears.
+  const inBox = !!box.spec.finalDrive || isDualClutch(box);
+  if (inBox && own.shaft) throw new Error(`${d.car}: a transaxle drives its wheels without a propshaft`);
+  const driven: [number, number] = d.driven === 'front' ? [FL, FR] : [RL, RR];
+  const shaft = o.propshaft === false ? null : own.shaft;
+  const axle = axleParts({ ...own, shaft, differential: o.differential ?? drive.differential }, d.wheelInertia, driven, inBox);
+  const lashScale = o.lashScale ?? 0;
+  if (lashScale > 0) axle.lash = lashOf(axle.ratio, axle.propshaft !== null, lashScale);
+  const p: DrivelineParts = { box, launch: launchParts(d, box, map, o.damper), centre: null, front: null, rear: null, [d.driven]: axle };
+  return { ...common(records, p), drive, axle, driven };
+}
+
+/** A driveline with both axles driven ready to drive, in the transfer case's neutral until a range is set, with awdDriveOf's options (awd.ts). */
+export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {}): TwoAxleDrive {
+  const { driveline: d, gearbox, map } = records;
+  const awd = awdCarOf(d);
+  checkRecords(records);
+  const box = buildGearbox(withoutFinalDrive(gearboxSpec(gearbox)));
+  const centre: CentreDef = { ...awd.centre, ...o.centre };
+  // Centre gears turn both outputs together: unequal final drives would wind the locked centre up (awdDriveOf).
+  if (centre.device.kind !== 'coupling' && Math.abs(awd.front.finalDrive.ratio / awd.rear.finalDrive.ratio - 1) > 1e-3) {
+    throw new Error(`${d.car}: front and rear final drives ${awd.front.finalDrive.ratio} and ${awd.rear.finalDrive.ratio} differ behind centre gears`);
+  }
+  const front = axleParts({ ...awd.front, differential: o.frontDifferential ?? awd.front.differential }, d.wheelInertia, [FL, FR]);
+  const rear = axleParts({ ...awd.rear, differential: o.rearDifferential ?? awd.rear.differential }, d.wheelInertia, [RL, RR]);
+  return { ...common(records, { box, launch: launchParts(d, box, map), centre, front, rear }), awd, centre, front, rear };
+}
+
+/** Any driveline ready to drive, on its own devices: `'awd' in drive` tells the two kinds apart. */
+export function drivelineDrive(records: DrivelineRecords): OneAxleDrive | TwoAxleDrive {
+  return records.driveline.driven === 'both' ? twoAxleDrive(records) : oneAxleDrive(records);
+}

@@ -24,6 +24,14 @@ export interface CentreDef {
   lock: boolean;
   /** A clutch between the outputs the driver or the control sets (setCentreClutch, 0–1), its kinetic capacity at full command, N·m. Absent: none. */
   clutchNm?: number;
+  /**
+   * A torque-sensing lock that differs with the way it passes torque (Audi's crown-gear and self-locking centres): the
+   * share of the case torque it can add to the front axle's (k⁺) and take from it (k⁻), so the front axle's torque
+   * reaches (frontShare + lockToFront)·T_case one way and (frontShare − lockToRear)·T_case the other. Absent: the law
+   * of `device`, alike both ways. The core builds it from stage V1b on; until then centreDraft refuses it.
+   */
+  lockToFront?: number;
+  lockToRear?: number;
 }
 
 /** A two-speed transfer case, both ratios as published (input over output). */

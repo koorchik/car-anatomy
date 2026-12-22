@@ -166,6 +166,7 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
     d.links.push([[output, 1], [CENTRE_CASE, -dir]]);
   }
   const device = centre.device;
+  if (centre.lockToFront !== undefined || centre.lockToRear !== undefined) throw new Error('awd: a centre lock with its own value each way is not yet in the core (stage V1b)');
   if (device.kind === 'coupling') {
     // No gears: the front is driven, the rear through the coupling, whose command is its capacity in N·m.
     if (centre.frontShare !== 1) throw new Error('awd: a Haldex-type coupling drives the front axle directly (frontShare 1)');
