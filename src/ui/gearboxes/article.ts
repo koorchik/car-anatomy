@@ -27,9 +27,13 @@ export interface ArticleFacts {
   /** Forward ratios and reverse as the factory teeth give them, the final drive left out. */
   ratios: number[];
   reverse: number | null;
+  /** The gear below first of a box that has one, the final drive left out. */
+  crawler?: number | null;
   finalDrive: number | null;
-  /** The engine's page, its short name and power, for the link. */
-  engine: { href: string; name: string; powerHp: number | null } | null;
+  /** Reduction in the wheel hubs; absent or 1: none. */
+  hubRatio?: number;
+  /** The engine's page, its short name and power, for the link; `own`: a design of the engine designer stands for it. */
+  engine: { href: string; name: string; powerHp: number | null; own?: boolean } | null;
   /** The driven wheels' tyre size as printed, and its rolling radius. */
   tyre: string;
   rollingRadiusMm: number | null;
@@ -57,14 +61,16 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
     [t('Коробка'), escapeHtml(record.name)],
     [t('Передаточні числа'), f.ratios.map((r) => num(r, 3)).join(' · ')],
   ];
+  if (f.crawler) rows.push([t('Знижувальна передача'), num(f.crawler, 3)]);
   if (f.reverse !== null) rows.push([t('Задній хід'), num(f.reverse, 3)]);
   if (f.finalDrive !== null) rows.push([t('Головна передача'), fig(f.finalDrive)]);
+  if (f.hubRatio && f.hubRatio !== 1) rows.push([t('Колісні редуктори'), fig(f.hubRatio)]);
   if (p.centreMm !== null) rows.push([t('Міжосьова відстань'), t('{mm} мм', { mm: num(p.centreMm) })]);
   if (p.ratedTorqueNm !== null) rows.push([t('Розрахунковий момент'), t('{nm} Н·м', { nm: num(p.ratedTorqueNm) })]);
   if (f.car) rows.push([t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}`]);
   if (f.engine) {
     const power = f.engine.powerHp === null ? '' : t(', {hp} к.с.', { hp: num(f.engine.powerHp) });
-    rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}`]);
+    rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}${f.engine.own ? t(', двигун — модель конструктора') : ''}`]);
   }
   if (f.car && f.rollingRadiusMm !== null) rows.push([t('Шини'), t('{size}, радіус кочення {mm} мм', { size: escapeHtml(f.tyre), mm: num(f.rollingRadiusMm) })]);
   const published = p.ratios.length ? `<p class="note">${t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.', { ratios: figs(p.ratios) })}</p>` : '';

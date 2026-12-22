@@ -42,6 +42,10 @@ export interface SetupContext<D, S> {
   redlineRpm: number;
   /** Reverse's ratio in the table, the final drive left out; the panel does not change it. */
   reverse: number | null;
+  /** The creeper's ratio, which the panel does not change either; absent or null: the box has none. */
+  crawler?: number | null;
+  /** Reduction in the wheel hubs behind the final drive; absent: 1. */
+  hubRatio?: number;
   /** Carries the panel's box to the gearbox designer (stage K10); left out, the panel has no such button. */
   openDesigner?: () => void;
 }
@@ -229,13 +233,15 @@ export class SetupPanel<D = unknown, S = unknown> {
 
     const table = this.figures.querySelector<HTMLElement>('#gbx-speed-table');
     if (table) {
+      const hub = ctx.hubRatio ?? 1;
+      const kmh = (rpm: number, ratio: number): number => roadSpeedKmh(rpm, ratio * hub, finalDrive, ctx.radiusM);
       const row = (label: string, ratio: number): string =>
-        `<tr><th scope="row">${label}</th><td>${num(ratio, 3)}</td><td>${num(roadSpeedKmh(1000, ratio, finalDrive, ctx.radiusM), 1)}</td><td>${num(roadSpeedKmh(ctx.redlineRpm, ratio, finalDrive, ctx.radiusM))}</td></tr>`;
+        `<tr><th scope="row">${label}</th><td>${num(ratio, 3)}</td><td>${num(kmh(1000, ratio), 1)}</td><td>${num(kmh(ctx.redlineRpm, ratio))}</td></tr>`;
       table.innerHTML = `<table>
           <thead><tr><th scope="col">${t('Передача')}</th><th scope="col">${t('Число')}</th><th scope="col">${t('км/год на 1000 об/хв')}</th><th scope="col">${t('км/год на {rpm} об/хв', { rpm: num(ctx.redlineRpm) })}</th></tr></thead>
-          <tbody>${ratios.map((r, i) => row(String(i + 1), r)).join('')}${ctx.reverse === null ? '' : row(t('Задній хід'), ctx.reverse)}</tbody>
+          <tbody>${ctx.crawler ? row(t('Знижувальна'), ctx.crawler) : ''}${ratios.map((r, i) => row(String(i + 1), r)).join('')}${ctx.reverse === null ? '' : row(t('Задній хід'), ctx.reverse)}</tbody>
         </table>
-        <p class="note small">${t('Шини {tyre}, радіус кочення {mm} мм, без проковзування. Межа обертів двигуна {rpm} об/хв.', { tyre: ctx.tyre, mm: num(ctx.radiusM * 1000), rpm: num(ctx.redlineRpm) })}</p>`;
+        <p class="note small">${t('Шини {tyre}, радіус кочення {mm} мм, без проковзування. Межа обертів двигуна {rpm} об/хв.', { tyre: ctx.tyre, mm: num(ctx.radiusM * 1000), rpm: num(ctx.redlineRpm) })}${hub === 1 ? '' : ` ${t('Колісні редуктори {hub} враховано.', { hub: num(hub, 3) })}`}</p>`;
     }
     const ladder = this.figures.querySelector<HTMLElement>('#gbx-ladder');
     if (ladder) {

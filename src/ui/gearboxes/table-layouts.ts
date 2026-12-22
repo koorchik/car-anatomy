@@ -56,6 +56,8 @@ export interface TableLayout {
   /** Each forward speed's ratio and reverse's, the final drive left out. */
   ratios(desc: AnyTableDesc): number[];
   reverse(desc: AnyTableDesc): number | null;
+  /** The creeper's ratio of a box that has one. */
+  crawler?(desc: AnyTableDesc): number | null;
   /** Input over the shaft a speed's power leaves on (the output shaft, or the layshaft box's own output), and input over the differential where it is in the box. */
   shafts(box: Gearbox, state: StateInfo | undefined): { output: number | null; diff: number | null };
   /** The line under the dash's readouts. */
@@ -129,6 +131,10 @@ function transaxleLayout(desc: TransaxleDesc): TableLayout {
     },
     ratios: (d) => transaxleRatios(d as TransaxleDesc),
     reverse: (d) => transaxleReverse(d as TransaxleDesc),
+    crawler: (d) => {
+      const teeth = (d as TransaxleDesc).crawler?.teeth;
+      return teeth ? teeth[1] / teeth[0] : null;
+    },
     shafts: (box, state) => {
       if (state?.kind !== 'gear' || state.ratio === null) return { output: null, diff: null };
       const own = speedRatio(box, state);
