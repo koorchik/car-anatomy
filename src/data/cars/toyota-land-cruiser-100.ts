@@ -8,7 +8,8 @@
 // above 2 m²), since the engine model holds more power at 160 km/h than the real car shows; with the coast-down the
 // model's top speed lies above the published one. The appendix names 275/70 R16 tyres only in a footnote, so the size
 // waits for the wheel table of a brochure. No CG height is published: the site's passenger-car estimate stands here, low
-// for a tall off-roader, and the drivetrains section keeps its own (src/data/drive-layouts.ts). Its grip on the road is the classic tyre's, as for an all-terrain tread [estimate].
+// for a tall off-roader, and the drivetrains section keeps its own (src/data/drive-layouts.ts). Its grip on the road is
+// the classic tyre's, as for an all-terrain tread [estimate].
 // The same column of the appendix, HDJ100R-GNMEZW, gives the outside: 4890 mm long (4940 with the electric winch), 1940
 // wide, 1880 high on steel springs without the roof rail (1920 with it, 1850 with the height-adjustable suspension),
 // overhangs 895 and 1145 mm. Its ground clearance is left blank there, so that and the side profile are estimates.

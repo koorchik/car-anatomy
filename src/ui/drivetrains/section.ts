@@ -299,7 +299,9 @@ export class DrivetrainsSection implements Section {
           ? record.body.measuredOn
             ? t('виміряна NHTSA на {car}', { car: record.body.measuredOn })
             : t('виміряна')
-          : t('оцінка за класом авто: виробник її не публікує'),
+          : h.ssf
+            ? t('розрахунок із коефіцієнта стійкості NHTSA {n} для {car}', { n: num(h.ssf.factor, 2), car: h.ssf.ratedCar })
+            : t('оцінка за класом авто: виробник її не публікує'),
     );
     put(
       'frontShare',
