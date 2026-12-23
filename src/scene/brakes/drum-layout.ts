@@ -249,11 +249,12 @@ export class DrumLayout {
     // Outwards is with the wheel for the front shoe and for one turned half round, against it for a mirrored one.
     const outwards = shoe === 0 || this.plan.second === 'turn' ? 1 : -1;
     const open = -outwards * this.swing * (1 - clamp(travel, 0, 1));
-    const [pz, py] = this.of(shoe, 0, -this.shoes.pivotM);
+    // Its pivot, straight under the axis, or over it for a shoe turned half round.
+    const py = (shoe === 1 && this.plan.second === 'turn' ? 1 : -1) * this.shoes.pivotM;
     const drag = this.drag(clamp(travel, 0, 1), forward);
     // Turned about the pivot: p' = P + R(p − P); then all about the wheel's axis.
-    const sz = pz - (pz * Math.cos(open) + py * Math.sin(open));
-    const sy = py - (py * Math.cos(open) - pz * Math.sin(open));
+    const sz = -py * Math.sin(open);
+    const sy = py - py * Math.cos(open);
     out.angle = open + drag;
     out.z = sz * Math.cos(drag) + sy * Math.sin(drag);
     out.y = sy * Math.cos(drag) - sz * Math.sin(drag);
@@ -267,14 +268,37 @@ export class DrumLayout {
 
   /** How far the two shoes have moved apart at the strut since they stood at rest. */
   apart(travel: number, forward: boolean): number {
-    const gap = (at: number): number =>
-      movedZ(this.shoeMotion(0, at, forward, this.scratch), this.strutZ, this.strutY) - movedZ(this.shoeMotion(1, at, forward, this.scratch), -this.strutZ, this.strutY);
-    return gap(travel) - gap(0);
+    return this.gapAt(travel, forward) - this.gapAt(0, forward);
+  }
+
+  private gapAt(travel: number, forward: boolean): number {
+    const front = movedZ(this.shoeMotion(0, travel, forward, this.scratch), this.strutZ, this.strutY);
+    return front - movedZ(this.shoeMotion(1, travel, forward, this.scratch), -this.strutZ, this.strutY);
   }
 
   /** Turn of the parking lever on its shoe: the strut under its pin has to push the other shoe away by all of that. */
   leverTurn(travel: number, forward: boolean): number {
     return -Math.asin(clamp(this.apart(travel, forward) / (this.leverY - this.strutY), 0, 0.9));
+  }
+
+  /**
+   * Whether the cable pushes the shoes by the lever and its strut, lower than the cylinder does. An expander stands in
+   * the cylinder's place, and two shoes that pivot at opposite ends are left with the push on their ends.
+   */
+  private get levered(): boolean {
+    return this.setup.lever && this.plan.second === 'mirror';
+  }
+
+  /** Where the cable's force comes onto a shoe: the strut's end in front, the lever's pin behind. */
+  cablePoint(shoe: Which): Pt {
+    if (!this.levered) return this.of(shoe, this.toeZ, this.pushY);
+    return shoe === 0 ? [this.strutZ, this.strutY] : [-Math.sqrt(this.midR ** 2 - this.leverY ** 2), this.leverY];
+  }
+
+  /** The cable's force there, N, for one given at the shoe's end as the core has it: the same moment about the pivot. */
+  cableForce(shoe: Which, force: N): N {
+    if (!this.levered) return force;
+    return ((force * this.shoes.armM) / (this.shoes.pivotM + (shoe === 0 ? this.strutY : this.leverY))) as N;
   }
 
   /** Whether the drum's drag presses a shoe on: the leading one. Off is the trailing one. */

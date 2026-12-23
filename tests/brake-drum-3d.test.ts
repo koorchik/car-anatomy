@@ -280,6 +280,19 @@ describe('the arrows', () => {
     model.dispose();
   });
 
+  it('keep the run of the pressure along a lining when a strong shoe has them cut short', () => {
+    const setup = withLayout(DRUMS[1]![1], 'duo-servo');
+    const model = new DrumBrakeModel(setup);
+    model.update(pressed({ mu: 0.45, forceN: setup.fullForceN }));
+    const second = model.pressures.slice(PATCHES);
+    expect(second.every((p) => p.capped)).toBe(true);
+    expect(model.pressures.slice(0, PATCHES).some((p) => p.capped)).toBe(false);
+    const lengths = arrows(model).slice(PATCHES, 2 * PATCHES).map((a) => a.length);
+    const share = lengths[0]! / second[0]!.forceN;
+    lengths.forEach((length, i) => expect(length / (share * second[i]!.forceN)).toBeCloseTo(1, 6));
+    model.dispose();
+  });
+
   it('hold a pivoted shoe: their moments about the pivot balance the cylinder’s', () => {
     const setup = withLayout(DRUMS[1]![1], 'simplex');
     const model = new DrumBrakeModel(setup);
@@ -418,6 +431,27 @@ describe('the parking brake', () => {
     model.dispose();
   });
 
+  it('pushes the shoes at the strut and at the lever’s pin, with the moment the core gives the shoes’ ends', () => {
+    for (const layout of ['simplex', 'duo-servo'] as const) {
+      const model = new DrumBrakeModel(withLayout(DRUMS[1]![1], layout));
+      const { pivotM, armM } = model.layout.shoes;
+      const pushes = (by: DrumFrame['by']): ReturnType<typeof arrows> => {
+        model.update(pressed({ by, forward: false }));
+        return arrows(model).slice(-3, -1);
+      };
+      const ends = pushes('cylinder').map((a) => a.tail.y);
+      // The strut lies under the cylinder, as a lever's always does; its push is the larger for that.
+      expect(pushes('cable')[0]!.tail.y).toBeLessThan(ends[0]! - 0.2);
+      pushes('cable').forEach((arrow, shoe) => {
+        expect(Math.sign(arrow.along.z)).toBe(shoe === 0 ? 1 : -1);
+        // The height is the one against the drum, which floating shoes leave by a degree or two as they are dragged round.
+        const moment = (arrow.length / model.forceScale) * (arrow.tail.y / 10 + pivotM);
+        expect(Math.abs(moment / (1200 * armM) - 1)).toBeLessThan(layout === 'simplex' ? 1e-3 : 0.03);
+      });
+      model.dispose();
+    }
+  });
+
   it('is found inside the rear disc or on the rear drum, and nowhere else', () => {
     expect(drumSetup(luaz, 'front')).toMatchObject({ lever: false, disc: null });
     expect(drumSetup(luaz, 'rear')).toMatchObject({ lever: true, disc: null });
@@ -460,6 +494,29 @@ describe('the model', () => {
     for (const file of ['drum-brake.ts', 'drum-geometry.ts']) {
       const code = readFileSync(new URL(`../src/scene/brakes/${file}`, import.meta.url), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
       for (const layout of LAYOUTS) expect(code.includes(layout), `${file}: ${layout}`).toBe(false);
+    }
+  });
+
+  it('lights up a failed part and nothing else', () => {
+    for (const setup of [DRUMS[1]![1], withLayout(DRUMS[1]![1], 'duo-servo'), DRUMS[2]![1]]) {
+      const model = new DrumBrakeModel(setup);
+      const lit = (): Set<string> => {
+        const out = new Set<string>();
+        model.group.traverse((o) => {
+          const material = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          if (o.userData.part && material?.emissive.getHex()) out.add(o.userData.part as string);
+        });
+        return out;
+      };
+      const parts = new Set<string>();
+      model.group.traverse((o) => void (o.userData.part && parts.add(o.userData.part as string)));
+      for (const part of parts) {
+        model.setFailure(part);
+        expect([...lit()]).toEqual([part]);
+      }
+      model.setFailure(null);
+      expect(lit().size).toBe(0);
+      model.dispose();
     }
   });
 

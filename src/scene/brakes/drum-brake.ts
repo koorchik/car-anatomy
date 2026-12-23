@@ -48,8 +48,12 @@ export interface DrumFrame {
 export const PATCHES = 9;
 /** Length of the longest arrows of a leading shoe at full force, scene units, on a drum of 115 mm. */
 const PRESSURE_LENGTH = 0.36;
-const FORCE_LENGTH = 0.52;
-/** No arrow is drawn longer than this, over the drum's radius: a shoe about to lock itself would leave the stage. */
+const FORCE_LENGTH = 0.6;
+/**
+ * No arrow is drawn longer than this, over the drum's radius: the second shoe of a duo-servo with a grippy lining, or
+ * any shoe about to lock itself, would leave the stage. The pressures of such a shoe shrink together, so that their
+ * run along the lining stays true.
+ */
 const LONGEST = { pressure: 1.1, force: 2 } as const;
 
 /** The arrows after the patches of both shoes. */
@@ -74,7 +78,12 @@ interface Materials {
   lining: THREE.MeshStandardMaterial;
   cylinder: THREE.MeshStandardMaterial;
   cylinderGlass: THREE.MeshStandardMaterial;
-  steel: THREE.MeshStandardMaterial;
+  /** The same steel for each part that is made of it: a failure lights up one part, not all of its metal. */
+  track: THREE.MeshStandardMaterial;
+  support: THREE.MeshStandardMaterial;
+  piston: THREE.MeshStandardMaterial;
+  holdDown: THREE.MeshStandardMaterial;
+  cable: THREE.MeshStandardMaterial;
   bright: THREE.MeshStandardMaterial;
   spring: THREE.MeshStandardMaterial;
   lever: THREE.MeshStandardMaterial;
@@ -83,6 +92,7 @@ interface Materials {
 
 function materials(): Materials {
   const bump = castBumpTexture();
+  const steel = (): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: '#b9bdc1', metalness: 0.9, roughness: 0.3 });
   return {
     iron: new THREE.MeshStandardMaterial({ color: '#5d6266', metalness: 0.75, roughness: 0.6, bumpMap: bump, bumpScale: 0.35 }),
     ironGlass: glassMaterial('#bcd9e4', 0.03, 0.4),
@@ -94,7 +104,11 @@ function materials(): Materials {
     lining: new THREE.MeshStandardMaterial({ color: '#7a4f36', metalness: 0, roughness: 0.9 }),
     cylinder: new THREE.MeshStandardMaterial({ color: '#6b6f74', metalness: 0.7, roughness: 0.5, bumpMap: bump, bumpScale: 0.25 }),
     cylinderGlass: glassMaterial('#bcd9e4', 0.06, 0.55),
-    steel: new THREE.MeshStandardMaterial({ color: '#b9bdc1', metalness: 0.9, roughness: 0.3 }),
+    track: steel(),
+    support: steel(),
+    piston: steel(),
+    holdDown: steel(),
+    cable: steel(),
     bright: new THREE.MeshStandardMaterial({ color: '#d8c48a', metalness: 0.8, roughness: 0.35 }),
     spring: new THREE.MeshStandardMaterial({ color: '#4c7fa8', metalness: 0.5, roughness: 0.4 }),
     lever: new THREE.MeshStandardMaterial({ color: '#c08a3e', metalness: 0.6, roughness: 0.45 }),
@@ -116,6 +130,7 @@ interface Hook {
   y: number;
 }
 
+const SHOES: readonly Which[] = [0, 1];
 const ALONG = new THREE.Vector3(0, 0, 1);
 const ONE = new THREE.Vector3(1, 1, 1);
 
@@ -151,8 +166,8 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
   private readonly strut: THREE.Mesh | null;
   /** How far short of each shoe the strut ends once the shoes stand on the drum, metres as drawn. */
   private readonly strutSlack: number = 0;
-  /** Per shoe, worked out once: the ways out to its patches and to its lining's middle, its pushed end, its steady pin. */
-  private readonly places: ReadonlyArray<{ patches: Pt[]; middle: Pt; toe: Pt; hold: Pt }>;
+  /** Per shoe, worked out once: the ways out to its patches and to its lining's middle, its pushed end, where the cable pushes it, its steady pin. */
+  private readonly places: ReadonlyArray<{ patches: Pt[]; middle: Pt; toe: Pt; pulled: Pt; hold: Pt }>;
   private readonly lever: { mesh: THREE.Mesh; cable: THREE.Mesh; guide: THREE.Vector3; pin: Pt; eye: Pt; x: number } | null;
   private readonly arrows: Arrows;
   private readonly arrowMaterial = overlayMaterial(OVERLAY_WHITE);
@@ -191,7 +206,7 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     this.face = this.mesh(this.spin, housing.face, m.iron, drumKey, true);
     this.section = this.mesh(this.spin, housing.section, m.section, drumKey);
     const hub = this.mesh(this.spin, housing.hub, m.hub, 'brk.drum-hub', true);
-    this.track = this.mesh(this.spin, trackGeometry(layout, x), m.steel, drumKey);
+    this.track = this.mesh(this.spin, trackGeometry(layout, x), m.track, drumKey);
     this.shells.push({ mesh: rim, solid: m.iron, glass: m.ironGlass });
     this.notMechanism.push(rim, hub);
 
@@ -199,19 +214,19 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     const plate = this.mesh(this.fixed, plateGeometry(layout, x, setup.disc !== null), m.plate, 'brk.back-plate', true);
     this.notMechanism.push(plate);
     const support = supportGeometry(layout, x);
-    if (support) this.mesh(this.fixed, support, m.steel, layout.plan.adjuster === 'cams' ? 'brk.drum-adjuster' : 'brk.shoe-anchor');
+    if (support) this.mesh(this.fixed, support, m.support, layout.plan.adjuster === 'cams' ? 'brk.drum-adjuster' : 'brk.shoe-anchor');
     const pressed = setup.cylinderM === null ? 'brk.expander' : 'brk.wheel-cylinder';
     const cylinder = this.mesh(this.fixed, cylinderGeometry(layout, x), m.cylinder, pressed);
     this.shells.push({ mesh: cylinder, solid: m.cylinder, glass: m.cylinderGlass });
 
     // ---- The shoes ----
-    for (const shoe of [0, 1] as const) {
+    for (const shoe of SHOES) {
       this.mesh(this.shoes[shoe], shoeGeometry(layout, shoe), m.shoe, 'brk.shoe', true);
       this.mesh(this.shoes[shoe], liningGeometry(layout, shoe), m.lining, 'brk.lining');
       this.middle.add(this.shoes[shoe]);
     }
-    this.pistons = tag(this.instances(pistonGeometry(layout), m.steel, 2), pressed);
-    this.holdDowns = tag(this.instances(holdDownGeometry(layout, x), m.steel, 2), 'brk.hold-down');
+    this.pistons = tag(this.instances(pistonGeometry(layout), m.piston, 2), pressed);
+    this.holdDowns = tag(this.instances(holdDownGeometry(layout, x), m.holdDown, 2), 'brk.hold-down');
     this.notMechanism.push(this.holdDowns);
 
     // ---- The springs between them ----
@@ -248,7 +263,7 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
       const place = leverPlace(layout);
       const lever = this.mesh(this.middle, leverGeometry(layout), m.lever, 'brk.parking-lever');
       const guide = new THREE.Vector3(x.plate + 3 * k, place.eye[1] * S, 0.28 * layout.shoes.radiusM * S);
-      const cable = this.mesh(this.middle, unitRodGeometry(1.8 * k), m.steel, 'brk.parking-cable');
+      const cable = this.mesh(this.middle, unitRodGeometry(1.8 * k), m.cable, 'brk.parking-cable');
       this.mesh(this.fixed, casingGeometry(guide, layout.k), m.casing, 'brk.parking-cable');
       this.lever = { mesh: lever, cable, guide, pin: place.pin, eye: place.eye, x: place.x };
     } else if (setup.cylinderM === null) {
@@ -261,6 +276,7 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
       patches: Array.from({ length: PATCHES }, (_, i) => layout.at(shoe, 1, layout.patchAngle(i, PATCHES))),
       middle: layout.at(shoe, 1, (first + last) / 2),
       toe: layout.of(shoe, layout.toeZ, layout.pushY),
+      pulled: layout.cablePoint(shoe),
       hold: layout.at(shoe, layout.midR, Math.PI / 2),
     }));
 
@@ -277,10 +293,10 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     };
     add(DRAG, SHOE_FORCE.pressure, 0.014);
     for (let i = 0; i < 2; i++) {
-      add(1, SHOE_FORCE.dragOn, 0.034);
-      add(1, SHOE_FORCE.dragOff, 0.034);
+      add(1, SHOE_FORCE.dragOn, 0.028);
+      add(1, SHOE_FORCE.dragOff, 0.028);
     }
-    add(3, SHOE_FORCE.push, 0.026);
+    add(3, SHOE_FORCE.push, 0.024);
     this.arrows = new Arrows(arrowShaftGeometry(), arrowHeadGeometry(), this.arrowMaterial, colors, widths);
     this.group.add(this.arrows.shafts, this.arrows.heads);
 
@@ -320,7 +336,7 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
   private pose(f: DrumFrame): void {
     const { layout } = this;
     this.spin.rotation.x = f.angle;
-    for (const shoe of [0, 1] as const) {
+    for (const shoe of SHOES) {
       const motion = layout.shoeMotion(shoe, f.travel, f.forward, this.motions[shoe]);
       const group = this.shoes[shoe];
       group.rotation.x = motion.angle;
@@ -329,7 +345,7 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
 
     // Each piston stands on the end of its own shoe; the cable leaves the cylinder's at rest, and an expander moves.
     const follow = f.by === 'cylinder' || layout.setup.cylinderM === null;
-    for (const shoe of [0, 1] as const) {
+    for (const shoe of SHOES) {
       const { toe, hold } = this.places[shoe]!;
       const [tz, ty] = toe;
       const rest = Math.abs(tz) - layout.travelM;
@@ -417,11 +433,20 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     const x = this.x.half;
     const r = layout.shoes.radiusM * S;
     const drag = layout.drag(f.travel, f.forward);
-    for (const shoe of [0, 1] as const) {
+    for (const shoe of SHOES) {
       const place = this.places[shoe]!;
+      let longest = 0;
+      for (let i = 0; i < PATCHES; i++) {
+        const patch = layout.patchForce(shoe, i, PATCHES, force, f.mu, f.forward);
+        this.pressures[shoe * PATCHES + i]!.forceN = patch;
+        if (patch > longest) longest = patch;
+      }
+      const fit = longest * this.pressureScale > LONGEST.pressure * r ? (LONGEST.pressure * r) / (longest * this.pressureScale) : 1;
       for (let i = 0; i < PATCHES; i++) {
         const n = shoe * PATCHES + i;
-        const length = this.lengthOf(layout.patchForce(shoe, i, PATCHES, force, f.mu, f.forward), this.pressureScale, LONGEST.pressure, this.pressures[n]!);
+        const note = this.pressures[n]!;
+        const length = note.forceN * this.pressureScale * fit;
+        note.capped = fit < 1;
         this.outward(place.patches[i]!, drag);
         // Head on the lining, tail outside the drum: the drum presses the shoe inwards.
         const z = this.dir.z;
@@ -439,9 +464,10 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
       const on = layout.drawnIn(shoe, f.forward);
       arrows.hide(DRAG + 2 * shoe + (on ? 1 : 0));
       arrows.set(DRAG + 2 * shoe + (on ? 0 : 1), x, this.dir.y * rm - (dy * length) / 2, this.dir.z * rm - (dz * length) / 2, 0, dy * length, dz * length);
-      // The push on its end.
-      const [tz, ty] = place.toe;
-      const push = this.lengthOf(force, this.forceScale, LONGEST.force, null) * Math.sign(tz);
+      // The push on its end, or where the parking lever and its strut push it, with the same moment about its pivot.
+      const cable = f.by === 'cable';
+      const [tz, ty] = cable ? place.pulled : place.toe;
+      const push = this.lengthOf(cable ? layout.cableForce(shoe, force) : force, this.forceScale, LONGEST.force, null) * Math.sign(tz);
       arrows.set(PUSH + shoe, 0, movedY(this.motions[shoe], tz, ty) * S, movedZ(this.motions[shoe], tz, ty) * S, 0, 0, push);
     }
     // The first shoe of floating ones leans on the link, and that presses the second.
