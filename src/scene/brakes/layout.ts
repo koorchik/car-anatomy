@@ -18,6 +18,12 @@ export const M_TO_SCENE = 1000 * MM;
  */
 export const GAP_SCALE = 20;
 
+/**
+ * How many times bigger than life a disc's run-out and a print of pad material on it are drawn: a hundredth of a
+ * millimetre is what the page is about, and nobody would see it. Both alike, so that their ratio stays true.
+ */
+export const SHAPE_SCALE = 200;
+
 /** Pressure at which the drawn pads reach the disc, Pa [for the picture: the model closes the gap at once]. */
 export const TOUCH_PA = 3e5;
 

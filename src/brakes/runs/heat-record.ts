@@ -86,6 +86,8 @@ export interface LapFigures {
   hottest: [Celsius, Celsius];
   pedalN: N;
   missing: Ms2;
+  /** The slow lap after the fast ones (LapsProtocol.coolDown). */
+  cool?: true;
 }
 
 /** Where the energy of the braking went, over the whole run, J. The first two came in, the rest took them. */

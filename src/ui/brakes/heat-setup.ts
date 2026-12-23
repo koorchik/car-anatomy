@@ -3,13 +3,14 @@
 //
 // The load over the rear axle is the balance scene's own field (`bootKg`, setup.ts), so it stays from scene to scene.
 
+import type { DiscShape } from '../../brakes/pedal-pulse.ts';
 import type { BrakeRecord } from '../../brakes/record.ts';
 import { ALPINE_RUN, LAPS_MAX, PACE, TEN_STOPS_RUN } from '../../brakes/runs/protocols.ts';
 import type { BrakeFluid, BrakeSpec, DiscFace, PadCompound } from '../../brakes/spec.ts';
 import { WET_WATER } from '../../brakes/fluid.ts';
 import { DUCT_FACTOR } from '../../brakes/thermal.ts';
 import { changedBrakes, type BrakeChange } from '../../brakes/change.ts';
-import { Ms, S } from '../../brakes/units.ts';
+import { M, Ms, S } from '../../brakes/units.ts';
 import type { HeatRequest } from '../../data/brake-heat.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { readChanges, SETUP_RANGES, tyresOf, writeChanges } from './setup.ts';
@@ -43,6 +44,9 @@ export interface HeatSetup {
   old: boolean;
   ducts: Ducts;
   bootKg: number;
+  /** How crooked the disc shown stands, and how thick a print of pad material lies on it. They change the pedal and no temperature. */
+  runoutMm: number;
+  depositMm: number;
   tyre: TyreId;
   /** The brake drawn. */
   axle: (typeof AXLES)[number];
@@ -54,11 +58,15 @@ export interface HeatSetup {
   /** The laps. */
   laps: number;
   pace: number;
+  /** A slow lap after them. */
+  cool: boolean;
 }
 
-export type HeatNumber = 'bootKg' | 'grade' | 'speedKmh' | 'laps' | 'pace';
+export type HeatNumber = 'bootKg' | 'runoutMm' | 'depositMm' | 'grade' | 'speedKmh' | 'laps' | 'pace';
 export const HEAT_RANGES: Readonly<Record<HeatNumber, { min: number; max: number; step: number }>> = {
   bootKg: SETUP_RANGES.bootKg,
+  runoutMm: { min: 0, max: 0.1, step: 0.01 },
+  depositMm: { min: 0, max: 0.03, step: 0.005 },
   grade: { min: 0.04, max: 0.16, step: 0.01 },
   speedKmh: { min: 30, max: 110, step: 5 },
   laps: { min: 1, max: LAPS_MAX, step: 1 },
@@ -97,6 +105,8 @@ export function factoryHeat(page: HeatPage): HeatSetup {
     old: false,
     ducts: 'none',
     bootKg: 0,
+    runoutMm: 0,
+    depositMm: 0,
     tyre: page.tyre,
     axle: 'front',
     run: 'stops',
@@ -105,6 +115,7 @@ export function factoryHeat(page: HeatPage): HeatSetup {
     gear: 'n',
     laps: 8,
     pace: 0.7,
+    cool: false,
   };
 }
 
@@ -113,10 +124,10 @@ export function heatControls(page: HeatPage): ReadonlySet<keyof HeatSetup> {
   const { front, rear } = page.record.spec;
   const out = new Set<keyof HeatSetup>(['fluid', 'old', 'ducts', 'bootKg', 'tyre', 'axle', 'run', 'grade', 'speedKmh']);
   if (page.record.options.length) out.add('option');
-  if (front.kind === 'disc' || rear.kind === 'disc') out.add('face').add('pad');
+  if (front.kind === 'disc' || rear.kind === 'disc') out.add('face').add('pad').add('runoutMm').add('depositMm');
   if ((front.kind === 'disc' && front.vanes > 0) || (rear.kind === 'disc' && rear.vanes > 0)) out.add('solid');
   if (page.geared) out.add('gear');
-  if (page.laps) out.add('laps').add('pace');
+  if (page.laps) out.add('laps').add('pace').add('cool');
   return out;
 }
 
@@ -145,10 +156,11 @@ export function clampHeat(asked: Readonly<Record<string, unknown>>, page: HeatPa
   one('axle', AXLES);
   one('run', runsOf(page));
   one('gear', GEARS);
+  one('cool', [false, true]);
   return out;
 }
 
-const CODED = ['option', 'solid', 'face', 'pad', 'fluid', 'old', 'ducts', 'bootKg', 'axle', 'run', 'grade', 'speedKmh', 'gear', 'laps', 'pace'] as const satisfies ReadonlyArray<keyof HeatSetup>;
+const CODED = ['option', 'solid', 'face', 'pad', 'fluid', 'old', 'ducts', 'bootKg', 'runoutMm', 'depositMm', 'axle', 'run', 'grade', 'speedKmh', 'gear', 'laps', 'pace', 'cool'] as const satisfies ReadonlyArray<keyof HeatSetup>;
 
 export const heatFromQuery = (query: Readonly<Record<string, string>>, page: HeatPage): HeatSetup => clampHeat({ ...readChanges(query.b), tyre: query.t }, page);
 
@@ -159,7 +171,7 @@ export function heatQuery(setup: HeatSetup, page: HeatPage, before: string | und
 }
 
 /** The brakes' part of the setup: what 'Remember as A' keeps, while the run follows the page. */
-export const BRAKES_PART = ['option', 'solid', 'face', 'pad', 'fluid', 'old', 'ducts', 'bootKg', 'tyre'] as const satisfies ReadonlyArray<keyof HeatSetup>;
+export const BRAKES_PART = ['option', 'solid', 'face', 'pad', 'fluid', 'old', 'ducts', 'bootKg', 'runoutMm', 'depositMm', 'tyre'] as const satisfies ReadonlyArray<keyof HeatSetup>;
 
 export const sameBrakes = (a: HeatSetup, b: HeatSetup): boolean => BRAKES_PART.every((key) => a[key] === b[key]);
 
@@ -178,6 +190,9 @@ function changeOf(setup: HeatSetup, page: HeatPage): BrakeChange | undefined {
 /** The brakes as set, for the drawing and the words. */
 export const heatSpec = (setup: HeatSetup, page: HeatPage): BrakeSpec => changedBrakes(recordSpec(page.record, setup.option), changeOf(setup, page));
 
+/** The disc of the setup, for the drawing and the pedal. */
+export const shapeOf = (setup: HeatSetup): DiscShape => ({ runoutM: M(setup.runoutMm / 1000), depositM: M(setup.depositMm / 1000) });
+
 /** The run of a setup as the worker takes it. Its JSON is its key: the same setup gives the same text. */
 export function heatRequest(setup: HeatSetup, page: HeatPage): HeatRequest {
   const change = changeOf(setup, page);
@@ -186,7 +201,7 @@ export function heatRequest(setup: HeatSetup, page: HeatPage): HeatRequest {
       ? { kind: 'stops', stops: TEN_STOPS_RUN.stops }
       : setup.run === 'descent'
         ? { kind: 'descent', grade: setup.grade, speed: Ms(setup.speedKmh / 3.6), gear: setup.gear === 'n' ? null : Number(setup.gear) - 1 }
-        : { kind: 'laps', laps: setup.laps, pace: setup.pace };
+        : { kind: 'laps', laps: setup.laps, pace: setup.pace, ...(setup.cool ? { coolDown: true } : {}) };
   return {
     car: page.car,
     option: setup.option,
