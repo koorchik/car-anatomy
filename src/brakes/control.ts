@@ -10,8 +10,9 @@
 // modulator then makes
 //   p = min(max(driver, raise), cap)
 // so a cap always beats a raise: whatever asks a wheel for more, the anti-lock keeps it from locking. The unit steps the
-// controllers in the order raise, limit, anti-lock (BrakeController.place), whatever order the list has, so the anti-lock
-// also sees what the others have asked for.
+// controllers in the order raise, limit, anti-lock, pair (BrakeController.place), whatever order the list has, so the
+// anti-lock also sees what the others have asked for, and those that set one wheel of an axle by the other (split.ts) see
+// what the anti-lock has just given each.
 //
 // The modulator is four pairs of valves and a return pump. With nothing asked of a wheel its inlet valve stands open and
 // the foot's pressure passes through it untouched, to the bit: an empty list is the brakes without electronics. Once
@@ -90,10 +91,11 @@ export const newBrakeDemand = (): BrakeDemand => ({ raise: new Float64Array(WHEE
 
 /**
  * Where a controller stands in the order. Raise: those that put pressure on a wheel (stability, traction). Limit: those
- * that hold it back (the axles' split, the yaw build-up delay). Anti-lock: last, for it has the last word.
+ * that hold it back (the axles' split). Anti-lock: after them, for a cap beats every raise. Pair: those that hold one wheel
+ * of an axle back by what the anti-lock leaves the other (select-low, the yaw build-up delay); they only lower its caps.
  */
-export type ControllerPlace = 'raise' | 'limit' | 'anti-lock';
-const PLACES: readonly ControllerPlace[] = ['raise', 'limit', 'anti-lock'];
+export type ControllerPlace = 'raise' | 'limit' | 'anti-lock' | 'pair';
+const PLACES: readonly ControllerPlace[] = ['raise', 'limit', 'anti-lock', 'pair'];
 
 export interface BrakeController {
   readonly place: ControllerPlace;
