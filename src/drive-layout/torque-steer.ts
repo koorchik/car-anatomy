@@ -239,7 +239,7 @@ export const steerBias = (drive: number, coast: number, preloadNm: number): Stee
 /**
  * The run ends while the clutch still slips this much, rad/s. Once it locks the driveline swings faster than the samples
  * show, and the slope of the torque, which the whole split hangs on, is noise. The Civic as made locks
- * near the end of STEER_LAUNCH; one with more weight in front sooner.
+ * a little after STEER_LAUNCH ends; one with more weight in front sooner.
  */
 export const SLIP_LEFT_RAD_S = 20;
 

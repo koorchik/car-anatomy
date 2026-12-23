@@ -17,7 +17,7 @@ export const VAPORISING_S = 0.1e-3 as Seconds;
 export const BURNING_S = 0.45e-3 as Seconds;
 /** What the main injection waits for in the hot gas a pilot has left: 0.17 to 0.25 ms from 1000 to 4000 rpm (Polito, read off). */
 export const AFTER_PILOT_S = 0.2e-3 as Seconds;
-/** Share of the fuel's heat that reaches the gas [estimate]. */
+/** Share of the fuel's heat that reaches the gas where the spray has air enough; under the smoke limit mixedShare() takes more [estimate]. */
 export const DIESEL_EFFICIENCY = 0.97;
 /**
  * Air the fire takes over what its fuel needs; the rest stays aside until the exhaust opens [fitted: from 1 to 1.5 the

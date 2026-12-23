@@ -163,12 +163,12 @@ describe('the run', () => {
     expect(pull('locked', 'snow').g).toBeGreaterThan(even);
   });
 
-  // The run asks for 1.05 of it; the engine at its held speed has a little under 1.04 for the dry road.
+  // The run asks for 1.05 of it; the engine at its held speed has a little under 1.03 for the dry road.
   it('has more torque let in than the tyres hold, so that they and not the clutch set the figure', () => {
     for (const cgHeightM of [stock.cgHeightM, 0.4]) {
       run.set(editDriveline(stock, { cgHeightM }, stock), 'locked', 'dry');
       const { car, bestG } = run.curve;
-      expect((run.flow.setup.input * rangeForces(run.flow.rig.ad).high) / (car.massKg * G)).toBeGreaterThan(1.03 * bestG);
+      expect((run.flow.setup.input * rangeForces(run.flow.rig.ad).high) / (car.massKg * G)).toBeGreaterThan(1.02 * bestG);
     }
   });
 

@@ -69,7 +69,7 @@ export const MEMZ_969A: DesignEngine = {
     runnerDia: 16,
     fuel: 'ai92',
     lambda: 0.78,
-    ignitionOffset: -10,
+    ignitionOffset: -14,
     headerLength: 500,
     headerDia: 29,
     pipeDia: 34,

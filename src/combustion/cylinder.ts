@@ -35,6 +35,8 @@ export interface Petrol {
   heat: JoulesPerKg;
   /** How long the fuel stands before it lights by itself (knock.ts); without it a cycle cannot knock. */
   octane?: number;
+  /** Gas constant of its vapour, J/(kg·K): 8314 over the molar mass, 77 for petrol, 180 for ethanol, 260 for methanol. A diesel's joins behind the fire and needs none. */
+  vapourR?: number;
 }
 
 /** A fuel that lights by itself: the higher its cetane number, the sooner. */
