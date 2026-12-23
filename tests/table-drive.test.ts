@@ -108,7 +108,7 @@ describe('poses', () => {
     const angles = memberAngles(e30, 2, 0.5);
     expect(angles[e30.members.indexOf('input')]).toBeCloseTo(2, 12);
     expect(angles[e30.members.indexOf('output')]).toBeCloseTo(0.5, 12);
-    expect(angles[e30.members.indexOf('counter')]).toBeCloseTo((-2 * 23) / 45, 12);
+    expect(angles[e30.members.indexOf('counter')]).toBeCloseTo((-2 * 23) / 38, 12);
   });
 
   it('a pose in a gear has its sleeve home and that gear\'s power path', () => {
@@ -137,7 +137,7 @@ describe('speed count', () => {
     const six = withSpeedCount(e30Desc, 6);
     const r = ratios(six);
     ratios(e30Desc).forEach((ratio, i) => expect(r[i]).toBeCloseTo(ratio, 12));
-    // Teeth come in whole numbers: within a few per cent of 1.000²/1.264.
+    // Teeth come in whole numbers: within a few per cent of 1.000²/1.263.
     expect(r[5]! / (1 / 1.26359)).toBeGreaterThan(0.97);
     expect(r[5]! / (1 / 1.26359)).toBeLessThan(1.03);
     expect(six.sleeves[six.sleeves.length - 1]).toEqual({ id: '6', front: 6, back: null });

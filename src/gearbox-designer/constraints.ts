@@ -231,7 +231,8 @@ function cleanReverse(v: unknown, type: GearboxType): ReverseSetting | null {
   const helix = numIn(v.helix, 0, 35);
   const b = finite(v.faceWidth, NaN);
   if (teeth.some((z) => z === null) || m === null || helix === null || !Number.isFinite(b)) return null;
-  return { teeth: teeth as number[], module: m, helix, faceWidth: Math.min(14 * m, Math.max(6 * m, b)) };
+  const shift = type === 'layshaft' && Array.isArray(v.shift) ? teeth.map((_, i) => numIn((v.shift as unknown[])[i], -SHIFT_LIMIT, SHIFT_LIMIT) ?? 0) : null;
+  return { teeth: teeth as number[], module: m, helix, faceWidth: Math.min(14 * m, Math.max(6 * m, b)), ...(shift?.some((x) => x !== 0) ? { shift } : {}) };
 }
 
 function cleanFinal(v: unknown, kind: 'helical' | 'bevel'): FinalSetting | null {

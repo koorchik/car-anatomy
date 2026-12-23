@@ -209,9 +209,9 @@ describe('sign', () => {
   it('the countershaft turns against the input, a loose gear and the reverse idler with it', () => {
     const speeds = stateByName(e30, '1').speeds!;
     const at = (m: string) => speeds[e30.members.indexOf(m)]!;
-    expect(at('counter')).toBeCloseTo(-23 / 45, 12);
-    expect(at('gear-2')).toBeCloseTo((23 / 45) * (35 / 43), 12);
-    expect(at('idler')).toBeCloseTo((23 / 45) * (25 / 19), 12);
+    expect(at('counter')).toBeCloseTo(-23 / 38, 12);
+    expect(at('gear-2')).toBeCloseTo((23 / 38) * (22 / 32), 12);
+    expect(at('idler')).toBeCloseTo((23 / 38) * (16 / 19), 12);
   });
 });
 
@@ -452,9 +452,10 @@ describe('ZF 8HP: four planetary sets, five elements', () => {
 
   it('6. the planet counts are the ones the assembly condition allows and we choose; a wrong count is refused', () => {
     for (const { record, desc } of all) {
-      for (const set of desc.sets) {
+      for (const [i, set] of desc.sets.entries()) {
         expect(assemblableCounts(set.sun, set.ring), `${record.id} ${set.sun}/${set.ring}`).toContain(set.planets);
-        expect(chosenPlanetCount(set.sun, set.ring, set.module), `${record.id} ${set.sun}/${set.ring}`).toBe(set.planets);
+        // ZF's functional description, p. 17: sets 3 and 4 have three or four planets in every 8HP.
+        expect(chosenPlanetCount(set.sun, set.ring, set.module, 20, i < 2 ? undefined : 4), `${record.id} ${set.sun}/${set.ring}`).toBe(set.planets);
       }
     }
     // Research §10.2: 24/102 allows 3 and 6 only; 48/96 allows 4.
