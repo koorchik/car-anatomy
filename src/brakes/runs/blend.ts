@@ -21,6 +21,7 @@ import { wheelEnergy } from '../../vehicle/wheel.ts';
 import { AntiLockControl, electronicsOf, PHASE } from '../abs.ts';
 import { RegenBlend, type BlendCar, type BlendInput, type BlendOptions } from '../blend.ts';
 import { BrakeUnit, newSensorReadings, type SensorReadings } from '../control.ts';
+import { COLD_MU } from '../friction.ts';
 import type { BrakeSpec } from '../spec.ts';
 import { BrakeSystem } from '../system.ts';
 import type { HeatOptions } from '../thermal.ts';
@@ -69,6 +70,8 @@ export class BlendRun {
   private readonly mean = new Float64Array(WHEELS);
   /** The brake force of a wheel's pads per pascal, N/Pa, of the front and of the rear axle. */
   private readonly perPa = new Float64Array(2);
+  /** The friction of cold pads, which a by-wire pedal is matched to. */
+  private readonly coldMu: Float64Array;
   private data = new Float32Array(BLEND_STRIDE * 1024);
   private samples = 0;
   private steps = 0;
@@ -98,6 +101,7 @@ export class BlendRun {
     this.unit = new BrakeUnit(unitCar, electronicsOf(setup.brakes, unitCar));
     this.anti = this.unit.controllers.find((c) => c instanceof AntiLockControl);
     this.system = new BrakeSystem(setup.brakes, { ...setup.heat, radius: unitCar.radius, unit: this.unit });
+    this.coldMu = Float64Array.from(this.system.wheels, ({ brake }) => COLD_MU[brake.kind === 'disc' ? brake.pad : brake.lining]);
     this.blend = new RegenBlend(setup.car, setup);
     this.weight = setup.chassis.massKg * G;
     this.lastStep = Math.round((setup.maxS ?? 120) / STOP_STEP_S);
@@ -177,7 +181,7 @@ export class BlendRun {
     bus.driveNm.set(blend.wheelNm);
 
     // The lines take the foot that makes the pressure; by wire it is the pump that makes it, and the driver's foot is on the spring.
-    const line = Math.min(PEDAL_MAX, system.hydraulics.pedalFor(this.pressureFor(blend.frictionN))) as N;
+    const line = Math.min(PEDAL_MAX, system.hydraulics.pedalFor(this.pressureFor(blend.frictionN, system.mu))) as N;
     this.pedal = blend.scheme === 'accelerator' ? line : this.simulated();
     system.press(line, readSensors(car, this.sensors), dt);
     system.torques(system.pressure, bus.omega, bus.brakeNm);
@@ -199,12 +203,12 @@ export class BlendRun {
     return false;
   }
 
-  /** The pressure ahead of the rear limiter at which the pads, as they rub now, give a force at the road. */
-  private pressureFor(force: N): Pa {
+  /** The pressure ahead of the rear limiter at which pads of this friction give a force at the road. */
+  private pressureFor(force: N, mu: ArrayLike<number>): Pa {
     const { system, perPa, car } = this;
     for (let k = 0; k < 2; k++) {
       const wheel = system.wheels[k * RL]!;
-      perPa[k] = (2 * wheel.cStar(system.mu[k * RL]!, true) * wheel.area * wheel.radius) / car.bus.rEff[k * RL]!;
+      perPa[k] = (2 * wheel.cStar(mu[k * RL]!, true) * wheel.area * wheel.radius) / car.bus.rEff[k * RL]!;
     }
     const limiter = system.spec.rearLimiter;
     const front = perPa[0]!;
@@ -214,9 +218,12 @@ export class BlendRun {
     return ((force - rear * (1 - limiter.slope) * limiter.kneePa) / (front + limiter.slope * rear)) as Pa;
   }
 
-  /** The foot on a by-wire pedal: the one these brakes would need for all that is asked, whoever gives it. */
+  /**
+   * The foot on a by-wire pedal: the one these brakes would need, cold, for all that is asked, whoever gives it. It
+   * presses a spring, so how hot the pads are and how fast they rub never reaches it.
+   */
   private simulated(): N {
-    return Math.min(PEDAL_MAX, this.system.hydraulics.pedalFor(this.pressureFor(this.asked))) as N;
+    return Math.min(PEDAL_MAX, this.system.hydraulics.pedalFor(this.pressureFor(this.asked, this.coldMu))) as N;
   }
 
   private account(dt: S): void {

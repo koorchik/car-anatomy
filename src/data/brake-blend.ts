@@ -1,8 +1,9 @@
 // The braking with motors and pads by the car's id (src/brakes/runs/blend.ts): finds the car's motors, battery, brakes and
 // chassis. A request is plain data that crosses to the worker (brakes/runs/blend-worker.ts). Worker, scripts and tests.
 //
-// The Tesla's battery: 350 V and 230 A·h, as the press quotes EPA's certificate of the 2017 Long Range (read as search
-// excerpts only, so `unverified`). What it takes is an estimate for every battery alike (ACCEPT_PER_H and the rest in
+// The Tesla's battery: 350 V and 230 A·h, as the press quotes EPA's document of the 2017 Long Range with one motor. The
+// document itself was not read, and that the car with two motors has the same battery is our assumption, so it is
+// `unverified`. What it takes is an estimate for every battery alike (ACCEPT_PER_H and the rest in
 // brakes/blend.ts). That the car recovers on the lifted accelerator, and less with a cold or a full battery, is its owner's
 // manual's.
 
@@ -10,7 +11,7 @@ import type { BlendMode, BlendScheme, TractionBattery } from '../brakes/blend.ts
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
-import { Celsius, Ms, Pa, type Kmh, type S } from '../brakes/units.ts';
+import { Celsius, Kg, Ms, Pa, type Kmh, type S } from '../brakes/units.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
@@ -88,7 +89,7 @@ export function blendRunOf(r: BlendRequest): BlendRun {
     chassis,
     brakes: scheme === 'by-wire' ? byWire(spec) : spec,
     car: {
-      massKg: chassis.massKg,
+      massKg: Kg(chassis.massKg),
       motors: {
         ...drive.control,
         front: front && { ...front, radius: on(FL) },

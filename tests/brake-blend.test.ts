@@ -13,10 +13,12 @@ import { blendRunOf, REGEN, type BlendRequest } from '../src/data/brake-blend.ts
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { MOTOR_EFFICIENCY } from '../src/drivetrain/battery.ts';
 import { REGEN_FADE_SPEED, REGEN_G } from '../src/drivetrain/control/motors.ts';
+import { G } from '../src/vehicle/constants.ts';
 import { WHEELS } from '../src/vehicle/wheel-bus.ts';
 
 const TESLA = 'tesla-model-3-lr-awd';
 const COLD = Celsius(-5);
+const REGEN_CAR = blendRunOf({ car: TESLA, fromKmh: Kmh(50), askG: 0 }).blend.car;
 
 // Some of these brakings last half a minute of the car's time at 3000 steps a second.
 vi.setConfig({ testTimeout: 60_000 });
@@ -104,6 +106,14 @@ describe('the motors and the pads', () => {
     const { result } = run();
     expect(result.motorW / 1000).toBeGreaterThan(0.95 * 104);
     expect(result.motorW / 1000).toBeLessThan(1.05 * 104);
+    // z·m·g·v all the way down to the hand-over, but for the percent by which the braked wheels turn slower than the road.
+    const weight = REGEN_CAR.massKg * G;
+    for (const m of moments(run())) {
+      if (m.t < ASK_RAMP_S + 0.1 || m.u < HANDOVER_FROM) continue;
+      const ratio = m.motorW / (0.2 * weight * m.u);
+      expect(ratio, `at ${m.t.toFixed(2)} s`).toBeGreaterThan(0.98);
+      expect(ratio, `at ${m.t.toFixed(2)} s`).toBeLessThan(1);
+    }
     // The reductions' and the motors' losses.
     const share = result.batteryJ / result.motorJ;
     expect(share).toBeGreaterThan(0.93 * MOTOR_EFFICIENCY);
@@ -119,6 +129,11 @@ describe('the motors and the pads', () => {
         if (limitOf(m) === 'grip') held++;
       }
       expect(held * r.sampleS).toBeGreaterThan(5);
+    }
+    // Nor when it is asked for at once, fast or slow, where the loop has the least time.
+    for (const fromKmh of [20, 100]) {
+      const r = run({ surface: 'ice', mode: 'motor', scheme: 'by-wire', askG: 0.3, fromKmh: Kmh(fromKmh), rampS: S(0.01), maxS: S(8) });
+      for (const m of moments(r)) expect(slipOf(m), `from ${fromKmh} km/h at ${m.t.toFixed(2)} s`).toBeLessThan(0.3);
     }
   });
 
@@ -155,7 +170,10 @@ describe('the two pedals', () => {
     const footAt = (r: BlendRecord, v: number): number => [...moments(r)].find((m) => m.u < v)!.pedalN;
     expect(footAt(run(), 15)).toBeLessThan(1);
     expect(footAt(run({ soc: 1 }), 15)).toBeGreaterThan(20);
-    expect(footAt(run({ scheme: 'by-wire', soc: 1 }), 15) / footAt(run({ scheme: 'by-wire' }), 15)).toBeCloseTo(1, 0);
+    expect(footAt(run({ scheme: 'by-wire', soc: 1 }), 15) / footAt(run({ scheme: 'by-wire' }), 15)).toBeCloseTo(1, 2);
+    // It rests on a spring: one ask is one force, however hot the pads get and however slowly they rub.
+    const feet = [...moments(run({ scheme: 'by-wire', soc: 1 }))].filter((m) => m.t > ASK_RAMP_S + 0.02).map((m) => m.pedalN);
+    expect(Math.max(...feet) / Math.min(...feet)).toBeLessThan(1.005);
     // And the driver notices late what the motors do not give, so his car goes further.
     const late = (scheme: 'accelerator' | 'by-wire'): number => run({ scheme, soc: 1 }).result.metres - run({ mode: 'friction' }).result.metres;
     expect(late('accelerator')).toBeGreaterThan(5);
@@ -168,6 +186,9 @@ describe('the two pedals', () => {
       const most = Math.max(...[...moments(run({ scheme, askG: 0.5 }))].map((m) => m.motor));
       expect(most).toBeCloseTo(REGEN_LEVEL_G[scheme], 2);
     }
+    // Switched off, they are off to the end of the run, whatever the anti-lock does.
+    const off = [...moments(run({ surface: 'ice', mode: 'friction' }))].slice(1);
+    expect(off.every((m) => limitOf(m) === 'off' && m.motor === 0)).toBe(true);
     const low = Math.max(...[...moments(run({ levelG: 0.1 }))].map((m) => m.motor));
     expect(low).toBeCloseTo(0.1, 2);
   });

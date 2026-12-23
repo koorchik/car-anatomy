@@ -25,7 +25,7 @@ import { batteryEnergyJ, mechanicalPower, type BatteryDef } from '../drivetrain/
 import { MotorControl, REGEN_FADE_SPEED, REGEN_G, type MotorAxle, type MotorControlSpec } from '../drivetrain/control/motors.ts';
 import { G } from '../vehicle/constants.ts';
 import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
-import type { Celsius, J, Ms, Ms2, N, S, W } from './units.ts';
+import type { Celsius, J, Kg, Ms, Ms2, N, S, W } from './units.ts';
 
 export const BLEND_SCHEMES = ['accelerator', 'by-wire'] as const;
 export type BlendScheme = (typeof BLEND_SCHEMES)[number];
@@ -88,7 +88,7 @@ export const REGEN_LIMITS = [
 export type RegenLimit = (typeof REGEN_LIMITS)[number];
 
 export interface BlendCar {
-  massKg: number;
+  massKg: Kg;
   motors: MotorControlSpec;
   /** Efficiency of the reduction between each motor and its wheels. */
   efficiency: { front: number; rear: number };
@@ -179,7 +179,8 @@ export class RegenBlend {
 
   /** The motors' part before their tyres have a say, and what sets it. */
   private wanted(asked: N, v: Ms): N {
-    if (this.mode === 'friction' || this.letGo) return this.bound(0, this.letGo ? 'anti-lock' : 'off');
+    if (this.mode === 'friction') return this.bound(0, 'off');
+    if (this.letGo) return this.bound(0, 'anti-lock');
     let force = this.bound(asked, 'asked');
     if (this.most < force) force = this.bound(this.most, 'level');
     const { front, rear } = this.control;
