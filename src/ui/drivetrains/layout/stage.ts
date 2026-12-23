@@ -76,11 +76,14 @@ export interface LayoutStageOptions {
   innerJoints?: readonly [Vec3, Vec3];
 }
 
-/** How a scene looks at the car: from where, and at which part of it, between two points of the car's front-axle frame, m. */
+/**
+ * How a scene looks at the car: from where, and at which part of it, between two points of the car's front-axle frame, m.
+ * Without a part it sees all the camera frames: the whole car and what the scene stands beside it.
+ */
 export interface CloseUp {
   home: readonly [number, number, number];
-  from: Vec3;
-  to: Vec3;
+  from?: Vec3;
+  to?: Vec3;
 }
 
 /** What a scene draws over the car beside the overlays, in their frame, with a label of its own. */
@@ -175,6 +178,7 @@ export class LayoutStage {
 
   /** Brings the part of the car a scene is about to fill the free area. */
   look(stage: Stage, { from, to }: CloseUp): void {
+    if (!from || !to) return;
     const { group } = this.overlays;
     group.updateWorldMatrix(true, false);
     const corner = (p: Vec3): THREE.Vector3 => group.localToWorld(toScene(p));

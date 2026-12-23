@@ -23,7 +23,7 @@ import { LaunchPose } from '../src/drive-layout/launch-pose.ts';
 import { curveAt } from '../src/drive-layout/launch-replay.ts';
 import { newOverlayFrame } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
-import { LaunchLanes, STRIP, type GhostPose } from '../src/scene/driveline/launch-lanes.ts';
+import { LAUNCH_HOME, launchFrame, LaunchLanes, STRIP, type GhostPose } from '../src/scene/driveline/launch-lanes.ts';
 import { planDriveline } from '../src/scene/driveline/plan.ts';
 import { crossoverText, gapsText, launchRaceOf, launchSteps, stockFigures, VARIANTS_TO_M, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from '../src/ui/drivetrains/k2-race.ts';
@@ -248,6 +248,28 @@ describe('the ghosts on their lanes', () => {
     // Eight draws a glass body, and the strip, all the wheels and all the shafts one each: a phone's budget is 250.
     expect(lanes.calls).toBeLessThanOrEqual(3 + 8 * ghosts.length);
     lanes.dispose();
+  });
+
+  it('are all in the picture on the line, one over the other', () => {
+    for (const phone of [false, true]) {
+      for (const n of [2, 3]) {
+        const lanes = new LaunchLanes(plan, Array.from({ length: n }, () => ghosts[1]!), { snow: false, noseM: 0.9, cg: [-1.4, 0, 0.47] });
+        lanes.update(0, Array.from({ length: n }, () => pose(0)));
+        const sphere = launchFrame(n, phone).getBoundingSphere(new THREE.Sphere());
+        const camera = new THREE.PerspectiveCamera(28, 1);
+        camera.position.copy(sphere.center).addScaledVector(new THREE.Vector3(...LAUNCH_HOME).normalize(), sphere.radius / Math.sin((14 * Math.PI) / 180));
+        camera.lookAt(sphere.center);
+        camera.updateMatrixWorld(true);
+        let below = -1;
+        for (let k = 0; k < n; k++) {
+          const at = lanes.roof(k, new THREE.Vector3()).project(camera);
+          expect(Math.max(Math.abs(at.x), Math.abs(at.y)), `${n} ghosts, ${k}`).toBeLessThan(1);
+          expect(at.y).toBeGreaterThan(below);
+          below = at.y;
+        }
+        lanes.dispose();
+      }
+    }
   });
 
   it('lean about the centre of mass: the nose goes up with a negative pitch', () => {

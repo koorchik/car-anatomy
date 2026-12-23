@@ -1,10 +1,11 @@
 /* The layouts' pages (src/ui/drivetrains/layout/). Only tokens here: tests/ui-tokens.test.ts allows this file no literal
  * colour or radius. */
 
-/* The torques on the shafts, over the stage and under everything else of the page. */
+/* The labels over the stage and under everything else of the page: the torques on the shafts, a launch's other cars. The
+ * box is the free part of the stage, so none runs under a panel. */
 .dlp-shafts {
   position: absolute;
-  inset: 0;
+  inset: var(--top-h) var(--panel-w, 0px) var(--dash-h) var(--left-w, 0px);
   z-index: 2;
   overflow: hidden;
   pointer-events: none;

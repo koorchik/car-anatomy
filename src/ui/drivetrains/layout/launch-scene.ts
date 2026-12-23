@@ -19,7 +19,7 @@ import type { RaceRuns } from '../../../drive-layout/launch-replay.ts';
 import type { K2Record } from '../../../drive-layout/k2-record.ts';
 import { oneAxleDrive } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
-import { LaunchLanes, type GhostPose } from '../../../scene/driveline/launch-lanes.ts';
+import { LAUNCH_HOME, launchFrame, LaunchLanes, type GhostPose } from '../../../scene/driveline/launch-lanes.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
@@ -37,6 +37,7 @@ import { SiteTimes } from '../site-time.ts';
 import { deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
 import { crossoverSpeeds, launchRaceOf, launchSteps, VARIANTS_TO_M, variantName, type LaunchStep, type LaunchSurface } from './launch-race.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
+import type { CloseUp } from './stage.ts';
 import '../lanes.css';
 
 /** The readable time: the wheels' first turns and the body going back can be followed, and the race still ends. */
@@ -47,17 +48,12 @@ const LEAD_S = 0.5;
 const SETTLE_MS = 350;
 /** The figures follow at this pace, s. */
 const FIGURES_EVERY = 0.1;
-/**
- * What the camera frames instead of the car alone, scene units: room for the lanes beside it. On a wide screen the room is
- * to the picture's left and above, so the car stands clear of the title and the steps' card.
- */
-const FRAME = {
-  wide: new THREE.Box3(new THREE.Vector3(-11, 0, -22), new THREE.Vector3(29, 24, 40)),
-  phone: new THREE.Box3(new THREE.Vector3(-14, 0, -30), new THREE.Vector3(14, 13, 30)),
-} as const;
 /** The strip of the dash, m. */
 const STRIP_M = 100;
 const KMH = 3.6;
+/** A ghost's label keeps this far from the edge of the free area, and is about this high, px. */
+const EDGE_PX = 8;
+const LABEL_PX = 26;
 /** The most lanes a page has: an all-wheel drive's own and the three variants. */
 const SLOTS = [0, 1, 2, 3] as const;
 const SURFACES: readonly LaunchSurface[] = ['dry', 'snow'];
@@ -69,6 +65,8 @@ interface Ghost {
   pose: LaunchPose;
   label: HTMLElement;
   text: string;
+  /** Half the label's width as last written; 0 until it was on the screen. */
+  halfPx: number;
 }
 
 export class LaunchScene implements LayoutScene {
@@ -100,8 +98,9 @@ export class LaunchScene implements LayoutScene {
   /** Stands on the stage unseen, for the camera to frame. */
   private room: THREE.Mesh | null = null;
   private readonly at = new THREE.Vector3();
-  /** The shell's title block. */
+  /** The shell's title block and its row of tools. */
   private title: HTMLElement | null = null;
+  private tools: HTMLElement | null = null;
   private colours: Record<LaunchLane, string> | null = null;
 
   dash(): string {
@@ -170,7 +169,6 @@ export class LaunchScene implements LayoutScene {
     this.surface = 'dry';
     this.step = null;
     this.colours ??= laneColours(host.el('dlp-launch-chart'));
-    this.frameMore(FRAME[window.innerWidth <= 860 ? 'phone' : 'wide']);
     this.siteS = undefined;
     const { id } = records.car;
     const time = (seconds: number | null): void => {
@@ -180,7 +178,12 @@ export class LaunchScene implements LayoutScene {
     };
     void this.times.get(id).then(time, () => time(null));
     this.ask(0);
+    this.frameMore(launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
     ctx.demos.offer([this.demo()]);
+  }
+
+  closeUp(): CloseUp {
+    return { home: LAUNCH_HOME };
   }
 
   leave(): void {
@@ -269,7 +272,7 @@ export class LaunchScene implements LayoutScene {
       label.className = 'dlp-shaft dlp-ghost';
       label.dataset.lane = lane;
       host.el('dlp-shafts').append(label);
-      return { pose: new LaunchPose({ ...base, driveline: { front: null, rear: null } }, records[k + 1]!), label, text: '' };
+      return { pose: new LaunchPose({ ...base, driveline: { front: null, rear: null } }, records[k + 1]!), label, text: '', halfPx: 0 };
     });
     this.ghostPoses = this.ghosts.map(({ pose }) => ({ aheadM: 0, angle: pose.moment.angle, heaveM: 0, pitch: 0 }));
     this.placeLanes();
@@ -411,24 +414,43 @@ export class LaunchScene implements LayoutScene {
     this.writeMoment();
   }
 
-  /** Every ghost names itself over its roof: which drive it has and how far off it is. */
+  /**
+   * Every ghost names itself over its roof: which drive it has and how far off it is. One that has left the picture says
+   * so at the edge it went over, or the winner would be gone from sight without a word.
+   */
   private labels(): void {
     const { host, lanes } = this;
-    const canvas = host.ctx.stage.renderer.domElement.getBoundingClientRect();
+    const { camera, renderer } = host.ctx.stage;
+    const canvas = renderer.domElement.getBoundingClientRect();
+    // The labels' box is the free part of the stage, between the panels; the row of tools stands at its bottom.
     const box = host.el('dlp-shafts').getBoundingClientRect();
-    const title = (this.title ??= host.ctx.slots.root.querySelector<HTMLElement>('.engine-name')!).getBoundingClientRect();
+    this.title ??= host.ctx.slots.root.querySelector<HTMLElement>('.engine-name')!;
+    this.tools ??= host.ctx.slots.root.querySelector<HTMLElement>('.tool-row')!;
+    const texts = Array.from(this.title.querySelectorAll('h1, a, button'), (el) => el.getBoundingClientRect());
+    const tools = this.tools.getBoundingClientRect();
+    const floor = (tools.height > 0 ? tools.top : box.bottom) - EDGE_PX;
     this.ghosts.forEach((ghost, k) => {
-      const at = lanes!.roof(k, this.at).project(host.ctx.stage.camera);
-      const left = canvas.left + ((at.x + 1) / 2) * canvas.width;
-      const top = canvas.top + ((1 - at.y) / 2) * canvas.height;
-      // Not over the page's title either: there it would be read as part of it.
-      const seen = Math.abs(at.x) < 0.98 && Math.abs(at.y) < 0.98 && at.z < 1 && !(top < title.bottom && left < title.right);
-      if (ghost.label.hidden === seen) ghost.label.hidden = !seen;
-      if (!seen) return;
+      const at = lanes!.roof(k, this.at).project(camera);
+      // Behind the camera the picture turns over.
+      const flip = at.z > 1 ? -1 : 1;
+      const x = canvas.left + ((flip * at.x + 1) / 2) * canvas.width;
+      const y = canvas.top + ((1 - flip * at.y) / 2) * canvas.height;
+      const arrow = x > box.right ? ' →' : x < box.left ? ' ←' : '';
       const ahead = this.ghostPoses[k]!.aheadM;
-      const text = `${variantName(this.race.lanes[k + 1]!.lane, this.race.own)}${Math.abs(ahead) < 0.05 ? '' : ` ${t('{d} м', { d: signed(ahead, 1) })}`}`;
-      if (text !== ghost.text) ghost.label.textContent = ghost.text = text;
-      ghost.label.style.transform = `translate(${(left - box.left).toFixed(1)}px, ${(top - box.top).toFixed(1)}px) translate(-50%, -100%)`;
+      const text = `${variantName(this.race.lanes[k + 1]!.lane, this.race.own)}${Math.abs(ahead) < 0.05 ? '' : ` ${t('{d} м', { d: signed(ahead, 1) })}`}${arrow}`;
+      const { label } = ghost;
+      if (text !== ghost.text) {
+        label.textContent = ghost.text = text;
+        if (!label.hidden) ghost.halfPx = label.offsetWidth / 2;
+      }
+      const left = Math.min(box.right - EDGE_PX - ghost.halfPx, Math.max(box.left + EDGE_PX + ghost.halfPx, x));
+      const bottom = Math.min(floor, Math.max(box.top + LABEL_PX, y));
+      // Not over the page's title and its buttons: there it would be read as part of them.
+      const seen = !texts.some((r) => r.width > 0 && bottom > r.top && bottom - LABEL_PX < r.bottom && left - ghost.halfPx < r.right && left + ghost.halfPx > r.left);
+      if (label.hidden === seen) label.hidden = !seen;
+      if (!seen) return;
+      ghost.halfPx ||= label.offsetWidth / 2;
+      label.style.transform = `translate(${(left - box.left).toFixed(1)}px, ${(bottom - box.top).toFixed(1)}px) translate(-50%, -100%)`;
     });
   }
 
