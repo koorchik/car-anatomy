@@ -13,7 +13,9 @@
 // body: with the nose down by θ it reads g·θ more deceleration than there is, so the estimate runs a little low, and
 // slips read a little small.
 //
-// The bounds pull the estimate no faster than the accelerometer may be wrong, by the body's lean and the road's slope.
+// The bound from below pulls the estimate no faster than the accelerometer may be wrong, by the body's lean and the
+// road's slope. The one from above holds at once: a wheel that nothing brakes and that has settled rolls with the road,
+// and a car that has spun round, whose accelerometer has lost its way, finds its speed again by it.
 //
 // Each wheel's speed is brought to the centre of mass by the yaw rate and the steer. No DOM; allocates nothing.
 
@@ -90,11 +92,10 @@ export class SpeedEstimator {
       if (settled >= SETTLES_S && drive <= PUSHES_NM && v > least) least = v;
       if (settled >= ROLLS_S && drive >= -PUSHES_NM && pressure[w]! <= HOLDS_PA && v < most) most = v;
     }
-    const carried = this.speed + dt * s.ax;
-    const pull = dt * SENSOR_ERROR;
     // Where the two bounds disagree, a wheel that rolls faster than another is the better witness.
-    const bounded = Math.max(least, Math.min(most, carried));
-    this.speed = Math.max(0, carried + Math.max(-pull, Math.min(pull, bounded - carried))) as Ms;
+    most = Math.max(least, most);
+    const carried = Math.min(most, this.speed + dt * s.ax);
+    this.speed = Math.max(0, carried + Math.min(dt * SENSOR_ERROR, Math.max(0, least - carried))) as Ms;
     this.underWheels(s);
   }
 

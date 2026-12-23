@@ -6,6 +6,7 @@ import { G } from '../../vehicle/constants.ts';
 import { peakSlip } from '../../suspension/brake-turn.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { sigmaKappa } from '../../vehicle/tyre.ts';
+import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import type { SensorReadings, UnitCar } from '../control.ts';
 import type { M, Ms2, Rad, RadS } from '../units.ts';
 
@@ -24,7 +25,8 @@ export function unitCarOf(car: FreeCar): UnitCar {
 /** What the sensors read as the step starts: the wheels now, the accelerations of the last step on the leaning body. */
 export function readSensors(car: FreeCar, out: SensorReadings): SensorReadings {
   const { roll, pitch } = car.sim.out;
-  out.omega.set(car.bus.omega);
+  // The sensors count the teeth that pass and cannot tell which way they go.
+  for (let w = 0; w < WHEELS; w++) out.omega[w] = Math.abs(car.bus.omega[w]!);
   out.driveNm.set(car.bus.driveNm);
   out.steer = car.steer as Rad;
   out.yawRate = car.r as RadS;

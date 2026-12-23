@@ -42,7 +42,7 @@ export interface UnitCar {
 
 /** The unit's inputs, as the sensors give them at the start of a step. */
 export interface SensorReadings {
-  /** Speed of each wheel, rad/s. */
+  /** Speed of each wheel, rad/s, never negative: the sensors count teeth and cannot tell which way they go. */
   omega: Float64Array;
   /** Torque of the engine or motors on each wheel, N·m: what the engine's unit says it gives. */
   driveNm: Float64Array;

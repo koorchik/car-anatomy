@@ -135,6 +135,15 @@ describe('the anti-lock', () => {
     }
   });
 
+  // Nobody steers: half on ice, half on dry road, the car spins round, and the accelerometer no longer tells its way.
+  it('finds the speed again after a spin, and does not let the car roll away backwards', () => {
+    for (const [car, tyre] of [[E30, 'street'], [GT4, 'semi'], [TESLA, 'street']] as const) {
+      const split = (electronics: boolean): StopRecord => stop({ car, tyre, surface: ['ice', 'dry', 'ice', 'dry'], fromKmh: 100, electronics });
+      expect(split(true).result.maxYaw / DEG, car).toBeGreaterThan(90);
+      expect(split(true).result.brakingM, car).toBeLessThan(split(false).result.brakingM);
+    }
+  });
+
   it('records no speed of a unit where there is none', () => {
     for (const m of moments(e30('dry', false))) expect(m.sensedSpeed).toBe(0);
   });
