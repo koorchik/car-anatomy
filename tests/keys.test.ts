@@ -13,6 +13,7 @@ import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { DESIGNER_KEY_CONTEXTS as DRIVE_DESIGNER_KEY_CONTEXTS, DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys, LAYOUT_KEY_CONTEXTS, PAIR_KEY_CONTEXTS } from '../src/ui/drivetrains/keys.ts';
+import { TYRE_KEY_CONTEXTS, tyreKeys } from '../src/ui/tyres/keys.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from '../src/ui/brakes/keys.ts';
 import { STOP_KEY_CONTEXTS, stopKeys } from '../src/ui/brakes/stop/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from '../src/ui/suspensions/keys.ts';
@@ -66,6 +67,7 @@ function siteKeys(): ShellKeys {
   keys.bind(OWN_KEY_CONTEXTS.cvt, playbackKeys({ gas: noop, ignition: noop, mute: noop }));
   keys.bind(OWN_KEY_CONTEXTS.sequential, sequentialKeys({ gas: noop, shift: noop, neutral: noop, brake: noop, ignition: noop, mute: noop }));
   keys.bind(OWN_KEY_CONTEXTS.powerSplit, powerSplitKeys({ gas: noop, ignition: noop, mute: noop, brake: noop }));
+  keys.bind(TYRE_KEY_CONTEXTS[0], tyreKeys({ go: noop }));
   keys.bind(BRAKE_KEY_CONTEXTS[0], brakeKeys({ press: noop }));
   keys.bind(STOP_KEY_CONTEXTS[0], stopKeys({ toggle: noop }));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
@@ -95,6 +97,7 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [...DRIVE_DESIGNER_KEY_CONTEXTS, SHELL_KEYS],
   [...PAIR_KEY_CONTEXTS, SHELL_KEYS],
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
+  [...TYRE_KEY_CONTEXTS, SHELL_KEYS],
   [...BRAKE_KEY_CONTEXTS, SHELL_KEYS],
   [...STOP_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
@@ -486,6 +489,10 @@ describe('keys of the site', () => {
     // A suspension page has no start: its hint does not offer one.
     expect(hint([...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS])).not.toContain('<kbd>S</kbd>');
     expect(keyHintHtml(null)).toBe('');
+    // A touch screen has no keys and no pointer to hover with.
+    const touch = keyHintHtml([...ENGINE_KEY_CONTEXTS.catalogue, SHELL_KEYS], (context) => keys.of(context), true);
+    expect(touch).toContain('Торкнись');
+    expect(touch).not.toMatch(/<kbd>|клацни/);
   });
 
   it('shifts the automatic in the car on E and Q, as the sequential, and never on + or −', () => {

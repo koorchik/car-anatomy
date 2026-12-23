@@ -26,7 +26,7 @@ import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { dctFrame } from '../src/drivetrain/layouts/dct.ts';
 import { createLoad } from '../src/engine/loads.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { drivingMassKg, tyreRadiiM } from '../src/vehicle/car.ts';
 import type { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
@@ -56,9 +56,11 @@ describe('the gearboxes', () => {
     expect(ratios).toHaveLength(7);
     published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! / r! - 1), `gear ${i + 1}`).toBeLessThan(0.004));
     expect(Math.abs(dctReverseRatio(desc) / published.reverse! - 1)).toBeLessThan(0.002);
-    // The makers print two or three decimals: the 0B5 and the Macan's box round to every one of theirs.
-    if (id !== Q5_FY) expect(ratios.map((r) => r.toFixed(2)), id).toEqual(published.ratios.map((r) => r!.toFixed(2)));
-    expect(unverified).toContain('teeth');
+    // Porsche prints two decimals, and its box rounds to every one of theirs. The 0B5 has Audi's own teeth, which must
+    // give the three decimals Audi prints beside them.
+    if (id === MACAN) expect(ratios.map((r) => r.toFixed(2)), id).toEqual(published.ratios.map((r) => r!.toFixed(2)));
+    if (id === Q5_8R) published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! - r!), `gear ${i + 1}`).toBeLessThan(0.000501));
+    expect(unverified.includes('teeth')).toBe(id !== Q5_8R);
     expect(verifyNote).toMatch(/реконструкц/i);
   });
 
@@ -66,7 +68,15 @@ describe('the gearboxes', () => {
     const spec = gearboxSpec(boxOf(id));
     expect(spec.finalDrive).toMatchObject({ kind: 'bevel', shaft: 'output-1', side: -1 });
     const { front, driveline } = lineOf(id);
-    expect(Math.abs(dctFinalRatio(descOf(id), 0) / front!.finalDrive.ratio - 1)).toBeLessThan(0.002);
+    const off = (ratio: number) => Math.abs(ratio / front!.finalDrive.ratio - 1);
+    if (id === Q5_8R) {
+      // The real one is a spur pair and a bevel pair, 35:31 × 33:8. The one pair drawn for them is the nearest there is
+      // with a pinion of at least 8 teeth and a crown wheel of up to 60.
+      expect(front!.finalDrive.ratio).toBeCloseTo((35 / 31) * (33 / 8), 3);
+      let nearest = Infinity;
+      for (let pinion = 8; pinion <= 60 / 4; pinion++) nearest = Math.min(nearest, off(Math.round(front!.finalDrive.ratio * pinion) / pinion));
+      expect(off(dctFinalRatio(descOf(id), 0))).toBeCloseTo(nearest, 9);
+    } else expect(off(dctFinalRatio(descOf(id), 0))).toBeLessThan(0.002);
     expect(driveline.frontShaft).toBeDefined();
     const first = buildGearbox(spec).states.find((s) => s.name === '1')!;
     expect(first.ratio).toBeGreaterThan(0);

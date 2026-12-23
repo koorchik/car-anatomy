@@ -55,7 +55,7 @@
   "src/suspension/axle-lite.ts": 2,
   "src/suspension/axle-tables.ts": 1,
   "src/suspension/beam-kinematics.ts": 1,
-  "src/suspension/brake-turn.ts": 12,
+  "src/suspension/brake-turn.ts": 14,
   "src/suspension/bump.ts": 12,
   "src/suspension/car-chassis.ts": 6,
   "src/suspension/chassis-axle.ts": 1,

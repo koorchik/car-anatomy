@@ -11,7 +11,7 @@
   "cars/luaz-969m": 16,
   "cars/porsche-718-cayman-gt4": 34,
   "cars/porsche-911-carrera-4-992": 21,
-  "cars/porsche-911-carrera-t-992": 44,
+  "cars/porsche-911-carrera-t-992": 43,
   "cars/porsche-911-gt3-991-2": 20,
   "cars/porsche-cayman-s-981": 15,
   "cars/porsche-macan-95b": 35,
@@ -22,7 +22,7 @@
   "cars/toyota-land-cruiser-100": 30,
   "cars/toyota-prius-xw30": 22,
   "electric-cars/tesla-model-3-lr-awd": 26,
-  "surfaces": 4
+  "surfaces": 5
  },
  "code": {
   "src/car-designer/build.ts": 3,
@@ -33,6 +33,7 @@
   "src/car-designer/metrics.ts": 1,
   "src/car-designer/presets.ts": 1,
   "src/car-designer/published.ts": 4,
+  "src/car-designer/put.ts": 4,
   "src/car-designer/recognise.ts": 3,
   "src/car-designer/resolve.ts": 6,
   "src/car-designer/sensitivity.ts": 4,
@@ -56,7 +57,7 @@
   "src/vehicle/road-record.ts": 5,
   "src/vehicle/route-runs.ts": 11,
   "src/vehicle/straight-clock.ts": 3,
-  "src/vehicle/surface.ts": 1,
+  "src/vehicle/surface.ts": 2,
   "src/vehicle/track-path.ts": 3,
   "src/vehicle/track.ts": 1,
   "src/vehicle/vehicle-step.ts": 1,

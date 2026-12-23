@@ -19,7 +19,7 @@ import { leftLabel } from '../../shell/panels.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { formatRoute, parseRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
-import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { AccelChart } from './accel-chart.ts';
@@ -35,6 +35,7 @@ import { makerTimeText } from './maker-time.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
 import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
+import { layoutShort } from './short-names.ts';
 import { siteTimes } from './site-time.ts';
 import { brokenOff, deltaText, esc, laneName, limitWord, num, ownShortText, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
@@ -102,7 +103,7 @@ export class DrivetrainsSection implements Section {
       const here = ctx.router.current;
       ctx.router.push({ ...here, query: { ...here.query, c: (event.target as HTMLSelectElement).value } });
     });
-    onSegment(this.el('dl-surface'), (value) => this.edit({ surface: value as SurfaceId }));
+    onSegment(this.el('dl-surface'), (value) => this.edit({ surface: value as RoadSurfaceId }));
     for (const key of NUMBERS) this.el<HTMLInputElement>(`dl-${key}`).addEventListener('input', (event) => this.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
     this.el('dl-factory').addEventListener('click', () => {
       this.change = {};
@@ -130,8 +131,8 @@ export class DrivetrainsSection implements Section {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
-    const asked = route.query.g as SurfaceId | undefined;
-    const surface = asked !== undefined && SURFACE_IDS.includes(asked) ? asked : 'dry';
+    const asked = route.query.g as RoadSurfaceId | undefined;
+    const surface = asked !== undefined && ROAD_SURFACE_IDS.includes(asked) ? asked : 'dry';
     const was = this.change.surface ?? 'dry';
     if (car !== this.carId) {
       this.carId = car;
@@ -252,7 +253,7 @@ export class DrivetrainsSection implements Section {
     this.recompute();
   }
 
-  private writeSurface(surface: SurfaceId): void {
+  private writeSurface(surface: RoadSurfaceId): void {
     const { g: _g, ...query } = this.ctx.router.current.query;
     this.ctx.router.replace({ query: surface === 'dry' ? query : { ...query, g: surface } });
   }
@@ -513,7 +514,7 @@ export class DrivetrainsSection implements Section {
     const at = COMPARE_CARS.indexOf(this.carId);
     const link = (step: number) => {
       const car = COMPARE_CARS[(at + step + COMPARE_CARS.length) % COMPARE_CARS.length]!;
-      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id) };
+      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
     };
     return { prev: link(-1), next: link(1) };
   }

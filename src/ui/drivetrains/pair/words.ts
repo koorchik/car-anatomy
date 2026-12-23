@@ -8,11 +8,9 @@ import type { AxleName, Driveline } from '../../../drivetrain/driveline-record.t
 import { t } from '../../../i18n/t.ts';
 import type { PairFigures, PairLabelKind } from '../../../scene/driveline/pair-model.ts';
 import type { TorqueStep, TorqueStepKind } from '../../../scene/driveline/torque-path.ts';
-import { formatRoute } from '../../../shell/routes.ts';
 import type { WalkLink } from '../../../shell/title-block.ts';
+import { pairHref } from '../pages.ts';
 import { num, pct, weightPct } from '../words.ts';
-
-export const pairHref = (a: string, b: string): string => formatRoute({ section: 'drivetrains', page: 'pair', path: [a, b], query: {} });
 
 /** A car's name without the body's code and the badge of its drive: two of them stand on one line. */
 export const shortName = (name: string): string => name.replace(/ \([^)]*\)$/, '').replace(/ (quattro|Long Range AWD)$/, '');

@@ -13,6 +13,7 @@ import { STATED as STATED_ARTICLES } from '../../data/stated/brake-articles.ts';
 import { STATED as STATED_BLENDS } from '../../data/stated/brake-blend.ts';
 import { STATED as STATED_CARS } from '../../data/stated/brakes.ts';
 import { sourceLinks } from '../source-links.ts';
+import { factoryModelHtml, siteFigureRows } from '../widgets/factory-model.ts';
 import { carPages } from './article-links.ts';
 import { brakeRows, estimatesOf } from './record-facts.ts';
 import { esc, num, pct } from './words.ts';
@@ -33,7 +34,7 @@ function facts(record: BrakeRecord, car: CarBody): string {
   const rows: Array<readonly [string, string]> = [
     ...brakeRows(record),
     [t('Маса з водієм'), t('{n} кг', { n: num(drivingMassKg(car)) })],
-    [t('Вага спереду й ззаду'), car.unverified.includes('body.frontShare') ? t('{share}, оцінка', { share }) : share],
+    [t('Вага спереду й ззаду'), car.unverified.includes('body.frontShare') ? t('{share}, цифра не від виробника', { share }) : share],
     [t('Висота центра мас'), `${t('{h} м', { h: num(cgHeightOf(car).m, 2) })} (${cgNote(car)})`],
     [t('База'), t('{h} м', { h: num(car.body.wheelbaseM, 3) })],
     [t('Шини'), car.unverified.includes('tyre.size') ? t('{value} (не звірено)', { value: tyres }) : tyres],
@@ -65,6 +66,7 @@ export function brakeArticleHtml(page: BrakePage, article: BrakeArticle, car: Ca
     <p>${article.why()}</p>
     <p>${article.car()}</p>
     ${facts(record, car)}
+    ${factoryModelHtml(siteFigureRows(car, ['stop']))}
     ${links.length ? `<ul class="brk-links" aria-label="${t('Де ще на сайті')}">${links.map((l) => `<li><a href="${esc(l.href)}">${l.label}</a></li>`).join('')}</ul>` : ''}
     ${article.more.map((m) => `<h3>${m.title()}</h3>
     <p>${m.text()}</p>`).join('\n    ')}

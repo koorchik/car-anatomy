@@ -1,9 +1,9 @@
 {
  "figures": {
   "awd-cars/subaru-wrx-sti-va": 32,
-  "awd-cars/toyota-gr-yaris": 35,
-  "awd-cars/toyota-land-cruiser-100": 32,
-  "drivelines/audi-q5-8r": 27,
+  "awd-cars/toyota-gr-yaris": 34,
+  "awd-cars/toyota-land-cruiser-100": 33,
+  "drivelines/audi-q5-8r": 28,
   "drivelines/audi-q5-fy": 27,
   "drivelines/ford-focus-rs-mk3": 35,
   "drivelines/luaz-969m": 23,
@@ -51,7 +51,7 @@
   "src/drive-layout/pair-rig.ts": 9,
   "src/drive-layout/ramp-driver.ts": 11,
   "src/drive-layout/ramp-pose.ts": 3,
-  "src/drive-layout/ramp.ts": 3,
+  "src/drive-layout/ramp.ts": 4,
   "src/drive-layout/split-run.ts": 7,
   "src/drive-layout/tight-turn.ts": 5,
   "src/drive-layout/torque-steer.ts": 6,

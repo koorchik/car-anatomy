@@ -151,7 +151,7 @@ export class DctSection implements Section {
     slots.dash.add(dashHtml());
     this.tacho = new Tacho();
     this.el('gbd-tacho').append(this.tacho.element);
-    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     // The gas asks for the shift again from the driver's request, a silent engine starting first; S and M as on every
     // page with sound.

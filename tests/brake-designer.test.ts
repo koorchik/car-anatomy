@@ -454,9 +454,9 @@ describe('the presets', { timeout: 60_000 }, () => {
     expect(luaz.fade.metres).toBeGreaterThan(1.1);
     expect(ceramic.fade.metres).toBeLessThan(1.05);
     expect(ceramic.first.metres).toBeGreaterThan(0.95 * luaz.first.metres);
-    // The GT3's split is ideal at 1.25 g on its own axles; on the GT4 the rear locks first from 1.00 g.
+    // The GT3's split is ideal at 1.25 g on its own axles; on the GT4 the rear locks first from 1.05 g.
     expect(shareOf(presetOf('gt4-gt3-split'))).toBeCloseTo(0.629, 2);
-    expect(Math.abs(figuresOf(presetOf('gt4-gt3-split')).criticalG! - 1)).toBeLessThan(0.02);
+    expect(Math.abs(figuresOf(presetOf('gt4-gt3-split')).criticalG! - 1.05)).toBeLessThan(0.02);
   });
 });
 

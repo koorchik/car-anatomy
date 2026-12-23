@@ -21,6 +21,7 @@ import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
+import { shaftText } from '../src/ui/drivetrains/layout/awd-figures.ts';
 import { fourStrip, fourStripLabel, fourStripSvg } from '../src/ui/drivetrains/layout/awd-strip.ts';
 import { linkedParts, pageLinks } from '../src/ui/drivetrains/layout/links.ts';
 import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
@@ -504,5 +505,14 @@ describe('the articles of the four-wheel drives', () => {
     };
     expect(Math.abs(share('dry') - 0.41)).toBeLessThan(0.06);
     expect(share('snow')).toBeGreaterThan(0.5);
+  });
+});
+
+describe('the line under the torques between the axles', () => {
+  it('speaks of axles against each other only when both shafts carry more than drag', () => {
+    const shafts = (frontNm: number, rearNm: number): string => shaftText({ frontNm, rearNm, frontOmega: 20, rearOmega: 20 }, 'locked');
+    expect(shafts(-160, 161)).toContain('одна проти одної');
+    expect(shafts(141, -0.4)).toContain('100 : 0');
+    expect(shafts(-0.4, 31)).not.toContain('одна проти одної');
   });
 });

@@ -9,7 +9,7 @@ import { SECTIONS, type SectionEntry } from '../../shell/registry.ts';
 import { formatRoute, parseRoute, type SectionId } from '../../shell/routes.ts';
 import type { HowOther, HowStep } from './steps.ts';
 
-const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`);
+export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`);
 
 /**
  * Whether a visitor can open an address: its section lists the page in the menu, and an item of the catalogue among

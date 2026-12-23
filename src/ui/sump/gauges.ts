@@ -52,7 +52,8 @@ export class PressureGauge extends CanvasWidget {
     super(t('Манометр тиску оливи'));
   }
 
-  draw(pressure: BarGauge, need: BarGauge, relief: BarGauge, rule: BarGauge): void {
+  /** `off` stands in place of the figure while the engine does: no pressure is due then, so nothing is red. */
+  draw(pressure: BarGauge, need: BarGauge, relief: BarGauge, rule: BarGauge, off = ''): void {
     const c = this.ctx;
     const { w, h } = this;
     c.clearRect(0, 0, w, h);
@@ -71,7 +72,7 @@ export class PressureGauge extends CanvasWidget {
     c.stroke();
     c.strokeStyle = 'rgba(255, 90, 60, 0.75)';
     c.beginPath();
-    c.arc(cx, cy, r, from, at(need));
+    c.arc(cx, cy, r, from, off ? from : at(need));
     c.stroke();
     c.lineWidth = 1.5;
     c.strokeStyle = DIM;
@@ -103,6 +104,14 @@ export class PressureGauge extends CanvasWidget {
     c.lineTo(cx + Math.cos(rr) * (r + 7), cy + Math.sin(rr) * (r + 7));
     c.stroke();
     c.setLineDash([]);
+    if (off) {
+      // The words take the needle's place, each on a line of its own.
+      const size = Math.max(11, r * 0.24);
+      c.fillStyle = BONE;
+      c.font = `${size}px Fira Sans, sans-serif`;
+      off.split(' ').forEach((word, i, words) => c.fillText(word, cx, cy + (i - (words.length - 1) / 2) * size * 1.15));
+      return;
+    }
     const a = at(pressure);
     const low = pressure < need;
     c.strokeStyle = low ? RED : BONE;

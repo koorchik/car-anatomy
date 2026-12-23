@@ -90,9 +90,21 @@ export function pageWalk(entry: SectionEntry, catalogue: SectionCatalogue, route
   if (own) return own;
   // A section with one page open so far has no other to walk to.
   const at = kind === 'catalogue' && catalogue.items().length > 1 ? neighbours(catalogue, route) : null;
-  const link = (item: CatalogueItem) => ({ href: neighbourHref(catalogue, route, item), title: item.title() });
+  const link = (item: CatalogueItem) => ({ href: neighbourHref(catalogue, route, item), title: item.title(), short: item.short?.() });
   return at ? { prev: link(at.prev), next: link(at.next) } : null;
 }
+
+/**
+ * Every short name the neighbours' buttons of a section may carry: the buttons are as wide as the widest of them on each
+ * page, so that 'Next' stays under the pointer. Undefined where they say 'Previous' and 'Next', which do not change.
+ */
+function stepNames(catalogue: SectionCatalogue, walk: Walk | null): string[] | undefined {
+  if (!walk?.prev?.short && !walk?.next?.short) return undefined;
+  return catalogue.items().flatMap((item) => item.short?.() ?? []);
+}
+
+/** A neighbour named in full, with its short name where the full one has it not: what the button says must be in it. */
+const fullName = ({ title, short }: { title: string; short?: string }): string => (!short || title.includes(short) ? title : `${title} (${short})`);
 
 /**
  * ItemNav and VariantList for a route of a section: the neighbours (pageWalk) and the variants on a catalogue page,
@@ -110,11 +122,14 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
     const next = walk?.[side];
     if (!next) return undefined;
     const item = side === 'prev' ? (said?.prevItem ?? words.prevItem()) : (said?.nextItem ?? words.nextItem());
-    return { href: link(next.href), text: text[side], label: `${item}: ${next.title}` };
+    return { href: link(next.href), text: next.short ?? text[side], short: next.short !== undefined, label: `${item}: ${fullName(next)}` };
   };
   const designer = catalogue.designerHref?.(route) ?? null;
+  const items = catalogue.items();
   const nav = {
     kind,
+    types: at && items.length > 1 ? catalogue.types({ n: items.findIndex((item) => item.id === at.item.id) + 1, of: items.length }) : undefined,
+    stepNames: stepNames(catalogue, walk),
     label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: text.prev.toLocaleLowerCase(), next: text.next.toLocaleLowerCase() }),
     prev: step('prev'),
     next: step('next'),
@@ -123,7 +138,7 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
   };
   const variants =
     at && !own && at.item.variants.length > 1
-      ? { label: t('Реальні приклади: {title}', { title: at.item.title() }), list: at.item.variants.map((v) => ({ href: link(neighbourHref(catalogue, route, v)), title: v.title(), current: v.id === at.variant })) }
+      ? { label: words.variants?.() ?? t('Реальні приклади'), of: at.item.title(), list: at.item.variants.map((v) => ({ href: link(neighbourHref(catalogue, route, v)), title: v.title(), current: v.id === at.variant })) }
       : undefined;
   return { nav, variants };
 }
@@ -213,6 +228,11 @@ export class ShellNav {
     );
   }
 
+  /** Whether the page shown keeps the visitor who takes the way back over its name, to ask first (TitleState.wayBack). */
+  holdsBack(): boolean {
+    return (this.entry && this.states.get(this.entry.id)?.wayBack?.()) ?? false;
+  }
+
   /** The words of the section shown, once its catalogue is here. */
   get words(): SectionCatalogue['words'] | null {
     return this.catalogue?.words ?? null;
@@ -229,6 +249,11 @@ export class ShellNav {
     const catalogue = this.catalogue;
     if (!catalogue) return model;
     return { ...model, ...itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash), state.walk) };
+  }
+
+  /** The stage's width changed: the block fits its name and its chips into it again. */
+  fit(): void {
+    this.block.fit();
   }
 
   /** Draws the block again: the demonstrations offered or the card opened or closed. */

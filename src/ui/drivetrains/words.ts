@@ -5,7 +5,7 @@ import type { LaunchLane, LimitedBy } from '../../drive-layout/launch-bound.ts';
 import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 
 export const num = (v: number, digits = 0): string => (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 
@@ -77,7 +77,7 @@ export const limitWord = (by: LimitedBy): string =>
     lift: () => t('передок відривається'),
   })[by]();
 
-export const surfaceName = (id: SurfaceId): string =>
+export const surfaceName = (id: RoadSurfaceId): string =>
   ({
     dry: () => t('Сухо'),
     wet: () => t('Мокро'),

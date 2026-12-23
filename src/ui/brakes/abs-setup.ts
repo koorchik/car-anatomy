@@ -24,7 +24,7 @@ export interface AbsSetup {
 export const KMH_MIN = 30;
 export const KMH_STEP = 10;
 /** The fastest stop offered: from more than this on ice a car slides for minutes [chosen]. */
-const KMH_MAX: Readonly<Record<SurfaceId, number>> = { dry: 200, wet: 160, snow: 100, ice: 60 };
+const KMH_MAX: Readonly<Record<SurfaceId, number>> = { dry: 200, wet: 160, snow: 100, ice: 60, gravel: 120 };
 export const kmhMax = (surface: SurfaceId): number => KMH_MAX[surface];
 
 export const absFactory = (tyre: TyreId): AbsSetup => ({ abs: true, absWheel: 'front', absKmh: 100, tyre, surface: 'dry' });

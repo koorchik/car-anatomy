@@ -95,3 +95,11 @@ input {
 body[data-section='home'] #app {
   visibility: hidden;
 }
+
+/* A touch screen has no keys to name (src/shell/key-words.ts keeps them out of the sentences); the help of the keys,
+ * which only a key opens there, still shows them. */
+@media (pointer: coarse) {
+  kbd:not(.keys-help kbd) {
+    display: none;
+  }
+}

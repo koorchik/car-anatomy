@@ -3,6 +3,7 @@
 // the manual pages (gbx-…) are shared where the piece looks the same.
 
 import { t } from '../../../i18n/t.ts';
+import { keyMark } from '../../../shell/key-words.ts';
 import { POWER_SPLIT_COLORS } from '../../../scene/gearbox/power-split-colors.ts';
 import { pedalHtml } from '../../widgets/pedal.ts';
 import { engineColumnHtml } from '../engine-column.ts';
@@ -41,7 +42,7 @@ export const dashHtml = (): string => `${engineColumnHtml('gbp-action')}
     <section class="pedal-col gbx-pedal gbp-pedals" id="gbp-pedal-col">${pedalHtml()}
       <div class="pedal gbx-brake" id="gbp-brake" role="slider" tabindex="0" aria-label="${t('Педаль гальма')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
         <div class="pedal-fill" id="gbp-brake-fill"></div>
-        <div class="pedal-text">${t('Гальма')}<small>B</small></div>
+        <div class="pedal-text">${t('Гальма')}<small>${keyMark('KeyB')}</small></div>
       </div>
     </section>
     <section class="gbx-gears-col gbp-col">

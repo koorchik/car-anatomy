@@ -71,7 +71,7 @@ later('Ideal split, formula against FreeCar', 'the axle loads of the settled car
 {
   const car = carById(GT4)!;
   const critical = (idealFrontShare(brakeCarOf(carById('porsche-911-gt3-991-2')!), 1.25) - car.body.frontShare!) / (cgHeightOf(car).m / car.body.wheelbaseM);
-  figure("GT4 with the GT3's split, where the rear locks first", 'docs/research/brakes.md, 2', 'check', critical, 0.98, 1.02, 'g', 2);
+  figure("GT4 with the GT3's split, where the rear locks first", 'docs/research/brakes.md, 2', 'check', critical, 1.03, 1.07, 'g', 2);
 }
 
 const at = new Map<number, { surface: number; fluid: number }>();

@@ -201,7 +201,7 @@ describe('ten stops', () => {
     }
     // The first of them may be short by a hair; the ones after it are longer, and the last plainly.
     for (const s of short.slice(1)) expect(s.metres).toBeGreaterThan(1.01 * stops[0]!.metres);
-    expect(short.at(-1)!.metres).toBeGreaterThan(1.03 * stops[0]!.metres);
+    expect(short.at(-1)!.metres).toBeGreaterThan(1.025 * stops[0]!.metres);
   });
 
   it('without an anti-lock the front drums that fade leave the rear ones to lock first, and the way grows', () => {

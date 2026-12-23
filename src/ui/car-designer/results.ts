@@ -15,6 +15,8 @@ import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
 import type { RiskBand } from '../../lubrication/run.ts';
 import { tractionSvg } from '../gearbox-designer/charts.ts';
+import { stopIn } from '../../data/published-figures.ts';
+import { factoryModelHtml, publishedOf, type FigureRow } from '../widgets/factory-model.ts';
 import { lapSpeedSvg } from './charts.ts';
 
 /** A build kept for comparison: its figures stay pale beside the build shown. */
@@ -110,6 +112,15 @@ function deltaClass(now: CarMetric, was: CarMetric): string {
   return '';
 }
 
+/** What is published of the donor, with the build's figures beside. */
+function factoryRows(p: CarPerformance): FigureRow[] {
+  const model = { zeroTo100: p.zeroTo100S, stop: p.chassis?.brakingM ?? null, vmax: p.vmaxKmh };
+  return (['zeroTo100', 'stop', 'vmax'] as const).flatMap((figure) => {
+    const published = publishedOf(p.donor, figure);
+    return published ? [{ published: figure === 'stop' ? stopIn('builder', published) : published, model: model[figure] }] : [];
+  });
+}
+
 const BIG = ['zeroTo100', 'vmax', 'lap', 'mass'] as const;
 
 export class BuildResults {
@@ -117,6 +128,8 @@ export class BuildResults {
   /** Why the build cannot go on the straight, under 'Save for comparison'; hidden when it can. */
   private readonly driveWhy = document.createElement('small');
   private readonly big = document.createElement('div');
+  /** «Factory · model» of a ready car, under the big figures. */
+  private readonly factory = document.createElement('div');
   private readonly pinButton = document.createElement('button');
   private readonly diagnoses = document.createElement('div');
   private readonly table = document.createElement('div');
@@ -132,6 +145,7 @@ export class BuildResults {
     this.root.tabIndex = 0;
     this.big.className = 'cd-big';
     this.big.id = 'cd-big';
+    this.factory.id = 'cd-factory';
     const row = document.createElement('div');
     row.className = 'cd-actions cd-result-actions';
     this.pinButton.type = 'button';
@@ -171,6 +185,7 @@ export class BuildResults {
       t('Охолодження й впуск на нову потужність не перевіряються.'),
       t('Кермо не перераховується під нову масу.'),
       t('Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.'),
+      t('Зчеплення на колі взято з випробувань цілих авто, тож заводський розмір шин у ньому вже є. Інший розмір модель рахує як різницю з заводським, і величина цієї різниці — оцінка.'),
       t('Габарит коробки не перевіряється, лише двигуна.'),
       t('Електронне обмеження швидкості донора не переноситься.'),
     ]
@@ -178,6 +193,7 @@ export class BuildResults {
       .join('')}</ul>`;
     this.root.append(
       this.big,
+      this.factory,
       row,
       head(t('Діагнози')),
       this.diagnoses,
@@ -214,33 +230,27 @@ export class BuildResults {
     const now = carMetrics(p);
     const was = pinned ? carMetrics(pinned.p) : null;
     const byId = (list: CarMetric[], id: string): CarMetric => list.find((m) => m.id === id)!;
-    const published = p.donor.published;
-    const factoryLine = (id: (typeof BIG)[number]): string => {
-      if (!factory) return '';
-      if (id === 'zeroTo100' && published.zeroTo100S !== null) return t('заводські {value} с', { value: fmt(published.zeroTo100S, 1) });
-      if (id === 'vmax') return published.vmaxLimited ? t('заводські {value} км/год з обмеженням', { value: fmt(published.vmaxKmh, 0) }) : t('заводські {value} км/год', { value: fmt(published.vmaxKmh, 0) });
-      return '';
-    };
     this.big.innerHTML = BIG.map((id) => {
       const m = byId(now, id);
       const a = was ? byId(was, id) : null;
-      // v_max says in which gear it comes, and a ready car's figures stand beside the maker's.
+      // v_max says in which gear it comes.
       const gear =
         id === 'vmax' && Number.isFinite(m.value)
           ? p.vmaxAtLimiter
             ? t('на {gear}-й, у відсічку', { gear: String(p.vmaxGear) })
             : t('на {gear}-й передачі', { gear: String(p.vmaxGear) })
           : '';
-      const extra = [gear, factoryLine(id)].filter(Boolean);
       const delta = a ? deltaText(m, a) : '';
       return `<div class="cd-big-item" data-metric="${id}">
         <span class="cd-big-name">${escapeHtml(m.name)}</span>
         <span class="cd-big-value">${escapeHtml(valueText(m))}</span>
         <span class="cd-level" title="${escapeHtml(LEVEL_HELP[m.level]())}">${escapeHtml(LEVELS[m.level]())}</span>
-        ${extra.map((line) => `<span class="cd-big-extra">${escapeHtml(line)}</span>`).join('')}
+        ${gear && `<span class="cd-big-extra">${escapeHtml(gear)}</span>`}
         ${a ? `<span class="cd-big-a">${escapeHtml(t('було {value}', { value: valueText(a) }))}${delta ? ` <b class="${deltaClass(m, a).trim()}">${escapeHtml(delta)}</b>` : ''}</span>` : ''}
       </div>`;
     }).join('');
+    // A ready car's figures beside the published ones, with why they differ; a build is no car anybody measured.
+    this.factory.innerHTML = factory ? factoryModelHtml(factoryRows(p)) : '';
     this.diagnoses.innerHTML = diagnoses.length
       ? diagnoses
           .map(

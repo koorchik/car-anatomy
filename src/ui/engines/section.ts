@@ -15,7 +15,7 @@ import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, Section, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
-import { readableDegreesPerSecond } from '../../shell/time.ts';
+import { beforeStartWords, readableDegreesPerSecond } from '../../shell/time.ts';
 import { IDLE_LOAD, shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CataloguePage } from './catalogue-page.ts';
@@ -298,7 +298,7 @@ export class EnginesSection implements Section {
 
   layout(viewport: Viewport): PanelSizes {
     // The cylinder stands beside the page's name, not under it: it is tall and narrow.
-    if (this.cylinder.on) return { ...(viewport.small ? {} : { cover: { left: Math.round(Math.min(440, viewport.width * 0.3)), top: 118 } }), right: PANEL_RIGHT_W, left: 0, dash: dashHeight(300, viewport.small), rightLabel: t('Про циліндр') };
+    if (this.cylinder.on) return { ...(viewport.small ? {} : { cover: this.cylinder.cover(viewport.width, viewport.height) }), right: PANEL_RIGHT_W, left: 0, dash: dashHeight(300, viewport.small), rightLabel: t('Про циліндр') };
     // The designer stands on the shell's frame (designer-host.ts), whose sizes these are: the same before the section's
     // words arrive and the frame takes over, so the page does not jump.
     // So does the oil page, a tool page of the section with 'About oil' and 'Setup'. Its engine stands large, to show
@@ -314,12 +314,13 @@ export class EnginesSection implements Section {
   }
 
   laidOut(): void {
+    this.features.systems.place();
     const fb = $('firing-body');
     this.dash.firing.resize(fb.clientWidth, fb.clientHeight);
     const sb = $('spectrum-body');
     this.dash.spectrum.resize(sb.clientWidth, sb.clientHeight);
     if (this.sump.on) this.sump.page?.resize();
-    if (this.cylinder.on) this.cylinder.page?.resize(window.innerWidth <= 860);
+    if (this.cylinder.on) this.cylinder.laidOut(window.innerWidth <= 860);
   }
 
   time(): TimeCapabilities {
@@ -333,8 +334,9 @@ export class EnginesSection implements Section {
     // Slow motion locks the crank at walking pace, where no absorber can work.
     // The crank turns with the sound, so true physics cannot be slowed down here (time.ts shows the mode inactive).
     const slowdown = t('Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».');
-    if (this.features.dyno?.isActive) return { modes, unavailable: { slow: t('Стенд не працює на {rpm} об/хв', { rpm: this.slowRpm }), slowdown } };
-    return { modes, unavailable: { slowdown } };
+    const words = this.demoMode ? { words: beforeStartWords() } : {};
+    if (this.features.dyno?.isActive) return { modes, unavailable: { slow: t('Стенд не працює на {rpm} об/хв', { rpm: this.slowRpm }), slowdown }, ...words };
+    return { modes, unavailable: { slowdown }, ...words };
   }
 
   /** Everything drawn from the engine's geometry. Shared by the catalogue, the designer and the oil page. */
@@ -393,6 +395,7 @@ export class EnginesSection implements Section {
       return;
     }
     this.demoMode = false;
+    this.ctx.time.refresh();
     this.cards.wreck.show(false);
     if (this.onDesigner && this.designer?.page.isBroken) this.designer.page.repair();
     ignition.show(true);

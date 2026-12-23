@@ -64,7 +64,7 @@ export interface TyreTest {
   readonly source: TyreSourceId;
   readonly status: TyreTestStatus;
   readonly type: TyreId;
-  readonly surface: SurfaceId | 'gravel';
+  readonly surface: SurfaceId;
   /** Null where the source does not say. */
   readonly car: string | null;
   readonly size: string | null;

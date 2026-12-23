@@ -16,11 +16,12 @@ import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
 import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
 import { loadBrakes } from '../ui/brakes/load.ts';
+import { loadTyres } from '../ui/tyres/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
-import { BRAKE_PAGE_OF_CAR, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
+import { BRAKE_PAGE_OF_CAR, layoutPathOf } from '../vehicle/car-systems.ts';
 import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { Section } from './section.ts';
@@ -118,6 +119,17 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
+  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md). The comparison stands alone so far and its
+  // items are the types it can put in its first lane, so it is the catalogue's page. The types' own pages (T2c) take the
+  // items over and make it a tool; the timed laps (T4b) join the tabs after them.
+  {
+    id: 'tyres',
+    load: loadTyres,
+    openPages: [],
+    catalogue: () => withDictionaries(['tyres'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
+    kind: designerOr,
+    pages: [{ key: 'compare', href: '#/tyres' }],
+  },
   // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, and the
   // stopping distance as a tool beside them. The designer (B8c) joins the tabs when it exists.
   {
@@ -166,10 +178,10 @@ export function pageShown(section: SectionId, page: string): boolean {
 
 /**
  * Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts),
- * the page of a layout the car it stands on (stage V7a), and so does a brakes' page (stage B7c).
+ * the page of a layout the car it stands on (stage V7a) and its variants (stage W7), and so does a brakes' page (stage B7c).
  */
 export function pageHasCar(section: SectionId, page: string, car: string): boolean {
-  if (section === 'drivetrains') return LAYOUT_PAGE_OF_CAR[car] === page;
+  if (section === 'drivetrains') return layoutPathOf(car)?.[0] === page;
   if (section === 'brakes') return BRAKE_PAGE_OF_CAR[car] === page;
   return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
 }

@@ -28,6 +28,7 @@ import { G } from '../../../vehicle/constants.ts';
 import { gearboxToCar } from '../../../vehicle/gearbox-place.ts';
 import type { Engine } from '../../../engine/kinematics.ts';
 import { num } from '../words.ts';
+import { LABEL_H, labelTop } from './label-place.ts';
 
 /** Seen from the right side, a little from the front and above: every wheel, every load bar and both halfshafts of either axle are in sight. */
 const HOME: [number, number, number] = [1, 0.5, -1.05];
@@ -46,8 +47,8 @@ const HALF_RADIUS_M = 0.016;
 /** Where a shaft's label may stand, a share of its own height from the middle of the shaft: hung under it first, for a propshaft. */
 const PROP_RISES = [40, -140, 150, -250] as const;
 const HALF_RISE = -140;
-/** A label's size on the screen, px: near enough to keep two of them apart without measuring the page every frame. */
-const LABEL_H = 21;
+const NONE: readonly number[] = [];
+/** A label's width on the screen, px: near enough to keep two of them apart without measuring the page every frame. */
 const labelWidth = (text: string): number => 14 + 7.5 * text.length;
 /** Units pulled apart no longer stand where the overlays are drawn. */
 const APART = 0.01;
@@ -87,12 +88,6 @@ export function clutchesOf(plan: CarPlan, engine: Engine | null, driveline?: Dri
   }
   const drive = (plan.rear.drive ?? plan.front.drive)!;
   return [clutch, { id: 'device', at: drive.centre, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W }];
-}
-
-/** Whether a label from `left` to `right` at `top` stands clear of those already placed (three numbers each). */
-function clear(taken: readonly number[], left: number, top: number, right: number): boolean {
-  for (let k = 0; k < taken.length; k += 3) if (left < taken[k + 2]! && right > taken[k]! && Math.abs(top - taken[k + 1]!) < LABEL_H) return false;
-  return true;
 }
 
 export interface LayoutStageOptions {
@@ -139,8 +134,10 @@ export class LayoutStage {
   private readonly partner: readonly number[];
   /** Where each label's shaft is on the screen this frame. */
   private readonly screen: readonly THREE.Vector3[];
-  /** Where the halfshafts' labels stand this frame, px from the canvas's corner: left, top, right. */
+  /** Where the labels stand this frame, px from the canvas's corner: left, top, right, bottom. */
   private readonly taken: number[] = [];
+  /** The places one label may have, from the top, this frame. */
+  private readonly tops: number[] = [];
   private readonly extraAt = new THREE.Vector3();
   private apart = false;
   /** Draw calls a scene adds beside the model, for the phone's budget. */
@@ -338,15 +335,21 @@ export class LayoutStage {
     });
   }
 
-  /** Puts the labels where the shafts are on the screen; `box` is the canvas's place in the labels' parent. */
-  label(camera: THREE.Camera, box: { left: number; top: number; width: number; height: number }): void {
+  /**
+   * Puts the labels where the shafts are on the screen, clear of what covers the stage. `box` is the canvas's place in
+   * the labels' parent, `covers` the page's title, buttons and cards from the canvas's corner (label-place.ts).
+   */
+  label(camera: THREE.Camera, box: { left: number; top: number; width: number; height: number }, covers: readonly number[]): void {
     const shown = this.on && !this.apart && this.view !== 'solid';
     if (shown) this.overlays.labels.forEach(({ at }, i) => this.overlays.group.localToWorld(this.screen[i]!.copy(at)).project(camera));
-    this.taken.length = 0;
+    const { taken, tops } = this;
+    taken.length = 0;
     // The halfshafts first: a propshaft's label then stands clear of them.
     this.tags.forEach((tag, i) => {
-      if (tag.hidden === shown) tag.hidden = !shown;
-      if (!shown) return;
+      if (!shown) {
+        if (!tag.hidden) tag.hidden = true;
+        return;
+      }
       const at = this.screen[i]!;
       const other = this.screen[this.partner[i]!]!;
       // The two halfshafts of an axle meet at the differential: their labels lean outwards, apart.
@@ -357,13 +360,17 @@ export class LayoutStage {
       const cover = (Math.abs(at.y - other.y) / 2) * box.height < LABEL_H ? 0.2 * (width + labelWidth(this.texts[this.partner[i]!]!)) - (Math.abs(at.x - other.x) / 2) * box.width : 0;
       const x = ((at.x + 1) / 2) * box.width + (Math.sign(at.x - other.x) * Math.max(0, cover)) / 2;
       const left = x + (lean / 100) * width;
-      const top = (rise: number): number => y + (rise / 100) * LABEL_H;
-      const { taken } = this;
+      const prop = this.partner[i] === i;
+      tops.length = 0;
+      if (prop) for (const rise of PROP_RISES) tops.push(y + (rise / 100) * LABEL_H);
       // Where a scene draws its own arrows over a halfshaft, its label hangs under it.
-      let rise = this.extra ? 60 : HALF_RISE;
-      if (this.partner[i] === i) rise = PROP_RISES.find((r) => clear(taken, left, top(r), left + width)) ?? PROP_RISES[0];
-      taken.push(left, top(rise), left + width);
-      tag.style.transform = `translate(${(box.left + x).toFixed(1)}px, ${(box.top + y).toFixed(1)}px) translate(${lean}%, ${rise}%)`;
+      else tops.push(y + ((this.extra ? 60 : HALF_RISE) / 100) * LABEL_H);
+      const top = labelTop(covers, prop ? taken : NONE, left, width, tops);
+      const seen = !Number.isNaN(top);
+      if (tag.hidden === seen) tag.hidden = !seen;
+      if (!seen) return;
+      taken.push(left, top, left + width, top + LABEL_H);
+      tag.style.transform = `translate(${(box.left + x).toFixed(1)}px, ${(box.top + top).toFixed(1)}px) translateX(${lean}%)`;
     });
     if (!this.extra) return;
     const { on, tag } = this.extra;

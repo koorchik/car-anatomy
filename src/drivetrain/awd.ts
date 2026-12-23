@@ -91,8 +91,11 @@ export const CENTRE_OUTPUT_INERTIA = 0.003;
 export const RANGE_GEAR_INERTIA = 0.005;
 /** What turns between a one-way bias's plates and its one-way clutch, kg·m² [a modelling mass: small beside an output, big enough to divide by]. */
 const BIAS_INERTIA = 0.0005;
-/** Largest difference between the overall axle ratios a car ties together: through gears (a hair) and through a part-time dog, whose drive is wound up by it. */
-const GEARED_MISMATCH = 1e-3;
+/**
+ * Largest difference between the overall axle ratios a car ties together: through gears (Audi's own pairs of the first Q5,
+ * 35:31 × 33:8 in front and 42:9 behind, are 0.21 % apart) and through a part-time dog, whose drive is wound up by it.
+ */
+const GEARED_MISMATCH = 2.5e-3;
 const PART_TIME_MISMATCH = 0.02;
 /**
  * The same of an axle that its coupling cuts off. The dog's halves differ by twice the mismatch of the wheels' speed, so

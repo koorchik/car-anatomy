@@ -107,7 +107,7 @@ describe('the plans of the cars drawn before', () => {
   // sheets gave the M3 E30 the tyres of 205/55 R15 and the 718 a front track of 1538 mm.
   it.each(Object.entries({
     'civic-type-r-fk8': 'f5839f57172a',
-    'bmw-m3-e30': 'f3f6c61d1b15',
+    'bmw-m3-e30': 'd44cd6dc8e57',
     'porsche-718-cayman-gt4': '0a801cad80d9',
     'porsche-911-carrera-t-992': '13bc7ab4b36c',
     'subaru-wrx-sti-va': '3b97871bd8d8',
