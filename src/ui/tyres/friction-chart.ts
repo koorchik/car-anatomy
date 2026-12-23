@@ -6,7 +6,7 @@ import { shownTests, type TyreTest } from '../../data/tyre-tests.ts';
 import { Celsius, type FrictionCoefficient } from '../../shared/units.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
 import { TYRE_TYPES } from '../../tyres/types.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { roadTemperature } from './compare.ts';
 import { TEMPERATURE } from './state.ts';
@@ -29,7 +29,7 @@ export interface FrictionCurve {
   readonly points: readonly ChartPoint[];
 }
 
-export function curveOf(type: TyreId, surface: SurfaceId): FrictionCurve {
+export function curveOf(type: TyreId, surface: RoadSurfaceId): FrictionCurve {
   const from = roadTemperature(surface, TEMPERATURE.min);
   const to = roadTemperature(surface, TEMPERATURE.max);
   const points = shownTests(type, surface).flatMap((test): ChartPoint[] => {

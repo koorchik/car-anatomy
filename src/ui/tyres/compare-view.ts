@@ -9,12 +9,12 @@ import { DRIVE_OVERLAY, TYRE_LANE } from '../../scene/palette.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { Metres, type MetresPerS, type Seconds } from '../../shared/units.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import { outerDiameterM, parseTyreSize } from '../../vehicle/tyre-size.ts';
 import { BEND, distanceAt, newPlace, placeOnPath, type Comparison, type Lane, type WheelAsk } from './compare.ts';
 
 /** The ground, by the road's state [illustration]. */
-const GROUND: Readonly<Record<SurfaceId, { road: string; edge: string; ink: string; verge: string; mown: string }>> = {
+const GROUND: Readonly<Record<RoadSurfaceId, { road: string; edge: string; ink: string; verge: string; mown: string }>> = {
   dry: { road: '#454b4f', edge: '#cfd3cf', ink: '#f3efe4', verge: '#2f4a34', mown: '#35543a' },
   wet: { road: '#2b3942', edge: '#9fb0b8', ink: '#f3efe4', verge: '#263f33', mown: '#2b4838' },
   snow: { road: '#a9bac4', edge: '#7d919d', ink: '#0e2a33', verge: '#c3d0d7', mown: '#ccd8de' },
@@ -182,7 +182,7 @@ export class BendView {
 
   // ---- The road
 
-  private drawGround(surface: SurfaceId, f: Frame): void {
+  private drawGround(surface: RoadSurfaceId, f: Frame): void {
     const key = [this.canvas.width, this.canvas.height, surface, f.pitch].join('|');
     if (key === this.groundKey) return;
     this.groundKey = key;

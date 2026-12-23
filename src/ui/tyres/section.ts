@@ -13,7 +13,7 @@ import { leftLabel } from '../../shell/panels.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { drivingMassKg } from '../../vehicle/mass.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight, type DashHeight } from '../widgets/dash-size.ts';
@@ -80,7 +80,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     this.el<HTMLInputElement>('ty-temperature').addEventListener('input', (e) => this.edit({ temperature: Number((e.target as HTMLInputElement).value) as Celsius }));
     this.el<HTMLInputElement>('ty-speed').addEventListener('input', (e) => this.edit({ speed: Number((e.target as HTMLInputElement).value) as KmPerH }));
     // Each road has a speed of its own that tells the tyres apart: 80 km/h says something on asphalt and nothing on ice.
-    onSegment(this.el('ty-surface'), (surface) => this.edit({ surface: surface as SurfaceId, speed: null }));
+    onSegment(this.el('ty-surface'), (surface) => this.edit({ surface: surface as RoadSurfaceId, speed: null }));
     this.el('ty-car').addEventListener('change', (e) => this.edit({ car: (e.target as HTMLSelectElement).value }));
     for (const select of this.typeSelects()) {
       select.addEventListener('change', () => this.edit({ types: withType(this.state.types, Number(select.dataset.lane), select.value as TyreId) }));

@@ -4,7 +4,7 @@
 import { TYRE_LANE } from '../../scene/palette.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
-import { SURFACE_IDS } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../../vehicle/surface.ts';
 import { TYRE_IDS } from '../../vehicle/vehicle.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { COMPARE_CARS, SPEED, TEMPERATURE } from './state.ts';
@@ -37,7 +37,7 @@ export const settingsHtml = (): string => `<div class="panel-scroll ty-settings"
     ${slider('ty-temperature', t('Температура дороги'), TEMPERATURE)}
     <div class="ty-ctl">
       <span class="ty-ctl-head"><span>${t('Дорога')}</span></span>
-      <div class="segmented" id="ty-surface" role="group" aria-label="${t('Дорога')}">${SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
+      <div class="segmented" id="ty-surface" role="group" aria-label="${t('Дорога')}">${ROAD_SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
     </div>
     ${slider('ty-speed', t('Швидкість у повороті'), SPEED)}
     <div class="ty-ctl">

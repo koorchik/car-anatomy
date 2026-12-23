@@ -8,7 +8,7 @@ import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
 import { surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
 import { TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { BEND, best, compare, crossing, distanceAt, LEAVES_AT_M, offsetOf, placeOnPath, roadTemperature, type Comparison } from '../src/ui/tyres/compare.ts';
@@ -75,7 +75,7 @@ describe('the five cars', () => {
   });
 
   it('hold what a car of that friction holds in a bend, v² = μ·g·R: exactly in the dry, somewhat more where less weight moves', () => {
-    for (const surface of SURFACE_IDS) for (const types of [DEFAULT_TYPES, typesOf('street,track200,nordic,offroad,classic')]) {
+    for (const surface of ROAD_SURFACE_IDS) for (const types of [DEFAULT_TYPES, typesOf('street,track200,nordic,offroad,classic')]) {
       for (const lane of at({ surface, types }).lanes) {
         const over = lane.limitSpeed ** 2 / (lane.friction * G * BEND.radius);
         // The peaks were raised for the weight that moves over in the dry; docs/tyre-model.md says how much too much that is elsewhere.
@@ -86,7 +86,7 @@ describe('the five cars', () => {
   });
 
   it('keep their lane while the tyres hold, or make the tightest arc they allow', () => {
-    for (const surface of SURFACE_IDS) {
+    for (const surface of ROAD_SURFACE_IDS) {
       const c = at({ surface });
       expect(c.asked).toBeCloseTo((TELLING_KMH[surface] / 3.6) ** 2 / BEND.radius, 9);
       for (const lane of c.lanes) {
@@ -124,7 +124,7 @@ describe('the five cars', () => {
       last = s;
     }
     expect(distanceAt(wide, c.speed, Seconds(wide.ends - 0.01))).toBeCloseTo(distanceAt(wide, c.speed, Seconds(99)), 2);
-    for (const surface of SURFACE_IDS) for (const lane of at({ surface, speed: SPEED.max }).lanes) expect(lane.offset).toBeLessThan(5);
+    for (const surface of ROAD_SURFACE_IDS) for (const lane of at({ surface, speed: SPEED.max }).lanes) expect(lane.offset).toBeLessThan(5);
   });
 
   it('are every car of the site, each with an outline to draw', () => {
@@ -242,7 +242,7 @@ describe('the words', () => {
 describe('the chart', () => {
   it('shows only tests somebody has read, each with its source', () => {
     let points = 0;
-    for (const type of TYRE_IDS) for (const surface of SURFACE_IDS) {
+    for (const type of TYRE_IDS) for (const surface of ROAD_SURFACE_IDS) {
       const curve = curveOf(type, surface);
       points += curve.points.length;
       for (const point of curve.points) {
@@ -263,12 +263,12 @@ describe('the chart', () => {
     expect([6, 7, 16, 17].map((road) => isMeasured(curveOf('touring', 'wet'), Celsius(road)))).toEqual([false, true, true, false]);
     expect(isMeasured(curveOf('studded', 'wet'), Celsius(10))).toBe(false);
     expect(curveOf('nordic', 'ice').measured).toEqual([-14, 0]);
-    for (const surface of SURFACE_IDS) expect(curveOf('classic', surface).measured, surface).toBeNull();
+    for (const surface of ROAD_SURFACE_IDS) expect(curveOf('classic', surface).measured, surface).toBeNull();
     expect(testsHtml([curveOf('classic', 'wet')])).toContain('уся крива — оцінка');
   });
 
   it('goes as far as its road does', () => {
-    for (const surface of SURFACE_IDS) {
+    for (const surface of ROAD_SURFACE_IDS) {
       const { from, values } = curveOf('winter', surface);
       expect(from).toBe(roadTemperature(surface, TEMPERATURE.min));
       expect(from + values.length - 1).toBe(roadTemperature(surface, TEMPERATURE.max));

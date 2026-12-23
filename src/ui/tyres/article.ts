@@ -3,7 +3,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
-import { GRIP_FLOOR } from '../../tyres/grip.ts';
+import { GRIP_FLOOR } from '../../tyres/friction.ts';
 import { BEND } from './compare.ts';
 import { num } from './words.ts';
 

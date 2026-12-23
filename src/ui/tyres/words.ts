@@ -4,7 +4,7 @@ import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { mpsToKmh, type Celsius, type MetresPerS } from '../../shared/units.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 
 /** One a number of digits: toLocaleString makes a formatter at every call. */
@@ -17,7 +17,7 @@ export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '
 export const degrees = (at: Celsius): string => t('{n} °C', { n: num(at) });
 export const speedText = (v: MetresPerS): string => t('{v} км/год', { v: num(mpsToKmh(v)) });
 
-export const surfaceName = (id: SurfaceId): string =>
+export const surfaceName = (id: RoadSurfaceId): string =>
   ({
     dry: () => t('Сухо'),
     wet: () => t('Мокро'),

@@ -3,7 +3,7 @@
 //
 // Loose gravel is the odd one: its friction is a dry road's half, and a wheel that slides ploughs a wedge of stones in
 // front of itself (SURFACE_PLOUGH), so locked wheels stop shorter there than an anti-lock. The pages that put a car on a
-// road to drive away offer the four roads of ROAD_SURFACE_IDS; the brakes and the tyres offer them all.
+// road to drive away, or into a bend, offer the four roads of ROAD_SURFACE_IDS; the brakes offer them all.
 //
 // They mean a car shod for the weather, for whoever asks no type of tyre: 0.3 on snow is a winter tyre, where a summer
 // one has 0.16. Whoever knows the type takes surfaceShare of src/tyres/grip.ts instead.
