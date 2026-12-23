@@ -74,11 +74,11 @@ describe('which cars the site drives', () => {
     expect(drivable(undefined)).toBe(false);
   });
 
-  it('leaves out what the load cannot step yet: motors on the axles and a clutch for each wheel', () => {
+  it('leaves out what the load cannot step yet, motors on the axles, and takes a clutch for each wheel', () => {
     const d = drivelineById(STI)!;
     expect(drivable({ ...d, power: { motors: {} } } as unknown as typeof d)).toBe(false);
-    expect(drivable({ ...d, rear: { ...d.rear!, device: { kind: 'twin-clutch' } } } as unknown as typeof d)).toBe(false);
-    expect(drivable({ ...d, front: { ...d.front!, device: { kind: 'superposition' } } } as unknown as typeof d)).toBe(false);
+    expect(drivable({ ...d, rear: { ...d.rear!, device: { kind: 'twin-clutch' } } } as unknown as typeof d)).toBe(true);
+    expect(drivable({ ...d, front: { ...d.front!, device: { kind: 'superposition' } } } as unknown as typeof d)).toBe(true);
   });
 });
 

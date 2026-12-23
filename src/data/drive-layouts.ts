@@ -64,7 +64,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
     note: () =>
       t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
   },
-  'ford-focus-rs-mk3': { powerHp: 350, cgHeight: { m: 0.52, method: 'class' }, compared: false },
+  'ford-focus-rs-mk3': { powerHp: 350, cgHeight: { m: 0.52, method: 'class' }, compared: false, standInChassis: true },
   // 137 + 180 kW. NHTSA rated the Model 3 of 2018-2023 at a rollover risk of 6.6 %, which is its factor of 1.71 or 1.72
   // on the curve of the WRX's; either one makes 0.46 m.
   'tesla-model-3-lr-awd': { powerHp: 431, cgHeight: { m: 0.46, method: 'ssf', ssf: { factor: 1.71, ratedCar: 'Tesla Model 3 2018' } }, compared: false, standInChassis: true },
@@ -153,11 +153,11 @@ const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
 
 /** The scenes (`?s=`) in the order a page lists them; the first one a page shows is what it opens on. */
 export const DRIVE_SCENES: readonly DriveScene[] = [
-  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'part-time', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'electric'] },
+  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'part-time', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'vectoring', 'electric'] },
   // Not on the pages of a coupling, neither this nor the turn: the race holds the car's own split, and a coupling has
   // none (factorySplitOf gives it one axle alone); the turn has not been judged behind a coupling or a dog yet.
-  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'part-time', 'full-time', 'centre-lsd', 'electric'] },
-  { id: 'corner', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd'] },
+  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'part-time', 'full-time', 'centre-lsd', 'vectoring', 'electric'] },
+  { id: 'corner', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'vectoring'] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
   { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['full-time', 'centre-lsd', 'hang-on'] },
@@ -165,7 +165,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear', 'electric'] },
-  { id: 'vector', pages: ['mr', 'vectoring'], shown: [] },
+  { id: 'vector', pages: ['mr', 'vectoring'], shown: ['mr', 'vectoring'] },
 ];
 
 /** The scenes a page shows now. */

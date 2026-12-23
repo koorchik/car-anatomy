@@ -47,7 +47,7 @@ describe('the table of all the gearboxes', async () => {
     // One card more than the pages: the way to the four-wheel drives, which have a section of their own.
     expect(data.cards.map((c) => c.id)).toEqual([...GEARBOX_PAGES_SHOWN, 'drivetrains']);
     const moved = data.cards.at(-1)!;
-    expect(moved.links!.map((l) => l.href)).toEqual(['#/drivetrains/part-time', '#/drivetrains/full-time', '#/drivetrains/centre-lsd', '#/drivetrains/hang-on', '#/drivetrains/hang-on-rear']);
+    expect(moved.links!.map((l) => l.href)).toEqual(['#/drivetrains/part-time', '#/drivetrains/full-time', '#/drivetrains/centre-lsd', '#/drivetrains/hang-on', '#/drivetrains/hang-on-rear', '#/drivetrains/vectoring']);
     for (const link of moved.links!) expect(pageShown('drivetrains', parseRoute(link.href!).path[0]!), link.title).toBe(true);
     const all = links(data).slice(0, -moved.links!.length);
     expect(all).toHaveLength(gearboxCount());

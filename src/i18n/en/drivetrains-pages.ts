@@ -708,6 +708,99 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Кожен ньютон тяги забирає в осі бічну силу. Поділ із перевагою задньої осі лишає передній більше на поворот, тож під газом авто менше випихається назовні, а завелика перевага вже закручує його.':
     'Every newton of drive takes lateral force away from an axle. A split that favors the rear leaves the front more of it for the corner, so under power the car runs wide less; too much of a bias already spins it.',
   'Подивитися в повороті': 'See it in a corner',
+  // The vector in a turn (vector-race.ts, vector-scene.ts, radius-chart.ts)
+  'Вектор у повороті': 'Vector in a turn',
+  'Гальмо внутрішнього колеса': 'Inner wheel brake',
+  'Гальма': 'Brake',
+  'Без допомоги гальм': 'Without the brakes',
+  'Без гальма': 'No brake',
+  'Муфти': 'Clutches',
+  'Вільний': 'Open',
+  'Накладальний ступінь': 'Superposition stage',
+  'Ступінь': 'Stage',
+  'За формулою без ковзання шин, з випередженням {o} % корпус муфт швидший за зовнішнє колесо на кожному радіусі.':
+    'By the formula without tire slip, with an overspeed of {o}% the clutch housing is faster than the outer wheel on every radius.',
+  'За формулою без ковзання шин, без випередження зовнішнє колесо переганяє корпус муфт на кожному радіусі, більшому за {from} м.':
+    'By the formula without tire slip, with no overspeed the outer wheel outruns the clutch housing on every radius over {from} m.',
+  'За формулою без ковзання шин, з випередженням {o} % зовнішнє колесо переганяє корпус муфт на радіусах від {from} до {to} м.':
+    'By the formula without tire slip, with an overspeed of {o}% the outer wheel outruns the clutch housing on radii from {from} to {to} m.',
+  'Справжнє авто так тісно не повертає: його найменше коло близько {r} м за серединою задньої осі.':
+    'The real car does not turn this tightly: its smallest circle is about {r} m by the middle of the rear axle.',
+  'Коло {r} м, {v} км/год, {g} g убік, тяга {pull} g.': 'A {r} m circle, {v} km/h, {g} g sideways, a thrust of {pull} g.',
+  'Одне з авто зійшло з кола ще до газу, тож порівнювати ні з чим.': 'One of the cars left the circle before the gas, so there is nothing to compare with.',
+  'Муфта штовхає зовнішнє колесо': 'The clutch pushes the outer wheel',
+  'Назад іде {share} % моменту, з них {outer} % на зовнішнє колесо. Дуга рискання: {nm}. Кут недостатньої поворотності {a}° проти {b}° з вільним диференціалом: чим він менший, тим охочіше авто повертає.':
+    '{share}% of the torque goes to the rear, {outer}% of that to the outer wheel. Yaw moment: {nm}. The understeer angle is {a}° against {b}° with an open differential: the smaller it is, the more willingly the car turns.',
+  'Тут штовхати нічим': 'Nothing to push with here',
+  'Керування відпускає муфти, і дуга гасне: {nm}. Авто їде як передньопривідне.': 'The control releases the clutches and the yaw arc fades: {nm}. The car goes like a front-wheel-drive one.',
+  'А якщо муфту не відпустити': 'And if the clutch is not released',
+  'Стиснута муфта гальмує зовнішнє колесо, бо корпус повільніший за нього. Дуга розвертається: {nm}. Саме тому керування муфту відпускає.':
+    'The closed clutch brakes the outer wheel, because the housing is slower than it. The yaw arc turns round: {nm}. This is why the control releases the clutch.',
+  'На найтіснішому колі муфта знову штовхає': 'On the tightest circle the clutch pushes again',
+  'Передні колеса тут ідуть значно довшим шляхом, ніж задні, і кардан крутиться швидше. Корпус муфт знову переганяє зовнішнє колесо: {nm}. Тісніше Focus RS уже не повертає.':
+    'Here the front wheels take a much longer way than the rear ones, and the driveshaft turns faster. The clutch housing outruns the outer wheel again: {nm}. The Focus RS turns no tighter than this.',
+  'Накладальний ступінь Audi': 'Audi’s superposition stage',
+  'Він крутиться на 10 % швидше за корпус свого диференціала, тож штовхає зовнішнє колесо на всіх радіусах, більших за {r} м. Тут дуга {nm}, а муфти дають: {clutches}. Це модель на шасі того самого авто.':
+    'It turns 10% faster than the case of its own differential, so it pushes the outer wheel on every radius over {r} m. Here the yaw moment is {nm}, while the clutches give: {clutches}. This is a model on the chassis of the same car.',
+  'Те саме гальмом': 'The same with a brake',
+  'Гальмо тримає внутрішнє колесо, і вільний диференціал віддає більше зовнішньому. Дуга {nm}, але за той самий шлях авто на {v} км/год повільніше, ніж із муфтами, а гальмо взяло {kj} кДж тепла. Закон гальма ілюстративний.':
+    'The brake holds the inner wheel, and the open differential gives more to the outer one. The yaw moment is {nm}, but over the same way the car is {v} km/h slower than with the clutches, and the brake has taken {kj} kJ of heat. The brake’s law is illustrative.',
+  'Сам самоблок випрямляє авто': 'The limited-slip alone straightens the car',
+  'Внутрішнє заднє колесо йде коротшим шляхом і крутиться повільніше, тож самоблок віддає більше моменту йому. Дуга рискання: {nm}.':
+    'The inner rear wheel takes the shorter way and turns slower, so the limited-slip differential gives it more torque. Yaw moment: {nm}.',
+  'Гальмо допомагає повернути': 'The brake helps the car turn',
+  'Porsche Torque Vectoring пригальмовує внутрішнє заднє колесо. Дуга стає {nm}, кут недостатньої поворотності {a}° замість {b}°. За той самий шлях авто на {v} км/год повільніше, а гальмо взяло {kj} кДж тепла. Закон гальма ілюстративний: свого Porsche не публікує.':
+    'Porsche Torque Vectoring brakes the inner rear wheel. The yaw moment becomes {nm}, the understeer angle {a}° in place of {b}°. Over the same way the car is {v} km/h slower, and the brake has taken {kj} kJ of heat. The brake’s law is illustrative: Porsche does not publish its own.',
+  'У тіснішому повороті': 'In a tighter turn',
+  'Гальму не потрібне жодне випередження, тож воно працює на кожному радіусі: {nm} проти {open} без нього.':
+    'A brake needs no overspeed, so it works on every radius: {nm} against {open} without it.',
+  'Тяга після газу': 'Thrust after the gas',
+  'Дуга рискання, Н·м': 'Yaw moment, N·m',
+  'Чиї сили показує авто': 'Whose forces the car shows',
+  'Дуга за радіусом': 'Yaw against radius',
+  'лінії — за формулою без ковзання шин, крапки — повна модель': 'lines: the formula without tire slip, dots: the whole model',
+  'На авто показано лише тягу й гальмування коліс: бічні сили в кілька разів більші й закрили б їх.': 'Only the thrust and the braking of the wheels are drawn on the car: the side forces are several times larger and would hide them.',
+  'Момент рискання кожного пристрою за радіусом повороту; крапки — з повної моделі': 'Yaw moment of each device against the radius of the turn; the dots are from the whole model',
+  'Дуга за часом, Н·м': 'Yaw over time, N·m',
+  'Момент рискання від тяги й гальм кожного пристрою за часом': 'Yaw moment of the thrust and the brakes of each device over time',
+  'Хто як повертає': 'Who turns how',
+  'Пристрій': 'Device',
+  'Дуга: плюс повертає авто в поворот, мінус випрямляє. Кут недостатньої поворотності: на стільки більше доводиться повертати кермо, ніж вимагає саме коло. Обидва — середні після газу.':
+    'Yaw moment: plus turns the car into the turn, minus straightens it. Understeer angle: this much more steering is needed than the circle itself asks for. Both are means after the gas.',
+  'Чим за це заплачено': 'What it costs',
+  'Тепло гальм і муфт після газу, на тому самому шляху для всіх, і швидкість наприкінці.': 'Heat of the brakes and the clutches after the gas, over the same way for all, and the speed at its end.',
+  'Задні колеса зараз': 'The rear wheels now',
+  'Внутрішнє, ліве': 'Inner, left',
+  'Зовнішнє, праве': 'Outer, right',
+  'Дуга зараз': 'Yaw moment now',
+  'Коли колесо переганяє корпус': 'When the wheel outruns the housing',
+  'Відпустити': 'Release',
+  'Тримати': 'Hold',
+  'Справжнє керування муфту відпускає. Стиснута, вона гальмувала б колесо, яке мала б штовхати.': 'The real control releases the clutch. Closed, it would brake the wheel it is meant to push.',
+  'Що стоїть між задніми колесами, ця сцена порівнює сама, на тому самому авто: пристрій вибирайте на панелі приладів.':
+    'What stands between the rear wheels is compared by this scene itself, on the same car: pick the device in the dash.',
+  'Змініть радіус, тягу або авто, і розрахунок почнеться знову.': 'Change the radius, the thrust or the car, and the calculation starts again.',
+  'газ': 'gas',
+  '{v} км/год: на кожному радіусі бічне прискорення те саме, {g} g': '{v} km/h: the lateral acceleration is the same on every radius, {g} g',
+  '{n} g': '{n} g',
+  'з такою силою колеса штовхають авто, у частках його ваги': 'the force the wheels push the car with, as a share of its weight',
+  '{n} кДж': '{n} kJ',
+  '{v} км/год, на {d} повільніше': '{v} km/h, {d} slower',
+  '{v} км/год, на {d} швидше': '{v} km/h, {d} faster',
+  'На такому тісному колі не кожне авто встигло піти зовсім рівно, тож числа тут гойдаються.': 'On so tight a circle not every car has settled fully, so the figures sway here.',
+  'Порівняння пристроїв — модель: усі їдуть на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо. Крапки ступеня й гальма на графіку вищі за лінії, бо керування додає дуги, коли авто повертає слабше, ніж просить кермо, а формула без ковзання шин цього не бачить.':
+    'The comparison of the devices is a model: all of them ride on the chassis of the same car, with no difference in mass. The control laws are illustrative, because the makers do not publish theirs. The brakes, which the real car adds to its clutches, are shown on their own. The dots of the stage and the brake in the chart lie above their lines, because the control adds yaw moment when the car turns less than the steering asks for, and the formula without tire slip does not see that.',
+  'Закон гальма ілюстративний: Porsche пише лише, що воно вибірково пригальмовує внутрішнє заднє колесо.':
+    'The brake’s law is illustrative: Porsche says only that it brakes the inner rear wheel selectively.',
+  'Кермо після газу стоїть, електронної стабілізації немає, майданчик рівний і сухий.': 'After the gas the steering stays still, there is no electronic stability control, and the ground is flat and dry.',
+  'м': 'm',
+  'колесо переганяє корпус': 'wheel outruns housing',
+  '{n} Н': '{n} N',
+  'гальмо тримає {nm} Н·м': 'the brake holds {nm} N·m',
+  'муфту відпущено': 'the clutch is released',
+  'муфта може втримати {nm} Н·м': 'the clutch can hold {nm} N·m',
+  'Гальмо, що повертає авто': 'A brake that turns the car',
+  'Як зовнішнє колесо повертає авто': 'How the outer wheel turns the car',
   // The gas in a turn (corner-race.ts, corner-scene.ts)
   '{g} g убік; найбільше на цьому колі {v} км/год': '{g} g sideways; the most on this circle is {v} km/h',
   'Газ у повороті': 'Gas in a turn',
@@ -891,6 +984,22 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'У мить льоду диски тримали {hold} Н·м, вперед ішло {nm} Н·м, а потім задня вісь обігнала авто на {v} м/с.': 'At the moment of the ice the plates held {hold} N·m and {nm} N·m went forward; then the rear axle outran the car by {v} m/s.',
   'Для порівняння, «{name}»: {hold} Н·м, {nm} Н·м і {v} м/с.': 'For comparison, “{name}”: {hold} N·m, {nm} N·m and {v} m/s.',
   'За {lag} с запізнення диски пройшли {n} % шляху до {aim} Н·м.': 'In the lag of {lag} s the plates covered {n}% of the way to {aim} N·m.',
+  'Муфта на кожне колесо': 'A clutch for each wheel',
+  'Спільний вал без диференціала': 'One shaft, no differential',
+  'Вал до заднього моста завжди крутиться разом із передньою віссю. Скільки візьмуть задні колеса, вирішують їхні дві муфти.':
+    'The shaft to the rear axle always turns with the front axle. How much the rear wheels take is up to their two clutches.',
+  'Випередження корпусу муфт': 'Overspeed of the clutch housing',
+  'корпус іде рівно з передньою віссю: у звичайному повороті зовнішнє колесо його переганяє, і муфта не може його штовхати':
+    'the housing goes level with the front axle: in an ordinary turn the outer wheel outruns it, and the clutch cannot push the wheel',
+  'на стільки корпус муфт крутиться швидше за передню вісь. У цього авто {own} %': 'how much faster than the front axle the clutch housing turns. This car has {own}%',
+  'Гальма допомагають повертати': 'The brakes help the car turn',
+  'У повороті вони підгальмовують внутрішнє колесо. На прямій нічого не роблять. Закон ілюстративний.':
+    'In a turn they brake the inner wheel a little. On a straight they do nothing. The law is illustrative.',
+  'Поділ {share}. Муфти задніх коліс можуть утримати {left} Н·м ліворуч і {right} Н·м праворуч.': 'The split is {share}. The clutches of the rear wheels can hold {left} N·m on the left and {right} N·m on the right.',
+  'гріють муфти задніх коліс': 'heats the rear wheels’ clutches',
+  'Вал до заднього моста крутиться завжди, а кожне заднє колесо тягне через свою муфту. Рушайте й дивіться, скільки забирають муфти, а потім поставте передню вісь на лід.':
+    'The shaft to the rear axle always turns, and each rear wheel pulls through a clutch of its own. Set off and see how much the clutches take, then put the front axle on ice.',
+
   // The page of a car with a motor on each axle: the article's rows, the links and the table
   'асинхронний, {nm} Н·м, {kw} кВт': 'induction, {nm} N·m, {kw} kW',
   'синхронний на магнітах, {nm} Н·м, {kw} кВт': 'synchronous with magnets, {nm} N·m, {kw} kW',
