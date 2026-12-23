@@ -200,7 +200,7 @@ describe('stops against road tests', () => {
     expect(Math.abs(tesla() / (130 * 0.3048) - 1)).toBeLessThan(0.15);
   });
 
-  // The plan asks for 15 % of the mean, 46.3 m. The model is 16 % short of it, and so is the ideal anti-lock: on the
+  // The plan asks for 15 % of the mean, 46.3 m. The model is 23 % short of it, and so is the ideal anti-lock: on the
   // site's street tyre no brake makes that stop. When the tyres or the heat close the gap, `it.fails` becomes `it`.
   it.fails('Tesla 60–0 mph within 15 % of the mean of the series, 46.3 m', () => {
     expect(published(TESLA)).toBe(46.3);
