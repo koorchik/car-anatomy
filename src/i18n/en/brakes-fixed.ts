@@ -10,13 +10,13 @@ export const BRAKES_FIXED_EN: Record<string, string> = {
   'зовнішні поршні займають місце під спицями колеса': 'the outer pistons take up room under the spokes of the wheel',
   'рідина біля диска тече довшими каналами й гріється з обох боків': 'the fluid next to the rotor runs through longer passages and is heated from both sides',
   'дорожча й складніша за плаваючу': 'dearer and more complex than a floating one',
-  'Спереду GT4 має моноблочні скоби на шість поршнів, ззаду на чотири. Диски перфоровані: чавунне кільце сидить на алюмінієвій маточині й росте від тепла вільно. За доплату Porsche ставила карбон-керамічні диски, приблизно вдвічі легші.':
-    'The GT4 has one-piece calipers with six pistons at the front and four at the rear. The rotors are drilled: an iron ring sits on an aluminum hub and grows freely with heat. Porsche offered carbon-ceramic rotors as an option, about half the weight.',
-  'Передні диски': 'Front rotors',
+  'Спереду GT4 має моноблочні скоби на шість поршнів, ззаду на чотири. Диски перфоровані, а кільце сидить на алюмінієвій маточині й росте від тепла вільно. Серійне кільце чавунне, а на авто сайту стоять карбон-керамічні диски (PCCB), приблизно вдвічі легші: Porsche ставила їх за доплату.':
+    'The GT4 has one-piece calipers with six pistons at the front and four at the rear. The rotors are drilled, and the ring sits on an aluminum hat and grows freely with heat. The standard ring is iron, but this site’s car wears the carbon-ceramic rotors (PCCB), about half the weight, which Porsche offered as an option.',
+  'Передні диски, чавун': 'Front rotors, iron',
   '{size} мм, 6 поршнів': '{size} mm, 6 pistons',
-  'Задні диски': 'Rear rotors',
+  'Задні диски, чавун': 'Rear rotors, iron',
   '{size} мм, 4 поршні': '{size} mm, 4 pistons',
-  'Карбон-кераміка (PCCB)': 'Carbon-ceramic (PCCB)',
+  'Карбон-кераміка (PCCB), авто сайту': 'Carbon-ceramic (PCCB), this site’s car',
   '{front} мм спереду, {rear} мм ззаду': '{front} mm front, {rear} mm rear',
   'Привід гальм': 'Brake actuation',
   'вакуумний підсилювач, два контури': 'vacuum booster, two circuits',
