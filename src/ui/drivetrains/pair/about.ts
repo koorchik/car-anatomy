@@ -5,7 +5,7 @@
 import { carBodyById } from '../../../data/car-bodies.ts';
 import { DEFAULT_PAIR, presetOf } from '../../../data/driveline-pairs.ts';
 import { drivelineById } from '../../../data/drivelines.ts';
-import { layoutLabel, pageOfCar } from '../../../data/drive-layouts.ts';
+import { LAYOUT_CARS, layoutLabel, pageOfCar } from '../../../data/drive-layouts.ts';
 import type { Driveline } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
@@ -78,7 +78,7 @@ export function estimatesOf({ car, driveline: d, figures }: PairedCar): string[]
   return [
     // The engine's own size is the model's, and no maker says where it stands over the axle.
     ...(figures.engineAheadM === null ? [] : [t('виступ двигуна')]),
-    ...(car.unverified.includes('body.frontShare') ? [t('частка ваги')] : []),
+    ...(car.unverified.includes('body.frontShare') && !LAYOUT_CARS[car.id]?.weighedBy ? [t('частка ваги')] : []),
     ...(unsure('front.halfshaft') || unsure('rear.halfshaft') || unsure('driveline.diffOutputs') ? [t('довжина піввісей і місце диференціала')] : []),
     ...(d.link?.kind === 'coupling' && unsure('link.coupling.maxNm') ? [t('місткість муфти')] : []),
     ...(unsure('link.coupling.decouple') || unsure('link.coupling.letGo') ? [t('коли муфта розмикається')] : []),

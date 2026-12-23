@@ -32,6 +32,7 @@ import { sceneModule } from '../src/ui/drivetrains/layout/scenes.ts';
 import { choicesOf, comparedWith, stepOff, stepResult, stepText } from '../src/ui/drivetrains/layout/timeline-words.ts';
 import { k2RaceRequests, k2RaceRuns } from '../src/ui/drivetrains/k2-race.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
+import { frontShareNote } from '../src/ui/drivetrains/figure-notes.ts';
 import { esc, num, pct, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { carOfLayoutPath, layoutPathOf } from '../src/vehicle/car-systems.ts';
@@ -141,6 +142,13 @@ describe('the article on another car of the page', () => {
       expect(c).toContain(`${num(published.quicker!.zeroTo100S, 1)} с`);
       expect(c).toContain(`${num(100 * body.frontShare, 1)} %`);
     });
+  });
+
+  it('calls a share a magazine weighed neither an estimate nor the maker’s', async () => {
+    const magazine = LAYOUT_CARS[MACAN]!.weighedBy!;
+    expect(frontShareNote(carBodyById(MACAN)!, 0, 0)).toContain(magazine);
+    expect((await LAYOUT_ROWS['hang-on-rear'].article()).variants![MACAN]!.verify()).toContain(magazine);
+    for (const id of [Q5_8R, Q5_FY]) expect(frontShareNote(carBodyById(id)!, 0, 0), id).toContain('оцінка');
   });
 
   it('sets every two-axle car beside one it can stand with, by a ready pair where there is one', () => {

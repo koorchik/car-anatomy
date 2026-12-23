@@ -33,6 +33,8 @@ export interface LayoutCar {
    *  lifts, thousandths of the wheelbase. The run takes half a second, so the figure stands here and
    *  tests/drive-layout-ramp.test.ts holds it to the model. */
   readonly rti?: number;
+  /** The magazine that put the car on scales, where its share on the front axle is that and neither the maker's nor an estimate. */
+  readonly weighedBy?: string;
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
@@ -54,7 +56,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'tesla-model-3-lr-awd': { powerHp: 431, compared: false, standInChassis: true },
   'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 319 },
   'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true, rti: 297 },
-  'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true },
+  'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true, weighedBy: 'auto motor und sport' },
 };
 
 export type DriveLayoutId =
