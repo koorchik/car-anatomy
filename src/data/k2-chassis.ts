@@ -22,6 +22,8 @@ const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
   'audi-q5-8r': ['multilink', 'double-wishbone'],
   'audi-q5-fy': ['multilink', 'multilink'],
   'porsche-macan-95b': ['multilink', 'double-wishbone'],
+  // Trailing arms on torsion bars at all four wheels (its record): the section draws no car with steered ones.
+  'luaz-969m': ['trailing-arm', 'trailing-arm'],
 };
 
 const made = new Map<string, ChassisDesign>();

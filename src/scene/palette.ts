@@ -66,6 +66,9 @@ export const POWER = '#ea6a15';
  */
 export const MOTOR_POWER = { drive: '#3fa2ff', regen: '#35d96a' } as const;
 
+/** 'Who is first' on an electric car (stage V8d): the runs with the motors' own lag, with that of friction plates and of an electromagnetic coupling. */
+export const ACTUATOR_CHART = { motor: '#62c6ec', plates: '#f2c14e', coupling: '#ff8a5c' } as const;
+
 /**
  * The two halves of a dual-clutch box (gearbox plan, demonstration 11): the odd speeds with their clutch and shaft
  * blue, the even ones amber, in the 3D, on the dash and on the charts alike.

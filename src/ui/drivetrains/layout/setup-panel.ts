@@ -78,9 +78,9 @@ export class SetupPanel {
 
   write(): void {
     const { host } = this;
-    const { setup, stock, records } = host;
-    const { car } = records;
-    host.el('dlp-device-row').hidden = setup.four !== undefined;
+    const { setup, stock, car } = host;
+    // A car with motors has no device to choose either: its axles have open differentials.
+    host.el('dlp-device-row').hidden = setup.four !== undefined || setup.electric !== undefined;
     host.el<HTMLSelectElement>('dlp-device').value = setup.device;
     host.put('dlp-device-note', `${DEVICE_NOTES[setup.device]()}${setup.device === stock.device ? '' : ` ${t('Із заводу тут {device}.', { device: deviceName(stock.device).toLowerCase() })}`}`);
     const own = DEVICE_NUMBERS[setup.device];

@@ -154,6 +154,9 @@ export class TwoAxleFlow implements FlowRig {
       rig.setRange(four.range);
       if (was) this.again();
     }
+    rig.setRearLock(four.rearLock);
+    // A creeper goes in standing, as the range does.
+    rig.setGear(four.creeper ? rig.ad.crawler!.name : null);
     if (rig.veh !== veh) this.settle();
     rig.setMass({ frontShare: s.frontShare, cgHeightM: s.cgHeightM });
     if ((rig.brakes !== null) !== four.edl) rig.setBrakeControl(four.edl ? { edl: true, vectoring: false } : null);
@@ -335,7 +338,7 @@ export class TwoAxleFlow implements FlowRig {
     out.glowRear = shareOf(flow.axleW[1]!, fullW);
     const devices = (out.devices ??= [null, null]) as unknown as Array<FourWheelSetup['frontDevice'] | null>;
     devices[0] = this.four.frontDevice;
-    devices[1] = this.four.rearDevice;
+    devices[1] = this.four.rearLock ? 'locked' : this.four.rearDevice;
   }
 
   overlay(out: OverlayFrame): void {
@@ -378,8 +381,11 @@ export function awdOverlay(rig: AwdRig, peak: PeakSlip, props: readonly AxleName
   wheelsFromBus(bus, ad.tyre.set, peak, out);
   out.yawNm = driveYawNm(out.fx, [car.body.trackFrontM, car.body.trackRearM]);
   for (let i = 0; i < WHEELS; i++) {
-    out.shaftNm[i] = bus.driveNm[i]!;
-    out.shaftJ[i] = twistEnergyJ(bus.driveNm[i]!, (i < 2 ? ad.front : ad.rear).halfshaftStiffness);
+    const axle = i < 2 ? ad.front : ad.rear;
+    // The bus has the torque at the wheel: ahead of a hub reduction the halfshaft carries that much less.
+    const nm = bus.driveNm[i]! / (axle.hubRatio ?? 1);
+    out.shaftNm[i] = nm;
+    out.shaftJ[i] = twistEnergyJ(nm, axle.halfshaftStiffness);
   }
   props.forEach((axle, k) => {
     const spring = solver.core.springs.ids.indexOf(axle === 'front' ? FRONT_SHAFT : REAR_SHAFT);
@@ -396,7 +402,7 @@ export function fourShaftScales(ad: TwoAxleDrive): { fullNm: { half: number; pro
   const input = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM);
   const box = Math.abs(ad.gears[0]!.ratio) * (ad.awd.transfer?.high ?? 1);
   return {
-    fullNm: { half: (input * box * ad.rear.ratio) / 4, prop: input * box },
+    fullNm: { half: (input * box * ad.rear.ratio) / (4 * (ad.rear.hubRatio ?? 1)), prop: input * box },
     stiffness: { half: ad.rear.halfshaftStiffness, prop: ad.rear.propshaft!.stiffness },
   };
 }

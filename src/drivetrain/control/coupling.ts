@@ -40,14 +40,7 @@ export const BRAKE_ON = 0.02;
 const OPEN_SHARE = 1e-3;
 /** The halfshaft's dog goes in with less slip than this between its halves, rad/s of the wheel [estimate: a small dog's teeth]. */
 export const DECOUPLER_IN_SLIP = 2;
-/**
- * A rule for a car whose maker names the system but none of its thresholds: all four are estimates of ours. The torque
- * brings a passenger car's propshaft from rest to its speed at 100 km/h in about a tenth of a second, so with a coupling
- * of some 0.05 s lag the axle is back within the 0.2 s that Audi gives for the A6 allroad (docs/research/awd-layouts.md §1.2).
- */
-export const DECOUPLE_ESTIMATE: Readonly<DecoupleRule> = { throttle: 0.25, slip: 0.03, holdS: 1, syncNm: 100 };
-/** The same estimates for an axle on whole halfshafts, so that two such cars differ by their axles and not by a guess about their controls. */
-export const LET_GO_ESTIMATE: Readonly<LetGoRule> = { throttle: DECOUPLE_ESTIMATE.throttle, slip: DECOUPLE_ESTIMATE.slip, holdS: DECOUPLE_ESTIMATE.holdS };
+export { DECOUPLE_ESTIMATE, LET_GO_ESTIMATE } from '../decouple-estimates.ts';
 
 export interface CouplingDef {
   maxNm: number;

@@ -287,6 +287,8 @@ export class AxleUnit {
     spin.add(kit.mesh(merge([boot(0, 1), boot(length, -1)]), kit.rubber, 'boot'));
     const outerCup = new THREE.Group();
     outerCup.position.copy(outer);
+    // Its spin about its own axis first, then the heading of a steered wheel.
+    outerCup.rotation.order = 'YXZ';
     const knuckle = new THREE.Group();
     // Out to the hub, whose middle is where the wheel's is; a reduction draws its own shafts.
     const wheelX = Math.abs(wheel[1] - plan.outer[s][1]) * 1000;
@@ -323,6 +325,17 @@ export class AxleUnit {
     this.carrier.position.y = this.baseY + ((left + right) / 2) * M;
     this.carrier.rotation.z = Math.atan2((right - left) * M, this.trackUnits);
     return (left + right) / 2;
+  }
+
+  /**
+   * Turns the wheel's side of the halfshaft of side `s` with the wheel, rad about the scene's Y, about the outer joint,
+   * which stands where the kingpin passes. Gives that point in the axle's parent; null on a beam, whose wheels stay straight.
+   */
+  steer(s: 0 | 1, heading: number): THREE.Vector3 | null {
+    const side = this.sides[s];
+    if (!side) return null;
+    side.outerCup.rotation.y = side.knuckle.rotation.y = heading;
+    return this.reach.addVectors(this.carrier.position, side.outerAt);
   }
 
   /** How far a beam axle tilts with its wheels at two heights, rad about the scene's Z; 0 for any other. */

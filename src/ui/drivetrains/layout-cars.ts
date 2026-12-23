@@ -3,7 +3,7 @@
 // layouts themselves as a row of chips on the comparison. A layout with one car has no variants, so its page and its card
 // say nothing of a choice there is not. Pure functions over the pages' registry (src/data/drive-layouts.ts).
 
-import { carById } from '../../data/cars.ts';
+import { carBodyById } from '../../data/car-bodies.ts';
 import { LAYOUT_PAGES, layoutLabel, type DriveLayoutPage } from '../../data/drive-layouts.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueCardLink, CatalogueVariant } from '../../shell/catalogue.ts';
@@ -17,15 +17,15 @@ const choiceOf = ({ id, car, variants }: DriveLayoutPage): readonly string[] => 
 /** The page's own car goes by the layout's id, as the own example of every section's item does. */
 const variantId = (page: DriveLayoutPage, car: string): string => (car === page.car ? page.id : car);
 
-export const carYears = (car: string): string => carById(car)!.years.replace('-', '–');
-export const carLine = (car: string): string => `${carById(car)!.name}, ${carYears(car)}`;
+export const carYears = (car: string): string => carBodyById(car)!.years.replace('-', '–');
+export const carLine = (car: string): string => `${carBodyById(car)!.name}, ${carYears(car)}`;
 
 export const layoutVariants = (page: DriveLayoutPage): CatalogueVariant[] =>
   choiceOf(page).map((car) => ({ id: variantId(page, car), href: layoutHref(page.id, car), title: () => carLine(car) }));
 
 /** The same cars as the links of the layout's card in the table. */
 export const layoutCardLinks = (page: DriveLayoutPage): CatalogueCardLink[] =>
-  choiceOf(page).map((car) => ({ id: variantId(page, car), href: layoutHref(page.id, car), title: carById(car)!.name, sub: carYears(car) }));
+  choiceOf(page).map((car) => ({ id: variantId(page, car), href: layoutHref(page.id, car), title: carBodyById(car)!.name, sub: carYears(car) }));
 
 /** The layout an address of the pages shows, and which of its cars where there is a choice. */
 export function locateLayout(route: Route, pages: readonly DriveLayoutPage[] = LAYOUT_PAGES): { item: string; variant?: string } | null {

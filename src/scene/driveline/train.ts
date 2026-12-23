@@ -376,6 +376,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     this.roadMaterials.ice = this.metal(ramps ? '#79c3e6' : '#bfe3f2', 0.1, 0.15);
     if (ramps) {
       this.roadMaterials.snow = this.metal('#eef3f6', 0, 1);
+      this.roadMaterials.gravel = this.metal('#8d7f69', 0, 1);
       // Water over the asphalt: darker than dry and shining like the ice, but for the colour.
       this.roadMaterials.wet = this.metal('#1f3d52', 0.35, 0.12);
     }
@@ -467,6 +468,19 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   /** Both wheels of an axle (0 front, 1 rear) lean with the beam that carries them, rad about the scene's Z. */
   protected leanWheels(axle: number, roll: number): void {
     for (const k of [2 * axle, 2 * axle + 1]) this.wheelHolders[k]!.holder.rotation.z = roll;
+  }
+
+  /** Stands a wheel and the road under it at `at` on the plane (the scene's x and z) with the wheel's heading, rad about the scene's Y. */
+  protected headWheel(k: number, at: { x: number; z: number }, heading: number): void {
+    const { holder } = this.wheelHolders[k]!;
+    holder.position.x = at.x;
+    holder.position.z = at.z;
+    holder.rotation.y = (k % 2 === 0 ? -Math.PI / 2 : Math.PI / 2) + heading;
+    const road = this.roads[k]?.group;
+    if (!road) return;
+    road.position.x = at.x;
+    road.position.z = at.z;
+    road.rotation.y = heading;
   }
 
   /** A wheel now stands `height` m above the level road: what it carries with it follows. */

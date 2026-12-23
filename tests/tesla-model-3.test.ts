@@ -222,7 +222,7 @@ describe('the K2 launch', () => {
     expect(sampleK2(fine, 0.8, m).v / at).toBeCloseTo(1, 2);
   });
 
-  it('takes the visitor’s figures, and has the lanes of no other drive', () => {
+  it('takes the visitor’s figures, and has no lane of a fixed split', () => {
     const chassis = electricChassis(ID, { massKg: 2300, cgHeightM: 0.6, frontShare: 0.45 });
     expect(chassis.spec.longitudinal.roadLoad.massKg).toBe(2300);
     expect(chassis.spec.longitudinal.roadLoad.c).toBe(car.roadLoad!.c);
@@ -231,7 +231,7 @@ describe('the K2 launch', () => {
     expect(electricDriveById(ID, { cgHeightM: undefined }).control.layout.cgHeightM).toBe(0.46);
     const laden = electricRunOf({ ...request('dry', { toM: 0 }), figures: { massKg: 2300 } }).finish();
     expect(laden.to100KmhS!).toBeGreaterThan(electricRunOf(request('dry', { toM: 0 })).finish().to100KmhS!);
-    expect(() => electricRunOf({ ...request(), lane: 'fwd' })).toThrow(/lane/);
+    expect(() => electricRunOf({ ...request(), lane: 'split' })).toThrow(/lane/);
     // Nor the runs in a turn, whose driver holds a clutch, nor a centre to lock.
     expect(() => electricRunOf(request('dry', { kind: 'circle' }))).toThrow(/circle/);
     expect(() => electricRunOf({ ...request(), lockCentre: true })).toThrow(/centre/);

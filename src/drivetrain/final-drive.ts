@@ -55,12 +55,7 @@ export const lockOfTbr = (tbr: number): number => (tbr - 1) / (tbr + 1);
 export const STEEL_G = 80e9;
 const STEEL_DENSITY = 7850;
 
-/**
- * Final drive efficiency under load [estimate, research §13: a hypoid's pinion offset adds sliding]. The idle part
- * (bearings, churning) is in the coast-down road load already (gearbox plan, decision 13), so this is the loaded
- * mesh only.
- */
-export const FINAL_DRIVE_EFFICIENCY: Readonly<Record<FinalDriveDesc['kind'], number>> = { hypoid: 0.96, 'spiral-bevel': 0.97, helical: 0.98 };
+export { FINAL_DRIVE_EFFICIENCY } from './mesh-efficiency.ts';
 
 /** Pinion with its flange; crown wheel with the case and a plate pack; side gear with the inner joint and half the shaft, kg·m² [estimates]. */
 export const PINION_INERTIA = 0.002;

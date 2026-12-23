@@ -6,9 +6,11 @@
 import type { DriveLayoutPage, SceneId } from '../../../data/drive-layouts.ts';
 import type { CentreBody } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineChange, DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import type { ElectricSetup } from '../../../drive-layout/edit-electric.ts';
+import type { ElectricRecords } from '../../../drive-layout/electric-flow.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { SectionContext, TimeCapabilities, TimeMode } from '../../../shell/section.ts';
-import type { Vec3 } from '../../../vehicle/car.ts';
+import type { CarBody, Vec3 } from '../../../vehicle/car.ts';
 import type { CloseUp, LayoutStage } from './stage.ts';
 import type { SceneVoice } from './voice.ts';
 
@@ -16,7 +18,11 @@ import type { SceneVoice } from './voice.ts';
 export interface SceneHost {
   readonly ctx: SectionContext;
   readonly page: DriveLayoutPage;
+  readonly car: CarBody;
+  /** The records of a car with a gearbox; a page of a car with motors has none, and reading them there throws. */
   readonly records: DrivelineRecords;
+  /** The records of a car with motors on its axles, null on every other. */
+  readonly electric: ElectricRecords | null;
   /** What the visitor set; edit() is the one way to change it. */
   readonly setup: DrivelineSetup;
   readonly stock: DrivelineSetup;
@@ -48,6 +54,8 @@ export interface LayoutScene {
   ownDevices?(): string;
   /** Units between the axles the scene draws in place of the car's own: the page builds its model with them. */
   readonly centres?: readonly CentreBody[];
+  /** On a car with motors: which of their controls act on what the scene plays, the others stand aside; absent: all of them. */
+  readonly motorControls?: ReadonlyArray<keyof ElectricSetup>;
   /** Columns of the dash, each a `.dash-col`, and the scene's part of the left panel. The page hides them while another scene is on. */
   dash(): string;
   figures(): string;

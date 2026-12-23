@@ -10,11 +10,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { AWD_CARS } from '../src/data/awd-cars.ts';
 import { buildAwdDrive } from '../src/data/car-drive.ts';
 import { carById } from '../src/data/cars.ts';
+import { buildTwoAxleDrive } from '../src/data/driveline-drive.ts';
 import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
 import { AwdRig, centreModes, DEMO_COUPLING, iceLimitGrade, newAwdAngles, rangeForces, type AwdReadings } from '../src/drivetrain/awd-rig.ts';
 import { AwdModel } from '../src/scene/gearbox/awd-model.ts';
 import {
-  applyAwdScene, awdDemo, awdDemoFacts, demoGrade, EDL, GR_YARIS, HILL_PHASE_S, ICE_READ_S, LAND_CRUISER, LEVEL_PHASE_S, STI, stepsOf, type AwdDemoControls, type AwdDemoStep,
+  applyAwdScene, awdDemo, awdDemoFacts, demoGrade, EDL, GR_YARIS, HILL_PHASE_S, ICE_READ_S, LAND_CRUISER, LEVEL_PHASE_S, LUAZ, luazFacts, STI, stepsOf, type AwdDemoControls, type AwdDemoStep,
 } from '../src/ui/drivetrains/layout/awd-steps.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
@@ -23,7 +24,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 
 const TAU = Math.PI * 2;
 const unwrap = (a: number) => a - TAU * Math.round(a / TAU);
-const rigOf = (id: string) => new AwdRig({ build: (o) => buildAwdDrive(id, o) });
+const rigOf = (id: string) => new AwdRig({ build: (o) => buildTwoAxleDrive(id, o) });
 const facts = awdDemoFacts(buildAwdDrive(STI), buildAwdDrive(LAND_CRUISER));
 const numbers = (line: string) => (line.match(/-?\d[\d\s]*(?:,\d+)?/g) ?? []).length;
 
@@ -47,6 +48,16 @@ function run(which: number | AwdDemoStep, seconds: number, each?: (r: AwdReading
       rig.setBrakeControl(on ? EDL : null);
       rig.go(true);
     },
+    setGear: (gear) => {
+      rig.restart();
+      rig.setGear(gear);
+      rig.go(true);
+    },
+    setRearLock: (on) => {
+      rig.restart();
+      rig.setRearLock(on);
+      rig.go(true);
+    },
   };
   applyAwdScene(rig, step.scene);
   let line = '';
@@ -54,7 +65,7 @@ function run(which: number | AwdDemoStep, seconds: number, each?: (r: AwdReading
     rig.advance(1 / fps);
     const r = rig.readings();
     const { brakes } = rig;
-    line = step.result({ rig: r, car: step.scene.car, ...(brakes ? { brakes: { torque: brakes.torque, heatJ: brakes.heatJ } } : {}) }, controls);
+    line = step.result({ rig: r, car: step.scene.car, ...(brakes ? { brakes: { torque: brakes.torque, heatJ: brakes.heatJ } } : {}), wheelNm: rig.veh.bus.driveNm }, controls);
     each?.(r, line, rig);
   }
   return { rig, line };
@@ -331,5 +342,53 @@ describe('the 3D', () => {
       else expect(shown).toEqual(rig.ad.awd.centre.lock ? ['gears', 'lock'] : ['gears']);
     }
     model.dispose();
+  });
+});
+
+describe('the LuAZ-969M’s creeper, hubs and lock (stage V7d)', () => {
+  const steps = stepsOf('part-time', 'low', (id) => buildTwoAxleDrive(id));
+  const luaz = luazFacts(buildTwoAxleDrive(LUAZ));
+
+  it('works its captions’ figures out from the drive: 38.4 overall in the creeper, 20.3 in first, the hubs’ 1.294', () => {
+    expect(luaz.overall[1]).toBeCloseTo(7.2 * 4.125 * 1.294, 2);
+    expect(luaz.overall[0]).toBeCloseTo(3.8 * 4.125 * 1.294, 2);
+    expect(luaz.finalDrive).toBeCloseTo(4.125, 6);
+    expect(luaz.forceN[1] / luaz.forceN[0]).toBeCloseTo(7.2 / 3.8, 1);
+    expect(steps).toHaveLength(3);
+    for (const figure of ['38,4', '20,3', '1,294']) expect(steps[0]!.text).toContain(figure);
+    expect(steps[1]!.text).toContain('280 мм');
+    for (const { text } of steps) expect(text).not.toMatch(/NaN|undefined/);
+  });
+
+  it('stands in first on a hill past what first pulls, and climbs it in the creeper', () => {
+    const { rig, line } = run(steps[0]!, 2 * (HILL_PHASE_S + 1) + 1);
+    expect(line).toContain('перша: стоїть');
+    expect(line).toContain('знижувальна: їде вгору');
+    expect(rig.gear).toBe('L');
+    // At the engine's held speed the creeper crawls at under 6 km/h.
+    const kmh = rig.readings().v * 3.6;
+    expect(kmh).toBeGreaterThan(5);
+    expect(kmh).toBeLessThan(6);
+  });
+
+  it('has 1.294 times less torque in the halfshaft than at the wheel', () => {
+    const { rig, line } = run(steps[1]!, 9);
+    const nm = (rig.veh.bus.driveNm[2]! + rig.veh.bus.driveNm[3]!) / 2;
+    expect(nm).toBeGreaterThan(300);
+    expect(line).toContain(`${Math.round(nm)} Н·м`);
+    expect(line).toContain(`${Math.round(nm / 1.294)} Н·м`);
+  });
+
+  it('does not move on its diagonal until the rear differential is locked', () => {
+    const { rig, line } = run(steps[2]!, 2 * LEVEL_PHASE_S + 1);
+    expect(line).toMatch(/^вільний: 0,0 км\/год; заблокований: 1\d,\d км\/год/);
+    expect(rig.rearLock).toBe(true);
+  });
+
+  it('leaves the rig in first with its lock out for the next step', () => {
+    const { rig } = run(steps[2]!, LEVEL_PHASE_S + 1);
+    applyAwdScene(rig, steps[0]!.scene);
+    expect([rig.gear, rig.rearLock]).toEqual(['1', false]);
+    expect(() => rig.setGear('9')).toThrow();
   });
 });

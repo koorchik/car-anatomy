@@ -6,6 +6,7 @@
 // below on the record's mass, wheelbase, tracks and tyres, with the record's own road load. A page may show how the
 // drive pushes the car on it, but no figure of its suspension.
 
+import { laneMotors } from '../drive-layout/electric-lanes.ts';
 import { ElectricK2Run, type ElectricLaunch } from '../drive-layout/k2-electric.ts';
 import type { K2Record } from '../drive-layout/k2-record.ts';
 import { LAUNCH_RUN } from '../drive-layout/k2-runs.ts';
@@ -38,12 +39,12 @@ export interface K2Runnable {
 /** The record as the section drives it: with the registry's height of the centre of mass and the visitor's figures. */
 const carWith = (car: ElectricCar, f: K2Figures = {}): ElectricCar => withFigures(car, { ...f, cgHeightM: f.cgHeightM ?? cgHeightOf(car).m });
 
-/** An electric car ready to drive on its own driveline. The tyre stays fitted to the car as made, as k2Build keeps it. */
-export function electricDriveById(id: string, figures?: K2Figures): ElectricDrive {
+/** An electric car ready to drive on its own driveline, or on the motor of one axle ('fwd', 'rwd'). The tyre stays fitted to the car as made, as k2Build keeps it. */
+export function electricDriveById(id: string, figures?: K2Figures, lane: K2Request['lane'] = 'own'): ElectricDrive {
   const car = electricCarById(id);
   const driveline = drivelineById(id);
   if (!car || !driveline) throw new Error(`${id}: no electric car with a driveline`);
-  return electricDriveOf({ ...electricBodyOf(carWith(car, figures)), tyre: tyreFor(car) }, driveline);
+  return electricDriveOf({ ...electricBodyOf(carWith(car, figures)), tyre: tyreFor(car) }, laneMotors(driveline, lane));
 }
 
 /** The stand-in chassis of an electric car (see above), on its own tyres or another choice. */
@@ -59,17 +60,16 @@ export function electricChassis(id: string, figures?: K2Figures, tyre?: TyreId):
   return buildChassis({ ...spec, longitudinal: { ...spec.longitudinal, roadLoad: { ...own, a: own.a * k, b: own.b * k, massKg } } });
 }
 
-/** An electric car's launch. It has no other lanes and no centre to tie: they are about the axles behind a gearbox. Its runs
- *  in a turn are not there yet: their driver holds a clutch and a gear (turn-driver.ts). */
+/** An electric car's launch: with both motors ('own', or 'ideal', for their program follows the load), or with one of them.
+ *  It has no lane of a fixed split and no centre to tie: they are about the axles behind a gearbox. Its runs in a turn are not there yet: their driver holds a clutch and a gear (turn-driver.ts). */
 export function electricRunOf(r: K2Request, stepS?: number): ElectricK2Run {
-  if (r.lane !== 'own') throw new Error(`${r.car}: motors have no '${r.lane}' lane`);
   const { kind = 'launch', ...run } = r.run ?? {};
   if (kind !== 'launch') throw new Error(`${r.car}: motors have no '${kind}' run`);
   if (r.lockCentre) throw new Error(`${r.car}: no centre to lock between the motors`);
   // A field left undefined is one left out, as k2RunOf has it.
   const { toKmh, toM, maxS } = { ...LAUNCH_RUN, ...Object.fromEntries(Object.entries(run).filter(([, v]) => v !== undefined)) };
   const protocol: ElectricLaunch = { toKmh, toM, maxS, surfaceMu: r.surfaceMu };
-  return new ElectricK2Run(electricDriveById(r.car, r.figures), electricChassis(r.car, r.figures), protocol, stepS);
+  return new ElectricK2Run(electricDriveById(r.car, r.figures, r.lane), electricChassis(r.car, r.figures), protocol, stepS);
 }
 
 /** Whether a car can run at K2, with a gearbox or with motors. */
