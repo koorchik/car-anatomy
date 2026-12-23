@@ -369,6 +369,110 @@ body.section-brakes {
   background: var(--bad);
 }
 
+/* The scene 'Pedal': its switches, its labels over the model and its figures */
+.brk-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  cursor: pointer;
+}
+
+.brk-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ignition);
+}
+
+.brk-check-note {
+  margin-bottom: var(--s-4);
+}
+
+.brk-p-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.brk-p-labels[hidden] {
+  display: none;
+}
+
+.brk-p-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--status-glass);
+  border-radius: var(--r-1);
+}
+
+.brk-p-label[hidden] {
+  display: none;
+}
+
+.brk-p-line {
+  display: block;
+}
+
+.brk-closer {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.brk-closer button {
+  padding-inline: 6px;
+  font-size: 13px;
+}
+
+.brk-p-label b {
+  font-size: 15px;
+}
+
+.brk-p-label i,
+.brk-p-label small {
+  font-style: normal;
+  color: var(--bone-dim);
+}
+
+.brk-p-label small {
+  font-size: 12px;
+}
+
+.dash > .brk-p-result {
+  flex: 1 1 280px;
+  min-width: 260px;
+  justify-content: center;
+  gap: 4px;
+}
+
+.brk-p-result input {
+  width: 100%;
+}
+
+.brk-p-result .brk-ctl-head {
+  margin: 0;
+}
+
+p.brk-p-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+p.brk-p-line.bad,
+.brk-big b.bad {
+  color: var(--bad);
+}
+
 /* The article */
 .brk-facts {
   margin: 0 0 var(--s-3);
@@ -461,5 +565,35 @@ body.section-brakes {
   .brk-now-table td {
     padding-block: 0;
     line-height: 1.35;
+  }
+
+  /* The values alone stay beside the parts: what multiplied them is in the panel and the dash. */
+  .brk-p-label {
+    padding: 1px 5px;
+    font-size: 12px;
+  }
+
+  .brk-p-label b {
+    font-size: 13px;
+  }
+
+  .brk-closer button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+
+  .brk-p-label i,
+  .brk-p-label strong {
+    display: none;
+  }
+
+  .dash > .brk-p-result {
+    order: 1;
+    flex: 0 0 min(300px, calc(100vw - 150px));
+    min-width: 0;
+  }
+
+  .dash > .brk-p-now {
+    order: 2;
   }
 }

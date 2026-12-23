@@ -6,7 +6,7 @@
 import type { BrakePage, BrakeSceneId } from '../../data/brakes.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { SceneModel } from '../../scene/model-types.ts';
-import type { SectionContext, TimeCapabilities, TimeMode } from '../../shell/section.ts';
+import type { PanelSizes, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 
 /** The page as a scene sees it. */
@@ -49,6 +49,8 @@ export interface BrakeScene {
   /** Draws a frame; `dt` is 0 while the page is held still. */
   frame(dt: number): void;
   time(): TimeCapabilities;
+  /** What the scene's labels and the page's title keep of the stage, so that the model stands clear of them; without it the shell's own framing holds. */
+  cover?(viewport: Viewport): PanelSizes['cover'];
   /** What Space does while it is held. */
   press(on: boolean): void;
 }
