@@ -1,0 +1,65 @@
+// The types of brake as the shell walks them (src/shell/catalogue.ts): an item a page that is open. The table lists the
+// types still to come as well, without a link. ← → keep the scene and the road; the change to the brakes (`b`) belongs to
+// its car. Pure and without Three.js: the home page counts from it.
+
+import { criticalDecelG, fixedSplitLimit } from '../../brakes/balance.ts';
+import { tyreGrip } from '../../brakes/grip.ts';
+import { BRAKE_PAGES, type BrakePage } from '../../data/brakes.ts';
+import { brakeCarOf } from '../../data/brake-cars.ts';
+import { carBodyById } from '../../data/car-bodies.ts';
+import { t } from '../../i18n/t.ts';
+import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
+import type { Route } from '../../shell/routes.ts';
+import { brakeGlyph } from './glyph.ts';
+import { brakesHref, brakesOfRoute, brakesOpen } from './pages.ts';
+import { axleName, inG, splitLabel } from './words.ts';
+
+const ITEMS: readonly CatalogueItem[] = BRAKE_PAGES.filter((p) => brakesOpen(p.id)).map((p) => ({ id: p.id, href: brakesHref(p.id), title: p.title, group: () => '', variants: [] }));
+
+function numbers(page: BrakePage): Array<{ label: string; value: string }> {
+  if (!page.balance) return [];
+  const body = carBodyById(page.car)!;
+  const car = brakeCarOf(body);
+  const { frontForceShare, tyre } = page.balance;
+  return [
+    { label: t('Спереду : ззаду'), value: splitLabel(frontForceShare) },
+    { label: t('Ідеально на'), value: inG(criticalDecelG(car, frontForceShare)) },
+    { label: t('Без ABS першою зривається'), value: axleName(fixedSplitLimit(car, frontForceShare, tyreGrip(body, tyre, 'dry').mu).by) },
+  ];
+}
+
+export const BRAKE_CATALOGUE: SectionCatalogue = {
+  words: {
+    all: () => t('Усі гальма'),
+    prev: () => t('Попередні'),
+    next: () => t('Наступні'),
+    prevItem: () => t('Попередні гальма'),
+    nextItem: () => t('Наступні гальма'),
+    either: () => t('Попередні або наступні гальма'),
+    other: () => t('інші гальма'),
+    about: () => t('Про гальма'),
+  },
+  items: () => ITEMS,
+  locate: (route: Route) => {
+    if (route.section !== 'brakes' || route.page !== 'catalogue') return null;
+    const id = brakesOfRoute(route);
+    return id && { item: id };
+  },
+  count: () => BRAKE_PAGES.length,
+  keep: ['s', 'g', 't'],
+  table: async () => ({
+    intro: t('Чим гальмо притискає колодки, кожне на справжньому авто. Числа — розрахунок моделі, а не дані виробників.'),
+    cards: BRAKE_PAGES.map((page) => {
+      const car = carBodyById(page.car)!;
+      return {
+        id: page.id,
+        href: brakesOpen(page.id) ? brakesHref(page.id) : null,
+        title: page.title(),
+        sub: `${car.name}. ${page.about()}${brakesOpen(page.id) ? '' : ` (${t('готуємо')})`}`,
+        glyph: brakeGlyph(page.id),
+        numbers: numbers(page),
+      };
+    }),
+    note: t('Ідеальний розподіл гальмівної сили між осями залежить від того, як сильно авто гальмує. Сталий розподіл збігається з ним лише в одній точці.'),
+  }),
+};

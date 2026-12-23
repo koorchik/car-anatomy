@@ -1,6 +1,6 @@
 // Which folder may import which: the arrows of «Цільова будова» in docs/superpowers/plans/2026-12-23-architecture.md.
 //
-//   shared, engine, vehicle, suspension, drivetrain, lubrication, systems   the cores: no DOM, Three.js, t() or records
+//   shared, engine, vehicle, suspension, drivetrain, lubrication, systems, brakes   the cores: no DOM, Three.js, t() or records
 //   sound (src/audio without the page's side of it)                         runs in the audio thread: as a core
 //   designer, *-designer, drive-layout                                      models of the designers
 //   data, i18n                                                              the records and their words
@@ -20,7 +20,7 @@ import { chain, filesUnder, importsOf, reachable, referencesOf, ROOT, targetOf, 
 type Layer = 'core' | 'sound' | 'soundHost' | 'model' | 'data' | 'i18n' | 'scene' | 'ui' | 'home' | 'shell' | 'main' | 'three' | 'package';
 
 const FOLDERS: Record<string, Layer> = {
-  shared: 'core', engine: 'core', vehicle: 'core', suspension: 'core', drivetrain: 'core', lubrication: 'core', systems: 'core',
+  shared: 'core', engine: 'core', vehicle: 'core', suspension: 'core', drivetrain: 'core', lubrication: 'core', systems: 'core', brakes: 'core',
   audio: 'sound',
   designer: 'model', 'car-designer': 'model', 'gearbox-designer': 'model', 'suspension-designer': 'model', 'drive-layout': 'model',
   data: 'data', i18n: 'i18n', scene: 'scene', ui: 'ui', home: 'home', shell: 'shell', 'main.ts': 'main',

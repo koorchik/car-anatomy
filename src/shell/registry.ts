@@ -14,6 +14,8 @@ import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
+import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
+import { loadBrakes } from '../ui/brakes/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
@@ -112,6 +114,16 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'catalogue', href: '#/suspensions' },
       { key: 'designer', href: '#/suspensions/designer' },
     ],
+  },
+  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page. The stopping distance (B6a) and
+  // the designer (B8c) join the tabs when they exist.
+  {
+    id: 'brakes',
+    load: loadBrakes,
+    openPages: OPEN_BRAKE_PAGES,
+    catalogue: () => withDictionaries(['brakes', 'drivetrains'], () => import('../ui/brakes/catalogue.ts')).then((m) => m.BRAKE_CATALOGUE),
+    kind: designerOr,
+    pages: [{ key: 'catalogue', href: '#/brakes' }],
   },
   // The overview of a car (stage C1c gives it the menu's item; `?home=car` still opens it at the root, routes.ts homeFor).
   // Its modes are the next tabs, as the whole-car plan has them, each leading to the mode of the car shown; the car

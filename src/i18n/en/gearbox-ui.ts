@@ -115,7 +115,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'ковзає': 'slipping',
   'розімкнене': 'disengaged',
   'Педаль гальма': 'Brake pedal',
-  'Гальма': 'Brake',
+  'Гальма': 'Brakes',
   'Колесо й дорога': 'Wheel and road',
   'колесо {wheel} · дорога {road} км/год ·': 'wheel {wheel} · road {road} km/h ·',
   'ковзання {slip} %': 'slip {slip}%',

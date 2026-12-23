@@ -24,7 +24,9 @@ export function valvetrainDiagnostics(d: Design, perf: Performance): Diagnostic[
       // Two curves that lie on each other cross anywhere: under a hundredth of the peak torque there is nothing to move the change for.
     } else if (Math.abs(d.switchRpm - vt.crossoverRpm) > 600 && vt.switchDeficitNm > Math.max(1, 0.01 * perf.peakTorque.torqueNm)) {
       const early = d.switchRpm < vt.crossoverRpm;
-      add(
+      // The low exhaust lobe of a turbo engine keeps one cylinder's blowdown out of its neighbour. The model counts no such
+      // help, so it sees the high lobe pull earlier than it does and cannot call the change late.
+      if (early || d.camSwitch !== 'exhaust' || d.charger !== 'turbo') add(
         early ? 'switch-early' : 'switch-late',
         'warning',
         early ? t('Кулачки перемикаються зарано') : t('Кулачки перемикаються запізно'),

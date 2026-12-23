@@ -66,4 +66,6 @@ export const HOME_EN: Record<string, string> = {
   'На сліках перевантаження більші: подивись, де на колі олива відходить від забірника.': 'Slicks pull more g: see where on the lap the oil moves away from the pickup.',
   'Коло на Porsche 911': 'A lap in the Porsche 911',
   'Коло траси зі звуком, тиском оливи, перевантаженнями й колами тертя шин.': 'A lap of the circuit with sound, oil pressure, g-forces and the tires’ friction circles.',
+  'Загальмуй і подивись, як вага йде на передні колеса, скільки тримає кожна шина і яка вісь зірветься першою. Зміни розподіл, дорогу чи вантаж і порівняй з ідеальною кривою.':
+    'Brake and watch the weight go to the front wheels, how much each tire holds and which axle lets go first. Change the split, the road or the load and compare it with the ideal curve.',
 };

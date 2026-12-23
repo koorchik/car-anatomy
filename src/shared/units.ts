@@ -32,7 +32,7 @@ declare const frame: unique symbol;
  * meets; tests/units.test.ts holds each to one type.
  */
 type Unit =
-  | 'm' | 'mm' | 'scene' | 'm²' | 'mm²' | 'L'
+  | 'm' | 'mm' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L'
   | 's' | 'ms'
   | 'rad' | 'deg' | 'rad/s' | 'rpm'
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
@@ -86,6 +86,8 @@ export type SquareMetres = Quantity<'m²'>;
 export const SquareMetres = same as Maker<SquareMetres>;
 export type SquareMillimetres = Quantity<'mm²'>;
 export const SquareMillimetres = same as Maker<SquareMillimetres>;
+export type CubicMetres = Quantity<'m³'>;
+export const CubicMetres = same as Maker<CubicMetres>;
 export type Litres = Quantity<'L'>;
 export const Litres = same as Maker<Litres>;
 

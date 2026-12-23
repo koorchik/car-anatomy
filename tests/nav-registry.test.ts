@@ -29,9 +29,12 @@ const OTHER_PAGES: Record<string, string[]> = {
 describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogue of %s', (id, entry) => {
   const catalogue = CATALOGUES.get(entry)!;
   const items = catalogue.items();
+  // A new section may have one page open yet, its other cards still to come: nothing to walk to.
+  const walks = items.length > 1;
 
   it('lists items with ids of their own', () => {
-    expect(items.length).toBeGreaterThan(1);
+    expect(items.length).toBeGreaterThan(0);
+    if (!walks) expect(catalogue.count(), 'the types to come').toBeGreaterThan(1);
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
   });
 
@@ -50,7 +53,7 @@ describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogu
     }
   });
 
-  it('goes round the items with ← and →', () => {
+  it.runIf(walks)('goes round the items with ← and →', () => {
     const first = neighbours(catalogue, parseRoute(items[0]!.href))!;
     const last = neighbours(catalogue, parseRoute(items[items.length - 1]!.href))!;
     expect(first.prev.id).toBe(items[items.length - 1]!.id);
@@ -77,15 +80,15 @@ describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogu
     for (const [name, word] of Object.entries(catalogue.words)) expect(ENGLISH[word()], `${name}: ${word()}`).toBeDefined();
   });
 
-  it('gives every catalogue page both neighbours and «Усі …», and every other page «Усі …» without neighbours', () => {
+  it('gives every catalogue page both neighbours, if there are any, and «Усі …», and every other page «Усі …» without neighbours', () => {
     for (const item of items) {
       for (const href of [item.href, ...item.variants.map((v) => v.href)]) {
         const { nav, variants } = itemNavModel(entry, catalogue, parseRoute(href));
         expect(nav?.kind, href).toBe('catalogue');
-        expect(nav?.prev?.href, href).toBeDefined();
-        expect(nav?.next?.href, href).toBeDefined();
+        expect(nav?.prev !== undefined, href).toBe(walks);
+        expect(nav?.next !== undefined, href).toBe(walks);
         expect(nav?.all.text, href).toMatch(/^Усі .+: \d/);
-        expect(nav?.prev?.label, href).toContain(catalogue.words.prevItem());
+        if (walks) expect(nav?.prev?.label, href).toContain(catalogue.words.prevItem());
         if (item.variants.length > 1) expect(variants?.list.filter((v) => v.current), href).toHaveLength(1);
       }
     }

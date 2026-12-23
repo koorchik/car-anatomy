@@ -10,7 +10,7 @@ import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
 /** The sections in the order of the top menu. */
-export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions'];
+export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'];
 
 /** Sections the menu leaves out until they have a page, instead of showing 'coming soon': the car comes with its own stage. */
 const HIDDEN_UNTIL_READY: readonly SectionId[] = ['car'];
@@ -21,6 +21,7 @@ const SECTION_LABELS: Record<SectionId, () => string> = {
   gearboxes: () => t('Коробки передач'),
   drivetrains: () => t('Приводи'),
   suspensions: () => t('Підвіски'),
+  brakes: () => t('Гальма'),
 };
 
 /** The tabs' names, `<section>/<key>` as the registry's pages name them. */
@@ -37,6 +38,7 @@ const TAB_LABELS: Record<string, () => string> = {
   'drivetrains/designer': () => t('Свій привід'),
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Своя підвіска'),
+  'brakes/catalogue': () => t('Каталог'),
   'car/overview': () => t('Огляд'),
   'car/lift': () => t('На підйомнику'),
   'car/lap': () => t('Коло'),

@@ -11,7 +11,7 @@ export const SECTION_AWAY = 'data-section-away';
  * The attributes a section with several pages mounted at once puts on the elements of its pages not shown (each
  * section's stylesheet hides them). Listed here so that the shell's own regions (the tool row) know them too.
  */
-export const PAGE_AWAY = { gearboxes: 'data-gbx-page-away', car: 'data-car-away', suspensions: 'data-susp-away', drivetrains: 'data-dl-away' } as const;
+export const PAGE_AWAY = { gearboxes: 'data-gbx-page-away', car: 'data-car-away', suspensions: 'data-susp-away', drivetrains: 'data-dl-away', brakes: 'data-brk-away' } as const;
 
 /** Whether `el` belongs to a section or a page not shown now. */
 export function isAway(el: Pick<Element, 'hasAttribute'>): boolean {

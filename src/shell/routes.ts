@@ -4,7 +4,7 @@
 
 import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 
-export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions';
+export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'brakes';
 
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
@@ -38,6 +38,7 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
+  { section: 'brakes', page: 'catalogue', prefix: ['brakes'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
   { section: 'car', page: 'overview', prefix: ['car'] },
 ];
@@ -76,6 +77,8 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   gearboxes: ['designer'],
   drivetrains: ['designer'],
   suspensions: ['designer'],
+  // The stopping distance (stage B6a) and the designer (B8c) are still to come; no type of brake may take their words.
+  brakes: ['designer', 'stop'],
   car: ['designer'],
 };
 
@@ -93,27 +96,29 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'm', sections: ['engines', 'gearboxes', 'car'], meaning: 'mode of the page', values: { engines: ['dyno', 'overview'], gearboxes: ['table', 'drive'], car: ['lift', 'lap', 'drive'] } },
   {
     key: 's',
-    sections: ['suspensions', 'drivetrains'],
+    sections: ['suspensions', 'drivetrains', 'brakes'],
     meaning: 'scene of the page',
     values: {
       suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active'],
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
+      brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp'],
     },
   },
-  { key: 'demo', sections: ['gearboxes', 'drivetrains'], meaning: 'demonstration of the page' },
+  { key: 'demo', sections: ['gearboxes', 'drivetrains', 'brakes'], meaning: 'demonstration of the page' },
   { key: 'ls', sections: ['engines', 'suspensions', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
   { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },
-  { key: 't', sections: ['engines', 'suspensions', 'car'], meaning: 'tyres' },
+  { key: 't', sections: ['engines', 'suspensions', 'car', 'brakes'], meaning: 'tyres' },
   { key: 'o', sections: ['engines'], meaning: 'oil level of the oil page, litres from full' },
   { key: 'a', sections: ['engines'], meaning: 'oil accumulator of the oil page', values: { engines: ['0', '1'] } },
   { key: 'w', sections: ['engines'], meaning: "where the oil page's sump has its well", values: { engines: ['front', 'middle', 'rear'] } },
   { key: 'focus', sections: ['car'], meaning: 'system in focus on the overview' },
   { key: 'l', sections: ['engines'], meaning: 'systems layers shown, comma-separated' },
-  { key: 'c', sections: ['drivetrains'], meaning: 'car of the comparison of drives' },
-  { key: 'g', sections: ['drivetrains'], meaning: 'road under the comparison of drives', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'] } },
-  { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions'], meaning: 'the car the visitor came from: context and the way back' },
-  { key: 'ret', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions'], meaning: 'came from the car designer', values: { engines: ['car'], gearboxes: ['car'], drivetrains: ['car'], suspensions: ['car'] } },
+  { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code' },
+  { key: 'c', sections: ['drivetrains', 'brakes'], meaning: 'car of the comparison of drives, or of the stopping distance' },
+  { key: 'g', sections: ['drivetrains', 'brakes'], meaning: 'road under the comparison of drives, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice'] } },
+  { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
+  { key: 'ret', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'], meaning: 'came from the car designer', values: { engines: ['car'], gearboxes: ['car'], drivetrains: ['car'], suspensions: ['car'], brakes: ['car'] } },
 ];
 
 /** The visitor's context: it rides along every address the router writes, unless a call drops it. */

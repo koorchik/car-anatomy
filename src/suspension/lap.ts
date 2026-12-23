@@ -26,7 +26,7 @@
 import type { Chassis } from './chassis.ts';
 import { rollModel } from './statics.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
-import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
+import { cgHeightM, type CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { newGripLimit, simulateLap, type GripLimit, type GripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
@@ -185,7 +185,7 @@ export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } 
  * height its estimate where the record has none), the lateral transfer split by the estimated baseline, the drag at
  * the estimated height. The same mass and road load as vehicleSpec(car), so the lap's two levels drive one car.
  */
-export function gripChassisFor(car: CarRecord, tyre: TyreSpec = TYRES[car.tyre.id]): GripChassis {
+export function gripChassisFor(car: CarBody, tyre: TyreSpec = TYRES[car.tyre.id]): GripChassis {
   const m = drivingMassKg(car);
   const h = cgHeightM(car);
   const fs = car.body.frontShare;

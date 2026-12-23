@@ -18,7 +18,8 @@ import { decodeChassis, encodeChassis } from '../src/suspension-designer/codec.t
 import { resolveChassis } from '../src/suspension-designer/constraints.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 
-const engine = () => resolveDesign({ ...DEFAULT_DESIGN, name: 'Мій «турбо» №1 → 9000', bore: 88, stroke: 72 });
+/** The link says nothing of the valve spring, so it means the one every design had then (LINK_BASE in designer/codec.ts). */
+const engine = () => resolveDesign({ ...DEFAULT_DESIGN, springForce: 700, name: 'Мій «турбо» №1 → 9000', bore: 88, stroke: 72 });
 
 /** Each designer with a link made while every codec still had its own base64url, and the design it was made from. */
 const DESIGNERS: Array<{ name: string; link: string; design: () => unknown; decode: (text: string) => unknown; encode: (design: never) => string }> = [
