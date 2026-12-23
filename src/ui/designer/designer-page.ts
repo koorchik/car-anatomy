@@ -161,7 +161,7 @@ export class DesignerPage {
     nameLabel.textContent = t('Назва');
     this.nameInput.id = 'design-name';
     this.nameInput.className = 'param-text';
-    this.nameInput.maxLength = 60;
+    this.nameInput.maxLength = 80;
     this.nameInput.addEventListener('input', () => this.apply({ name: this.nameInput.value || t('Мій двигун') }));
 
     const presetLabel = document.createElement('label');
@@ -321,6 +321,8 @@ export class DesignerPage {
     const resolved = editDesign(this.design, patch);
     const moved = adjustedKeys(wanted, resolved).filter((k) => !(k in patch));
     this.design = resolved;
+    // The first engineering change renames a catalogue engine (changedName).
+    if (key !== 'name') this.nameInput.value = resolved.name;
     this.repair();
     this.recompute();
     if (key !== 'name') this.controls.showEffects(key, compareMetrics(this.before.metrics, snapshot(this.design)).slice(0, 6));

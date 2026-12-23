@@ -716,6 +716,19 @@ describe('the factory record and edits', () => {
     expect(editGearboxDesign(e30, { cones: e30.cones.map(() => 2) }).factory).toBeNull();
   });
 
+  it('a changed catalogue box says so in its name, once; the visitor\'s own name stays', () => {
+    const changed = `Моя ${e30.name}, змінена`;
+    const heavier = editGearboxDesign(e30, { clampN: e30.clampN + 100 });
+    expect(heavier.name).toBe(changed);
+    expect(editGearboxDesign(heavier, { gears: 4 }).name).toBe(changed);
+    expect(editGearboxDesign(e30, { type: 'dog' }).name).toBe(changed);
+    expect(editGearboxDesign(e30, { clampN: e30.clampN }).name).toBe(e30.name);
+    const mine = editGearboxDesign(e30, { name: 'Стріла · 1' });
+    expect(editGearboxDesign(mine, { type: 'dct' }).name).toBe('Стріла · 1');
+    expect(editGearboxDesign(mine, { gears: 4 }).name).toBe('Стріла · 1');
+    for (const p of [...catalogueGearboxPresets(), ...publishedRatioPresets()]) expect(editGearboxDesign(p.design, { faceWidth: p.design.faceWidth + 1 }).name, p.id).toBe(`Моя ${p.name}, змінена`);
+  });
+
   it('a change of module, helix or centre hands the copy\'s teeth back to the picker with their ratios', () => {
     for (const patch of [{ module: e30.module + 0.25 }, { helix: e30.helix - 4 }, { centreMm: e30.centreMm + 6 }] as Array<Partial<GearboxDesign>>) {
       const d = editGearboxDesign(e30, patch);

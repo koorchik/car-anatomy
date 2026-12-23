@@ -165,7 +165,7 @@ export class GearboxDesignerPage {
     nameLabel.textContent = t('Назва');
     this.nameInput.id = 'gbd-name';
     this.nameInput.className = 'param-text';
-    this.nameInput.maxLength = 60;
+    this.nameInput.maxLength = 80;
     this.nameInput.placeholder = t('Своя коробка');
     this.nameInput.addEventListener('input', () => this.apply({ name: this.nameInput.value }, 'name'));
 
