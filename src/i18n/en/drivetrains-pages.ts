@@ -519,16 +519,18 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Той самий Torsen. Коли авто стало, водій потроху підтягує ручне. Тепер задня вісь має на що спертися, Torsen дає передній до {k} разів більше, і авто рушає.':
     'The same Torsen. Once the car has stopped, the driver gradually pulls the handbrake. Now the rear axle has something to push against, the Torsen gives the front one up to {k} times more, and the car moves off.',
   'Своя муфта, стиснута': 'Its own coupling, clamped',
-  'Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.':
-    'The coupling clamps its plates, and both shafts turn together. The wheel in the air can no longer run away, and the front axle, with both wheels on the road, does the pulling.',
+  'Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The coupling clamps its plates, and both shafts turn together. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
   'Заблокований міжосьовий': 'Locked center differential',
-  'Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.':
-    'The two shafts are joined rigidly. The wheel in the air can no longer run away, and the front axle, with both wheels on the road, does the pulling.',
+  'Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The two shafts are joined rigidly. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
   'рампа штовхає назад з силою {slope} кН, привід дає {pull} кН': 'the ramp pushes back with {slope} kN, the drive gives {pull} kN',
   'Рівна дорога: заднє ліве несе {n} кН.': 'Level road: the rear left carries {n} kN.',
   'Рампа піднімає переднє ліве. Заднє ліве несе вже {n} кН з {rest}.': 'The ramp lifts the front left. The rear left now carries {n} kN of its {rest}.',
   'Гальмо тримає колесо, що крутиться, і авто рушає: {push}.': 'The brake holds the spinning wheel back, and the car moves off: {push}.',
   'Заднє ліве зірвалося в буксування: {push}.': 'The rear left has broken into a spin: {push}.',
+  'Праве переднє несе лише {n} кН і прослизає разом із заднім лівим, та авто повзе далі: {push}.':
+    'The front right carries only {n} kN and slips together with the rear left, yet the car crawls on: {push}.',
   'Колесо крутиться, авто стоїть: {push}.': 'The wheel spins, the car stands still: {push}.',
   'Заднє ліве в повітрі, а авто їде далі: {push}.': 'The rear left is in the air, and the car drives on: {push}.',
   'Рушило: вистачило {nm} Н·м ручного на кожному задньому колесі.': 'It moves: {nm} N·m of handbrake on each rear wheel was enough.',
