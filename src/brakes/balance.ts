@@ -162,7 +162,8 @@ export function idealDecelG(car: BrakeCar, { frontShare, valve }: BrakeSplit): n
 // ---------------------------------------------------------------------------------------------------------------------
 // The car at a pedal
 
-/** What the tyres hold on the road under them: the peak of the friction, and what a locked wheel slides with. */
+/** What the tyres hold on the road under them: the most of it, which a wheel locks past, and what a locked wheel slides
+ *  with; the same number where a sliding wheel holds the most (gravel, grip.ts). */
 export interface TyreGrip {
   mu: number;
   slideMu: number;

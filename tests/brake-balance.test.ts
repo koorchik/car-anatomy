@@ -11,7 +11,8 @@ import { Kg } from '../src/brakes/units.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { SURFACE_IDS, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
+import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
 const car = (id: string): BrakeCar => brakeCarOf(carBodyById(id)!);
@@ -210,17 +211,35 @@ describe('the car at a pedal', () => {
         }
   });
 
-  it('takes its friction from the shared tyres and surfaces, and a locked wheel holds less than a rolling one, but on gravel', () => {
+  it('takes its friction from the shared tyres and surfaces: a locked wheel holds less than a rolling one, but on gravel, where nothing holds more', () => {
     const body = carBodyById('porsche-718-cayman-gt4')!;
     for (const tyre of TYRE_IDS)
       for (const surface of SURFACE_IDS) {
         const { mu, slideMu } = tyreGrip(body, tyre, surface);
         // On gravel the locked wheel ploughs up a wedge of stones, which holds it besides.
         const rubber = slideMu - SURFACE_PLOUGH[surface];
-        expect(rubber).toBeGreaterThan(0.4 * mu);
-        expect(rubber).toBeLessThan(0.9 * mu);
-        expect(slideMu > mu).toBe(surface === 'gravel');
+        const rolling = TYRE_MU[tyre] * SURFACE_MU[surface];
+        expect(rubber).toBeGreaterThan(0.4 * rolling);
+        expect(rubber).toBeLessThan(0.9 * rolling);
+        expect(mu).toBeCloseTo(surface === 'gravel' ? slideMu : rolling, 12);
+        expect(mu).toBeGreaterThanOrEqual(slideMu);
       }
     expect(tyreGrip(body, 'semi', 'dry').mu).toBe(1.25);
+  });
+
+  it('is slowed on no road by more than its brakes ask: a wheel stands only while its brake outdoes the road', () => {
+    const body = carBodyById('bmw-m3-e30')!;
+    const c = brakeCarOf(body);
+    for (const surface of SURFACE_IDS) for (const beta of [0.6, 0.75]) for (const valve of [{ kind: 'none' }, { kind: 'ebd' }] as RearValve[]) {
+      const grip = tyreGrip(body, 'street', surface);
+      const s = split(beta, valve);
+      const points = lockPoints(c, s, grip, 1.6);
+      for (let demand = 0; demand <= 1.6; demand += 0.01) {
+        const state = brakingState(c, s, grip, points, demand);
+        const weight = c.massKg * G;
+        expect(state.frontForceN / weight, `${surface} ${beta} ${demand}`).toBeLessThanOrEqual(beta * demand + 1e-9);
+        expect(state.rearForceN / weight, `${surface} ${beta} ${demand}`).toBeLessThanOrEqual((1 - beta) * demand + 1e-9);
+      }
+    }
   });
 });
