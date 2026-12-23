@@ -11,6 +11,15 @@ import { fourStrokeLitres, strokeM } from './size.ts';
 export const WARMUP_SPEED = 20;
 export const THERMOSTAT_OPEN_C = 88;
 export const THERMOSTAT_FULL_C = 100;
+/**
+ * Flaps in the fan housing of an air-cooled engine, worked by a thermostat in the warm air: shut on a cold engine, fully
+ * open here, C of the finned metal (the Beetle's and the Fiat 126's workshop manuals describe them; the temperatures and
+ * the leak are estimates). Riding air has nothing to shut.
+ */
+const FLAPS_OPEN_C = 80;
+const FLAPS_FULL_C = 100;
+/** Cooling air that leaks past the shut flaps, as a share of the open flow (estimate). */
+const FLAPS_LEAK = 0.08;
 /** Wax element lag, model seconds. */
 const THERMOSTAT_TAU = 20;
 /** Oil cooler thermostat opens from here over 15 K (estimate). */
@@ -147,7 +156,7 @@ export interface ThermalState {
   /** Coolant, or the finned metal of an air-cooled engine, C. */
   engineC: number;
   oilC: number;
-  /** Thermostat opening, 0..1. */
+  /** Thermostat opening, 0..1; the opening of the cooling-air flaps where a fan cools the engine. */
   thermostat: number;
   /** L/min */
   coolantFlow: number;
@@ -166,6 +175,12 @@ export interface ThermalState {
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 /** Where the wax element settles at a coolant temperature, 0 shut to 1 fully open. */
 export const thermostatTarget = (tC: number): number => clamp((tC - THERMOSTAT_OPEN_C) / (THERMOSTAT_FULL_C - THERMOSTAT_OPEN_C), 0, 1);
+
+/** The same for the flaps of a fan-cooled engine at a metal temperature. */
+export const flapTarget = (tC: number): number => clamp((tC - FLAPS_OPEN_C) / (FLAPS_FULL_C - FLAPS_OPEN_C), 0, 1);
+
+/** Share of the fan's air the flaps let through at this opening. */
+export const flapShare = (opening: number): number => FLAPS_LEAK + (1 - FLAPS_LEAK) * opening;
 
 export const newThermalState = (): ThermalState => ({
   engineC: 90,
@@ -199,11 +214,11 @@ export class ThermalModel {
       s.engineC = AMBIENT_C;
       s.oilC = AMBIENT_C;
     } else {
-      s.engineC = liquid ? 89 : 75;
+      s.engineC = liquid ? 89 : this.params.cooling === 'fan' ? 86 : 75;
       s.oilC = liquid ? 90 : 88;
     }
     // Idling warm, the thermostat stands barely open.
-    s.thermostat = liquid ? Math.min(0.04, thermostatTarget(s.engineC)) : 0;
+    s.thermostat = liquid ? Math.min(0.04, thermostatTarget(s.engineC)) : this.params.cooling === 'fan' ? flapTarget(s.engineC) : 0;
     s.sinceStart = kind === 'cold' ? 0 : 1e6;
   }
 
@@ -217,6 +232,7 @@ export class ThermalModel {
     const p = this.params;
     const s = this.state;
     const liquid = p.cooling === 'liquid';
+    const flaps = p.cooling === 'fan';
     const n = Math.max(0, input.rpm) / p.redlineRpm;
     const qPump = this.pumpFlow(input.rpm);
     s.coolantFlow = qPump;
@@ -252,16 +268,18 @@ export class ThermalModel {
       const pumping = qPump > 0;
       const rad = liquid && pumping ? s.thermostat * p.uaRad * dE : 0;
       const heater = liquid ? p.uaHeater * Math.min(1, idleFlow > 0 ? qPump / idleFlow : 0) * dE : 0;
-      const fins = liquid ? 0 : p.uaFin * fAir * dE;
+      // Shut flaps hold the air back from the fins and the finned case alike.
+      const air = flaps ? fAir * flapShare(s.thermostat) : fAir;
+      const fins = liquid ? 0 : p.uaFin * air * dE;
       const nat = p.uaNat * dE;
       const oe = p.uaOE * flowShare * (s.engineC - s.oilC);
       const oc = p.oilCooler === 'coolant' && liquid ? p.uaOilCoolant * flowShare * (s.engineC - s.oilC) : 0;
       const oilValve = clamp((s.oilC - OIL_COOLER_OPEN_C) / 15, 0, 1);
       const oa = p.oilCooler === 'air' ? p.uaOilAir * fAir * oilValve * dO : 0;
-      const pan = p.uaPan * dO + p.uaCase * fAir * dO;
+      const pan = p.uaPan * dO + p.uaCase * air * dO;
       s.engineC += ((qc - rad - heater - fins - nat - oe - oc) * h) / p.cE;
       s.oilC += ((qo + oe + oc - oa - pan) * h) / p.cO;
-      if (liquid) s.thermostat += (thermostatTarget(s.engineC) - s.thermostat) * (1 - Math.exp(-h / THERMOSTAT_TAU));
+      if (liquid || flaps) s.thermostat += ((liquid ? thermostatTarget(s.engineC) : flapTarget(s.engineC)) - s.thermostat) * (1 - Math.exp(-h / THERMOSTAT_TAU));
       toCoolant = qc;
       toOil = qo;
       rejected = rad + heater + fins + nat + oa + pan;

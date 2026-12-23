@@ -5,9 +5,9 @@
 import { awdCarById } from '../../data/awd-cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
-import { CATALOGUE, engineFacts } from '../../data/engines.ts';
+import { engineFacts } from '../../data/engines.ts';
+import { oilMark } from '../../data/stated-systems.ts';
 import { gearboxById } from '../../data/gearboxes.ts';
-import type { EngineVariant } from '../../designer/catalogue.ts';
 import { gearboxSpec } from '../../drivetrain/catalogue.ts';
 import type { DifferentialDef } from '../../drivetrain/spec.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
@@ -105,13 +105,6 @@ const FUEL: Record<string, () => string> = {
   direct: () => t('безпосереднє упорскування'),
   dual: () => t('упорскування в канали й у циліндри'),
 };
-
-/** Whether the catalogue gives this engine's oil capacity: a variant's own systems, or its page's (variants don't inherit). */
-function oilGiven(engineId: string): boolean {
-  const [page, variant] = engineId.split('/');
-  const systems = variant ? (engineFacts(engineId) as EngineVariant | undefined)?.systems : CATALOGUE.find((e) => e.id === page)?.systems;
-  return systems?.oilL !== undefined;
-}
 
 /** Built once per car: the figures do not change while the car is shown. */
 export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSystem, SystemCard> {
@@ -404,8 +397,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     ],
     t('Як вихлоп формує звук, пояснює стаття двигуна.'),
   );
-  // A capacity the catalogue does not give is the systems model's estimate from the displacement.
-  const oilUnverified = (facts?.unverified?.includes('oilL') ?? false) || !oilGiven(car.engine);
+  const mark = oilMark(car.engine);
   const litresOil = t('{litres} л', { litres: num(systems.oilL, systems.oilL % 1 ? 1 : 0) });
   const oil = card(
     'oil',
@@ -413,7 +405,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     OIL_TEXT[systems.sump]?.() ?? OIL_TEXT.wet!(),
     [
       [t('Картер'), SUMP[systems.sump]?.() ?? systems.sump],
-      [t('Олива з фільтром'), oilUnverified ? estimate(litresOil) : litresOil],
+      [t('Олива з фільтром'), mark === 'estimate' ? estimate(litresOil) : mark === 'unverified' ? t('{value} (не звірено)', { value: litresOil }) : litresOil],
     ],
   );
   const cooling = card(

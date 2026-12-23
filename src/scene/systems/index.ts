@@ -6,7 +6,7 @@ import type { Engine } from '../../engine/kinematics.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
 import type { SystemsState } from '../../systems/sim.ts';
 import { turboCountOf } from '../../systems/size.ts';
-import { airFlowShare } from '../../systems/thermal.ts';
+import { airFlowShare, flapShare } from '../../systems/thermal.ts';
 import { sumpLayout } from '../../systems/sump.ts';
 import type { EngineModel, ViewMode } from '../model-types.ts';
 import { FLUID } from '../palette.ts';
@@ -283,10 +283,10 @@ function coolantFeed(engine: Engine, anchors: EngineAnchors, layer: SystemLayer)
     set(idx.oilCooler, 0.03 * q, 0.01);
     if (idx.radiator >= 0) v.spray[idx.radiator] = t.thermostat;
     if (idx.air >= 0) {
-      // Air through the fins, as the warm-up model has it: a fan's flow follows the crank, ram air the riding.
+      // Air through the fins, as the warm-up model has it: a fan's flow follows the crank and its flaps, ram air the riding.
       const kind = systemsOf(engine.spec).cooling;
       const share = airFlowShare(kind, state.rpm, engine.spec.redlineRpm, engine.spec.idleRpm, state.running);
-      const speed = !state.running ? 0 : (kind === 'fan' ? 20 : 30) * share;
+      const speed = !state.running ? 0 : kind === 'fan' ? 20 * share * flapShare(t.thermostat) : 30 * share;
       v.speed[idx.air] = speed;
       v.level[idx.air] = speed > 0 ? 0.55 : 0.1;
     }

@@ -6,9 +6,11 @@ import { designToSpec } from '../src/designer/to-spec.ts';
 import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
+import { synthConfig } from '../src/audio/synth.ts';
+import { EngineSim } from '../src/engine/sim.ts';
 import { AMBIENT_C } from '../src/systems/air.ts';
 import { WARNING_BAR } from '../src/systems/oil.ts';
-import { SystemsSim, type SystemsFrame } from '../src/systems/sim.ts';
+import { IDLE_LOAD, SystemsSim, type SystemsFrame } from '../src/systems/sim.ts';
 import { THERMOSTAT_FULL_C, THERMOSTAT_OPEN_C, WARMUP_SPEED, airFlowShare, thermostatTarget } from '../src/systems/thermal.ts';
 
 const design = (over: Partial<Design>): Engine => {
@@ -16,8 +18,6 @@ const design = (over: Partial<Design>): Engine => {
   return buildEngine(designToSpec(d, evaluate(d)));
 };
 
-/** EngineSim holds idle with the throttle at about 0.15 load. */
-const IDLE_LOAD = 0.15;
 const DT = 0.05;
 
 const frame = (engine: Engine, over: Partial<SystemsFrame> = {}): SystemsFrame => ({
@@ -96,6 +96,16 @@ describe('coolant pump and thermostat', () => {
   });
 });
 
+describe('the idle a page shows without running the engine', () => {
+  it('is loaded as EngineSim loads a running one', () => {
+    const sim = new EngineSim(synthConfig(plain).sim);
+    sim.start();
+    for (let i = 0; i < 48000 * 6; i += 32) sim.step(32 / 48000);
+    expect(sim.state).toBe('running');
+    expect(Math.abs(sim.load - IDLE_LOAD)).toBeLessThan(0.03);
+  });
+});
+
 describe('warm-up', () => {
   it('a 2-litre engine idling warms from the street to 88 C in 10 to 18 minutes', () => {
     const sim = simFor(plain, 'cold');
@@ -136,13 +146,38 @@ describe('warm-up', () => {
     expect(cooled.state.thermal.oilC).toBeLessThanOrEqual(cooled.state.thermal.engineC + 20);
   });
 
-  it.each([['a fan', airCooled], ['the riding', rideCooled]] as const)('an engine cooled by %s has no thermostat, and its oil stays in bounds at full power', (_, engine) => {
+  it.each([['a fan', airCooled], ['the riding', rideCooled]] as const)('an engine cooled by %s has no coolant, and its oil stays in bounds at full power', (_, engine) => {
     const sim = simFor(engine, 'warm');
     run(sim, frame(engine, { rpm: engine.spec.redlineRpm, load: 1 }), 40);
-    expect(sim.state.thermal.thermostat).toBe(0);
+    // Riding air has nothing to shut; a fan's flaps stand open.
+    expect(sim.state.thermal.thermostat).toBeCloseTo(engine === airCooled ? 1 : 0, 6);
     expect(sim.state.thermal.coolantFlow).toBe(0);
     expect(sim.state.thermal.oilC).toBeGreaterThan(90);
     expect(sim.state.thermal.oilC).toBeLessThan(140);
+  });
+
+  it('every fan-cooled engine idles with warm oil and the pressure of a warm engine: its flaps hold the air back', () => {
+    // Warm oil is 80-100 °C on these engines, and a hot idle a bar or two, not the relief valve's five.
+    for (const engine of catalogue) {
+      if (systemsOf(engine.spec).cooling !== 'fan') continue;
+      for (const start of ['warm', 'cold'] as const) {
+        const sim = simFor(engine, start);
+        run(sim, frame(engine), 240);
+        const { thermal, oil } = sim.state;
+        expect(thermal.oilC, `${engine.spec.id} ${start}`).toBeGreaterThan(75);
+        expect(thermal.oilC, `${engine.spec.id} ${start}`).toBeLessThan(110);
+        expect(oil.reliefOpen, `${engine.spec.id} ${start}`).toBe(false);
+        expect(thermal.thermostat, `${engine.spec.id} ${start}`).toBeLessThan(0.5);
+      }
+    }
+  });
+
+  it('the flaps stand shut on a cold fan-cooled engine and open wide when it works hard', () => {
+    const sim = simFor(airCooled, 'cold');
+    run(sim, frame(airCooled), 1);
+    expect(sim.state.thermal.thermostat).toBe(0);
+    run(sim, frame(airCooled, { rpm: airCooled.spec.redlineRpm, load: 1 }), 120);
+    expect(sim.state.thermal.thermostat).toBeCloseTo(1, 6);
   });
 
   it('ram air stands still at idle and blows hardest at full speed, as the motorcycle it stands for', () => {

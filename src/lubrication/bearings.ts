@@ -3,10 +3,13 @@
 // (SAE 981404, connecting rod bearings with aerated oil). Below that the rod bearings run on what is left in their
 // clearance and the drillings, a fraction of a second.
 
-import { FILM_BAR, FILM_RESERVE_S, MAIN_JOURNAL_SHARE, OIL_DENSITY, RESERVE_REFILL } from './constants.ts';
+import { FILM_BAR, FILM_RESERVE_S, JOURNAL_STROKES, MAIN_JOURNAL_SHARE, OIL_DENSITY, RESERVE_REFILL } from './constants.ts';
 
-/** Main journal radius, metres, from the bore in mm. */
-export const mainJournalRadius = (boreMm: number): number => (MAIN_JOURNAL_SHARE * boreMm) / 2000;
+/**
+ * Main journal radius, metres. It follows the bore up to square; a shorter stroke then holds it back: a big-bore,
+ * high-revving engine keeps its journals small, or their surface speed and the head in its drillings run away.
+ */
+export const mainJournalRadius = (boreMm: number, strokeMm: number): number => (MAIN_JOURNAL_SHARE * Math.min(boreMm, JOURNAL_STROKES * strokeMm)) / 2000;
 
 /** Gallery pressure the rod bearings need at a crank speed, bar gauge. */
 export function pressureNeed(rpm: number, journalRadius: number): number {

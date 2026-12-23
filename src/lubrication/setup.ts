@@ -90,7 +90,7 @@ export function lubeSetup(engine: Engine, systems: SystemsSpec, mount: EngineMou
     totalL: Math.max(0.5, systems.oilL + o.oilDeltaL),
     fixedL: fixedOilL(litres),
     heads: headsOf(engine, litres),
-    journalR: mainJournalRadius(engine.spec.bore),
+    journalR: mainJournalRadius(engine.spec.bore, engine.spec.stroke),
     tube: { litres: (Math.PI / 4) * d * d * tubeLength * 1000, d, length: tubeLength, inletY },
     galleryL: GALLERY_L_PER_L * litres,
     lifters: engine.spec.valvetrain === 'ohv' && engine.spec.fuel !== 'diesel',
