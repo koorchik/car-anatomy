@@ -564,6 +564,14 @@ a.cat-card-link:hover {
   }
 }
 
+/* A phone lying on its side has no room for a designer's line and figures: they pushed the page's modes under the row of
+ * tools. The sheet and 'Performance' still have them. */
+@media (max-width: 860px) and (max-height: 500px) {
+  .engine-name .title-sub:has(> .title-figures) {
+    display: none;
+  }
+}
+
 @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
   .panel.sheet {
     transition: none;
