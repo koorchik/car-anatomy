@@ -184,10 +184,14 @@ export const NUMBER_LOOKS: Record<NumberKey, NumberLook> = {
   motorKwF: { by: 1, digits: 0, unit: t('кВт') }, motorKwR: { by: 1, digits: 0, unit: t('кВт') },
 };
 
+/** A number beside its unit; the language says whether a per cent stands apart. */
+const inUnit = (n: string, unit: string): string =>
+  unit === '%' ? t('{n} %', { n }) : !unit || unit === '°' || unit === '×' ? `${n}${unit}` : `${n} ${unit}`;
+
 /** A number of a design with its unit. */
 export function valueText(key: NumberKey, value: number): string {
   const look = NUMBER_LOOKS[key];
-  return `${num(value * look.by, look.digits)}${look.unit ? `${look.unit === '×' ? '' : ' '}${look.unit}` : ''}`;
+  return inUnit(num(value * look.by, look.digits), look.unit);
 }
 
 // ---- The design in a line ----
@@ -256,7 +260,7 @@ export const METRIC_NOTES: Partial<Record<DriveMetricId, Word>> = {
 
 export const metricText = (id: DriveMetricId, value: number): string => {
   const { digits, unit } = METRICS[id];
-  return `${num(value, digits)}${unit === '°' || !unit ? unit : ` ${unit}`}`;
+  return inUnit(num(value, digits), unit);
 };
 
 // ---- Findings ----

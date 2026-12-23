@@ -195,7 +195,8 @@ export class ControlsPanel {
     if (!row) return;
     this.groups.get(row.control.group)!.node.open = true;
     row.root.scrollIntoView({ block: 'center' });
-    row.root.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true });
+    // The «?» stands before the control in the row.
+    row.root.querySelector<HTMLElement>('input, select, button[data-v]')?.focus({ preventScroll: true });
     this.flash([key]);
   }
 

@@ -255,7 +255,8 @@ describe('English of the drivetrain designer', () => {
       const host = readFileSync('src/ui/drivetrains/host.ts', 'utf8');
       const names = [...host.match(/designer: \(\) =>\s*withDictionaries\(\[([^\]]*)\]/)![1]!.matchAll(/'([\w-]+)'/g)].map((m) => m[1]!) as Parameters<typeof withDictionaries>[0];
       expect(names).toContain('drivetrains-designer');
-      const [words, results, title] = await withDictionaries(names, () => Promise.all([import('../src/ui/drivetrains/designer/words.ts'), import('../src/ui/drivetrains/designer/results.ts'), import('../src/ui/drivetrains/designer/title.ts')]));
+      const [words, results, title] = await withDictionaries(['drivetrains', ...names], () => Promise.all([import('../src/ui/drivetrains/designer/words.ts'), import('../src/ui/drivetrains/designer/results.ts'), import('../src/ui/drivetrains/designer/title.ts')]));
+      expect([words.metricText('ice', 7), words.valueText('centreSplit', 0.52), words.metricText('gas', 1.1)]).toEqual(['7%', '52%', '1.1°']);
       const texts: string[] = [];
       for (const { key } of DRIVELINE_CONTROLS) texts.push(words.FIELD_NAMES[key](), words.FIELD_HELP[key]());
       for (const id of DRIVE_METRICS) texts.push(words.metricText(id, 1.5), words.METRICS[id].name, words.METRIC_NOTES[id]?.() ?? '');
