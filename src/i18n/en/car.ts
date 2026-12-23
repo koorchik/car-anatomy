@@ -472,11 +472,12 @@ export const CAR_EN: Record<string, string> = {
   '{s} с, {m} м': '{s} s, {m} m',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
-  'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
+  'На дорозі збірка, а ця стаття про авто, з якого її зроблено. Двигун, привід і маса збірки можуть бути інші: їх називає картка «Їзда» над сценою.':
+    'A build is on the road, and this article is about the car it was made from. The build may have another engine, drive and mass: “The drive” card over the scene names them.',
+  'Конструктор приводу з приводом цієї збірки.': 'The drivetrain designer with the drive of this build.',
+  'Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.': 'Build: {donor} with the {engine} engine, {mass} kg with the driver.',
   'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
-  'Привід збірки повний, на передню вісь іде {pct} % моменту.': 'This build drives both axles, with {pct} % of the torque to the front.',
-  'Привід збірки передній.': 'This build drives the front axle.',
-  'Привід збірки задній.': 'This build drives the rear axle.',
+  'Привід збірки: {name}.': 'Drive of this build: {name}.',
   'На моделі привід донора: іншого приводу 3D поки не малює.': "The model shows the donor's driveline: the 3D cannot draw another one yet.",
   'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
@@ -570,4 +571,14 @@ export const CAR_EN: Record<string, string> = {
     'This device cannot compute the sound of the whole car in time, so it may crackle. Without sound the car drives on just as it was.',
   'Без звуку': 'No sound',
   'Лишити звук': 'Keep the sound',
+  // The cards of a drive from the drivetrain designer (stage V9c).
+  'Де стоять ці деталі, оцінено за розмірами авто: це привід із конструктора, а не заводський.': 'Where these parts sit is estimated from the car\'s size: this drive comes from the designer, not from the factory.',
+  'Цей привід зібрано в конструкторі: тягне лише вісь біля коробки, а її головна передача з диференціалом стоїть у картері коробки.':
+    'This drive was put together in the designer: only the axle next to the gearbox pulls, and its final drive and differential sit in the gearbox\'s case.',
+  'Цей привід зібрано в конструкторі. Одна головна передача з диференціалом стоїть у картері коробки, друга на іншій осі, а обертання до неї несе кардан.':
+    'This drive was put together in the designer. One final drive and differential sit in the gearbox\'s case, the other on the far axle, and a propshaft takes the drive to it.',
+  'Цей привід зібрано в конструкторі. Тягне вісь, далека від коробки: її головна передача з диференціалом стоїть окремо, а обертання до неї несе кардан.':
+    'This drive was put together in the designer. The axle away from the gearbox pulls: its final drive and differential stand on their own, and a propshaft takes the drive to them.',
+  'Кардан іде від коробки до дальньої осі, а до кожного ведучого колеса йде піввісь із шарнірами рівних кутових швидкостей.':
+    'The propshaft runs from the gearbox to the far axle, and a halfshaft with constant-velocity joints goes to each driven wheel.',
 };

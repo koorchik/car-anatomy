@@ -282,9 +282,9 @@ function axleLoads(v: DesignVehicle, ax: number, grade = 0): { front: number; re
 }
 
 /** The most the driven tyres pull at this acceleration and on this grade, N (axleGripN). */
-function tyreGripN(v: DesignVehicle, ax: number, grade = 0): number {
+function tyreGripN(v: DesignVehicle, ax: number, grade = 0, at?: { t: number; v: number }): number {
   const { front, rear } = axleLoads(v, ax, grade);
-  return axleGripN(v, front, rear);
+  return axleGripN(v, front, rear, at);
 }
 
 /** The driven tyres as one slip has them: how many, and the load on each, the mean one where both axles pull. */
@@ -407,7 +407,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
   /** Slip, input speed and acceleration at (t, vel) with the weight transfer and slip of acceleration `aw`. */
   const state = (tt: number, vv: number, aw: number): { a: number; omegaIn: number } => {
     const { count, loadN: fz } = drivenTyres(v, aw);
-    const grip = RUN.gripTarget * tyreGripN(v, aw);
+    const grip = RUN.gripTarget * tyreGripN(v, aw, 0, { t: tt, v: vv });
     const resist = vv > 0 ? roadLoadN(rl, vv, 0) : 0;
     const gear = gears[g]!;
     const kappa = vv > SLIP_SPEED ? steadySlip(set, (m.mBody * aw + resist) / count, fz) : 0;

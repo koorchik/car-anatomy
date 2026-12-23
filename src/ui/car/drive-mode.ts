@@ -34,6 +34,8 @@ import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
+import { drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
+import { drivelineName } from '../../car-designer/driveline-words.ts';
 // The car section loads this chunk for the drive, and builds the 3D of a build with it.
 export { driveAssembly } from '../../car-designer/assembly-inputs.ts';
 import { lapDriveSpec } from '../../car-designer/drive-lap.ts';
@@ -583,15 +585,11 @@ export class DriveMode {
       centre = ` ${t('{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
     }
     if (this.choice?.kind !== 'build') return `${base}${centre}`;
-    const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
+    const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
     const axles = perf.build.driveline;
-    const driven = !axles
-      ? ''
-      : axles.driven === 'both'
-        ? t('Привід збірки повний, на передню вісь іде {pct} % моменту.', { pct: num(axles.frontShare * 100) })
-        : axles.driven === 'front' ? t('Привід збірки передній.') : t('Привід збірки задній.');
-    const drawn = driven && ` ${driven} ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}`;
+    const driven = axles ? t('Привід збірки: {name}.', { name: drivelineName(axles) }) : '';
+    const drawn = driven && drawsBuildDrive(perf) ? ` ${driven}` : driven && ` ${driven} ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}`;
     return `${build}${shown}${drawn} ${base}${centre}`;
   }
 

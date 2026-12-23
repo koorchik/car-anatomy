@@ -6,7 +6,7 @@
 import type { AxleName, CentreDef } from '../../drivetrain/awd-car.ts';
 import { THROUGH_SHAFT, type AxleDevice, type DrivenAxle, type Driveline, type InterAxleLink } from '../../drivetrain/driveline-record.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
-import { laneDriveline } from '../k2-lanes.ts';
+import { laneDriveline, type LaneCar } from '../k2-lanes.ts';
 import { factoryDesign, isFactory, twinClutchShare } from './constraints.ts';
 import { drives, hasDog, onAxle, otherAxle, twinClutchAxle, type DrivelineDesign } from './design.ts';
 import { donorOf, type Donor } from './donors.ts';
@@ -77,17 +77,20 @@ function withMotors(d: DrivelineDesign, donor: Donor): Driveline {
 
 const brakeOf = (d: DrivelineDesign): Driveline['brake'] => (d.edl || d.brakeVectoring ? { edl: d.edl, vectoring: d.brakeVectoring } : null);
 
-/** The driveline of a resolved design. */
-export function designToDriveline(d: DrivelineDesign): Driveline {
+/**
+ * The driveline of a resolved design. `on`: the donor's car with something else in it, a build of the car builder, whose
+ * tyres and kind of gearbox the axles are geared for; by default the donor as made.
+ */
+export function designToDriveline(d: DrivelineDesign, on?: LaneCar): Driveline {
   const donor = donorOf(d.donor);
   if (sameDrive(d)) return donor.own;
   if (donor.kind === 'motors') return withMotors(d, donor);
-  const lane = laneDriveline(donor.own, d.driven === 'both' ? 'split' : d.driven === 'front' ? 'fwd' : 'rwd', { car: donor.car, box: donor.box });
+  const lane = laneDriveline(donor.own, d.driven === 'both' ? 'split' : d.driven === 'front' ? 'fwd' : 'rwd', on ?? { car: donor.car, box: donor.box });
   const factory = factoryDesign(d.donor);
   const link = d.driven === 'both' ? linkOf(d, donor) : null;
   // A coupling may join two axles geared apart; anything that ties them needs them geared alike on their own tyres.
   const loose = donor.own.link?.kind === 'coupling' ? donor.own.link.primary : null;
-  const radii = tyreRadiiM(donor.car);
+  const radii = tyreRadiiM(on?.car ?? donor.car);
   const axle = (end: AxleName): DrivenAxle | null => {
     let made = lane[end];
     if (!made) return null;
