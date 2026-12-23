@@ -149,7 +149,8 @@ describe('the quick figures', () => {
     for (const id of DONOR_IDS) {
       if (id === LUAZ) continue;
       const p = evaluateDriveline(factoryDesign(id));
-      // The Focus RS is an open miss: 4.3 % quick before its engine lost low torque to knock, 5.8 % since. Why is not known.
+      // The Focus RS is an open miss of the run. Its driver gives the front axle all four wheels' torque before the rear
+      // clutches have closed, the clutch locks on the spinning front wheels and the engine falls to 1500 rpm.
       expect(share(p.dry.toHundredS!, runOf(id, 'dry')!), `${id} dry`).toBeLessThan(id === 'ford-focus-rs-mk3' ? 0.06 : 0.05);
       if (id !== LC100) expect(share(p.snow.toHundredS!, runOf(id, 'snow')!), `${id} snow`).toBeLessThan(0.05);
     }
