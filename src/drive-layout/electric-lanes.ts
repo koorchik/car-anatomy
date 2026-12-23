@@ -4,8 +4,7 @@
 // shares the thrust by the load. The motor taken away takes no mass with it. No DOM, no text.
 
 import type { Driveline } from '../drivetrain/driveline-record.ts';
-import { REDUCTION_MESHES } from '../drivetrain/electric.ts';
-import { FINAL_DRIVE_EFFICIENCY } from '../drivetrain/final-drive.ts';
+import { FINAL_DRIVE_EFFICIENCY, REDUCTION_MESHES } from '../drivetrain/mesh-efficiency.ts';
 import { tyreRadiiM, type CarBody } from '../vehicle/car.ts';
 import type { LaneDrive, LaunchLane } from './launch-bound.ts';
 
