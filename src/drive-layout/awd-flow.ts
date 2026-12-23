@@ -70,6 +70,9 @@ export interface FourFlowReadings extends FlowReadings {
 /** The clutches the overlays light, in the order of OverlayFrame.clutchW; behind them each rear wheel's own, on a car that has them. */
 export const FOUR_CLUTCHES = ['clutch', 'centre', 'front-device', 'rear-device'] as const;
 
+/** The clutch of each rear wheel in the core. */
+const REAR_SIDES = [REAR + SIDE_CLUTCH_LEFT, REAR + SIDE_CLUTCH_RIGHT] as const;
+
 /** The least window the powers are averaged over, s, as in flow-rig.ts. */
 const WINDOW_S = 1 / 60;
 const RAD = Math.PI / 30;
@@ -346,7 +349,9 @@ export class TwoAxleFlow implements FlowRig {
     const { vectoring } = this.rig;
     if (!vectoring) return;
     const most = sideClutchMaxNm(vectoring.unit);
-    out.sideClutches = [0, 0, vectoring.left / most, vectoring.right / most];
+    const pressed = (out.sideClutches ??= [0, 0, 0, 0]) as number[];
+    pressed[2] = vectoring.left / most;
+    pressed[3] = vectoring.right / most;
   }
 
   overlay(out: OverlayFrame): void {
@@ -358,10 +363,11 @@ export class TwoAxleFlow implements FlowRig {
     out.clutchW[3] = this.rig.vectoring ? 0 : flow.axleDeviceW[1]!;
     if (!this.rig.vectoring) return;
     const { solver } = this.rig.veh;
-    [SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT].forEach((id, s) => {
-      const e = solver.core.elements.ids.indexOf(REAR + id);
+    const { ids } = solver.core.elements;
+    for (const s of [0, 1] as const) {
+      const e = ids.indexOf(REAR_SIDES[s]);
       out.clutchW[FOUR_CLUTCHES.length + s] = Math.abs(solver.torque[e]! * solver.slip[e]!);
-    });
+    }
   }
 }
 

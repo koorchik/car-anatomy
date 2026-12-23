@@ -103,7 +103,8 @@ export class LaunchPose {
         // The housing goes with the shaft, ahead of the wheels: what they slip by shows in the packs.
         at.prop = at.pinion = this.angleAt(this.ahead);
         at.diffCase = (at.pinion * (1 + vectoringOverspeed(unit))) / axle!.finalDrive.ratio;
-        out.sideClutches = [0, 0, m.sideNm[2]! / sideClutchMaxNm(unit), m.sideNm[3]! / sideClutchMaxNm(unit)];
+        const pressed = (out.sideClutches ??= [0, 0, 0, 0]) as number[];
+        for (const k of [2, 3] as const) pressed[k] = m.sideNm[k]! / sideClutchMaxNm(unit);
       }
       if (axle) {
         prop += at.prop;
