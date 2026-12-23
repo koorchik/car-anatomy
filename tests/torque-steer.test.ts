@@ -143,6 +143,22 @@ describe('the split of the torque', () => {
     for (const slope of [-40000, -3000, 3000, 40000]) for (const pre of [0, 200]) expect(Math.abs(torqueDifference(2000, slope, [10000, 9000], steerBias(5, 5, pre)))).toBeLessThanOrEqual(2000 / 19 + 1e-9);
   });
 
+  it('repeats the paper’s own car at its peak', () => {
+    // Figure 7 at 1.4 s: 1500 N·m, T·dT/dt 28 million. Figure 8: the shafts wind up 2.1 rpm apart, a bias of about 1.4.
+    const [total, slope] = [1500, 28e6 / 1500];
+    const wind = (2.1 * 2 * Math.PI) / 60;
+    // The paper gives no stiffness; shafts this stiff keep the locked axle's limit, which is ours, out of the way.
+    const left = 40000;
+    const right = 1 / (1 / left + (2 * wind) / slope);
+    const varying = torqueDifference(total, slope, [left, right], steerBias(2.25, 2.25, 0));
+    const constant = (total * (2.25 - 1)) / (2.25 + 1);
+    const bias = (total + varying) / (total - varying);
+    expect(bias).toBeGreaterThan(1.35);
+    expect(bias).toBeLessThan(1.47);
+    // Figure 9: the part from the uneven torque is some 285 N, and 680 N with a constant bias.
+    expect(Math.abs(constant / varying / (680 / 285) - 1)).toBeLessThan(0.1);
+  });
+
   it('takes the coast side’s bias on overrun', () => {
     const plate = steerBias(3, 1, 0);
     expect(torqueDifference(-500, 4000, [10000, 4000], plate)).toBeCloseTo(0, 12);
@@ -151,6 +167,18 @@ describe('the split of the torque', () => {
 });
 
 describe('the launch', () => {
+  it('turns the pull round when the softer halfshaft is the left one, and again as the torque eases off', () => {
+    const run = at({ ...stock, intermediate: false, leftDiameterMm: STEER_RANGES.leftDiameterMm.min });
+    expect(run.shafts.stiffness[0]).toBeLessThan(run.shafts.stiffness[1]);
+    // Rising, the stiffer right side takes more and turns the wheels to the left.
+    expect(run.rightNm[run.riseAt]!).toBeGreaterThan(run.leftNm[run.riseAt]!);
+    expect(run.pullN[run.riseAt]!).toBeGreaterThan(200);
+    const easing = run.slope.findIndex((v, i) => i > run.riseAt && v < -1000);
+    expect(easing).toBeGreaterThan(run.riseAt);
+    expect(run.leftNm[easing]!).toBeGreaterThan(run.rightNm[easing]!);
+    expect(run.pullN[easing]!).toBeLessThan(0);
+  });
+
   it('stays in first with the clutch slipping, both wheels pulling alike', () => {
     expect(oneGear(record)).toBe(true);
     expect((record.samples - 1) * record.sampleS).toBeGreaterThanOrEqual(STEER_LAUNCH.maxS - 1e-9);
@@ -159,6 +187,18 @@ describe('the launch', () => {
       expect(Math.abs(record.data[row + wheelChannel('driveNm', 0)]! - record.data[row + wheelChannel('driveNm', 1)]!)).toBeLessThan(5);
     }
   });
+
+  it('ends before the clutch locks, which a car with more weight in front does sooner', () => {
+    expect(at(stock).samples).toBe(record.samples);
+    const heavy = k2RunOf({ car: 'civic-type-r-fk8', lane: 'own', figures: { cgHeightM: pageStock.cgHeightM, frontShare: 0.7 }, surfaceMu: [1, 1, 1, 1], run: STEER_LAUNCH }).finish();
+    const run = steerRun(heavy, axle, { ...stock, intermediate: false }, HELICAL);
+    expect(run.samples).toBeLessThan(heavy.samples);
+    expect(run.samples * run.sampleS).toBeGreaterThan(1.3);
+    // Torque on the settled part changes slowly; the swing of a locking clutch does not.
+    const settled = Math.round(1 / run.sampleS);
+    for (let i = settled; i < run.samples; i++) expect(Math.abs(run.slope[i]!)).toBeLessThan(1000);
+    expect(run.peak).toBe(run.riseAt);
+  }, 60_000);
 
   it('peaks where T·dT/dt peaks, with the intermediate shaft and without it', () => {
     for (const intermediate of [true, false]) {

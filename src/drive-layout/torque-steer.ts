@@ -195,16 +195,16 @@ export function steerAt(axle: SteerAxle, shafts: SteerShafts, bias: SteerBias, o
   out.nm[0] = (totalNm + difference) / 2;
   out.nm[1] = (totalNm - difference) / 2;
   out.windRadS = (slope / 2) * (1 / shafts.stiffness[0] - 1 / shafts.stiffness[1]);
-  const [large, small] = [Math.max(Math.abs(out.nm[0]), Math.abs(out.nm[1])), Math.min(Math.abs(out.nm[0]), Math.abs(out.nm[1]))];
-  out.bias = small > 1e-9 ? large / small : 1;
-  for (const s of [0, 1] as const) {
+  const small = Math.min(Math.abs(out.nm[0]), Math.abs(out.nm[1]));
+  out.bias = small > 1e-9 ? Math.max(Math.abs(out.nm[0]), Math.abs(out.nm[1])) / small : 1;
+  for (let s = 0; s < 2; s++) {
     // Where the wheel's end of the shaft is lower, the torque that turns the wheel forward has a part along the
     // vertical: down on the left, up on the right. The pull is outboard of the axis and turns each wheel inwards.
     const side = s === 0 ? -1 : 1;
-    const bend = Math.atan2(axle.innerZ - outerHeight(axle, travelM[s]), shafts.spanM[s]);
+    const bend = Math.atan2(axle.innerZ - outerHeight(axle, travelM[s]!), shafts.spanM[s]!);
     out.bend[s] = bend;
-    out.jointNm[s] = side * out.nm[s] * Math.sin(bend) * axle.axisCos;
-    out.pullNm[s] = side * ((out.nm[s] * Math.cos(bend)) / axle.wheelRadiusM) * offsetM * axle.axisCos;
+    out.jointNm[s] = side * out.nm[s]! * Math.sin(bend) * axle.axisCos;
+    out.pullNm[s] = side * ((out.nm[s]! * Math.cos(bend)) / axle.wheelRadiusM) * offsetM * axle.axisCos;
   }
   // Virtual work: the rack moves by dy while the wheel turns by dφ about its axis, whose vertical part is the steer.
   const perNm = axle.steerPerRackM / axle.axisCos;
@@ -220,6 +220,7 @@ export type SteerChannel = (typeof CHANNELS)[number];
 
 export interface SteerRun extends Readonly<Record<SteerChannel, Float64Array>> {
   readonly sampleS: number;
+  /** Up to where the clutch is about to lock (SLIP_LEFT_RAD_S), or all of the record. */
   readonly samples: number;
   /** Travel of the front wheels, m, by sample: left, right. */
   readonly travel: readonly [Float64Array, Float64Array];
@@ -235,9 +236,19 @@ export interface SteerRun extends Readonly<Record<SteerChannel, Float64Array>> {
 /** Bias of a device by its two ratios and its preload. */
 export const steerBias = (drive: number, coast: number, preloadNm: number): SteerBias => ({ drive, coast, preloadNm });
 
+/**
+ * The run ends while the clutch still slips this much, rad/s. Once it locks the driveline swings faster than the samples
+ * show, and the slope of the torque, which the whole split hangs on, is noise. The car as made slips past STEER_LAUNCH's
+ * end; one with more weight in front locks sooner.
+ */
+export const SLIP_LEFT_RAD_S = 20;
+
 /** The rack force over a recorded launch. */
 export function steerRun(record: K2Record, axle: SteerAxle, setup: SteerSetup, bias: SteerBias): SteerRun {
-  const { samples, sampleS, data } = record;
+  const { sampleS, data } = record;
+  const slip = carChannel('clutchSlip');
+  let samples = 1;
+  while (samples < record.samples && Math.abs(data[samples * K2_STRIDE + slip]!) >= SLIP_LEFT_RAD_S) samples++;
   const read = (channel: number): Float64Array => Float64Array.from({ length: samples }, (_, i) => data[i * K2_STRIDE + channel]!);
   const [left, right] = [read(wheelChannel('driveNm', 0)), read(wheelChannel('driveNm', 1))];
   const travel = [read(wheelChannel('travel', 0)), read(wheelChannel('travel', 1))] as const;
@@ -270,12 +281,16 @@ export function steerRun(record: K2Record, axle: SteerAxle, setup: SteerSetup, b
 
 const lerp = (a: Float64Array, i: number, f: number): number => a[i]! + ((a[i + 1] ?? a[i]!) - a[i]!) * f;
 
+const between: Pair = [0, 0];
+
 /** The run at `t` seconds: the same equations on the torque, its slope and the travel between two samples. */
 export function sampleSteer(run: SteerRun, t: number, out: SteerMoment): SteerMoment {
   const at = Math.min(run.samples - 1, Math.max(0, t / run.sampleS));
   const i = Math.floor(at);
   const f = at - i;
-  return steerAt(run.axle, run.shafts, run.bias, run.offsetM, lerp(run.totalNm, i, f), lerp(run.slope, i, f), [lerp(run.travel[0], i, f), lerp(run.travel[1], i, f)], out);
+  between[0] = lerp(run.travel[0], i, f);
+  between[1] = lerp(run.travel[1], i, f);
+  return steerAt(run.axle, run.shafts, run.bias, run.offsetM, lerp(run.totalNm, i, f), lerp(run.slope, i, f), between, out);
 }
 
 /** The launch the scene plays: the clutch bites, the torque rises and settles, before the first gear change. */

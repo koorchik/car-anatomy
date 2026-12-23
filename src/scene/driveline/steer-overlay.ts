@@ -87,11 +87,12 @@ export class SteerOverlay {
     const { axisCos, steerPerRackM, picture } = this.axle;
     const perNm = (steerPerRackM / axisCos) * picture.sign * RACK_SCALE;
     // Left is +X in this frame. An arrow ends where its force pulls the rack from, so the two never cross the middle.
-    this.ends.forEach((at, s) => {
+    for (let s = 0; s < 2; s++) {
+      const at = this.ends[s]!;
       const x = (m.jointNm[s]! + m.pullNm[s]!) * perNm;
       const inward = (s === 0 ? -1 : 1) * x > 0;
       this.arrows.set(s, inward ? at.x - x : at.x, at.y, at.z, x, 0, 0);
-    });
+    }
     const { x, y, z } = this.sumAt;
     const sum = m.rackN * picture.sign * RACK_SCALE;
     this.arrows.set(2, x, y, z, sum, 0, 0);
