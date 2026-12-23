@@ -73,6 +73,9 @@ export const DICTIONARIES = {
   /** The brakes section: its types of brake, the scenes that work in the frame, their panels, charts and article. */
   brakes: { module: 'src/i18n/en/brakes.ts', load: () => import('./en/brakes.ts').then((m) => m.BRAKES_EN) },
   'brakes-fixed': { module: 'src/i18n/en/brakes-fixed.ts', load: () => import('./en/brakes-fixed.ts').then((m) => m.BRAKES_FIXED_EN) },
+  'brakes-floating': { module: 'src/i18n/en/brakes-floating.ts', load: () => import('./en/brakes-floating.ts').then((m) => m.BRAKES_FLOATING_EN) },
+  'brakes-drum': { module: 'src/i18n/en/brakes-drum.ts', load: () => import('./en/brakes-drum.ts').then((m) => m.BRAKES_DRUM_EN) },
+  'brakes-blended': { module: 'src/i18n/en/brakes-blended.ts', load: () => import('./en/brakes-blended.ts').then((m) => m.BRAKES_BLENDED_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },

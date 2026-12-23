@@ -255,6 +255,11 @@ body.section-brakes {
 .brk-chart .brk-c-cross-text {
   font-weight: 600;
   fill: var(--bone);
+}
+
+/* Read over the lines: the curve of a tall car comes down through the name of its axis. */
+.brk-chart .brk-c-name,
+.brk-chart .brk-c-cross-text {
   paint-order: stroke;
   stroke: var(--petrol-deep);
   stroke-width: 4px;
@@ -385,6 +390,15 @@ body.section-brakes {
   margin: 0;
   font-weight: 600;
   text-align: right;
+}
+
+.brk-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: 0 0 var(--s-3);
+  padding: 0;
+  list-style: none;
 }
 
 /* A laptop: a lower tool row leaves the car its height, as on the drivetrains' pages. */

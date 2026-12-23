@@ -35,6 +35,9 @@ export const SETUP_RANGES: Readonly<Record<SetupNumber, { min: number; max: numb
   bootKg: { min: 0, max: 200, step: 10 },
 };
 
+/** The tyres a page offers: the shared ones, and its own car's when they are of another kind. */
+export const tyresOf = (own: TyreId): readonly TyreId[] => (TYRE_IDS.includes(own) ? TYRE_IDS : [own, ...TYRE_IDS]);
+
 const within = (key: SetupNumber, value: number): number => Math.min(SETUP_RANGES[key].max, Math.max(SETUP_RANGES[key].min, value));
 
 /** The limiter's knee a car would be given: a little under the crossing of its own split, so it is a rule, not a figure of a car. */
@@ -70,7 +73,7 @@ export function clampSetup(asked: Readonly<Record<string, unknown>>, factory: Br
   }
   const one = <T extends string>(list: readonly T[], value: unknown, or: T): T => (list.includes(value as T) ? (value as T) : or);
   out.valve = one(VALVES, asked.valve, factory.valve);
-  out.tyre = one(TYRE_IDS, asked.tyre, factory.tyre);
+  out.tyre = one(tyresOf(factory.tyre), asked.tyre, factory.tyre);
   out.surface = one(SURFACE_IDS, asked.surface, factory.surface);
   return out;
 }

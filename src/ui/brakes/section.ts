@@ -4,7 +4,7 @@
 
 import { BRAKE_PAGES, brakePage, scenesOfPage, type BrakeArticle, type BrakePage, type BrakeSceneId } from '../../data/brakes.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
-import { carById } from '../../data/cars.ts';
+import { carBodyById } from '../../data/car-bodies.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import { BODY_PARTS } from '../../scene/car/body-parts.ts';
@@ -14,7 +14,7 @@ import type { ModelOptions } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
-import type { CarRecord } from '../../vehicle/car.ts';
+import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { brakeArticleHtml } from './article.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
@@ -33,8 +33,11 @@ const PANEL_CLOSED = 'panel-closed';
 const RECORD_AFTER_MS = 300;
 
 /** The articles, each a chunk with its own English. */
-const ARTICLES: Partial<Record<BrakePageId, () => Promise<BrakeArticle>>> = {
+const ARTICLES: Readonly<Record<BrakePageId, () => Promise<BrakeArticle>>> = {
   fixed: () => withDictionaries(['brakes-fixed'], () => import('../../data/brake-articles/fixed.ts')).then((m) => m.FIXED_ARTICLE),
+  floating: () => withDictionaries(['brakes-floating'], () => import('../../data/brake-articles/floating.ts')).then((m) => m.FLOATING_ARTICLE),
+  drum: () => withDictionaries(['brakes-drum'], () => import('../../data/brake-articles/drum.ts')).then((m) => m.DRUM_ARTICLE),
+  blended: () => withDictionaries(['brakes-blended'], () => import('../../data/brake-articles/blended.ts')).then((m) => m.BLENDED_ARTICLE),
 };
 
 /** The scenes of a page that have what plays them, in the order of its tabs. */
@@ -43,7 +46,7 @@ export const scenesHere = (id: BrakePageId): BrakeSceneId[] => scenesOfPage(id).
 export class BrakePages implements SceneHost {
   ctx!: SectionContext;
   page!: BrakePage;
-  car!: CarRecord;
+  car!: CarBody;
   phone = false;
   private readonly scenes = new Map<BrakeSceneId, BrakeScene>(SCENE_MODULES.map((m) => [m.id, m.make()]));
   private scene!: BrakeScene;
@@ -193,11 +196,11 @@ export class BrakePages implements SceneHost {
 
   private setPage(id: BrakePageId): void {
     this.page = brakePage(id) ?? BRAKE_PAGES[0]!;
-    this.car = carById(this.page.car)!;
+    this.car = carBodyById(this.page.car)!;
     const about = this.el('brk-about');
     about.textContent = '';
     const { page, car } = this;
-    ARTICLES[id]?.().then(
+    ARTICLES[id]().then(
       (article) => {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;

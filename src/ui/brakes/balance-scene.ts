@@ -9,6 +9,8 @@
 import { axleLoads, brakeForces, brakingState, criticalDecelG, idealDecelG, idealFrontShare, lockPoints, newBalanceState, type AxleForces, type BalanceState, type BrakeCar, type BrakeSplit, type LockPoints, type TyreGrip } from '../../brakes/balance.ts';
 import { tyreGrip } from '../../brakes/grip.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
+import { brakesOf } from '../../data/brake-records.ts';
+import type { BrakeSpec } from '../../brakes/spec.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -22,14 +24,15 @@ import { tyreRadiiM } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
 import { tyreFor } from '../../vehicle/tyre.ts';
-import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
 import { balanceLegendHtml } from './balance-legend.ts';
+import { balanceNotesHtml } from './balance-notes.ts';
 import type { BrakeScene, SceneHost } from './scene.ts';
-import { factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, VALVES, type BrakeSetup, type SetupNumber, type ValveKind } from './setup.ts';
-import { axleName, esc, inG, num, pct, splitLabel, surfaceName, valveName } from './words.ts';
+import { factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, VALVES, type BrakeSetup, type SetupNumber, type ValveKind } from './setup.ts';
+import { axleName, inG, num, pct, surfaceName, valveName } from './words.ts';
 
 /** The pedal at the floor asks for this, g: past what any road tyre holds, as a car without ABS would lock its wheels [illustration]. */
 export const FULL_PEDAL_G = 1.8;
@@ -62,9 +65,11 @@ const slider = (key: SetupNumber, label: string): string => {
     </div>`;
 };
 
+const buttons = <T extends string>(ids: readonly T[], name: (v: T) => string): string => ids.map((v) => `<button type="button" data-v="${v}" aria-pressed="false">${name(v)}</button>`).join('');
+
 const segments = <T extends string>(id: string, label: string, ids: readonly T[], name: (v: T) => string): string => `<div class="brk-ctl">
       <span class="brk-ctl-head"><span>${label}</span></span>
-      <div class="segmented" id="${id}" role="group" aria-label="${label}">${ids.map((v) => `<button type="button" data-v="${v}" aria-pressed="false">${name(v)}</button>`).join('')}</div>
+      <div class="segmented" id="${id}" role="group" aria-label="${label}">${buttons(ids, name)}</div>
       <p class="brk-note" id="${id}-note"></p>
     </div>`;
 
@@ -78,6 +83,7 @@ export class BalanceScene implements BrakeScene {
   private card!: StatusCard;
   private model: BalanceModel | null = null;
   private page!: PageBalance;
+  private brakes!: BrakeSpec;
   private factory!: BrakeSetup;
   private setup!: BrakeSetup;
   private made!: BrakeCar;
@@ -105,7 +111,7 @@ export class BalanceScene implements BrakeScene {
     ${segments('brk-valve', t('На задніх гальмах'), VALVES, valveName)}
     ${slider('kneeG', t('Регулятор стримує від'))}
     ${segments('brk-surface', t('Дорога'), SURFACE_IDS, surfaceName)}
-    ${segments('brk-tyre', t('Шини'), TYRE_IDS, (id: TyreId) => TYRE_NAMES[id])}
+    ${segments<TyreId>('brk-tyre', t('Шини'), [], (id) => TYRE_NAMES[id])}
     ${slider('bootKg', t('Вантаж над задньою віссю'))}
     <button type="button" class="btn" id="brk-factory">${t('Як із заводу')}</button>`;
   }
@@ -117,7 +123,7 @@ export class BalanceScene implements BrakeScene {
     <h3>${t('Що зірветься першим без ABS')}</h3>
     <p class="brk-big"><b id="brk-first"></b></p>
     <p id="brk-first-note"></p>
-    <div id="brk-twin"></div>
+    <div id="brk-notes"></div>
     ${balanceLegendHtml()}`;
   }
 
@@ -175,17 +181,21 @@ export class BalanceScene implements BrakeScene {
     const { balance } = host.page;
     if (!balance) throw new Error(`${host.page.id}: the page has no split between its axles`);
     this.page = balance;
+    this.brakes = brakesOf(host.car.id)!.spec;
     this.made = brakeCarOf(host.car);
     this.factory = factorySetup(this.made, balance);
     this.twin = balance.twin ? brakeCarOf(carBodyById(balance.twin.car)!) : null;
     const radii = tyreRadiiM(host.car);
     this.wheelRadiusM = (radii.front + radii.rear) / 2;
-    this.model = new BalanceModel(host.car, { phone: host.phone });
+    this.model = new BalanceModel(host.car, this.brakes, { phone: host.phone });
     // From the right side, a little above: both axles with their arrows, the nose to the right.
     host.show(this.model, { home: [0.94, 0.36, -0.2], fitScale: host.phone ? 0.98 : 0.8 });
     this.demandG = 0;
     this.pitch = 0;
-    this.writeTwin();
+    // Of its own car, and the shared ones.
+    host.el('brk-tyre').innerHTML = buttons(tyresOf(balance.tyre), (id) => TYRE_NAMES[id]);
+    host.el('brk-notes').innerHTML = balanceNotesHtml(host.page.id, balance, this.made, host.car);
+    host.el('brk-legend-twin').hidden = this.twin === null;
     this.open(query);
   }
 
@@ -310,7 +320,9 @@ export class BalanceScene implements BrakeScene {
     put('brk-kneeG-note', t('за цією точкою ззаду росте лише третина тиску. Точку й третину вибрано для прикладу'));
     put(
       'brk-valve-note',
-      { none: t('тиск спереду й ззаду однаковий завжди'), limiter: t('пружинний клапан, як у старих авто'), ebd: t('електроніка стежить за ковзанням і дає задній осі майже стільки, скільки тримають її шини') }[setup.valve],
+      {
+        none: this.brakes.booster.kind === 'line-vacuum' ? t('клапана немає, а підсилювач допомагає лише переднім гальмам') : t('тиск спереду й ззаду однаковий завжди'),
+        limiter: t('пружинний клапан, як у старих авто'), ebd: t('електроніка стежить за ковзанням і дає задній осі майже стільки, скільки тримають її шини') }[setup.valve],
     );
     put('brk-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));
     put('brk-bootKg-note', t('з ним ідеальна крива піднімається: задні колеса тримають більше'));
@@ -357,17 +369,6 @@ export class BalanceScene implements BrakeScene {
     return t('Лише тут обидві осі віддають однакову частку зчеплення. Гальмуєте слабше — більше зайнято передні шини, сильніше — задні.');
   }
 
-  /** Where this car's split comes from: the other car's curve. */
-  private writeTwin(): void {
-    const { twin } = this.page;
-    const at = this.host.el('brk-twin');
-    at.hidden = twin === undefined;
-    if (!twin) return;
-    at.innerHTML = `<h3>${t('Чому задні гальма завеликі')}</h3>
-      <p>${t('Гальма прийшли з важчого ззаду {twin}: журнал auto motor und sport пише про «Eins-zu-eins-Adaption aus dem GT3» і що «die Hinterachsbremse ist im Verhältnis eigentlich zu groß», тобто задні гальма для цього авто насправді завеликі.', { twin: esc(twin.name) })}</p>
-      <p class="brk-note">${t('Далі рахуємо ми, а не Porsche: розподіл {split}, ідеальний для {twin} на {at}, у цього авто ідеальний уже на {own}. Пунктир на графіку — ідеальна крива {twin}.', { split: splitLabel(this.page.frontForceShare), twin: esc(twin.name), at: inG(twin.idealAtG), own: inG(criticalDecelG(this.made, this.page.frontForceShare)) })}</p>`;
-  }
-
   private writeNow(): void {
     const { host, state, demandG } = this;
     const { put } = host;
@@ -399,9 +400,17 @@ export class BalanceScene implements BrakeScene {
   private writeCard(): void {
     const { frontLocked, rearLocked } = this.state;
     this.card.show(frontLocked || rearLocked);
-    if (frontLocked && rearLocked) this.card.set({ tone: 'bad', title: t('Заблоковано всі чотири'), text: t('Авто ковзає й не слухається керма. Справжнє авто цього не допустить: ABS відпустить гальма. Тут її вимкнено.') });
-    else if (rearLocked)
-      this.card.set({ tone: 'bad', title: t('Першими заблокувалися задні'), text: t('Вони вже не тримають авто вбік, тож воно готове розвернутися. Справжнє авто цього не допустить: ABS відпустить гальма. Тут її вимкнено.') });
-    else if (frontLocked) this.card.set({ tone: 'warn', title: t('Першими заблокувалися передні'), text: t('Авто їде прямо, але не повертає. Справжнє авто цього не допустить: ABS відпустить гальма. Тут її вимкнено.') });
+    if (!frontLocked && !rearLocked) return;
+    // What would come next in the real car.
+    const next = this.brakes.abs
+      ? t('Справжнє авто цього не допустить: ABS відпустить гальма. Тут її вимкнено.')
+      : t('ABS у цьому авто немає, тож колеса стоятимуть, доки водій не послабить педаль.');
+    const [title, text] =
+      frontLocked && rearLocked
+        ? [t('Заблоковано всі чотири'), t('Авто ковзає й не слухається керма.')]
+        : rearLocked
+          ? [t('Першими заблокувалися задні'), t('Вони вже не тримають авто вбік, тож воно готове розвернутися.')]
+          : [t('Першими заблокувалися передні'), t('Авто їде прямо, але не повертає.')];
+    this.card.set({ tone: rearLocked ? 'bad' : 'warn', title, text: `${text} ${next}` });
   }
 }

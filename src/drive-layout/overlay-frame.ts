@@ -9,7 +9,7 @@
 //
 // No DOM, no three.js, no text.
 
-import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarRecord, type Vec3 } from '../vehicle/car.ts';
+import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarBody, type Vec3 } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { lateralPeakN, longitudinalPeakN, LOW_SPEED_MS, MU_MIN } from '../vehicle/tyre.ts';
@@ -59,7 +59,7 @@ export interface OverlayCar {
 export const BRAKE_FULL_W = 120e3;
 
 /** The overlays' car from the shared record, with the shafts and clutches its driveline has. */
-export function overlayCarOf(car: CarRecord, shafts: readonly OverlayShaft[] = [], clutches: readonly OverlayClutch[] = []): OverlayCar {
+export function overlayCarOf(car: CarBody, shafts: readonly OverlayShaft[] = [], clutches: readonly OverlayClutch[] = []): OverlayCar {
   const { wheelbaseM, trackFrontM, trackRearM, frontShare } = car.body;
   const radii = tyreRadiiM(car);
   const weight = drivingMassKg(car) * G;
