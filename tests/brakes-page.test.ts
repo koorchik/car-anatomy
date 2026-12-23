@@ -213,7 +213,7 @@ describe('the figures of the articles', () => {
     expect(html('blended')).toContain('<dd>320 × 25 мм, вентильовані</dd>');
     // What a car has is not a quantity to estimate: without a source it is said to be unchecked.
     expect(html('blended')).toContain('електромеханічний (не звірено)');
-    expect(html('floating')).toContain('ABS (не звірено)');
+    expect(html('floating')).toContain('<dd>ABS</dd>');
     expect(html('floating')).toContain('225/45 R16 (не звірено)');
     expect(html('fixed')).toContain('<dd>ABS, ESP</dd>');
   });
