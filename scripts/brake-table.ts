@@ -21,6 +21,7 @@ import { G } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { splitTables } from './brake-table-split.ts';
 import { stopTables } from './brake-table-stops.ts';
 
 /** Fit: a constant was set by it. Check: none was. Later: its model is not built yet. None: nothing to hold it against. */
@@ -132,4 +133,5 @@ console.log(`\nFitted on the descent: ${Object.entries(FITTED).map(([k, v]) => `
 console.log(`Boiling, dry / wet (FMVSS 116): ${(Object.keys(BOILING) as (keyof typeof BOILING)[]).map((kind) => `${kind} ${boilingPoint({ kind, water: 0 }).toFixed(0)} / ${boilingPoint({ kind, water: 0.037 }).toFixed(0)} °C`).join(', ')}.`);
 
 stopTables();
+splitTables();
 if (rows.some((r) => r.ok === false)) process.exitCode = 1;
