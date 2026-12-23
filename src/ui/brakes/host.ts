@@ -100,12 +100,15 @@ export class BrakesHost implements Section {
     const page = this.pages.get(id);
     if (!page) {
       // The page shown stays until the other's code is here.
-      this.load(id).then(
+      const code = this.load(id);
+      this.ctx.loading.page(code);
+      code.then(
         () => {
           const current = this.ctx.router.current;
           if (this.onScreen && this.wanted === id && current.section === 'brakes' && pageId(current) === id) this.enter(current, from);
         },
-        (error: unknown) => console.error(error),
+        // The shell has said so, and asks for it again (ctx.loading).
+        () => undefined,
       );
       return;
     }

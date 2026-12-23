@@ -209,7 +209,7 @@ export class Shell {
       },
     );
     keys.onUse(() => this.refreshHint());
-    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos };
+    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos, loading: { page: (code) => this.follow(code, false), part: (code, retry) => this.follow(code, true, retry) } };
 
     const shellKeys = shellBindings({
       // Esc closes what is on top: the help, the sheet, the table, then the part's card.
@@ -423,28 +423,63 @@ export class Shell {
 
   /**
    * A section being fetched (the plan of one layout, loading states): the TitleBlock names it and says it is loading,
-   * the panel shows its head, the stage 'Loading…'; a failure says so and offers to try again. Null hides it all.
+   * the panel shows its head, the stage 'Loading…'; a failure says so and offers to try again. A mode or a feature of
+   * the page shown (`part`) leaves the page as it is: only the stage says that it loads, and a failure stands under the
+   * title. Null hides it all.
    */
-  private showLoading(state: { entry: SectionEntry; route: Route; failed: boolean } | null): void {
+  private showLoading(state: { entry: SectionEntry; failed: boolean; part?: boolean; retry: () => void } | null): void {
     const el = this.elements;
     if (this.loadingTimer !== null) clearTimeout(this.loadingTimer);
     this.loadingTimer = null;
-    el.titleBlock.classList.toggle('loading', state !== null);
-    el.sectionLoading.hidden = state === null;
+    const whole = state !== null && !state.part;
+    el.titleBlock.classList.toggle('loading', whole);
+    el.sectionLoading.hidden = !whole && !state?.failed;
     el.stageLoading.hidden = state === null || state.failed;
-    el.panelLoading.hidden = state === null;
+    el.panelLoading.hidden = !whole;
     // The hint names the keys of the page in use; the coming section's are not in use yet.
     if (!state) {
       this.refreshHint();
+      return;
+    }
+    const retry = `<button class="btn" type="button" id="section-retry">${t('Спробувати ще раз')}</button>`;
+    if (state.part) {
+      el.sectionLoading.innerHTML = state.failed ? `<p>${t('Не вдалося завантажити цю частину сторінки')}</p>${retry}` : '';
+      el.sectionLoading.querySelector('#section-retry')?.addEventListener('click', state.retry);
       return;
     }
     el.hint.innerHTML = '';
     const name = sectionLabel(state.entry.id);
     el.panelLoadingTitle.textContent = name;
     el.sectionLoading.innerHTML = state.failed
-      ? `<p class="loading-name">${name}</p><p>${t('Не вдалося завантажити розділ')}</p><button class="btn" type="button" id="section-retry">${t('Спробувати ще раз')}</button>`
+      ? `<p class="loading-name">${name}</p><p>${t('Не вдалося завантажити розділ')}</p>${retry}`
       : `<p class="loading-name">${name}</p><p class="loading-bars" aria-hidden="true"><i></i><i></i></p><p class="sr-only">${t('Завантажую…')}</p>`;
-    el.sectionLoading.querySelector('#section-retry')?.addEventListener('click', () => this.go(state.route));
+    el.sectionLoading.querySelector('#section-retry')?.addEventListener('click', state.retry);
+  }
+
+  /**
+   * Follows code of the section shown (LoadingControl) while the visitor stays at this address: after a moment that it
+   * loads, then nothing, or that it did not come.
+   */
+  private follow(code: Promise<unknown>, part: boolean, retry: () => void = () => this.go(router.current)): void {
+    const entry = this.sections.find((s) => s.id === this.shown?.id);
+    if (!entry) return;
+    const ticket = this.navigation;
+    const say = (state: Parameters<Shell['showLoading']>[0]): void => {
+      if (ticket === this.navigation) this.showLoading(state);
+    };
+    const again = (): void => {
+      this.showLoading(null);
+      retry();
+    };
+    if (this.loadingTimer !== null) clearTimeout(this.loadingTimer);
+    this.loadingTimer = setTimeout(() => say({ entry, part, failed: false, retry: again }), LOADING_DELAY_MS);
+    code.then(
+      () => say(null),
+      (error: unknown) => {
+        console.error(error);
+        say({ entry, part, failed: true, retry: again });
+      },
+    );
   }
 
   /** Another address. A section not shown yet loads first; the page stays as it is until then. */
@@ -466,7 +501,7 @@ export class Shell {
     }
     if (this.loadingTimer !== null) clearTimeout(this.loadingTimer);
     this.loadingTimer = setTimeout(() => {
-      if (ticket === this.navigation) this.showLoading({ entry, route, failed: false });
+      if (ticket === this.navigation) this.showLoading({ entry, failed: false, retry: () => this.go(route) });
     }, LOADING_DELAY_MS);
     this.load(entry, route).then(
       (section) => {
@@ -477,7 +512,7 @@ export class Shell {
       },
       (error: unknown) => {
         console.error(error);
-        if (ticket === this.navigation) this.showLoading({ entry, route, failed: true });
+        if (ticket === this.navigation) this.showLoading({ entry, failed: true, retry: () => this.go(route) });
       },
     );
   }

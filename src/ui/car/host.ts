@@ -127,12 +127,15 @@ export class CarHost implements Section {
     const page = this.pageOf(id);
     if (!page) {
       // The page shown stays until the asked one's code is here.
-      void this.fetch(id).then(
+      const code = this.fetch(id);
+      this.ctx.loading.page(code);
+      code.then(
         () => {
           const current = this.ctx.router.current;
           if (this.onScreen && this.wanted === id && current.section === 'car' && pageOfRoute(current) === id) this.enter(current, from);
         },
-        (error: unknown) => console.error(error),
+        // The shell has said so, and asks for it again (ctx.loading).
+        () => undefined,
       );
       return;
     }

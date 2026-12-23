@@ -71,9 +71,16 @@ vi.mock('../src/ui/gearboxes/section.ts', () => ({ GearboxSection: class extends
   }
 } }));
 vi.mock('../src/ui/gearboxes/automatic/section.ts', () => ({ AutomaticSection: OwnPage }));
-vi.mock('../src/i18n/dictionaries.ts', () => ({ withDictionaries: (_names: string[], load: () => Promise<unknown>) => load() }));
+/** The network: while it is down, no page's code comes. */
+const network = vi.hoisted(() => ({ down: false }));
+vi.mock('../src/i18n/dictionaries.ts', () => ({
+  withDictionaries: (_names: string[], load: () => Promise<unknown>) => (network.down ? Promise.reject(new Error('no chunk')) : load()),
+}));
 
 const { GearboxPages } = await import('../src/ui/gearboxes/pages.ts');
+
+/** The pages' code the section told the shell of, which says that it loads or that it did not come. */
+const told: Array<Promise<unknown>> = [];
 
 /** A slot that only counts: the stand-in pages put nothing in. */
 const slot = () => ({ parent: {} as HTMLElement, add: () => undefined });
@@ -87,6 +94,7 @@ function context(): SectionContext {
     demos: { offer: () => undefined },
     keys: { use: () => undefined },
     time: { refresh: () => undefined, restore: () => undefined },
+    loading: { page: (code: Promise<unknown>) => (code.catch(() => undefined), told.push(code)) },
   } as unknown as SectionContext;
 }
 
@@ -100,6 +108,8 @@ describe('going from one gearbox page to another', () => {
 
   beforeEach(() => {
     shell.title = shell.frame = shell.explode = null;
+    told.length = 0;
+    network.down = false;
     pages = new GearboxPages();
     pages.mount(context());
   });
@@ -126,5 +136,24 @@ describe('going from one gearbox page to another', () => {
     pages.enter(manual, automatic);
     expect(shell.title).toEqual({ title: 'manual' });
     expect(shell.frame).not.toBeNull();
+  });
+
+  it('tells the shell of every address that waits for its page, and asks again after a page that did not come', async () => {
+    network.down = true;
+    pages.enter(manual, null);
+    pages.enter(automatic, manual);
+    expect(told).toHaveLength(1);
+    // The table and back while the page is still on its way: the second visit waits too, for the same code.
+    pages.enter(manual, automatic);
+    pages.enter(automatic, manual);
+    expect(told).toHaveLength(2);
+    expect(told[1]).toBe(told[0]);
+    await expect(told[1]).rejects.toThrow('no chunk');
+    expect(pages.page).toBeNull();
+    // 'Try again' opens the address anew.
+    network.down = false;
+    pages.enter(automatic, automatic);
+    await loaded();
+    expect(pages.page).toBeInstanceOf(OwnPage);
   });
 });

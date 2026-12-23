@@ -49,7 +49,7 @@ export class EngineFeatures {
     this.forcesSwitch = forcesToggle(slots.tools.parent);
     // Once the arrows' code is here it listens to the switch itself.
     this.forcesSwitch.addEventListener('change', () => {
-      if (!this.balance) void this.loadForces().then((balance) => balance.show(this.forcesSwitch.checked));
+      if (!this.balance && this.forcesSwitch.checked) this.showForces();
     });
     this.systems = new SystemsView($('systems-tool'), $('systems-readout'), {
       wantXray: () => view.set('xray'),
@@ -61,6 +61,7 @@ export class EngineFeatures {
       },
       markers: (markers) => section.dash.firing.setMarkers(markers),
       switched: () => this.toRoute(),
+      loading: (code, retry) => section.ctx.loading.part(code, retry),
       // The readout is a status card (section.ts); the oil page has its own summary instead.
       showReadout: (on) => section.cards.systems.show(on && !section.sump?.on),
       // Out of the card, which the oil page hides while the oil's warnings still have to be heard.
@@ -97,21 +98,41 @@ export class EngineFeatures {
       this.applying = false;
     }
     if (route.query.m === 'dyno' && !this.dyno?.isActive) {
-      this.dynoAsked = route;
-      void this.loadDyno().then((dyno) => {
-        const asked = this.dynoAsked === route;
-        this.dynoAsked = null;
-        // A later address, another section or the oil page came first: theirs is the say.
-        if (asked && !this.section.away && enginesPage(this.section.ctx.router.current) !== 'sump') dyno.setActive(true);
-        this.toRoute();
-      });
+      this.askDyno(route);
+      return;
     }
     this.toRoute();
   }
 
   /**
+   * The dyno's code, then the dyno on: for an address with m=dyno and for a press of its button alike. Until the code is
+   * here the dyno counts as on (dynoShown); a press, a later address, another section or the oil page take it back.
+   */
+  private askDyno(route: Route): void {
+    this.dynoAsked = route;
+    this.toRoute();
+    const code = DYNO.load();
+    if (!DYNO.value) this.section.ctx.loading.part(code, () => (this.dynoShown ? undefined : this.toggleDyno()));
+    code.then(
+      async () => {
+        if (this.dynoAsked !== route) return;
+        const dyno = await this.loadDyno();
+        if (this.dynoAsked !== route) return;
+        this.dynoAsked = null;
+        dyno.setActive(true);
+        this.toRoute();
+      },
+      () => {
+        if (this.dynoAsked !== route) return;
+        this.dynoAsked = null;
+        this.toRoute();
+      },
+    );
+  }
+
+  /**
    * Off the dyno, and no more on the way there: a page whose address without m=dyno means 'off' (the designer's
-   * 'Overview' tab). A dyno still loading for an earlier address would otherwise switch on after the visitor left it.
+   * 'Overview' tab), the oil page, another section. A dyno still loading would otherwise switch on after the visitor left.
    */
   dropDyno(): void {
     this.dynoAsked = null;
@@ -144,7 +165,46 @@ export class EngineFeatures {
     else if (this.dynoAsked) {
       this.dynoAsked = null;
       this.toRoute();
-    } else void this.loadDyno().then((dyno) => dyno.setActive(true));
+    } else this.askDyno(this.section.ctx.router.current);
+  }
+
+  /** The force arrows, once their code is here: the switch is on meanwhile, and off again if it does not come. */
+  showForces(): void {
+    if (this.balance) {
+      this.balance.show(true);
+      return;
+    }
+    this.forcesSwitch.checked = true;
+    const code = FORCES.load();
+    if (!FORCES.value) this.section.ctx.loading.part(code, () => this.showForces());
+    code.then(
+      () => this.catchUp(),
+      () => {
+        if (!this.balance) this.forcesSwitch.checked = false;
+      },
+    );
+  }
+
+  /**
+   * Builds what is wanted and not here yet: the arrows of a switch left on, the labels of an engine with variable valve
+   * gear. Only while the section is shown, since both put themselves into the shared page: code that comes after the
+   * visitor has left waits, and the section asks again as it comes back; so do the arrows on the oil page, which has none.
+   */
+  catchUp(): void {
+    const s = this.section;
+    if (s.away) return;
+    if (!this.balance && this.forcesSwitch.checked && !s.sump.on) {
+      if (!FORCES.value) this.showForces();
+      else void this.loadForces().then((balance) => balance.show(this.forcesSwitch.checked));
+    }
+    if (!this.valves && s.engine.spec.vvt)
+      VALVES.load().then(
+        () => {
+          if (!s.away) void this.loadValves();
+        },
+        // Nobody asked for the labels: the next engine that has them does.
+        (error: unknown) => console.error(error),
+      );
   }
 
   /** Whether the force arrows' switch is on. */

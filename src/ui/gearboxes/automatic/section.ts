@@ -41,7 +41,7 @@ import { EngineColumn } from '../engine-column.ts';
 import { automaticDriveKeys, gearboxKeys, OWN_KEY_CONTEXTS } from '../keys.ts';
 import { SLOW_RPM_DEFAULT } from '../markup.ts';
 import { figuresAction, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
-import { CardBody, demoTitle, loadingStep } from '../demo-card.ts';
+import { CardBody, demoTitle, failedStep, loadingStep } from '../demo-card.ts';
 import { automaticArticleHtml } from './article.ts';
 import { ConverterLabUi } from './converter-lab-ui.ts';
 import { automaticShiftCases, shiftLabHtml, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
@@ -210,6 +210,8 @@ export class AutomaticSection implements Section {
     if (this.away) this.resume();
     const mode = route.query.m === 'drive' && !route.query.demo ? 'drive' : 'table';
     if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
+    // On the table, and staying there: a car still on its way for an address left since does not come.
+    else if (mode === 'table') this.modeTicket++;
     this.showTitle();
   }
 
@@ -555,13 +557,13 @@ export class AutomaticSection implements Section {
 
   // ---- The car (stage K12b) ----
 
-  /** A demonstration or a lab takes the page back to the table. */
+  /** A demonstration or a lab takes the page back to the table, from the car or from the way to it while it loads. */
   private leaveCar(): void {
-    if (this.mode === 'drive') {
-      // The query's other keys stay: the demonstration the card has just written among them.
-      this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: null } });
-      void this.setMode('table');
-    }
+    const { router } = this.ctx;
+    // The query's other keys stay: the demonstration the card has just written among them.
+    if (router.current.query.m === 'drive') router.replace({ query: { ...router.current.query, m: null } });
+    if (this.mode === 'drive') void this.setMode('table');
+    else this.modeTicket++;
   }
 
   private async setMode(mode: 'table' | 'drive'): Promise<void> {
@@ -571,8 +573,12 @@ export class AutomaticSection implements Section {
       this.closeDemo();
       this.closeLab();
       this.closeShift();
-      const { automaticCar } = await loadCar();
-      if (ticket !== this.modeTicket || this.away) return;
+      const code = loadCar();
+      this.ctx.loading.part(code);
+      // Without it the page stays on the table; the shell has said so, and its button opens the address again.
+      const run = await code.catch(() => null);
+      if (!run || ticket !== this.modeTicket || this.away) return;
+      const { automaticCar } = run;
       this.car ??= new AutomaticCarMode(this.root, () => this.drive, (selector) => this.lever.set(selector));
       const { ad, spec } = automaticCar();
       this.mode = 'drive';
@@ -626,7 +632,7 @@ export class AutomaticSection implements Section {
   private openShift(): void {
     if (this.shift || this.shiftWanted) return;
     this.shiftWanted = true;
-    void loadShiftRun().then(({ automaticShiftRun }) => {
+    loadShiftRun().then(({ automaticShiftRun }) => {
       if (!this.shiftWanted || this.away) {
         this.shiftWanted = false;
         return;
@@ -649,6 +655,11 @@ export class AutomaticSection implements Section {
       time.refresh();
       time.open('slowdown', LAB_START);
       this.stateChanged();
+    }, (error: unknown) => {
+      console.error(error);
+      if (!this.shiftWanted) return;
+      this.shiftWanted = false;
+      this.ctx.demos.follow(0, failedStep());
     });
   }
 
@@ -705,10 +716,15 @@ export class AutomaticSection implements Section {
       this.showLab(this.labRun);
       return;
     }
-    void loadLabRun().then(({ automaticLabRun }) => {
+    loadLabRun().then(({ automaticLabRun }) => {
       this.labRun ??= automaticLabRun();
       if (this.labWanted && !this.away) this.showLab(this.labRun);
       else this.labWanted = false;
+    }, (error: unknown) => {
+      console.error(error);
+      if (!this.labWanted) return;
+      this.labWanted = false;
+      this.ctx.demos.follow(this.labStep, failedStep());
     });
   }
 

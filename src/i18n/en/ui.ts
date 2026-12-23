@@ -53,6 +53,7 @@ export const UI_EN: Record<string, string> = {
   '{title}. Анатомія авто': '{title}. Car Anatomy',
   'Завантажую…': 'Loading…',
   'Не вдалося завантажити розділ': 'Could not load the section',
+  'Не вдалося завантажити цю частину сторінки': 'Could not load this part of the page',
   'Спробувати ще раз': 'Try again',
   'Ця сторінка': 'This page',
   'Налаштувати': 'Setup',
