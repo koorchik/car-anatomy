@@ -3,12 +3,12 @@
 // shell's menu reads it for 'Back to the car', the car section for its chips and cards, the routes' tests in Node.
 //
 // Drill-down. A system leads to the page of its section with this car (`car=`), when that page exists. Some sections
-// are not built yet, so a system leads where the plan says it does until then: the final drive to the gearbox's page,
-// the halfshafts, the steering and the wheels to the driven or front axle's suspension page. The car of the
-// differential page (the M3 E30, stage C8a) takes its final drive and its halfshafts with the propshaft to that page,
-// where the same axle turns. A car with both axles driven takes its three differentials and its propshaft to the page of
-// its layout in the drivetrains section (the WRX STI to centre-lsd, stage V7a), where they stand together, and its
-// gearbox too while that has no page of its own. The brakes and the body have no section: their card alone explains them.
+// are not built yet, so a system leads where the plan says it does until then: the steering and the wheels to the front
+// axle's suspension page. The final drive and the halfshafts (with the propshaft and the centre unit, where the car has
+// them) lead to the page of the car's layout in the drivetrains section, where they stand together (stage V11a); that
+// page leads on to the differential's. A car without a page of its layout falls back to the gearbox's page and the driven
+// axle's suspension. The gearbox leads there too while it has no page of its own (the WRX STI's, stage V7a). The brakes
+// and the body have no section: their card alone explains them.
 //
 // The way back. 'Back to the car' leads to `#/car/<car>?focus=<system>`, where the system is the one the page shown is
 // about (focusForRoute). Several systems share a page (the exhaust and the engine both lead to the engine's page), so
@@ -18,14 +18,14 @@
 import type { CarRecord } from './car.ts';
 
 /**
- * The car whose rear axle and propshaft the differential page shows (stage K6b); the page builds its axle from this
- * car's records, and the overview leads this car's final drive and propshaft there.
+ * The car whose rear axle and propshaft the differential page shows (stage K6b): the page builds its axle from this
+ * car's records, and the car's article and its layout's page link there.
  */
 export const DIFFERENTIAL_PAGE_CAR = 'bmw-m3-e30';
 
 /**
  * The drivetrains' page that has each of these cars as its own (`#/drivetrains/<page>`, src/data/drive-layouts.ts), for
- * what the shell reads before that section's data: the way there from a car, and the old addresses of the gearboxes'
+ * what the shell reads before that section's data: the way there from every car, and the old addresses of the gearboxes'
  * page of the four-wheel drives (routes.ts). tests/drive-layout-pages.test.ts holds it to the registry.
  */
 export const LAYOUT_PAGE_OF_CAR: Readonly<Record<string, string>> = {
@@ -123,11 +123,9 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     const path = car.gearbox?.split('/');
     return path && shown('gearboxes', path[0]!) ? { section: 'gearboxes', page: 'catalogue', path, query } : null;
   };
-  const axle = (): SystemTarget | null =>
-    car.id === DIFFERENTIAL_PAGE_CAR && shown('gearboxes', 'differential') ? { section: 'gearboxes', page: 'catalogue', path: ['differential'], query } : null;
-  // The page of the car's layout shows its centre unit, propshaft and both axles together, behind its gearbox.
+  // The page of the car's layout shows all that stands between its gearbox and its wheels together.
   const layout = (): SystemTarget | null => {
-    const page = car.drive === 'awd' ? LAYOUT_PAGE_OF_CAR[car.id] : undefined;
+    const page = LAYOUT_PAGE_OF_CAR[car.id];
     return page && shown('drivetrains', page, car.id) ? { section: 'drivetrains', page: 'catalogue', path: [page], query } : null;
   };
   switch (system) {
@@ -144,9 +142,9 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     case 'gearbox':
       return gearbox() ?? layout();
     case 'final-drive':
-      return layout() ?? axle() ?? gearbox();
+      return layout() ?? gearbox();
     case 'halfshafts':
-      return layout() ?? axle() ?? suspension(drivenEnd(car)) ?? gearbox();
+      return layout() ?? suspension(drivenEnd(car)) ?? gearbox();
     case 'front-suspension':
       return suspension('front');
     case 'steering':

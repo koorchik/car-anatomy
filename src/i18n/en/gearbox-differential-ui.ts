@@ -170,6 +170,19 @@ export const GEARBOX_DIFFERENTIAL_UI_EN: Record<string, string> = {
   'Справжній кардан M3 E30': 'The real M3 E30 driveshaft',
   'Еластична муфта на коробці, проміжна опора, два карданні шарніри: за кресленнями з цієї сцени (розташування — оцінка) кути {a}° і {b}°, вилки в одній площині. Задня труба крутиться нерівномірно на ±{swing} %, а фланець моста — рівно.': 'A flex disc at the transmission, a center support bearing, two U-joints: in this scene\'s drawing (the layout is an estimate) the angles are {a}° and {b}°, the yokes in one plane. The rear tube turns unevenly by ±{swing} %, the axle flange evenly.',
   'Швидкість виходу до швидкості входу за оберт': 'Output speed over input speed through a turn',
-  'Диференціал стоїть і між осями: <a href="#/drivetrains/full-time">постійний повний привід</a> із вільним, <a href="#/drivetrains/centre-lsd">самоблокувальний міжосьовий</a>. Усі компоновки приводу зібрано в розділі <a href="#/drivetrains">«Приводи»</a>.':
-    'A differential stands between the axles too: <a href="#/drivetrains/full-time">full-time four-wheel drive</a> with an open one, <a href="#/drivetrains/centre-lsd">a limited-slip center</a>. Every way to drive the wheels is in the <a href="#/drivetrains">Drivetrains</a> section.',
+  'Як ще буває': 'Other layouts',
+  'Де стоїть диференціал і скільки їх, залежить від того, які колеса ведучі. У розділі <a href="#/drivetrains">«Приводи»</a> кожну компоновку показано на справжньому авто:':
+    'Where the differential sits, and how many there are, depends on which wheels are driven. The <a href="#/drivetrains">Drivetrains</a> section shows each layout on a real car:',
+  '<a href="#/drivetrains/fwd">Передній привід</a>: диференціал у картері коробки, поруч із двигуном, а кардана немає':
+    '<a href="#/drivetrains/fwd">Front-wheel drive</a>: the differential is in the transmission case beside the engine, and there is no driveshaft',
+  '<a href="#/drivetrains/fr">Двигун спереду, привід назад</a>: саме цей міст і кардан, на всьому шляху від коробки до коліс':
+    '<a href="#/drivetrains/fr">Front engine, rear-wheel drive</a>: this very axle and driveshaft, all the way from the transmission to the wheels',
+  '<a href="#/drivetrains/mr">Двигун у базі</a> чи <a href="#/drivetrains/rr">за задньою віссю</a>: диференціал знову в картері коробки, але ззаду':
+    '<a href="#/drivetrains/mr">A mid engine</a> or <a href="#/drivetrains/rr">one behind the rear axle</a>: the differential is in the transmission case again, but at the rear',
+  '<a href="#/drivetrains/full-time">Постійний повний привід</a>: третій диференціал, вільний, стоїть між осями':
+    '<a href="#/drivetrains/full-time">Full-time four-wheel drive</a>: a third differential, an open one, sits between the axles',
+  '<a href="#/drivetrains/centre-lsd">Самоблокувальний міжосьовий</a>: той самий третій диференціал, але з блокуванням':
+    '<a href="#/drivetrains/centre-lsd">A limited-slip center</a>: the same third differential, but one that locks',
+  '<a href="#/drivetrains/hang-on">Муфта до задньої осі</a>: замість міжосьового диференціала керована муфта':
+    '<a href="#/drivetrains/hang-on">A coupling to the rear axle</a>: a controlled clutch in place of the center differential',
 };

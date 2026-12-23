@@ -5,6 +5,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { carById } from '../src/data/cars.ts';
+import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { pageIndex } from '../src/vehicle/links.ts';
 import { carArticleHtml, sectionLinks } from '../src/ui/car/article.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
@@ -18,6 +19,32 @@ const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { systemCards } = await import('../src/ui/car/cards.ts');
 
 const NO_PAGES = pageIndex({});
+
+describe('the way to the drivetrains (stage V11a)', () => {
+  const pages = pageIndex({ engines: () => true, sump: () => true, gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!), drivetrains: (target) => pageShown('drivetrains', target), suspensions: () => true });
+
+  it.each(OVERVIEW_CARS)('%s: a link «Привід» leads to the page that has this car, right behind its gearbox', (id) => {
+    const car = carById(id)!;
+    const links = sectionLinks(car, pages);
+    const at = links.findIndex((l) => l.includes('>Привід: '));
+    const page = links[at]?.match(/href="#\/drivetrains\/([^"]+)"/)?.[1] ?? '';
+    expect(pageHasCar('drivetrains', page, id), page).toBe(true);
+    expect(links[at]).toContain({ fwd: 'передній', rwd: 'задній', awd: 'повний' }[car.drive]);
+    // The WRX STI's gearbox has no page: its layout's page follows the engine and the oil.
+    expect(links[at - 1]).toContain(car.gearbox && pages.has('gearboxes', car.gearbox) ? `#/gearboxes/${car.gearbox}` : '#/sump/');
+  });
+
+  it.each(OVERVIEW_CARS)('%s: every row of «Як ще буває» leads to that car and to the page of its drive', (id) => {
+    const others = carArticleHtml(carById(id)!, pages).split('Як ще буває')[1]!;
+    const rows = [...others.matchAll(/<li><a class="sibling" href="#\/car\/([^"]+)">[^<]*<\/a>: <a class="sibling" href="#\/drivetrains\/([^"]+)">([^<]*)<\/a>([^<]*)<\/li>/g)];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const [, car, page, drive, rest] of rows) {
+      expect(pageHasCar('drivetrains', page!, car!), `${car} → ${page}`).toBe(true);
+      // The link takes in the drive's name alone: the line reads as it does without it.
+      expect(`${drive}${rest}`).toBe(summaryLine(carById(car!)!));
+    }
+  });
+});
 
 describe('the article beside the overview', () => {
   it('has at least two layouts to compare: the brief puts a row of «Як ще буває» in every car’s article', () => {

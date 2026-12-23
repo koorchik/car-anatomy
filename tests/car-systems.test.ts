@@ -12,6 +12,7 @@ import { backToCar, onCar } from '../src/shell/menu-model.ts';
 import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
 import { CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
 
 const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
@@ -145,6 +146,55 @@ describe('«На авто»', () => {
     expect(onCar(parseRoute('#/engines/i4/civic-type-r-k20c1?car=civic-type-r-fk8'))).toBeNull();
     expect(onCar(parseRoute('#/engines/i4'))).toBeNull();
     expect(onCar(parseRoute('#/engines/v8-cross'))).toBeNull();
+  });
+});
+
+describe('the final drive and the halfshafts (stage V11a)', () => {
+  /** The layout of every overview car, in the plan's words: a new car of the overview joins this list. */
+  const LAYOUTS: Record<string, string> = {
+    'civic-type-r-fk8': 'fwd',
+    'bmw-m3-e30': 'fr',
+    'porsche-718-cayman-gt4': 'mr',
+    'porsche-911-carrera-t-992': 'rr',
+    'subaru-wrx-sti-va': 'centre-lsd',
+  };
+
+  it('know the layout of every car of the overview', () => {
+    expect(Object.keys(LAYOUTS).sort()).toEqual([...OVERVIEW_CARS].sort());
+  });
+
+  it.each(OVERVIEW_CARS)('%s: lead to the page of its layout, which shows this very car, and come back', (carId) => {
+    const car = carById(carId)!;
+    for (const system of ['final-drive', 'halfshafts'] as const) {
+      const target = drillTarget(car, system, shown)!;
+      expect([target.section, ...target.path], system).toEqual(['drivetrains', LAYOUTS[carId]]);
+      expect(pageHasCar('drivetrains', target.path[0]!, carId)).toBe(true);
+      const hash = formatRoute(target);
+      expect(layoutOfRoute(parseRoute(hash))).toEqual({ id: LAYOUTS[carId], car: carId });
+      // Back from the page itself, from another of its scenes, from the next layout and from the comparison.
+      const other = LAYOUTS[carId] === 'mr' ? 'rr' : 'mr';
+      for (const from of [hash, `${hash}&s=flow`, `#/drivetrains/${other}?car=${carId}`, `#/drivetrains?car=${carId}`]) expect(back(from, carId, system), from).toBe(system);
+    }
+  });
+
+  it.each(OVERVIEW_CARS)('%s: the gearbox keeps the page of the gearbox, when it has one', (carId) => {
+    const car = carById(carId)!;
+    const target = drillTarget(car, 'gearbox', shown)!;
+    expect([target.section, ...target.path].join('/')).toBe(car.gearbox && pageShown('gearboxes', car.gearbox.split('/')[0]!) ? `gearboxes/${car.gearbox}` : `drivetrains/${LAYOUTS[carId]}`);
+  });
+
+  it('fall back to the gearbox and the driven axle’s suspension while the layout has no page', () => {
+    const e30 = carById('bmw-m3-e30')!;
+    const without: PageShown = (section, page, car) => section !== 'drivetrains' && shown(section, page, car);
+    expect(drillTarget(e30, 'final-drive', without)!.path).toEqual(['manual-rwd']);
+    expect(drillTarget(e30, 'halfshafts', without)!.path[0]).toBe(e30.suspension!.rear);
+  });
+
+  it('come back from the differential page too, where the E30’s layout leads on, and that page names its car by itself', () => {
+    for (const system of ['final-drive', 'halfshafts'] as const) expect(back('#/gearboxes/differential?car=bmw-m3-e30', 'bmw-m3-e30', system)).toBe(system);
+    const on = onCar(parseRoute('#/gearboxes/differential'))!;
+    expect(on.name).toBe(carById('bmw-m3-e30')!.name);
+    expect(parseRoute(on.href).query.focus).toBe('final-drive');
   });
 });
 

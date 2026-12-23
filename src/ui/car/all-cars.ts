@@ -11,10 +11,10 @@ import { GEARBOX_PAGE_NAMES, gearboxPageOf } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
-import { DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
+import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
 import type { PageIndex } from '../../vehicle/links.ts';
 import type { CatalogueCardData, CatalogueCardLink, CatalogueTableData } from '../../shell/catalogue.ts';
-import { suspensionPageName } from './article.ts';
+import { drivetrainHref, suspensionPageName } from './article.ts';
 import { DRIVE, LAYOUT } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
@@ -38,9 +38,9 @@ function gearboxLinks(car: CarRecord, pages: PageIndex): Link[] {
   const links: Link[] = [];
   const box = gearboxPageOf(car);
   if (box && pages.has('gearboxes', box)) links.push({ href: `#/gearboxes/${box}`, title: GEARBOX_PAGE_NAMES[box] ?? box, sub: t('Коробка') });
-  // A car of a layout's page has its centre unit, propshaft and both axles there, behind its gearbox (stage V7a).
-  const layout = car.drive === 'awd' ? LAYOUT_PAGE_OF_CAR[car.id] : undefined;
-  if (layout && pages.has('drivetrains', layout)) links.push({ href: `#/drivetrains/${layout}`, title: t('Повний привід: коробка, міжосьовий диференціал і мости') });
+  // The car's layout in the drivetrains section: all that stands between its gearbox and its wheels.
+  const layout = drivetrainHref(car, pages);
+  if (layout) links.push({ href: layout, title: DRIVE[car.drive](), sub: t('Привід') });
   if (car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential')) links.push({ href: '#/gearboxes/differential', title: t('Задній міст і кардан') });
   return links;
 }
