@@ -514,6 +514,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Якби міжосьовий був вільний': 'If it had an open center differential',
   'Вільний міжосьовий': 'Open center differential',
   'Своїх шестерень між осями це авто не має: тут вони стоять замість муфти.': 'This car has no gears of its own between the axles: here they stand in place of the coupling.',
+  'Своїх шестерень між осями це авто не має: тут вони стоять замість зубчастої муфти.': 'This car has no gears of its own between the axles: here they stand in place of the dog clutch.',
   'Заднє ліве колесо майже висить, і дорога його ледь тримає. Вільні шестерні дають кожному з решти коліс не більше, ніж взяло воно: колесо крутиться, авто стоїть.':
     'The rear left wheel all but hangs, and the road barely holds it. Open gears give each of the other wheels no more than this one takes: the wheel spins and the car stands still.',
   'Диференціали осей тут теж вільні, хоч у самого авто вони самоблокувальні.': 'The axle differentials are open here too, although the car itself has limited-slip ones.',
@@ -529,6 +530,9 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Заблокований міжосьовий': 'Locked center differential',
   'Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
     'The two shafts are joined rigidly. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
+  'Увімкнений задній міст': 'The rear axle, engaged',
+  'Зубчаста муфта з’єднує обидва вали жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The dog clutch joins the two shafts rigidly. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
   'рампа штовхає назад з силою {slope} кН, привід дає {pull} кН': 'the ramp pushes back with {slope} kN, the drive gives {pull} kN',
   'Рівна дорога: заднє ліве несе {n} кН.': 'Level road: the rear left carries {n} kN.',
   'Рампа піднімає переднє ліве. Заднє ліве несе вже {n} кН з {rest}.': 'The ramp lifts the front left. The rear left now carries {n} kN of its {rest}.',
@@ -703,6 +707,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.': 'The best split is now {best}: up to {bestG} g. {own} gives {ownG} g.',
   'Найкращий поділ і тут {best}, як у STI: до {bestG} g.': 'The best split is {best} here too, as in the STI: up to {bestG} g.',
   '{split}, найкращий': '{split}, the best',
+  '{split}, найкращий, як у STI': '{split}, the best, as in the STI',
   '{split}, шестерні STI': '{split}, the STI’s gears',
   'як тримають шини': 'as the tires hold',
   '{least}–{most} %': '{least}–{most}%',

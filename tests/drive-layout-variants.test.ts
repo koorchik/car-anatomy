@@ -357,7 +357,7 @@ describe('a wheel on the ramp', () => {
   });
 
   it.each([Q5_8R, Q5_FY])('%s stands on every step, and the last two say why: the front right wheel holds too little', RUNS, (id) => {
-    const car = id === Q5_8R ? { coupled: false, slipLimited: false, ownLockFront: 0.65 } : { coupled: true, slipLimited: false };
+    const car = id === Q5_8R ? { link: 'gears', slipLimited: false, ownLockFront: 0.65 } as const : { link: 'coupling', slipLimited: false } as const;
     for (const step of RAMP_STEPS) {
       const pose = poseOf(id, step);
       expect(pose.stands, step).toBe(true);
@@ -377,7 +377,7 @@ describe('a wheel on the ramp', () => {
     const { centre } = buildTwoAxleDrive(Q5_8R).awd;
     expect(rampSetting(centre, 'torsen').devices.centre).toBeUndefined();
     const most = ownShareRange(centre)[1];
-    const captions = RAMP_STEPS.map((step) => rampCaption(step, { coupled: false, slipLimited: false, ownLockFront: most }));
+    const captions = RAMP_STEPS.map((step) => rampCaption(step, { link: 'gears', slipLimited: false, ownLockFront: most }));
     for (const { title, text } of captions) about(`${title} ${text}`, Q5_8R);
     expect(captions[1]!.text).toContain(`до ${pct(most)} % моменту, тобто до ${num(most / (1 - most), 1)} раза`);
     expect(captions[3]!.text).toContain('не має');

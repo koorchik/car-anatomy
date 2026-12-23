@@ -3,7 +3,7 @@
 
 import type { K2Moment } from '../../../drive-layout/k2-record.ts';
 import type { RampPush } from '../../../drive-layout/ramp-pose.ts';
-import type { RampStep } from '../../../drive-layout/ramp.ts';
+import type { OwnLink, RampStep } from '../../../drive-layout/ramp.ts';
 import { TORSEN_TBR } from '../../../drivetrain/awd-rig.ts';
 import { t } from '../../../i18n/t.ts';
 import { FR, RL } from '../../../vehicle/wheel-bus.ts';
@@ -11,8 +11,9 @@ import { num, pct } from '../words.ts';
 
 /** What of the car the words go by. */
 export interface RampWordsCar {
-  /** Its rear axle hangs on a coupling: the free gears of the first step are not its own, the last step is its clamp. */
-  coupled: boolean;
+  /** What it has between the axles: without gears the free ones of the first step are not its own, and the last step is
+   *  its coupling, clamped, or its dog, in. */
+  link: OwnLink;
   /** Its own axles have a limited slip of some kind, which every step takes out. */
   slipLimited: boolean;
   /** The most its own self-locking centre gives the front axle, of the torque; absent on a car whose second step borrows a Torsen. */
@@ -68,11 +69,12 @@ function plainCaption(step: RampStep, car: RampWordsCar): RampCaption {
   switch (step) {
     case 'open':
       return {
-        title: car.coupled ? t('Якби міжосьовий був вільний') : t('Вільний міжосьовий'),
+        title: car.link !== 'gears' ? t('Якби міжосьовий був вільний') : t('Вільний міжосьовий'),
         text: [
-          car.coupled ? t('Своїх шестерень між осями це авто не має: тут вони стоять замість муфти.') : '',
-          car.ownLockFront !== undefined ? t('Самоблок цього авто тут прибрано, лишилися самі шестерні.') : '',
-          t('Заднє ліве колесо майже висить, і дорога його ледь тримає. Вільні шестерні дають кожному з решти коліс не більше, ніж взяло воно: колесо крутиться, авто стоїть.'),
+          car.link === 'coupling' ? t('Своїх шестерень між осями це авто не має: тут вони стоять замість муфти.') : '',
+          car.link === 'dog' ? t('Своїх шестерень між осями це авто не має: тут вони стоять замість зубчастої муфти.') : '',
+
+          car.ownLockFront !== undefined ? t('Самоблок цього авто тут прибрано, лишилися самі шестерні.') : '',          t('Заднє ліве колесо майже висить, і дорога його ледь тримає. Вільні шестерні дають кожному з решти коліс не більше, ніж взяло воно: колесо крутиться, авто стоїть.'),
           car.slipLimited ? t('Диференціали осей тут теж вільні, хоч у самого авто вони самоблокувальні.') : '',
         ]
           .filter(Boolean)
@@ -89,7 +91,8 @@ function plainCaption(step: RampStep, car: RampWordsCar): RampCaption {
         text: t('Той самий Torsen. Коли авто стало, водій потроху підтягує ручне. Тепер задня вісь має на що спертися, Torsen дає передній до {k} разів більше, і авто рушає.', { k: num(TORSEN_TBR) }),
       };
     case 'lock':
-      return car.coupled
+      if (car.link === 'dog') return { title: t('Увімкнений задній міст'), text: t('Зубчаста муфта з’єднує обидва вали жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.') };
+      return car.link === 'coupling'
         ? { title: t('Своя муфта, стиснута'), text: t('Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.') }
         : { title: t('Заблокований міжосьовий'), text: t('Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.') };
   }

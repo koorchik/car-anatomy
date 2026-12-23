@@ -51,7 +51,7 @@
   "src/drive-layout/pair-rig.ts": 9,
   "src/drive-layout/ramp-driver.ts": 11,
   "src/drive-layout/ramp-pose.ts": 3,
-  "src/drive-layout/ramp.ts": 3,
+  "src/drive-layout/ramp.ts": 4,
   "src/drive-layout/split-run.ts": 7,
   "src/drive-layout/tight-turn.ts": 5,
   "src/drive-layout/torque-steer.ts": 6,

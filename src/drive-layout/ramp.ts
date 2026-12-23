@@ -8,10 +8,10 @@
 //   - the axles tied together drive the one with both wheels on the ground, whatever the other does.
 //
 // Every step has open axle differentials, whatever the car was made with, so that it is the centre that is compared. A car
-// whose rear axle hangs on a coupling has no centre gears: the first step gives it 50:50 ones to show what they would do,
-// and the last one is its own coupling, clamped. One whose centre gears lock by themselves (the first Audi Q5) has its own
-// device where the others borrow a Torsen, and no lock of its own: the last step lends it one.
-//
+// whose second axle hangs on a coupling or on a dog has no centre gears: the first step gives it 50:50 ones to show what
+// they would do, and the last one is its own coupling, clamped, or its own dog, in. One whose centre gears lock by
+// themselves (the first Audi Q5) has its own device where the others borrow a Torsen, and no lock of its own: the last
+// step lends it one.//
 // No DOM, no text.
 
 import type { AwdDriveOptions } from '../drivetrain/awd.ts';
@@ -31,8 +31,15 @@ export const RAMP_FOOT_M = 0.4;
 /** It comes once the car has stood this long, s. */
 const HANDBRAKE_AFTER_S = 1.5;
 
-/** Whether a car's own rear or front axle hangs on a coupling. */
-export const onCoupling = (centre: CentreDef): boolean => centre.device.kind === 'coupling';
+/** The pace of a car whose driver engages the second axle, km/h, under half the others': at theirs the light LuAZ-969M still
+ *  lurches from pulling off when it meets the ramp, and its front right wheel lets go beside the one in the air. From 0.4
+ *  to 0.55 the car stands and goes at the same steps, but to either side of 0.45 that wheel slips once more as the
+ *  handbrake sets the car off [our choice]. */
+const DOG_KMH = 0.45;
+
+/** What a car has between its axles itself: gears, a coupling to the second axle, or a dog the driver puts in. */
+export type OwnLink = 'gears' | 'coupling' | 'dog';
+export const ownLink = (centre: CentreDef): OwnLink => (centre.partTime ? 'dog' : centre.device.kind === 'coupling' ? 'coupling' : 'gears');
 
 /** Whether a car's own centre gears lock by themselves: its second and third steps then stand on them and not on a borrowed Torsen. */
 export const onOwnLock = (centre: CentreDef): boolean => centre.lockToFront !== undefined;
@@ -50,11 +57,11 @@ export function rampSetting(own: CentreDef, step: RampStep): RampSetting {
   const axles = { front: OPEN, rear: OPEN };
   // Another device takes the place of all the car has between its outputs (centreOptions, awd-rig.ts).
   const bare = { lockToFront: undefined, lockToRear: undefined, overspeed: undefined, clutchNm: undefined, partTime: undefined };
-  const coupled = onCoupling(own);
-  const gears = { ...bare, device: OPEN, frontShare: coupled ? 0.5 : own.frontShare, lock: true };
+  const link = ownLink(own);
+  const gears = { ...bare, device: OPEN, frontShare: link === 'gears' ? own.frontShare : 0.5, lock: true };
   const torsen = { ...bare, device: { kind: 'torsen', tbr: TORSEN_TBR } as const, frontShare: 0.5, lock: false };
   const between = onOwnLock(own) ? {} : { centre: torsen };
-  const run = { kind: 'ramp', footM: RAMP_FOOT_M } as const;
+  const run = { kind: 'ramp', footM: RAMP_FOOT_M, ...(link === 'dog' ? { speedKmh: DOG_KMH } : {}) } as const;
   switch (step) {
     case 'open':
       return { devices: { ...axles, centre: gears }, lockCentre: false, run };
@@ -63,6 +70,7 @@ export function rampSetting(own: CentreDef, step: RampStep): RampSetting {
     case 'brake':
       return { devices: { ...axles, ...between }, run: { ...run, brake: { afterS: HANDBRAKE_AFTER_S, nm: RAMP_HANDBRAKE_NM } } };
     case 'lock':
-      return coupled ? { devices: axles, run } : { devices: { ...axles, centre: gears }, lockCentre: true, run };
+      if (link === 'coupling') return { devices: axles, run };
+      return { devices: link === 'dog' ? axles : { ...axles, centre: gears }, lockCentre: true, run };
   }
 }

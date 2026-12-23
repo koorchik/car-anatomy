@@ -310,8 +310,11 @@ export class SplitScene implements LayoutScene {
     writeFourFigures(host, P, this.figuresOf, run.flow.rig.mode, host.stage.overlay, run.flow.setup.grounds);
     const own = host.stock.four!.split;
     const g = (v: number): string => t('{g} g', { g: num(v, 2) });
-    put(`${P}-best-name`, t('{split}, найкращий', { split: splitLabel(curve.best) }));
+    // Two rows of one split would differ only by what its label rounds away.
+    const same = splitLabel(curve.best) === splitLabel(own);
+    put(`${P}-best-name`, same ? t('{split}, найкращий, як у STI', { split: splitLabel(own) }) : t('{split}, найкращий', { split: splitLabel(curve.best) }));
     put(`${P}-best`, g(curve.bestG));
+    host.el(`${P}-own`).parentElement!.hidden = same;
     put(`${P}-own-name`, t('{split}, шестерні STI', { split: splitLabel(own) }));
     put(`${P}-own`, g(curveG(curve, own)));
     put(`${P}-even-name`, splitLabel(0.5));

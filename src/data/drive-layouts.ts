@@ -45,7 +45,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'porsche-911-carrera-t-992': { powerHp: 385, compared: true },
   'toyota-land-cruiser-100': { powerHp: 205, compared: true, standInChassis: true, rti: 481 },
   'subaru-wrx-sti-va': { powerHp: 309, compared: true, rti: 300 },
-  'luaz-969m': { powerHp: 40, compared: false, standInChassis: true },
+  'luaz-969m': { powerHp: 40, compared: false, standInChassis: true, rti: 345 },
   'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 295 },
   'porsche-911-carrera-4-992': {
     powerHp: 385, compared: false,
@@ -152,7 +152,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'corner', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'vectoring'] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
-  { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['full-time', 'centre-lsd', 'hang-on'] },
+  { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['part-time', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'], off: { 'audi-q5-8r': () => t('Ця сцена про шестерні 41:59 і муфту DCCD, а їх має лише WRX STI. Свій самоблок Q5 показує в «Потоці потужності».') } },
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
