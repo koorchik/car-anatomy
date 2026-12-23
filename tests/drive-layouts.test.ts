@@ -108,12 +108,11 @@ describe("the section's cars", () => {
     // A car with motors has no engine of the catalogue: its power is what they give together.
     if ('motors' in power) expect(car.powerHp).toBe(Math.round(((power.motors.front?.maxKw ?? 0) + (power.motors.rear?.maxKw ?? 0)) * HP_PER_KW));
     else if (engine) expect(car.powerHp).toBe(engineFacts(engine)?.powerHp);
-    const h = car.cgHeight;
+    const h = cgHeightOf(record!);
     expect(h.m).toBeGreaterThan(0.4);
     expect(h.m).toBeLessThan(0.8);
     expect(h.ssf !== undefined).toBe(h.method === 'ssf');
     if (record) {
-      expect(cgHeightOf(record)).toEqual(h);
       // Measured is what the record holds, and nothing else is.
       expect(h.method === 'measured').toBe(record.body.cgHeightM !== null);
       if (h.method === 'measured') expect(h.m).toBe(record.body.cgHeightM);
@@ -131,16 +130,16 @@ describe("the section's cars", () => {
     // The Model 3's 0.066 leaves two, 1.71 and 1.72, and they make one height to the centimetre.
     const tesla = [1.71, 1.72];
     expect(Array.from({ length: 100 }, (_, i) => (100 + i) / 100).filter((ssf) => Math.round(risk(ssf) * 1000) === 66)).toEqual(tesla);
-    const { cgHeight } = LAYOUT_CARS['tesla-model-3-lr-awd']!;
+    const cgHeight = cgHeightOf(carBodyById('tesla-model-3-lr-awd')!);
     expect(tesla).toContain(cgHeight.ssf!.factor);
     for (const ssf of tesla) expect(carBodyById('tesla-model-3-lr-awd')!.body.trackFrontM / 2 / ssf).toBeCloseTo(cgHeight.m, 2);
     // The published 0.101, to its three decimals, leaves one factor of two decimals.
     const fits = Array.from({ length: 100 }, (_, i) => (100 + i) / 100).filter((ssf) => Math.round(risk(ssf) * 1000) === 101);
-    expect(fits).toEqual([LAYOUT_CARS['subaru-wrx-sti-va']!.cgHeight.ssf!.factor]);
+    expect(fits).toEqual([cgHeightOf(carBodyById('subaru-wrx-sti-va')!).ssf!.factor]);
   });
 
   it('puts the tall off-roader highest and the mid- and rear-engined cars lowest', () => {
-    const h = (id: string) => LAYOUT_CARS[id]!.cgHeight.m;
+    const h = (id: string) => cgHeightOf(carBodyById(id)!).m;
     const heights = (front: boolean) => Object.keys(LAYOUT_CARS).filter((id) => carById(id) && (carById(id)!.mount.position === 'front') === front).map(h);
     expect(Math.max(...heights(false))).toBeLessThan(Math.min(...heights(true)));
     expect(Math.max(...Object.keys(LAYOUT_CARS).map(h))).toBe(h('toyota-land-cruiser-100'));

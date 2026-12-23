@@ -38,7 +38,8 @@ export const CAR: CarRecord = {
   massKg: 1555,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.39, cgHeightM: null, wheelbaseM: 2.45, trackFrontM: 1.591, trackRearM: 1.557, inertia: null, seat: null },
+  // A low sports car on a flat engine, as the 718 (docs/vehicle-model.md).
+  body: { frontShare: 0.39, cgHeightM: null, cgEstimate: { m: 0.47, method: 'class' }, wheelbaseM: 2.45, trackFrontM: 1.591, trackRearM: 1.557, inertia: null, seat: null },
   tyre: { size: '235/40 ZR19', sizeRear: '295/35 ZR20', id: 'street' },
   roadLoad: { a: 198, b: 6.66, c: 0.32789, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): 911 Carrera 4, 3.0 L, PDK, vehicle FE-992-PDK-21' },
   aero: null,

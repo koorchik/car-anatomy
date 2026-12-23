@@ -31,7 +31,9 @@ export const CAR: ElectricCar = {
   massKg: 1900,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 948 / 1900, cgHeightM: null, wheelbaseM: 2.875, trackFrontM: 1.58, trackRearM: 1.58, inertia: null, seat: null },
+  // The height: NHTSA rated the Model 3 of 2018-2023 at a rollover risk of 6.6 %, which is its factor of 1.71 or 1.72 on the
+  // curve of the WRX's; either one makes 0.46 m.
+  body: { frontShare: 948 / 1900, cgHeightM: null, cgEstimate: { m: 0.46, method: 'ssf', ssf: { factor: 1.71, ratedCar: 'Tesla Model 3 2018' } }, wheelbaseM: 2.875, trackFrontM: 1.58, trackRearM: 1.58, inertia: null, seat: null },
   tyre: { size: '235/45 R18', id: 'street' },
   roadLoad: { a: 185.57, b: 0.5125, c: 0.33347, source: 'EPA test car list MY2018 (18tstcar-2018-10-24.xlsx): Model 3 Long Range AWD, axle 9, vehicle 3D218-008371' },
   aero: null,

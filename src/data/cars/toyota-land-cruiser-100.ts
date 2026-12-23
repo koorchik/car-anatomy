@@ -27,7 +27,9 @@ export const CAR: CarRecord = {
   massKg: 2610,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.565, cgHeightM: null, wheelbaseM: 2.85, trackFrontM: 1.62, trackRearM: 1.615, inertia: null, seat: null },
+  // NHTSA never rated a Land Cruiser 100 or a Lexus LX 470. 0.72 m gives it a factor of 1.12, among the ones NHTSA gives
+  // Toyota's other body-on-frame cars: 4Runner 1.12-1.17, FJ Cruiser 1.10, Sequoia 1.20 (DOT HS 812 444, appendix).
+  body: { frontShare: 0.565, cgHeightM: null, cgEstimate: { m: 0.72, method: 'class' }, wheelbaseM: 2.85, trackFrontM: 1.62, trackRearM: 1.615, inertia: null, seat: null },
   tyre: { size: '275/70 R16', id: 'classic' },
   roadLoad: { a: 180.87, b: 16.452, c: 0.4627, source: 'EPA test car list MY2003 (03tstcar.csv): LAND CRUISER WAGON 4WD, 4.7 L, L5, axle 4.10, vehicle 03-UZJ1' },
   aero: null,

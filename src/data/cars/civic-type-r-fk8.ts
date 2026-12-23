@@ -21,7 +21,7 @@ export const CAR: CarRecord = {
   massKg: 1380,
   massBasis: 'kerb',
   drive: 'fwd',
-  body: { frontShare: 0.62, cgHeightM: null, wheelbaseM: 2.699, trackFrontM: 1.599, trackRearM: 1.593, inertia: null, seat: null },
+  body: { frontShare: 0.62, cgHeightM: null, cgEstimate: { m: 0.52, method: 'class' }, wheelbaseM: 2.699, trackFrontM: 1.599, trackRearM: 1.593, inertia: null, seat: null },
   tyre: { size: '245/30 R20', id: 'street' },
   roadLoad: { a: 154.5, b: 2.568, c: 0.4932, source: 'EPA test car list MY2017 (17tstcar-2018-05-30.xlsx): CIVIC 5DR Type-R, 2.0 L, 6MT, vehicle EHBF1M' },
   aero: null,

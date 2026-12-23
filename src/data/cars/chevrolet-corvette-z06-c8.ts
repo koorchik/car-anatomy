@@ -19,7 +19,8 @@ export const CAR: CarRecord = {
   massKg: 1560,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.4, cgHeightM: null, wheelbaseM: 2.723, trackFrontM: 1.684, trackRearM: 1.679, inertia: null, seat: null },
+  // A low mid-engined sports car, of the 718's class (docs/vehicle-model.md).
+  body: { frontShare: 0.4, cgHeightM: null, cgEstimate: { m: 0.47, method: 'class' }, wheelbaseM: 2.723, trackFrontM: 1.684, trackRearM: 1.679, inertia: null, seat: null },
   tyre: { size: '275/30 ZR20', sizeRear: '345/25 ZR21', id: 'street' },
   roadLoad: { a: 163.7, b: 7.244, c: 0.392, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): CORVETTE Z06, 5.5 L, 8DCT, vehicle 551PYE2173' },
   aero: null,

@@ -27,7 +27,8 @@ export const CAR: CarRecord = {
   massKg: 1760,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.55, cgHeightM: null, wheelbaseM: 2.82, trackFrontM: 1.616, trackRearM: 1.609, inertia: null, seat: null },
+  // NHTSA prints the factor of this Q5's body, 1.24 for the model years 2018-2025.
+  body: { frontShare: 0.55, cgHeightM: null, cgEstimate: { m: 0.65, method: 'ssf', ssf: { factor: 1.24, ratedCar: 'Audi Q5 2018' } }, wheelbaseM: 2.82, trackFrontM: 1.616, trackRearM: 1.609, inertia: null, seat: null },
   tyre: { size: '235/65 R17', id: 'street' },
   roadLoad: { a: 195.7, b: 5.364, c: 0.44194, source: 'EPA test car list MY2021 (21-tstcar-2022-04-15.xlsx): Q5, 2.0 L, 261 hp, 7-speed, 5.3 axle, vehicle MA7G-Q5, configuration 1' },
   aero: null,

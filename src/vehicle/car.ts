@@ -16,11 +16,26 @@ export { DRIVER_KG, drivingMassKg } from './mass.ts';
 
 export type Vec3 = readonly [number, number, number];
 
+/** How a height of the centre of mass is known. */
+export type CgMethod = 'measured' | 'ssf' | 'class';
+
+export interface CgHeight {
+  readonly m: number;
+  readonly method: CgMethod;
+  /** For 'ssf': NHTSA's static stability factor, t/(2·h), and the car it rated, when that is another of the same body. */
+  readonly ssf?: { readonly factor: number; readonly ratedCar: string };
+}
+
 export interface VehicleBody {
   /** Share of weight on the front axle at rest. */
   frontShare: number;
-  /** Null: CG_HEIGHT_ESTIMATE_M, listed in unverified. */
+  /** Published or measured. Null: `cgEstimate`, or CG_HEIGHT_ESTIMATE_M without one; listed in unverified. */
   cgHeightM: number | null;
+  /**
+   * The site's one estimate for a car nobody published a height for, with how it is known (docs/vehicle-model.md): every
+   * section reads the height through cgHeightOf, so no page has one of its own.
+   */
+  cgEstimate?: CgHeight;
   wheelbaseM: number;
   trackFrontM: number;
   trackRearM: number;
@@ -138,7 +153,14 @@ export const drivenShare = (car: CarBody): number => (car.drive === 'awd' ? 1 : 
 /** Distance from the front axle back to the centre of mass, m: a = L·(1 − frontShare). */
 export const cgBehindFrontAxleM = (car: CarBody): number => car.body.wheelbaseM * (1 - car.body.frontShare);
 
-export const cgHeightM = (car: CarBody): number => car.body.cgHeightM ?? CG_HEIGHT_ESTIMATE_M;
+/** The height of a body's centre of mass and how it is known: measured, else the car's estimate, else a typical car's. */
+export const bodyCgHeight = (body: Pick<VehicleBody, 'cgHeightM' | 'cgEstimate'>): CgHeight =>
+  body.cgHeightM !== null ? { m: body.cgHeightM, method: 'measured' } : (body.cgEstimate ?? { m: CG_HEIGHT_ESTIMATE_M, method: 'class' });
+
+/** The one height of a car's centre of mass, for every section, with its method. */
+export const cgHeightOf = (car: Pick<CarBody, 'body'>): CgHeight => bodyCgHeight(car.body);
+
+export const cgHeightM = (car: Pick<CarBody, 'body'>): number => cgHeightOf(car).m;
 
 /** Front-axle frame to CG frame: x + a, with a = L·(1 − frontShare); y and z unchanged. */
 export function carFrameToCg(car: CarBody): (p: Vec3) => Vec3 {

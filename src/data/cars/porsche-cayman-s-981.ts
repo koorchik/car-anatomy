@@ -17,7 +17,8 @@ export const CAR: CarRecord = {
   massKg: 1320,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.45, cgHeightM: null, wheelbaseM: 2.475, trackFrontM: 1.526, trackRearM: 1.54, inertia: null, seat: null },
+  // A low sports car on a flat engine, as the 718 (docs/vehicle-model.md).
+  body: { frontShare: 0.45, cgHeightM: null, cgEstimate: { m: 0.47, method: 'class' }, wheelbaseM: 2.475, trackFrontM: 1.526, trackRearM: 1.54, inertia: null, seat: null },
   tyre: { size: '235/40 ZR19', sizeRear: '265/40 ZR19', id: 'street' },
   roadLoad: null,
   aero: null,

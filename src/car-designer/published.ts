@@ -28,7 +28,7 @@ export const ZERO_TO_100_EXCEPTIONS: Readonly<Record<string, string>> = {
   'civic-type-r-fk8':
     'The run is 19 % slower than Honda\'s 5.7 s: a front-driven car on the careful driver of the shared protocol, with two shifts of 0.25 s before 100 km/h.',
   'porsche-718-cayman-gt4':
-    'The run is 23 % slower than Porsche\'s 3.9 s with the PDK, though its shifts lose no time: first gear is held by the tyres for two seconds, on the site\'s "street" tyre and its estimated 44 % front share, with the shared protocol\'s launch at 65 % of the limit, where Porsche times its launch control on the car\'s own tyres.',
+    'The run is 24 % slower than Porsche\'s 3.9 s with the PDK, though its shifts lose no time: first gear is held by the tyres for two seconds, on the site\'s "street" tyre and its estimated 44 % front share, with the shared protocol\'s launch at 65 % of the limit, where Porsche times its launch control on the car\'s own tyres.',
 };
 
 export interface PublishedRow {

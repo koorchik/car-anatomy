@@ -32,7 +32,8 @@ export const CAR: CarRecord = {
   massKg: 1450,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.44, cgHeightM: null, wheelbaseM: 2.484, trackFrontM: 1.539, trackRearM: 1.534, inertia: null, seat: null },
+  // A flat engine low between the axles: lower than the saloons NHTSA measured (docs/vehicle-model.md).
+  body: { frontShare: 0.44, cgHeightM: null, cgEstimate: { m: 0.47, method: 'class' }, wheelbaseM: 2.484, trackFrontM: 1.539, trackRearM: 1.534, inertia: null, seat: null },
   tyre: { size: '245/35 ZR20', sizeRear: '295/30 ZR20', id: 'street' },
   roadLoad: null,
   aero: { cd: 0.34, areaM2: 2.03 },

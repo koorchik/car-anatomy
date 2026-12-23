@@ -28,7 +28,9 @@ export const CAR: CarRecord = {
   massKg: 960,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.62, cgHeightM: null, wheelbaseM: 1.8, trackFrontM: 1.325, trackRearM: 1.32, inertia: null, seat: null },
+  // The LuAZ's height was not published. 0.65 m is the class's (short off-roaders on independent suspension): a factor of
+  // 1.02 on its narrow track, under the wider Land Cruiser's, and the low flat-floored body keeps it under that car's height.
+  body: { frontShare: 0.62, cgHeightM: null, cgEstimate: { m: 0.65, method: 'class' }, wheelbaseM: 1.8, trackFrontM: 1.325, trackRearM: 1.32, inertia: null, seat: null },
   tyre: { size: '5.90-13', id: 'classic' },
   roadLoad: null,
   aero: null,

@@ -15,6 +15,7 @@ export const CAR: CarRecord = {
   massKg: 1413,
   massBasis: 'kerb',
   drive: 'rwd',
+  // No class estimate: the brakes' research derives the GT4's split from this car at the default height (docs/research/brakes.md).
   body: { frontShare: 0.39, cgHeightM: null, wheelbaseM: 2.456, trackFrontM: 1.551, trackRearM: 1.555, inertia: null, seat: null },
   tyre: { size: '245/35 ZR20', sizeRear: '305/30 ZR20', id: 'street' },
   roadLoad: { a: 153, b: 4.32, c: 0.3629, source: 'EPA test car list MY2018 (18tstcar-2018-10-24.xlsx): 911 GT3, 4.0 L, 6MT, vehicle FE-991IIGT3-MT-18' },

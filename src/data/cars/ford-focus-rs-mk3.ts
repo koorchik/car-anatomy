@@ -26,7 +26,7 @@ export const CAR: CarRecord = {
   massKg: 1599,
   massBasis: 'eu',
   drive: 'awd',
-  body: { frontShare: 0.59, cgHeightM: null, wheelbaseM: 2.647, trackFrontM: 1.564, trackRearM: 1.539, inertia: null, seat: null },
+  body: { frontShare: 0.59, cgHeightM: null, cgEstimate: { m: 0.52, method: 'class' }, wheelbaseM: 2.647, trackFrontM: 1.564, trackRearM: 1.539, inertia: null, seat: null },
   tyre: { size: '235/35 R19', id: 'street' },
   roadLoad: { a: 129.35, b: 3.4329, c: 0.45785, source: 'EPA test car list MY2017 (17tstcar-2018-05-30.xlsx): Focus RS, 2.3 L, 6MT, vehicle GDH2-2.3-F-876; the list codes its drive as front' },
   aero: null,

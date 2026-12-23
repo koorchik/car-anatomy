@@ -27,7 +27,7 @@ export const CAR: CarRecord = {
   massKg: 1280,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.6, cgHeightM: null, wheelbaseM: 2.558, trackFrontM: 1.53, trackRearM: 1.56, inertia: null, seat: null },
+  body: { frontShare: 0.6, cgHeightM: null, cgEstimate: { m: 0.5, method: 'class' }, wheelbaseM: 2.558, trackFrontM: 1.53, trackRearM: 1.56, inertia: null, seat: null },
   tyre: { size: '225/40 R18', id: 'street' },
   roadLoad: null,
   aero: { cd: 0.352, areaM2: 2.26 },

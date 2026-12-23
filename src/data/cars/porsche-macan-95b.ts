@@ -31,7 +31,9 @@ export const CAR: CarRecord = {
   massKg: 1845,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.544, cgHeightM: null, wheelbaseM: 2.807, trackFrontM: 1.655, trackRearM: 1.651, inertia: null, seat: null },
+  // NHTSA never rated a Macan. 0.62 m gives it 1.33, between the Q5s and a car: it stands 4 cm lower than the newer Q5 on a
+  // wider track.
+  body: { frontShare: 0.544, cgHeightM: null, cgEstimate: { m: 0.62, method: 'class' }, wheelbaseM: 2.807, trackFrontM: 1.655, trackRearM: 1.651, inertia: null, seat: null },
   tyre: { size: '265/45 R20', sizeRear: '295/40 R20', id: 'street', measuredOn: { size: '235/55 R19', sizeRear: '255/50 R19' } },
   roadLoad: { a: 205.7, b: 2.0052, c: 0.58437, source: 'EPA test car list MY2022 (22-testcar-2023-06-13.xlsx): Macan, 2.0 L, 261 hp, 7-speed, 4.67 axle, vehicle ECFE-95BII-22, configurations 4 and 8' },
   aero: null,

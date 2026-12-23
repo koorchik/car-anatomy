@@ -2,9 +2,7 @@
 // not have yet, a stand-in of typical axles with the layouts below on the record's mass, wheelbase, tracks and tyres. A
 // stand-in is not the car's suspension: its hardpoints, springs, dampers and bars are the designer's typical ones, so a
 // page may show how the car's drive pushes and turns it, but no figure of its suspension. The height of its centre of
-// mass is the record's too, and a record without one stands at a passenger car's: a scene of the drivetrains section asks
-// for its own (cgHeightOf, drive-layouts.ts) in K2Figures.cgHeightM, 0.72 m for the Land Cruiser. It goes the day the car gets
-// its file in src/data/chassis/.
+// mass is the record's too (cgHeightOf, vehicle/car.ts). It goes the day the car gets its file in src/data/chassis/.
 
 import { catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';

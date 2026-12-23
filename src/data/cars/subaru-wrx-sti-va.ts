@@ -23,7 +23,9 @@ export const CAR: CarRecord = {
   massKg: 1536,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.6, cgHeightM: null, wheelbaseM: 2.65, trackFrontM: 1.529, trackRearM: 1.539, inertia: null, seat: null },
+  // The height: this generation's STI has no rating of its own; the 2020 WRX of the same body has a rollover risk of 10.1 %,
+  // which is NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
+  body: { frontShare: 0.6, cgHeightM: null, cgEstimate: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, wheelbaseM: 2.65, trackFrontM: 1.529, trackRearM: 1.539, inertia: null, seat: null },
   tyre: { size: '245/40 R18', id: 'street' },
   roadLoad: { a: 182.4, b: 5.646, c: 0.4171, source: 'EPA test car list MY2015 (15tstcar.csv): WRX STI, 2.5 L, 6MT, axle 3.90, vehicle FBE-UG74' },
   aero: null,

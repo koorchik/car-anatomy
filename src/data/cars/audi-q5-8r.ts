@@ -29,7 +29,8 @@ export const CAR: CarRecord = {
   massKg: 1730,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.55, cgHeightM: null, wheelbaseM: 2.807, trackFrontM: 1.617, trackRearM: 1.613, inertia: null, seat: null },
+  // NHTSA prints the factor of this Q5's body, 1.27 for the model years 2009-2017.
+  body: { frontShare: 0.55, cgHeightM: null, cgEstimate: { m: 0.636, method: 'ssf', ssf: { factor: 1.27, ratedCar: 'Audi Q5 2009' } }, wheelbaseM: 2.807, trackFrontM: 1.617, trackRearM: 1.613, inertia: null, seat: null },
   tyre: { size: '235/65 R17', id: 'street' },
   roadLoad: { a: 160.0, b: 4.9309, c: 0.44693, source: 'EPA test car list MY2015 (15tstcar.csv): Q5, 2.0 L, 211 hp, vehicle DFUB-Q5A; the American car, with an eight-speed automatic and a 3.76 axle' },
   aero: null,
