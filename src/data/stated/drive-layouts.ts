@@ -59,6 +59,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'fwd': {
     sources: [
+      'https://hondanews.com/en-US/honda-automobiles/releases/2021-civic-type-r-specifications-features',
       'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
       'https://web.archive.org/web/20051224015449/http://www.memz.com.ua:80/html/memz-245.htm',
       'https://global.honda/en/technical-review/PDF/031-1/31-1_69e.pdf',
@@ -111,6 +112,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'part-time': {
     sources: [
+      'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
       'https://ride-classic.com/library/instrukciya-luaz-969m',
       'https://www.jeep.com/4x4/faq-and-glossary.html',
       'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0170.pdf',
