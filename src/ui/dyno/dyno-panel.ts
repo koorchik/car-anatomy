@@ -93,6 +93,8 @@ export class DynoPanel {
   readonly element: HTMLElement;
   readonly toggleButton: HTMLButtonElement;
   private readonly help = document.createElement('div');
+  /** What had focus as the help opened. */
+  private helpOpener: HTMLElement | null = null;
   private readonly torqueChart = new RpmChart(t('Момент на стенді за обертами'));
   private readonly powerChart = new RpmChart(t('Потужність на стенді за обертами'));
   private readonly host: DynoHost;
@@ -296,13 +298,16 @@ export class DynoPanel {
     });
     this.help.addEventListener('click', (event) => {
       const target = event.target as HTMLElement;
-      if (target === this.help || target.closest('[data-act="close-help"]')) this.help.hidden = true;
+      if (target === this.help || target.closest('[data-act="close-help"]')) this.closeHelp();
     });
   }
 
-  /** Closes the help on how to read the dyno, as Esc does (the page's keys). */
-  closeHelp(): void {
+  /** Closes the help on how to read the dyno, as Esc does (the page's keys); true when it was open. */
+  closeHelp(): boolean {
+    if (this.help.hidden) return false;
     this.help.hidden = true;
+    this.helpOpener?.focus();
+    return true;
   }
 
   setActive(on: boolean): void {
@@ -898,6 +903,7 @@ export class DynoPanel {
       <div class="panel-head"><h2>${t('Як читати стенд')}</h2><button type="button" class="btn" data-act="close-help">${t('Закрити')}</button></div>
       <div class="dyno-help-body">${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
     </div>`;
+    this.helpOpener = document.activeElement as HTMLElement | null;
     this.help.hidden = false;
     this.help.querySelector<HTMLButtonElement>('[data-act="close-help"]')?.focus();
   }

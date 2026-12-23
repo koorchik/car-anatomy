@@ -32,6 +32,7 @@ import { t } from '../../i18n/t.ts';
 import type { RunStore } from '../../shell/section.ts';
 import type { DynoRuns } from '../dyno/dyno-panel.ts';
 import { PAGE_LASH, type CarDemo, type CarDemoStep, type CarVariant, type DemoControls, type DemoView } from './car-demos.ts';
+import { footPedalKeys } from '../widgets/foot-pedal.ts';
 import { carReadings, type ClutchState } from './car-readings.ts';
 import { DrivePanel, gradeRad, type DriveSettings } from './drive-panel.ts';
 import { dmfDemo } from './dmf-demo.ts';
@@ -159,6 +160,14 @@ export class CarMode {
     };
     pedal.addEventListener('pointerup', release);
     pedal.addEventListener('pointercancel', release);
+    footPedalKeys(pedal, {
+      value: () => this.brakePointer,
+      set: (value) => {
+        this.handBack();
+        this.brakePointer = value;
+      },
+      hold: (on) => this.holdBrakeKey(on),
+    });
     window.addEventListener('blur', () => {
       this.brakePointer = 0;
       this.brakeKey = false;
@@ -188,6 +197,24 @@ export class CarMode {
     };
     pedal.addEventListener('pointerup', release);
     pedal.addEventListener('pointercancel', release);
+    footPedalKeys(pedal, {
+      // From where the auto clutch has it, so that the first step does not let it slam shut.
+      value: () => (this.panel.settings.autoClutch ? this.autoPedal() : this.clutchPedal),
+      set: (value) => {
+        this.handBack();
+        this.takeClutch(false);
+        if (value > 0) this.clutchPointer = value;
+        else release();
+      },
+      hold: (on) => {
+        this.holdClutchKey(on);
+        // The key's pedal goes on from where the arrows left it.
+        if (on && this.clutchPointer !== null) {
+          this.clutchKeyValue = Math.max(this.clutchKeyValue, this.clutchPointer);
+          this.clutchPointer = null;
+        }
+      },
+    });
   }
 
   /**
@@ -249,6 +276,8 @@ export class CarMode {
     this.listenBefore ??= drive.listenPosition;
     drive.setListen(s.listen);
     drive.setGearOnly(s.gearOnly);
+    // Handed back to the auto clutch, the pedal is no longer where the arrows left it.
+    if (s.autoClutch && !this.demo?.held) this.clutchPointer = null;
     this.clutchSent = -1;
     this.el('gbx-clutch-key').textContent = s.autoClutch ? t('авто') : 'C';
   }

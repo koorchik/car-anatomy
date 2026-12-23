@@ -510,13 +510,12 @@ export class EnginesSection implements Section {
       gas: (on) => {
         pedal.holdKey(on);
         if (!on) return;
-        (document.activeElement as HTMLElement | null)?.blur?.();
         void this.pressThrottle();
       },
       ignition: () => void this.toggleIgnition(),
       mute: () => this.dash.toggleMute(),
       layer: (id) => this.features.systems.toggle(id),
-      closeHelp: () => this.features.dyno?.closeHelp(),
+      closeHelp: () => this.features.dyno?.closeHelp() ?? false,
       lap: (event) => this.sump.page?.key(event) ?? false,
     });
     keys.bind('engines', engines);

@@ -19,13 +19,11 @@ export const roadKeys = (press: () => void): KeyBinding[] => [
   {
     codes: ['Space'],
     label: t('Поїхати'),
-    // After the pedal's slider has been moved too; a checkbox keeps its own Space.
+    // After the pedal's slider has been moved too.
     reach: 'controls',
     down: (event) => {
-      if ((event.target as HTMLInputElement | null)?.type === 'checkbox') return false;
       event.preventDefault();
       if (!event.repeat) press();
-      return undefined;
     },
   },
 ];

@@ -32,6 +32,7 @@ import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, View
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../../vehicle/car.ts';
 import type { HybridLoadSpec, HybridReadings } from '../../../vehicle/hybrid-load.ts';
+import { footPedalKeys } from '../../widgets/foot-pedal.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
@@ -235,6 +236,10 @@ export class PowerSplitSection implements Section {
     this.away = true;
     this.closeDemo();
     this.pedal.reset();
+    // A brake held as the visitor leaves comes up on another page: it must not be down on coming back.
+    this.brakePointer = 0;
+    this.brakeKey = false;
+    this.brakeKeyValue = 0;
     this.takeCarOff();
     const drive = this.drive;
     drive.lock(null);
@@ -302,6 +307,8 @@ export class PowerSplitSection implements Section {
       car: { name: carName, years: this.pd.car.years.replace('-', '–') },
       engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
     });
+    // On the table the car rolls at 30 km/h from the start, but not for a visitor who asks for less motion.
+    if (this.ctx.time.calm) this.tableKmh = 0;
     (this.el('gbp-speed') as HTMLInputElement).value = String(this.tableKmh);
     this.el('gbp-speed-value').textContent = String(this.tableKmh);
   }
@@ -446,6 +453,8 @@ export class PowerSplitSection implements Section {
     };
     brake.addEventListener('pointerup', release);
     brake.addEventListener('pointercancel', release);
+    footPedalKeys(brake, { value: () => this.brakePointer, set: (value) => (this.brakePointer = value), hold: (on) => (this.brakeKey = on) });
+    window.addEventListener('blur', release);
   }
 
   private syncSound(): void {

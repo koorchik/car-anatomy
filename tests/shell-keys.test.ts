@@ -13,11 +13,48 @@ function setup(blocked = false) {
   const state = { blocked };
   const keys = new ShellKeys(target, () => state.blocked);
   const log: string[] = [];
-  const event = (code: string, target: unknown = null, extra: Record<string, unknown> = {}) => ({ code, target, defaultPrevented: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false, ...extra });
+  const event = (code: string, target: unknown = null, extra: Record<string, unknown> = {}) => ({
+    code, target, defaultPrevented: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false, preventDefault(this: { defaultPrevented: boolean }) { this.defaultPrevented = true; }, ...extra,
+  });
   const press = (code: string, target?: unknown, extra?: Record<string, unknown>) => handlers.keydown!(event(code, target, extra));
-  const release = (code: string) => handlers.keyup!(event(code));
+  const release = (code: string) => {
+    const up = event(code);
+    handlers.keyup!(up);
+    return up;
+  };
+  /** Focus comes to an element from the keyboard (:focus-visible matches) or from a click. */
+  const focus = (target: FakeElement, visible: boolean) => {
+    target.visible = visible;
+    handlers.focusin!({ target });
+  };
+  const click = () => handlers.pointerdown!({});
+  const blur = () => handlers.blur!({});
   const binding = (name: string, codes: string[], more: Partial<KeyBinding> = {}): KeyBinding => ({ codes, label: name, down: () => void log.push(name), ...more });
-  return { keys, log, press, release, binding, state };
+  return { keys, log, press, release, focus, click, blur, binding, state };
+}
+
+interface FakeElement {
+  tagName: string;
+  type?: string;
+  visible: boolean;
+  matches(selector: string): boolean;
+  closest(selector: string): unknown;
+}
+
+/** An element as ShellKeys looks at it: its tag, what it stands in, and how focus came to it. */
+function el(tagName: string, more: { type?: string; scroller?: { scrollHeight: number; clientHeight: number } } = {}): FakeElement {
+  return {
+    tagName,
+    type: more.type,
+    visible: false,
+    matches(selector) {
+      return selector === ':focus-visible' && this.visible;
+    },
+    closest(selector) {
+      if (selector.includes('.panel-scroll')) return more.scroller ?? null;
+      return selector.split(',').some((s) => s.trim().split('[')[0] === tagName.toLowerCase()) ? this : null;
+    },
+  };
 }
 
 const slider = { tagName: 'INPUT', type: 'range' };
@@ -90,14 +127,90 @@ describe('ShellKeys', () => {
     expect(log).toEqual([]);
   });
 
-  it('lets every listening binding hear a release', () => {
-    const { keys, log, release, binding } = setup();
+  it('lets only the binding that took a key hear its release, wherever the page has gone since', () => {
+    const { keys, log, press, release, binding, state } = setup();
     keys.bind('engines', [binding('gas', ['Space'], { up: () => void log.push('gas up') })]);
-    keys.bind('engines/sump', [binding('lap', ['Space'])]);
-    keys.bind('other', [binding('other', ['Space'], { up: () => void log.push('other up') })]);
+    keys.bind('engines/sump', [binding('lap', ['Space'], { up: () => void log.push('lap up') })]);
     keys.use(['engines/sump', 'engines']);
+    press('Space');
     release('Space');
-    expect(log).toEqual(['gas up']);
+    expect(log).toEqual(['lap', 'lap up']);
+    log.length = 0;
+    // Another page, or a table opened, while the key is down: the gas still closes.
+    keys.use(['engines']);
+    press('Space');
+    keys.use(['engines/sump']);
+    state.blocked = true;
+    release('Space');
+    release('Space');
+    expect(log).toEqual(['gas', 'gas up']);
+  });
+
+  it('lets every held key go as the window loses focus: its release comes elsewhere', () => {
+    const { keys, log, press, blur, release, binding } = setup();
+    keys.bind('engines', [binding('gas', ['ArrowUp'], { up: () => void log.push('gas up') }), binding('brake', ['KeyB'], { up: () => void log.push('brake up') })]);
+    keys.use(['engines']);
+    press('ArrowUp');
+    press('KeyB');
+    blur();
+    release('KeyB');
+    expect(log).toEqual(['gas', 'brake', 'gas up', 'brake up']);
+  });
+
+  it('leaves Space to a checkbox, which nothing else can switch, and gives the page the rest', () => {
+    const { keys, log, press, binding } = setup();
+    keys.bind('engines', [binding('gas', ['Space', 'ArrowUp'], { reach: 'controls' })]);
+    keys.use(['engines']);
+    press('Space', el('INPUT', { type: 'checkbox' }));
+    expect(log).toEqual([]);
+    press('ArrowUp', el('INPUT', { type: 'checkbox' }));
+    expect(log).toEqual(['gas']);
+  });
+
+  it('leaves Space to a button the keyboard has reached, and takes it after a click', () => {
+    const { keys, log, press, focus, click, binding } = setup();
+    keys.bind('engines', [binding('gas', ['Space'], { reach: 'controls' })]);
+    keys.use(['engines']);
+    for (const tag of ['BUTTON', 'A', 'SUMMARY']) {
+      log.length = 0;
+      const button = el(tag);
+      focus(button, true);
+      press('Space', button);
+      expect(log, `${tag} reached with Tab`).toEqual([]);
+      // Clicked: focus stays on it, and Space is the gas again.
+      click();
+      press('Space', button);
+      focus(button, false);
+      press('Space', button);
+      expect(log, `${tag} clicked`).toEqual(['gas', 'gas']);
+    }
+  });
+
+  it('does not let the browser press a button with a Space the page took, and does with one it left', () => {
+    const { keys, press, release, focus, binding } = setup();
+    keys.bind('engines', [binding('gas', ['Space'], { down: (event) => event.preventDefault() })]);
+    keys.use(['engines']);
+    const button = el('BUTTON');
+    focus(button, false);
+    press('Space', button);
+    expect(release('Space').defaultPrevented).toBe(true);
+    focus(button, true);
+    press('Space', button);
+    expect(release('Space').defaultPrevented).toBe(false);
+  });
+
+  it('leaves the arrows up and down to an article that scrolls, not to one that fits', () => {
+    const { keys, log, press, focus, binding } = setup();
+    keys.bind('engines', [binding('gas', ['ArrowUp', 'Space'], { reach: 'controls' })]);
+    keys.use(['engines']);
+    const long = el('DIV', { scroller: { scrollHeight: 2000, clientHeight: 500 } });
+    const short = el('DIV', { scroller: { scrollHeight: 500, clientHeight: 500 } });
+    focus(long, true);
+    press('ArrowUp', long);
+    press('Space', long);
+    expect(log).toEqual([]);
+    press('ArrowUp', short);
+    expect(log).toEqual(['gas']);
   });
 
   it('refuses a code bound twice in one context, and removes bindings on request', () => {
