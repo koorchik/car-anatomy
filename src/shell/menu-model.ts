@@ -40,6 +40,7 @@ const TAB_LABELS: Record<string, () => string> = {
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Своя підвіска'),
   'brakes/catalogue': () => t('Каталог'),
+  'brakes/designer': () => t('Свої гальма'),
   'car/overview': () => t('Огляд'),
   'car/how': () => t('Як працює авто'),
   'car/lift': () => t('На підйомнику'),

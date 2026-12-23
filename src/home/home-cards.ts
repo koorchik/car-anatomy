@@ -14,7 +14,7 @@ import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'brake-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -107,6 +107,11 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
     title: () => t('Конструктор підвіски'),
     text: () => t('Збери передню й задню осі з будь-яких схем і налаштувань і подивись, що з цього вийде на дорозі.'),
     art: 'suspension-designer',
+  },
+  'brakes/designer': {
+    title: () => t('Конструктор гальм'),
+    text: () => t('Постав справжньому авто інші диски, барабани, скоби чи підсилювач, а модель порахує перший і десятий стоп, нагрів на спуску й те, яка вісь заблокується першою.'),
+    art: 'brake-designer',
   },
   'car/how': {
     title: () => t('Як працює авто'),

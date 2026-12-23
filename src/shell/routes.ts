@@ -39,6 +39,7 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
+  { section: 'brakes', page: 'designer', prefix: ['brakes', 'designer'] },
   { section: 'brakes', page: 'catalogue', prefix: ['brakes'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
   // The beginner's route, a step a word: #/how/gears (src/ui/how/steps.ts).
@@ -80,7 +81,7 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   gearboxes: ['designer'],
   drivetrains: ['designer'],
   suspensions: ['designer'],
-  // The stopping distance (stage B6a) and the designer (B8c) are still to come; no type of brake may take their words.
+  // The stopping distance (stage B6a) is still to come; no type of brake may take its word or the designer's.
   brakes: ['designer', 'stop'],
   car: ['designer'],
 };
@@ -107,7 +108,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
     values: {
       suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active'],
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
-      brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp'],
+      brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp', 'stop'],
     },
   },
   { key: 'demo', sections: ['gearboxes', 'drivetrains', 'brakes'], meaning: 'demonstration of the page' },

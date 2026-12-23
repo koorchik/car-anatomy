@@ -44,6 +44,9 @@ export const HOME_EN: Record<string, string> = {
     'Layout, crankshaft, valves, boost, exhaust: power, torque and reliability update at once, and the engine can be started and heard.',
   'Конструктор коробки': 'Transmission designer',
   'Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.': 'Choose the gears and their teeth, and the model works out the ratios, strength, synchronizers and mass.',
+  'Конструктор гальм': 'Brake designer',
+  'Постав справжньому авто інші диски, барабани, скоби чи підсилювач, а модель порахує перший і десятий стоп, нагрів на спуску й те, яка вісь заблокується першою.':
+    'Give a real car other discs, drums, calipers or a booster, and the model works out its first and tenth stops, the heat of a descent and which axle locks first.',
   'Конструктор приводу': 'Drivetrain designer',
   'Дай справжньому авто інші ведучі осі, муфти й самоблоки, а модель порахує розгін на сухому й на снігу, лід під одним колесом і ціну в поворотах.':
     'Give a real car other driven axles, clutches and limited slips, and the model works out the launch on a dry road and on snow, one wheel on ice and the price in the turns.',

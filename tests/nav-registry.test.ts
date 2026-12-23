@@ -23,6 +23,7 @@ const OTHER_PAGES: Record<string, string[]> = {
   engines: ['#/designer', '#/designer/from/v8-cross', '#/sump', '#/sump/b6/porsche-718-gt4-4-0'],
   gearboxes: ['#/gearboxes/designer'],
   suspensions: ['#/suspensions/designer'],
+  brakes: ['#/brakes/designer', '#/brakes/designer/from/gt4-drums'],
   car: ['#/car/designer', '#/how', '#/how/gears'],
 };
 

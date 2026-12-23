@@ -435,6 +435,27 @@ function drivetrainDesignerArt(): string {
   );
 }
 
+/** A vented disc in its caliper, with the pad that heats it. */
+function brakeDesignerArt(): string {
+  const vanes = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    const at = (r: number, turn: number): string => `${(72 + r * Math.cos(a + turn)).toFixed(1)} ${(70 + r * Math.sin(a + turn)).toFixed(1)}`;
+    return `M${at(26, 0)} L${at(45, 0.22)}`;
+  }).join(' ');
+  return svg(
+    '0 0 240 140',
+    `${boardGrid()}
+    <circle class="a-strong a-fill-dark" cx="72" cy="70" r="50" />
+    <path class="a-line" d="${vanes}" />
+    <circle class="a-line" cx="72" cy="70" r="22" />
+    <circle class="a-strong" cx="72" cy="70" r="8" />
+    <path class="a-hot a-hot-soft" d="M84 22 A50 50 0 0 1 121 60 L102 63 A31 31 0 0 0 80 40 Z" />
+    <path class="a-strong" d="M86 14 A58 58 0 0 1 129 59" stroke-width="4" />
+    ${sliders(148)}`,
+    'art-designer',
+  );
+}
+
 function suspensionDesignerArt(): string {
   return svg(
     '0 0 240 140',
@@ -534,6 +555,7 @@ const ARTS: Record<ArtId, () => string> = {
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,
   'drivetrain-designer': drivetrainDesignerArt,
+  'brake-designer': brakeDesignerArt,
   'suspension-designer': suspensionDesignerArt,
   'car-designer': carDesignerArt,
 };

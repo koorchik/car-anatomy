@@ -115,15 +115,18 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
-  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page. The stopping distance (B6a) and
-  // the designer (B8c) join the tabs when they exist.
+  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, and the
+  // designer. The stopping distance (B6a) joins the tabs when it exists.
   {
     id: 'brakes',
     load: loadBrakes,
     openPages: OPEN_BRAKE_PAGES,
     catalogue: () => withDictionaries(['brakes', 'drivetrains'], () => import('../ui/brakes/catalogue.ts')).then((m) => m.BRAKE_CATALOGUE),
     kind: designerOr,
-    pages: [{ key: 'catalogue', href: '#/brakes' }],
+    pages: [
+      { key: 'catalogue', href: '#/brakes' },
+      { key: 'designer', href: '#/brakes/designer' },
+    ],
   },
   // The overview of a car (stage C1c gives it the menu's item; `?home=car` still opens it at the root, routes.ts homeFor).
   // Its modes are the next tabs, as the whole-car plan has them, each leading to the mode of the car shown; the car
