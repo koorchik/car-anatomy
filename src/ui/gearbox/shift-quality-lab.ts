@@ -294,8 +294,8 @@ export function automaticShiftCases(): ShiftLabCaseView[] {
       id: 'comfort',
       label: t('Комфорт'),
       compare: 'comfort',
-      text: (r) =>
-        t('Повільніша фаза моменту й інерційна фаза 0,4 с: ривок лише {jerk} м/с³, але муфта ковзає довше й набирає {heat} кДж тепла.', { jerk: num(r.figures.jerk), heat: num(r.figures.heatKJ, 1) }),
+      text: (r, plain) =>
+        t('Інерційна фаза 0,4 с замість 0,2 с: ривок {jerk} м/с³ проти {plainJerk} у звичайному перемиканні, але муфта ковзає довше й набирає {heat} кДж тепла замість {plainHeat}.', { jerk: num(r.figures.jerk), plainJerk: num(plain.figures.jerk), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) }),
     },
     {
       id: 'fast',
@@ -345,7 +345,8 @@ export function dctShiftCases(): ShiftLabCaseView[] {
       id: 'comfort',
       label: t('Комфорт'),
       compare: 'comfort',
-      text: (r) => t('Фаза моменту 0,2 с, інерційна 0,4 с: ривок лише {jerk} м/с³, але зчеплення ковзає довше й набирає {heat} кДж тепла.', { jerk: num(r.figures.jerk), heat: num(r.figures.heatKJ, 1) }),
+      text: (r, plain) =>
+        t('Інерційна фаза 0,4 с замість 0,2 с: ривок {jerk} м/с³ проти {plainJerk} у звичайному перемиканні, але зчеплення ковзає довше й набирає {heat} кДж тепла замість {plainHeat}.', { jerk: num(r.figures.jerk), plainJerk: num(plain.figures.jerk), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) }),
     },
     {
       id: 'fast',
