@@ -104,6 +104,12 @@ export class EngineFeatures {
     this.toRoute();
   }
 
+  private readonly dynoAgain = (): void => {
+    if (!this.dynoShown) this.toggleDyno();
+  };
+
+  private readonly forcesAgain = (): void => this.showForces();
+
   /**
    * The dyno's code, then the dyno on: for an address with m=dyno and for a press of its button alike. Until the code is
    * here the dyno counts as on (dynoShown); a press, a later address, another section or the oil page take it back.
@@ -112,7 +118,7 @@ export class EngineFeatures {
     this.dynoAsked = route;
     this.toRoute();
     const code = DYNO.load();
-    if (!DYNO.value) this.section.ctx.loading.part(code, () => (this.dynoShown ? undefined : this.toggleDyno()));
+    if (!DYNO.value) this.section.ctx.loading.part(code, this.dynoAgain);
     code.then(
       async () => {
         if (this.dynoAsked !== route) return;
@@ -176,7 +182,7 @@ export class EngineFeatures {
     }
     this.forcesSwitch.checked = true;
     const code = FORCES.load();
-    if (!FORCES.value) this.section.ctx.loading.part(code, () => this.showForces());
+    if (!FORCES.value) this.section.ctx.loading.part(code, this.forcesAgain);
     code.then(
       () => this.catchUp(),
       () => {

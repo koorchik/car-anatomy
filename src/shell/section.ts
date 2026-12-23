@@ -366,7 +366,8 @@ export interface LoadingControl {
   page(code: Promise<unknown>): void;
   /**
    * A mode or a feature of the page shown (the car, the lift, the dyno, the force arrows): the page and its title stay.
-   * Trying again calls `retry`, or without one opens the address anew.
+   * Trying again calls `retry`, or without one opens the address anew. Pass the same function each time: it is what
+   * tells that a switch pressed again after a failure asks for the same code, and the failure told before goes.
    */
   part(code: Promise<unknown>, retry?: () => void): void;
 }

@@ -223,13 +223,15 @@ export class SystemsView {
     this.lastText = 0;
   }
 
+  private readonly layersAgain = (): void => this.buildLayers();
+
   /** Loads the layers' code if need be and builds the layers of the model on stage. */
   private buildLayers(): void {
     const target = this.target;
     if (!target || this.layers) return;
     // Loaded the first time a layer is wanted, as most visits never switch one on; an address with `l=` starts it early.
     const code = LAYER_CODE.load();
-    if (!LAYER_CODE.value) this.host.loading?.(code, () => this.buildLayers());
+    if (!LAYER_CODE.value) this.host.loading?.(code, this.layersAgain);
     code.then(({ SystemsLayers }) => {
       // Another engine may have come on stage meanwhile; its own attach builds its layers.
       if (this.target !== target || this.layers) return;

@@ -34,8 +34,11 @@ export class CodeOnTheWay {
 
   follow(code: Promise<unknown>, part: boolean, retry: () => void): void {
     const mine = this.pieces;
+    // The same thing asked for once more by its own switch: the failure told before is over, as with the retry button.
+    for (const old of mine) if (old.failed && old.retry === retry) mine.delete(old);
     const piece: Piece = { part, retry, failed: false, late: false };
     mine.add(piece);
+    this.tell();
     const change = (what: () => void): void => {
       if (mine !== this.pieces || !mine.has(piece)) return;
       what();

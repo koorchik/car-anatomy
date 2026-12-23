@@ -971,12 +971,14 @@ export class GearboxSection implements Section {
     );
   }
 
+  private readonly designerAgain = (): void => void this.openDesignerFromPanel();
+
   /** The panel "Set up" carries its box to the designer, as a design of its own when it was changed. */
   private async openDesignerFromPanel(): Promise<void> {
     const ticket = this.designerTicket;
     if (!this.designerModule) {
       const code = loadDesigner();
-      this.ctx.loading.part(code, () => void this.openDesignerFromPanel());
+      this.ctx.loading.part(code, this.designerAgain);
       const module = await code.catch(() => null);
       if (!module) return;
       this.designerModule = module;
@@ -1077,15 +1079,17 @@ export class GearboxSection implements Section {
     });
   }
 
+  private readonly engineAgain = (): void => {
+    this.el<HTMLInputElement>('gbx-with-engine').checked = this.withEngine = true;
+    void this.showEngine();
+  };
+
   /** Builds the model again with the engine in front, or without it, fetching the engine's code the first time. */
   private async showEngine(): Promise<void> {
     if (this.withEngine && !this.engineView) {
       const code = loadEngineView();
       const box = this.el<HTMLInputElement>('gbx-with-engine');
-      this.ctx.loading.part(code, () => {
-        box.checked = this.withEngine = true;
-        void this.showEngine();
-      });
+      this.ctx.loading.part(code, this.engineAgain);
       const view = await code.catch(() => null);
       if (!view) {
         box.checked = this.withEngine = false;

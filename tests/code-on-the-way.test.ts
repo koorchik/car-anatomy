@@ -54,6 +54,26 @@ describe('code on its way', () => {
     expect([asked, told]).toEqual([['page'], null]);
   });
 
+  it('drops the failure of a switch pressed again, and only that one', async () => {
+    const [first, layer, second] = [later(), later(), later()];
+    const [arrows, layers] = [() => undefined, () => undefined];
+    way.follow(first.code, true, arrows);
+    first.fails();
+    await settle();
+    expect(told).toEqual({ failed: true, part: true });
+    // The switch once more, not the notice's button: its code comes now, and the page must not go on saying it did not.
+    way.follow(second.code, true, arrows);
+    expect(told).toBeNull();
+    way.follow(layer.code, true, layers);
+    layer.fails();
+    second.comes();
+    await settle(20);
+    expect(told).toEqual({ failed: true, part: true });
+    way.follow(later().code, true, layers);
+    expect(told).toBeNull();
+    way.forget();
+  });
+
   it('says nothing of an address the visitor has left', async () => {
     const page = later();
     way.follow(page.code, false, () => undefined);
