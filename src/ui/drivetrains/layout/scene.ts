@@ -46,6 +46,8 @@ export interface LayoutScene {
   /** Columns of the dash, each a `.dash-col`, and the scene's part of the left panel. The page hides them while another scene is on. */
   dash(): string;
   figures(): string;
+  /** A demonstration's card stands over the stage: the car is framed beside it. */
+  readonly demo?: boolean;
   /** The scene's own controls in the panel's 'Setup', over the page's; whether they are as the car is made, and back to that. */
   panel?(): string;
   isStock?(): boolean;

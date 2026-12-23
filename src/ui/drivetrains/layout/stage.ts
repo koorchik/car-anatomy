@@ -8,7 +8,7 @@ import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
 import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { engineById } from '../../../data/engines.ts';
 import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
-import { newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
+import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
 import { t } from '../../../i18n/t.ts';
 import { toScene } from '../../../scene/car/car-frame.ts';
@@ -29,6 +29,8 @@ import { num } from '../words.ts';
 const HOME: [number, number, number] = [1, 0.5, -1.05];
 const GROUND_Y = -0.2;
 const FIT = 0.74;
+/** Beside a demonstration's card the free place is narrow and the car is wider than high: it keeps clear of both sides. */
+const FIT_BESIDE = 0.89;
 const FIT_PHONE = 1.02;
 /** Friction that lights a slipping clutch fully, and the plates of a differential, W: the hardest the scenes make (illustrative). */
 const CLUTCH_FULL_W = 40e3;
@@ -231,6 +233,16 @@ export class LayoutStage {
   /** The axles whose shaft from the centre is drawn, in the order of the overlays' shafts after the halfshafts. */
   get props(): AxleName[] {
     return this.model.plan.shafts.map((s) => s.axle);
+  }
+
+  /** How tightly the car fills the place left to it, for the next layout: whole beside a demonstration's card. */
+  fitBeside(stage: Stage, beside: boolean): void {
+    stage.fitScale = beside ? FIT_BESIDE : this.phone ? FIT_PHONE : FIT;
+  }
+
+  /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */
+  setBrakeScale(fullW: number | null): void {
+    this.car.brakeFullW = fullW ?? BRAKE_FULL_W;
   }
 
   setView(view: ViewMode): void {

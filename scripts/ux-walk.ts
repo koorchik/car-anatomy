@@ -75,6 +75,7 @@ const SCREENS: Screen[] = [
   { id: 'drv-fr', hash: '#/drivetrains/fr', kind: 'catalogue' },
   { id: 'drv-rr', hash: '#/drivetrains/rr', kind: 'catalogue' },
   { id: 'drv-mr', hash: '#/drivetrains/mr', kind: 'catalogue' },
+  { id: 'drv-mr-ice', hash: '#/drivetrains/mr?s=ice', kind: 'catalogue' },
   { id: 'drv-full-time', hash: '#/drivetrains/full-time', kind: 'catalogue' },
   { id: 'drv-full-time-low', hash: '#/drivetrains/full-time?s=low', kind: 'catalogue' },
   { id: 'drv-centre-lsd', hash: '#/drivetrains/centre-lsd', kind: 'catalogue' },
