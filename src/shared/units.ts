@@ -172,6 +172,9 @@ export const BarGauge = same as KindMaker<Bar, 'gauge'>;
 /** Pressure from vacuum. */
 export type BarAbsolute = Of<Bar, 'absolute'>;
 export const BarAbsolute = same as KindMaker<Bar, 'absolute'>;
+/** How much higher one pressure is than another: what a visitor lets into a tyre over its factory pressure. */
+export type BarDifference = Of<Bar, 'difference'>;
+export const BarDifference = same as KindMaker<Bar, 'difference'>;
 export type LitresPerS = Quantity<'L/s'>;
 export const LitresPerS = same as Maker<LitresPerS>;
 export type LitresPerMin = Quantity<'L/min'>;
