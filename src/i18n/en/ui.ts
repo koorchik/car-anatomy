@@ -46,7 +46,9 @@ export const UI_EN: Record<string, string> = {
   // navigation, the table 'All …' and the loading of a section
   '{all}: {count}': '{all}: {count}',
   '{section}: {prev} і {next}': '{section}: {prev} and {next}',
-  'Реальні приклади: {title}': 'Real examples: {title}',
+  'Реальні приклади': 'Real examples',
+  'ще {n} ▾': '{n} more ▾',
+  'згорнути ▴': 'show less ▴',
   '✎ Змінити в конструкторі': '✎ Edit in the designer',
   'Режим': 'Mode',
   'Демонстрації': 'Demonstrations',

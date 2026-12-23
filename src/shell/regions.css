@@ -10,8 +10,8 @@
   }
 }
 
-/* The open list of modes stands over the tool row, the panels and the dash, under the dialogs. */
-.engine-name:has(.mode-menu-list:not([hidden])) {
+/* The open list of modes, or of the real examples, stands over the tool row, the panels and the dash, under the dialogs. */
+.engine-name:has(.mode-menu-list:not([hidden]), .chip-more[aria-expanded='true']) {
   z-index: var(--z-tools);
 }
 
@@ -31,6 +31,52 @@
   pointer-events: auto;
 }
 
+/* ItemNav stands at one height on every page of a section, so that a second click on 'Next' in the same place goes on
+ * again: the Crumbs take the height of their tallest link, the name stays on one line, a size or more smaller where the
+ * stage is too narrow for it (title-block.ts sets data-fit), and so does the line under it on a catalogue page. */
+@media (min-width: 861px) {
+  .title-nav {
+    min-height: 27px;
+  }
+
+  .title-shared h1,
+  .title-shared:has(.item-prev, .item-next) .title-sub {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-x: clip;
+    text-overflow: ellipsis;
+  }
+
+  .title-shared h1 {
+    line-height: clamp(30px, 3.1vw, 46px);
+  }
+
+  .title-shared h1[data-fit='1'] {
+    font-size: clamp(25px, 2.6vw, 39px);
+  }
+
+  .title-shared h1[data-fit='2'] {
+    font-size: clamp(22px, 2.3vw, 34px);
+  }
+
+  .title-shared h1[data-fit='3'] {
+    font-size: clamp(20px, 2vw, 30px);
+  }
+
+  .title-shared .title-sub {
+    line-height: 22.5px;
+  }
+
+  .title-shared .title-sub[data-fit='1'] {
+    font-size: 14px;
+  }
+
+  .title-shared .title-sub[data-fit='2'],
+  .title-shared .title-sub[data-fit='3'] {
+    font-size: 13px;
+  }
+}
+
 .item-nav,
 .variant-chips,
 .mode-tabs,
@@ -42,7 +88,26 @@
 .item-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-2);
+  gap: var(--s-1) var(--s-2);
+}
+
+/* The level of types, a line of its own over the buttons: 'Type 4 of 25 · 137 engines in all'. */
+.item-types {
+  flex-basis: 100%;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+/* Both neighbours are as wide as the section's widest short name (title-block.ts), so 'Next' stands in one place too. */
+.item-nav .item-prev:has(.item-short),
+.item-nav .item-next:has(.item-short) {
+  width: var(--step-w, auto);
+  padding-inline: var(--s-2);
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The designer's link lies over the model like the buttons beside it: it gets their backing, so the model does not show
@@ -51,14 +116,29 @@
   background: var(--tools-glass);
 }
 
-/* The chips wrap onto two rows at most; the rest scroll inside them. */
+/* The chips keep two rows; the rest stand behind the last one, 'N more ▾' (chip-fold.ts). */
 .variant-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--s-1) var(--s-2);
-  max-height: 64px;
-  overflow-y: auto;
-  scrollbar-width: thin;
+}
+
+.chip-label {
+  flex: none;
+  font-size: 13.5px;
+  color: var(--bone-dim);
+}
+
+.chip-more {
+  border-style: dashed;
+}
+
+/* The whole list, opened: on a ground of its own, as on a low screen it lies over the tool row. */
+.variant-chips:has(.chip-more[aria-expanded='true']) {
+  background: var(--petrol);
+  border-radius: var(--r-1);
+  box-shadow: 0 0 0 var(--s-1) var(--petrol);
 }
 
 .mode-menu {
@@ -377,11 +457,44 @@ a.cat-card-link:hover {
     display: none;
   }
 
+  /* The line of types goes over the row of three buttons. */
+  .item-nav:has(.item-types) {
+    flex-wrap: wrap;
+  }
+
+  .item-types {
+    font-size: 12.5px;
+  }
+
   /* Three buttons in a row: the arrows, and 'All …' between them taking the rest. */
   .item-nav .item-prev,
   .item-nav .item-next {
     flex: 0 0 44px;
     text-align: center;
+  }
+
+  /* A neighbour's short name stands on its button, on two lines where it has two words. */
+  .item-nav .item-prev:has(.item-short),
+  .item-nav .item-next:has(.item-short) {
+    display: flex;
+    flex: 0 0 max(27%, var(--step-w, 0px));
+    width: auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-1);
+    padding: 0 var(--s-1);
+    font-size: 13px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .item-nav:has(.item-short) .item-all {
+    flex: 1 1 0;
+    padding-inline: var(--s-1);
+    font-size: 14px;
+    /* Two lines on a narrow phone rather than a second row of buttons. */
+    line-height: 1.15;
+    white-space: normal;
   }
 
   .variant-chips,
