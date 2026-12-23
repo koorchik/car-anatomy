@@ -75,6 +75,9 @@ export const KNOCK_FLASH = '#f3f6ff';
 /** Heat on its way out of the gas into the walls round it (the cylinder page), from its first glow to its strongest. */
 export const WALL_HEAT = { faint: '#ff5a1e', strong: '#ffc46a' } as const;
 
+/** The soot in a diesel's flame: the yellow light that hides all else in it (the cylinder page). */
+export const SOOT_GLOW = '#ffb648';
+
 /** The force of the gas on the piston (the cylinder page). */
 export const GAS_FORCE = '#ffffff';
 
