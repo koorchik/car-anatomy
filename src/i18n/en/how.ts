@@ -73,6 +73,40 @@ export const HOW_EN: Record<string, string> = {
     '3D model of the car at a step of the route. Drag to turn it, scroll to zoom, click a part to learn what it is.',
   'На маршруті двигун крутиться сповільнено, щоб кожен рух було видно.': 'On the route the engine turns slowly so that every motion can be seen.',
 
+  // On the road, steps 7 to 9 (page.ts, road-controls.ts)
+  'На дорозі показано записаний заїзд: у справжньому часі або сповільнено.': 'On the road a recorded run is shown: in real time or slowed down.',
+  'Поїхати': 'Drive',
+  'Плавно': 'Gently',
+  'До підлоги': 'Floor it',
+  'Дорога': 'Road',
+  'Сухо': 'Dry',
+  'Сніг': 'Snow',
+  'Авто їде': 'Car goes',
+  'Колесо крутиться': 'Wheel turns',
+  'дорога штовхає авто': 'the road pushes the car',
+  'колесо штовхає дорогу': 'the wheel pushes the road',
+  'Чути двигун': 'Hear the engine',
+  'Наїхати': 'Drive over',
+  'Амортизатор:': 'Damper:',
+  'є': 'yes',
+  'немає': 'none',
+  'шлях кузова': 'path of the body',
+  'шлях колеса': 'path of the wheel',
+  'Педаль': 'Pedal',
+  'Гальмувати': 'Brake',
+  'з 50 км/год': 'from 50 km/h',
+  'Минулого разу: {m} м, педаль {p}, сухо': 'Last time: {m} m, pedal {p}, dry',
+  'Минулого разу: {m} м, педаль {p}, сніг': 'Last time: {m} m, pedal {p}, snow',
+  'Не вдалося порахувати заїзд.': 'The run could not be worked out.',
+  'Рахую заїзд…': 'Working out the run…',
+  'Колеса стали, і авто ковзає. Сучасне авто саме попустило б гальма (це робить ABS), а в цій моделі ABS немає.':
+    'The wheels have locked and the car slides. A modern car would ease the brakes by itself (that is what ABS does), but this model has no ABS.',
+  'Колесо крутиться швидше, ніж їде авто: шина ковзає.': 'The wheel turns faster than the car moves: the tire slips.',
+  '{v} км/год': '{v} km/h',
+  '{m} м': '{m} m',
+  '— м': '— m',
+  '{n} %': '{n}%',
+
   // «About the route» (page.ts, about.ts)
   'Про маршрут': 'About the route',
   'Маршрут стоїть на одному авто від першого до останнього кроку: BMW M3 (E30). Його двигун, коробка, кардан і диференціал стоять один за одним, тож шлях сили видно як лінію. Зчеплення тут із педаллю, а циліндрів чотири.':
@@ -98,4 +132,11 @@ export const HOW_EN: Record<string, string> = {
   'Енергія авто масою {kg} кг на {v} км/год нагріває від 20 до 100 °C {l} л води.': 'The energy of a car of {kg} kg at {v} km/h heats {l} L of water from 20 to 100 °C.',
   'на снігу втричі довша': 'three times as long on snow',
   'У моделі сайту сніг тримає шину в {times} раза слабше, ніж сухий асфальт, і в стільки ж разів довша зупинка.': 'In the site’s model snow holds the tire {times} times more weakly than dry asphalt, and the stop is longer by as much.',
+  'Заїзди на дорозі': 'The runs on the road',
+  'На кроках із шиною, пружиною й гальмами авто їде розрахунковим заїздом: двигун, коробка, підвіска й чотири шини рахуються разом, а сторінка показує записане. Метри до зупинки, швидкість авто й швидкість колеса взято просто із цього запису, і в уповільненні вони ті самі.':
+    'On the steps of the tire, the spring and the brake the car goes through a computed run: the engine, the transmission, the suspension and the four tires are worked out together, and the page shows what was recorded. The meters to a stop, the speed of the car and the speed of the wheel are read straight from that record, and in slow motion they are the same.',
+  'Світіння диска — ілюстрація: воно тим яскравіше, чим більше тепла гальмо забрало за заїзд. Справжній диск від однієї зупинки з 50 км/год лише теплішає. Коли колеса стали, диск майже не гріється: тепло йде в шину й дорогу.':
+    'The glow of the disc is an illustration: the more heat the brake took in the run, the brighter it is. A real disc only grows warmer from one stop from 50 km/h. Once the wheels have locked the disc hardly heats at all: the heat goes into the tire and the road.',
+  'Без амортизатора в моделі лишаються два відсотки його сили. Горб, газ і швидкості вибрали ми самі. ABS модель не має, хоча майже кожне сучасне авто її має.':
+    'Without the damper the model keeps two percent of its force. The bump, the gas and the speeds are our own choice. The model has no ABS, though almost every modern car does.',
 };

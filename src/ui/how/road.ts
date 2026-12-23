@@ -1,0 +1,480 @@
+// Steps 7 to 9 of «How a car works» on the road: the route's car goes through runs worked out whole beforehand
+// (src/vehicle/route-runs.ts), and here one of them is played, in real time or slowed down, on the car the route has on
+// its stage. What the picture and the card show is read off the record at the moment shown (road-readings.ts), so a run
+// slowed eightfold is the same run, and one more press starts it from its beginning.
+//
+// The road appears under the car as step 7 comes and goes as step 9 is left. The car stays under the camera and the road
+// moves, as in «the drive»; the hump and the marks of a stop are moved with it. A chunk of its own with the car
+// builder's evaluation in it, brought while the visitor still reads step 6 (page.ts).
+
+import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
+import { factoryBuild } from '../../car-designer/build.ts';
+import { DrivePose } from '../../drivetrain/drive-pose.ts';
+import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
+import { focusOnly, LEFT_OUT_LAYER } from '../../scene/car/detail.ts';
+import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
+import { ROAD_COLOURS, ROAD_UNIT, RoadRoom, SNOW_COLOURS } from '../../scene/car/road-look.ts';
+import { RoadModel } from '../../scene/car/road-model.ts';
+import { RoadPose } from '../../scene/car/road-pose.ts';
+import { ChalkMark, humpGeometry, type LightTrace, PushArrows, stopMarks, wheelTraces } from '../../scene/car/road-show.ts';
+import { DRIVE_OVERLAY, SUSPENSION_FORCE } from '../../scene/palette.ts';
+import { IndependentAxleModel } from '../../scene/suspension/axle-model.ts';
+import type { SectionContext } from '../../shell/section.ts';
+import { type Joules, KmPerH, Metres, SceneUnits, Seconds } from '../../shared/units.ts';
+import { pathRoads } from '../../suspension/road.ts';
+import { newRoadMoment, roadDuration, sampleRoad, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
+import { FL, RL } from '../../vehicle/wheel-bus.ts';
+import * as THREE from 'three';
+import { partsOf } from './places.ts';
+import { RoadRuns } from './road-queue.ts';
+import { carKmh, drivenKmh, lockedAt, runOf, startDistance, stopOf, stopShown, timeAt, type StopRecord } from './road-readings.ts';
+import { RoadSound } from './road-sound.ts';
+import { newRoadReading, runKey, runsFor, type RoadChoice, type RoadReading, type RoadStepId, type RoadSurface, type RunKey } from './road-steps.ts';
+import { HOW_CAR, type HowStepId } from './steps.ts';
+
+/** Seconds the road takes to come out of the background under the car, and the last of a run it slows down in [our choice]. */
+const APPEAR_S = 0.7;
+const SETTLE_S = 0.5;
+/**
+ * The heat in one front disc at which it glows its brightest here [illustration: about what a stop from 50 km/h puts
+ * there when no wheel locks. A real disc only grows warmer from it and does not glow].
+ */
+const GLOW_J = 40_000 as Joules;
+/** The brightest glow, a share of a highlight's look: a disc is steel, brighter than the parts lit elsewhere. */
+const GLOW = 1.35;
+/** The light traces run beside the car, off the tyre's outer face; the body's above the hub's, scene units. */
+const TRACE_AT = { outside: 0.5, body: 5.2 } as const;
+
+/** The strut is glass here, so its tint is seen through twice: less of it than of a solid part's. */
+const DAMPER_LIGHT = 0.6;
+
+interface Playing {
+  key: RunKey;
+  record: RoadRecord;
+  m: RoadMoment;
+  /** The moment shown, and the one the playing began with. */
+  t: Seconds;
+  from: Seconds;
+  stop: StopRecord | null;
+  done: boolean;
+}
+
+export class HowRoad {
+  readonly runs: RoadRuns<DriveBuild>;
+  reading: RoadReading = newRoadReading('tyre');
+  private readonly ctx: SectionContext;
+  private readonly model: CarAssembly;
+  private readonly frameState: CarFrame;
+  private readonly choice: RoadChoice;
+  /** The gearbox's pose of a standing car, the scene's own. */
+  private readonly standing: CarFrame['gearbox'];
+  private pose: RoadPose | null = null;
+  private readonly sound: RoadSound;
+  private step: RoadStepId | null = null;
+  private play: Playing | null = null;
+  /** The run the visitor waits for. */
+  private waited: RunKey | null = null;
+  private readonly roads: Partial<Record<RoadSurface, RoadModel>> = {};
+  /** What stands on the road, moved with it: the hump, the marks of a stop and the traces of light. */
+  private readonly onRoad = new THREE.Group();
+  private fixed: { key: string; mesh: THREE.Mesh } | null = null;
+  private traces: LightTrace[] = [];
+  private arrows: PushArrows | null = null;
+  private chalk: ChalkMark | null = null;
+  private heat: HighlightOverlay | null = null;
+  private damperLight: HighlightOverlay | null = null;
+  private shown = 0;
+  private readonly roadRoom = new RoadRoom();
+  /** The run whose pose the idle picture has. */
+  private posed = '';
+
+  /** `frameState`: what the scene shows its car by; the choice is the page's own object and changes under the hand. */
+  constructor(ctx: SectionContext, model: CarAssembly, frameState: CarFrame, choice: RoadChoice) {
+    this.ctx = ctx;
+    this.model = model;
+    this.frameState = frameState;
+    this.choice = choice;
+    this.standing = frameState.gearbox;
+    this.runs = new RoadRuns(ctx.idle, driveSteps(factoryBuild(HOW_CAR)));
+    this.sound = new RoadSound(ctx.audio, model.engine);
+    this.onRoad.name = 'how-road';
+  }
+
+  /** The runs a step of the route may want, worked out while it is read. */
+  ready(id: HowStepId): void {
+    this.runs.want(runsFor(id, this.choice), this.waited);
+  }
+
+  /** The page is left: nothing more is worked out until it is shown again. */
+  rest(): void {
+    this.waited = null;
+    this.runs.want([]);
+  }
+
+  /** The road under the car at a step, or (null) the car off the road, as every other step has it. */
+  show(step: RoadStepId | null): void {
+    if (step === this.step) {
+      this.relight();
+      return;
+    }
+    const last = this.step;
+    this.dropStep();
+    this.step = step;
+    if (!step) {
+      if (last) this.offRoad();
+      return;
+    }
+    this.reading = newRoadReading(step);
+    if (!last) {
+      this.shown = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
+      this.ctx.stage.scene.add(this.onRoad);
+    }
+    if (step === 'tyre') {
+      const tyre = this.mesh('susp.rear.tyre');
+      this.chalk = new ChalkMark(tyre);
+      this.arrows = new PushArrows(this.roadPose, SceneUnits(tyre.geometry.boundingBox!.max.x + 0.3));
+      this.arrows.update(null, 0);
+      this.model.group.parent?.add(this.arrows.group);
+    } else if (step === 'brakes') {
+      this.chalk = new ChalkMark(this.mesh('susp.front.tyre'));
+    }
+    this.relight();
+    this.stand();
+  }
+
+  /** The choice has changed: the car waits at the start of its run again. */
+  chosen(): void {
+    if (!this.step) return;
+    this.waited = null;
+    this.ready(this.step);
+    this.stand();
+    this.relight();
+  }
+
+  /** Plays the run chosen from its start, as soon as it is worked out. */
+  press(): void {
+    if (!this.step) return;
+    const key = runKey(this.step, this.choice);
+    this.waited = key;
+    this.stand();
+    if (this.runs.failed) {
+      this.reading.state = 'failed';
+      return;
+    }
+    this.reading.state = 'waiting';
+    this.ready(this.step);
+    this.begin();
+  }
+
+  /** The visitor lets the engine be heard, or not. */
+  setSound(on: boolean): void {
+    this.sound.set(on, this.step !== null);
+  }
+
+  get soundOn(): boolean {
+    return this.sound.on;
+  }
+
+  /** A frame of the road; true when it has posed the car. */
+  frame(dt: number): boolean {
+    const { step } = this;
+    if (!step) return false;
+    this.appear(dt);
+    if (this.waited) this.begin();
+    if (this.runs.failed && this.reading.state === 'waiting') this.reading.state = 'failed';
+    const { play } = this;
+    if (!play || play.done) {
+      // A run that has just been worked out: the car waits in the pose it will start in.
+      if (!play) this.poseStart();
+      this.sound.frame(this.runs.car, null, null, this.realTime);
+      return true;
+    }
+    const end = roadDuration(play.record);
+    // Out of the run gently: a car that is still going is not cut off at a stroke.
+    const rate = Math.min(1, Math.max(0.08, (end - play.t) / SETTLE_S));
+    const shown = dt * this.ctx.time.factor * rate;
+    play.t = Seconds(Math.min(end, play.t + shown));
+    play.done = end - play.t < 0.005;
+    this.draw(play, shown);
+    this.read(play);
+    this.sound.frame(this.runs.car, play.done ? null : play.record, play.m, this.realTime);
+    return true;
+  }
+
+  /** The step's own lights and ghosts have just been laid on again (scene.ts): the road's own over them. */
+  relight(): void {
+    this.damperLight?.dispose();
+    this.damperLight = null;
+    this.heat?.dispose();
+    this.heat = null;
+    const { step } = this;
+    this.setDampers(step !== 'spring' || this.choice.dampers);
+    if (step === 'brakes') {
+      const discs = partsOf(this.model, { keys: ['susp.front.brake-disc'] });
+      this.heat = new HighlightOverlay(discs, DRIVE_OVERLAY.heat);
+      this.glow();
+    }
+    if (step) for (const road of Object.values(this.roads)) road.setView(this.ctx.view.mode);
+  }
+
+  dispose(): void {
+    this.show(null);
+    for (const road of Object.values(this.roads)) road.dispose();
+    this.sound.set(false, false);
+  }
+
+  /** What stands on the road in the scene, for the test. */
+  get road(): { group: THREE.Group; hump: THREE.Mesh | null; arrows: PushArrows | null; pose: RoadPose } {
+    return { group: this.onRoad, hump: this.fixed?.mesh ?? null, arrows: this.arrows, pose: this.roadPose };
+  }
+
+  /** The play now, for checks. */
+  get playing(): Readonly<Playing> | null {
+    return this.play;
+  }
+
+  private get realTime(): boolean {
+    return this.ctx.time.mode === 'real' && !this.ctx.time.frozen;
+  }
+
+  /** The pose needs the drivetrain's core only to turn the gearbox; the places it knows come from the car itself. */
+  private get roadPose(): RoadPose {
+    const car = this.runs.car;
+    if (car && this.pose?.driven) return this.pose;
+    if (!car && this.pose) return this.pose;
+    const driven = car ? new DrivePose(this.model.gearboxModel.box, car.spec.drivetrain, car.cd.box) : null;
+    return (this.pose = new RoadPose(this.model, driven));
+  }
+
+  /** The left one of the tyres of an axle. */
+  private mesh(key: string): THREE.Mesh {
+    return partsOf(this.model, { keys: [key], pick: 'left' })[0]!.mesh;
+  }
+
+  /** Starts the run the visitor waits for once it is there. */
+  private begin(): void {
+    const key = this.waited;
+    const record = key && this.runs.get(key);
+    if (!key || !record) return;
+    this.waited = null;
+    const previous = this.reading.stop ?? this.reading.previous;
+    this.setUp(key, record);
+    this.reading = { ...newRoadReading(this.step!), state: 'playing', previous };
+  }
+
+  /** A run ready to play, at the moment its playing starts. */
+  private setUp(key: RunKey, record: RoadRecord): void {
+    const run = runOf(key);
+    const m = newRoadMoment(record);
+    const from = timeAt(record, startDistance(run, this.roadPose.frontAxle), m);
+    const stop = this.step === 'brakes' ? stopOf(record) : null;
+    this.play = { key, record, m, t: from, from, stop, done: false };
+    this.dropTraces();
+    if (this.step === 'spring') {
+      const p = this.roadPose.patches[FL]!;
+      const tyre = this.mesh('susp.front.tyre');
+      const box = new THREE.Box3().setFromObject(tyre);
+      this.traces = wheelTraces(record, from, this.roadPose, FL, { x: box.max.x + TRACE_AT.outside, hub: tyre.geometry.boundingBox!.max.y + p.y, body: TRACE_AT.body });
+      this.onRoad.add(...this.traces.map((t) => t.mesh));
+    }
+    this.placeFixed(stop);
+    this.draw(this.play, 0);
+  }
+
+  /** The car stands at the start of the run chosen: on its wheels until the run is there, then as the run has it. */
+  private stand(): void {
+    // The stop made last stays beside the next attempt.
+    const { stop, previous } = this.reading;
+    this.play = null;
+    this.posed = '';
+    this.dropTraces();
+    this.reading = { ...newRoadReading(this.step!), previous: stop ?? previous };
+    this.arrows?.update(null, 0);
+    this.chalk?.turn(0);
+    this.glow();
+    this.ctx.time.clock(null);
+    this.placeFixed(null);
+    this.poseStart();
+    this.model.update(this.frameState);
+  }
+
+  /** The car waiting: where the run chosen starts, with its hump ahead already. */
+  private poseStart(): void {
+    const key = runKey(this.step!, this.choice);
+    const record = this.runs.get(key);
+    const now = `${key} ${record ? 'ready' : 'waits'}`;
+    if (now === this.posed) return;
+    this.posed = now;
+    const pose = this.roadPose;
+    const run = runOf(key);
+    const distance = startDistance(run, pose.frontAxle);
+    if (record) {
+      const m = newRoadMoment(record);
+      sampleRoad(record, timeAt(record, distance, m), m);
+      pose.write(this.frameState, record, m, 0);
+    } else {
+      pose.level(this.frameState, distance);
+      this.frameState.gearbox = this.standing;
+    }
+    this.setProfile(run);
+    this.moveRoad(distance, 0);
+    this.model.update(this.frameState);
+  }
+
+  private draw(play: Playing, shown: number): void {
+    const { record, m } = play;
+    sampleRoad(record, play.t, m);
+    this.roadPose.write(this.frameState, record, m, shown);
+    this.model.update(this.frameState);
+    this.moveRoad(m.distance, m.y);
+    this.arrows?.update(m, shown || 1);
+    // A picture slowed down is taken as much sooner: the mark is as long as what the eye sees turn.
+    this.chalk?.turn(m.omega[this.step === 'tyre' ? RL : FL]! * this.ctx.time.factor);
+    for (const trace of this.traces) trace.show(play.t);
+    this.glow(m.brakeJ[FL]! as Joules);
+  }
+
+  private read(play: Playing): void {
+    const { m, record, stop } = play;
+    const r = this.reading;
+    r.state = play.done ? 'done' : 'playing';
+    r.car = carKmh(m);
+    r.wheel = drivenKmh(record, m);
+    if (stop) {
+      r.locked = lockedAt(record, m);
+      r.braked = m.brake > 0 ? Metres(Math.min(m.distance - stop.from, stop.metres ?? Infinity)) : null;
+      if (!r.stop && record.stop && play.t >= record.stop.t) {
+        r.stop = stopShown(stop, this.choice.pedal, this.choice.surface);
+        r.car = KmPerH(0);
+      }
+      if (r.stop) r.braked = r.stop.metres;
+    }
+    this.ctx.time.clock(play.t - play.from);
+  }
+
+  /** The disc by the heat its brake has taken. */
+  private glow(heat = (this.play?.m.brakeJ[FL] ?? 0) as Joules): void {
+    this.heat?.setStrength(Math.min(1, heat / GLOW_J) * GLOW);
+  }
+
+  /** The road and what stands on it, under a car that has come that far. */
+  private moveRoad(distance: number, y: number): void {
+    const road = this.surfaceRoad();
+    road.setDistance(distance, y);
+    this.onRoad.position.set(-y * ROAD_UNIT, 0, this.roadPose.roadZ(0, distance));
+  }
+
+  /** The road of the surface chosen, on the stage in the place of the other one. */
+  private surfaceRoad(): RoadModel {
+    const surface = this.surface;
+    let road = this.roads[surface];
+    if (!road) {
+      road = this.roads[surface] = new RoadModel(surface === 'snow' ? SNOW_COLOURS : ROAD_COLOURS);
+      road.setView(this.ctx.view.mode);
+    }
+    if (!road.group.parent) {
+      for (const other of Object.values(this.roads)) other.group.removeFromParent();
+      this.ctx.stage.scene.add(road.group);
+    }
+    return road;
+  }
+
+  private get surface(): RoadSurface {
+    return this.step === 'spring' ? 'dry' : this.choice.surface;
+  }
+
+  private appear(dt: number): void {
+    this.shown = Math.min(1, this.shown + dt / APPEAR_S);
+    const road = this.surfaceRoad();
+    road.look.setShown(this.shown);
+    const fits = this.roadRoom.check(this.model.group, this.ctx.view.mode, this.ctx.stage.shadows);
+    road.group.visible = fits;
+    this.onRoad.visible = fits;
+  }
+
+  /** The hump of the step's run, or the marks of its stop; `stop` null: none until the brake's record is there. */
+  private placeFixed(stop: StopRecord | null): void {
+    const step = this.step;
+    const previous = this.reading.previous ?? this.reading.stop;
+    const key = step === 'spring' ? 'hump' : step === 'brakes' && stop ? `stop ${stop.from} ${stop.metres} ${previous?.metres} ${this.surface}` : '';
+    if (this.fixed?.key === key) return;
+    if (this.fixed) {
+      this.fixed.mesh.removeFromParent();
+      this.fixed.mesh.geometry.dispose();
+      this.fixed = null;
+    }
+    if (!key) return;
+    // The front axle is where the eye is on this step, and the marks are measured from it.
+    const geometry = stop
+      ? stopMarks(Metres(stop.from + this.roadPose.frontAxle), Metres((stop.metres ?? 0) + 5), previous?.metres ?? null, this.surface === 'snow')
+      : humpGeometry(runOf(runKey('spring', this.choice)).paths)!;
+    const mesh = this.surfaceRoad().look.mesh(geometry);
+    mesh.name = key.split(' ')[0]!;
+    this.fixed = { key, mesh };
+    this.onRoad.add(mesh);
+  }
+
+  /** The profile of the road the tyres are pressed on. */
+  private setProfile(run: ReturnType<typeof runOf> | null): void {
+    const paths = run?.paths ? pathRoads(run.paths) : null;
+    for (const axle of [this.model.chassisModel.front, this.model.chassisModel.rear]) {
+      if (!(axle instanceof IndependentAxleModel)) continue;
+      axle.left.setRoad(paths?.left ?? null);
+      axle.right.setRoad(paths?.right ?? null);
+    }
+  }
+
+  /**
+   * The damper lit in its own colour, or taken away: its rod, its piston and its oil go, as if it had lost them, and the
+   * empty strut stays, for the wheel hangs on it.
+   */
+  private setDampers(on: boolean): void {
+    const inner = partsOf(this.model, { keys: ['susp.front.damper-rod', 'susp.front.damper-piston', 'susp.front.damper-oil'] });
+    for (const { mesh } of inner) {
+      // Back on only what this took away: the overview's own detail uses the same layer (detail.ts).
+      if (!on && mesh.layers.isEnabled(0)) {
+        mesh.layers.set(LEFT_OUT_LAYER);
+        mesh.userData.takenAway = true;
+      } else if (on && mesh.userData.takenAway) {
+        // On another step the overview's detail has already said whether the inner parts are drawn.
+        if (this.step === 'spring' || !focusOnly(mesh.userData.part as string)) mesh.layers.set(0);
+        mesh.userData.takenAway = false;
+      }
+    }
+    if (on && this.step === 'spring') {
+      const lit = partsOf(this.model, { keys: ['susp.front.strut', 'susp.front.damper-rod'], pick: 'left' });
+      this.damperLight = new HighlightOverlay(lit, SUSPENSION_FORCE.damper);
+      this.damperLight.setStrength(DAMPER_LIGHT);
+    }
+  }
+
+  private dropTraces(): void {
+    for (const trace of this.traces) trace.dispose();
+    this.traces = [];
+  }
+
+  private dropStep(): void {
+    this.waited = null;
+    this.play = null;
+    this.dropTraces();
+    this.chalk?.dispose();
+    this.arrows?.group.removeFromParent();
+    this.arrows?.dispose();
+    this.chalk = this.arrows = null;
+    this.posed = '';
+  }
+
+  /** The car on the floor of the stage again, as the other steps have it. */
+  private offRoad(): void {
+    this.relight();
+    this.placeFixed(null);
+    this.setProfile(null);
+    this.roadPose.level(this.frameState);
+    this.frameState.gearbox = this.standing;
+    this.model.update(this.frameState);
+    this.onRoad.removeFromParent();
+    for (const road of Object.values(this.roads)) road.group.removeFromParent();
+    this.ctx.time.clock(null);
+    this.sound.leave();
+  }
+}
