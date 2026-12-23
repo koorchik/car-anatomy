@@ -67,7 +67,7 @@ export interface BrakingAsk {
 }
 
 /** Points of the table of a tyre's slip over the share of its peak it uses. */
-const SLIP_POINTS = 64;
+const TABLE_POINTS = 64;
 /** Rounds of the loads. */
 const MAX_ROUNDS = 40;
 /** The state stands still when a round moves the brake force by less than this share. */
@@ -340,21 +340,21 @@ export class QuasiBraking {
     const { useAt } = this;
     if (!(use < 1)) return this.peakAt;
     let i = 1;
-    while (i < SLIP_POINTS && useAt[i]! < use) i++;
+    while (i < TABLE_POINTS && useAt[i]! < use) i++;
     const from = useAt[i - 1]!;
-    return (this.peakAt * (i - 1 + Math.min(1, (use - from) / (useAt[i]! - from)))) / SLIP_POINTS;
+    return (this.peakAt * (i - 1 + Math.min(1, (use - from) / (useAt[i]! - from)))) / TABLE_POINTS;
   }
 }
 
-/** The share of its peak that the tyre uses at each of SLIP_POINTS + 1 slips up to it, under its own load. */
+/** The share of its peak that the tyre uses at each of TABLE_POINTS + 1 slips up to it, under its own load. */
 function slipTable(tyre: Tyre, peak: number): Float64Array {
   const o = newMfForces();
-  const out = new Float64Array(SLIP_POINTS + 1);
-  for (let i = 1; i <= SLIP_POINTS; i++) {
-    mfEval(tyre.set, (-peak * i) / SLIP_POINTS, 0, 0, tyre.wheelLoadN, 1, o);
+  const out = new Float64Array(TABLE_POINTS + 1);
+  for (let i = 1; i <= TABLE_POINTS; i++) {
+    mfEval(tyre.set, (-peak * i) / TABLE_POINTS, 0, 0, tyre.wheelLoadN, 1, o);
     out[i] = -o.fx;
   }
-  const most = out[SLIP_POINTS]!;
-  for (let i = 1; i <= SLIP_POINTS; i++) out[i]! /= most;
+  const most = out[TABLE_POINTS]!;
+  for (let i = 1; i <= TABLE_POINTS; i++) out[i]! /= most;
   return out;
 }
