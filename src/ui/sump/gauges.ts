@@ -5,6 +5,7 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { LubeRun } from '../../lubrication/run.ts';
 import { FLUID } from '../../scene/palette.ts';
+import type { BarGauge } from '../../shared/units.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
 import { G, TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 
@@ -51,7 +52,7 @@ export class PressureGauge extends CanvasWidget {
     super(t('Манометр тиску оливи'));
   }
 
-  draw(pressure: number, need: number, relief: number, rule: number): void {
+  draw(pressure: BarGauge, need: BarGauge, relief: BarGauge, rule: BarGauge): void {
     const c = this.ctx;
     const { w, h } = this;
     c.clearRect(0, 0, w, h);

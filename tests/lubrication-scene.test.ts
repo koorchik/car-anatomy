@@ -13,6 +13,7 @@ import { PARTS } from '../src/scene/parts-info.ts';
 import { partInfo, registerParts } from '../src/scene/parts-registry.ts';
 import { SumpScene, type SumpSceneFrame } from '../src/scene/lubrication/sump-scene.ts';
 import { partKeyOf } from '../src/scene/stage.ts';
+import { Litres } from '../src/shared/units.ts';
 import { panShape } from '../src/systems/sump.ts';
 
 // The engines section registers its own parts when it mounts; the layers' code registers theirs.
@@ -25,7 +26,7 @@ const sceneFor = (id: string, kind: SumpKind, accumulator = false) => {
   const car = SUMP_CARS.find((c) => c.engineId === id)!;
   const engine = buildEngine(engineById(id)!);
   const systems = { ...systemsOf(engine.spec), sump: kind };
-  const setup = lubeSetup(engine, systems, car.vehicle.mount, { oilDeltaL: 0, accumulator });
+  const setup = lubeSetup(engine, systems, car.vehicle.mount, { oilDeltaL: Litres(0), accumulator });
   const scene = new SumpScene(engine, systems, car.vehicle.mount, { accumulator, heads: setup.heads.map((h) => h.alpha), inlet: { y: setup.tube.inletY, z: engine.zMax * 0.01 } });
   return { scene, setup };
 };
