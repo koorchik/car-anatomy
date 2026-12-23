@@ -65,12 +65,13 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'engines',
     load: loadEngines,
     catalogue: () => withDictionaries(['engines'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
-    // The oil on track walks its own list of engines and cars.
-    kind: (route) => (route.page === 'sump' ? 'tool' : designerOr(route)),
+    // The oil on track and the cylinder walk lists of their own.
+    kind: (route) => (route.page === 'sump' || route.page === 'cylinder' ? 'tool' : designerOr(route)),
     pages: [
       { key: 'catalogue', href: `#/engines/${DEFAULT_ENGINE}` },
       { key: 'designer', href: '#/designer' },
       { key: 'sump', href: '#/sump' },
+      { key: 'cylinder', href: '#/cylinder' },
     ],
   },
   {

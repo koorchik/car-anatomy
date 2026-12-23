@@ -25,6 +25,7 @@ import type { CvtSection } from './ui/gearboxes/cvt/section.ts';
 import type { DctSection } from './ui/gearboxes/dct/section.ts';
 import type { GearboxPages } from './ui/gearboxes/pages.ts';
 import type { GearboxSection } from './ui/gearboxes/section.ts';
+import type { CylinderPage } from './ui/cylinder/cylinder-page.ts';
 import type { SumpPage } from './ui/sump/sump-page.ts';
 import type { SystemsView } from './ui/systems-view.ts';
 
@@ -89,6 +90,7 @@ declare global {
       systems: SystemsView;
       readonly dyno: DynoPanel | null;
       readonly sump: SumpPage | null;
+      readonly cylinder: CylinderPage | null;
       /** The gearbox page while it is shown: the manual pages' section, the automatic's, the CVT's or the dual-clutch box's (pages.ts). */
       readonly gearbox: GearboxSection | AutomaticSection | CvtSection | DctSection | null;
       freeze: (options: FreezeOptions | null) => void;
@@ -116,6 +118,9 @@ if (first.id === 'engines' || first.id === 'gearboxes') window.__engine = {
   },
   get sump() {
     return engines.sump?.page ?? null;
+  },
+  get cylinder() {
+    return engines.cylinder?.page ?? null;
   },
   get gearbox() {
     const shown = shell.section;

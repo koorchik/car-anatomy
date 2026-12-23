@@ -200,15 +200,7 @@ export class SumpMode {
     document.body.classList.toggle('sump-mode', on);
     for (const id of ['sump-host', 'sump-dash']) $(id).hidden = !on;
     if (on) {
-      if (s.onDesigner) {
-        s.designer?.page.leave();
-        s.designer?.regions(false);
-        s.onDesigner = false;
-        document.body.classList.remove('designer-mode');
-        $('designer-host').hidden = true;
-        $('results-panel').hidden = true;
-        $('health').hidden = true;
-      }
+      s.leaveDesigner();
       // Out of the catalogue's frame first, which shows again the body its tabs hid; then the catalogue's bodies away, so
       // that this page's frame (regions) neither shows nor hides them.
       panels.frame(null);

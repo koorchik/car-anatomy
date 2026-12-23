@@ -9,7 +9,7 @@ export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspe
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
   section: SectionId | 'home' | 'not-found';
-  /** The page of the section: 'catalogue', 'designer', 'sump', 'compare', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
+  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'compare', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
@@ -31,6 +31,7 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'engines', page: 'catalogue', prefix: ['engines'] },
   { section: 'engines', page: 'designer', prefix: ['designer'] },
   { section: 'engines', page: 'sump', prefix: ['sump'] },
+  { section: 'engines', page: 'cylinder', prefix: ['cylinder'] },
   { section: 'gearboxes', page: 'designer', prefix: ['gearboxes', 'designer'] },
   { section: 'gearboxes', page: 'catalogue', prefix: ['gearboxes'] },
   { section: 'drivetrains', page: 'compare', prefix: ['drivetrains'], bare: true },
@@ -102,7 +103,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
     },
   },
-  { key: 'demo', sections: ['gearboxes', 'drivetrains'], meaning: 'demonstration of the page' },
+  { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains'], meaning: 'demonstration of the page' },
   { key: 'ls', sections: ['engines', 'suspensions', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
   { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },

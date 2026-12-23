@@ -38,11 +38,12 @@ describe('menu', () => {
   it('reaches every page of the engines from its tabs, and marks the one shown', () => {
     const tabs = (hash: string) => menuItems(SECTIONS, parseRoute(hash)).find((item) => item.id === 'engines')!.tabs;
     const pages = tabs('#/engines/i4').map((tab) => enginesPage(parseRoute(tab.href)));
-    expect(pages).toEqual(['catalogue', 'designer', 'sump']);
-    expect(tabs('#/engines/i4').map((tab) => tab.current)).toEqual([true, false, false]);
-    expect(tabs('#/designer/from/i4').map((tab) => tab.current)).toEqual([false, true, false]);
-    expect(tabs('#/sump/i4?k=dry').map((tab) => tab.current)).toEqual([false, false, true]);
-    expect(tabs('#/engines/i4').map((tab) => tab.label)).toEqual(['Каталог', 'Свій двигун', 'Олива на треку']);
+    expect(pages).toEqual(['catalogue', 'designer', 'sump', 'cylinder']);
+    expect(tabs('#/engines/i4').map((tab) => tab.current)).toEqual([true, false, false, false]);
+    expect(tabs('#/designer/from/i4').map((tab) => tab.current)).toEqual([false, true, false, false]);
+    expect(tabs('#/sump/i4?k=dry').map((tab) => tab.current)).toEqual([false, false, true, false]);
+    expect(tabs('#/cylinder/i4').map((tab) => tab.current)).toEqual([false, false, false, true]);
+    expect(tabs('#/engines/i4').map((tab) => tab.label)).toEqual(['Каталог', 'Свій двигун', 'Олива на треку', 'Усередині циліндра']);
   });
 
   it('leads «Авто» to the overview of the first car, which is not the home page', () => {
@@ -57,7 +58,7 @@ describe('menu', () => {
     const items = menuItems(SECTIONS, parseRoute('#/designer?car=civic-type-r-fk8'), (hash) => `${hash}?car=civic-type-r-fk8`);
     const engines = items.find((item) => item.id === 'engines')!;
     expect(engines.href).toBe('#/engines/v8-cross?car=civic-type-r-fk8');
-    expect(engines.tabs.map((tab) => tab.href)).toEqual(['#/engines/v8-cross?car=civic-type-r-fk8', '#/designer?car=civic-type-r-fk8', '#/sump?car=civic-type-r-fk8']);
+    expect(engines.tabs.map((tab) => tab.href)).toEqual(['#/engines/v8-cross?car=civic-type-r-fk8', '#/designer?car=civic-type-r-fk8', '#/sump?car=civic-type-r-fk8', '#/cylinder?car=civic-type-r-fk8']);
   });
 
   it('leads back to the car the visitor came from, with the system of the page in focus', () => {

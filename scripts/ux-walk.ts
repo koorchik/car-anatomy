@@ -51,6 +51,8 @@ const SCREENS: Screen[] = [
   { id: 'eng-designer-car', hash: '#/designer/from/i4/civic-type-r-k20c1?car=civic-type-r-fk8&ret=car', kind: 'designer' },
   { id: 'sump', hash: '#/sump', kind: 'tool' },
   { id: 'sump-engine', hash: '#/sump/b6/porsche-718-gt4-4-0', kind: 'tool' },
+  { id: 'cylinder', hash: '#/cylinder', kind: 'tool' },
+  { id: 'cylinder-engine', hash: '#/cylinder/v8-flat', kind: 'tool' },
   { id: 'gbx-manual-rwd', hash: '#/gearboxes/manual-rwd', kind: 'catalogue' },
   { id: 'gbx-manual-transaxle', hash: '#/gearboxes/manual-transaxle', kind: 'catalogue' },
   { id: 'gbx-drive', hash: '#/gearboxes/manual-rwd?m=drive', kind: 'catalogue' },

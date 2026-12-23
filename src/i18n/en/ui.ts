@@ -187,6 +187,7 @@ export const UI_EN: Record<string, string> = {
 
   // The menu (src/shell/skeleton.ts)
   'Олива на треку': 'Oil on track',
+  'Усередині циліндра': 'Inside the cylinder',
   // Part cards of the dyno and the valve gear (src/scene/parts-info.ts)
   'Гальмо стенда': 'Dyno absorber',
   'Ротор, який крутить двигун, гальмують вихрові струми або вода. Корпус гальма підвішено на опорах, тому момент, з яким ротор тягне його за собою, і є моментом двигуна. Уся потужність двигуна стає тут теплом в охолодній воді.':
