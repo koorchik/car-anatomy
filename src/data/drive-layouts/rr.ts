@@ -4,9 +4,8 @@
 // the record; the locking values are a secondary source's and the text says so. Porsche gives no weight split. What a
 // rear engine does in a turn, under braking and to the cooling is Wikipedia's article on the layout.
 //
-// The ZAZ: the plant's data for the 968A (1975) and the 968M (1980), quoted by what they are and when they came out; the
-// research document alone names the archive. The split of 40.5 : 59.5 is the 968A's, fully laden, and the gearbox's
-// ratios are the same in both and in the LuAZ-969A. English: src/i18n/en/drivetrains-rr.ts.
+// The ZAZ: the plant's owner's manual of the 968M (1984, pp. 11-13) for the masses on the axles and the gears, which are
+// those of the LuAZ-969M's repair manual (1983). English: src/i18n/en/drivetrains-rr.ts.
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
@@ -34,7 +33,7 @@ export const RR_ARTICLE: LayoutArticle = {
     () => t('Рідинному охолодженню потрібні радіатори спереду й довгі труби до них'),
   ],
   others: [
-    () => t('ЗАЗ-968М, український седан із V4 повітряного охолодження за задньою віссю. Заводські дані ЗАЗ-968А і 968М, опубліковані 1975 і 1980, дають повністю завантаженому 968А 40,5 % ваги спереду й 59,5 % ззаду. Числа передач 3,8 / 2,12 / 1,41 / 0,96 ті самі, що в ЛуАЗ-969: один набір шестерень працює в одному авто ззаду, а в іншому спереду'),
+    () => t('ЗАЗ-968М, український седан із V4 повітряного охолодження за задньою віссю. За заводським посібником з експлуатації (1984), споряджене авто важить 840 кг: 320 кг на передніх колесах і 520 на задніх, тобто 38 % і 62 %. Числа передач 3,8 / 2,12 / 1,409 / 0,964 ті самі, що в ЛуАЗ-969М: один набір шестерень працює в одному авто ззаду, а в іншому спереду'),
     () => t('Volkswagen Beetle: опозитна четвірка повітряного охолодження ззаду, місце для багажу спереду'),
     () => t('Tatra 77 1934 року, одне з перших серійних авто з двигуном ззаду'),
   ],
@@ -43,8 +42,8 @@ export const RR_ARTICLE: LayoutArticle = {
     'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
     'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
     'https://drives.today/posts/525/tech/technology-explained-porsche-torque-vectoring/wilhelm-lutjeharms.html',
-    'https://uk.wikipedia.org/wiki/%D0%97%D0%90%D0%97-968',
-    'https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969',
+    'https://ride-classic.com/sites/default/files/books/2020-09/3a3968m.pdf',
+    'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
     'https://en.wikipedia.org/wiki/Rear-engine,_rear-wheel-drive_layout',
   ],
 };

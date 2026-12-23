@@ -66,7 +66,7 @@ describe('the ideal distribution', () => {
       [GT4, [[0.3, 0.497], [0.8, 0.591], [1, 0.629], [1.2, 0.667]]],
       [GT3, [[0.3, 0.454], [0.8, 0.559], [1, 0.602], [1.2, 0.644]]],
       [E30, [[0.3, 0.595], [0.8, 0.699], [1, 0.741], [1.2, 0.783]]],
-      [LUAZ, [[0.3, 0.728], [0.8, 0.909], [1, 0.981], [1.2, null]]],
+      [LUAZ, [[0.3, 0.743], [0.8, 0.924], [1, 0.996], [1.2, null]]],
       [TESLA, [[0.3, 0.547], [0.8, 0.627], [1, 0.659], [1.2, 0.691]]],
     ];
     for (const [c, row] of table)
@@ -74,7 +74,7 @@ describe('the ideal distribution', () => {
         if (share === null) expect(axleLoads(c, z).rear).toBe(0);
         else expect(Math.abs(idealFrontShare(c, z) - share), `${z}`).toBeLessThanOrEqual(0.002);
       }
-    expect(rearLiftG(LUAZ)).toBeCloseTo(1.05, 2);
+    expect(rearLiftG(LUAZ)).toBeCloseTo(1.01, 2);
   });
 });
 

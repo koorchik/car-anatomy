@@ -334,7 +334,7 @@ describe('laps', () => {
 
   it('of a car with an engine of the designer and no anti-lock: the split costs it what an ideal one has', () => {
     const lap = (pace: number): number => run({ car: LUAZ, run: { kind: 'laps', laps: 1, pace } }).result.laps[0]!.missing;
-    expect(lap(1)).toBeGreaterThan(0.2);
+    expect(lap(1)).toBeGreaterThan(0.05);
     expect(lap(0.8)).toBe(0);
   });
 

@@ -139,7 +139,7 @@ const WORDS: Readonly<Record<string, (spec: BrakeSpec) => string | null>> = {
   master: () => t('головний циліндр'),
   'master.strokeM': () => t('хід головного циліндра'),
   pedalRatio: () => t('важіль педалі'),
-  rearLimiter: () => t('клапан у задньому контурі'),
+  rearLimiter: ({ rearLimiter }) => (rearLimiter?.by === 'pedal-spring' ? t('наскільки пружина біля педалі стримує задні гальма') : t('клапан у задньому контурі')),
   'parking.shoes': () => t('колодки стоянкового гальма'),
   'parking.pull': () => t('сила стоянкового гальма'),
   'parking.clampN': () => t('сила стоянкового гальма'),

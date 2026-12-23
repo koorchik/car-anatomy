@@ -17,9 +17,11 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [],
   },
   'drum': {
-    sources: [],
+    sources: [
+      'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
+      'https://ride-classic.com/library/instrukciya-luaz-969m',
+    ],
     secondary: [
-      'https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969%D0%9C',
       'https://uk.wikipedia.org/wiki/%D0%97%D0%90%D0%97-1102',
     ],
     unverified: [],

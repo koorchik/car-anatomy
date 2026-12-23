@@ -404,12 +404,12 @@ describe('the articles', () => {
     if (id !== 'mr') expect(words).toContain(`${LAYOUT_CARS[car.id]!.powerHp} к.с.`);
   });
 
-  it('name the Ukrainian cars of their kinds, quoted without the magazine', async () => {
+  it('name the Ukrainian cars of their kinds, quoted by the plants’ manuals', async () => {
     expect(await text('fwd')).toContain('ЗАЗ-1102 «Таврія»');
     const rr = await text('rr');
     expect(rr).toContain('ЗАЗ-968М');
-    expect(rr).toContain('Заводські дані ЗАЗ-968А і 968М, опубліковані 1975 і 1980');
-    expect(rr).toMatch(/40,5 %.*59,5 %/);
+    expect(rr).toContain('За заводським посібником з експлуатації (1984)');
+    expect(rr).toMatch(/38 % і 62 %/);
     for (const id of OPEN_LAYOUTS) {
       const article = await LAYOUT_ROWS[id].article();
       expect(`${await text(id)} ${linksIn(article.sources).join(' ')}`, id).not.toMatch(/рул[ьеё]|рулём|zr\.ru|журнал/i);

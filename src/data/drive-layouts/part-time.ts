@@ -1,9 +1,7 @@
 // The article of the page «Four-wheel drive the driver engages» (#/drivetrains/part-time), on the LuAZ-969M from Lutsk.
-// Its sources, read for docs/research/drivetrains.md §6.1 and §7.5 and for the car's records: the articles of the plant's
-// chief designer L. Perel (1975 on the 969A, 1978 on the 969M; cited by the author and the year), Ukrainian Wikipedia for
-// the layout, the lock and the ratios, Jeep for what happens on dry pavement, Toyota's NCF147E for the part-time transfer
-// case HF1A. How the sleeve that joins the rear axle is made was not published in any of them. English:
-// src/i18n/en/drivetrains-part-time.ts.
+// Its sources, read for docs/research/drivetrains.md §6.1 and §7.5 and for the car's records: the plant's repair manual
+// (1983) and owner's manual (1989) for the figures, the dog and the rules of engaging it, Jeep for what happens on dry
+// pavement, Toyota's NCF147E for the part-time transfer case HF1A. English: src/i18n/en/drivetrains-part-time.ts.
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
@@ -16,9 +14,9 @@ export const PART_TIME_ARTICLE: LayoutArticle = {
   why: () =>
     t('Це найпростіший повний привід: замість міжосьового диференціала одна муфта. Поза дорогою це навіть краще, бо вісь у болоті не забирає момент у другої. Але в повороті передні колеса проходять довший шлях, ніж задні, а зв’язані вали крутяться однаково. На снігу чи гравії шини легко проковзують, і різниця зникає. На сухому асфальті вони тримають, тож вали закручуються, і авто саме себе гальмує. Подивіться на це в сцені <a href="#/drivetrains/part-time?s=tight-turn">«Тісний поворот»</a>.'),
   car: () =>
-    t('ЛуАЗ-969М випускали в Луцьку. Числа передач 3,8 / 2,12 / 1,41 / 0,96 ті самі, що в <a href="#/drivetrains/rr">ЗАЗ-968М</a>: там ця коробка стоїть ззаду, перед двигуном, а тут спереду, за ним. До них додано знижувальну передачу 7,2. Разом із головною парою 4,125 і колісним редуктором 1,294 вона дає від двигуна до коліс 38,4, проти 20,3 на першій. Колісні редуктори ще й піднімають мости: під навантаженням під авто лишається 280 мм. Задній диференціал водій може заблокувати. Числа взято зі статей головного конструктора ЛуАЗ Л. Переля (1975, 1978) і української Вікіпедії.'),
+    t('ЛуАЗ-969М випускали в Луцьку. Числа передач 3,8 / 2,118 / 1,409 / 0,964 ті самі, що в <a href="#/drivetrains/rr">ЗАЗ-968М</a>: там ця коробка стоїть ззаду, перед двигуном, а тут спереду, за ним. До них додано знижувальну передачу 7,2. Разом із головною парою 4,125 і колісним редуктором 1,294 вона дає від двигуна до коліс 38,4, проти 20,3 на першій. Колісні редуктори ще й піднімають мости: дорожній просвіт 280 мм. Задній диференціал водій може заблокувати. Задній міст і знижувальну передачу вмикають, стоячи на місці, і знижувальну лише разом із заднім мостом. Числа взято із заводських посібників: з ремонту (1983) та з експлуатації (1989).'),
   verify: () =>
-    t('Не звірено: механізм, яким вмикається задній міст (у моделі це зубчаста муфта), чи в самого 969М передача 7,2, бо стаття дає її для 969А, а для 969М лише Вікіпедія. Висота центра мас 0,65 м, розміри валів, зчеплення, зубці коробки й інерція коліс оцінені. Двигун — модель конструктора, підігнана під 40 к.с. і 7,6 кгс·м зі статті. Опір руху виведено з найбільшої швидкості 90 км/год.'),
+    t('Не звірено: висота центра мас 0,65 м, розміри валів, зубці коробки й інерція коліс оцінені. Двигун — модель конструктора із заводськими клапанами й фазами: вона дає 42 к.с. і 7,6 кгс·м брутто, як у посібнику, а номінальна потужність двигуна — 40 к.с. Опір руху виведено з найбільшої швидкості 85 км/год.'),
   pros: [
     () => t('Просто й міцно: ні міжосьового диференціала, ні електроніки'),
     () => t('Увімкнений задній міст тягне, навіть коли передні колеса на льоду'),
@@ -36,8 +34,8 @@ export const PART_TIME_ARTICLE: LayoutArticle = {
   ],
   seeAlso: ['full-time', 'hang-on', 'fwd', 'rr'],
   sources: [
-    'https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969%D0%9C',
-    'https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969',
+    'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
+    'https://ride-classic.com/library/instrukciya-luaz-969m',
     'https://www.jeep.com/4x4/faq-and-glossary.html',
     'https://saemobilus.sae.org/papers/analysis-part-time-four-wheel-drive-vehicle-820743',
     'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0170.pdf',

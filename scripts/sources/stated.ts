@@ -21,7 +21,7 @@ const encoded = (url: string): string => url.replace(/[^\x20-\x7e]+/g, encodeURI
 
 /** A document as the reader gets it: its open address, the copy of a page that is gone, or its name and pages. */
 export function shown(doc: Doc, rows: ReadonlyArray<{ at?: string }> = []): Source {
-  if (doc.url && !doc.hidden && doc.closed !== 'gone') return encoded(doc.url);
+  if (doc.url && !doc.hidden && doc.closed !== 'gone') return encoded(doc.page ?? doc.url);
   if (doc.copy) return encoded(doc.copy);
   const pages = [...new Set(rows.flatMap((r) => pagesIn(r.at)))].join(', ');
   return { title: doc.title, publisher: doc.publisher, ...(doc.year ? { year: doc.year } : {}), ...(pages ? { pages } : {}) };

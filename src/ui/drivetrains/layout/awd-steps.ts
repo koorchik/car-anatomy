@@ -519,7 +519,7 @@ export interface LuazFacts {
   firstLimit: number;
   finalDrive: number;
   hubRatio: number;
-  /** Under load, as the plant's chief designer gives it (the car's record). */
+  /** The plant's own (the car's record). */
   clearanceMm: number;
 }
 
@@ -575,7 +575,7 @@ export function luazSteps(f: LuazFacts): AwdDemoStep[] {
     },
     {
       title: t('Редуктори в маточинах'),
-      text: t('Той самий підйом на знижувальній. Остання пара шестерень, {hub}, стоїть у самому колесі, тож піввісі, диференціал і головна передача несуть у {hub} раза менший момент, ніж колеса, і можуть бути меншими. Піввісь заходить у маточину вище від осі колеса, тому й картери мостів стоять вище: під навантаженням під авто лишається {mm} мм.', { hub: num(f.hubRatio, 3), mm: num(f.clearanceMm) }),
+      text: t('Той самий підйом на знижувальній. Остання пара шестерень, {hub}, стоїть у самому колесі, тож піввісі, диференціал і головна передача несуть у {hub} раза менший момент, ніж колеса, і можуть бути меншими. Піввісь заходить у маточину вище від осі колеса, тому й картери мостів стоять вище: дорожній просвіт авто — {mm} мм.', { hub: num(f.hubRatio, 3), mm: num(f.clearanceMm) }),
       scene: { car: LUAZ, mode: 'locked', grounds: road, grade, gear: creeper, engineTorque: true },
       result: ({ rig, wheelNm }) => {
         if (!rig || !wheelNm) return '';

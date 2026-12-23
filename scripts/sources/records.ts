@@ -11,6 +11,7 @@ import { BRAKE_RECORDS } from '../../src/data/brake-records.ts';
 import { CAR_LIST } from '../../src/data/cars.ts';
 import { CHASSIS_CARS } from '../../src/data/chassis.ts';
 import { CVT_CARS } from '../../src/data/cvt-cars.ts';
+import { DESIGN_ENGINES } from '../../src/data/design-engines.ts';
 import { DRIVE_CARS } from '../../src/data/drive-cars.ts';
 import { OWN_DRIVELINES } from '../../src/data/drivelines.ts';
 import { ELECTRIC_CARS } from '../../src/data/electric-cars.ts';
@@ -53,6 +54,8 @@ const build = (): Map<string, Known> => {
   add('hybrid-cars', byCar(HYBRID_CARS));
   add('drivelines', byCar(OWN_DRIVELINES));
   add('bikes', BIKES.map((b) => [b.id, b]));
+  // An engine the designer stands for goes by its car: its own id is the whole code of the design.
+  add('design-engines', DESIGN_ENGINES.flatMap((e) => CAR_LIST.filter((c) => c.engine === e.id).map((c) => [c.id, e] as const)));
   // The composed page name and its variants: 'gearboxes/manual-rwd', 'gearboxes/manual-rwd/bmw-m3-e46'.
   add('gearboxes', ALL_GEARBOXES.map((g) => [g.id, g]));
   // The design counts the driver, the documents do not.

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { clampArea, COLD_MU, discCStar, discTorque, padForce, WheelFriction } from '../src/brakes/friction.ts';
 import { boosterKnee, Hydraulics, limitRear, newHydraulicState, noFaults, pistonTravel, wheelVolume, type HydraulicFaults } from '../src/brakes/hydraulics.ts';
 import { isUnverified, specFields } from '../src/brakes/record.ts';
-import { circuitOf, specProblems, type BrakeSpec, type DiscBrake } from '../src/brakes/spec.ts';
+import { circuitOf, specProblems, type BrakeSpec, type DiscBrake, type DrumBrake } from '../src/brakes/spec.ts';
 import { M, M3, N, Nm, Pa, PA_PER_BAR } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
@@ -109,11 +109,13 @@ describe('the booster', () => {
   });
 
   it('in the front line of the LuAZ alone moves the split forwards', () => {
-    const { bar } = press(LUAZ, 100);
+    // The spring at the pedal holds the rear back as well, so the servo is seen alone without it.
+    const servoOnly = { ...LUAZ, rearLimiter: null };
+    const { bar } = press(servoOnly, 100);
     const gain = LUAZ.booster.kind === 'line-vacuum' ? LUAZ.booster.gain : 0;
     expect(bar[FL]! / bar[RL]!).toBeCloseTo(gain, 9);
     const share = (foot: number, faults = {}): number => {
-      const t = wheelTorques(LUAZ, foot, faults);
+      const t = wheelTorques(servoOnly, foot, faults);
       return t[FL]! / (t[FL]! + t[RL]!);
     };
     expect(share(100)).toBeGreaterThan(share(100, { boosterFailed: true }) + 0.1);
@@ -153,8 +155,10 @@ describe('two circuits', () => {
     const s = press(LUAZ, 300, { broken: [true, false] });
     expect(s.bar[FL]).toBe(0);
     expect(s.bar[FR]).toBe(0);
-    // The rear has the foot's own pressure, as it always does: the servo stands in the line that broke.
-    const own = (300 * LUAZ.pedalRatio) / ((Math.PI * LUAZ.master.boreM ** 2) / 4);
+    // The rear has the foot's own pressure past the spring, as it always does: the servo stands in the line that broke.
+    const foot = (300 * LUAZ.pedalRatio) / ((Math.PI * LUAZ.master.boreM ** 2) / 4);
+    const { kneePa, slope } = LUAZ.rearLimiter!;
+    const own = kneePa + slope * (foot - kneePa);
     expect(s.pressure[RL]).toBeCloseTo(own, 6);
     expect(s.pressure[RR]).toBeCloseTo(own, 6);
     expect(s.saturated).toBe(false);
@@ -285,8 +289,8 @@ describe('the pressure of each wheel', () => {
     }
   });
 
-  it('takes the way each wheel turns: the duplex front of the LuAZ is weak backwards, the simplex rear is not', () => {
-    const brakes = new ColdBrakes(LUAZ);
+  it('takes the way each wheel turns: two leading shoes are weak backwards, one of each kind are not', () => {
+    const brakes = new ColdBrakes({ ...LUAZ, front: { ...(LUAZ.front as DrumBrake), layout: 'duplex' } });
     const run = (omega: number): number[] => {
       const out = new Float64Array(WHEELS);
       brakes.torques([40e5, 40e5, 40e5, 40e5], [omega, omega, omega, omega], out);

@@ -36,6 +36,8 @@ export interface Doc {
   trust: Trust;
   /** null: how it was found is no longer known. */
   url: string | null;
+  /** The page on which a reader finds it, where `url` is the bare file or a download link. */
+  page?: string;
   /** Further addresses of the same document. */
   also?: string[];
   /** A copy kept in public (the Internet Archive), for the reader when the address itself leads nowhere any more. */
@@ -240,4 +242,4 @@ export function plainUrl(url: string): string {
   }
 }
 
-export const addressesOf = (doc: Doc): string[] => [...(doc.url ? [doc.url] : []), ...(doc.also ?? [])];
+export const addressesOf = (doc: Doc): string[] => [doc.url, doc.page, ...(doc.also ?? [])].filter((url) => typeof url === 'string');
