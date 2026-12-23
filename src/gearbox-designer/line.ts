@@ -19,7 +19,7 @@ import { FL, RL } from '../vehicle/wheel-bus.ts';
 import type { GearboxDesign } from './design.ts';
 import { mainAxle } from './line-car.ts';
 import { designLayout } from './to-spec.ts';
-import { designClutch, designDamper, designDiff, designDifferential, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
+import { designDiff, designDifferential, designLaunch, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
 
 export type LineDrive = OneAxleDrive | TwoAxleDrive;
 
@@ -88,7 +88,7 @@ export function designLineDrive(d: GearboxDesign, line: DesignLine, engineOf?: D
   const driveline = designDriveline(d, line.driveline, gearbox.id);
   const car = line.car ?? lineCar(d, driveline, v);
   const records = { car, driveline: car.id === driveline.car ? driveline : { ...driveline, car: car.id }, gearbox, map: v.map };
-  const launch = { damper: designDamper(d, v.map), ...(d.type === 'dct' ? {} : { clutch: designClutch(d) }) };
+  const launch = designLaunch(d, v);
   const made = driveline.driven === 'both' ? twoAxleDrive(records, { ...o, ...launch }) : oneAxleDrive(records, launch);
   if (drives.size > 24) drives.clear();
   drives.set(key, made);

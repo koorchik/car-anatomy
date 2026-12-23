@@ -188,7 +188,8 @@ export const CAR_EN: Record<string, string> = {
   'Радіус розвороту': 'Turning radius',
   '{m} м': '{m} m',
   'Повний поворот зовнішнього колеса': 'Outer wheel at full lock',
-  'Кут повного повороту виведено з опублікованого радіуса розвороту й колісної бази.': 'The full-lock angle is derived from the published turning radius and the wheelbase.',
+  'Кут повного повороту виведено з опублікованого розвороту й колісної бази; рульові важелі типові.':
+    'The full-lock angle is derived from the published turning circle and the wheelbase; the steering arms are typical.',
   'Колесо крутиться на маточині, у ній підшипник. Від розміру шини залежить радіус кочення, а з ним і те, скільки обертів двигуна припадає на кілометр за годину на кожній передачі.': 'The wheel turns on a hub with a bearing inside. The tire size sets the rolling radius, and with it how many engine revs go into each km/h in every gear.',
   'Шини спереду': 'Front tires',
   'Шини ззаду': 'Rear tires',

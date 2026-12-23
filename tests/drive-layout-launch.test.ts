@@ -68,8 +68,8 @@ describe('the traction limit', () => {
     for (const lane of ['fwd', 'rwd', 'ideal'] as const) {
       const r = k2RunOf(request(car, lane, surface, { maxS: 2.5 })).finish();
       const share = onLimit(r, DRIVEN[lane], laneLimit(bound, lane, 0.5).thrustN);
-      if (car === E30 && lane === 'ideal' && surface === 'dry') {
-        // Two hundred horsepower cannot reach what four of its tyres hold: the engine is the limit from the start.
+      if ((car === E30 || car === STI) && lane === 'ideal' && surface === 'dry') {
+        // Two hundred horsepower cannot reach what four of its tyres hold, nor three hundred once the clutch has closed: the engine is the limit.
         expect(share).toBeNull();
         continue;
       }

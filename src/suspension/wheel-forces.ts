@@ -38,7 +38,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { G } from './forces.ts';
-import { lateralPeakN, longitudinalPeakN, tyreAt } from '../vehicle/tyre.ts';
+import { carTyre } from '../vehicle/car-tyre.ts';
+import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { aeroDragN, roadLoadN } from '../vehicle/road-load.ts';
 
@@ -110,7 +111,7 @@ export class WheelForces {
   constructor(chassis: Chassis) {
     this.chassis = chassis;
     const spec = chassis.spec;
-    this.tyre = tyreAt(spec.tyre, (chassis.massKg * G) / 4).set;
+    this.tyre = carTyre(spec.tyre, (chassis.massKg * G) / 4).set;
     const driven = [spec.front.axle.driven, spec.rear.axle.driven] as const;
     this.driven = driven;
     const front = driven[0] && driven[1] ? spec.longitudinal.driveFront : driven[0] ? 1 : 0;

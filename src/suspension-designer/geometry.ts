@@ -110,6 +110,7 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
         kpiDeg: a.kpiDeg,
         casterDeg: a.casterDeg,
         scrubM: a.scrubMm / 1000,
+        tieRodZM: a.tieRodZMm / 1000,
         tieRodDzM: a.tieRodDzMm / 1000,
         steered: end === 'F',
         driven,
@@ -227,7 +228,7 @@ export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, whe
  *  strut's damper, which the spec carries for the drawing. */
 const GEOMETRY_KEYS = [
   'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
-  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodDzMm', 'sweepDeg',
+  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'sweepDeg',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'solidLateral', 'solidLinks', 'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg',
   'upperLinkAngleDeg', 'lateralZMm', 'diffOutputYMm', 'diffOutputDzMm', 'camberDeg', 'toeDeg', 'tyreWidthMm',

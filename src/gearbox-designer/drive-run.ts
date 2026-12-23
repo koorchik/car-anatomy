@@ -28,7 +28,7 @@ import { runnable, type GearboxDesign } from './design.ts';
 import { designLineDrive } from './line.ts';
 import { ownLine } from './line-car.ts';
 import { designBuild, designLayout } from './to-spec.ts';
-import { designDifferential, designVehicle, type DesignEngine } from './vehicle.ts';
+import { designDifferential, designLaunch, designVehicle, type DesignEngine } from './vehicle.ts';
 import { G } from '../vehicle/constants.ts';
 
 const RPM = 30 / Math.PI;
@@ -100,7 +100,7 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     slots: driven,
   };
   // A dual-clutch box's two clutches are elements of the box itself: nothing slips in the launch.
-  const launch = { engineInertia: v.map.inertia, damper: v.damper, clutch: d.type === 'dct' ? null : v.clutch };
+  const launch = { engineInertia: v.map.inertia, clutch: null, ...designLaunch(d, v) };
   const draft = mergeDrafts(launchDraft(box.spec.input, launch), gearboxDraft(box), gearLossDraft(box), axleDraft(box.spec.output, axle));
   const gears: CarGear[] = carGears(box);
   const front = d.drive === 'fwd' ? v.radius : v.otherRadius;

@@ -8,7 +8,8 @@
 // Turning circles. A front wheel rolls without slip about the point where its own axis (the line square to its heading
 // through its contact patch) meets the rear axle's line, the rear wheels being unsteered: at steer δ that point is
 // L·cot δ to the side of the wheel and L/sin δ away. The two front wheels share a centre only with full Ackermann; with
-// less each has its own, and the outer one's circle is the car's turning circle (turningCircleM).
+// any other share each has its own, and the car turns about one between them, both front tyres scrubbing a little
+// (turning-circle.ts).
 //
 // Split μ. The left wheels are on ice and every wheel brakes at its own limit, so the right side brakes harder and the
 // car yaws to the right whatever the steering does. The brakes' moment about the steering axes (splitMuSteer) turns the
@@ -20,7 +21,7 @@ import { G } from './forces.ts';
 import { evaluateSteering, ICE_MU, kinematicsOf, type Kinematics, type SteeringPerformance } from './evaluate-steering.ts';
 import { ackermannInner, GEAR_EFFICIENCY, gearOutput, linkTravel, SteeredBeam, type CornerSteering, type SteerSample } from './steering.ts';
 import { driverTorque, manualTorque, splitMuSteer, tyreAligning } from './steering-forces.ts';
-import { tyreAt } from '../vehicle/tyre.ts';
+import { carTyre } from '../vehicle/car-tyre.ts';
 import { TYRE_MU } from '../vehicle/tyre-data.ts';
 
 /** Reach of the steered axle's heave in the scene, m. */
@@ -98,7 +99,7 @@ export class SteeringRig {
     this.beam = st instanceof SteeredBeam ? st : null;
     this.corner = st instanceof SteeredBeam ? null : st;
     this.thetaLock = perf.turnsLockToLock * Math.PI;
-    this.halfTrackM = this.beam ? spec.front.axle.wheelCentre[1] : this.corner!.design.contactY;
+    this.halfTrackM = this.kin.halfTrackM;
     this.rest = this.beam ? this.beam.axle.rest() : null;
   }
 
@@ -167,7 +168,7 @@ export class SteeringRig {
     const st = spec.steering!;
     const m = spec.body.massKg;
     const fz = (m * G * spec.body.frontShare) / 2;
-    const tyre = tyreAt(spec.tyre, (m * G) / 4);
+    const tyre = carTyre(spec.tyre, (m * G) / 4);
     const fy = (m * ayG * G * spec.body.frontShare) / 2;
     const k = this.kin;
     const uz = 1 / Math.sqrt(1 + Math.tan(k.caster) ** 2 + Math.tan(k.kpi) ** 2);

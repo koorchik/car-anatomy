@@ -64,7 +64,9 @@ export interface FiringPlan {
 export function firingFromCrank(d: Design, throws: CrankThrow[]): FiringPlan {
   const fires = throws.map((t, i) => {
     const n = i + 1;
-    return { n, fire: mod(axisAngle(d, n) - t.pin, 360) + (t.turn ? 360 : 0) };
+    const dead = mod(axisAngle(d, n) - t.pin, 360);
+    // A hair short of a full turn is rounding, as in a V14 whose step of 51.43 degrees doesn't divide the circle exactly.
+    return { n, fire: (360 - dead < 1e-6 ? 0 : dead) + (t.turn ? 360 : 0) };
   });
   fires.sort((a, b) => a.fire - b.fire || a.n - b.n);
   const intervals = fires.map((f, i) => {
@@ -131,13 +133,12 @@ const probeSpec = (d: Design, order: number[]): EngineSpec => {
   };
 };
 
-/** Residual shake of an even-firing order, in closed form. Fast enough to call thousands of times. */
-const orderCost = (d: Design, order: number[], zOf: number[], step: number, lambda: number): number => {
+/** Residual shake in closed form, each cylinder at its own crank angle of firing. Fast enough to call thousands of times. */
+const shakeCost = (alphas: number[], fires: number[], zOf: number[], lambda: number): number => {
   const sum = { f1: [0, 0], f2p: [0, 0], f2m: [0, 0], m1: [0, 0], m2p: [0, 0], m2m: [0, 0] };
-  order.forEach((n, i) => {
-    const alpha = axisAngle(d, n) * DEG;
-    const gamma = -(i * step) * DEG; // pin - alpha = -fire
-    const z = zOf[n - 1]!;
+  alphas.forEach((alpha, i) => {
+    const gamma = -fires[i]! * DEG; // pin - alpha = -fire
+    const z = zOf[i]!;
     // Reverse first order is what counterweights can't reach; second order has both senses.
     const addTo = (bucket: number[], moment: number, angle: number): void => {
       bucket[0]! += moment * Math.cos(angle);
@@ -151,29 +152,46 @@ const orderCost = (d: Design, order: number[], zOf: number[], step: number, lamb
     addTo(sum.m2m, z * lambda, alpha - 2 * gamma);
   });
   const size = (b: number[]): number => Math.hypot(b[0]!, b[1]!);
+  return size(sum.f1) * 3 + (size(sum.f2p) + size(sum.f2m)) * 2 + size(sum.m1) + (size(sum.m2p) + size(sum.m2m)) * 0.7;
+};
+
+/** Neighbours firing one after the other load the crank and the block at one place: a small cost, below any shake. */
+const neighbourCost = (order: number[]): number => {
   let neighbours = 0;
   for (let i = 0; i < order.length; i++) {
     if (Math.abs(order[i]! - order[(i + 1) % order.length]!) === 1) neighbours += 0.02;
   }
-  return size(sum.f1) * 3 + (size(sum.f2p) + size(sum.f2m)) * 2 + size(sum.m1) + (size(sum.m2p) + size(sum.m2m)) * 0.7 + neighbours;
+  return neighbours;
 };
+
+/** Residual shake of an even-firing order. */
+const orderCost = (d: Design, order: number[], zOf: number[], step: number, lambda: number): number =>
+  shakeCost(order.map((n) => axisAngle(d, n) * DEG), order.map((_, i) => i * step), order.map((n) => zOf[n - 1]!), lambda) + neighbourCost(order);
+
+/** Cylinder positions along the crank, in cylinder pitches. */
+const positions = (d: Design): number[] => {
+  const order = Array.from({ length: d.cylinders }, (_, i) => i + 1);
+  const engine = buildEngine(probeSpec(d, order));
+  return order.map((n) => engine.cylinders.find((c) => c.n === n)!.z / (d.bore * 1.18));
+};
+
+const layoutKey = (d: Design): string => `${d.layout}/${d.cylinders}/${Math.round(d.veeAngle / 5)}/${d.narrowAngle}/${d.wAngle}/${d.numbering}/${d.veeMirror}`;
 
 const orderCache = new Map<string, number[]>();
 
 /**
- * Finds a firing order for even firing with the least shake, by hill climbing from random starts.
+ * Finds a firing order for even firing with the least shake, by hill climbing from random starts, and up to eight
+ * cylinders by trying them all. A new term in the cost needs the same check: the climb alone gets stuck.
  * Geometry barely changes the answer, so results are cached by layout and cylinder count.
  */
 export function balancedOrder(d: Design): number[] {
   const n = d.cylinders;
   if (n <= 2) return Array.from({ length: n }, (_, i) => i + 1);
-  const key = `${d.layout}/${n}/${Math.round(d.veeAngle / 5)}/${d.narrowAngle}/${d.wAngle}/${d.numbering}/${d.veeMirror}`;
+  const key = layoutKey(d);
   const cached = orderCache.get(key);
   if (cached) return cached;
   const random = seeded(n * 7919 + d.layout.length * 104729);
-  const engine = buildEngine(probeSpec(d, Array.from({ length: n }, (_, i) => i + 1)));
-  const pitch = d.bore * 1.18;
-  const zOf = Array.from({ length: n }, (_, i) => engine.cylinders.find((c) => c.n === i + 1)!.z / pitch);
+  const zOf = positions(d);
   const step = 720 / n;
   const lambdaRod = d.stroke / 2 / d.rodLength;
   const cost = (o: number[]): number => orderCost(d, o, zOf, step, lambdaRod);
@@ -210,6 +228,26 @@ export function balancedOrder(d: Design): number[] {
       best = [...order];
     }
   }
+  // The climb can stop at an order no single swap improves. Up to eight cylinders every order can simply be tried.
+  if (n <= 8) {
+    const order = [1];
+    const place = (left: number[]): void => {
+      if (!left.length) {
+        const c = cost(order);
+        if (c + 1e-6 < bestCost) {
+          bestCost = c;
+          best = [...order];
+        }
+        return;
+      }
+      for (const next of left) {
+        order.push(next);
+        place(left.filter((v) => v !== next));
+        order.pop();
+      }
+    };
+    place(Array.from({ length: n - 1 }, (_, i) => i + 2));
+  }
   orderCache.set(key, best);
   return best;
 }
@@ -245,12 +283,157 @@ function spreadTurns(d: Design, pins: number[]): CrankThrow[] {
   return throws;
 }
 
+/** Every distinct order of a list that has repeats in it, with its first place kept: turning a whole crank changes nothing. */
+function* arrangements(values: number[]): Generator<number[]> {
+  const pool = new Map<number, number>();
+  for (const v of values) pool.set(v, (pool.get(v) ?? 0) + 1);
+  const out = [values[0]!];
+  pool.set(values[0]!, pool.get(values[0]!)! - 1);
+  function* place(): Generator<number[]> {
+    if (out.length === values.length) {
+      yield out;
+      return;
+    }
+    for (const [v, left] of pool) {
+      if (!left) continue;
+      pool.set(v, left - 1);
+      out.push(v);
+      yield* place();
+      out.pop();
+      pool.set(v, left);
+    }
+  }
+  yield* place();
+}
+
+/**
+ * Sets of pin angles, one pin per row, that fire a two-bank engine evenly, in steps of 720/n. Each angle of the crank
+ * takes two firings, a turn apart: from a pin on its own angle for the first bank, or from the pin the bank angle away.
+ */
+function evenPinSets(d: Design): number[][] {
+  const n = d.cylinders;
+  if (n % 2 === 1) return [];
+  const step = 720 / n;
+  const rows = n / 2;
+  const across = mod(axisAngle(d, secondInRow(d)) - axisAngle(d, 1), 360) / step;
+  if (Math.abs(across - Math.round(across)) > 1e-6) return [];
+  const shift = Math.round(across) % rows;
+  const sets: number[][] = [];
+  // Turning the whole crank changes nothing, so a set that is another one turned is left out.
+  const seen = new Set<string>();
+  const count: number[] = [];
+  // The pins at an angle and the pins the bank angle before it must make two. Fixing one angle fixes its whole ring.
+  const fill = (slot: number): void => {
+    if (slot === rows) {
+      if (!count.every((c, h) => c + count[mod(h - shift, rows)]! === 2) || seen.has(count.join())) return;
+      count.forEach((_, by) => seen.add(count.map((__, h) => count[(h + by) % rows]!).join()));
+      sets.push(count.flatMap((c, h) => Array.from({ length: c }, () => h * step)));
+      return;
+    }
+    for (let c = 0; c <= 2; c++) {
+      const before = count[slot - shift];
+      if (before !== undefined && before + c !== 2) continue;
+      count[slot] = c;
+      fill(slot + 1);
+      count.length = slot;
+    }
+  };
+  fill(0);
+  return sets;
+}
+
+/** The cylinder that sits opposite cylinder 1 in its row. */
+const secondInRow = (d: Design): number => Array.from({ length: d.cylinders }, (_, i) => i + 1).find((n) => n > 1 && rowOf(d, n) === 0) ?? 1;
+
+/** Which of the two turns each pair of pistons at the same dead centre fires on: the choice that spreads neighbours apart. */
+function pickTurns(d: Design, pins: number[]): CrankThrow[] {
+  const dead = pins.map((pin, i) => Math.round(mod(axisAngle(d, i + 1) - pin, 360) * 1000));
+  const pairs = [...new Set(dead)].map((tdc) => dead.flatMap((v, i) => (v === tdc ? [i] : [])));
+  let best: CrankThrow[] = [];
+  let bestCost = Infinity;
+  for (let mask = 0; mask < 2 ** (pairs.length - 1); mask++) {
+    const throws: CrankThrow[] = pins.map((pin) => ({ pin, turn: 0 }));
+    pairs.forEach(([a, b], k) => {
+      const flipped = k > 0 && (mask >> (k - 1)) & 1;
+      throws[flipped ? a! : b!]!.turn = 1;
+    });
+    const cost = neighbourCost(firingFromCrank(d, throws).order);
+    if (cost < bestCost - 1e-9) {
+      bestCost = cost;
+      best = throws;
+    }
+  }
+  return best;
+}
+
+/** The same crank, turned so that the cycle starts with cylinder 1 firing. */
+function fromFirst(d: Design, throws: CrankThrow[]): CrankThrow[] {
+  const fires = throws.map((t, i) => mod(axisAngle(d, i + 1) - t.pin, 360) + t.turn * 360);
+  return fires.map((f, i) => {
+    const fire = mod(f - fires[0]!, 720);
+    return { pin: mod(axisAngle(d, i + 1) - fire, 360), turn: fire >= 360 ? 1 : 0 };
+  });
+}
+
+interface SharedPins {
+  throws: CrankThrow[];
+  cost: number;
+}
+
+const sharedCache = new Map<string, SharedPins | null>();
+
+/**
+ * The best crank with both rods of a row on one pin, found by trying every arrangement of its pins, or null when no
+ * such crank fires evenly. A V180 gets one anyway: its pins are then spread evenly and only the firings are uneven.
+ */
+function sharedPins(d: Design): SharedPins | null {
+  const rows = rowCount(d);
+  if (d.cylinders !== rows * 2) return null;
+  // The exact angle, not the order's step of five degrees: a degree off, shared pins no longer fire evenly.
+  const key = `${layoutKey(d)}/${d.veeAngle}`;
+  const cached = sharedCache.get(key);
+  if (cached !== undefined) return cached;
+  const evenly = evenPinSets(d);
+  const sets = evenly.length ? evenly : d.layout === 'flatvee' ? [Array.from({ length: rows }, (_, i) => (i * 360) / rows)] : [];
+  const zOf = positions(d);
+  const cylinders = Array.from({ length: d.cylinders }, (_, i) => i + 1);
+  const degrees = cylinders.map((n) => axisAngle(d, n));
+  const alphas = degrees.map((a) => a * DEG);
+  const row = cylinders.map((n) => rowOf(d, n));
+  let best: number[] | null = null;
+  let bestCost = Infinity;
+  for (const set of sets) {
+    for (const byRow of arrangements(set)) {
+      const cost = shakeCost(alphas, degrees.map((a, i) => a - byRow[row[i]!]!), zOf, d.stroke / 2 / d.rodLength);
+      if (cost < bestCost - 1e-6) {
+        bestCost = cost;
+        best = row.map((r) => byRow[r]!);
+      }
+    }
+  }
+  const found = best && { throws: fromFirst(d, evenly.length ? pickTurns(d, best) : spreadTurns(d, best)), cost: bestCost };
+  sharedCache.set(key, found);
+  return found;
+}
+
+/** Even firing with the least shake. Two rods share a pin where that costs no balance, and always in a V180, which is built so. */
+function evenPreset(d: Design): CrankThrow[] {
+  if (!['vee', 'flatvee'].includes(d.layout)) return evenThrows(d, balancedOrder(d));
+  const shared = sharedPins(d);
+  if (shared && d.layout === 'flatvee') return shared.throws;
+  const free = evenThrows(d, balancedOrder(d));
+  if (!shared) return free;
+  const alphas = free.map((_, i) => axisAngle(d, i + 1) * DEG);
+  const freeCost = shakeCost(alphas, free.map((t, i) => axisAngle(d, i + 1) - t.pin), positions(d), d.stroke / 2 / d.rodLength);
+  return shared.cost <= freeCost + 0.02 ? shared.throws : free;
+}
+
 /** Fills the crank table for a preset. `custom` keeps what is there. */
 export function crankForPreset(d: Design, preset: CrankPreset): CrankThrow[] {
   const n = d.cylinders;
   switch (preset) {
     case 'even':
-      return evenThrows(d, balancedOrder(d));
+      return evenPreset(d);
     case 'flat': {
       const rows = rowCount(d);
       const pins = mirrored(rows, [0, 180]);
@@ -279,7 +462,7 @@ export function crankForPreset(d: Design, preset: CrankPreset): CrankThrow[] {
       return throws;
     }
     case 'custom':
-      return d.throws.length === n ? d.throws : evenThrows(d, balancedOrder(d));
+      return d.throws.length === n ? d.throws : evenPreset(d);
   }
 }
 

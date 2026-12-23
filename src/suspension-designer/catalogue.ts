@@ -4,11 +4,13 @@
 // and a new parameter of the designer reaches the catalogue at once. Suspension pages merged after this stage write
 // their cars as designs and take their specs from catalogueChassis.
 //
-// The real cars come from the shared records: src/data/cars/<id>.ts gives the mass, centre of mass, wheelbase, tracks,
-// drive and tyres, src/data/chassis/<id>.ts the layouts, the knuckle and which axles carry an anti-roll bar, the car's
-// DriveCar its final drive and the half-shafts' inner joints. What no maker publishes stays typical and is marked so:
-// the hardpoints (the templates' typical geometry), the springs (the typical ride frequency), the dampers (the
-// «comfort» preset), the bars' sizes (BAR_TYPICAL_MM) and the unsprung masses (40 kg a corner, as car-chassis.ts has).
+// The real cars come from the shared records: src/data/cars/<id>.ts gives the mass, centre of mass, wheelbase,
+// tracks, drive and tyres, src/data/chassis/<id>.ts the layouts, the knuckle and which axles carry an anti-roll bar,
+// the car's DriveCar its final drive and the half-shafts' inner joints. The steering ratio is the maker's where a
+// sheet gives it (car-steering.ts), the lock follows from the published turning circle. What no maker publishes
+// stays typical and is marked so: the hardpoints (the templates' typical geometry), the springs (the typical ride
+// frequency), the dampers (the «comfort» preset), the bars' sizes (BAR_TYPICAL_MM) and the unsprung masses (40 kg a
+// corner, as car-chassis.ts has).
 
 import { CARS } from '../data/cars.ts';
 import { CHASSIS_CARS } from '../data/chassis.ts';
@@ -25,6 +27,8 @@ import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
 import { designOf, type AxleEnd, type AxleParams, type ChassisDesign } from './design.ts';
 import { wheelCentreZM } from './geometry.ts';
 import { chassisToSpec } from './to-spec.ts';
+import { onTyre } from './tyre-fit.ts';
+import { publishedRack } from './car-steering.ts';
 
 /** A chassis of the catalogue: its id (the shared car id for a real car) and its design. */
 export interface ChassisCatalogueEntry {
@@ -43,11 +47,8 @@ function carAxle(car: CarRecord, chassis: ChassisCar, drive: DriveCar | undefine
   const front = end === 'F';
   const size = parseTyreSize(front ? car.tyre.size : (car.tyre.sizeRear ?? car.tyre.size));
   let a: AxleParams = {
-    ...typicalAxle(choice.layout, end),
+    ...onTyre(typicalAxle(choice.layout, end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }),
     trackMm: mm(front ? car.body.trackFrontM : car.body.trackRearM),
-    tyreWidthMm: size.widthMm,
-    tyreAspect: size.aspect,
-    rimIn: size.rimIn,
     barMm: (front ? chassis.antiRollBars.front : chassis.antiRollBars.rear) ? BAR_TYPICAL_MM[end] : 0,
     unsprungKg: UNSPRUNG_KG,
   };
@@ -58,6 +59,8 @@ function carAxle(car: CarRecord, chassis: ChassisCar, drive: DriveCar | undefine
       a = { ...a, kingpinOffsetMm: mm(split.kingpinOffsetM), kpiDeg: split.kpiDeg };
     }
   }
+  // The rack its published ratio or turns ask for; the lock follows from the car's turning circle (to-spec.ts).
+  if (front) a = { ...a, ...publishedRack(car.id) };
   // The inner joint where the gearbox's stub ends (DriveCar.driveline.diffOutputs, front-axle frame).
   const joint = drive?.driveline.diffOutputs[front ? 'front' : 'rear'];
   if (joint) a = { ...a, diffOutputYMm: mm(joint[1]), diffOutputDzMm: mm(joint[2] - wheelCentreZM(a)) };

@@ -82,7 +82,8 @@ const DOWN_TORQUE_S = 0.06;
 /** The oncoming clamp aims this much past the torque it takes over [estimate]. */
 const TORQUE_MARGIN = 0.15;
 const SCHEDULE_GAIN = 4;
-const MAX_CUT_SHARE = 0.7;
+/** The most of the engine's torque the box cuts in a swap [estimate]. */
+export const MAX_CUT_SHARE = 0.7;
 /** A shift that has not ended after this long is finished at once [a guard]. */
 const SHIFT_TIMEOUT_S = 2;
 

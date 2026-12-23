@@ -358,12 +358,12 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     t('Рейка йде поперек авто, а рульові тяги з’єднують її кінці з поворотними кулаками обох коліс. Внутрішнє колесо в повороті повертається на більший кут, ніж зовнішнє, бо описує менше коло.'),
     [
       ...(turning?.kind === 'radius' ? [[t('Радіус розвороту'), t('{m} м', { m: num(turning.m, 1) })] as [string, string]] : []),
-      // The outer wheel's lock alone: it follows from the published turning radius and the wheelbase (sin δ = L / R).
-      // The inner one would come from the typical linkage of the suspension's template, whose steering arms are not
-      // the car's, and it could even contradict the text above.
+      // The outer wheel's lock alone: the published circle fixes how tight both wheels turn the car together
+      // (turning-circle.ts), and which of them turns more comes from the typical arms of the suspension's template,
+      // which are not the car's and could even contradict the text above.
       ...(lock ? [[t('Повний поворот зовнішнього колеса'), estimate(`${num(lock.outerRad * DEG, 1)}°`)] as [string, string]] : []),
     ],
-    lock ? t('Кут повного повороту виведено з опублікованого радіуса розвороту й колісної бази.') : null,
+    lock ? t('Кут повного повороту виведено з опублікованого розвороту й колісної бази; рульові важелі типові.') : null,
   );
   const sizeF = car.tyre.size;
   const sizeR = car.tyre.sizeRear ?? car.tyre.size;

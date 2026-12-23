@@ -49,6 +49,9 @@ export interface DrivelineRecords {
 export interface LaunchOptions {
   clutch?: FrictionDef;
   damper?: DamperDef;
+  /** LaunchParts.engineInertia and discHub, where the design counts the clutch disc whole (vehicle.ts designLaunch). */
+  engineInertia?: number;
+  discHub?: number;
 }
 
 /** What drivelineDraft puts together: the parts sized from the records. An axle that is not driven is null. */
@@ -136,7 +139,7 @@ function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, o: Launch
     if (d.clutch.clampN !== null) clutch.clampN = d.clutch.clampN;
     if (o.clutch) clutch = o.clutch;
   }
-  return { engineInertia: map.inertia, damper: o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch };
+  return { engineInertia: o.engineInertia ?? map.inertia, damper: o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch, ...(o.discHub === undefined ? {} : { discHub: o.discHub }) };
 }
 
 /**

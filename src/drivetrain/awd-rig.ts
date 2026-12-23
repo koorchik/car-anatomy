@@ -22,7 +22,6 @@ import { mapValue } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
-import type { DrivelineFrame, DrivelineGround } from '../drive-layout/driveline-frame.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
@@ -49,6 +48,17 @@ export type AwdGround = WheelGround;
  * viscous coupling in its place (edit-awd.ts), which nothing commands.
  */
 export type CentreMode = 'open' | 'locked' | 'torsen' | 'coupling' | 'viscous';
+
+/** What the rig writes into the frame of a drawn driveline (DrivelineFrame of src/drive-layout/driveline-frame.ts). */
+export interface RigFrame {
+  angles: { engine?: number; centreCase: number; axles: { prop: number }[] };
+  grounds: readonly string[];
+  mode?: CentreMode;
+  range: Range;
+  locked: boolean;
+  coupling: number;
+  decoupled?: boolean;
+}
 
 /** The scene's step, s, the engine's held speed, rpm, and the clutch's closing time, s (the core tests' launch). */
 export const AWD_RIG_STEP = 1 / 3000;
@@ -453,7 +463,7 @@ export class AwdRig {
    * carries and the axles' devices are the caller's. A coupling at its axle, wet or viscous, has the shaft ahead of it turn
    * with the other axle, so the frame's `prop` there is that output of the gearbox and not the core's member behind the plates.
    */
-  frame(out: DrivelineFrame): DrivelineFrame {
+  frame<F extends RigFrame>(out: F): F {
     const { solver } = this.veh;
     const { device, place } = this.ad.centre;
     this.angles(out.angles as AwdAngles);
@@ -463,7 +473,7 @@ export class AwdRig {
     if (primary && place !== 'gearbox') {
       out.angles.axles[primary === 'front' ? 1 : 0]!.prop = solver.memberAngle(primary === 'front' ? this.ix.front : this.ix.rear);
     }
-    const grounds = out.grounds as DrivelineGround[];
+    const grounds = out.grounds as AwdGround[];
     for (let k = 0; k < SLOTS.length; k++) grounds[k] = this.grounds[k]!;
     out.mode = this.mode;
     out.range = this.rangeValue;
