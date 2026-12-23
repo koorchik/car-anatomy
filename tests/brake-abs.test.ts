@@ -136,6 +136,45 @@ describe('the anti-lock', () => {
     expect(at('ice', dry)).toBeLessThan(0.9 * at('ice', peakSlip(tyre, fz, SURFACE_MU.ice)));
   });
 
+  // The unit goes by what the road gave until now, so a road that changes under the car is where it could be caught out:
+  // still on the slip of ice it would brake at a fraction of what a dry road holds.
+  it.each([[E30, 'street'], [GT4, 'semi']] as const)('%s: finds a road that changes under it, both ways', (id, tyre) => {
+    const { spec } = brakesOf(id)!;
+    const brakes = new ColdBrakes(spec);
+    const foot = newHydraulicState();
+    new Hydraulics(spec).solve(N(500), foot);
+    /** The way from a speed to rest, on a road that comes after a second on another one. */
+    const way = (before: SurfaceId, after: SurfaceId, fromMs: number): { from: number; metres: number } => {
+      const car = new FreeCar(brakeChassis(id, tyre));
+      const unitCar = unitCarOf(car);
+      const unit = new BrakeUnit(unitCar, electronicsOf(spec, unitCar));
+      const sensors = newSensorReadings();
+      car.sim.surfaceMu.fill(SURFACE_MU[before]);
+      car.place(0, 0, 0, fromMs, 0);
+      unit.reset(readSensors(car, sensors));
+      let from = fromMs;
+      let x = 0;
+      let changed = before === after;
+      while (car.u > 0.3 && car.t < 60) {
+        if (!changed && car.t >= 1) {
+          changed = true;
+          car.sim.surfaceMu.fill(SURFACE_MU[after]);
+          from = car.u;
+          x = car.x;
+        }
+        brakes.torques(unit.step(foot.pressure, readSensors(car, sensors), S(STOP_STEP_S)), car.bus.omega, car.bus.brakeNm);
+        car.step(STOP_STEP_S);
+      }
+      return { from, metres: car.x - x };
+    };
+    for (const [before, after] of [['ice', 'dry'], ['snow', 'dry'], ['dry', 'ice']] as const) {
+      const changed = way(before, after, 100 / 3.6);
+      const same = way(after, after, changed.from);
+      expect(changed.metres / same.metres, `${before} to ${after}`).toBeGreaterThan(0.9);
+      expect(changed.metres / same.metres, `${before} to ${after}`).toBeLessThan(1.25);
+    }
+  });
+
   // The ideal anti-lock is a yardstick and no limit; what the tyres have at each moment's load is one.
   it('uses more than 90 % of what the tyres have on dry and wet roads, and never more than all of it', () => {
     for (const [, of] of CARS) {
