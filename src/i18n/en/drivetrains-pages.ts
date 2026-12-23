@@ -492,8 +492,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'привід дає вперед, Н': 'the drive pushes forward, N',
   'кузов нахилився вбік': 'the body leans sideways',
   'Хід підвіски: RTI': 'Suspension travel: RTI',
-  'Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі 20°, доки якесь колесо не відірветься. Білі риски на рампі — кожна сотня. Число дає модель підвіски цього авто.':
-    'That many thousandths of the wheelbase is how far a front wheel drives up a 20° ramp before some wheel lifts. The white lines on the ramp mark every hundred. The figure comes from the model of this car’s suspension.',
+  'Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі 20°, доки якесь колесо не відірветься. Білі риски на рампі — кожна сотня. Число дає модель підвіски.':
+    'That many thousandths of the wheelbase is how far a front wheel drives up a 20° ramp before some wheel lifts. The white lines on the ramp mark every hundred. The figure comes from the suspension model.',
   'Своєї підвіски цього авто на сайті ще немає, тут типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
   'Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.':
     'The driver releases the clutch as soon as a wheel lets go and keeps the engine a little above idle. When the car begins to roll back, the front brakes hold it until the drive can pull by itself. The axle differentials are open in every step: what we compare is the device between the axles.',
