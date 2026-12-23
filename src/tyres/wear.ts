@@ -1,4 +1,4 @@
-// What a worn tread does (docs/tyre-model.md, «Тепло»). The depth falls with the work the rubber slides away over the
+// What a worn tread does (docs/tyre-model.md). The depth falls with the work the rubber slides away over the
 // tread's area; every effect goes by the share of the new depth that is gone, linear between the new tyre, where each
 // factor is exactly 1, and the one worn state somebody measured:
 //

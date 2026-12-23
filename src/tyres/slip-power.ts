@@ -1,4 +1,4 @@
-// The power a tyre slides away where only its forces are known, as on a quasi-static lap (docs/tyre-model.md, «Тепло»).
+// The power a tyre slides away where only its forces are known, as on a quasi-static lap (docs/tyre-model.md).
 // The brush form's friction (tyre.ts, brushForce) turned round: a tyre that uses the share u of its friction μ slides by
 //
 //   s = 3·μ/c·(1 − ∛(1 − u)),

@@ -1,4 +1,4 @@
-// The heat and the wear of the four tyres of a car that runs (docs/tyre-model.md, «Тепло»): what stands between a car's
+// The heat and the wear of the four tyres of a car that runs (docs/tyre-model.md): what stands between a car's
 // wheel bus and TyreHeat. Whoever runs the tyre pass owns one: FreeCar, or VehicleStep for a chassis that leaves the pass
 // to it. Three calls a step:
 //

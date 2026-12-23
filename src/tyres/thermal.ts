@@ -1,4 +1,4 @@
-// How warm a tyre gets and what that does to the air in it (docs/tyre-model.md, «Тепло»). Three nodes a wheel:
+// How warm a tyre gets and what that does to the air in it (docs/tyre-model.md). Three nodes a wheel:
 //
 //   surface  the outer millimetre of the tread, which slides on the road;
 //   bulk     the rest of the tread with the belt under it;
