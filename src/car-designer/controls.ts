@@ -66,6 +66,8 @@ export interface NumberControl extends ControlBase {
   kind: 'number';
   range: (b: CarBuild) => { min: number; max: number };
   step: number;
+  /** After the number: a litre is not a level or a share. */
+  unit?: string;
   get: (b: CarBuild) => number;
   set: (b: CarBuild, value: number) => CarBuild;
 }
@@ -289,7 +291,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
       },
     },
     {
-      kind: 'number', id: 'oilL', group: 'engine', label: t('Олива'), step: 0.1, applies: isPiston, only: 'oil',
+      kind: 'number', id: 'oilL', group: 'engine', label: t('Олива'), step: 0.1, unit: t('л'), applies: isPiston, only: 'oil',
       range: (x) => paramRange({ ...engineDesignOf(x.engine), sump: lubeOf(x).sump, oilL: null }, 'oilL'),
       get: (x) => lubeOf(x).oilL,
       set: (x, v) => editBuild(x, { lubrication: { ...lubeOf(x), oilL: v } }),

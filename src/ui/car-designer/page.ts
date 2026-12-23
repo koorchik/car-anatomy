@@ -332,7 +332,7 @@ export class CarDesignerPage {
     window.clearTimeout(this.laterTimer);
     window.clearTimeout(this.hintsTimer);
     this.later = null;
-    this.panel.setHints([]);
+    this.panel.setHints(null);
     this.results.setPending(true);
     const steps = evaluateSteps(raw);
     this.job = {
@@ -359,7 +359,11 @@ export class CarDesignerPage {
       // A model that throws on a build leaves the last figures standing; the console says why.
       console.error(error);
       if (job === this.job) this.job = null;
-      else this.later = null;
+      else {
+        this.later = null;
+        // No example will come: «?» says what the control is and promises no more.
+        this.panel.setHints([]);
+      }
       this.results.setPending(false);
       return;
     }
@@ -442,7 +446,9 @@ export class CarDesignerPage {
     this.panel.sync(p.build, this.jumps(p));
     this.results.setOil(this.oil);
     this.rebuildNow();
+    // What the page had not come to when it was left.
     if (!this.oil) this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);
+    else if (!this.panel.hinted) this.hintsTimer = window.setTimeout(() => this.startHints(p), HINTS_DELAY_MS);
   }
 
   /** Where the jumps into the unit designers lead from this build. */
