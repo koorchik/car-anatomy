@@ -5,8 +5,8 @@ import { balance, buildEngine } from '../engine/kinematics.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { isBoosted, isRotary, isTurbo, type Design } from './design.ts';
-import { FUELS } from './fuels.ts';
-import { COLD_IGNITION_K, type Performance } from './physics.ts';
+import { FUELS, exhaustLimitC } from './fuels.ts';
+import { COLD_IGNITION_K, chargerEfficiency, compressorOutletK, type Performance } from './physics.ts';
 import { designToSpec } from './to-spec.ts';
 import { lubricationFigures } from './lubrication-figures.ts';
 import { valvetrainDiagnostics } from './valvetrain-diagnostics.ts';
@@ -94,19 +94,19 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
     add('cylinder-pressure-high', 'warning', pressureTitle, rotary ? t('Це багато для такого двигуна: ротор, ущільнення й підшипники треба робити значно міцнішими.') : t('Це багато для такого двигуна: блок, шатуни й підшипники треба робити значно міцнішими.'));
   }
   if (!fuel.diesel && d.lambda > 1.25) {
-    add('lean-misfire', 'warning', t('Суміш надто бідна'), t('Бензинова суміш при такому λ горить повільно й нерівно: можливі пропуски спалахів, а гази виходять дуже гарячими.'), t('Для найбільшої потужності тримай λ близько 0,88, для економії близько 1,05.'));
+    add('lean-misfire', 'warning', t('Суміш надто бідна'), t('Бензинова суміш при такому λ горить повільно й нерівно: можливі пропуски спалахів, а потужності значно менше.'), t('Для найбільшої потужності тримай λ близько 0,88, для економії близько 1,05.'));
   }
   if (!fuel.diesel && d.lambda < 0.78) {
     add('too-rich', 'note', t('Суміш багатша, ніж потрібно'), t('Понад найкращу потужність паливо вже не додає моменту. Тепер воно просто летить у випуск і охолоджує циліндр.'));
   }
-  if (hottest.egtC > 1020) {
-    add('egt', 'warning', t('Вихлопні гази {temp} °C', { temp: Math.round(hottest.egtC) }), rotary ? t('Випускне вікно, турбіна й каталізатор такого довго не витримають.') : t('Випускні клапани, турбіна й каталізатор такого довго не витримають.'), t('Трохи багатша суміш або менший наддув знизять температуру.'));
+  if (hottest.egtC > exhaustLimitC(fuel.diesel)) {
+    add('egt', 'warning', t('Вихлопні гази {temp} °C', { temp: Math.round(hottest.egtC) }), rotary ? t('Випускне вікно, турбіна й каталізатор такого довго не витримають.') : t('Випускні клапани, турбіна й каталізатор такого довго не витримають.'), fuel.diesel ? t('Менше палива на те саме повітря, тобто більше λ, знизить температуру.') : t('Трохи багатша суміш або менший наддув знизять температуру.'));
   }
   if (isTurbo(d)) {
     // Only what the turbine itself adds: a choked pipe further along is a different problem.
     const overBoost = (p: (typeof perf.points)[number]): number => p.backpressureBar - p.pipeBackBar - p.boostBar;
     const worstBack = perf.points.reduce((a, b) => (overBoost(b) > overBoost(a) ? b : a), perf.points[0]!);
-    if (overBoost(worstBack) > 0.8) {
+    if (overBoost(worstBack) > 1) {
       add('turbo-small', 'warning', t('Турбіна замала для такого двигуна'), t('На {rpm} об/хв тиск перед турбіною на {bar} бар вищий за наддув, і двигун уже душиться.', { rpm: round(worstBack.rpm), bar: overBoost(worstBack).toFixed(1) }), t('Більша турбіна підніме верхню потужність, але запізнюватиметься на низах.'));
     }
     const spooled = perf.points.find((p) => p.boostBar > d.boostBar * 0.85);
@@ -118,6 +118,17 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   }
   if (isBoosted(d) && d.intercooler < 0.3 && d.boostBar > 0.5) {
     add('no-intercooler', 'note', t('Інтеркулера майже немає'), t('Стиснене повітря гаряче й менш щільне, а ризик детонації вищий.'), t('Навіть простий інтеркулер дає помітний приріст.'));
+  }
+  const blownRatio = 1 + d.boostBar;
+  if (d.charger === 'roots' && blownRatio > 2.2) {
+    const eff = chargerEfficiency('roots', blownRatio);
+    add(
+      'blower-ratio',
+      'warning',
+      t('Для нагнітача Roots це завеликий тиск'),
+      t('Він не стискає повітря всередині, а проштовхує його проти тиску в колекторі. За ступеня {ratio} корисними лишаються {eff} % роботи, решта гріє повітря до {temp} °C, а колінвал платить за все.', { ratio: blownRatio.toFixed(1), eff: Math.round(eff * 100), temp: Math.round(compressorOutletK(blownRatio, eff) - 273) }),
+      t('Понад 1,2 бар краще дають відцентровий нагнітач або турбіна.'),
+    );
   }
   // At the rev limit, not at peak power: peak power itself slides down the range as breathing gets worse.
   if (atLimit.machIndex > 0.72) {

@@ -8,7 +8,7 @@ import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { designBalance } from './diagnostics.ts';
 import { isRotary, isTurbo, type Design } from './design.ts';
-import { FUELS } from './fuels.ts';
+import { FUELS, exhaustLimitC } from './fuels.ts';
 import { rodFailStress, rodStressAt, type Performance, type RpmPoint } from './physics.ts';
 import { SAFE_LOAD, SECONDS_AT_LIMIT, starvationLoad, type OilCondition } from './wear.ts';
 
@@ -225,32 +225,35 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     });
   }
 
-  const egtLoad = (celsius: number): number => (celsius - 300) / 900;
+  // At the limit the parts still last, but with nothing to spare: the load there is 0.9.
+  const longC = exhaustLimitC(diesel);
+  const egtLoad = (celsius: number): number => (0.9 * (celsius - 300)) / (longC - 300);
   const hottest = points.reduce((a, b) => (b.egtC > a.egtC ? b : a), points[0]!);
   items.push({
     id: 'exhaust-heat',
     name: t('Температура газів'),
     detail: rotary
       ? isTurbo(d)
-        ? t('До {temp} °C. Випускне вікно, колектор і турбіна живуть до приблизно 1200 °C.', { temp: n0(hottest.egtC) })
-        : t('До {temp} °C. Випускне вікно й колектор живуть до приблизно 1200 °C.', { temp: n0(hottest.egtC) })
+        ? t('До {temp} °C. Випускне вікно, колектор і турбіна довго терплять приблизно {limit} °C.', { temp: n0(hottest.egtC), limit: n0(longC) })
+        : t('До {temp} °C. Випускне вікно й колектор довго терплять приблизно {limit} °C.', { temp: n0(hottest.egtC), limit: n0(longC) })
       : isTurbo(d)
-        ? t('До {temp} °C. Випускні клапани і турбіна живуть до приблизно 1200 °C.', { temp: n0(hottest.egtC) })
-        : t('До {temp} °C. Випускні клапани живуть до приблизно 1200 °C.', { temp: n0(hottest.egtC) }),
-    fix: t('Багатша суміш, менший наддув.'),
+        ? t('До {temp} °C. Випускні клапани і турбіна довго терплять приблизно {limit} °C.', { temp: n0(hottest.egtC), limit: n0(longC) })
+        : t('До {temp} °C. Випускні клапани довго терплять приблизно {limit} °C.', { temp: n0(hottest.egtC), limit: n0(longC) }),
+    fix: diesel ? t('Бідніша суміш, менший наддув.') : t('Багатша суміш, менший наддув.'),
     failure: rotary ? t('Прогорів випускний колектор: гази були надто гарячими.') : t('Прогоріли випускні клапани: гази були надто гарячими.'),
     part: 'exhaust',
     at: (rpm, throttle) => egtLoad(nearest(points, rpm).egtC * (0.6 + 0.4 * throttle)),
   });
 
-  if (isTurbo(d)) {
+  // A Roots blower turns slowly and has no wheel to burst: its limit is heat and drive power, which diagnostics names.
+  if (isTurbo(d) || d.charger === 'centrifugal') {
     const ratio = 1 + d.boostBar;
     items.push({
       id: 'turbo',
-      name: t('Турбіна'),
+      name: isTurbo(d) ? t('Турбіна') : t('Відцентровий нагнітач'),
       detail: t('Ступінь підвищення тиску компресора {ratio} із приблизно 4,5 можливих для одного ступеня.', { ratio: n1(ratio) }),
       fix: t('Менший наддув.'),
-      failure: t('Розірвало колесо турбіни: воно перевищило граничні оберти.'),
+      failure: isTurbo(d) ? t('Розірвало колесо турбіни: воно перевищило граничні оберти.') : t('Розірвало колесо нагнітача: воно перевищило граничні оберти.'),
       part: 'turbo',
       at: (rpm, throttle) => ((1 + Math.max(0, nearest(points, rpm).boostBar)) / 4.5) * (0.4 + 0.6 * throttle),
     });

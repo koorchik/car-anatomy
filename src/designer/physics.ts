@@ -16,7 +16,7 @@ import {
   type Design,
 } from './design.ts';
 import { firingFromCrank } from './crank.ts';
-import { FUELS, heatReleaseFactor } from './fuels.ts';
+import { FUELS, heatReleaseFactor, releasedHeatFactor } from './fuels.ts';
 import { sumpFrictionBar, sumpMassKg } from './lubrication.ts';
 import {
   camAt,
@@ -44,6 +44,29 @@ const TURBINE_EXP = 0.248; // the same for exhaust gas
 // Global calibration, fixed against the validation table in tests/designer-physics.test.ts.
 const CYCLE_REALISM = 0.82; // real indicated efficiency relative to the ideal fuel-air cycle
 const KNOCK_END_GAS_SHARE = 0.21; // share of the burn during which the end gas sits at its peak state
+/**
+ * Heat the walls take from the gas before it leaves the cylinder, as a number of transfer units on wallLaw. One law sets
+ * how it falls with speed and size, both here and in the work it costs. Calibrated on exhaust temperature near peak power.
+ */
+const WALL_UNITS = { petrol: 0.25, diesel: 0.25, rotary: 0.15 };
+/** Mean heat capacity of exhaust gas between the intake and T, J/(kg K): CP_BASE + CP_SLOPE T. Tables give 1095 up to 700 K, 1165 up to 1100, 1210 up to 1400. */
+const CP_BASE = 1025;
+const CP_SLOPE = 0.13;
+/** Temperature of exhaust gas that takes this much heat, J/kg, from the intake's temperature. */
+const warmed = (from: number, heat: number): number => {
+  const b = CP_BASE + CP_SLOPE * from;
+  return from + (Math.sqrt(b * b + 4 * CP_SLOPE * heat) - b) / (2 * CP_SLOPE);
+};
+/** Share of the heat left in the gas that is still there in the manifold: the port and dissociation keep the rest. */
+const EXHAUST_KEPT = 0.95;
+/** Work lost to ignition off its best timing, per degree squared. */
+const SPARK_LOSS = 0.0006;
+/** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree: the peak pressure's own slope. */
+const SPARK_WALL = 0.012;
+/** Times its rated flow, where the falling efficiency of the wheel eats what more gas would add: the most power it gives. */
+const TURBINE_MOST_FLOW = 2.6;
+/** Exhaust flow at which a turbine sized for one horsepower works at its rated point, kg/s. */
+const TURBINE_KGS_PER_HP = 0.0005;
 const HP_PER_KW = 1.35962;
 // Residual gas and dilution. Structure after Fox, Cheng and Heywood (SAE 931025), constants mine.
 const BACKFLOW_CD = 0.6; // discharge coefficient of the overlap opening, as of a plain orifice
@@ -249,8 +272,27 @@ export interface ValvetrainPerformance {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Air temperature after a compressor at 72 % isentropic efficiency, K. The systems layers show the same figure. */
-export const compressorOutletK = (pressureRatio: number): number => T_ATM * (1 + (pressureRatio ** COMPRESSOR_EXP - 1) / 0.72);
+export type ChargerMachine = 'turbo' | 'roots' | 'centrifugal';
+
+/** Pressure ratio one wheel holds before the speed it needs costs efficiency [estimate, from typical compressor maps]. */
+const SINGLE_STAGE = 3.5;
+
+/**
+ * Isentropic efficiency of the machine near its best flow. One figure sets both the power it takes and the heat it adds.
+ * A Roots blower doesn't compress inside: it pushes the air out against the full manifold pressure, so its work grows as
+ * PR - 1 and the ideal share of it falls on its own. The 0.7 stands for leaks round the rotors and gears.
+ */
+export function chargerEfficiency(machine: ChargerMachine, pressureRatio: number): number {
+  if (machine === 'roots') {
+    const over = Math.max(pressureRatio - 1, 1e-3);
+    return (0.7 * ((1 + over) ** COMPRESSOR_EXP - 1)) / COMPRESSOR_EXP / over;
+  }
+  const best = machine === 'turbo' ? 0.74 : 0.72;
+  return best * clamp(1 - 0.16 * Math.max(0, pressureRatio - SINGLE_STAGE) ** 2, 0.4, 1);
+}
+
+/** Air temperature after a compressor of this isentropic efficiency, K. The systems layers show the same figure. */
+export const compressorOutletK = (pressureRatio: number, efficiency: number): number => T_ATM * (1 + (pressureRatio ** COMPRESSOR_EXP - 1) / efficiency);
 
 /**
  * Pressure ratio of a belt-driven supercharger at full throttle. The drive ratio is fixed by the pulleys, not by the
@@ -482,7 +524,15 @@ export class Model {
     return (ideal / baseline) * (1 + scavenge);
   }
 
-  private cycleEfficiency(sp: number, lambda: number, ignitionError: number): number {
+  /** Heat loss to the walls relative to a chamber of 86 x 86 mm at a piston speed of 12 m/s: worse in small chambers and at low speed. */
+  private wallLaw(sp: number): number {
+    const d = this.d;
+    const shape = isRotary(d) ? 0.058 : 2 / d.bore + 1 / d.stroke;
+    return (shape / 0.0349) * (12 / Math.max(sp, 2)) ** 0.3;
+  }
+
+  /** Indicated efficiency at the best ignition timing. */
+  private cycleEfficiency(sp: number, lambda: number): number {
     const d = this.d;
     const r = d.compression;
     let ideal: number;
@@ -495,13 +545,9 @@ export class Model {
       const g = 1.3 + 0.05 * clamp(1 - 1 / lambda, -0.2, 0.35);
       ideal = 1 - r ** (1 - g);
     }
-    // Heat escapes through the walls: worse in small chambers and at low speed.
-    const shape = isRotary(d) ? 0.058 : 2 / d.bore + 1 / d.stroke;
-    const wall = 0.075 * (shape / 0.0349) * (12 / Math.max(sp, 2)) ** 0.3;
-    const heat = 1 - clamp(wall, 0, 0.6);
-    const spark = 1 - 0.0006 * ignitionError * ignitionError;
+    const heat = 1 - clamp(0.075 * this.wallLaw(sp), 0, 0.6);
     const rotaryShape = isRotary(d) ? 0.93 : 1;
-    return ideal * CYCLE_REALISM * heat * Math.max(spark, 0.3) * rotaryShape;
+    return ideal * CYCLE_REALISM * heat * rotaryShape;
   }
 
   /**
@@ -535,13 +581,13 @@ export class Model {
    * squeezed from that moment on. Late or early closing traps less and squeezes it less: the Atkinson and
    * Miller cycles get their knock margin from this alone. Pressure in bar, temperature in K.
    */
-  private endOfCompression(pIm: number, tIm: number, cam: CamState, ve: number, residual: number): { p: number; t: number } {
+  private endOfCompression(pIm: number, tIm: number, cam: CamState, ve: number, residual: number, tResidual: number): { p: number; t: number } {
     const d = this.d;
     const r = d.compression;
     const rIvc = effectiveCompression(d, cam.events);
     const p = (pIm / 101325) * (ve * (r - 1) + 1) * rIvc ** 0.32;
-    // Fresh charge warmed by the walls, and by whatever exhaust stayed behind.
-    const tIvc = tIm + 20 + residual * (800 - tIm - 20);
+    // Fresh charge warmed by the walls, and by whatever exhaust stayed behind, as hot as it is at this speed.
+    const tIvc = tIm + 20 + residual * (tResidual - tIm - 20);
     return { p, t: tIvc * rIvc ** 0.32 };
   }
 
@@ -584,11 +630,17 @@ export class Model {
     let pressureRatio = 1;
     let pExhaust = P_ATM * 1.03;
     let t3 = 1050;
+    // The same without the computer's retard. Retard heats the gas, hot gas left behind and more boost bring more knock,
+    // and that loop has two answers at one speed; so the turbine and the residual gas see the design's own timing.
+    let calmT3 = 1050;
     let compressorKw = 0;
+    let compressorEff = 0.74;
+    /** Share of the turbine's rated flow that goes through the wheel. Kept between passes, which settle it with the rest. */
+    let through = 0.5;
     let state = {} as {
       airKgs: number; fuelKgs: number; pIm: number; tIm: number; ve: number; z: number;
       pmepBar: number; imepBar: number; peakBar: number; retard: number; severity: number;
-      indicated: number; heatW: number; efficiency: number; pipeBackBar: number; runnerMach: number; residual: number;
+      releasedW: number; coolantW: number; pipeBackBar: number; runnerMach: number; residual: number;
     };
     const active = clamp(op.active ?? 1, 0.1, 1);
     const valvesShut = active < 1 && d.deactivation !== 'fuel';
@@ -602,7 +654,7 @@ export class Model {
     for (let pass = 0; pass < passes; pass++) {
       // Back pressure feeds back on the flow that causes it, so a small turbine chatters unless the steps shrink.
       const relax = Math.max(0.06, 0.55 / (1 + pass * 0.18));
-      const t2 = compressorOutletK(pressureRatio);
+      const t2 = compressorOutletK(pressureRatio, compressorEff);
       const cooled = charger === 'none' ? T_ATM : t2 - d.intercooler * (t2 - T_ATM);
       const icDrop = charger !== 'none' && d.intercooler > 0 ? 3000 * clamp(pressureRatio - 1, 0, 2) : 0;
       const pIm = Math.max(5e3, (P_ATM * pressureRatio - icDrop) * op.throttle);
@@ -626,25 +678,36 @@ export class Model {
       const fuelKgs = burntAir / (stoich * lambda);
 
       const peakRatio = fuel.diesel ? 1.5 : 2.9 * clamp(heatReleaseFactor(lambda, false), 0.55, 1.05);
-      const ec = this.endOfCompression(pIm, tIm, cam, ve, residual);
+      const ec = this.endOfCompression(pIm, tIm, cam, ve, residual, Math.max(calmT3 * 0.75, 400));
       const { retard, severity } = this.knock(ec.p, ec.t, peakRatio, sp, d.ignitionOffset);
       const ignitionError = d.ignitionOffset - retard;
       const peakBar = ec.p * 1.01325 * peakRatio * (1 + 0.012 * ignitionError);
 
       const heatW = (burntAir / stoich) * fuel.lhv * 1e6 * heatReleaseFactor(lambda, fuel.diesel);
       const dilution = fuel.diesel ? 1 : 1 + DILUTION_GAIN * Math.max(0, residual - 0.06) - DILUTION_LIMIT_K * Math.max(0, residual - DILUTION_LIMIT) ** 2;
-      const efficiency = this.cycleEfficiency(sp, lambda, ignitionError) * Math.max(0.3, dilution);
+      const bestEfficiency = this.cycleEfficiency(sp, lambda) * Math.max(0.3, dilution);
+      const efficiency = bestEfficiency * Math.max(0.3, 1 - SPARK_LOSS * ignitionError * ignitionError);
       const indicated = heatW * efficiency;
       const swept = this.vdM3 * cycles;
       const imepBar = indicated / Math.max(swept, 1e-9) / 1e5;
 
       // Exhaust system restriction: losses in the pipes grow with the square of the gas speed.
       const exhaustKgs = airKgs + fuelKgs;
-      const cooling = fuel.diesel ? 0.2 : 0.24;
-      // From the heat actually released: unburnt fuel in a rich mixture only absorbs heat and cools the gas.
-      // The share below 1 is lost on the way out of the cylinder and in dissociation.
-      const egtGain = Math.max(0, (0.92 * heatW * (1 - efficiency - cooling)) / Math.max(exhaustKgs * CP_EXH, 1));
-      t3 = clamp(tIm + egtGain, 500, 1500);
+      // From the heat actually released: a rich mixture leaves part of it in CO and hydrogen, and its extra fuel only
+      // absorbs heat. What late ignition takes from the piston goes out with the gas; what early ignition takes goes
+      // into a higher peak and the walls, so advancing cools the exhaust and retarding heats it.
+      const releasedW = (burntAir / stoich) * fuel.lhv * 1e6 * releasedHeatFactor(lambda, fuel.diesel);
+      const wallUnits = WALL_UNITS[isRotary(d) ? 'rotary' : fuel.diesel ? 'diesel' : 'petrol'] * this.wallLaw(sp);
+      const exhaustAt = (error: number): { heatW: number; kelvin: number } => {
+        const spark = Math.max(0.3, 1 - SPARK_LOSS * Math.min(error, 0) ** 2);
+        const units = wallUnits * Math.max(0.5, 1 + SPARK_WALL * error);
+        const left = EXHAUST_KEPT * Math.max(0, releasedW * Math.exp(-units) - heatW * bestEfficiency * spark);
+        return { heatW: left, kelvin: clamp(warmed(tIm, left / Math.max(exhaustKgs, 1e-9)), 400, 1500) };
+      };
+      const exhaust = exhaustAt(ignitionError);
+      const coolantW = Math.max(0, releasedW - indicated - exhaust.heatW);
+      t3 = exhaust.kelvin;
+      calmT3 = exhaustAt(d.ignitionOffset).kelvin;
       const pipes = isRotary(d) ? 1 : exhaustGroups(d).length;
       const pipeArea = pipes * (Math.PI / 4) * (d.pipeDia / 1000) ** 2;
       const rhoExh = P_ATM / (R_AIR * Math.max(t3 * 0.75, 400));
@@ -661,26 +724,34 @@ export class Model {
       compressorKw = 0;
       if (turbo) {
         // Turbines on road cars are sized well under peak flow, and the wastegate passes the rest.
-        const rated = d.turboSizeHp * 0.00045;
+        const rated = d.turboSizeHp * TURBINE_KGS_PER_HP;
         const flow = exhaustKgs / count / rated;
-        const pMax = turbineInletPressure(p4, flow, t3);
-        const turbineEff = 0.7 * clamp(1 - 0.12 * Math.max(0, flow - 1) ** 2, 0.25, 1) * clamp(Math.sqrt(flow / 0.25), 0.35, 1);
-        const compressorEff = 0.74 * clamp(1 - 0.12 * Math.max(0, flow - 1) ** 2, 0.35, 1);
+        const overspeed = 1 - 0.12 * Math.max(0, flow - 1) ** 2;
+        /** Shaft power of the turbines when this share of their rated flow goes through the wheels and the gate passes the rest. */
+        const turbineW = (through: number): number => {
+          const eff = 0.7 * clamp(1 - 0.12 * Math.max(0, through - 1) ** 2, 0.25, 1) * clamp(Math.sqrt(through / 0.25), 0.35, 1);
+          return 0.96 * through * rated * count * CP_EXH * calmT3 * eff * (1 - (p4 / turbineInletPressure(p4, through, calmT3)) ** TURBINE_EXP);
+        };
         const target = 1 + d.boostBar;
         const specific = airKgs * CP_AIR * T_ATM;
-        const power = (p3: number): number => exhaustKgs * CP_EXH * t3 * turbineEff * (1 - (p4 / p3) ** TURBINE_EXP) * 0.96;
-        const reachable = Math.min((power(pMax) * compressorEff) / Math.max(specific, 1) + 1, 2);
+        compressorEff = chargerEfficiency('turbo', pressureRatio) * clamp(overspeed, 0.35, 1);
+        const need = (ratio: number): number => (specific * (ratio ** COMPRESSOR_EXP - 1)) / compressorEff;
+        // Past its best flow a turbine only chokes: the gate opens there too, whatever the boost.
+        const most = Math.min(flow, TURBINE_MOST_FLOW);
+        const available = turbineW(most);
+        const reachable = Math.min((available * compressorEff) / Math.max(specific, 1) + 1, 2);
         const nextRatio = Math.min(target, reachable ** (1 / COMPRESSOR_EXP));
-        // With the target met the wastegate opens, so the turbine only makes the power the compressor takes.
-        const need = (specific * (nextRatio ** COMPRESSOR_EXP - 1)) / compressorEff;
-        const share = clamp(need / Math.max(0.96 * exhaustKgs * CP_EXH * t3 * turbineEff, 1), 0, 0.85);
-        turbineDriven = Math.min(pMax, p4 / (1 - share) ** (1 / TURBINE_EXP));
+        // With the target met the gate opens just far enough: the wheel keeps the flow whose work the compressor takes.
+        const wanted = need(nextRatio);
+        if (available <= wanted) through = most;
+        else for (let i = 0; i < 4; i++) through = clamp(through * (wanted / Math.max(turbineW(through), 1e-6)) ** 0.4, most * 1e-3, most);
+        turbineDriven = turbineInletPressure(p4, through, calmT3);
         lastRatio = pressureRatio;
         pressureRatio += (nextRatio - pressureRatio) * relax;
       } else if ((charger === 'roots' || charger === 'centrifugal') && !op.noBoost) {
         pressureRatio = superchargerRatio(charger, d.boostBar, rpm, this.strokeM());
-        const eff = charger === 'roots' ? 0.55 : 0.72;
-        compressorKw = (airKgs * CP_AIR * T_ATM * (pressureRatio ** COMPRESSOR_EXP - 1)) / eff / 0.95 / 1000;
+        compressorEff = chargerEfficiency(charger, pressureRatio);
+        compressorKw = (airKgs * CP_AIR * T_ATM * (pressureRatio ** COMPRESSOR_EXP - 1)) / compressorEff / 0.95 / 1000;
         turbineDriven = p4;
       } else {
         pressureRatio = 1;
@@ -697,11 +768,11 @@ export class Model {
       const valveThrottling = cam.throttling ? (pIm * Math.max(0, 1 - choked(z) / choked(this.machIndex(rpm, sound, this.baseCam))) * openShare) / 1e5 : 0;
       const pumpingActive = (pExhaust - pIm) / 1e5 + valveThrottling;
       const pmepBar = valvesShut ? active * pumpingActive + (1 - active) * GAS_SPRING_BAR : pumpingActive;
-      state = { airKgs, fuelKgs, pIm, tIm, ve, z, pmepBar, imepBar, peakBar, retard, severity, indicated, heatW, efficiency, pipeBackBar: pipeDrop / 1e5, runnerMach: this.runnerMach(rpm, sound), residual };
+      state = { airKgs, fuelKgs, pIm, tIm, ve, z, pmepBar, imepBar, peakBar, retard, severity, releasedW, coolantW, pipeBackBar: pipeDrop / 1e5, runnerMach: this.runnerMach(rpm, sound), residual };
       if (turbo && pass > 3 && Math.abs(pressureRatio - lastRatio) < 2e-4 && Math.abs(pExhaust - lastExhaust) / lastExhaust < 2e-4) break;
     }
 
-    const { airKgs, fuelKgs, pIm, ve, z, pmepBar, imepBar, peakBar, retard, severity, heatW } = state;
+    const { airKgs, fuelKgs, pIm, ve, z, pmepBar, imepBar, peakBar, retard, severity, releasedW, coolantW } = state;
     const frictionBar = this.frictionBar(sp, peakBar);
     const accessories = 0.08 + (compressorKw * 1000) / Math.max(this.vdM3 * cycles, 1e-9) / 1e5;
     const bmepBar = imepBar - pmepBar - frictionBar - accessories;
@@ -710,11 +781,11 @@ export class Model {
     const powerKw = powerW / 1000;
     const fuelEnergy = Math.max(fuelKgs * fuel.lhv * 1e6, 1);
     const swept = this.vdM3 * cycles * 1e5;
-    const coolant = Math.max(0, ((state.heatW - state.indicated) * (fuel.diesel ? 0.38 : 0.42)) / fuelEnergy);
+    const coolant = coolantW / fuelEnergy;
     const friction = Math.max(0, ((frictionBar + accessories) * swept) / fuelEnergy);
     const pumping = Math.max(0, (pmepBar * swept) / fuelEnergy);
     const brake = Math.max(0, powerW / fuelEnergy);
-    const unburned = Math.max(0, 1 - heatW / fuelEnergy);
+    const unburned = Math.max(0, 1 - releasedW / fuelEnergy);
     const exhaustShare = Math.max(0, 1 - brake - friction - pumping - coolant - unburned);
     // Where the engine can't even turn itself the losses exceed the fuel's energy: show them as proportions.
     const total = brake + friction + pumping + coolant + unburned + exhaustShare || 1;
@@ -970,7 +1041,8 @@ function compute(d: Design): Performance {
     const highTorque = high.map((c) => c.point.torqueNm);
     let crossoverRpm: number | null = null;
     if (switching) {
-      const diff = nodeRpm.map((_, i) => highTorque[i]! - lowTorque[i]!);
+      // Two cams within a fifth of a percent of each other are equal: that is the noise of the phase search.
+      const diff = nodeRpm.map((_, i) => highTorque[i]! - lowTorque[i]! * 0.998);
       let k = diff.length;
       while (k > 0 && diff[k - 1]! >= 0) k--;
       if (k === 0) crossoverRpm = nodeRpm[0]!;
@@ -986,7 +1058,7 @@ function compute(d: Design): Performance {
         let b = nodeRpm[k]!;
         for (let step = 0; step < 4; step++) {
           const mid = (a + b) / 2;
-          const gain = wot(mid, shiftsOf(high, mid, true)).torqueNm - wot(mid, shiftsOf(lowCam, mid, false)).torqueNm;
+          const gain = wot(mid, shiftsOf(high, mid, true)).torqueNm - 0.998 * wot(mid, shiftsOf(lowCam, mid, false)).torqueNm;
           if (gain >= 0) b = mid;
           else a = mid;
         }

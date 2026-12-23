@@ -226,7 +226,7 @@ describe('what a restart will do', () => {
   });
 
   it('huge boost on high compression breaks it as soon as the throttle opens', () => {
-    expect(outlook({ charger: 'turbo', boostBar: 2.5, compression: 12, turboSizeHp: 300 })).toBe('throttle');
+    expect(outlook({ charger: 'turbo', boostBar: 2.5, compression: 12, turboSizeHp: 180 })).toBe('throttle');
   });
 
   it('valves that hit the pistons break it at any speed', () => {

@@ -766,6 +766,7 @@ export const CATALOGUE: CatalogueEntry[] = [
       springForce: 350,
       charger: 'none',
       fuel: 'ai92',
+      lambda: 0.88,
       headerLength: 900,
       pipeDia: 76,
       pipeLength: 3000,

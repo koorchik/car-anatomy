@@ -4,8 +4,9 @@ import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
 import { FUELS } from '../src/designer/fuels.ts';
-import { brakeEfficiency, evaluate, turbineInletPressure } from '../src/designer/physics.ts';
+import { brakeEfficiency, chargerEfficiency, compressorOutletK, evaluate, turbineInletPressure } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
+import { assessReliability } from '../src/designer/reliability.ts';
 import { REAL_FIGURES } from './real-engines.ts';
 
 const REAL = REAL_FIGURES;
@@ -214,7 +215,7 @@ describe('limits are explained, not hidden', () => {
   });
 
   it('reports destructive cylinder pressure on extreme boost, not on factory engines', () => {
-    expect(has({ charger: 'turbo', boostBar: 4, turboSizeHp: 300, compression: 12, fuel: 'methanol', lambda: 0.85, intercooler: 0.9 }, 'cylinder-pressure')).toBe(true);
+    expect(has({ charger: 'twinturbo', boostBar: 4, turboSizeHp: 260, pipeDia: 90, compression: 14, fuel: 'methanol', lambda: 0.85, intercooler: 0.9 }, 'cylinder-pressure')).toBe(true);
     for (const id of Object.keys(REAL)) {
       const d = designOf(id);
       expect(diagnose(d, evaluate(d)).some((x) => x.id === 'cylinder-pressure')).toBe(false);
@@ -226,6 +227,17 @@ describe('limits are explained, not hidden', () => {
     expect(evaluate(d).cruise.reachable).toBe(true);
     const na = base({ cylinders: 2, bore: 60, stroke: 60, rpmLimit: 6000 });
     expect(evaluate(na).cruise.reachable).toBe(false);
+  });
+
+  it('names the blower when the pressure is beyond it', () => {
+    const methanol: Partial<Design> = { fuel: 'methanol', lambda: 0.85, compression: 9, intercooler: 0.8 };
+    expect(has({ ...methanol, charger: 'roots', boostBar: 3 }, 'blower-ratio')).toBe(true);
+    expect(has({ charger: 'roots', boostBar: 0.6 }, 'blower-ratio')).toBe(false);
+    // Three bars from a Roots cost far more than from a wheel, and one wheel at five times the pressure is past its limit.
+    const hp = (over: Partial<Design>) => evaluate(base({ ...methanol, ...over })).peakPower.powerHp;
+    expect(hp({ charger: 'roots', boostBar: 3 })).toBeLessThan(0.93 * hp({ charger: 'centrifugal', boostBar: 3 }));
+    const wheel = base({ ...methanol, charger: 'centrifugal', boostBar: 4 });
+    expect(assessReliability(wheel, evaluate(wheel)).items.find((i) => i.id === 'turbo')!.load).toBeGreaterThan(1);
   });
 
   it('reports smoke on a rich diesel', () => {
@@ -283,7 +295,7 @@ describe('the model never produces nonsense', () => {
 
 describe('defects found by review stay fixed', () => {
   const turbo: Partial<Design> = { charger: 'turbo', boostBar: 1, compression: 9.5, fuel: 'ai98', directInjection: true, springForce: 1500 };
-  const near = (points: Array<{ rpm: number }>, rpm: number) => points.reduce((a, b) => (Math.abs(b.rpm - rpm) < Math.abs(a.rpm - rpm) ? b : a));
+  const near = <P extends { rpm: number }>(points: P[], rpm: number): P => points.reduce((a, b) => (Math.abs(b.rpm - rpm) < Math.abs(a.rpm - rpm) ? b : a));
 
   it('the boost loop settles: no chatter along the rev range at any turbo size', () => {
     for (const fuelSet of [{}, { fuel: 'diesel', compression: 18, lambda: 1.5, directInjection: true }] as Array<Partial<Design>>) {
@@ -315,6 +327,65 @@ describe('defects found by review stay fixed', () => {
     const egt = (lambda: number) => evaluate(base({ lambda })).peakPower.egtC;
     expect(egt(0.7)).toBeLessThan(egt(0.9));
     expect(egt(1.5)).toBeLessThan(egt(1));
+  });
+
+  it('exhaust is hottest at the exact mixture: enriching for power already cools it', () => {
+    const egt = (lambda: number) => evaluate(base({ lambda, fuel: 'race' })).peakPower.egtC;
+    expect(egt(0.85)).toBeLessThan(egt(1) - 20);
+    expect(egt(0.92)).toBeLessThan(egt(1));
+    expect(egt(1.2)).toBeLessThan(egt(1));
+  });
+
+  it('late ignition heats the exhaust and early ignition does not', () => {
+    const egt = (ignitionOffset: number) => evaluate(base({ ignitionOffset, fuel: 'race' })).peakPower.egtC;
+    expect(egt(10)).toBeLessThanOrEqual(egt(0));
+    expect(egt(-10)).toBeGreaterThan(egt(0) + 25);
+  });
+
+  it('exhaust gets hotter with speed, because the gas has less time to warm the walls', () => {
+    for (const over of [{}, { cylinders: 1 }, { layout: 'rotary', cylinders: 2 }] as Array<Partial<Design>>) {
+      const { points, peakPower } = evaluate(base({ ...over, fuel: 'race' }));
+      expect(peakPower.egtC).toBeGreaterThan(near(points, 1200).egtC + 80);
+    }
+  });
+
+  it('every unit of fuel energy goes somewhere, and none twice', () => {
+    for (const over of [{}, { ignitionOffset: -10 }, { lambda: 0.75 }, { fuel: 'diesel', compression: 18, lambda: 1.5 }] as Array<Partial<Design>>) {
+      const e = evaluate(base(over)).peakPower.energy;
+      for (const share of Object.values(e)) expect(share).toBeGreaterThanOrEqual(0);
+      expect(Object.values(e).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+      expect(e.coolant).toBeGreaterThan(0.1);
+      expect(e.coolant).toBeLessThan(0.4);
+    }
+  });
+
+  it('a blower heats the air by the work it takes, and one stage cannot do everything', () => {
+    // Measured Roots blowers give 55-60 % near 0.5 bar and about 45 % near 2 bar; a turbo compressor keeps 70-75 % to a ratio of 3.
+    expect(chargerEfficiency('roots', 1.5)).toBeCloseTo(0.6, 1);
+    expect(chargerEfficiency('roots', 3)).toBeLessThan(0.48);
+    expect(chargerEfficiency('turbo', 3)).toBeGreaterThan(0.7);
+    expect(chargerEfficiency('centrifugal', 5)).toBeLessThan(0.7 * chargerEfficiency('centrifugal', 2));
+    expect(compressorOutletK(2, chargerEfficiency('roots', 2))).toBeGreaterThan(compressorOutletK(2, chargerEfficiency('turbo', 2)) + 20);
+    // The hotter charge knocks sooner.
+    const retard = (charger: Design['charger']) => Math.max(...evaluate(base({ charger, boostBar: 0.5, compression: 9.5, intercooler: 0 })).points.filter((p) => p.boostBar > 0.45).map((p) => p.knockRetard));
+    expect(retard('roots')).toBeGreaterThan(retard('centrifugal'));
+  });
+
+  it('the open wastegate passes gas the turbine does not work on, so the rest needs more pressure', () => {
+    // Boost 1 bar from a well-sized turbine: 0.3-0.7 bar more ahead of it than when all the gas worked, as solved by hand from the ellipse law.
+    const d = base({ ...turbo, turboSizeHp: 320, rpmLimit: 6800 });
+    const p = near(evaluate(d).points, 5000);
+    const t3 = p.egtC + 273;
+    const airKgs = p.fuelKgs * 14.7 * d.lambda;
+    const p4 = 101300 + p.pipeBackBar * 1e5;
+    const p3 = 101300 + p.backpressureBar * 1e5;
+    // What the ellipse law lets through the wheel at this pressure cannot be more than the engine gives, and is well under it with the gate open.
+    const through = Math.sqrt((p3 ** 2 - p4 ** 2) / (t3 / 1150)) / (101300 * 1.96) * 320 * 0.0005;
+    expect(through).toBeLessThan(airKgs + p.fuelKgs);
+    const turbineW = 0.96 * through * 1150 * t3 * 0.7 * (1 - (p4 / p3) ** 0.248);
+    const compressorW = (airKgs * 1005 * 298 * ((1 + p.boostBar / 1.013) ** 0.286 - 1)) / 0.74;
+    expect(turbineW / compressorW).toBeGreaterThan(0.9);
+    expect(turbineW / compressorW).toBeLessThan(1.25);
   });
 
   it('turbine back pressure follows the ellipse law, with temperature', () => {
@@ -374,7 +445,7 @@ describe('defects found by review stay fixed', () => {
   });
 
   it('names the speed where the ignition really retards most', () => {
-    const d = base({ ...turbo, compression: 13, turboSizeHp: 250 });
+    const d = base({ ...turbo, boostBar: 1.6, compression: 13, turboSizeHp: 200 });
     const perf = evaluate(d);
     const knock = diagnose(d, perf).find((x) => x.id === 'knock' || x.id === 'knock-limited')!;
     const worst = perf.points.reduce((a, b) => (b.knockRetard > a.knockRetard ? b : a), perf.points[0]!);

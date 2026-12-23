@@ -21,7 +21,7 @@ exports[`the gearbox page cvt > replays the same sport run: revs, ratio and spee
     "t": 1,
   },
   {
-    "kmh": 33,
+    "kmh": 32.9,
     "overall": 3.581,
     "rpm": 3486,
     "t": 2,
@@ -41,7 +41,7 @@ exports[`the gearbox page cvt > replays the same sport run: revs, ratio and spee
   {
     "kmh": 70.2,
     "overall": 2.901,
-    "rpm": 5969,
+    "rpm": 5970,
     "t": 5,
   },
   {
@@ -70,7 +70,7 @@ exports[`the gearbox page cvt > replays the same sport run: revs, ratio and spee
   },
   {
     "kmh": 108.8,
-    "overall": 1.886,
+    "overall": 1.887,
     "rpm": 5966,
     "t": 10,
   },
@@ -130,7 +130,7 @@ exports[`the gearbox page cvt > shows the Subaru Lineartronic TR580 of the Fores
       "z": 240,
     },
   ],
-  "kStall": 158.468,
+  "kStall": 158.482,
   "length": 672.956844,
   "pulleyRange": [
     2.506667,

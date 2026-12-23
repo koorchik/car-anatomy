@@ -31,8 +31,9 @@ export const FUELS: Record<FuelId, FuelData> = {
 };
 
 /**
- * Heat released per unit of stoichiometric fuel energy, as a function of lambda.
- * Rich of stoichiometric the air limits burning, with best power near lambda 0.88.
+ * What the burn is worth to the piston per unit of stoichiometric fuel energy, as a function of lambda. A petrol engine
+ * makes its best power near lambda 0.88: the extra fuel uses up the last of the air, and more moles of gas push. The
+ * heat itself falls there, see releasedHeatFactor.
  */
 export function heatReleaseFactor(lambda: number, diesel: boolean): number {
   if (diesel) return 0.98 / Math.max(lambda, 1);
@@ -54,4 +55,24 @@ export function heatReleaseFactor(lambda: number, diesel: boolean): number {
     if (lambda <= x1) return y0 + ((lambda - x0) / (x1 - x0)) * (y1 - y0);
   }
   return table[table.length - 1]![1];
+}
+
+/**
+ * Exhaust temperature the hot side takes for long, C: valves, ports, manifold, turbine. Petrol turbines are cast for 950 to
+ * 1050 C, diesel ones, in cheaper alloys, for 760 to 850 [estimate]. The warning and the reliability verdict both read it.
+ */
+export const exhaustLimitC = (diesel: boolean): number => (diesel ? 850 : 1050);
+
+/** Energy that leaves in the carbon monoxide and hydrogen of a rich burn, per unit of the fuel's energy in excess of the air. */
+const CO_H2_LOSS = 1.39;
+
+/**
+ * Heat the burn releases per unit of stoichiometric fuel energy. Unlike the work it is greatest at lambda 1: with too
+ * little oxygen part of the carbon stops at CO and part of the hydrogen stays free, and each keeps its own heat. The
+ * exhaust, the walls and the unburned share are counted from this.
+ */
+export function releasedHeatFactor(lambda: number, diesel: boolean): number {
+  if (diesel || lambda >= 1) return heatReleaseFactor(lambda, diesel);
+  const excess = 1 / lambda - 1;
+  return heatReleaseFactor(1, false) * (1 + excess - CO_H2_LOSS * excess);
 }
