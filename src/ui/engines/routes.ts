@@ -4,7 +4,10 @@
 import type { LayerId } from '../../scene/systems/styles.ts';
 import type { Route } from '../../shell/routes.ts';
 
-export type EnginesPage = 'catalogue' | 'designer' | 'sump';
+export type EnginesPage = 'catalogue' | 'designer' | 'sump' | 'cylinder';
+
+/** The section's tool pages: they show no dyno and no layers, and their addresses say nothing of them. */
+const TOOL_PAGES: readonly string[] = ['sump', 'cylinder'] satisfies EnginesPage[];
 
 /** The engine the catalogue opens without an id, and where the menu's engines item leads. */
 export const DEFAULT_ENGINE = 'v8-cross';
@@ -12,8 +15,10 @@ export const DEFAULT_ENGINE = 'v8-cross';
 /** The engines page a route opens. Other sections and unknown addresses still show the catalogue, as they always did. */
 export function enginesPage(route: Route): EnginesPage {
   if (route.section !== 'engines') return 'catalogue';
-  return route.page === 'designer' || route.page === 'sump' ? route.page : 'catalogue';
+  return route.page === 'designer' || route.page === 'sump' || route.page === 'cylinder' ? route.page : 'catalogue';
 }
+
+export const isToolPage = (route: Route): boolean => TOOL_PAGES.includes(enginesPage(route));
 
 /** The systems layers in the order of their keys, 4 to 7, as `l=` lists them. */
 export const LAYER_IDS: readonly LayerId[] = ['oil', 'coolant', 'fuel', 'air'];

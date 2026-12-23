@@ -18,9 +18,9 @@ const ENGLISH: Record<string, string> = Object.assign({}, UI_EN, ...(await Promi
 
 const CATALOGUES = new Map<SectionEntry, SectionCatalogue>(await Promise.all(SECTIONS.map(async (entry) => [entry, await entry.catalogue()] as const)));
 
-/** The pages of each section that are no item of its catalogue: a designer, the oil on track. */
+/** The pages of each section that are no item of its catalogue: a designer, the oil on track, the cylinder. */
 const OTHER_PAGES: Record<string, string[]> = {
-  engines: ['#/designer', '#/designer/from/v8-cross', '#/sump', '#/sump/b6/porsche-718-gt4-4-0'],
+  engines: ['#/designer', '#/designer/from/v8-cross', '#/sump', '#/sump/b6/porsche-718-gt4-4-0', '#/cylinder', '#/cylinder/i4/bmw-m3-e30-s14'],
   gearboxes: ['#/gearboxes/designer'],
   suspensions: ['#/suspensions/designer'],
   car: ['#/car/designer', '#/how', '#/how/gears'],
