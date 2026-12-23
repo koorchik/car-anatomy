@@ -74,9 +74,9 @@ describe('the gearboxes', () => {
 
 describe('the records', () => {
   it('weigh as the makers do, without a driver', () => {
-    expect(IDS.map((id) => drivingMassKg(carById(id)!))).toEqual([1805, 1835, 1920]);
-    // Only the first Q5's mass is a guess: its two figures do not name an engine.
-    expect(IDS.map((id) => carById(id)!.unverified.includes('massKg'))).toEqual([true, false, false]);
+    expect(IDS.map((id) => drivingMassKg(carById(id)!))).toEqual([1815, 1835, 1920]);
+    // The first Q5's is its owner's manual's 1815 kg, which holds the driver's 75.
+    expect(IDS.map((id) => carById(id)!.unverified.includes('massKg'))).toEqual([false, false, false]);
   });
 
   it('have the engines’ published figures: one size and power for the newer Q5 and the Macan, and different torque', () => {
@@ -98,7 +98,7 @@ describe('the records', () => {
   it('what no maker publishes stays marked', () => {
     for (const id of [Q5_FY, MACAN]) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.maxNm', 'link.coupling.lagS', 'driveline.frontShaft']));
     expect(lineOf(MACAN).unverified).toContain('front.finalDrive');
-    expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad', 'published.zeroTo100S', 'published.vmaxKmh']));
+    expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad', 'body.frontShare', 'dimensions.profile']));
   });
 
   it('the Macan stands on its 20-inch set, was measured on the 19-inch one, and has both of Porsche’s times', () => {

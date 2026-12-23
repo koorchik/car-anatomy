@@ -85,8 +85,8 @@ const CORVETTE: PageCar = {
     t('Спереду й ззаду подвійні поперечні важелі різної довжини з кованого алюмінію.'),
     t('Ззаду гвинтові пружини на амортизаторах замість поперечної ресори, яку мали попередні Corvette. На Z06 адаптивні магнітні амортизатори стоять серійно.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)', 'https://www.caranddriver.com/reviews/a41411338/2023-chevrolet-corvette-z06-by-the-numbers/'],
-  unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR'],
+  sources: ['https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)', 'https://www.caranddriver.com/reviews/a41411338/2023-chevrolet-corvette-z06-by-the-numbers/', 'https://news.gm.com/home.detail.html/Pages/news/us/en/2021/oct/1026-corvette-z06.html'],
+  unverified: ['massKg', 'frontShare', 'cgHeightMm'],
 };
 
 const BRZ_ZD8: PageCar = {

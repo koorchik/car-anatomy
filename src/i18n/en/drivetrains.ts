@@ -37,7 +37,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Привід': 'Driven wheels',
   'Межа': 'Limit',
   '{g} g': '{g} g',
-  'Частка ваги й висота центра мас у більшості цих авто — оцінки, а не дані виробника.': 'The weight split and the center of mass height of most of these cars are estimates, not the maker’s figures.',
+  'Висота центра мас у більшості цих авто — оцінка, а не дані виробника. У кількох оцінено й частку ваги спереду.': 'The center of mass height of most of these cars is an estimate, not the maker’s figure. For a few of them the front weight share is estimated too.',
   // The race and its legend (race-view.ts, markup.ts)
   'Ціле авто': 'Whole car',
   'Хто рушить першим': 'Who pulls away first',

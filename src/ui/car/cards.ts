@@ -19,6 +19,7 @@ import type { CarRecord } from '../../vehicle/car.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
 import { radiatorFarFromEngine, tankAhead } from '../../vehicle/packaging.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
+import { measuredOnNote } from './measured-on.ts';
 
 export interface SystemCard {
   /** The chip's and the card's name. */
@@ -461,7 +462,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
             : []),
         ]
       : [],
-    car.body.measuredOn ? t('Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.', { car: car.body.measuredOn }) : null,
+    measuredOnNote(car),
   );
   return {
     engine,

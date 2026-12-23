@@ -184,7 +184,7 @@ describe('the cars of one layout', () => {
   it('are two chips with the name, the years and the address of each', () => {
     const { variants } = nav('#/drivetrains/mr');
     expect(variants!.list).toEqual([
-      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2023', current: true },
+      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2024', current: true },
       { href: `#/drivetrains/mr/${other}`, title: 'BMW M3 (E30), 1986–1989', current: false },
     ]);
   });

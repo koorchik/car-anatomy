@@ -48,7 +48,10 @@ describe('the records', () => {
     expect(car.dimensions!.heightM - carreraT.dimensions!.heightM).toBeCloseTo(0.007, 6);
     expect(carreraT.dimensions!.lengthM - car.dimensions!.lengthM).toBeCloseTo(0.011, 6);
     expect(car.massKg).toBeGreaterThan(carreraT.massKg);
-    expect(car.body.frontShare).toBeGreaterThan(carreraT.body.frontShare);
+    // Transport Canada prints 38/62 for the Carrera 4 in whole per cent, and NHTSA weighed 37.8 % on a rear-driven Carrera:
+    // the front drive's 50 kg do not show at that rounding, but they cannot lighten the front axle.
+    expect(car.body.frontShare).toBe(0.38);
+    expect(car.body.frontShare).toBeGreaterThanOrEqual(carreraT.body.frontShare);
   });
 
   it('name a source for the driveline and only real fields of it as unverified', () => {

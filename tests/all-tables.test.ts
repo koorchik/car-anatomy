@@ -103,7 +103,7 @@ describe('the table of all the suspensions', async () => {
 
   it('shows the 718 Cayman GT4 and the ZAZ-1102 with their axle and years', () => {
     const line = (name: string) => links(data).find((l) => l.title === name);
-    expect(line('Porsche 718 Cayman GT4 (982)')?.sub).toBe('Задня підвіска · 2020–2023');
+    expect(line('Porsche 718 Cayman GT4 (982)')?.sub).toBe('Задня підвіска · 2020–2024');
     expect(line('ЗАЗ-1102 «Таврія»')?.sub).toBe('Задня підвіска · 1987–1997');
   });
 });

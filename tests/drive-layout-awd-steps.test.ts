@@ -221,7 +221,8 @@ describe('demonstration 14 after the move', () => {
     near(forces.high, 16768.6975503697);
     near(forces.low!, 41720.51950531981);
     const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
-    [0.04873941020724976, 0.5610238702787391, 0.2620755465021704].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
+    // The GR Yaris on the 2560 mm wheelbase of Toyota's brochure (2558 until stage F2).
+    [0.04874002736861054, 0.5609362136070204, 0.26209184291796533].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
     [0.07974091732771679, 0.47186066209920574, 0.1987659566880774].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));
   });
 

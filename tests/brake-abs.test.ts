@@ -340,7 +340,10 @@ describe('the frame', () => {
     const plain = e30('dry');
     const late = stop({ car: E30, tyre: 'street', surface: 'dry', fromKmh: 100, reactionS: S(1.25) });
     expect(late.result.reactionM).toBeCloseTo((1.25 * 100) / 3.6, 1);
-    // The wheels have rolled on for a second by then, so the cycles of the ABS fall a little differently: by under 1 % of the way.
+    // However long the foot took, the braking is the same stop; one with no reaction at all starts from the rest pose and
+    // not from the one the car rides at 100 km/h, so the unit's first cycle falls elsewhere: 0.7 % on the 205/55 R15.
+    const sooner = stop({ car: E30, tyre: 'street', surface: 'dry', fromKmh: 100, reactionS: S(0.5) });
+    expect(late.result.brakingM / sooner.result.brakingM).toBeCloseTo(1, 2);
     expect(Math.abs(late.result.brakingM / plain.result.brakingM - 1)).toBeLessThan(0.01);
     expect(late.brakeAtS).toBeCloseTo(1.25, 9);
     expect(stopDuration(late)).toBeGreaterThan(late.result.brakingS + 1.24);

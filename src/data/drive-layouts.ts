@@ -43,7 +43,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'toyota-land-cruiser-100': { powerHp: 205, compared: true, standInChassis: true, rti: 481 },
   'subaru-wrx-sti-va': { powerHp: 309, compared: true, rti: 300 },
   'luaz-969m': { powerHp: 40, compared: false, standInChassis: true },
-  'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 294 },
+  'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 295 },
   'porsche-911-carrera-4-992': {
     powerHp: 385, compared: false,
     note: () =>

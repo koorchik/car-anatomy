@@ -44,10 +44,10 @@ const CAYMAN_GT4: PageCar = {
     'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
     'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/fahrwerk-und-regelsysteme.html',
   ],
-  // The shared record's own estimates: the PDK car's mass, the weight split and the centre of mass. The hardpoints are
+  // The shared record's own estimates: the weight split and the centre of mass. The hardpoints are
   // JTEKT's strut on the car's tracks, the rear one with a toe link: Porsche publishes none. The front dampers may be
   // inverted too.
-  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'strutDamperF'],
+  unverified: ['frontShare', 'cgHeightMm', 'strutDamperF'],
 };
 
 export const MACPHERSON_PAGE: SuspensionPage = {

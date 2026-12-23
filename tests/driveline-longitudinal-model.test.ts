@@ -107,18 +107,18 @@ describe('the plans of the cars drawn before', () => {
   // sheets gave the M3 E30 the tyres of 205/55 R15 and the 718 a front track of 1538 mm.
   it.each(Object.entries({
     'civic-type-r-fk8': 'f5839f57172a',
-    'bmw-m3-e30': '53f7bae53bc0',
+    'bmw-m3-e30': 'f3f6c61d1b15',
     'porsche-718-cayman-gt4': '0a801cad80d9',
-    'porsche-911-carrera-t-992': 'c19425d7ac06',
-    'subaru-wrx-sti-va': 'c2dda365f093',
-    'toyota-gr-yaris': 'edb772c6308f',
+    'porsche-911-carrera-t-992': '13bc7ab4b36c',
+    'subaru-wrx-sti-va': '3b97871bd8d8',
+    'toyota-gr-yaris': 'a1a9ca9f1600',
     'toyota-land-cruiser-100': 'f283caa37206',
-    'porsche-911-carrera-4-992': 'edbbe41ac708',
+    'porsche-911-carrera-4-992': 'f8187b3abb46',
     'ford-focus-rs-mk3': '3d8a0a7f0370',
-    'part-time': '32c2383bac14',
+    'part-time': 'c7efca352019',
     'part-time-transfer': '8f9aa7ff3333',
-    'front-coupling': '4096a28fe3f9',
-    'front-viscous': 'a3a71fccb5fd',
+    'front-coupling': '3324fa9140be',
+    'front-viscous': 'fc6c14fb46c8',
   }))('%s is drawn from the same plan', (id, was) => {
     expect(fingerprint(sampleInputs(id))).toBe(was);
   });

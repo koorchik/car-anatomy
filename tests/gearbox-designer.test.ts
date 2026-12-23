@@ -99,7 +99,7 @@ function randomDesign(r: Random): GearboxDesign {
     massKg: junk(between(r, 300, 3500)),
     drive: junk(pick(r, ['fwd', 'rwd', 'awd'])),
     frontShare: junk(between(r, 0.2, 0.8)),
-    tyreSize: junk(pick(r, ['225/45 R16', '245/30 R20', 'P225/75R15', 'size'])),
+    tyreSize: junk(pick(r, ['205/55 R15', '245/30 R20', 'P225/75R15', 'size'])),
     tyre: junk(pick(r, ['classic', 'street', 'semi', 'slick', 'ice'])),
     cdA: junk(between(r, 0.1, 2)),
     crr: junk(between(r, 0, 0.05)),

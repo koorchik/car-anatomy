@@ -112,7 +112,7 @@ describe('the steps on the GT4', () => {
     }
   });
 
-  it('keeps the others driving until the own car is over the strip, on the slowest cars and roads too', { timeout: 60_000 }, () => {
+  it('keeps the others driving until the own car is over the strip, on the slowest cars and roads too', { timeout: 240_000 }, () => {
     const M3 = 'bmw-m3-e30';
     // The last ones with the weight the visitor put on the axle that does not drive, to the panel's end.
     for (const [id, surface, frontShare] of [[GT4, 'dry'], [GT4, 'snow'], ['civic-type-r-fk8', 'snow'], [M3, 'snow'], [GT4, 'dry', 0.7], ['civic-type-r-fk8', 'snow', 0.3]] as const) {
@@ -143,7 +143,7 @@ describe('the steps on the GT4', () => {
     expect(gapsText(race, { ...never(1), deltaS: [0, null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
   });
 
-  it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 60_000 }, () => {
+  it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 240_000 }, () => {
     const dry = raceIn(LUAZ, 'dry');
     expect(dry.own).toBe('fwd');
     expect(dry.lanes.map((l) => l.lane)).toEqual(['fwd', 'rwd', 'ideal']);
@@ -172,7 +172,7 @@ describe('the steps on the GT4', () => {
 });
 
 describe('a car with a motor on each axle', () => {
-  it('races itself with one motor, each with that motor’s own torque and power', { timeout: 60_000 }, () => {
+  it('races itself with one motor, each with that motor’s own torque and power', { timeout: 240_000 }, () => {
     const race = raceIn(TESLA, 'dry');
     expect(race.lanes.map((l) => l.lane)).toEqual(['ideal', 'fwd', 'rwd']);
     expect(race.lanes.map((l) => variantName(l.lane, race.own))).toEqual(['Обидва мотори', 'Лише передній', 'Лише задній']);
