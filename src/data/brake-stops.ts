@@ -34,7 +34,7 @@ export interface StopRequest {
   fromKmh: Kmh;
   /** The car's own tyres by default. */
   tyre?: TyreId;
-  /** What lies under all four wheels, or under each, FL, FR, RL, RR. Dry by default. */
+  /** What lies under all four wheels, or under each, FL, FR, RL, RR, wherever the car goes. Dry by default. */
   surface?: SurfaceId | readonly [SurfaceId, SurfaceId, SurfaceId, SurfaceId];
   /** Whether the electronics of the record work; false leaves the foot alone with the brakes. */
   electronics?: boolean;
