@@ -28,13 +28,13 @@ export interface DesignEngine {
 }
 
 const MEMZ_969A_CODE =
-  'eyJuYW1lIjoi0JzQtdCc0JctOTY50JAiLCJsYXlvdXQiOiJ2ZWUiLCJudW1iZXJpbmciOiJzZXF1ZW50aWFsIiwiYm9yZSI6NzYsInN0cm9rZSI6NjYsInJvZExlbmd0aCI6MTI4LCJjb21wcmVzc2lvbiI6Ny4yLCJjcmFua1ByZXNldCI6ImN1c3RvbSIsInZhbHZldHJhaW4iOiJvaHYiLCJ2YWx2ZXNQZXJDeWwiOjIsImludGFrZVZhbHZlIjozMSwiZXhoYXVzdFZhbHZlIjoyOCwibGlmdCI6OCwiaW50YWtlRHVyYXRpb24iOjI0MCwiZXhoYXVzdER1cmF0aW9uIjoyMjAsImxvYmVTZXBhcmF0aW9uIjoxMDYsInNwcmluZ0ZvcmNlIjo0MDAsInJ1bm5lckxlbmd0aCI6NDAwLCJydW5uZXJEaWEiOjE2LCJmdWVsIjoiYWk5MiIsImxhbWJkYSI6MC43OCwiaWduaXRpb25PZmZzZXQiOi0xMCwiZnVlbFN5c3RlbSI6ImNhcmJ1cmV0dG9yIiwiY29vbGluZyI6ImZhbiIsImlnbml0aW9uIjoiZGlzdHJpYnV0b3IiLCJoZWFkZXJMZW5ndGgiOjUwMCwiaGVhZGVyRGlhIjoyOSwicGlwZURpYSI6MzQsInBpcGVMZW5ndGgiOjIyMDAsImNhdGFseXN0IjpmYWxzZSwibXVmZmxlck9wZW4iOjAuMiwicmFzcCI6MC4yLCJwb3BzIjowLCJycG1MaW1pdCI6NDgwMCwic3dpdGNoUnBtIjo0NTAwLCJ0aHJvd3MiOltbMzE1LDBdLFsxMzUsMV0sWzIyNSwwXSxbNDUsMV1dfQ';
+  'eyJuYW1lIjoi0JzQtdCc0JctOTY50JAiLCJsYXlvdXQiOiJ2ZWUiLCJudW1iZXJpbmciOiJzZXF1ZW50aWFsIiwiYm9yZSI6NzYsInN0cm9rZSI6NjYsInJvZExlbmd0aCI6MTI4LCJjb21wcmVzc2lvbiI6Ny4yLCJjcmFua1ByZXNldCI6ImN1c3RvbSIsInZhbHZldHJhaW4iOiJvaHYiLCJ2YWx2ZXNQZXJDeWwiOjIsImludGFrZVZhbHZlIjozMSwiZXhoYXVzdFZhbHZlIjoyOCwibGlmdCI6OCwiaW50YWtlRHVyYXRpb24iOjI0MCwiZXhoYXVzdER1cmF0aW9uIjoyMjAsImxvYmVTZXBhcmF0aW9uIjoxMDYsInNwcmluZ0ZvcmNlIjo0MDAsInJ1bm5lckxlbmd0aCI6NDAwLCJydW5uZXJEaWEiOjE2LCJmdWVsIjoiYWk5MiIsImxhbWJkYSI6MC43OCwiaWduaXRpb25PZmZzZXQiOi0xNCwiZnVlbFN5c3RlbSI6ImNhcmJ1cmV0dG9yIiwiY29vbGluZyI6ImZhbiIsImlnbml0aW9uIjoiZGlzdHJpYnV0b3IiLCJoZWFkZXJMZW5ndGgiOjUwMCwiaGVhZGVyRGlhIjoyOSwicGlwZURpYSI6MzQsInBpcGVMZW5ndGgiOjIyMDAsImNhdGFseXN0IjpmYWxzZSwibXVmZmxlck9wZW4iOjAuMiwicmFzcCI6MC4yLCJwb3BzIjowLCJycG1MaW1pdCI6NDgwMCwic3dpdGNoUnBtIjo0NTAwLCJ0aHJvd3MiOltbMzE1LDBdLFsxMzUsMV0sWzIyNSwwXSxbNDUsMV1dfQ';
 
 /**
  * MeMZ-969A of the LuAZ-969M: an air-cooled 90° V4 of 76 × 66 mm with a carburettor and two valves a cylinder.
  * Published: 40 hp at 4100-4300 rpm, 7.6 kgf·m (74.5 N·m) at 2700-2900 rpm, compression 7.2, firing order 1-3-4-2.
  * Nothing about its breathing was published, so the valves, cams, runners, mixture and spark below are fitted to those
- * two points: the model gives 42 hp at 4290 rpm and 80 N·m at 2650 rpm. The bore and stroke (1198 cm³) are the
+ * two points: the model gives 42 hp at 4290 rpm and 81 N·m at 2650 rpm. The bore and stroke (1198 cm³) are the
  * maker's; the rod, the flywheel and the rev limit are estimates. Which cylinder
  * wears which number is a guess too: 1 and 2 stand in one bank here, and even firing then asks for four pins in two planes.
  */
@@ -67,7 +67,7 @@ export const MEMZ_969A: DesignEngine = {
     runnerDia: 16,
     fuel: 'ai92',
     lambda: 0.78,
-    ignitionOffset: -10,
+    ignitionOffset: -14,
     headerLength: 500,
     headerDia: 29,
     pipeDia: 34,
