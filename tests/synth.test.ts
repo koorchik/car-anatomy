@@ -4,8 +4,8 @@ import { engineOrders, goertzel, measureOrders, type OrderRow } from '../scripts
 import { peak, render, rmsDb } from '../scripts/render-audio.ts';
 import { dbA } from '../scripts/gear-sound.ts';
 import { EngineSynth, runnerOffsets, synthConfig, type SynthConfig } from '../src/audio/synth.ts';
-import { AllPass, Biquad } from '../src/audio/dsp.ts';
-import { loudnessFilter, measureTrim } from '../src/designer/loudness.ts';
+import { AllPass, Biquad, softUnclip } from '../src/audio/dsp.ts';
+import { CLIP_LIMIT_DBA, clipDbA, HEADROOM_POINTS, headroomGain, loudnessFilter, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
@@ -251,14 +251,13 @@ describe('a turbine softens the exhaust pulses', () => {
 
 describe('loudness behaves like an engine', () => {
   it.each(ENGINES.map((e) => [e.id, e] as const))('%s is louder under full throttle than at idle', (id, spec) => {
-    // Loud means what the trims count (loudnessFilter): the hum of a twelve's idle, at 65 Hz, is felt more than heard.
-    const db = (pedal: number, rpm: number): number => {
-      const filter = loudnessFilter(48000);
-      return rmsDb(render(id, [{ seconds: 0.5, pedal, rpm }, { seconds: 1, pedal, rpm }]).l.map((v) => filter.process(v)), 24000);
-    };
-    const idle = db(0, spec.idleRpm);
-    const wot = db(1, spec.redlineRpm * 0.85);
-    expect(wot).toBeGreaterThan(idle + 3);
+    // To the ear, in dB(A), full load alone adds 5-6 dB to a petrol engine at one speed (SCOPE 24, Lamure), and the revs
+    // add more. With the bass counted at its full power a twelve's idle hum at 65 Hz comes close, but never on top.
+    const sound = (pedal: number, rpm: number): Float32Array => render(id, [{ seconds: 0.5, pedal, rpm }, { seconds: 1, pedal, rpm }]).l;
+    const idle = sound(0, spec.idleRpm);
+    const wot = sound(1, spec.redlineRpm * 0.85);
+    expect(dbA(wot, 24000) - dbA(idle, 24000)).toBeGreaterThan(6);
+    expect(rmsDb(wot, 24000)).toBeGreaterThan(rmsDb(idle, 24000));
   });
 
   it('bass does not turn an engine down: the measure lets the top through and little of what is under a phone speaker', () => {
@@ -274,6 +273,24 @@ describe('loudness behaves like an engine', () => {
   it('engines stay within a comfortable range of each other at full throttle', () => {
     const levels = ENGINES.map((spec) => rmsDb(render(spec.id, [{ seconds: 0.5, pedal: 1, rpm: spec.redlineRpm * 0.85 }, { seconds: 1, pedal: 1, rpm: spec.redlineRpm * 0.85 }]).l, 24000));
     expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(9);
+  });
+
+  // The page engines and the variants whose loudness the clip bounds: a trim may not buy loudness with a harsh edge.
+  // The calibrator keeps the clip CLIP_LIMIT_DBA under the sound; the phases of a new run move the figure a little.
+  it.each([...ENGINES.map((e) => e.id), 'i1/ktm-690-duke', 'b2/tatra-11', 'i6d/mercedes-actros-om471'])('%s: the soft clip stays under the engine at full throttle', (id) => {
+    const { redlineRpm } = engineById(id)!;
+    for (const [share, pedal] of HEADROOM_POINTS) {
+      const { l } = render(id, [{ seconds: 1.2, pedal, rpm: redlineRpm * share }], undefined, { park: true });
+      expect(clipDbA(l.subarray(19200).map(softUnclip), 1, 48000), `${share} of the redline`).toBeLessThan(CLIP_LIMIT_DBA + 1);
+    }
+  });
+
+  it('headroom turns down only a sound the clip would bend, and only to the limit', () => {
+    const tone = (amp: number): Float32Array => Float32Array.from({ length: 24000 }, (_, i) => amp * Math.sin((2 * Math.PI * 140 * i) / 48000));
+    expect(headroomGain([tone(0.4)], 48000)).toBe(1);
+    const gain = headroomGain([tone(0.4), tone(2)], 48000);
+    expect(gain).toBeLessThan(0.6);
+    expect(Math.abs(clipDbA(tone(2), gain, 48000) - CLIP_LIMIT_DBA)).toBeLessThan(0.3);
   });
 
   it('individual firing pulses are clearly audible in slow motion', () => {

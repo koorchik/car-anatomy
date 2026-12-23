@@ -196,3 +196,10 @@ export const softClip = (x: number): number => {
   const s = x > 0 ? 1 : -1;
   return s * (0.5 + 0.5 * Math.tanh((a - 0.5) / 0.5));
 };
+
+/** What went into softClip to give this, for measuring how much it bent. */
+export const softUnclip = (y: number): number => {
+  const a = Math.abs(y);
+  if (a < 0.5) return y;
+  return Math.sign(y) * (0.5 + 0.5 * Math.atanh(Math.min(a * 2 - 1, 0.999999)));
+};
