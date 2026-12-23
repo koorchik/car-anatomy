@@ -7,13 +7,13 @@ import type { BrakePage, BrakeSceneId } from '../../data/brakes.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { SceneModel } from '../../scene/model-types.ts';
 import type { SectionContext, TimeCapabilities, TimeMode } from '../../shell/section.ts';
-import type { CarRecord } from '../../vehicle/car.ts';
+import type { CarBody } from '../../vehicle/car.ts';
 
 /** The page as a scene sees it. */
 export interface SceneHost {
   readonly ctx: SectionContext;
   readonly page: BrakePage;
-  readonly car: CarRecord;
+  readonly car: CarBody;
   readonly phone: boolean;
   /** Puts the scene's model on the stage in place of whatever stands there, in the view and pulled apart as the visitor has it. */
   show(model: BrakeModel, options: ModelOptions): void;

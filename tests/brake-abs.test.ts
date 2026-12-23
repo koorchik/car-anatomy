@@ -94,15 +94,15 @@ describe('the anti-lock', () => {
   // From a town's speed the tyre's relaxation length and the error of the estimated speed weigh the most: an anti-lock
   // that lets go before the tyre has taken up its slip, or believes a wheel that springs forward, all but coasts there.
   for (const car of [E30, GT4, TESLA]) {
-    it(`${car}: from 30 and 50 km/h too it needs no longer way than locked wheels on any road`, () => {
-      const tyre = car === GT4 ? 'semi' : 'street';
-      for (const surface of SURFACE_IDS) {
+    for (const surface of SURFACE_IDS) {
+      it(`${car}, ${surface}: from 30 and 50 km/h too it needs no longer way than locked wheels`, () => {
+        const tyre = car === GT4 ? 'semi' : 'street';
         for (const fromKmh of [30, 50]) {
           const abs = stop({ car, tyre, surface, fromKmh }).result.brakingM;
-          expect(abs, `${surface} from ${fromKmh}`).toBeLessThan(stop({ car, tyre, surface, fromKmh, electronics: false }).result.brakingM);
+          expect(abs, `from ${fromKmh}`).toBeLessThan(stop({ car, tyre, surface, fromKmh, electronics: false }).result.brakingM);
         }
-      }
-    });
+      });
+    }
   }
 
   it('puts the heat in the discs, and locked wheels put it in the tyres', () => {

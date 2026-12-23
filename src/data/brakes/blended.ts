@@ -46,5 +46,5 @@ export const BRAKES = brakeRecord({
   ],
   options: [],
   // Consumer Reports, 2018: the mean of its stops from 60 mph, 152 ft; the first was about 130 ft.
-  measured: [{ fromKmh: 96.56, toKmh: 0, metres: 46.3, tyres: null, option: null, stop: 'mean', url: null }],
+  measured: [{ fromKmh: 96.56, toKmh: 0, metres: 46.3, tyres: null, option: null, stop: 'mean', url: null, by: 'Consumer Reports, 2018' }],
 });

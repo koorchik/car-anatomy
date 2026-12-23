@@ -1,5 +1,5 @@
 // The car of the scene 'Between the axles' (stage B1a): the car's own body in glass (src/scene/driveline/car-body.ts) on
-// its four wheels with their brakes, a road that runs under it, the forces, friction circles and axle loads of the
+// its four wheels with the brakes of its record, a road that runs under it, the forces, friction circles and axle loads of the
 // drivetrain section's overlays, the load in the boot, and the marks a locked wheel draws. The page fills the overlays'
 // frame (src/drive-layout/overlay-frame.ts); this only shows it, and whatever is not a number of the model is marked
 // [illustration] here.
@@ -11,20 +11,23 @@
 
 import * as THREE from 'three';
 import { newOverlayFrame, overlayCarOf, type OverlayFrame } from '../../drive-layout/overlay-frame.ts';
-import type { CarRecord } from '../../vehicle/car.ts';
+import type { BrakeSpec } from '../../brakes/spec.ts';
+import type { CarBody, CarRecord } from '../../vehicle/car.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import { drawCalls } from '../car/detail.ts';
 import { ROAD, RoadModel } from '../car/road-model.ts';
 import { drivelineBody, type DrivelineBody } from '../driveline/car-body.ts';
+import { shellOf } from '../driveline/electric-plan.ts';
 import { DrivelineOverlays, FORCE_SCALE, overlayRoom } from '../driveline/overlays.ts';
 import { wheelsOf, type AxlePlan, type CarPlan } from '../driveline/plan.ts';
 import { M, TAU } from '../driveline/train.ts';
 import { lathe } from '../gearbox/scene-base.ts';
-import { extrude, merge, MM, zCylinder } from '../geometry.ts';
+import { merge, MM, zCylinder } from '../geometry.ts';
 import { castAluminiumMaterial } from '../materials.ts';
 import { disposeTree, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { ROAD_FILM, SKID_MARK } from '../palette.ts';
-import { BRAKE_PARTS } from './parts.ts';
+import { calliperPaint, carBrakeShape, discColor } from './car-brake.ts';
+import { balanceParts } from './parts.ts';
 
 /** The wheels and the body come this far apart when the car is pulled apart, scene units. */
 const APART = { wheel: 5, disc: 2.2 };
@@ -32,8 +35,8 @@ const APART = { wheel: 5, disc: 2.2 };
 const APART_HIDES = 0.01;
 /** The body turns about a point this high over the road, m [illustration]. */
 const PITCH_AXIS_M = 0.3;
-/** The disc beside its rim and the caliper, as drawn, mm [illustration: the sizes of real discs are the car's data]. */
-const DISC = { ofRim: 0.74, width: 32, hat: 0.42, inboard: -26 } as const;
+/** Where the brake's middle stands in the wheel, mm outward from the wheel's own [illustration]. */
+const BRAKE_Z = -26;
 /** A skid mark reaches back as far as the road does. */
 const MARK_MAX_M = ROAD.behindM;
 /** Over the road, scene units: the film, then the marks on it. */
@@ -62,7 +65,7 @@ interface Mark {
 
 export class BalanceModel implements SceneModel<BalanceFrame> {
   readonly group = new THREE.Group();
-  readonly parts = BRAKE_PARTS;
+  readonly parts: ReturnType<typeof balanceParts>;
   readonly overlays: DrivelineOverlays;
   /** What the overlays draw: the page writes it before update(). */
   readonly overlay: OverlayFrame;
@@ -91,11 +94,15 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   private overlaysOn = true;
   private apart = 0;
 
-  constructor(car: CarRecord, { phone = false }: { phone?: boolean } = {}) {
+  constructor(car: CarBody, brakes: BrakeSpec, { phone = false }: { phone?: boolean } = {}) {
     this.phone = phone;
+    // Without a packaging, as an electric car or one of the drivetrains' records, the bay follows from the car's profile.
+    const { packaging, mount } = car as Partial<CarRecord>;
+    const shell = packaging && mount ? (car as CarRecord) : { ...shellOf(car, null), mount: mount ?? { position: 'front' as const } };
+    this.parts = balanceParts('mount' in car);
     const axle = (which: 'front' | 'rear'): AxlePlan => ({ which, ...wheelsOf(car, which), drive: null });
     // A car without its driveline: what the body and the wheels need.
-    const plan: CarPlan = { midX: -car.body.wheelbaseM / 2, front: axle('front'), rear: axle('rear'), centre: null, shafts: [], shell: car, estimated: [] };
+    const plan: CarPlan = { midX: -car.body.wheelbaseM / 2, front: axle('front'), rear: axle('rear'), centre: null, shafts: [], shell, estimated: [] };
 
     this.body = drivelineBody(plan);
     this.sprung.position.y = PITCH_AXIS_M * M;
@@ -103,7 +110,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     this.sprung.add(this.body.group);
     this.group.add(this.sprung);
 
-    this.buildWheels(plan);
+    this.buildWheels(plan, brakes);
 
     // The crate stands over the rear axle, and grows from its floor.
     this.crate = tag(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#b98a4e', roughness: 0.85 })), 'brk.load');
@@ -139,11 +146,9 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     this.group.add(this.overlays.group);
   }
 
-  private buildWheels(plan: CarPlan): void {
+  private buildWheels(plan: CarPlan, brakes: BrakeSpec): void {
     const rubber = new THREE.MeshStandardMaterial({ color: '#1d2023', roughness: 0.92 });
     const alloy = castAluminiumMaterial();
-    const iron = new THREE.MeshStandardMaterial({ color: '#8d9296', metalness: 0.85, roughness: 0.42 });
-    const paint = new THREE.MeshStandardMaterial({ color: '#c8392c', metalness: 0.25, roughness: 0.45 });
     for (const axle of [plan.front, plan.rear]) {
       const { radiusMm: r, widthMm: width, rimMm: rim } = axle.tyre;
       const half = width / 2;
@@ -160,38 +165,39 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
         spokes.push(spoke);
       }
       const rimGeometry = merge(spokes);
-      const R = rim * DISC.ofRim;
-      const discGeometry = merge([
-        lathe([[R * DISC.hat, -DISC.width / 2], [R, -DISC.width / 2], [R, DISC.width / 2], [R * DISC.hat, DISC.width / 2], [R * DISC.hat, -DISC.width / 2]], 64),
-        zCylinder(R * DISC.hat * MM, 52 * MM, 32, 0, 0, 12 * MM),
-      ]);
-      const caliperGeometry = caliperShape(R, axle.which === 'front' ? 0.95 : 0.72);
+      const brake = brakes[axle.which];
+      const isDisc = brake.kind === 'disc';
+      const shape = carBrakeShape(brake, rim);
+      const rotor = new THREE.MeshStandardMaterial(isDisc ? { color: discColor(brake), metalness: 0.85, roughness: 0.42 } : { color: '#6b6f72', metalness: 0.6, roughness: 0.6 });
+      const holder = new THREE.MeshStandardMaterial(isDisc ? { color: calliperPaint(brake), metalness: 0.25, roughness: 0.45 } : { color: '#3d4347', metalness: 0.4, roughness: 0.65 });
       axle.wheels.forEach(([x, y, z], side) => {
-        const holder = new THREE.Group();
+        const wheel = new THREE.Group();
         // Forward is −Z and the car's left −X.
-        holder.position.set(-y * M, z * M, -(x - plan.midX) * M);
+        wheel.position.set(-y * M, z * M, -(x - plan.midX) * M);
         // Local Z outward from the car.
         const local = new THREE.Group();
         local.rotation.y = side === 0 ? -Math.PI / 2 : Math.PI / 2;
         const rimGroup = new THREE.Group();
         rimGroup.add(tag(new THREE.Mesh(tyre, rubber), 'brk.tyre'), tag(new THREE.Mesh(rimGeometry, alloy), 'brk.tyre'));
         const discGroup = new THREE.Group();
-        discGroup.position.z = DISC.inboard * MM;
-        discGroup.add(tag(new THREE.Mesh(discGeometry, iron), 'brk.disc'));
-        const caliper = tag(new THREE.Mesh(caliperGeometry, paint), 'brk.caliper');
-        caliper.position.z = DISC.inboard * MM;
+        discGroup.position.z = BRAKE_Z * MM;
+        const turning = new THREE.Mesh(shape.turning, rotor);
+        discGroup.add(isDisc ? tag(turning, 'brk.disc') : tag(turning, 'brk.drum'));
+        const standing = new THREE.Mesh(shape.standing, holder);
+        const caliper = isDisc ? tag(standing, 'brk.caliper') : tag(standing, 'brk.drum');
+        caliper.position.z = BRAKE_Z * MM;
         // Behind the axle at the front and ahead of it at the rear, as on most cars: toward the middle of the car.
         const back = (axle.which === 'front' ? 1 : -1) * (side === 0 ? -1 : 1);
-        caliper.rotation.z = (back * -Math.PI) / 2;
+        if (isDisc) caliper.rotation.z = (back * -Math.PI) / 2;
         local.add(rimGroup, discGroup, caliper);
-        holder.add(local);
-        this.group.add(holder);
+        wheel.add(local);
+        this.group.add(wheel);
         for (const mesh of rimGroup.children) mesh.castShadow = true;
         this.rims.push(rimGroup);
         this.discs.push(discGroup);
         this.radii.push(r / 1000);
         this.marks.push({ head: MARK_MAX_M, tail: MARK_MAX_M });
-        this.patches.push({ x: holder.position.x, z: holder.position.z, width: width * 0.86 * MM });
+        this.patches.push({ x: wheel.position.x, z: wheel.position.z, width: width * 0.86 * MM });
       });
     }
   }
@@ -272,7 +278,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     this.apart = amount;
     this.body.setExplode(amount);
     this.rims.forEach((g) => (g.position.z = amount * APART.wheel));
-    this.discs.forEach((g) => (g.position.z = DISC.inboard * MM + amount * APART.disc));
+    this.discs.forEach((g) => (g.position.z = BRAKE_Z * MM + amount * APART.disc));
     this.setOverlays(this.overlaysOn);
   }
 
@@ -288,30 +294,6 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     this.markMesh.dispose();
     disposeTree(this.group);
   }
-}
-
-/** A caliper over the disc of radius R mm: an arc of `span` rad about +Y, with a bridge over the disc's edge. */
-function caliperShape(R: number, span: number): THREE.BufferGeometry {
-  const inner = R * 0.6;
-  const outer = R + 16;
-  const arc = (r0: number, r1: number): THREE.Shape => {
-    const s = new THREE.Shape();
-    const [a0, a1] = [Math.PI / 2 - span / 2, Math.PI / 2 + span / 2];
-    s.moveTo(Math.cos(a0) * r0 * MM, Math.sin(a0) * r0 * MM);
-    s.absarc(0, 0, r1 * MM, a0, a1, false);
-    s.absarc(0, 0, r0 * MM, a1, a0, true);
-    return s;
-  };
-  const face = (z: number): THREE.BufferGeometry => extrude(arc(inner, outer), 26 * MM, { thickness: 3 * MM, segments: 2 }).translate(0, 0, z * MM);
-  const bridge = extrude(arc(R + 3, outer), 60 * MM);
-  // The pistons' covers, on the outer face: three fat ones or two.
-  const count = span > 0.8 ? 3 : 2;
-  const pistons = Array.from({ length: count }, (_, i) => {
-    const a = Math.PI / 2 + ((i - (count - 1) / 2) * span) / (count + 0.4);
-    const r = (inner + outer) / 2;
-    return zCylinder(17 * MM, 6 * MM, 20, Math.cos(a) * r * MM, Math.sin(a) * r * MM, 50 * MM);
-  });
-  return merge([face(-34), face(34), bridge, ...pistons]);
 }
 
 /** What lies on the asphalt: a strip as wide as the road, fading out toward both ends in its vertices' alpha. */

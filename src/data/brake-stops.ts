@@ -6,10 +6,11 @@
 // k2-electric.ts, the LuAZ's one of typical trailing arms on its record's mass, wheelbase, tracks and tyres: a page may
 // show how such a car stops on it, but no figure of its suspension.
 
-import { electronicsOf } from '../brakes/abs.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
-import { StopRun } from '../brakes/runs/stop.ts';
+import { CounterSteer, type HandsParams } from '../brakes/runs/mu-split.ts';
+import { StopRun, type StopSetup } from '../brakes/runs/stop.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
+import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
 import { Ms, Pa, type Kmh, type N, type RadS, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
@@ -33,10 +34,14 @@ export interface StopRequest {
   fromKmh: Kmh;
   /** The car's own tyres by default. */
   tyre?: TyreId;
-  /** What lies under all four wheels, or under each, FL, FR, RL, RR. Dry by default. */
+  /** What lies under all four wheels, or under each, FL, FR, RL, RR, wherever the car goes. Dry by default. */
   surface?: SurfaceId | readonly [SurfaceId, SurfaceId, SurfaceId, SurfaceId];
   /** Whether the electronics of the record work; false leaves the foot alone with the brakes. */
   electronics?: boolean;
+  /** What the electronics do besides about a road that differs from side to side; nothing by default. */
+  sides?: Partial<SplitChoice>;
+  /** A driver who countersteers to keep the car on its straight (CounterSteer); the steering is held straight without. */
+  hands?: HandsParams;
   reactionS?: S;
   pedal?: N;
   yawRate?: RadS;
@@ -88,9 +93,11 @@ export function stopRunOf(r: StopRequest): StopRun {
   const chassis = brakeChassis(r.car, r.tyre);
   const on = r.surface ?? 'dry';
   const surfaceMu = (typeof on === 'string' ? [on, on, on, on] : on).map((s) => SURFACE_MU[s]);
-  const common = {
+  const { hands } = r;
+  const common: Omit<StopSetup, 'hydraulics' | 'brakes'> = {
     chassis, surfaceMu, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
-    electronics: r.electronics === false ? undefined : (car: Parameters<typeof electronicsOf>[1]) => electronicsOf(spec, car),
+    electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
+    hands: hands && ((car) => new CounterSteer(car, hands)),
   };
   if (r.split) {
     const hydraulics = plainLines(spec);

@@ -5,7 +5,8 @@
 //
 // One step: the foot's force gives a pressure at every wheel (Hydraulics), the unit's controllers and modulator make
 // theirs of it (BrakeUnit), the brakes a torque each (any WheelBrakes: cold ones, a chosen split, or a BrakeSystem that
-// heats), and the free car moves with its own tyres. Nobody steers: the wheels stay straight whatever the car does.
+// heats), and the free car moves with its own tyres. Nobody steers, the wheels stay straight whatever the car does, unless
+// the run is given hands (mu-split.ts).
 //
 // Without electronics the wheels really lock, and the tyre's combined slip leaves a locked wheel no side force to speak
 // of. A straight car has nothing to turn it then, so a run may start with a small yaw rate, the disturbance any road
@@ -46,6 +47,11 @@ const COUNT_ABOVE_MS = 3;
 /** Slower than this a recorded slip is read at it, m/s. */
 const SLOWEST_MS = 0.5;
 
+/** Who turns the steering wheel: the front wheels' steer for this step, positive to the left, from what the car does. */
+export interface StopHands {
+  steer(car: FreeCar, dt: S): Rad;
+}
+
 export interface StopSetup {
   chassis: Chassis;
   /** The tyre; the chassis's own by default. */
@@ -64,6 +70,8 @@ export interface StopSetup {
   pedalRampS?: S;
   /** The disturbance: a yaw rate the car has as the foot comes down. */
   yawRate?: RadS;
+  /** Who steers this car; held straight without. */
+  hands?: (car: FreeCar) => StopHands;
   stepS?: S;
   /** The longest a run may take. */
   maxS?: S;
@@ -74,6 +82,7 @@ export class StopRun {
   readonly unit: BrakeUnit;
   private readonly setup: StopSetup;
   private readonly dt: number;
+  private readonly hands: StopHands | null;
   private readonly foot = newHydraulicState();
   private readonly sensors = newSensorReadings();
   private readonly brakeStep: number;
@@ -103,6 +112,7 @@ export class StopRun {
     this.setup = setup;
     this.dt = setup.stepS ?? STOP_STEP_S;
     const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
+    this.hands = setup.hands?.(car) ?? null;
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
     const unitCar = unitCarOf(car);
     this.unit = new BrakeUnit(unitCar, setup.electronics?.(unitCar));
@@ -152,6 +162,7 @@ export class StopRun {
     const { car, dt, setup } = this;
     const { bus } = car;
     const load = car.chassis.spec.longitudinal.roadLoad;
+    if (this.hands) car.steer = this.hands.steer(car, dt as S);
     if (this.steps < this.brakeStep) {
       // The driver still holds the speed: as much drive as the air and the rolling take.
       car.setDrive(roadLoadN(load, car.u, 0) / car.chassis.massKg);

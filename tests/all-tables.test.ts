@@ -5,6 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { engineHref } from '../src/data/design-engines.ts';
+import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS } from '../src/data/brake-links.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
 import { CAR_LIST } from '../src/data/cars.ts';
 import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import { SUSPENSION_CAR_LINKS, SUSPENSION_PAGE_IDS } from '../src/data/suspension-links.ts';
@@ -13,6 +15,7 @@ import type { CatalogueTableData } from '../src/shell/catalogue.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
 import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
+import { BRAKE_CATALOGUE } from '../src/ui/brakes/catalogue.ts';
 import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
 import { OVERVIEW_CARS, overviewCarId } from '../src/ui/car/overview-cars.ts';
 import { gearboxCount, gearboxRows } from '../src/ui/gearboxes/all-gearboxes.ts';
@@ -102,6 +105,23 @@ describe('the table of all the suspensions', async () => {
     const line = (name: string) => links(data).find((l) => l.title === name);
     expect(line('Porsche 718 Cayman GT4 (982)')?.sub).toBe('Задня підвіска · 2020–2023');
     expect(line('ЗАЗ-1102 «Таврія»')?.sub).toBe('Задня підвіска · 1987–1997');
+  });
+});
+
+describe('the table of all the brakes', async () => {
+  const data = await BRAKE_CATALOGUE.table();
+
+  it('has a card with a drawing and its car for every type, and opens each', () => {
+    expect(data.cards.map((c) => c.id)).toEqual([...BRAKE_PAGE_IDS]);
+    expect(BRAKE_CATALOGUE.count()).toBe(data.cards.length);
+    expect(BRAKE_CATALOGUE.items().map((i) => i.id)).toEqual([...BRAKE_PAGE_IDS]);
+    for (const card of data.cards) {
+      expect(card.glyph, card.id).toContain('<svg');
+      expect(card.sub).toContain(carBodyById(BRAKE_PAGE_CAR[card.id as keyof typeof BRAKE_PAGE_CAR])!.name);
+      const route = parseRoute(card.href!);
+      expect(pageShown('brakes', route.path[0]!), card.href!).toBe(true);
+      expect(BRAKE_CATALOGUE.locate(route)).toEqual({ item: card.id });
+    }
   });
 });
 

@@ -7,7 +7,7 @@ export const BRAKE_PAGE_IDS = ['fixed', 'floating', 'drum', 'blended'] as const;
 export type BrakePageId = (typeof BRAKE_PAGE_IDS)[number];
 
 /** The pages open now; a page stage adds its own. The first is what #/brakes shows. */
-export const OPEN_BRAKE_PAGES: readonly BrakePageId[] = ['fixed'];
+export const OPEN_BRAKE_PAGES: readonly BrakePageId[] = ['fixed', 'floating', 'drum', 'blended'];
 
 /** The car of each page, by the site's shared id. */
 export const BRAKE_PAGE_CAR: Readonly<Record<BrakePageId, string>> = {
