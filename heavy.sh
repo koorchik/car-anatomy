@@ -21,6 +21,17 @@ whole_suite() {
   for a in "$@"; do case "$a" in --changed* | --config* | --root*) return 1 ;; --*) ;; *) return 1 ;; esac; done
 }
 
+# Where the lane left its integration branch: next, or a side one (next-*), whichever is closer.
+nearest_base() {
+  local ref b n best='' min=-1
+  for ref in $(git for-each-ref --format='%(refname:short)' refs/heads/next 'refs/heads/next-*'); do
+    b=$(git merge-base HEAD "$ref" 2>/dev/null) || continue
+    n=$(git rev-list --count "$b..HEAD")
+    if [ "$min" -lt 0 ] || [ "$n" -lt "$min" ]; then min=$n; best=$b; fi
+  done
+  [ -n "$best" ] && echo "$best"
+}
+
 suite() {
   local flags=() files=() a base branch slow=1 rc
   if [ "$1" = npx ]; then shift 3; flags=("$@"); else flags=(--maxWorkers=6); fi
@@ -28,7 +39,7 @@ suite() {
   [ $slow = 1 ] && flags+=(--testTimeout=120000)
   branch=$(git branch --show-current 2>/dev/null)
   if [ "${HEAVY_LANE:-}" != merge ] && [ "${HEAVY_FULL:-}" != 1 ] && [[ "$branch" == lane/* ]] &&
-    base=$(git merge-base HEAD next 2>/dev/null); then
+    base=$(nearest_base); then
     local listed
     if listed=$(npx vitest list --filesOnly --changed "$base" 2>/dev/null); then
       mapfile -t files < <({

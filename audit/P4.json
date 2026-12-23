@@ -1,0 +1,113 @@
+{
+ "confirmed": [
+  {
+   "id": "suspension-geometry-2",
+   "title": "A taller tyre turns a double wishbone or multilink inside out: roll centre goes below the road and camber gain reverses",
+   "kind": "wrong-physics",
+   "severity": "high",
+   "where": "src/suspension-designer/constraints.ts axleRange lowerBallZMm (only the lower ball follows the rim), defaults.ts and presets.ts ('leaf-offroader'), templates/double-wishbone.ts (points given as heights above the road)",
+   "visible": "The ready-made 'Off-roader on leaf springs' opens with its front roll centre 149 mm under the road, wheels that lean outward by 5° in a turn, and the warning that the body sinks in a turn. Raising the profile slider on any wishbone or multilink axle does the same.",
+   "evidence": "Default wishbone front, only the tyre changed: 225/45 R17 gives roll centre +62 mm and camber gain −20.1°/m; 225/55 R17 gives +40 and −16.8; 255/55 R19 gives 0 and −10.5; 265/70 R16 gives −150 and +12.8; 285/75 R17 gives −252 and +28.5. The clamp raises the lower ball from 130 to 199 mm while the arm's inner pivot stays at 143 mm and the upper ball at 470 mm. Raising all three points together by 67 mm on 265/70 R16 restores +74 mm and −19.3°/m.",
+   "expected": "A larger tyre lifts the hub, the ball joints and the body together. Arm slopes and camber gain stay about the same and the roll centre rises slightly, as the site's strut and pivot layouts already do.",
+   "fix": "Store or resolve ball-joint and pivot heights relative to the wheel centre, or shift all of them by the change of loaded radius when the tyre changes. Correct the 'leaf-offroader' preset and add a test that the camber-gain sign survives any allowed tyre size.",
+   "verifier": "Reproduced. Changing only the front tyre of a double wishbone gives: 225/45 R17 roll centre +62 mm and -20.1°/m; 225/55 R17 +40 and -16.8; 255/55 R19 0 and -10.5; 265/70 R16 -150 and +12.8; 285/75 R17 -252 and +28.5. The clamp moves the lower ball from 130 to 199 mm, while the inner pivot stays at 143 and the upper ball at 470. Shifting all three by 67 mm restores +74 mm and -19.3°/m. A multilink front does the same (+61 to -156 mm, -17.5 to +16.2°/m). A strut is unaffected (136 to 152 mm). The ready preset 'leaf-offroader' opens with a -149 mm roll centre, +12.8°/m and three warnings, although its note promises an ordinary off-roader.",
+   "fix_checked": "In src/suspension-designer/geometry.ts (and defaults.ts, constraints.ts) treat lowerBallZMm, upperBallZMm and lowerPivotZMm as offsets from the wheel centre, or shift all three by the change of wheelCentreZM when a tyre field changes. If the fields change meaning, old links need a conversion in codec.ts. Otherwise do the shift in editChassis and in typicalAxle/build for presets. Page cars whose wheel size differs from the template (MX-5, GT3, Z06, Corvair, Alfa 75) will move, so their snapshots need a deliberate update. Fix 'leaf-offroader' in presets.ts. Add a test that the camber-gain sign and a positive roll centre survive every allowed tyre size."
+  },
+  {
+   "id": "suspension-geometry-3",
+   "title": "Turning circle uses only the outer wheel's angle, so it is far too small and moves the wrong way without Ackermann",
+   "kind": "wrong-physics",
+   "severity": "high",
+   "where": "src/suspension/steering.ts turningCircleM = 2L/sin(δ_outer), evaluate-steering.ts, to-spec.ts LOCK_INNER_DEG = 38; steering scene and designer results",
+   "visible": "The steering scene gives the Civic Type R a turning circle of 8.8 m and the Cayman GT4 9.5 m. In the designer, fitting a multilink front axle or setting anti-Ackermann appears to make the car turn tighter.",
+   "evidence": "Site figure against the maker's figure held in the site's own src/data/chassis: Civic FK8 8.77 against 11.8 m (2 × 5.9); 718 GT4 9.48 against 11.43; 911 Carrera T 9.35 against 11.2; M3 E30 9.78 against 11.0; WRX STI 10.11 against 10.97. Ackermann sweep on the default car: −50 % gives 8.61 m, 0 % gives 8.61, 100 % gives 10.15, 150 % gives 10.84. The default multilink front (inner 27.5°, outer 38°) gives 8.61 m. Balancing the lateral forces of the two front tyres at walking pace gives 11.5 m there and 10.5 m for the −50 % case. The knuckle note admits that circle and Ackermann share fall as a model consequence, but calls it geometry.",
+   "expected": "When the wheels disagree, the car follows roughly their mean angle, so reducing the inner angle must enlarge the circle, not leave it at 8.6 m. Real cars of this size turn in about 10.5–12 m.",
+   "fix": "Find the turning centre on the rear-axle line where the two front lateral forces cancel, or use the mean cotangent. Take the lock of catalogue cars from the published circle already in src/data/chassis (car-chassis.ts does this for the 3D). Use about 32–36° inner lock as the typical value and make lock a parameter.",
+   "verifier": "Reproduced: FK8 8.77 m against 11.8 published in the site's own data, GT4 9.48 against 11.43, 911 T 9.35 against 11.2, M3 E30 9.78 against 11.0, STI 10.11 against 10.97. On the default car, arms at -50 % and 0 % both give 8.61 m, 100 % gives 10.15 and 150 % gives 10.84. The multilink front (27.5°/38°) gives 8.61 m. My own balance of the two front lateral forces at walking pace gives 11.5 m for the multilink and 10.5 m for the -50 % case, matching the audit.\n\nThere are two separate errors. The formula 2L/sin(outer) holds only when both wheels share one centre. The common 38° lock is too large: with the balanced centre the real cars still come out at 10.1-10.7 m. The scene's note on knuckles admits only that the circle falls with the Ackermann share as a model consequence. It does not say the figure is well below the real one. The number is visible in the steering scene and in 'What this changes'.",
+   "fix_checked": "In src/suspension/steering.ts replace turningCircleM(outer, L) with a function of both wheel angles and the track that finds the centre on the rear-axle line where the two front lateral forces cancel; it equals the present formula at full Ackermann. Update evaluate-steering.ts, steering-rig.ts and the test that ties the outer circle to the diameter. In to-spec.ts take the lock of cars that have a record in src/data/chassis from lockFromTurning, as car-chassis.ts already does (GT4 outer lock about 26°, not 31.6°). Lower LOCK_INNER_DEG for the rest to about 33-35° and mark it as an estimate in the scene. Correct docs/suspension-model.md, which now defines the turning circle as the outer wheel's own circle."
+  },
+  {
+   "id": "suspension-geometry-5",
+   "title": "The Ackermann slider's 100 % is not 100 %",
+   "kind": "misleading",
+   "severity": "medium",
+   "where": "src/ui/suspension-designer/params.ts 'ackermann' help, to-spec.ts ackermannShown, steering.ts withAckermann, and the result 'share at lock'",
+   "visible": "The control reads '97 % · as in the template' while the result for the same car reads 52 %. The help says 100 % means both wheels roll around one centre, yet at 100 % they do not.",
+   "evidence": "The slider sets the steering-arm angle as a share of the Jeantaud line; the result is the real share at full lock. Default strut: slider −50, 0, 50, 100, 150 % gives −23, 0, 26, 54, 83 % at lock, so full Ackermann is unreachable. Double wishbone: 100 % gives 77 %, 150 % gives 139 %.",
+   "expected": "Either the control sets the share it names, or it is labelled as the direction of the steering arms.",
+   "fix": "Rename it to something like 'steering-arm angle, % of the line to the rear axle' and correct the help. Or solve the arm angle for the requested share at lock.",
+   "verifier": "Reproduced. The default strut control shows 97 % while the share at lock is 52 %. Setting -50, 0, 50, 100, 150 % gives -23, 0, 26, 54, 83 % at lock. The double wishbone at 100 % gives 77 % and at 150 % gives 139 %. The help text says '100 % - both roll around one centre', which is false for the slider. steering.ts knows this ('a first-order rule that the measured share then reports honestly'), but the page does not tell the visitor.",
+   "fix_checked": "Relabel the control in src/ui/suspension-designer/params.ts as the direction of the steering arms (100 % = arms aimed at the middle of the rear axle) and say that the real share at lock is measured separately and is usually lower. Keep the model as it is. Solving for a requested share at lock would change what existing links mean and is not always reachable."
+  },
+  {
+   "id": "suspension-geometry-6",
+   "title": "Help for mass promises effects the model does not show",
+   "kind": "inconsistent",
+   "severity": "low",
+   "where": "src/ui/suspension-designer/params.ts massKg help; to-spec.ts typical spring; evaluate-chassis.ts tyreAt fitted to the car's load",
+   "visible": "The help says a heavier car sits softer on the same springs, its body frequency falls and its braking distance grows. On the default design neither happens.",
+   "evidence": "Mass 800 → 3500 kg with the default 'typical' spring: ride frequency 1.358 → 1.336 Hz front, braking 39.88 → 40.53 m (+1.6 %), skidpad 0.861 → 0.881 g (it rises). The front spring silently goes from 16 to 101 N/mm, and the tyre is re-fitted to the new load.",
+   "expected": "With the same springs and tyres, 2.5 times the mass cuts frequency by about 35 %, and tyre load sensitivity lowers grip.",
+   "fix": "Say in the help that the typical spring and the tyre are chosen anew for the mass, so frequency stays unless a spring rate is set. Or keep the spring and tyre when only the mass moves. Drop the braking claim or model it.",
+   "verifier": "Confirmed for the default design. From 800 to 3500 kg the typical spring goes from 16 to 101 N/mm, the frequency stays at 1.358 to 1.336 Hz and the skidpad rises from 0.861 to 0.881 g.\n\nThe finding overstates two things. With the visitor's own spring rate set, the help is right about frequency (1.83, 1.35, 0.88 Hz for 800, 1400 and 3500 kg at 32 N/mm). Braking does grow, but only from 39.9 to 40.5 m. So this is an incomplete help text, not a wrong calculation.",
+   "fix_checked": "In params.ts massKg help, say that a spring left as typical is chosen anew for the mass, so the frequency falls only when the spring rate is set by hand, and that the tyre is fitted to the car's weight, so grip and braking hardly change. Do not refit the model for this."
+  },
+  {
+   "id": "suspension-geometry-8",
+   "title": "Steering ratio and turns are one typical rack for every real car",
+   "kind": "wrong-value",
+   "severity": "medium",
+   "where": "src/suspension-designer/catalogue.ts and defaults.ts (rackMmPerRev 50), steering scene and designer preset 'BMW M3 (E30)'",
+   "visible": "Every real car with a plain strut front shows the same 13.7–14:1 ratio and 2.49 turns lock to lock. The M3 E30 shows 13.8:1.",
+   "evidence": "The site's own src/data/chassis/bmw-m3-e30.ts quotes auto motor und sport's 19.6:1; the model gives 13.8:1, about 30 % too quick. The steering scene notes that gear and assist are typical and unverified; the designer presets do not mention the ratio.",
+   "expected": "Use the published ratio where the project already has it. Older cars are typically near 18–20:1.",
+   "fix": "Derive rackMmPerRev from the published ratio for cars that have one (about 35 mm per turn for the M3) and mark the rest as typical in the designer too.",
+   "verifier": "Reproduced: all plain-strut cars give 13.80:1 and 2.49 turns, including the M3 E30, whose record src/data/chassis/bmw-m3-e30.ts quotes 19.6:1. The steering scene says the mechanism is typical and unverified. The designer's result row shows the ratio and turns for the M3 preset without that caveat, although the preset's note lists only hardpoints, springs and dampers as typical. For modern cars 13.8:1 is a plausible typical value, so only the M3 is proven wrong. The other older cars are unverified, not shown wrong.",
+   "fix_checked": "Store the published ratio as data in src/data/chassis (it is only a comment now) and have catalogue.ts derive rackMmPerRev from it. About 35 mm per turn gives 19.7:1 for the M3, inside the 30-120 range. Extend the presets.ts note to say steering gear, ratio and lock are typical unless the maker publishes them."
+  },
+  {
+   "id": "suspension-geometry-9",
+   "title": "Spring slider runs to thousands of N/mm and its stated limit is never reached",
+   "kind": "bad-parameter-range",
+   "severity": "low",
+   "where": "src/suspension-designer/constraints.ts springRange (RIDE_HZ 0.6–6), limit text 'body frequency from 0.6 to 6 Hz'",
+   "visible": "The right-hand part of the spring slider produces springs no car has. At the end it says the body frequency limit is 6 Hz, while the result shows about 4 Hz.",
+   "evidence": "Default car: front 6.3–2889 N/mm, rear 9.6–7060 N/mm. At 2889 N/mm the model reports 4.10 Hz and ζ 0.004. On the log slider 300 N/mm, already 3.0 Hz and beyond racing practice for this car, sits at 63 % of the travel.",
+   "expected": "About 10–400 N/mm covers road to racing for this car; the limit text should match the frequency shown.",
+   "fix": "Cap at about 3.5–4 Hz with the tyre in series, or at a rate of about 500 N/mm at the wheel, and state that figure.",
+   "verifier": "Reproduced: the front range is 6.3-2889 N/mm and the rear 9.6-7060 N/mm. At 2889 N/mm the shown frequency is 4.10 Hz, not the 6 Hz the limit text names, because springForRideHz holds the ride rate at 0.9 of the tyre's stiffness. 300 N/mm already gives 3.0 Hz. Nothing breaks; the slider's upper third is useless and its stated reason is untrue.",
+   "fix_checked": "In constraints.ts springRange, cap the ride rate at about 0.7 of the tyre's stiffness and give that as its own reason ('stiffer than the tyre'), keeping the frequency reason where it really applies. A flat 3.5 Hz cap would break the F1 page car (3.71/3.60 Hz) and squeeze the pushrod racer (3.03 Hz), so any frequency cap must be at least 4 Hz."
+  },
+  {
+   "id": "suspension-geometry-11",
+   "title": "A stock Cayman GT4 is warned that its half-shaft joint will wear out or seize",
+   "kind": "misleading",
+   "severity": "low",
+   "where": "diagnostics.ts 'joint', catalogue design porsche-718-cayman-gt4 (also zaz-1102 and citroen-2cv)",
+   "visible": "The GT4 preset carries 'the joint goes past the maker's limit … it will wear or seize'. The Tavria and 2CV carry the same warning.",
+   "evidence": "Joint use is 1.05 (GT4), 1.02 (Tavria) and 1.10 (2CV) of generic GKN-type limits, computed on typical hardpoints and travel that the car's own page marks as typical or unverified. The 2CV front is a stand-in strut the page says is not the car's.",
+   "expected": "No claim about a real car's joint from estimated points that miss a generic limit by 2–10 %.",
+   "fix": "On catalogue designs whose hardpoints are typical, skip this diagnosis or word it as 'on typical geometry'. A tolerance of about 15 % also removes it.",
+   "verifier": "Reproduced: joint use is 1.05 on the GT4 rear, 1.02 on the Tavria and 1.10 on the 2CV front, each with the 'joint' warning that it 'will wear or seize'. The outer end, travel and joint limits are typical figures, and the 2CV front is a stand-in strut, so the claim about these real cars has no basis.",
+   "fix_checked": "In diagnostics.ts warn only above about 1.15 for a design still equal to a catalogue or page car, and word it 'on the typical geometry of this model'. Keep the threshold at 1.0 for a design the visitor has changed. A blanket 15 % tolerance would hide real over-limit designs."
+  },
+  {
+   "id": "data-cars-chassis-7",
+   "title": "Catalogue cars ignore the maker's steering ratio and turning circle",
+   "kind": "wrong-value",
+   "severity": "medium",
+   "where": "Designs in src/suspension-designer/catalogue.ts and page-cars.ts, evaluated by src/suspension/evaluate-steering.ts",
+   "evidence": "The model gives the same 13.8:1 centre and 11.1:1 at lock for GT4, E30, 911 and WRX STI. Published: GT4 17.06:1 to 13.15:1, M3 E30 19.6:1. Turning circle, model against published: GT4 9.48 against 11.4 m, E30 9.78 against 11.0, 911 9.35 against 11.2, Civic 8.77 against 11.8, WRX 10.11 against 10.97. The steering scene notes a typical or unverified mechanism, but not that the published ratio and circle differ.",
+   "expected": "GT4: 17.06:1 at centre, 13.15:1 at lock, 11.4 m.",
+   "fix": "Store the published ratio and turning circle in the record, fit rack travel per turn and maximum steer angle to them, and otherwise label the ratio and circle as typical.",
+   "visible": "The steering of the owner's car reads about 19 % quicker than the real one, and its turning circle is almost 2 m too small.",
+   "verifier": "I reproduced the figures. The model gives 13.80:1 at centre, 11.06:1 at lock and a 9.48 m circle for the GT4, and the same ratios for the E30, 911 and WRX. The cause is a fixed 50 mm/rev rack and LOCK_INNER_DEG = 38 in src/suspension-designer/to-spec.ts. Porsche's GT4 and Spyder sheets give 17.06:1 to 13.15:1 and 11.4 m. The scene does say that mechanism and assist are typical and unverified, but it gives the circle as the car's own number. The site already holds the published circles in src/data/chassis/*.ts and uses them for the overview's steering lock. So it contradicts itself: the Civic card says radius 5.9 m (11.8 m circle) while the steering scene says 8.8 m.",
+   "fix_checked": "Derive lockInnerRad per car from the existing ChassisCar.turning, by the same rule as lockFromTurning in src/suspension/car-chassis.ts. For the GT4 that is about 26 deg outer. Set rackMmPerRev, and variableRatio where the maker publishes a ratio (GT4 17.06 to 13.15). For cars without data, label the ratio and circle as typical in src/ui/suspensions/steering-scene.ts."
+  }
+ ],
+ "overlooked_not_yet_checked": {
+  "suspension-geometry-o2": "Low. Real strut cars (FK8 65 %, GT4 61 %, Golf 7 61 %, Mustang 67 %, also the WRX STI) get the note that braking is harsh on the steering wheel, because all of them share one measured JTEKT strut with 47-67 % anti-dive. docs/suspension-model.md itself says this is above its research range of 20-50 %. Like the half-shaft warning, it presents the template's property as the real car's; reword it for catalogue cars or raise the threshold above the template's own value.",
+  "chassis-dynamics-o3": "The mass control's help in src/ui/suspension-designer/params.ts promises that a heavier car has a longer braking distance, but the model gives 39.8 m at 800 kg and 40.6 m at 3500 kg. The text and the number disagree on the same panel (part of chassis-dynamics-9).",
+  "data-cars-chassis-o2": "The site contradicts itself on turning circles: the overview card of the Civic Type R prints the published radius of 5.9 m, while the steering scene computes a circle of 8.8 m for the same car. The cause is the fixed LOCK_INNER_DEG = 38 in src/suspension-designer/to-spec.ts, although published circles are already stored in src/data/chassis/*.ts."
+ }
+}
