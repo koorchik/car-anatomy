@@ -12,7 +12,7 @@ import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import type { ElectricReadings } from '../../../drive-layout/electric-flow.ts';
 import { ELECTRIC_STEP } from '../../../drive-layout/electric-rig.ts';
 import {
-  ACTUATORS, electricTimelineFacts, ElectricTimelineRecorder, ElectricTimelineRun, END_S, ICE_AT_S, PULL, SAMPLE_S, takeoverNm, type Actuator, type ElectricTimeline, type IcyWheel,
+  ACTUATORS, electricTimelineFacts, ElectricTimelineRecorder, ElectricTimelineRun, END_S, ICE_AT_S, PULL, RIVAL_LAG_S, SAMPLE_S, takeoverNm, type Actuator, type ElectricTimeline, type IcyWheel,
 } from '../../../drive-layout/electric-timeline.ts';
 import { t } from '../../../i18n/t.ts';
 import { ACTUATOR_CHART } from '../../../scene/palette.ts';
@@ -259,7 +259,7 @@ export class ElectricTimelineScene implements LayoutScene {
     host.put(`${P}-pick-name`, wheel === 2 ? t('Момент на передніх колесах, Н·м') : t('Момент на задніх колесах, Н·м'));
     host.put(
       `${P}-note`,
-      `${t('«Підхопила» — друга вісь набрала 80 % того, що їй дає найшвидше з трьох авто. Педаль натиснуто на {n} %.', { n: pct(PULL) })} ${t('В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, до {b} у дисків PTM (Porsche про 911 Turbo 997), {c} в електромагнітної муфти (оцінка). Решти того, чим муфта відрізняється від мотора, тут немає.', { a: ms(host.setup.electric!.lagS), b: ms(0.1), c: ms(0.15) })} ${t('Різниця у швидкості невелика: головний виграш мотора в іншому, бо колесо, що крутиться набагато швидше за дорогу, майже не тримає авто збоку.')}`,
+      `${t('«Підхопила» — друга вісь набрала 80 % того, що їй дає найшвидше з трьох авто. Педаль натиснуто на {n} %.', { n: pct(PULL) })} ${t('В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, до {b} у дисків PTM (Porsche про 911 Turbo 997), {c} в електромагнітної муфти (оцінка). Решти того, чим муфта відрізняється від мотора, тут немає.', { a: ms(host.setup.electric!.lagS), b: ms(RIVAL_LAG_S.plates), c: ms(RIVAL_LAG_S.coupling) })} ${t('Різниця у швидкості невелика: головний виграш мотора в іншому, бо колесо, що крутиться набагато швидше за дорогу, майже не тримає авто збоку.')}`,
     );
     for (const id of [`${P}-pick`, `${P}-slip`]) host.el(id).setAttribute('aria-label', result);
   }

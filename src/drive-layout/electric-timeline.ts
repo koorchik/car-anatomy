@@ -7,6 +7,7 @@
 // speeds, and has plates that heat; none of that is here, and the page says so. All three cars come to the ice alike:
 // until then every one of them has the motors' own lag. No DOM, no text.
 
+import { DEMO_COUPLING } from '../drivetrain/awd-rig.ts';
 import { editDriveline, type DrivelineSetup, type FourGrounds } from './edit-driveline.ts';
 import { ElectricFlow, type ElectricRecords } from './electric-flow.ts';
 import { ELECTRIC_STEP } from './electric-rig.ts';
@@ -15,9 +16,9 @@ export type Actuator = 'motor' | 'plates' | 'coupling';
 
 /**
  * Lag of the two rivals, s. PTM: the coupling of the 911 Turbo (997) closes in no more than 100 ms by Porsche's own
- * words. The electromagnetic coupling: an estimate, the 0.15 s of the site's hang-on cars (docs/drivetrain-layout-model.md).
+ * words. The electromagnetic coupling: an estimate, that of the coupling the site compares other cars with (DEMO_COUPLING).
  */
-export const RIVAL_LAG_S: Readonly<Record<Exclude<Actuator, 'motor'>, number>> = { plates: 0.1, coupling: 0.15 };
+export const RIVAL_LAG_S: Readonly<Record<Exclude<Actuator, 'motor'>, number>> = { plates: 0.1, coupling: DEMO_COUPLING.lagS };
 export const ACTUATORS: readonly Actuator[] = ['motor', 'plates', 'coupling'];
 
 export const lagOf = (who: Actuator, setup: DrivelineSetup): number => (who === 'motor' ? setup.electric!.lagS : RIVAL_LAG_S[who]);

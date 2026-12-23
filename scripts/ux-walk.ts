@@ -82,6 +82,9 @@ const SCREENS: Screen[] = [
   { id: 'drv-centre-lsd-launch', hash: '#/drivetrains/centre-lsd?s=launch', kind: 'catalogue' },
   { id: 'drv-centre-lsd-ice', hash: '#/drivetrains/centre-lsd?s=ice', kind: 'catalogue' },
   { id: 'drv-hang-on', hash: '#/drivetrains/hang-on', kind: 'catalogue' },
+  { id: 'drv-electric', hash: '#/drivetrains/electric', kind: 'catalogue' },
+  { id: 'drv-electric-launch', hash: '#/drivetrains/electric?s=launch', kind: 'catalogue' },
+  { id: 'drv-electric-timeline', hash: '#/drivetrains/electric?s=timeline', kind: 'catalogue' },
   // The address this page had among the gearboxes.
   { id: 'drv-moved-awd', hash: '#/gearboxes/awd/toyota-gr-yaris', kind: 'catalogue', own: { h1: 'Повний привід, муфта до задньої осі', article: 'GR Yaris' } },
   { id: 'drv-mr-launch', hash: '#/drivetrains/mr?s=launch', kind: 'catalogue' },
