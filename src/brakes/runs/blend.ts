@@ -51,6 +51,8 @@ export interface BlendSetup extends BlendOptions {
   rampS?: S;
   /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
   surfaceMu?: ArrayLike<number>;
+  /** What each wheel ploughs up on a loose surface when it slides (SURFACE_PLOUGH); nothing by default. */
+  plough?: ArrayLike<number>;
   heat?: HeatOptions;
   /** The longest a run may take. */
   maxS?: S;
@@ -96,6 +98,7 @@ export class BlendRun {
     this.setup = setup;
     const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+    if (setup.plough) car.plough.set(setup.plough);
     const { front, rear } = setup.car.motors;
     if (front) car.wheelInertia.fill(front.inertia / 2, 0, RL);
     if (rear) car.wheelInertia.fill(rear.inertia / 2, RL, WHEELS);

@@ -224,6 +224,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Охолодження й впуск на нову потужність не перевіряються.': 'Cooling and intake are not checked against the new power.',
   'Кермо не перераховується під нову масу.': 'The steering is not worked out again for the new mass.',
   'Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.': "Acceleration is quasi-static: a careful driver keeps the tires at 98% of their grip and shifts in 0.25 s, with no launch control, so it can be slower than the maker's figure. The lap has no shift time and no downforce.",
+  'Зчеплення на колі взято з випробувань цілих авто, тож заводський розмір шин у ньому вже є. Інший розмір модель рахує як різницю з заводським, і величина цієї різниці — оцінка.': "The grip on the lap comes from tests of whole cars, so the factory tire size is already in it. The model works out another size as a difference from the factory one, and how large that difference is remains an estimate.",
   'Габарит коробки не перевіряється, лише двигуна.': "Only the engine's envelope is checked, not the transmission's.",
   'Електронне обмеження швидкості донора не переноситься.': "The donor's electronic speed limit is not carried over.",
   'Тяга на колесах': 'Tractive force at the wheels',

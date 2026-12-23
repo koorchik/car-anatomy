@@ -11,7 +11,7 @@ import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { dashKeys } from '../../shell/key-words.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, SURFACE_MU, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import type { DynoRuns } from '../dyno/dyno-panel.ts';
 import { StripChart, TractionChart } from './drive-charts.ts';
@@ -24,7 +24,7 @@ export const GRADE_MAX = 30;
 /** The charts are drawn this often, s: a figure a frame would cost more than it shows. */
 const DRAW_S = 0.1;
 
-const SURFACE_NAMES: Record<SurfaceId, () => string> = {
+const SURFACE_NAMES: Record<RoadSurfaceId, () => string> = {
   dry: () => t('Сухий асфальт'),
   wet: () => t('Мокрий'),
   snow: () => t('Сніг'),
@@ -39,7 +39,7 @@ export interface DriveSettings {
   hints: boolean;
   /** Grade, %, uphill positive. */
   gradePct: number;
-  surface: SurfaceId;
+  surface: RoadSurfaceId;
   /** Where the sound is heard from, "Gearbox only", and the teeth cut straight (stage K5, demonstration 5). */
   listen: ListenPosition;
   gearOnly: boolean;
@@ -90,7 +90,7 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id
       </label>
       <p class="gbx-drive-label">${t('Покриття')}</p>
       <div class="segmented gbx-surface" role="group" aria-label="${t('Покриття')}" id="gbx-surface">
-        ${SURFACE_IDS.map((id) => `<button type="button" data-surface="${id}" aria-pressed="${id === 'dry'}">${SURFACE_NAMES[id]()}</button>`).join('')}
+        ${ROAD_SURFACE_IDS.map((id) => `<button type="button" data-surface="${id}" aria-pressed="${id === 'dry'}">${SURFACE_NAMES[id]()}</button>`).join('')}
       </div>
     </section>
     <section class="gbx-drive-block">
@@ -191,7 +191,7 @@ export class DrivePanel {
     this.el('gbx-surface').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-surface]');
       if (!button) return;
-      this.settings.surface = button.dataset.surface as SurfaceId;
+      this.settings.surface = button.dataset.surface as RoadSurfaceId;
       this.showSettings();
       changed();
     });

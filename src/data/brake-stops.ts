@@ -23,15 +23,15 @@ import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures } from '../suspension-designer/page-cars.ts';
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { G } from '../vehicle/constants.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeCarOf, tailLimitG } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
-import { carById } from './cars.ts';
+import { CAR_LIST, carById } from './cars.ts';
 import { cgHeightOf } from './drive-layouts.ts';
-import { electricCarById } from './electric-cars.ts';
+import { ELECTRIC_CARS, electricCarById } from './electric-cars.ts';
 import { electricChassis } from './electric-chassis.ts';
 
 export interface StopRequest {
@@ -82,6 +82,10 @@ function loadedFigures(car: { massKg: number; frontShare: number } | CarBody, lo
   return { massKg, frontShare: (own.frontShare * own.massKg) / massKg };
 }
 
+/** Every car brakeChassis has one for: the catalogue whose stops the gravel is fitted to (SURFACE_PLOUGH). */
+export const chassisCars = (): string[] =>
+  [...CAR_LIST, ...ELECTRIC_CARS].map(({ id }) => id).filter((id) => electricCarById(id) || catalogueEntry(id) || standIn(id));
+
 /** The chassis a car brakes on, with a choice of tyres; the same object for the same request. */
 export function brakeChassis(id: string, tyre?: TyreId, loadKg = 0): Chassis {
   const key = `${id}|${tyre ?? ''}|${loadKg}`;
@@ -116,11 +120,11 @@ export function stopPartsOf(r: StopRequest): { spec: BrakeSpec; common: Omit<Sto
   const { spec } = option;
   const chassis = brakeChassis(r.car, r.tyre, r.panel?.loadKg);
   const on = r.surface ?? 'dry';
-  const surfaceMu = (typeof on === 'string' ? [on, on, on, on] : on).map((s) => SURFACE_MU[s]);
+  const under = typeof on === 'string' ? [on, on, on, on] : on;
   const { hands } = r;
   const tailG = r.pedal === undefined && !r.panel && !r.split && (r.electronics === false || !spec.abs) ? tailLimitG(carBodyById(r.car)!, r.tyre, on) : null;
   const common: Omit<StopSetup, 'hydraulics' | 'brakes'> = {
-    chassis, surfaceMu, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
+    chassis, surfaceMu: under.map((s) => SURFACE_MU[s]), plough: under.map((s) => SURFACE_PLOUGH[s]), fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
     electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
     hands: hands && ((car) => new CounterSteer(car, hands)),
     foot: tailG === null ? undefined : new TailFoot(PEDAL_MAX, (tailG * G) as Ms2),

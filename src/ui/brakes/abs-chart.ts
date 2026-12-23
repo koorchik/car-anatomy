@@ -32,6 +32,7 @@ export class SlipChart {
   private readonly el: (id: string) => SVGElement;
   private tyre!: Tyre;
   private surfaceMu = 1;
+  private plough = 0;
   private top = 1;
   private loadN = 0;
 
@@ -40,10 +41,11 @@ export class SlipChart {
   }
 
   /** Another tyre or road: `loadN` is what the wheel carries at rest, the scale is for the most the site's tyres hold on it. */
-  show(tyre: Tyre, surfaceMu: number, loadN: number): void {
+  show(tyre: Tyre, surfaceMu: number, loadN: number, plough = 0): void {
     this.tyre = tyre;
     this.surfaceMu = surfaceMu;
-    const peak = Math.max(...slipCurve(tyre, 0.5 * loadN, surfaceMu, POINTS).map(([, mu]) => mu));
+    this.plough = plough;
+    const peak = Math.max(...slipCurve(tyre, 0.5 * loadN, surfaceMu, POINTS, plough).map(([, mu]) => mu));
     this.top = peak * 1.12;
     this.loadN = 0;
     const step = [0.5, 0.2, 0.1, 0.05].find((s) => this.top / s >= 2) ?? 0.05;
@@ -72,7 +74,7 @@ export class SlipChart {
 
   private curve(loadN: number): void {
     this.loadN = loadN;
-    const points = slipCurve(this.tyre, loadN, this.surfaceMu, POINTS);
+    const points = slipCurve(this.tyre, loadN, this.surfaceMu, POINTS, this.plough);
     this.el('curve').setAttribute('d', points.map(([s, mu], i) => `${i ? 'L' : 'M'}${r1(this.x(s))} ${r1(this.y(mu))}`).join(''));
     const [at] = points.reduce((best, p) => (p[1] > best[1] ? p : best));
     const x = r1(this.x(at));

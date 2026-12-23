@@ -6,12 +6,12 @@
 // little less along the road (BRAKING_OVER_CORNERING in tyre-data.ts). No t().
 
 import type { BrakeCar } from '../brakes/balance.ts';
-import { onSurface, type HeatCar } from '../brakes/runs/quasi.ts';
+import type { HeatCar } from '../brakes/runs/quasi.ts';
 import type { M, Ms } from '../brakes/units.ts';
 import { brakeCarOf, brakeTyresOf } from '../data/brake-cars.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import { carBodyById } from '../data/car-bodies.ts';
-import { steadyLimits } from '../suspension/lap.ts';
+import { onSurface, steadyLimits } from '../suspension/lap.ts';
 import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';

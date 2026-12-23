@@ -25,7 +25,7 @@ import { DRIVER_GRIP, HAND_SHIFT_S, makerTimeText } from '../src/ui/drivetrains/
 import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { brokenOff, closedFormNote, deltaText, num, ownShortText, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { reachable } from './import-graph.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
@@ -41,15 +41,15 @@ describe('the panel of the comparison', () => {
 
   it('has no control that is dead, on any car and road', () => {
     for (const { car } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS) {
+      for (const surface of ROAD_SURFACE_IDS) {
         const base = shown(raceOf(car, { surface }));
         for (const key of Object.keys(LAUNCH_RANGES) as LaunchNumber[]) {
           const change: Partial<LaunchSetup> = { surface, [key]: factorySetup(carById(car)!)[key] + steps[key] };
           expect(shown(raceOf(car, change)), `${car} ${surface} ${key}`).not.toEqual(base);
         }
       }
-    const roads = SURFACE_IDS.map((surface) => shown(raceOf(DEFAULT_COMPARE_CAR, { surface })).join());
-    expect(new Set(roads).size).toBe(SURFACE_IDS.length);
+    const roads = ROAD_SURFACE_IDS.map((surface) => shown(raceOf(DEFAULT_COMPARE_CAR, { surface })).join());
+    expect(new Set(roads).size).toBe(ROAD_SURFACE_IDS.length);
   });
 
   it('holds every car as made within the sliders', () => {
@@ -102,7 +102,7 @@ describe('the race', () => {
 
   it('gets every lane over the strip on every road', () => {
     for (const { car } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS)
+      for (const surface of ROAD_SURFACE_IDS)
         for (const lane of raceOf(car, { surface }).lanes) {
           expect(lane.trace.toDistanceS, `${car} ${surface} ${lane.lane}`).not.toBeNull();
           expect(lane.trace.x.at(-1)!).toBeGreaterThanOrEqual(LAUNCH_DISTANCE_M);

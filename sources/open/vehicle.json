@@ -22,7 +22,7 @@
   "cars/toyota-land-cruiser-100": 30,
   "cars/toyota-prius-xw30": 22,
   "electric-cars/tesla-model-3-lr-awd": 26,
-  "surfaces": 4
+  "surfaces": 5
  },
  "code": {
   "src/car-designer/build.ts": 3,
@@ -57,7 +57,7 @@
   "src/vehicle/road-record.ts": 5,
   "src/vehicle/route-runs.ts": 11,
   "src/vehicle/straight-clock.ts": 3,
-  "src/vehicle/surface.ts": 1,
+  "src/vehicle/surface.ts": 2,
   "src/vehicle/track-path.ts": 3,
   "src/vehicle/track.ts": 1,
   "src/vehicle/vehicle-step.ts": 1,

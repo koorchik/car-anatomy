@@ -274,7 +274,7 @@ describe('routes', () => {
     const keys = QUERY_KEYS.map((k) => k.key);
     expect(new Set(keys).size).toBe(keys.length);
     for (const key of CONTEXT_KEYS) expect(keys).toContain(key);
-    const sections: SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'];
+    const sections: SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'];
     for (const k of QUERY_KEYS) {
       expect(k.sections.length, k.key).toBeGreaterThan(0);
       for (const s of k.sections) expect(sections, k.key).toContain(s);

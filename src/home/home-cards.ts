@@ -14,7 +14,7 @@ import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'stop' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'tyre' | 'brake' | 'oil' | 'stop' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -82,6 +82,10 @@ const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId 
   suspensions: {
     text: () => t('Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.'),
     art: 'suspension',
+  },
+  tyres: {
+    text: () => t('Те саме авто на п’яти різних шинах заходить у той самий поворот. Потягни температуру, намочи дорогу або засип її снігом і подивись, хто втримається, а кого винесе на траву.'),
+    art: 'tyre',
   },
   brakes: {
     text: () => t('Загальмуй і подивись, як вага йде на передні колеса, скільки тримає кожна шина і яка вісь зірветься першою. Зміни розподіл, дорогу чи вантаж і порівняй з ідеальною кривою.'),

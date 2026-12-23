@@ -19,13 +19,14 @@ const SLOW_MS = 0.5;
 
 const mf = newMfForces();
 
-/** The slip curve of a tyre at a load on a road: the braking force over the load, at slips from 0 to 1. */
-export function slipCurve(tyre: Tyre, loadN: number, surfaceMu: number, points: number): Array<readonly [slip: number, mu: number]> {
+/** The slip curve of a tyre at a load on a road: the braking force over the load, at slips from 0 to 1; with what the
+ *  wheel ploughs up on a loose one (SURFACE_PLOUGH). */
+export function slipCurve(tyre: Tyre, loadN: number, surfaceMu: number, points: number, plough = 0): Array<readonly [slip: number, mu: number]> {
   return Array.from({ length: points + 1 }, (_, i) => {
     // Closer together before the peak, where the curve bends.
     const slip = (i / points) ** 2;
     mfForces(tyre.set, 'right', -slip, 0, 0, loadN, surfaceMu, mf);
-    return [slip, Math.max(0, -mf.fx / loadN)] as const;
+    return [slip, Math.max(0, -mf.fx / loadN + plough * slip)] as const;
   });
 }
 
@@ -118,7 +119,7 @@ export class AbsPlayback {
   }
 
   /** The frame of the wheel at the moment last asked for with at(). */
-  frame(t: number, wheel: number, tyre: Tyre, surfaceMu: number, size: { freeRadiusM: number; widthM: number }, out: AbsFrame): AbsFrame {
+  frame(t: number, wheel: number, tyre: Tyre, surfaceMu: number, size: { freeRadiusM: number; widthM: number }, out: AbsFrame, plough = 0): AbsFrame {
     const m = this.moment;
     const { samples, sampleS } = this.record;
     const at = Math.min(samples - 1, Math.max(0, t / sampleS));
@@ -134,6 +135,11 @@ export class AbsPlayback {
     out.pump = this.pump[i]! + (this.pump[next]! - this.pump[i]!) * (at - i);
     out.forceN = Math.max(0, -m.fx[wheel]!);
     out.limitN = fz > 0 ? longitudinalPeakN(tyre.set, fz, 0, surfaceMu) : 0;
+    if (plough > 0 && fz > 0) {
+      // On loose stones the locked wheel may hold more than the peak of the rubber's friction.
+      mfForces(tyre.set, 'right', -1, 0, 0, fz, surfaceMu, mf);
+      out.limitN = Math.max(out.limitN, plough * fz - mf.fx);
+    }
     // The brush of the site's tyre (tyre-patch.ts); a wheel that all but stands slides all over.
     const patch = contactPatch({ set: tyre.set, fz, alpha: 0, kappa: Math.max(-0.98, Math.min(0, slip)), camber: 0, freeRadiusM: size.freeRadiusM, ktNm: TYRE_FILES[TYRE_VERTICAL[tyre.id]].ktNm, widthM: size.widthM });
     out.patchLengthM = patch.lengthM;

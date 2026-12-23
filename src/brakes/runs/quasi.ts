@@ -46,14 +46,6 @@ export interface HeatCar {
   pull(v: Ms): N;
 }
 
-const slippery = (tyre: Tyre, share: number): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * share, LMUY: tyre.set.LMUY * share } });
-
-/** The same tyres on a road with a share of dry friction (SURFACE_MU), as every peak of the shared model takes it. */
-export const onSurface = (grip: GripChassis, share: number): GripChassis => ({
-  ...grip,
-  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], share)],
-});
-
 /**
  * The car with a load over its rear axle, as withRearLoad of balance.ts has it: at the height of its own centre of mass,
  * so what grows is the mass, the rear share and with the mass what goes over to the outer wheels. Its tyres stay.

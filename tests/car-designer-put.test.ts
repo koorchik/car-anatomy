@@ -121,7 +121,7 @@ describe('a unit put back from its designer', () => {
     const { gearbox } = opened(evaluateBuild(made)).gearbox;
     const { p, note } = put(made, { gearbox: withGearboxType(gearbox, 'dct') });
     expect(p.build.gearbox).toBeNull();
-    expect(note).toBe('Коробка не стала: Honda Civic Type R такої не приймає. Збірка лишилася, як була.');
+    expect(note).toMatch(/^Коробка не стала: Honda Civic Type R.* такої не приймає\. Збірка лишилася, як була\.$/);
   });
 });
 

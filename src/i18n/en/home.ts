@@ -83,6 +83,8 @@ export const HOME_EN: Record<string, string> = {
   'На сліках перевантаження більші: подивись, де на колі олива відходить від забірника.': 'Slicks pull more g: see where on the lap the oil moves away from the pickup.',
   'Коло на Porsche 911': 'A lap in the Porsche 911',
   'Коло траси зі звуком, тиском оливи, перевантаженнями й колами тертя шин.': 'A lap of the circuit with sound, oil pressure, g-forces and the tires’ friction circles.',
+  'Те саме авто на п’яти різних шинах заходить у той самий поворот. Потягни температуру, намочи дорогу або засип її снігом і подивись, хто втримається, а кого винесе на траву.':
+    'The same car on five different tires enters the same bend. Drag the temperature, wet the road or cover it with snow and see which one holds and which one ends up on the grass.',
   'Загальмуй і подивись, як вага йде на передні колеса, скільки тримає кожна шина і яка вісь зірветься першою. Зміни розподіл, дорогу чи вантаж і порівняй з ідеальною кривою.':
     'Brake and watch the weight go to the front wheels, how much each tire holds and which axle lets go first. Change the split, the road or the load and compare it with the ideal curve.',
 
@@ -142,6 +144,7 @@ export const HOME_EN: Record<string, string> = {
   'Чому на нерозрізному мосту одне колесо нахиляє друге?': 'Why does one wheel tilt the other on a solid axle?',
   'Скільки зчеплення лишається в кожної шини на колі?': 'How much grip does each tire have left on a lap?',
   'Чому передні гальма сильніші за задні?': 'Why are the front brakes stronger than the rear ones?',
+  'Чому зимові шини влітку тримають гірше?': 'Why do winter tires hold worse in summer?',
   'Чому гальма слабшають, коли перегріються?': 'Why do brakes fade when they overheat?',
   'Як нога зупиняє авто вагою понад тонну?': 'How does a foot stop a car that weighs over a ton?',
   'Що робить ABS, коли педаль тремтить?': 'What does ABS do when the pedal shakes?',

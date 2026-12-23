@@ -16,7 +16,7 @@ import { factoryPresets, oddPresets } from '../src/car-designer/presets.ts';
 import { publishedRows, ZERO_TO_100, ZERO_TO_100_EXCEPTIONS } from '../src/car-designer/published.ts';
 import { gearboxChoices, resolveBuild, resolveBuildWithNotes } from '../src/car-designer/resolve.ts';
 import { drivelineJump } from '../src/car-designer/routes.ts';
-import { keepBuild, keptBuild, putInCar, resetBuildStore, takePut } from '../src/car-designer/store.ts';
+import { keepBuild, keptBuild, previousBuild, putInCar, resetBuildStore, takePut } from '../src/car-designer/store.ts';
 import { drivelineDesignOf } from '../src/car-designer/driveline.ts';
 import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
 import { controlTries, runPass, sensitivityPass } from '../src/car-designer/sensitivity.ts';
@@ -257,12 +257,14 @@ describe('a drive of the drivetrain designer', () => {
       const d = designedDrive(CIVIC, { driven: 'both' });
       keepBuild(resolveBuild({ donor: CIVIC, engine: { catalogue: 'i6' }, differential: 'plate' }));
       putInCar({ driveline: d });
-      expect(takePut()).toMatchObject({ unit: { driveline: d }, before: { donor: CIVIC } });
+      expect(takePut()).toMatchObject({ unit: { driveline: d }, kind: 'driveline' });
+      expect(previousBuild()).toMatchObject({ donor: CIVIC });
       // Its own differentials come with it; the engine stays.
       expect(resolveBuild(keptBuild())).toMatchObject({ donor: CIVIC, engine: { catalogue: 'i6' }, driveline: { design: d }, differential: null });
       keepBuild(resolveBuild({ donor: 'bmw-m3-e30', engine: { catalogue: 'i6' } }));
       putInCar({ driveline: d });
-      expect(takePut()).toMatchObject({ unit: { driveline: d }, before: { donor: 'bmw-m3-e30' } });
+      expect(takePut()).toMatchObject({ unit: { driveline: d }, kind: 'driveline-car' });
+      expect(previousBuild()).toMatchObject({ donor: 'bmw-m3-e30' });
       expect(resolveBuild(keptBuild())).toEqual(resolveBuild({ donor: CIVIC, driveline: { design: d } }));
     } finally {
       resetBuildStore(() => null);
