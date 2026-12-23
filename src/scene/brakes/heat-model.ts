@@ -57,7 +57,7 @@ function discUnit(spec: BrakeSpec, axle: BrakeAxle, detail: 'high' | 'low'): Uni
   const corner = discCorner(spec, axle)!;
   const model = new CornerBrakeModel({ ...corner, tyre: null, detail });
   const { layout } = model;
-  const flows = new HeatFlows(discPlaces(layout, corner.brake.vanes > 0, corner.brake.calliper.kind === 'floating'), detail);
+  const flows = new HeatFlows(discPlaces(layout, corner.brake.vanes > 0, corner.brake.calliper.kind === 'floating'), detail, (y, z) => model.cutsAt(y, z));
   const nodes = new Float32Array(4);
   const frame: BrakeFrame = {
     spin: 0 as Rad,

@@ -132,9 +132,12 @@ export class HeatFlows {
   private readonly cool = new THREE.Color(FLUID.air);
   private readonly hot = new THREE.Color(FLUID.airHot);
   private arrowsOn = true;
+  private readonly cutsAt: (y: number, z: number) => boolean;
 
-  constructor(places: FlowPlaces, detail: 'high' | 'low') {
+  /** `cutsAt` says where the section cut has taken the brake away: no fluid boils in the air there. */
+  constructor(places: FlowPlaces, detail: 'high' | 'low', cutsAt: (y: number, z: number) => boolean = () => false) {
     this.places = places;
+    this.cutsAt = cutsAt;
     const { mouths, channel } = places;
     this.sharers = Object.fromEntries(HEAT_WAYS.map((way) => [way, mouths.filter((m) => m.way === way).length])) as Record<HeatWay, number>;
     this.drawnW = new Float64Array(mouths.length);
@@ -255,7 +258,8 @@ export class HeatFlows {
       const y = 2 * up - 1;
       const wide = Math.sqrt(Math.max(0, 1 - y * y));
       this.at.set(at[0] + half[0] * (2 * spread(i, 0.33) - 1) * 0.6, at[1] + half[1] * y, at[2] + half[2] * (2 * spread(i, 0.569) - 1) * wide);
-      bubbles.setMatrixAt(i, this.matrix.compose(this.at, this.turn.identity(), this.size.setScalar(r)));
+      const gone = this.cutsAt(this.at.y, this.at.z);
+      bubbles.setMatrixAt(i, this.matrix.compose(this.at, this.turn.identity(), this.size.setScalar(gone ? 0 : r)));
     }
     bubbles.instanceMatrix.needsUpdate = true;
   }

@@ -10,6 +10,8 @@ import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from '../src/data/br
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakePage, scenesOfPage } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
+import { VAPOUR_MAX } from '../src/brakes/fluid.ts';
+import type { CornerBrakeModel } from '../src/scene/brakes/corner-brake.ts';
 import { HeatModel } from '../src/scene/brakes/heat-model.ts';
 import { HEAT_WAYS } from '../src/scene/brakes/heat-legend.ts';
 import { AP_WINDOW, heatScale, RUN_SHARE, timeAxis } from '../src/ui/brakes/heat-chart.ts';
@@ -369,6 +371,27 @@ describe('the model', () => {
     });
     return calls;
   };
+
+  it('has no bubbles in the air where the section cut took the calliper away', () => {
+    const model = new HeatModel({ specs: [fixed.record.spec], axle: 'front', detail: 'high' });
+    const m = newHeatMoment();
+    m.vapour.fill(VAPOUR_MAX);
+    const bubbles = (): THREE.Vector3[] => {
+      model.update({ spin: 0, turned: 0, dt: 0.3, moments: [m] });
+      const mesh = model.units[0]!.flows.group.children.find((o) => (o as THREE.InstancedMesh).geometry?.type === 'IcosahedronGeometry') as THREE.InstancedMesh;
+      const matrix = new THREE.Matrix4();
+      return Array.from({ length: mesh.count }, (_, i) => (mesh.getMatrixAt(i, matrix), matrix.clone())).filter((x) => x.elements[0]! > 0).map((x) => new THREE.Vector3().setFromMatrixPosition(x));
+    };
+    const { model: brake } = model.units[0]! as { model: CornerBrakeModel };
+    model.setCut(false);
+    const all = bubbles().length;
+    model.setCut(true);
+    const seen = bubbles();
+    expect(seen.length).toBeGreaterThan(5);
+    expect(seen.length).toBeLessThan(all);
+    for (const { y, z } of seen) expect(brake.cutsAt(y, z)).toBe(false);
+    model.dispose();
+  });
 
   it.each(BRAKE_PAGE_IDS)('%s: draws the watts of the record on both axles, within a phone’s budget', (id) => {
     const page = pageOf(id);

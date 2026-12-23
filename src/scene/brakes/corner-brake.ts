@@ -305,6 +305,11 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     return mesh;
   }
 
+  /** Whether the section cut leaves out a place of the parts that stand, in the hub's frame: what is drawn over them is gone there too. */
+  cutsAt(y: number, z: number): boolean {
+    return cutAway(this.look, y, z);
+  }
+
   private add(name: PieceName, key: string, geometry: THREE.BufferGeometry, material: THREE.Material, { spins = false, shadow = true, order = 0 } = {}): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geometry, material), key);
     mesh.renderOrder = order;
