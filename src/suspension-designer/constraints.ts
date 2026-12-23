@@ -39,6 +39,8 @@ export type LimitReason =
   | 'halfshaft'
   /** A spring that gives the body 0.6–6 Hz over its corners. */
   | 'ride-frequency'
+  /** A spring so stiff at the wheel that the body rides on the tyre, not on it. */
+  | 'tyre-rate'
   /** Unsprung corners light enough for the car to stand on its springs. */
   | 'unsprung'
   /** A swing axle has no adjuster: its wheel stays square to the shaft. */
@@ -82,6 +84,9 @@ const TYRE_MAX_MM = 850;
 const UNSPRUNG_SHARE = 0.06;
 /** Body ride frequencies a spring may give over its corner, Hz (plan). */
 const RIDE_HZ: readonly [number, number] = [0.6, 6];
+/** The stiffest spring the panel offers, as the ride rate (spring and tyre in series) over the tyre's own: the spring is
+ *  then 2.3 times as stiff at the wheel as the tyre, and a stiffer one changes the ride by less and less (ours). */
+const STIFFEST_OF_TYRE = 0.7;
 
 export const CAR_RANGES: Record<CarNumericKey, Range> = {
   massKg: fixed(500, 3500),
@@ -100,20 +105,24 @@ export const cornerSprungKg = (d: ChassisDesign, end: AxleEnd): number =>
 /**
  * Spring rate along the spring (N/m) that gives the body `hz` over the corner, with the tyre in series:
  * k_ride = m·(2πf)², k_wheel = k_ride·k_t/(k_t − k_ride), k = k_wheel/mr². A ride rate near the tyre's own is out of
- * reach; it is held at 0.9 k_t.
+ * reach; it is held at `ofTyre` k_t.
  */
-export function springForRideHz(sprungKg: number, kt: number, mrSpring: number, hz: number): number {
-  const ride = Math.min(sprungKg * (2 * Math.PI * hz) ** 2, 0.9 * kt);
+export function springForRideHz(sprungKg: number, kt: number, mrSpring: number, hz: number, ofTyre = 0.9): number {
+  const ride = Math.min(sprungKg * (2 * Math.PI * hz) ** 2, ofTyre * kt);
   return (ride * kt) / (kt - ride) / (mrSpring * mrSpring);
 }
 
 /** Limits of a spring on an axle whose geometry is built. */
-function springRange(d: ChassisDesign, end: AxleEnd, g: AxleGeometry | Error): Range {
+function springRange(d: ChassisDesign, end: AxleEnd, g: AxleGeometry | Error, own: number | null): Range {
   if (g instanceof Error) return fixed(5, 500);
   const m = cornerSprungKg(d, end);
   const kt = tyreVertical(d.tyre).ktNm;
   const at = (hz: number): number => Math.round(springForRideHz(m, kt, g.mrSpring, hz)) / 1000;
-  return { min: at(RIDE_HZ[0]), max: at(RIDE_HZ[1]), minWhy: 'ride-frequency', maxWhy: 'ride-frequency' };
+  const hardest = at(RIDE_HZ[1]);
+  const useful = Math.round(springForRideHz(m, kt, g.mrSpring, RIDE_HZ[1], STIFFEST_OF_TYRE)) / 1000;
+  // A link made when the range ran further keeps its spring: the slider then ends at that rate.
+  const max = Math.max(useful, Math.min(hardest, own ?? 0));
+  return { min: at(RIDE_HZ[0]), max, minWhy: 'ride-frequency', maxWhy: useful < hardest ? 'tyre-rate' : 'ride-frequency' };
 }
 
 /** Limits of one axle parameter, given the others (`a` is the axle of `d` at `end`, when the caller has it). */
@@ -217,7 +226,7 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
     case 'toeDeg':
       return a.layout === 'swing-axle' ? { min: 0, max: 0, minWhy: 'no-adjuster', maxWhy: 'no-adjuster' } : fixed(-0.6, 0.6);
     case 'springNmm':
-      return springRange(d, end, axleGeometryOf(a, end, d.drive, d.wheelbaseMm));
+      return springRange(d, end, axleGeometryOf(a, end, d.drive, d.wheelbaseMm), a.springNmm);
     case 'damperCompression':
       return fixed(100, 30000);
     case 'damperRebound':

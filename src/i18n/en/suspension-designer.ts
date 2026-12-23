@@ -453,6 +453,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'шина від 0,5 до 0,85 м заввишки': 'a tire from 0.5 to 0.85 m tall',
   'вихід диференціала не ближче 60 мм до осі авто й з місцем для піввісі': 'the differential output no closer than 60 mm to the centerline and with room for the half-shaft',
   'частота кузова від 0,6 до 6 Гц': 'a body frequency from 0.6 to 6 Hz',
+  'жорсткішу пружину модель не бере: далі гнеться вже шина, а не вона':
+    'a stiffer spring is not offered: past this the tire flexes, not the spring',
   'кути досить легкі, щоб авто стояло на пружинах': 'corners light enough for the car to stand on its springs',
   'у хитного моста немає регулювання': 'a swing axle has no adjustment',
   'кут осі задає сама компоновка': 'the layout itself sets the axis angle',

@@ -1,6 +1,6 @@
 // The hardpoints stand on the tyre (src/suspension/templates/tyre-height.ts, src/suspension-designer/tyre-fit.ts): a
 // taller tyre lifts the hub, and the knuckle, the arms and the subframe with it, so the axle's kinematics stay the
-// same. A link made before that keeps the car it was made with.
+// same. A link made before that keeps the car it was made with. And the hardest spring the panel offers does something.
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -8,11 +8,11 @@ import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { TYPICAL_TYRE } from '../src/suspension/templates/tyre-height.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { decodeChassis } from '../src/suspension-designer/codec.ts';
-import { resolveChassis, sameDesign } from '../src/suspension-designer/constraints.ts';
+import { axleRange, paramRange, resolveChassis, sameDesign } from '../src/suspension-designer/constraints.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
-import { axleOf, type ChassisDesign } from '../src/suspension-designer/design.ts';
+import { axleOf, withAxle, type ChassisDesign } from '../src/suspension-designer/design.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
-import { chassisPreset } from '../src/suspension-designer/presets.ts';
+import { chassisPreset, CHASSIS_PRESETS } from '../src/suspension-designer/presets.ts';
 import { rideHz } from '../src/suspension-designer/to-spec.ts';
 
 const DEG = 180 / Math.PI;
@@ -88,4 +88,29 @@ describe('links made before the hardpoints moved with the tyre', () => {
       expect(Math.abs(perf.skidpadAcc / 9.81 - figures.skid)).toBeLessThan(0.0006);
     });
   }
+});
+
+describe('the hardest spring the panel offers', () => {
+  it('still changes the ride: past it the body rides on the tyre', () => {
+    for (const preset of CHASSIS_PRESETS) {
+      const d = preset.design();
+      for (const end of ['F', 'R'] as const) {
+        const { max, maxWhy } = axleRange(d, end, 'springNmm');
+        const at = (k: number): number => rideHz(withAxle(d, end, { springNmm: max * k }), end);
+        // A tenth more spring still moves the body's frequency by over 1 %; at 0.9 of the tyre it moved it by 0.5 %.
+        expect(at(1) / at(1 / 1.1), `${preset.id} ${end}`).toBeGreaterThan(1.01);
+        expect(['tyre-rate', 'ride-frequency']).toContain(maxWhy);
+        // Named by what stops it: only a spring that reaches 6 Hz stops at the frequency.
+        expect(maxWhy === 'ride-frequency', `${preset.id} ${end}`).toBe(at(1) > 5.99);
+      }
+    }
+  });
+
+  it('keeps a stiffer spring a link brings, and the slider then ends at it', () => {
+    const { max } = paramRange(DEFAULT_CHASSIS, 'springNmmF');
+    const old = resolveChassis({ ...DEFAULT_CHASSIS, springNmmF: max * 2 });
+    expect(old.springNmmF).toBeCloseTo(max * 2, 6);
+    expect(paramRange(old, 'springNmmF').max).toBeCloseTo(max * 2, 6);
+    expect(sameDesign(resolveChassis(old), old)).toBe(true);
+  });
 });
