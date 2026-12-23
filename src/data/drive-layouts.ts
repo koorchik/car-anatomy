@@ -35,6 +35,9 @@ export interface LayoutCar {
   readonly compared: boolean;
   /** What the model drives with in place of the car's own, for the page to say; absent: everything is the car's. */
   readonly note?: () => string;
+  /** Its K2 runs stand on typical suspension (k2-chassis.ts, k2-electric.ts), which a page with such a run says. The table
+   *  that knows is too heavy for a page: tests/drive-layout-launch-scene.test.ts holds the two together. */
+  readonly standInChassis?: true;
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
@@ -44,7 +47,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'porsche-911-carrera-t-992': { powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: true },
   // NHTSA never rated a Land Cruiser 100 or a Lexus LX 470. 0.72 m gives it a factor of 1.12, among the ones NHTSA gives
   // Toyota's other body-on-frame cars: 4Runner 1.12-1.17, FJ Cruiser 1.10, Sequoia 1.20 (DOT HS 812 444, appendix).
-  'toyota-land-cruiser-100': { powerHp: 205, cgHeight: { m: 0.72, method: 'class' }, compared: true },
+  'toyota-land-cruiser-100': { powerHp: 205, cgHeight: { m: 0.72, method: 'class' }, compared: true, standInChassis: true },
   // This generation's STI has no rating of its own; the 2020 WRX of the same body has a rollover risk of 10.1 %, which is
   // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true },
@@ -60,7 +63,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'ford-focus-rs-mk3': { powerHp: 350, cgHeight: { m: 0.52, method: 'class' }, compared: false },
   // 137 + 180 kW. NHTSA rated the Model 3 of 2018-2023 at a rollover risk of 6.6 %, which is its factor of 1.71 or 1.72
   // on the curve of the WRX's; either one makes 0.46 m.
-  'tesla-model-3-lr-awd': { powerHp: 431, cgHeight: { m: 0.46, method: 'ssf', ssf: { factor: 1.71, ratedCar: 'Tesla Model 3 2018' } }, compared: false },
+  'tesla-model-3-lr-awd': { powerHp: 431, cgHeight: { m: 0.46, method: 'ssf', ssf: { factor: 1.71, ratedCar: 'Tesla Model 3 2018' } }, compared: false, standInChassis: true },
 };
 
 export type DriveLayoutId =
@@ -140,7 +143,7 @@ const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
 /** The scenes (`?s=`) in the order a page lists them; the first one a page shows is what it opens on. */
 export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
-  { id: 'launch', pages: EVERY_PAGE, shown: [] },
+  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr'] },
   { id: 'corner', pages: EVERY_PAGE, shown: [] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },

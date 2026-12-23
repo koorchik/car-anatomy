@@ -15,6 +15,7 @@ const chip = (lane: string): string => `<i class="dl-chip" data-lane="${lane}" a
 
 export const raceHtml = (): string => `<div class="dl-race" id="dl-race">
     <canvas id="dl-canvas" role="img"></canvas>
+    <p class="dl-model" id="dl-model" role="status"></p>
     <p class="dl-legend" id="dl-legend">
       <span><i class="dl-key dl-key-arrow" aria-hidden="true"></i>${t('тяга осі')}</span>
       <span><i class="dl-key dl-key-cap" aria-hidden="true"></i>${t('скільки тримають її шини')}</span>
@@ -77,6 +78,6 @@ export const dashHtml = (): string => `${actionColumnHtml({ id: 'dl-action', lab
       <table class="dl-now-table"><tbody>${LAUNCH_LANES.map((lane) => `<tr data-lane="${lane}"><th scope="row">${chip(lane)}<span data-cell="name"></span></th><td><b data-cell="v">0</b><span class="dl-row-unit"> ${t('км/год')}</span></td><td data-cell="gap"></td></tr>`).join('')}</tbody></table>
     </section>
     <section class="dash-col dl-chart-col">
-      <h4>${t('Прискорення на межі шин і потужності')}</h4>
-      <canvas id="dl-chart" role="img" aria-label="${t('Прискорення чотирьох приводів залежно від швидкості: рівна ділянка тримається на шинах, спадна на потужності')}"></canvas>
+      <h4 id="dl-chart-title"></h4>
+      <canvas id="dl-chart" role="img"></canvas>
     </section>`;
