@@ -13,7 +13,8 @@ import { SKID_MARK } from '../palette.ts';
 const M = 10;
 /** Over the road, as the other marks (balance-model.ts). */
 const Y = -0.025;
-/** A wheel past this slip, of either sign, as the car may slide tail first, or sideways this much, m/s, rubs the road; slower than CREEP it leaves nothing. */
+/** A wheel that stands, turning slower than this, rad/s, or is past this slip, of either sign, as the car may slide tail first, or goes sideways this much, m/s, rubs the road; slower than CREEP it leaves nothing. */
+const STANDS_RAD_S = 0.3;
 const RUBS = 0.9;
 const SIDEWAYS_MS = 2;
 const CREEP_MS = 0.4;
@@ -39,7 +40,7 @@ export class SkidTrails {
     this.until = new Uint32Array(samples);
     const position: number[] = [];
     const index: number[] = [];
-    const [cu, cv, cx, cy, cyaw, crate, cslip] = [stopCarAt('u'), stopCarAt('v'), stopCarAt('x'), stopCarAt('y'), stopCarAt('yaw'), stopCarAt('yawRate'), stopWheelAt('slip', 0)];
+    const [cu, cv, cx, cy, cyaw, crate, cslip, comega] = [stopCarAt('u'), stopCarAt('v'), stopCarAt('x'), stopCarAt('y'), stopCarAt('yaw'), stopCarAt('yawRate'), stopWheelAt('slip', 0), stopWheelAt('omega', 0)];
     /** By wheel: the last cross line, its place on the road and its first vertex; null while the wheel rolls. */
     const last: Array<{ x: number; y: number; vertex: number } | null> = wheels.map(() => null);
     for (let i = 0; i < samples; i++) {
@@ -50,7 +51,7 @@ export class SkidTrails {
         // The patch over the road, in the car's frame.
         const along = data[row + cu]! - data[row + crate]! * left;
         const across = data[row + cv]! + data[row + crate]! * ahead;
-        const rubs = Math.hypot(along, across) > CREEP_MS && (Math.abs(data[row + cslip + w]!) > RUBS || Math.abs(across) > SIDEWAYS_MS);
+        const rubs = Math.hypot(along, across) > CREEP_MS && (Math.abs(data[row + comega + w]!) < STANDS_RAD_S || Math.abs(data[row + cslip + w]!) > RUBS || Math.abs(across) > SIDEWAYS_MS);
         if (!rubs) {
           last[w] = null;
           return;

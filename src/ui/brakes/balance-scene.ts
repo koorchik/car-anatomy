@@ -18,7 +18,7 @@ import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import { t } from '../../i18n/t.ts';
 import { BalanceModel } from '../../scene/brakes/balance-model.ts';
-import type { StatusCard, TimeCapabilities } from '../../shell/section.ts';
+import type { PanelSizes, StatusCard, TimeCapabilities } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
@@ -34,7 +34,7 @@ import { KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
 import { balanceLegendHtml } from './balance-legend.ts';
 import { balanceNotesHtml } from './balance-notes.ts';
-import type { BrakeScene, SceneHost } from './scene.ts';
+import { cardReachPx, type BrakeScene, type SceneHost } from './scene.ts';
 import { factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, VALVES, type BrakeSetup, type SetupNumber, type ValveKind } from './setup.ts';
 import { axleName, inG, num, pct, surfaceName, valveName } from './words.ts';
 
@@ -93,6 +93,9 @@ export class BalanceScene implements BrakeScene {
   private pedal!: Pedal;
   private action!: ActionColumn;
   private card!: StatusCard;
+  /** How far the event's card reaches over the car, px, and whether it has been measured since the last layout. */
+  private cardPx = 0;
+  private measured = false;
   private model: BalanceModel | null = null;
   private page!: PageBalance;
   private brakes!: BrakeSpec;
@@ -246,6 +249,7 @@ export class BalanceScene implements BrakeScene {
     this.key = false;
     this.pedal.reset();
     this.card.show(false);
+    this.cardPx = 0;
     this.model = null;
   }
 
@@ -283,7 +287,22 @@ export class BalanceScene implements BrakeScene {
 
   /** A new layout frames the whole model again: the event goes back to its own look. */
   laidOut(): void {
+    this.measured = false;
     if (this.flat.on) this.lookFromAbove(0);
+  }
+
+  /** Under a long title the event's card comes down over the car, which then moves over. */
+  cover(): PanelSizes['cover'] {
+    return this.flat.on && this.cardPx > 0 ? { right: this.cardPx } : undefined;
+  }
+
+  private measure(): void {
+    if (this.measured) return;
+    this.measured = true;
+    const px = cardReachPx(this.host, this.card);
+    if (px === this.cardPx) return;
+    this.cardPx = px;
+    this.host.ctx.panels.relayout();
   }
 
   private endFlat(): void {
@@ -294,6 +313,8 @@ export class BalanceScene implements BrakeScene {
     this.pitch = 0;
     this.showFlat();
     this.latch(false);
+    if (this.cardPx > 0) this.host.ctx.panels.relayout();
+    this.cardPx = 0;
     this.host.ctx.stage.focusWhole({ home: true });
   }
 
@@ -423,6 +444,7 @@ export class BalanceScene implements BrakeScene {
     this.card.show(true);
     const { vmaxKmh } = host.car.published;
     this.card.set(flatCard(record, story, clock.t, { above: this.flatAbove, faster: flatKmh(this.flatSetup, setup.surface, vmaxKmh) < flatMax(setup.surface, vmaxKmh), floored: flat.foundG > 0.999 * FULL_PEDAL_G }));
+    this.measure();
   }
 
   private writeFlatAction(): void {

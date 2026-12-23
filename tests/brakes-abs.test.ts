@@ -258,6 +258,26 @@ describe('the event «Flat out»', () => {
     expect(front.at(1e3)).toMatch(/Заблокувалися передні.*нижче/);
     expect(say(balance, { flatFoot: 'floor' }).at(1e3)).toContain('Заблоковано всі чотири');
     expect(say(balance, { flatKmh: 60 }).at(1e3)).toMatch(/Заблокувалися задні".*раніше/);
+    // Nothing locked: the tyres had more only if the pedal went to the floor.
+    const [none, still] = [{ kind: 'none', frontAtS: null, rearAtS: null, turned: 0 } as const, record];
+    const said = (floored: boolean): string => JSON.stringify(flatCard(still, none, 1e3, { above: true, faster: true, floored }));
+    expect(said(true)).toContain('тримають більше');
+    expect(said(false)).toContain('раніше, ніж нога знайшла межу');
+  }, 60_000);
+
+  it('does not call it straight when the car came round on ice with all four locked', () => {
+    const r = run(ask(E30, { ...balance, surface: 'ice' }, { flatFoot: 'floor' }));
+    const story = panicStory(r);
+    expect(story.kind).toBe('spin');
+    expect(story.frontAtS!).toBeLessThanOrEqual(story.rearAtS!);
+    const card = JSON.stringify(flatCard(r, story, 1e3, { above: true, faster: false, floored: true }));
+    expect(card).toContain('поволі повертається');
+    expect(card).not.toContain('прямо');
+    // The wheels stand to the end, and so do the marks behind them.
+    const trails = new SkidTrails(r, [{ ahead: 1.3, left: 0.7, width: 0.2 }]);
+    const drawn = (t: number): number => (trails.show(t, 0, 0), trails.mesh.geometry.drawRange.count);
+    const end = stopDuration(r);
+    expect(drawn(end)).toBeGreaterThan(drawn(end - 1.2));
   }, 60_000);
 
   it('draws the record: the car turned about its centre of mass, the marks under its wheels', () => {

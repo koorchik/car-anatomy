@@ -96,7 +96,8 @@ export class FlatOut {
       f.dy[i] = load > 0 ? lateralPeakN(set, load, 0, surfaceMu) : 0;
       f.kappa[i] = going ? m.slip[i]! : 0;
       f.kappaPeak[i] = peak.at(load, surfaceMu);
-      f.locked[i] = going && Math.abs(m.slip[i]!) > -STANDS_BELOW ? 1 : 0;
+      // The record reads the slip of a crawling wheel at half a metre a second: standing is what tells there.
+      f.locked[i] = going && (m.omega[i] === 0 || Math.abs(m.slip[i]!) > -STANDS_BELOW) ? 1 : 0;
       f.brakeW[i] = m.torqueNm[i]! * Math.abs(m.omega[i]!);
     }
     const sum = (a: ArrayLike<number>, front: boolean): N => N(front ? a[0]! + a[1]! : a[2]! + a[3]!);

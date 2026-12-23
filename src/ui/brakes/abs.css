@@ -60,9 +60,10 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
 }
 
 .brk-a-lane-name {
-  flex: 0 0 62px;
+  flex: 0 0 84px;
   font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .brk-a-track {
@@ -129,7 +130,7 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
 }
 
 .brk-a-scale {
-  margin: 1px 0 0 114px;
+  margin: 1px 0 0 136px;
   font-size: 12.5px;
   line-height: 1.2;
   color: var(--bone-dim);
@@ -314,7 +315,7 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
   }
 
   .brk-a-lane-name {
-    flex-basis: 54px;
+    flex-basis: 74px;
     font-size: 12.5px;
   }
 

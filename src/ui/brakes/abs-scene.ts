@@ -25,7 +25,7 @@ import { AbsPlayback, joules } from './abs-playback.ts';
 import { absFactory, absFromQuery, absQuery, absRequests, ABS_WHEELS, clampAbs, KMH_MIN, KMH_STEP, kmhMax, type AbsSetup, type AbsWheel } from './abs-setup.ts';
 import { AbsStrip, LANES, stripHtml, type Lane } from './abs-strip.ts';
 import { absNotesHtml, compareText, kJ, leftKmh, nowCard } from './abs-words.ts';
-import { SCENE_ATTR, type BrakeScene, type SceneHost } from './scene.ts';
+import { cardReachPx, SCENE_ATTR, type BrakeScene, type SceneHost } from './scene.ts';
 import { tyresOf } from './setup.ts';
 import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
@@ -210,10 +210,9 @@ export class AbsScene implements BrakeScene {
   /** After a layout: where the canvas and the status card stand. A card beside the wheel moves the wheel over. */
   private measure(): void {
     this.measured = true;
-    const { slots, stage, panels } = this.host.ctx;
+    const { stage, panels } = this.host.ctx;
     this.labels.measure(stage.renderer.domElement);
-    const card = this.host.phone ? null : this.card.el.getBoundingClientRect();
-    const px = card && card.height > 0 && card.top > slots.title.parent.getBoundingClientRect().bottom ? Math.ceil(window.innerWidth - card.left) : 0;
+    const px = cardReachPx(this.host, this.card);
     if (px === this.cardPx) return;
     this.cardPx = px;
     panels.relayout();
