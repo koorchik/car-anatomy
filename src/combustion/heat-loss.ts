@@ -14,5 +14,5 @@ export const COMBUSTION_SPEED = 3.24e-3;
 /** Exponent of the pressure the cylinder would have without fire [estimate]. @source combustion/wall-temperature */
 export const MOTORED_EXPONENT = 1.33;
 
-/** W/(m²·K); bore in m, pressure in Pa, temperature in K. @source combustion/woschni */
+/** W/(m²·K); bore in m, pressure in Pa, temperature in K. MECCA and Sandia print T^−0.53, not −0.55. @source combustion/woschni */
 export const woschni = (bore: number, p: number, t: number, w: MetresPerS): number => 3.26 * bore ** -0.2 * (p / 1000) ** 0.8 * t ** -0.55 * w ** 0.8;

@@ -102,7 +102,7 @@ export function interpolate(xs: number[], ys: number[], x: number): number {
   return ys[ys.length - 1]!;
 }
 
-/** Degrees per second a phaser turns. Oil-pressure phasers manage roughly this; my estimate. @source combustion/phaser-rate */
+/** Crank degrees per second a phaser turns [estimate: BMW gives 720 for the S65 and the S85]. @source combustion/phaser-rate */
 export const PHASER_RATE = 200;
 /** Seconds the light-load conditions must hold before cylinders rest. @source combustion/valve-thresholds */
 const DEACTIVATE_AFTER = 1.5;

@@ -5,16 +5,18 @@
 import { describe, expect, it } from 'vitest';
 import { laminarSpeed, releasedShare } from '../src/combustion/burn.ts';
 import { burntMakeup, DISSOCIATION, newTiedHeat, tiedHeat } from '../src/combustion/dissociation.ts';
-import { burntGas } from '../src/combustion/gas.ts';
+import { AIR, burntGas, enthalpy } from '../src/combustion/gas.ts';
 import { COMBUSTION_SPEED, SWIRL_CLOSED, SWIRL_OPEN, woschni } from '../src/combustion/heat-loss.ts';
 import { AJ133, AJ133_FIRED, DIESEL, F1A, PART_THROTTLE, PETROL } from '../src/combustion/reference.ts';
 import { OUTSIDE_AIR } from '../src/engine/cylinder-of.ts';
 import { liveTiming, restingState, ruleSchedule, type VariableValves } from '../src/engine/valve-control.ts';
-import type { MetresPerS } from '../src/shared/units.ts';
+import type { KelvinAbsolute, MetresPerS } from '../src/shared/units.ts';
 
 /** CODATA (NIST). */
 const R = 8.314462618;
 const ATM = 101325;
+/** Of nitrogen and oxygen, NIST-JANAF: K, then H − H(298.15 K), kJ/mol. */
+const N2_O2 = [[400, 2.971, 3.025], [500, 5.911, 6.084], [700, 11.937, 12.499], [900, 18.223, 19.241], [1100, 24.76, 26.212], [1300, 31.503, 33.344]] as const;
 
 describe('the flame and its gas', () => {
   it('has the laminar speed of Metghalchi and Keck as Conway writes it, equations 3.6 to 3.9', () => {
@@ -37,6 +39,14 @@ describe('the flame and its gas', () => {
     const kept = (2 * 283e3) / (43e6 / (14.6 * o2PerKgAir));
     for (const richness of [1.1, 1.25]) expect(releasedShare(1 / richness) * richness).toBeCloseTo(richness - kept * (richness - 1), 2);
     expect(releasedShare(1.2)).toBe(1);
+  });
+
+  it('compresses air with the enthalpy NIST-JANAF gives its nitrogen and oxygen', () => {
+    // Tables N-023 and O-029; argon has 5/2·R. The shares are those of dry air by volume.
+    for (const [t, n2, o2] of N2_O2) {
+      const h = (0.7808 * n2 + 0.2095 * o2 + (0.0093 * 2.5 * R * (t - 298.15)) / 1000) / 0.028965;
+      expect(Math.abs(enthalpy(AIR, t as KelvinAbsolute) / (1000 * h) - 1), `${t} K`).toBeLessThan(0.014);
+    }
   });
 
   it('dissociates by the constants of formation of CO and CO2 of NIST-JANAF', () => {

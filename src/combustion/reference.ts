@@ -29,7 +29,7 @@ export const FULL_THROTTLE: Operating = {
   fuel: PETROL,
 };
 
-/** Middling speed and part throttle, for the burn durations of MIT 2.61, lecture 9. The manifold pressure is ours. @source combustion/reference-mit */
+/** Middling speed and part throttle, for the burn durations of MIT 2.61, lecture 9; the point is that of its curves. @source combustion/reference-mit */
 export const PART_THROTTLE: Operating = {
   ...FULL_THROTTLE,
   speed: CrankRpm(1500),
