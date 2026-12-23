@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { chamberOf, pistonTravel } from '../src/combustion/chamber.ts';
-import type { CycleRecord } from '../src/combustion/cycle.ts';
+import { meanPistonSpeed, type CycleRecord } from '../src/combustion/cycle.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { Degrees, MetresPerS } from '../src/shared/units.ts';
@@ -15,9 +15,10 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: 
 
 const { ChargeDots, DOTS_PER_FILL, MOST_DOTS, newDotPlace } = await import('../src/scene/cylinder/charge-dots.ts');
 const { CylinderGas } = await import('../src/scene/cylinder/cylinder-gas.ts');
-const { fineSurface, FlameShape } = await import('../src/scene/cylinder/flame-shape.ts');
+const { enclosedVolume, fineSurface, FlameShape } = await import('../src/scene/cylinder/flame-shape.ts');
 const { momentAt, newMoment } = await import('../src/scene/cylinder/moment.ts');
 const { UNITS } = await import('../src/scene/cylinder/scale.ts');
+const { glowOf } = await import('../src/scene/cylinder/wall-heat.ts');
 const { placeValves } = await import('../src/scene/cylinder/valve-places.ts');
 const { wrinkleHeight, Wrinkles } = await import('../src/scene/cylinder/wrinkles.ts');
 const { CylinderRun } = await import('../src/ui/cylinder/run.ts');
@@ -46,14 +47,21 @@ const sceneAt = (r: CycleRecord, angle: number) => {
 
 describe('the dots of the charge', () => {
   it('are as many in the cylinder, at every angle, as the shares of its gas', () => {
-    for (const [id, r] of records) {
+    // The Tatra's burnt gas goes up its intake port and the Camaro's exhaust is drawn back in: each up to 7 % of the charge.
+    const more = ['b2/tatra-11', 'v8-cross/camaro-ss-lt1'].map((id) => {
+      const run = new CylinderRun(buildEngine(engineById(id)!));
+      const work = run.prepare();
+      while (!run.shown) work.next();
+      return [id, run.shown] as const;
+    });
+    for (const [id, r] of [...records, ...more]) {
       const { ch, dots } = dotsOf(r);
       expect(dots.count, id).toBeLessThanOrEqual(MOST_DOTS);
       expect(dots.share, id).toBeGreaterThanOrEqual((ch.swept * 1.2) / DOTS_PER_FILL - 1e-12);
       for (let a = 0; a < 720; a += 5) {
         const mass = r.mass[Math.round(a / r.step)]!;
-        // Rounded to whole dots, and what little the exhaust sucks back in the overlap is not drawn.
-        expect(Math.abs(dots.inside(a) * dots.share - mass) / r.sums.charge, `${id} ${a}`).toBeLessThan(0.02);
+        // Three kinds of dots are each rounded to whole ones.
+        expect(Math.abs(dots.inside(a) * dots.share - mass) / r.sums.charge, `${id} ${a}`).toBeLessThan(0.01);
       }
     }
   });
@@ -81,6 +89,7 @@ describe('the dots of the charge', () => {
           const [enters, leaves] = [dots.enters[i]!, dots.leaves[i]!];
           if (i < dots.through && a >= leaves && a < enters) continue;
           if (i >= dots.count - dots.returning && (a < enters || a >= leaves)) continue;
+          if (i >= dots.through && i < dots.through + dots.sucked + dots.blown && a >= leaves && a < enters) continue;
           dots.place(i, s, p);
           if (Math.hypot(p.x, p.z) > R || p.y < s.crownY || p.y > ch.ridge * UNITS * (1 - Math.abs(p.x) / R) + 1e-6) past.push(`${i} at ${a}`);
         }
@@ -130,6 +139,31 @@ describe('the wrinkles of the flame', () => {
     }
   });
 
+  it('leave the volume behind the front the computed one within 1 %', () => {
+    const r = s14.shown!;
+    const ch = chamberOf(r.cylinder);
+    const shape = new FlameShape();
+    const wrinkles = new Wrinkles();
+    const { count, faces, rays, shares } = fineSurface();
+    const m = newMoment();
+    const points = new Float64Array(count * 3);
+    let drawn = 0;
+    for (let a = -25; a < 30; a += 5) {
+      momentAt(r, a, m);
+      if (m.flameRadius === 0) continue;
+      shape.set(ch, pistonTravel(ch, m.angle), m.flameRadius, m.volume);
+      wrinkles.set((a * Math.PI) / 180, m.flameRadius, wrinkleHeight(meanPistonSpeed(r.cylinder, r.operating.speed)), shape.room);
+      for (let i = 0; i < count; i++) {
+        const p = [0, 1, 2].map((axis) => [0, 1, 2].reduce((sum, k) => sum + shape.points[rays[i * 3 + k]! * 3 + axis]! * shares[i * 3 + k]!, 0));
+        const long = Math.hypot(...p);
+        p.forEach((x, axis) => (points[i * 3 + axis] = x * (1 + wrinkles.offset(i) / long)));
+      }
+      expect(Math.abs(enclosedVolume(points, faces) / shape.volume - 1), `${a}`).toBeLessThan(0.01);
+      drawn++;
+    }
+    expect(drawn).toBeGreaterThan(8);
+  });
+
   it('stand still against a wall, and no fold is longer than the room before it', () => {
     const r = s14.shown!;
     const ch = chamberOf(r.cylinder);
@@ -160,6 +194,33 @@ describe('the heat into the walls', () => {
       expect(joules / (r.sums.wallLoss as number), id).toBeGreaterThan(0.98);
       expect(joules / (r.sums.wallLoss as number), id).toBeLessThan(1.02);
     }
+  });
+});
+
+describe('the glow of the walls', () => {
+  it('is stronger for every stronger heat, up to the hottest boosted engine', () => {
+    const glows = [-1e5, 0, 0.7e6, 2e6, 5e6, 8e6, 11e6].map(glowOf);
+    expect(glows[0]).toBeCloseTo(0, 12);
+    for (let i = 2; i < glows.length; i++) expect(glows[i]! - glows[i - 1]!).toBeGreaterThan(0.01);
+    expect(glows.at(-1)).toBeLessThan(1);
+  });
+
+  it('leaves the liner where a view hides it, and stays on the crown', () => {
+    const gas = new CylinderGas(s14.cylinder, { cutWall: 0.1 });
+    const { geometry } = gas.heat.mesh;
+    const place = geometry.getAttribute('position');
+    const drawn = () => {
+      const index = [...geometry.getIndex()!.array].slice(geometry.drawRange.start, geometry.drawRange.start + geometry.drawRange.count);
+      return { count: index.length, flat: index.every((i) => place.getY(i) === place.getY(0)) && index.every((i) => Math.hypot(place.getX(i), place.getZ(i)) < gas.chamber.radius * UNITS) };
+    };
+    const all = drawn();
+    expect(all.flat).toBe(false);
+    gas.heat.showLiner(false);
+    expect(drawn().flat).toBe(true);
+    expect(drawn().count).toBeGreaterThan(100);
+    gas.heat.showLiner(true);
+    expect(drawn()).toEqual(all);
+    gas.dispose();
   });
 });
 
