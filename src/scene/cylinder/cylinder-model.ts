@@ -321,6 +321,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
       part.mesh.renderOrder = glass ? 2 : 0;
     }
     for (const part of this.shellOnly) part.visible = view !== 'mechanism';
+    this.inside.heat.showLiner(view !== 'mechanism');
   }
 
   /**

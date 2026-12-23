@@ -8,8 +8,13 @@ import { WALL_HEAT } from '../palette.ts';
 import type { CylinderMoment } from './moment.ts';
 import { UNITS } from './scale.ts';
 
-/** Heat flow that glows its brightest, W/m²: about the most a petrol engine's cycle reaches at full throttle. */
-const FULL = 6e6;
+/**
+ * Heat flow on the scale of which the glow grows, W/m². The peak on this page runs from 1 MW/m² in an old air-cooled engine
+ * to 10 in a boosted one: the glow has no top to be cut off at, so of two engines the hotter always glows more.
+ */
+const SCALE = 4e6;
+/** 0 to 1; the square root, or the faint end would never be seen. */
+export const glowOf = (flow: number): number => Math.sqrt(-Math.expm1(-Math.max(0, flow) / SCALE));
 const AROUND = 40;
 
 const VERTEX = /* glsl */ `
@@ -40,8 +45,10 @@ const FRAGMENT = /* glsl */ `
 
 export class WallHeat {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  /** 0 to 1: the square root of the flow's share of FULL, or the faint end would never be seen. */
+  /** glowOf the heat flow now. */
   glow = 0;
+  /** Of the index: the crown's faces come first, the liner's after them. */
+  private readonly crownFaces: number;
   private readonly chamber: Chamber;
 
   /** `wall` is how far into the liner the glow reaches; 0 where the liner is not cut. */
@@ -57,6 +64,11 @@ export class WallHeat {
       return at.length / 3 - 1;
     };
     const quad = (a: number, b: number, c: number, d: number): void => void index.push(a, b, c, a, c, d);
+    // The crown.
+    const middle = point(0, 0.002, 0, 0, 0.45);
+    const rim = Array.from({ length: 2 * AROUND }, (_, i) => point(R * 0.985 * Math.cos((Math.PI * i) / AROUND), 0.002, R * 0.985 * Math.sin((Math.PI * i) / AROUND), 0, 0.45));
+    rim.forEach((p, i) => index.push(middle, rim[(i + 1) % rim.length]!, p));
+    this.crownFaces = index.length;
     // The back half of the liner's bore.
     for (let i = 0; i < AROUND; i++) {
       const [a, b] = [i, i + 1].map((k) => Math.PI + (Math.PI * k) / AROUND);
@@ -65,10 +77,6 @@ export class WallHeat {
       const to = [r * Math.cos(b!), r * Math.sin(b!)] as const;
       quad(point(from[0], 0, from[1], 0, 0), point(to[0], 0, to[1], 0, 0), point(to[0], 0, to[1], 1, 0), point(from[0], 0, from[1], 1, 0));
     }
-    // The crown.
-    const middle = point(0, 0.002, 0, 0, 0.45);
-    const rim = Array.from({ length: 2 * AROUND }, (_, i) => point(R * 0.985 * Math.cos((Math.PI * i) / AROUND), 0.002, R * 0.985 * Math.sin((Math.PI * i) / AROUND), 0, 0.45));
-    rim.forEach((p, i) => index.push(middle, rim[(i + 1) % rim.length]!, p));
     // The cut faces' edges.
     if (wall > 0) {
       for (const side of [-1, 1]) {
@@ -100,10 +108,15 @@ export class WallHeat {
     this.mesh.raycast = () => {};
   }
 
+  /** Where the model hides its liner only the crown glows, or the light would stand in the air. */
+  showLiner(on: boolean): void {
+    this.mesh.geometry.setDrawRange(0, on ? Infinity : this.crownFaces);
+  }
+
   update(m: CylinderMoment, crownY: number): void {
     const { chamber } = this;
     const area = chamber.crown + (2 * m.volume) / chamber.radius;
-    this.glow = Math.sqrt(Math.min(1, Math.max(0, m.wallHeat / area / FULL)));
+    this.glow = glowOf(m.wallHeat / area);
     this.mesh.visible = this.glow > 0.03;
     const u = this.mesh.material.uniforms;
     u.crownY!.value = crownY;

@@ -6,7 +6,7 @@
 // the intake valves are at x < 0; one unit is 100 mm, so an engine model of this site needs no scale, only the bore's
 // place and lean (and a half turn about Y where its intake is on the other side). setCycle(record) for each new
 // cycle, also when the record is the last one written over; then update(moment, spark) in every frame, which makes
-// nothing; dispose() frees all it made. The parts carry the keys cyl.gas and cyl.flame (parts.ts).
+// nothing; dispose() frees all it made. A view that hides the liner says so to heat.showLiner(). The parts carry the keys cyl.gas and cyl.flame (parts.ts).
 
 import * as THREE from 'three';
 import { chamberOf, pistonTravel, type Chamber } from '../../combustion/chamber.ts';
