@@ -7,10 +7,10 @@
 
 import { criticalDecelG, LIMITER_SLOPE, withRearLoad, type BrakeCar, type BrakeSplit, type RearValve } from '../../brakes/balance.ts';
 import { Kg } from '../../brakes/units.ts';
-import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import type { PageBalance } from '../../data/brakes.ts';
+import { readCode, writeCode } from './code.ts';
 
 export const VALVES = ['none', 'limiter', 'ebd'] as const;
 export type ValveKind = (typeof VALVES)[number];
@@ -82,24 +82,20 @@ type SetupQuery = Partial<Record<'b' | 't' | 'g', string>>;
 
 /** The setup an address asks for. */
 export function setupFromQuery(query: Readonly<Record<string, string>>, factory: BrakeSetup): BrakeSetup {
-  let code: Record<string, unknown> = {};
-  if (query.b) {
-    try {
-      const read: unknown = JSON.parse(fromBase64Url(query.b));
-      if (typeof read === 'object' && read !== null) code = read as Record<string, unknown>;
-    } catch {
-      // A link cut short or mistyped opens the car as made.
-    }
-  }
-  return clampSetup({ ...code, tyre: query.t, surface: query.g }, factory);
+  return clampSetup({ ...readCode(query.b), tyre: query.t, surface: query.g }, factory);
 }
 
-/** The keys of the address for a setup: null for what is as made, so that the car's own address stays short. */
-export function setupQuery(setup: BrakeSetup, factory: BrakeSetup): Record<keyof SetupQuery, string | null> {
+const CODED = ['frontShare', 'valve', 'kneeG', 'bootKg'] as const;
+
+/**
+ * The keys of the address for a setup: null for what is as made, so that the car's own address stays short. `before` is
+ * the code of the address now, whose fields of other scenes stay.
+ */
+export function setupQuery(setup: BrakeSetup, factory: BrakeSetup, before?: string): Record<keyof SetupQuery, string | null> {
   const change: Record<string, unknown> = {};
-  for (const key of ['frontShare', 'valve', 'kneeG', 'bootKg'] as const) if (setup[key] !== factory[key]) change[key] = setup[key];
+  for (const key of CODED) if (setup[key] !== factory[key]) change[key] = setup[key];
   return {
-    b: Object.keys(change).length ? toBase64Url(JSON.stringify(change)) : null,
+    b: writeCode(before, CODED, change),
     t: setup.tyre === factory.tyre ? null : setup.tyre,
     g: setup.surface === factory.surface ? null : setup.surface,
   };
