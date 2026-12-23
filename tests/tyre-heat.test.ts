@@ -117,12 +117,40 @@ describe('the heat of a tyre', () => {
   });
 });
 
+describe('the friction of a car that has rolled for half an hour', () => {
+  /** What is left of the friction it set off with, the road and the air at one temperature. */
+  const after = (type: TyreId, on: 'dry' | 'wet' | 'snow' | 'ice', at: number): number => {
+    const heat = new CarHeat(specOf(type, { air: Celsius(at), road: Celsius(at), surface: [on, on, on, on] }));
+    const bus = newWheelBus();
+    bus.vx.fill(20);
+    bus.rEff.fill(0.33);
+    bus.omega.fill(20 / 0.33);
+    bus.fz.fill(4000);
+    const [before] = heat.share;
+    for (let t = 0; t < 1800; t += HEAT_STEP_S) heat.after(bus, HEAT_STEP_S);
+    expect(heat.heat.bulk[0]).toBeGreaterThan(at + 10);
+    return heat.share[0]! / before!;
+  };
+
+  it('is on ice what the ice’s own temperature gives: a tread warm inside melts none of it', () => {
+    for (const type of ['nordic', 'studded', 'winter'] as const) expect(after(type, 'ice', -10)).toBe(1);
+  });
+
+  it('stays in the wet and on snow near what the tests found at that temperature of the road', () => {
+    // The TCS stops at 7 and at 16 °C were made on tyres that had rolled too: the winter tyre is the better one at 7 °C.
+    for (const type of ['touring', 'winter'] as const) for (const at of [7, 16]) expect(Math.abs(after(type, 'wet', at) - 1), `${type} ${at}`).toBeLessThan(0.05);
+    expect(after('winter', 'snow', -3)).toBe(1);
+  });
+});
+
 describe('the gas', () => {
   it('keeps the law of a closed volume: the absolute pressure goes as the absolute temperature', () => {
     for (const cold of [1.6, 2.3, 3]) for (const air of [-10, 20, 35]) for (const gas of [-10, 20, 60, 90]) {
       const law = ((cold + 1.013) * (gas + 273.15)) / (air + 273.15) - 1.013;
       expect(hotPressure(BarGauge(cold), Celsius(gas), Celsius(air))).toBeCloseTo(law, 12);
     }
+    // Cold gas has the cold pressure to the last bit, or a tyre at its reference would not be exactly the car's own.
+    for (let bar = 1; bar < 4; bar += 0.1) for (const air of [-7.3, 20, 33.1]) expect(hotPressure(BarGauge(bar), Celsius(air), Celsius(air))).toBe(bar);
     // What a track day sees: some 0.4 bar from 20 to 60 °C.
     expect(hotPressure(BarGauge(2.3), Celsius(60), AIR) - 2.3).toBeCloseTo(0.452, 3);
   });
@@ -233,7 +261,7 @@ describe('a car with it', () => {
     }
     for (let w = 0; w < WHEELS; w++) {
       expect(heat.heat.surface[w]).toBeGreaterThan(5);
-      expect(heat.share[w]).toBeCloseTo(surfaceShare('semi', 'dry', heat.heat.gripTemperature(w)) * wornDryPeak(treadLost(rubberOf('semi'), Millimetres(heat.tread[w]!))), 12);
+      expect(heat.share[w]).toBeCloseTo(surfaceShare('semi', 'dry', heat.heat.gripTemperature(w, 'dry')) * wornDryPeak(treadLost(rubberOf('semi'), Millimetres(heat.tread[w]!))), 12);
       const stiffer = pressureStiffness(heat.heat.pressure(w) / 2.3) * wornStiffness(treadLost(rubberOf('semi'), Millimetres(heat.tread[w]!)));
       expect(heat.tyre(w).set.PKY1 / car.tyres[w < RL ? 0 : 1].set.PKY1).toBeCloseTo(stiffer, 12);
     }

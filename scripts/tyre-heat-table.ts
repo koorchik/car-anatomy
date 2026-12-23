@@ -50,7 +50,7 @@ for (const type of TYPES) {
       for (let w = 0; w < WHEELS; w++) heat.step(sampleDt(trace, i) as Seconds, w, power[w]! as Watts, grip.fz[w]! as Newtons, v, v, 'dry');
     }
     if (![1, 3, +laps].includes(lap)) continue;
-    const at = (w: number): string => `${heat.surface[w]!.toFixed(0)}/${heat.bulk[w]!.toFixed(0)}/${heat.gas[w]!.toFixed(0)} ${heat.pressure(w).toFixed(2)} ${surfaceShare(type, 'dry', heat.gripTemperature(w)).toFixed(3)}`;
+    const at = (w: number): string => `${heat.surface[w]!.toFixed(0)}/${heat.bulk[w]!.toFixed(0)}/${heat.gas[w]!.toFixed(0)} ${heat.pressure(w).toFixed(2)} ${surfaceShare(type, 'dry', heat.gripTemperature(w, 'dry')).toFixed(3)}`;
     const hotter = (l: number): number => (heat.bulk[l]! > heat.bulk[l + 1]! ? l : l + 1);
     cells.push(`lap ${lap}: front ${at(hotter(0))}  rear ${at(hotter(RL))}`);
   }

@@ -30,7 +30,8 @@ export interface CarHeatSpec {
   readonly rear: HeatedTyre;
   readonly air: Celsius;
   readonly road: Celsius;
-  /** What lies under each wheel, FL, FR, RL, RR; a dry road without. */
+  /** What lies under each wheel, FL, FR, RL, RR; a dry road without. For the whole run: a load's 'road' command changes
+   *  the chassis' friction alone, not this. */
   readonly surface?: readonly SurfaceId[];
   /** Water standing on a wet road; none without. */
   readonly water?: Millimetres;
@@ -113,7 +114,7 @@ export class CarHeat {
     const on = this.surface[i]!;
     const tread = this.tread[i]! as Millimetres;
     const lost = treadLost(rubber, tread);
-    const warm = relativeToReference(rubber, on, this.heat.gripTemperature(i));
+    const warm = relativeToReference(rubber, on, this.heat.gripTemperature(i, on));
     if (on === 'dry') return warm * wornDryPeak(lost);
     if (on === 'snow') return warm * wornOnSnow(lost);
     if (on !== 'wet' || this.water === 0) return warm;

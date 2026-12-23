@@ -13,7 +13,8 @@
 // temperature all round. Two numbers, η and h_road, are fitted to one car (FITTED); every constant is global.
 //
 // What it does not know: temperature across the width (camber on a lap), a flat spot (a locked wheel's heat goes round the
-// whole tread), the wheelhouse, and the brakes, which warm the rim.
+// whole tread), the wheelhouse, the brakes, which warm the rim, and gravel, where most of the work goes into the stones:
+// there the tyre takes the share of asphalt and comes out too hot.
 //
 // A locked wheel heats its tyre here and nowhere else: its whole slip power is in tyreSlip already, and the brake's own
 // model (src/brakes/thermal.ts) takes torque times the wheel's speed, which is nothing.
@@ -21,7 +22,7 @@
 // step() allocates nothing: the audio worklet runs it every 10 ms (car-heat.ts).
 
 import {
-  absoluteToGauge, barToPa, BarAbsolute, celsiusToKelvin, gaugeToAbsolute, JoulesPerKelvin, JoulesPerKgK, KilogramsPerM3, Millimetres, mmToM,
+  barToPa, BarAbsolute, celsiusToKelvin, gaugeToAbsolute, JoulesPerKelvin, JoulesPerKgK, KilogramsPerM3, Millimetres, mmToM,
   SquareMetres, WattsPerM2K, WattsPerMK,
   type BarGauge, type Celsius, type Metres, type MetresPerS, type Newtons, type Seconds, type Watts,
 } from '../shared/units.ts';
@@ -75,7 +76,8 @@ const toAir = (v: MetresPerS): WattsPerM2K => (2 * v + 10) as WattsPerM2K;
 
 /** The gauge pressure of a tyre set to `cold` at `air` once its gas is at `gas`: the same air in the same room. */
 export const hotPressure = (cold: BarGauge, gas: Celsius, air: Celsius): BarGauge =>
-  absoluteToGauge(((gaugeToAbsolute(cold, ATMOSPHERE) * celsiusToKelvin(gas)) / celsiusToKelvin(air)) as BarAbsolute, ATMOSPHERE);
+  // Written as a rise, so that cold gas has the cold pressure to the last bit.
+  (cold + (gaugeToAbsolute(cold, ATMOSPHERE) * (gas - air)) / celsiusToKelvin(air)) as BarGauge;
 
 /** Numbers a wheel has in a snapshot. */
 const NODES = 3;
@@ -116,9 +118,15 @@ export class TyreHeat {
     this.rolling = each((tyre) => tyre.rubber.rolling);
   }
 
-  /** The temperature friction goes by: the mean of the skin, which adheres, and the bulk, which gives. */
-  gripTemperature(wheel: number): Celsius {
-    return ((this.surface[wheel]! + this.bulk[wheel]!) / 2) as Celsius;
+  /**
+   * The temperature friction goes by: the mean of the skin, which adheres, and the bulk, which gives. Where water or
+   * snow washes the tread it is the skin's: the published wet stops name the road's temperature, which the skin has, and
+   * the tyres that made them had rolled themselves warm inside too. On ice it is the ice's own (iceFriction).
+   */
+  gripTemperature(wheel: number, on: SurfaceId): Celsius {
+    if (on === 'ice') return this.road;
+    const skin = this.surface[wheel]!;
+    return (on === 'wet' || on === 'snow' ? skin : (skin + this.bulk[wheel]!) / 2) as Celsius;
   }
 
   /** The gauge pressure now. */
