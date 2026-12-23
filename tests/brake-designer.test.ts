@@ -29,6 +29,7 @@ import { heatLapOf } from '../src/data/brake-heat.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
+import { G } from '../src/vehicle/constants.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { reachable } from './import-graph.ts';
 
@@ -133,7 +134,11 @@ describe('resolveBrakes', () => {
     expect(donorIds()).toEqual(expect.arrayContaining(FACTORY));
     for (const car of donorIds()) {
       expect(resolveNoted(factoryBrakes(car)).notes, car).toEqual([]);
-      expect(donorOf(car).tyreG, car).toBeGreaterThan(0.8);
+      const donor = donorOf(car);
+      expect(donor.tyreG, car).toBeGreaterThan(0.8);
+      const { first, descent } = figuresOf(factoryBrakes(car));
+      expect(first.metres, car).toBeGreaterThan(donor.from ** 2 / (2 * G * 1.3));
+      expect([first.metres, descent.margin].every(Number.isFinite), car).toBe(true);
     }
   });
 });
@@ -197,6 +202,12 @@ describe('editBrakes', { timeout: 60_000 }, () => {
     expect(thinner.cheekMmF).toBe(gt4.cheekMmF / 2);
     const drum = editBrakes(factoryBrakes(LUAZ), { drumMmF: 92 });
     expect(drum.pivotMmF).toBeCloseTo(factoryBrakes(LUAZ).pivotMmF * (92 / 115), 9);
+    // A size past what fits takes them only as far as it goes itself.
+    const max = paramRange(factoryBrakes(LUAZ), 'drumMmF').max;
+    expect(editBrakes(factoryBrakes(LUAZ), { drumMmF: 500 })).toEqual(editBrakes(factoryBrakes(LUAZ), { drumMmF: max }));
+    expect(editBrakes(gt4, { outerMmF: 900 })).toEqual(gt4);
+    const hat = editBrakes(gt4, { parkDrumMm: 500 });
+    expect(hat.parkPivotMm / hat.parkDrumMm).toBeCloseTo(gt4.parkPivotMm / gt4.parkDrumMm, 9);
     // The patch itself wins over what follows from it.
     expect(editBrakes(gt4, { outerMmF: 390, innerMmF: 270 }).innerMmF).toBe(270);
   });
@@ -215,6 +226,22 @@ describe('editBrakes', { timeout: 60_000 }, () => {
     expect(airflowOf(gt4)).toBe(1);
   });
 
+  it('gives back what the car came with when its own kind returns', () => {
+    for (const car of FACTORY) {
+      const own = factoryBrakes(car);
+      const booster = editBrakes(editBrakes(own, { booster: 'by-wire' }), { booster: own.booster });
+      expect([booster.boosterGain, booster.kneeN, booster.kneeBar, booster.assistN], car).toEqual([own.boosterGain, own.kneeN, own.kneeBar, own.assistN]);
+      const rear = editBrakes(editBrakes(own, { brakeR: own.brakeR === 'disc' ? 'drum' : 'disc' }), { brakeR: own.brakeR });
+      expect([rear.parking, rear.pullBy, rear.pullN, rear.pullRatio], car).toEqual([own.parking, own.pullBy, own.pullN, own.pullRatio]);
+    }
+  });
+
+  it('sets a new limiter by the rear lines, which a servo in the front one leaves at a lower pressure', () => {
+    const luaz = factoryBrakes(LUAZ);
+    const limited = editBrakes(luaz, { limiter: true });
+    expect(figuresOf(limited).criticalG!).toBeGreaterThan(figuresOf(luaz).criticalG! + 0.03);
+  });
+
   it('puts the knee of a new limiter where it keeps the rear axle behind the front one', () => {
     const e30 = factoryBrakes(E30);
     const limited = editBrakes(e30, { limiter: true });
@@ -230,6 +257,10 @@ describe('editBrakes', { timeout: 60_000 }, () => {
     expect([moved.car, moved.padF, moved.materialF]).toEqual([E30, 'race', 'carbon-ceramic']);
     expect(moved.outerMmF).toBeLessThan(gt4.outerMmF);
     expect(moved.innerMmF / moved.outerMmF).toBeCloseTo(gt4.innerMmF / gt4.outerMmF, 6);
+    // Shoes in a hat that became too small for them keep their proportions.
+    const small = editBrakes(editBrakes(gt4, { padF: 'race' }), { car: LUAZ });
+    expect(small.parkDrumMm).toBeLessThan(gt4.parkDrumMm);
+    expect(small.parkPivotMm / small.parkDrumMm).toBeCloseTo(gt4.parkPivotMm / gt4.parkDrumMm, 9);
     expect(editBrakes(gt4, { car: 'no-such-car' })).toEqual(gt4);
   });
 });
@@ -273,7 +304,20 @@ describe('the figures', { timeout: 60_000 }, () => {
     // The driver of the heat run works at that pedal; the free car's is held, so the best held one is looked for.
     const ways = [0.96, 0.98, 1, 1.02].map((share) => stopRunOf({ car: LUAZ, fromKmh: Kmh(donor.from * 3.6), pedal: N(quick.first.pedalN * share) }).finish().result);
     const best = Math.min(...ways.filter((r) => r.end === 'stopped').map((r) => r.brakingM));
-    near(quick.first.metres, best, 0.1, 0, 'LuAZ');
+    near(quick.first.metres, best, 0.06, 0, 'LuAZ');
+  });
+
+  it('count the margin to boiling at the axle whose fluid is the hottest', () => {
+    // Small front drums leave the descent to the rear discs, and a piston on a pad heats its fluid more than a shoe does.
+    const rearHot = editBrakes(factoryBrakes(GT4), { brakeF: 'drum', cylinderMmF: 14 });
+    const run = descentRun(donorOf(GT4).heat, brakesToSpec(rearHot), {}, { stand: STAND_MAX });
+    let [front, rear] = [0, 0];
+    while (!run.advance(0)) {
+      front = Math.max(front, run.system.heat[0]!.fluid);
+      rear = Math.max(rear, run.system.heat[2]!.fluid);
+    }
+    expect(rear).toBeGreaterThan(front + 20);
+    near(figuresOf(rearHot).descent.fluid, rear, 0.05, 1, 'rear fluid');
   });
 
   it('find the crossing of the axles where the core has it', () => {

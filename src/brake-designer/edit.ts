@@ -1,6 +1,7 @@
 // One edit from a panel, with what it means for the fields that depended on the old value: a disc of another size takes its
-// ring and its pads along, a drum its shoes; another kind of brake, booster or pull brings the figures typical of it; rear
-// drums take the cable; what needs the anti-lock brings it; another fluid is a fresh one. The patch itself always wins.
+// ring and its pads along, a drum its shoes; another booster or pull brings the figures typical of it, and the car's own kind
+// the figures it came with; rear drums take the cable, and rear discs back on their car its own parking brake; what needs the
+// anti-lock brings it; another fluid is a fresh one. The patch itself wins, as far as it can be built.
 //
 // This is the only way from a panel into a design; everything ends in resolveBrakes. No t().
 
@@ -8,9 +9,9 @@ import { brakeCarOf } from '../data/brake-cars.ts';
 import { carBodyById } from '../data/car-bodies.ts';
 import { M, PA_PER_BAR } from '../brakes/units.ts';
 import { tyreRadiiM } from '../vehicle/car.ts';
-import { paramRange, resolveBrakes } from './constraints.ts';
+import { paramRange, resolveBrakes, type NumericKey } from './constraints.ts';
 import { factoryBrakes, isDonor, typicalParkingShoes, TYPICAL_BOOSTER, TYPICAL_PULL } from './defaults.ts';
-import { axleOf, ENDS, parkingShoes, sameDesign, suffixed, type AxleEnd, type AxleParams, type BrakeDesign, type ShoeParams } from './design.ts';
+import { axleOf, ENDS, parkingShoes, sameDesign, suffixed, type AxleEnd, type AxleParams, type BoosterKind, type BrakeDesign, type ShoeParams } from './design.ts';
 import { ColdStatics } from './statics.ts';
 import { brakesToSpec, parkParams } from './to-spec.ts';
 
@@ -36,7 +37,13 @@ function refitted(d: BrakeDesign, end: AxleEnd): Patch {
 /** The same brakes on another donor, made to fit its rims. */
 export function onDonor(d: BrakeDesign, car: string): BrakeDesign {
   const moved: BrakeDesign = { ...d, car, regen: factoryBrakes(car).regen };
-  return resolveBrakes({ ...moved, ...refitted(moved, 'F'), ...refitted(moved, 'R') });
+  return fitted({ ...moved, ...refitted(moved, 'F'), ...refitted(moved, 'R') });
+}
+
+/** Resolved; parking shoes that the hat has no room for shrink with their proportions. */
+function fitted(d: BrakeDesign): BrakeDesign {
+  const out = resolveBrakes(d);
+  return out.parkDrumMm < d.parkDrumMm ? resolveBrakes({ ...out, ...parkParams(shoesFor(parkingShoes(d), out.parkDrumMm)) }) : out;
 }
 
 /** How far before the crossing of the axles a limiter bends, g: a rule and not a figure of a car, as the page's setup has it. */
@@ -49,7 +56,7 @@ function limiterBar(d: BrakeDesign): number | null {
   const statics = new ColdStatics(brakesToSpec({ ...d, limiter: false }), brakeCarOf(car), { front: M(front), rear: M(rear) });
   const critical = statics.criticalG();
   if (critical === null || critical <= KNEE_BEFORE_G) return null;
-  const pressure = statics.pressureAt(critical - KNEE_BEFORE_G);
+  const pressure = statics.rearPressureAt(critical - KNEE_BEFORE_G);
   return pressure === null ? null : Math.round(pressure / PA_PER_BAR);
 }
 
@@ -75,30 +82,63 @@ function axleFollows(was: AxleParams, now: AxleParams): Partial<AxleParams> {
 /** Each cheek of a vented disc over its thickness, as the records have them. */
 const CHEEK_OF_VENTED = 0.28;
 
+/** The sizes that others follow; each is read by the limits of the next. */
+const LEADING = [...ENDS.flatMap((end) => [`outerMm${end}`, `innerMm${end}`, `thicknessMm${end}`, `drumMm${end}`] as const), 'parkDrumMm'] as const satisfies readonly NumericKey[];
+
+/** The patch with those sizes inside their limits, so that what follows them follows the size that will be built. */
+function buildable(d: BrakeDesign, patch: Patch): Patch {
+  const now = { ...d, ...patch };
+  const out: Partial<Record<NumericKey, number>> = {};
+  for (const key of LEADING) {
+    if (patch[key] === undefined || !Number.isFinite(patch[key])) continue;
+    const { min, max } = paramRange(now, key);
+    out[key] = now[key] = Math.min(max, Math.max(min, now[key]));
+  }
+  return { ...patch, ...out };
+}
+
+/** The figures of a booster of a kind on a car: its own if it came with one, else typical ones. */
+function boosterFigures(car: string, kind: BoosterKind): Patch {
+  const own = factoryBrakes(car);
+  const typical = TYPICAL_BOOSTER[kind];
+  return own.booster === kind ? (Object.fromEntries(Object.keys(typical).map((key) => [key, own[key as keyof typeof own]])) as Patch) : typical;
+}
+
+/** The same of what pulls the parking brake. */
+function pullFigures(car: string, by: BrakeDesign['pullBy']): Patch {
+  const { parking, pullBy, pullN, pullRatio } = factoryBrakes(car);
+  return parking !== 'calliper' && pullBy === by ? { pullN, pullRatio } : TYPICAL_PULL[by];
+}
+
+/** The parking brake that goes with another kind of rear brake: the car's own on its own kind, else what a hand pulls. */
+function parkingFor(car: string, brakeR: BrakeDesign['brakeR']): Patch {
+  const { parking, pullBy, pullN, pullRatio, brakeR: own } = factoryBrakes(car);
+  return brakeR === own ? { parking, pullBy, pullN, pullRatio } : { pullBy: 'hand', ...TYPICAL_PULL.hand };
+}
+
 /** One edit: a patch of fields of the design, applied with its consequences. */
 export function editBrakes(d: BrakeDesign, patch: Patch): BrakeDesign {
-  const { car, ...rest } = patch;
+  const { car, ...asked } = patch;
   if (car !== undefined && car !== d.car) {
-    if (!isDonor(car)) return editBrakes(d, rest);
+    if (!isDonor(car)) return editBrakes(d, asked);
     // Brakes nobody has touched stay behind: the new donor comes with its own.
     const moved = sameDesign(d, factoryBrakes(d.car)) ? factoryBrakes(car) : onDonor(d, car);
-    return Object.keys(rest).length > 0 ? editBrakes(moved, rest) : moved;
+    return Object.keys(asked).length > 0 ? editBrakes(moved, asked) : moved;
   }
+  const rest = buildable(d, asked);
   const now: BrakeDesign = { ...d, ...rest };
   const follows: { -readonly [K in keyof BrakeDesign]?: BrakeDesign[K] } = {};
   for (const end of ENDS) Object.assign(follows, suffixed(axleFollows(axleOf(d, end), axleOf(now, end)), end));
 
-  if (now.booster !== d.booster) Object.assign(follows, TYPICAL_BOOSTER[now.booster]);
-  if (now.pullBy !== d.pullBy) Object.assign(follows, TYPICAL_PULL[now.pullBy]);
+  if (now.booster !== d.booster) Object.assign(follows, boosterFigures(d.car, now.booster));
+  if (now.pullBy !== d.pullBy) Object.assign(follows, pullFigures(d.car, now.pullBy));
   if (now.parking !== d.parking && now.parking === 'drum-in-disc') Object.assign(follows, parkParams(typicalParkingShoes(now.innerMmR)));
-  if (now.brakeR !== d.brakeR) Object.assign(follows, { pullBy: 'hand' }, TYPICAL_PULL.hand);
+  if (now.brakeR !== d.brakeR) Object.assign(follows, parkingFor(d.car, now.brakeR));
   if (now.parkDrumMm !== d.parkDrumMm) Object.assign(follows, parkParams(shoesFor(parkingShoes(d), now.parkDrumMm)));
   if (now.fluid !== d.fluid) follows.waterPct = 0;
   if ((now.yawDelay && !d.yawDelay) || (now.selectLow && !d.selectLow) || (now.esp && !d.esp)) follows.abs = true;
 
-  let out = resolveBrakes({ ...now, ...follows, ...rest });
-  // The hat has shrunk under the parking shoes: they keep their proportions.
-  if (out.parkDrumMm < now.parkDrumMm) out = resolveBrakes({ ...out, ...parkParams(shoesFor(parkingShoes(now), out.parkDrumMm)) });
+  let out = fitted({ ...now, ...follows, ...rest });
   if (out.limiter && !d.limiter && rest.limiterBar === undefined) out = resolveBrakes({ ...out, limiterBar: limiterBar(out) ?? out.limiterBar });
   return out;
 }

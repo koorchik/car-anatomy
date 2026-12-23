@@ -7,11 +7,11 @@ import { axleLoads, rearLiftG, transferPerG, type BrakeCar } from '../brakes/bal
 import { COLD_MU, parkingTorque } from '../brakes/friction.ts';
 import { Hydraulics, newHydraulicState, noFaults, type HydraulicFaults, type HydraulicState } from '../brakes/hydraulics.ts';
 import { PEDAL_MAX } from '../brakes/runs/quasi.ts';
-import type { BrakeSpec } from '../brakes/spec.ts';
+import { circuitOf, type BrakeSpec } from '../brakes/spec.ts';
 import { N, Pa, type M } from '../brakes/units.ts';
 import { ColdBrakes } from '../brakes/wheel-brakes.ts';
 import { G } from '../vehicle/constants.ts';
-import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
+import { RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
 
 const HALVINGS = 40;
 /** Steps of the foot in which the rear axle's crossing is looked for: a valve's knee may give more than one. */
@@ -106,12 +106,13 @@ export class ColdStatics {
     return null;
   }
 
-  /** Pressure in the lines ahead of the rear valve at a deceleration, Pa; null past the leg. */
-  pressureAt(z: number): Pa | null {
+  /** Pressure in the rear lines ahead of their valve at a deceleration, Pa: a servo in the front line alone leaves it lower than the front's. Null past the leg. */
+  rearPressureAt(z: number): Pa | null {
     const foot = this.footFor(z);
     if (foot === null) return null;
     this.press(foot);
-    return Pa(Math.max(this.state.circuit[0]!, this.state.circuit[1]!));
+    const ahead = (wheel: number): number => this.state.circuit[circuitOf(this.spec.circuits, wheel)]!;
+    return Pa(Math.max(ahead(RL), ahead(RR)));
   }
 
   /**
