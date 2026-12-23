@@ -5,7 +5,7 @@
 // module. The range the panel offers is of what the edit will give, the pairs it touches counted as cut anew, not of
 // what stands now: a slider never offers a value it cannot set, and asking for coarser teeth never gives finer ones.
 
-import { dropHandPairs, paramRange, reverseMaxModule, spans, type NumericKey, type Range } from './constraints.ts';
+import { dropHandPairs, moduleRange, paramRange, reverseMaxModule, spans, type NumericKey, type Range } from './constraints.ts';
 import { helixOf, type GearboxDesign, type PairSetting } from './design.ts';
 import { maxModuleFor, minModuleFor } from './teeth.ts';
 import { handRatios } from './to-spec.ts';
@@ -23,9 +23,12 @@ export function recut(d: GearboxDesign, p: PairSetting, module: number): PairSet
   return spans(out, d.centreMm, d.pressureAngle) ? out : null;
 }
 
-/** Whether the picker can cut a pair of ratio `u` at this module and the design's centre distance (paramRange's bounds). */
-const pickable = (d: GearboxDesign, u: number, module: number): boolean =>
-  module <= maxModuleFor(u, d.centreMm, helixOf(d)) + 1e-9 && module >= minModuleFor(u, d.centreMm, helixOf(d)) - 1e-9;
+/** Whether the picker can cut a pair of ratio `u` at this module and the design's centre distance: within paramRange's
+ *  bounds, on its grid, or the resolver would pull the module on past the one asked for. */
+const pickable = (d: GearboxDesign, u: number, module: number): boolean => {
+  const range = moduleRange(minModuleFor(u, d.centreMm, helixOf(d)), maxModuleFor(u, d.centreMm, helixOf(d)));
+  return module <= range.max + 1e-9 && module >= range.min - 1e-9;
+};
 
 /** The forward gears a module key cuts, from 0. */
 const cutBy = (d: GearboxDesign, key: ModuleKey): number[] =>

@@ -184,7 +184,7 @@ const floorTo = (v: number, step: number): number => Number((Math.floor(v / step
 const ceilTo = (v: number, step: number): number => Number((Math.ceil(v / step - 1e-9) * step).toFixed(10));
 
 /** Modules between the finest that keeps the big gears within MAX_TEETH and the coarsest that leaves the pinions room. */
-function moduleRange(min: number, max: number): Range {
+export function moduleRange(min: number, max: number): Range {
   const lo = Math.max(MODULE_FLOOR, ceilTo(min, 0.05));
   return { min: lo, max: Math.max(lo, floorTo(max, 0.05)) };
 }
