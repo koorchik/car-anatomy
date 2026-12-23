@@ -7,6 +7,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const CENTRE_LSD_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -44,16 +46,5 @@ export const CENTRE_LSD_ARTICLE: LayoutArticle = {
     () => t('Audi RS 6 (C8): міжосьовий 40:60, до 70 % вперед і до 85 % назад'),
   ],
   seeAlso: ['full-time', 'hang-on', 'vectoring'],
-  sources: [
-    'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
-    'https://media.subaru.com/pressrelease/1169/1/2018-subaru-wrx-sti-press-kit',
-    'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
-    'https://www.voisin.ch/subaru/docs_techniques/2008_impreza_wrx_&_sti_manuel_atelier/sti/sti_transmission/6mt_manual_trans_&_diff.pdf',
-    'https://www.audi-technology-portal.de/en/download?file=667',
-    'https://www.audi-technology-portal.de/en/download?file=672',
-    'https://www.audi-technology-portal.de/en/download?file=670',
-    'https://www.audi-technology-portal.de/en/download?file=668',
-    'https://www.audi.com/en/the-audi-rs-6-avant-and-the-new-audi-rs-6-avant-performance-12345/transmission-12349',
-    'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_333_4Motion_With_Haldex.pdf',
-  ],
+  sources: allSources(statedOf(STATED, 'centre-lsd')),
 };

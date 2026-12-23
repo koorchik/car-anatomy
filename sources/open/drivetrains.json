@@ -1,16 +1,5 @@
 {
- "figures": {
-  "awd-cars/subaru-wrx-sti-va": 32,
-  "awd-cars/toyota-gr-yaris": 35,
-  "awd-cars/toyota-land-cruiser-100": 32,
-  "drivelines/audi-q5-8r": 27,
-  "drivelines/audi-q5-fy": 27,
-  "drivelines/ford-focus-rs-mk3": 35,
-  "drivelines/luaz-969m": 23,
-  "drivelines/porsche-911-carrera-4-992": 28,
-  "drivelines/porsche-macan-95b": 27,
-  "drivelines/tesla-model-3-lr-awd": 21
- },
+ "figures": {},
  "code": {
   "src/drive-layout/awd-flow.ts": 1,
   "src/drive-layout/centre-devices.ts": 1,

@@ -9,6 +9,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const ELECTRIC_ARTICLE: LayoutArticle = {
   lead: () => t('На кожній осі свій електромотор, а між осями немає жодного вала. Хто скільки тягне, вирішує програма.'),
@@ -38,13 +40,5 @@ export const ELECTRIC_ARTICLE: LayoutArticle = {
     () => t('Peugeot 3008 HYbrid4 2011 року: дизель крутить передні колеса, електромотор задні, а зв’язує їх лише дорога'),
   ],
   seeAlso: ['hang-on', 'hang-on-rear', 'vectoring', 'centre-lsd'],
-  sources: [
-    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html',
-    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-56562137-FC31-4110-A13C-9A9FC6657BF0.html',
-    'https://newsroom.porsche.com/en/2025/innovation/porsche-eptm-load-distribution-e-performance-41266.html',
-    'https://newsroom.porsche.com/en/products/taycan/powertrain-18555.html',
-    'https://www.automotiveworld.com/news/dynamic-agile-and-electric-audi-presents-drive-concept-for-e-tron-s-models/',
-    'https://en.wikipedia.org/wiki/Rivian_R1T',
-    'https://en.wikipedia.org/wiki/PSA_Hybrid4',
-  ],
+  sources: allSources(statedOf(STATED, 'electric')),
 };

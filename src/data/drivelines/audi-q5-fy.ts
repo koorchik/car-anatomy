@@ -22,6 +22,7 @@
 
 import { DECOUPLE_ESTIMATE } from '../../drivetrain/decouple-estimates.ts';
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { statedDriveline } from './link-stated.ts';
 
 export const AUDI_Q5_FY: Driveline = {
   car: 'audi-q5-fy',
@@ -60,27 +61,5 @@ export const AUDI_Q5_FY: Driveline = {
     },
     frontShaft: 'inside',
   },
-  sources: [
-    'https://uploads.audi-mediacenter.com/system/production/car_motorizations/1120/file_de/cea98844230377952a6f24d0db8d613766f88572/TD-Audi-Q5-45-TFSI-quattro-S_tronic-195kW-MHEV_240402.pdf',
-    'https://audi-technology-portal.de/en/download?file=1406',
-    'https://www.audi-technology-portal.de/en/download?file=1602',
-    'https://static.nhtsa.gov/odi/tsbs/2018/MC-10153124-9999.pdf',
-    'https://static.nhtsa.gov/odi/tsbs/2018/MC-10144688-9999.pdf',
-    'https://static.nhtsa.gov/odi/tsbs/2015/MC-10118336-9999.pdf',
-    'https://www.audi.com/en/press-releases/intelligent-integrated-instantly-available-quattro-ultra-in-the-audi-a6-allroad-18362/download',
-  ],
-  unverified: [
-    'link.coupling.lagS',
-    'link.coupling.decouple',
-    'front.shaft',
-    'front.halfshaft',
-    'front.finalDrive.kind',
-    'rear.finalDrive',
-    'rear.shaft',
-    'rear.halfshaft',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-    'driveline.frontShaft',
-  ],
+  ...statedDriveline('audi-q5-fy'),
 };
