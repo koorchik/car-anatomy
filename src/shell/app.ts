@@ -141,7 +141,7 @@ export class Shell {
     // The first layout places the panel without sliding (start): a phone's would otherwise slide away across the whole
     // page at every load, and take the taps meant for the page while it does.
     elements.panel.classList.add('no-slide');
-    this.dashEdges = new DashEdges(root);
+    this.dashEdges = new DashEdges(root, () => router.current);
     const places = [slots.backdrop, slots.actions, slots.title, slots.tools, slots.panel, slots.results, slots.dash, slots.table.head].map((slot) => slot.parent);
     this.sectionDom = new SectionDom([root, ...places, elements.toolSection, elements.speedExtra, elements.statusList]);
     try {

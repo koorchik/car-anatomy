@@ -2,7 +2,7 @@
 // addresses start the dash anew, and the sentences without their keys.
 
 import { describe, expect, it } from 'vitest';
-import { dashEdges, dashPage } from '../src/shell/dash-edges.ts';
+import { dashEdges, dashMode, dashPage } from '../src/shell/dash-edges.ts';
 import { dashKeys, keyMark, keyNote } from '../src/shell/key-words.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 
@@ -24,6 +24,10 @@ describe('the edges of a dash that scrolls sideways', () => {
     expect(page('#/car/bmw-m3-e30?m=drive')).not.toBe(drive);
     expect(page('#/suspensions/macpherson?s=roll')).not.toBe(page('#/suspensions/macpherson?s=pitch'));
     expect(page('#/car/civic-type-r-fk8?m=drive&focus=engine')).toBe(drive);
+    // A page that writes its own mode (a demonstration in the car) starts anew; a designer writing its code does not.
+    const mode = (hash: string): string => dashMode(parseRoute(hash));
+    expect(mode('#/gearboxes/power-split?m=drive')).not.toBe(mode('#/gearboxes/power-split'));
+    expect(mode('#/gearboxes/designer/a1')).toBe(mode('#/gearboxes/designer/b2'));
   });
 });
 

@@ -23,19 +23,27 @@ export function dashEdges(scrollLeft: number, clientWidth: number, scrollWidth: 
   return { left: scrollLeft > SLACK, right: scrollWidth - clientWidth - scrollLeft > SLACK };
 }
 
-/** What a dash belongs to: the page, and the mode or the scene of it (`m`, `s`). The rest of an address changes in place. */
-export const dashPage = (route: Route): string => [route.section, route.page, ...route.path, `m=${route.query.m ?? ''}`, `s=${route.query.s ?? ''}`].join('/');
+/** The mode or the scene of a page (`m`, `s`), which a page may also write into its address by itself (a demonstration in the car). */
+export const dashMode = (route: Route): string => `m=${route.query.m ?? ''}/s=${route.query.s ?? ''}`;
+
+/** What a dash belongs to: the page, and its mode. The rest of an address changes in place. */
+export const dashPage = (route: Route): string => [route.section, route.page, ...route.path, dashMode(route)].join('/');
 
 export class DashEdges {
   private readonly root: HTMLElement;
+  private readonly route: () => Route;
+  /** The mode of the address at the last look. */
+  private mode = '';
   private readonly arrows: Record<DashEdge, HTMLButtonElement>;
   private looked = 0;
   private dash: HTMLElement | null = null;
   /** Dashes hidden when they were to go back to their start: a hidden element keeps its scroll and takes no other. */
   private readonly late = new Set<HTMLElement>();
 
-  constructor(root: HTMLElement) {
+  /** The dashes in `root`; `route` reads the address shown now. */
+  constructor(root: HTMLElement, route: () => Route) {
     this.root = root;
+    this.route = route;
     const arrow = (edge: DashEdge): HTMLButtonElement => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -79,6 +87,11 @@ export class DashEdges {
     }
     if (now - this.looked < LOOK_EVERY_MS) return;
     this.looked = now;
+    const mode = dashMode(this.route());
+    if (mode !== this.mode) {
+      this.mode = mode;
+      this.reset();
+    }
     this.dash = [...this.root.querySelectorAll<HTMLElement>(DASHES)].find(scrolls) ?? null;
     this.look();
   }

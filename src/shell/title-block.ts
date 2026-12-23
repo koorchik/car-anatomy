@@ -270,9 +270,10 @@ export class TitleBlock {
         this.explainMode(off);
         return;
       }
-      const row = (event.target as HTMLElement).closest?.('.action-chips');
-      const fold = row?.previousElementSibling as HTMLButtonElement | null | undefined;
-      if (event.key === 'Escape' && fold?.classList.contains('chips-open')) {
+      const at = event.target as HTMLElement;
+      const fold = at.closest?.('.chips-open') ?? at.closest?.('.action-chips')?.previousElementSibling;
+      // A row already folded leaves Esc to the page, which closes the system's card with it.
+      if (event.key === 'Escape' && fold instanceof HTMLButtonElement && fold.getAttribute('aria-expanded') === 'true') {
         event.preventDefault();
         openChips(fold, false);
         fold.focus();
@@ -315,7 +316,9 @@ export class TitleBlock {
       }
       // A button pressed from the keyboard keeps the focus when its row is written again (a chip toggled).
       const active = document.activeElement as HTMLElement | null;
-      const focused = active && was?.node?.contains(active) ? active.dataset.action : undefined;
+      const held = active && was?.node?.contains(active) ? active : null;
+      const focused = held?.dataset.action;
+      const folded = held?.classList.contains('chips-open');
       was?.node?.remove();
       let node: Element | null = null;
       if (html) {
@@ -331,6 +334,9 @@ export class TitleBlock {
             // A chip chosen from a folded row: the row is folded again, and its button has the focus.
             const row = button?.closest<HTMLElement>('.action-chips');
             (row?.hidden ? (row.previousElementSibling as HTMLElement) : button)?.focus();
+          } else if (folded) {
+            // Esc on that button let the system go, and the button is written without its name.
+            node.querySelector<HTMLElement>('.chips-open')?.focus();
           }
         }
       }
