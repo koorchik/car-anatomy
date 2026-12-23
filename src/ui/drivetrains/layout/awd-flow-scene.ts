@@ -7,7 +7,7 @@ import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { TwoAxleFlow, type FourFlowReadings } from '../../../drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
-import { centreHold, nominalSplit } from '../../../drive-layout/edit-awd.ts';
+import { centreHold, hangingAxle, nominalSplit } from '../../../drive-layout/edit-awd.ts';
 import { groundAt, type DrivelineSetup, type FourGrounds } from '../../../drive-layout/edit-driveline.ts';
 import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
@@ -242,7 +242,7 @@ export class FourFlowScene implements LayoutScene {
           ? hold === 'none'
             ? t('Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
             : t('Шестерні між осями ділять момент {split}, але блокування віддає більше тій осі, що тримає. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
-          : t('Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.'),
+          : hangingAxle(four!) === 'front' ? t('Задня вісь тягне завжди, а передня отримує лише те, що пропустить муфта. Рушайте, а потім поставте задню вісь на лід.') : t('Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.'),
     });
   }
 

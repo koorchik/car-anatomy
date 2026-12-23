@@ -426,4 +426,19 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   '{n} із {full}': '{n} of {full}',
   'у {n} раза': '{n} times',
   'на {s} с': 'at {s} s',
+  // The front axle on a coupling, and the viscous one in its place (awd-panel.ts, awd-flow-scene.ts)
+  'Задня вісь тягне завжди, а передня отримує лише те, що пропустить муфта. Рушайте, а потім поставте задню вісь на лід.':
+    'The rear axle always pulls, and the front one gets only what the coupling lets through. Pull away, then put the rear axle on ice.',
+  'Муфта до передньої осі': 'Coupling to the front axle',
+  'В’язкісна муфта, як у 993 і 996': 'Viscous coupling, as in the 993 and 996',
+  'Задня вісь зв’язана з коробкою напряму, а передня отримує момент через пакет дисків.': 'The rear axle is linked to the transmission directly, and the front one gets torque through a pack of plates.',
+  'Передню вісь від’єднано: авто задньопривідне.': 'The front axle is disconnected: the car is rear-wheel drive.',
+  'Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Числа — оцінки.':
+    'Nothing controls it: plates in a silicone fluid pass {c} N·m for every rad/s between the shafts, and after a long slip the fluid heats up and they all but lock. The figures are estimates.',
+  'Випередження осі за муфтою': 'Overspeed of the axle behind the coupling',
+  '{nm} Н·м': '{nm} N·m',
+  'вали крутяться однаково, доки не ковзають шини': 'the shafts turn alike until the tires slip',
+  'на стільки повільніше крутиться вал до задньої осі, коли всі колеса котяться. Оцінка': 'how much slower the shaft to the rear axle turns while every wheel rolls. An estimate',
+  'на стільки повільніше крутиться вал до передньої осі, понад різницю головних передач. Оцінка': 'how much slower the shaft to the front axle turns, on top of the difference of the final drives. An estimate',
+  'Після ковзання задньої осі': 'After the rear axle slips',
 };

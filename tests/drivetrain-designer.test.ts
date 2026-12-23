@@ -389,8 +389,8 @@ describe('the findings', () => {
 
   it('name a coupling too weak for its axle, one without a lead, and one that burns', () => {
     const yaris = 'toyota-gr-yaris';
-    expect(codes(design(yaris))).toContain('coupling-no-lead');
-    expect(codes(design(yaris, { overspeed: 0.02 }))).not.toContain('coupling-no-lead');
+    expect(codes(design(yaris, { overspeed: 0 }))).toContain('coupling-no-lead');
+    expect(codes(design(yaris))).not.toContain('coupling-no-lead');
     expect(severity(design(yaris, { couplingNm: 200 }), 'clutch-short')).toBe('warning');
     expect(codes(design(yaris))).not.toContain('clutch-short');
     expect(severity(design(yaris, { overspeed: 0.1 }), 'coupling-heat')).toBe('warning');
