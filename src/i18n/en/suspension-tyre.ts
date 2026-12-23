@@ -88,7 +88,7 @@ export const SUSPENSION_TYRE_EN: Record<string, string> = {
   'Прогин шини': 'Tire deflection',
   'Довжина плями': 'Patch length',
   'Оцінка: жорсткість росте лінійно з тиском, k = k₀·(1 + 0,8·Δp/p₀), а довжина плями йде за прогином шини δ = F/k за Magic Formula 6.1 з числами однієї виміряної шини. Від розміру шини залежать і її жорсткість, і навантаження, на яке її розраховано. Як тиск змінює бічну й поздовжню силу, модель не знає. Тиск спільний зі сценою «Перешкода» й панеллю «Налаштувати».':
-    'An estimate: the stiffness grows linearly with pressure, k = k₀·(1 + 0.8·Δp/p₀), and the patch length follows the tire’s deflection δ = F/k by the Magic Formula 6.1 with the numbers of one measured tire. The size of the tire sets both its stiffness and the load it is made for. How pressure changes the forces across and along the road the model does not know. The pressure is shared with the “Bump” scene and the “Setup” panel.',
+    'An estimate: the stiffness grows linearly with pressure, k = k₀·(1 + 0.8·Δp/p₀), and the patch length follows the tire’s deflection δ = F/k by the Magic Formula 6.1 with the numbers of one measured tire. The size of the tire sets both its stiffness and the load it is made for. How pressure changes the forces across and along the road the model does not know. The pressure is shared with the “Obstacle” scene and the “Setup” panel.',
   // The article (src/ui/suspensions/tyre-article.ts).
   '[П]': '[R]',
   '[В]': '[S]',
