@@ -4,6 +4,7 @@
 // leaves out the chassis data the lap itself needs (lap-cars.ts holds the two to one answer, tests/car-modes.test.ts).
 
 import type { Route } from '../../shell/routes.ts';
+import { fromBase64Url } from '../../shared/base64url.ts';
 import { hasDrive, hasLift, isDriveRoute, NOT_ON_OIL_PAGE, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 
 export type CarMode = 'overview' | 'lift' | 'drive' | 'lap';
@@ -41,12 +42,25 @@ export function carMode(route: Pick<Route, 'page' | 'path' | 'query'>): CarMode 
  */
 export const focusQuery = (query: Readonly<Record<string, string | null>>, system: string | null): Record<string, string | null> => ({ ...query, focus: system });
 
+/** The car a build's code is made of, read without the builder's decoders (codec.ts), which the shell does not load. */
+function donorOf(code: string): string {
+  try {
+    const build = JSON.parse(fromBase64Url(code)) as { donor?: unknown } | null;
+    return overviewCarId([String(build?.donor)]);
+  } catch {
+    return overviewCarId([]);
+  }
+}
+
 /**
  * Where the menu's tab of a mode leads from a page of the car section: the same mode of the car shown, or of the first
- * car that has it when this one has not. Elsewhere, and on the car builder, the first car's.
+ * car that has it when this one has not. From a build's drive the drive's tab stays on the build and the others lead to
+ * its donor. Elsewhere, and on the car builder, the first car's.
  */
-export function carModeTabHref(route: Pick<Route, 'section' | 'page' | 'path'>, mode: CarMode): string {
-  const shown = route.section === 'car' && route.page === 'overview' ? overviewCarId(route.path) : OVERVIEW_CARS[0]!;
+export function carModeTabHref(route: Pick<Route, 'section' | 'page' | 'path' | 'query'>, mode: CarMode): string {
+  const code = route.section === 'car' && isDriveRoute(route) ? route.path[0] : undefined;
+  if (code && mode === 'drive') return `#/car/designer/${encodeURIComponent(code)}?m=drive`;
+  const shown = code ? donorOf(code) : overviewCarId(route.section === 'car' && route.page === 'overview' ? route.path : []);
   const car = carHasMode(shown, mode) ? shown : (OVERVIEW_CARS.find((id) => carHasMode(id, mode)) ?? shown);
   return carModeHref(car, mode);
 }
