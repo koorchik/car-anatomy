@@ -13,7 +13,7 @@ import { EngineSim, type SimParams } from '../engine/sim.ts';
 import type { ValveTiming } from '../engine/spec.ts';
 import { interpolate, liveTiming } from '../engine/valve-control.ts';
 import { LOUDNESS_TRIM } from './loudness-trim.ts';
-import { AllPass, Biquad, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
+import { AllPass, Biquad, Delay, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
 import { GearVoice } from './gear-voice.ts';
 import { TyreVoice, TYRES_AT } from './tyre-voice.ts';
 
@@ -28,7 +28,7 @@ export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
  * there by itself: these gains keep it 20–25 dBA under on the pull in second (tests/drivetrain-sound.test.ts 5), the
  * largest share in the cabin, where the box reaches through the floor and the tunnel.
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.9 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.72 };
 /**
  * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where no engine masks them.
  * A linear gain over the whine's level by the exhaust, +20 dB: most of the margin the trim took away comes back, and
@@ -244,6 +244,41 @@ const SILENCER_DIFFUSION = 0.8;
 const FLOW_SMOOTHING_HZ = 12;
 const FLOW_NOISE_HZ = 500;
 
+/**
+ * The end of the pipe is much narrower than a bass wave is long, so the bass is mostly thrown back and the pipe rings
+ * on it, while the top leaves. The bass note then lasts from one pulse to the next. More of it would smooth the idle of
+ * a three further, but the quarter-wave modes would then boom at single speeds and clip [form; strength fitted].
+ */
+const END_REFLECTION = -0.3;
+const END_REFLECTION_LOW = -0.2;
+const END_LOW_HZ = 200;
+
+/**
+ * The road under the tailpipe. From a pipe 0.3 m up to an ear 1.5 m away and about 1.2 m high the wave off the road goes
+ * 0.37 m further than the direct one and arrives 0.8 times as strong. It adds bass, which arrives in step; higher up a
+ * rough road and a head that moves break the step, so only the bottom of it is kept [estimate, fitted to recordings].
+ */
+const ROAD_DELAY_S = 0.0011;
+const ROAD_REFLECTION = 0.8;
+const ROAD_TOP_HZ = 800;
+
+class RoadReflection {
+  private readonly line: Delay;
+  private readonly top = new OnePoleLP();
+  private readonly delay: number;
+
+  constructor(fs: number) {
+    this.delay = Math.round(ROAD_DELAY_S * fs);
+    this.line = new Delay(this.delay + 2);
+    this.top.setCutoff(ROAD_TOP_HZ, fs);
+  }
+
+  process(x: number): number {
+    this.line.write(x);
+    return x + ROAD_REFLECTION * this.top.process(this.line.read(this.delay));
+  }
+}
+
 class GroupVoice {
   readonly chambers: AllPass[];
   readonly pipe: Pipe;
@@ -260,7 +295,7 @@ class GroupVoice {
   sum = 0;
 
   constructor(pipeM: number, pan: number, fs: number, open: number) {
-    this.pipe = new Pipe(pipeM, HOT_SOUND_SPEED, -0.3, 2600 + open * 3800, fs);
+    this.pipe = new Pipe(pipeM, HOT_SOUND_SPEED, END_REFLECTION, 2600 + open * 3800, fs, END_REFLECTION_LOW, END_LOW_HZ);
     this.shell = new Pipe(0.42 + (1 - open) * 0.5, HOT_SOUND_SPEED, 0.18 + (1 - open) * 0.22, 2400, fs);
     // Series boosts rather than parallel band-passes: parallel paths cancel and leave a fixed notch.
     this.chamberA.peaking(85 + open * 40, 0.9, 5 - open * 2, fs);
@@ -368,6 +403,8 @@ export class EngineSynth {
   // Block structure: damped modes rung by each combustion event.
   private readonly modes: Biquad[] = [];
   private readonly modeGain: number[] = [];
+  private readonly roadL: RoadReflection;
+  private readonly roadR: RoadReflection;
   private mechExcite = 0;
   private readonly body = new Biquad();
   private valveSwell = 0;
@@ -419,6 +456,8 @@ export class EngineSynth {
     this.snorkel.bandpass(520, 1.1, fs);
     this.hiss.bandpass(2300, 0.9, fs);
     this.airLp.setCutoff(5400, fs);
+    this.roadL = new RoadReflection(fs);
+    this.roadR = new RoadReflection(fs);
     this.machineBand.bandpass(MACHINE_HZ, 0.5, fs);
     this.machineTop.setCutoff(MACHINE_TOP_HZ, fs);
     this.swellDecay = Math.exp(-1 / (VALVE_SWELL_S * fs));
@@ -686,8 +725,8 @@ export class EngineSynth {
         pop = this.popFilter.process((noise.next() * 0.8 + 0.25) * this.popEnv) * this.popAmp * 2.4;
         this.popEnv *= 0.99925 - 0.0012;
       }
-      exL += pop;
-      exR += pop;
+      exL = this.roadL.process(exL + pop);
+      exR = this.roadR.process(exR + pop);
 
       // Intake path.
       const airflow = Math.max(0, sim.throttle) * Math.min(1, 0.15 + nRpm) * (live?.intakeGain ?? 1);

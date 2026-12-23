@@ -9,9 +9,15 @@
 import { writeFileSync } from 'node:fs';
 import { ENGINES, engineById } from '../src/data/engines.ts';
 import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
+import { LOUDNESS_TARGET_DB, loudnessFilter } from '../src/designer/loudness.ts';
 import { render, rmsDb } from './render-audio.ts';
 
-const TARGET_DB = -13;
+/** Level of what a phone speaker and the ear take in (loudnessFilter): bass must not turn an engine down. */
+const heardDb = (x: Float32Array, from: number): number => {
+  const filter = loudnessFilter(48000);
+  return rmsDb(x.map((v) => filter.process(v)), from);
+};
+
 // Averaged over the rev range, so one exhaust resonance doesn't set the level of the whole engine.
 const POINTS = [
   [0.35, 0.45],
@@ -28,10 +34,10 @@ for (const spec of [...ENGINES, ...variants]) {
     const levels = POINTS.map(([share, pedal]) => {
       const rpm = spec.redlineRpm * share;
       const { l, r } = render(spec.id, [{ seconds: 0.4, pedal, rpm }, { seconds: 0.8, pedal, rpm }], trim, { park: true });
-      return (rmsDb(l, 19200) + rmsDb(r, 19200)) / 2;
+      return (heardDb(l, 19200) + heardDb(r, 19200)) / 2;
     });
     const level = levels.reduce((a, b) => a + b, 0) / levels.length;
-    trim *= Math.pow(10, (TARGET_DB - level) / 20);
+    trim *= Math.pow(10, (LOUDNESS_TARGET_DB - level) / 20);
   }
   trim = Math.min(2.5, Math.max(0.1, trim));
   lines.push(`  '${spec.id}': ${trim.toFixed(3)},`);

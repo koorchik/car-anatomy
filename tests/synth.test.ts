@@ -5,7 +5,7 @@ import { peak, render, rmsDb } from '../scripts/render-audio.ts';
 import { dbA } from '../scripts/gear-sound.ts';
 import { EngineSynth, runnerOffsets, synthConfig, type SynthConfig } from '../src/audio/synth.ts';
 import { AllPass, Biquad } from '../src/audio/dsp.ts';
-import { measureTrim } from '../src/designer/loudness.ts';
+import { loudnessFilter, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
@@ -251,10 +251,24 @@ describe('a turbine softens the exhaust pulses', () => {
 
 describe('loudness behaves like an engine', () => {
   it.each(ENGINES.map((e) => [e.id, e] as const))('%s is louder under full throttle than at idle', (id, spec) => {
-    const db = (pedal: number, rpm: number): number => rmsDb(render(id, [{ seconds: 0.5, pedal, rpm }, { seconds: 1, pedal, rpm }]).l, 24000);
+    // Loud means what the trims count (loudnessFilter): the hum of a twelve's idle, at 65 Hz, is felt more than heard.
+    const db = (pedal: number, rpm: number): number => {
+      const filter = loudnessFilter(48000);
+      return rmsDb(render(id, [{ seconds: 0.5, pedal, rpm }, { seconds: 1, pedal, rpm }]).l.map((v) => filter.process(v)), 24000);
+    };
     const idle = db(0, spec.idleRpm);
     const wot = db(1, spec.redlineRpm * 0.85);
     expect(wot).toBeGreaterThan(idle + 3);
+  });
+
+  it('bass does not turn an engine down: the measure lets the top through and little of what is under a phone speaker', () => {
+    const through = (hz: number): number => {
+      const filter = loudnessFilter(48000);
+      const x = Float32Array.from({ length: 48000 }, (_, i) => Math.sin((2 * Math.PI * hz * i) / 48000));
+      return rmsDb(x.map((v) => filter.process(v)), 24000) - rmsDb(x, 24000);
+    };
+    expect(through(60)).toBeLessThan(-12);
+    expect(Math.abs(through(500))).toBeLessThan(0.5);
   });
 
   it('engines stay within a comfortable range of each other at full throttle', () => {
