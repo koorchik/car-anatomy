@@ -5235,13 +5235,14 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       cars: ['Porsche 917 (1969)'],
       years: '1969-1971',
       engineCode: 'Type 912',
-      note: 'Німецький 180-градусний V12 зі спільними шийками колінвала, а не справжній опозитний, попри назву flat-twelve. Лише два клапани на циліндр і повітряне охолодження вентилятором, тому до тону V12 додається шум вентилятора.',
+      note: 'Німецький 180-градусний V12 зі спільними шийками колінвала, а не справжній опозитний, попри назву flat-twelve. Лише два клапани на циліндр і повітряне охолодження вентилятором, тому до тону V12 додається шум вентилятора. Картка омологації дає момент 46 кгс·м при 6800 об/хв, округлений до цілого. На 520 к.с. при 8000 об/хв потрібно 456 Н·м, верхній край цього округлення, тож тут стоїть він.',
       powerHp: 520,
       powerRpm: 8000,
-      torqueNm: 451,
+      // [derived] The form prints 46 mkg, rounded (446 to 456 N·m); its 520 PS at 8000 rpm need 456.
+      torqueNm: 456,
       torqueRpm: 6800,
       voiceEvidence: 'estimate',
-      unverified: ['firingOrder', 'numbering', 'exhaust'],
+      unverified: ['torqueNm', 'firingOrder', 'numbering', 'exhaust'],
       sources: ['https://en.wikipedia.org/wiki/Porsche_917', 'https://en.wikipedia.org/wiki/Porsche_flat-twelve_engine', 'https://auto-data.net/en/porsche-917-4.5-v12-520hp-43512', 'https://www.autosport.com/wec/feature/9421/is-this-the-greatest-racing-car-of-all-time', 'https://historicdb.fia.com/sites/default/files/car_attachment/1601078401/homologation_form_number_250_group_4.pdf'],
       factory: {
         idleRpm: 690,

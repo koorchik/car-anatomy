@@ -748,7 +748,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'f12/porsche-917-912': {
     name: 'Porsche 917 4.5 Type 912',
-    note: 'A German 180° V12 with shared crankpins, not a true boxer, despite the flat-twelve name. It has only two valves per cylinder and fan-driven air cooling, so fan noise joins the V12 tone.',
+    note: 'A German 180° V12 with shared crankpins, not a true boxer, despite the flat-twelve name. It has only two valves per cylinder and fan-driven air cooling, so fan noise joins the V12 tone. The homologation form gives a torque of 46 kgf·m at 6800 rpm, rounded to a whole number. Making 520 hp at 8000 rpm takes 456 N·m, the upper edge of that rounding, so that is the figure used here.',
     cars: ['Porsche 917 (1969)'],
     years: '1969-1971',
   },
