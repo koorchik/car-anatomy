@@ -17,8 +17,8 @@ import { CLASSIC_UNTIL } from '../src/suspension-designer/page-cars.ts';
 import { CHASSIS_PRESETS, chassisPreset } from '../src/suspension-designer/presets.ts';
 import { brakeFrontShare } from '../src/vehicle/brake-share.ts';
 import { cgHeightM } from '../src/vehicle/car.ts';
-import { onChassis } from '../src/vehicle/car-tyre.ts';
-import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt } from '../src/vehicle/tyre.ts';
+import { carTyre, onChassis } from '../src/vehicle/car-tyre.ts';
+import { brakingSet, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, newTyreState, stepTyre, tyreAt } from '../src/vehicle/tyre.ts';
 import { TYRE_MU, TYRE_SETS, tyreVertical, type TyreChoice } from '../src/vehicle/tyre-data.ts';
 import { FILE_SIZE, loadRatio, nominalLoadN, rhyneStiffnessNm, sizedVertical, type TyreDims } from '../src/vehicle/tyre-rating.ts';
 
@@ -97,6 +97,31 @@ describe('the size of a tyre', () => {
         expect(longitudinalPeakN(front.set, fz), id).toBeCloseTo(peak, 6);
         expect(longitudinalPeakN(rear.set, fz), id).toBeCloseTo(peak, 6);
       }
+    }
+  });
+
+  it('brakes the live drive on the car’s own tyre, and drives it on the drivetrain’s, without a step between them', () => {
+    const dims = size(225, 45, 16);
+    for (const id of KINDS) {
+      const [t] = onChassis(tyreAt(id, 3700), [dims, dims]);
+      const own = carTyre(id, nominalLoadN(id, dims));
+      for (const fz of [1500, 3700, 6000]) expect(longitudinalPeakN(brakingSet(t), fz), id).toBeCloseTo(longitudinalPeakN(own.set, fz), 6);
+      // A wheel held for long at a speed a little under or over the road's, forwards and backwards.
+      const held = (v: number, slip: number): number => {
+        const s = newTyreState();
+        const f = newTyreForces();
+        for (let i = 0; i < 2000; i++) stepTyre(t, 'left', s, (v * (1 + slip)) / 0.3, 0.3, v, 0, 3700, 0, 1, 1e-3, f);
+        return f.fx;
+      };
+      // The peak is somewhere within the first quarter of slip.
+      const top = (v: number, sign: 1 | -1): number => Math.max(...Array.from({ length: 50 }, (_, i) => Math.abs(held(v, (sign * (i + 1)) / 200))));
+      for (const v of [20, -20]) {
+        expect(top(v, 1) / longitudinalPeakN(t.set, 3700), `${id} drives at ${v}`).toBeCloseTo(1, 1);
+        expect(top(v, -1) / longitudinalPeakN(own.set, 3700), `${id} brakes at ${v}`).toBeCloseTo(1, 1);
+      }
+      expect(top(20, -1), id).toBeGreaterThan(1.03 * top(20, 1));
+      // The least slip either way gives the least force: the two sets meet at none.
+      expect(Math.abs(held(20, 1e-5) - held(20, -1e-5)), id).toBeLessThan(0.001 * longitudinalPeakN(t.set, 3700));
     }
   });
 });

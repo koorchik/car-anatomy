@@ -209,7 +209,8 @@ export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: 1.0, semi
  * say the same: 1.02–1.15 over five cars with both figures from one test, two of them second-hand
  * (docs/suspension-model.md). TYRE_MU of the semi-slick and the slick comes from no such pair, and their sets are our
  * variants, so they keep one μ both ways.
- * Only the whole-chassis models brake by it (car-tyre.ts); the lap and the drivetrain hold μ in both directions.
+ * The whole-chassis models (car-tyre.ts) and the brakes section (src/brakes/grip.ts) brake by it; the lap and the
+ * drivetrain hold μ in both directions.
  */
 export const BRAKING_OVER_CORNERING: Record<TyreId, number> = {
   classic: MF_185_80R14.PDX1 / MF_185_80R14.PDY1,

@@ -469,8 +469,4 @@ export class LapScene {
       widget.resize(el.clientWidth, el.clientHeight);
     }
   }
-
-  dispose(): void {
-    this.runner.dispose();
-  }
 }

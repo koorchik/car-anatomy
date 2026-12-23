@@ -92,9 +92,18 @@ export const markDamaged = (material: THREE.MeshStandardMaterial): (() => void) 
   };
 };
 
+/**
+ * Lets go of what the renderer keeps for an instanced mesh by itself: its matrices, and a vertex array under the mesh's
+ * geometry. Disposing the geometry frees them too, but a gear's geometry goes back to a cache instead (geometry-cache.ts).
+ */
+export const freeInstances = (o: THREE.Object3D): void => {
+  if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
+};
+
 export const disposeTree = (root: THREE.Object3D): void => {
   const seen = new Set<unknown>();
   root.traverse((o) => {
+    freeInstances(o);
     const mesh = o as THREE.Mesh;
     if (mesh.geometry && !seen.has(mesh.geometry)) {
       seen.add(mesh.geometry);

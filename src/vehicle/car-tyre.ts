@@ -6,9 +6,11 @@
 // car holds μ and another one more or less than it by its own transfer.
 //
 // The suspension designer's estimate, the free car of the handling scene, the roll scene, the steering's figures and the
-// chassis of the live drive all take their tyre here. Traction on the straight (the gearbox pages, the live drive along
-// the road) keeps the peak along at μ, and so do both directions in the drive-layout section, whose runs and quick
-// figures are calibrated to each other on the drivetrain's own tyre.
+// chassis of the live drive all take their tyre here. Traction on the straight (the gearbox pages, the live drive) keeps
+// the peak along at μ, and so do both directions in the drive-layout section, whose runs and quick figures are calibrated
+// to each other on the drivetrain's own tyre. A car that brakes on the whole chassis (the live drive, the recorded runs
+// of the beginner's route) does it on the car's own peak, as in the brakes section and the builder's figure from
+// 100 km/h: one car, one stop.
 //
 // The size of each axle's tyre moves that load (tyre-rating.ts): a larger tyre under the same weight holds more of it and
 // answers at a smaller slip angle, so wide rear tyres take the car towards understeer.
@@ -53,7 +55,8 @@ export const carTyres = (id: TyreId, sizes: AxleSizes, meanLoadN: number): AxleT
 
 /**
  * A drivetrain's tyre on a whole chassis (the live drive): across the road the car's own, by its sizes; along it the
- * drivetrain's, whose launch the gearbox pages and the quick figures share. Its peak along, F_z·(p1 + p2·(F_z/N − 1)),
+ * drivetrain's while it drives, whose launch the gearbox pages and the quick figures share, and the car's own while it
+ * brakes (Tyre.braking), as every other figure of the car's stopping takes it. The drivetrain's peak along, F_z·(p1 + p2·(F_z/N − 1)),
  * is carried over to the size's nominal load N' = r·N coefficient by coefficient (p2' = r·p2, p1' = p1 + (r − 1)·p2),
  * so it is the same newtons at every load both ranges reach (tyre.ts, loadChange).
  */
@@ -63,7 +66,8 @@ export function onChassis(drive: Tyre, sizes: AxleSizes): AxleTyres {
     const r = nominal / drive.wheelLoadN;
     const t = tyreAt(drive.id, nominal, TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across, drive.mu);
     const { PDX1, PDX2, LMUX } = drive.set;
-    return { ...t, set: { ...t.set, LMUX, PDX1: PDX1 + (r - 1) * PDX2, PDX2: r * PDX2 } };
+    const { set: braking } = tyreAt(drive.id, nominal, TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across, drive.mu * PEAK_OVER_MU[drive.id].along);
+    return { ...t, set: { ...t.set, LMUX, PDX1: PDX1 + (r - 1) * PDX2, PDX2: r * PDX2 }, braking };
   };
   return [at(sizes[0]), at(sizes[1])];
 }

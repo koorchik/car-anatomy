@@ -11,7 +11,10 @@ import type { Deg, M, M2, N, Pa, Plain } from './units.ts';
 /** How the rubbing faces are worked: holes, blind dimples or grooves. */
 export type DiscFace = 'plain' | 'drilled' | 'dimpled' | 'grooved';
 export type DiscMaterial = 'iron' | 'carbon-ceramic';
-/** Pads by their use, and the lining of a drum's shoes; their cold friction stands in friction.ts. */
+/**
+ * Pads by their use, and the lining of a drum's shoes; their cold friction stands in friction.ts. A street pad is the
+ * one its maker sells for a road car's disc, so on a carbon-ceramic disc it is another compound than on an iron one.
+ */
 export type PadCompound = 'street' | 'track-day' | 'race' | 'lining';
 
 export interface Calliper {

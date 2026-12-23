@@ -263,7 +263,10 @@ const LEAST_STEP = 0.2;
 
 /** The first time the control asked for more and then for the same through a whole lag; null when it never did. */
 export function lagMark(r: TimelineRecord, lagS: number): LagMark | null {
-  const n = Math.round(lagS / r.sampleS);
+  const lag = lagS / r.sampleS;
+  // The lag may end between two samples: `n` is the later one, and what the plates hold is taken on the line between them.
+  const n = Math.ceil(lag - 1e-6);
+  const early = n - lag;
   if (n < 1) return null;
   for (let i = 0; i + n < r.samples; i++) {
     // The aim of sample i is that of the step before it: from a standing start there was none yet.
@@ -273,8 +276,8 @@ export function lagMark(r: TimelineRecord, lagS: number): LagMark | null {
     let steady = true;
     for (let k = 1; k <= n && steady; k++) steady = Math.abs(r.aimNm[i + k]! - aim) <= STEADY * aim;
     if (!steady) continue;
-    const nm = r.holdNm[i + n]!;
-    return { from: i * r.sampleS, t: (i + n) * r.sampleS, nm, aimNm: aim, share: (nm - from) / (aim - from) };
+    const nm = r.holdNm[i + n]! + early * (r.holdNm[i + n - 1]! - r.holdNm[i + n]!);
+    return { from: i * r.sampleS, t: (i + lag) * r.sampleS, nm, aimNm: aim, share: (nm - from) / (aim - from) };
   }
   return null;
 }

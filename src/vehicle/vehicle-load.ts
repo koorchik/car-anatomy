@@ -32,7 +32,7 @@ import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { LapDriver, type LapDriverSpec } from './lap-driver.ts';
-import { LaunchDriver, type LaunchSpec } from './launch-driver.ts';
+import { type BrakingMu, LaunchDriver, type LaunchSpec } from './launch-driver.ts';
 import { LiftChassis, type LiftSpec } from './lift.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { RoadChassis, type RoadSpec } from './road-chassis.ts';
@@ -143,10 +143,10 @@ export interface VehicleSnapshot {
 }
 
 /**
- * The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, the clock, and the
- * whine's straight-cut switch.
+ * The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, the clock, the
+ * whine's straight-cut switch, and the driver's pedal, which engineRequest() weighs the box's blip against.
  */
-const HEAD = 4;
+const HEAD = 5;
 
 export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly spec: VehicleLoadSpec;
@@ -183,6 +183,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   /** The straight's run, when the spec has one, and the driven wheels' tyre it reads the grip of. */
   readonly launch: LaunchDriver | null;
   private readonly drivenTyre: LongitudinalTyre;
+  /** What each wheel's tyre brakes with: the whole chassis's own, or the drivetrain's. */
+  private readonly brakingMu: BrakingMu;
   /** The straight's stopwatch, on a car that has the straight's run (straight-clock.ts). */
   readonly clock: StraightClock | null;
   /** The lap's driver, on a car on the test circuit (lap-driver.ts). */
@@ -196,6 +198,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch = spec.launch ? new LaunchDriver(spec.launch) : null;
     this.clock = spec.launch ? new StraightClock() : null;
     this.drivenTyre = tyres[spec.launch?.driven[0] ?? 0]!;
+    const road = this.chassis instanceof RoadChassis ? this.chassis : null;
+    this.brakingMu = road ? (i, fz) => road.brakingMu(i, fz) : (i, fz) => tyres[i]!.peakMu(fz);
     // The whole chassis keeps the wheels' bus itself: the wheel step shares it.
     const bus = this.chassis instanceof RoadChassis ? this.chassis.bus : undefined;
     this.vehicle = new VehicleStep({ core: spec.drivetrain, chassis: this.chassis, tyres, wheelInertia: spec.wheelInertia, propshaft: spec.propshaft, bus });
@@ -265,7 +269,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     }
     veh.step(dt);
     this.driveline?.afterStep(bus, dt);
-    this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
+    this.launch?.afterStep(this.control, bus, this.drivenTyre, this.brakingMu, this.chassis.v, this.chassis.ax, dt);
     this.lap?.afterStep(this.control, bus, this.drivenTyre, this.amt?.active);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
     this.rattle?.update(s, dt);
@@ -479,6 +483,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     values[1] = this.crankSpeed;
     values[2] = this.time;
     values[3] = this.whine?.spur ? 1 : 0;
+    values[4] = this.pedal;
     this.vehicle.snapshot(values, HEAD);
     this.control.snapshot(values, HEAD + this.vehicle.snapshotSize());
     const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
@@ -501,6 +506,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.crankSpeed = v[1]!;
     this.time = v[2]!;
     if (this.whine) this.whine.spur = v[3] === 1;
+    this.pedal = v[4]!;
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
     const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();

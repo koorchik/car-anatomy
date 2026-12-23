@@ -71,7 +71,7 @@ const stopWords = (s: Stop): string =>
 function noteOf(r: RoadReading): string {
   if (r.state === 'failed') return t('Не вдалося порахувати заїзд.');
   if (r.state === 'waiting') return t('Рахую заїзд…');
-  if (r.step === 'brakes' && (r.locked || r.stop?.locked)) return t('Колеса стали, і авто ковзає. Сучасне авто саме попустило б гальма (це робить ABS), а в цій моделі ABS немає.');
+  if (r.step === 'brakes' && (r.locked || r.stop?.locked)) return t('Колеса стали, і авто ковзає. ABS справжнього M3 попустила б гальма, та тут її вимкнено навмисно.');
   if (r.step === 'tyre' && r.wheel > r.car + 5) return t('Колесо крутиться швидше, ніж їде авто: шина ковзає.');
   return '';
 }

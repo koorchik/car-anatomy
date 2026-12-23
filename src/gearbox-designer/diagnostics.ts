@@ -136,10 +136,17 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
     add('start-grade', 'warning', cause.title, t('Рушити вдасться лише з ухилу {pct}%, а не з {need}%.', { pct: n0(perf.startGradePct), need: START_GRADE_PCT }), cause.fix);
   }
   const top = perf.gears[perf.gears.length - 1]!;
-  if (perf.vmaxAtLimiter && perf.vmaxGear < perf.gears.length) {
-    add('gap', 'note', t('Вищі передачі задовгі'), t('Найбільша швидкість {kmh} км/год — у {gear}-й, на відсічці. У вищих передачах двигуну не вистачає тяги, щоб їхати швидше.', { kmh: n0(perf.vmaxKmh), gear: perf.vmaxGear }), t('Коротша головна передача або ближче число наступної.'));
-  } else if (perf.vmaxAtLimiter) {
-    add('limiter', 'note', t('Вища передача впирається у відсічку'), t('На {kmh} км/год двигун уже на межі обертів, хоча опір ще дозволив би їхати швидше.', { kmh: n0(perf.vmaxKmh) }), t('Довша вища передача або головна.'));
+  // Where the gearing leaves speed on the table, the model names the number that takes it (vmax-cure.ts). On the limiter
+  // with nothing to gain the car is as fast as its power, and the gears past that one are overdrives.
+  const cure = perf.vmaxCure;
+  const cured = cure && [
+    cure.ratio && t('Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год.', { ratio: n2(cure.ratio.value), gear: cure.ratio.gear, kmh: n0(cure.ratio.kmh) }),
+    cure.final && t('Головна передача {ratio} дасть близько {kmh} км/год.', { ratio: n2(cure.final.value), kmh: n0(cure.final.kmh) }),
+  ].filter(Boolean).join(' ');
+  if (cured && perf.vmaxGear < perf.gears.length) {
+    add('gap', 'note', t('Вищі передачі задовгі'), t('Найбільша швидкість {kmh} км/год — у {gear}-й, на відсічці. У вищих передачах двигуну не вистачає тяги, щоб їхати швидше.', { kmh: n0(perf.vmaxKmh), gear: perf.vmaxGear }), cured);
+  } else if (cured) {
+    add('limiter', 'note', t('Вища передача впирається у відсічку'), t('На {kmh} км/год двигун уже на межі обертів, хоча опір ще дозволив би їхати швидше.', { kmh: n0(perf.vmaxKmh) }), cured);
   } else if (perf.vmaxGear < perf.gears.length || top.kmhAtLimit > perf.vmaxKmh * OVERDRIVE_SHARE) {
     add('overdrive', 'note', t('Вища передача — овердрайв'), t('Найбільша швидкість {kmh} км/год у {gear}-й, а вища передача до межі обертів не доходить: вона для тихої їзди на трасі.', { kmh: n0(perf.vmaxKmh), gear: perf.vmaxGear }));
   }

@@ -26,7 +26,7 @@ import { SteerOverlay } from '../../../scene/driveline/steer-overlay.ts';
 import { RACK_FORCE } from '../../../scene/palette.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
-import { K2Runner } from '../k2-runner.ts';
+import { k2Singles } from '../k2-runner.ts';
 import { num, signed } from '../words.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
@@ -79,7 +79,6 @@ export class SteerScene implements LayoutScene {
   private action!: ActionColumn;
   private rackChart!: TimeChart;
   private shaftChart!: TimeChart;
-  private readonly runner = new K2Runner();
   private present = false;
   private carId = '';
   /** The page's own car as made: another object is another visit, which starts from that car. */
@@ -345,8 +344,8 @@ export class SteerScene implements LayoutScene {
     try {
       const [axle, record, stockRecord] = await Promise.all([
         this.axle ?? withDictionaries(['engines', 'presets', 'systems', 'suspension'], () => import('../../../data/torque-steer-car.ts')).then((m) => m.steerAxleOf(records)),
-        this.runner.get(this.request(setup.cgHeightM, setup.frontShare)),
-        this.runner.get(this.request(stock.cgHeightM, stock.frontShare)),
+        k2Singles.get(this.request(setup.cgHeightM, setup.frontShare)),
+        k2Singles.get(this.request(stock.cgHeightM, stock.frontShare)),
       ]);
       if (ticket !== this.ticket || !this.present) return;
       if (this.axle !== axle) {

@@ -13,6 +13,7 @@ import type { FreezeOptions } from './freeze.ts';
 import type { Router } from './router.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { PanelFrameSpec } from './panels.ts';
+import type { SoundLevel } from './sound-level.ts';
 import type { TitleState } from './title-block.ts';
 
 export type { PanelFrameSpec, Route, SectionId, TitleState };
@@ -255,6 +256,8 @@ export interface AudioHost {
   readonly current: Drive | null;
   /** This frame's state of the engine: the shell ticks the Drive once a frame, before the section's frame. */
   readonly snapshot: DriveSnapshot | null;
+  /** The volume and the mute, one for every page: a page's sound button and slider change them here and show them. */
+  readonly level: SoundLevel;
   /**
    * For a section without an engine (the suspensions): the engine goes quiet at once and its local copy stands still.
    * The next change of section gives the sound back, with the engine off: it never starts by itself.

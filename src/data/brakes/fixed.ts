@@ -9,7 +9,7 @@
 // (docs/research/brakes.md, 2), and of the 991 GT3 the owners' forum has six of 30 mm in front, but two figures for the
 // rear: 34 mm, and a front-to-rear ratio of the piston areas of 1.504, which only four of 30 mm give. The record takes
 // the 30 mm: with 34 mm the rear axle would lock first from half a g on. Both came from search excerpts, so all the
-// bores are unverified. So are the pads, the effective radii, the inside of the discs, and everything between the
+// bores are unverified. So are the pads (a street pad is another one on ceramic discs than on iron ones, friction.ts), the effective radii, the inside of the discs, and everything between the
 // foot and the lines.
 
 import { brakeRecord } from '../../brakes/record.ts';

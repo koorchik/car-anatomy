@@ -26,7 +26,7 @@ import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
 import { buildFromRoute, carDesignerRoute, driveProblem, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
-import { keepBuild, takePut, type CarUnitKind } from '../../car-designer/store.ts';
+import { keepBuild, takePut } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
 import { CarAssembly, carFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
@@ -37,6 +37,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
+import { putNote } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
 import { carDesignerTitle } from './title.ts';
 import '../car/car.css';
@@ -77,13 +78,6 @@ interface Job<T> {
 const SOURCE_NOTES: Partial<Record<BuildSource, () => string>> = {
   'broken-link': () => t('Посилання не прочиталося: відкрито найближчу збірку, яку вдалося зібрати.'),
   kept: () => t('Твоя остання збірка.'),
-};
-
-/** The note after "Put in the car" in a unit's designer brought the visitor back. */
-const PUT_NOTES: Record<CarUnitKind, () => string> = {
-  engine: () => t('В авто стоїть двигун із конструктора.'),
-  gearbox: () => t('В авто стоїть коробка з конструктора.'),
-  suspension: () => t('В авто стоїть підвіска з конструктора.'),
 };
 
 export class CarDesignerPage {
@@ -196,7 +190,8 @@ export class CarDesignerPage {
       return;
     }
     const put = takePut();
-    this.open(raw, put && source === 'kept' ? PUT_NOTES[put]() : (SOURCE_NOTES[source]?.() ?? ''));
+    // What became of the unit is known once the build is resolved: until then the note stays empty.
+    this.open(raw, put && source === 'kept' ? (p) => putNote(p, put) : (SOURCE_NOTES[source]?.() ?? ''));
   }
 
   /** Borrows the shared page for as long as the builder is shown. */
@@ -285,11 +280,11 @@ export class CarDesignerPage {
   }
 
   /** A build to start from: a link, the kept one, a preset. What resolveBuild had to change shows among the diagnoses. */
-  open(raw: unknown, note: string): void {
+  open(raw: unknown, note: string | ((p: CarPerformance) => string)): void {
     this.before = null;
     this.panel.clearEffects();
-    this.panel.setNote(note);
-    this.evaluate(raw, null);
+    this.panel.setNote(typeof note === 'string' ? note : '');
+    this.evaluate(raw, null, typeof note === 'string' ? undefined : (p) => this.panel.setNote(note(p)));
   }
 
   /** One change from the panel (the control's set, through editBuild), and what it moved once the figures are in. */
@@ -300,7 +295,7 @@ export class CarDesignerPage {
   }
 
   /** Starts the models on a build; the figures arrive a slice at a time. */
-  private evaluate(raw: unknown, controlId: string | null): void {
+  private evaluate(raw: unknown, controlId: string | null, then?: (p: CarPerformance) => void): void {
     window.clearTimeout(this.laterTimer);
     window.clearTimeout(this.hintsTimer);
     this.later = null;
@@ -309,7 +304,10 @@ export class CarDesignerPage {
     const steps = evaluateSteps(raw);
     this.job = {
       steps,
-      done: (value) => this.arrive(value as CarPerformance, controlId),
+      done: (value) => {
+        this.arrive(value as CarPerformance, controlId);
+        then?.(value as CarPerformance);
+      },
     } as Job<unknown>;
     // The first slice now, so a quick build is on screen before the next frame.
     this.pump();

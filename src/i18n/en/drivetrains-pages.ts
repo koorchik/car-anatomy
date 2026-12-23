@@ -115,7 +115,6 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'шестерні': 'gears',
   'самоблок': 'diff',
   'ковзання': 'slip',
-  '{n} кВт': '{n} kW',
   'Штовхає': 'Pushes',
   'Потік потужності: двигун {engine} кВт, у коробку {gearbox} кВт, у диференціал {axle} кВт, до коліс {wheels} кВт, авто штовхають {push} кВт':
     'Power flow: engine {engine} kW, into the transmission {gearbox} kW, into the differential {axle} kW, to the wheels {wheels} kW, pushing the car {push} kW',
@@ -124,6 +123,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Між осями': 'Between axles',
   '{device}, {split}': '{device}, {split}',
   'Головні передачі': 'Final drives',
+  '{front} спереду, {transfer} × {own} ззаду': '{front} front, {transfer} × {own} rear',
   '{n} в обох мостах': '{n} in both axles',
   'У мостах': 'In the axles',
 
@@ -208,6 +208,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'муфту відпущено: лишилися самі шестерні': 'the clutch is released: only the gears are left',
   'повне блокування: осі крутяться разом': 'fully locked: the axles turn together',
   'муфта тримає до {nm} Н·м (оцінка)': 'the clutch holds up to {nm} N·m (estimate)',
+  'Типове значення — з документів виробника': 'The default comes from the maker’s documents',
   'Виробник цієї цифри не публікує: типове значення — оцінка': 'The maker does not publish this figure: the default is an estimate',
   'за цей час муфта проходить 63 % шляху. Типове значення — оцінка': 'in this time the coupling covers 63% of the way. The default is an estimate',
   'Знижена передача {low}: шестерні дають колесам у стільки ж разів більшу силу, доки її тримають шини, а швидкість менша. Авто рушає знову з місця.':
@@ -271,8 +272,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'the coupling reached half its clamp {s} s after the front axle began to spin',
   'Зараз: {device}.': 'Now: {device}.',
   'Блокування на тому самому підйомі': 'A lock on the same hill',
-  'Той самий ухил {grade} %. Заблокований міжосьовий з’єднує вали, і задня вісь тягне всім, що тримають її шини: межа {locked} %. Torsen 50:50 ділить до 80 % на одну вісь (TBR {tbr}, для порівняння): межа {torsen} %. Муфта Haldex-типу (для порівняння) спершу дає пробуксувати передній осі, а потім із затримкою стискається й підключає задню. Пристрої йдуть по черзі.':
-    'The same {grade}% grade. The locked center differential joins the shafts, and the rear axle pulls with all its tires hold: the limit is {locked}%. A 50:50 Torsen sends up to 80% to one axle (TBR {tbr}, for comparison): the limit is {torsen}%. A Haldex-type coupling (for comparison) first lets the front axle spin, then clamps with a delay and brings in the rear. The devices take turns.',
+  'Той самий ухил {grade} %. Заблокований міжосьовий з’єднує вали, і задня вісь тягне всім, що тримають її шини: межа {locked} %. Torsen 50:50 дає до {most} % одній осі (TBR {tbr}, як у перших Audi з Torsen, для порівняння): межа {torsen} %. Муфта Haldex-типу (для порівняння) спершу дає пробуксувати передній осі, а потім із затримкою стискається й підключає задню. Пристрої йдуть по черзі.':
+    'The same {grade}% grade. The locked center differential joins the shafts, and the rear axle pulls with all its tires hold: the limit is {locked}%. A 50:50 Torsen sends up to {most}% to one axle (TBR {tbr}, as in the first Audis with a Torsen, for comparison): the limit is {torsen}%. A Haldex-type coupling (for comparison) first lets the front axle spin, then clamps with a delay and brings in the rear. The devices take turns.',
   'міжосьовий вільний': 'center open',
   'міжосьовий заблокований': 'center locked',
   '{device}: колеса на землі тягнуть {n} Н, {kmh} км/год': '{device}: the wheels on the ground pull {n} N, {kmh} km/h',
@@ -351,6 +352,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'із заблокованим міжосьовим': 'with a locked center',
   'з повним приводом': 'with all-wheel drive',
   '{who} перекидається': '{who} it tips over',
+  '{who} авто розвертає': '{who} the car spins round',
   '{who} за час заїзду не доходить': '{who} not within the run',
   '{who} доходить, а свій за час заїзду ні': '{who} it gets there, its own drive not within the run',
   '{who} так само': '{who} the same',
@@ -496,6 +498,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Хід підвіски: RTI': 'Suspension travel: RTI',
   'Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі 20°, доки якесь колесо не відірветься. Білі риски на рампі — кожна сотня. Число дає модель підвіски.':
     'That many thousandths of the wheelbase is how far a front wheel drives up a 20° ramp before some wheel lifts. The white lines on the ramp mark every hundred. The figure comes from the suspension model.',
+  'Моменти інерції оцінено з маси, бази й колії за середніми відношеннями авто, які виміряла NHTSA. Де саме стоїть двигун, ця оцінка не знає, тож тут не видно, що важке посередині легше повернути.':
+    'The moments of inertia are estimated from the mass, the wheelbase and the track by the average ratios of cars NHTSA measured. Where the engine sits is unknown to that estimate, so it does not show here that weight in the middle is easier to turn.',
   'Своєї підвіски цього авто на сайті ще немає, тут типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
   'Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.':
     'The driver releases the clutch as soon as a wheel lets go and keeps the engine a little above idle. When the car begins to roll back, the front brakes hold it until the drive can pull by itself. The axle differentials are open in every step: what we compare is the device between the axles.',
@@ -519,16 +523,18 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Той самий Torsen. Коли авто стало, водій потроху підтягує ручне. Тепер задня вісь має на що спертися, Torsen дає передній до {k} разів більше, і авто рушає.':
     'The same Torsen. Once the car has stopped, the driver gradually pulls the handbrake. Now the rear axle has something to push against, the Torsen gives the front one up to {k} times more, and the car moves off.',
   'Своя муфта, стиснута': 'Its own coupling, clamped',
-  'Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.':
-    'The coupling clamps its plates, and both shafts turn together. The wheel in the air can no longer run away, and the front axle, with both wheels on the road, does the pulling.',
+  'Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The coupling clamps its plates, and both shafts turn together. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
   'Заблокований міжосьовий': 'Locked center differential',
-  'Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.':
-    'The two shafts are joined rigidly. The wheel in the air can no longer run away, and the front axle, with both wheels on the road, does the pulling.',
+  'Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The two shafts are joined rigidly. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
   'рампа штовхає назад з силою {slope} кН, привід дає {pull} кН': 'the ramp pushes back with {slope} kN, the drive gives {pull} kN',
   'Рівна дорога: заднє ліве несе {n} кН.': 'Level road: the rear left carries {n} kN.',
   'Рампа піднімає переднє ліве. Заднє ліве несе вже {n} кН з {rest}.': 'The ramp lifts the front left. The rear left now carries {n} kN of its {rest}.',
   'Гальмо тримає колесо, що крутиться, і авто рушає: {push}.': 'The brake holds the spinning wheel back, and the car moves off: {push}.',
   'Заднє ліве зірвалося в буксування: {push}.': 'The rear left has broken into a spin: {push}.',
+  'Праве переднє несе лише {n} кН і прослизає разом із заднім лівим, та авто повзе далі: {push}.':
+    'The front right carries only {n} kN and slips together with the rear left, yet the car crawls on: {push}.',
   'Колесо крутиться, авто стоїть: {push}.': 'The wheel spins, the car stands still: {push}.',
   'Заднє ліве в повітрі, а авто їде далі: {push}.': 'The rear left is in the air, and the car drives on: {push}.',
   'Рушило: вистачило {nm} Н·м ручного на кожному задньому колесі.': 'It moves: {nm} N·m of handbrake on each rear wheel was enough.',
@@ -792,7 +798,6 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Рівно по колу': 'Steady on the circle',
   'Різна тяга коліс повертає авто (дуга рискання). Середня за півсекунди: {a} — {na}, {b} — {nb}.':
     'The uneven thrust of the wheels turns the car (the yaw moment). Its mean over half a second: {a} {na}, {b} {nb}.',
-  'розвернуло': 'spun',
   'Руки тримають кермо нерухомо, і електронної стабілізації немає: справжній водій прибрав би газ або довернув кермо, а ESP пригальмувала б колесо. Інші приводи — модель: те саме авто без ваги зайвої осі й валів. Майданчик рівний і сухий.':
     'The hands hold the steering still and there is no stability control: a real driver would lift off or correct, and ESP would brake a wheel. The other drives are a model: the same car without the weight of the extra axle and shafts. The pad is flat and dry.',
   'Самоблок на виході з повороту': 'A limited-slip differential on the way out of the turn',
@@ -813,8 +818,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'В’язкісна муфта, як у 993 і 996': 'Viscous coupling, as in the 993 and 996',
   'Задня вісь зв’язана з коробкою напряму, а передня отримує момент через пакет дисків.': 'The rear axle is linked to the transmission directly, and the front one gets torque through a pack of plates.',
   'Передню вісь від’єднано: авто задньопривідне.': 'The front axle is disconnected: the car is rear-wheel drive.',
-  'Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Числа — оцінки.':
-    'Nothing controls it: plates in a silicone fluid pass {c} N·m for every rad/s between the shafts, and after a long slip the fluid heats up and they all but lock. The figures are estimates.',
+  'Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Момент у моделі росте рівномірно з різницею. Справжня рідина зі швидкістю рідшає, тож мала різниця дає більшу частку моменту, ніж тут. Числа — оцінки.':
+    'Nothing controls it: plates in a silicone fluid pass {c} N·m for every rad/s between the shafts, and after a long slip the fluid heats up and they all but lock. In the model the torque grows evenly with the difference. A real fluid thins as it is sheared faster, so a small difference gives a larger part of the torque than here. The figures are estimates.',
   'Випередження осі за муфтою': 'Overspeed of the axle behind the coupling',
   '{nm} Н·м': '{nm} N·m',
   'вали крутяться однаково, доки не ковзають шини': 'the shafts turn alike until the tires slip',
@@ -865,10 +870,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The car pulls away on {input}% of the engine torque, and at {at} s its front left wheel meets ice. A coupling that waits for slip closes once the front shaft outruns the rear one. A control by the throttle presses the plates from the start.',
   'Авто рушає на {input} % моменту двигуна, а на {at} с заднє ліве колесо потрапляє на лід. Муфта, що чекає на ковзання, стискається тоді, коли задній вал обжене передній. Керування від газу стискає диски ще зі старту.':
     'The car pulls away on {input}% of the engine torque, and at {at} s its rear left wheel meets ice. A coupling that waits for slip closes once the rear shaft outruns the front one. A control by the throttle presses the plates from the start.',
-  'Повний газ, а на {at} с обидва передні колеса потрапляють на лід. Кожен режим тут — межа муфти: частка, яку Toyota називає для задньої осі, від повного моменту першої передачі ({nm} Н·м). Поділ, що виходить, — наслідок цієї межі й шин, а не шестерень.':
-    'Full throttle, and at {at} s both front wheels meet ice. Each mode here is a limit of the coupling: the share Toyota names for the rear axle, taken of the full first-gear torque ({nm} N·m). The split that comes out is the result of this limit and the tires, not of gears.',
-  'Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Числа муфти — оцінки.':
-    'The same wheel on ice, but on a {grade}% climb. In the 993 and 996 Carrera 4 a viscous coupling drove the front axle. It gives torque only by the speed difference of its shafts, and after a long slip the fluid heats up, the plates touch and the coupling all but locks. The figures of the coupling are estimates.',
+  'Повний газ, а на {at} с обидва передні колеса потрапляють на лід. Кожен режим тут — межа муфти: частка, яку Toyota називає для задньої осі, від моменту першої передачі на {rpm} об/хв, які тримає двигун у цій сцені ({nm} Н·м). Поділ, що виходить, — наслідок цієї межі й шин, а не шестерень. Для Toyota ці частки лише базові: система сама міняє їх за діями водія, дорогою й ковзанням. Модель цього не робить, тож який режим тягне на льоду краще, тут випливає з нашого припущення.':
+    'Full throttle, and at {at} s both front wheels meet ice. Each mode here is a limit of the coupling: the share Toyota names for the rear axle, taken of the first-gear torque at {rpm} rpm, which the engine holds in this scene ({nm} N·m). The split that comes out is the result of this limit and the tires, not of gears. To Toyota these shares are only the base: the system itself adjusts them to the driver, the road and the slip. The model does not, so which mode pulls better on ice follows here from our assumption.',
+  'Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Момент у моделі росте рівномірно з різницею, а справжня рідина зі швидкістю рідшає і за малої різниці тягне відносно сильніше. Числа муфти — оцінки.':
+    'The same wheel on ice, but on a {grade}% climb. In the 993 and 996 Carrera 4 a viscous coupling drove the front axle. It gives torque only by the speed difference of its shafts, and after a long slip the fluid heats up, the plates touch and the coupling all but locks. In the model the torque grows evenly with the difference, while a real fluid thins with speed and pulls relatively harder at a small one. The figures of the coupling are estimates.',
   'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206). Чи робить так GR Yaris, Toyota не пише.':
     'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. The first-generation Haldex coupling released its plates under braking (VW self-study program 206). Whether the GR Yaris does so, Toyota does not say.',
   'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW на гальмах відпускала диски (навчальна програма 206). Чи робить так муфта Porsche, ми не знаємо.':
@@ -921,7 +926,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Лише задній': 'Rear only',
   'Лише передній': 'Front only',
   'Кожна вісь отримує ту частку сили, яку частку ваги вона зараз несе.': 'Each axle gets the share of the force that it now carries of the weight.',
-  'Порівну, хоч би скільки ваги несла кожна вісь.': 'Half each, whatever either axle carries.',
+  'Порівну, попри вагу на осях. Слабший мотор стримує обидва.': 'Half each, whatever the axles carry. The weaker motor holds both back.',
   'Передній мотор без струму: авто стає задньопривідним.': 'No current in the front motor: the car becomes rear-wheel drive.',
   'Задній мотор без струму: авто стає передньопривідним.': 'No current in the rear motor: the car becomes front-wheel drive.',
   'Найбільший момент переднього мотора': 'The front motor’s peak torque',
@@ -935,6 +940,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'At the launch the motors and the program are as from the factory. They can be changed in the scenes “Power flow” and “Who is first”; here only the height of the center of mass and the weight split act.',
   'за цей час момент проходить 63 % шляху. Типове значення — оцінка за 10 мс, які Porsche називає для своїх моторів': 'in this time the torque goes 63% of its way. The stock value is an estimate after the 10 ms Porsche gives for its motors',
   'так мотори сповільнюють авто, коли педаль відпущено. Типове значення — оцінка': 'this is how the motors slow the car with the pedal released. The stock value is an estimate',
+  'Батарея приймає не більше': 'The battery takes at most',
+  '{n} кВт': '{n} kW',
+  'що швидше їде авто, то більша потужність потрібна на те саме сповільнення. Типове значення — оцінка, і тут воно нічого не обмежує. Tesla своєї цифри не публікує, а сторонні джерела пишуть про 60–77 кВт у Model 3 (не звірено): з такою межею на швидкості авто гальмує слабше, ніж у місті':
+    'the faster the car, the more power the same deceleration takes. The stock value is an estimate and limits nothing here. Tesla publishes no figure, and secondary sources give 60–77 kW for the Model 3 (not verified): with such a limit the car slows less at speed than in town',
 
   // The electric page's power flow (electric-flow-scene.ts, electric-strip.ts)
   'дає батарея': 'given by the battery',
@@ -944,7 +953,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Енергія від старту': 'Energy since the start',
   'віддала батарея': 'given by the battery',
   'повернулося в неї': 'returned to it',
-  'Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає все, що їй повертають. Обидва числа — оцінки.': 'In the model a motor with its inverter has a constant efficiency of 90%, and the battery takes all that is returned to it. Both are estimates.',
+  'Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає потужність до межі з панелі «Налаштувати». Обидва числа — оцінки. У справжнього авто межа, мабуть, нижча, тож на великій швидкості рекуперація в нього слабша.': 'In the model a motor with its inverter has a constant efficiency of 90%, and the battery takes power up to the limit set in the “Setup” panel. Both are estimates. A real car’s limit is probably lower, so its regeneration is weaker at high speed.',
   'Двигуна з обертами тут немає: авто сповільнює «Уповільнення»': 'There is no engine speed here: “Slow motion” slows the car down',
   'відпущено': 'released',
   'Відпустити педаль': 'Release the pedal',
@@ -953,7 +962,15 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Програма тримає обидві осі на межі шин': 'The program holds both axles at the limit of their tires',
   'Програма тримає передню вісь на межі шин': 'The program holds the front axle at the limit of its tires',
   'Програма тримає задню вісь на межі шин': 'The program holds the rear axle at the limit of its tires',
-  'Педаль відпущено': 'The pedal is released',
+  'Мотори не дають моменту: програма ділить порівну, а одному з них лишили 0 Н·м': 'The motors give no torque: the program shares equally, and one of them is left with 0 N·m',
+  'Мотори не дають моменту: їм лишили 0 Н·м': 'The motors give no torque: they are left with 0 N·m',
+  'Педаль відпущено: авто стоїть на гальмах': 'The pedal is released: the car stands on the brakes',
+  'Котиться: моторам лишили 0 Н·м, гальмувати нічим': 'Coasting: the motors are left with 0 N·m and cannot brake',
+  'Котиться: колесам моторів нема об що гальмувати': 'Coasting: the motors’ wheels have nothing to brake against',
+  'Котиться: рекуперацію вимкнено': 'Coasting: regeneration is off',
+  'Тяги бракує, щоб рушити з місця': 'Too little thrust to pull away',
+  'Їде рівно': 'Runs at a steady speed',
+  'Сповільнюється: тяга менша за опір': 'Slowing: the thrust is less than the drag',
   'Мотор дає все, що може': 'A motor gives all it can',
   'Тримає 100 км/год': 'Holds 100 km/h',
   'Розганяється': 'Accelerating',
@@ -1018,8 +1035,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Обід на льоду швидший за дорогу на, км/год': 'The rim on ice is faster than the road by, km/h',
   '«Підхопила» — друга вісь набрала 80 % того, що їй дає найшвидше з трьох авто. Педаль натиснуто на {n} %.':
     '“Took over”: the other axle has 80% of what the quickest of the three cars gives it. The pedal is {n}% down.',
-  'В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, до {b} у дисків PTM (Porsche про 911 Turbo 997), {c} в електромагнітної муфти (оцінка). Це час, за який момент проходить 63 % шляху. Повільнішу ланку програма й веде повільніше, інакше момент розгойдався б. Решти того, чим муфта відрізняється від мотора, тут немає.':
-    'All three cars have the same motors and program, only the lag of the torque differs: {a} for the motor, up to {b} for the PTM plates (Porsche on the 911 Turbo 997), {c} for an electromagnetic coupling (an estimate). In this time the torque goes 63% of its way. The program also steers a slower carrier more slowly, or the torque would swing. What else sets a coupling apart from a motor is not here.',
+  'В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, {b} у дисків PTM (Porsche обіцяє для 911 Turbo 997 відповідь за 100 мс, і ми рахуємо це за 90 % моменту), {c} в електромагнітної муфти (оцінка). Це час, за який момент проходить 63 % шляху. Повільнішу ланку програма й веде повільніше, інакше момент розгойдався б. Решти того, чим муфта відрізняється від мотора, тут немає.':
+    'All three cars have the same motors and program, only the lag of the torque differs: {a} for the motor, {b} for the PTM plates (Porsche promises an answer within 100 ms for the 911 Turbo 997, and we read that as 90% of the torque), {c} for an electromagnetic coupling (an estimate). In this time the torque goes 63% of its way. The program also steers a slower carrier more slowly, or the torque would swing. What else sets a coupling apart from a motor is not here.',
   'Різниця у швидкості невелика: головний виграш мотора в іншому, бо колесо, що крутиться набагато швидше за дорогу, майже не тримає авто збоку.':
     'The difference in speed is small. The motor’s main advantage is elsewhere: a wheel that turns much faster than the road holds the car sideways hardly at all.',
   'Це колесо отримує менше, ніж тримає навіть лід, тож під ним нічого не змінюється. Дайте його осі більше: поділом «За навантаженням» або моментом її мотора.':

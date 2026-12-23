@@ -506,6 +506,7 @@ export const CAR_EN: Record<string, string> = {
   'три диференціали': 'three differentials',
   'Диференціалів три. Передній стоїть у картері коробки, задній в окремому картері заднього моста, а міжосьовий за коробкою ділить момент між осями: його шестерні дають передній осі {front} %, задній {rear} %. Як і мостові, він дає валам крутитися з різною швидкістю, тож у повороті нічого не закручується. Самоблоки подають більше моменту туди, де зчеплення краще.':
     'There are three differentials. The front one sits in the gearbox case, the rear one in a separate rear axle housing, and the center one behind the gearbox splits the torque between the axles: its gears give the front axle {front}% and the rear {rear}%. Like the axle differentials, it lets the shafts turn at different speeds, so nothing winds up in a turn. The limited-slip differentials send more torque to where the grip is better.',
+  '{front} спереду, {transfer} × {own} ззаду': '{front} front, {transfer} × {own} rear',
   '{ratio} спереду й ззаду': '{ratio} front and rear',
   '{front} спереду, {rear} ззаду': '{front} front, {rear} rear',
   'Розподіл моменту між осями': 'Torque split between the axles',

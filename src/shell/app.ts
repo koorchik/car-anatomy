@@ -681,7 +681,7 @@ export class Shell {
     requestAnimationFrame(this.frame);
     const frozen = this.time.frozen !== null;
     // A frozen page stands still: nothing drawn gets any time to move.
-    const dt = frozen ? 0 : Math.min(0.1, (now - this.lastFrame) / 1000);
+    const dt = frozen ? 0 : Math.max(0, Math.min(0.1, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
     this.audio.tick(dt, frozen);
     this.idle.run();

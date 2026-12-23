@@ -353,15 +353,14 @@ describe('on the lift (stage C2)', () => {
     const b = onLift();
     b.sim.start();
     b.sim.pedal = a.sim.pedal;
-    b.load.restore(structuredClone(a.load.snapshot()));
-    b.sim.adopt(a.sim.state, a.sim.rpm);
+    b.sim.restore(structuredClone(a.sim.snapshot()));
     // At the hand-over the wheels are where they were, to the bit.
     expect(b.load.vehicle.bus.omega[right]).toBe(a.load.vehicle.bus.omega[right]);
     expect(b.load.vehicle.bus.angle[right]).toBe(a.load.vehicle.bus.angle[right]);
     run(a.sim, 1);
     run(b.sim, 1);
     expect(b.load.vehicle.bus.omega[lcd.driven[0]]).toBe(0);
-    expect(Math.abs(b.load.vehicle.bus.omega[right]! / a.load.vehicle.bus.omega[right]! - 1)).toBeLessThan(0.02);
+    expect(b.load.vehicle.bus.omega[right]).toBe(a.load.vehicle.bus.omega[right]);
   });
 });
 
@@ -495,19 +494,19 @@ describe('on the whole chassis (stage C6a)', () => {
   });
 
   it('mute mid-launch: the other thread\'s copy goes on from the same speed and keeps driving the run', () => {
-    // As Drive does it: the copy restores the car and adopts the engine's state and speed.
+    // As Drive does it: the copy takes the whole engine, the car on its crank with it.
     const a = launch(civicRun, 1 / 3000, 3);
     const b = onRoad();
     b.sim.start();
-    b.load.restore(structuredClone(a.load.snapshot()));
-    b.sim.adopt(a.sim.state, a.sim.rpm);
+    b.sim.pedal = a.sim.pedal;
+    b.sim.restore(structuredClone(a.sim.snapshot()));
     expect(b.load.chassis.v).toBe(a.load.chassis.v);
     expect(b.load.launch!.phase).toBe(a.load.launch!.phase);
     for (let i = 0; i < 3000; i++) {
       a.sim.step(1 / 3000);
       b.sim.step(1 / 3000);
     }
-    expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.01);
+    expect(b.load.chassis.v).toBe(a.load.chassis.v);
   });
 
   it('the stopwatch in the load times 0–100 and 100–0 by the clock, the same as the speeds the test reads', () => {
@@ -517,8 +516,10 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(clock.stopS).toBeGreaterThan(2);
     expect(clock.stopS).toBeLessThan(5);
     // From 100 km/h with the ideal ABS limit: about v²/(2·a) with a little more than 1 g on the street tyre.
-    expect(clock.stopM).toBeGreaterThan(30);
-    expect(clock.stopM).toBeLessThan(60);
+    // The builder's figure is every tyre at its peak from the first metre; the driver keeps a twentieth of it in hand and
+    // the foot takes a moment, on the same tyre.
+    expect(clock.stopM / civicRun.perf.chassis!.brakingM).toBeGreaterThan(1.03);
+    expect(clock.stopM / civicRun.perf.chassis!.brakingM).toBeLessThan(1.15);
     expect(load.frame().straight!.to100).toBe(clock.to100);
   });
 

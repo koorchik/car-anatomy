@@ -105,9 +105,6 @@ export class LiftMode {
   private rig: LiftRig | null = null;
   /** How far up the car is, m, toward LIFT.heightM. */
   private height = 0;
-  private starting = false;
-  private volume = 0.8;
-  private muted = false;
   private pausedForMute = false;
   /** How far the pointer or the arrows press the brake, 0–1. */
   private brakePointer = 0;
@@ -140,15 +137,13 @@ export class LiftMode {
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
+    ctx.audio.level.onChange(() => this.syncSound());
     this.carDash = new CarDash(
       { id: 'lift', speedNote: t('якби колеса торкались дороги'), extra: extraHtml() },
       {
         ignition: () => void this.toggleIgnition(),
-        mute: (muted) => this.setMuted(muted),
-        volume: (value) => {
-          this.volume = value;
-          this.setMuted(value === 0);
-        },
+        mute: (muted) => ctx.audio.level.setMuted(muted),
+        volume: (value) => ctx.audio.level.setVolume(value),
         gear: (name) => this.gear(name),
         throttle: (value) => this.drive?.setPedal(value),
         press: () => void this.pressThrottle(),
@@ -162,7 +157,7 @@ export class LiftMode {
       liftKeys({
         gas: (on) => this.carDash.pedal.holdKey(on),
         ignition: () => void this.toggleIgnition(),
-        mute: () => this.setMuted(!this.muted),
+        mute: () => ctx.audio.level.setMuted(!ctx.audio.level.muted),
         gear: (name) => this.gear(name),
         brake: (on) => (this.brakeKey = on),
         clutch: (on) => this.holdClutch(on, 'key'),
@@ -412,29 +407,24 @@ export class LiftMode {
     this.$('lift-clutch').setAttribute('aria-valuenow', String(pct));
   }
 
-  private setMuted(muted: boolean): void {
-    this.muted = muted;
-    this.syncSound();
-  }
-
-  /** The volume and the mute; muted, the audio thread stops and the main-thread copy steps the car on. */
+  /** The site's volume and mute; muted, the audio thread stops and the main-thread copy steps the car on. */
   private syncSound(): void {
     const drive = this.drive;
     if (!drive) return;
-    drive.setVolume(this.volume, this.muted);
-    if (this.muted !== this.pausedForMute) {
-      this.pausedForMute = this.muted;
-      drive.pause(this.muted);
+    const { volume, muted } = this.ctx.audio.level;
+    if (muted !== this.pausedForMute) {
+      this.pausedForMute = muted;
+      drive.pause(muted);
     }
-    this.carDash.muted(this.muted);
-    this.carDash.volume(this.volume);
+    this.carDash.muted(muted);
+    this.carDash.volume(volume);
   }
 
   private async toggleIgnition(): Promise<void> {
     const drive = this.drive;
     if (!drive) return;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       this.stopAsked = true;
       drive.stop();
       this.carDash.engine(false);
@@ -448,12 +438,8 @@ export class LiftMode {
     }
     this.stopAsked = false;
     this.noteFor = 0;
-    this.starting = true;
     this.carDash.engine(true);
-    await drive.ensureAudio();
-    if (this.drive !== drive) return;
-    drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   /** A note in the caption for NOTE_S, over the scenario's own words. */
@@ -463,8 +449,9 @@ export class LiftMode {
   }
 
   private async pressThrottle(): Promise<void> {
-    const state = this.drive?.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    const drive = this.drive;
+    const state = drive?.snapshot().state;
+    if ((state === 'off' || state === 'stopping') && !drive!.startPending) await this.toggleIgnition();
   }
 
   /**
@@ -497,8 +484,8 @@ export class LiftMode {
     const spec = model.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (running !== this.carDash.engineOn && !this.starting) this.carDash.engine(running);
-    if (this.wasRunning && !running && !this.stopAsked && !this.starting) {
+    if (running !== this.carDash.engineOn && !drive.startPending) this.carDash.engine(running);
+    if (this.wasRunning && !running && !this.stopAsked && !drive.startPending) {
       this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).'));
     }
     this.wasRunning = running;

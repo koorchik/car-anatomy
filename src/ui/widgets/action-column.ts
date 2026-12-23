@@ -4,6 +4,7 @@
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';
+import type { SoundLevel } from '../../shell/sound-level.ts';
 import './widgets.css';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -46,7 +47,10 @@ export function actionColumnHtml(model: ActionColumnModel): string {
 
 export interface ActionHandlers {
   primary(): void;
-  /** The sound went off (true) or on. */
+  /**
+   * The sound went off (true) or on; these two are for a page whose sound is its own (a lap's, off until asked for). One
+   * with the site's engine follows the site's level instead (ActionColumn.follow).
+   */
   mute?(muted: boolean): void;
   volume?(value: number): void;
 }
@@ -55,6 +59,7 @@ export class ActionColumn {
   private readonly root: HTMLElement;
   private readonly handlers: ActionHandlers;
   muted = false;
+  private level: SoundLevel | null = null;
 
   /** Works the column of actionColumnHtml that is `root`. */
   constructor(root: HTMLElement, handlers: ActionHandlers) {
@@ -62,7 +67,11 @@ export class ActionColumn {
     this.handlers = handlers;
     root.querySelector('.action-primary')!.addEventListener('click', () => handlers.primary());
     root.querySelector('.action-mute')?.addEventListener('click', () => this.toggleMute());
-    root.querySelector<HTMLInputElement>('.action-volume')?.addEventListener('input', (event) => handlers.volume?.(Number((event.target as HTMLInputElement).value)));
+    root.querySelector<HTMLInputElement>('.action-volume')?.addEventListener('input', (event) => {
+      const value = Number((event.target as HTMLInputElement).value);
+      this.level?.setVolume(value);
+      handlers.volume?.(value);
+    });
   }
 
   /** The button's words, and whether it shows the thing running (the engine on, the car moving). */
@@ -93,8 +102,20 @@ export class ActionColumn {
     if (slider && Number(slider.value) !== value) slider.value = String(value);
   }
 
+  /** The button and the slider work the site's one volume and mute, and show them whichever page changes them. */
+  follow(level: SoundLevel): void {
+    this.level = level;
+    const show = (): void => {
+      if (this.muted !== level.muted) this.setMuted(level.muted);
+      this.setVolume(level.volume);
+    };
+    level.onChange(show);
+    show();
+  }
+
   toggleMute(): void {
     this.setMuted(!this.muted);
+    this.level?.setMuted(this.muted);
     this.handlers.mute?.(this.muted);
   }
 }

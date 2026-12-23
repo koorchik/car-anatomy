@@ -33,9 +33,9 @@ export class RoadSound {
     this.engine = engine;
   }
 
-  /** The visitor's own choice, or the engine they started on a step before. */
+  /** The visitor's own choice, or the engine they started on a step before; off while another page has the site muted. */
   get on(): boolean {
-    return this.wanted ?? this.audio.current?.wantsRunning ?? false;
+    return !this.audio.level.muted && (this.wanted ?? this.audio.current?.wantsRunning ?? false);
   }
 
   /**
@@ -44,6 +44,8 @@ export class RoadSound {
    */
   set(on: boolean, here: boolean): void {
     this.wanted = on;
+    // The road's switch is its sound on and off: on, it is heard, whatever mute another page left.
+    if (on) this.audio.level.setMuted(false);
     if (!on) this.leave();
     else if (here) this.start();
   }
@@ -100,9 +102,7 @@ export class RoadSound {
     drive.setEngine(this.engine);
     drive.lock(null);
     if (drive.wantsRunning) return;
-    void drive.ensureAudio().then(() => {
-      // Switched off, or the road left, while the sound was starting.
-      if (this.on && this.drive === drive) drive.start();
-    });
+    // Switched off, or the road left, while the sound was starting: no start.
+    void drive.startWhenReady(() => this.on && this.drive === drive);
   }
 }
