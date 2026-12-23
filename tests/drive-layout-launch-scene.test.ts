@@ -280,11 +280,11 @@ describe('the ghosts on their lanes', () => {
   });
 
   it('are all in the picture on the line, one over the other', () => {
-    for (const phone of [false, true]) {
+    for (const place of ['wide', 'beside', 'phone'] as const) {
       for (const n of [2, 3]) {
         const lanes = new LaunchLanes(plan, Array.from({ length: n }, () => ghosts[1]!), { snow: false, noseM: 0.9, cg: [-1.4, 0, 0.47] });
         lanes.update(0, Array.from({ length: n }, () => pose(0)));
-        const sphere = launchFrame(n, phone).getBoundingSphere(new THREE.Sphere());
+        const sphere = launchFrame(n, place).getBoundingSphere(new THREE.Sphere());
         const camera = new THREE.PerspectiveCamera(28, 1);
         camera.position.copy(sphere.center).addScaledVector(new THREE.Vector3(...LAUNCH_HOME).normalize(), sphere.radius / Math.sin((14 * Math.PI) / 180));
         camera.lookAt(sphere.center);

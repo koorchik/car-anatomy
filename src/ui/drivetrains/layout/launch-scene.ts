@@ -169,12 +169,28 @@ export class LaunchScene implements LayoutScene {
     };
     void this.times.get(id).then(time, () => time(null));
     this.ask(0);
-    this.room.frame(ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
+    this.look();
     ctx.demos.offer([this.demonstration()]);
   }
 
   closeUp(): CloseUp {
     return { home: LAUNCH_HOME };
+  }
+
+  /** The steps' card takes a part of the stage: the cars are framed beside it. */
+  get demo(): boolean {
+    return this.step !== null;
+  }
+
+  /** The steps' card opened or closed: another part of the stage is free. */
+  private reframe(): void {
+    this.look();
+    this.host.ctx.panels.relayout();
+  }
+
+  /** Frames every lane; on a phone the steps' card is a sheet under the stage and covers none of them. */
+  private look(): void {
+    this.room.frame(this.host.ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860 ? 'phone' : this.step ? 'beside' : 'wide'));
   }
 
   leave(): void {
@@ -513,12 +529,17 @@ export class LaunchScene implements LayoutScene {
         },
       })),
       run: (i) => {
+        const opening = this.step === null;
         const step = (this.step = steps[i]!);
         // The runs of a road already seen come from the runner's store in a moment.
         this.surface = step.surface;
         this.ask(0);
+        if (opening) this.reframe();
       },
-      close: () => (this.step = null),
+      close: () => {
+        this.step = null;
+        if (this.present) this.reframe();
+      },
     };
   }
 

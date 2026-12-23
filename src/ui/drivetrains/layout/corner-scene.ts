@@ -62,8 +62,9 @@ const SLOTS = [0, 1, 2] as const;
 const HOME = [0.6, 0.62, 1] as const;
 /** From above the way ahead goes up and to the right by this, rad, for the same reason. */
 const TOP_TURN = 0.5;
-/** What the camera frames, scene units: the car and the ground round it, more of it ahead, where the page's title stands. */
-const ROOM = { home: [[-30, 0, -58], [30, 10, 36]], top: [[-62, 0, -100], [62, 10, 62]], topPhone: [[-40, 0, -70], [40, 10, 46]] } as const;
+/** What the camera frames, scene units: the car and the ground round it, more of it ahead, where the page's title stands.
+ *  Beside the steps' card half the stage is left, and the steps speak of the friction circles: there it is nearer. */
+const ROOM = { home: [[-30, 0, -58], [30, 10, 36]], beside: [[-15, 0, -30], [15, 10, 27]], top: [[-62, 0, -100], [62, 10, 62]], topNear: [[-40, 0, -70], [40, 10, 46]] } as const;
 /** The shadow falls on the road itself: the pads the other scenes stand it under are away. */
 const GROUND_Y = -0.02;
 /** A ghost is drawn once it has parted from the page's car by this, m, or this, rad: before that it would only fog it. */
@@ -119,7 +120,11 @@ interface Going {
 export class CornerScene implements LayoutScene {
   readonly id = 'corner' as const;
   /** The car is framed beside the card of the steps while it is open. */
-  readonly demo = true;
+  /** Not simply whether the card is on the screen: it is still there while it closes. */
+  get demo(): boolean {
+    return this.step !== null;
+  }
+
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: TimeChart;
@@ -432,7 +437,9 @@ export class CornerScene implements LayoutScene {
   private lookFrom(top: boolean): void {
     const { stage } = this.host.ctx;
     this.top = top;
-    const [from, to] = ROOM[!top ? 'home' : window.innerWidth <= PHONE ? 'topPhone' : 'top'];
+    const phone = window.innerWidth <= PHONE;
+    const beside = this.step !== null && !phone;
+    const [from, to] = ROOM[top ? (phone || beside ? 'topNear' : 'top') : beside ? 'beside' : 'home'];
     this.room.frame(stage, new THREE.Box3(new THREE.Vector3(...from), new THREE.Vector3(...to)));
     // At once: on the way there the camera would not keep to the circle.
     stage.setCameraPreset(top ? 'top' : 'home', { durationS: 0 });
@@ -683,7 +690,7 @@ export class CornerScene implements LayoutScene {
         this.host.sceneSet();
         this.ask(0);
         // The card takes a part of the stage: the car is framed beside it.
-        if (opening) this.host.ctx.panels.relayout();
+        if (opening) this.reframe();
       },
       close: () => {
         this.step = null;
@@ -696,9 +703,15 @@ export class CornerScene implements LayoutScene {
           this.host.sceneSet();
           this.ask(0);
         }
-        this.host.ctx.panels.relayout();
+        this.reframe();
       },
     };
+  }
+
+  /** The steps' card opened or closed: another part of the stage is free, and the camera stands for it. */
+  private reframe(): void {
+    this.host.ctx.panels.relayout();
+    this.lookFrom(this.top);
   }
 
   private closeSteps(): void {
