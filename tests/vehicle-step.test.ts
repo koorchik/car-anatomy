@@ -39,16 +39,21 @@ import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { chassisCore, chassisFromCore } from '../src/suspension/chassis-core.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
+import { BarGauge, Celsius, Metres, Millimetres } from '../src/shared/units.ts';
+import type { CarHeatSpec } from '../src/tyres/car-heat.ts';
+import { rubberOf } from '../src/tyres/rubber.ts';
+import { TYRE_TYPES } from '../src/tyres/types.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
+import type { TyreId } from '../src/vehicle/vehicle.ts';
 
 const cd = buildCarDrive('bmw-m3-e30');
 const spec = vehicleLoadSpec(cd);
 const params = synthConfig(buildEngine(engineById(carById('bmw-m3-e30')!.engine)!)).sim;
 
 /** The E30's engine on its drivetrain, standing in neutral with the engine off. */
-function rig(): { sim: EngineSim; load: VehicleLoad } {
+function rig(heat?: CarHeatSpec): { sim: EngineSim; load: VehicleLoad } {
   const sim = new EngineSim(params);
-  const load = new VehicleLoad(spec);
+  const load = new VehicleLoad({ ...spec, heat });
   sim.attach(new LoadedCrank(cd.map, load));
   return { sim, load };
 }
@@ -493,6 +498,30 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
   });
 
+  it('hot, worn tyres go on bit for bit too, on the whole chassis and on the longitudinal one', () => {
+    const heated = (type: TyreId, widthMm: number) => ({ rubber: rubberOf(type), width: Millimetres(widthMm), radius: Metres(0.33), pressure: BarGauge(2.3) });
+    const heat: CarHeatSpec = { front: heated('semi', 245), rear: heated('semi', 245), air: Celsius(5), road: Celsius(8), surface: ['dry', 'wet', 'dry', 'dry'], water: Millimetres(1) };
+    const story = rig(heat);
+    runStory(new DriveStory(cd, story.load, story.sim), 1 / 3000, 9.3);
+    const straight = { ...civicRun, spec: { ...civicRun.spec, heat } };
+    const cases = [
+      [story.load, new VehicleLoad(structuredClone({ ...spec, heat }))],
+      [launch(straight, 1 / 3000, 2.5).load, new VehicleLoad(structuredClone(straight.spec))],
+    ] as const;
+    for (const [load, copy] of cases) {
+      const own = load.vehicle.heat ?? (load.chassis as RoadChassis).car.heat!;
+      expect(Math.max(...own.heat.surface)).toBeGreaterThan(heat.air + 2);
+      expect(Math.min(...own.tread)).toBeLessThan(TYRE_TYPES.semi.tread.value);
+      copy.restore(structuredClone(load.snapshot()));
+      const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+      for (let i = 0; i < 3000; i++) {
+        input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+        expect(copy.step(input, 1 / 3000).torqueNm).toBe(load.step(input, 1 / 3000).torqueNm);
+      }
+      expect(copy.snapshot().values).toEqual(load.snapshot().values);
+    }
+  });
+
   it('mute mid-launch: the other thread\'s copy goes on from the same speed and keeps driving the run', () => {
     // As Drive does it: the copy takes the whole engine, the car on its crank with it.
     const a = launch(civicRun, 1 / 3000, 3);
@@ -516,8 +545,10 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(clock.stopS).toBeGreaterThan(2);
     expect(clock.stopS).toBeLessThan(5);
     // From 100 km/h with the ideal ABS limit: about v²/(2·a) with a little more than 1 g on the street tyre.
-    expect(clock.stopM).toBeGreaterThan(30);
-    expect(clock.stopM).toBeLessThan(60);
+    // The builder's figure is every tyre at its peak from the first metre; the driver keeps a twentieth of it in hand and
+    // the foot takes a moment, on the same tyre.
+    expect(clock.stopM / civicRun.perf.chassis!.brakingM).toBeGreaterThan(1.03);
+    expect(clock.stopM / civicRun.perf.chassis!.brakingM).toBeLessThan(1.15);
     expect(load.frame().straight!.to100).toBe(clock.to100);
   });
 

@@ -2,6 +2,7 @@
 // and the oil on track all load presets.ts, for designFromSpec, so each registers this before its code; the rest of the
 // designer's text (designer.ts) comes with the designer alone.
 export const PRESETS_EN: Record<string, string> = {
+  'Мій {name}, змінений': 'My {name}, modified',
   'Трилітровий сингл': 'Three-liter single',
   'Один циліндр на три літри: вагон моменту, а маховик ледве встигає.': 'One cylinder, three liters. Loads of torque, and the flywheel can barely keep up.',
   'Крихітний V12': 'Tiny V12',

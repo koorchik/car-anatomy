@@ -1,9 +1,10 @@
 // The menu on the page: the sections in the top bar, the pages of the section shown over its page's name, 'Back to the
 // car' when the visitor came from a car, and on a phone the sheet 'Sections' with all of them and the modes of a page.
-// What it shows comes from menu-model.ts; this module only draws it and keeps the sheet's focus.
+// What it shows comes from menu-model.ts; this module only draws it (Tab stays in the open sheet: modal.ts).
 
 import { t } from '../i18n/t.ts';
 import { backLabel, backToCar, crumbTabs, menuItems, onCar, type MenuItem } from './menu-model.ts';
+import { keepFocusInModals } from './modal.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import type { Route } from './routes.ts';
@@ -35,13 +36,14 @@ export class ShellMenu {
     this.sections = sections;
     this.router = router;
     el.back.textContent = t('← До авто');
+    // The menu stands on every page, the home page's too, so Tab is kept inside every overlay from here.
+    keepFocusInModals();
     el.sheetOpen.addEventListener('click', () => this.openSheet(true));
     el.sheetClose.addEventListener('click', () => this.openSheet(false));
     // A link to the page already shown changes no route, and the sheet must still close.
     el.sheetBody.addEventListener('click', (event) => {
       if ((event.target as HTMLElement).closest('a')) this.openSheet(false);
     });
-    el.sheet.addEventListener('keydown', (event) => this.keepFocus(event));
   }
 
   get sheetOpen(): boolean {
@@ -117,21 +119,5 @@ export class ShellMenu {
     const after = body.querySelector('.sheet-back') ?? body.querySelector('.sheet-home');
     if (after) after.after(offer);
     else body.prepend(offer);
-  }
-
-  /** Tab and Shift+Tab go round inside the open sheet. */
-  private keepFocus(event: KeyboardEvent): void {
-    if (event.key !== 'Tab') return;
-    const focusable = [...this.el.sheet.querySelectorAll<HTMLElement>('a[href], button')].filter((e) => !e.hidden && e.offsetParent !== null);
-    if (!focusable.length) return;
-    const first = focusable[0]!;
-    const last = focusable[focusable.length - 1]!;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
   }
 }

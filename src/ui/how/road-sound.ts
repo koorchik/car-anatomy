@@ -97,9 +97,7 @@ export class RoadSound {
     drive.setEngine(this.engine);
     drive.lock(null);
     if (drive.wantsRunning) return;
-    void drive.ensureAudio().then(() => {
-      // Switched off, or the road left, while the sound was starting.
-      if (this.on && this.drive === drive) drive.start();
-    });
+    // Switched off, or the road left, while the sound was starting: no start.
+    void drive.startWhenReady(() => this.on && this.drive === drive);
   }
 }

@@ -5,6 +5,7 @@ import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
 import type { PlanetaryDesc } from '../../../drivetrain/layouts/planetary.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { numberedSources } from '../../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -38,7 +39,7 @@ export function automaticArticleHtml(f: AutomaticFacts): string {
   rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}`]);
   const published = `<p class="note">${t('Опубліковані числа: {ratios}, задній {reverse}. Зубці рядів дають їх до останнього знака.', { ratios: p.ratios.map((r) => num(r, 3)).join(' · '), reverse: num(p.reverse ?? 0, 3) })}</p>`;
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
-  const sources = `<p class="note small">${t('Джерела: {links}', { links: record.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
+  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(record.sources) })}</p>`;
   const general = a
     ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>
       <p class="lead">${escapeHtml(a.lead)}</p>

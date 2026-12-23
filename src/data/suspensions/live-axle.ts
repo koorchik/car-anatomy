@@ -13,7 +13,8 @@
 //   Dana 35 rear one (Wikipedia, «Jeep Wrangler (YJ)»). NHTSA's 1988 Wrangler (Heydinger et al., SAE 1999-01-1336, as
 //   the research read it): 2375 mm wheelbase, 1467 mm tracks, 1318 kg with a full tank, 50.8 % on the front axle, the
 //   centre of mass at 0.597 m empty, 0.632 m with two occupants and 0.663 m with four. Whether the rear axle has a track
-//   bar of its own is not checked, so the design holds it by its leaves; the tyres and a rear bar are not checked.
+//   bar of its own is not checked, so the design holds it by its leaves; a rear bar is not checked. The tyres:
+//   the placard of the 1987 Wrangler 2.5 NHTSA tested.
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, independentTwin, TYPICAL_LIVE_AXLE, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
@@ -79,8 +80,8 @@ const WRANGLER: PageCar = {
     t('NHTSA виміряла Wrangler 1988 року: 1318 кг з повним баком, 50,8 % ваги на передній осі, центр мас на висоті 0,597 м. З двома пасажирами він піднявся до 0,632 м, з чотирма до 0,663 м.'),
     t('Передній міст вмикається вручну, тож дизайн їде лише на задньому. Чи має задній міст власну поперечну тягу, сторінка не звірила, і в дизайні його тримають самі ресори. Керований передній міст із сошкою показує сцена «Кермо».'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Jeep_Wrangler_(YJ)', 'https://www.lfs.net/attachment/44487'],
-  unverified: ['tyre size', 'barMmR', 'solidLateralR'],
+  sources: ['https://en.wikipedia.org/wiki/Jeep_Wrangler_(YJ)', 'https://www.lfs.net/attachment/44487', 'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v01000/v01012R001.pdf'],
+  unverified: ['barMmR', 'solidLateralR'],
 };
 
 export const LIVE_AXLE_PAGE: SuspensionPage = {

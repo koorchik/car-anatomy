@@ -72,11 +72,23 @@ export interface WalkWords {
   other: string;
 }
 
+/** One of the few figures that say most of the thing on the page: '0–100 6.9 s', or a verdict without a label. */
+export interface TitleFigure {
+  label?: string;
+  value: string;
+  /** The maker's figure beside the model's, in brackets: 'factory 5.7 s'. */
+  published?: string;
+  /** The colour of a verdict; a plain figure has none. */
+  tone?: 'ok' | 'warn' | 'bad';
+}
+
 /** What a section says about the page it shows (SectionContext.title). */
 export interface TitleState {
   title: string;
   /** Markup allowed: the engine's link in the line under a gearbox's name. */
   sub?: string;
+  /** A designer's main figures, after the line: a phone keeps them over its sheet of parameters too (params-sheet.ts). */
+  figures?: TitleFigure[];
   modes?: PageMode[];
   /** What the modes are called when they become a list: 'Scene'. */
   modeLabel?: string;
@@ -115,6 +127,8 @@ export interface ItemNavModel {
   next?: StepModel;
   all: { text: string };
   designer?: { href: string };
+  /** A designer's main button on a phone, 'Change parameters': the shell opens the panel with them. */
+  change?: PageAction;
 }
 
 export interface VariantModel {
@@ -128,6 +142,7 @@ export interface TitleBlockModel {
   crumbs?: { back?: { href: string; label: string }; tabs: MenuTab[] };
   title: string;
   sub?: string;
+  figures?: TitleFigure[];
   nav?: ItemNavModel;
   /** `label` stands before the chips ('Real examples'), `of` names the item they belong to for a screen reader. */
   variants?: { label: string; of: string; list: VariantModel[] };
@@ -155,10 +170,12 @@ export function crumbsHtml(crumbs: NonNullable<TitleBlockModel['crumbs']>): stri
 export function itemNavHtml(nav: ItemNavModel): string {
   const step = (side: 'prev' | 'next', link: NonNullable<ItemNavModel['prev']>): string =>
     `<a class="btn item-${side}" href="${esc(link.href)}" rel="${side}" aria-label="${esc(link.label)}" title="${esc(link.label)}">${side === 'prev' ? '‹ ' : ''}<span class="${link.short ? 'item-short' : 'item-word'}">${esc(link.text)}</span>${side === 'next' ? ' ›' : ''}</a>`;
+  // In a designer the list of ready things steps back behind what the page is for.
   const parts = [
     nav.types ? `<span class="item-types">${esc(nav.types)}</span>` : '',
+    nav.change ? `<button class="btn primary item-change" type="button" data-action="${esc(nav.change.key)}">${esc(nav.change.label)}</button>` : '',
     nav.prev ? step('prev', nav.prev) : '',
-    `<button class="btn btn-catalogue item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
+    `<button class="btn${nav.kind === 'designer' ? '' : ' btn-catalogue'} item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
     nav.next ? step('next', nav.next) : '',
     nav.designer ? `<a class="btn link item-designer" href="${esc(nav.designer.href)}">${esc(t('✎ Змінити в конструкторі'))}</a>` : '',
   ];
@@ -209,12 +226,23 @@ export function actionsHtml(actions: readonly PageAction[]): string {
   return `<div class="page-actions" data-region="actions">${parts.join('')}</div>`;
 }
 
+/** The main figures in a row: under the title, and over a phone's sheet of parameters. */
+export function figuresHtml(figures: readonly TitleFigure[]): string {
+  return figures.map((f) => `<span class="title-figure"${f.tone ? ` data-tone="${f.tone}"` : ''}>${f.label ? `<small>${esc(f.label)}</small> ` : ''}${esc(f.value)}${f.published ? ` <small>(${esc(f.published)})</small>` : ''}</span>`).join(' ');
+}
+
+function subHtml(sub = '', figures: readonly TitleFigure[] = []): string {
+  if (!sub && !figures.length) return '';
+  const text = figures.length ? `${sub ? `<span class="title-summary">${sub}</span>` : ''}<span class="title-figures">${figuresHtml(figures)}</span>` : sub;
+  return `<p class="title-sub" data-region="sub">${text}</p>`;
+}
+
 /** Each row's markup, '' for a row with nothing to show. */
 export function regionsHtml(model: TitleBlockModel): Record<Region, string> {
   return {
     crumbs: model.crumbs ? crumbsHtml(model.crumbs) : '',
     title: `<h1 data-region="title">${esc(model.title)}</h1>`,
-    sub: model.sub ? `<p class="title-sub" data-region="sub">${model.sub}</p>` : '',
+    sub: subHtml(model.sub, model.figures),
     'item-nav': model.nav ? itemNavHtml(model.nav) : '',
     variants: model.variants ? variantsHtml(model.variants) : '',
     modes: model.modes ? modesHtml(model.modes, model.modeLabel) : '',
@@ -285,6 +313,34 @@ function openChips(button: HTMLElement, open: boolean): void {
 }
 
 /**
+ * Which of a row's links and buttons has focus, to find its like in the row written again: an action by its key, a
+ * neighbour by its side, anything else (a chip, a mode, 'All …') by its place, since its address follows the page's.
+ */
+export interface FocusKey {
+  action?: string;
+  rel?: string;
+  at: number;
+}
+
+/** What focusKey and focusAgain need of an element, for the tests. */
+type FocusItem = Pick<HTMLElement, 'dataset' | 'getAttribute'>;
+
+export function focusKey(items: readonly FocusItem[], focused: unknown): FocusKey | null {
+  const at = items.findIndex((el) => el === focused);
+  if (at < 0) return null;
+  return { action: items[at]!.dataset.action, rel: items[at]!.getAttribute('rel') ?? undefined, at };
+}
+
+/** The like of what had focus among the row's new items; a list's end has no neighbour on that side, so the other one. */
+export function focusAgain<T extends FocusItem>(items: readonly T[], key: FocusKey): T | undefined {
+  if (key.action !== undefined) return items.find((el) => el.dataset.action === key.action);
+  if (key.rel !== undefined) return items.find((el) => el.getAttribute('rel') === key.rel) ?? items.find((el) => el.getAttribute('rel') !== null);
+  return items[Math.min(key.at, items.length - 1)];
+}
+
+const itemsOf = (row: Element | null | undefined): HTMLElement[] => (row ? [...row.querySelectorAll<HTMLElement>('a, button')] : []);
+
+/**
  * The block on the page: the rows after the Crumbs (which the menu keeps, menu.ts) in a container of the skeleton. Only
  * a row whose markup changed is written again, so a link under the pointer or in focus stays put when another row
  * changes. Clicks on the actions and the list of modes are handled here.
@@ -296,6 +352,8 @@ export class TitleBlock {
   private stepNames: readonly string[] | undefined;
   /** The reason shown under the tabs for an inactive mode tapped, and the timer that takes it away. */
   private why: { node: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** The focus a row taken away had, for the same row of the page that comes in its place (a section's pages change). */
+  private lostFocus: { region: Region; key: FocusKey } | null = null;
 
   constructor(el: HTMLElement) {
     this.el = el;
@@ -324,7 +382,10 @@ export class TitleBlock {
       }
       const open = target.closest<HTMLButtonElement>('.mode-menu-open');
       if (open) this.openModes(open.getAttribute('aria-expanded') !== 'true');
-      else if (target.closest('.mode-menu-list a')) this.openModes(false);
+      else if (target.closest('.mode-menu-list a')) {
+        this.openModes(false);
+        this.el.querySelector<HTMLElement>('.mode-menu-open')?.focus();
+      }
     });
     // An inactive tab stays reachable from the keyboard, and Enter or Space says why, as a tap does. The list of modes
     // is a listbox: ↑ ↓ go through it, Esc closes it back onto its button. Both are taken here, before the shell's keys
@@ -359,8 +420,14 @@ export class TitleBlock {
         links[(at + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length]?.focus();
       }
     });
+    // Tabbing out of the list closes it, as the demonstrations' menu does.
+    el.addEventListener('focusout', (event) => {
+      const to = event.relatedTarget as Element | null;
+      if (to && (event.target as Element).closest('.mode-menu') && !to.closest('.mode-menu')) this.openModes(false);
+    });
     // A click anywhere else closes the list, as a menu does.
     el.ownerDocument.addEventListener('pointerdown', (event) => {
+      this.lostFocus = null;
       if (!(event.target as Element).closest?.('.mode-menu')) this.openModes(false);
     });
   }
@@ -368,7 +435,7 @@ export class TitleBlock {
   /** Draws the rows from h1 on; null clears the block, for a page that draws its own name still. */
   render(model: TitleBlockModel | null): void {
     this.el.hidden = model === null;
-    this.actions = model?.actions ?? [];
+    this.actions = [...(model?.nav?.change ? [model.nav.change] : []), ...(model?.actions ?? [])];
     this.stepNames = model?.nav?.stepNames;
     const rows = model ? regionsHtml({ ...model, crumbs: undefined }) : null;
     // A reason shown for an inactive mode belongs to the tabs it was shown under: tabs written again take it away.
@@ -384,11 +451,11 @@ export class TitleBlock {
         after = was.node ?? after;
         continue;
       }
-      // A button pressed from the keyboard keeps the focus when its row is written again (a chip toggled).
-      const active = document.activeElement as HTMLElement | null;
-      const held = active && was?.node?.contains(active) ? active : null;
-      const focused = held?.dataset.action;
-      const folded = held?.classList.contains('chips-open');
+      // What was pressed from the keyboard keeps the focus when its row is written again: a chip toggled, the next
+      // engine, a mode. A row that goes with its page leaves it to the same row of the next one, unless focus has moved on.
+      const key = focusKey(itemsOf(was?.node), document.activeElement);
+      if (key) this.lostFocus = { region, key };
+      else if (this.lostFocus && document.activeElement !== document.body) this.lostFocus = null;
       // A phone's row of chips stays where it was scrolled to.
       const scrolled = [...(was?.node?.querySelectorAll('.action-chips') ?? [])].map((row) => row.scrollLeft);
       was?.node?.remove();
@@ -405,16 +472,13 @@ export class TitleBlock {
             row.scrollLeft = scrolled[i] ?? 0;
             showCurrent(row);
           });
-          if (focused !== undefined) {
-            const button = [...node.querySelectorAll<HTMLElement>('[data-action]')].find((b) => b.dataset.action === focused);
-            // After the row is folded: a chip let go of may fold away, or its whole row, and the focus then stands on
-            // the button that brings it back.
-            const row = button?.closest<HTMLElement>('.action-chips');
-            refocus = () => (row?.hidden ? (row.previousElementSibling as HTMLElement) : button?.hidden ? row?.querySelector<HTMLElement>('[data-chip-more]') : button)?.focus();
-          } else if (folded) {
-            // Esc on that button let the system go, and the button is written without its name.
-            const open = node.querySelector<HTMLElement>('.chips-open');
-            refocus = () => open?.focus();
+          if (this.lostFocus?.region === region) {
+            const target = focusAgain(itemsOf(node), this.lostFocus.key);
+            // After the rows are folded: a chip may have folded away, or its whole row, and the focus then stands on the
+            // button that brings it back.
+            const chips = target?.closest<HTMLElement>('.action-chips, .variant-chips');
+            refocus = () => (chips?.hidden ? (chips.previousElementSibling as HTMLElement) : target?.hidden ? chips?.querySelector<HTMLElement>('[data-chip-more]') : target)?.focus();
+            this.lostFocus = null;
           }
         }
       }

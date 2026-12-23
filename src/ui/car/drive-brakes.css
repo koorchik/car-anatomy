@@ -1,0 +1,120 @@
+/* The dash's column of the brakes in the drive (drive-brakes.ts, stage B7a). */
+
+body.section-car .dash > .brake-col {
+  flex: 0 0 212px;
+  gap: 6px;
+  justify-content: flex-start;
+}
+
+body.section-car .dash > .brake-col[hidden] {
+  display: none;
+}
+
+.brake-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  color: var(--bone-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.brake-head h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+/* The four wheels as the car stands on them, its front at the top. */
+.brake-wheels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+
+.brake-wheel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brake-wheel i {
+  flex: none;
+  width: 8px;
+  height: 22px;
+  border-radius: var(--r-1);
+  outline: 1px solid var(--rule);
+}
+
+.brake-wheel b {
+  font-size: 17px;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.brake-line {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--bone-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.brake-cold {
+  align-self: flex-start;
+  padding: 3px 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* A warning comes in sight: on top of the drive's own cards, which fill a laptop's column. A phone's cards open upwards
+ * from their strip, so there it stays the last, right over it. */
+@media (min-width: 861px) {
+  .status-card[data-card='drive-brakes'] {
+    order: -1;
+  }
+}
+
+.brake-fade p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.brake-fade .btn.link {
+  margin-top: 4px;
+  padding-left: 0;
+  font-size: 13.5px;
+}
+
+/* One column more than the other cars' dash: a laptop takes the narrow columns of car.css earlier, and a narrow window
+ * scrolls the dash sideways as a phone does (as centre-dash.css has it). */
+@media (min-width: 861px) and (max-width: 1400px) {
+  body.section-car .dash:has(> .brake-col:not([hidden])) {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  body.section-car .dash:has(> .brake-col:not([hidden])) > .car-dash-tacho {
+    flex-basis: 150px;
+  }
+
+  body.section-car .dash:has(> .brake-col:not([hidden])) > .car-dash-pedals {
+    flex-basis: 200px;
+  }
+
+  body.section-car .dash:has(> .brake-col:not([hidden])) > .gear-col .gear-gate {
+    grid-template-columns: repeat(3, 38px);
+  }
+
+  body.section-car .dash:has(> .brake-col:not([hidden])) > .gear-col .gear-pos {
+    height: 38px;
+  }
+
+  body.section-car .dash:has(> .brake-col:not([hidden])) > .car-dash-extra {
+    flex: 1 0 200px;
+  }
+}

@@ -15,5 +15,5 @@ import { tyreFor } from '../vehicle/tyre.ts';
 export function linkGripOf(car: CarRecord, driveline: Driveline): LinkGrip {
   const parts = linkPartsOf(driveline, tyreRadiiM(car));
   const slip = tyreTable(tyreFor(car), (drivingMassKg(car) * G) / 4).slipAt(1);
-  return (frontN, rearN, { t, v }) => mostThrustN(linkLawOf(parts, { t, v, slip, locked: false }), frontN, rearN);
+  return (frontN, rearN, { t, v }) => mostThrustN(linkLawOf(parts, { t, v, slip, locked: false, clutched: true }), frontN, rearN);
 }

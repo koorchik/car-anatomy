@@ -27,6 +27,8 @@ export interface NavExtras {
   step(direction: -1 | 1): boolean;
   /** What ← → are called while they go through the steps; null when they walk the catalogue. */
   stepLabel(): string | null;
+  /** 'Change parameters', a designer's main button on a phone; null on a page whose panel holds none. */
+  change?(): PageAction | null;
 }
 
 const NO_EXTRAS: NavExtras = { actions: () => [], step: () => false, stepLabel: () => null };
@@ -42,10 +44,13 @@ export interface NavKeyActions {
   demos(): boolean;
 }
 
-/** Whether a key went to something that takes the arrows itself: the panel's article, which scrolls on them. */
-const inScroller = (target: EventTarget | null): boolean => {
+/** What takes the arrows itself: the panel's article, which scrolls on them, a pedal, an open list, a menu, the panel's tabs. */
+const OWN_ARROWS = '.panel-scroll, [role="slider"], [role="listbox"], [role="menu"], [role="tablist"]';
+
+/** Whether a key went to something that takes the arrows itself: they must not walk to another page under it. */
+const ownArrows = (target: EventTarget | null): boolean => {
   const el = target as { closest?: (selector: string) => unknown } | null;
-  return typeof el?.closest === 'function' && el.closest('.panel-scroll') !== null;
+  return typeof el?.closest === 'function' && el.closest(OWN_ARROWS) !== null;
 };
 
 /**
@@ -58,7 +63,7 @@ export function navBindings(actions: NavKeyActions): KeyBinding[] {
       codes: ['ArrowLeft', 'ArrowRight'],
       label: null,
       down: (event) => {
-        if (inScroller(event.target)) return false;
+        if (ownArrows(event.target)) return false;
         if (!actions.step(event.code === 'ArrowLeft' ? -1 : 1)) return false;
         event.preventDefault();
         return true;
@@ -242,13 +247,20 @@ export class ShellNav {
     return this.entry ? (this.catalogues.get(this.entry.id) ?? null) : null;
   }
 
+  /** What the section shown says of its page; null while it draws its own name. */
+  get state(): TitleState | null {
+    return this.entry ? (this.states.get(this.entry.id) ?? null) : null;
+  }
+
   /** The block's model for the page shown, from the section's catalogue and what it said of its page. */
   model(state: TitleState): TitleBlockModel {
     const actions = [...this.extras.actions(), ...(state.actions ?? [])];
-    const model: TitleBlockModel = { title: state.title, sub: state.sub, modes: state.modes, modeLabel: state.modeLabel, actions: actions.length ? actions : undefined };
+    const model: TitleBlockModel = { title: state.title, sub: state.sub, figures: state.figures, modes: state.modes, modeLabel: state.modeLabel, actions: actions.length ? actions : undefined };
     const catalogue = this.catalogue;
     if (!catalogue) return model;
-    return { ...model, ...itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash), state.walk) };
+    const shared = itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash), state.walk);
+    const change = this.extras.change?.() ?? undefined;
+    return { ...model, ...shared, nav: shared.nav && { ...shared.nav, change } };
   }
 
   /** The stage's width changed: the block fits its name and its chips into it again. */

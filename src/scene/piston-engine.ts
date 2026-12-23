@@ -37,6 +37,7 @@ import {
 import { createMaterials, glowTexture, hotPipeMaterial, type EngineMaterials, type HotPipeUniforms } from './materials.ts';
 import { GAS, disposeTree, markDamaged, tag, type EngineModel, type FrameState, type ViewMode } from './model-types.ts';
 import { GAS_COLORS, HIGHLIGHT } from './palette.ts';
+import { flywheelRadiusMm } from '../engine/envelope.ts';
 import type { PistonAnchors, SystemsLook, TurboAnchor } from './systems/anchors.ts';
 import { panDims, panShape, type PanShape } from '../systems/sump.ts';
 import { systemsOf } from '../engine/systems-spec.ts';
@@ -381,6 +382,32 @@ export class PistonEngineModel implements EngineModel {
   }
 
   /** Pipes from one collector can't cross the engine, so each bank gets its own set in the picture. */
+  /**
+   * Where the one turbo of a V sits when both banks feed it: between the banks at the flywheel end, its compressor
+   * reaching into the valley and the turbine behind the heads, as on Audi's V6 TDI (SSP 479). Null on any other engine.
+   */
+  private valleyTurbo(): { size: number; y: number; z: number; plenumFrom: number } | null {
+    const e = this.engine;
+    if (e.spec.aspiration !== 'turbo' || e.banks.length !== 2) return null;
+    const spread = Math.abs(e.banks[0]!.alpha - e.banks[1]!.alpha);
+    if (spread < 40 || spread > 150 || this.visualExhaustGroups().length < 2) return null;
+    const b = this.bore;
+    const size = turboSize(e.spec.turboHp || 200);
+    const half = (spread / 2) * DEG;
+    // High enough for the pipes under the turbine to clear the flywheel.
+    const y = Math.max(Math.cos(half) * (this.deck + this.headHeight()) + b * 0.15, flywheelRadiusMm(e) * MM + 0.42 * size + b * 0.6);
+    const zs = e.cylinders.map((c) => c.z * MM);
+    const rear = Math.min(...zs) - b * 0.6;
+    const front = Math.max(...zs) + b * 0.4;
+    // Between the heads if the compressor fits there, else wholly behind them.
+    const room = Math.sin(half) * y - Math.max(...e.banks.map((bank) => this.bankHalfWidth(bank.alpha, bank.cylinders)));
+    let z = rear - (room > 0.75 * size ? 0.3 : 1.15) * size;
+    // The mouth faces the plenum, so the plenum starts past the elbow of the duct, but keeps some length of its own.
+    const past = 1.45 * size + b * 0.35;
+    z -= Math.max(0, z + past - (front - b * 0.9));
+    return { size, y, z, plenumFrom: Math.max(Math.min(...zs) - b * 0.4, z + past) };
+  }
+
   private visualExhaustGroups(): Cylinder[][] {
     const e = this.engine;
     return e.spec.exhaust.groups.flatMap((group) => {
@@ -700,7 +727,8 @@ export class PistonEngineModel implements EngineModel {
 
     // Intake: plenum above the valley on a V, on the far side on an inline, on top on a flat.
     const allZ = e.cylinders.map((c) => c.z * MM);
-    const zMin = Math.min(...allZ) - b * 0.4;
+    const valley = this.valleyTurbo();
+    const zMin = valley?.plenumFrom ?? Math.min(...allZ) - b * 0.4;
     const zMax = Math.max(...allZ) + b * 0.4;
     const plenumR = b * (spec.cylinders > 8 ? 0.42 : 0.36);
     const engineTop = this.deck + hh;
@@ -713,7 +741,8 @@ export class PistonEngineModel implements EngineModel {
     } else {
       plenumPos = new THREE.Vector3(-this.bore * 1.5, this.deck + b * 0.25, 0);
     }
-    this.plenumEnd = new THREE.Vector3(plenumPos.x, plenumPos.y, zMin);
+    // Air comes in at the flywheel end, unless the turbo is there: then the charge goes round to the front.
+    this.plenumEnd = new THREE.Vector3(plenumPos.x, plenumPos.y, valley ? zMax : zMin);
     this.record.plenum = { x: plenumPos.x, y: plenumPos.y, r: plenumR, zMin, zMax };
     const plenumGeo = zCylinder(plenumR, zMax - zMin, 24, plenumPos.x, plenumPos.y, (zMin + zMax) / 2);
     const plenumCaps = [new THREE.SphereGeometry(plenumR, 20, 12), new THREE.SphereGeometry(plenumR, 20, 12)];
@@ -727,7 +756,7 @@ export class PistonEngineModel implements EngineModel {
       const bankFrame = heads[cyl.bank]!;
       const halfW = this.bankHalfWidth(e.banks[cyl.bank]!.alpha, e.banks[cyl.bank]!.cylinders);
       const port = new THREE.Vector3(sign * halfW, this.deck + hh * 0.5, cyl.z * MM).applyMatrix4(bankFrame.matrix);
-      const start = new THREE.Vector3(plenumPos.x, plenumPos.y, cyl.z * MM);
+      const start = new THREE.Vector3(plenumPos.x, plenumPos.y, valley ? Math.max(cyl.z * MM, zMin) : cyl.z * MM);
       const outward = new THREE.Vector3(sign * b * 0.6, b * 0.1, 0).applyMatrix4(new THREE.Matrix4().makeRotationZ(-e.banks[cyl.bank]!.alpha * DEG));
       const pts = [port, port.clone().add(outward.clone().multiplyScalar(0.5)), port.clone().add(outward).lerp(start, 0.25), start];
       runnerParts.push(tubeAlong(pts, runnerR, 18, 10));
@@ -799,6 +828,11 @@ export class PistonEngineModel implements EngineModel {
     if (turbos === 0) return;
     const b = this.bore;
     const m = this.materials;
+    const valley = this.valleyTurbo();
+    if (valley) {
+      this.buildValleyTurbo(valley);
+      return;
+    }
     const groupCount = this.collectors.length;
     const size = turboSize(spec.turboHp || 200);
     const parts = turboParts(size);
@@ -823,7 +857,7 @@ export class PistonEngineModel implements EngineModel {
       this.spinners.push({ object: rotor, ratio: 18 });
       this.explodables.push({ object: unit, direction: new THREE.Vector3(sign * 1.5, -0.5, 0) });
       unit.updateMatrix();
-      const turbo: TurboAnchor = { unit, size, sign, stack, oilIn: parts.oilIn, oilOut: parts.oilOut, coolantIn: parts.coolantIn, coolantOut: parts.coolantOut, airIn: parts.airIn, charge: null };
+      const turbo: TurboAnchor = { unit, size, sign, stack, inValley: false, oilIn: parts.oilIn, oilOut: parts.oilOut, coolantIn: parts.coolantIn, coolantOut: parts.coolantOut, airIn: parts.airIn, charge: null };
       this.record.turbos.push(turbo);
 
       // Exhaust leaves along the shaft and turns towards the rear of the car.
@@ -859,6 +893,71 @@ export class PistonEngineModel implements EngineModel {
       this.peripheral.push(charge);
       this.explodables.push({ object: charge, direction: new THREE.Vector3(sign * 0.6, 1.2, -0.4) });
     }
+  }
+
+  /** One turbo between the banks: a pipe from each manifold comes up behind the heads and joins under the turbine. */
+  private buildValleyTurbo({ size, y, z }: { size: number; y: number; z: number }): void {
+    const b = this.bore;
+    const m = this.materials;
+    const parts = turboParts(size);
+    const unit = new THREE.Group();
+    unit.position.set(0, y, z);
+    const hot = tag(new THREE.Mesh(parts.hot, m.turboHot), 'turbo');
+    // The turbine's scroll is turned upside down, so its neck looks at the pipes below.
+    hot.rotation.z = Math.PI;
+    const cold = tag(new THREE.Mesh(parts.cold, m.turboCold), 'turbo');
+    const fittings = tag(new THREE.Mesh(parts.fittings, m.sprocket), 'turbo');
+    const rotor = tag(new THREE.Mesh(parts.rotor, m.turboWheel), 'turbo');
+    hot.castShadow = cold.castShadow = true;
+    unit.add(hot, cold, fittings, rotor);
+    this.shellMeshes.push({ mesh: hot, solid: m.turboHot, glass: m.turboHotGlass }, { mesh: cold, solid: m.turboCold, glass: m.turboColdGlass });
+    this.mounted.add(unit);
+    this.peripheral.push(unit);
+    this.spinners.push({ object: rotor, ratio: 18 });
+    this.explodables.push({ object: unit, direction: new THREE.Vector3(0, 1.4, -1.6) });
+    unit.updateMatrix();
+    const turbo: TurboAnchor = { unit, size, sign: 1, stack: 0, inValley: true, oilIn: parts.oilIn, oilOut: parts.oilOut, coolantIn: parts.coolantIn, coolantOut: parts.coolantOut, airIn: parts.airIn, charge: null };
+    this.record.turbos.push(turbo);
+
+    const hotPipe = (points: THREE.Vector3[], radius: number, cyl: Cylinder): void => {
+      const { material, uniforms } = hotPipeMaterial();
+      const pipe = tag(new THREE.Mesh(tubeAlong(points, radius, 32, 12), material), 'header');
+      pipe.castShadow = true;
+      this.mounted.add(pipe);
+      this.peripheral.push(pipe);
+      this.headers.push({ cyl, uniforms });
+    };
+    const inlet = new THREE.Vector3(-parts.inlet.x, -parts.inlet.y, 0).applyMatrix4(unit.matrix);
+    for (const { point, sign, downFrom } of this.collectors) {
+      // Out past the rear face of the head, up beside the flywheel and in under the turbine.
+      const up = new THREE.Vector3(point.x + sign * b * 0.05, point.y + b * 0.45, z);
+      const over = new THREE.Vector3(inlet.x + (point.x - inlet.x) * 0.45, inlet.y - b * 0.3, z);
+      hotPipe([point, up, over, inlet], b * 0.13, downFrom);
+    }
+    const out = parts.outlet.clone().applyMatrix4(unit.matrix);
+    const down = [out, out.clone().add(new THREE.Vector3(0, -b * 0.05, -b * 0.35)), out.clone().add(new THREE.Vector3(-b * 0.35, -b * 0.4, -b * 1.1))];
+    this.record.exhaustEnds.push(down[2]!.clone());
+    hotPipe(down, size * 0.17, this.collectors[0]!.downFrom);
+
+    // The compressed air runs forward over the engine and into the front of the plenum.
+    const air = parts.chargeOut.clone().applyMatrix4(unit.matrix);
+    const end = this.plenumEnd;
+    const clearance = Math.max(end.y, air.y) + b * 0.55;
+    const charge = [
+      air,
+      air.clone().add(new THREE.Vector3(b * 0.05, b * 0.4, b * 0.05)),
+      new THREE.Vector3(air.x + b * 0.1, clearance, air.z + b * 0.6),
+      new THREE.Vector3(air.x + b * 0.1, clearance + b * 0.05, end.z),
+      new THREE.Vector3(end.x + b * 0.1, end.y + b * 0.2, end.z + b * 0.6),
+      end,
+    ];
+    const pipe = tag(new THREE.Mesh(tubeAlong(charge, Math.min(size * 0.09, b * 0.11), 60, 12), m.intake), 'charge-pipe');
+    pipe.castShadow = true;
+    this.mounted.add(pipe);
+    turbo.charge = charge;
+    this.record.intake.push(pipe);
+    this.peripheral.push(pipe);
+    this.explodables.push({ object: pipe, direction: new THREE.Vector3(0.6, 2.4, 0) });
   }
 
   /** Casting ribs, bolts and an oil filter. They make the assembled look read as a real engine. */

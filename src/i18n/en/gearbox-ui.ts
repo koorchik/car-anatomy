@@ -22,6 +22,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
     'In the real transmission, gears {speeds} run through a second final drive, {second}. Each of their ratios above is referred to the first one, {first}: the overall ratio to the wheels is the same.',
   'Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.':
     'Published ratios: {ratios}. The ratios above are computed from the tooth counts we reconstructed to match them.',
+  'Опубліковані числа: {ratios}. Числа вище пораховано із зубців, теж опублікованих.':
+    'Published ratios: {ratios}. The ratios above are computed from the tooth counts, which are published too.',
   'Показати: чому шестерні крутяться завжди': 'Show: why the gears always turn',
   'Як звучить': 'How it sounds',
   'На столі коробка крутиться без авто: двигун крутить первинний вал, вторинний крутиться вільно, а передачі вмикаються одразу, без зчеплення. Так видно саму кінематику: що крутиться і з якою швидкістю.':
@@ -398,4 +400,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Міжосьові диференціали, муфти й роздавальна коробка': 'Center differentials, couplings and a transfer case',
   'ABS у моделі немає: гальмо до підлоги блокує колеса, навіть якщо справжнє авто має ABS.':
     'The model has no ABS: the brake to the floor locks the wheels even where the real car has ABS.',
+  // A gearbox of the designer's with no name yet
+  'Своя коробка': 'My transmission',
 };

@@ -26,7 +26,7 @@ import { findingHtml, splitHtml, tableHtml } from '../src/ui/drivetrains/designe
 import { designFromPath, driveDesignerRoute, pairHref } from '../src/ui/drivetrains/designer/route.ts';
 import { chartValues, circleKmh, outcomeText, runRequest } from '../src/ui/drivetrains/designer/run.ts';
 import { designerTitle } from '../src/ui/drivetrains/designer/title.ts';
-import { FIELD_HELP, FIELD_NAMES, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
+import { FIELD_HELP, FIELD_NAMES, fieldHelp, fieldName, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
 
 /** A random number of a seed, for the same designs every run. */
 function seeded(seed: number): () => number {
@@ -83,6 +83,23 @@ describe('The words of the drivetrain designer', () => {
     expect(note('toyota-gr-yaris', 'longitudinal')).toMatch(/^Уздовж/);
     const yaris = factoryDesign('toyota-gr-yaris');
     expect(turnNote(turnEngine(yaris, 'longitudinal'), yaris, true)).toContain('знову');
+  });
+
+  it('call one field by what the chosen unit does with it: a clutch carries the drive of its wheel, a superposition a difference', () => {
+    const c4 = factoryDesign('porsche-911-carrera-4-992');
+    const twin = editDesign(factoryDesign('ford-focus-rs-mk3'), { deviceR: 'twin-clutch' });
+    const stages = editDesign(c4, { deviceR: 'superposition' });
+    expect(stages.deviceR).toBe('superposition');
+    expect(fieldName(twin, 'clutchNmR')).toBe(FIELD_NAMES.clutchNmR());
+    expect(fieldName(stages, 'clutchNmR')).not.toBe(fieldName(twin, 'clutchNmR'));
+    expect(fieldHelp(stages, 'clutchNmR')).not.toBe(fieldHelp(twin, 'clutchNmR'));
+    expect(fieldName(stages, 'hub')).toBe(FIELD_NAMES.hub());
+  });
+
+  it('say of the centre clutch what the figures and the run do with it', () => {
+    const d = editDesign(factoryDesign('porsche-911-carrera-t-992'), { driven: 'both', cls: 'permanent', centreLock: false, centreClutchNm: 500 });
+    expect(runNote(d, 'launch', 50)).toContain('замкнена');
+    expect(runNote(d, 'circle', 50)).toContain('відкрита');
   });
 
   it('say every finding of any design, and the split, in whole sentences', () => {
@@ -170,9 +187,13 @@ describe('The figures of the drivetrain designer', () => {
 
   it('stand under the page’s name with the verdict', () => {
     for (const d of designs) {
-      const { title, sub } = designerTitle({ perf: perfOf(d), site: 6, worst: null });
-      expect(title).toBe('Свій привід');
-      expect(sub).not.toMatch(/undefined|NaN|\{\w+\}/);
+      const { title, sub, figures } = designerTitle({ perf: perfOf(d), site: 6, worst: null });
+      expect(title).toBe('Конструктор приводу');
+      expect(figures!.length).toBeGreaterThan(1);
+      // A design without a remark is green, as in the other designers; a mere note has no colour.
+      expect(figures!.at(-1)!.tone).toBe('ok');
+      expect(designerTitle({ perf: perfOf(d), site: 6, worst: 'note' }).figures!.at(-1)!.tone).toBeUndefined();
+      expect(`${sub} ${figures!.map((f) => f.value).join(' ')}`).not.toMatch(/undefined|NaN|\{\w+\}/);
     }
   });
 
@@ -239,6 +260,8 @@ describe('A run of the drivetrain designer', () => {
     expect(outcomeText('launch', run(5), run(5), 50)).toContain('нарівні');
     expect(outcomeText('launch', run(null), run(5), 50)).toContain('не дійшло');
     expect(outcomeText('launch', run(5, { overturned: true }), run(5), 50)).toContain('перекинулося');
+    expect(outcomeText('launch', run(null, { spun: true }), run(5), 50)).toContain('розвернуло');
+    expect(outcomeText('launch', run(5), run(null, { spun: true }), 50)).toContain('цей тримає');
     expect(outcomeText('circle', run(null, { steady: false }), null, 30)).toContain('30 км/год');
     expect(outcomeText('circle', run(null, { spun: true }), null, 50)).toContain('розвернуло');
     expect(outcomeText('circle', run(null), run(null, { spun: true }), 50)).toContain('цей тримає');

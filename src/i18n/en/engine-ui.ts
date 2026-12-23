@@ -5,6 +5,8 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Олива на треку: як картер тримає оливу в поворотах': 'Oil on track: how the sump keeps oil at the pickup in corners',
   'Усередині циліндра: як горить суміш і що штовхає поршень': 'Inside the cylinder: how the mixture burns and what pushes the piston',
   'Про циліндр': 'About the cylinder',
+  'Показати': 'Show',
+  'Весь циліндр': 'Whole cylinder',
   'Крутити або пауза': 'Play or pause',
   'пауза': 'pause',
   'На градус назад або вперед': 'A degree back or forward',
@@ -61,10 +63,8 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Зношується: {part}': 'Wearing out: {part}',
   'Двигун зламався': 'The engine broke',
   // The dash (src/ui/engines/dash.ts)
-  'Увімкнути звук': 'Unmute',
   // The start button (src/ui/widgets/ignition.ts)
   'Заглушити': 'Shut off',
-  // The pedal (src/ui/widgets/pedal.ts)
   // The tachometer (src/ui/widgets/tacho.ts)
   'Тахометр': 'Tachometer',
   'об/хв': 'rpm',
@@ -219,6 +219,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'тихий скид тиску': 'quiet blow-off',
   'скид тиску назад у впуск, без пшику': 'blow-off recirculated to the intake, no hiss',
   'випускні групи розділені': 'exhaust groups kept separate',
+  'випускні колектори рядів сходяться в одній турбіні': 'both banks’ exhaust manifolds meet in one turbine',
   'часті прострели': 'frequent overrun pops',
   'заводські прострели у спортивному режимі': 'factory overrun pops in sport mode',
   'зрідка хлопки на скиданні газу': 'occasional pops on lift-off',

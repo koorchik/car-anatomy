@@ -18,6 +18,7 @@ import { editChassis } from '../src/suspension-designer/edit.ts';
 import { chassisPreset } from '../src/suspension-designer/presets.ts';
 import { chassisToSpec } from '../src/suspension-designer/to-spec.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
+import { headlineRows } from '../src/ui/suspension-designer/results.ts';
 import { designerTitle, summaryOf } from '../src/ui/suspension-designer/title.ts';
 import { putInCarAction } from '../src/ui/widgets/into-car.ts';
 
@@ -53,19 +54,24 @@ describe('the suspension designer in the TitleBlock', () => {
     const route = parseRoute('#/suspensions/designer');
     const html = titleBlockHtml({ ...titleOf(DEFAULT_CHASSIS), ...itemNavModel(suspensions, catalogue, route) });
     expect(regionsOf(html)).toEqual(['title', 'sub', 'item-nav', 'actions']);
-    expect(html.match(/<h1\b[^>]*>([^<]*)</)![1]).toBe('Своя підвіска');
+    expect(html.match(/<h1\b[^>]*>([^<]*)</)![1]).toBe('Конструктор підвіски');
     expect(html.match(/<nav class="item-nav"[^>]*>(.*?)<\/nav>/)![1]).not.toMatch(/item-(prev|next|designer)/);
     expect(html).toContain('<button class="btn primary" type="button" data-action="put-in-car">Поставити в авто</button>');
   });
 
   it('says the layouts, the drive and the mass, then the character and the figures that say most', () => {
     const state = titleOf(DEFAULT_CHASSIS);
-    expect(state.title).toBe('Своя підвіска');
+    expect(state.title).toBe('Конструктор підвіски');
     expect(state.sub).toContain(summaryOf(DEFAULT_CHASSIS));
-    for (const label of ['Характер', 'Скідпед', 'Недостатня', 'Частота F / R']) expect(state.sub).toContain(`<small>${label}</small>`);
+    for (const label of ['Характер', 'Скідпед', 'Недостатня', 'Частота F / R']) expect(state.figures?.map((f) => f.label)).toContain(label);
+    // The same figure in «Показники» beside it reads the same, to the last digit.
+    const row = (id: string): string => headlineRows(evaluateChassis(chassisToSpec(DEFAULT_CHASSIS)), null).find((r) => r[0] === id)![2];
+    const figure = (label: string): string => state.figures!.find((f) => f.label === label)!.value;
+    expect(figure('Скідпед')).toBe(row('skidpad'));
+    expect(row('understeer')).toContain(figure('Недостатня'));
     // A design the diagnoses call dangerous says so in the line.
     const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20, tyreWidthMmF: 225 });
-    expect(titleOf(odd).sub).toMatch(/sd-hl-fatal"><small>Небезпечно<\/small> [1-9]/);
+    expect(titleBlockHtml(titleOf(odd))).toMatch(/data-tone="bad"><small>Небезпечно<\/small> [1-9]/);
   });
 
   it('draws no navigation, title or explode slider of its own: the shell has them (the plan of one layout, rule 4)', () => {

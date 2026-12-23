@@ -138,14 +138,14 @@
   "knuckle": "plain",
   "wheelCentre": [0, 0.76, 0.3322],
   "spring": {
-   "rate": 40852,
+   "rate": 41749,
    "body": [0.057, 0.59, 0.8022]
   },
   "halfshaft": {
    "diffOutput": [0, 0.143, 0.259],
    "outerJoint": [0, 0.6913, 0.3322]
   },
-  "sprungKg": 387,
+  "sprungKg": 394.63,
   "unsprungKg": 40,
   "tyre": "street",
   "tyreRadiusM": 0.3425,

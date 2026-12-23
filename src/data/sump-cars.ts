@@ -9,6 +9,7 @@ import { GENERIC_CAR } from '../vehicle/constants.ts';
 import { coeffsFromDrag } from '../vehicle/road-load.ts';
 import type { VehicleSpec } from '../vehicle/vehicle.ts';
 import { CARS } from './cars.ts';
+import type { Source } from '../shared/stated.ts';
 
 export interface SumpCar {
   /** Catalogue id of the engine, page or page/variant. */
@@ -22,7 +23,7 @@ export interface SumpCar {
   /** Why this car is in the set. */
   note: string;
   /** For the oil facts (capacity, sump kind); the car's own are in its record. */
-  sources: string[];
+  sources: readonly Source[];
   /** What of `well` and the like has no source; the page says so. The oil capacity's mark comes from oilMark(). */
   unverified: string[];
 }

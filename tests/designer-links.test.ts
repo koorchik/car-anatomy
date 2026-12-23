@@ -32,8 +32,8 @@ const DESIGNERS: Array<{ name: string; link: string; design: () => unknown; deco
   },
   {
     name: 'gearbox',
+    // The link says nothing of the tyres, so it means the ones the E30 had then (LINK_BASE in gearbox-designer/codec.ts).
     link: 'eyJuYW1lIjoi0JrQvtGA0L7QsdC60LAg0LTQu9GPINGC0YDQtdC60YMiLCJmaXJzdFJhdGlvIjozLjF9',
-    // The M3 E30 stood on this tyre when the link was made (LINK_BASE in gearbox-designer/codec.ts).
     design: () => resolveGearboxDesign({ ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16', name: 'Коробка для треку', firstRatio: 3.1 }),
     decode: decodeGearboxDesign,
     encode: encodeGearboxDesign,

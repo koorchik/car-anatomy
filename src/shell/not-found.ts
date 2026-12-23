@@ -8,6 +8,8 @@ import type { Route, SectionId } from './routes.ts';
 
 export class NotFound {
   private readonly root: HTMLElement;
+  /** The page's parts the card has taken out of the keyboard's reach. */
+  private covered: HTMLElement[] = [];
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -15,6 +17,7 @@ export class NotFound {
 
   /** Shows the card for `route` with the menu's items as its links; null hides it. */
   show(route: Route | null, items: readonly MenuItem[] = []): void {
+    this.cover(route !== null);
     this.root.hidden = route === null;
     if (!route) return;
     const coming = (MENU_ORDER as readonly string[]).includes(route.section);
@@ -30,5 +33,12 @@ export class NotFound {
       .map((item) => `<div class="not-found-item">${itemHtml(item)}${item.tabs.length > 1 ? `<div class="not-found-tabs">${tabsHtml(item)}</div>` : ''}</div>`)
       .join('');
     this.root.querySelector<HTMLElement>('.not-found-links a')?.focus({ preventScroll: true });
+  }
+
+  /** The page under the card takes no focus and is not read out, as under the home page. */
+  private cover(on: boolean): void {
+    for (const el of this.covered) el.inert = false;
+    this.covered = on ? [...(this.root.parentElement?.children ?? [])].filter((el): el is HTMLElement => el !== this.root && !(el as HTMLElement).inert) : [];
+    for (const el of this.covered) el.inert = true;
   }
 }

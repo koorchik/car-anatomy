@@ -1,10 +1,7 @@
 // What the heat runs ask of a driver, apart from the runs themselves: a page that only sets these up and plays the
 // records does not load the car, its lap and its powertrain with them.
 
-import type { Ms, Ms2, N, S } from '../units.ts';
-
-/** The most a test's driver presses (FMVSS 135: 65–500 N). */
-export const PEDAL_MAX = 500 as N;
+import type { Ms, Ms2, S } from '../units.ts';
 
 export interface StopsProtocol {
   stops: number;
@@ -26,6 +23,7 @@ export interface DescentProtocol {
   gear: number | null;
 }
 
+/** @source brakes/descent-driver */
 export const ALPINE_RUN: DescentProtocol = { grade: 0.08, speed: (60 / 3.6) as Ms, lasts: 1200 as S, gear: null };
 
 export interface LapsProtocol {
@@ -37,6 +35,8 @@ export interface LapsProtocol {
   engine: boolean;
 }
 
+/** @source brakes/numerics */
 export const LAPS_MAX = 15;
+/** @source brakes/lap-pace */
 export const PACE = { min: 0.6, max: 1 } as const;
 export const LAPS_RUN: LapsProtocol = { laps: 8, pace: 1, engine: true };

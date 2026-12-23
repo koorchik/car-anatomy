@@ -2,8 +2,6 @@
 
 import { SITE_FIGURES } from '../widgets/site-figures.ts';
 
-export class SiteTimes {
-  get(car: string): Promise<number | null> {
-    return SITE_FIGURES.get({ car, figure: 'zeroTo100' });
-  }
-}
+export const siteTimes = {
+  get: (car: string): Promise<number | null> => SITE_FIGURES.get({ car, figure: 'zeroTo100' }),
+};

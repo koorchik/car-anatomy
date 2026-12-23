@@ -59,7 +59,7 @@ describe('the gearbox section', () => {
       return html.match(/Опубліковані числа: ([^.]*\d)\./)![1]!;
     };
     // The Getrag 265/5's fifth is published as 1.000 among three-place figures.
-    expect(published('manual-rwd')).toBe('3,717 · 2,404 · 1,766 · 1,264 · 1,000');
+    expect(published('manual-rwd')).toBe('3,717 · 2,403 · 1,766 · 1,263 · 1,000');
     expect(published('manual-transaxle')).toBe('3,625 · 2,115 · 1,529 · 1,125 · 0,911 · 0,734');
     // Porsche publishes two places.
     expect(published('manual-transaxle/porsche-911-carrera-t-992')).toBe('3,91 · 2,29 · 1,58 · 1,18 · 0,94 · 0,79 · 0,62');

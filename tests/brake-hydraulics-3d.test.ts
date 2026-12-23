@@ -322,7 +322,7 @@ describe('the servos', () => {
     const faults = noFaults();
     // Enough air to use up the stroke: the pressure stays low, and its gain is still the servo's.
     faults.airM3[booster.circuit] = M3(6e-6);
-    for (const f of [frame(spec, 150), frame(spec, 150, { faults })]) {
+    for (const f of [frame(spec, 100), frame(spec, 100, { faults })]) {
       model.update(f);
       const [ahead, behind] = [glow(2), glow(3)];
       expect(ahead).toBeGreaterThan(0);

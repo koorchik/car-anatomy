@@ -26,6 +26,14 @@ export function k2Figures(setup: Pick<LaunchSetup, 'massKg' | 'frontShare' | 'cg
 }
 
 /**
+ * The axles of a lane. At the ends of the slider a fixed split is one driven axle: no differential divides 100:0 (awd.ts
+ * throws), and a lane that cannot be built would take the whole race with it. The runner keeps the run it shares with that
+ * axle's own lane.
+ */
+const laneAxles = (lane: LaunchLane, splitFront: number): Pick<K2Request, 'lane' | 'splitFront'> =>
+  lane !== 'split' ? { lane } : splitFront <= 0 ? { lane: 'rwd' } : splitFront >= 1 ? { lane: 'fwd' } : { lane, splitFront };
+
+/**
  * The runs of a race: one a lane, the car's own drive first, for the page waits for it the most. An all-wheel drive whose
  * split was moved is measured from the split it was made with, so that one more run is the reference. `othersToM` keeps the
  * other lanes driving that far, m: a run ends at the strip's end by itself, with the own car still on its way.
@@ -41,8 +49,8 @@ export function k2RaceRequests(race: Race, othersToM?: number): K2Request[] {
     const asked = { ...speed, ...(othersToM === undefined || lane === own ? {} : { toM: othersToM }) };
     return Object.keys(asked).length ? { run: asked } : {};
   };
-  const requests = lanes.map((lane): K2Request => ({ ...base, lane, ...run(lane), ...(lane === 'split' ? { splitFront: setup.splitFront } : {}) }));
-  if (own === 'split' && setup.splitFront !== factory.splitFront) requests.push({ ...base, lane: 'split', splitFront: factory.splitFront });
+  const requests = lanes.map((lane): K2Request => ({ ...base, ...laneAxles(lane, setup.splitFront), ...run(lane) }));
+  if (own === 'split' && setup.splitFront !== factory.splitFront) requests.push({ ...base, ...laneAxles('split', factory.splitFront) });
   return requests;
 }
 

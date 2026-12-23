@@ -1,0 +1,9 @@
+{"searched":["design.rpmLimit","design.compression","design.bore","design.stroke","design.fuel","design.blockMaterial"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":250,"unit":"PS","doc":"press/porsche-cayenne-2003","quote":"sich bei dem 3,2-Liter-Motor mit 250 PS um ein Aggregat aus dem","verdict":"confirms","was":250,"read":"2026-12-23"}
+{"field":"powerRpm","found":6000,"unit":"rpm","doc":"encyclopedia/en-porsche-cayenne","quote":"cc (3.2 L; 194.6 cu in) VR6 | 250 PS (184 kW; 247 hp) at 6,000, 310 N⋅m (229 lb⋅ft) at 2,500 |","verdict":"weak","was":6000,"read":"2026-12-23"}
+{"field":"torqueNm","found":310,"unit":"N·m","doc":"encyclopedia/en-porsche-cayenne","quote":"PS (184 kW; 247 hp) at 6,000, 310 N⋅m (229 lb⋅ft) at 2,500 | 9.1 (manual)","verdict":"weak","was":310,"read":"2026-12-23"}
+{"field":"torqueRpm","found":2500,"unit":"rpm","doc":"encyclopedia/en-porsche-cayenne","quote":"PS (184 kW; 247 hp) at 6,000, 310 N⋅m (229 lb⋅ft) at 2,500 | 9.1 (manual)","verdict":"weak","was":2500,"read":"2026-12-23"}
+{"field":["design.bore","design.stroke"],"found":[84,95.9],"unit":"mm","doc":"encyclopedia/en-list-of-discontinued-volkswagen-group-petrol-engines","quote":"15° VR6 engine; bore × stroke: 84.0 mm × 95.9 mm (3.31 in × 3.78 in), stroke","verdict":"weak","was":[84,95.9],"read":"2026-12-23"}
+{"field":"design.compression","found":11.5,"unit":":1","doc":"encyclopedia/en-list-of-discontinued-volkswagen-group-petrol-engines","quote":"per cylinder, compression ratio: 11.5:1","verdict":"weak","was":11.5,"read":"2026-12-23"}
+{"field":"design.lift","found":11,"unit":"mm","doc":"encyclopedia/en-list-of-discontinued-volkswagen-group-petrol-engines","quote":"exhaust valves, both with 11 mm (0.43 in) valve lift (longer","verdict":"weak","was":11,"read":"2026-12-23"}

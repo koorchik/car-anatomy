@@ -18,13 +18,13 @@ import {
 } from '../src/drive-layout/launch-bound.ts';
 import { clampSetup, launchCarOf, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 
 // docs/research/drivetrains.md §3.2: thrust over weight for front drive, rear drive, 50:50, 41:59 and s_f*.
 const TABLE: Record<string, { dry: number[]; snow: number[] }> = {
   'civic-type-r-fk8': { dry: [0.52, 0.47, 0.9, 0.96, 0.43], snow: [0.18, 0.12, 0.26, 0.21, 0.56] },
   'bmw-m3-e30': { dry: [0.44, 0.59, 0.75, 0.86, 0.32], snow: [0.15, 0.15, 0.28, 0.27, 0.47] },
-  'porsche-718-cayman-gt4': { dry: [0.36, 0.71, 0.62, 0.71, 0.23], snow: [0.12, 0.18, 0.23, 0.28, 0.38] },
+  'porsche-718-cayman-gt4': { dry: [0.36, 0.72, 0.61, 0.69, 0.22], snow: [0.12, 0.18, 0.23, 0.27, 0.37] },
   'porsche-911-carrera-t-992': { dry: [0.31, 0.79, 0.53, 0.61, 0.17], snow: [0.11, 0.2, 0.2, 0.24, 0.32] },
   'subaru-wrx-sti-va': { dry: [0.5, 0.5, 0.86, 0.99, 0.4], snow: [0.17, 0.13, 0.27, 0.23, 0.54] },
   'toyota-land-cruiser-100': { dry: [0.48, 0.53, 0.83, 0.95, 0.38], snow: [0.16, 0.14, 0.29, 0.24, 0.51] },
@@ -61,7 +61,7 @@ describe('the textbook bound', () => {
 describe('the bound on the tyres of the model', () => {
   it('settles in under 20 steps, on every car, surface and drive', () => {
     for (const { car: id } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS)
+      for (const surface of ROAD_SURFACE_IDS)
         for (const h of [0.4, 0.55, 0.9])
           for (const s of [null, 0, 0.1, 0.41, 0.5, 0.9, 1]) {
             const limit = tractionLimit(carOf(id, { surface, cgHeightM: h }), s);
@@ -151,7 +151,7 @@ describe('the launch', () => {
   it('says a car never gets to 100 exactly when its thrust there is no more than its resistance', () => {
     let never = 0;
     for (const { car: each } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS)
+      for (const surface of ROAD_SURFACE_IDS)
         for (const massKg of [800, 1600, 3000]) {
           const c = carOf(each, { surface, massKg });
           const v = 100 / 3.6;

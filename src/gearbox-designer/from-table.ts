@@ -5,10 +5,9 @@ import { GEARBOX_PAGES } from '../data/gearboxes.ts';
 import type { GearboxRecord } from '../drivetrain/catalogue.ts';
 import type { LayshaftDesc } from '../drivetrain/layouts/layshaft.ts';
 import type { TransaxleDesc } from '../drivetrain/layouts/transaxle.ts';
-import { t } from '../i18n/t.ts';
 import { resolveGearboxDesign } from './constraints.ts';
 import type { GearboxDesign } from './design.ts';
-import { designFromRecord } from './presets.ts';
+import { changedName, designFromRecord } from './presets.ts';
 import { designLayout } from './to-spec.ts';
 
 /** A catalogue record by its id, page or page/variant. */
@@ -30,7 +29,7 @@ export function designFromTable(recordId: string, desc: LayshaftDesc | Transaxle
   const changed = designFromRecord({ ...record, layout: record.layout.kind === 'layshaft' ? { kind: 'layshaft', desc: desc as LayshaftDesc } : { kind: 'transaxle', desc: desc as TransaxleDesc } });
   return resolveGearboxDesign({
     ...changed,
-    name: t('{name}, змінена', { name: factory.name }),
+    name: changedName(factory.name),
     // A layshaft box's final drive is the axle's, which the panel sets; a transaxle's comes with its teeth.
     finalDrive: record.layout.kind === 'layshaft' ? finalDrive : changed.finalPair ? changed.finalPair.teeth[1] / changed.finalPair.teeth[0] : finalDrive,
     factory: null,

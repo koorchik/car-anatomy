@@ -14,6 +14,8 @@ export const SUSPENSION_DOUBLE_WISHBONE_EN: Record<string, string> = {
     'At the rear, coil springs on the shocks instead of the transverse leaf spring of earlier Corvettes. Magnetic adaptive shocks are standard on the Z06.',
   'Спереду стійки Макферсон, ззаду подвійні поперечні важелі: сторінка показує задню вісь. Те саме шасі має Toyota GR86.':
     'MacPherson struts in front, double wishbones at the rear: the page shows the rear axle. The Toyota GR86 shares the chassis.',
+  'Опозитний двигун лежить низько, і центр мас теж: 17,95 дюйма (456 мм) над дорогою, за специфікацією Subaru на американське авто 2025 року.':
+    'The flat-four sits low, and so does the center of gravity: 17.95 inches (456 mm) above the road, by Subaru’s specifications of the 2025 US car.',
   'Про подвійні поперечні важелі': 'About the double wishbone',
   'Кулак тримають два поперечні важелі, верхній і нижній. Кожен кріпиться до кузова двома сайлентблоками, а до кулака — кульовою опорою, і вісь, навколо якої повертається колесо, проходить через ці дві опори. Пружина з амортизатором упираються в нижній важіль і колеса не тримають, тому амортизатор працює лише амортизатором.': 'Two control arms, an upper and a lower one, hold the knuckle. Each is mounted to the body with two bushings and to the knuckle with a ball joint, and the axis the wheel steers about runs through those two ball joints. The spring and shock bear on the lower arm and do not hold the wheel, so the shock works only as a shock.',
   'Чому верхній важіль коротший': 'Why the upper arm is shorter',

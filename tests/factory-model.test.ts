@@ -19,7 +19,8 @@ import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { roadLoadRule } from '../src/vehicle/road-load.ts';
 import { pageIndex } from '../src/vehicle/links.ts';
 import { carArticleHtml } from '../src/ui/car/article.ts';
-import { headlineHtml } from '../src/ui/car-designer/title.ts';
+import { figuresHtml } from '../src/shell/title-block.ts';
+import { headlineFigures } from '../src/ui/car-designer/title.ts';
 import { factoryModelHtml, figureRowHtml, publishedOf, publishedText } from '../src/ui/widgets/factory-model.ts';
 
 const CIVIC = carById('civic-type-r-fk8')!;
@@ -95,7 +96,7 @@ describe('the widget', () => {
 
   it('calls a road test’s stops measured, as a range, and a figure nobody checked unverified', () => {
     expect(publishedText(publishedOf(GT4, 'stop')!)).toBe('виміряно 32,2–34,4 м');
-    expect(figureRowHtml({ published: publishedOf(GT4, 'vmax')!, model: 303.9 })).toContain('302 км/год (не звірено)');
+    expect(figureRowHtml({ published: { ...publishedOf(GT4, 'vmax')!, checked: false }, model: 303.9 })).toContain('302 км/год (не звірено)');
   });
 
   it('waits for the worker, or for the visitor’s run', () => {
@@ -121,7 +122,7 @@ describe('the pages that show it', () => {
   });
 
   it('the car builder’s headline: the maker’s figure for a car as made only', () => {
-    expect(headlineHtml(evaluateBuild(factoryBuild(CIVIC.id)), [])).toContain('(завод 5,7 с)');
-    expect(headlineHtml(evaluateBuild(resolveBuild({ donor: CIVIC.id, tyre: { id: 'semi', size: CIVIC.tyre.size } })), [])).not.toContain('завод');
+    expect(figuresHtml(headlineFigures(evaluateBuild(factoryBuild(CIVIC.id)), []))).toContain('(завод 5,7 с)');
+    expect(figuresHtml(headlineFigures(evaluateBuild(resolveBuild({ donor: CIVIC.id, tyre: { id: 'semi', size: CIVIC.tyre.size } })), []))).not.toContain('завод');
   });
 });

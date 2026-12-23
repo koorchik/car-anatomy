@@ -92,9 +92,7 @@ export class SumpMode {
         if (!drive.wantsRunning || state === 'off' || state === 'stopping') {
           s.demoMode = false;
           // The page may have been left, or the sound switched off, while the audio was starting.
-          void drive.ensureAudio().then(() => {
-            if (this.soundWanted && this.on) drive.start();
-          });
+          void drive.startWhenReady(() => this.soundWanted && this.on);
         }
         if (!was) drive.lock(null);
         if (lap === 'idle') {
@@ -161,8 +159,6 @@ export class SumpMode {
       delete settings.dataset.panelTab;
       if (about) delete about.dataset.panelTab;
     }
-    // Named before the section's words are here and the frame takes over, so the panel does not read as the catalogue's.
-    if (on) ctx.slots.panelTitle.textContent = t('Про оливу');
     ctx.panels.frame(on ? { kind: 'catalogue', settings: true, about: t('Про оливу') } : null);
     if (!on) {
       // The frame gives back the bodies its tabs hid: this page's stay away with it.
@@ -242,7 +238,7 @@ export class SumpMode {
       systems.sim.oilSupply = 1;
       if (this.forcesBefore) balance?.show(true);
       stage.fitScale = 0.68;
-      stage.setOrbit(!s.reducedMotion);
+      stage.setOrbit(true);
     }
     // Space plays the lap here and , . move through it; the layer keys and the ignition stay off. The speeds stand
     // inactive here (EnginesSection.time) and come back after.
@@ -255,7 +251,8 @@ export class SumpMode {
   /** Each address of the page: loads its code the first time, then hands it the route. */
   enter(): void {
     void SUMP.load().then(({ SumpPage }) => {
-      if (!this.on) return;
+      // Another page, or another section, came while the code was loading: its name and frame are not this page's.
+      if (!this.on || this.section.away) return;
       if (!this.page) {
         const { slots, status } = this.section.ctx;
         this.page = new SumpPage(this.host);
