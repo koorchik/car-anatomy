@@ -29,7 +29,9 @@ export function angleFor(x: number, y: number, now: number, from: number, to: nu
   return Math.min(to, Math.max(from, Math.round(angle)));
 }
 
-function arc(from: number, to: number, r: number): string {
+/** An opening longer than a turn is a whole ring: between two points of a circle SVG draws less than one. */
+export function arc(from: number, closes: number, r: number): string {
+  const to = Math.min(closes, from + 359.9);
   const a = onRing(from, r);
   const b = onRing(to, r);
   return `M${a.x.toFixed(2)} ${a.y.toFixed(2)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
@@ -104,6 +106,9 @@ export class ValveDial {
     }
     this.svg.addEventListener('pointerdown', (event) => this.take(event));
     this.svg.addEventListener('pointermove', (event) => this.pull(event));
+    // A finger with an event in hand does not scroll the page, or the browser takes the pull away for it. The pointer
+    // comes down before the touch, so by now it is known; a finger anywhere else on the dial scrolls as usual.
+    this.svg.addEventListener('touchstart', (event) => this.held && event.preventDefault(), { passive: false });
     for (const over of ['pointerup', 'pointercancel'] as const) {
       this.svg.addEventListener(over, () => {
         this.held?.knob.classList.remove('held');
@@ -132,7 +137,7 @@ export class ValveDial {
       }
     }
     if (!this.held) return;
-    // The page does not scroll under a pull that has an event in hand, and the keyboard goes on with that event.
+    // The keyboard goes on with the event in hand; the browser's own answer to the press would take the focus back.
     event.preventDefault();
     this.held.knob.classList.add('held');
     this.svg.setPointerCapture(event.pointerId);

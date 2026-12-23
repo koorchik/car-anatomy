@@ -248,7 +248,6 @@
   stroke: var(--bone);
   stroke-width: 2;
   cursor: grab;
-  touch-action: none;
 }
 
 .cyl-dial-knob.focus,

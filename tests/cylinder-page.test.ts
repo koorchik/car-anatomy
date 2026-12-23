@@ -30,7 +30,7 @@ const { ringAt } = await import('../src/scene/cylinder/knock-ring.ts');
 const { CYLINDER_WALK, cylinderChoice, cylinderWalk, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
 const { cylinderTime, READABLE_CYCLE_S } = await import('../src/ui/cylinder/cylinder-page.ts');
 const { axisStep, closeupTop, CycleChart, pressureTop } = await import('../src/ui/cylinder/charts.ts');
-const { angleFor, onRing } = await import('../src/ui/cylinder/valve-dial.ts');
+const { angleFor, arc, onRing } = await import('../src/ui/cylinder/valve-dial.ts');
 const { EVENTS } = await import('../src/ui/cylinder/setup.ts');
 const { eventText } = await import('../src/ui/cylinder/words.ts');
 
@@ -445,6 +445,9 @@ describe('the cylinder\'s run', () => {
       const past = onRing(to + 30, 63);
       expect(angleFor(past.x, past.y, to - 10, from, to), key).toBe(to);
     }
+    // The longest opening the sliders give is over a turn: the ring stays round its middle, all but closed.
+    const [, x0, y0, x1, y1] = arc(EVENTS.intakeOpens.from, EVENTS.intakeCloses.to, 80).match(/M(\S+) (\S+)A80 80 0 1 1 (\S+) (\S+)/)!.map(Number);
+    expect(Math.hypot(x1! - x0!, y1! - y0!)).toBeLessThan(0.2);
     // TDC at the top, and a quarter of a turn later to the right.
     expect(onRing(360, 10).y).toBeCloseTo(-10, 6);
     expect(onRing(90, 10).x).toBeCloseTo(10, 6);
