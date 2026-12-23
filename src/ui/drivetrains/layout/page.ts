@@ -6,7 +6,7 @@
 // tyres and the driveline (voice.ts).
 
 import { centreLevelsOf } from '../../../data/centre-levels.ts';
-import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
+import { cgHeightOf, layoutLabel, layoutPage, sceneOff, scenesOf, setAgainst, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
 import { hasMotors, layoutRecords, type LayoutRecords } from '../../../data/electric-records.ts';
 import { fourShaftScales, fourStockOf } from '../../../drive-layout/awd-flow.ts';
 import { editDriveline, type DrivelineChange, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
@@ -28,7 +28,7 @@ import { demoCardCover, demoSheetCover } from '../../widgets/demo-cover.ts';
 import { compareHref, layoutCompared, layoutShown } from '../catalogue.ts';
 import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
 import { FIRST_LAYOUT, type OpenLayoutId } from '../open-layouts.ts';
-import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../pages.ts';
+import { LAYOUT_ROWS, layoutHref, layoutOfRoute, pairHref } from '../pages.ts';
 import { esc, j1952Name } from '../words.ts';
 import { layoutArticleHtml } from './article.ts';
 import { FourPanel } from './awd-panel.ts';
@@ -132,7 +132,7 @@ export class LayoutPages implements PanelHost {
     if (another || arriving) this.buildModel();
     const scenes = this.scenesHere();
     const asked = route.query.s as SceneId | undefined;
-    this.showScene(asked !== undefined && scenes.includes(asked) ? asked : scenes[0]!, another || arriving);
+    this.showScene(asked !== undefined && scenes.includes(asked) && sceneOff(asked, car) === null ? asked : scenes[0]!, another || arriving);
     this.showTitle();
     // An old address of this page (routes.ts, movedAwd) becomes the one it has now, in the same history entry.
     this.ctx.router.replace({});
@@ -283,7 +283,7 @@ export class LayoutPages implements PanelHost {
     const scales = hasMotors(made)
       ? electricShaftScales(electricDriveOf(electricBodyOf(made.car), made.driveline))
       : made.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(made)) : shaftScales(oneAxleDrive(made));
-    const centres = this.scenesHere().flatMap((id) => this.scenes.get(sceneModule(id, this.page.id)!.key)!.centres ?? []);
+    const centres = this.scenesHere().filter((id) => sceneOff(id, made.car.id) === null).flatMap((id) => this.scenes.get(sceneModule(id, this.page.id)!.key)!.centres ?? []);
     this.stage = new LayoutStage({ records: made, parts: linkedParts(pageLinks(made)), phone, labels: this.el('dlp-shafts'), centres, ...scales, ...(this.joints ? { innerJoints: this.joints } : {}) });
     this.stage.show(this.ctx.stage, { keep });
     this.stage.setFrontShare(this.setup.frontShare);
@@ -358,10 +358,11 @@ export class LayoutPages implements PanelHost {
       sub: `${esc(car.name)}, ${esc(car.years.replace('-', '–'))}${page.j1952 ? ` · ${j1952Name(page.j1952)}` : ''}`,
       // One scene needs no choice.
       ...(scenes.length > 1
-        ? { modes: scenes.map((id) => ({ key: id, label: sceneModule(id, page.id)!.label(), href: sceneHref(id), current: id === scene.id })), modeLabel: t('Сцена') }
+        ? { modes: scenes.map((id) => ({ key: id, label: sceneModule(id, page.id)!.label(), href: sceneHref(id), current: id === scene.id, ...(sceneOff(id, car.id) === null ? {} : { disabled: sceneOff(id, car.id)! }) })), modeLabel: t('Сцена') }
         : {}),
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),
+        ...(page.group === 'awd' ? [{ key: 'dl-pair', label: t('Поставити поруч…'), run: () => router.push(parseRoute(pairHref(car.id, setAgainst(car.id)[0]!))) }] : []),
       ],
     });
     document.title = t('{title}. Анатомія авто', { title: layoutLabel(page.id) });

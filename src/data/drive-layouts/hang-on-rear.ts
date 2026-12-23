@@ -36,6 +36,21 @@ export const HANG_ON_REAR_ARTICLE: LayoutArticle = {
     () => t('BMW M5 покоління F90: водій вибирає 4WD, 4WD Sport або 2WD, де муфту відпущено й тягнуть лише задні колеса'),
   ],
   seeAlso: ['hang-on', 'rr', 'centre-lsd'],
+  variants: {
+    // The record's own sources (src/data/drivelines/porsche-macan-95b.ts, src/data/cars/porsche-macan-95b.ts).
+    'porsche-macan-95b': {
+      car: () =>
+        t('У Macan двигун стоїть спереду вздовж авто, як у Audi Q5, а завжди ведуча вісь задня. Porsche пише про свою систему PTM: потужність іде на задню вісь постійно, а на передню змінно, коли це потрібно. Муфта стоїть у власній роздавальній коробці біля PDK, і стискає її електродвигун. Диференціал заднього моста вільний, самоблок PTV Plus був опцією. Авто тут на 20-дюймових колесах. До 100 км/год Porsche дає 6,4 с, а в режимі Sport Plus із пакетом Sport Chrono 6,2 с; обидві цифри — для 19-дюймових коліс.'),
+      verify: () =>
+        t('Porsche не публікує для Macan ні поділу моменту, ні моменту й запізнення муфти, ні головної передачі переднього моста. 500 Н·м — найбільше, що Porsche називала для муфти передньої осі, у 911 Turbo S покоління 992, а 0,1 с — у 911 Turbo покоління 997. «Коли це потрібно» прочитано як у другого Q5: муфта нічого не тримає, доки передню вісь не покличе педаль або ковзання. Передню головну передачу 4,686 дібрано так, щоб на шинах цього авто обидва вали крутилися майже однаково із задньою 4,67. Вагу спереду, 54,4 %, зважив журнал auto motor und sport на авто з 21-дюймовими колесами. Висота центра мас — оцінка за класом авто. Оцінено також положення й розміри валів та інерцію коліс.'),
+      sources: [
+        'https://newsroom.porsche.com/dam/jcr:ad3f096e-4983-4ade-8298-51a9e739327b/PAG_Macan_EN.pdf',
+        'https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf',
+        'https://static.nhtsa.gov/odi/tsbs/2022/MC-10209868-0001.pdf',
+        'https://static.nhtsa.gov/odi/tsbs/2022/MC-10217272-0001.pdf',
+      ],
+    },
+  },
   sources: [
     'https://newsroom.porsche.com/en/2019/products/porsche-911-carrera-4-coupe-cabriolet-all-wheel-drive-18652.html',
     'https://newsroom.porsche.com/en/history/porsche-all-wheel-drive-milestones-lohner-porsche-cisitalia-racing-car-carrera-4-viscous-coupling-porsche-traction-management-ptm-911-turbo-15046.html',

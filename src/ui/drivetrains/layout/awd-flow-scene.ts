@@ -1,7 +1,9 @@
 // The scene 'Power flow' of a page of a car with both axles driven (`?s=flow`, stage V7a): the scene of flow-scene.ts
 // over the rig of the four-wheel drives (TwoAxleFlow, src/drive-layout/awd-flow.ts). The road's controls, the pace and
 // the dash are the same; the strip parts at the centre, the panel has four wheels, and a row of buttons puts a whole
-// axle on ice or lifts the diagonal, for this is where the devices between the axles differ.
+// axle on ice or lifts the diagonal, for this is where the devices between the axles differ. A car whose rear axle can
+// leave the driveline (the second Audi Q5, stage W7) has a switch for it, which shows what the control has done until the
+// visitor holds the axle one way; the hold is the scene's own and ends with it.
 
 import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
@@ -30,6 +32,11 @@ const PRESETS: ReadonlyArray<{ id: string; label: () => string; grounds: FourGro
   { id: 'front-ice', label: () => t('Перед на льоду'), grounds: ['ice', 'ice', 'dry', 'dry'] },
   { id: 'rear-ice', label: () => t('Зад на льоду'), grounds: ['dry', 'dry', 'ice', 'ice'] },
   { id: 'diagonal', label: () => t('Діагональ у повітрі'), grounds: ['air', 'dry', 'dry', 'air'] },
+];
+
+const HOLDS: ReadonlyArray<{ id: 'apart' | 'joined'; label: () => string }> = [
+  { id: 'apart', label: () => t('Від’єднана') },
+  { id: 'joined', label: () => t('Під’єднана') },
 ];
 
 const POWERS = [
@@ -68,6 +75,11 @@ export class FourFlowScene implements LayoutScene {
       <div class="dlp-presets" id="${P}-presets" role="group" aria-label="${t('Дорога під колесами')}">${PRESETS.map((p) => `<button type="button" class="chip" data-v="${p.id}" aria-pressed="false">${p.label()}</button>`).join('')}</div>
       <div class="dlp-wheel-grid">${[0, 1, 2, 3].map((k) => wheelSelect(k, P)).join('')}</div>
     </section>
+    <section class="dash-col dlf-axle" id="${P}-axle">
+      <h4>${t('Задня вісь')}</h4>
+      <div class="dlp-presets" role="group" aria-label="${t('Задня вісь')}">${HOLDS.map((h) => `<button type="button" class="chip" data-hold="${h.id}" aria-pressed="false">${h.label()}</button>`).join('')}</div>
+      <p class="dl-note" id="${P}-axle-note"></p>
+    </section>
     <section class="dash-col dlp-strip-col dla-strip-col">
       <h4>${t('Куди йде потужність')}<span class="dla-speed" id="${P}-speed"></span></h4>
       <svg class="dla-strip" id="${P}-strip" role="img"></svg>
@@ -97,6 +109,13 @@ export class FourFlowScene implements LayoutScene {
       const id = (event.target as HTMLElement).closest<HTMLElement>('button[data-v]')?.dataset.v;
       const preset = PRESETS.find((p) => p.id === id);
       if (preset) host.edit({ grounds: preset.grounds });
+    });
+    host.el(`${P}-axle`).addEventListener('click', (event) => {
+      const id = (event.target as HTMLElement).closest<HTMLElement>('button[data-hold]')?.dataset.hold as 'apart' | 'joined' | undefined;
+      const { rig } = this.rig;
+      // The way it is held already: the control has it back.
+      if (id) rig.setAxleHold(rig.axleHold === id ? null : id);
+      this.since = Number.POSITIVE_INFINITY;
     });
     const strip = host.el(`${P}-strip`);
     new ResizeObserver(() => {
@@ -203,10 +222,30 @@ export class FourFlowScene implements LayoutScene {
       const preset = PRESETS.find((p) => p.id === button.dataset.v)!;
       button.setAttribute('aria-pressed', String(preset.grounds.every((g, k) => g === setup.grounds[k])));
     }
+    this.writeAxle();
     host.put(`${P}-p-device-name`, setup.four!.car.twinClutch ? t('гріють муфти задніх коліс') : t('гріють самоблоки мостів'));
     this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
     this.action.setStatus(this.state());
     this.card(this.untouched);
+  }
+
+  /** The rear axle that can leave the driveline: where it is now, and who has decided so. */
+  private writeAxle(): void {
+    const { host, rig } = this;
+    const { axleApart: apart, axleHold: held } = rig.rig;
+    const { link } = host.records.driveline;
+    const rule = link?.kind === 'coupling' ? link.coupling.decouple : undefined;
+    host.el(`${P}-axle`).hidden = apart === null;
+    if (apart === null) return;
+    for (const button of host.el(`${P}-axle`).querySelectorAll<HTMLElement>('button[data-hold]')) button.setAttribute('aria-pressed', String((button.dataset.hold === 'apart') === apart));
+    host.put(
+      `${P}-axle-note`,
+      held === null
+        ? apart
+          ? t('Так вирішило керування: газу мало, ніщо не буксує. Кардан стоїть.')
+          : t('Так вирішило керування. Дайте менше моменту, ніж {n} %, і воно від’єднає вісь.', { n: pct(rule?.throttle ?? 0) })
+        : t('Тримаєте ви. Натисніть ще раз, щоб віддати керуванню.'),
+    );
   }
 
   /** What the car does now, in a line under the button. */

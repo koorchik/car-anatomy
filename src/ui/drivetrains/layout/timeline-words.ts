@@ -62,8 +62,17 @@ const STEP_NAMES: Record<TimelineStep, () => string> = {
 };
 export const stepName = (step: TimelineStep): string => STEP_NAMES[step]();
 
+const GR_YARIS = 'toyota-gr-yaris';
+/** Why a car cannot play a step; null for one that can. */
+export const stepOff = (step: TimelineStep, car: string): string | null =>
+  step === 'modes' && car !== GR_YARIS ? t('«Режими GR-Four» тут неактивні: це режими Toyota, і має їх лише GR Yaris.') : null;
+
+/** What is known of the car's own coupling under braking, after what the first Haldex did. */
+const ownBrakeRule = (car: string): string =>
+  car === GR_YARIS ? t('Чи робить так GR Yaris, Toyota не пише.') : car === 'audi-q5-fy' ? t('Чи робить так муфта Q5, ми не знаємо.') : t('Чи робить так муфта Porsche, ми не знаємо.');
+
 /** What the step is about, before it is played. */
-export function stepText(script: TimelineScript, hung: AxleName, ad: AwdDrive): string {
+export function stepText(script: TimelineScript, hung: AxleName, ad: AwdDrive, car: string): string {
   const at = num(script.atS, 1);
   const input = pct(script.input);
   switch (script.step) {
@@ -74,11 +83,11 @@ export function stepText(script: TimelineScript, hung: AxleName, ad: AwdDrive): 
     case 'modes':
       return t('Повний газ, а на {at} с обидва передні колеса потрапляють на лід. Кожен режим тут — межа муфти: частка, яку Toyota називає для задньої осі, від повного моменту першої передачі ({nm} Н·м). Поділ, що виходить, — наслідок цієї межі й шин, а не шестерень.', { at, nm: num(modeCapNm(ad, 1)) });
     case 'viscous':
-      return t('Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Числа муфти — оцінки.', { grade: pct(script.grade) });
+      return t('Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Числа муфти — оцінки.', { grade: pct(script.grade) }) + (car === 'porsche-macan-95b' ? ` ${t('У Macan вона стоїть лише для порівняння, на місці його власної.')}` : '');
     case 'brake':
-      return hung === 'rear'
-        ? t('На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206). Чи робить так GR Yaris, Toyota не пише.', { at })
-        : t('На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW на гальмах відпускала диски (навчальна програма 206). Чи робить так муфта Porsche, ми не знаємо.', { at });
+      return `${hung === 'rear'
+        ? t('На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206).', { at })
+        : t('На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW на гальмах відпускала диски (навчальна програма 206).', { at })} ${ownBrakeRule(car)}`;
   }
 }
 
