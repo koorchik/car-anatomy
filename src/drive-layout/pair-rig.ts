@@ -15,6 +15,7 @@ import { CENTRE_FRONT, CENTRE_REAR, FRONT, overallRatio, REAR, type AwdDrive } f
 import { VectoringControl, vectoringBodyOf, type VectoringInput } from '../drivetrain/control/vectoring.ts';
 import { MotorControl } from '../drivetrain/control/motors.ts';
 import { FRICTION, CRANK, elementIndex, memberIndex } from '../drivetrain/core.ts';
+import { LOCKED } from '../drivetrain/solver.ts';
 import type { AxleName, DrivelineRecords } from '../drivetrain/driveline.ts';
 import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from '../drivetrain/final-drive.ts';
@@ -97,6 +98,12 @@ const LITTLE_N = 60;
 const WINDOW_S = 1 / 60;
 /** Over the rule's own time, for the plates to open and the dog to come out, s. */
 const STAND_S = 0.3;
+/**
+ * A control that shares out the engine's torque is told a mean over this time, s [illustration]. A closed clutch at a held
+ * engine speed carries whatever the driveline twists back with, and clamping by that swings the car to and fro for ever.
+ */
+const ENGINE_MEAN_S = 1;
+const KEEP_ENGINE = Math.exp(-AWD_RIG_STEP / ENGINE_MEAN_S);
 const HOLD_NM = 4000;
 const HILL_HOLD_S = 3;
 const RAD = Math.PI / 30;
@@ -170,6 +177,8 @@ export class BothAxlesCar implements PairCar {
   /** What the shaft to the far axle turns with. */
   private prop = 0;
   private vectoring: Array<{ control: VectoringControl; axle: 0 | 1; max: number }> = [];
+  /** The engine's torque as a control of side clutches is told it, N·m. */
+  private engineNm = 0;
   private readonly asked: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0 };
 
   /** `build` gives the car as made: nothing here puts another device between its axles. */
@@ -258,7 +267,9 @@ export class BothAxlesCar implements PairCar {
     if (vectoring.length) {
       asked.v = rig.chassis.v;
       asked.ax = rig.chassis.ax;
-      asked.driveNm = rig.isGoing ? Math.max(0, Math.abs(solver.torque[clutch]!)) * overallRatio(rig.ad, rig.ad.gears[0]!.name) : 0;
+      const nm = rig.isGoing ? Math.abs(solver.torque[clutch]!) : 0;
+      this.engineNm = solver.state[clutch] === LOCKED ? nm + (this.engineNm - nm) * KEEP_ENGINE : nm;
+      asked.driveNm = this.engineNm * overallRatio(rig.ad, rig.ad.gears[0]!.name);
       for (const { control } of vectoring) control.step(solver, AWD_RIG_STEP, asked);
     }
     const slipped = solver.energy[clutch]!;
@@ -298,12 +309,15 @@ export class OneAxleCar implements PairCar {
   readonly id: string;
   readonly lever = null;
   readonly flow: OneAxleFlow;
-  private readonly prop: boolean;
+  /** The rear final drive's pinion, on the shaft along the car; −1 without one. */
+  private readonly pinion: number;
+  private readonly power = { lossW: 0, inW: 0 };
 
   constructor(records: DrivelineRecords, cgHeightM: number) {
     this.flow = new OneAxleFlow(records, { cgHeightM });
     this.id = records.car.id;
-    this.prop = this.flow.rig.veh.propshaft >= 0;
+    const { veh } = this.flow.rig;
+    this.pinion = veh.propshaft >= 0 ? memberIndex(veh.solver.core, PINION) : -1;
   }
 
   setLever(): void {}
@@ -329,11 +343,11 @@ export class OneAxleCar implements PairCar {
   }
 
   readings(out?: PairReadings): PairReadings {
+    const { power, pinion } = this;
     const { flow, rig } = this.flow;
-    const { veh } = rig;
-    const { solver } = veh;
-    const pinion = this.prop ? Math.abs(solver.memberSpeed(memberIndex(solver.core, PINION))) / RAD : null;
-    return readHubs(veh, rig.chassis.v, { lossW: flow.gearboxW + flow.finalDriveW + flow.deviceW, inW: flow.engineW - flow.clutchW }, pinion, 'rear', out);
+    power.lossW = flow.gearboxW + flow.finalDriveW + flow.deviceW;
+    power.inW = flow.engineW - flow.clutchW;
+    return readHubs(rig.veh, rig.chassis.v, power, pinion < 0 ? null : Math.abs(rig.veh.solver.memberSpeed(pinion)) / RAD, 'rear', out);
   }
 
   frame(out: DrivelineFrame): void {
@@ -360,6 +374,8 @@ export class MotorsCar implements PairCar {
   private holding = false;
   private carryS = 0;
   private readonly roads: [number, number, number, number] = [0, 0, 0, 0];
+  /** The members the model turns by, an axle with a motor each. */
+  private axles: Array<{ a: 0 | 1; pinion: number; diffCase: number; left: number; right: number }> = [];
 
   constructor(car: CarBody, drive: ElectricDrive) {
     this.id = car.id;
@@ -392,6 +408,11 @@ export class MotorsCar implements PairCar {
     this.chassis = new LongitudinalChassis({ ...this.drive.body.chassis });
     this.veh = electricVehicle(this.drive, this.chassis);
     this.control = new MotorControl(this.drive.control);
+    const { core } = this.veh.solver;
+    this.axles = ([[0, FRONT, this.control.front], [1, REAR, this.control.rear]] as const).flatMap(([a, prefix, motor]) => {
+      const at = (id: string): number => memberIndex(core, prefix + id);
+      return motor ? [{ a, pinion: at(PINION), diffCase: at(DIFF_CASE), left: at(SIDE_LEFT), right: at(SIDE_RIGHT) }] : [];
+    });
     this.meter.reset();
     this.roads.fill(0);
     this.carryS = 0;
@@ -440,17 +461,17 @@ export class MotorsCar implements PairCar {
     const { solver, bus } = this.veh;
     const { angles } = out;
     const motors = (out.motors ??= [0, 0]) as [number, number];
-    ([[FRONT, this.control.front], [REAR, this.control.rear]] as const).forEach(([prefix, motor], a) => {
-      motors[a as 0 | 1] = motor ? motorPowerShare(motor.nm, motor.omega, motor.spec.limits.maxW / 1000) : 0;
-      if (!motor) return;
-      const at = (id: string): number => solver.memberAngle(memberIndex(solver.core, prefix + id));
-      const axle = angles.axles[a]!;
+    motors.fill(0);
+    for (const ix of this.axles) {
+      const motor = (ix.a === 0 ? this.control.front : this.control.rear)!;
+      motors[ix.a] = motorPowerShare(motor.nm, motor.omega, motor.spec.limits.maxW / 1000);
+      const axle = angles.axles[ix.a]!;
       axle.prop = solver.memberAngle(motor.spec.motor);
-      axle.pinion = at(PINION);
-      axle.diffCase = at(DIFF_CASE);
-      axle.sides[0] = at(SIDE_LEFT);
-      axle.sides[1] = at(SIDE_RIGHT);
-    });
+      axle.pinion = solver.memberAngle(ix.pinion);
+      axle.diffCase = solver.memberAngle(ix.diffCase);
+      axle.sides[0] = solver.memberAngle(ix.left);
+      axle.sides[1] = solver.memberAngle(ix.right);
+    }
     for (let k = 0; k < WHEELS; k++) {
       angles.wheels[k] = bus.angle[k]!;
       angles.roads[k] = this.roads[k]!;
