@@ -8,6 +8,7 @@ import { Metres, mpsToKmh, Seconds } from '../src/shared/units.ts';
 import { pathRoads } from '../src/suspension/road.ts';
 import { newRoadMoment, roadDuration, RoadRecorder, sampleRoad, type RoadRecord } from '../src/vehicle/road-record.ts';
 import { HUMP_AT, HUMP_HEIGHT, HUMP_LENGTH, stoppingDistance } from '../src/vehicle/route-runs.ts';
+import { LIFT } from '../src/vehicle/lift.ts';
 import { FL, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { lockedAt, runOf, startDistance, stopOf, timeAt } from '../src/ui/how/road-readings.ts';
 import { roadControlsHtml, roadFigures } from '../src/ui/how/road-controls.ts';
@@ -21,15 +22,17 @@ vi.stubGlobal('matchMedia', () => ({ matches: true }));
 const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS, ROAD_Y } = await import('../src/scene/car/road-look.ts');
 const { ShellIdle } = await import('../src/shell/idle.ts');
+const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/ui/how/places.ts');
 const { HowRoad } = await import('../src/ui/how/road.ts');
+const { HowLive } = await import('../src/ui/how/live.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
 
 const idle = new ShellIdle();
 const time = { mode: 'real', factor: 1, frozen: null, seconds: null as number | null, clock: (s: number | null) => void (time.seconds = s) };
 const view = { mode: 'xray' as 'xray' | 'solid' | 'mechanism' };
 const world = new THREE.Scene();
-const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, scene: world, shadows: true } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
+const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, scene: world, shadows: true, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
 /** The site's sound, noted instead of heard. */
 const heard: string[] = [];
 const engineDrive = {
@@ -40,8 +43,8 @@ const engineDrive = {
   ensureAudio: () => ({ then: (go: () => void) => go() }),
   start: () => void ((engineDrive.wantsRunning = true), heard.push('start')),
 };
-const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {} };
-const scene = new HowScene({ stage, view, idle, time, audio } as unknown as ConstructorParameters<typeof HowScene>[0]);
+const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {}, level: new SoundLevel() };
+const scene = new HowScene({ stage, view, idle, time, audio } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(audio.level));
 world.add(scene.model.group);
 scene.enter(false);
 const choice = newRoadChoice();
@@ -248,6 +251,32 @@ describe('the car', () => {
     playTo(3);
     expect(road.road.arrows!.lengths[0]!).toBeLessThan(0.5 * dry);
     expect(road.road.arrows!.lengths[0]!).toBeGreaterThan(0.5);
+  }, 60_000);
+});
+
+describe('the way from the lift', () => {
+  it('lets the car down first, and only then plays the run asked for meanwhile', () => {
+    start('tyre', { gas: 'floored', surface: 'dry' });
+    scene.show(HOW_STEPS.find((s) => s.id === 'differential')!, 0);
+    const { position } = scene.model.group;
+    expect(position.y).toBeCloseTo(10 * LIFT.heightM, 9);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    try {
+      show('tyre');
+      road.press();
+      let last = 10 * LIFT.heightM;
+      for (let i = 0; i < 20; i++) {
+        scene.frame(1 / 60);
+        expect(position.y).toBeLessThan(last);
+        expect(road.playing!.t).toBe(road.playing!.from);
+        last = position.y;
+      }
+      for (let i = 0; i < 100; i++) scene.frame(1 / 60);
+      expect(road.playing!.t).toBeGreaterThan(road.playing!.from);
+      expect(Math.abs(position.y)).toBeLessThan(0.5);
+    } finally {
+      vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    }
   }, 60_000);
 });
 

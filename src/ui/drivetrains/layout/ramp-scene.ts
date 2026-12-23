@@ -24,13 +24,13 @@ import { formatRoute } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
 import { LOW_SPEED_MS, tyreFor } from '../../../vehicle/tyre.ts';
-import { RL, WHEELS } from '../../../vehicle/wheel-bus.ts';
+import { FR, RL, WHEELS } from '../../../vehicle/wheel-bus.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { K2Dropped, k2Runs } from '../k2-runner.ts';
 import { num } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { FIGURES_EVERY, KMH, row, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
-import { rampCaption, rampOutcome, rampResult, type RampWordsCar } from './ramp-words.ts';
+import { GOES_MS, rampCaption, rampOutcome, rampResult, type RampWordsCar } from './ramp-words.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 
@@ -371,8 +371,9 @@ export class RampScene implements LayoutScene {
       return;
     }
     const m = run.moment;
-    host.put('dlr-speed', t('{v} км/год', { v: num(KMH * m.v, 1) }));
-    host.put('dlr-result', rampResult(m, run.push(this.push), this.rims[RL]!, RAMP_FOOT_M, run.rest.fz[RL]!));
+    // A car that stands may rock in place by millimetres, and that is no speed.
+    host.put('dlr-speed', t('{v} км/год', { v: num(Math.abs(m.v) < GOES_MS ? 0 : KMH * m.v, 1) }));
+    host.put('dlr-result', rampResult(m, run.push(this.push), this.rims[RL]!, RAMP_FOOT_M, run.rest.fz[RL]!, this.rims[FR]!));
     const open = this.poses.get('open');
     host.put('dlr-outcome', this.over ? rampOutcome(run.stands, step, open ? run.endX - open.endX : null, m.brakeNm[RL]!) : '');
     this.action.setStatus(m.brakeNm[RL]! > 0 ? t('Ручне: {nm} Н·м на колесо', { nm: num(m.brakeNm[RL]!) }) : m.brakeNm[0]! > 0 ? t('Передні гальма не дають сповзти') : '');

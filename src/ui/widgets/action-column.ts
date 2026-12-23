@@ -4,6 +4,7 @@
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';
+import type { SoundLevel } from '../../shell/sound-level.ts';
 import './widgets.css';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -54,7 +55,10 @@ export function actionColumnHtml(model: ActionColumnModel): string {
 
 export interface ActionHandlers {
   primary(): void;
-  /** The sound went off (true) or on. */
+  /**
+   * The sound went off (true) or on; these two are for a page whose sound is its own (a lap's, off until asked for). One
+   * with the site's engine follows the site's level instead (ActionColumn.follow).
+   */
   mute?(muted: boolean): void;
   volume?(value: number): void;
 }
@@ -65,6 +69,7 @@ export class ActionColumn {
   muted = false;
   /** Folds a phone's volume slider back under its icon. */
   private folding: ReturnType<typeof setTimeout> | null = null;
+  private level: SoundLevel | null = null;
 
   /** Works the column of actionColumnHtml that is `root`. */
   constructor(root: HTMLElement, handlers: ActionHandlers) {
@@ -76,8 +81,10 @@ export class ActionColumn {
       this.unfold();
     });
     root.querySelector<HTMLInputElement>('.action-volume')?.addEventListener('input', (event) => {
+      const value = Number((event.target as HTMLInputElement).value);
       this.unfold();
-      handlers.volume?.(Number((event.target as HTMLInputElement).value));
+      this.level?.setVolume(value);
+      handlers.volume?.(value);
     });
   }
 
@@ -124,8 +131,20 @@ export class ActionColumn {
     this.folding = setTimeout(() => sound.classList.remove('open'), UNFOLDED_MS);
   }
 
+  /** The button and the slider work the site's one volume and mute, and show them whichever page changes them. */
+  follow(level: SoundLevel): void {
+    this.level = level;
+    const show = (): void => {
+      if (this.muted !== level.muted) this.setMuted(level.muted);
+      this.setVolume(level.volume);
+    };
+    level.onChange(show);
+    show();
+  }
+
   toggleMute(): void {
     this.setMuted(!this.muted);
+    this.level?.setMuted(this.muted);
     this.handlers.mute?.(this.muted);
   }
 }

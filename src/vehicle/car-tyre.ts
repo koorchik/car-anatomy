@@ -27,6 +27,14 @@ export const PEAK_OVER_MU: Readonly<Record<TyreId, { across: number; along: numb
   street: { across: 1.1344, along: 1.1665 },
   semi: { across: 1.2129, along: 1.0512 },
   slick: { across: 1.2599, along: 1.0799 },
+  touring: { across: 1.1148, along: 1.1603 },
+  track200: { across: 1.1537, along: 1.1724 },
+  allseason: { across: 1.1036, along: 1.1567 },
+  winter: { across: 1.0837, along: 1.15 },
+  nordic: { across: 1.0749, along: 1.1469 },
+  studded: { across: 1.0749, along: 1.1469 },
+  offroad: { across: 1.0894, along: 1.152 },
+  rain: { across: 1.0994, along: 1.1553 },
 };
 
 /** The tyres of the front and the rear axle. */

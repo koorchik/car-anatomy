@@ -202,8 +202,8 @@ describe('one protocol', () => {
 describe('the lanes', () => {
   it('every car with a chassis and a driveline has them', () => {
     for (const car of CARS) expect(hasK2Car(car)).toBe(true);
-    expect(hasK2Car('ford-focus-rs-mk3')).toBe(false);
-    expect(() => k2Build({ car: 'ford-focus-rs-mk3', lane: 'fwd' })).toThrow(/no K2 car/);
+    expect(hasK2Car('bmw-m3-e46')).toBe(false);
+    expect(() => k2Build({ car: 'bmw-m3-e46', lane: 'fwd' })).toThrow(/no K2 car/);
   });
 
   it('change only the axles, and leave the car’s own driveline as it was', () => {

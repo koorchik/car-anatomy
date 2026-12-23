@@ -62,7 +62,7 @@ const BRAKE_PAGE_WORDS: Readonly<Record<BrakePageId, Pick<BrakePage, 'title' | '
     title: () => t('Нерухома скоба'),
     about: () => t('Поршні з обох боків диска, скоба прикручена намертво'),
     balance: {
-      // The research's own choice: ideal for the 991.2 GT3, whose brakes the GT4 took over, at 1.25 g. That is 0.655.
+      // The research's own choice: ideal for the 991.2 GT3, whose brakes the GT4 took over, at 1.25 g. That is 0.629.
       frontForceShare: idealFrontShare(brakeCarOf(carBodyById(GT3.car)!), GT3.idealAtG),
       how: () => t('наш розрахунок: частка, ідеальна для 911 GT3 991.2 на 1,25 g. Porsche розподілу не публікує'),
       // The magazines measured the car on Michelin Cup 2, which is the site's semi-slick; the record drives on street tyres.

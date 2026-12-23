@@ -8,6 +8,7 @@ import { elementColor } from '../../../scene/gearbox/element-colors.ts';
 import { gearSelectorHtml } from '../../widgets/gear-selector.ts';
 import { pedalHtml } from '../../widgets/pedal.ts';
 import { engineColumnHtml } from '../engine-column.ts';
+import { showNoteHtml } from '../table-show.ts';
 import { SLOW_RPM_DEFAULT } from '../markup.ts';
 
 // The slow mode's revs, beside the speeds (ctx.tools.addSpeed).
@@ -72,6 +73,7 @@ export const dashHtml = (elements: readonly string[], gears: number): string => 
       <div class="gba-elements" role="group" aria-label="${t('Муфти й гальма')}" id="gba-elements">
         ${elements.map((id, i) => `<button type="button" data-element="${id}" aria-pressed="false" style="--el:${elementColor(id, i)}">${id}</button>`).join('')}
       </div>
+      ${showNoteHtml('gba-show-note')}
       <dl class="gbx-shafts" id="gba-shaft-figures">
         <div><dt>${t('Вхідний вал')}</dt><dd id="gba-input-rpm"></dd></div>
         <div><dt>${t('Вихідний вал')}</dt><dd id="gba-output-rpm"></dd></div>

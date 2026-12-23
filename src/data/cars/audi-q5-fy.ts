@@ -11,7 +11,7 @@
 // 42.174 / 0.53907 / 0.018166 (lbf, mph). The record takes the one whose air drag is nearest the sheet's Cd 0.31 on 2.64 m²,
 // the first; the Macan's record chooses the same way.
 //
-// NHTSA's stability factor of this body is 1.24 (src/data/drive-layouts.ts). The weight split is not published: 55 % is an
+// NHTSA's stability factor of this body is 1.24 for the model years 2018-2025. The weight split is not published: 55 % is an
 // estimate.
 
 import type { CarRecord } from '../../vehicle/car.ts';
@@ -27,7 +27,7 @@ export const CAR: CarRecord = {
   massKg: 1760,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.55, cgHeightM: null, wheelbaseM: 2.82, trackFrontM: 1.616, trackRearM: 1.609, inertia: null, seat: null },
+  body: { frontShare: 0.55, cgHeightM: 0.65, cgKnown: { method: 'ssf', factor: 1.24, ratedCar: 'Audi Q5 2018' }, wheelbaseM: 2.82, trackFrontM: 1.616, trackRearM: 1.609, inertia: null, seat: null },
   tyre: { size: '235/65 R17', id: 'street' },
   roadLoad: { a: 195.7, b: 5.364, c: 0.44194, source: 'EPA test car list MY2021 (21-tstcar-2022-04-15.xlsx): Q5, 2.0 L, 261 hp, 7-speed, 5.3 axle, vehicle MA7G-Q5, configuration 1' },
   aero: null,

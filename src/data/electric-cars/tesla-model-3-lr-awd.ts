@@ -17,8 +17,8 @@
 //
 // Published: Tesla's European page of July 2019, 0-100 km/h in 4.8 s and 233 km/h; its German page a month later says
 // 4.6 s. The page does not say what holds the top speed. The motors have the power for more, so it is taken as a
-// limit (`vmaxLimited`). NHTSA's rollover rating gives the height of the centre of mass, which the drivetrains registry keeps
-// with its method (src/data/drive-layouts.ts), as for every car of that section. The side profile is an estimate from the
+// limit (`vmaxLimited`). NHTSA rated the Model 3 of 2018-2023 at a rollover risk of 6.6 %, a static stability
+// factor of 1.71 or 1.72; either makes the centre of mass stand at 0.46 m. The side profile is an estimate from the
 // silhouette.
 
 import type { ElectricCar } from '../../vehicle/car.ts';
@@ -31,7 +31,7 @@ export const CAR: ElectricCar = {
   massKg: 1900,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 948 / 1900, cgHeightM: null, wheelbaseM: 2.875, trackFrontM: 1.58, trackRearM: 1.58, inertia: null, seat: null },
+  body: { frontShare: 948 / 1900, cgHeightM: 0.46, cgKnown: { method: 'ssf', factor: 1.71, ratedCar: 'Tesla Model 3 2018' }, wheelbaseM: 2.875, trackFrontM: 1.58, trackRearM: 1.58, inertia: null, seat: null },
   tyre: { size: '235/45 R18', id: 'street' },
   roadLoad: { a: 185.57, b: 0.5125, c: 0.33347, source: 'EPA test car list MY2018 (18tstcar-2018-10-24.xlsx): Model 3 Long Range AWD, axle 9, vehicle 3D218-008371' },
   aero: null,

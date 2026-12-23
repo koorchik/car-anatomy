@@ -16,6 +16,7 @@ import { RampScene } from './ramp-scene.ts';
 import type { LayoutScene } from './scene.ts';
 import { SplitScene } from './split-scene.ts';
 import { SteerScene } from './steer-scene.ts';
+import { VectorScene } from './vector-scene.ts';
 import { TimelineScene } from './timeline-scene.ts';
 import { TurnScene } from './turn-scene.ts';
 
@@ -37,6 +38,7 @@ export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'flow', key: 'flow-awd', group: 'awd', label: () => t('Потік потужності'), make: () => new FourFlowScene() },
   { id: 'launch', key: 'launch', label: () => t('Старт'), make: () => new LaunchScene() },
   { id: 'corner', key: 'corner', label: () => t('Газ у повороті'), make: () => new CornerScene() },
+  { id: 'vector', key: 'vector', label: () => t('Вектор у повороті'), make: () => new VectorScene() },
   { id: 'steer', key: 'steer', label: () => t('Тягне кермо'), make: () => new SteerScene() },
   { id: 'ice', key: 'ice', group: 'one-axle', label: () => t('Одне колесо на льоду'), make: () => new IceScene() },
   { id: 'ice', key: 'ice-awd', group: 'awd', label: () => t('На льоду'), make: () => new StepsScene('ice', 'dli') },

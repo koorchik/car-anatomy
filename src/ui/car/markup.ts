@@ -23,7 +23,7 @@ export const layoutLine = (car: CarRecord): string => [DRIVE[car.drive](), LAYOU
 
 /** The drive, where the engine stands and the mass, from the record, joined by middle dots. */
 export function summaryLine(car: CarRecord): string {
-  return [layoutLine(car), t('{value} кг', { value: car.massKg.toLocaleString(numberLocale) })].join(' · ');
+  return [layoutLine(car), t('{value} кг', { value: Math.round(car.massKg).toLocaleString(numberLocale) })].join(' · ');
 }
 
 /** The card of the system in focus, over the stage on the right (a sheet at the bottom on a phone). */

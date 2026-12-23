@@ -9,6 +9,7 @@
 import { CAR_LIST } from '../data/cars.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import type { Design } from '../designer/design.ts';
+import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
 import type { SumpKind } from '../engine/systems-spec.ts';
 import type { DiffChoice, GearboxDesign } from '../gearbox-designer/design.ts';
 import { ownLine } from '../gearbox-designer/line-car.ts';
@@ -19,11 +20,12 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 export type BuildEngine = { catalogue: string } | { design: Design };
 export type BuildGearbox = { catalogue: string } | { design: GearboxDesign } | { ideal: IdealGearbox };
 
-/**
- * The donor on other driven axles than its own: one axle, or both behind free centre gears that give the front axle
- * `frontShare` of the torque. The engine and the gearbox do not move (driveline.ts).
- */
-export type DrivelineChoice = { driven: 'front' | 'rear' } | { driven: 'both'; frontShare: number };
+/** The donor on other driven axles than its own: one axle, or both behind free centre gears that give the front axle
+ *  `frontShare` of the torque. */
+export type SimpleDriveline = { driven: 'front' | 'rear' } | { driven: 'both'; frontShare: number };
+/** What turns the wheels in place of the donor's own drive: a simple change of axles, whose new parts weigh nothing, or
+ *  a design of the drivetrain designer on this donor (stage V9c). The engine and the gearbox do not move (driveline.ts). */
+export type DrivelineChoice = SimpleDriveline | { design: DrivelineDesign };
 export const FRONT_SHARE = { min: 0.1, max: 0.9 } as const;
 
 /** The oil page's stand-in box: this many gears in a geometric row, first over top `spread`, top at the limiter at v_max. */

@@ -64,6 +64,9 @@ export const surfaceName = (id: SurfaceId): string =>
 
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
+/** A label whose unit, its last word, stays whole when a narrow column wraps it: a line may break after the slash of m/s. */
+export const unitWhole = (label: string): string => label.replace(/\S+$/, (unit) => `<span class="dlp-unit">${unit}</span>`);
+
 /** The two groups of the section's navigation. */
 export const groupName = (group: DriveLayoutGroup): string => (group === 'one-axle' ? t('Один ведучий міст') : t('Повний привід'));
 
