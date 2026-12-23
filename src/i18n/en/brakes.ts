@@ -290,6 +290,10 @@ export const BRAKES_EN: Record<string, string> = {
   'Тепло': 'Heat',
   'Стрілки тепла й повітря в каналах': 'Heat arrows and the air in the vanes',
   'Пустити заїзд або зупинити': 'Start or pause the run',
+  'Педаль': 'Pedal',
+  'Сила ноги й сили коліс на дорозі': 'The force of the foot and those of the wheels on the road',
+  'Тиснути на педаль, доки тримаєте': 'Press the pedal while you hold it',
+  'Тут ніщо не крутиться: рухається лише те, що штовхає нога': 'Nothing turns here: only what the foot pushes moves',
   'Нагрів': 'Heat',
   // The scene 'Self-servo'
   'Самопідсилення': 'Self-servo',

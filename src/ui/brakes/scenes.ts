@@ -14,6 +14,18 @@ export interface SceneModule {
   make(): BrakeScene;
 }
 
+const PRESS: SceneFacts = {
+  id: 'press',
+  opens: 'real',
+  overlays: () => ({ label: t('Сили'), title: t('Сила ноги й сили коліс на дорозі') }),
+  spaceLabel: () => t('Тиснути на педаль, доки тримаєте'),
+  time: () => {
+    const why = t('Тут ніщо не крутиться: рухається лише те, що штовхає нога');
+    return { modes: ['real'], unavailable: { readable: why, slow: why, slowdown: why } };
+  },
+};
+const loadPress = () => withDictionaries(['brakes-press', 'brake-hydraulics', 'brakes-corner', 'brake-drum'], () => import('./press-scene.ts')).then((m) => new m.PressScene());
+
 const HEAT: SceneFacts = {
   id: 'heat',
   opens: 'readable',
@@ -50,6 +62,7 @@ const loadSplit = () => withDictionaries(['brakes-split'], () => import('./split
 
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },
+  { id: 'press', label: () => t('Педаль'), make: () => new LazyScene(PRESS, loadPress) },
   { id: 'servo', label: () => t('Самопідсилення'), make: () => new LazyScene(SERVO, loadServo) },
   { id: 'heat', label: () => t('Нагрів'), make: () => new LazyScene(HEAT, loadHeat) },
   { id: 'abs', label: () => t('ABS'), make: () => new LazyScene(ABS, loadAbs) },
