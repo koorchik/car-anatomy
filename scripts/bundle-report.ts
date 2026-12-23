@@ -66,6 +66,7 @@ const PAGES: PagePath[] = [
   { id: 'systems', label: 'шари систем', exists: ENGINES, modules: [ENGINES, LAYERS], limit: P_D6, limitText: 'P_Д6' },
   { id: 'forces', label: 'сили й фази', exists: ENGINES, modules: [ENGINES, 'src/ui/balance-panel.ts', VALVES], limit: P_D6, limitText: 'P_Д6' },
   { id: 'sump', label: 'олива на треку', exists: ENGINES, modules: [ENGINES, 'src/ui/sump/sump-page.ts', LAYERS], limit: P_D6, limitText: 'P_Д6' },
+  { id: 'cylinder', label: 'усередині циліндра', exists: 'src/ui/cylinder/cylinder-page.ts', modules: [ENGINES, 'src/ui/cylinder/cylinder-page.ts'], limit: P_D6, limitText: 'P_Д6' },
   { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/pages.ts'], limit: 400, limitText: '400' },
   { id: 'drivetrains', label: 'приводи', exists: 'src/ui/drivetrains/section.ts', modules: ['src/ui/drivetrains/section.ts', 'src/ui/drivetrains/host.ts'], limit: 400, limitText: '400' },
   { id: 'layout', label: 'компоновка приводу', exists: 'src/ui/drivetrains/layout/page.ts', modules: ['src/ui/drivetrains/layout/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },

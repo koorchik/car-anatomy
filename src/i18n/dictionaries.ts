@@ -23,6 +23,8 @@ export const DICTIONARIES = {
   dyno: { module: 'src/i18n/en/dyno.ts', load: () => import('./en/dyno.ts').then((m) => m.DYNO_EN) },
   systems: { module: 'src/i18n/en/systems.ts', load: () => import('./en/systems.ts').then((m) => m.SYSTEMS_EN) },
   lubrication: { module: 'src/i18n/en/lubrication.ts', load: () => import('./en/lubrication.ts').then((m) => m.LUBRICATION_EN) },
+  /** Inside the cylinder: the page, its charts and article, and the cards of its gas and flame. */
+  cylinder: { module: 'src/i18n/en/cylinder.ts', load: () => import('./en/cylinder.ts').then((m) => m.CYLINDER_EN) },
   'gearbox-parts': { module: 'src/i18n/en/gearbox-parts.ts', load: () => import('./en/gearbox-parts.ts').then((m) => m.GEARBOX_PARTS_EN) },
   suspension: { module: 'src/i18n/en/suspension.ts', load: () => import('./en/suspension.ts').then((m) => m.SUSPENSION_EN) },
   'suspension-macpherson': { module: 'src/i18n/en/suspension-macpherson.ts', load: () => import('./en/suspension-macpherson.ts').then((m) => m.SUSPENSION_MACPHERSON_EN) },

@@ -1546,11 +1546,22 @@
  * stays, with the views. */
 .sump-mode .dash,
 .sump-mode .parts-callout,
-.sump-mode .badge {
+.sump-mode .badge,
+.cylinder-mode .dash,
+.cylinder-mode .parts-callout,
+.cylinder-mode .badge {
   display: none !important;
 }
 
-.sump-dash {
+/* Two charts and the numbers under the cylinder. A phone keeps the usual dash. */
+@media (min-width: 861px) {
+  .cylinder-mode {
+    --dash-h: 300px;
+  }
+}
+
+.sump-dash,
+.cylinder-dash {
   position: absolute;
   left: 0;
   right: 0;
@@ -1829,7 +1840,8 @@
   }
 
   /* The page's name is the tool's, so the line under it is what says which engine and car laps: it stays on a phone. */
-  .sump-mode .engine-name .title-sub {
+  .sump-mode .engine-name .title-sub,
+  .cylinder-mode .engine-name .title-sub {
     display: block;
     margin: 0;
     font-size: 13px;

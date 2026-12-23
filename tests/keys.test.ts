@@ -43,9 +43,10 @@ function siteKeys(): ShellKeys {
   const target = { addEventListener: noop } as unknown as EventTarget;
   const keys = new ShellKeys(target, () => false);
   keys.bind(SHELL_KEYS, [...shellBindings({ close: noop, view: noop, currentView: () => 'xray', help: noop }), ...navKeys()]);
-  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false });
+  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false, cycle: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
+  keys.bind('engines/cylinder', engines.cylinder);
   keys.bind(DRIVETRAIN_KEY_CONTEXTS[0], drivetrainKeys({ toggle: noop }));
   keys.bind(LAYOUT_KEY_CONTEXTS[0], drivetrainKeys({ toggle: noop, mute: () => true }));
   keys.bind(DRIVE_DESIGNER_KEY_CONTEXTS[0], drivetrainKeys({ toggle: noop }));
@@ -246,6 +247,15 @@ describe('keys of the site', () => {
     }
   });
 
+  it('gives the cylinder page Space and , . for its cycle, and holds back the engine it does not run', () => {
+    const own = siteKeys().of('engines/cylinder');
+    const label = (code: string) => own.find((b) => b.codes.includes(code))?.label;
+    expect(label('Space')).toBe('Крутити або пауза');
+    expect(label('Comma')).toBe('На градус назад або вперед');
+    for (const code of ['ArrowUp', 'KeyS', 'KeyM', 'Digit4']) expect(label(code), code).toBeNull();
+    expect(SECTIONS.find((s) => s.id === 'engines')!.kind(parseRoute('#/cylinder/i4'))).toBe('tool');
+  });
+
   it('gives the oil page , and . for the lap, Space and M for its playback and sound, and the shell ← → for its engines', () => {
     const keys = siteKeys();
     const own = keys.of('engines/sump');
@@ -269,7 +279,7 @@ describe('keys of the site', () => {
     expect(navLabels(ENGINE_CATALOGUE, true, { title: 'Олива на треку', walk }).step).toBe('Попередній або наступний двигун');
     // The lap's seek and play go through the page: a key it does not take goes on to the contexts under it.
     const taken: string[] = [];
-    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: (event) => (taken.push(event.code), event.code !== 'KeyM') }).sump;
+    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: (event) => (taken.push(event.code), event.code !== 'KeyM'), cycle: () => false }).sump;
     const press = (code: string) => sump.find((b) => b.codes.includes(code))!.down({ code, preventDefault: noop } as unknown as KeyboardEvent);
     expect([press('Comma'), press('Period'), press('KeyM')]).toEqual([true, true, false]);
     expect(taken).toEqual(['Comma', 'Period', 'KeyM']);
@@ -393,8 +403,9 @@ describe('keys of the site', () => {
 
   it('gives one key one name in every context that binds it', () => {
     // Space is the gas where there is an engine and the scene's event where there is none (the plan's table of keys);
-    // Esc goes back from a car's system.
-    const ALLOWED = new Set(['Space', 'Escape']);
+    // Esc goes back from a car's system; , and . go back and on by the page's own step, seconds of a lap or a degree of
+    // the crank.
+    const ALLOWED = new Set(['Space', 'Escape', 'Comma', 'Period']);
     const keys = siteKeys();
     const names = new Map<string, Set<string>>();
     for (const { context, binding } of keys.bindings()) {
