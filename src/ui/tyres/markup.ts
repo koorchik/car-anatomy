@@ -2,7 +2,7 @@
 // 'Setup' and 'About the tyres', the left panel's figures and the dash with the button and the chart.
 
 import { TYRE_LANE } from '../../scene/palette.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import { SURFACE_IDS } from '../../vehicle/surface.ts';
 import { TYRE_IDS } from '../../vehicle/vehicle.ts';
@@ -51,7 +51,12 @@ export const settingsHtml = (): string => `<div class="panel-scroll ty-settings"
     </fieldset>
     <button type="button" class="btn" id="ty-reset">${t('Скинути')}</button>
   </div>
-  <div class="panel-scroll" id="ty-about" data-panel-tab="about" tabindex="0"></div>`;
+  <div class="panel-scroll" id="ty-about" data-panel-tab="about" tabindex="0">
+    <p id="ty-stop" hidden><a class="btn" id="ty-stop-link" href="#/brakes">${t('А як вони гальмують?')}</a></p>
+    <div id="ty-article"></div>
+    <h3>${t('Тести на цій дорозі')}</h3>
+    <div id="ty-tests"></div>
+  </div>`;
 
 const row = (lane: number, cells: readonly string[]): string => `<tr data-lane="${lane}"><th scope="row">${chip(lane)}<span data-cell="name"></span></th>${cells.map((cell) => `<td data-cell="${cell}"></td>`).join('')}</tr>`;
 const table = (id: string, heads: readonly string[], cells: readonly string[]): string => `<table class="ty-table" id="${id}">

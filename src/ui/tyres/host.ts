@@ -17,7 +17,7 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.tyres;
 
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
-  compare: () => withDictionaries(['tyres', 'lubrication'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
+  compare: () => withDictionaries(['tyres'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);

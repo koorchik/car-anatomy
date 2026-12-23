@@ -1,6 +1,6 @@
 // The words and numbers the tyres section writes in more than one place.
 
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { Celsius, MetresPerS } from '../../shared/units.ts';

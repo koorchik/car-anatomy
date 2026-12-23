@@ -5,8 +5,9 @@
 
 import './tyres.css';
 import type { Celsius, KmPerH } from '../../shared/units.ts';
+import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
@@ -16,10 +17,9 @@ import type { SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight, type DashHeight } from '../widgets/dash-size.ts';
-import { articleHtml, testsHtml } from './article.ts';
 import { BEND, compare, fitAhead, inKmh, type Comparison } from './compare.ts';
 import { BendView, outlineOf } from './compare-view.ts';
-import { pointCardHtml } from './evidence.ts';
+import { pointCardHtml, testsHtml } from './evidence.ts';
 import { curveOf, type ChartPoint, type FrictionCurve } from './friction-chart.ts';
 import { FrictionView } from './friction-view.ts';
 import { TYRE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
@@ -67,7 +67,10 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     slots.panel.add(settingsHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
-    this.el('ty-about').innerHTML = articleHtml();
+    withDictionaries(['tyres-article'], () => import('./article.ts')).then(
+      (m) => (this.el('ty-article').innerHTML = m.articleHtml()),
+      (error: unknown) => console.error(error),
+    );
     this.bend = new BendView(this.el<HTMLCanvasElement>('ty-canvas'));
     this.chart = new FrictionView(this.el<HTMLCanvasElement>('ty-chart'), {
       temperature: (temperature) => this.edit({ temperature }),

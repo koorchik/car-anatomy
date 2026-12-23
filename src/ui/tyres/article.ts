@@ -1,17 +1,13 @@
 // «About the tyres»: what the comparison computes, why the weather changes the order of the tyres, what is measured and
-// what the model leaves out; and the tests behind the chart as a list, for whoever does not reach a point with a pointer.
+// what the model leaves out. A chunk of its own with its own English: nobody reads it before the bend has been seen.
 
 import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
-import type { FrictionCurve } from './friction-chart.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { GRIP_FLOOR } from '../../tyres/grip.ts';
 import { BEND } from './compare.ts';
-import { pointItemHtml } from './evidence.ts';
-import { esc, num } from './words.ts';
+import { num } from './words.ts';
 
 export const articleHtml = (): string => `<p>${t('Те саме авто на п’яти типах шин заходить у поворот радіусом {r} м з однаковою швидкістю. Кому вистачає зчеплення, той іде своєю доріжкою. Кому не вистачає, того виносить: авто їде найкрутішою дугою, яку дозволяють шини.', { r: BEND.radius })}</p>
-    <p id="ty-stop" hidden><a class="btn" id="ty-stop-link" href="#/brakes">${t('А як вони гальмують?')}</a></p>
     <h3>${t('Чому холод міняє переможця')}</h3>
     <p>${t('Гума літніх шин на холоді твердне, і мокру дорогу вона тоді тримає гірше. Суміш зимових лишається м’якою, а ламелі зганяють воду, тому на холодному мокрому вони попереду. На теплому мокрому все навпаки.')}</p>
     <p>${t('На сухому зимові не виграють ніколи, навіть у мороз: м’які високі блоки з ламелями гнуться, і на дорозі працює менше гуми. Тож зимові потрібні не через саму температуру, а через холодну воду, сніг і лід.')}</p>
@@ -22,7 +18,6 @@ export const articleHtml = (): string => `<p>${t('Те саме авто на п
     <p>${t('Важче авто міцніше притискає шини, але рівно на стільки ж більше просить у них у повороті. Тому гранична швидкість майже однакова в усіх, а міняються сили під колесами: їх видно в лівій панелі.')}</p>
     <h3>${t('Що виміряно')}</h3>
     <p>${t('Суцільна ділянка кривої лежить між температурами справжніх тестів, пунктир — оцінка. Прозора смуга показує, як розходяться шини одного типу різних марок. Кружок або стовпчик — тест: торкнися його, щоб відкрити джерело.')}</p>
-    <div id="ty-tests"></div>
     <h3>${t('Чого тут немає')}</h3>
     <ul>
       <li>${t('Заносу, рук водія й електроніки: це усталений поворот, а не динаміка. Поза дорогою авто просто зупиняємо, далі модель не рахує.')}</li>
@@ -30,9 +25,3 @@ export const articleHtml = (): string => `<p>${t('Те саме авто на п
       <li>${t('Розміру й ширини: на кожному авто всі п’ять типів однакові, підібрані під його вагу.')}</li>
       <li>${t('Марок: тут типи шин, а добра шина слабшого типу може обійти погану кращого.')}</li>
     </ul>`;
-
-/** The tests of the five types on this road, a list a type. */
-export const testsHtml = (curves: readonly FrictionCurve[]): string =>
-  curves
-    .map(({ type, points }) => `<h4>${esc(TYRE_NAMES[type])}</h4>${points.length ? `<ul>${points.map(pointItemHtml).join('')}</ul>` : `<p class="ty-note">${t('Тестів із цифрами для цієї дороги не знайшлося: уся крива — оцінка.')}</p>`}`)
-    .join('');

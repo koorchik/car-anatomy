@@ -10,11 +10,10 @@ import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.t
 import { surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
-import { testsHtml } from '../src/ui/tyres/article.ts';
 import { TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { BEND, best, compare, crossing, distanceAt, LEAVES_AT_M, offsetOf, placeOnPath, roadTemperature, type Comparison } from '../src/ui/tyres/compare.ts';
 import { outlineOf } from '../src/ui/tyres/compare-view.ts';
-import { pointCardHtml } from '../src/ui/tyres/evidence.ts';
+import { pointCardHtml, testsHtml } from '../src/ui/tyres/evidence.ts';
 import { curveOf } from '../src/ui/tyres/friction-chart.ts';
 import { stopHref } from '../src/ui/tyres/pages.ts';
 import { clampNote, reason, verdict } from '../src/ui/tyres/says.ts';

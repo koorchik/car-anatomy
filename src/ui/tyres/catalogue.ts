@@ -2,7 +2,7 @@
 // a type opens the comparison with itself in the first lane, and ← → put the next one there; the road, the car, the
 // temperature and the speed stay. Pure and without Three.js: the home page counts from it.
 
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
 import { formatRoute } from '../../shell/routes.ts';

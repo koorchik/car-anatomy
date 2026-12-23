@@ -123,7 +123,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'tyres',
     load: loadTyres,
     openPages: [],
-    catalogue: () => withDictionaries(['tyres', 'lubrication'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
+    catalogue: () => withDictionaries(['tyres'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
     kind: designerOr,
     pages: [{ key: 'compare', href: '#/tyres' }],
   },

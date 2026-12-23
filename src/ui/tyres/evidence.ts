@@ -2,9 +2,9 @@
 // point and the list under «About the tyres» say it alike.
 
 import { TYRE_SOURCES, type TyreTest } from '../../data/tyre-tests.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
-import type { ChartPoint } from './friction-chart.ts';
+import type { ChartPoint, FrictionCurve } from './friction-chart.ts';
 import { degrees, esc, num } from './words.ts';
 
 const span = (low: number, high: number, digits: number): string => (num(low, digits) === num(high, digits) ? num(low, digits) : `${num(low, digits)}–${num(high, digits)}`);
@@ -33,4 +33,10 @@ const linesHtml = (point: ChartPoint): string =>
 
 export const pointCardHtml = (point: ChartPoint): string => `<h3>${esc(TYRE_NAMES[point.test.type])}</h3><p>${linesHtml(point)}</p>`;
 
-export const pointItemHtml = (point: ChartPoint): string => `<li>${linesHtml(point)}</li>`;
+const pointItemHtml = (point: ChartPoint): string => `<li>${linesHtml(point)}</li>`;
+
+/** The tests of the five types on this road, a list a type, for whoever does not reach a point of the chart with a pointer. */
+export const testsHtml = (curves: readonly FrictionCurve[]): string =>
+  curves
+    .map(({ type, points }) => `<h4>${esc(TYRE_NAMES[type])}</h4>${points.length ? `<ul>${points.map(pointItemHtml).join('')}</ul>` : `<p class="ty-note">${t('Тестів із цифрами для цієї дороги не знайшлося: уся крива — оцінка.')}</p>`}`)
+    .join('');
