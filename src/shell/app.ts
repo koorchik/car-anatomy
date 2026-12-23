@@ -39,6 +39,7 @@ import { ShellStatus } from './status-cards.ts';
 import { ShellTime } from './time.ts';
 import { figuresHtml, type PageAction } from './title-block.ts';
 import { ShellToolRow } from './tool-row.ts';
+import { TouchSliders } from './touch-sliders.ts';
 import { wireLanguages } from './top-bar.ts';
 import { ShellView } from './view.ts';
 
@@ -309,6 +310,8 @@ export class Shell {
       if ((event.target as HTMLElement).closest('a')) slots.table.open(false);
     });
     elements.tableClose.addEventListener('click', () => slots.table.open(false));
+    // Before any page listens to a slider of its own.
+    new TouchSliders(window);
     partUi(this.stage, { canvas: elements.canvas, tip: elements.partTip, card: slots.partCard, callout: elements.partsCallout });
     this.scaleBar = new ScaleBar(this.stage, elements.scaleLine, elements.scaleLabel);
     window.addEventListener('hashchange', () => this.go(router.current));
