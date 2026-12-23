@@ -17,7 +17,7 @@ const DIRECT_SPAN = 160;
 const PORT_END_BEFORE_IVO = 20;
 /** Direct injection starts this share of a stroke into the intake: 60 degrees after the gas-exchange TDC of a piston engine. @source lubrication/direct-injection */
 const DIRECT_AFTER_TDC = 1 / 12;
-/** Rail pressure of a petrol direct injection at full load where no source gives its own, bar: the first generations'. @source lubrication/petrol-rail */
+/** Rail pressure of a petrol direct injection at full load where no source gives its own, bar: Audi's EA888. @source lubrication/petrol-rail */
 export const RAIL_MAX_BAR = 200;
 /** @source lubrication/petrol-rail */
 const RAIL_IDLE_BAR = 50;
@@ -32,7 +32,7 @@ const BOOST_RETARD = 12;
 const BOOST_BURN = 5;
 /** Load below which the charge is too thin to knock at the speeds the full-throttle retard was computed for (estimate). @source lubrication/spark-map */
 const KNOCK_FREE_LOAD = 0.5;
-/** The trailing plug of a rotary fires this much after the leading one (13B-REW: 10-15). @source lubrication/rotary-plugs */
+/** The trailing plug of a rotary fires this much after the leading one (estimate). @source lubrication/rotary-plugs */
 export const TRAILING_LAG = 12;
 
 export interface FuelState {
@@ -94,7 +94,7 @@ export function sparkAdvance(rpm: number, idleRpm: number, load: number, pressur
   return clamp(12 + 24 * r - 10 * load * (1 - 0.5 * r) - perBar * (pressureRatio - 1) + offset, -5, 45);
 }
 
-/** Main diesel injection, degrees before TDC: from about TDC with no load to 6-15 before it at full load (Autospeed). @source lubrication/diesel-injection */
+/** Main diesel injection, degrees before TDC: from about TDC with no load to 11 before it at full load (estimate). @source lubrication/diesel-injection */
 export const dieselStart = (load: number, rpm: number, redline: number): number => -1 + 12 * load * (0.7 + 0.3 * rpm / redline);
 
 /** @source lubrication/petrol-pump-lobes */

@@ -51,7 +51,7 @@ export const CRANKCASE_CEIL = SceneUnits(0);
 /** Turns of the crank in which the counterweights strip the oil that reaches their orbit (estimate). @source lubrication/crank-catch */
 export const CATCH_TURNS = 5;
 
-/** Oil on track runs hot: 110-150 °C, LN Engineering quotes over 300 °F on track. Held constant over the lap. @source lubrication/hot-oil */
+/** Oil on track runs hot; held constant over the lap (estimate). @source lubrication/hot-oil */
 export const T_OIL_TRACK = Celsius(120);
 /** Model step, s. @source lubrication/numerics */
 export const DT = Seconds(0.01);
@@ -107,7 +107,7 @@ export const TANK_SPAN_L = Litres(0.2);
 export const MAIN_JOURNAL_SHARE = 0.63;
 /** The bore counts up to this many strokes: an LS, 103.25 x 92 mm, is just inside it (estimate). @source lubrication/journal-size */
 export const JOURNAL_STROKES = 1.13;
-/** Film pressure the bearings need over the centrifugal head, bar: Toyota's hot-idle minimum is 29 kPa. @source lubrication/film-pressure */
+/** Film pressure the bearings need over the centrifugal head, bar: Toyota's least at idle is 30 kPa. @source lubrication/film-pressure */
 export const FILM_BAR = BarGauge(0.3);
 /** Seconds a bearing runs on the oil left in its clearance and the crank's drillings (estimate). @source lubrication/film-reserve */
 export const FILM_RESERVE_S = Seconds(0.4);
