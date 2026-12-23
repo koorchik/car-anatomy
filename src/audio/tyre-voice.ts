@@ -14,11 +14,14 @@
 // by measurement against the engine, not by ear [estimates]; only the power and the speed it follows are the model's.
 
 import { Biquad, Noise } from './dsp.ts';
+import type { ListenPosition } from './synth.ts';
 import type { TyreSlip } from '../vehicle/tyre-slip.ts';
 
 const WHEELS = 4;
 /** RMS of one wheel at full level, against the engine's soft-clipped ±1 [estimate]. */
 export const TYRE_GAIN = 0.19;
+/** The sliding tyres at each listening position: under the car's floor and behind its glass they are quieter [estimates]. */
+export const TYRES_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.7, cabin: 0.5 };
 /** Slip power at half of the full amplitude, W [estimate: a front tyre at the limit of a bend on the lap, 5–10 kW]. */
 export const HALF_POWER_W = 10_000;
 /** The squeal's pitch at a crawl and at the fastest sliding, Hz, and the slip speed half way, m/s [estimates]. */

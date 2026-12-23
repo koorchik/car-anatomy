@@ -446,10 +446,12 @@ export const primaryRadius = (ad: AwdDrive): number => ad.radius[primaryAxle(ad.
 
 /**
  * Front share of the torque that centre gears hold with nothing across them to move it: an axle that lets go leaves the
- * other its share and no more. Null for a car whose centre has a device of its own, a clutch or no gears.
+ * other its share and no more. Null for a car whose centre has a device of its own or no gears. A clutch the driver sets
+ * (`clutchNm`) leaves the gears free while it is open, as it is unless something commands it: whoever does, asks its
+ * command too (LaunchSpec.freeCentre).
  */
 export const freeCentreShare = (centre: CentreDef): number | null =>
-  centre.device.kind === 'open' && primaryAxle(centre) === null && centre.clutchNm === undefined ? centre.frontShare : null;
+  centre.device.kind === 'open' && primaryAxle(centre) === null ? centre.frontShare : null;
 
 /** The hump of the car's viscous centre coupling, for its control (control/viscous-hump.ts); null without one. */
 export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHumpDef } | null =>

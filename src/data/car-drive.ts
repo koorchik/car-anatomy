@@ -17,6 +17,7 @@ import { powerSplitDriveOf, type PowerSplitDrive } from '../drivetrain/power-spl
 import { awdDriveOf, type AwdDrive, type AwdDriveOptions } from '../drivetrain/awd.ts';
 import { twoAxleDrive } from '../drivetrain/driveline.ts';
 import { awdCarById } from './awd-cars.ts';
+import { centreLevelOptions } from './centre-levels.ts';
 import { drivelineById } from './drivelines.ts';
 
 /** A car of DRIVE_CARS ready to drive: throws when its record has no dynamics yet. */
@@ -93,15 +94,15 @@ export function buildAwdDrive(carId: string, o: AwdDriveOptions = {}): AwdDrive 
 }
 
 /** A car with both axles driven through its Driveline (stage V3a1), whichever record holds it. Throws for one without. */
-export function buildAwdLineDrive(carId: string): AwdDrive {
+export function buildAwdLineDrive(carId: string, o: AwdDriveOptions = {}): AwdDrive {
   const driveline = drivelineById(carId);
   if (driveline?.driven !== 'both' || !('gearbox' in driveline.power)) throw new Error(`${carId} has no driveline with both axles driven`);
   const car = carById(carId);
   const gearbox = gearboxById(driveline.power.gearbox);
   const engine = car && engineById(car.engine);
   if (!car || !gearbox || !engine) throw new Error(`${carId}: its record, gearbox ${driveline.power.gearbox} or engine is not in the catalogue`);
-  return twoAxleDrive({ car, driveline, gearbox, map: catalogueTorqueMap(engine) });
+  return twoAxleDrive({ car, driveline, gearbox, map: catalogueTorqueMap(engine) }, o);
 }
 
 /** A car ready to drive whichever axles its engine turns: `'awd' in drive` tells the two apart. Throws for a car without a drive. */
-export const buildAnyDrive = (carId: string): CarDrive | AwdDrive => (drivelineById(carId)?.driven === 'both' ? buildAwdLineDrive(carId) : buildCarDrive(carId));
+export const buildAnyDrive = (carId: string): CarDrive | AwdDrive => (drivelineById(carId)?.driven === 'both' ? buildAwdLineDrive(carId, centreLevelOptions(carId)) : buildCarDrive(carId));

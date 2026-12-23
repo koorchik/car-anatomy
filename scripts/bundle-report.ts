@@ -211,7 +211,7 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   const worklets = Object.values(manifest)
     .map((c) => c.file)
     .concat(Object.values(manifest).flatMap((c) => (c as { assets?: string[] }).assets ?? []))
-    .filter((f, i, all) => /(^|\/)worklet[^/]*\.js$/.test(f) && all.indexOf(f) === i);
+    .filter((f, i, all) => /(^|\/)(page-)?worklet[^/]*\.js$/.test(f) && all.indexOf(f) === i);
   const workletChecks = worklets.map((file) => {
     const text = readFileSync(join(dist, file), 'utf8');
     const cyrillic = text.match(/.{0,30}[Ѐ-ӿ]+.{0,30}/)?.[0] ?? null;
