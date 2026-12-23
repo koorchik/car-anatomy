@@ -6,7 +6,7 @@
 import { newDrivelineFrame, type DrivelineFrame } from '../../drive-layout/driveline-frame.ts';
 import type { CentreMode } from '../../drivetrain/awd-rig.ts';
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
-import type { CarRecord, Vec3 } from '../../vehicle/car.ts';
+import { tyreRadiiM, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { LightTrain, type FarLine } from '../driveline/light-train.ts';
 import type { MeshQuality } from '../gearbox/gear-mesh.ts';
 import type { SceneModel } from '../model-types.ts';
@@ -27,33 +27,41 @@ const CLAMPED = 0.6;
 export class DesignedLineModel extends LightTrain implements SceneModel<DrivelineFrame> {
   readonly line: DesignedLine;
   private readonly shown = newDrivelineFrame();
+  /** Turns of the far wheels per turn of the near ones on a straight. */
+  private readonly nearTurn: number;
 
   constructor(car: CarRecord, line: DesignedLine, quality: MeshQuality) {
     super(car, line.driveline, { prefix: 'gbx-awd-', quality, inCar: { points: line.points, line } });
     this.line = line;
+    const radii = tyreRadiiM(car);
+    this.nearTurn = line.far === 'front' ? radii.rear / radii.front : radii.front / radii.rear;
     this.shown.mode = line.mode;
     this.shown.coupling = CLAMPED;
     this.shown.locked = line.mode === 'locked';
   }
 
   /**
-   * By the spin of the wheels (left and right), rad: the case by its two, the pinion and the shaft by the case through the
-   * drawn teeth, so every mesh is exact. The unit's drum turns with the mean of the two axles by their shares, as its gears
-   * hold it.
+   * By the spin of the wheels (left and right), rad: the case by its two, the pinion by the case through the drawn teeth,
+   * so every mesh is exact. The unit's drum turns with the mean of the two axles by their shares, as its gears hold it.
+   * The shaft turns with the far pinion, or ahead of a clutch on that axle's nose with the drum: the near axle turns both.
    */
   turn(front: ArrayLike<number>, rear: ArrayLike<number>): void {
     const { line, shown, farRatio } = this;
     const forward = line.far === 'front';
-    const [own, other] = forward ? [front, rear] : [rear, front];
+    const own = forward ? front : rear;
+    const other = forward ? rear : front;
     const nearShare = forward ? 1 - line.share : line.share;
     const a = shown.angles.axles[forward ? 0 : 1]!;
     a.sides[0] = own[0]!;
     a.sides[1] = own[1]!;
     a.diffCase = (own[0]! + own[1]!) / 2;
     a.pinion = a.diffCase * farRatio;
+    const near = ((other[0]! + other[1]!) / 2) * this.nearTurn;
+    const drum = a.pinion + nearShare * (near - a.diffCase) * farRatio;
+    shown.angles.centreCase = drum;
+    const shaft = line.centre === 'coupling' ? drum : a.pinion;
     // The shaft's own axis points at its axle: a front one's turns the other way about it than its pinion's does.
-    a.prop = forward ? -a.pinion : a.pinion;
-    shown.angles.centreCase = a.pinion + nearShare * ((other[0]! + other[1]!) / 2 - a.diffCase) * farRatio;
+    a.prop = forward ? -shaft : shaft;
     this.update(shown);
   }
 }
