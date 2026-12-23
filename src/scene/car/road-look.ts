@@ -220,7 +220,10 @@ export class RoadLook {
     this.fade.fogFar.value = Math.max(near + 40, far * 0.96);
   }
 
-  /** Makes the material of something else on this road fade into the distance with it. Call before it is first drawn. */
+  /**
+   * Makes the see-through material of something else on this road fade out with it. It loses its opacity: the fog's
+   * colour on a glass leaves a dark shape against the lighter middle of the backdrop. Call before it is first drawn.
+   */
   fadeToo(material: THREE.Material): void {
     material.defines = { ...material.defines, USE_FOG: '' };
     const own = material.onBeforeCompile.bind(material);
@@ -228,6 +231,7 @@ export class RoadLook {
     material.onBeforeCompile = (shader, renderer) => {
       own(shader, renderer);
       Object.assign(shader.uniforms, this.fade);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep( fogNear, fogFar, vFogDepth );');
     };
     material.customProgramCacheKey = () => `${key}-on-road`;
   }
