@@ -50,6 +50,8 @@ export interface BrakePerformance {
   /** The speed the stops are from, and the hardest the tyres slow the car, g. */
   readonly fromMs: Ms;
   readonly tyreG: number;
+  /** The road's share of dry friction. */
+  readonly roadMu: number;
   readonly first: StopResult;
   readonly tenth: StopResult;
   /** The tenth stop's way over the first's, and the foot's force. */
@@ -58,6 +60,10 @@ export interface BrakePerformance {
   readonly pedal1g: PedalFigures | null;
   /** The hardest a leg slows the car with the brakes cold, whatever the tyres hold, g. */
   readonly footG: number;
+  /** The hardest it slows this car on its tyres, every wheel held at its own limit, g, and the axle whose brakes give its tyres the least. */
+  readonly held: { readonly g: number; readonly weak: 0 | 1 };
+  /** The hardest a driver slows it on its tyres with every wheel turning, g: without an anti-lock the first wheel to lock ends it. */
+  readonly bestG: number;
   /** z_cr, g: from it the rear axle would lock first; null when it never does. */
   readonly criticalG: number | null;
   /** The hardest stop when something has failed, g: the booster; and each circuit. */
@@ -146,14 +152,18 @@ export function* evaluateSteps(d: BrakeDesign, donor: BrakeDonor): Generator<voi
   const boils = boilingPoint(spec.fluid);
   const statics = new ColdStatics(spec, donor.body, donor.radii);
   const { tyreG } = donor;
+  const heldG = statics.heldG(tyreG);
   return {
     fromMs: donor.from,
     tyreG,
+    roadMu: donor.roadMu,
     first: result(first),
     tenth: result(tenth),
     fade: { metres: tenth.metres / first.metres, pedal: tenth.pedalN / first.pedalN },
     pedal1g: pedalAt(1, statics, spec),
     footG: statics.fullFootG(),
+    held: { g: heldG, weak: statics.weakAxle(tyreG, heldG) },
+    bestG: statics.bestG(tyreG),
     criticalG: statics.criticalG(),
     noBoosterG: statics.noBoosterG(tyreG),
     brokenG: statics.brokenG(tyreG),

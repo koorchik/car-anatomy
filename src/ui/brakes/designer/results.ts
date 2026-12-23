@@ -27,7 +27,7 @@ export const findingHtml = ({ id, severity, values }: BrakeDiagnosis): string =>
   const words = FINDINGS[id];
   return `<article class="bkd-finding" data-severity="${severity}" data-code="${id}">
     <h4><small>${SEVERITY_NAMES[severity]()}</small> ${esc(words.title(values))}</h4>
-    <p>${esc(words.text(values))}</p>${words.fix && severity !== 'note' ? `<p class="bkd-fix">${esc(words.fix())}</p>` : ''}</article>`;
+    <p>${esc(words.text(values))}</p>${words.fix && severity !== 'note' ? `<p class="bkd-fix">${esc(words.fix(values))}</p>` : ''}</article>`;
 };
 
 export function tableHtml(now: readonly Metric[], was: readonly Metric[] | null, wasName: string, asked: MetricId, main: boolean): string {

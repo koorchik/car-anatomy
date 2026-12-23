@@ -390,6 +390,20 @@ describe('the figures', { timeout: 60_000 }, () => {
   });
 });
 
+describe('the donor', { timeout: 60_000 }, () => {
+  it('stops from a speed that it reaches again on its road', () => {
+    // The E30 and the LuAZ on their own tyres pull too little on ice for the speed they stop from on a dry road.
+    expect(donorOf(E30).from * 3.6).toBeCloseTo(100, 6);
+    expect(donorOf(LUAZ).from * 3.6).toBeCloseTo(80, 6);
+    for (const car of donorIds()) {
+      const donor = donorOf(car, undefined, 'ice');
+      expect(donor.from, car).toBeLessThanOrEqual(donorOf(car).from + 1e-9);
+      expect(evaluateBrakes(factoryBrakes(car), donor).first.metres, car).toBeGreaterThan(100);
+    }
+    expect(donorOf(E30, undefined, 'ice').from).toBeLessThan(donorOf(E30).from - 1);
+  });
+});
+
 describe('the diagnoses', { timeout: 60_000 }, () => {
   const ids = (d: BrakeDesign, perf = figuresOf(d)): string[] => diagnoseBrakes(d, perf).map((x) => `${x.severity} ${x.id}`);
   const edited = (car: string, patch: Partial<BrakeDesign>): BrakeDesign => editBrakes(factoryBrakes(car), patch);
@@ -405,6 +419,46 @@ describe('the diagnoses', { timeout: 60_000 }, () => {
     expect(ids(presetOf('gt4-drums'))).toContain('warning fade');
     expect(ids(edited(E30, { thicknessMmF: 12, cheekMmF: 3 }))).toContain('warning disc-hot');
     expect(ids(edited('tesla-model-3-lr-awd', { fluid: 'DOT 3', waterPct: 8 }))).toContain('warning fluid-boils');
+  });
+
+  it('see an axle whose brakes are short of its tyres, however strong the other is', () => {
+    // Front calipers of a bicycle's force on the GT4: the rear alone does not stop it within the law's way.
+    const poor = edited(GT4, { boreMmF: paramRange(factoryBrakes(GT4), 'boreMmF').min });
+    const { held, tyreG, footG } = figuresOf(poor);
+    expect(footG).toBeGreaterThan(held.g);
+    expect(held.g).toBeLessThan(tyreG);
+    expect(held.weak).toBe(0);
+    expect(ids(poor).some((x) => /weak|heavy/.test(x))).toBe(true);
+    // Every wheel at its own limit by the weights and the forces alone.
+    const donor = donorOf(GT4);
+    const statics = new ColdStatics(brakesToSpec(poor), donor.body, donor.radii);
+    statics.press(PEDAL_MAX);
+    const shift = (held.g * donor.body.cgHeightM) / donor.body.wheelbaseM;
+    const front = 0.5 * (donor.body.frontShare + shift);
+    const rear = 0.5 * (1 - donor.body.frontShare - shift);
+    const weight = donor.body.massKg * G;
+    const sum = [front, front, rear, rear].reduce((s, load, w) => s + Math.min(statics.forceN[w]! / weight, tyreG * load), 0);
+    expect(sum).toBeCloseTo(held.g, 2);
+    expect(figuresOf(factoryBrakes(GT4)).held.g).toBeCloseTo(tyreG, 3);
+  });
+
+  it('blame no brake for a slippery road', () => {
+    for (const car of FACTORY) {
+      const design = factoryBrakes(car);
+      const dry = new Set(ids(design).map((x) => x.split(' ')[1]));
+      for (const surface of ['wet', 'snow', 'ice'] as const) {
+        const found = ids(design, evaluateBrakes(design, donorOf(car, undefined, surface))).map((x) => x.split(' ')[1]!);
+        for (const id of ['weak', 'pedal-heavy', 'axle-weak', 'no-booster', 'one-circuit']) if (found.includes(id)) expect(dry, `${car} ${surface} ${id}`).toContain(id);
+      }
+    }
+  });
+
+  it('tell the lock of an axle on ice from fluid that boils', () => {
+    const ice = donorOf(E30, undefined, 'ice');
+    const slides = edited(E30, { abs: false, boreMmF: 20, boreMmR: paramRange(factoryBrakes(E30), 'boreMmR').max });
+    const perf = evaluateBrakes(slides, ice);
+    expect(perf.bestG).toBeLessThan(0.08);
+    expect(diagnoseBrakes(slides, perf).find((x) => x.id === 'descent-lost')?.values.locks).toBe(1);
   });
 
   it('come worst first', () => {

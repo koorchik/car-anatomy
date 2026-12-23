@@ -111,7 +111,7 @@ describe('The words of the brake designer', () => {
     expect(seen.size).toBeGreaterThan(9);
     // What no design here reaches still has its words.
     const values = new Proxy({}, { get: () => 1 }) as BrakeDiagnosis['values'];
-    for (const f of Object.values(FINDINGS)) for (const text of [f.title(values), f.text(values), f.fix?.() ?? '—']) expect(text).not.toMatch(/^$|undefined|\{\w+\}/);
+    for (const f of Object.values(FINDINGS)) for (const text of [f.title(values), f.text(values), f.fix?.(values) ?? '—']) expect(text).not.toMatch(/^$|undefined|\{\w+\}/);
     for (const words of [...Object.values(REASONS), ...Object.values(ONLY), lawText]) expect(words()).not.toMatch(/^$|undefined|\{\w+\}/);
   });
 });
