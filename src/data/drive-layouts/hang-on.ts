@@ -1,8 +1,8 @@
 // The article of the page «Four-wheel drive with a coupling to the rear axle» (#/drivetrains/hang-on), on the Toyota GR
 // Yaris. Its sources, read for docs/research/drivetrains.md §4.3, §6.6 and §7.8 and for the car's records: Toyota (GB)'s
 // launch release of 2020 (no centre differential, the coupling, the modes 60:40, 30:70 and 50:50, "a theoretical range
-// from 100:0 to 0:100", Torsens with the Circuit Pack alone, "slightly different gear ratios") and its sheet of 2024 for
-// the gearbox; Volkswagen's self-study programmes 206 and 333 for the Haldex coupling and the diagonal; Volkswagen's and
+// from 100:0 to 0:100", Torsens with the Circuit Pack alone, "slightly different gear ratios"), its Japanese sheet of
+// 2020 for the reductions, and its developers in Car Watch for the 0.7 %; Volkswagen's self-study programmes 206 and 333 for the Haldex coupling and the diagonal; Volkswagen's and
 // Audi's own pages for the Golf R and the quattro with ultra, BorgWarner's paper for the later Haldex generations. That a coupling's share is what its capacity and the tyres
 // make of it is derived. English: src/i18n/en/drivetrains-hang-on.ts.
 
@@ -19,7 +19,7 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
   car: () =>
     t('Toyota називає цю систему GR-Four і дає їй три режими: 60:40 у Normal, 30:70 у Sport і 50:50 у Track, а межі описує як «теоретично від 100:0 до 0:100». Це цілі керування, а не передаточні числа: у сцені «Хто перший» кожен режим задано межею муфти, і видно, що з неї виходить. Диференціали в мостах базового авто вільні, Torsen спереду й ззаду йде лише з пакетом Circuit Pack: поставте «Гвинтовий самоблок» обом мостам і порівняйте.'),
   verify: () =>
-    t('Найбільший момент муфти 1300 Н·м і запізнення 0,1 с — оцінки: Toyota їх не публікує. Закони режимів Normal, Sport і Track теж не опубліковано, тож тут муфта лише стискається від газу. Toyota пише, що передавальні числа переднього й заднього мостів трохи різні, але самих чисел не дає. У моделі вал до задньої осі крутиться на 1 % повільніше: це оцінка за стороннім джерелом. Числа коробки взято з характеристик авто 2024 року. Оцінено також висоту центра мас 0,50 м, розміри валів і зчеплення, інерцію коліс.'),
+    t('Найбільший момент муфти 1300 Н·м і запізнення 0,1 с — оцінки: Toyota їх не публікує. Закони режимів Normal, Sport і Track теж не опубліковано, тож тут муфта лише стискається від газу. За аркушем Toyota 2020 року головна передача спереду 3,941 на 1–4-й передачах і 3,350 на решті, а ззаду 2,277, бо роздавальний редуктор розганяє кардан. Числа самого редуктора Toyota не публікує, тож у моделі кардан крутиться зі швидкістю передньої ведучої шестерні, а задній міст має ті самі 3,941: для коліс це те саме, а справжній кардан крутиться в 1,73 раза повільніше. На рівному ходу вал за муфтою крутиться на 0,7 % повільніше, ніж вал перед нею, тож муфті завжди є що передати. Цю цифру назвали пресі розробники, і то про авто з 2024 року; про перше авто друкували лише «менше ніж 1 %». Оцінено також висоту центра мас 0,50 м, розміри валів і зчеплення, інерцію коліс.'),
   pros: [
     () => t('Легко додати до передньопривідного авто з поперечним двигуном'),
     () => t('Муфта відпускає задню вісь, коли вона заважає: у повороті й під гальмуванням'),
@@ -41,7 +41,9 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
   sources: [
     'https://media.toyota.co.uk/?p=11533',
     'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf',
-    'https://mightycarmods.com/blogs/news/how-the-gr-yaris-and-gr-corolla-awd-system-works',
+    'https://autoprove.net/wp-content/uploads/2020/09/f60112d785a095b7c465b3f248d705bb-1.pdf',
+    'https://car.watch.impress.co.jp/docs/news/2057986.html',
+    'https://motor-fan.jp/article/1530650/',
     'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_206_Haldex_AWD.pdf',
     'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_333_4Motion_With_Haldex.pdf',
     'https://www.volkswagen-newsroom.com/en/the-golf-r-international-driving-presentation-ellmau-2010-2348/all-wheel-drive-of-the-golf-r-2371',

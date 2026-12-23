@@ -2,10 +2,10 @@
 // docs/research/drivetrains.md §5.1 and §7.1 and again for this page: Honda Europe's 2017 release for the helical
 // differential and the dual-axis strut with 19 mm less centre offset; Stadtfeld (Gear Technology, November 2020) for the
 // east-west engine with a helical final drive, the two joints of a halfshaft, the one advantage on snow and the wear of
-// the front tyres; Honda R&D (Technical Review, April 2019) for what tugs at the steering wheel. Honda gives neither the
-// weight split nor the differential's bias ratio. The Tavria's final drive is the engine plant's own page; that its
-// differential is open is a guess from no document naming a locking one, and the text says so. The Mini and the
-// Autobianchi are Wikipedia's. English: src/i18n/en/drivetrains-fwd.ts.
+// the front tyres; Honda R&D (Technical Review, April 2019) for what tugs at the steering wheel. Honda US gives
+// the weight split, 61.8 : 38.2 of the 2017 car and 61.9 : 38.1 of the 2021 one (Touring); nobody the differential's bias
+// ratio. The Tavria's final drive is the engine plant's own page; that its differential is open is a guess from no
+// document naming a locking one, and the text says so. The Mini and the Autobianchi are Wikipedia's. English: src/i18n/en/drivetrains-fwd.ts.
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
@@ -19,7 +19,7 @@ export const FWD_ARTICLE: LayoutArticle = {
   car: () =>
     t('Civic Type R віддає на передні колеса 320 к.с. Між ними стоїть гвинтовий самоблок: під навантаженням його косозубі шестерні труться об корпус, і колесо, що тримає, отримує більший момент, ніж те, що буксує. Тяга на керованих колесах смикає й кермо, тому Honda поставила спереду стійки з двома осями: колесо повертається на власній осі, ближчій до його середини. Від цієї осі до середини колеса на 19 мм менше, ніж у звичайного Civic.'),
   verify: () =>
-    t('Не звірено з першоджерелом: висота центра мас 0,52 м (Honda її не публікує), відношення моментів самоблока (Honda його не дає, у моделі 2,5), розміри піввісей та інерція коліс. Оцінка й те, що піввісі в цього авто однаково довгі, бо до правої йде проміжний вал. Поділ ваги 62:38 Honda дає для американської версії. Зубці коробки й головної передачі дібрано під опубліковані числа.'),
+    t('Поділ ваги 62:38 Honda дає для американського Civic Type R (61,8:38,2 у 2017 році й 61,9:38,1 у 2021-му), а ми беремо його й для європейського. Не звірено з першоджерелом: висота центра мас 0,52 м (Honda її не публікує), відношення моментів самоблока (Honda його не дає, у моделі 2,5), розміри піввісей та інерція коліс. Оцінка й те, що піввісі в цього авто однаково довгі, бо до правої йде проміжний вал. Зубці коробки й головної передачі дібрано під опубліковані числа.'),
   pros: [
     () => t('Ведучі колеса притиснуті ще до старту: легше рушити на снігу й льоду'),
     () => t('Увесь привід в одному вузлі, без кардана й заднього моста'),
@@ -39,6 +39,8 @@ export const FWD_ARTICLE: LayoutArticle = {
   ],
   seeAlso: ['fr', 'mr', 'hang-on'],
   sources: [
+    'https://hondanews.com/en-US/honda-automobiles/releases/2017-civic-type-r-specifications-features',
+    'https://hondanews.com/en-US/honda-automobiles/releases/2021-civic-type-r-specifications-features',
     'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
     'https://ik.imagekit.io/agmamedia/gt/issues/1120x/automotive-drive-concepts.pdf',
     'https://global.honda/en/technical-review/PDF/031-1/31-1_69e.pdf',

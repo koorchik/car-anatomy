@@ -6,9 +6,10 @@
 // is the 7MT variant of the manual-transaxle page. The 0-100 km/h time, 4.5 s, is Porsche's launch release
 // (October 2022), with the same 283 kW and the same 291 km/h. It is the manual's: Porsche's press kit prints it beside the
 // manual's 1470 kg, and the US sheet has 0-60 mph in 4.3 s with the manual and in 3.8 s with the PDK.
-// The weight split and the front overhang were measured for NHTSA on a 2024 Carrera of the same body (test 15500: 598.3 and
-// 986.6 kg, 37.8 % in front, with the PDK; 1019 mm). The split is another car's and stays unverified; the rear overhang is what the length leaves.
-// Porsche publishes no ground clearance or positions of parts, so those are estimates; that
+// Porsche publishes no weight split; 38 : 62 is AUTO BILD's measurement of this car with the manual (1518 kg on its
+// scales), and NHTSA weighed the same on a 2024 Carrera of the same body with the PDK (test 15500: 598.3 and 986.6 kg,
+// 37.8 % in front). The front overhang, 1019 mm, was measured in that test too; the rear one is what the length leaves.
+// Ground clearance and positions of parts are not published either, so those are estimates; that
 // the charge-air coolers sit over the engine under the rear lid is Porsche's (the 2019 powertrain article). The
 // engine's place along the car follows from the transaxle bolted to it: its crown wheel's axis sits on the rear
 // axle's line (stage K6a-3d moved crankFront 0.15 m back from A1c's first estimate for that).
@@ -26,7 +27,7 @@ export const CAR: CarRecord = {
   massKg: 1476,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.38, cgHeightM: null, wheelbaseM: 2.45, trackFrontM: 1.589, trackRearM: 1.557, inertia: null, seat: null, measuredOn: 'Porsche 911 Carrera (992), 2024' },
+  body: { frontShare: 0.38, cgHeightM: null, wheelbaseM: 2.45, trackFrontM: 1.589, trackRearM: 1.557, inertia: null, seat: null },
   tyre: { size: '245/35 ZR20', sizeRear: '305/30 ZR21', id: 'street' },
   roadLoad: { a: 186.5, b: 5.868, c: 0.3375, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): 911 T, 3.0 L, 7MT, vehicle FE-992-MT-23' },
   aero: null,
@@ -58,10 +59,10 @@ export const CAR: CarRecord = {
     'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
     'https://newsroom.porsche.com/en/press-kits/Porsche-Heritage-Experience/Porsche-911-(Typ-992)-Carrera-T.html',
     'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15500/v15500R002.pdf',
+    'https://www.autobild.de/artikel/porsche-911-carrera-t-28462099.html',
   ],
   unverified: [
     'years',
-    'body.frontShare',
     'body.cgHeightM',
     'dimensions.groundClearanceM',
     'dimensions.profile',

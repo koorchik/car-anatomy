@@ -100,7 +100,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'оцінка за класом авто: виробник її не публікує': 'an estimate for the class of car: the maker does not publish it',
   'у спокої': 'at rest',
   'у спокої; виміряно NHTSA на {car}': 'at rest; measured by NHTSA on a {car}',
-  'у спокої; оцінка, а не дані виробника': 'at rest; an estimate, not the maker’s figure',
+  'у спокої; цифра не від виробника': 'at rest; not the maker’s figure',
   'Риска: найкращий поділ для цих умов, {split}.': 'The mark: the best split for these conditions, {split}.',
   'Повного приводу в цього авто немає: цей поділ лише для порівняння.': 'This car has no all-wheel drive: the split is only for comparison.',
   'Заводський міжосьовий ділить {split}.': 'The factory center differential splits {split}.',

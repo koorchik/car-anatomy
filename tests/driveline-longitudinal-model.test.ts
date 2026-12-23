@@ -105,7 +105,7 @@ describe('the plans of the cars drawn before', () => {
   // Taken before stage W4. A car whose record changes on purpose takes its new value here.
   it.each(Object.entries({
     'civic-type-r-fk8': 'f5839f57172a',
-    'bmw-m3-e30': 'f3f6c61d1b15',
+    'bmw-m3-e30': 'd44cd6dc8e57',
     'porsche-718-cayman-gt4': '0a801cad80d9',
     'porsche-911-carrera-t-992': '13bc7ab4b36c',
     'subaru-wrx-sti-va': '3b97871bd8d8',

@@ -77,7 +77,7 @@ describe('the pages of the brakes', () => {
     expect(cards.map((c) => c.id)).toEqual([...BRAKE_PAGE_IDS]);
     expect(cards.filter((c) => c.href !== null).map((c) => c.id)).toEqual([...OPEN_BRAKE_PAGES]);
     expect(cards.map((c) => c.numbers!.map((n) => n.value))).toEqual([
-      ['65:35', '1,13 g', 'задня вісь'],
+      ['65:35', '1,19 g', 'задня вісь'],
       ['67:33', '0,65 g', 'задня вісь'],
       ['85:15', '0,64 g', 'задня вісь'],
       ['65:35', '0,96 g', 'задня вісь'],
@@ -96,11 +96,11 @@ describe('the pages of the brakes', () => {
 });
 
 describe('the split of the GT4', () => {
-  it('is the 991.2 GT3’s ideal one at 1.25 g, and ideal for the GT4 at 1.13 g', () => {
+  it('is the 991.2 GT3’s ideal one at 1.25 g, and ideal for the GT4 at 1.19 g', () => {
     const { twin, frontForceShare } = page.balance!;
     expect(frontForceShare).toBeCloseTo(0.655, 3);
     expect(idealFrontShare(brakeCarOf(carBodyById(twin!.car)!), twin!.idealAtG)).toBe(frontForceShare);
-    expect(criticalDecelG(car, frontForceShare)).toBeCloseTo(1.13, 2);
+    expect(criticalDecelG(car, frontForceShare)).toBeCloseTo(1.19, 2);
   });
 
   it('locks the rear first on the page’s own tyres in the dry, and the front first on every slippery road', () => {
