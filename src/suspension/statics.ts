@@ -24,7 +24,8 @@ import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { newWheelSample } from './chassis-axle.ts';
 import { G, springForce } from './forces.ts';
 import { solveLinear } from './vec.ts';
-import { inclinationOf, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { carTyre } from '../vehicle/car-tyre.ts';
+import { inclinationOf, mfForces, newMfForces, type Tyre } from '../vehicle/tyre.ts';
 
 /** Where the chassis settles at one lateral acceleration. Per corner FL, FR, RL, RR; forces in N, angles in rad. */
 export interface SteadyState {
@@ -325,9 +326,9 @@ export function millikenTransfer(chassis: Chassis, ay: number, model: RollModel 
   })) as [TransferTerms, TransferTerms];
 }
 
-/** The tyre a chassis rides on, fitted to its mean static wheel load (as the lap fits it). */
+/** The tyre a chassis rides on, fitted to its mean static wheel load, its peaks a typical car's (src/vehicle/car-tyre.ts). */
 export function chassisTyre(chassis: Chassis): Tyre {
-  return tyreAt(chassis.spec.tyre, (chassis.massKg * G) / 4);
+  return carTyre(chassis.spec.tyre, (chassis.massKg * G) / 4);
 }
 
 export interface Understeer {

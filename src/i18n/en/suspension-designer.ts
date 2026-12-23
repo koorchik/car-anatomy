@@ -368,7 +368,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Довше плече робить той самий стабілізатор м’якшим.': 'A longer lever makes the same bar softer.',
   'Колесо, гальмо, кулак і частина важелів. Що легше, то краще колесо тримає дорогу на нерівностях.': 'The wheel, the brake, the knuckle and part of the arms. The lighter, the better the wheel holds the road over bumps.',
   'Ширина шини': 'Tire width',
-  'Ширина профілю шини.': "The tire's section width.",
+  'Ширина профілю шини. У моделі змінює лише розмір колеса, а не зчеплення.': "The tire's section width. In the model it changes only the size of the wheel, not the grip.",
   'Висота профілю': 'Aspect ratio',
   'Висота боковини як частка ширини.': 'The sidewall height as a share of the width.',
   'Діаметр колісного диска': 'Wheel diameter',
@@ -493,6 +493,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'ліве заднє': 'rear left',
   'праве заднє': 'rear right',
   'кН': 'kN',
+  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а шини на обох осях однакові. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше.':
+    'Understeer is an estimate: the compliance of the suspension and steering is illustrative and the same for every car, and both axles have the same tires. The skidpad limit leaves out the drag of the tires in the turn, so in the “Cornering at speed” scene the same car mostly holds 10–20% less.',
   'Шини й розподіл ваги': 'Tires and weight split',
   'Перенесення ваги': 'Weight transfer',
   'Розвал на крені': 'Camber in roll',
