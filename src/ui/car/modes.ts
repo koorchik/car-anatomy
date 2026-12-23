@@ -3,7 +3,9 @@
 // whole-car plan, navigation), so both go by this list. A pure module in the shell's chunk: the menu reads it, and it
 // leaves out the chassis data the lap itself needs (lap-cars.ts holds the two to one answer, tests/car-modes.test.ts).
 
-import type { Route } from '../../shell/routes.ts';
+import { keptBuild } from '../../car-designer/store.ts';
+import { codeObject } from '../../shared/base64url.ts';
+import { formatRoute, type Route } from '../../shell/routes.ts';
 import { hasDrive, hasLift, isDriveRoute, NOT_ON_OIL_PAGE, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 
 export type CarMode = 'overview' | 'lift' | 'drive' | 'lap';
@@ -42,11 +44,27 @@ export function carMode(route: Pick<Route, 'page' | 'path' | 'query'>): CarMode 
 export const focusQuery = (query: Readonly<Record<string, string | null>>, system: string | null): Record<string, string | null> => ({ ...query, focus: system });
 
 /**
- * Where the menu's tab of a mode leads from a page of the car section: the same mode of the car shown, or of the first
- * car that has it when this one has not. Elsewhere, and on the car builder, the first car's.
+ * The car a page is about: the overview's, the donor of the build on the builder or in its drive (its link's, else the
+ * kept build's), and elsewhere the car the visitor came from (`car=`). Null when the address names none.
  */
-export function carModeTabHref(route: Pick<Route, 'section' | 'page' | 'path'>, mode: CarMode): string {
-  const shown = route.section === 'car' && route.page === 'overview' ? overviewCarId(route.path) : OVERVIEW_CARS[0]!;
+export function carOfRoute(route: Pick<Route, 'section' | 'page' | 'path' | 'query'>): string | null {
+  if (route.section !== 'car') return route.query.car ?? null;
+  if (route.page === 'overview') return overviewCarId(route.path);
+  if (route.page !== 'designer') return null;
+  const [first, second] = route.path;
+  if (first === 'from') return second ?? null;
+  const donor = ((first ? codeObject(first) : null) ?? (keptBuild() as { donor?: unknown } | null))?.donor;
+  return typeof donor === 'string' ? donor : null;
+}
+
+/**
+ * Where the menu's tab of a mode leads: the same mode of the car the page is about, or of the first car that has it
+ * when this one has not. A build's own drive stays on its build. A page about no car of the overview leads to the first's.
+ */
+export function carModeTabHref(route: Pick<Route, 'section' | 'page' | 'path' | 'query'>, mode: CarMode): string {
+  if (route.section === 'car' && mode === 'drive' && isDriveRoute(route)) return formatRoute({ section: 'car', page: route.page, path: route.path, query: route.query });
+  const about = carOfRoute(route);
+  const shown = about !== null && OVERVIEW_CARS.includes(about) ? about : OVERVIEW_CARS[0]!;
   const car = carHasMode(shown, mode) ? shown : (OVERVIEW_CARS.find((id) => carHasMode(id, mode)) ?? shown);
   return carModeHref(car, mode);
 }

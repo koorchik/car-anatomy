@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { backToCar, backLabel, menuItems, routeEntry } from '../src/shell/menu-model.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
+import { ENGINES, engineById } from '../src/data/engines.ts';
+import { encodeDesign } from '../src/designer/codec.ts';
+import { designFromSpec } from '../src/designer/presets.ts';
 import { enginesPage } from '../src/ui/engines/routes.ts';
+import { SumpPage } from '../src/ui/sump/sump-page.ts';
 
 const fake = (id: SectionEntry['id'], pages: SectionEntry['pages']): SectionEntry => ({
   id,
@@ -55,10 +59,29 @@ describe('menu', () => {
   });
 
   it('lets the router put the visitor context on every link', () => {
-    const items = menuItems(SECTIONS, parseRoute('#/designer?car=civic-type-r-fk8'), (hash) => `${hash}?car=civic-type-r-fk8`);
+    const items = menuItems(SECTIONS, parseRoute('#/designer?ret=how-gears'), (hash) => `${hash}?ret=how-gears`);
     const engines = items.find((item) => item.id === 'engines')!;
-    expect(engines.href).toBe('#/engines/v8-cross?car=civic-type-r-fk8');
-    expect(engines.tabs.map((tab) => tab.href)).toEqual(['#/engines/v8-cross?car=civic-type-r-fk8', '#/designer?car=civic-type-r-fk8', '#/sump?car=civic-type-r-fk8', '#/cylinder?car=civic-type-r-fk8']);
+    expect(engines.href).toBe('#/engines/v8-cross?ret=how-gears');
+    expect(engines.tabs.map((tab) => tab.href)).toEqual(['#/engines/v8-cross?ret=how-gears', '#/designer?ret=how-gears', '#/sump?ret=how-gears', '#/cylinder?ret=how-gears']);
+  });
+
+  it('leads the engines’ tabs to the same engine: its oil on track, its cylinder and back to its article', () => {
+    const tab = (hash: string, key: string): string => menuItems(SECTIONS, parseRoute(hash)).find((item) => item.id === 'engines')!.tabs.find((t) => t.key === key)!.href;
+    expect(tab('#/engines/i4/bmw-m3-e30-s14', 'sump')).toBe('#/sump/i4/bmw-m3-e30-s14');
+    expect(tab('#/engines/v10', 'cylinder')).toBe('#/cylinder/v10');
+    expect(tab('#/sump/v10?k=dry', 'catalogue')).toBe('#/engines/v10');
+    expect(tab('#/designer/from/i4/bmw-m3-e30-s14', 'sump')).toBe('#/sump/i4/bmw-m3-e30-s14');
+    // A design of the visitor's own goes with its code, as the designer's own link to the oil page takes it.
+    const code = encodeDesign(designFromSpec(engineById('v10')!));
+    expect(tab(`#/designer/${code}`, 'sump')).toBe(`#/sump/design/${code}`);
+    expect(tab(`#/designer/${encodeDesign(designFromSpec(engineById('r2')!))}`, 'sump')).toBe('#/sump');
+    expect(tab('#/engines', 'sump')).toBe('#/sump');
+    expect(tab('#/suspensions/macpherson', 'sump')).toBe('#/sump');
+    for (const engine of ENGINES) {
+      const href = tab(`#/engines/${engine.id}`, 'sump');
+      expect(href, engine.id).toBe(engine.layout.kind === 'wankel' ? '#/sump' : `#/sump/${engine.id}`);
+      if (engine.layout.kind !== 'wankel') expect(SumpPage.parse(parseRoute(href)).source, engine.id).not.toBeNull();
+    }
   });
 
   it('leads back to the car the visitor came from, with the system of the page in focus', () => {

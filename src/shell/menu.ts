@@ -36,6 +36,9 @@ export class ShellMenu {
     this.router = router;
     el.back.textContent = t('← До авто');
     el.sheetOpen.addEventListener('click', () => this.openSheet(true));
+    // A page rewrites its own address without a route's change (a designer's code): the links are drawn from the address
+    // of the moment as the pointer comes to them, and the sheet as it opens.
+    for (const links of [el.nav, el.tabs]) links.addEventListener('pointerenter', () => this.update(this.router.current));
     el.sheetClose.addEventListener('click', () => this.openSheet(false));
     // A link to the page already shown changes no route, and the sheet must still close.
     el.sheetBody.addEventListener('click', (event) => {
@@ -83,7 +86,10 @@ export class ShellMenu {
   openSheet(open: boolean): void {
     const el = this.el;
     if (open === this.sheetOpen) return;
-    if (open) this.offerTable();
+    if (open) {
+      this.update(this.router.current);
+      this.offerTable();
+    }
     el.sheet.hidden = !open;
     el.sheetOpen.setAttribute('aria-expanded', String(open));
     // Focus goes to the page shown: its tab, else its section, else the first link. One selector list would take

@@ -103,6 +103,7 @@ const EXCEPTIONS: Exception[] = [
   { from: 'src/lubrication/scenario.ts', to: 'src/designer/lap-torque.ts', kind: 'value', why: 'The scenario brings that engine to its published figures itself, as the dyno does, instead of being given its curve.' },
   { from: 'src/systems/air.ts', to: 'src/designer/physics.ts', kind: 'value', why: 'Compressor and supercharger formulas live with the engine designer.' },
   { from: 'src/shared/sensitivity-core.ts', to: 'src/i18n/locale.ts', kind: 'value', why: 'It words the changes for four designers, so it writes numbers in the language of the page.' },
+  { from: 'src/shell/car-pages.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'The menu keeps the car the overview shows, before the section loads; a list of ids.' },
   { from: 'src/shell/menu-model.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'The menu needs the first car of the overview before the section loads; a list of ids.' },
   { from: 'src/shell/registry.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'The address of the section is its default car, needed before it loads; a list of ids.' },
   { from: 'src/shell/registry.ts', to: 'src/ui/car/modes.ts', kind: 'value', why: 'The modes of the car are pages of the menu, needed before the section loads.' },

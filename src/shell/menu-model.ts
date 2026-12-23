@@ -7,6 +7,7 @@ import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import { DIFFERENTIAL_PAGE_CAR, focusForRoute, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import { howBackLabel, stepOfReturn } from './how-steps.ts';
+import { carPageHref, chosenCar } from './car-pages.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
@@ -108,23 +109,28 @@ export function keyContextLabel(context: string): string {
 }
 
 /**
- * The menu for `route`. `link` turns a page's `#/…` into the href the menu gives it, so that the router can keep the
+ * The menu for `route`. A section's item leads to the chosen car's page there, else to its first page; a tab to what the
+ * route itself shows (MenuPage.at), else to the chosen car's page (car-pages.ts), else to its own address. `link` turns a page's `#/…` into the href the menu gives it, so that the router can keep the
  * visitor's context (car=, ret=) on the way.
  */
 export function menuItems(sections: readonly SectionEntry[], route: Route, link: (hash: string) => string = (hash) => hash): MenuItem[] {
   const items: MenuItem[] = [];
+  const car = chosenCar(route);
   for (const id of MENU_ORDER) {
     const entry = sections.find((s) => s.id === id);
     const pages = entry?.pages ?? [];
     if (!pages.length && HIDDEN_UNTIL_READY.includes(id)) continue;
     const here = route.section === id;
     const shown = here && entry ? (entry.tab?.(route) ?? route.page) : null;
+    const own = pages.map((page) => (car ? carPageHref(car, id, page.key, sections) : null));
+    // The cars' item keeps the car as its overview tab does; another section's page of the car is its catalogue's.
+    const first = own[pages.findIndex((page) => page.key === 'catalogue')] ?? (id === 'car' ? pages[0]?.at?.(route) : null) ?? pages[0]?.href;
     items.push({
       id,
       label: sectionLabel(id),
-      href: pages.length ? link(pages[0]!.href) : null,
+      href: first ? link(first) : null,
       current: here && pages.length > 0,
-      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(here && page.at ? page.at(route) : page.href), current: page.key === shown })),
+      tabs: pages.map((page, i) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(page.at?.(route) ?? own[i] ?? page.href), current: page.key === shown })),
     });
   }
   return items;
