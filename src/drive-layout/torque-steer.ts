@@ -294,7 +294,7 @@ export function sampleSteer(run: SteerRun, t: number, out: SteerMoment): SteerMo
 }
 
 /** The launch the scene plays: the clutch bites, the torque rises and settles, before the first gear change. */
-export const STEER_LAUNCH = Object.freeze({ kind: 'launch' as const, toKmh: 200, toM: 0, maxS: 1.6 });
+export const STEER_LAUNCH = Object.freeze({ kind: 'launch' as const, toKmh: 200, toM: 0, maxS: 1.5 });
 
 /** Whether first gear holds through the record: a change of gear jerks the torque faster than the samples show. */
 export const oneGear = (record: K2Record): boolean => {
