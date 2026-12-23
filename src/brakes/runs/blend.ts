@@ -8,7 +8,8 @@
 // car moves; the pads' work heats the discs. The motors' rotors turn with the wheels on stiff shafts, their inertia on
 // them.
 //
-// Motors alone do not stop the car: under the hand-over it rolls on until the air and the rolling have it, or the run's
+// In 'hold' the car's own electric booster makes the pressure of blend.heldN, and the pedal of the record is only the
+// foot's part. Motors alone do not stop the car: under the hand-over it rolls on until the air and the rolling have it, or the run's
 // time is out. The run works in portions, like StopRun, and any split of them gives the same bits. No DOM.
 
 import type { Chassis } from '../../suspension/chassis.ts';
@@ -181,8 +182,8 @@ export class BlendRun {
     bus.driveNm.set(blend.wheelNm);
 
     // The lines take the foot that makes the pressure; by wire it is the pump that makes it, and the driver's foot is on the spring.
-    const line = Math.min(PEDAL_MAX, system.hydraulics.pedalFor(this.pressureFor(blend.frictionN, system.mu))) as N;
-    this.pedal = blend.scheme === 'accelerator' ? line : this.simulated();
+    const line = this.lineFor(blend.frictionN);
+    this.pedal = blend.scheme !== 'accelerator' ? this.simulated() : blend.heldN > 0 ? this.lineFor((blend.frictionN - blend.heldN) as N) : line;
     system.press(line, readSensors(car, this.sensors), dt);
     system.torques(system.pressure, bus.omega, bus.brakeNm);
 
@@ -195,6 +196,12 @@ export class BlendRun {
     if (car.sim.rolledOver) this.ended = 'rollover';
     else if (car.u < STOPPED_MS) this.ended = 'stopped';
     else if (this.steps >= this.lastStep) this.ended = 'time';
+  }
+
+  /** The foot that makes the pads give this force as hot as they are. */
+  private lineFor(force: N): N {
+    const { system } = this;
+    return Math.min(PEDAL_MAX, system.hydraulics.pedalFor(this.pressureFor(force, system.mu))) as N;
   }
 
   private antiLock(): boolean {

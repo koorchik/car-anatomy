@@ -7,7 +7,7 @@
 // brakes/blend.ts). That the car recovers on the lifted accelerator, and less with a cold or a full battery, is its owner's
 // manual's.
 
-import type { BlendMode, BlendScheme, TractionBattery } from '../brakes/blend.ts';
+import type { BlendMode, BlendScheme, Stopping, TractionBattery } from '../brakes/blend.ts';
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
@@ -57,6 +57,8 @@ export interface BlendRequest {
   /** The car's own by default. The other one shows the same car with the other pedal. */
   scheme?: BlendScheme;
   mode?: BlendMode;
+  /** The Tesla's stopping mode: 'roll' by default, 'hold' stops without the foot. */
+  stopping?: Stopping;
   levelG?: number;
   soc?: number;
   batteryC?: Celsius;
@@ -103,6 +105,7 @@ export function blendRunOf(r: BlendRequest): BlendRun {
     askG: r.askG,
     scheme,
     mode: r.mode,
+    stopping: r.stopping,
     levelG: r.levelG,
     soc: r.soc ?? DEFAULT_SOC,
     batteryC: r.batteryC ?? DEFAULT_BATTERY_C,
