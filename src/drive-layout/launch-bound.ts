@@ -24,6 +24,12 @@ export const LAUNCH_LANES: readonly LaunchLane[] = ['fwd', 'rwd', 'split', 'idea
 /** What stops the thrust from growing: an axle's tyres, both at once, or the front axle leaving the road. */
 export type LimitedBy = 'front' | 'rear' | 'both' | 'lift';
 
+/** The most a lane's motors push with at the wheels, N, and their power there, W. */
+export interface LaneDrive {
+  thrustN: number;
+  powerW: number;
+}
+
 /** The car on its road, SI. */
 export interface LaunchCar {
   /** With the driver. */
@@ -36,6 +42,8 @@ export interface LaunchCar {
   peakMu(wheelLoadN: number): number;
   /** Power at the driven wheels, W. */
   wheelPowerW: number;
+  /** What drives each lane where that is not one engine through a gearbox: the motors on the axles it drives (electric-lanes.ts). */
+  lanes?: Partial<Record<LaunchLane, LaneDrive>>;
   /** Rolling resistance and drag at a speed, N. */
   resistanceN(v: number): number;
 }
@@ -129,6 +137,9 @@ export function idealFrontShare(car: LaunchCar): number {
   return front / (front + limit.muR * limit.loadRN);
 }
 
+/** What drives a lane: an ideal gearbox gives any thrust the power allows, motors no more than their torque. */
+export const laneDrive = (car: Pick<LaunchCar, 'wheelPowerW' | 'lanes'>, lane: LaunchLane): LaneDrive => car.lanes?.[lane] ?? { thrustN: Number.POSITIVE_INFINITY, powerW: car.wheelPowerW };
+
 /** Speed at which the power, not the tyres, starts to set a thrust: v* = η·P/T, m/s. */
 export const powerCrossover = (car: Pick<LaunchCar, 'wheelPowerW'>, thrustN: number): number => car.wheelPowerW / thrustN;
 
@@ -159,7 +170,9 @@ const LAUNCH_MAX_S = 600;
  */
 export function launch(car: LaunchCar, lane: LaunchLane, splitFront: number): LaunchTrace {
   const limit = laneLimit(car, lane, splitFront);
-  const thrustAt = (v: number): number => (v * limit.thrustN > car.wheelPowerW ? car.wheelPowerW / v : limit.thrustN);
+  const { thrustN, powerW } = laneDrive(car, lane);
+  const most = Math.min(limit.thrustN, thrustN);
+  const thrustAt = (v: number): number => (v * most > powerW ? powerW / v : most);
   const accel = (v: number): number => Math.max(0, thrustAt(v) - car.resistanceN(v)) / car.massKg;
   // The thrust only falls with speed and the resistance only grows, so a car with nothing to spare at LAUNCH_SPEED
   // never gets there, however long it runs.

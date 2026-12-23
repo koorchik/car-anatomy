@@ -5,7 +5,8 @@
 
 import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
-import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
+import type { AxleName } from '../../../drivetrain/driveline.ts';
+import { hasMotors, type LayoutRecords } from '../../../data/electric-records.ts';
 import { engineById } from '../../../data/engines.ts';
 import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
@@ -62,10 +63,11 @@ export function shaftsOf(plan: CarPlan, fullNm: { half: number; prop: number }, 
 
 /**
  * The clutch between the engine and the gearbox and the device between the wheels, in FLOW_CLUTCHES' order; with both
- * axles driven, what stands between them and then each axle's device, as FOUR_CLUTCHES has them.
+ * axles driven, what stands between them and then each axle's device, as FOUR_CLUTCHES has them. None with motors.
  */
-export function clutchesOf(plan: CarPlan, engine: Engine): OverlayClutch[] {
-  if (!hasEngine(plan)) throw new Error('a car with motors has no clutch before a gearbox');
+export function clutchesOf(plan: CarPlan, engine: Engine | null): OverlayClutch[] {
+  // A motor drives its axle through gears alone.
+  if (!engine || !hasEngine(plan)) return [];
   const toCar = gearboxToCar(plan.placed, engine, 0);
   const face = toCar([0, 0, 0]);
   const ahead = toCar([0, 0, 1000]);
@@ -88,7 +90,7 @@ function clear(taken: readonly number[], left: number, top: number, right: numbe
 }
 
 export interface LayoutStageOptions {
-  records: DrivelineRecords;
+  records: LayoutRecords;
   parts: PartDictionary;
   phone: boolean;
   /** The element the shafts' labels stand in, over the stage. */
@@ -143,10 +145,11 @@ export class LayoutStage {
 
   constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints }: LayoutStageOptions) {
     const { car, driveline } = records;
-    const engine = buildEngine(engineById(car.engine)!);
+    const engine = hasMotors(records) ? null : buildEngine(engineById(records.car.engine)!);
+    const inputs = hasMotors(records) ? { car: records.car, driveline } : { car: records.car, driveline, engine: engine!, gearbox: gearboxSpec(records.gearbox) };
     this.phone = phone;
     this.labels = labels;
-    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high' }), { parts });
+    this.model = Object.assign(new DrivelineModel({ ...inputs, ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high' }), { parts });
     const { plan } = this.model;
     const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine));
     this.weightN = drivingMassKg(car) * G;

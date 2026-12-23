@@ -5,9 +5,10 @@
 
 import type { DriveLayoutPage, SceneId } from '../../../data/drive-layouts.ts';
 import type { DrivelineChange, DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import type { ElectricRecords } from '../../../drive-layout/electric-flow.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { SectionContext, TimeCapabilities, TimeMode } from '../../../shell/section.ts';
-import type { Vec3 } from '../../../vehicle/car.ts';
+import type { CarBody, Vec3 } from '../../../vehicle/car.ts';
 import type { CloseUp, LayoutStage } from './stage.ts';
 import type { SceneVoice } from './voice.ts';
 
@@ -15,7 +16,11 @@ import type { SceneVoice } from './voice.ts';
 export interface SceneHost {
   readonly ctx: SectionContext;
   readonly page: DriveLayoutPage;
+  readonly car: CarBody;
+  /** The records of a car with a gearbox; a page of a car with motors has none, and reading them there throws. */
   readonly records: DrivelineRecords;
+  /** The records of a car with motors on its axles, null on every other. */
+  readonly electric: ElectricRecords | null;
   /** What the visitor set; edit() is the one way to change it. */
   readonly setup: DrivelineSetup;
   readonly stock: DrivelineSetup;

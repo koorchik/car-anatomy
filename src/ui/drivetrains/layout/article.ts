@@ -3,6 +3,9 @@
 // sources. One frame for every page, so a page writes only its text.
 
 import { cgHeightOf, layoutLabel, LAYOUT_CARS, type LayoutArticle } from '../../../data/drive-layouts.ts';
+import { hasMotors, type LayoutRecords } from '../../../data/electric-records.ts';
+import type { ElectricRecords } from '../../../drive-layout/electric-flow.ts';
+import type { MotorAxleDef } from '../../../drivetrain/driveline-record.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { nominalSplit } from '../../../drive-layout/edit-awd.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
@@ -40,15 +43,31 @@ function driveRows({ driveline }: DrivelineRecords, stock: DrivelineSetup): Arra
   ];
 }
 
-function facts(records: DrivelineRecords, stock: DrivelineSetup): string {
-  const { car, gearbox } = records;
+/** A motor's kind and what its maker gives for it. */
+const motorText = ({ machine, maxNm, maxKw }: MotorAxleDef): string => {
+  const figures = { nm: num(maxNm), kw: num(maxKw) };
+  return machine === 'induction' ? t('асинхронний, {nm} Н·м, {kw} кВт', figures) : t('синхронний на магнітах, {nm} Н·м, {kw} кВт', figures);
+};
+
+function motorRows({ driveline }: ElectricRecords): Array<[string, string]> {
+  const motors = 'motors' in driveline.power ? driveline.power.motors : { front: null, rear: null };
+  const [front, rear] = [driveline.front?.finalDrive.ratio, driveline.rear?.finalDrive.ratio];
+  return [
+    ...(motors.front ? ([[t('Передній мотор'), motorText(motors.front)]] as Array<[string, string]>) : []),
+    ...(motors.rear ? ([[t('Задній мотор'), motorText(motors.rear)]] as Array<[string, string]>) : []),
+    [t('Редуктори'), front !== undefined && front === rear ? t('{n} на обох осях', { n: num(front) }) : [front, rear].map((r) => (r === undefined ? '—' : num(r, 2))).join(' / ')],
+    [t('Між осями'), t('нічого')],
+  ];
+}
+
+function facts(records: LayoutRecords, stock: DrivelineSetup): string {
+  const { car } = records;
   const rows: Array<[string, string]> = [
-    [t('Потужність'), t('{n} к.с.', { n: num(LAYOUT_CARS[car.id]!.powerHp) })],
+    [hasMotors(records) ? t('Потужність моторів разом') : t('Потужність'), t('{n} к.с.', { n: num(LAYOUT_CARS[car.id]!.powerHp) })],
     [t('Маса з водієм'), t('{n} кг', { n: num(drivingMassKg(car)) })],
     [t('Вага спереду й ззаду'), `${num(100 * car.body.frontShare)}:${num(100 * (1 - car.body.frontShare))} (${frontShareNote(car, 0, 0)})`],
     [t('Висота центра мас'), `${t('{h} м', { h: num(cgHeightOf(car).m, 2) })} (${cgHeightNote(car, 0, 0)})`],
-    [t('Перша передача'), num(gearbox.published.ratios[0]!, 2)],
-    ...driveRows(records, stock),
+    ...(hasMotors(records) ? motorRows(records) : ([[t('Перша передача'), num(records.gearbox.published.ratios[0]!, 2)], ...driveRows(records, stock)] as Array<[string, string]>)),
     [t('Шини'), car.tyre.sizeRear ? t('{front} спереду, {rear} ззаду', { front: car.tyre.size, rear: car.tyre.sizeRear }) : car.tyre.size],
   ];
   return `<dl class="dl-speeds dlp-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
@@ -56,7 +75,7 @@ function facts(records: DrivelineRecords, stock: DrivelineSetup): string {
 
 export interface ArticleParts {
   article: LayoutArticle;
-  records: DrivelineRecords;
+  records: LayoutRecords;
   stock: DrivelineSetup;
   links: readonly PageLink[];
   /** The comparison with this car; null when it does not race it. */
@@ -88,6 +107,6 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
       .map((id) => `<li><a href="${esc(layoutItemHref(id))}">${layoutLabel(id)}</a></li>`)
       .join('')}</ul>
     <h3>${t('Що тут рахується')}</h3>
-    <p>${t('Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.')}</p>
+    <p>${hasMotors(records) ? t('Програма моторів, їхні межі за моментом і потужністю, запізнення моменту, втрати в моторах і шестернях, закручування піввісей, шини з їхньою межею, перехід ваги. Авто розганяється до 100 км/год і тримає їх. Кузов їде прямо, без підвіски. Мотори й шестерні редукторів чути, коли час іде по-справжньому.') : t('Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.')}</p>
     <p class="note small">${t('Джерела: {links}', { links: article.sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
 }

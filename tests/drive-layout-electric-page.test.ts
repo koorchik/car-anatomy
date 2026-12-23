@@ -1,0 +1,112 @@
+// The page «Electric four-wheel drive» without a browser (stage V8d): what its strip and its words say of the car, that
+// the scenes it plays are its own, and that the article keeps to its sources.
+
+import { describe, expect, it, vi } from 'vitest';
+import { layoutRecords, hasMotors, electricRecords } from '../src/data/electric-records.ts';
+import { ELECTRIC_ARTICLE } from '../src/data/drive-layouts/electric.ts';
+import { cgHeightOf, scenesOf } from '../src/data/drive-layouts.ts';
+import { ElectricFlow } from '../src/drive-layout/electric-flow.ts';
+import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
+
+vi.stubGlobal('document', { createElement: () => ({ style: {}, getContext: () => null }) });
+
+const { electricStrip, electricStripSvg } = await import('../src/ui/drivetrains/layout/electric-strip.ts');
+const { shareText } = await import('../src/ui/drivetrains/layout/electric-figures.ts');
+const { sceneModule } = await import('../src/ui/drivetrains/layout/scenes.ts');
+const { pageLinks } = await import('../src/ui/drivetrains/layout/links.ts');
+const { layoutArticleHtml } = await import('../src/ui/drivetrains/layout/article.ts');
+
+const TESLA = 'tesla-model-3-lr-awd';
+const records = electricRecords(TESLA);
+const flowOf = (): ElectricFlow => new ElectricFlow(records, { cgHeightM: cgHeightOf(records.car).m });
+
+describe('the strip of a car with two motors', () => {
+  it('takes every loss off on the way to the road, and off on the way back', () => {
+    const rig = flowOf();
+    rig.go(true);
+    rig.advance(4);
+    const drive = electricStrip(rig.flow);
+    for (const axle of drive.axles) {
+      expect(axle.batteryW).toBeGreaterThan(axle.motorW);
+      expect(axle.motorW).toBeGreaterThan(axle.axleW);
+      expect(axle.axleW).toBeGreaterThan(0);
+    }
+    expect(drive.pushW).toBeGreaterThan(0);
+    rig.advance(6);
+    rig.go(false);
+    rig.advance(1);
+    const recover = electricStrip(rig.flow);
+    expect(recover.pushW).toBeLessThan(0);
+    for (const axle of recover.axles) {
+      expect(axle.batteryW).toBeLessThan(0);
+      // Less comes to the battery than the rotors turn into current.
+      expect(Math.abs(axle.batteryW)).toBeLessThan(Math.abs(axle.motorW));
+      expect(Math.abs(axle.motorW)).toBeLessThan(Math.abs(axle.axleW));
+    }
+    // The meter's own balance at each node, W.
+    expect(recover.axles[0].batteryW + recover.axles[1].batteryW - recover.motorLossW).toBeCloseTo(recover.axles[0].motorW + recover.axles[1].motorW, 0);
+  });
+
+  it('draws the way back pale and stays inside its place', () => {
+    const rig = flowOf();
+    rig.go(true);
+    rig.advance(6);
+    const size = { width: 420, height: 160 };
+    const svg = (): string => electricStripSvg(electricStrip(rig.flow), 317e3, size, ['1', '2', '3', '4']);
+    expect(svg()).not.toContain('dlp-strip-back');
+    rig.go(false);
+    rig.advance(1);
+    expect(svg()).toContain('dlp-strip-back');
+    for (const [, x, y] of svg().matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) {
+      expect(Number(x)).toBeGreaterThanOrEqual(0);
+      expect(Number(x)).toBeLessThanOrEqual(size.width);
+      expect(Number(y)).toBeLessThanOrEqual(size.height);
+    }
+  });
+});
+
+describe('the words of the page', () => {
+  it('says why the thrust is shared as it is', () => {
+    const rig = flowOf();
+    const still = shareText(rig.readings(), 'load');
+    rig.apply({ ...rig.setup, grounds: ['ice', 'ice', 'dry', 'dry'] });
+    rig.go(true);
+    rig.advance(1.5);
+    const r = rig.readings();
+    expect(r.front.limiting).toBe(true);
+    expect(shareText(r, 'load')).not.toBe(shareText(r, '50:50'));
+    expect(shareText(r, 'load')).not.toBe(still);
+  });
+
+  it('marks the reason of the induction motor as no statement of Tesla and names no shaft between the axles', () => {
+    expect(ELECTRIC_ARTICLE.car()).toContain('а не слова Tesla');
+    expect(ELECTRIC_ARTICLE.lead()).toContain('між осями немає жодного вала');
+    const rig = flowOf();
+    const html = layoutArticleHtml({ article: ELECTRIC_ARTICLE, records, stock: rig.stock, links: pageLinks(records), compareHref: null });
+    for (const figure of ['219', '137', '326', '180', '431']) expect(html).toContain(figure);
+    expect(html).not.toContain('2000 об/хв');
+    expect(pageLinks(records).map((l) => l.id)).toEqual(['motors', 'differential']);
+  });
+});
+
+describe('the page', () => {
+  it('knows a car with motors from one with a gearbox', () => {
+    expect(hasMotors(layoutRecords(TESLA))).toBe(true);
+    expect(hasMotors(layoutRecords('porsche-718-cayman-gt4'))).toBe(false);
+  });
+
+  it('plays its own scenes, and the other pages theirs', () => {
+    expect(scenesOf('electric')).toContain('flow');
+    expect(sceneModule('flow', 'electric')?.key).toBe('flow-electric');
+    expect(sceneModule('flow', 'full-time')?.key).toBe('flow-awd');
+    expect(sceneModule('flow', 'mr')?.key).toBe('flow');
+  });
+
+  it('stands in the table with a motor on each axle and nothing between them', async () => {
+    const { cards } = await DRIVETRAIN_CATALOGUE.table();
+    const card = cards.find((c) => c.id === 'electric')!;
+    expect(card.href).toBe('#/drivetrains/electric');
+    expect(card.glyph!.match(/dl-g-engine/g)).toHaveLength(2);
+    expect(card.numbers!.map((n) => n.value).join()).toContain('Мотор на кожній осі');
+  });
+});
