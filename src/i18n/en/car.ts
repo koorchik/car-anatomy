@@ -563,4 +563,6 @@ export const CAR_EN: Record<string, string> = {
     'This device cannot compute the sound of the whole car in time, so it may crackle. Without sound the car drives on just as it was.',
   'Без звуку': 'No sound',
   'Лишити звук': 'Keep the sound',
+  'Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.':
+    'The wheels are locked and sliding: the model has no ABS, though the real car does. Ease off the brake and they will roll again.',
 };

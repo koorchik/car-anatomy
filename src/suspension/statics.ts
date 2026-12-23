@@ -24,7 +24,8 @@ import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { newWheelSample } from './chassis-axle.ts';
 import { G, springForce } from './forces.ts';
 import { solveLinear } from './vec.ts';
-import { carTyre } from '../vehicle/car-tyre.ts';
+import { chassisTyres } from './chassis-tyres.ts';
+import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { inclinationOf, mfForces, newMfForces, type Tyre } from '../vehicle/tyre.ts';
 
 /** Where the chassis settles at one lateral acceleration. Per corner FL, FR, RL, RR; forces in N, angles in rad. */
@@ -326,11 +327,6 @@ export function millikenTransfer(chassis: Chassis, ay: number, model: RollModel 
   })) as [TransferTerms, TransferTerms];
 }
 
-/** The tyre a chassis rides on, fitted to its mean static wheel load, its peaks a typical car's (src/vehicle/car-tyre.ts). */
-export function chassisTyre(chassis: Chassis): Tyre {
-  return carTyre(chassis.spec.tyre, (chassis.massKg * G) / 4);
-}
-
 export interface Understeer {
   ay: number;
   /** Slip angle each axle needs, rad (negative in a left turn: the tyres point inside their path). NaN when the axle
@@ -390,18 +386,18 @@ export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: numb
  * The axles' slip angles at the steady state of `ay`, from the Magic Formula at the steady wheel loads; with `camber`
  * the tyres also see their camber to the road.
  */
-export function understeer(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre; steady?: SteadyState } = {}): Understeer {
-  const tyre = options.tyre ?? chassisTyre(chassis);
+export function understeer(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre | AxleTyres; steady?: SteadyState } = {}): Understeer {
+  const tyres = onBothAxles(options.tyre ?? chassisTyres(chassis));
   const s = options.steady ?? settle(chassis, ay);
   const gamma = (i: number): number => (options.camber ? inclinationOf(i % 2 === 0 ? 'left' : 'right', s.camberRoad[i]) : 0);
-  const alpha = [0, 1].map((k) =>
-    axleSlipAngle(tyre, s.fz[2 * k], s.fz[2 * k + 1], gamma(2 * k), gamma(2 * k + 1), chassis.massKg * ay * chassis.lateralShare[k]),
+  const alpha = ([0, 1] as const).map((k) =>
+    axleSlipAngle(tyres[k], s.fz[2 * k], s.fz[2 * k + 1], gamma(2 * k), gamma(2 * k + 1), chassis.massKg * ay * chassis.lateralShare[k]),
   );
   return { ay, alphaFront: alpha[0], alphaRear: alpha[1], angle: Math.sign(ay) * (alpha[1] - alpha[0]) };
 }
 
 /** Understeer gradient at `ay`, rad per g of lateral acceleration: d(α_f − α_r)/d(a_y/g) by a central difference. */
-export function understeerGradient(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre } = {}): number {
+export function understeerGradient(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre | AxleTyres } = {}): number {
   const d = 0.05 * G;
   const up = understeer(chassis, ay + d, options);
   const down = understeer(chassis, ay - d, options);

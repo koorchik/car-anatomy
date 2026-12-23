@@ -386,4 +386,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Кардан і ШРУС': 'Driveshaft and CV joint',
   'Повний привід → розділ «Приводи»': 'Four-wheel drive → the Drivetrains section',
   'Міжосьові диференціали, муфти й роздавальна коробка на трьох авто': 'Center differentials, couplings and a transfer case on three cars',
+  'ABS у моделі немає: гальмо до підлоги блокує колеса, навіть якщо справжнє авто має ABS.':
+    'The model has no ABS: the brake to the floor locks the wheels even where the real car has ABS.',
 };

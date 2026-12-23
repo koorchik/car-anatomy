@@ -11,7 +11,7 @@
 import { t } from '../i18n/t.ts';
 import { CARS } from '../data/cars.ts';
 import { resolveChassis } from './constraints.ts';
-import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
+import { carParams, typicalAxle } from './defaults.ts';
 import {
   DAMPER_CHOICES, DAMPER_KINDS, designOf, FRONT_LAYOUTS, isDriven, KNUCKLES, REAR_LAYOUTS, SOLID_LATERALS, SPRING_KINDS,
   STEERING_ASSISTS, STEERING_GEARS, TYRES, type AxleEnd, type AxleParams, type CarParams, type ChassisDesign,
@@ -37,7 +37,7 @@ const once = (make: () => ChassisDesign): (() => ChassisDesign) => {
 
 /** A design from the car, two layouts and patches of each axle over that layout's typical values on the patch's tyre. */
 function build(car: Partial<CarParams>, front: DesignLayout, rear: DesignLayout, f: Partial<AxleParams> = {}, r: Partial<AxleParams> = {}): ChassisDesign {
-  return designOf({ ...DEFAULT_CAR, ...car }, typicalAxleWith(front, 'F', f), typicalAxleWith(rear, 'R', r));
+  return designOf(carParams(car), typicalAxleWith(front, 'F', f), typicalAxleWith(rear, 'R', r));
 }
 
 export const CATALOGUE_PRESETS: readonly ChassisPreset[] = CHASSIS_CATALOGUE.map((entry) => ({

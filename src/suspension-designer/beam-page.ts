@@ -37,6 +37,8 @@ export function heaveTwin(design: ChassisDesign, end: AxleEnd): ChassisDesign {
       barMm: a.barMm,
       barWallMm: a.barWallMm,
       unsprungKg: a.unsprungKg,
+      camberDeg: a.camberDeg,
+      toeDeg: a.toeDeg,
       pivotArmMm: a.beamArmMm,
       pivotYMm: a.trackMm / 2 - a.beamBushInMm,
       pivotDzMm: a.beamBushDzMm,

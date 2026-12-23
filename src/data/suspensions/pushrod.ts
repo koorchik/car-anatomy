@@ -22,18 +22,17 @@
 
 import { t } from '../../i18n/t.ts';
 import { cornerSprungKg, resolveChassis, springForRideHz } from '../../suspension-designer/constraints.ts';
-import { DEFAULT_CAR } from '../../suspension-designer/defaults.ts';
+import { carParams } from '../../suspension-designer/defaults.ts';
 import { designOf, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
-import { axleGeometry } from '../../suspension-designer/geometry.ts';
+import { axleGeometry, axleStiffnessNm } from '../../suspension-designer/geometry.ts';
 import { designCorner, figuresDesign, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { typicalAxleWith } from '../../suspension-designer/tyre-fit.ts';
-import { tyreVertical } from '../../vehicle/tyre-data.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
 /** The page's own car: the designer's 'pushrod-racer' preset (its numbers, illustrative). */
 export const TYPICAL_PUSHROD: ChassisDesign = Object.freeze(
   designOf(
-    { ...DEFAULT_CAR, massKg: 900, frontShare: 0.44, cgHeightMm: 330, wheelbaseMm: 2700, drive: 'rwd', tyre: 'slick' },
+    carParams({ massKg: 900, frontShare: 0.44, cgHeightMm: 330, wheelbaseMm: 2700, drive: 'rwd', tyre: 'slick' }),
     typicalAxleWith('pushrod', 'F', { trackMm: 1600, tyreWidthMm: 265, tyreAspect: 35, rimIn: 18, springNmm: 90, thirdSpringNmm: 40, damper: 'track', barMm: 26, camberDeg: -3, unsprungKg: 25 }),
     typicalAxleWith('pushrod', 'R', { trackMm: 1560, tyreWidthMm: 305, tyreAspect: 30, rimIn: 18, springNmm: 100, thirdSpringNmm: 50, damper: 'track', barMm: 20, camberDeg: -2, unsprungKg: 28 }),
   ),
@@ -63,8 +62,7 @@ function f1Design(): ChassisDesign {
     thirdSpringNmmF: 40,
     thirdSpringNmmR: 50,
   });
-  const kt = tyreVertical(figures.tyre).ktNm;
-  const spring = (end: AxleEnd): number => Math.round(springForRideHz(cornerSprungKg(figures, end), kt, axleGeometry(figures, end).mrSpring, F1_RIDE_HZ)) / 1000;
+  const spring = (end: AxleEnd): number => Math.round(springForRideHz(cornerSprungKg(figures, end), axleStiffnessNm(figures, end), axleGeometry(figures, end).mrSpring, F1_RIDE_HZ)) / 1000;
   return resolveChassis({ ...figures, springNmmF: spring('F'), springNmmR: spring('R') });
 }
 
@@ -77,6 +75,7 @@ const F1_2022: PageCar = {
     t('Точки кріплення важелів до кулака мають бути в межах висоти маточини. Раніше верхній важіль ставили на високий виступ кулака, щоб звільнити шлях повітрю, і це заборонили.'),
     t('На 12° повороту керма висота авто на його осі може змінитися щонайбільше на 2 мм. Так заборонили опускати ніс у повільних поворотах, що з 2018 року робила Ferrari: шарнір на кулаці тепер стоїть не далі як за 25 мм від маточини.'),
     t('Передня й задня підвіски мають працювати незалежно: заборонено віддалені допоміжні пружини й амортизатори з гідравлічним керуванням, які ставили, наприклад, у бокові понтони. Усе, що тримає кожен кінець авто, — коромисло, амортизатор підйому, третя пружина, торсіони, стабілізатор — має стояти у своїй зоні.'),
+    t('Притискної сили модель не має, тож її межа в повороті й гальмівний шлях цього авто — лише самі шини. Справжнє на швидкості тримає значно більше.'),
   ],
   sources: [
     'https://en.wikipedia.org/wiki/Formula_One_car',

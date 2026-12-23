@@ -65,6 +65,7 @@ const WRANGLER: PageCar = {
     trackMm: [1467, 1467],
     drive: 'rwd',
     tyres: ['215/75 R15', '215/75 R15'],
+    tyre: 'classic',
     layouts: ['live-axle', 'live-axle'],
     bars: [true, false],
     axles: [{ solidLateral: 'leaf' }, { solidLateral: 'leaf' }],
