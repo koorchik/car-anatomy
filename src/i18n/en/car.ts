@@ -99,8 +99,10 @@ export const CAR_EN: Record<string, string> = {
   'Попереднє або наступне авто': 'Previous or next car',
   'Ціле авто {n} з {of} · усього авто {all}': 'Whole car {n} of {of} · {all} cars in all',
   'інше авто': 'another car',
-  'Справжні авто сайту. Цілком, з усіма системами разом, поки можна відкрити лише ті, кожна система яких уже має свою модель; решту видно в розділах.': 'The site’s real cars. As a whole car, with all its systems together, you can open only those whose every system already has its own model; the rest appear in the sections.',
-  'огляд цілком': 'whole-car overview',
+  'Цілком: {whole}, вузлами: {parts}. Цілком відкривається авто, кожна система якого вже має свою модель; решта веде до своїх вузлів у розділах.':
+    'Whole cars: {whole}, cars by their parts: {parts}. A car opens whole once every one of its systems has its own model; the rest lead to their parts in the sections.',
+  'Відкриваються цілком': 'Open as whole cars',
+  'Є окремі вузли': 'Separate parts only',
   'Двигун, модель конструктора': 'Engine, the designer’s model',
   'Привід': 'Driven wheels',
   'Коробка': 'Transmission',
