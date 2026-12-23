@@ -8,8 +8,8 @@ import { t } from '../../i18n/t.ts';
 import { LIGHT_TRACE, ROAD_PUSH, SUSPENSION_FORCE } from '../../scene/palette.ts';
 import type { KeyBinding } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { KmPerH } from '../../shared/units.ts';
-import { PEDAL, type RoadChoice, type RoadGas, type RoadReading, type RoadStepId, type RoadSurface, type Stop } from './road-steps.ts';
+import { KmPerH, Metres } from '../../shared/units.ts';
+import { newRoadReading, PEDAL, type RoadChoice, type RoadGas, type RoadReading, type RoadStepId, type RoadSurface, type Stop } from './road-steps.ts';
 
 /** The keys of the road's steps, over the route's own. */
 export const ROAD_KEY_CONTEXT = 'car/how/road';
@@ -19,7 +19,10 @@ export const roadKeys = (press: () => void): KeyBinding[] => [
   {
     codes: ['Space'],
     label: t('Поїхати'),
+    // After the pedal's slider has been moved too; a checkbox keeps its own Space.
+    reach: 'controls',
     down: (event) => {
+      if ((event.target as HTMLInputElement | null)?.type === 'checkbox') return false;
       event.preventDefault();
       if (!event.repeat) press();
     },
@@ -29,7 +32,9 @@ export const roadKeys = (press: () => void): KeyBinding[] => [
 /** The speed a bar reaches its end at. */
 const BAR_FULL = KmPerH(80);
 
-const num = (value: number, digits: number): string => value.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** Made once: the figures are written while a run plays, and a formatter made for each is slow. */
+const FORMATS = [0, 1].map((digits) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+const num = (value: number, digits: 0 | 1): string => FORMATS[digits]!.format(value);
 const share = (pedal: number): string => t('{n} %', { n: num(pedal * 100, 0) });
 
 const button = (attrs: string, label: string): string => `<button type="button" class="btn how-act" ${attrs}>${label}</button>`;
@@ -42,15 +47,17 @@ const key = (colour: string, text: string): string => `<span class="how-key"><i 
 
 /** The controls of a step and the room for its figures. */
 export function roadControlsHtml(step: RoadStepId, c: RoadChoice, sound: boolean): string {
+  const hear = `<label class="how-sound"><input type="checkbox" data-road="sound"${sound ? ' checked' : ''} />${t('Чути двигун')}</label>`;
   const body = {
     tyre: () => `<div class="how-row">${button('data-road-press="gentle"', t('Плавно'))}${button('data-road-press="floored"', t('До підлоги'))}${surface(c)}</div>
       ${bar('car', t('Авто їде'))}${bar('wheel', t('Колесо крутиться'))}
       <div class="how-keys">${key(SUSPENSION_FORCE.tyre, t('дорога штовхає авто'))}${key(ROAD_PUSH, t('колесо штовхає дорогу'))}</div>
-      <label class="how-sound"><input type="checkbox" data-road="sound"${sound ? ' checked' : ''} />${t('Чути двигун')}</label>`,
+      ${hear}`,
     spring: () => `<div class="how-row">${button('data-road-press', t('Наїхати'))}<span>${t('Амортизатор:')}</span>${segment('dampers', t('Амортизатор:'), [['on', t('є')], ['off', t('немає')]], c.dampers ? 'on' : 'off')}</div>
-      <div class="how-keys">${key(LIGHT_TRACE.body, t('шлях кузова'))}${key(LIGHT_TRACE.wheel, t('шлях колеса'))}</div>`,
+      <div class="how-keys">${key(LIGHT_TRACE.body, t('шлях кузова'))}${key(LIGHT_TRACE.wheel, t('шлях колеса'))}</div>
+      ${hear}`,
     brakes: () => `<label class="how-pedal"><span>${t('Педаль')}</span><input type="range" min="${PEDAL.min}" max="${PEDAL.max}" step="${PEDAL.step}" value="${c.pedal}" data-road="pedal" aria-valuetext="${share(c.pedal)}" /><b data-road="pedal-value">${share(c.pedal)}</b></label>
-      <div class="how-row">${button('data-road-press', t('Гальмувати'))}${surface(c)}</div>
+      <div class="how-row">${button('data-road-press', t('Гальмувати'))}${surface(c)}${hear}</div>
       <div class="how-stop"><span class="how-metres"><b data-road="metres"></b><small>${t('з 50 км/год')}</small></span><span class="how-before" data-road="before"></span></div>`,
   }[step]();
   return `<div class="how-road" data-step="${step}" aria-live="off">${body}<p class="how-note" data-road="note"></p></div>`;
@@ -80,6 +87,21 @@ export function roadFigures(r: RoadReading): Record<string, string> {
     before: r.previous ? stopWords(r.previous) : '',
     note: noteOf(r),
   };
+}
+
+/** The reading with the most to say on a step: the room the card keeps for it (HowPage.measure). */
+export function fullestReading(step: RoadStepId): RoadReading {
+  const stop: Stop = { metres: Metres(88.8), locked: true, pedal: 1, surface: 'snow' };
+  const r = newRoadReading(step);
+  return step === 'brakes' ? { ...r, state: 'done', stop, previous: stop, braked: stop.metres, locked: true } : { ...r, state: 'playing', wheel: BAR_FULL };
+}
+
+/** Writes figures into a step's controls, in a trial of the card (RoadControls writes the live ones). */
+export function writeRoadFigures(host: HTMLElement, figures: Record<string, string>): void {
+  for (const [name, text] of Object.entries(figures)) {
+    const at = host.querySelector(`[data-road="${name}"]`);
+    if (at) at.textContent = text;
+  }
 }
 
 export interface RoadActions {

@@ -17,7 +17,7 @@ import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
 import type { HowScene } from './scene.ts';
 import type { HowRoad } from './road.ts';
-import { ROAD_KEY_CONTEXT, RoadControls, roadControlsHtml, roadKeys } from './road-controls.ts';
+import { fullestReading, ROAD_KEY_CONTEXT, RoadControls, roadControlsHtml, roadFigures, roadKeys, writeRoadFigures } from './road-controls.ts';
 import { HUMP_FACTOR, isRoadStep, newRoadChoice, newRoadReading, ROAD_READY_FROM, roadTime } from './road-steps.ts';
 import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep } from './steps.ts';
 import './how.css';
@@ -221,8 +221,13 @@ export class HowPage {
   }
 
   private press(): void {
-    if (this.road) this.road.press();
-    else this.pressed = true;
+    if (this.road) {
+      this.road.press();
+      return;
+    }
+    this.pressed = true;
+    // A chunk that did not come is asked for again.
+    this.readyRoad();
   }
 
   /** The visitor may switch the sound on before the runs have come. */
@@ -260,8 +265,8 @@ export class HowPage {
   private read(): void {
     const { id } = HOW_STEPS[this.at]!;
     if (!this.controls || !isRoadStep(id)) return;
-    const waiting = { ...newRoadReading(id), state: this.roadFailed ? ('failed' as const) : this.pressed ? ('waiting' as const) : ('idle' as const) };
-    this.controls.update(this.road?.reading.step === id ? this.road.reading : waiting);
+    if (this.road?.reading.step === id) this.controls.update(this.road.reading);
+    else this.controls.update({ ...newRoadReading(id), state: this.roadFailed ? 'failed' : this.pressed ? 'waiting' : 'idle' });
   }
 
   /** The 3D's chunk, after the card has been painted: building the car takes the main thread for a moment. */
@@ -378,7 +383,11 @@ export class HowPage {
     let tallest = 0;
     for (let at = 0; at < HOW_STEPS.length; at++) {
       trial.innerHTML = howCardHtml(at);
-      trial.querySelector('.demo-card-extra')!.innerHTML = this.extraHtml(at);
+      const extra = trial.querySelector<HTMLElement>('.demo-card-extra')!;
+      extra.innerHTML = this.extraHtml(at);
+      const { id } = HOW_STEPS[at]!;
+      // With all a run may say: the card must not grow under the finger once the car has stopped.
+      if (isRoadStep(id)) writeRoadFigures(extra, roadFigures(fullestReading(id)));
       tallest = Math.max(tallest, trial.offsetHeight);
     }
     trial.remove();
@@ -387,7 +396,7 @@ export class HowPage {
 
   time(): TimeCapabilities {
     const step = HOW_STEPS[this.at]!;
-    if (isRoadStep(step.id)) return roadTime(t('На дорозі авто їде справжнім заїздом: у справжньому часі або сповільнено.'));
+    if (isRoadStep(step.id)) return roadTime(t('На дорозі показано записаний заїзд: у справжньому часі або сповільнено.'));
     if (step.motion === 'rest') return { modes: [] };
     const why = t('На маршруті двигун крутиться сповільнено, щоб кожен рух було видно.');
     return { modes: ['readable'], unavailable: { slow: why, real: why, slowdown: why } };

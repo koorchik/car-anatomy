@@ -60,7 +60,7 @@ export const HOW_EN: Record<string, string> = {
   'На маршруті двигун крутиться сповільнено, щоб кожен рух було видно.': 'On the route the engine turns slowly so that every motion can be seen.',
 
   // On the road, steps 7 to 9 (page.ts, road-controls.ts)
-  'На дорозі авто їде справжнім заїздом: у справжньому часі або сповільнено.': 'On the road the car goes through a real run: in real time or slowed down.',
+  'На дорозі показано записаний заїзд: у справжньому часі або сповільнено.': 'On the road a recorded run is shown: in real time or slowed down.',
   'Поїхати': 'Drive',
   'Плавно': 'Gently',
   'До підлоги': 'Floor it',
@@ -123,6 +123,6 @@ export const HOW_EN: Record<string, string> = {
     'On the steps of the tire, the spring and the brake the car goes through a computed run: the engine, the transmission, the suspension and the four tires are worked out together, and the page shows what was recorded. The meters to a stop, the speed of the car and the speed of the wheel are read straight from that record, and in slow motion they are the same.',
   'Світіння диска — ілюстрація: воно тим яскравіше, чим більше тепла гальмо забрало за заїзд. Справжній диск від однієї зупинки з 50 км/год лише теплішає. Коли колеса стали, диск майже не гріється: тепло йде в шину й дорогу.':
     'The glow of the disc is an illustration: the more heat the brake took in the run, the brighter it is. A real disc only grows warmer from one stop from 50 km/h. Once the wheels have locked the disc hardly heats at all: the heat goes into the tire and the road.',
-  'Без амортизатора в моделі лишається два відсотки його сили. Горб, газ і швидкості вибрали ми самі. ABS модель не має, хоча майже кожне сучасне авто її має.':
+  'Без амортизатора в моделі лишаються два відсотки його сили. Горб, газ і швидкості вибрали ми самі. ABS модель не має, хоча майже кожне сучасне авто її має.':
     'Without the damper the model keeps two percent of its force. The bump, the gas and the speeds are our own choice. The model has no ABS, though almost every modern car does.',
 };

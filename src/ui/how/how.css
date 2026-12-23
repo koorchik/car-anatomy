@@ -296,6 +296,11 @@ body.section-how .engine-name::after {
 }
 
 @media (max-width: 860px) {
+  /* What these steps show happens at the tyre's foot, where the first visit's hint would lie. */
+  body.section-how:has(.how-road) .parts-callout {
+    display: none;
+  }
+
   .how-stop {
     min-height: 34px;
   }
