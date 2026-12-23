@@ -79,7 +79,7 @@ describe('the pages of the brakes', () => {
     expect(cards.map((c) => c.numbers!.map((n) => n.value))).toEqual([
       ['65:35', '1,13 g', 'задня вісь'],
       ['67:33', '0,65 g', 'задня вісь'],
-      ['85:15', '0,64 g', 'задня вісь'],
+      ['86:14', '0,61 g', 'задня вісь'],
       ['65:35', '0,96 g', 'задня вісь'],
     ]);
     // A drawing of its own on each card.
@@ -123,13 +123,13 @@ describe('the split of the other pages', () => {
     expect(criticalDecelG(car, balance.frontForceShare)).toBeCloseTo(0.65, 2);
   });
 
-  it('of the LuAZ leans on its front brakes, and at 0.8 g a tenth of its weight is left at the back', () => {
+  it('of the LuAZ leans on its front brakes, and at 0.8 g less than a tenth of its weight is left at the back', () => {
     const { balance, car, body } = at('drum');
     expect(balance.frontForceShare).toBeGreaterThan(0.8);
     expect(balance.frontForceShare).toBe(ownForceShare('luaz-969m'));
-    expect(rearShareAt(car, 0)).toBeCloseTo(0.38, 9);
+    expect(rearShareAt(car, 0)).toBeCloseTo(0.365, 9);
     expect(rearShareAt(car, 0.8)).toBeLessThan(0.1);
-    expect(rearShareAt(car, 0.8)).toBeGreaterThan(0.08);
+    expect(rearShareAt(car, 0.8)).toBeGreaterThan(0.07);
     // Its own tyres hold just that.
     expect(tyreGrip(body, balance.tyre, 'dry').mu).toBeCloseTo(0.8, 6);
   });
@@ -206,7 +206,7 @@ describe('the figures of the articles', () => {
     expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 6 поршнів</dd>');
   });
 
-  it('call the drums of the LuAZ and the discs of the M3 estimates, and the discs of the Tesla not', () => {
+  it('call the width of the LuAZ’s drums and the discs of the M3 estimates, and the discs of the Tesla not', () => {
     expect(html('drum')).toContain('<dd>230 × 40 мм (оцінка)</dd>');
     expect(html('floating')).toContain('<dd>280 × 25 мм (оцінка), вентильовані</dd>');
     expect(html('floating')).toContain('плаваюча, 1 поршень 54 мм');

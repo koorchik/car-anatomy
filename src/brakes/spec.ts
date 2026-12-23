@@ -113,8 +113,10 @@ export type Booster =
 export type CircuitLayout = 'front-rear' | 'diagonal';
 export type CircuitIndex = 0 | 1;
 
-/** A valve in the rear lines: above the knee the rear pressure grows by `slope` of the front's. */
+/** What holds the rear pressure back: above the knee it grows by `slope` of the front's. */
 export interface RearLimiter {
+  /** A valve in the rear lines when left out; a spring between the pedal and the rear circuit's own master cylinder. */
+  by?: 'pedal-spring';
   kneePa: Pa;
   slope: number;
 }

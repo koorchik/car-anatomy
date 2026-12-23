@@ -208,9 +208,19 @@ describe('stops against road tests', () => {
   });
 
   it('LuAZ stops on its drums without electronics', () => {
-    const { result } = stop({ car: 'luaz-969m', fromKmh: 60 });
+    const { result } = stop({ car: 'luaz-969m', fromKmh: 60, pedal: N(400) });
     expect(result.end).toBe('stopped');
     expect(result.releasedAtS).toBeNull();
+    // Some 0.75 g, as much as its manual asks of it laden.
+    expect(result.brakingM).toBeGreaterThan(17);
+    expect(result.brakingM).toBeLessThan(21);
+  });
+
+  // The most a foot gives holds the front wheels of the car with only its driver at the peak of their grip, 0.93 g. Under
+  // a centre of mass 0.65 m up, which is our estimate, the nose-down car tips at less (docs/brake-model.md): the same as
+  // under an ideal anti-lock. Whether the real car does was never checked, so no scene shows this stop.
+  it('LuAZ goes over its front axle in the model when the foot keeps the front tyres at their peak', () => {
+    expect(stop({ car: 'luaz-969m', fromKmh: 60 }).result.end).toBe('rollover');
   });
 });
 

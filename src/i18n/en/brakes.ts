@@ -56,6 +56,8 @@ export const BRAKES_EN: Record<string, string> = {
   'EBD': 'EBD',
   'тиск спереду й ззаду однаковий завжди': 'the pressure is always the same front and rear',
   'клапана немає, а підсилювач допомагає лише переднім гальмам': 'no valve, and the booster helps only the front brakes',
+  'клапана немає: задні гальма стримує пружина біля педалі, а підсилювач допомагає лише переднім':
+    'no valve: a spring at the pedal holds the rear brakes back, and the booster helps only the front ones',
   'пружинний клапан, як у старих авто': 'a spring-loaded valve, as in older cars',
   'електроніка стежить за ковзанням і дає задній осі майже стільки, скільки тримають її шини': 'the electronics watch the slip and give the rear axle almost as much as its tires can hold',
   'Регулятор стримує від': 'The limiter holds back from',
@@ -258,6 +260,7 @@ export const BRAKES_EN: Record<string, string> = {
   'головний циліндр': 'master cylinder',
   'важіль педалі': 'pedal ratio',
   'чи є клапан у задньому контурі': 'whether the rear circuit has a valve',
+  'наскільки пружина біля педалі стримує задні гальма': 'how much the spring at the pedal holds the rear brakes back',
   'колодки стоянкового гальма': 'shoes of the parking brake',
   'сила стоянкового гальма': 'force of the parking brake',
   'рідина': 'fluid',
