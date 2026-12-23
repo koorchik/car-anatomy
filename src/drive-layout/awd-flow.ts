@@ -10,7 +10,7 @@
 // No DOM, no text.
 
 import { AWD_RIG_RPM, AWD_RIG_STEP, AwdRig, type AwdReadings } from '../drivetrain/awd-rig.ts';
-import { CENTRE_LOCK, COUPLING, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
+import { CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, CENTRE_VISCOUS, COUPLING, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
 import type { AxleName, CentreDef } from '../drivetrain/awd-car.ts';
 import { CLUTCH, CRANK, FRICTION, memberIndex } from '../drivetrain/core.ts';
 import { twoAxleDrive, type DrivelineRecords, type TwoAxleDrive } from '../drivetrain/driveline.ts';
@@ -97,7 +97,7 @@ export class TwoAxleFlow implements FlowRig {
   private carryS = 0;
   private readonly peak: PeakSlip;
   private readonly now: AwdReadings;
-  private ix!: { solver: object; crank: number; clutch: number; lock: number; centre: number[]; axles: [number[], number[]]; finals: [number, number]; shafts: [number, number]; pinions: [number, number] };
+  private ix!: { solver: object; crank: number; clutch: number; lock: number; centre: number[]; fluid: number; outputs: [number, number]; axles: [number[], number[]]; finals: [number, number]; shafts: [number, number]; pinions: [number, number] };
 
   /** `stock`: the height of the car's centre of mass and the levels of its centre lock, which its records do not hold. */
   constructor(records: DrivelineRecords, stock: { cgHeightM: number; levels: CentreLevels | null }) {
@@ -208,6 +208,8 @@ export class TwoAxleFlow implements FlowRig {
       clutch: core.elements.ids.indexOf(CLUTCH),
       lock: core.elements.ids.indexOf(CENTRE_LOCK),
       centre: friction((id) => !own(id)),
+      fluid: core.springs.ids.indexOf(CENTRE_VISCOUS),
+      outputs: [memberIndex(core, CENTRE_FRONT), memberIndex(core, CENTRE_REAR)],
       axles: [friction((id) => axle(id, FRONT)), friction((id) => axle(id, REAR))],
       finals: [finalOf(FRONT), finalOf(REAR)],
       shafts: [core.springs.ids.indexOf(FRONT_SHAFT), core.springs.ids.indexOf(REAR_SHAFT)],
@@ -248,6 +250,7 @@ export class TwoAxleFlow implements FlowRig {
     rig.step();
     clutch += solver.energy[ix.clutch]!;
     for (const e of ix.centre) centre += solver.energy[e]!;
+    if (ix.fluid >= 0) centre += h * solver.springApplied[ix.fluid]! * (solver.memberSpeed(ix.outputs[0]) - solver.memberSpeed(ix.outputs[1]));
     for (const e of ix.axles[0]) front += solver.energy[e]!;
     for (const e of ix.axles[1]) rear += solver.energy[e]!;
     const engine = h * solver.driveTorque[ix.crank]! * solver.memberSpeed(ix.crank);
@@ -370,10 +373,15 @@ export function awdPose(rig: AwdRig, out: DrivelineFrame): void {
   const grounds = out.grounds as DrivelineGround[];
   for (let k = 0; k < WHEELS; k++) grounds[k] = rig.ground(k);
   out.mode = rig.mode;
+  // Only a page of a car whose axle hangs on a coupling puts a viscous one in its place, and builds its body for that.
+  if (rig.mode === 'viscous') out.centre = 'viscous';
+  else delete out.centre;
   out.range = rig.range;
   out.locked = rig.mode === 'locked';
   const { device } = rig.ad.centre;
-  out.coupling = device.kind === 'coupling' && rig.mode === 'coupling' ? Math.min(1, solver.command[solver.core.elements.ids.indexOf(COUPLING)]! / device.maxNm) : 0;
+  const { hump } = rig;
+  if (hump) out.coupling = hump.capacity / hump.hump.maxNm;
+  else out.coupling = device.kind === 'coupling' && rig.mode === 'coupling' ? Math.min(1, solver.command[solver.core.elements.ids.indexOf(COUPLING)]! / device.maxNm) : 0;
 }
 
 /** Forces, slips, loads and the shafts' torques of an AwdRig for DrivelineOverlays: the halfshafts front and rear, then the shafts to `props`. */

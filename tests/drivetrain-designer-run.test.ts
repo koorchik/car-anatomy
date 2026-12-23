@@ -114,7 +114,7 @@ describe('The run of a design', () => {
   it('is another run in the kept ones for another design, and the race keeps its keys', () => {
     const plain: K2Request = { car: 'bmw-m3-e30', lane: 'own', surfaceMu: DRY };
     expect(k2Key(plain)).not.toContain('design');
-    expect(JSON.parse(k2Key(plain))[2]).toBeNull();
+    expect(JSON.parse(k2Key(plain))).toHaveLength(11);
     const [a, b] = ['gt4-fwd', 'civic-awd-30-70'].map((id) => k2Key(request(presetById(id)!.design())));
     expect(a).not.toBe(b);
   });

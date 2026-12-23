@@ -23,6 +23,11 @@
 // there instead of changing sign, and the axle gives its share back to the other one. The slip across the clutch would not tell: a
 // locked one has none, whichever way it pulls. The front tyres' own slip is in the input's speed, so it counts by itself.
 //
+// While the wheels of the other axle spin, the share is of little use: the shafts bring only what those wheels' tyres hold,
+// and a part of that would leave the car standing on two good wheels. So their spin closes both clutches, up to all they
+// have (VectoringInput.spin), and the axle takes what its own tyres carry until the spin is gone. The gas at a standstill
+// closes them ahead of the torque, before there is any spin to answer, as the Haldex control's own law does (coupling.ts).
+//
 // A scene may give the twin clutch a split of its own instead of the law's (VectoringSplit): Ford's example of 55 % to the
 // rear and 90 % of it to the outer wheel. Held, it stays closed at any radius, and in the middle ones the moment turns
 // against the bend, which is what the letting go is for.
@@ -32,6 +37,7 @@
 
 import { cgHeightM, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
+import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { roadLoadCoeffs } from '../../vehicle/road-load.ts';
 import { elementIndex } from '../core.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -96,6 +102,19 @@ export interface VectoringInput {
   steerRad: number;
   /** Torque the engine brings to all the driven wheels together, N·m, positive forward (so negative on the overrun, and when driving in reverse): a twin clutch shares it. */
   driveNm: number;
+  /** How far the wheels of the axle driven directly spin, 0 to 1 (directSpin); absent: they do not. */
+  spin?: number;
+  /** The gas pedal, 0 to 1: at a standstill it closes a twin clutch ahead of the torque; absent: none. */
+  throttle?: number;
+}
+
+/** The directly driven wheels spin from this much faster than the road, m/s, and by this much more for good [estimates]. */
+const SPIN_FROM_MS = 0.5;
+const SPIN_BAND_MS = 1;
+/** The spin of the axle at `axle` (its left wheel's index), 0 to 1, by the mean of its rims over the road. */
+export function directSpin(bus: Pick<WheelBus, 'omega' | 'rEff' | 'vx'>, axle: number): number {
+  const over = (bus.omega[axle]! * bus.rEff[axle]! + bus.omega[axle + 1]! * bus.rEff[axle + 1]! - bus.vx[axle]! - bus.vx[axle + 1]!) / 2;
+  return clamp((over - SPIN_FROM_MS) / SPIN_BAND_MS, 0, 1);
 }
 
 /** A twin clutch's split set from outside: the axle's share of the drive, the outer wheel's share of that. */
@@ -187,7 +206,8 @@ export class VectoringControl {
       // The torque drives, forward or in reverse, or it holds the car back: a brake at speed, a hill start's rollback at a crawl.
       way = i.driveNm < 0 ? -1 : 1;
       const drives = i.v * way >= 0 ? 1 : Math.max(0, 1 - Math.abs(i.v) / PULL_AWAY);
-      const axle = this.share * Math.abs(i.driveNm) * drives;
+      const urge = split ? 0 : Math.max(i.spin ?? 0, (i.throttle ?? 0) * Math.max(0, 1 - Math.abs(i.v) / PULL_AWAY));
+      const axle = Math.max(this.share * Math.abs(i.driveNm) * drives, urge * 2 * this.max);
       if (split) delta = Math.sign(i.ay) * (2 * split.outer - 1) * axle;
       const across = clamp(delta, -axle, axle);
       left = (axle - across) / 2;

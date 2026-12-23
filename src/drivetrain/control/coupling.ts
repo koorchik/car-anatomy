@@ -47,6 +47,8 @@ export class CouplingControl {
   readonly def: CouplingDef;
   /** The capacity the plates hold now, N·m. */
   capacity = 0;
+  /** What the control asked for at the last step, N·m: the capacity is on its way there. */
+  aim = 0;
   private readonly element: number;
   private readonly front: number;
   private readonly rear: number;
@@ -79,6 +81,7 @@ export class CouplingControl {
     const open = openOnBrake === true && brake > BRAKE_ON;
     let target = open ? 0 : this.target(slip, throttle);
     if (taper) target *= taperShare(taper, speed);
+    this.aim = target;
     this.capacity = target + (this.capacity - target) * Math.exp(-h / lagS);
     // The lag alone would leave a trace of clamp for ever, and any command above zero can hold the plates.
     if (open && this.capacity < OPEN_SHARE * maxNm) this.capacity = 0;

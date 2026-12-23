@@ -109,7 +109,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Опір в’язкої рідини': 'Resistance of the viscous fluid',
   'Керована муфта на міжосьовому': 'Controlled clutch on the center differential',
   'Ємність муфти': 'Clutch capacity',
-  'Запізнення муфти': 'Clutch lag',
+  'Запізнення муфти': 'Coupling lag',
   'Що стискає муфту': 'What closes the clutch',
   'Перевищення швидкості другої осі': 'Overdrive of the second axle',
   'Що між передніми колесами': 'Between the front wheels',

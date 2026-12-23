@@ -36,6 +36,7 @@ export const LAYOUT_PAGE_OF_CAR: Readonly<Record<string, string>> = {
   'toyota-land-cruiser-100': 'full-time',
   'subaru-wrx-sti-va': 'centre-lsd',
   'toyota-gr-yaris': 'hang-on',
+  'porsche-911-carrera-4-992': 'hang-on-rear',
   'ford-focus-rs-mk3': 'vectoring',
 };
 

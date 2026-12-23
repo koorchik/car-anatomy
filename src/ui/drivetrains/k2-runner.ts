@@ -23,8 +23,11 @@ const KEEP = 24;
 const pause = (): Promise<void> => new Promise((done) => setTimeout(done));
 
 /** The key of a request, in one order of its fields: the same description, the same run. */
-export const k2Key = ({ car, lane, design, figures: f = {}, splitFront, surfaceMu, devices, lockCentre, centreClutch, brakes, sideSplit, run = {} }: K2Request): string =>
-  JSON.stringify([car, lane, design, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, inOrder(devices), lockCentre, centreClutch, inOrder(brakes), inOrder(sideSplit), runKey(run)]);
+export const k2Key = ({ car, lane, design, figures: f = {}, splitFront, surfaceMu, devices, lockCentre, centreClutch, brakes, sideSplit, run = {} }: K2Request): string => {
+  // What most requests do not have, by name: absent, it leaves the key as it was.
+  const more = inOrder({ design, brakes, sideSplit }) as unknown[];
+  return JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, inOrder(devices), lockCentre, centreClutch, runKey(run), ...(more.length ? [more] : [])]);
+};
 
 /** Plain data with every object as its pairs in the order of their names, and without the fields left undefined. */
 const inOrder = (v: unknown): unknown =>

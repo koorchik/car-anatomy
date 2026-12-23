@@ -83,9 +83,12 @@ const SCREENS: Screen[] = [
   { id: 'drv-centre-lsd-ice', hash: '#/drivetrains/centre-lsd?s=ice', kind: 'catalogue' },
   { id: 'drv-centre-lsd-split', hash: '#/drivetrains/centre-lsd?s=split', kind: 'catalogue' },
   { id: 'drv-hang-on', hash: '#/drivetrains/hang-on', kind: 'catalogue' },
+  { id: 'drv-hang-on-timeline', hash: '#/drivetrains/hang-on?s=timeline', kind: 'catalogue' },
+  { id: 'drv-hang-on-rear', hash: '#/drivetrains/hang-on-rear', kind: 'catalogue' },
+  { id: 'drv-hang-on-rear-timeline', hash: '#/drivetrains/hang-on-rear?s=timeline', kind: 'catalogue' },
   { id: 'drv-vectoring', hash: '#/drivetrains/vectoring', kind: 'catalogue' },
   // The address this page had among the gearboxes.
-  { id: 'drv-moved-awd', hash: '#/gearboxes/awd/toyota-gr-yaris', kind: 'catalogue', own: { h1: 'Повний привід, муфта до задньої осі', article: 'GR Yaris' } },
+  { id: 'drv-moved-awd', hash: '#/gearboxes/awd/toyota-gr-yaris', kind: 'catalogue', own: { h1: 'Повний привід, муфта до задньої осі', article: 'під’єднує муфта' } },
   { id: 'drv-mr-launch', hash: '#/drivetrains/mr?s=launch', kind: 'catalogue' },
   { id: 'drv-mr-launch-steps', hash: '#/drivetrains/mr?s=launch&demo=launch', kind: 'catalogue' },
   { id: 'drv-mr-corner', hash: '#/drivetrains/mr?s=corner', kind: 'catalogue' },

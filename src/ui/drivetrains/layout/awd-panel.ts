@@ -3,8 +3,8 @@
 // control. The masses and 'As the factory made it' under them are the page's own (setup-panel.ts). Every change goes
 // through the page's edit(), so through editFour(); the panel only shows what came out.
 
-import { FOUR_AXLE_DEVICES, FOUR_RANGES, shownNumbers, type FourAxleDevice, type FourNumber, type FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
-import { TORSEN_TBR, type CentreMode } from '../../../drivetrain/awd-rig.ts';
+import { FOUR_AXLE_DEVICES, FOUR_RANGES, hangingAxle, shownNumbers, type FourAxleDevice, type FourNumber, type FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
+import { DEMO_VISCOUS, TORSEN_TBR, type CentreMode } from '../../../drivetrain/awd-rig.ts';
 import type { Range } from '../../../drivetrain/awd.ts';
 import { levelNm } from '../../../drivetrain/control/centre-level.ts';
 import { t } from '../../../i18n/t.ts';
@@ -13,13 +13,13 @@ import type { SceneHost } from './scene.ts';
 import { deviceName } from './setup-panel.ts';
 
 const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
-/** A car whose own link is a coupling has no gears between the axles, and so no Torsen to put there. */
-const geared = (s: FourWheelSetup): boolean => s.car.modes.includes('torsen');
 
 /** What stands between the axles, by its name; a device the car does not have says it is there for comparison. */
 export function centreName(mode: CentreMode, s: FourWheelSetup): string {
   if (s.car.twinClutch) return t('Спільний вал без диференціала');
-  if (!geared(s)) return mode === 'coupling' ? t('Муфта до задньої осі') : t('Муфту розімкнено');
+  const hung = hangingAxle(s);
+  if (hung && mode === 'coupling') return hung === 'rear' ? t('Муфта до задньої осі') : t('Муфта до передньої осі');
+  if (hung && mode === 'open') return t('Муфту розімкнено');
   switch (mode) {
     case 'open':
       return s.car.levels ? t('Диференціал із муфтою DCCD') : t('Вільний диференціал');
@@ -29,13 +29,19 @@ export function centreName(mode: CentreMode, s: FourWheelSetup): string {
       return t('Torsen 50:50, для порівняння');
     case 'coupling':
       return t('Муфта, для порівняння');
+    case 'viscous':
+      return t('В’язкісна муфта, як у 993 і 996');
   }
 }
 
 function centreNote(s: FourWheelSetup): string {
   if (s.car.twinClutch) return t('Вал до заднього моста завжди крутиться разом із передньою віссю. Скільки візьмуть задні колеса, вирішують їхні дві муфти.');
-  if (!geared(s)) return s.centre === 'coupling' ? t('Передня вісь зв’язана з коробкою напряму, а задня отримує момент через пакет дисків.') : t('Задню вісь від’єднано: авто передньопривідне.');
+  const hung = hangingAxle(s);
+  if (hung === 'rear') return s.centre === 'coupling' ? t('Передня вісь зв’язана з коробкою напряму, а задня отримує момент через пакет дисків.') : t('Задню вісь від’єднано: авто передньопривідне.');
+  if (hung && s.centre !== 'viscous') return s.centre === 'coupling' ? t('Задня вісь зв’язана з коробкою напряму, а передня отримує момент через пакет дисків.') : t('Передню вісь від’єднано: авто задньопривідне.');
   switch (s.centre) {
+    case 'viscous':
+      return t('Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Числа — оцінки.', { c: num(DEMO_VISCOUS.nmPerRadS) });
     case 'open':
       return s.car.levels ? t('Шестерні ділять момент у сталій пропорції, а муфта поруч із ними стримує різницю швидкостей осей.') : t('Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.');
     case 'locked':
@@ -52,6 +58,7 @@ const LABELS: Record<FourNumber, () => string> = {
   level: () => t('Рівень DCCD'),
   couplingNm: () => t('Найбільший момент муфти'),
   lagS: () => t('Запізнення муфти'),
+  overspeed: () => t('Випередження осі за муфтою'),
   lead: () => t('Випередження корпусу муфт'),
 };
 
@@ -78,7 +85,7 @@ export const fourPanelHtml = (): string => `<div id="dla-panel" hidden>
     ${NUMBERS.map(slider).join('')}
     <div class="dl-ctl" id="dla-control-row">
       <label class="dl-ctl-head" for="dla-control"><span>${t('Коли муфта стискається')}</span></label>
-      <select id="dla-control"><option value="predictive">${t('Одразу, від газу')}</option><option value="slip">${t('Після ковзання передньої осі')}</option></select>
+      <select id="dla-control"><option value="predictive">${t('Одразу, від газу')}</option><option value="slip" id="dla-control-slip"></option></select>
     </div>
     <div class="dl-ctl" id="dla-range-row">
       <span class="dl-ctl-head"><span>${t('Роздавальна коробка')}</span></span>
@@ -149,6 +156,14 @@ export class FourPanel {
       ],
       couplingNm: [t('{nm} Н·м', { nm: num(four.couplingNm) }), t('Виробник цієї цифри не публікує: типове значення — оцінка')],
       lagS: [t('{s} с', { s: num(four.lagS, 2) }), t('за цей час муфта проходить 63 % шляху. Типове значення — оцінка')],
+      overspeed: [
+        t('{n} %', { n: num(100 * four.overspeed, 1) }),
+        four.overspeed === 0
+          ? t('вали крутяться однаково, доки не ковзають шини')
+          : hangingAxle(four) === 'rear'
+            ? t('на стільки повільніше крутиться вал до задньої осі, коли всі колеса котяться. Оцінка')
+            : t('на стільки повільніше крутиться вал до передньої осі, понад різницю головних передач. Оцінка'),
+      ],
       lead: [
         t('{n} %', { n: num(100 * four.lead, 1) }),
         four.lead === 0
@@ -156,6 +171,7 @@ export class FourPanel {
           : t('на стільки корпус муфт крутиться швидше за передню вісь. У цього авто {own} %', { own: num(100 * own.lead, 1) }),
       ],
     };
+    host.put('dla-control-slip', hangingAxle(four) === 'front' ? t('Після ковзання задньої осі') : t('Після ковзання передньої осі'));
     const shown = shownNumbers(four);
     for (const key of NUMBERS) {
       const [value, note] = texts[key];

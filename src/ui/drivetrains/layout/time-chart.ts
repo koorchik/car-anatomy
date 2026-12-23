@@ -29,6 +29,8 @@ export interface ChartModel {
   endName: string;
   /** The moment marked, s, and what is written there. */
   mark: { t: number; text: string } | null;
+  /** A value worth reading off a line, at its moment, s, with the span of time before it that it came of. */
+  point?: { from: number; t: number; value: number; text: string; colour: string } | null;
 }
 
 /** A run longer than this has another step of its time axis, s. */
@@ -51,7 +53,7 @@ export function axisStep(span: number, lines: number): number {
 export class TimeChart {
   private readonly canvas: HTMLCanvasElement;
   private readonly g: CanvasRenderingContext2D;
-  private inks: { bone: string; dim: string; rule: string } | null = null;
+  private inks: { bone: string; dim: string; rule: string; ground: string } | null = null;
   private width = 0;
   private height = 0;
   private model: ChartModel | null = null;
@@ -99,9 +101,9 @@ export class TimeChart {
     if (!this.inks) {
       const css = getComputedStyle(this.canvas);
       const read = (name: string): string => css.getPropertyValue(name).trim();
-      this.inks = { bone: read('--bone'), dim: read('--bone-dim'), rule: read('--rule') };
+      this.inks = { bone: read('--bone'), dim: read('--bone-dim'), rule: read('--rule'), ground: read('--petrol-deep') };
     }
-    const { bone, dim, rule } = this.inks;
+    const { bone, dim, rule, ground } = this.inks;
     g.clearRect(0, 0, this.width, this.height);
     g.font = `11.5px ${FONT}`;
     const names = Math.max(...model.lines.map((l) => g.measureText(l.name).width));
@@ -157,6 +159,25 @@ export class TimeChart {
       for (let i = 0; i < model.samples; i++) if (!Number.isNaN(values[i])) g[i ? 'lineTo' : 'moveTo'](x(i * model.sampleS), y(values[i]!));
       g.stroke();
       g.setLineDash([]);
+    }
+    if (model.point) {
+      const { from, t: when, value, text: words, colour } = model.point;
+      const [px, py] = [x(when), y(value)];
+      line(x(from), py, px, py, colour);
+      line(px, py, px, bottom, colour);
+      g.strokeStyle = colour;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(px, py, 5, 0, 2 * Math.PI);
+      g.stroke();
+      // Over the lines it may cross, on an edge of the panel's own colour.
+      const base = Math.min(bottom - 4, py + 14);
+      g.strokeStyle = ground;
+      g.lineWidth = 5;
+      g.lineJoin = 'round';
+      g.textAlign = 'left';
+      g.strokeText(words, px + 9, base);
+      text(words, px + 9, base, 'left', colour);
     }
     line(x(at), top, x(at), bottom, bone, 1.5);
     const i = Math.min(model.samples - 2, Math.floor(at / model.sampleS));

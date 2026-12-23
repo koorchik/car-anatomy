@@ -29,6 +29,9 @@ export const K2_CAR = [
   /** The torque the two axles hold against each other through a tied centre, N·m in the shaft to the rear axle on top of
    *  its share of the drive (windup.ts), and the energy it keeps in the two shafts, J. 0 with one driven axle. */
   'windupNm', 'windupJ',
+  /** Up a ramp (stage V8b): what it pushes the car back with, and what the drive would push it on with were the front
+   *  brakes off, N; 0 on every other run. */
+  'slopeN', 'pullN',
 ] as const;
 
 /** What is recorded of every wheel, FL, FR, RL, RR. */
@@ -42,6 +45,8 @@ export const K2_WHEEL = [
   'vx', 'alpha',
   /** What the wheel's brake is set to, N·m, and the heat it has taken since the first sample, J (stage V8c). */
   'brakeNm', 'brakeJ',
+  /** The height of the road under the wheel, m (stage V8b). */
+  'road',
   /** Capacity of the wheel's own clutch, N·m, and its friction power, W; 0 on an axle without them (vectoring-axle.ts). */
   'sideNm', 'sideW',
 ] as const;

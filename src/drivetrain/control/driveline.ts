@@ -33,7 +33,7 @@ import type { Range } from '../awd.ts';
 import { FL, RL, WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { BrakeControl, type BrakeControlFrame, type BrakeControlSpec } from './brakes.ts';
 import { CouplingControl, type CouplingDef } from './coupling.ts';
-import { VectoringControl, type VectoringBody, type VectoringInput, type VectoringSplit } from './vectoring.ts';
+import { directSpin, VectoringControl, type VectoringBody, type VectoringInput, type VectoringSplit } from './vectoring.ts';
 import type { VectoringUnit } from '../vectoring-axle.ts';
 import { ViscousHumpControl } from './viscous-hump.ts';
 
@@ -112,7 +112,9 @@ export class DrivelineControl {
   /** The control of each axle with a clutch for each wheel, and what its shafts bring to the wheels, N·m, by the last step. */
   readonly vectoring: readonly VectoringControl[];
   private driveNm = 0;
-  private readonly turn: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0 };
+  /** How far the wheels of the axle driven directly spun in the last step, on a car with both axles driven. */
+  private spin = 0;
+  private readonly turn: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0, spin: 0, throttle: 0 };
   /** What the driver asks for. */
   range: Range = 'high';
   lock = false;
@@ -179,6 +181,8 @@ export class DrivelineControl {
       turn.ay = ay;
       turn.steerRad = steerRad;
       turn.driveNm = this.driveNm;
+      turn.spin = this.spin;
+      turn.throttle = throttle;
       for (const c of this.vectoring) c.step(s, dt, turn);
     }
     if (sp.range) {
@@ -203,6 +207,7 @@ export class DrivelineControl {
     const [axle] = this.spec.vectoring ?? [];
     if (!axle) return;
     this.driveNm = 0;
+    this.spin = this.spec.shafts[0] >= 0 ? directSpin(bus, axle.body.axle === 'rear' ? FL : RL) : 0;
     for (const k of [0, 1] as const) {
       const spring = this.spec.shafts[k];
       if (spring >= 0) this.driveNm += s.springApplied[spring]! * axle.ratios[k];
@@ -247,9 +252,9 @@ export class DrivelineControl {
   /** Numbers in a snapshot without the brakes' and the wheels' clutches' own, and with them. */
   static readonly SNAPSHOT = 10;
 
-  /** Of the wheels' clutches: the drive torque they share, then each axle's two capacities and its split from outside. */
+  /** Of the wheels' clutches: the drive torque they share and the other axle's spin, then each axle's two capacities and its split from outside. */
   private get vectoringSize(): number {
-    return this.vectoring.length ? 1 + 5 * this.vectoring.length : 0;
+    return this.vectoring.length ? 2 + 5 * this.vectoring.length : 0;
   }
 
   private get vectoringAt(): number {
@@ -273,6 +278,7 @@ export class DrivelineControl {
     if (!this.vectoring.length) return;
     let at = o + this.vectoringAt;
     out[at++] = this.driveNm;
+    out[at++] = this.spin;
     for (const c of this.vectoring) {
       c.snapshot(out, at);
       out[at + 2] = c.split ? c.split.share : -1;
@@ -295,6 +301,7 @@ export class DrivelineControl {
     if (!this.vectoring.length) return;
     let at = o + this.vectoringAt;
     this.driveNm = from[at++]!;
+    this.spin = from[at++]!;
     for (const c of this.vectoring) {
       c.restore(from, at);
       c.split = from[at + 2]! < 0 ? null : { share: from[at + 2]!, outer: from[at + 3]!, hold: from[at + 4] !== 0 };

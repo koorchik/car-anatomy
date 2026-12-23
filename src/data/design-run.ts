@@ -2,7 +2,7 @@
 // mass, on the donor's chassis. A request names the design by its code (K2Request.design), so it crosses to the worker
 // like any other; k2-electric.ts asks here. What cannot run says so beforehand (drive-layout/designer/runnable.ts).
 //
-// Four donors have no chassis in the suspension section and none in k2-chassis.ts, so they stand on typical axles of the
+// Three donors have no chassis in the suspension section and none in k2-chassis.ts, so they stand on typical axles of the
 // layouts below, as the cars there do: the run shows what the drive does to the car, not its suspension. Main thread,
 // worker, scripts and tests.
 
@@ -28,7 +28,6 @@ import { electricChassis } from './k2-electric.ts';
 
 /** Layouts of the donors without a chassis, front and rear: the makers' own, but for the LuAZ, whose front trailing arms no layout of a steered axle has. */
 const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
-  'toyota-gr-yaris': ['macpherson', 'double-wishbone'],
   'porsche-911-carrera-4-992': ['macpherson', 'multilink'],
   'luaz-969m': ['double-wishbone', 'trailing-arm'],
 };
@@ -67,7 +66,7 @@ export function designRunOf(r: K2Request, stepS?: number): K2Run | ElectricK2Run
   const d = decodeDriveline(r.design ?? '');
   if (!d) throw new Error('design-run: no drivetrain design in the request');
   const kind = r.run?.kind ?? 'launch';
-  if (kind === 'tight-turn') throw new Error('design-run: a design runs a launch or a circle');
+  if (kind !== 'launch' && kind !== 'circle') throw new Error('design-run: a design runs a launch or a circle');
   const donor = donorOf(d.donor);
   const problem = runProblem(kind, donor.kind === 'motors');
   if (problem) throw new Error(`${d.donor}: the design cannot make a ${kind}: ${problem}`);

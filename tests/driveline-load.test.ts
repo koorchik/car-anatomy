@@ -253,7 +253,7 @@ describe('the control between the axles', () => {
 
   it('the part-time dog goes in once the axles turn alike, and then they do', () => {
     // The GR Yaris with a dog in the coupling's place: the front driven, the rear tied to it by the dog alone.
-    const partTime = (engaged: boolean) => awdDrive(YARIS, { centre: { device: { kind: 'open' }, lock: true, partTime: { engaged } } });
+    const partTime = (engaged: boolean) => awdDrive(YARIS, { centre: { device: { kind: 'open' }, lock: true, partTime: { engaged }, overspeed: 0 } });
     const d = partTime(false);
     const spec = vehicleLoadSpec(d);
     expect(spec.driveline).toMatchObject({ coupling: null, lock: -1, hubs: [], dogEngaged: false });
