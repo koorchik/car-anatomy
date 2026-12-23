@@ -33,7 +33,7 @@ declare const frame: unique symbol;
  */
 type Unit =
   | 'm' | 'mm' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L'
-  | 's' | 'ms'
+  | 's' | 'ms' | 'Hz'
   | 'rad' | 'deg' | 'rad/s' | 'rpm'
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
   | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N/m' | 'N/mm' | 'N·s/m'
@@ -96,6 +96,8 @@ export type Seconds = Quantity<'s'>;
 export const Seconds = same as Maker<Seconds>;
 export type Milliseconds = Quantity<'ms'>;
 export const Milliseconds = same as Maker<Milliseconds>;
+export type Hertz = Quantity<'Hz'>;
+export const Hertz = same as Maker<Hertz>;
 
 // Angle and speed of turning.
 export type Radians = Quantity<'rad'>;

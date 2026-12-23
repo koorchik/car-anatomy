@@ -45,7 +45,7 @@ import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, typ
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { buildNoteHtml, carArticleHtml, escapeHtml } from './article.ts';
-import { systemCards, type SystemCard } from './cards.ts';
+import { partCards, systemCards, type SystemCard } from './cards.ts';
 import { withDesignedDrive } from './designed-cards.ts';
 import { DriveArticle } from './drive-article.ts';
 import { overviewFrameScale } from './frame.ts';
@@ -557,10 +557,7 @@ export class CarSection implements Section {
       // A build's cards go by the axles its 3D drives, whichever its donor does.
       const own = systemCards({ ...car, drive: model.car.drive }, model);
       const cards = swap?.driveline ? withDesignedDrive(own, model, swap.driveline.name) : own;
-      const hover = Object.fromEntries(
-        CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),
-      ) as Partial<Record<CarSystem, PartInfo>>;
-      return { model, cards, hover };
+      return { model, cards, hover: partCards(cards) };
     });
     if (built.model === this.model) return false;
     const { model, cards, hover } = built;
