@@ -85,11 +85,19 @@ export function put(dir: string, file: string, content: string | Uint8Array): vo
   writeFileSync(join(dir, file), content);
 }
 
+/** Addresses the register must not hold (Doc.hidden), by the document's id: only the library's own list has them. */
+export function hiddenAddresses(dir = libraryDir()): Map<string, string> {
+  const list = join(dir, 'manifest.jsonl');
+  if (!existsSync(list)) return new Map();
+  const rows = readFileSync(list, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as { id: string; url: string | null; hidden?: true });
+  return new Map(rows.flatMap((r) => (r.hidden && r.url ? [[r.id, r.url] as const] : [])));
+}
+
 /** What the library says about itself, from the register, so that the two cannot drift apart. */
-export const manifest = (docs: readonly Doc[]): string =>
+export const manifest = (docs: readonly Doc[], hidden: ReadonlyMap<string, string> = new Map()): string =>
   docs
     .filter((d) => d.file)
-    .map((d) => JSON.stringify({ id: d.id, title: d.title, publisher: d.publisher, year: d.year ?? null, url: d.url, also: d.also, sha256: d.sha256, file: d.file }) + '\n')
+    .map((d) => JSON.stringify({ id: d.id, title: d.title, publisher: d.publisher, year: d.year ?? null, url: hidden.get(d.id) ?? d.url, hidden: d.hidden, also: d.also, sha256: d.sha256, file: d.file }) + '\n')
     .join('');
 
 export interface Hit { doc: Doc; page: string; line: string }

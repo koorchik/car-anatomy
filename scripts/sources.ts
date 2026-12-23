@@ -1,15 +1,25 @@
-// The sources of the site's numbers: what is known already, in which document, on which page. Look here before the web.
+// The knowledge base of the site: where every figure and every formula comes from. Look here before the web.
 //
-//   node scripts/sources.ts <car or part> [field …]    the facts: today's value, the found one, the document, the page
-//   node scripts/sources.ts doc <id or words>           documents, their files and what they were used for
+//   node scripts/sources.ts <anything>                  where it comes from: a car and a field («bmw-m3-e30 wheelbase»), a file or
+//        a symbol of the code («src/brakes/fluid.ts#boilingPoint», «boilingPoint»), a document's id, words of a process («кипіння рідини»)
+//   node scripts/sources.ts doc <id or words>           documents, their files and everything that rests on them
 //   node scripts/sources.ts search <word> [word …]      every line of the library's texts that has all the words
 //        [--in <words of a document's id>]
-//   node scripts/sources.ts encyclopedia [word …]       records that cite an encyclopedia: what a document holds instead of it
-//   node scripts/sources.ts uncovered                   addresses cited in src/ and docs/ that the register does not have
+//   node scripts/sources.ts coverage [domain]           how many figures and formulas have an origin; of a domain, what has none
+//
 //   node scripts/sources.ts add <url> --id <folder/name> --title <title> --publisher <name> --kind <kind> --trust <trust>
 //        [--year <year>] [--lang <en>] [--file <path>]  a new document: into the library and into the register
+//        [--record <record> --field <field> --found <value> [--unit mm] [--at "page 8"] [--quote …]]  and what it says
+//   node scripts/sources.ts fact <record> <field> --doc <id> --found <value> [--unit mm] [--at …] [--quote …] [--note …]
+//   node scripts/sources.ts state <record> <field …> --as estimate|derived|unverified [--from <fields>] [--by <formula>] [--note …]
+//   node scripts/sources.ts write                       what the pages show (src/data/stated/), and the ratchet (sources/open/)
+//   node scripts/sources.ts baseline <domain>           count anew what has no origin: only after a merge of work begun before
+//
 //   node scripts/sources.ts fetch [--from <address>]    clone the private library beside the project
 //   node scripts/sources.ts fetch --web [id …]          download missing documents from their own addresses instead
+//   node scripts/sources.ts archive [id …]              ask the Internet Archive for copies of pages that are gone
+//   node scripts/sources.ts encyclopedia [word …]       records that cite an encyclopedia: what a document holds instead of it
+//   node scripts/sources.ts uncovered                   addresses cited in src/ and docs/ that the register does not have
 //   node scripts/sources.ts text                        write the missing texts beside the documents
 //   node scripts/sources.ts manifest                    write the library's list of documents from the register
 //   node scripts/sources.ts check                       every document of the library against its sha256
@@ -21,11 +31,20 @@ import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
-import { agreement, foundFor } from './sources/compare.ts';
-import { NO_LFS, download, hasLfs, hashOf, heldAs, libraryAddress, libraryDir, manifest, put, searchTexts, textFile, textOfDocument, type Held } from './sources/library.ts';
+import { offences } from '../tests/no-russian-rule.ts';
+import { agreement } from './sources/compare.ts';
+import { coverageOf, slips, wholeCoverage } from './sources/coverage.ts';
+import { domainById } from './sources/domains.ts';
+import { STATES } from './sources/figures.ts';
+import { NO_LFS, download, hasLfs, hashOf, heldAs, hiddenAddresses, libraryAddress, libraryDir, manifest, put, searchTexts, textFile, textOfDocument } from './sources/library.ts';
 import { decodePage, pageFile } from './sources/page-text.ts';
-import { placeOf, recordNames } from './sources/records.ts';
-import { CLOSED, ROOT, TRUST, addressesOf, documents, factRecords, factsOf, fieldsOf, groupOf, isSearch, plainUrl, writeDocuments, type Doc, type Fact, type Trust } from './sources/register.ts';
+import { placeOf, recordExists, recordNames } from './sources/records.ts';
+import {
+  BASES, ROOT, TRUST, addressesOf, documents, factRecords, factsOf, fieldsOf, groupOf, isFinding, openOf, plainUrl, writeDocuments, writeFacts, writeOpen,
+  type Basis, type Doc, type Fact, type Finding, type Trust,
+} from './sources/register.ts';
+import { readFile, statedFiles, writeFile } from './sources/stated.ts';
+import { documentLines, short, whence } from './sources/whence.ts';
 
 const { values: flags, positionals } = parseArgs({
   allowPositionals: true,
@@ -33,6 +52,8 @@ const { values: flags, positionals } = parseArgs({
     from: { type: 'string' }, web: { type: 'boolean' }, changed: { type: 'boolean' }, in: { type: 'string' }, all: { type: 'boolean' },
     id: { type: 'string' }, title: { type: 'string' }, publisher: { type: 'string' }, kind: { type: 'string' }, trust: { type: 'string' },
     year: { type: 'string' }, lang: { type: 'string' }, file: { type: 'string' }, note: { type: 'string' },
+    record: { type: 'string' }, field: { type: 'string' }, found: { type: 'string' }, unit: { type: 'string' }, at: { type: 'string' }, quote: { type: 'string' },
+    doc: { type: 'string' }, absent: { type: 'boolean' }, as: { type: 'string' }, by: { type: 'string' },
   },
 });
 const say = (line = ''): boolean => process.stdout.write(line + '\n');
@@ -43,86 +64,17 @@ const fail = (line: string): never => {
 
 const docs = documents();
 const byId = new Map(docs.map((d) => [d.id, d]));
-const short = (value: unknown): string => {
-  const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? 'nothing');
-  return text.length > 100 ? `${text.slice(0, 97)}…` : text;
-};
-const HELD: Readonly<Record<Held, string>> = {
-  held: '', pointer: ' (only a Git LFS pointer: git lfs pull)', missing: ' (not in the library: node scripts/sources.ts fetch)', 'not kept': ' (no file kept)',
-};
-const whereIs = (doc: Doc): string => (doc.file ? `${doc.file}${HELD[heldAs(doc)]}` : `no file: ${doc.closed ? CLOSED[doc.closed] : 'not saved'}`);
-
-function showFact(record: string, fact: Fact): void {
-  if (isSearch(fact)) {
-    say(`  ${fact.searched.join(', ')}`);
-    say(`    looked for and not found, ${fact.read}${fact.note ? `: ${fact.note}` : ''}`);
-    if (fact.near) say(`    near: ${fact.near.join(', ')}`);
-    return;
-  }
-  for (const [i, field] of [fact.field].flat().entries()) {
-    const found = foundFor(fact, i);
-    const place = placeOf(record, field);
-    const today = place.ok ? (place.present ? place.value : undefined) : undefined;
-    const says = today === undefined ? 'the site has no such value' : `the site has ${short(today)}`;
-    const agrees = today === undefined ? 'unknown' : agreement(field, today, found, fact.unit);
-    say(`  ${field}: ${short(found)}${fact.unit ? ` ${fact.unit}` : ''}   [${fact.verdict}; ${says}${agrees === 'unknown' ? '' : `, ${agrees}`}]`);
-  }
-  const doc = byId.get(fact.doc);
-  say(`    ${fact.doc}${fact.at ? `, ${fact.at}` : ''}${doc ? `   ${doc.trust}, read ${fact.read}` : ''}`);
-  if (doc) say(`    ${whereIs(doc)}`);
-  if (fact.quote) say(`    «${fact.quote}»`);
-  if (fact.note) say(`    ${fact.note}`);
-}
-
-/** Words that name a record go by its name, the others by the field. */
-function lookup(words: readonly string[]): void {
-  const records = factRecords();
-  const low = words.map((w) => w.toLowerCase());
-  const naming = low.filter((w) => records.some((r) => r.toLowerCase().includes(w)));
-  const rest = low.filter((w) => !naming.includes(w));
-  let shown = 0;
-  for (const record of records.filter((r) => naming.every((w) => r.toLowerCase().includes(w)))) {
-    const facts = factsOf(record).filter((f) => rest.every((w) => fieldsOf(f).some((field) => field.toLowerCase().includes(w))));
-    if (facts.length === 0) continue;
-    say(record);
-    for (const fact of facts) showFact(record, fact);
-    say();
-    shown += facts.length;
-  }
-  if (shown === 0) say(`No fact has all of: ${words.join(' ')}. Try «search» for the texts of the library, then the web.`);
-}
+const print = (lines: readonly string[]): void => lines.forEach((line) => say(line));
 
 function showDocuments(words: readonly string[]): void {
   const low = words.map((w) => w.toLowerCase());
-  const found = docs.filter((d) => low.every((w) => `${d.id} ${d.title} ${d.publisher} ${d.year ?? ''} ${addressesOf(d).join(' ')}`.toLowerCase().includes(w)));
-  const used = new Map<string, Set<string>>();
-  if (found.length <= 10) {
-    for (const record of factRecords()) {
-      for (const fact of factsOf(record)) {
-        for (const id of isSearch(fact) ? (fact.near ?? []) : [fact.doc, ...(fact.also ?? [])]) used.set(id, (used.get(id) ?? new Set()).add(record));
-      }
-    }
-  }
+  const exact = byId.get(words[0] ?? '');
+  const found = exact ? [exact] : docs.filter((d) => low.every((w) => `${d.id} ${d.title} ${d.publisher} ${d.year ?? ''} ${addressesOf(d).join(' ')}`.toLowerCase().includes(w)));
   for (const d of found) {
-    say(`${d.id}   ${d.title}${d.year ? `, ${d.year}` : ''}   ${d.kind}, ${d.trust}`);
-    if (found.length > 10) continue;
-    say(`    ${whereIs(d)}${d.scan ? '   a scan without text' : ''}`);
-    for (const url of addressesOf(d)) say(`    ${url}`);
-    if (!d.url) say('    the address is not known');
-    if (d.note) say(`    ${d.note}`);
-    for (const record of used.get(d.id) ?? []) say(`    used by ${record}`);
-    for (const file of citing(d)) say(`    cited in ${file}`);
+    if (found.length > 10) say(`${d.id}   ${d.title}${d.year ? `, ${d.year}` : ''}   ${d.kind}, ${d.trust}`);
+    else print(documentLines(d, byId));
   }
   if (found.length === 0) say('No such document.');
-}
-
-/** The files of the site and of the notes that carry an address of the document. */
-function citing(doc: Doc): string[] {
-  // The notes write some addresses with %C3%AB and some with the letter itself.
-  const addresses = addressesOf(doc).flatMap((u) => ['-e', plainUrl(u), '-e', u.replace(/^https?:\/\/(?:www\.)?/, '')]);
-  if (addresses.length === 0) return [];
-  const grep = spawnSync('git', ['-C', ROOT, 'grep', '-IliF', ...addresses, '--', 'src/data', 'docs'], { encoding: 'utf8' });
-  return grep.stdout.split('\n').filter(Boolean);
 }
 
 function search(words: readonly string[]): void {
@@ -178,7 +130,7 @@ function encyclopedia(words: readonly string[]): void {
     const held = new Map<string, string[]>();
     const only: string[] = [];
     for (const fact of withFacts.has(record) ? factsOf(record) : []) {
-      if (isSearch(fact)) continue;
+      if (!isFinding(fact)) continue;
       const doc = byId.get(fact.doc)!;
       if (doc.kind === 'encyclopedia') only.push(...fieldsOf(fact));
       else held.set(doc.id, [...(held.get(doc.id) ?? []), ...fieldsOf(fact)]);
@@ -200,7 +152,8 @@ const writeText = (doc: Doc): boolean => {
   if (text !== null) put(DIR, textFile(doc.file), text);
   return text !== null;
 };
-const writeManifest = (all: readonly Doc[]): void => put(DIR, 'manifest.jsonl', manifest(all));
+const hidden = hiddenAddresses(DIR);
+const writeManifest = (all: readonly Doc[]): void => put(DIR, 'manifest.jsonl', manifest(all, hidden));
 
 function clone(): void {
   if (existsSync(DIR)) {
@@ -224,7 +177,7 @@ async function fetchFromWeb(ids: readonly string[]): Promise<void> {
   let got = 0;
   for (const doc of wanted) {
     if (!doc.url) {
-      say(`${doc.id}: its address is not known, only the private library has it`);
+      say(`${doc.id}: ${doc.hidden ? 'its address is not for the register' : 'its address is not known'}, only the private library has it`);
       continue;
     }
     const host = new URL(doc.url).host;
@@ -259,10 +212,10 @@ async function add(url: string | undefined): Promise<void> {
   if (!(trust in TRUST)) fail(`--trust is one of ${Object.keys(TRUST).join(', ')}`);
   if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id)) fail('--id is «folder/name» in small Latin letters, figures and hyphens');
   if (byId.has(id)) fail(`${id} is in the register already`);
-  const known = docs.find((d) => addressesOf(d).some((u) => plainUrl(u) === plainUrl(url)));
+  const known = docs.find((d) => [...addressesOf(d), hidden.get(d.id) ?? ''].some((u) => plainUrl(u) === plainUrl(url)));
   if (known) fail(`This address is in the register already: ${known.id}`);
   if (!existsSync(DIR)) fail('The library is not here: node scripts/sources.ts fetch');
-  const read = new Date().toISOString().slice(0, 10);
+  const read = today();
   let content: string | Uint8Array;
   let ending: string;
   if (file) {
@@ -278,8 +231,11 @@ async function add(url: string | undefined): Promise<void> {
   const sha256 = await digest(content);
   const twin = docs.find((d) => d.sha256 === sha256);
   if (twin) fail(`The library has this very file: ${twin.id}`);
+  // Such an address stands in the private library's own list and nowhere else.
+  const secret = offences(url).length > 0;
+  if (secret) hidden.set(id, url);
   const doc: Doc = {
-    id, title, publisher, ...(year ? { year: Number(year) } : {}), kind, ...(lang ? { lang } : {}), trust: trust as Trust, url, read,
+    id, title, publisher, ...(year ? { year: Number(year) } : {}), kind, ...(lang ? { lang } : {}), trust: trust as Trust, ...(secret ? { url: null, hidden: true as const } : { url }), read,
     file: id + ending, sha256, bytes: Buffer.byteLength(content), ...(ending === '.txt' ? { changes: true } : {}), ...(note ? { note } : {}),
   };
   put(DIR, doc.file!, content);
@@ -288,6 +244,105 @@ async function add(url: string | undefined): Promise<void> {
   writeDocuments(groupOf(doc), all.filter((d) => groupOf(d) === groupOf(doc)));
   writeManifest(all);
   say(`${doc.file} is in the library and in sources/documents/${groupOf(doc)}.jsonl. Commit both repositories.`);
+  byId.set(id, doc);
+  docs.push(doc);
+  if (flags.record && flags.field) addFact(flags.record, [flags.field], id);
+}
+
+const today = (): string => new Date().toISOString().slice(0, 10);
+const valueOf = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+};
+const append = (record: string, fact: Fact): void => writeFacts(record, [...(factRecords().includes(record) ? factsOf(record) : []), fact]);
+
+/** What a document says of a field; the verdict follows from what the site has today. */
+function addFact(record: string | undefined, fields: readonly string[], id = flags.doc): void {
+  const doc = byId.get(id ?? '');
+  if (!record || fields.length !== 1 || !doc || flags.found === undefined) return fail('fact <record> <field> --doc <id> --found <value> [--unit …] [--at …] [--quote …]');
+  const field = fields[0]!;
+  const place = recordExists(record) ? placeOf(record, field) : fail(`No such record: ${record}`);
+  if (!place.ok) return fail(`${record} ${field}: ${place.why}`);
+  const found = valueOf(flags.found);
+  const agrees = place.present ? agreement(field, place.value, found, flags.unit) : 'unknown';
+  const fact: Finding = {
+    field, found, ...(flags.unit ? { unit: flags.unit } : {}), doc: doc.id, ...(flags.at ? { at: flags.at } : {}), ...(flags.quote ? { quote: flags.quote } : {}),
+    verdict: agrees === 'differs' ? 'corrects' : doc.trust === 'weak' ? 'weak' : 'confirms', ...(place.present && place.value !== undefined ? { was: place.value } : {}), read: today(),
+    ...(flags.note ? { note: flags.note } : {}), ...(place.present ? {} : { absent: true as const }),
+  };
+  append(record, fact);
+  say(`${record} ${field}: ${agrees === 'differs' ? `the document has ${short(found)}${flags.unit ? ` ${flags.unit}` : ''}, the site ${short(place.value)}: correct the record` : agrees === 'agrees' ? 'the site has the same' : 'the two cannot be compared by a program: the row vouches for the value of today'}. Now: node scripts/sources.ts write`);
+}
+
+function addState([record, ...fields]: readonly string[]): void {
+  const { as, by, from, note } = flags;
+  if (!record || fields.length === 0 || !as || !(as in BASES)) return fail(`state <record> <field …> --as ${Object.keys(BASES).join('|')} [--from <fields>] [--by <formula>] [--note …]`);
+  for (const field of fields) {
+    const place = recordExists(record) ? placeOf(record, field) : fail(`No such record: ${record}`);
+    if (!place.ok) return fail(`${record} ${field}: ${place.why}`);
+  }
+  const row: Basis = { field: fields.length === 1 ? fields[0]! : fields, basis: as as Basis['basis'], ...(from ? { from: from.split(',').map((f) => f.trim()) } : {}), ...(by ? { by } : {}), ...(note ? { note } : {}) };
+  if (row.basis === 'derived' && !(row.from && row.by)) fail('A derived figure needs --from <fields> and --by <formula or entry>.');
+  if (row.basis === 'estimate' && !(row.note || row.by)) fail('An estimate needs --note: what it leans on.');
+  append(record, row);
+  say(`${record}: ${fields.join(', ')} ${as}. Now: node scripts/sources.ts write`);
+}
+
+/** What the pages show and the ratchet, both from the register. The ratchet only goes down; `anew` is for a merge of older work. */
+function write(anew?: string): void {
+  for (const [file, text] of statedFiles(byId)) {
+    if (readFile(file) === text) continue;
+    writeFile(file, text);
+    say(`${file} written.`);
+  }
+  for (const c of wholeCoverage(byId)) {
+    const { more, fewer } = slips(c.domain, c.open);
+    if (anew === c.domain.id) writeOpen(c.domain.id, c.open);
+    else {
+      for (const s of more) say(`${s.of}: ${s.now} without an origin, ${s.allowed} allowed. See «node scripts/sources.ts coverage ${c.domain.id}».`);
+      if (more.length) process.exitCode = 1;
+      if (fewer.length === 0) continue;
+      const kept = openOf(c.domain.id);
+      for (const s of fewer) (s.of in kept.figures ? kept.figures : kept.code)[s.of] = s.now;
+      writeOpen(c.domain.id, kept);
+    }
+    say(`sources/open/${c.domain.id}.json written.`);
+  }
+}
+
+function coverage(id: string | undefined): void {
+  const one = id && domainById(id);
+  if (id && !one) fail(`No such domain: ${id}`);
+  const all = one ? [coverageOf(one, byId)] : wholeCoverage(byId);
+  const row = (cells: ReadonlyArray<string | number>): boolean => say(cells.map((c, i) => String(c)[i === 0 ? 'padEnd' : 'padStart'](i === 0 ? 13 : 12)).join(''));
+  row(['', 'records', ...STATES, 'entries', 'in code', 'code open']);
+  for (const c of all) row([c.domain.id, c.records, ...STATES.map((s) => c.figures[s]), c.entries, c.carriers, Object.values(c.open.code).reduce((a, b) => a + b, 0)]);
+  if (!one) {
+    say('\n«open» is a figure without an origin, «code open» a declaration with a number and no entry. What they are: coverage <domain>.');
+    return;
+  }
+  for (const [what, n] of [...Object.entries(all[0]!.open.figures), ...Object.entries(all[0]!.open.code)]) say(`  ${what}: ${n}`);
+  if (Object.keys(all[0]!.open.figures).length) say('Which figures of a record: node scripts/sources.ts <record>.');
+}
+
+/** Copies of pages that are gone, for the reader: the Internet Archive's own answer, one request at a time. */
+async function archive(ids: readonly string[]): Promise<void> {
+  const wanted = docs.filter((d) => d.url && !d.copy && (ids.length ? ids.includes(d.id) : d.closed === 'gone'));
+  for (const doc of wanted) {
+    await sleep(PAUSE_MS);
+    try {
+      const { bytes } = await download(`https://archive.org/wayback/available?url=${encodeURIComponent(doc.url!)}`);
+      const closest = (JSON.parse(new TextDecoder().decode(bytes)) as { archived_snapshots?: { closest?: { url: string; status: string } } }).archived_snapshots?.closest;
+      if (closest?.status === '200') doc.copy = closest.url.replace(/^http:/, 'https:');
+      say(`${doc.id}: ${doc.copy ?? 'no copy'}`);
+    } catch (error) {
+      say(`${doc.id}: ${(error as Error).message}`);
+    }
+  }
+  for (const group of new Set(wanted.filter((d) => d.copy).map(groupOf))) writeDocuments(group, docs.filter((d) => groupOf(d) === group));
 }
 
 async function check(): Promise<void> {
@@ -300,7 +355,7 @@ async function check(): Promise<void> {
     if (bad) wrong++;
   }
   const list = join(DIR, 'manifest.jsonl');
-  if (!existsSync(list) || readFileSync(list, 'utf8') !== manifest(docs)) {
+  if (!existsSync(list) || readFileSync(list, 'utf8') !== manifest(docs, hidden)) {
     say('manifest.jsonl does not match the register: node scripts/sources.ts manifest');
     wrong++;
   }
@@ -318,6 +373,12 @@ switch (command) {
   case 'encyclopedia': encyclopedia(rest); break;
   case 'uncovered': uncovered(); break;
   case 'add': await add(rest[0]); break;
+  case 'fact': addFact(rest[0], rest.slice(1)); break;
+  case 'state': addState(rest); break;
+  case 'write': write(); break;
+  case 'baseline': write(domainById(rest[0] ?? '')?.id ?? fail('baseline <domain>')); break;
+  case 'coverage': coverage(rest[0]); break;
+  case 'archive': await archive(rest); break;
   case 'fetch':
     if (flags.web) await fetchFromWeb(rest);
     else clone();
@@ -329,5 +390,5 @@ switch (command) {
   }
   case 'manifest': writeManifest(docs); break;
   case 'check': await check(); break;
-  default: lookup(positionals);
+  default: print(whence(positionals, byId));
 }

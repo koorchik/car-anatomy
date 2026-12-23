@@ -2,13 +2,15 @@
 // It lives in sources/ as JSON lines, outside src/, so that nothing of it can reach the site's bundle. The documents
 // themselves are not here: they lie in the private library beside the project (library.ts).
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DOCUMENTS = join(ROOT, 'sources/documents');
 const FACTS = join(ROOT, 'sources/facts');
+const MODELS = join(ROOT, 'sources/models');
+const OPEN = join(ROOT, 'sources/open');
 
 /** How far a document may be trusted, the best first. */
 export const TRUST = {
@@ -36,6 +38,10 @@ export interface Doc {
   url: string | null;
   /** Further addresses of the same document. */
   also?: string[];
+  /** A copy kept in public (the Internet Archive), for the reader when the address itself leads nowhere any more. */
+  copy?: string;
+  /** The address is one the site must not show, so it stands only in the manifest of the private library. */
+  hidden?: true;
   /** The day it was read. */
   read: string;
   /** The file in the library, and what it must be byte for byte. Without them the document is not kept. */
@@ -93,9 +99,78 @@ export interface Search {
   near?: string[];
   absent?: true;
 }
-export type Fact = Finding | Search;
+
+export const BASES = {
+  derived: 'worked out from other figures',
+  estimate: 'our own estimate: nobody publishes it, or nobody was found to',
+  unverified: 'read somewhere, but in no document that can be shown',
+} as const;
+
+/** Where a figure comes from when no document gives it. It covers every figure under the path. */
+export interface Basis {
+  field: string | string[];
+  basis: keyof typeof BASES;
+  /** derived: the figures it is worked out from, fields of this record or «cars/bmw-m3-e30#body.massKg» of another. */
+  from?: string[];
+  /** derived: the formula, in a few signs or as the id of an entry of sources/models/. An estimate may name one too. */
+  by?: string;
+  /** An estimate says here what it leans on. */
+  note?: string;
+}
+export type Fact = Finding | Search | Basis;
 export const isSearch = (f: Fact): f is Search => 'searched' in f;
+export const isBasis = (f: Fact): f is Basis => 'basis' in f;
+export const isFinding = (f: Fact): f is Finding => 'doc' in f;
 export const fieldsOf = (f: Fact): string[] => (isSearch(f) ? f.searched : [f.field].flat());
+/** Every document a fact names. */
+export const docsOf = (f: Fact): string[] => (isSearch(f) ? (f.near ?? []) : isFinding(f) ? [f.doc, ...(f.also ?? [])] : []);
+
+export const MODEL_KINDS = {
+  law: 'a law of nature or its textbook form',
+  formula: 'a formula or a rule of the model',
+  constant: 'numbers the model goes by',
+  calibration: 'numbers fitted on measurements',
+} as const;
+export const MODEL_BASES = {
+  source: 'a document says it',
+  own: 'our own derivation',
+  calibrated: 'fitted on data',
+  estimate: 'our own estimate or choice',
+} as const;
+
+/** Where in a document. */
+export interface DocRef {
+  doc: string;
+  /** Page, equation, table or section. */
+  at?: string;
+  quote?: string;
+}
+
+/**
+ * A piece of the physics: what the model claims, where that comes from and what proves it. Which code carries it is not
+ * written here, for the code says it itself with «@source <id>» before the function or the constant (code.ts).
+ */
+export interface Model {
+  /** «brakes/disc-torque»: the domain and the name. */
+  id: string;
+  /** In Ukrainian, as one would ask for it. */
+  title: string;
+  kind: keyof typeof MODEL_KINDS;
+  claims: string;
+  /** Where it holds, and what it leaves out. */
+  valid: string;
+  basis: keyof typeof MODEL_BASES;
+  /** source: at least one. Others may name what they lean on. */
+  docs?: DocRef[];
+  /** «docs/brake-model.md#Диск (B2a)»: where it is told at length. own: required. */
+  place?: string;
+  /** calibrated: on what, and the script that shows or repeats it. */
+  data?: string;
+  script?: string;
+  /** «tests/brake-hydraulics.test.ts#the name of the test». Only an estimate may have none. */
+  tests: string[];
+  note?: string;
+}
 
 const lines = <T>(path: string): T[] =>
   readFileSync(path, 'utf8')
@@ -110,7 +185,7 @@ const lines = <T>(path: string): T[] =>
     });
 
 const jsonl = (dir: string): string[] =>
-  readdirSync(dir, { recursive: true, encoding: 'utf8' })
+  !existsSync(dir) ? [] : readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((f) => f.endsWith('.jsonl'))
     .map((f) => f.replaceAll('\\', '/'))
     .sort();
@@ -128,6 +203,26 @@ const write = (path: string, rows: readonly unknown[]): void => {
 export const writeDocuments = (group: string, docs: readonly Doc[]): void =>
   write(join(DOCUMENTS, `${group}.jsonl`), [...docs].sort((a, b) => (a.id < b.id ? -1 : 1)));
 export const writeFacts = (record: string, facts: readonly Fact[]): void => write(join(FACTS, `${record}.jsonl`), facts);
+
+/** The entries of the physics by domain: «brakes», «tyres». */
+export const models = (): Model[] => jsonl(MODELS).flatMap((f) => lines<Model>(join(MODELS, f)));
+export const writeModels = (domain: string, rows: readonly Model[]): void =>
+  write(join(MODELS, `${domain}.jsonl`), [...rows].sort((a, b) => (a.id < b.id ? -1 : 1)));
+
+/** How much of a domain is still without an origin: figures by record and declarations by file. Zeros are left out. */
+export interface Open {
+  figures: Record<string, number>;
+  code: Record<string, number>;
+}
+export function openOf(domain: string): Open {
+  const path = join(OPEN, `${domain}.json`);
+  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Open) : { figures: {}, code: {} };
+}
+export function writeOpen(domain: string, open: Open): void {
+  const sorted = (of: Record<string, number>): Record<string, number> => Object.fromEntries(Object.entries(of).filter(([, n]) => n > 0).sort(([a], [b]) => (a < b ? -1 : 1)));
+  mkdirSync(OPEN, { recursive: true });
+  writeFileSync(join(OPEN, `${domain}.json`), JSON.stringify({ figures: sorted(open.figures), code: sorted(open.code) }, null, 1) + '\n');
+}
 export const groupOf = (doc: Pick<Doc, 'id'>): string => doc.id.split('/')[0]!;
 
 /** An address without what does not change the page: protocol, «www.», the anchor, a closing slash, percent-encoding. */

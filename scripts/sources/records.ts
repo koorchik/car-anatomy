@@ -27,10 +27,18 @@ import * as TYRE_DATA from '../../src/vehicle/tyre-data.ts';
 const ROOT = new URL('../../', import.meta.url);
 
 /** The records by name, built when first asked: a design of the engine catalogue costs a little. */
-const build = (): Map<string, () => unknown> => {
-  const all = new Map<string, () => unknown>();
+interface Known {
+  whole: () => unknown;
+  /** What the record itself states, where the whole also has what a model or a page gives it. */
+  written: () => unknown;
+}
+const build = (): Map<string, Known> => {
+  const all = new Map<string, Known>();
+  const put = (name: string, whole: () => unknown, written = whole): void => {
+    all.set(name, { whole, written });
+  };
   const add = (kind: string, list: ReadonlyArray<readonly [string, unknown]>): void => {
-    for (const [id, record] of list) all.set(`${kind}/${id}`, () => record);
+    for (const [id, record] of list) put(`${kind}/${id}`, () => record);
   };
   const byCar = <T extends { car: string }>(list: readonly T[]): Array<[string, T]> => list.map((r) => [r.car, r]);
   add('cars', CAR_LIST.map((c) => [c.id, c]));
@@ -52,23 +60,25 @@ const build = (): Map<string, () => unknown> => {
   // An engine takes what it does not state from its page, so its design is read whole, as the page builds it.
   for (const entry of CATALOGUE) {
     const page = ENGINE_VARIANTS[entry.id];
-    all.set(`engines/${entry.id}`, () => ({ ...entry, ...page?.base, design: catalogueDesign(entry) }));
+    put(`engines/${entry.id}`, () => ({ ...entry, ...page?.base, design: catalogueDesign(entry) }), () => ({ ...entry, ...page?.base }));
     for (const v of page?.variants ?? []) {
-      all.set(`engines/${entry.id}/${v.id}`, () => ({ ...v, firing: v.firing ?? entry.firing, design: catalogueDesign(entry, v) }));
+      put(`engines/${entry.id}/${v.id}`, () => ({ ...v, firing: v.firing ?? entry.firing, design: catalogueDesign(entry, v) }), () => v);
     }
   }
-  all.set('tyres', () => TYRE_DATA);
-  all.set('surfaces', () => ({ SURFACE_MU }));
+  put('tyres', () => TYRE_DATA);
+  put('surfaces', () => ({ SURFACE_MU }));
   return all;
 };
 
-let records: Map<string, () => unknown> | undefined;
-const known = (): Map<string, () => unknown> => (records ??= build());
+let records: Map<string, Known> | undefined;
+const known = (): Map<string, Known> => (records ??= build());
 
 export const recordNames = (): string[] => [...known().keys()];
+/** What a record states itself; undefined for a text or no record. */
+export const writtenOf = (record: string): unknown => known().get(record)?.written();
 
 /** A page of docs/ or an article's file in src/data, which a fact names by its path without the ending. */
-const TEXT = /^(?:docs\/|articles\/drive-layouts\/)/;
+const TEXT = /^(?:docs|articles)\//;
 const textOf = (record: string): string | null => {
   const path = record.startsWith('docs/') ? `${record}.md` : record.replace(/^articles\//, 'src/data/') + '.ts';
   try {
@@ -101,7 +111,7 @@ export function placeOf(record: string, field: string): Place {
   }
   const make = known().get(record);
   if (!make) return { ok: false, why: 'no such record' };
-  let at: unknown = make();
+  let at: unknown = make.whole();
   const steps = field.split(/\.|\[(\d+)\]/).filter(Boolean);
   let present = true;
   for (const [i, step] of steps.entries()) {
