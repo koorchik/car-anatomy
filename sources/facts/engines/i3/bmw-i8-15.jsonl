@@ -1,0 +1,4 @@
+{"field":"engineCode","found":"B38K15T0","doc":"bmw/bmw-technical-training-i8-i12-powertrain-2014","quote":"B38K15T0 engine is used the first time in the I12","verdict":"confirms","was":"B38K15T0","read":"2026-12-23"}
+{"searched":["design.rpmLimit","firing.order","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.fuel","found":"RON 98","unit":"RON","doc":"bmw/bmw-technical-training-i8-i12-powertrain-2014","quote":"Fuel [RON] 98","verdict":"confirms","was":"ai98","read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}

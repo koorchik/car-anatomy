@@ -1,0 +1,2 @@
+{"field":"design.fuel","found":"87 AKI minimum, 91 AKI recommended","unit":"octane","doc":"ford/ford-mustang-2018-owners-manual","quote":"… and engine performance, premium fuel with an octane rating of 91 or higher is recommended","verdict":"confirms","was":"ai95","read":"2026-12-23","note":"The minimum in the same manual is 87 AKI regular."}
+{"searched":["design.fuelSystem","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23"}

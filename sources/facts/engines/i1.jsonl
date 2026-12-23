@@ -1,0 +1,3 @@
+{"searched":["design.rpmLimit"],"read":"2026-12-23","note":"The owner's manual gives no rev limit.","near":["royal-enfield/royal-enfield-bullet-500-owners-manual-2009"]}
+{"field":"design.cooling","found":"air (natural flow)","doc":"royal-enfield/royal-enfield-bullet-500-owners-manual-2009","quote":"single Cylinder, 4 Stroke, Twinspark, Aircooled\"; \"Natural Air Flow","verdict":"confirms","was":"ram","read":"2026-12-23"}
+{"searched":["design.oilCooler"],"read":"2026-12-23","note":"The manual lists wet sump, forced lubrication and names no oil cooler; it does not say there is none.","near":["royal-enfield/royal-enfield-bullet-500-owners-manual-2009"]}

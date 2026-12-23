@@ -1,0 +1,7 @@
+{"searched":["powerRpm"],"read":"2026-12-23","note":"Buick's own rating, transcribed by a club: 4400 against the site's 4200. No Jeep document was opened.","near":["buick/general-specifications-for-the-198-and-225-cubic-inch-v-6"]}
+{"searched":["torqueNm"],"read":"2026-12-23","note":"225 lb-ft = 305 N.m for Buick; the site's 319 is 235 lb-ft, the figure hobby sites give for Jeep.","near":["buick/general-specifications-for-the-198-and-225-cubic-inch-v-6"]}
+{"searched":["design.rpmLimit","design.fuel","firing.intervals","design.fuelSystem"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["powerRpm","design.rpmLimit","design.fuelSystem"],"read":"2026-12-23"}
+{"searched":["torqueNm"],"read":"2026-12-23","note":"Not the Jeep: the 1964 AMA form of the Buick 225 V-6 gives 225 lb-ft at 2400, 155 hp, 9.0:1."}
+{"searched":["design.fuel"],"read":"2026-12-23","note":"The 1964 AMA form of the same Buick 225 asks for “Regular”; no Jeep paper found."}
+{"searched":["firing.intervals"],"read":"2026-12-23","note":"The 1964 AMA form of the Buick 225 gives the order 1-6-5-4-3-2; the intervals are not printed."}

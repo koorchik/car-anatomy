@@ -1,0 +1,4 @@
+{"searched":["design.fuel"],"read":"2026-12-23","note":"Struck on re-check: the sheet is of the second TT (8J, 2006), the site entry is the 8N with the BHE engine; the Audi self-study programme of the BHE does not print the octane. Source that was struck: https://autospies.com/images/pdfs/TTC060503.pdf — Audi technical data, TT Coupé 3.2 quattro (April 2006) (“Fuel grade: Super Plus unleaded, 98 RON”)"}
+{"field":"design.blockMaterial","found":"grey cast iron","doc":"audi/audi-tt-3-2-quattro-2004-introduction","quote":"The block is made from gray cast iron","verdict":"confirms","was":"iron","read":"2026-12-23"}
+{"searched":["design.rpmLimit","years"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

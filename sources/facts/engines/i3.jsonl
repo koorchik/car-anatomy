@@ -1,0 +1,3 @@
+{"searched":["design.rpmLimit"],"read":"2026-12-23","note":"Only the power peak is given.","near":["toyota/toyota-gr-yaris-technical-specifications-uk-july-2024"]}
+{"field":"design.fuelSystem","found":"direct and port","doc":"toyota/toyota-gr-yaris-technical-specifications-uk-july-2024","quote":"Fuel system Direct & indirect, D-4ST","verdict":"confirms","was":"dual","read":"2026-12-23"}
+{"searched":["design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"Phasing on both cams is confirmed, the angles are not given.","near":["toyota/toyota-gr-yaris-technical-specifications-uk-july-2024"]}

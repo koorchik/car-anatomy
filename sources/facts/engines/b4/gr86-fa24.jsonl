@@ -1,0 +1,5 @@
+{"searched":["design.rpmLimit","design.oilL"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.fuel","found":"93 AKI, about RON 98","unit":"RON","doc":"subaru/subaru-brz-my2025-specifications-us-2024","quote":"Fuel requirement Premium, 93 AKI","verdict":"confirms","was":"ai98","read":"2026-12-23","note":"BRZ, the twin with the same FA24."}
+{"field":"design.fuelSystem","found":"direct and port","doc":"subaru/2022-subaru-brz-press-kit-all-new-2022-subaru-brz-makes-global-debut-subaru-u-s","quote":"Toyota D-4S direct fuel injection and port injection system","verdict":"confirms","was":"dual","read":"2026-12-23"}
+{"field":"design.blockMaterial","found":"aluminium","doc":"subaru/2022-subaru-brz-press-kit-all-new-2022-subaru-brz-makes-global-debut-subaru-u-s","quote":"alloy cylinder block and cylinder heads","verdict":"confirms","was":"aluminium","read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}

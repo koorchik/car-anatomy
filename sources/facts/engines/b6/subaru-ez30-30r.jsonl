@@ -1,0 +1,3 @@
+{"field":"design.fuel","found":"91 AKI recommended (87 AKI allowed)","unit":"octane","doc":"subaru/subaru-outback-2009-owners-manual","quote":"… is designed to operate using unleaded gasoline with an octane rating of 91 AKI or higher","verdict":"confirms","was":"ai95","read":"2026-12-23","note":"91 AKI is about 95-96 RON. US car of 2009."}
+{"searched":["design.rpmLimit","design.valvesPerCyl","design.intakePhaseRange","design.exhaustPhaseRange","design.camSwitch"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

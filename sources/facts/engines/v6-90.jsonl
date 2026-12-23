@@ -1,0 +1,5 @@
+{"field":"design.compression","found":8,"unit":":1","doc":"buick/buick-apollo-and-skylark-1975-owners-manual-internet-archive-text","at":"p. 68","quote":"… V-6 (231): Compression Ratio 8.0:1, bore 3.80, stroke 3.40, firing order …","verdict":"confirms","was":8,"read":"2026-12-23","note":"Read from the page image."}
+{"searched":["design.rpmLimit","design.fuelSystem"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.compression","found":8,"unit":":1","doc":"buick/buick-1975-chassis-service-manual-group-6-a-250-inline-engine","at":"section 6A","quote":"COMPRESSION RATIO 8.0:1 (231 CU. IN.)","verdict":"confirms","was":8,"read":"2026-12-23","note":"1975 Buick, the first year of the 231."}
+{"field":"design.fuelSystem","found":"carburettor (2-barrel Rochester)","doc":"buick/buick-1975-chassis-service-manual-group-6-a-250-inline-engine","at":"section 6A","quote":"CARBURETOR TYPE 2BBL-ROCH (231 CU. IN.)","verdict":"confirms","was":"carburettor","read":"2026-12-23"}
+{"searched":["design.rpmLimit"],"read":"2026-12-23"}

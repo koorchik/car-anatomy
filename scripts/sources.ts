@@ -1,0 +1,292 @@
+// The sources of the site's numbers: what is known already, in which document, on which page. Look here before the web.
+//
+//   node scripts/sources.ts <car or part> [field …]    the facts: today's value, the found one, the document, the page
+//   node scripts/sources.ts doc <id or words>           documents, their files and what they were used for
+//   node scripts/sources.ts search <word> [word …]      every line of the library's texts that has all the words
+//        [--in <words of a document's id>]
+//   node scripts/sources.ts uncovered                   addresses cited in src/ and docs/ that the register does not have
+//   node scripts/sources.ts add <url> --id <folder/name> --title <title> --publisher <name> --kind <kind> --trust <trust>
+//        [--year <year>] [--lang <en>] [--file <path>]  a new document: into the library and into the register
+//   node scripts/sources.ts fetch [--from <address>]    clone the private library beside the project
+//   node scripts/sources.ts fetch --web [id …]          download missing documents from their own addresses instead
+//   node scripts/sources.ts text                        write the missing texts beside the documents
+//   node scripts/sources.ts manifest                    write the library's list of documents from the register
+//   node scripts/sources.ts check                       every document of the library against its sha256
+//
+// How it is arranged: docs/sources.md.
+
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
+import { agreement, foundFor } from './sources/compare.ts';
+import { NO_LFS, download, hasLfs, hashOf, heldAs, libraryAddress, libraryDir, manifest, put, searchTexts, textFile, textOfDocument, type Held } from './sources/library.ts';
+import { decodePage, pageFile } from './sources/page-text.ts';
+import { placeOf } from './sources/records.ts';
+import { ROOT, TRUST, addressesOf, documents, factRecords, factsOf, fieldsOf, groupOf, isSearch, plainUrl, writeDocuments, type Doc, type Fact, type Trust } from './sources/register.ts';
+
+const { values: flags, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    from: { type: 'string' }, web: { type: 'boolean' }, changed: { type: 'boolean' }, in: { type: 'string' }, all: { type: 'boolean' },
+    id: { type: 'string' }, title: { type: 'string' }, publisher: { type: 'string' }, kind: { type: 'string' }, trust: { type: 'string' },
+    year: { type: 'string' }, lang: { type: 'string' }, file: { type: 'string' }, note: { type: 'string' },
+  },
+});
+const say = (line = ''): boolean => process.stdout.write(line + '\n');
+const fail = (line: string): never => {
+  process.stderr.write(line + '\n');
+  process.exit(1);
+};
+
+const docs = documents();
+const byId = new Map(docs.map((d) => [d.id, d]));
+const short = (value: unknown): string => {
+  const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? 'nothing');
+  return text.length > 100 ? `${text.slice(0, 97)}…` : text;
+};
+const HELD: Readonly<Record<Held, string>> = {
+  held: '', pointer: ' (only a Git LFS pointer: git lfs pull)', missing: ' (not in the library: node scripts/sources.ts fetch)', 'not kept': ' (no file kept)',
+};
+const whereIs = (doc: Doc): string => (doc.file ? `${doc.file}${HELD[heldAs(doc)]}` : (doc.note ?? 'no file kept'));
+
+function showFact(record: string, fact: Fact): void {
+  if (isSearch(fact)) {
+    say(`  ${fact.searched.join(', ')}`);
+    say(`    looked for and not found, ${fact.read}${fact.note ? `: ${fact.note}` : ''}`);
+    if (fact.near) say(`    near: ${fact.near.join(', ')}`);
+    return;
+  }
+  for (const [i, field] of [fact.field].flat().entries()) {
+    const found = foundFor(fact, i);
+    const place = placeOf(record, field);
+    const today = place.ok ? (place.present ? place.value : undefined) : undefined;
+    const says = today === undefined ? 'the site has no such value' : `the site has ${short(today)}`;
+    const agrees = today === undefined ? 'unknown' : agreement(field, today, found, fact.unit);
+    say(`  ${field}: ${short(found)}${fact.unit ? ` ${fact.unit}` : ''}   [${fact.verdict}; ${says}${agrees === 'unknown' ? '' : `, ${agrees}`}]`);
+  }
+  const doc = byId.get(fact.doc);
+  say(`    ${fact.doc}${fact.at ? `, ${fact.at}` : ''}${doc ? `   ${doc.trust}, read ${fact.read}` : ''}`);
+  if (doc) say(`    ${whereIs(doc)}`);
+  if (fact.quote) say(`    «${fact.quote}»`);
+  if (fact.note) say(`    ${fact.note}`);
+}
+
+/** Words that name a record go by its name, the others by the field. */
+function lookup(words: readonly string[]): void {
+  const records = factRecords();
+  const low = words.map((w) => w.toLowerCase());
+  const naming = low.filter((w) => records.some((r) => r.toLowerCase().includes(w)));
+  const rest = low.filter((w) => !naming.includes(w));
+  let shown = 0;
+  for (const record of records.filter((r) => naming.every((w) => r.toLowerCase().includes(w)))) {
+    const facts = factsOf(record).filter((f) => rest.every((w) => fieldsOf(f).some((field) => field.toLowerCase().includes(w))));
+    if (facts.length === 0) continue;
+    say(record);
+    for (const fact of facts) showFact(record, fact);
+    say();
+    shown += facts.length;
+  }
+  if (shown === 0) say(`No fact has all of: ${words.join(' ')}. Try «search» for the texts of the library, then the web.`);
+}
+
+function showDocuments(words: readonly string[]): void {
+  const low = words.map((w) => w.toLowerCase());
+  const found = docs.filter((d) => low.every((w) => `${d.id} ${d.title} ${d.publisher} ${d.year ?? ''} ${addressesOf(d).join(' ')}`.toLowerCase().includes(w)));
+  const used = new Map<string, Set<string>>();
+  if (found.length <= 10) {
+    for (const record of factRecords()) {
+      for (const fact of factsOf(record)) {
+        for (const id of isSearch(fact) ? (fact.near ?? []) : [fact.doc, ...(fact.also ?? [])]) used.set(id, (used.get(id) ?? new Set()).add(record));
+      }
+    }
+  }
+  for (const d of found) {
+    say(`${d.id}   ${d.title}${d.year ? `, ${d.year}` : ''}   ${d.kind}, ${d.trust}`);
+    if (found.length > 10) continue;
+    say(`    ${whereIs(d)}${d.scan ? '   a scan without text' : ''}`);
+    for (const url of addressesOf(d)) say(`    ${url}`);
+    if (!d.url) say('    the address is not known');
+    if (d.file && d.note) say(`    ${d.note}`);
+    for (const record of used.get(d.id) ?? []) say(`    used by ${record}`);
+  }
+  if (found.length === 0) say('No such document.');
+}
+
+function search(words: readonly string[]): void {
+  const inside = flags.in?.toLowerCase().split(/\s+/) ?? [];
+  const among = docs.filter((d) => inside.every((w) => `${d.id} ${d.title}`.toLowerCase().includes(w)));
+  if (!existsSync(libraryDir())) fail('The library is not here: node scripts/sources.ts fetch');
+  const most = flags.all ? Infinity : 8;
+  const counts = new Map<string, number>();
+  for (const { doc, page, line } of searchTexts(among, words)) {
+    const n = (counts.get(doc.id) ?? 0) + 1;
+    counts.set(doc.id, n);
+    if (n === 1) say(`${doc.id}   ${doc.title}`);
+    if (n <= most) say(`  ${page ? `p. ${page}: ` : ''}${short(line.length > 100 ? line.slice(Math.max(0, line.toLowerCase().indexOf(words[0]!.toLowerCase()) - 40)) : line)}`);
+    else if (n === most + 1) say('  … more, see --all');
+  }
+  if (counts.size === 0) say('No line has all of these words.');
+}
+
+/** Addresses in the code and the documents, each with the first file that cites it. */
+function citedAddresses(): Map<string, { url: string; file: string }> {
+  const cited = new Map<string, { url: string; file: string }>();
+  const grep = execFileSync('git', ['-C', ROOT, 'grep', '-IoE', String.raw`https?://[^][[:space:]"'<>|{}\\«»]+`, '--', 'src/data', 'docs'], { encoding: 'utf8', maxBuffer: 2 ** 28 });
+  for (const row of grep.split('\n')) {
+    const cut = row.indexOf(':');
+    if (cut < 0) continue;
+    // A bracket closes the sentence, not the address, unless one was opened in it.
+    let url = row.slice(cut + 1).replace(/[`*.,;:!?…]+$/, '');
+    while (url.endsWith(')') && url.split(')').length > url.split('(').length) url = url.slice(0, -1).replace(/[`.,;:]+$/, '');
+    if (!cited.has(plainUrl(url))) cited.set(plainUrl(url), { url, file: row.slice(0, cut) });
+  }
+  return cited;
+}
+
+function uncovered(): void {
+  const known = new Set(docs.flatMap(addressesOf).map(plainUrl));
+  const cited = citedAddresses();
+  const missing = [...cited].filter(([plain]) => !known.has(plain)).map(([, c]) => c).sort((a, b) => (a.file < b.file ? -1 : 1));
+  for (const { url, file } of missing) say(`${file}  ${url}`);
+  say(`${missing.length} of ${cited.size} cited addresses are not in the register.`);
+}
+
+const DIR = libraryDir();
+const writeText = (doc: Doc): boolean => {
+  if (!doc.file || doc.scan || textFile(doc.file) === doc.file) return true;
+  const text = textOfDocument(join(DIR, doc.file));
+  if (text !== null) put(DIR, textFile(doc.file), text);
+  return text !== null;
+};
+const writeManifest = (all: readonly Doc[]): void => put(DIR, 'manifest.jsonl', manifest(all));
+
+function clone(): void {
+  if (existsSync(DIR)) {
+    if (!hasLfs()) fail(NO_LFS);
+    if (spawnSync('git', ['-C', DIR, 'lfs', 'pull'], { stdio: 'inherit' }).status !== 0) fail('git lfs pull did not end well: see above.');
+    return;
+  }
+  if (!hasLfs()) fail(NO_LFS);
+  const run = (args: string[], env: NodeJS.ProcessEnv = process.env): boolean => spawnSync('git', args, { stdio: 'inherit', env }).status === 0;
+  // The pointers first and the documents after them, so that a broken download can go on where it stopped.
+  if (!run(['clone', libraryAddress(flags.from), DIR], { ...process.env, GIT_LFS_SKIP_SMUDGE: '1' })) {
+    fail('The library cannot be cloned: it is private, so your GitHub key must have access to it.\nNo access: node scripts/sources.ts fetch --web downloads the documents from their own addresses.');
+  }
+  if (!run(['-C', DIR, 'lfs', 'install', '--local']) || !run(['-C', DIR, 'lfs', 'pull'])) fail('git lfs pull did not end well: the library holds pointers instead of documents. Run fetch again.');
+}
+
+/** From their own addresses: one request at a time, and not two in a row to the same host without a pause. */
+async function fetchFromWeb(ids: readonly string[]): Promise<void> {
+  const wanted = docs.filter((d) => d.file && (ids.length === 0 || ids.includes(d.id)) && heldAs(d) !== 'held');
+  const last = new Map<string, number>();
+  let got = 0;
+  for (const doc of wanted) {
+    if (!doc.url) {
+      say(`${doc.id}: its address is not known, only the private library has it`);
+      continue;
+    }
+    const host = new URL(doc.url).host;
+    await sleep(Math.max(0, (last.get(host) ?? 0) + PAUSE_MS - Date.now()));
+    try {
+      const answer = await download(doc.url);
+      const isPage = doc.file!.endsWith('.txt') && /html/.test(answer.type);
+      const content = isPage ? pageFile(doc.title, doc.url, doc.read, decodePage(answer.bytes, answer.type)) : answer.bytes;
+      const same = (await digest(content)) === doc.sha256;
+      if (same || flags.changed) {
+        put(DIR, doc.file!, content);
+        writeText(doc);
+        got++;
+      }
+      say(`${doc.id}: ${same ? 'as in the register' : flags.changed ? 'ANOTHER FILE than in the register, saved' : `another file than in the register, not saved${doc.changes ? ' (its publisher makes it anew each time)' : ''}; --changed saves it`}`);
+    } catch (error) {
+      say(`${doc.id}: ${(error as Error).message}`);
+    }
+    last.set(host, Date.now());
+  }
+  say(`${got} of ${wanted.length} missing documents saved.`);
+}
+const PAUSE_MS = 1500;
+const digest = async (content: string | Uint8Array): Promise<string> => {
+  const bytes = new Uint8Array(typeof content === 'string' ? new TextEncoder().encode(content) : content);
+  return Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex');
+};
+
+async function add(url: string | undefined): Promise<void> {
+  const { id, title, publisher, kind, trust, year, lang, file, note } = flags;
+  if (!url || !id || !title || !publisher || !kind || !trust) return fail('add <url> --id <folder/name> --title … --publisher … --kind … --trust …');
+  if (!(trust in TRUST)) fail(`--trust is one of ${Object.keys(TRUST).join(', ')}`);
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id)) fail('--id is «folder/name» in small Latin letters, figures and hyphens');
+  if (byId.has(id)) fail(`${id} is in the register already`);
+  const known = docs.find((d) => addressesOf(d).some((u) => plainUrl(u) === plainUrl(url)));
+  if (known) fail(`This address is in the register already: ${known.id}`);
+  if (!existsSync(DIR)) fail('The library is not here: node scripts/sources.ts fetch');
+  const read = new Date().toISOString().slice(0, 10);
+  let content: string | Uint8Array;
+  let ending: string;
+  if (file) {
+    content = readFileSync(file);
+    ending = extname(file).toLowerCase();
+  } else {
+    const answer = await download(url);
+    const pdf = Buffer.from(answer.bytes.subarray(0, 5)).toString('latin1') === '%PDF-';
+    const page = !pdf && /html/.test(answer.type);
+    content = page ? pageFile(title, url, read, decodePage(answer.bytes, answer.type)) : answer.bytes;
+    ending = pdf ? '.pdf' : page ? '.txt' : extname(new URL(url).pathname).toLowerCase() || '.txt';
+  }
+  const sha256 = await digest(content);
+  const twin = docs.find((d) => d.sha256 === sha256);
+  if (twin) fail(`The library has this very file: ${twin.id}`);
+  const doc: Doc = {
+    id, title, publisher, ...(year ? { year: Number(year) } : {}), kind, ...(lang ? { lang } : {}), trust: trust as Trust, url, read,
+    file: id + ending, sha256, bytes: Buffer.byteLength(content), ...(ending === '.txt' ? { changes: true } : {}), ...(note ? { note } : {}),
+  };
+  put(DIR, doc.file!, content);
+  if (!writeText(doc)) doc.scan = true;
+  const all = [...docs, doc];
+  writeDocuments(groupOf(doc), all.filter((d) => groupOf(d) === groupOf(doc)));
+  writeManifest(all);
+  say(`${doc.file} is in the library and in sources/documents/${groupOf(doc)}.jsonl. Commit both repositories.`);
+}
+
+async function check(): Promise<void> {
+  let wrong = 0;
+  for (const doc of docs) {
+    if (!doc.file) continue;
+    const held = heldAs(doc);
+    const bad = held !== 'held' ? held : (await hashOf(join(DIR, doc.file))) !== doc.sha256 ? 'another sha256' : !doc.scan && !existsSync(join(DIR, textFile(doc.file))) ? 'no text beside it' : null;
+    if (bad) say(`${doc.file}: ${bad}`);
+    if (bad) wrong++;
+  }
+  const list = join(DIR, 'manifest.jsonl');
+  if (!existsSync(list) || readFileSync(list, 'utf8') !== manifest(docs)) {
+    say('manifest.jsonl does not match the register: node scripts/sources.ts manifest');
+    wrong++;
+  }
+  say(`${docs.filter((d) => d.file).length} documents, ${wrong} not in order.`);
+  process.exitCode = wrong ? 1 : 0;
+}
+
+const [command, ...rest] = positionals;
+switch (command) {
+  case undefined:
+    say(readFileSync(new URL(import.meta.url), 'utf8').split('\n\n')[0]!.replace(/^\/\/ ?/gm, ''));
+    break;
+  case 'doc': showDocuments(rest); break;
+  case 'search': search(rest); break;
+  case 'uncovered': uncovered(); break;
+  case 'add': await add(rest[0]); break;
+  case 'fetch':
+    if (flags.web) await fetchFromWeb(rest);
+    else clone();
+    break;
+  case 'text': {
+    const none = docs.filter((d) => d.file && heldAs(d) === 'held' && !existsSync(join(DIR, textFile(d.file))) && !writeText(d));
+    for (const d of none) say(`${d.id}: a scan without text`);
+    break;
+  }
+  case 'manifest': writeManifest(docs); break;
+  case 'check': await check(); break;
+  default: lookup(positionals);
+}

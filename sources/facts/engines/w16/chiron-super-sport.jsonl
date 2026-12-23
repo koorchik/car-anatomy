@@ -1,0 +1,5 @@
+{"field":"powerRpm","found":7050,"unit":"rpm","doc":"bugatti/bugatti-chiron-super-sport-technical-specifications-2021","quote":"at 7.050 rpm to 7.100 rpm","verdict":"confirms","was":7050,"read":"2026-12-23","note":"The Mistral sheet, one of the cars of the entry."}
+{"field":"torqueRpm","found":2250,"unit":"rpm","doc":"bugatti/bugatti-chiron-super-sport-technical-specifications-2021","quote":"1.600 nm at 2.250 to 7.000 rpm","verdict":"confirms","was":2250,"read":"2026-12-23","note":"The figure of the Mistral, one of the cars of the entry. For the Chiron Super Sport itself the Bugatti press text says “between 2,000 and 7,000 rpm”."}
+{"field":"design.rpmLimit","found":7100,"unit":"rpm","doc":"bugatti/bugatti-chiron-super-sport-press-release-2021","quote":"increased by 300 to up to 7,100 rpm","verdict":"confirms","was":7100,"read":"2026-12-23"}
+{"searched":["years","design.fuel","firing.order","design.blockMaterial","design.directInjection","design.oilL"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

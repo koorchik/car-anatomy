@@ -1,0 +1,4 @@
+{"field":"years","found":"2017-2018","unit":"year","doc":"bentley/bentley-newsroom-2017-continental-supersports-da17uwr","quote":"Date Produced 2017-2018; this model 2017","verdict":"confirms","was":"2017-2018","read":"2026-12-23"}
+{"field":"design.directInjection","found":false,"doc":"bentley/bentley-news-2017-new-bentley-continental-supersports-the-worlds-fastest-four-seat","quote":"6-litre twin-turbocharged port injection W12","verdict":"confirms","was":false,"read":"2026-12-23"}
+{"searched":["design.rpmLimit","design.bore","design.stroke","design.fuel"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

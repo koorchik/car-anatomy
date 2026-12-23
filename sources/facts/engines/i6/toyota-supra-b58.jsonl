@@ -1,0 +1,4 @@
+{"field":"design.compression","found":11,"unit":":1","doc":"toyota/toyota-gr-supra-my2020-brochure-us","quote":"Compression ratio 11.0: 1","verdict":"confirms","was":11,"read":"2026-12-23","note":"BMW ST1505 says the same: \"Compression ratio 11 : 1\"."}
+{"searched":["design.fuel"],"read":"2026-12-23","note":"Toyota USA asks for \"Premium\"; RON 98 itself was not found.","near":["bmw/bmw-technical-training-b58-engine-2015"]}
+{"searched":["firing.order","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.oilL","found":6.5,"unit":"l","doc":"toyota/toyota-gr-supra-my2020-brochure-us","quote":"Engine oil capacity 6.5 liters","verdict":"confirms","was":6.5,"read":"2026-12-23"}

@@ -1,0 +1,4 @@
+{"searched":["design.rpmLimit","design.fuel","design.blockMaterial","design.sump"],"read":"2026-12-23"}
+{"searched":["design.rotorR"],"read":"2026-12-23","note":"Mazda’s R26B page: “Later 3-rotor and 4-rotor engines utilized the same dimensions and shapes as components from the 13B”; the numbers are not printed."}
+{"searched":["design.rotorE","design.rotorWidth"],"read":"2026-12-23","note":"Same Mazda statement: dimensions of the 13B, no numbers."}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

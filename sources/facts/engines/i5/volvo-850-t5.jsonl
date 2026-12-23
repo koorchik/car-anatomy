@@ -1,0 +1,5 @@
+{"field":"powerRpm","found":5280,"unit":"rpm","doc":"volvo/volvo-850-1994-owners-manual","quote":"222 hp at 5280 rpm","verdict":"corrects","was":5200,"read":"2026-12-23","note":"US rating, 222 hp/166 kW, the same 166 kW as the site's 225 PS. The site has 5200."}
+{"field":"design.rpmLimit","found":6300,"unit":"rpm","doc":"volvo/volvo-850-1994-owners-manual","quote":"highest permitted constant engine speed is 6,300 rpm","verdict":"corrects","was":5700,"read":"2026-12-23","note":"The site has 5700. Said of the 850 in general, not separately of the Turbo."}
+{"field":"design.fuel","found":"AKI 91 recommended, about RON 95","unit":"RON","doc":"volvo/volvo-850-1994-owners-manual","quote":"AKI 91 recommended, minimum 87","verdict":"confirms","was":"ai95","read":"2026-12-23"}
+{"field":"firing.order","found":[1,2,4,5,3],"doc":"volvo/volvo-850-1994-owners-manual","quote":"1-2-4-5-3","verdict":"confirms","was":[1,2,4,5,3],"read":"2026-12-23"}
+{"field":"design.ignition","found":"distributor","doc":"volvo/volvo-850-1994-owners-manual","quote":"ignition system with a distributor","verdict":"confirms","was":"distributor","read":"2026-12-23"}

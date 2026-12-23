@@ -1,0 +1,3 @@
+{"field":"design.fuel","found":"95 RON unleaded","unit":"octane","doc":"volkswagen/volkswagen-corrado-manuel-de-reparation-6-cylinder-engine-05-94-1994","quote":"… 81,0; Course 90,3; Compression 10,0; RON 95 sans plomb; Motronic; Ordre d’allumage …","verdict":"confirms","was":"ai95","read":"2026-12-23","note":"Corrado manual, its 2.8 l column (81 × 90.3, 10.0, North America, 132 kW), a car of the entry. 98 RON stands in the column of the 2.9 l engine."}
+{"searched":["design.rpmLimit","years","design.blockMaterial","design.valvetrain","design.ignition"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

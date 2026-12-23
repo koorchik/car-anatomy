@@ -1,0 +1,5 @@
+{"field":"torqueRpm","found":4200,"unit":"rpm","doc":"dodge/dodge-challenger-srt8-392-my2013-specifications-2012","quote":"470 lb.-ft. @ 4,200 rpm","verdict":"confirms","was":4200,"read":"2026-12-23"}
+{"field":"design.compression","found":10.9,"unit":":1","doc":"dodge/dodge-challenger-srt8-392-my2013-specifications-2012","quote":"Compression Ratio 10.9:1","verdict":"confirms","was":10.9,"read":"2026-12-23"}
+{"field":"design.fuel","found":"91 AKI recommended","unit":"octane","doc":"dodge/dodge-challenger-srt8-392-my2013-specifications-2012","quote":"Fuel Requirement: Premium 91 octane (R+M)/2 — recommended","verdict":"confirms","was":"ai95","read":"2026-12-23"}
+{"searched":["design.sparkPlugs","design.rodLength","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23"}
+{"searched":["design.deactivation"],"read":"2026-12-23","note":"The 2015 Challenger owner’s manual (archive.org, manualzilla-id-7402356) has a chapter “Fuel Saver Technology — if equipped”; how the cylinders are switched off is not described."}

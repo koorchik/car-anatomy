@@ -1,0 +1,3 @@
+{"field":"design.compression","found":12.6,"unit":":1","doc":"press/ducati-1299-panigale-superbike-engine-technical-analysis-with-photos-2015","quote":"flat-top configuration with a 12.6:1 compression ratio","verdict":"confirms","was":12.6,"read":"2026-12-23"}
+{"searched":["design.rpmLimit","design.fuel","firing.intervals","design.flywheelKg"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["design.blockMaterial"],"read":"2026-12-23","note":"The article speaks of steel barrels in the light-alloy crankcase; the site says aluminium. Worth a second look.","near":["press/ducati-1299-panigale-superbike-engine-technical-analysis-with-photos-2015"]}

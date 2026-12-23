@@ -1,0 +1,4 @@
+{"field":"design.bore","found":82,"unit":"mm","doc":"ferrari/ferrari-f512-m-1994","quote":"an 82mm x 78mm bore and stroke","verdict":"confirms","was":82,"read":"2026-12-23"}
+{"field":"design.stroke","found":78,"unit":"mm","doc":"ferrari/ferrari-f512-m-1994","quote":"an 82mm x 78mm bore and stroke","verdict":"confirms","was":78,"read":"2026-12-23"}
+{"searched":["design.fuel","firing.order","design.numbering","design.blockMaterial"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

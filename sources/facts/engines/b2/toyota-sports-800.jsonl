@@ -1,0 +1,4 @@
+{"field":"design.compression","found":9,"unit":":1","doc":"press/japan-automotive-hall-of-fame-historic-cars-2012","quote":"圧縮比 9.0","verdict":"confirms","was":9,"read":"2026-12-23"}
+{"searched":["design.rpmLimit","design.fuel","design.fuelSystem","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["design.cooling"],"read":"2026-12-23","note":"Air-cooled is confirmed, a fan is not named.","near":["press/japan-automotive-hall-of-fame-historic-cars-2012"]}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}

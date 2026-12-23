@@ -1,0 +1,5 @@
+{"field":"design.compression","found":8.5,"unit":":1","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"圧縮比 8.5","verdict":"confirms","was":8.5,"read":"2026-12-23"}
+{"searched":["design.rpmLimit","design.fuel","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.fuelSystem","found":"one carburettor","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"横向可変ベンチュリー型1コ","verdict":"confirms","was":"carburettor","read":"2026-12-23"}
+{"field":"design.cooling","found":"fan","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"強制空冷4サイクル2気筒OHC","verdict":"confirms","was":"fan","read":"2026-12-23"}
+{"field":"design.sump","found":"wet (3 l in the oil pan)","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"\"潤滑方式 強制・飛沫併用式\", oil pan 3 l","verdict":"confirms","read":"2026-12-23","note":"(The field has no single value in the entry; the unverified mark covers the whole group.)"}

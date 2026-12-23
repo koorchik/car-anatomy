@@ -1,0 +1,5 @@
+{"field":"design.compression","found":11.4,"unit":":1","doc":"volkswagen/volkswagen-ssp-360-moteur-fsi-3-2-et-3-6-l-2006","quote":"Données techniques du moteur V6 R36 de 3,6 l: Rapport volumétrique 11,4 : 1","verdict":"confirms","was":11.4,"read":"2026-12-23"}
+{"field":"design.fuel","found":"98 RON","unit":"octane","doc":"volkswagen/volkswagen-ssp-360-moteur-fsi-3-2-et-3-6-l-2006","quote":"Super sans plomb de 98 RON (super sans plomb de 95 RON avec une légère perte de puissance)","verdict":"confirms","was":"ai98","read":"2026-12-23"}
+{"field":"design.blockMaterial","found":"grey cast iron","doc":"volkswagen/volkswagen-ssp-360-moteur-fsi-3-2-et-3-6-l-2006","quote":"Carter-moteur allégé en fonte grise","verdict":"confirms","was":"iron","read":"2026-12-23"}
+{"searched":["design.rpmLimit"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

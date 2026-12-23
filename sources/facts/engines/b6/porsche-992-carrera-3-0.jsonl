@@ -1,0 +1,4 @@
+{"field":"design.blockMaterial","found":"aluminium","doc":"porsche/porsche-911-carrera-t-992-technical-specifications-us-2022","quote":"Construction: Aluminum crankcase and heads","verdict":"confirms","was":"aluminium","read":"2026-12-23"}
+{"searched":["design.fuel"],"read":"2026-12-23","note":"Porsche’s US sheet says only “Premium”."}
+{"searched":["design.oilL","design.intakePhaseRange","design.exhaustPhaseRange","design.switchRpm","design.lowLift","design.lowDuration"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}

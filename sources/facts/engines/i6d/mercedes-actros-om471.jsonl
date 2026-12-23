@@ -1,0 +1,5 @@
+{"searched":["torqueRpm","design.rpmLimit","firing.order","design.oilL"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.bore","found":132,"unit":"mm","doc":"manual-copies/mercedes-benz-om-471-service-manual","quote":"Diameter (mm) 132","verdict":"confirms","was":132,"read":"2026-12-23"}
+{"field":"design.stroke","found":156,"unit":"mm","doc":"manual-copies/mercedes-benz-om-471-service-manual","quote":"Stroke (mm) 156","verdict":"confirms","was":156,"read":"2026-12-23"}
+{"field":"design.valvetrain","found":"dohc","doc":"manual-copies/mercedes-benz-om-471-service-manual","quote":"Valve control DOHC","verdict":"confirms","was":"dohc","read":"2026-12-23"}
+{"field":"design.blockMaterial","found":"cast iron","doc":"manual-copies/mercedes-benz-om-471-service-manual","quote":"The crankcase consists of cast iron","verdict":"confirms","was":"iron","read":"2026-12-23"}

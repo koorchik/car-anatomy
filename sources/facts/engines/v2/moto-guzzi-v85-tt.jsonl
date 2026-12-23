@@ -1,0 +1,4 @@
+{"searched":["torqueNm","torqueRpm","design.rpmLimit","firing.intervals","design.blockMaterial","design.flywheelKg"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.compression","found":10.5,"unit":":1","doc":"moto-guzzi/moto-guzzi-v85-tt-service-station-manual-2019","quote":"Compression ratio 10.5 ± 0.5 : 1","verdict":"confirms","was":10.5,"read":"2026-12-23"}
+{"field":"design.fuel","found":"RON 95","unit":"RON","doc":"moto-guzzi/moto-guzzi-v85-tt-service-station-manual-2019","quote":"Unleaded petrol max E10 (95 RON)","verdict":"confirms","was":"ai95","read":"2026-12-23"}
+{"field":"design.cooling","found":"air","doc":"moto-guzzi/moto-guzzi-v85-tt-service-station-manual-2019","quote":"Cooling air","verdict":"confirms","was":"ram","read":"2026-12-23"}

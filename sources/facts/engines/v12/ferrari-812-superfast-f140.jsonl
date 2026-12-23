@@ -1,0 +1,3 @@
+{"field":"design.compression","found":13.6,"unit":":1","doc":"ferrari/812-superfast-shift-to-the-12th-dimension","quote":"Compression ratio 13,6:1","verdict":"corrects","was":13.5,"read":"2026-12-23"}
+{"field":"design.fuel","found":"98 octane","unit":"octane","doc":"ferrari/812-superfast-shift-to-the-12th-dimension","quote":"With 98 octane-rated petrol","verdict":"confirms","was":"ai98","read":"2026-12-23"}
+{"searched":["firing.order","firing.intervals","design.numbering","design.sump"],"read":"2026-12-23"}

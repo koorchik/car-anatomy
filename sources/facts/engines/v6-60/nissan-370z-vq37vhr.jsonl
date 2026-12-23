@@ -1,0 +1,6 @@
+{"field":"design.fuel","found":"91 AKI, RON 96","unit":"RON","doc":"nissan/nissan-370z-2009-owners-manual","quote":"Unleaded gasoline with an octane rating of at least 91 AKI (RON 96)","verdict":"confirms","was":"ai95","read":"2026-12-23","note":"Ai95 is the nearest grade; the maker asks for RON 96."}
+{"searched":["design.numbering"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}
+{"searched":["design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.fuel","found":"91 AKI (96 RON) minimum","unit":"octane","doc":"nissan/nissan-370z-2011-owners-manual","quote":"… gasoline with an octane rating of at least 91 AKI number (Research octane number 96)","verdict":"confirms","was":"ai95","read":"2026-12-23","note":"Site grade ai95 is the nearest to 96 RON."}
+{"searched":["design.numbering"],"read":"2026-12-23","note":"The 2017 370Z owner’s manual prints the firing order 1-2-3-4-5-6 for the VQ37VHR, which fits odd and even banks, but no numbering in words."}
+{"searched":["design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23"}

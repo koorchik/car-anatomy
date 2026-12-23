@@ -1,0 +1,6 @@
+{"searched":["torqueNm"],"read":"2026-12-23","note":"Struck on the re-check: 54 lb-ft is 73.2 N.m; 74 N.m would be 54.6 lb-ft and round to 55, so the page does not prove 74. Lead: https://www.cyclenews.com/2016/01/article/first-ride-ktm-690-duke/ (Cycle News, First Ride: KTM 690 Duke, 2016)"}
+{"field":"design.compression","found":12.7,"unit":":1","doc":"press/2016-ktm-690-duke-first-ride","quote":"Compression ratio: 12.7:1","verdict":"confirms","was":12.7,"read":"2026-12-23"}
+{"searched":["design.rpmLimit"],"read":"2026-12-23","note":"A KTM engineer, not a stated rev limit; 8800 looks close.","near":["press/2016-ktm-690-duke-first-ride"]}
+{"searched":["design.fuel","design.blockMaterial","design.flywheelKg"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["design.sump"],"read":"2026-12-23","note":"Family evidence only: the 2015 engine, not the 2016 one of the site. It points to two plugs and a semi-dry sump. (The field has no single value in the entry; the unverified mark covers the whole group.)","near":["ktm/ktm-690-duke-2015-owners-manual"]}
+{"searched":["design.sparkPlugs"],"read":"2026-12-23","note":"Family evidence only: the 2015 engine, not the 2016 one of the site. It points to two plugs and a semi-dry sump.","near":["ktm/ktm-690-duke-2015-owners-manual"]}

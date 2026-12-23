@@ -1,0 +1,5 @@
+{"field":"powerHp","found":500,"unit":"hp","doc":"ferrari/ferrari-312-t2-1976-f1-single-seater","quote":"Maximum power 368 kW (500 hp) at 12.200 rpm","verdict":"confirms","was":500,"read":"2026-12-23","note":"500 hp is the 312 T2; the pages of the family give 495 (312 T), 510 (T3) and 515 at 12,300 (T4)."}
+{"field":"design.fuelSystem","found":"Lucas indirect injection","doc":"ferrari/ferrari-312-t2-1976-f1-single-seater","quote":"Lucas indirect injection","verdict":"confirms","was":"mechanical-timed","read":"2026-12-23"}
+{"field":"design.sump","found":"dry","doc":"ferrari/ferrari-312-t2-1976-f1-single-seater","quote":"Lubrication dry sump","verdict":"confirms","was":"dry","read":"2026-12-23"}
+{"searched":["torqueNm","design.rpmLimit","firing.order","design.numbering","design.blockMaterial"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
