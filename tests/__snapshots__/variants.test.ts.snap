@@ -210,21 +210,15 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "w12/continental-supersports": [],
   "w12/touareg-6-0": [],
   "w16": [],
-  "w16/bolide-race": [
-    "warning:knock-limited",
-  ],
+  "w16/bolide-race": [],
   "w16/chiron": [
-    "warning:knock-limited",
-    "warning:egt",
     "warning:exhaust-choke",
   ],
   "w16/chiron-super-sport": [
-    "warning:knock-limited",
-    "warning:egt",
     "warning:exhaust-choke",
   ],
   "w16/veyron-super-sport": [
-    "warning:knock-limited",
+    "warning:turbo-small",
     "warning:exhaust-choke",
   ],
 }
