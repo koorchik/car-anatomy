@@ -1,0 +1,26 @@
+{
+ "figures": {},
+ "code": {
+  "src/data/sump-cars.ts": 1,
+  "src/designer/lubrication-figures.ts": 1,
+  "src/designer/lubrication.ts": 5,
+  "src/designer/systems.ts": 1,
+  "src/engine/systems-spec.ts": 1,
+  "src/lubrication/bearings.ts": 2,
+  "src/lubrication/constants.ts": 35,
+  "src/lubrication/events.ts": 2,
+  "src/lubrication/pan.ts": 4,
+  "src/lubrication/run.ts": 1,
+  "src/lubrication/scenario.ts": 4,
+  "src/lubrication/setup.ts": 1,
+  "src/lubrication/supply.ts": 3,
+  "src/systems/air.ts": 6,
+  "src/systems/fuel.ts": 14,
+  "src/systems/oil-capacity.ts": 2,
+  "src/systems/oil.ts": 14,
+  "src/systems/sim.ts": 1,
+  "src/systems/sump.ts": 17,
+  "src/systems/thermal.ts": 20,
+  "src/systems/viscosity.ts": 7
+ }
+}
