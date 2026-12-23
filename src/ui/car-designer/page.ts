@@ -190,15 +190,17 @@ export class CarDesignerPage {
     // The page's own address coming back (its code rewritten after a change) keeps what it shows.
     // A broken link that falls back on the build already shown still says so, and every address that names this build
     // some other way (a broken link, from/<car>, none) gets its code.
-    if (this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
+    const put = takePut();
+    const kind = source === 'kept' ? put : null;
+    // A part just put in is said even when the build had it already.
+    if (!kind && this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
       if (first) this.refresh();
       if (source === 'broken-link') this.panel.setNote(SOURCE_NOTES['broken-link']!());
       this.scheduleUrl();
       this.pump();
       return;
     }
-    const kind = takePut();
-    if (kind && source === 'kept') {
+    if (kind) {
       const plan = planPut(kind, raw, previousBuild());
       if (plan.outcome === 'gearbox-refused') keepPrevious(null);
       this.open(plan.raw, '');

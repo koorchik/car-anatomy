@@ -190,8 +190,10 @@ export function withUnit(base: CarBuild, unit: CarUnit): CarBuild {
 export function putInCar(unit: CarUnit): void {
   const raw = keptBuild();
   const kept = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as CarBuild) : null;
-  keepPrevious(kept);
-  keepBuild(withUnit(kept ?? ({} as CarBuild), unit));
+  const next = withUnit(kept ?? ({} as CarBuild), unit);
+  // The part the build has already changes nothing: the build to go back to stays the one before it.
+  if (!kept || !same(next, kept)) keepPrevious(kept);
+  keepBuild(next);
   if ('driveline' in unit) lastPut = !kept || kept.donor === undefined || kept.donor === unit.driveline.donor ? 'driveline' : 'driveline-car';
   else lastPut = 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension';
 }
