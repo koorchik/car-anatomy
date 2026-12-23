@@ -332,7 +332,8 @@ describe('the top speed', () => {
       const d = editGearboxDesign(gap, { finalDrive });
       const e = evaluateGearbox(d);
       const found = ids(d);
-      if (!e.vmaxAtLimiter) continue;
+      // On the limiter with nothing to gain, the car is as fast as its power (tests/vmax-cure).
+      if (!e.vmaxCure) continue;
       if (e.vmaxGear < d.gears) {
         hit++;
         expect(found).toContain('gap');

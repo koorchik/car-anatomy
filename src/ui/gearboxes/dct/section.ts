@@ -97,8 +97,6 @@ export class DctSection implements Section {
   private held = 0;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private engineOn = false;
   /** The page has opened slowed down once; later visits keep the visitor's choice. */
   private slowed = false;
@@ -153,18 +151,8 @@ export class DctSection implements Section {
     slots.dash.add(dashHtml());
     this.tacho = new Tacho();
     this.el('gbd-tacho').append(this.tacho.element);
-    this.ignition = new EngineColumn(this.el('gbd-action'), {
-      primary: () => void this.toggleIgnition(),
-      mute: (muted) => {
-        this.muted = muted;
-        this.syncSound();
-      },
-      volume: (value) => {
-        this.volume = value;
-        this.muted = value === 0;
-        this.syncSound();
-      },
-    });
+    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition.follow(ctx.audio.level);
     // The gas asks for the shift again from the driver's request, a silent engine starting first; S and M as on every
     // page with sound.
     ctx.keys.bind(
@@ -484,11 +472,6 @@ export class DctSection implements Section {
     }
   }
 
-  private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
-    this.ignition.setMuted(this.muted);
-  }
-
   private async toggleIgnition(): Promise<void> {
     const drive = this.drive;
     if (this.engineOn) {
@@ -501,11 +484,8 @@ export class DctSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
     // Held at the run's revs before it starts, so the engine runs at once instead of cranking under the hold.
-    drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown));
-    drive.start();
+    await drive.startWhenReady(() => drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown)));
   }
 
   // ---- Frame ----

@@ -29,7 +29,7 @@ import type { ManualControl } from '../drivetrain/control/manual.ts';
 import { clampPedal } from '../drivetrain/elements.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
-import type { CrankInput, EngineRequest } from '../engine/load.ts';
+import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
 import type { LongitudinalTyre } from './tyre.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -100,6 +100,9 @@ const SWAP_LEAD_S = DCT_TUNING.fillS + DCT_TUNING.torqueS;
 
 export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake', 'swap'] as const;
 export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
+
+/** Peak friction of a wheel's tyre under the brake at a load, on a dry road (RoadChassis.brakingMu). */
+export type BrakingMu = (wheel: number, fz: number) => number;
 
 export class LaunchDriver {
   readonly spec: LaunchSpec;
@@ -349,7 +352,7 @@ export class LaunchDriver {
   }
 
   /** After the car's step, from the bus it left: what the driver feels, and what the tyres allow on the next step. */
-  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, v: number, ax: number, dt: number): void {
+  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, brakingMu: BrakingMu, v: number, ax: number, dt: number): void {
     if (this.phase === 'off') return;
     this.felt += (dt / (FEEL_S + dt)) * (ax - this.felt);
     const driven = this.spec.driven;
@@ -358,7 +361,7 @@ export class LaunchDriver {
     const slip = rim / driven.length - v;
     this.slipFelt += (dt / (FEEL_S + dt)) * (slip - this.slipFelt);
     this.grip = this.gripNm(control, bus, tyre, v);
-    for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
+    for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
   }
 
   /** The engine request of the coming step, or null when the run leaves the engine to the driver's pedal. */
@@ -367,7 +370,7 @@ export class LaunchDriver {
     return this.request;
   }
 
-  static readonly SNAPSHOT = 8 + WHEELS;
+  static readonly SNAPSHOT = 8 + WHEELS + REQUEST_SIZE;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = LAUNCH_PHASES.indexOf(this.phase);
@@ -379,6 +382,7 @@ export class LaunchDriver {
     out[o + 6] = this.slipFelt;
     out[o + 7] = this.grip;
     out.set(this.brakeCap, o + 8);
+    writeRequest(this.request, out, o + 8 + WHEELS);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -391,5 +395,6 @@ export class LaunchDriver {
     this.slipFelt = from[o + 6]!;
     this.grip = from[o + 7]!;
     this.brakeCap.set(from.subarray(o + 8, o + 8 + WHEELS));
+    readRequest(this.request, from, o + 8 + WHEELS);
   }
 }

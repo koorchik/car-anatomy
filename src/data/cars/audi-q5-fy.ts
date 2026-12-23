@@ -6,7 +6,9 @@
 // record takes 1662 for the steel one. The sheet gives the wheelbase only laden, so 2.82 m is secondary. The 12 V mild hybrid
 // is not in the model.
 //
-// The road load is EPA's coast-down of the American 2021 car: 261 hp, the same seven speeds and the same 5.302 axle. EPA
+// The road load is EPA's coast-down of the American 2021 car: 261 hp and the same 5.302 axle, but not the same seven
+// speeds. Its list has the engine at 24.6 rpm per mph in top gear where this car's 0.433 gives 27.4, so the American top gear is
+// about 0.39. Only the coast-down is taken from it, in neutral, where the gears have no say. EPA
 // lists the test vehicle in two configurations without saying what tells them apart, 43.995 / 0.53907 / 0.019855 and
 // 42.174 / 0.53907 / 0.018166 (lbf, mph). The record takes the one whose air drag is nearest the sheet's Cd 0.31 on 2.64 m²,
 // the first; the Macan's record chooses the same way.

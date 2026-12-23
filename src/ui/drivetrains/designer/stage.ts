@@ -244,8 +244,9 @@ export class DesignStage {
     });
   }
 
-  /** Takes the model off the stage: another page or section needs it. */
+  /** Takes the model off the stage, and the floor back under everyone's feet: another page or section needs them. */
   hide(stage: Stage): void {
+    stage.setGround({ y: 0 });
     if (this.model) {
       stage.release(this.model);
       this.model.dispose();

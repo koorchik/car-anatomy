@@ -9,6 +9,9 @@ import type { SurfaceId } from '../../vehicle/surface.ts';
 
 export const num = (v: number, digits = 0): string => (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 
+/** A lag in seconds: thousandths only where it has them, 0.1 s is "0.10" and 0.045 s "0.045". */
+export const lagText = (s: number): string => num(s, Math.abs(s * 100 - Math.round(s * 100)) < 1e-6 ? 2 : 3);
+
 /** With its sign: +1.2, −0.4, 0.0. */
 export const signed = (v: number, digits = 1): string => {
   const r = Number(v.toFixed(digits));

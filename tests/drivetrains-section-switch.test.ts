@@ -9,7 +9,7 @@ import type { SectionContext } from '../src/shell/section.ts';
 
 vi.mock('../src/ui/drivetrains/race-view.ts', () => ({ RaceView: class { moments = []; resize(): void {} draw(): void {} } }));
 vi.mock('../src/ui/drivetrains/accel-chart.ts', () => ({ AccelChart: class { resize(): void {} draw(): void {} } }));
-vi.mock('../src/ui/drivetrains/site-time.ts', () => ({ SiteTimes: class { get = () => new Promise(() => undefined); } }));
+vi.mock('../src/ui/drivetrains/site-time.ts', () => ({ siteTimes: { get: () => new Promise(() => undefined) } }));
 vi.mock('../src/ui/widgets/action-column.ts', () => ({ ActionColumn: class { setStatus(): void {} }, actionColumnHtml: () => '' }));
 
 /** An element that takes whatever the section writes and answers with more of the same. */

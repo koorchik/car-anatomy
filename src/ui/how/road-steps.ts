@@ -30,7 +30,12 @@ export interface RoadChoice {
 
 export const PEDAL = { min: 0.1, max: 1, step: 0.05 } as const;
 
-export const newRoadChoice = (): RoadChoice => ({ gas: 'gentle', surface: 'dry', dampers: true, pedal: 0.3 });
+/**
+ * The brake's step opens on a firm pedal: on a dry road the wheels still roll, and on snow the tyre has no more to give,
+ * so the first two tries already show the three times of the card's words. At 0.3 the foot limits the dry stop, and snow
+ * makes it only twice as long.
+ */
+export const newRoadChoice = (): RoadChoice => ({ gas: 'gentle', surface: 'dry', dampers: true, pedal: 0.55 });
 
 /** A recorded run by its name: what road.ts works out and keeps. */
 export type RunKey = `tyre:${RoadGas}:${RoadSurface}` | `spring:${'on' | 'off'}` | `brakes:${number}:${RoadSurface}`;

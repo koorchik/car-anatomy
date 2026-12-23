@@ -92,6 +92,15 @@ const DEVICE: Word = () => t('Вільний диференціал ділить
 const MOTOR_NM: Word = () => t('Тягне з місця до швидкості, на якій мотор виходить на найбільшу потужність.');
 const MOTOR_KW: Word = () => t('Обмежує тягу на швидкості: що швидше їде авто, то менша сила за тієї самої потужності.');
 
+/** A field's name in a design: two units of a kind read one field, and mean another thing by it. */
+export const fieldName = (d: DrivelineDesign, key: DesignKey): string =>
+  isDifference(d, key) ? t('Найбільша різниця моментів коліс') : FIELD_NAMES[key]();
+/** What the field is for, likewise. */
+export const fieldHelp = (d: DrivelineDesign, key: DesignKey): string =>
+  isDifference(d, key) ? t('На скільки більше моменту ступені можуть дати одному колесу, ніж другому. Решту моменту диференціал ділить порівну, тож тягу осі це не обмежує.') : FIELD_HELP[key]();
+/** The clutches of a superposition unit carry a difference between the wheels, not the drive of one. */
+const isDifference = (d: DrivelineDesign, key: DesignKey): boolean => (key === 'clutchNmF' && d.deviceF === 'superposition') || (key === 'clutchNmR' && d.deviceR === 'superposition');
+
 export const FIELD_HELP: Record<DesignKey, Word> = {
   donor: () => t('Двигун стоїть там, де його поставив виробник. Поперечний завжди крутить передні колеса, бо коробка лежить біля них.'),
   cgHeightM: () => t('Вищий центр мас сильніше довантажує задні колеса під час розгону й розвантажує передні.'),
@@ -106,11 +115,11 @@ export const FIELD_HELP: Record<DesignKey, Word> = {
   lockMinus: () => t('Наскільки він може зменшити її, коли буксує передня.'),
   centrePreload: PRELOAD,
   centreViscous: () => t('Момент на кожен радіан за секунду різниці обертів. Густіша рідина тягне другу вісь раніше, але дужче закручує вали в повороті.'),
-  centreClutchNm: () => t('Багатодискова муфта, яку стискає електроніка, паралельно до шестерень диференціала. Нуль означає, що її немає.'),
+  centreClutchNm: () => t('Багатодискова муфта, яку стискає електроніка, паралельно до шестерень диференціала. На старті й на льоду вона замкнена, під газом у повороті відкрита. Вали закручує, якщо лишити її замкненою. Нуль означає, що її немає.'),
   couplingNm: () => t('Найбільший момент, який муфта передасть другій осі. Далі вона проковзує.'),
   couplingLagS: () => t('Скільки часу минає від команди до зусилля. За цей час перша вісь уже встигає пробуксувати.'),
   couplingMode: () => t('Насос чекає на проковзування. Електроніка стискає муфту за педаллю, ще до нього. В’язка рідина не чекає команд узагалі.'),
-  overspeed: () => t('Шестерні крутять другу вісь трохи швидше, тож замкнена муфта весь час проковзує й тягне вперед. Ціна — тепло на трасі.'),
+  overspeed: () => t('Шестерні крутять другу вісь трохи швидше, тож вона тягне вперед, щойно стиснуто диски. Невелику різницю беруть шини, а диски не проковзують. Що більше перевищення, то дужче осі тягнуть одна проти одної на рівній дорозі, а слабка муфта проковзує й гріється.'),
   deviceF: DEVICE, deviceR: DEVICE,
   lockDriveF: LOCK_SHARE, lockDriveR: LOCK_SHARE,
   lockCoastF: () => t('Діє, коли колеса крутять двигун: авто на спуску або без газу. На цифри ліворуч не впливає.'),
@@ -172,7 +181,7 @@ export const NUMBER_LOOKS: Record<NumberKey, NumberLook> = {
   centrePreload: torque(), centreClutchNm: torque(() => t('немає')),
   centreViscous: { by: 1, digits: 0, unit: t('Н·м·с/рад') },
   couplingNm: torque(),
-  couplingLagS: { by: 1, digits: 2, unit: t('с') },
+  couplingLagS: { by: 1, digits: 3, unit: t('с') },
   overspeed: { by: 100, digits: 1, unit: '%' },
   lockDriveF: PERCENT, lockDriveR: PERCENT, lockCoastF: PERCENT, lockCoastR: PERCENT,
   preloadF: torque(), preloadR: torque(),
@@ -240,9 +249,10 @@ export const METRICS: Record<DriveMetricId, MetricLook> = {
   clutchHold: { name: t('Момент, який тримає муфта'), digits: 0, unit: t('Н·м'), more: null },
   clutchReady: { name: t('Муфта готова за'), digits: 2, unit: t('с'), more: false },
   clutchHeat: { name: t('Тепло муфти на трасі'), digits: 0, unit: t('Вт'), more: false },
+  leadLoss: { name: t('Що випередження осі забирає в шин'), digits: 0, unit: t('Вт'), more: false },
   deadRadius: { name: t('Довертає в поворотах, ширших за'), digits: 0, unit: t('м'), more: false },
   yaw: { name: t('Довертальний момент на колі 40 м'), digits: 0, unit: t('Н·м'), more: true },
-  efficiency: { name: t('Скільки моменту доходить до коліс'), digits: 1, unit: '%', more: true },
+  efficiency: { name: t('Скільки моменту рухає авто'), digits: 1, unit: '%', more: true },
   mass: { name: t('Маса з водієм'), digits: 0, unit: t('кг'), more: false },
   frontWeight: { name: t('Вага на передній осі'), digits: 1, unit: '%', more: null },
 };
@@ -250,7 +260,9 @@ export const METRICS: Record<DriveMetricId, MetricLook> = {
 export const METRIC_NOTES: Partial<Record<DriveMetricId, Word>> = {
   ice: () => t('найгірше колесо на льоду, решта на сухому'),
   gas: () => t('повний газ на колі 40 м: плюс веде назовні, мінус закручує всередину'),
-  windup: () => t('момент на колесах, коли осі зв’язано на сухому асфальті'),
+  windup: () => t('момент на колесах, яким осі опираються одна одній на сухому асфальті'),
+  leadLoss: () => t('на 130 км/год, коли друга вісь випереджає дорогу, а диски її тримають'),
+  deadRadius: () => t('колеса котяться без тяги'),
   yaw: () => t('повний газ, момент усередину повороту'),
 };
 
@@ -281,7 +293,7 @@ export const FINDINGS: Record<FindingCode, FindingWords> = {
   },
   'windup-clutch': {
     title: () => t('Муфта опирається повороту'),
-    text: ({ values: v }) => t('У повороті радіусом {r} м муфта тримає {nm} Н·м на колесах, доки не проковзне.', { r: num(v.radius!), nm: num(v.nm!) }),
+    text: ({ values: v }) => t('У повороті радіусом {r} м осі хочуть крутитися по-різному, а муфта весь час тягне їх одну до одної: {nm} Н·м на колесах. Вона не відпускає осей, хоч обидві тримають дорогу.', { r: num(v.radius!), nm: num(v.nm!) }),
   },
   'lifted-wheel': {
     title: (f) => t('Колесо в повітрі зупиняє вісь: {axle}', { axle: axleOf(f) }),
@@ -299,14 +311,19 @@ export const FINDINGS: Record<FindingCode, FindingWords> = {
   },
   'vectoring-no-overspeed': {
     title: () => t('Муфти не штовхають зовнішнє колесо'),
-    text: () => t('Без перевищення швидкості вхід муфти в повороті повільніший за зовнішнє колесо, тож вона його гальмує, а не тягне.'),
+    text: () => t('Поки передні й задні колеса просто котяться, вхід муфти в повороті повільніший за зовнішнє колесо, тож вона його гальмує, а не тягне. Без перевищення швидкості допомагає лише проковзування коліс головної осі під газом: тоді вхід біжить швидше.'),
     fix: () => t('Дай другій осі перевищення швидкості.'),
   },
   'vectoring-radius': {
     title: () => t('У крутих поворотах не довертає'),
     text: ({ values: v }) =>
       v.from! > 0
-        ? t('У поворотах радіусом від {from} до {to} м зовнішнє колесо біжить швидше за вхід муфти, і штовхнути його нічим.', { from: num(v.from!), to: num(v.to!) })
+        ? [
+            t('Без газу в поворотах радіусом від {from} до {to} м зовнішнє колесо біжить швидше за вхід муфти, і штовхнути його нічим.', { from: num(v.from!), to: num(v.to!) }),
+            v.gasTo! > 0
+              ? t('Під повним газом колеса головної осі проковзують і крутять вхід швидше, тож лишається проміжок від {from} до {to} м.', { from: num(v.gasFrom!), to: num(v.gasTo!) })
+              : t('Під повним газом колеса головної осі проковзують і крутять вхід швидше, тож муфти довертають у будь-якому повороті.'),
+          ].join(' ')
         : t('У поворотах, крутіших за {to} м, зовнішнє колесо біжить швидше за ступінь, і штовхнути його нічим.', { to: num(v.to!) }),
     fix: () => t('Більше перевищення швидкості зсуває цю межу до крутіших поворотів, але додає тертя.'),
   },
@@ -321,13 +338,18 @@ export const FINDINGS: Record<FindingCode, FindingWords> = {
   },
   'coupling-heat': {
     title: () => t('Муфта гріється на трасі'),
-    text: ({ values: v }) => t('Друга вісь випереджає дорогу на {lead} %, і від тертя в замкненій муфті весь час іде {watts} Вт тепла.', { lead: pc(v.lead!, 1), watts: num(v.watts!) }),
+    text: ({ values: v }) => t('Друга вісь випереджає дорогу на {lead} %, а диски слабші за шини, тож весь час проковзують: {watts} Вт тепла.', { lead: pc(v.lead!, 1), watts: num(v.watts!) }),
+    fix: () => t('Зменш перевищення швидкості.'),
+  },
+  'lead-scrub': {
+    title: () => t('Осі тягнуть одна проти одної'),
+    text: ({ values: v }) => t('Друга вісь випереджає дорогу на {lead} %, а стиснуті диски її не відпускають. Різницю беруть шини: на трасі вони перетворюють на тепло {watts} Вт. Разом із дисками це {share} % того, що треба на рух.', { lead: pc(v.lead!, 1), watts: num(v.watts!), share: pc(v.share!) }),
     fix: () => t('Зменш перевищення швидкості.'),
   },
   'split-far': {
     title: () => t('Поділ далекий від вигідного'),
-    text: ({ values: v }) => t('Диференціал дає вперед {split} %, а обидві осі дійшли б до межі шин разом за {ideal} % на сухому й {snow} % на снігу.', { split: pc(v.split!), ideal: pc(v.ideal!), snow: pc(v.snow!) }),
-    fix: () => t('Зсунь частку передньої осі або постав самоблокувальний диференціал.'),
+    text: ({ values: v }) => t('Диференціал дає вперед {split} %, а обидві осі дійшли б до межі шин разом за {ideal} % на сухому й {snow} % на снігу. Сухий старт через це довший на {cost} %.', { split: pc(v.split!), ideal: pc(v.ideal!), snow: pc(v.snow!), cost: pc(v.cost!) }),
+    fix: () => t('Зсунь частку передньої осі або зв’яжи осі дужче: самоблокувальним диференціалом, в’язкісною чи керованою муфтою.'),
   },
   'ice-stuck': {
     title: () => t('Одне колесо на льоду — і авто стоїть'),
@@ -362,9 +384,13 @@ export const RUN_NOTES: Record<DesignRunKind, (kmh: number) => string> = {
   launch: () => t('Повний газ із місця до 100 км/год.'),
   circle: (kmh) => t('Рівне коло 40 м на {v} км/год, через секунду — повний газ. Кермо стоїть.', { v: num(kmh) }),
 };
-/** The run's words for a design: its driver leaves a centre lock open. */
+/** The run's words for a design: its driver leaves a centre lock open, and the electronics shut a clutch beside the gears only to pull away. */
 export const runNote = (d: DrivelineDesign, kind: DesignRunKind, kmh: number): string =>
-  [RUN_NOTES[kind](kmh), hasCentreGears(d) && d.centreLock ? t('Замок міжосьового відкритий.') : ''].filter(Boolean).join(' ');
+  [
+    RUN_NOTES[kind](kmh),
+    hasCentreGears(d) && d.centreLock ? t('Замок міжосьового відкритий.') : '',
+    hasCentreGears(d) && d.centreClutchNm > 0 ? (kind === 'launch' ? t('Муфта на міжосьовому замкнена.') : t('Муфта на міжосьовому відкрита.')) : '',
+  ].filter(Boolean).join(' ');
 export const PROBLEMS: Record<RunProblem, Word> = {
   'side-clutches': () => t('Прогін поки не вміє керувати окремою муфтою кожного колеса. Цифри ліворуч її враховують.'),
   motors: () => t('Авто з моторами на осях поки вміє лише старт.'),
