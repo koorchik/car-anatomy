@@ -516,3 +516,9 @@ body.section-how .engine-name::after {
   margin: 2px 0 var(--s-3);
   line-height: 1.4;
 }
+
+/* Under the pointer they stay the colour of what to press, as a primary button does: the card's own hover would grey them. */
+.how-card .btn[data-demo-move='next']:hover:not(:disabled),
+.how-control .action-col .btn.action-primary:hover:not(:disabled, .on) {
+  background: color-mix(in srgb, var(--ignition) 85%, white);
+}
