@@ -8,13 +8,13 @@ export const UI_EN: Record<string, string> = {
   'Анатомія авто': 'Car Anatomy',
   'Розділи': 'Sections',
   'Двигуни': 'Engines',
-  'Свій двигун': 'Design your own',
+  'Конструктор двигуна': 'Engine designer',
   'Коробки передач': 'Transmissions',
   'Приводи': 'Drivetrains',
   'Порівняти': 'Compare',
   'Компоновки': 'Layouts',
-  'Свій привід': 'Design your own',
   'Дві схеми поруч': 'Two layouts side by side',
+  'Конструктор приводу': 'Drivetrain designer',
   'Підвіски': 'Suspensions',
   'Шини': 'Tires',
   'П’ять шин': 'Five tires',
@@ -48,6 +48,7 @@ export const UI_EN: Record<string, string> = {
 
   // The shared layout's regions (src/shell/title-block.ts, nav.ts, catalogue-table.ts, app.ts): the title block, the
   // navigation, the table 'All …' and the loading of a section
+  'Відкрий вузол нижче': 'Open one of its parts below',
   '{all}: {count}': '{all}: {count}',
   '{section}: {prev} і {next}': '{section}: {prev} and {next}',
   'Реальні приклади': 'Real examples',
@@ -89,8 +90,12 @@ export const UI_EN: Record<string, string> = {
   'В авто': 'In the car',
   'Каталог': 'Catalog',
   'Гальмівний шлях': 'Stopping distance',
-  'Своя коробка': 'Design your own',
-  'Своя підвіска': 'Design your own',
+  'Конструктор коробки': 'Transmission designer',
+  'Конструктор підвіски': 'Suspension designer',
+  // A designer on a phone (src/shell/params-sheet.ts)
+  'Змінити параметри': 'Change parameters',
+  'Параметри на весь екран': 'Parameters over the whole screen',
+  'Параметри на пів екрана': 'Parameters over half the screen',
   'Огляд': 'Overview',
   'Як працює авто': 'How a car works',
   // The first view in the car section, whichever of its pages the visitor opens first.

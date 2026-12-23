@@ -81,8 +81,8 @@ export class ActionColumn {
       this.unfold();
     });
     root.querySelector<HTMLInputElement>('.action-volume')?.addEventListener('input', (event) => {
-      this.unfold();
       const value = Number((event.target as HTMLInputElement).value);
+      this.unfold();
       this.level?.setVolume(value);
       handlers.volume?.(value);
     });

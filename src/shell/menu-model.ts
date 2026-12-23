@@ -29,18 +29,18 @@ const SECTION_LABELS: Record<SectionId, () => string> = {
 /** The tabs' names, `<section>/<key>` as the registry's pages name them. */
 const TAB_LABELS: Record<string, () => string> = {
   'engines/catalogue': () => t('Каталог'),
-  'engines/designer': () => t('Свій двигун'),
+  'engines/designer': () => t('Конструктор двигуна'),
   'engines/sump': () => t('Олива на треку'),
   'engines/cylinder': () => t('Усередині циліндра'),
   'gearboxes/catalogue': () => t('Каталог'),
-  'gearboxes/designer': () => t('Своя коробка'),
+  'gearboxes/designer': () => t('Конструктор коробки'),
   // Not a tab: the car mode's keys in the help «?» (src/ui/gearboxes/keys.ts).
   'gearboxes/drive': () => t('В авто'),
   'drivetrains/compare': () => t('Порівняти'),
   'drivetrains/catalogue': () => t('Компоновки'),
-  'drivetrains/designer': () => t('Свій привід'),
+  'drivetrains/designer': () => t('Конструктор приводу'),
   'suspensions/catalogue': () => t('Каталог'),
-  'suspensions/designer': () => t('Своя підвіска'),
+  'suspensions/designer': () => t('Конструктор підвіски'),
   'tyres/compare': () => t('П’ять шин'),
   'brakes/catalogue': () => t('Каталог'),
   'brakes/stop': () => t('Гальмівний шлях'),

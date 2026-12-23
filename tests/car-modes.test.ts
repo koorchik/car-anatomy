@@ -3,6 +3,8 @@
 // plan, navigation); a tab leads to the mode of the car shown, and the cars' catalogue keeps the mode from car to car.
 
 import { describe, expect, it } from 'vitest';
+import { factoryBuild } from '../src/car-designer/build.ts';
+import { encodeBuild } from '../src/car-designer/codec.ts';
 import { menuItems } from '../src/shell/menu-model.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
@@ -60,6 +62,12 @@ describe('the car’s modes', () => {
     expect(tabs.find((tab) => tab.key === 'lap')!.href).toBe(`#/car/${OVERVIEW_CARS.find((id) => hasCarLap(id))}?m=lap`);
     expect(carTabs('#/car/designer').filter((tab) => tab.current).map((tab) => tab.key)).toEqual(['designer']);
     expect(carTabs('#/car/designer/abc?m=drive').filter((tab) => tab.current).map((tab) => tab.key)).toEqual(['drive']);
+    // A build on the road: its own drive, and the other modes of the car it is made of, not of the first car.
+    const code = encodeBuild({ ...factoryBuild('subaru-wrx-sti-va'), engine: { catalogue: 'i4/zaz-1102-memz-245' } });
+    const build = carTabs(`#/car/designer/${code}?m=drive`);
+    expect(build.find((tab) => tab.key === 'drive')!.href).toBe(`#/car/designer/${code}?m=drive`);
+    for (const mode of ['overview', 'lift', 'lap'] as const) expect(build.find((tab) => tab.key === mode)!.href).toBe(carModeHref('subaru-wrx-sti-va', mode));
+    for (const broken of ['abc', 'bnVsbA', '%25']) expect(carTabs(`#/car/designer/${broken}?m=drive`).find((tab) => tab.key === 'overview')!.href, broken).toBe(`#/car/${OVERVIEW_CARS[0]}`);
     // From another section the tabs lead to the first car's modes, as the registry lists them.
     expect(menuItems(SECTIONS, parseRoute('#/engines/i4')).find((item) => item.id === 'car')!.tabs.map((tab) => tab.href)).toEqual(car.pages!.map((p) => p.href));
   });

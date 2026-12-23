@@ -71,11 +71,23 @@ export interface WalkWords {
   other: string;
 }
 
+/** One of the few figures that say most of the thing on the page: '0–100 6.9 s', or a verdict without a label. */
+export interface TitleFigure {
+  label?: string;
+  value: string;
+  /** The maker's figure beside the model's, in brackets: 'factory 5.7 s'. */
+  published?: string;
+  /** The colour of a verdict; a plain figure has none. */
+  tone?: 'ok' | 'warn' | 'bad';
+}
+
 /** What a section says about the page it shows (SectionContext.title). */
 export interface TitleState {
   title: string;
   /** Markup allowed: the engine's link in the line under a gearbox's name. */
   sub?: string;
+  /** A designer's main figures, after the line: a phone keeps them over its sheet of parameters too (params-sheet.ts). */
+  figures?: TitleFigure[];
   modes?: PageMode[];
   /** What the modes are called when they become a list: 'Scene'. */
   modeLabel?: string;
@@ -114,6 +126,8 @@ export interface ItemNavModel {
   next?: StepModel;
   all: { text: string };
   designer?: { href: string };
+  /** A designer's main button on a phone, 'Change parameters': the shell opens the panel with them. */
+  change?: PageAction;
 }
 
 export interface VariantModel {
@@ -127,6 +141,7 @@ export interface TitleBlockModel {
   crumbs?: { back?: { href: string; label: string }; tabs: MenuTab[] };
   title: string;
   sub?: string;
+  figures?: TitleFigure[];
   nav?: ItemNavModel;
   /** `label` stands before the chips ('Real examples'), `of` names the item they belong to for a screen reader. */
   variants?: { label: string; of: string; list: VariantModel[] };
@@ -153,10 +168,12 @@ export function crumbsHtml(crumbs: NonNullable<TitleBlockModel['crumbs']>): stri
 export function itemNavHtml(nav: ItemNavModel): string {
   const step = (side: 'prev' | 'next', link: NonNullable<ItemNavModel['prev']>): string =>
     `<a class="btn item-${side}" href="${esc(link.href)}" rel="${side}" aria-label="${esc(link.label)}" title="${esc(link.label)}">${side === 'prev' ? '‹ ' : ''}<span class="${link.short ? 'item-short' : 'item-word'}">${esc(link.text)}</span>${side === 'next' ? ' ›' : ''}</a>`;
+  // In a designer the list of ready things steps back behind what the page is for.
   const parts = [
     nav.types ? `<span class="item-types">${esc(nav.types)}</span>` : '',
+    nav.change ? `<button class="btn primary item-change" type="button" data-action="${esc(nav.change.key)}">${esc(nav.change.label)}</button>` : '',
     nav.prev ? step('prev', nav.prev) : '',
-    `<button class="btn btn-catalogue item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
+    `<button class="btn${nav.kind === 'designer' ? '' : ' btn-catalogue'} item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
     nav.next ? step('next', nav.next) : '',
     nav.designer ? `<a class="btn link item-designer" href="${esc(nav.designer.href)}">${esc(t('✎ Змінити в конструкторі'))}</a>` : '',
   ];
@@ -206,12 +223,23 @@ export function actionsHtml(actions: readonly PageAction[]): string {
   return `<div class="page-actions" data-region="actions">${parts.join('')}</div>`;
 }
 
+/** The main figures in a row: under the title, and over a phone's sheet of parameters. */
+export function figuresHtml(figures: readonly TitleFigure[]): string {
+  return figures.map((f) => `<span class="title-figure"${f.tone ? ` data-tone="${f.tone}"` : ''}>${f.label ? `<small>${esc(f.label)}</small> ` : ''}${esc(f.value)}${f.published ? ` <small>(${esc(f.published)})</small>` : ''}</span>`).join(' ');
+}
+
+function subHtml(sub = '', figures: readonly TitleFigure[] = []): string {
+  if (!sub && !figures.length) return '';
+  const text = figures.length ? `${sub ? `<span class="title-summary">${sub}</span>` : ''}<span class="title-figures">${figuresHtml(figures)}</span>` : sub;
+  return `<p class="title-sub" data-region="sub">${text}</p>`;
+}
+
 /** Each row's markup, '' for a row with nothing to show. */
 export function regionsHtml(model: TitleBlockModel): Record<Region, string> {
   return {
     crumbs: model.crumbs ? crumbsHtml(model.crumbs) : '',
     title: `<h1 data-region="title">${esc(model.title)}</h1>`,
-    sub: model.sub ? `<p class="title-sub" data-region="sub">${model.sub}</p>` : '',
+    sub: subHtml(model.sub, model.figures),
     'item-nav': model.nav ? itemNavHtml(model.nav) : '',
     variants: model.variants ? variantsHtml(model.variants) : '',
     modes: model.modes ? modesHtml(model.modes, model.modeLabel) : '',
@@ -402,7 +430,7 @@ export class TitleBlock {
   /** Draws the rows from h1 on; null clears the block, for a page that draws its own name still. */
   render(model: TitleBlockModel | null): void {
     this.el.hidden = model === null;
-    this.actions = model?.actions ?? [];
+    this.actions = [...(model?.nav?.change ? [model.nav.change] : []), ...(model?.actions ?? [])];
     this.stepNames = model?.nav?.stepNames;
     const rows = model ? regionsHtml({ ...model, crumbs: undefined }) : null;
     // A reason shown for an inactive mode belongs to the tabs it was shown under: tabs written again take it away.

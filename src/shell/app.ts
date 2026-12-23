@@ -25,6 +25,7 @@ import { MODELS_ABOUT_ATTR } from './model-note.ts';
 import { ShellNav } from './nav.ts';
 import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
 import { NotFound } from './not-found.ts';
+import { ParamsSheet } from './params-sheet.ts';
 import { partUi } from './part-ui.ts';
 import type { SectionEntry } from './registry.ts';
 import { router, type Router } from './router.ts';
@@ -36,6 +37,7 @@ import type { AudioHost, KeyBinding, PanelControl, PanelSide, Section, SectionCo
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
 import { ShellStatus } from './status-cards.ts';
 import { ShellTime } from './time.ts';
+import { figuresHtml, type PageAction } from './title-block.ts';
 import { ShellToolRow } from './tool-row.ts';
 import { wireLanguages } from './top-bar.ts';
 import { ShellView } from './view.ts';
@@ -100,6 +102,8 @@ export class Shell {
   private readonly panelTab = new Map<string, PanelTab>();
   /** The panel's tabs as last written. */
   private tabsHtml = '';
+  /** A designer's parameters on a phone, over the lower half of the screen. */
+  private readonly sheet: ParamsSheet;
   /** The words the frame was last named after on a TitleBlock's drawing (nav.ts). */
   private framedWords: object | null = null;
   /** The panel's bodies the frame's tabs hide now, to be shown again when the tab or the page changes. */
@@ -177,6 +181,14 @@ export class Shell {
       setOpen: (side, open) => {
         this.open[side] = open;
       },
+      reveal: (side) => {
+        const other = side === 'right' ? 'left' : 'right';
+        const over = window.innerWidth <= PHONE_WIDTH && this.open[other];
+        if (this.open[side] && !over) return;
+        this.open[side] = true;
+        if (over) this.open[other] = false;
+        this.relayout();
+      },
       relayout: () => this.relayout(),
       frame: (spec) => {
         const id = this.shown?.id;
@@ -184,6 +196,8 @@ export class Shell {
         if (spec) this.frames.set(id, spec);
         else this.frames.delete(id);
         this.applyFrame();
+        // 'Change parameters' comes and goes with the designer's frame.
+        this.nav.redraw();
         this.relayout();
       },
     };
@@ -191,6 +205,7 @@ export class Shell {
       const button = (event.target as Element).closest<HTMLElement>('[data-panel-tab-button]');
       if (!button || !this.shown) return;
       this.panelTab.set(this.shown.id, button.dataset.panelTabButton as PanelTab);
+      elements.panel.scrollTop = 0;
       this.applyFrame();
     });
     // The tabs are one stop of Tab, and the arrows go between them, as in any tablist.
@@ -204,11 +219,13 @@ export class Shell {
       next.click();
       next.focus();
     });
+    this.sheet = new ParamsSheet(elements.panel, elements.panelTitleRow, { resized: () => this.relayout(), close: () => setPanel('right', false) });
     this.nav = new ShellNav(
       { topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table },
       router,
       () => {
         this.refreshHint();
+        this.sheet.figures(figuresHtml(this.nav?.state?.figures ?? []));
         // The frame names the panel after the section's words, which come with its catalogue: once they are here. A
         // TitleBlock drawn again with the same words (a designer's name as it is typed) lays nothing out again.
         const words = this.nav?.words ?? null;
@@ -225,8 +242,17 @@ export class Shell {
         },
         step: (direction) => demos.key(direction < 0 ? 'ArrowLeft' : 'ArrowRight'),
         stepLabel: () => (demos.isOpen ? t('Попередній або наступний крок') : null),
+        change: () => (this.shown && this.frames.get(this.shown.id)?.kind === 'designer' ? changeParams : null),
       },
     );
+    const changeParams: PageAction = {
+      key: 'params',
+      label: t('Змінити параметри'),
+      run: () => {
+        setPanel('right', true);
+        this.sheet.focus();
+      },
+    };
     keys.onUse(() => this.refreshHint());
     this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos };
 
@@ -544,6 +570,8 @@ export class Shell {
     // Another page or mode starts at its dash's own start, whatever the one before was scrolled to.
     if (!from || dashPage(from) !== dashPage(route)) this.dashEdges.reset();
     this.demos.fromRoute(route);
+    // On a phone the panel itself scrolls, whatever stands in it: another page starts at its beginning.
+    if (from?.section !== route.section || from.page !== route.page || from.path.join('/') !== route.path.join('/')) this.elements.panel.scrollTop = 0;
   }
 
   /** No section shows this address: the card says so, and the page under it is left as on going to another section. */
@@ -668,6 +696,8 @@ export class Shell {
       if (head) head.textContent = leftLabel();
     }
     css.setProperty('--left-w', `${leftW}px`);
+    const sheetH = this.sheet.layout(small && frame?.kind === 'designer', this.open.right, height);
+    const covered = Math.max(sizes.cover?.bottom ?? 0, sheetH);
     el.panel.classList.toggle('closed', !this.open.right);
     // A closed panel slides out of sight but stays in the page: inert keeps the keyboard and screen readers out of it.
     el.panel.inert = !this.open.right || !el.notFound.hidden;
@@ -685,8 +715,10 @@ export class Shell {
     this.nav.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
-    const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
-    const bottomH = Math.max(sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)), sizes.cover?.bottom ?? 0);
+    // On a phone a designer's title block carries the design's line and figures too, except over an open sheet.
+    const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 ? 130 : 90) : 60;
+    const topH = Math.max(titleH, sizes.cover?.top ?? 0);
+    const bottomH = Math.max(covered, sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
     this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
