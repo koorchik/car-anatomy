@@ -72,8 +72,10 @@ export function laneDriveline(own: Driveline, lane: K2Lane, { car, box }: LaneCa
     const end: AxleName = lane === 'fwd' ? 'front' : 'rear';
     const a = axle(end, !inBox);
     const high = own.transfer?.high ?? 1;
+    // The way to a front final drive in the gearbox's case is of a car that drives both axles.
+    const { frontShaft: _, ...driveline } = own.driveline;
     return {
-      ...own, driven: end, transfer: null, link: null, front: null, rear: null,
+      ...own, driveline, driven: end, transfer: null, link: null, front: null, rear: null,
       [end]: { ...a, finalDrive: { ...a.finalDrive, ratio: a.finalDrive.ratio * high }, shaft: inBox ? null : (a.shaft ?? own[other(end)]?.shaft ?? null) },
     };
   }

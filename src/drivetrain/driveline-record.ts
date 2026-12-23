@@ -9,7 +9,7 @@
 //
 // Types and adapters only: nothing here loads the gearbox derivation, so data files and registries may import it.
 
-import { primaryAxle, type AwdAxle, type AwdCar, type AxleName, type CentreDef, type TransferDef } from './awd-car.ts';
+import { primaryAxle, type AwdAxle, type AwdCar, type AxleName, type CentreDef, type CouplingPlace, type HalfshaftSide, type TransferDef } from './awd-car.ts';
 import type { CouplingDef } from './control/coupling.ts';
 import type { DriveCar, DrivelineGeometry, FinalDriveDesc, PropshaftDef } from './drive-car.ts';
 import type { DifferentialDef } from './spec.ts';
@@ -69,9 +69,11 @@ export type InterAxleLink =
    * No gears: the `primary` axle is driven directly and the other one through the coupling. `overspeed` is the share by
    * which the other axle is geared to run ahead of the primary one when the coupling is closed, so that the coupling
    * slips a known way and its capacity caps the torque; it comes on top of the recorded final drives. 0: both geared as
-   * recorded.
+   * recorded. `place`: where the coupling sits, for the drawing alone (absent: at the axle behind it, as drawn before the
+   * field came). `decoupler`: the halfshaft of the axle behind it that a dog cuts, so that its propshaft and crown wheel
+   * can stand (AwdAxle.decoupler); the coupling's `decouple` rule works it.
    */
-  | { kind: 'coupling'; primary: AxleName; coupling: CouplingDef; overspeed: number }
+  | { kind: 'coupling'; primary: AxleName; coupling: CouplingDef; overspeed: number; place?: CouplingPlace; decoupler?: HalfshaftSide }
   /**
    * Part-time: the `primary` axle is always driven, a dog the driver closes ties the other to it with no differential
    * between them. `engaged`: closed when the car starts; `freewheelHubs`: the other axle's hubs let go of it with the dog.
@@ -155,7 +157,7 @@ const twoAxleRenames = (link: InterAxleLink, front: boolean, rear: boolean): Ren
   [`front.${deviceField(front)}`, 'front.device'],
   [`rear.${deviceField(rear)}`, 'rear.device'],
   ...(link.kind === 'coupling'
-    ? ([['centre.device', 'link.coupling'], ['centre.overspeed', 'link.overspeed']] as const)
+    ? ([['centre.device', 'link.coupling'], ['centre.overspeed', 'link.overspeed'], ['centre.place', 'link.place'], [`${otherAxle(link.primary)}.decoupler`, 'link.decoupler']] as const)
     : link.kind === 'dog'
       ? ([[`${otherAxle(link.primary)}.freewheelHubs`, 'link.freewheelHubs'], ['centre.partTime.engaged', 'link.engaged'], ['centre.partTime', 'link']] as const)
       : ([['centre', 'link.centre']] as const)),
@@ -178,6 +180,11 @@ function deviceOfAxle(car: string, axle: { differential: DifferentialDef; vector
 const pathLength = (points: DrivelineGeometry['propshaft']): number =>
   (points?.points ?? []).reduce((s, p, i, all) => (i === 0 ? s : s + Math.hypot(p[0] - all[i - 1]![0], p[1] - all[i - 1]![1], p[2] - all[i - 1]![2])), 0);
 
+/** A shaft from behind the gearbox to a front final drive belongs to a car that drives both axles. */
+function noFrontShaft({ car, driveline }: { car: string; driveline: DrivelineGeometry }): void {
+  if (driveline.frontShaft) throw new Error(`${car}: a shaft to the front final drive (frontShaft) needs two driven axles`);
+}
+
 /**
  * The driveline of a car with one driven axle: the axle whose inner joints the record places. Throws on a record without
  * dynamics, which can be shown but not driven.
@@ -185,6 +192,7 @@ const pathLength = (points: DrivelineGeometry['propshaft']): number =>
 export function drivelineOfDriveCar(drive: DriveCar): Driveline {
   const { car, dynamics: dyn } = drive;
   if (!dyn) throw new Error(`${car}: its DriveCar has no dynamics, so it has no driveline to drive`);
+  noFrontShaft(drive);
   const { front, rear } = drive.driveline.diffOutputs;
   if (!front === !rear || drive.centre) throw new Error(`${car}: a DriveCar's driveline has one driven axle`);
   const axle: AxleName = front ? 'front' : 'rear';
@@ -220,6 +228,7 @@ function linkOf(awd: AwdCar): InterAxleLink {
   const device = centre.device;
   // The coupling's link and the dog's have no place for these, and dropping one would describe another car.
   const sensing = centre.lockToFront !== undefined || centre.lockToRear !== undefined;
+  if (centre.place && device.kind !== 'coupling') throw new Error(`${awd.car}: only a coupling has a place (centre.place)`);
   if (centre.partTime) {
     if (device.kind !== 'open' || !centre.lock || sensing || centre.clutchNm !== undefined || centre.overspeed) throw new Error(`${awd.car}: a part-time drive has only its dog between the axles`);
     const primary = primaryOf(awd.car, centre);
@@ -228,15 +237,18 @@ function linkOf(awd: AwdCar): InterAxleLink {
   if (device.kind !== 'coupling') return { kind: 'centre', centre };
   if (centre.lock || sensing || centre.clutchNm !== undefined) throw new Error(`${awd.car}: a coupling between the axles takes no lock or clutch of its own`);
   const { kind: _, ...coupling } = device;
-  return { kind: 'coupling', primary: primaryOf(awd.car, centre), coupling, overspeed: centre.overspeed ?? 0 };
+  const primary = primaryOf(awd.car, centre);
+  const { decoupler } = awd[otherAxle(primary)];
+  return { kind: 'coupling', primary, coupling, overspeed: centre.overspeed ?? 0, ...(centre.place ? { place: centre.place } : {}), ...(decoupler ? { decoupler } : {}) };
 }
 
 /** The driveline of a four-wheel-drive car. */
 export function drivelineOfAwdCar(awd: AwdCar): Driveline {
   const link = linkOf(awd);
   const axle = (name: AxleName): DrivenAxle => {
-    const { differential, vectoring, hubRatio, freewheelHubs, ...rest } = awd[name];
+    const { differential, vectoring, hubRatio, freewheelHubs, decoupler, ...rest } = awd[name];
     if (freewheelHubs && !(link.kind === 'dog' && link.primary !== name)) throw new Error(`${awd.car}: freewheeling hubs belong to the part-time axle`);
+    if (decoupler && !(link.kind === 'coupling' && link.primary !== name)) throw new Error(`${awd.car}: a decoupler belongs to the axle behind a coupling`);
     return { ...rest, device: deviceOfAxle(awd.car, { differential, vectoring }), hubRatio: hubRatio ?? null };
   };
   return {
@@ -279,6 +291,7 @@ function centreOf(d: Driveline, link: InterAxleLink): CentreDef {
       return {
         device: { kind: 'coupling', ...link.coupling }, frontShare: link.primary === 'front' ? 1 : 0, lock: false,
         ...(link.overspeed === 0 ? {} : { overspeed: link.overspeed }),
+        ...(link.place ? { place: link.place } : {}),
       };
     case 'dog':
       return { device: { kind: 'open' }, frontShare: link.primary === 'front' ? 1 : 0, lock: true, partTime: { engaged: link.engaged } };
@@ -295,6 +308,7 @@ function centreOf(d: Driveline, link: InterAxleLink): CentreDef {
 export function driveCarOf(d: Driveline): DriveCar {
   if (d.driven === 'both') throw new Error(`${d.car}: a DriveCar has one driven axle`);
   const gearbox = gearboxOf(d);
+  noFrontShaft(d);
   const axle = d[d.driven];
   if (!axle || d[d.driven === 'front' ? 'rear' : 'front'] || d.link || d.transfer) throw new Error(`${d.car}: with one driven axle a driveline describes that axle alone`);
   const { differential, vectoring } = deviceOf(axle);
@@ -331,6 +345,7 @@ export function awdCarOf(d: Driveline): AwdCar {
       ...rest, shaft, ...deviceOf(d[name]!),
       ...(hubRatio === null ? {} : { hubRatio }),
       ...(link.kind === 'dog' && link.freewheelHubs && link.primary !== name ? { freewheelHubs: true } : {}),
+      ...(link.kind === 'coupling' && link.decoupler && link.primary !== name ? { decoupler: link.decoupler } : {}),
     };
   };
   return {

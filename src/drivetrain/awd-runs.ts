@@ -15,7 +15,7 @@ import { peakTorque } from '../engine/torque-map.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { awdVehicle, CENTRE_FRONT, CENTRE_HUMP, CENTRE_REAR, COUPLING, freeCentreShare, FRONT, humpOf, overallRatio, primaryRadius, REAR, type AwdDrive } from './awd.ts';
+import { awdVehicle, CENTRE_FRONT, CENTRE_HUMP, CENTRE_REAR, couplingIds, freeCentreShare, FRONT, humpOf, overallRatio, primaryRadius, REAR, type AwdDrive } from './awd.ts';
 import { CouplingControl } from './control/coupling.ts';
 import { VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
 import { ViscousHumpControl } from './control/viscous-hump.ts';
@@ -95,7 +95,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   const roll = WHEELS4.map((i) => ad.radius[i]! / r);
   const tyre = longitudinalOf(ad.tyre);
   const eta = axleEfficiency(ad);
-  const coupling = ad.centre.device.kind === 'coupling' ? new CouplingControl(s, ad.centre.device, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+  const coupling = ad.centre.device.kind === 'coupling' ? new CouplingControl(s, ad.centre.device, couplingIds(ad)) : null;
   const hot = humpOf(ad.centre);
   const hump = hot && new ViscousHumpControl(s, hot, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
   const vectoring = ([[ad.front, 'front', FRONT], [ad.rear, 'rear', REAR]] as const).flatMap(([axle, name, prefix]) =>

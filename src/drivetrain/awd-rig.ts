@@ -18,7 +18,7 @@ import { SURFACE_MU } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
-  awdVehicle, CENTRE_CASE, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT, FRONT_SHAFT, overallRatio, primaryRadius, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreLock,
+  awdVehicle, CENTRE_CASE, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, couplingIds, FRONT, FRONT_SHAFT, overallRatio, primaryRadius, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreLock,
   setPartTime, setRange, type AwdDrive, type AwdDriveOptions, type Range,
 } from './awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
@@ -419,7 +419,7 @@ export class AwdRig {
       axles: [axle(FRONT), axle(REAR)],
     };
     const dev = this.ad.centre.device;
-    this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+    this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, couplingIds(this.ad)) : null;
     if (this.rangeValue === 'low' && !this.hasLowRange) this.rangeValue = 'high';
     setRange(s, this.rangeValue);
     this.applyCommands();

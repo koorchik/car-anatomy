@@ -4,6 +4,7 @@
 // other end and sizes the shafts, and changes the link and the devices on it. No DOM, no text.
 
 import type { AxleName, CentreDef } from '../../drivetrain/awd-car.ts';
+import type { CouplingDef } from '../../drivetrain/control/coupling.ts';
 import { THROUGH_SHAFT, type AxleDevice, type DrivenAxle, type Driveline, type InterAxleLink } from '../../drivetrain/driveline-record.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { laneDriveline } from '../k2-lanes.ts';
@@ -61,8 +62,14 @@ function linkOf(d: DrivelineDesign, donor: Donor): InterAxleLink {
     return { kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: d.centreViscous }, frontShare: d.primary === 'front' ? 1 : 0, lock: false } };
   }
   // What the donor's own coupling does besides (a clamp that fades with speed, one that opens on the brakes) stays its own.
-  const rest = own?.kind === 'coupling' ? own.coupling : {};
-  return { kind: 'coupling', primary: d.primary, coupling: { ...rest, maxNm: d.couplingNm, lagS: d.couplingLagS, control: d.couplingMode }, overspeed: d.overspeed };
+  const { decouple, ...rest } = own?.kind === 'coupling' ? own.coupling : ({} as Partial<CouplingDef>);
+  // The halfshaft that lets its axle go is that axle's, under an open differential: with another one there it is whole.
+  const kept = own?.kind === 'coupling' && own.primary === d.primary ? own : null;
+  const cut = kept?.decoupler && deviceOf(d, otherAxle(d.primary), donor).kind === 'open' && d.hub === 1 ? kept.decoupler : undefined;
+  return {
+    kind: 'coupling', primary: d.primary, coupling: { ...rest, maxNm: d.couplingNm, lagS: d.couplingLagS, control: d.couplingMode, ...(cut && decouple ? { decouple } : {}) }, overspeed: d.overspeed,
+    ...(kept?.place ? { place: kept.place } : {}), ...(cut ? { decoupler: cut } : {}),
+  };
 }
 
 function withMotors(d: DrivelineDesign, donor: Donor): Driveline {

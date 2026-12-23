@@ -38,6 +38,8 @@ export const HUB_GEAR_RIGHT = 'hub-gear-right';
 /** The dogs of the freewheeling hubs. */
 export const HUB_LOCK_LEFT = 'hub-lock-left';
 export const HUB_LOCK_RIGHT = 'hub-lock-right';
+/** What turns a cut-off axle's shaft and crown wheel down to a standstill (AxleParts.decoupler): a friction element to the case. */
+export const DECOUPLED_DRAG = 'decoupled-drag';
 
 /**
  * Torque bias ratio of a helical (Torsen-type) differential whose maker publishes none, as for the Civic Type R
@@ -68,6 +70,12 @@ export const SIDE_INERTIA = 0.004;
 export const HUB_INERTIA = 0.004;
 /** Yokes, flanges and joints at each end of a propshaft, kg·m² [estimate]. */
 export const PROPSHAFT_FITTINGS = 0.002;
+/**
+ * Drag of a cut-off axle's bearings, seals and oil at its pinion, N·m [estimate: a warm rear axle turned without load takes
+ * a few N·m there]. While the axle is joined it is part of the coast-down road load (FINAL_DRIVE_EFFICIENCY), so the
+ * coupling's control applies it only with the dog out; what a cut-off axle saves on the road is not taken off that load.
+ */
+export const DECOUPLED_DRAG_NM = 2;
 /** Material damping of the shafts as a damping ratio of the two masses each joins [gearbox plan: ζ ≈ 0.05]. */
 export const SHAFT_ZETA = 0.05;
 
@@ -116,6 +124,11 @@ export interface AxleParts {
   hubRatio?: number;
   /** The wheels can be let go of the halfshafts: a dog in each hub (HUB_LOCK_LEFT, HUB_LOCK_RIGHT), open until commanded. */
   freewheelHubs?: boolean;
+  /**
+   * One halfshaft can be cut (AwdAxle.decoupler): the same dog as a freewheeling hub's on that side alone, open until
+   * commanded, and the drag that stops the shaft once it is out (DECOUPLED_DRAG).
+   */
+  decoupler?: 'left' | 'right';
   efficiency: number;
   /**
    * The gearbox's output is the differential case (a transaxle, GearboxSpec.finalDrive): the final drive's mesh and
@@ -163,9 +176,10 @@ interface AxleRatios {
 export const axleRatio = (axle: AxleRatios): number => (axle.hubRatio === undefined ? axle.finalDrive.ratio : axle.finalDrive.ratio * axle.hubRatio);
 
 /** The hubs of an axle's record as its parts take them; nothing for an axle without a reduction or freewheels. */
-export const hubParts = (axle: Pick<AxleParts, 'hubRatio' | 'freewheelHubs'>): Pick<AxleParts, 'hubRatio' | 'freewheelHubs'> => ({
+export const hubParts = (axle: Pick<AxleParts, 'hubRatio' | 'freewheelHubs' | 'decoupler'>): Pick<AxleParts, 'hubRatio' | 'freewheelHubs' | 'decoupler'> => ({
   ...(axle.hubRatio === undefined ? {} : { hubRatio: axle.hubRatio }),
   ...(axle.freewheelHubs ? { freewheelHubs: true } : {}),
+  ...(axle.decoupler ? { decoupler: axle.decoupler } : {}),
 });
 
 /**
@@ -176,9 +190,10 @@ export const hubParts = (axle: Pick<AxleParts, 'hubRatio' | 'freewheelHubs'>): P
  * and the side gear's member turns and stops as the halfshaft does. The hub's own mesh loss is left out.
  */
 function hubDraft(d: CoreDraft, parts: AxleParts, prefix: string): [string, string] {
-  const side = (inner: string, gear: string, outer: string, lock: string): string => {
+  const side = (which: 'left' | 'right', inner: string, gear: string, outer: string, lock: string): string => {
+    const cut = parts.freewheelHubs || parts.decoupler === which;
     const [a, g, w, dog] = [prefix + inner, prefix + gear, prefix + outer, prefix + lock];
-    if (parts.hubRatio === undefined && !parts.freewheelHubs) return a;
+    if (parts.hubRatio === undefined && !cut) return a;
     d.members.push({ id: w, inertia: HUB_INERTIA });
     let from = a;
     if (parts.hubRatio !== undefined) {
@@ -188,10 +203,10 @@ function hubDraft(d: CoreDraft, parts: AxleParts, prefix: string): [string, stri
       d.links.push([[a, 1], [to, -parts.hubRatio]]);
       from = to;
     }
-    if (parts.freewheelHubs) d.elements.push({ id: dog, kind: 'dog', a: from, b: w });
+    if (cut) d.elements.push({ id: dog, kind: 'dog', a: from, b: w });
     return w;
   };
-  return [side(SIDE_LEFT, HUB_GEAR_LEFT, HUB_LEFT, HUB_LOCK_LEFT), side(SIDE_RIGHT, HUB_GEAR_RIGHT, HUB_RIGHT, HUB_LOCK_RIGHT)];
+  return [side('left', SIDE_LEFT, HUB_GEAR_LEFT, HUB_LEFT, HUB_LOCK_LEFT), side('right', SIDE_RIGHT, HUB_GEAR_RIGHT, HUB_RIGHT, HUB_LOCK_RIGHT)];
 }
 
 /**
@@ -211,6 +226,12 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   if (unit && (hub !== 1 || parts.freewheelHubs)) throw new Error(`axle: a ${unit.kind} unit is not modelled ahead of hub reductions or freewheeling hubs`);
   if (unit && parts.differential.kind === 'open' && parts.differential.lock) throw new Error(`axle: a ${unit.kind} unit takes no lock beside it`);
   const twin = unit?.kind === 'twin-clutch';
+  if (parts.decoupler) {
+    // The coupling's control reads the wheels' speed through the open differential (control/coupling.ts), and anything that
+    // ties the side gears would carry the crown wheel round with the whole halfshaft.
+    if (unit || parts.differential.kind !== 'open') throw new Error(`axle: a halfshaft that can be cut goes with an open differential, not a ${unit?.kind ?? parts.differential.kind} one`);
+    if (hub !== 1 || parts.freewheelHubs || parts.inBox) throw new Error('axle: a halfshaft that can be cut is not modelled with hub reductions, freewheeling hubs or a final drive in the gearbox');
+  }
   // Two clutches have no differential, and their housing (the case here) is geared to run ahead by the overspeed.
   const ratio = twin ? parts.ratio / (1 + unit.overspeed) : parts.ratio;
   // Halfshaft springs carry the wheel's torque; the halfshaft itself, and so the case, carries it over the hub's ratio.
@@ -244,6 +265,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   const c = 2 * SHAFT_ZETA * Math.sqrt(k * parts.wheelInertia);
   const lash = parts.lash ? { lash: parts.lash.halfshaftRad } : {};
   const [outLeft, outRight] = hubDraft(d, parts, prefix);
+  if (parts.decoupler) d.elements.push({ id: prefix + DECOUPLED_DRAG, kind: 'friction', a: PINION, b: null, friction: PLATE_UNIT });
   d.springs.push(
     { id: HALFSHAFT_LEFT, a: outLeft, b: null, anchor: parts.slots[0], stiffness: k, damping: c, ...lash },
     { id: HALFSHAFT_RIGHT, a: outRight, b: null, anchor: parts.slots[1], stiffness: k, damping: c, ...lash },

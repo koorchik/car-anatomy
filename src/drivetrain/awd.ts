@@ -35,11 +35,12 @@ import { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { primaryAxle, type AwdAxle, type AwdCar, type AxleName, type CentreDef } from './awd-car.ts';
 import type { CarGear } from './car-model.ts';
+import type { CouplingIds } from './control/coupling.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
 import { CLUTCH, buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, axleRatio, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
+  axleDraft, axleRatio, DECOUPLED_DRAG, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
   seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
 import type { DrivetrainSolver } from './solver.ts';
@@ -175,15 +176,26 @@ export function drivenRatio(axle: Pick<AwdAxle, 'finalDrive' | 'hubRatio'>, name
 export const freewheels = (axle: Pick<AwdAxle, 'freewheelHubs'>, centre: CentreDef): boolean => !!centre.partTime && !!axle.freewheelHubs;
 
 /**
+ * The halfshaft of an axle that its coupling can cut off, if it has one: any other device in the coupling's place has
+ * nobody to work the dog, so the shaft is whole there.
+ */
+export const decouplerOf = (axle: Pick<AwdAxle, 'decoupler'>, centre: CentreDef): AwdAxle['decoupler'] => (centre.device.kind === 'coupling' ? axle.decoupler : undefined);
+
+/**
  * Refuses two axles geared apart where the device ties them: centre gears turn both outputs together, so unequal
  * ratios would wind the locked centre up, and overallRatio takes them as one; a part-time dog bears what real pairs
  * differ by. A coupling, which slips by design, may join any two. Refuses freewheeling hubs on the axle always driven.
  * `roll` is the front tyres' rolling radius over the rear ones': ratios in that proportion wind nothing up either, since
- * the two shafts then turn alike on a straight road (a car on staggered tyres, stage V2c1).
+ * the two shafts then turn alike on a straight road (a car on staggered tyres, stage V2c1). Refuses, too, a cut halfshaft
+ * on the axle always driven, and a coupling whose rule cuts off an axle that has none.
  */
 export function checkAxles(carId: string, awd: Pick<AwdCar, 'front' | 'rear'>, centre: CentreDef, roll = 1): void {
   const primary = primaryAxle(centre);
   if (primary && freewheels(awd[primary], centre)) throw new Error(`${carId}: freewheeling hubs on the axle that is always driven`);
+  if (primary && centre.device.kind === 'coupling') {
+    if (awd[primary].decoupler) throw new Error(`${carId}: a decoupler on the axle that is always driven`);
+    if (centre.device.decouple && !awd[primary === 'front' ? 'rear' : 'front'].decoupler) throw new Error(`${carId}: a coupling that cuts its axle off needs a decoupler on a halfshaft of it`);
+  }
   const tied = centre.partTime ? PART_TIME_MISMATCH : primary === null ? GEARED_MISMATCH : Number.POSITIVE_INFINITY;
   const [front, rear] = [axleRatio(awd.front), axleRatio(awd.rear)];
   if (Math.abs(front / rear - 1) > tied && Math.abs(front / rear / roll - 1) > tied) {
@@ -197,7 +209,7 @@ function axleParts(axle: AwdAxle, name: AxleName, centre: CentreDef, other: Diff
   const tube = tubeTorsion(s.tubeOuterMm, s.tubeWallMm, s.lengthM);
   return {
     ratio: drivenRatio(axle, name, centre),
-    ...hubParts({ hubRatio: axle.hubRatio, freewheelHubs: freewheels(axle, centre) }),
+    ...hubParts({ hubRatio: axle.hubRatio, freewheelHubs: freewheels(axle, centre), decoupler: decouplerOf(axle, centre) }),
     efficiency: FINAL_DRIVE_EFFICIENCY[axle.finalDrive.kind],
     differential: other ?? axle.differential,
     // Another differential takes the whole device's place.
@@ -423,7 +435,24 @@ export function setDiffLock(solver: DrivetrainSolver, axle: AxleName, locked: bo
   if (e >= 0) solver.command[e] = locked ? 1 : 0;
 }
 
-/** The dogs of the freewheeling hubs, both axles'. */
+/**
+ * The dog that joins the halves of a cut halfshaft (AwdAxle.decoupler), in or out, on whatever slip it finds. In the car
+ * the coupling's control works it (control/coupling.ts). Nothing on a car without one.
+ */
+export function setDecoupler(solver: DrivetrainSolver, ad: Pick<AwdDrive, 'centre' | 'front' | 'rear'>, joined: boolean): void {
+  const dog = couplingIds(ad).decoupler?.dog;
+  if (dog) solver.command[elementIndex(solver.core, dog)] = joined ? 1 : 0;
+}
+
+/** What the control of the car's coupling works on (control/coupling.ts), as ids of the core. */
+export function couplingIds({ centre, front, rear }: Pick<AwdDrive, 'centre' | 'front' | 'rear'>): CouplingIds {
+  const ids: CouplingIds = { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR };
+  const [prefix, hung] = primaryAxle(centre) === 'front' ? [REAR, rear] : [FRONT, front];
+  if (!hung.decoupler) return ids;
+  return { ...ids, decoupler: { dog: prefix + (hung.decoupler === 'left' ? HUB_LOCK_LEFT : HUB_LOCK_RIGHT), drag: prefix + DECOUPLED_DRAG, hung: prefix === REAR ? 'rear' : 'front', ratio: hung.ratio } };
+}
+
+/** The dogs of the freewheeling hubs, both axles'. A cut halfshaft's is the same part on one side (couplingIds). */
 export const HUB_LOCKS: readonly string[] = [FRONT + HUB_LOCK_LEFT, FRONT + HUB_LOCK_RIGHT, REAR + HUB_LOCK_LEFT, REAR + HUB_LOCK_RIGHT];
 
 /**
@@ -475,5 +504,6 @@ export function awdVehicle(ad: AwdDrive, chassis = new LongitudinalChassis(longi
   const veh = new VehicleStep({ core: ad.core, chassis, tyres: [tyre, tyre, tyre, tyre], wheelInertia: ad.wheelInertia, propshaft: ad.core.springs.ids.indexOf(REAR_SHAFT) });
   setRange(veh.solver, 'high');
   if (ad.centre.partTime) setPartTime(veh.solver, ad.centre.partTime.engaged);
+  setDecoupler(veh.solver, ad, true);
   return veh;
 }
