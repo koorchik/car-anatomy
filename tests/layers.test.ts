@@ -22,7 +22,7 @@ type Layer = 'core' | 'sound' | 'soundHost' | 'model' | 'data' | 'i18n' | 'scene
 const FOLDERS: Record<string, Layer> = {
   shared: 'core', engine: 'core', vehicle: 'core', suspension: 'core', drivetrain: 'core', lubrication: 'core', systems: 'core', brakes: 'core', combustion: 'core',
   audio: 'sound',
-  designer: 'model', 'car-designer': 'model', 'gearbox-designer': 'model', 'suspension-designer': 'model', 'drive-layout': 'model',
+  designer: 'model', 'car-designer': 'model', 'gearbox-designer': 'model', 'suspension-designer': 'model', 'brake-designer': 'model', 'drive-layout': 'model',
   data: 'data', i18n: 'i18n', scene: 'scene', ui: 'ui', home: 'home', shell: 'shell', 'main.ts': 'main',
 };
 
