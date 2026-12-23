@@ -2,7 +2,7 @@
 // for the driveline (driveline-frame.ts), the loads, forces, slips and torques for the overlays (overlay-frame.ts). It is
 // to a recorded run what OneAxleFlow is to a live rig. Pure: no DOM, no three.js, no text. Wheels go FL, FR, RL, RR.
 
-import type { Driveline } from '../drivetrain/driveline-record.ts';
+import type { AxleName, Driveline } from '../drivetrain/driveline-record.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, vectoringOverspeed } from '../drivetrain/vectoring-axle.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
@@ -153,7 +153,9 @@ export class LaunchPose {
     out.yawNm = driveYawNm(m.fx, [car.car.body.trackFrontM, car.car.body.trackRearM]);
     car.shafts.forEach((id, i) => {
       const [axle, side] = id.startsWith('prop-') ? [id.slice(5), null] : id.split('-');
-      const nm = side ? m.driveNm[(axle === 'front' ? 0 : 2) + (side === 'left' ? 0 : 1)]! : axle === 'front' ? m.shaftFrontNm : m.shaftRearNm;
+      // The record has the torque on the hub: ahead of a reduction there the halfshaft carries that much less.
+      const hub = car.driveline[axle as AxleName]?.hubRatio ?? 1;
+      const nm = side ? m.driveNm[(axle === 'front' ? 0 : 2) + (side === 'left' ? 0 : 1)]! / hub : axle === 'front' ? m.shaftFrontNm : m.shaftRearNm;
       out.shaftNm[i] = nm;
       out.shaftJ[i] = twistEnergyJ(nm, side ? car.stiffness.half : car.stiffness.prop);
     });

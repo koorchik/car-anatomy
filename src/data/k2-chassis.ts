@@ -19,6 +19,8 @@ const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
   'toyota-gr-yaris': ['macpherson', 'double-wishbone'],
   // MacPherson struts in front, a multi-link axle behind: Ford of Europe's technical specifications of the car, its record's source.
   'ford-focus-rs-mk3': ['macpherson', 'multilink'],
+  // Trailing arms on torsion bars at all four wheels (its record): the section draws no car with steered ones.
+  'luaz-969m': ['trailing-arm', 'trailing-arm'],
 };
 
 const made = new Map<string, ChassisDesign>();

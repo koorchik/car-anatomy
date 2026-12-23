@@ -137,7 +137,9 @@ describe('the lanes', () => {
 
   it('are open on every page the section has open whose car has a chassis to drive and gears between its axles', () => {
     const coupled = (id: string): boolean => awdCarById(id)?.centre.device.kind === 'coupling';
-    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => k2ChassisDesign(layoutPage(id)!.car) && !coupled(layoutPage(id)!.car));
+    // A part-time drive has a dog there: the turn has not been judged behind one yet (DRIVE_SCENES).
+    const dogged = (id: string): boolean => drivelineRecords(id).driveline.link?.kind === 'dog';
+    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => k2ChassisDesign(layoutPage(id)!.car) && !coupled(layoutPage(id)!.car) && !dogged(layoutPage(id)!.car));
     expect(DRIVE_SCENES.find((s) => s.id === 'corner')!.shown).toEqual(open);
   });
 });

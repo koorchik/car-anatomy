@@ -26,6 +26,8 @@ export interface FourFigures {
   sideNm?: readonly [number, number] | null;
   /** How far each wheel's rim runs ahead of the road, m/s. */
   slip: ArrayLike<number>;
+  /** Of the reductions in the hubs, 1 without them: the halfshafts carry the wheels' torque over it. */
+  hubRatio: number;
 }
 
 const RPM = 30 / Math.PI;
@@ -46,11 +48,12 @@ export const fourFiguresHtml = (p: string): string => `<h3>${t('Момент м�
       <tbody>
         ${[
           ['nm', t('Момент, Н·м')],
+          ['half', t('У піввісі, Н·м')],
           ['fx', t('Тяга, Н')],
           ['use', t('Від межі, %')],
           ['slip', t('Ковзання, м/с')],
         ]
-          .map(([key, label]) => `<tr><th scope="row">${label}</th>${[0, 1, 2, 3].map((k) => `<td id="${p}-${key}-${k}"></td>`).join('')}</tr>`)
+          .map(([key, label]) => `<tr${key === 'half' ? ` id="${p}-half" hidden` : ''}><th scope="row">${label}</th>${[0, 1, 2, 3].map((k) => `<td id="${p}-${key}-${k}"></td>`).join('')}</tr>`)
           .join('')}
       </tbody>
     </table>`;
@@ -86,9 +89,11 @@ export function writeFourFigures(host: SceneHost, p: string, f: FourFigures, mod
     host.el(`${p}-shaft-${axle}-bar`).style.width = `${((100 * Math.abs(nm)) / most).toFixed(1)}%`;
   }
   put(`${p}-shaft-text`, shaftText(f, mode) + couplingText(f, mode));
+  host.el(`${p}-half`).hidden = f.hubRatio === 1;
   for (let k = 0; k < 4; k++) {
     const limit = overlay.dx[k]!;
-    put(`${p}-nm-${k}`, num(overlay.shaftNm[k]!));
+    put(`${p}-nm-${k}`, num(overlay.shaftNm[k]! * f.hubRatio));
+    put(`${p}-half-${k}`, num(overlay.shaftNm[k]!));
     put(`${p}-fx-${k}`, num(overlay.fx[k]!));
     put(`${p}-use-${k}`, limit > 1 && grounds[k] !== 'air' ? num(Math.min(100, (100 * Math.abs(overlay.fx[k]!)) / limit)) : '—');
     put(`${p}-slip-${k}`, num(f.slip[k]!, 1));

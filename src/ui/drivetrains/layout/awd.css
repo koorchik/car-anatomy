@@ -73,6 +73,39 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The scene «Tight turn» */
+.dash > .dlw-choice {
+  flex: 0 0 300px;
+  overflow-y: auto;
+}
+
+.dlw-choice h4:not(:first-child) {
+  margin-top: var(--s-2);
+}
+
+.dash > .dlw-windup {
+  flex: 1.5 1 340px;
+}
+
+.dash > .dlw-speed {
+  flex: 1 1 240px;
+}
+
+.dlw-windup canvas,
+.dlw-speed canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+/* As wide as the chart's plot, whose names stand at the right of it. */
+.dlw-windup input {
+  flex: none;
+  width: 100%;
+  margin: 2px 0 0;
+}
+
 /* The left panel */
 .dla-shaft-bar > i:first-child {
   background: var(--ignition);

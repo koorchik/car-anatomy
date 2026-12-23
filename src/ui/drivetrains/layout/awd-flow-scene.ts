@@ -111,7 +111,7 @@ export class FourFlowScene implements LayoutScene {
     this.rig.props = stage.props;
     this.rig.apply(setup);
     this.readings = this.rig.readings();
-    this.figuresOf = Object.assign(this.readings, { slip: this.slip });
+    this.figuresOf = Object.assign(this.readings, { slip: this.slip, hubRatio: this.rig.rig.ad.rear.hubRatio ?? 1 });
     this.untouched = true;
     this.write();
     this.since = Number.POSITIVE_INFINITY;
@@ -189,7 +189,12 @@ export class FourFlowScene implements LayoutScene {
       input.setAttribute('aria-valuetext', text[key]);
       host.put(`${P}-${key}-value`, text[key]);
     }
-    host.put(`${P}-input-note`, t('Скільки моменту двигуна пропускає зчеплення на першій передачі. Двигун тримає 2000 об/хв.'));
+    host.put(
+      `${P}-input-note`,
+      host.setup.four!.creeper
+        ? t('Скільки моменту двигуна пропускає зчеплення на знижувальній передачі. Двигун тримає 2000 об/хв.')
+        : t('Скільки моменту двигуна пропускає зчеплення на першій передачі. Двигун тримає 2000 об/хв.'),
+    );
     setup.grounds.forEach((g, k) => {
       const select = host.el<HTMLSelectElement>(`${P}-wheel-${k}`);
       if (select.value !== g) select.value = g;
@@ -235,6 +240,13 @@ export class FourFlowScene implements LayoutScene {
     const { four } = this.host.setup;
     const split = nominalSplit(four!);
     const hold = centreHold(four!);
+    if (four!.car.partTime && hold === 'none') {
+      card.set({
+        title: t('Ще до старту'),
+        text: t('Зараз 2WD: тягнуть лише передні колеса, а задній міст від’єднано. Рушайте, потім поставте передню вісь на лід і ввімкніть задній міст у «Налаштувати».'),
+      });
+      return;
+    }
     card.set({
       title: t('Ще до старту'),
       text: four!.car.twinClutch

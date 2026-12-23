@@ -49,8 +49,13 @@ export function clampSetup(setup: LaunchSetup, factory: LaunchSetup): LaunchSetu
   };
 }
 
-/** The lane that drives the car's own axles: an all-wheel drive is the fixed split. */
-export const ownLane = (car: Pick<CarBody, 'drive'>): LaunchLane => (car.drive === 'awd' ? 'split' : car.drive);
+/**
+ * The lane that drives the car's own axles: an all-wheel drive is the fixed split. `alone` is the axle a part-time drive
+ * goes on by itself on a road (roadAxleOf): that car's lane is the axle's. A split of 100:0 does not say it, since an
+ * on-demand car starts with its coupling closed.
+ */
+export const ownLane = (car: Pick<CarBody, 'drive'>, alone: 'front' | 'rear' | null = null): LaunchLane =>
+  car.drive !== 'awd' ? car.drive : alone === null ? 'split' : alone === 'front' ? 'fwd' : 'rwd';
 
 /** The car of a setup. Rolling resistance grows with the mass, drag does not. */
 export function launchCarOf(car: CarBody, powerHp: number, setup: LaunchSetup): LaunchCar {

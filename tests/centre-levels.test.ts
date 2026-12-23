@@ -15,7 +15,7 @@ import { SLIP } from '../src/drivetrain/solver.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { centreState } from '../src/ui/car/centre-dash.ts';
-import { CentreMeter, shareOf, type CentreReadings } from '../src/ui/car/centre-readings.ts';
+import { CentreMeter, shareOf, whole, type CentreReadings } from '../src/ui/car/centre-readings.ts';
 import { VehicleLoad, type VehicleCommand, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { RL } from '../src/vehicle/wheel-bus.ts';
 
@@ -173,6 +173,10 @@ describe('the dash', () => {
     expect(new CentreMeter(cd).step(f)).toMatchObject({ frontNm: 100 * cd.awd.front.finalDrive.ratio, frontShare: 0.25, held: true });
     delete (f as { driveline?: unknown }).driveline;
     expect(new CentreMeter(cd).step(f)).toBeNull();
+  });
+
+  it('reads 0 for an axle that all but stands and creeps back, not −0', () => {
+    expect([-0.3, 0.4, -18.4].map(whole)).toEqual([0, 0, -18]);
   });
 
   it('says whether the axles turn as one', () => {

@@ -42,7 +42,7 @@ import { newBodyPose, type RoadChassis, type RoadSpec } from '../vehicle/road-ch
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { CRANK_SLOT, VehicleLoad, type VehicleLoadSpec, type VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
-import { carChannel, K2_STRIDE, wheelChannel, type K2Record } from './k2-record.ts';
+import { carChannel, K2_STRIDE, wheelChannel, type K2Knock, type K2Record } from './k2-record.ts';
 import { LEVER_NM_S, RampDriver } from './ramp-driver.ts';
 import { CIRCLE_DRIVER, TIGHT_DRIVER, TurnDriver } from './turn-driver.ts';
 import { windupEnergy, windupTorque } from './windup.ts';
@@ -218,6 +218,8 @@ export class K2Run {
   private readonly chassis: RoadChassis;
   private readonly every: number;
   private readonly rows: Float64Array[] = [];
+  /** The backlash's blows so far; null for a drivetrain without any. */
+  private readonly knocks: K2Knock[] | null;
   private readonly body = newBodyPose();
   /** The spring to the crank: what the car takes from the engine. */
   private readonly damper: number;
@@ -261,6 +263,7 @@ export class K2Run {
     const one = car.load.driveline?.vectoring?.[0];
     const prefixes = one?.prefix === '' ? (one.body.axle === 'front' ? ['', null] : [null, '']) : [FRONT, REAR];
     this.sides = prefixes.flatMap((p) => [SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT].map((id) => (p === null ? -1 : ids.indexOf(p + id))));
+    this.knocks = Array.from(car.load.drivetrain.springs.lash).some((lash) => lash > 0) ? [] : null;
     this.sim = new EngineSim(car.engine);
     // A whole number of steps per sample.
     this.every = Math.ceil(K2_SAMPLE_S / (stepS ?? Math.min(K2_STEP_S, this.load.maxStepS())) - 1e-9);
@@ -293,7 +296,7 @@ export class K2Run {
   get record(): K2Record {
     const data = new Float64Array(this.rows.length * K2_STRIDE);
     this.rows.forEach((row, i) => data.set(row, i * K2_STRIDE));
-    return { sampleS: K2_SAMPLE_S, samples: this.rows.length, data, gears: [...this.car.names], to100KmhS: this.to100KmhS, to100MS: this.to100MS, overturned: this.overturned, spun: this.spun, steady: this.steady };
+    return { sampleS: K2_SAMPLE_S, samples: this.rows.length, data, gears: [...this.car.names], to100KmhS: this.to100KmhS, to100MS: this.to100MS, overturned: this.overturned, spun: this.spun, steady: this.steady, ...(this.knocks ? { knocks: this.knocks } : {}) };
   }
 
   private command(cmd: LoadCommand): void {
@@ -430,6 +433,10 @@ export class K2Run {
     const { load, chassis, sim, car } = this;
     const s = load.vehicle.solver;
     const { bus } = load.vehicle;
+    // The blows before the first sample are the standing car's.
+    if (this.knocks && this.rows.length > 0 && s.lashEnergy > 0) this.knocks.push({ t: this.t, joules: s.lashEnergy });
+    s.lashEnergy = 0;
+    s.lashHits = 0;
     const c = load.control;
     const pose = chassis.pose(this.body);
     row[carChannel('v')] = chassis.v;

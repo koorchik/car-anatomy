@@ -26,9 +26,10 @@ import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
   awdVehicle, CENTRE_CASE, CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT, FRONT_SHAFT, humpOf, overallRatio, primaryRadius, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreClutch, setCentreLock,
-  setPartTime, setRange, type AwdDrive, type AwdDriveOptions, type Range,
+  setDiffLock, setPartTime, setRange, type AwdDrive, type AwdDriveOptions, type Range,
 } from './awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
+import type { CarGear } from './car-model.ts';
 import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CouplingControl } from './control/coupling.ts';
@@ -72,6 +73,9 @@ export interface AwdRigOptions {
   /** The car's drive with other options: buildAwdDrive(car, o). */
   build(o: AwdDriveOptions): AwdDrive;
 }
+
+/** A forward gear by its name, the creeper of a box that has one among them. */
+export const gearNamed = (ad: AwdDrive, name: string): CarGear | undefined => ad.gears.find((g) => g.name === name) ?? (ad.crawler?.name === name ? ad.crawler : undefined);
 
 /** The centre devices a car offers: a coupling car its coupling and the coupling held open; a car with gears all four. */
 export function centreModes(ad: AwdDrive): CentreMode[] {
@@ -227,6 +231,9 @@ export class AwdRig {
   private inputNm: number | null = null;
   private mass: RigMass = {};
   private level = 0;
+  /** The gear the rig drives in, null for first, and the driver's lock of the rear differential. */
+  private gearName: string | null = null;
+  private rearLockValue = false;
   private readonly grounds: [AwdGround, AwdGround, AwdGround, AwdGround] = ['dry', 'dry', 'dry', 'dry'];
   private gradeValue = 0;
   private rangeValue: Range = 'high';
@@ -300,6 +307,31 @@ export class AwdRig {
   /** What the coupling's control asks for now, N·m; 0 without one or while it is held open. */
   get couplingAim(): number {
     return this.coupling && this.mode === 'coupling' ? this.coupling.aim : 0;
+  }
+
+  /**
+   * The gear the car drives in, by its name: a forward gear or the creeper of a box that has one; null is first. It
+   * changes only standing, as a creeper does: the car starts again from rest, going if it went.
+   */
+  setGear(name: string | null): void {
+    if (name === this.gearName) return;
+    if (name !== null && !gearNamed(this.ad, name)) throw new Error(`awd rig: ${this.ad.car.id} has no forward gear ${name}`);
+    this.gearName = name;
+    this.restart();
+  }
+
+  get gear(): string {
+    return this.gearName ?? this.ad.gears[0]!.name;
+  }
+
+  /** The driver's lock of the rear differential, on whatever slip it finds; nothing on a car without one. */
+  setRearLock(on: boolean): void {
+    this.rearLockValue = on;
+    setDiffLock(this.veh.solver, 'rear', on);
+  }
+
+  get rearLock(): boolean {
+    return this.rearLockValue;
   }
 
   /** The most torque the clutch lets into the gearbox, N·m; null: it closes and holds, as in the demonstration. */
@@ -514,7 +546,7 @@ export class AwdRig {
     core.coords.forEach((id, k) => {
       if (id === CRANK || id === DISC) s.phiDot[k] = w;
     });
-    s.command[elementIndex(core, this.ad.gears[0]!.element)] = 600;
+    s.command[elementIndex(core, gearNamed(this.ad, this.gear)!.element)] = 600;
     const has = (id: string) => core.members.includes(id);
     const member = (id: string) => (has(id) ? memberIndex(core, id) : -1);
     const axle = (prefix: string) => ({
@@ -563,6 +595,7 @@ export class AwdRig {
   }
 
   private applyCommands(): void {
+    setDiffLock(this.veh.solver, 'rear', this.rearLockValue);
     if (this.ad.centre.partTime) setPartTime(this.veh.solver, this.mode === 'locked');
     else if (this.ix.lock >= 0) setCentreLock(this.veh.solver, this.mode === 'locked');
     if (this.ix.centreClutch >= 0) setCentreClutch(this.veh.solver, this.level);

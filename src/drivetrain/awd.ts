@@ -39,7 +39,7 @@ import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
 import { CLUTCH, buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, axleRatio, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
+  axleDraft, axleRatio, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lashOf, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
   seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
 import type { DrivetrainSolver } from './solver.ts';
@@ -111,6 +111,8 @@ export interface AwdDriveOptions {
   rearDifferential?: DifferentialDef;
   /** Another rear unit with a clutch for each wheel in place of the car's own one (twoAxleDrive). */
   rearUnit?: VectoringUnit;
+  /** Backlash of both axles, times a usual driveline's (lashOf); absent or 0: none, as in the runs. */
+  lashScale?: number;
 }
 
 export interface AwdDrive {
@@ -336,6 +338,11 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
   return d;
 }
 
+/** Puts the backlash of a driveline of `scale` times the usual play into its axles; nothing at 0 or none given. */
+export function addLash(axles: readonly AxleParts[], scale = 0): void {
+  if (scale > 0) for (const axle of axles) axle.lash = lashOf(axle.ratio, axle.propshaft !== null, scale);
+}
+
 /** An AWD car ready to drive from its records, in the transfer case's neutral until a range is set (setRange). */
 export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): AwdDrive {
   const { car, awd, gearbox, map } = records;
@@ -356,6 +363,7 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   const front = axleParts(awd.front, 'front', centre, o.frontDifferential, awd.wheelInertia, [FL, FR]);
   const rear = axleParts(awd.rear, 'rear', centre, o.rearDifferential, awd.wheelInertia, [RL, RR]);
   checkTwinClutches(car.id, centre.device, front.vectoring, rear.vectoring);
+  addLash([front, rear], o.lashScale);
   const draft = mergeDrafts(
     launchDraft(box.spec.input, launch),
     gearboxDraft(box),

@@ -463,3 +463,37 @@ it('reads the angles of a one-axle rig: the free wheels roll with their side', (
   expect(out.axles[1]).toEqual({ prop: 8, pinion: 7.9, diffCase: 2.4, sides: [2.5, 2.3] });
   expect(out.roads).toEqual([0.7, 0.6, 0.7, 0.6]);
 });
+
+describe('front wheels that steer (stage V7d)', () => {
+  const HEADING = 0.4;
+  /** Where the middle of each wheel stands and which way it rolls, both level, in the scene. */
+  const wheels = (model: DrivelineModel) => {
+    model.group.updateMatrixWorld(true);
+    const holders = (model as unknown as { wheelHolders: Array<{ holder: THREE.Group }> }).wheelHolders;
+    return holders.map(({ holder }) => ({ at: holder.getWorldPosition(new THREE.Vector3()), axis: new THREE.Vector3(1, 0, 0).transformDirection(holder.matrixWorld) }));
+  };
+
+  it.each(['civic-type-r-fk8', 'toyota-land-cruiser-100'])('turn on the %s about the outer joint, the rear ones not at all, and come back', (id) => {
+    const model = build(id);
+    const pose = newDrivelineFrame();
+    model.update(pose);
+    const before = wheels(model);
+    model.update({ ...pose, steer: [HEADING, HEADING] });
+    expect(model.wheelHeadings()).toEqual([HEADING, HEADING]);
+    const turned = wheels(model);
+    turned.forEach(({ at, axis }, k) => {
+      expect(axis.angleTo(before[k]!.axis), `wheel ${k}`).toBeCloseTo(k < 2 ? HEADING : 0, 6);
+      expect(at.y).toBeCloseTo(before[k]!.at.y, 9);
+      // The joint stands inside the rim: the wheel swings by a few centimetres, not away.
+      const moved = at.distanceTo(before[k]!.at);
+      if (k < 2) expect(moved).toBeLessThan(0.6);
+      else expect(moved).toBe(0);
+    });
+    model.update({ ...pose, steer: undefined });
+    wheels(model).forEach(({ at, axis }, k) => {
+      expect(at.distanceTo(before[k]!.at)).toBeLessThan(1e-9);
+      expect(axis.distanceTo(before[k]!.axis)).toBeLessThan(1e-9);
+    });
+    model.dispose();
+  });
+});
