@@ -141,6 +141,9 @@ describe('the maker’s own time beside it', () => {
     expect(text(DEFAULT_COMPARE_CAR, 4.7)).toMatch(/^Виробник називає 3,9 с\. .*98 %/);
     expect(text(DEFAULT_COMPARE_CAR, 4.7)).not.toContain('перемикання');
     expect(text('bmw-m3-e30', 8.2)).toContain('1980-х');
+    // Launch control is what the two-clutch Porsche was timed with; the hand-shifted cars were made without it.
+    expect(text(DEFAULT_COMPARE_CAR, 4.7)).toContain('системи старту');
+    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30']) expect(text(id, 9), id).not.toContain('системи старту');
   });
 
   it('says nothing where the maker’s figure is missing or not verified, and gives no reasons where the model is not slower', () => {

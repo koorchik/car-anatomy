@@ -115,8 +115,9 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Це час моделі з заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.':
     'That is the model as made on a dry road; the differences are worked out for the conditions chosen.',
   'Виробник називає {s} с.': 'The maker quotes {s} s.',
-  'Водій моделі обережніший за заводський тест: рушає без електронної системи старту й тримає шини на {n} % їхньої межі.':
-    'The model’s driver is more careful than the maker’s test: he pulls away without launch control and keeps the tires at {n}% of their limit.',
+  'Водій моделі обережніший за заводський тест: рушає на помірних обертах і тримає шини на {n} % їхньої межі.':
+    'The model’s driver is more careful than the maker’s test: he pulls away at moderate revs and keeps the tires at {n}% of their limit.',
+  'Електронної системи старту, як у заводському тесті, в нього немає.': 'He has no launch control, as the maker’s test had.',
   'На кожне перемикання він на {s} с відпускає газ.': 'For every shift he lifts off the gas for {s} s.',
   'А зчеплення шин 1980-х у моделі — оцінка: μ {mu}.': 'And the grip of the 1980s tires in the model is an estimate: μ {mu}.',
   'За вибраних умов авто з власним приводом перекидається назад і до 100 не доїжджає.': 'In the conditions chosen the car with its own drive tips over backwards and never gets to 100.',
