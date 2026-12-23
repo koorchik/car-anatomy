@@ -137,13 +137,22 @@ body.section-drivetrains .hint {
   white-space: nowrap;
 }
 
-/* A name of two lines keeps clear of its chip. */
-.dl-shod tbody th {
+/* A name of two lines keeps clear of its chip, and one that must not break never drops under it. */
+#dl-results tbody th {
   position: relative;
   padding-left: 17px;
 }
 
-.dl-shod tbody .dl-chip {
+#dl-results tbody th small {
+  margin-left: 0;
+}
+
+/* "did not get there" in the last column leaves the names just room enough. */
+#dl-results td {
+  padding-left: 9px;
+}
+
+#dl-results tbody .dl-chip {
   position: absolute;
   top: 14px;
   left: 0;
