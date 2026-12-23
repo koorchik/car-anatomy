@@ -38,7 +38,7 @@ type Unit =
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
   | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N/m' | 'N/mm' | 'N·s/m'
   | 'J' | 'W' | 'kW' | 'hp'
-  | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min' | 'kg/s'
+  | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min' | 'kg/s' | 'kg/m³'
   | '°C' | 'K' | 'J/kg' | 'J/(kg·K)' | 'W/(m²·K)'
   | '1';
 /** Every kind a quantity can be of, closed for the same reason. */
@@ -180,6 +180,9 @@ export type LitresPerMin = Quantity<'L/min'>;
 export const LitresPerMin = same as Maker<LitresPerMin>;
 export type KgPerS = Quantity<'kg/s'>;
 export const KgPerS = same as Maker<KgPerS>;
+/** Density. */
+export type KgPerM3 = Quantity<'kg/m³'>;
+export const KgPerM3 = same as Maker<KgPerM3>;
 export type Celsius = Quantity<'°C'>;
 export const Celsius = same as Maker<Celsius>;
 /** Kelvins of either kind, without a maker for the same reason: 50 K is a cold night or a warm disc's rise. */
