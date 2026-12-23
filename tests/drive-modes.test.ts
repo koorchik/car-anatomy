@@ -4,6 +4,7 @@
 // foot, and Porsche's two times for 0-100 km/h stand beside the model's as a check, not as an input.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { factoryBuild } from '../src/car-designer/build.ts';
+import { withOwnBrakes } from '../src/car-designer/drive-brakes.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
@@ -12,7 +13,7 @@ import { gearboxById } from '../src/data/gearboxes.ts';
 import { k2Build, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { carChannel, K2_STRIDE, type K2CarChannel, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { mapAt } from '../src/drivetrain/control/automatic.ts';
-import { CouplingControl } from '../src/drivetrain/control/coupling.ts';
+import { CouplingControl, couplingTarget } from '../src/drivetrain/control/coupling.ts';
 import { modesOf, NEUTRAL_MODE, pedalThrottle, throttlePedal, withModes } from '../src/drivetrain/control/drive-mode.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
@@ -100,6 +101,15 @@ describe('the clutch to the second axle', () => {
     };
     return { nm: (t) => steps(t).capacity, lets: (t) => steps(t).lettingGo };
   };
+
+  it('lets go of a car being parked in every mode, its kept clamp too', () => {
+    const def = { maxNm: 1000, control: 'predictive' } as const;
+    const plus = { preloadNm: 200, gain: 1.5, wake: 0.5 };
+    expect(couplingTarget(def, 0, 0, 0, plus)).toBeCloseTo(200, 9);
+    expect(couplingTarget(def, 0, 0.2, 0, plus)).toBeCloseTo(300, 9);
+    expect(couplingTarget(def, 0, 0.2, 1, plus)).toBeCloseTo(couplingTarget(def, 0, 0.2, 1), 9);
+    expect(couplingTarget({ ...def, control: 'slip' }, 0, 1, 1, plus)).toBeLessThan(100);
+  });
 
   it('clamps harder for the same pedal, wakes on a lighter one and keeps a little clamp in Sport Plus', () => {
     const [normal, sport, plus] = [own(0), own(1), own(2)];
@@ -233,6 +243,20 @@ describe('a car without modes, and one in its own', () => {
       expect(drive.spec.modes!.map((m) => m.id)).toEqual(['normal', 'pdk-sport']);
       expect(new VehicleLoad(structuredClone(drive.spec)).mode!.id).toBe('normal');
     });
+
+    it('hands its mode over beside its hot brakes, each in its own place of the snapshot', () => {
+      const { spec } = withOwnBrakes(drive);
+      const { load, sim } = steps(spec, engine, drive.map);
+      load.command({ kind: 'vehicle', action: 'driveMode', mode: 'pdk-sport' });
+      load.command({ kind: 'vehicle', action: 'brake', value: 0.5 });
+      sim.pedal = 0;
+      for (let i = 0; i < 3000; i++) sim.step(1 / 3000);
+      const copy = new VehicleLoad(structuredClone(spec));
+      copy.restore(structuredClone(load.snapshot()));
+      expect(copy.mode!.id).toBe('pdk-sport');
+      expect(copy.frame().brakes).toEqual(load.frame().brakes);
+      expect(copy.snapshot().values).toEqual(load.snapshot().values);
+    }, 60_000);
 
     it('shifts up at higher revs in PDK Sport, holds its gear in a corner and tells the dash where it will shift', () => {
       const go = (mode: string, sideways: number) => {

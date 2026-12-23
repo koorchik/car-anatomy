@@ -22,7 +22,7 @@ const rpm = (v: number): string => FORMAT.format(hundreds(v));
 export function shiftWords(up: number, down: number): string {
   if (!Number.isNaN(up) && !Number.isNaN(down)) return t('При такому газі: вище на {rpm}, нижче на {down} об/хв', { rpm: rpm(up), down: rpm(down) });
   if (!Number.isNaN(up)) return t('При такому газі: вище на {rpm} об/хв', { rpm: rpm(up) });
-  return Number.isNaN(down) ? t('Коли передачі вибирає коробка, риска на тахометрі показує, де вона перемкне') : t('При такому газі вищої передачі немає');
+  return Number.isNaN(down) ? t('Риска на тахометрі покаже, де перемкне сама коробка') : t('При такому газі вищої передачі немає');
 }
 
 export class ModeDash {

@@ -21,7 +21,7 @@ export const DRIVE_MODES_EN: Record<string, string> = {
   'При такому газі: вище на {rpm} об/хв': 'At this throttle: up at {rpm} rpm',
   'При такому газі: вище на {rpm}, нижче на {down} об/хв': 'At this throttle: up at {rpm}, down at {down} rpm',
   'При такому газі вищої передачі немає': 'At this throttle there is no higher gear',
-  'Коли передачі вибирає коробка, риска на тахометрі показує, де вона перемкне': 'While the gearbox picks the gears, the mark on the rev counter shows where it will shift',
+  'Риска на тахометрі покаже, де перемкне сама коробка': 'The mark on the rev counter shows where the gearbox itself will shift',
 
   // The same pedal in two modes (src/ui/drive-modes/pedal-pair.ts)
   'Та сама педаль, {n} %: {car}': 'The same pedal, {n}%: {car}',

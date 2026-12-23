@@ -30,6 +30,7 @@ body.section-car .dash > .mode-col {
 
 /* Two lines whatever they say, so that the words under them stand still. */
 .mode-shift {
+  flex: none;
   margin: 0;
   min-height: 2.6em;
   font-size: 13px;
@@ -53,5 +54,25 @@ body.section-car .dash > .mode-col {
 
   body.section-car .dash:has(> .mode-col:not([hidden])) > .car-dash-extra {
     flex: 1 0 200px;
+  }
+}
+
+/* The 718 GT4 has the modes' column and the brakes' one: a wider screen takes the narrow columns too, or nothing is left
+ * of the drive's own column (drive-brakes.css has the same for a laptop). */
+@media (min-width: 1401px) and (max-width: 1600px) {
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col:not([hidden])) > .car-dash-tacho {
+    flex-basis: 150px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col:not([hidden])) > .car-dash-pedals {
+    flex-basis: 200px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col:not([hidden])) > .gear-col .gear-gate {
+    grid-template-columns: repeat(3, 38px);
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col:not([hidden])) > .gear-col .gear-pos {
+    height: 38px;
   }
 }
