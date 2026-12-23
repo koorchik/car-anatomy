@@ -131,7 +131,9 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "i8/alfa-romeo-8c-2300": [
     "warning:valve-choke",
   ],
-  "i8/bugatti-type-35": [],
+  "i8/bugatti-type-35": [
+    "warning:shake",
+  ],
   "i8/mercedes-w196": [],
   "i8/packard-one-sixty": [
     "warning:exhaust-choke",
@@ -155,7 +157,9 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "v12/aston-db11-ae31": [],
   "v12/aventador-lp700-4-l539": [],
   "v12/ferrari-812-superfast-f140": [],
-  "v12/mercedes-s600-m275": [],
+  "v12/mercedes-s600-m275": [
+    "warning:exhaust-choke",
+  ],
   "v2": [],
   "v2/ducati-1299-panigale": [
     "warning:valve-close",

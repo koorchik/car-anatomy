@@ -236,7 +236,7 @@ function factsHtml(facts: EngineFacts, voice: string, rotary: boolean, assumed: 
   const verify = unknown.length || rod ? `<p class="verify">${unknown.length ? t('Не вдалося звірити з першоджерелом: {fields}.', { fields: unknown.join(', ') }) : ''}${rod}</p>` : '';
   const typical = assumed.length ? `<p class="verify">${t('У джерелах цього немає, тож узято типове для такого двигуна: {fields}.', { fields: assumed.join(', ') })}</p>` : '';
   const sources = facts.sources.length
-    ? `<p class="note small">${t('Джерела: {links}', { links: facts.sources.slice(0, 5).map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`
+    ? `<p class="note small">${t('Джерела: {links}', { links: facts.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`
     : '';
   return `<h3>${escapeHtml(facts.name)}</h3>
     ${facts.note ? `<p>${escapeHtml(facts.note)}</p>` : ''}

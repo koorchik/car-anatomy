@@ -8,6 +8,7 @@ import { shortfalls } from '../src/designer/anchor.ts';
 import { catalogueDesign, catalogueSpec, type EngineFacts } from '../src/designer/catalogue.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
+import { camAt } from '../src/designer/valvetrain.ts';
 import { DEFAULT_DESIGN, displacementL, exhaustGroups, isRotary, type Design } from '../src/designer/design.ts';
 import { ALL_LAYERS, atRpm, BalanceForces, massesOf } from '../src/engine/balance-forces.ts';
 import { balance, buildEngine, vibrationTable } from '../src/engine/kinematics.ts';
@@ -170,6 +171,37 @@ describe('Harley-Davidson Revolution Max', () => {
   });
 });
 
+describe('crankshafts by the makers’ firing orders', () => {
+  const pins = (id: string) => buildEngine(row(id).spec).cylinders.slice().sort((a, b) => a.n - b.n).map((c) => c.pin);
+  const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+  it('pairs throws 1,3 and 2,4 in each half of the Bugatti, a quarter turn apart, and so it rocks', () => {
+    // Pomeroy and Conway on the 1-5-2-6-3-7-4-8 of the Type 35: balanced but for a couple between the two halves.
+    const p = pins('i8/bugatti-type-35');
+    for (const [a, b] of [[1, 3], [2, 4], [5, 7], [6, 8]]) expect(apart(p[a! - 1]!, p[b! - 1]!), `${a}-${b}`).toBeCloseTo(0, 6);
+    expect(apart(p[0]!, p[1]!)).toBeCloseTo(180, 6);
+    expect(apart(p[0]!, p[4]!)).toBeCloseTo(90, 6);
+    const b = balance(buildEngine(row('i8/bugatti-type-35').spec));
+    expect(b.force1).toBeCloseTo(0, 6);
+    expect(b.couple1).toBeGreaterThan(1);
+    expect(balance(buildEngine(row('i8').spec)).couple1).toBeCloseTo(0, 6);
+  });
+
+  it('gives the 1HD-FTE the mirror image of the usual straight-six crank', () => {
+    const toyota = pins('i6d/toyota-1hd-fte');
+    const usual = pins('i6d');
+    toyota.forEach((pin, i) => expect(apart(pin, -usual[i]!), `${i + 1}`).toBeCloseTo(0, 6));
+    expect(apart(toyota[1]!, usual[1]!)).toBeGreaterThan(100);
+  });
+
+  it('keeps the shared throws of the M 275 V12 with the order Mercedes prints', () => {
+    const e = buildEngine(row('v12/mercedes-s600-m275').spec);
+    expect(e.spec.firingOrder).toEqual([1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9]);
+    expect(e.throws).toHaveLength(6);
+    expect(balance(e).couple1).toBeCloseTo(0, 6);
+  });
+});
+
 describe('rotary engines', () => {
   it('state a chamber the rotor’s own size makes', () => {
     for (const r of ROWS.filter((x) => isRotary(x.design))) {
@@ -194,6 +226,14 @@ describe('valve timing', () => {
       expect(row(id).design.camPhaser, id).toBe('dual');
     }
     for (const id of ['v6-60/nissan-gtr-vr38dett', 'b6/subaru-ez30-30r']) expect(row(id).design.camPhaser, id).toBe('intake');
+  });
+
+  it('opens the low exhaust cam as long and as far as Audi’s training programmes say', () => {
+    const low = (id: string) => camAt(row(id).design);
+    const span = (id: string) => low(id).events.exhaustClose - low(id).events.exhaustOpen;
+    // SSP 920273 for the 2.5 TFSI, SSP 436 for the 155 kW 2.0 TFSI.
+    expect([span('i5'), low('i5').exhaustLift]).toEqual([200, 10]);
+    expect([span('i4/audi-20-tfsi-155'), low('i4/audi-20-tfsi-155').exhaustLift]).toEqual([180, 6.35]);
   });
 
   it('is named in the article where the real engine has it and the model does not', () => {
