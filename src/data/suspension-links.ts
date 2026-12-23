@@ -20,16 +20,21 @@ export interface SuspensionCarLink {
   years: string;
   /** The axle the page shows: the one with the page's layout. */
   end: 'F' | 'R';
+  /**
+   * Both axles of the car are of the page's layout, so the page shows either: `end` opens first, and `axle=` in the
+   * address asks for the other (axleOf, src/ui/suspensions/axle.ts). tests/suspension-axle.test.ts holds it to the designs.
+   */
+  both?: true;
   /** The car's engine on this site (page/variant), or null when the catalogue does not have it. */
   engine: string | null;
 }
 
 export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'macpherson', car: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', years: '2017–2021', end: 'F', engine: 'i4/civic-type-r-k20c1' },
-  { page: 'macpherson', car: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4 (982)', years: '2020–2023', end: 'R', engine: 'b6/porsche-718-gt4-4-0-pdk' },
+  { page: 'macpherson', car: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4 (982)', years: '2020–2023', end: 'R', both: true, engine: 'b6/porsche-718-gt4-4-0-pdk' },
   { page: 'double-wishbone', car: 'mazda-mx5-nd', name: 'Mazda MX-5 (ND)', years: '2015–', end: 'F', engine: null },
   { page: 'double-wishbone', car: 'porsche-911-gt3-992', name: 'Porsche 911 GT3 (992)', years: '2021–', end: 'F', engine: null },
-  { page: 'double-wishbone', car: 'chevrolet-corvette-z06-c8', name: 'Chevrolet Corvette Z06 (C8)', years: '2023–', end: 'F', engine: 'v8-flat/corvette-z06-c8-lt6' },
+  { page: 'double-wishbone', car: 'chevrolet-corvette-z06-c8', name: 'Chevrolet Corvette Z06 (C8)', years: '2023–', end: 'F', both: true, engine: 'v8-flat/corvette-z06-c8-lt6' },
   { page: 'double-wishbone', car: 'subaru-brz-zd8', name: 'Subaru BRZ (ZD8)', years: '2021–', end: 'R', engine: 'b4/gr86-fa24' },
   { page: 'multilink', car: 'mercedes-190-w201', name: 'Mercedes-Benz 190 (W201)', years: '1982–1993', end: 'R', engine: null },
   { page: 'multilink', car: 'toyota-gr-supra-a90', name: 'Toyota GR Supra (A90)', years: '2019–', end: 'R', engine: 'i6/toyota-supra-b58' },
@@ -45,10 +50,10 @@ export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'twist-beam', car: 'vw-golf-3', name: 'Volkswagen Golf 3 1.4', years: '1991–1998', end: 'R', engine: null },
   { page: 'twist-beam', car: 'zaz-1102', name: t('ЗАЗ-1102 «Таврія»'), years: '1987–1997', end: 'R', engine: 'i4/zaz-1102-memz-245' },
   { page: 'live-axle', car: 'ford-mustang-gt-s197', name: 'Ford Mustang GT (S197)', years: '2005–2014', end: 'R', engine: null },
-  { page: 'live-axle', car: 'jeep-wrangler-yj', name: 'Jeep Wrangler (YJ)', years: '1987–1995', end: 'R', engine: null },
+  { page: 'live-axle', car: 'jeep-wrangler-yj', name: 'Jeep Wrangler (YJ)', years: '1987–1995', end: 'R', both: true, engine: null },
   { page: 'de-dion', car: 'alfa-romeo-75', name: 'Alfa Romeo 75', years: '1985–1992', end: 'R', engine: null },
   { page: 'de-dion', car: 'smart-fortwo-451', name: 'Smart Fortwo (451)', years: '2006–2014', end: 'R', engine: null },
-  { page: 'pushrod', car: 'formula-1-2022', name: 'Formula 1', years: '2022–2025', end: 'F', engine: null },
+  { page: 'pushrod', car: 'formula-1-2022', name: 'Formula 1', years: '2022–2025', end: 'F', both: true, engine: null },
 ];
 
 /** The link line of a car on a page, or undefined. */

@@ -853,5 +853,7 @@ function whereText(target: SystemTarget): string {
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
   if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
   if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
+  // One page with both axles of the car (the Cayman's struts) opens on the one the card is about.
+  if (target.query.axle) return target.query.axle === 'front' ? t('Сторінка підвіски цього авто, передня вісь.') : t('Сторінка підвіски цього авто, задня вісь.');
   return t('Сторінка підвіски цього авто.');
 }

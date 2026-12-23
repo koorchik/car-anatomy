@@ -6,15 +6,15 @@
 
 import { t } from '../../i18n/t.ts';
 import type { RouteTarget } from '../../shell/router.ts';
-import type { PageMode, TitleState } from '../../shell/title-block.ts';
+import type { PageAction, PageMode, TitleState } from '../../shell/title-block.ts';
 import { choicePath, titleOf, type PageChoice } from './pages.ts';
 import { defaultSceneOf, pageScenesOf, sceneLabel, scenesOf, type SceneId } from './scenes.ts';
 import { TYRE_HEADING } from './tyre-scene.ts';
 
-/** The target of a scene of a page: the page's own scene has no `s=`; `extra` adds the scene's own keys (the lap's tyres). */
+/** The target of a scene of a page: the page's own scene has no `s=`; the axle the address asked for stays; `extra` adds the scene's own keys (the lap's tyres). */
 export function sceneTarget(choice: PageChoice, scene: SceneId, extra: Record<string, string | null> = {}): RouteTarget {
   const s = scene === defaultSceneOf(pageScenesOf(choice.page)) ? null : scene;
-  return { section: 'suspensions', page: 'catalogue', path: choicePath(choice), query: { s, ...extra } };
+  return { section: 'suspensions', page: 'catalogue', path: choicePath(choice), query: { s, ...(choice.axle ? { axle: choice.axle } : {}), ...extra } };
 }
 
 /**
@@ -40,9 +40,9 @@ export function sceneModes(
  * The TitleBlock's state for a page in a scene. The tyre scene's tyre belongs to no page: its line says what the scene
  * shows, while the name, the neighbours and the cars stay the page's, so ← → still go to another type.
  */
-export function pageTitle(choice: PageChoice, scene: SceneId, modes: PageMode[]): TitleState {
+export function pageTitle(choice: PageChoice, scene: SceneId, modes: PageMode[], actions: PageAction[] = []): TitleState {
   const heading = titleOf(choice);
-  return { title: heading.title, sub: escapeHtml(scene === 'tyre' ? TYRE_HEADING.sub : heading.sub), modes, modeLabel: t('Сцена') };
+  return { title: heading.title, sub: escapeHtml(scene === 'tyre' ? TYRE_HEADING.sub : heading.sub), modes, modeLabel: t('Сцена'), actions };
 }
 
 /** The line under the name is markup in the TitleBlock: a car's name or a source may hold '&' or '<'. */

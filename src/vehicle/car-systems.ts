@@ -109,6 +109,9 @@ const SCENE_SYSTEM: Record<FrontScene, CarSystem> = { steering: 'steering', tyre
 /** The driven axle's end; the front for an all-wheel-drive car, whose front axle the overview steers too. */
 const drivenEnd = (car: CarRecord): 'front' | 'rear' => (car.drive === 'rwd' ? 'rear' : 'front');
 
+/** Whether one page of the suspensions has both of the car's axles, so that `axle=` in its address tells them apart. */
+const bothAxlesOn = (car: CarRecord, page: string | undefined): boolean => !!car.suspension && car.suspension.front === page && car.suspension.rear === page;
+
 /**
  * Where a system of this car leads: its section's page with the car in `car=`, or null when the system has no section
  * (the brakes, the body) or its page cannot be opened yet.
@@ -120,8 +123,10 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     const page = car.suspension?.[end];
     if (!page || !shown('suspensions', page)) return null;
     // The page with this car when it lists the car, else the layout's own page; `car=` keeps the way back either way.
-    const path = shown('suspensions', page, car.id) ? [page, car.id] : [page];
-    return { section: 'suspensions', page: 'catalogue', path, query: scene ? { s: scene, ...query } : query };
+    const listed = shown('suspensions', page, car.id);
+    // A car with the page's layout at both ends has both axles on it (the Cayman's struts): the address says which.
+    const axle: Record<string, string> = listed && bothAxlesOn(car, page) ? { axle: end } : {};
+    return { section: 'suspensions', page: 'catalogue', path: listed ? [page, car.id] : [page], query: { ...(scene ? { s: scene } : {}), ...axle, ...query } };
   };
   const gearbox = (): SystemTarget | null => {
     const path = car.gearbox?.split('/');
@@ -195,6 +200,8 @@ export function focusForRoute(route: RouteLike, car: CarRecord | undefined): Car
     case 'suspensions': {
       const page = route.path[0];
       if (car?.suspension && page === car.suspension.rear && page !== car.suspension.front) return 'rear-suspension';
+      // A page with both of the car's axles names the one shown; it opens on the rear (suspension-links.ts `end`).
+      if (car && bothAxlesOn(car, page) && route.path[1] === car.id && route.query.axle !== 'front' && route.query.s !== 'steering') return 'rear-suspension';
       // The front page's steering and tyre scenes are the steering's and the wheels'.
       const scene = route.query.s;
       return scene !== undefined && Object.hasOwn(SCENE_SYSTEM, scene) ? SCENE_SYSTEM[scene as FrontScene] : 'front-suspension';

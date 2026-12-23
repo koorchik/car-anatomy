@@ -85,11 +85,13 @@ describe('the suspension links of the article', () => {
   const pages = pageIndex({ suspensions: () => true });
   const texts = (id: string): string[] => sectionLinks(carById(id)!, pages).filter((l) => l.includes('#/suspensions/')).map((l) => l.replace(/<[^>]*>/g, ''));
 
-  it('names both axles in one link where they share a page', () => {
-    expect(texts('porsche-718-cayman-gt4')).toEqual([expect.stringMatching(/^Підвіска спереду й ззаду: /)]);
+  it('names both axles in one link where both lead to the page of their type, which has no axle of the car', () => {
+    const none = pageIndex({ suspensions: () => true }, { suspensions: () => false });
+    const links = sectionLinks(carById('porsche-718-cayman-gt4')!, none).filter((l) => l.includes('#/suspensions/'));
+    expect(links).toEqual([expect.stringContaining('>Підвіска спереду й ззаду: ')]);
   });
 
-  it.each(OVERVIEW_CARS.filter((id) => carById(id)!.suspension!.front !== carById(id)!.suspension!.rear))('%s: gives each axle its own link', (id) => {
+  it.each(OVERVIEW_CARS)('%s: gives each axle its own link', (id) => {
     expect(texts(id)).toEqual([expect.stringMatching(/^Підвіска спереду: /), expect.stringMatching(/^Підвіска ззаду: /)]);
   });
 });

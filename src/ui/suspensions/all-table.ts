@@ -111,7 +111,7 @@ function cardData(page: SuspensionPage, glyph: string, camberDeg: number, rcM: n
     ],
     links: [
       { id: page.id, href: choiceHref(page.id), title: page.base.geometry === 'measured' ? t('Виміряна JTEKT') : t('Типова'), sub: endLabel(page.base.end) },
-      ...page.cars.map((car) => ({ id: car.link.car, href: choiceHref(page.id, car.link.car), title: carName(car), sub: `${endLabel(car.link.end)} · ${car.link.years}` })),
+      ...page.cars.map((car) => ({ id: car.link.car, href: choiceHref(page.id, car.link.car), title: carName(car), sub: `${car.link.both ? t('Передня й задня підвіска') : endLabel(car.link.end)} · ${car.link.years}` })),
     ],
   };
 }

@@ -101,9 +101,9 @@ describe('the table of all the suspensions', async () => {
     }
   });
 
-  it('shows the 718 Cayman GT4 and the ZAZ-1102 with their axle and years', () => {
+  it('shows the 718 Cayman GT4 and the ZAZ-1102 with their axles and years', () => {
     const line = (name: string) => links(data).find((l) => l.title === name);
-    expect(line('Porsche 718 Cayman GT4 (982)')?.sub).toBe('Задня підвіска · 2020–2023');
+    expect(line('Porsche 718 Cayman GT4 (982)')?.sub).toBe('Передня й задня підвіска · 2020–2023');
     expect(line('ЗАЗ-1102 «Таврія»')?.sub).toBe('Задня підвіска · 1987–1997');
   });
 });
@@ -163,7 +163,8 @@ describe('the table of all the cars', async () => {
     const hrefs = (data.cards[i]!.links ?? []).map((l) => l.href);
     expect(hrefs).toContain('#/engines/b6/porsche-718-gt4-4-0-pdk');
     expect(hrefs).toContain('#/sump/b6/porsche-718-gt4-4-0-pdk');
-    expect(hrefs.filter((l) => l === '#/suspensions/macpherson/porsche-718-cayman-gt4')).toHaveLength(2);
+    // One page has both axles: each link opens its own.
+    for (const axle of ['front', 'rear']) expect(hrefs).toContain(`#/suspensions/macpherson/porsche-718-cayman-gt4?axle=${axle}`);
     const gearbox = CAR_LIST[i]!.gearbox;
     if (gearbox) expect(hrefs).toContain(`#/gearboxes/${gearbox}`);
   });

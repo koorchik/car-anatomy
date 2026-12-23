@@ -443,6 +443,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Передня підвіска задньопривідного авто · типова геометрія': 'Front suspension of a rear-wheel-drive car · typical geometry',
   'Задня підвіска задньопривідного авто · п’ять тяг · типова геометрія': 'Rear suspension of a rear-wheel-drive car · five links · typical geometry',
   'Передня підвіска': 'Front suspension',
+  'Передня й задня підвіска': 'Front and rear suspension',
+  'Вісь': 'Axle',
   'Задня підвіска': 'Rear suspension',
   'Виміряна JTEKT': 'Measured by JTEKT',
   'Типова': 'Typical',
