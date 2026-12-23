@@ -168,11 +168,11 @@ export const BRAKES_EN: Record<string, string> = {
   'оцінка за класом авто: виробник її не публікує': 'an estimate for the class of car: the maker does not publish it',
   'База': 'Wheelbase',
   '{front} спереду, {rear} ззаду': '{front} front, {rear} rear',
-  'Що тут рахується, а чого немає': 'What is worked out here, and what is not',
-  'Модель знає масу авто, де його центр мас і скільки тримають шини, а решту рахує з рівноваги сил: вагу на осях, межу кожної шини, вісь, що зірветься першою. Дорога під авто біжить зі сталою швидкістю, тож ви бачите одну мить гальмування, а не весь шлях.':
-    'The model knows the car’s mass, where its center of mass is and how much the tires hold, and works out the rest from the balance of forces: the load on the axles, the limit of each tire, the axle that locks first. The road runs under the car at a steady speed, so you see one moment of the braking, not the whole stop.',
-  'Зчеплення шини тут стале. Справжня шина під більшою вагою тримає відносно гірше, тому передні насправді здаються трохи раніше, ніж на графіку, а задні пізніше. Немає ще ABS, повороту, ухилу й нагріву гальм, а опір повітря не враховано.':
-    'A tire’s friction is constant here. A real tire under more load holds relatively less, so the front ones really give up a little earlier than on the chart, and the rear ones later. There is no ABS, turn, slope or heating of the brakes yet, and air drag is left out.',
+  'Що рахує сцена «Між осями»': 'What the scene “Between axles” works out',
+  'Модель знає масу авто, де його центр мас і скільки тримають шини, а решту рахує з рівноваги сил: вагу на осях, межу кожної шини, вісь, що зірветься першою. Дорога під авто біжить зі сталою швидкістю, тож тут видно одну мить гальмування. Нагрів гальм має власну сцену, а весь шлях до зупинки — сторінку «Гальмівний шлях».':
+    'The model knows the car’s mass, where its center of mass is and how much the tires hold, and works out the rest from the balance of forces: the load on the axles, the limit of each tire, the axle that locks first. The road runs under the car at a steady speed, so what you see is one moment of the braking. The heating of the brakes has a scene of its own, and the whole way to a halt the page “Stopping distance”.',
+  'Зчеплення шини тут стале. Справжня шина під більшою вагою тримає відносно гірше, тому передні насправді здаються трохи раніше, ніж на графіку, а задні пізніше. ABS, повороту й ухилу в цій сцені немає, а опір повітря не враховано.':
+    'A tire’s friction is constant here. A real tire under more load holds relatively less, so the front ones really give up a little earlier than on the chart, and the rear ones later. This scene has no ABS, no turn and no slope, and air drag is left out.',
   'Джерела: {links}': 'Sources: {links}',
   'Преса, каталоги й енциклопедії: {links}': 'Press, catalogs and encyclopedias: {links}',
   'Де ще на сайті': 'Elsewhere on the site',

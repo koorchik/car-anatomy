@@ -33,7 +33,7 @@ import { engineById, engineFacts } from './engines.ts';
 /** Which run of which car. Plain data: it goes to the worker as it is. A lap is always dry. */
 export interface HeatRequest {
   car: string;
-  /** Of the car's brakes (BrakeOption.id); its standard ones by default. */
+  /** One of the car's `options` (BrakeOption.id); by default the brakes of the record itself, on the GT4 its ceramic discs. */
   option?: string | null;
   tyre?: TyreId;
   surface?: SurfaceId;
