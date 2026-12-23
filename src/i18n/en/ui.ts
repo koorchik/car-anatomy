@@ -16,6 +16,8 @@ export const UI_EN: Record<string, string> = {
   'Дві схеми поруч': 'Two layouts side by side',
   'Конструктор приводу': 'Drivetrain designer',
   'Підвіски': 'Suspensions',
+  'Шини': 'Tires',
+  'П’ять шин': 'Five tires',
   'Гальма': 'Brakes',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
@@ -35,7 +37,6 @@ export const UI_EN: Record<string, string> = {
   'Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше': 'Hover over a part to see its name, click to learn more',
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',
-  'Показники двигуна': 'Engine performance',
   'Закрити': 'Close',
   'Усі двигуни': 'All engines',
   'Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.': 'This page shows engines in 3D, but the browser could not turn on WebGL. Try enabling hardware acceleration or open the page in another browser.',
@@ -88,6 +89,7 @@ export const UI_EN: Record<string, string> = {
   'Авто': 'Cars',
   'В авто': 'In the car',
   'Каталог': 'Catalog',
+  'Гальмівний шлях': 'Stopping distance',
   'Конструктор коробки': 'Transmission designer',
   'Конструктор підвіски': 'Suspension designer',
   // A designer on a phone (src/shell/params-sheet.ts)
@@ -270,13 +272,12 @@ export const UI_EN: Record<string, string> = {
   'Ще раз': 'Again',
   'Далі': 'Next',
   'Попередній або наступний крок': 'Previous or next step',
-  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts, pedal.ts)
+  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, pedal.ts, speedo.ts)
   'Газ': 'Gas',
   'Педаль газу': 'Gas pedal',
   'тисни і тримай': 'press and hold',
   'Утримувати': 'Hold',
   'Вимкнути звук': 'Mute',
-  'Увімкнути звук': 'Unmute',
   'Гучність': 'Volume',
   'Передача': 'Gear',
   'Передача {n}': 'Gear {n}',
@@ -327,4 +328,18 @@ export const UI_EN: Record<string, string> = {
   'Моторний щит': 'Firewall',
   'Перегородка між моторним відсіком і салоном. Тримає жар, шум і запахи двигуна подалі від людей.':
     'The wall between the engine bay and the cabin. It keeps the engine’s heat, noise and fumes away from the people inside.',
+  'с. {pages}': 'p. {pages}',
+  // The types of tyre (src/data/tyre-names.ts), which the tyres, the brakes, the laps and the designers name
+  'Класичні': 'Classic',
+  'Дорожні': 'Street',
+  'Напівсліки': 'Semi-slicks',
+  'Сліки': 'Slicks',
+  'Літні звичайні': 'Touring',
+  'Дорожні 200TW': '200TW street',
+  'Всесезонні': 'All-season',
+  'Зимові': 'Winter',
+  'Фрикційні': 'Studless ice',
+  'Шиповані': 'Studded',
+  'Позашляхові': 'All-terrain',
+  'Гоночні дощові': 'Race rain',
 };

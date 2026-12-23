@@ -169,6 +169,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Обертається на підшипнику в кулаці. До її фланця кріпляться гальмівний диск і колесо, а всередину заходить шліцьований хвостовик ШРУСа.':
     'Turns on a bearing in the knuckle. The brake rotor and the wheel bolt to its flange, and the splined stub of the CV joint goes into it.',
   'Гальмівний диск': 'Brake rotor',
+  'Гальма: звідки береться ця частка й котра вісь блокується першою': 'Brakes: where this share comes from and which axle locks first',
+  'Гальма: коли під лівими й правими колесами різний ґрунт': 'Brakes: when the left and right wheels stand on different ground',
   'Обертається разом із колесом. Колодки супорта стискають його, і тертя перетворює рух на тепло. Канали між двома половинами диска продувають його повітрям.':
     'Turns with the wheel. The caliper’s pads clamp it, and friction turns motion into heat. Vanes between its two halves pump air through it.',
   'Супорт': 'Brake caliper',
@@ -460,7 +462,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'передній стабілізатор': 'the front anti-roll bar',
   'задній стабілізатор': 'the rear anti-roll bar',
   'Двигун цього авто': 'This car’s engine',
-  'Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори, стабілізатори й розвал коліс теж типові.': 'The hardpoints are this layout’s typical geometry set on the car’s track and tires: makers do not publish them. The springs, shocks, sway bars and wheel camber are typical too.',
+  'Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори, стабілізатори й розвал коліс теж типові, якщо вище не сказано іншого.': 'The hardpoints are this layout’s typical geometry set on the car’s track and tires: makers do not publish them. The springs, shocks, sway bars and wheel camber are typical too, unless the text above says otherwise.',
   'Склад гуми в усіх старих авто один: як у радіальної шини 1980-х. Діагональні шини, на яких їздили перші з них, тримали менше, тож межа зчеплення найстаріших авто тут завищена.': 'All the old cars have one rubber compound here, that of a 1980s radial. The bias-ply tires the first of them ran on held less, so the grip limit of the oldest cars is too high here.',
   'Не звірено: {list}.': 'Not verified: {list}.',
   'Джерела: {list}.': 'Sources: {list}.',

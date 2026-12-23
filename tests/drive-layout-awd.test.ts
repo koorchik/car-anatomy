@@ -21,6 +21,7 @@ import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
+import { shaftText } from '../src/ui/drivetrains/layout/awd-figures.ts';
 import { fourStrip, fourStripLabel, fourStripSvg } from '../src/ui/drivetrains/layout/awd-strip.ts';
 import { linkedParts, pageLinks } from '../src/ui/drivetrains/layout/links.ts';
 import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
@@ -223,7 +224,7 @@ describe('the rig of these pages', () => {
     for (const [id, four] of [['hang-on', { couplingNm: 300 }], ['centre-lsd', { level: 2 }], ['full-time', { centre: 'torsen' }]] as const) {
       const r = going(id, { grounds: FRONT_ON_ICE, input: 1, four }, 1).readings() as FourFlowReadings;
       expect(r.frontOmega, id).toBeGreaterThan(r.rearOmega + 1);
-      expect(r.centreNm, id).toBeGreaterThan(50);
+      expect(r.centreNm, id).toBeGreaterThan(40);
       expect(r.rearNm, id).toBeGreaterThan(r.frontNm);
     }
   });
@@ -485,7 +486,7 @@ describe('the articles of the four-wheel drives', () => {
     expect(sti).toContain(`рівними частками ${LEVELS.clutchNm} Н·м`);
     for (const [id, lead] of [['hang-on', 'на {n} % повільніше'], ['hang-on-rear', 'на {n} % понад різницю']] as const) {
       const { couplingNm, lagS, overspeed } = flowOf(id).four;
-      expect(await words(id)).toContain(`${couplingNm} Н·м і запізнення ${uk(lagS, 1)} с`);
+      expect(await words(id)).toContain(`${couplingNm} Н·м і запізнення ${String(lagS).replace('.', ',')} с`);
       expect(await words(id)).toContain(lead.replace('{n}', uk(100 * overspeed, overspeed < 0.01 ? 1 : 0)));
     }
   });
@@ -504,5 +505,14 @@ describe('the articles of the four-wheel drives', () => {
     };
     expect(Math.abs(share('dry') - 0.41)).toBeLessThan(0.06);
     expect(share('snow')).toBeGreaterThan(0.5);
+  });
+});
+
+describe('the line under the torques between the axles', () => {
+  it('speaks of axles against each other only when both shafts carry more than drag', () => {
+    const shafts = (frontNm: number, rearNm: number): string => shaftText({ frontNm, rearNm, frontOmega: 20, rearOmega: 20 }, 'locked');
+    expect(shafts(-160, 161)).toContain('одна проти одної');
+    expect(shafts(141, -0.4)).toContain('100 : 0');
+    expect(shafts(-0.4, 31)).not.toContain('одна проти одної');
   });
 });

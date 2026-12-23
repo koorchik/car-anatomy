@@ -18,7 +18,7 @@
   "massKg": 1450,
   "drivingMassKg": 1525,
   "body": {
-    "frontShare": 0.44,
+    "frontShare": 0.43,
     "cgHeightM": 0.47,
     "cgKnown": {
       "method": "class"
@@ -128,7 +128,7 @@
       0.38
     ],
     "cg": [
-      -1.391,
+      -1.4159,
       0,
       0
     ],
@@ -283,6 +283,30 @@
         0.21
       ],
       "alongPipe": false
+    }
+  },
+  "brakes": {
+    "front": {
+      "disc": [
+        410,
+        36
+      ],
+      "calliper": [
+        -82.9,
+        68.9,
+        227
+      ]
+    },
+    "rear": {
+      "disc": [
+        390,
+        32
+      ],
+      "calliper": [
+        -78.9,
+        68.9,
+        217
+      ]
     }
   },
   "systems": [

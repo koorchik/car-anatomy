@@ -27,6 +27,10 @@ export function siteVmaxKmh(carId: string): number | null {
 
 /** Null where the site has no figure: a car that never gets there, or without the parts the model needs. */
 export function siteFigure(r: SiteFigureRequest): number | null {
-  if (r.figure === 'stop') return stopRunOf({ car: r.car, fromKmh: Kmh(r.fromKmh) }).finish().result.brakingM;
+  if (r.figure === 'stop') {
+    const { end, brakingM } = stopRunOf({ car: r.car, fromKmh: Kmh(r.fromKmh) }).finish().result;
+    // A car that spun or went over has no stopping distance.
+    return end === 'stopped' ? brakingM : null;
+  }
   return r.figure === 'vmax' ? siteVmaxKmh(r.car) : siteZeroTo100(r.car);
 }

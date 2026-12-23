@@ -28,7 +28,7 @@ import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
 import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
-import { comparedWith, planPut, type PutOutcome } from '../../car-designer/put.ts';
+import { comparedWith, planPut } from '../../car-designer/put.ts';
 import { keepBuild, keepPrevious, previousBuild, takePut } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
 import { CarAssembly, carFrame } from '../../scene/car/assembly.ts';
@@ -40,7 +40,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
-import { putCard } from './put-note.ts';
+import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
 import { carDesignerTitle } from './title.ts';
 import '../car/car.css';
@@ -115,7 +115,7 @@ export class CarDesignerPage {
   /** The status card that says what the 3D cannot show of the build. */
   private note3d: StatusCard | null = null;
   /** What came with "Put in the car", for its card, until the visitor changes the build. */
-  private put: PutOutcome | null = null;
+  private put: PutIn | null = null;
   private putNote: StatusCard | null = null;
   /** How far 'Take apart' has the assembly apart, for an assembly built after the slider moved. */
   private explode = 0;
@@ -199,10 +199,10 @@ export class CarDesignerPage {
       this.pump();
       return;
     }
-    if (kind) {
-      const plan = planPut(kind, raw, previousBuild());
+    if (put && source === 'kept') {
+      const plan = planPut(put.kind, raw, previousBuild());
       if (plan.outcome === 'gearbox-refused') keepPrevious(null);
-      this.open(plan.raw, '', plan.outcome);
+      this.open(plan.raw, '', { outcome: plan.outcome, unit: put.unit });
     } else this.open(raw, SOURCE_NOTES[source]?.() ?? '');
   }
 
@@ -239,7 +239,6 @@ export class CarDesignerPage {
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель твоєї збірки. Перетягуй, щоб обертати, коліщатком наближай.'));
     attribute(root.querySelector('#panel'), 'aria-label', t('Параметри'));
-    attribute(results, 'aria-label', t('Показники'));
     attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
     text('#panel-toggle-closed', t('Параметри'));
     const body = document.body;
@@ -295,7 +294,7 @@ export class CarDesignerPage {
   }
 
   /** A build to start from: a link, the kept one, a preset. What resolveBuild had to change shows among the diagnoses. */
-  open(raw: unknown, note: string, put: PutOutcome | null = null): void {
+  open(raw: unknown, note: string, put: PutIn | null = null): void {
     this.dropPut();
     // Before the models start: a build worked out before arrives at once.
     this.put = put;
@@ -388,17 +387,18 @@ export class CarDesignerPage {
   }
 
   /** The card of the part that came: at once, its figures as soon as the build before it has its own; oil after that. */
-  private startPut(p: CarPerformance, outcome: PutOutcome): void {
+  private startPut(p: CarPerformance, put: PutIn): void {
     const before = previousBuild();
+    const build = comparedWith(before, p.donor.id);
     const back = before ? () => this.openPrevious() : null;
     const write = (was: CarPerformance | null): void => {
-      if (p !== this.perf || this.put !== outcome) return;
-      this.putNote?.set(putCard(outcome, p, was, { back, close: () => this.dropPut() }));
+      if (p !== this.perf || this.put !== put) return;
+      this.putNote?.set(putCard(put, p, { build, was }, { back, close: () => this.dropPut() }));
     };
     write(null);
     this.putNote?.show(true);
     this.later = {
-      steps: evaluateSteps(comparedWith(before, p.donor.id)),
+      steps: evaluateSteps(build),
       done: (value) => {
         write(value as CarPerformance);
         this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);

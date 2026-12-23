@@ -1,0 +1,126 @@
+// The comparison of tyres (src/ui/tyres/section.ts) as the visitor comes and goes: what it takes of the shell's shared
+// places and gives back, and what it asks of the layout. The DOM here is a stand-in that answers everything; the two
+// pictures are not drawn.
+
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseRoute } from '../src/shell/routes.ts';
+import type { SectionContext } from '../src/shell/section.ts';
+
+vi.mock('../src/ui/tyres/compare-view.ts', () => ({ BendView: class { resize(): void {} draw(): void {} enlarged = () => 1; }, outlineOf: () => ({}) }));
+vi.mock('../src/ui/tyres/friction-view.ts', () => ({ FrictionView: class { resize(): void {} draw(): void {} } }));
+vi.mock('../src/ui/widgets/action-column.ts', () => ({ ActionColumn: class {}, actionColumnHtml: () => '' }));
+
+/** An element that takes whatever the section writes and answers with more of the same. */
+function element(): HTMLElement {
+  const own: Record<string, unknown> = {
+    style: { setProperty: () => undefined, removeProperty: () => undefined, getPropertyValue: () => '' },
+    classList: { contains: () => false, toggle: () => undefined },
+    addEventListener: () => undefined,
+    setAttribute: () => undefined,
+    getAttribute: () => null,
+    querySelectorAll: () => [],
+    querySelector: () => element(),
+    textContent: '',
+    className: '',
+    hidden: true,
+  };
+  return own as unknown as HTMLElement;
+}
+
+const body = element();
+/** The body's own inline properties, kept: what the section leaves there is what the next one is laid out by. */
+const inline = new Map<string, string>();
+Object.assign(body.style, {
+  setProperty: (name: string, value: string) => void inline.set(name, value),
+  removeProperty: (name: string) => void inline.delete(name),
+  getPropertyValue: (name: string) => inline.get(name) ?? '',
+});
+vi.stubGlobal('document', { body, title: '', activeElement: null });
+vi.stubGlobal('window', { innerWidth: 1440, matchMedia: () => ({ matches: false }) });
+vi.stubGlobal('ResizeObserver', class { observe(): void {} });
+afterAll(() => vi.unstubAllGlobals());
+
+const { CompareTyres } = await import('../src/ui/tyres/section.ts');
+
+const shell = { keys: [] as readonly string[], frames: 0, suspended: 0, title: '', sub: '', fitting: 0, clock: null as number | null };
+const open = { left: false, right: false };
+
+function context(): SectionContext {
+  const slot = () => ({ parent: element(), add: () => undefined });
+  return {
+    slots: { status: slot(), panel: slot(), results: slot(), dash: slot(), root: element(), panelTitle: element(), partCard: element() },
+    audio: { suspend: () => shell.suspended++ },
+    idle: { add: () => (shell.fitting++, () => shell.fitting--) },
+    keys: { bind: () => undefined, use: (contexts: readonly string[]) => (shell.keys = contexts) },
+    panels: { frame: () => shell.frames++, setOpen: (side: 'left' | 'right', on: boolean) => (open[side] = on), isOpen: (side: 'left' | 'right') => open[side], relayout: () => undefined },
+    time: { onChange: () => undefined, refresh: () => undefined, clock: (s: number | null) => (shell.clock = s), factor: 1 },
+    view: { onChange: () => undefined, mode: 'xray' },
+    title: { set: (model: { title: string; sub: string }) => Object.assign(shell, { title: model.title, sub: model.sub }) },
+    router: { current: parseRoute('#/tyres'), replace: () => undefined, push: () => undefined },
+  } as unknown as SectionContext;
+}
+
+describe('coming to the comparison of tyres', () => {
+  const here = parseRoute('#/tyres');
+  const engines = parseRoute('#/engines/v8-cross');
+  let section: InstanceType<typeof CompareTyres>;
+
+  const there = (): boolean => body.className === 'section-tyres' && shell.keys.includes('tyres') && shell.title === 'П’ять шин, один поворот';
+
+  beforeEach(() => {
+    Object.assign(shell, { keys: [], frames: 0, suspended: 0, title: '', sub: '', fitting: 0, clock: null });
+    body.className = '';
+    section = new CompareTyres();
+    section.mount(context());
+  });
+
+  it('takes its places on the first page of the visit and after another section alike, and gives them back', () => {
+    for (const from of [null, engines]) {
+      section.enter(here, from);
+      expect(there(), String(from?.section)).toBe(true);
+      expect(shell.fitting).toBe(1);
+      section.leave();
+      expect(body.className).toBe('');
+      expect(shell.keys).toEqual([]);
+      expect(shell.fitting).toBe(0);
+      expect(shell.clock).toBeNull();
+    }
+    expect(shell.frames).toBe(2);
+    expect(shell.suspended).toBe(2);
+  });
+
+  it('takes the height of its dash away with it, and gives a low window’s bend some of it', () => {
+    section.enter(here, engines);
+    expect(section.layout({ width: 1440, height: 900, small: false }).dash).toBe(212);
+    expect(inline.get('--dash-h')).toBe('212px');
+    expect(section.layout({ width: 1366, height: 768, small: false }).dash).toBe(168);
+    expect(inline.get('--dash-h')).toBe('168px');
+    section.leave();
+    expect(inline.has('--dash-h')).toBe(false);
+  });
+
+  it('gives the bend of a narrow desktop its room: the left panel gives way to the right one', () => {
+    section.enter(here, null);
+    section.layout({ width: 1200, height: 800, small: false });
+    expect(open).toEqual({ left: true, right: true });
+    section.layout({ width: 1024, height: 768, small: false });
+    expect(open).toEqual({ left: false, right: true });
+  });
+
+  it('drives the cars through the bend once and stops them there', () => {
+    section.enter(here, null);
+    section.frame(0.5);
+    expect(shell.clock).toBeCloseTo(0.5);
+    for (let i = 0; i < 100; i++) section.frame(0.1);
+    const end = shell.clock!;
+    expect(end).toBeGreaterThan(3);
+    section.frame(1);
+    expect(shell.clock).toBe(end);
+    // Another address of the same page changes the road under cars that stay at the end.
+    section.enter(parseRoute('#/tyres?g=snow'), here);
+    section.frame(0);
+    expect(shell.sub).toContain('сніг, 0 °C');
+    expect(shell.clock).toBeGreaterThan(3);
+    expect(shell.frames).toBe(1);
+  });
+});

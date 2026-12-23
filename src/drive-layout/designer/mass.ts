@@ -33,6 +33,9 @@ export const UNIT_KG = {
 
 const tubeKg = (outerMm: number, wallMm: number, lengthM: number): number => (Math.PI * (outerMm - wallMm) * wallMm * lengthM * STEEL) / 1e6;
 
+/** A propshaft with its joints. */
+export const shaftKg = (s: NonNullable<DrivenAxle['shaft']>): number => tubeKg(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + s.ujoints * UNIT_KG.joint;
+
 function deviceKg({ device }: DrivenAxle): number {
   return UNIT_KG.device[device.kind === 'coupling' ? 'viscous' : device.kind === 'open' && device.lock ? 'dog' : device.kind];
 }
@@ -56,7 +59,7 @@ export function drivelineMass(d: Driveline, boxAxle: AxleName | null): Driveline
   const { link } = d;
   const motors = 'motors' in d.power ? d.power.motors : null;
   let middle = 0;
-  for (const axle of [d.front, d.rear]) if (axle?.shaft) middle += tubeKg(axle.shaft.tubeOuterMm, axle.shaft.tubeWallMm, axle.shaft.lengthM) + axle.shaft.ujoints * UNIT_KG.joint;
+  for (const axle of [d.front, d.rear]) if (axle?.shaft) middle += shaftKg(axle.shaft);
   if (link && link.kind !== 'none') {
     middle += UNIT_KG.takeOff;
     if (link.kind === 'dog') middle += UNIT_KG.dog;

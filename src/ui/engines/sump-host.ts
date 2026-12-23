@@ -92,9 +92,7 @@ export class SumpMode {
         if (!drive.wantsRunning || state === 'off' || state === 'stopping') {
           s.demoMode = false;
           // The page may have been left, or the sound switched off, while the audio was starting.
-          void drive.ensureAudio().then(() => {
-            if (this.soundWanted && this.on) drive.start();
-          });
+          void drive.startWhenReady(() => this.soundWanted && this.on);
         }
         if (!was) drive.lock(null);
         if (lap === 'idle') {
@@ -242,7 +240,7 @@ export class SumpMode {
       systems.sim.oilSupply = 1;
       if (this.forcesBefore) balance?.show(true);
       stage.fitScale = 0.68;
-      stage.setOrbit(!s.reducedMotion);
+      stage.setOrbit(true);
     }
     // Space plays the lap here and , . move through it; the layer keys and the ignition stay off. The speeds stand
     // inactive here (EnginesSection.time) and come back after.

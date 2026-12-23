@@ -14,8 +14,10 @@
 // Reconstructed (ours): with the main pair 29/39 every ratio is met to the three places BMW prints, on any centre
 // distance from 80 to 90 mm (gear-pick.ts over modules of 1.75–3.5 mm and helices of 15–35°); 84 mm is an estimate.
 // Reverse 14/39 through an idler gives 3.746 too; at a 25° helix the 14-tooth gear is not undercut (a spur one would
-// be), so reverse is taken as helical and synchronised, as in many six-speeds. Face widths, hands, the sleeves' order and the gate are
-// estimates, and so is how the seven steps share the 80 ms (control/amt.ts).
+// be), so reverse is taken as helical and synchronised, as in many six-speeds. Motorsport Australia's recognition
+// document of the M3 has an "N" for the synchroniser of reverse: one letter in a form the federation fills in itself,
+// so the synchroniser stays until a BMW repair manual settles it. Face widths, hands, the sleeves' order and the gate
+// are estimates, and so is how the seven steps share the 80 ms (control/amt.ts).
 
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
@@ -64,12 +66,13 @@ export const GETRAG_420G_M3_E46: GearboxRecord = {
     'Ті самі матеріали кажуть, що SMG II — це та сама коробка S6S420G з гідравлічним блоком, приводом перемикання ззаду на картері й робочим циліндром зчеплення з датчиком ходу, і описують перемикання: зчеплення розмикається, поки двигун скидає момент, привід перемикає передачу через синхронізатор, зчеплення замикається, і двигун повертає момент. Часу вони не дають. ' +
     '80 мс на найшвидше перемикання SMG II наводять пресреліз BMW 2001 року за переказом пошуковика й автомобільна преса; сам реліз ми відкрити не змогли. Як ці 80 мс діляться між кроками — наша оцінка. ' +
     'Зубці, модулі й кути нахилу — наша реконструкція: з головною парою 29/39 усі числа збігаються з трьома знаками BMW на будь-якій міжосьовій від 80 до 90 мм, а 84 мм — оцінка. ' +
-    'Задній хід 14/39 через проміжну шестерню теж дає 3,746; з нахилом зубців 25° шестерню на 14 зубців не підрізає, тож задній хід узято косозубим. Ширини вінців, напрям нахилу, порядок муфт і схема куліси — оцінка. ' +
-    'Головна передача авто 3,62, як у запчастинах для заводського диференціала M3; ST041 друкує 3,64.',
+    'Задній хід 14/39 через проміжну шестерню теж дає 3,746; з нахилом зубців 25° шестерню на 14 зубців не підрізає, тож задній хід узято косозубим. Чи має задній хід синхронізатор, точно не відомо: у моделі він є, а картка, яку австралійська автоспортивна федерація склала на це авто, позначає, що немає. Ширини вінців, напрям нахилу, порядок муфт і схема куліси — оцінка. ' +
+    'Головна передача авто 3,62, як у тій самій картці й у запчастинах для заводського диференціала M3; ST041 друкує 3,64.',
   sources: [
     'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/1%20M3%20Complete%20Vehicle.pdf',
     'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/5%20SMG.pdf',
     'https://archive.org/download/BMWTechnicalTrainingDocuments/ST709%204th%20Generation%20M3%20Complete%20Vehicle/05_4th%2520Generation%2520M3%2520Drivetrain.pdf',
+    'https://motorsport.org.au/wpblob0fe832abcb/wp-content/uploads/docs/default-source/sporting-technical/group-3e/3-18-007-bmw-e46-m3.pdf',
   ],
   unverified: ['teeth', 'module', 'helix', 'faceWidth', 'counterHand', 'centreMm', 'reverse', 'sleeves', 'gateForward', 'amt.timing', 'amt.maxSleeveN'],
 };

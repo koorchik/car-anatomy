@@ -3,7 +3,8 @@
 //
 // The surfaces go with the wheels and not with the ground: the ice stays under the left ones wherever the car goes. That
 // is a road only while the car keeps to its line, within about half its track. A car that has turned away would in truth
-// leave the ice, so of such a run only the start is to be shown on a drawn road (docs/brake-model.md has the numbers).
+// leave the ice, so of such a run only the start is to be shown on a drawn road (docs/brake-model.md has the numbers). A
+// scene that draws the ice takes a road with a line instead (split-road.ts, StopRequest.onRoad).
 //
 // The driver is the suspension section's (PathFollower of src/suspension/driver.ts), kept to the straight the car was on,
 // with two numbers of a person: how fast the hands turn the front wheels, and how long they take to begin once the car
@@ -23,6 +24,7 @@ import type { StopMoment } from './stop-record.ts';
  * Its gains [our choice]. The moment pushes for seconds to one side, which the scenes' driver answers too weakly by the
  * yaw rate, and its slow integral of the way off the path winds up on it and swings the car about. So this one turns the
  * wheels against the car's turn twice as much and does without that integral. From 0.5 to 0.8 the results hardly change.
+ * @source brakes/split-hands
  */
 export const SPLIT_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, yawIntegral: 0.6, pathIntegral: 0 });
 
@@ -33,10 +35,10 @@ export interface HandsParams {
   delayS: S;
 }
 
-/** The hands of the suspension section's driver, a third of a second late [ours]. */
+/** The hands of the suspension section's driver, a third of a second late [ours]. @source brakes/split-hands */
 export const DEFAULT_HANDS: Readonly<HandsParams> = Object.freeze({ rate: DEFAULT_DRIVER.steerRateRad as RadS, delayS: S(0.3) });
 
-/** The yaw rate at which the driver feels the car turn [ours]. */
+/** The yaw rate at which the driver feels the car turn [ours]. @source brakes/split-hands */
 const FEELS_RAD_S = Math.PI / 180;
 
 export class CounterSteer implements StopHands {
@@ -78,7 +80,7 @@ export interface YawMoments {
   aside: Nm;
 }
 
-/** The moments at a moment of a record. The front wheels stand at the driver's steer: their toe is left out. */
+/** The moments at a moment of a record. The front wheels stand at the driver's steer: their toe is left out. @source brakes/split-moment */
 export function yawMoments(m: Pick<StopMoment, 'fx' | 'fy' | 'steer'>, { x, y }: WheelPlaces, out: YawMoments): YawMoments {
   let along = 0;
   let aside = 0;
@@ -94,5 +96,5 @@ export function yawMoments(m: Pick<StopMoment, 'fx' | 'fy' | 'steer'>, { x, y }:
   return out;
 }
 
-/** The moment a road that differs from side to side gives a car whose better side brakes with all of its half of the weight. */
+/** The moment a road that differs from side to side gives a car whose better side brakes with all of its half of the weight. @source brakes/split-moment */
 export const splitMomentNm = (weight: N, muLow: number, muHigh: number, track: M): Nm => ((weight / 2) * (muHigh - muLow) * (track / 2)) as Nm;

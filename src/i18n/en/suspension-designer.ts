@@ -384,8 +384,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Довше плече робить той самий стабілізатор м’якшим.': 'A longer lever makes the same bar softer.',
   'Колесо, гальмо, кулак і частина важелів. Що легше, то краще колесо тримає дорогу на нерівностях.': 'The wheel, the brake, the knuckle and part of the arms. The lighter, the better the wheel holds the road over bumps.',
   'Ширина шини': 'Tire width',
-  'Ширша шина розрахована на більше навантаження, тож під тим самим авто тримає краще й менше відводиться: ширші передні шини роблять авто гострішим, ширші задні — спокійнішим. Величина ефекту — оцінка. Разом із шириною росте й висота боковини.':
-    'A wider tire is made for more load, so under the same car it grips better and slips sideways less: wider front tires make the car sharper, wider rear ones calmer. The size of the effect is an estimate. The sidewall grows taller with the width.',
+  'Під тією самою вагою пляма ширшої шини не більша, а лише коротша. У короткій плямі гума менше ковзає й гріється, тож тримає краще, і вбік шину відводить менше: ширші передні шини роблять авто гострішим, ширші задні — спокійнішим. Величина ефекту — оцінка. Разом із шириною росте й висота боковини.':
+    'Under the same weight a wider tire has a shorter contact patch, not a larger one. In a short patch the rubber slides and heats less, so it grips better, and the tire slips sideways less: wider front tires make the car sharper, wider rear ones calmer. The size of the effect is an estimate. The sidewall grows taller with the width.',
   'Висота профілю': 'Aspect ratio',
   'Висота боковини як частка ширини. Вища шина піднімає маточину, а з нею й опори важелів, тож нахил важелів не змінюється.': 'The sidewall height as a share of the width. A taller tire lifts the hub and the arms’ joints with it, so the arms keep their angle.',
   'Діаметр колісного диска': 'Wheel diameter',

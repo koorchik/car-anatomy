@@ -1,0 +1,5 @@
+{"field":"body.trackFrontM","found":1.5265,"unit":"m","doc":"porsche/porsche-cayman-981-my2014-technical-specifications-us-2012","quote":"Cayman S, \"Front track 60.1 in.\"","verdict":"confirms","was":1.526,"read":"2026-12-23","note":"60.1 in = 1526.5 mm."}
+{"field":"body.trackRearM","found":1.539,"unit":"m","doc":"porsche/porsche-cayman-981-my2014-technical-specifications-us-2012","quote":"Cayman S, \"Rear track 60.6 in.\" (Cayman 60.5 in.)","verdict":"confirms","was":1.54,"read":"2026-12-23","note":"60.6 in = 1539 mm, equal within the rounding of the inches."}
+{"field":"body.frontShare","found":0.46,"unit":"share","doc":"transport-canada/canadian-vehicle-specifications-2011","at":"file 2014_en.csv","quote":"PORSCHE,CAYMAN BASE/S 2DR COUPE …","verdict":"corrects","was":0.45,"read":"2026-12-23","note":"One row pair serves the Cayman and the Cayman S; whole per cent."}
+{"searched":["body.cgHeightM"],"read":"2026-12-23","note":"NHTSA rates no Cayman; Porsche publishes none."}
+{"field":"body.wheelbaseM","found":2475,"unit":"mm","doc":"encyclopedia/en-porsche-boxster-and-cayman-981","verdict":"weak","was":2475,"read":"2026-12-23"}

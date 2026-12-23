@@ -87,14 +87,14 @@ export const POST_GAP_MODULES = 2;
 export const MAX_PLANETS = 5;
 
 /**
- * The planet count we choose for a set: the most the assembly condition allows, up to MAX_PLANETS, that leaves at
- * least POST_GAP_MODULES between neighbouring tips. Null when none fits.
+ * The planet count we choose for a set: the most the assembly condition allows, up to MAX_PLANETS or the maker's own
+ * limit `most`, that leaves at least POST_GAP_MODULES between neighbouring tips. Null when none fits.
  */
-export function chosenPlanetCount(sun: number, ring: number, module: number, pressureAngle = 20): number | null {
+export function chosenPlanetCount(sun: number, ring: number, module: number, pressureAngle = 20, most = MAX_PLANETS): number | null {
   const zp = planetTeeth(sun, ring);
   const radius = (module * (sun + zp)) / 2;
   const tip = gearGeometry({ teeth: zp, module, helix: 0, pressureAngle, shift: 0, faceWidth: 1 }).ra;
-  const fits = assemblableCounts(sun, ring).filter((n) => n >= 3 && n <= MAX_PLANETS && 2 * radius * Math.sin(Math.PI / n) - 2 * tip >= POST_GAP_MODULES * module);
+  const fits = assemblableCounts(sun, ring).filter((n) => n >= 3 && n <= most && 2 * radius * Math.sin(Math.PI / n) - 2 * tip >= POST_GAP_MODULES * module);
   return fits.length ? Math.max(...fits) : null;
 }
 

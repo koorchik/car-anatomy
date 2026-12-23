@@ -1,9 +1,14 @@
 // The card over the stage after "Put in the car" in a part's designer: what came, what it changed against the build as
 // it was, what of the part's own design the car did not take, and the way back to that build.
 
-import { leftOut, type LeftOut, type PutOutcome } from '../../car-designer/put.ts';
+import type { CarBuild } from '../../car-designer/build.ts';
+import { noteText } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance } from '../../car-designer/evaluate.ts';
 import { carMetrics } from '../../car-designer/metrics.ts';
+import { leftOut, type LeftOut, type PutOutcome, type PutPerformance } from '../../car-designer/put.ts';
+import { drivenTyreSize } from '../../car-designer/resolve.ts';
+import type { CarUnit } from '../../car-designer/store.ts';
+import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { engineSource } from '../../gearbox-designer/engine-source.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -22,7 +27,24 @@ const OUTCOMES: Record<PutOutcome, (car: string) => string> = {
   'gearbox-refused': (car) => t('Коробка не стала: {car} такої не приймає. Збірка лишилася, як була.', { car }),
 };
 
-export const putTitle = (outcome: PutOutcome, p: Pick<CarPerformance, 'donor'>): string => OUTCOMES[outcome](p.donor.name);
+/** What came, and the build it went into, or its donor as made where there was none (comparedWith). */
+export interface PutIn {
+  outcome: PutOutcome;
+  unit: CarUnit;
+}
+
+/** The build's own word on a box it did not take, whatever the kinds of the two say. */
+const refusal = (p: Pick<CarPerformance, 'notes'>, unit: CarUnit) => ('gearbox' in unit ? p.notes.find((n) => n.id === 'gearbox-type' || n.id === 'gearbox-axis' || n.id === 'gearbox') : undefined);
+
+const held = (b: CarBuild, unit: CarUnit) => ('engine' in unit ? b.engine : 'gearbox' in unit ? b.gearbox : 'driveline' in unit ? b.driveline : b.suspension);
+
+export function putTitle({ outcome, unit }: PutIn, p: PutPerformance): string {
+  const refused = outcome === 'gearbox-refused' ? undefined : refusal(p, unit);
+  if (refused) return noteText(refused).text;
+  const now = held(p.build, unit);
+  if ((outcome === 'engine' || outcome === 'gearbox' || outcome === 'suspension' || outcome === 'driveline') && !(now && 'design' in now)) return t('Вузол із конструктора такий самий, як у каталозі, тож в авто стоїть каталожний.');
+  return OUTCOMES[outcome](p.donor.name);
+}
 
 const DRIVES: Record<Extract<LeftOut, { id: 'drive' }>['car'], () => string> = { fwd: () => t('передній привід'), rwd: () => t('задній привід'), awd: () => t('повний привід') };
 
@@ -40,15 +62,24 @@ function leftOutText(item: LeftOut, p: Pick<CarPerformance, 'engine'>): string {
       return t('висота центра мас');
     case 'tyres':
       return t('шини');
+    case 'drag':
+      return t('опір повітря');
     case 'engine':
       return t('двигун: {car}, а не {part}', { car: p.engine.name || t('двигун із конструктора'), part: engineSource(item.part)?.name ?? item.part });
   }
 }
 
-/** What of the part's design stayed behind, in a sentence; empty when the car took all of it. */
-export function leftOutLine(outcome: PutOutcome, p: Pick<CarPerformance, 'build' | 'chassisDesign' | 'engine'>): string {
-  const items = leftOut(outcome, p).map((item) => leftOutText(item, p));
-  return items.length ? t('Авто лишило своє: {items}.', { items: items.join('; ') }) : '';
+/** What of the part's design came along and what stayed behind; empty when the car took it as it was. */
+export function putText({ outcome, unit }: PutIn, p: PutPerformance, before: CarBuild): string {
+  if (outcome === 'gearbox-refused' || refusal(p, unit)) return '';
+  const said: string[] = [];
+  // The tyres came along with the unit, and they move the car's figures more than most units do.
+  if (!('engine' in unit || 'driveline' in unit) && p.build.donor === before.donor && JSON.stringify(before.tyre) !== JSON.stringify(p.build.tyre)) {
+    said.push(t('Шини взято з конструктора: {size}, {tyre}.', { size: drivenTyreSize(p.car), tyre: TYRE_NAMES[p.car.tyre.id].toLowerCase() }));
+  }
+  const items = leftOut(p, unit).map((item) => leftOutText(item, p));
+  if (items.length) said.push(t('Авто лишило своє: {items}.', { items: items.join('; ') }));
+  return said.join(' ');
 }
 
 /** Figures the card names: the few that moved most. */
@@ -61,12 +92,13 @@ export function putLines(p: CarPerformance, was: CarPerformance | null): string[
   return effects.length ? effects.map((e) => `${e.name}: ${e.text}`) : [t('Показники майже не змінилися')];
 }
 
-export function putCard(outcome: PutOutcome, p: CarPerformance, was: CarPerformance | null, { back, close }: { back: (() => void) | null; close: () => void }): StatusCardContent {
-  const refused = outcome === 'gearbox-refused';
+/** `before`: the build the part went into; `was`: its figures, null until they are in. */
+export function putCard(put: PutIn, p: CarPerformance, { build: before, was }: { build: CarBuild; was: CarPerformance | null }, { back, close }: { back: (() => void) | null; close: () => void }): StatusCardContent {
+  const refused = put.outcome === 'gearbox-refused' || !!refusal(p, put.unit);
   return {
-    title: putTitle(outcome, p),
+    title: putTitle(put, p),
     lines: refused ? [] : [back ? t('Проти попередньої збірки:') : t('Проти заводського авто:'), ...putLines(p, was)],
-    text: leftOutLine(outcome, p),
+    text: putText(put, p, before),
     tone: refused ? 'warn' : 'info',
     actions: [...(back && !refused ? [{ key: 'previous', label: t('Повернути попередню збірку'), run: back }] : []), { key: 'close', label: t('Закрити'), run: close }],
   };

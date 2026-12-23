@@ -12,12 +12,16 @@ import { jtektCorner, macphersonJtekt } from '../src/suspension/templates/macphe
 import { multilink, multilinkDefaults } from '../src/suspension/templates/multilink.ts';
 import { typicalCorner, typicalWheelCentreZM } from '../src/suspension/templates/typical-corner.ts';
 import type { AxleSpec, Vec3 } from '../src/suspension/spec.ts';
+import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { axleOf, isSolid } from '../src/suspension-designer/design.ts';
+import { designCorner } from '../src/suspension-designer/page-cars.ts';
 import { DRAWING } from '../src/scene/suspension/drawing.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
 const { CornerModel, cornerFrame } = await import('../src/scene/suspension/corner-model.ts');
+const { solidWheel } = await import('../src/scene/suspension/solid-rig-model.ts');
 type Model = InstanceType<typeof CornerModel>;
 
 const h = typicalWheelCentreZM();
@@ -367,5 +371,50 @@ describe('the corners side by side', () => {
       }
       model.dispose();
     }
+  });
+});
+
+describe('the wheel of a real car', () => {
+  /** The part's half width and radius over its vertices beyond `fromR`: the wheel turns about x, a unit is 100 mm. */
+  const reach = (model: Model, part: string, fromR = 0): { half: number; radius: number } => {
+    const out = { half: 0, radius: 0 };
+    model.group.traverse((o) => {
+      if (o.userData.part !== part) return;
+      const at = (o as THREE.Mesh).geometry.getAttribute('position');
+      for (let i = 0; i < at.count; i++) {
+        const r = Math.hypot(at.getY(i), at.getZ(i));
+        if (r <= fromR) continue;
+        out.half = Math.max(out.half, Math.abs(at.getX(i)));
+        out.radius = Math.max(out.radius, r);
+      }
+    });
+    return out;
+  };
+
+  it('is as wide and as tall as its tyre size, not as the measured tyre, with the rim inside the tyre', () => {
+    let drawn = 0;
+    for (const car of SUSPENSION_PAGES.flatMap((p) => p.cars)) {
+      for (const end of ['F', 'R'] as const) {
+        const a = axleOf(car.design, end);
+        const name = `${car.link.car} ${end}`;
+        const solid = solidWheel(a);
+        expect(solid.rimWidthM, name).toBeLessThan(solid.tyreWidthM);
+        if (isSolid(a.layout) || a.layout === 'twist-beam') continue;
+        const corner = designCorner(car.design, end);
+        const model = new CornerModel(resolveCorner(corner, factorySetup(corner)));
+        const tyre = reach(model, 'susp.tyre');
+        const rimR = (a.rimIn * 25.4) / 200;
+        expect(tyre.half, name).toBeCloseTo(a.tyreWidthMm / 200, 2);
+        expect(tyre.radius, name).toBeCloseTo(rimR + (a.tyreWidthMm * a.tyreAspect) / 1e4, 2);
+        // The flanges, past the bead seat and the ends of the spokes: the rim is all inside the sidewalls.
+        const flange = reach(model, 'susp.wheel', rimR + 0.03);
+        expect(flange.radius, name).toBeGreaterThan(rimR);
+        expect(flange.radius, name).toBeLessThan(tyre.radius);
+        expect(flange.half, name).toBeLessThan(tyre.half);
+        model.dispose();
+        drawn++;
+      }
+    }
+    expect(drawn).toBeGreaterThan(20);
   });
 });

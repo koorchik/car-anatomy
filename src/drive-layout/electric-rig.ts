@@ -3,13 +3,15 @@
 // to the mechanical four-wheel drives: the page and the tests step it on the main thread.
 //
 // There is no engine to hold at a speed here, so the car really drives off: the driver gives the share of the motors'
-// force the visitor asks for, eases off at CRUISE_MS and keeps to it. With the pedal up the motors brake the car
-// through both axles and give the power back; below a walking pace, where they can no longer brake, the friction brakes
-// take over and then hold the car. On a grade they hold it until the motors pull more than the hill, as in AwdRig.
+// force the visitor asks for, eases off at CRUISE_MS and keeps to it. With the pedal up, whether the driver let go of it
+// or the visitor asks for none of it, the motors brake the car through both axles and give the power back, no more than
+// the battery is let to take; below a walking pace, where they can no longer brake, the friction brakes take over and
+// then hold the car. On a grade they hold it until the motors pull more than the hill, as in AwdRig.
 //
 // The visitor's figures (ElectricSetup) go into copies of the drive's specs, never into the record's. No DOM, no text.
 
 import { REGEN_FADE_SPEED, REGEN_G, MotorControl, type MotorAxle, type MotorControlSpec } from '../drivetrain/control/motors.ts';
+import { mechanicalPower } from '../drivetrain/battery.ts';
 import { memberIndex } from '../drivetrain/core.ts';
 import { FRONT, REAR } from '../drivetrain/awd.ts';
 import type { WheelGround } from '../drivetrain/diff-rig.ts';
@@ -28,7 +30,7 @@ export const ELECTRIC_STEP = 1 / 3000;
 /** The driver holds this speed once the car is there, m/s: 100 km/h, so a car left running does not run away. */
 export const CRUISE_MS = 100 / 3.6;
 /** Speed over which the driver's foot comes off before CRUISE_MS, m/s. */
-const EASE_MS = 2;
+export const EASE_MS = 2;
 /** On a grade the brakes hold the car this long at the most, s, as in AwdRig. */
 const HILL_HOLD_S = 3;
 /** Holds a standing car on any grade of the section, N·m a wheel. */
@@ -47,6 +49,8 @@ export class ElectricRig {
   control!: MotorControl;
   private setup: DrivelineSetup;
   private going = false;
+  /** The pedal is down: the driver goes and is asked for some of it. */
+  private down = false;
   private goneAt = 0;
   private holding = false;
   private readonly roads: [number, number, number, number] = [0, 0, 0, 0];
@@ -70,7 +74,7 @@ export class ElectricRig {
 
   /** The hill hold still keeps the car. */
   get isHeld(): boolean {
-    return this.going && this.holding;
+    return this.down && this.holding;
   }
 
   /** No wheel stands on anything. */
@@ -107,6 +111,7 @@ export class ElectricRig {
     // With every wheel in the air nothing is left for the grade to act through: the car hangs still, as on a lift.
     if (this.hangs) chassis.v = 0;
     chassis.gradeRad = this.hangs ? 0 : Math.atan(setup.grade);
+    this.foot();
   }
 
   private setGround(k: number, ground: WheelGround): void {
@@ -120,18 +125,23 @@ export class ElectricRig {
     this.veh = electricVehicle(this.drive, this.chassis);
     this.control = undefined as unknown as MotorControl;
     this.roads.fill(0);
+    this.down = false;
     this.apply(this.setup);
-    if (this.going) {
-      this.going = false;
-      this.go(true);
-    }
   }
 
   go(on: boolean): void {
     if (on === this.going) return;
     this.going = on;
+    this.foot();
+  }
+
+  /** The pedal goes down or comes up; put down on a hill with the car standing, the brakes hold it for a while yet. */
+  private foot(): void {
+    const down = this.going && this.setup.input > 0;
+    if (down === this.down) return;
+    this.down = down;
     this.goneAt = this.veh.time;
-    this.holding = on && this.chassis.gradeRad > 0 && this.chassis.v < STAND_MS;
+    this.holding = down && this.chassis.gradeRad > 0 && this.chassis.v < STAND_MS;
   }
 
   /** One step of the driver, the control and the car. */
@@ -151,10 +161,10 @@ export class ElectricRig {
     const { chassis, control, setup } = this;
     const { v } = chassis;
     const { brakeNm } = this.veh.bus;
-    const recovery = setup.electric!.regenG / REGEN_G;
+    const recovery = this.recovery();
     const over = clamp01(v - CRUISE_MS);
     let brakeG = 0;
-    if (this.going) {
+    if (this.down) {
       if (this.holding && (this.pulls() || this.veh.time - this.goneAt >= HILL_HOLD_S)) this.holding = false;
       control.pedal = setup.input * clamp01((CRUISE_MS - v) / EASE_MS);
       control.regen = over * recovery;
@@ -165,9 +175,17 @@ export class ElectricRig {
     }
     // Downhill past what the motors can hold, the friction brakes keep the speed; a car sliding back they let go no faster than a walk.
     brakeG += 0.5 * (clamp01((v - CRUISE_MS - 1) / 2) + clamp01((-v - 1) / 2));
-    const still = this.holding || (!this.going && v < STAND_MS);
+    const still = this.holding || (!this.down && v < STAND_MS);
     const { roadLoad, radiusFront } = chassis.spec;
     brakeNm.fill(still ? HOLD_NM : (brakeG * roadLoad.massKg * G * radiusFront) / WHEELS);
+  }
+
+  /** How much of REGEN_G the motors are asked for with the pedal up: the visitor's deceleration, or what the battery's power leaves of it at this speed. */
+  private recovery(): number {
+    const { regenG, regenKw } = this.setup.electric!;
+    const weightN = this.control.spec.layout.massKg * G;
+    const mostN = -mechanicalPower(-1000 * regenKw) / Math.max(this.chassis.v, REGEN_FADE_SPEED);
+    return Math.min(regenG * weightN, mostN) / (REGEN_G * weightN);
   }
 
   /** The weight down the grade plus rolling, N. */

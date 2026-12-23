@@ -46,10 +46,11 @@ import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, typ
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { carArticleHtml, escapeHtml } from './article.ts';
-import { systemCards, type SystemCard } from './cards.ts';
+import { partCards, systemCards, type SystemCard } from './cards.ts';
 import { withDesignedDrive } from './designed-cards.ts';
 import { DriveArticle } from './drive-article.ts';
 import { overviewFrameScale } from './frame.ts';
+import { KeptCars } from './kept-cars.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
@@ -87,6 +88,7 @@ const PAGES: PageIndex = pageIndex({
   gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
   drivetrains: (target) => pageShown('drivetrains', target),
   suspensions: (target) => pageShown('suspensions', target),
+  brakes: (target) => pageShown('brakes', target),
 }, { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) });
 
 declare global {
@@ -103,8 +105,8 @@ export class CarSection implements Section {
   readonly id = 'car' as const;
   readonly solidLabel = t('Ціле авто');
   private ctx!: SectionContext;
-  /** Built once per car and kept while the visitor is elsewhere, so coming back is instant. */
-  private readonly built = new Map<string, { model: CarAssembly; cards: Record<CarSystem, SystemCard>; hover: Partial<Record<CarSystem, PartInfo>> }>();
+  /** The cars built and kept while the visitor is elsewhere, so coming back is instant (kept-cars.ts). */
+  private readonly built = new KeptCars<{ model: CarAssembly; cards: Record<CarSystem, SystemCard>; hover: Partial<Record<CarSystem, PartInfo>> }>();
   private model: CarAssembly | null = null;
   private car: CarRecord | null = null;
   private cards: Record<CarSystem, SystemCard> | null = null;
@@ -563,18 +565,13 @@ export class CarSection implements Section {
     const car = carById(carId)!;
     const key = swap ? `${carId}|${swap.key}` : carId;
     this.designedDrive = swap?.driveline?.target ?? null;
-    let built = this.built.get(key);
-    if (!built) {
+    const built = this.built.take(key, !!swap, () => {
       const model = new CarAssembly(swap ? swap.inputs() : carInputs(carId));
       // A build's cards go by the axles its 3D drives, whichever its donor does.
       const own = systemCards({ ...car, drive: model.car.drive }, model);
       const cards = swap?.driveline ? withDesignedDrive(own, model, swap.driveline.name) : own;
-      const hover = Object.fromEntries(
-        CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),
-      ) as Partial<Record<CarSystem, PartInfo>>;
-      built = { model, cards, hover };
-      this.built.set(key, built);
-    }
+      return { model, cards, hover: partCards(cards) };
+    });
     if (built.model === this.model) return false;
     const { model, cards, hover } = built;
     // Another car comes down off the lift first; enter() puts it up again if the address still asks.
@@ -602,6 +599,7 @@ export class CarSection implements Section {
     // Every car of the overview is framed for one sphere, so cars opened one after another show true size (frame.ts).
     this.ctx.stage.fitScale = this.wholeFit();
     this.ctx.stage.setModel(model, { home: HOME, frameScale: overviewFrameScale(model.group) });
+    this.built.trim(this.small);
     model.setView(this.ctx.view.mode);
     this.posed = null;
     this.ctx.slots.partCard.hidden = true;
@@ -866,6 +864,7 @@ function whereText(target: SystemTarget): string {
   }
   if (target.section === 'drivetrains' && target.page === 'designer') return t('Конструктор приводу з приводом цієї збірки.');
   if (target.section === 'drivetrains') return t('Сторінка приводу цього авто: від коробки до коліс.');
+  if (target.section === 'brakes') return t('Сторінка гальм цього авто.');
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');

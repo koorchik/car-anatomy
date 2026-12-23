@@ -33,6 +33,7 @@ import { dashKeys } from '../../../shell/key-words.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../../vehicle/car.ts';
 import type { HybridLoadSpec, HybridReadings } from '../../../vehicle/hybrid-load.ts';
+import { footPedalKeys } from '../../widgets/foot-pedal.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
@@ -95,7 +96,6 @@ export class PowerSplitSection implements Section {
   private sub = '';
   private mode: Mode = 'table';
   private away = false;
-  private starting = false;
   /** The car is on the crank with its system on (the car mode's ignition). */
   private ready = false;
   private tableKmh = 30;
@@ -224,6 +224,10 @@ export class PowerSplitSection implements Section {
     this.away = true;
     this.closeDemo();
     this.pedal.reset();
+    // A brake held as the visitor leaves comes up on another page: it must not be down on coming back.
+    this.brakePointer = 0;
+    this.brakeKey = false;
+    this.brakeKeyValue = 0;
     this.takeCarOff();
     const drive = this.drive;
     drive.lock(null);
@@ -291,6 +295,8 @@ export class PowerSplitSection implements Section {
       car: { name: carName, years: this.pd.car.years.replace('-', '–') },
       engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
     });
+    // On the table the car rolls at 30 km/h from the start, but not for a visitor who asks for less motion.
+    if (this.ctx.time.calm) this.tableKmh = 0;
     (this.el('gbp-speed') as HTMLInputElement).value = String(this.tableKmh);
     this.el('gbp-speed-value').textContent = String(this.tableKmh);
   }
@@ -435,6 +441,8 @@ export class PowerSplitSection implements Section {
     };
     brake.addEventListener('pointerup', release);
     brake.addEventListener('pointercancel', release);
+    footPedalKeys(brake, { value: () => this.brakePointer, set: (value) => (this.brakePointer = value), hold: (on) => (this.brakeKey = on) });
+    window.addEventListener('blur', release);
   }
 
   private setPedal(value: number): void {
@@ -464,16 +472,13 @@ export class PowerSplitSection implements Section {
       return;
     }
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       drive.stop();
       this.ignition.show(false);
       return;
     }
-    this.starting = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (this.mode === 'table' && !this.away) drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   private async pressThrottle(): Promise<void> {
@@ -482,7 +487,7 @@ export class PowerSplitSection implements Section {
       return;
     }
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- Demonstration 13 ----
@@ -630,7 +635,7 @@ export class PowerSplitSection implements Section {
         mg1MaxRpm: this.desc.mg1.maxRpm,
       });
     }
-    if (this.mode === 'table' && !this.starting) {
+    if (this.mode === 'table' && !this.drive.startPending) {
       const on = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
       if (on !== this.ignition.on) this.ignition.show(on);
     }

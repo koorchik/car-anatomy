@@ -499,6 +499,31 @@ describe('past what the car can hold', () => {
     expect(sim.rolledOver).toBe(false);
     expect(sim.observe().roll).toBe(0);
   });
+
+  it('a short and tall car braked past (b/h)·g goes over its nose: the simulation stops there too, and does not mind a steep road', () => {
+    const tall = chassis({ ...HOT_HATCH, id: 'tall-hatch', cgHeightM: 1.4 });
+    const { axleX, cgHeightM } = tall;
+    const lifts = axleX[0] / cgHeightM;
+    for (const [share, over] of [[0.7, false], [1.3, true]] as const) {
+      const sim = new ChassisSim(tall);
+      sim.ax = -share * lifts * G;
+      for (let i = 0; i < 5000 && !sim.rolledOver; i++) sim.step();
+      expect(sim.rolledOver, `${share}`).toBe(over);
+      expect(Math.abs(sim.observe().pitch)).toBeLessThan(ROLLOVER_RAD + 0.01);
+    }
+    // The body stands along the road it is on, so its pitch over the level says nothing on a ramp.
+    for (const way of [1, -1]) {
+      const sim = new ChassisSim(chassis(HOT_HATCH));
+      const rise = (1.2 * ROLLOVER_RAD * (axleX[0] - axleX[1])) / 2;
+      for (let i = 0; i < 4000; i++) {
+        const now = way * rise * Math.min(1, sim.t / 2);
+        sim.road.set([now, now, -now, -now]);
+        sim.step();
+      }
+      expect(Math.abs(sim.observe().pitch)).toBeGreaterThan(ROLLOVER_RAD);
+      expect(sim.rolledOver).toBe(false);
+    }
+  });
 });
 
 describe('camber in roll', () => {

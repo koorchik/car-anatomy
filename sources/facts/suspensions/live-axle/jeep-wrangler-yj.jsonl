@@ -1,0 +1,3 @@
+{"field":["design.tyreWidthMmF","design.tyreAspectF","design.rimInF"],"found":"215/75 R15","doc":"nhtsa/nhtsa-v01012-1987-jeep-wrangler-yj-2-5","at":"pp. 10-11, P215","quote":"Recommended Tire Size: P215/75R15; Tires on Vehicle: P215/75R15","verdict":"confirms","was":"215/75 R15","read":"2026-12-23","note":"Read on the scan (placard and tyres on the car); the design's figures are NHTSA's 1988 car."}
+{"searched":["design.solidLateralR"],"read":"2026-12-23","note":"No service manual opened. Parts sellers list a rear track bar for the 1987-1995 YJ, which speaks against the leaves alone, but that is not a first-hand document."}
+{"searched":["design.barMmR"],"read":"2026-12-23","note":"No service manual opened."}

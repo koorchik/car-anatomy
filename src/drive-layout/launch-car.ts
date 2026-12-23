@@ -5,7 +5,7 @@
 import { HP_PER_KW } from '../engine/torque-map.ts';
 import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { roadLoadCoeffs, roadLoadN } from '../vehicle/road-load.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, SURFACE_MU, type RoadSurfaceId } from '../vehicle/surface.ts';
 import { longitudinalOf, tyreFor } from '../vehicle/tyre.ts';
 import type { LaunchCar, LaunchLane } from './launch-bound.ts';
 
@@ -17,7 +17,7 @@ export const DRIVE_EFFICIENCY = 0.9;
 
 /** What the visitor sets. Mass with the driver; splitFront is the front share the fixed centre holds. */
 export interface LaunchSetup {
-  surface: SurfaceId;
+  surface: RoadSurfaceId;
   massKg: number;
   frontShare: number;
   cgHeightM: number;
@@ -41,7 +41,7 @@ export function clampSetup(setup: LaunchSetup, factory: LaunchSetup): LaunchSetu
     return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : factory[key];
   };
   return {
-    surface: SURFACE_IDS.includes(setup.surface) ? setup.surface : factory.surface,
+    surface: ROAD_SURFACE_IDS.includes(setup.surface) ? setup.surface : factory.surface,
     massKg: number('massKg'),
     frontShare: number('frontShare'),
     cgHeightM: number('cgHeightM'),

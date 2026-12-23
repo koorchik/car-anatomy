@@ -1,0 +1,3 @@
+{"searched":["battery.maxChargeKw"],"read":"2026-12-23","note":"24.8 kW is what one city cycle reached, not the limit; it does not contradict 27.","near":["research/inl-2010-toyota-prius-vin-0462-battery-test-results-2013"]}
+{"searched":["battery.socMin","battery.socMax","battery.socStart"],"read":"2026-12-23","note":"Looked for in ORNL, INL and Argonne documents; the Argonne Level 1 report (ANL/ES/RP-67317) did not download."}
+{"searched":["differential","damper","halfshaft","wheelInertia","control.engineMaxRpm"],"read":"2026-12-23","note":"Hidden parameters left for last: not searched one by one, and none turned up in the documents read for the visible figures."}

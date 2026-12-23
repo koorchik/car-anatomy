@@ -162,7 +162,6 @@ export class GearboxSection implements Section {
   private sinceRebuild = 0;
   /** Before the first start the box turns as at idle. */
   private demoMode = true;
-  private starting = false;
   private slowRpm = SLOW_RPM_DEFAULT;
   private explode = 0;
   private glow = true;
@@ -1093,7 +1092,6 @@ export class GearboxSection implements Section {
     const button = this.el('gbx-mute');
     button.innerHTML = muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
     button.setAttribute('aria-pressed', String(muted));
-    button.setAttribute('aria-label', muted ? t('Увімкнути звук') : t('Вимкнути звук'));
     const slider = this.el<HTMLInputElement>('gbx-volume');
     if (Number(slider.value) !== volume) slider.value = String(volume);
     this.designerDash?.muted(muted);
@@ -1103,7 +1101,7 @@ export class GearboxSection implements Section {
   private async toggleIgnition(): Promise<void> {
     const drive = this.drive;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       this.car?.stopping();
       drive.stop();
       this.ignition.show(false);
@@ -1119,16 +1117,13 @@ export class GearboxSection implements Section {
     if (this.lab) this.ctx.demos.open(null);
     this.demoMode = false;
     this.ctx.time.refresh();
-    this.starting = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   private async pressThrottle(): Promise<void> {
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- Demonstration 1 ----
@@ -1293,10 +1288,7 @@ export class GearboxSection implements Section {
     at = Math.max(0, Math.min(demo.steps.length - 1, at));
     const step = car.startDemo(demo, at, {
       gas: (value) => this.drive.setPedal(value),
-      start: () => {
-        const state = this.drive.snapshot().state;
-        if (state === 'off' || state === 'stopping') void this.toggleIgnition();
-      },
+      start: () => void this.pressThrottle(),
     });
     this.carDemo = { id, at, words: demo.steps.map((s) => ({ title: s.title, text: s.text })), result: '' };
     // The card read a placeholder while the car came: now the demonstration's own steps.
@@ -1394,8 +1386,10 @@ export class GearboxSection implements Section {
     const running = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
     const engineRpm = snap?.rpm ?? 0;
     const revs = tableRevs(time.mode, { show: this.demoMode, running, rpm: engineRpm, idleRpm: spec.idleRpm, redlineRpm: spec.redlineRpm, slowRpm: this.slowRpm });
+    // The box turns by itself before the first start only for a visitor who has nothing against it.
+    const still = this.demoMode && time.calm && time.mode !== 'slow';
     const carPose = this.car?.on ? this.car.frame(frozen ? 0 : dt, snap, this.ctx.panels.isOpen('left')) : null;
-    if (!this.car?.on) this.table.step(frozen ? 0 : dt, revs.seen);
+    if (!this.car?.on) this.table.step(frozen ? 0 : dt, still ? 0 : revs.seen);
     else if (snap?.vehicle) this.pressGear(snap.vehicle.selected);
     if (this.model) {
       if (this.rebuildDue && (this.sinceRebuild += dt) >= REBUILD_S) this.buildModel(true);
@@ -1424,7 +1418,7 @@ export class GearboxSection implements Section {
     this.tacho.update(revs.tacho, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
     if (!this.car?.on) this.readouts(revs.figures);
     else this.showCarDemoResult();
-    if (running !== this.ignition.on && !this.demoMode && !this.starting) this.ignition.show(running);
+    if (running !== this.ignition.on && !this.demoMode && !this.drive.startPending) this.ignition.show(running);
   }
 
   /** The engine in front of the box turns by the crank angle, as on its own page in real time. */

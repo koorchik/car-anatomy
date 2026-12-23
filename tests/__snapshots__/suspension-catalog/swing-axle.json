@@ -58,7 +58,7 @@
  },
  "chevrolet-corvair": {
   "layout": "swing-axle",
-  "track": 1.384,
+  "track": 1.372,
   "travel": {
    "bumpM": 0.12,
    "droopM": 0.1
@@ -66,56 +66,56 @@
   "wishbones": [
    {
     "id": "pivot-arm",
-    "front": [0, 0.1, 0.2882],
-    "rear": [0.35, 0.1, 0.2882],
-    "ball": [0, 0.592, 0.2882]
+    "front": [0, 0.1, 0.3123],
+    "rear": [0.35, 0.1, 0.3123],
+    "ball": [0, 0.586, 0.3123]
    },
    {
     "id": "pivot-hold",
-    "front": [0, 0.1, 0.2882],
-    "rear": [0.35, 0.1, 0.2882],
-    "ball": [0, 0.592, 0.3882]
+    "front": [0, 0.1, 0.3123],
+    "rear": [0.35, 0.1, 0.3123],
+    "ball": [0, 0.586, 0.4123]
    }
   ],
   "rods": [
    {
     "id": "pivot-brace",
-    "body": [0, 0.1, 0.2882],
-    "knuckle": [0.1, 0.592, 0.2882],
+    "body": [0, 0.1, 0.3123],
+    "knuckle": [0.1, 0.586, 0.3123],
     "steer": false
    }
   ],
   "strut": null,
   "knuckle": "plain",
-  "wheelCentre": [0, 0.692, 0.2882],
+  "wheelCentre": [0, 0.686, 0.3123],
   "spring": {
-   "rate": 122998,
-   "body": [0, 0.394, 0.5882]
+   "rate": 132345,
+   "body": [0, 0.3895, 0.6123]
   },
   "halfshaft": {
-   "diffOutput": [0, 0.1, 0.2882],
-   "outerJoint": [0, 0.692, 0.2882]
+   "diffOutput": [0, 0.1, 0.3123],
+   "outerJoint": [0, 0.686, 0.3123]
   },
-  "sprungKg": 307.51,
+  "sprungKg": 323.94,
   "unsprungKg": 40,
   "tyre": "classic",
-  "tyreRadiusM": 0.2971,
+  "tyreRadiusM": 0.3219,
   "curves": {
-   "camber": [7.766, 3.874, 0, -3.874, -7.766],
+   "camber": [7.846, 3.914, 0, -3.914, -7.846],
    "toe": [0, 0, 0, 0, 0],
-   "halfTrack": [-44.375, -20.825, 0, 18.119, 33.514],
-   "rcHeight": [403.593, 372.183, 336.867, 297.597, 254.232]
+   "halfTrack": [-48.119, -22.683, 0, 19.95, 37.147],
+   "rcHeight": [427.84, 398.873, 365.578, 327.909, 285.718]
   },
   "camberReversal": null,
   "joints": {
    "plungeMm": [0, 0],
-   "innerDeg": 11.7,
+   "innerDeg": 11.8,
    "outerDeg": 0
   }
  },
  "vw-beetle": {
   "layout": "swing-axle",
-  "track": 1.328,
+  "track": 1.288,
   "travel": {
    "bumpM": 0.12,
    "droopM": 0.1
@@ -123,50 +123,50 @@
   "wishbones": [
    {
     "id": "pivot-arm",
-    "front": [0, 0.1, 0.2973],
-    "rear": [0.35, 0.1, 0.2973],
-    "ball": [0, 0.564, 0.2973]
+    "front": [0, 0.1, 0.3159],
+    "rear": [0.35, 0.1, 0.3159],
+    "ball": [0, 0.544, 0.3159]
    },
    {
     "id": "pivot-hold",
-    "front": [0, 0.1, 0.2973],
-    "rear": [0.35, 0.1, 0.2973],
-    "ball": [0, 0.564, 0.3973]
+    "front": [0, 0.1, 0.3159],
+    "rear": [0.35, 0.1, 0.3159],
+    "ball": [0, 0.544, 0.4159]
    }
   ],
   "rods": [
    {
     "id": "pivot-brace",
-    "body": [0, 0.1, 0.2973],
-    "knuckle": [0.1, 0.564, 0.2973],
+    "body": [0, 0.1, 0.3159],
+    "knuckle": [0.1, 0.544, 0.3159],
     "steer": false
    }
   ],
   "strut": null,
   "knuckle": "plain",
-  "wheelCentre": [0, 0.664, 0.2973],
+  "wheelCentre": [0, 0.644, 0.3159],
   "spring": {
-   "rate": 77533,
-   "body": [0, 0.373, 0.5973]
+   "rate": 86205,
+   "body": [0, 0.358, 0.6159]
   },
   "halfshaft": {
-   "diffOutput": [0, 0.1, 0.2973],
-   "outerJoint": [0, 0.664, 0.2973]
+   "diffOutput": [0, 0.1, 0.3159],
+   "outerJoint": [0, 0.644, 0.3159]
   },
-  "sprungKg": 195.87,
+  "sprungKg": 207.16,
   "unsprungKg": 40,
   "tyre": "classic",
-  "tyreRadiusM": 0.3065,
+  "tyreRadiusM": 0.3256,
   "curves": {
-   "camber": [8.155, 4.067, 0, -4.067, -8.155],
+   "camber": [8.457, 4.217, 0, -4.217, -8.457],
    "toe": [0, 0, 0, 0, 0],
-   "halfTrack": [-47.874, -22.506, 0, 19.665, 36.468],
-   "rcHeight": [413.069, 383.766, 350.019, 311.776, 268.87]
+   "halfTrack": [-52.364, -24.698, 0, 21.752, 40.535],
+   "rcHeight": [431.479, 405.242, 373.922, 337.466, 295.684]
   },
   "camberReversal": null,
   "joints": {
    "plungeMm": [0, 0],
-   "innerDeg": 12.3,
+   "innerDeg": 12.7,
    "outerDeg": 0
   }
  },
@@ -180,45 +180,45 @@
   "wishbones": [
    {
     "id": "pivot-arm",
-    "front": [0, 0.1, 0.3388],
-    "rear": [0.35, 0.1, 0.3388],
-    "ball": [0, 0.5, 0.3388]
+    "front": [0, 0.1, 0.3154],
+    "rear": [0.35, 0.1, 0.3154],
+    "ball": [0, 0.5, 0.3154]
    },
    {
     "id": "pivot-hold",
-    "front": [0, 0.1, 0.3388],
-    "rear": [0.35, 0.1, 0.3388],
-    "ball": [0, 0.5, 0.4388]
+    "front": [0, 0.1, 0.3154],
+    "rear": [0.35, 0.1, 0.3154],
+    "ball": [0, 0.5, 0.4154]
    }
   ],
   "rods": [
    {
     "id": "pivot-brace",
-    "body": [0, 0.1, 0.3388],
-    "knuckle": [0.1, 0.5, 0.3388],
+    "body": [0, 0.1, 0.3154],
+    "knuckle": [0.1, 0.5, 0.3154],
     "steer": false
    }
   ],
   "strut": null,
   "knuckle": "plain",
-  "wheelCentre": [0, 0.6, 0.3388],
+  "wheelCentre": [0, 0.6, 0.3154],
   "spring": {
-   "rate": 66124,
-   "body": [0, 0.325, 0.6388]
+   "rate": 67200,
+   "body": [0, 0.325, 0.6154]
   },
   "halfshaft": {
-   "diffOutput": [0, 0.1, 0.3388],
-   "outerJoint": [0, 0.6, 0.3388]
+   "diffOutput": [0, 0.1, 0.3154],
+   "outerJoint": [0, 0.6, 0.3154]
   },
   "sprungKg": 148.75,
   "unsprungKg": 40,
   "tyre": "classic",
-  "tyreRadiusM": 0.3493,
+  "tyreRadiusM": 0.3251,
   "curves": {
    "camber": [9.207, 4.589, 0, -4.589, -9.207],
    "toe": [0, 0, 0, 0, 0],
-   "halfTrack": [-60.653, -28.708, 0, 25.503, 47.77],
-   "rcHeight": [452.906, 432.982, 406.585, 373.666, 333.96]
+   "halfTrack": [-56.9, -26.832, 0, 23.627, 44.017],
+   "rcHeight": [430.581, 407.517, 378.44, 343.291, 301.815]
   },
   "camberReversal": null,
   "joints": {

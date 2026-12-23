@@ -36,6 +36,7 @@ import { geometryKey, rimRadiusM } from '../../suspension-designer/geometry.ts';
 import { chassisPreset, randomChassis } from '../../suspension-designer/presets.ts';
 import { chassisMetrics } from '../../suspension-designer/sensitivity.ts';
 import { chassisToSpec, springRateNm } from '../../suspension-designer/to-spec.ts';
+import { drawnRimWidthM } from '../../vehicle/tyre-size.ts';
 import { IntoCar } from '../widgets/into-car.ts';
 import { ControlsPanel } from './controls.ts';
 import { optionLabel } from './params.ts';
@@ -282,7 +283,6 @@ export class SuspensionDesignerPage {
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель обох осей твоєї підвіски. Перетягуй, щоб обертати, коліщатком наближай.'));
     attribute(root.querySelector('#panel'), 'aria-label', t('Параметри'));
-    attribute(results, 'aria-label', t('Показники'));
     attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
     text('#panel-toggle-closed', t('Параметри'));
     const body = document.body;
@@ -435,7 +435,7 @@ export class SuspensionDesignerPage {
     const d = this.ev.design;
     const wheel = (end: AxleEnd) => {
       const a = axleOf(d, end);
-      return { rimRadiusM: rimRadiusM(a), rimWidthM: (a.tyreWidthMm / 1000) * 0.9, tyreWidthM: a.tyreWidthMm / 1000 };
+      return { rimRadiusM: rimRadiusM(a), rimWidthM: drawnRimWidthM(a.tyreWidthMm / 1000), tyreWidthM: a.tyreWidthMm / 1000 };
     };
     let model: SpecChassisModel;
     try {

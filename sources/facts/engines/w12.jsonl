@@ -1,0 +1,7 @@
+{"searched":["design.rpmLimit","design.compression"],"read":"2026-12-23"}
+{"field":["design.bore","design.stroke"],"found":[84,90.2],"unit":"mm","doc":"catalogues/2003-2010-bentley-continental-gt-specifications","quote":"Bore / Stroke | 84.0 mm (3.3 in) / 90.2 mm (3.6 in)","verdict":"weak","was":[84,90.2],"read":"2026-12-23"}
+{"field":"powerHp","found":560,"unit":"PS","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"412 kW (560 PS; 553 bhp) at 6,100 rpm; 650 N⋅m (479 lbf⋅ft) at","verdict":"weak","was":560,"read":"2026-12-23"}
+{"field":"powerRpm","found":6100,"unit":"rpm","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"412 kW (560 PS; 553 bhp) at 6,100 rpm; 650 N⋅m (479 lbf⋅ft) at","verdict":"weak","was":6100,"read":"2026-12-23"}
+{"field":"torqueNm","found":650,"unit":"N·m","doc":"catalogues/2003-2010-bentley-continental-gt-specifications","quote":"Torque | 650 Nm / 479 ft lbs @ 1,600 rpm","verdict":"weak","was":650,"read":"2026-12-23"}
+{"field":"torqueRpm","found":1600,"unit":"rpm","doc":"catalogues/2003-2010-bentley-continental-gt-specifications","quote":"Torque | 650 Nm / 479 ft lbs @ 1,600 rpm","verdict":"weak","was":1600,"read":"2026-12-23"}
+{"field":"design.compression","found":9,"unit":":1","doc":"catalogues/2003-2010-bentley-continental-gt-specifications","quote":"Compression | 9.0:1","verdict":"weak","was":9,"read":"2026-12-23"}

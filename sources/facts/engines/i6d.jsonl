@@ -1,0 +1,8 @@
+{"searched":["design.rpmLimit"],"read":"2026-12-23","note":"No governed speed for this rating.","near":["cummins/cummins-b-series-shop-manual-1991-and-1994-certification-levels"]}
+{"searched":["design.rpmLimit"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.oilL","found":11.4,"unit":"l","doc":"ram/dodge-ram-diesel-owners-manual-edition-of-march-2004","quote":"The engine capacity is 11 quarts (10.4 liters) in the crankcase and 1 quart (.95 liter) …","verdict":"confirms","was":11.4,"read":"2026-12-23","note":"12 US quarts together = 11.36 l. The manual is of a later Ram (DaimlerChrysler years, 24-valve engine), not of the 12-valve one."}
+{"field":["design.bore","design.stroke"],"found":[102,120],"unit":"mm","doc":"encyclopedia/en-cummins-b-series-engine","quote":"359.0 cu in (5,883 cc), with a 102 mm × 120 mm (4.02 in × 4.72 in) cylinder","verdict":"weak","was":[102,120],"read":"2026-12-23"}
+{"field":"powerHp","found":218,"unit":"PS","doc":"encyclopedia/en-cummins-b-series-engine","quote":"ISB was rated at 215 hp (160 kW; 218 PS) and 420 lb⋅ft (569 N⋅m) when","verdict":"weak","was":218,"read":"2026-12-23"}
+{"field":"torqueNm","found":597,"unit":"N·m","doc":"encyclopedia/en-cummins-b-series-engine","quote":"Torque: 400 - 400–440 lb⋅ft (542–597 N⋅m) at 1600 rpm","verdict":"weak","was":597,"read":"2026-12-23"}
+{"field":"torqueRpm","found":1600,"unit":"rpm","doc":"encyclopedia/en-cummins-b-series-engine","quote":"Torque: 400 - 400–440 lb⋅ft (542–597 N⋅m) at 1600 rpm","verdict":"weak","was":1600,"read":"2026-12-23"}
+{"field":"design.compression","found":17.5,"unit":":1","doc":"forums/12v-engine-specs-2016","quote":"Compression 17.5:1","verdict":"weak","was":17.5,"read":"2026-12-23"}

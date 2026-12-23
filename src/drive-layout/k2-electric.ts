@@ -12,7 +12,6 @@ import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { stableStep } from '../drivetrain/modes.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
-import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
 import { newBodyPose, RoadChassis } from '../vehicle/road-chassis.ts';
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
@@ -111,8 +110,8 @@ export class ElectricK2Run {
     control.step(vehicle.solver, vehicle.bus, input, h);
     vehicle.step(h);
     if (!started) return;
-    // Past this the small-angle body no longer holds, as in the other run.
-    if (!(Math.abs(chassis.pose(this.body).pitch) <= ROLLOVER_RAD)) {
+    // The car went over, as in the other run.
+    if (chassis.car.sim.rolledOver) {
       this.done = this.overturned = true;
       return;
     }

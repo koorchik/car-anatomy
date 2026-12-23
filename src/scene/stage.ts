@@ -227,7 +227,9 @@ export class Stage {
     this.reducedMotion = motion?.matches ?? false;
     motion?.addEventListener('change', (event) => {
       this.reducedMotion = event.matches;
+      if (!this.frozen) this.controls.autoRotate = this.orbits;
     });
+    this.controls.autoRotate = this.orbits;
   }
 
   /**
@@ -423,12 +425,14 @@ export class Stage {
     this.moveTo({ target: sphere.center.clone(), direction: this.focusDirection(options), distance: this.fittedDistance(sphere.radius) }, options);
   }
 
-  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the camera looks now. */
-  focusWhole(options: FocusOptions = {}): void {
+  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the
+   *  camera looks now or, with `home`, from where the model opens. */
+  focusWhole(options: FocusOptions & { home?: boolean } = {}): void {
     const box = this.framedBox();
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.moveTo({ target: sphere.center.clone(), direction: this.focusDirection(options), distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
+    const direction = options.home ? presetDirection('home', this.homeDirection) : this.focusDirection(options);
+    this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
   }
 
   /** The direction a focus looks from: the one asked for, else the camera's own now. */
@@ -446,9 +450,15 @@ export class Stage {
     return this.orbitAllowed;
   }
 
+  /** Whether the slow orbit turns the model: allowed by the page, and not with prefers-reduced-motion. */
+  private get orbits(): boolean {
+    return this.orbitAllowed && !this.reducedMotion;
+  }
+
+  /** Lets the model turn slowly on show, or not. With prefers-reduced-motion it stands whatever a page asks. */
   setOrbit(enabled: boolean): void {
     this.orbitAllowed = enabled;
-    this.controls.autoRotate = enabled;
+    this.controls.autoRotate = this.orbits;
   }
 
   /**
@@ -460,7 +470,7 @@ export class Stage {
       if (!this.frozen) return;
       this.frozen = false;
       this.controls.enableDamping = true;
-      this.controls.autoRotate = this.orbitAllowed;
+      this.controls.autoRotate = this.orbits;
       return;
     }
     this.frozen = true;
@@ -491,7 +501,7 @@ export class Stage {
 
   render(dtSeconds: number): void {
     // Picks the slow orbit back up after the viewer has left the model alone for a while.
-    if (!this.frozen && this.orbitAllowed && this.idleSince > 0 && performance.now() - this.idleSince > 12000) {
+    if (!this.frozen && this.orbits && this.idleSince > 0 && performance.now() - this.idleSince > 12000) {
       this.controls.autoRotate = true;
       this.idleSince = 0;
     }

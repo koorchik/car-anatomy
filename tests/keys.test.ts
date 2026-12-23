@@ -13,7 +13,9 @@ import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { DESIGNER_KEY_CONTEXTS as DRIVE_DESIGNER_KEY_CONTEXTS, DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys, LAYOUT_KEY_CONTEXTS, PAIR_KEY_CONTEXTS } from '../src/ui/drivetrains/keys.ts';
+import { TYRE_KEY_CONTEXTS, tyreKeys } from '../src/ui/tyres/keys.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from '../src/ui/brakes/keys.ts';
+import { STOP_KEY_CONTEXTS, stopKeys } from '../src/ui/brakes/stop/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from '../src/ui/suspensions/keys.ts';
 import { SCENES } from '../src/ui/suspensions/scenes.ts';
 import { automaticDriveKeys, playbackKeys, designerDogKeys, GEAR_KEY_CONTEXTS, GEARBOX_KEY_CONTEXTS, gearboxKeys, OWN_KEY_CONTEXTS, powerSplitKeys, sequentialKeys } from '../src/ui/gearboxes/keys.ts';
@@ -45,7 +47,7 @@ function siteKeys(): ShellKeys {
   const target = { addEventListener: noop } as unknown as EventTarget;
   const keys = new ShellKeys(target, () => false);
   keys.bind(SHELL_KEYS, [...shellBindings({ close: noop, view: noop, currentView: () => 'xray', help: noop }), ...navKeys()]);
-  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false, cycle: () => false });
+  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: () => false, lap: () => false, cycle: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
   keys.bind('engines/cylinder', engines.cylinder);
@@ -65,7 +67,9 @@ function siteKeys(): ShellKeys {
   keys.bind(OWN_KEY_CONTEXTS.cvt, playbackKeys({ gas: noop, ignition: noop, mute: noop }));
   keys.bind(OWN_KEY_CONTEXTS.sequential, sequentialKeys({ gas: noop, shift: noop, neutral: noop, brake: noop, ignition: noop, mute: noop }));
   keys.bind(OWN_KEY_CONTEXTS.powerSplit, powerSplitKeys({ gas: noop, ignition: noop, mute: noop, brake: noop }));
+  keys.bind(TYRE_KEY_CONTEXTS[0], tyreKeys({ go: noop }));
   keys.bind(BRAKE_KEY_CONTEXTS[0], brakeKeys({ press: noop }));
+  keys.bind(STOP_KEY_CONTEXTS[0], stopKeys({ toggle: noop }));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
   keys.bind(DRIVE_KEY_CONTEXT, driveKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop, launch: noop }));
   keys.bind(CENTRE_KEY_CONTEXT, centreKeys(noop));
@@ -93,7 +97,9 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [...DRIVE_DESIGNER_KEY_CONTEXTS, SHELL_KEYS],
   [...PAIR_KEY_CONTEXTS, SHELL_KEYS],
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
+  [...TYRE_KEY_CONTEXTS, SHELL_KEYS],
   [...BRAKE_KEY_CONTEXTS, SHELL_KEYS],
+  [...STOP_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [howKeyContext('crank'), SHELL_KEYS],
@@ -216,13 +222,14 @@ describe('keys of the site', () => {
     expect(steps).toEqual([1, 1]);
   });
 
-  it('leaves Space to a focused button, so the keyboard can press it', () => {
-    let events = 0;
-    const space = suspensionKeys({ event: () => (events++, true) }).find((b) => b.codes.includes('Space'))!;
-    const press = (target: unknown) => space.down({ code: 'Space', target, preventDefault: noop } as unknown as KeyboardEvent) !== false;
-    expect(press({ closest: (selector: string) => (selector.includes('button') ? {} : null) })).toBe(false);
-    expect(press({ closest: () => null })).toBe(true);
-    expect(events).toBe(1);
+  it('leaves the arrows to a pedal, an open list and the tabs of the panel in focus, too', () => {
+    const steps: number[] = [];
+    const arrows = navBindings({ step: (d) => (steps.push(d), true), table: noop, mode: () => true, demos: () => true }).find((b) => b.codes.includes('ArrowRight'))!;
+    for (const role of ['slider', 'listbox', 'tablist', 'menu']) {
+      const target = { closest: (selector: string) => (selector.includes(`[role="${role}"]`) ? {} : null) };
+      expect(arrows.down({ code: 'ArrowRight', target, preventDefault: noop } as unknown as KeyboardEvent), role).toBe(false);
+    }
+    expect(steps).toEqual([]);
   });
 
   it('gives the suspension pages the scenes on [ and ] from the shell, Space for the event and V for the views', () => {
@@ -305,7 +312,7 @@ describe('keys of the site', () => {
     expect(navLabels(ENGINE_CATALOGUE, true, { title: 'Олива на треку', walk }).step).toBe('Попередній або наступний двигун');
     // The lap's seek and play go through the page: a key it does not take goes on to the contexts under it.
     const taken: string[] = [];
-    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: (event) => (taken.push(event.code), event.code !== 'KeyM'), cycle: () => false }).sump;
+    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: () => false, lap: (event) => (taken.push(event.code), event.code !== 'KeyM'), cycle: () => false }).sump;
     const press = (code: string) => sump.find((b) => b.codes.includes(code))!.down({ code, preventDefault: noop } as unknown as KeyboardEvent);
     expect([press('Comma'), press('Period'), press('KeyM')]).toEqual([true, true, false]);
     expect(taken).toEqual(['Comma', 'Period', 'KeyM']);

@@ -158,7 +158,7 @@ describe('the figures of the table', () => {
   it('drop the revs by the step between gears', () => {
     const drops = shiftDrops(speedRatios(factory), 7250);
     expect(drops).toHaveLength(4);
-    expect(drops[0]!.after).toBeCloseTo((7250 * 2.4037) / 3.7174, 0);
-    expect(drops[3]!.after).toBeCloseTo(7250 / 1.2636, 0);
+    expect(drops[0]!.after).toBeCloseTo((7250 * 2.4032) / 3.7174, 0);
+    expect(drops[3]!.after).toBeCloseTo(7250 / 1.2634, 0);
   });
 });

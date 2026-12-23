@@ -3,22 +3,8 @@
 
 import { t } from '../i18n/t.ts';
 import type { TestSectorId } from '../vehicle/track.ts';
-import type { TyreId } from '../vehicle/vehicle.ts';
 
-export const TYRE_NAMES: Record<TyreId, string> = {
-  classic: t('Класичні'),
-  street: t('Дорожні'),
-  semi: t('Напівсліки'),
-  slick: t('Сліки'),
-  touring: t('Літні звичайні'),
-  track200: t('Дорожні 200TW'),
-  allseason: t('Всесезонні'),
-  winter: t('Зимові'),
-  nordic: t('Фрикційні'),
-  studded: t('Шиповані'),
-  offroad: t('Позашляхові'),
-  rain: t('Гоночні дощові'),
-};
+export { TYRE_NAMES } from './tyre-names.ts';
 
 export const SECTOR_NAMES: Record<TestSectorId, string> = {
   'start-finish': t('Пряма старт-фініш'),
