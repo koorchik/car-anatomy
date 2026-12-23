@@ -446,7 +446,7 @@ export function landCruiserSteps(f: LandCruiserFacts): AwdDemoStep[] {
   ];
 }
 /** The level step is read while the car still gathers speed: the open centre's tyres spin, the locked one's pull. */
-export const ICE_READ_S = 2.5;
+export const ICE_READ_S = 1.45;
 
 export interface GrYarisFacts {
   /** The grade the front axle alone climbs on ice. */

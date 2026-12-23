@@ -209,13 +209,27 @@ export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: 1.0, semi
  * say the same: 1.02–1.15 over five cars with both figures from one test, two of them second-hand
  * (docs/suspension-model.md). TYRE_MU of the semi-slick and the slick comes from no such pair, and their sets are our
  * variants, so they keep one μ both ways.
- * Only the whole-chassis models brake by it (car-tyre.ts); the lap and the drivetrain hold μ in both directions.
+ * The whole-chassis models (car-tyre.ts) and the drivetrains (tyre.ts, tyreFor) hold it along the road; only the lap keeps
+ * one μ in both directions.
  */
 export const BRAKING_OVER_CORNERING: Record<TyreId, number> = {
   classic: MF_185_80R14.PDX1 / MF_185_80R14.PDY1,
   street: SEDAN_PAC02.PDX1 / SEDAN_PAC02.PDY1,
   semi: 1,
   slick: 1,
+};
+
+/**
+ * Peak friction of each tyre at a typical car's mean wheel load, over the μ the car holds on it: across the road and
+ * along it. A whole car holds less than its tyre at that load, because the load it moves makes the tyres hold less;
+ * along the road BRAKING_OVER_CORNERING is in it. Computed by typicalPeaks (src/suspension/lap.ts);
+ * tests/suspension-one-limit.test.ts keeps them so.
+ */
+export const PEAK_OVER_MU: Readonly<Record<TyreId, { across: number; along: number }>> = {
+  classic: { across: 1.0985, along: 1.178 },
+  street: { across: 1.1344, along: 1.1665 },
+  semi: { across: 1.2129, along: 1.0512 },
+  slick: { across: 1.2599, along: 1.0799 },
 };
 
 /** The street set with its cornering stiffness multiplied, and its slip stiffness as BRUSH_SLIP_STIFFNESS has it. */

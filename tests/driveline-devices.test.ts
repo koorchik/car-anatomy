@@ -312,7 +312,8 @@ describe('the rig and the figures on cars with these devices', () => {
     rig.setGround(0, 'ice');
     rig.setGround(1, 'ice');
     rig.go(true);
-    rig.advance(1.5);
+    // Still gathering speed: once the car has caught up with the held engine nothing pulls at either end.
+    rig.advance(1);
     const r = rig.readings();
     expect(Math.abs(r.frontShaftNm)).toBeLessThan(0.05 * r.rearShaftNm);
     expect(r.v).toBeGreaterThan(2);
