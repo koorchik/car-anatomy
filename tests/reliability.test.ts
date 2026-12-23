@@ -124,7 +124,7 @@ describe('wear', () => {
 describe('cause and effect', () => {
   it('previews agree with really making the change', () => {
     const d = base();
-    const shown = previewEffects(d, 'bore', 96);
+    const shown = previewEffects(d, 'bore', 96, 8);
     const power = shown.find((e) => e.id === 'power');
     expect(power?.text).toMatch(/^\+/);
     const real = compareMetrics(snapshot(d), snapshot(editDesign(d, { bore: 96 })));

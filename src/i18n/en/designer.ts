@@ -155,7 +155,7 @@ export const DESIGNER_EN: Record<string, string> = {
   'Менший наддув чи стиснення.': 'Less boost or compression.',
   'Зруйнувалось апексне ущільнення: ротор втратив компресію.': 'An apex seal broke. The rotor lost compression.',
   'Детонація': 'Knock',
-  'Близько {rpm} об/хв блок керування відкочує запалювання на {deg}° із 25 можливих. {piston}': 'Near {rpm} rpm the ECU retards ignition by {deg}° out of a possible 25. {piston}',
+  'Близько {rpm} об/хв блок керування відкочує запалювання на {deg}° із {most} можливих. {piston}': 'Near {rpm} rpm the ECU retards ignition by {deg}° out of a possible {most}. {piston}',
   'Кований поршень терпить це краще.': 'A forged piston tolerates this better.',
   'Литий поршень крихкий і від детонації тріскає.': 'A cast piston is brittle and cracks under knock.',
   'Паливо горить рівно на всіх обертах, запалювання не відкочується.': 'The fuel burns evenly at every rpm. No ignition retard.',

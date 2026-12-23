@@ -4,6 +4,7 @@
 // Sources and the status of each relation are listed in docs/engine-designer-model.md.
 
 import { DEG, liftWindow } from '../engine/kinematics.ts';
+import { mixingHaste, smokeLimit } from '../shared/diesel-mixing.ts';
 import {
   displacementL,
   effectiveOpen,
@@ -15,6 +16,7 @@ import {
   valveSplit,
   type Design,
 } from './design.ts';
+import { knockIntegral, MOST_RETARD, peakRatio, timingKept, type Burn } from './burn.ts';
 import { firingFromCrank } from './crank.ts';
 import { FUELS, heatReleaseFactor, releasedHeatFactor } from './fuels.ts';
 import { sumpFrictionBar, sumpMassKg } from './lubrication.ts';
@@ -42,8 +44,7 @@ const COMPRESSOR_EXP = 0.286; // (gamma - 1) / gamma for air
 const TURBINE_EXP = 0.248; // the same for exhaust gas
 
 // Global calibration, fixed against the validation table in tests/designer-physics.test.ts.
-const CYCLE_REALISM = 0.82; // real indicated efficiency relative to the ideal fuel-air cycle
-const KNOCK_END_GAS_SHARE = 0.21; // share of the burn during which the end gas sits at its peak state
+const CYCLE_REALISM = 0.825; // real indicated efficiency relative to the ideal fuel-air cycle
 /**
  * Heat the walls take from the gas before it leaves the cylinder, as a number of transfer units on wallLaw. One law sets
  * how it falls with speed and size, both here and in the work it costs. Calibrated on exhaust temperature near peak power.
@@ -59,10 +60,20 @@ const warmed = (from: number, heat: number): number => {
 };
 /** Share of the heat left in the gas that is still there in the manifold: the port and dissociation keep the rest. */
 const EXHAUST_KEPT = 0.95;
-/** Work lost to ignition off its best timing, per degree squared. */
-const SPARK_LOSS = 0.0006;
-/** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree: the peak pressure's own slope. */
+/** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree [fitted to the exhaust of the cylinder model: 130 to 190 K hotter at 20° late]. */
 const SPARK_WALL = 0.012;
+/**
+ * Direct injection cools the charge in the cylinder. What it adds to the air trapped, K, and to the coolness of the end gas:
+ * there the vapour takes no room from the air that would eat a part of the gain. About a unit of compression, as makers use it.
+ */
+const DIRECT_DENSER = 8;
+const DIRECT_COOLER = 14;
+/** The heat capacity of the vapour holds back the heating of a rich charge as it is squeezed: exponent per unit of fuel over λ 1 [from tables of petrol vapour]. */
+const VAPOUR_HEATING = 0.036;
+/** What the valves, the walls and the gas pushed about warm the fresh charge by until the intake closes, K [fitted to the cylinder model: 20 to 40]. */
+const WALL_WARMING = 25;
+/** Exponent the temperature grows with on compression, walls included: that of the cylinder model, whose pressure without fire is the measured one. */
+const SQUEEZE = 0.33;
 /** Times its rated flow, where the falling efficiency of the wheel eats what more gas would add: the most power it gives. */
 const TURBINE_MOST_FLOW = 2.6;
 /**
@@ -83,10 +94,10 @@ const DILUTION_LIMIT_K = 8;
 const RELIEF_GAP = 1.5;
 /**
  * Retard a calibrator accepts from the variable valve gear before it backs off, degrees. My estimate, kept
- * under the 8 degrees at which diagnostics call an engine knock-limited, so that the computer's own choice of
+ * under LONG_RETARD, at which diagnostics call an engine knock-limited, so that the computer's own choice of
  * phase never earns that warning. Interpolation between the schedule speeds may add a little.
  */
-const KNOCK_MARGIN = 6;
+export const KNOCK_MARGIN = 10;
 /** Heat lost by the gas trapped in a resting cylinder each time it is squeezed, bar of mean pressure. */
 const GAS_SPRING_BAR = 0.1;
 
@@ -406,15 +417,11 @@ const floatRpm = (d: Design): number => {
   return ((camW * 2) * 30) / Math.PI;
 };
 
-/**
- * How far past the speed at which its fuel still burns in time a diesel is turned: 0 up to it, 1 at twice it. Mixing takes
- * about as long as the bore is wide, so the speed goes with 1 / bore: 4800 rpm at 86 mm [estimate, from rated speeds of
- * car diesels at 4000-5000 and of 130 mm truck engines at 1600-2200, which are held back by the same burn].
- */
-export const dieselHaste = (d: Design, rpm: number): number => (FUELS[d.fuel].diesel ? Math.max(0, (rpm * d.bore) / (4800 * 86) - 1) : 0);
+/** How far past the speed at which its fuel still burns in time a diesel is turned: 0 up to it, 1 at twice it. */
+export const dieselHaste = (d: Design, rpm: number): number => (FUELS[d.fuel].diesel ? mixingHaste(rpm, d.bore) : 0);
 
-/** Lambda under which a diesel smokes: the less time to mix, the more air it takes [estimate]. */
-export const smokeLambda = (d: Design, rpm: number): number => 1.25 + 0.5 * dieselHaste(d, rpm);
+/** Lambda under which a diesel smokes at this speed. */
+export const smokeLambda = (d: Design, rpm: number): number => smokeLimit(dieselHaste(d, rpm));
 
 /** Share of the work kept when the end of a diesel's burn falls late into the expansion [estimate]. */
 export const lateBurn = (haste: number): number => 1 - 0.55 * (1 - Math.exp(-1.1 * haste ** 1.4));
@@ -635,47 +642,56 @@ export class Model {
     const train = { dohc: 0.06, sohc: 0.04, ohv: 0.02 }[d.valvetrain] + 0.012 * d.valvesPerCyl + 0.07 * Math.max(0, (d.springForce - 400) / 700);
     const smallBore = (86 / d.bore) ** 0.5;
     const shafts = 0.05 * d.balanceShafts + (d.directInjection ? 0.03 : 0);
-    return (0.34 * smallBore + train + shafts + mechanismFrictionBar(d)) + 0.0055 * peakBar + sideLoad * (0.012 * sp + 0.00105 * sp * sp) + sumpFrictionBar(d, sp);
+    return (0.34 * smallBore + train + shafts + mechanismFrictionBar(d)) + 0.0048 * peakBar + sideLoad * (0.012 * sp + 0.00105 * sp * sp) + sumpFrictionBar(d, sp);
   }
 
   /**
    * End of compression from the charge actually trapped: what the cylinder held when the intake closed,
    * squeezed from that moment on. Late or early closing traps less and squeezes it less: the Atkinson and
-   * Miller cycles get their knock margin from this alone. Pressure in bar, temperature in K.
+   * Miller cycles get their knock margin from this alone. rho is the density in the manifold. Pressure in atm, temperature in K.
    */
-  private endOfCompression(pIm: number, tIm: number, cam: CamState, ve: number, residual: number, tResidual: number): { p: number; t: number } {
+  private endOfCompression(rho: number, tIm: number, cam: CamState, ve: number, residual: number, tResidual: number, lambda: number): { p: number; t: number } {
     const d = this.d;
     const r = d.compression;
     const rIvc = effectiveCompression(d, cam.events);
-    const p = (pIm / 101325) * (ve * (r - 1) + 1) * rIvc ** 0.32;
     // Fresh charge warmed by the walls, and by whatever exhaust stayed behind, as hot as it is at this speed.
-    const tIvc = tIm + 20 + residual * (tResidual - tIm - 20);
-    return { p, t: tIvc * rIvc ** 0.32 };
+    const { chargeCooling, diesel } = this.fuel;
+    const direct = d.directInjection && !diesel;
+    // Fuel over what the density has counted: injected into the cylinder, or more of it in a rich mixture.
+    const cooler = (chargeCooling + (direct ? DIRECT_COOLER : 0)) / lambda - chargeCooling - (direct ? DIRECT_DENSER : 0);
+    const warm = tIm - cooler + WALL_WARMING;
+    const tIvc = warm + residual * (tResidual - warm);
+    const t = tIvc * rIvc ** (SQUEEZE - (diesel ? 0 : VAPOUR_HEATING * (1 / lambda - 1)));
+    // The gas law for what is in the clearance now: the air, and what was left of the last cycle.
+    return { p: ((rho * ve * (r - 1)) / Math.max(1 - residual, 0.2)) * R_AIR * t / 101325, t };
   }
 
-  /** Spark-ignition knock: Douaud-Eyzat ignition delay against the time the end gas spends compressed. */
-  private knock(pEc: number, tEc: number, peakRatio: number, sp: number, offset: number): { retard: number; severity: number } {
+  /** Time the flame takes across the chamber, ms. A rotor has two plugs along its chamber, so each flame has half the way. */
+  private burnMs(sp: number): number {
     const d = this.d;
-    if (this.fuel.diesel) return { retard: 0, severity: 0 };
-    const flame = 1.6 * sp + 5;
-    const size = isRotary(d) ? d.rotorR * 0.9 : d.bore;
-    // Fuel injected late leaves the end gas little time as a mixture.
-    const burnMs = ((size * 0.7) / 1000 / flame) * 1000 * (d.directInjection ? 0.7 : 1);
-    const octane = this.fuel.octane / 100;
-    const ratio = (p: number): number => {
-      const tEg = tEc * (p / pEc) ** 0.25;
-      const tau = 17.68 * octane ** 3.402 * p ** -1.7 * Math.exp(3800 / tEg);
-      return (KNOCK_END_GAS_SHARE * burnMs) / tau;
-    };
-    const base = pEc * peakRatio * 0.85 * (1 + 0.013 * offset);
-    let retard = 0;
-    let p = base;
-    while (retard < 25 && ratio(p) > 1) {
-      retard += 1;
-      p *= 0.987;
+    return (isRotary(d) ? d.rotorR * 0.5 : d.bore) * 0.7 / (1.6 * sp + 5);
+  }
+
+  /**
+   * Degrees the ignition computer retards until the end gas outlasts the flame. from is where the search starts: the answer
+   * of the pass before, which the boost loop hardly moves.
+   */
+  private knock(pEc: number, tEc: number, burn: Burn, burnMs: number, from: number): { retard: number; severity: number } {
+    const { fuel, d } = this;
+    if (fuel.diesel) return { retard: 0, severity: 0 };
+    const at = (retard: number): number => knockIntegral(pEc, tEc, peakRatio(burn, retard - d.ignitionOffset), burnMs, fuel.octane);
+    let retard = from;
+    let value = at(retard);
+    while (value > 1 && retard < MOST_RETARD) value = at(++retard);
+    if (retard === from) {
+      while (retard > 0) {
+        const earlier = at(retard - 1);
+        if (earlier > 1) break;
+        value = earlier;
+        retard--;
+      }
     }
-    const severity = ratio(p);
-    return { retard, severity: severity > 1 ? severity : 0 };
+    return { retard, severity: value > 1 ? value : 0 };
   }
 
   /** Solves the boost loop and returns the full state at one speed. */
@@ -704,6 +720,8 @@ export class Model {
       pmepBar: number; imepBar: number; peakBar: number; retard: number; severity: number;
       releasedW: number; coolantW: number; pipeBackBar: number; runnerMach: number; residual: number;
     };
+    const smoke = smokeLambda(d, rpm);
+    const burnMs = this.burnMs(sp);
     const active = clamp(op.active ?? 1, 0.1, 1);
     const valvesShut = active < 1 && d.deactivation !== 'fuel';
 
@@ -720,7 +738,7 @@ export class Model {
       const cooled = charger === 'none' ? T_ATM : t2 - d.intercooler * (t2 - T_ATM);
       const icDrop = charger !== 'none' && d.intercooler > 0 ? 3000 * clamp(pressureRatio - 1, 0, 2) : 0;
       const pIm = Math.max(5e3, (P_ATM * pressureRatio - icDrop) * op.throttle);
-      const tIm = Math.max(240, cooled - fuel.chargeCooling - (d.directInjection && !fuel.diesel ? 8 : 0));
+      const tIm = Math.max(240, cooled - fuel.chargeCooling - (d.directInjection && !fuel.diesel ? DIRECT_DENSER : 0));
       const sound = Math.sqrt(1.4 * R_AIR * tIm);
       const rho = pIm / (R_AIR * tIm);
       const z = this.machIndex(rpm, sound, cam);
@@ -739,16 +757,19 @@ export class Model {
       const burntAir = valvesShut ? airKgs : airKgs * active;
       const fuelKgs = burntAir / (stoich * lambda);
 
-      const peakRatio = fuel.diesel ? 1.5 : 2.9 * clamp(heatReleaseFactor(lambda, false), 0.55, 1.05);
-      const ec = this.endOfCompression(pIm, tIm, cam, ve, residual, Math.max(calmT3 * 0.75, 400));
-      const { retard, severity } = this.knock(ec.p, ec.t, peakRatio, sp, d.ignitionOffset);
-      const ignitionError = d.ignitionOffset - retard;
-      const peakBar = ec.p * 1.01325 * peakRatio * (1 + 0.012 * ignitionError);
+      const workFactor = heatReleaseFactor(lambda, fuel.diesel, smoke);
+      const ec = this.endOfCompression(rho, tIm, cam, ve, residual, Math.max(calmT3 * 0.75, 400), lambda);
+      // Heat of one chamber's burn over p·V at the end of compression, Q/(p·V). The work factor of a mixture is that of its peak as well.
+      const clearanceM3 = perCylinder / Math.max(d.compression - 1, 0.5);
+      const burn: Burn = { diesel: fuel.diesel, rotary: isRotary(d), compression: d.compression, degrees: 0.006 * rpm * burnMs, heat: (((rho * ve * perCylinder) / stoich) * fuel.lhv * 1e6 * workFactor) / (ec.p * 101325 * clearanceM3) };
+      const { retard, severity } = this.knock(ec.p, ec.t, burn, burnMs, state.retard ?? 0);
+      const late = retard - d.ignitionOffset;
+      const peakBar = ec.p * 1.01325 * peakRatio(burn, late);
 
-      const heatW = (burntAir / stoich) * fuel.lhv * 1e6 * heatReleaseFactor(lambda, fuel.diesel);
+      const heatW = (burntAir / stoich) * fuel.lhv * 1e6 * workFactor;
       const dilution = fuel.diesel ? 1 : 1 + DILUTION_GAIN * Math.max(0, residual - 0.06) - DILUTION_LIMIT_K * Math.max(0, residual - DILUTION_LIMIT) ** 2;
       const bestEfficiency = this.cycleEfficiency(sp, lambda) * Math.max(0.3, dilution) * lateBurn(dieselHaste(d, rpm)) * this.blowdown(sp, cam);
-      const efficiency = bestEfficiency * Math.max(0.3, 1 - SPARK_LOSS * ignitionError * ignitionError);
+      const efficiency = bestEfficiency * timingKept(late);
       const indicated = heatW * efficiency;
       const swept = this.vdM3 * cycles;
       const imepBar = indicated / Math.max(swept, 1e-9) / 1e5;
@@ -758,18 +779,18 @@ export class Model {
       // From the heat actually released: a rich mixture leaves part of it in CO and hydrogen, and its extra fuel only
       // absorbs heat. What late ignition takes from the piston goes out with the gas; what early ignition takes goes
       // into a higher peak and the walls, so advancing cools the exhaust and retarding heats it.
-      const releasedW = (burntAir / stoich) * fuel.lhv * 1e6 * releasedHeatFactor(lambda, fuel.diesel);
+      const releasedW = (burntAir / stoich) * fuel.lhv * 1e6 * releasedHeatFactor(lambda, fuel.diesel, smoke);
       const wallUnits = WALL_UNITS[isRotary(d) ? 'rotary' : fuel.diesel ? 'diesel' : 'petrol'] * this.wallLaw(sp);
-      const exhaustAt = (error: number): { heatW: number; kelvin: number } => {
-        const spark = Math.max(0.3, 1 - SPARK_LOSS * Math.min(error, 0) ** 2);
-        const units = wallUnits * Math.max(0.5, 1 + SPARK_WALL * error);
+      const exhaustAt = (late: number): { heatW: number; kelvin: number } => {
+        const spark = timingKept(Math.max(late, 0));
+        const units = wallUnits * Math.max(0.5, 1 - SPARK_WALL * late);
         const left = EXHAUST_KEPT * Math.max(0, releasedW * Math.exp(-units) - heatW * bestEfficiency * spark);
         return { heatW: left, kelvin: clamp(warmed(tIm, left / Math.max(exhaustKgs, 1e-9)), 400, 1500) };
       };
-      const exhaust = exhaustAt(ignitionError);
+      const exhaust = exhaustAt(late);
       const coolantW = Math.max(0, releasedW - indicated - exhaust.heatW);
       t3 = exhaust.kelvin;
-      calmT3 = exhaustAt(d.ignitionOffset).kelvin;
+      calmT3 = exhaustAt(-d.ignitionOffset).kelvin;
       const pipes = isRotary(d) ? 1 : exhaustGroups(d).length;
       const pipeArea = pipes * (Math.PI / 4) * (d.pipeDia / 1000) ** 2;
       const rhoExh = P_ATM / (R_AIR * Math.max(t3 * 0.75, 400));
