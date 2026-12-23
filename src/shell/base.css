@@ -95,3 +95,34 @@ input {
 body[data-section='home'] #app {
   visibility: hidden;
 }
+
+/* The page did not load (boot.ts): nothing but this file is sure to be here to style it. */
+.boot-notice {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s-6);
+  z-index: var(--z-dialog);
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 2 * var(--s-4)));
+  transform: translateX(-50%);
+  padding: var(--s-4);
+  border: 1px solid var(--bad);
+  border-radius: var(--r-2);
+  background: var(--petrol-deep);
+  box-shadow: var(--card-shadow);
+  color: var(--bone);
+}
+
+.boot-notice p {
+  margin: 0 0 var(--s-3);
+}
+
+.boot-notice button {
+  padding: var(--s-2) var(--s-4);
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ignition);
+  color: var(--ignition-ink);
+  font: 600 1rem var(--body);
+  cursor: pointer;
+}

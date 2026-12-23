@@ -575,6 +575,9 @@ export class Shell {
         // A failed download may work on the next visit to the address.
         this.homeView = null;
         console.error(error);
+        if (ticket !== this.navigation || !this.away) return;
+        this.root.inert = false;
+        this.lost.showFailed(route, this.menu.items, () => this.go(router.current));
       },
     );
     this.root.inert = true;

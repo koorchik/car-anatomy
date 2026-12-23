@@ -14,6 +14,7 @@ import type { Drive } from './audio/drive.ts';
 import type { Stage } from './scene/stage.ts';
 import type { HomePage } from './home/home.ts';
 import { withDictionaries } from './i18n/dictionaries.ts';
+import { begin, bootNotice } from './shell/boot.ts';
 import type { FreezeOptions } from './shell/freeze.ts';
 import { SECTIONS, sectionEntry } from './shell/registry.ts';
 import { parseRoute, type Route } from './shell/routes.ts';
@@ -29,7 +30,8 @@ import type { SumpPage } from './ui/sump/sump-page.ts';
 import type { SystemsView } from './ui/systems-view.ts';
 
 // A deploy replaces every chunk, so a tab opened before it asks for files that are gone. It reloads once to get the new
-// build, at the same address; a second failure within a minute is left to the console, so a missing file never loops.
+// build, at the same address; a second failure within a minute is left to whoever asked for the file, which says
+// that it did not come (boot.ts, LoadingControl), so a missing file never loops.
 const RELOADED_AT = 'chunk-reload';
 window.addEventListener('vite:preloadError', () => {
   try {
@@ -41,42 +43,42 @@ window.addEventListener('vite:preloadError', () => {
   location.reload();
 });
 
+// A failed download may work on the next try, so neither chunk is kept once it has failed.
 let shellCode: Promise<typeof import('./shell/app.ts')> | null = null;
-const loadShell = (): Promise<typeof import('./shell/app.ts')> => (shellCode ??= import('./shell/app.ts'));
+const loadShell = (): Promise<typeof import('./shell/app.ts')> =>
+  (shellCode ??= import('./shell/app.ts').catch((error: unknown) => {
+    shellCode = null;
+    throw error;
+  }));
 let home: Promise<HomePage> | null = null;
 const loadHome = (): Promise<HomePage> =>
   (home ??= withDictionaries(['home'], () => import('./home/home.ts')).then(
-    ({ HomePage }) =>
-      new HomePage(() => {
-        // A failed download may work on the next try.
-        loadShell().catch(() => (shellCode = null));
-      }),
+    ({ HomePage }) => new HomePage(() => void loadShell().catch(() => undefined)),
+    (error: unknown) => {
+      home = null;
+      throw error;
+    },
   ));
 
-let route = parseRoute(location.hash);
-const beganHome = route.section === 'home';
-if (beganHome) {
-  const page = await loadHome();
-  page.show(true);
-  // The home page stays until the address names a page; the shell and that page's section come then.
-  route = await new Promise<Route>((resolve) => {
-    const follow = (): void => {
-      const next = parseRoute(location.hash);
-      if (next.section === 'home') return;
-      window.removeEventListener('hashchange', follow);
-      page.leaving();
-      resolve(next);
-    };
-    window.addEventListener('hashchange', follow);
-  });
-}
-const shellReady = loadShell();
-// The dev server adds a module's styles as it runs: there the section waits for the shell's, so that its own win (CLAUDE.md).
-const [{ Shell }, first] = await Promise.all([shellReady, import.meta.env.DEV ? shellReady.then(() => sectionEntry(route).load(route)) : sectionEntry(route).load(route)]);
+const address = (): Route => parseRoute(location.hash);
+// The home page stays until the address names a page; the shell and that page's section come then (boot.ts).
+const { made, home: beganHome } = await begin({
+  route: address,
+  changed: () => new Promise((done) => window.addEventListener('hashchange', done, { once: true })),
+  home: loadHome,
+  sectionOf: (route) => sectionEntry(route).id,
+  load: (route) => {
+    const shellReady = loadShell();
+    // The dev server adds a module's styles as it runs: there the section waits for the shell's, so that its own win (CLAUDE.md).
+    return Promise.all([shellReady, import.meta.env.DEV ? shellReady.then(() => sectionEntry(route).load(route)) : sectionEntry(route).load(route)]);
+  },
+  retry: bootNotice,
+});
+const [{ Shell }, first] = made;
 const shell = new Shell(document.getElementById('app')!, SECTIONS, loadHome);
 shell.start(first);
 // The home page the visit began on gives way to the page, unless the visitor has gone back to it meanwhile.
-if (beganHome && parseRoute(location.hash).section !== 'home') void loadHome().then((page) => page.show(false));
+if (beganHome && address().section !== 'home') beganHome.show(false);
 
 // Handy for manual checks in the browser console, and what the snapshots of the pages hold still with. A feature that
 // loads on first use is null until then; loadAll() brings every one, as the pages had them before they were lazy.

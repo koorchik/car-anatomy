@@ -16,6 +16,7 @@ export class NotFound {
   /** Shows the card for `route` with the menu's items as its links; null hides it. */
   show(route: Route | null, items: readonly MenuItem[] = []): void {
     this.root.hidden = route === null;
+    this.root.querySelector('.not-found-retry')?.remove();
     if (!route) return;
     const coming = (MENU_ORDER as readonly string[]).includes(route.section);
     const $ = (id: string): HTMLElement => this.root.querySelector<HTMLElement>(`#${id}`)!;
@@ -30,5 +31,21 @@ export class NotFound {
       .map((item) => `<div class="not-found-item">${itemHtml(item)}${item.tabs.length > 1 ? `<div class="not-found-tabs">${tabsHtml(item)}</div>` : ''}</div>`)
       .join('');
     this.root.querySelector<HTMLElement>('.not-found-links a')?.focus({ preventScroll: true });
+  }
+
+  /** The same card for the home page that did not come: a button that tries again, and the links that work without it. */
+  showFailed(route: Route, items: readonly MenuItem[], retry: () => void): void {
+    this.show(route, items);
+    document.title = t('Анатомія авто');
+    this.root.querySelector('#not-found-title')!.textContent = t('Головна сторінка не завантажилася');
+    const text = this.root.querySelector('#not-found-text')!;
+    text.textContent = t('Перевір з’єднання й спробуй ще раз або відкрий іншу сторінку:');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn not-found-retry';
+    button.textContent = t('Спробувати ще раз');
+    button.addEventListener('click', retry);
+    text.after(button);
+    button.focus({ preventScroll: true });
   }
 }
