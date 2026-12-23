@@ -49,7 +49,7 @@ const loadScene = () =>
 /** Steps 7 to 9 on the road: the car builder's evaluation comes with it, and so do its words. */
 const loadRoad = () =>
   withDictionaries(
-    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer'],
+    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
     () => import('./road.ts'),
   );
 
