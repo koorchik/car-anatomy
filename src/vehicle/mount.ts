@@ -2,6 +2,7 @@
 // the crank to the engine's front (the timing end), Y up, X to the right of someone facing the engine's front, which
 // is the left of a driver looking the way the engine's front points. Every mapping keeps the frame right-handed.
 
+import type { Along, MetresPerS2 } from '../shared/units.ts';
 import type { EngineMount } from './vehicle.ts';
 
 export interface Vec3 {
@@ -11,7 +12,7 @@ export interface Vec3 {
 }
 
 /** A car-frame vector in the engine frame. Writes into `out`. */
-export function carToEngine(mount: EngineMount, x: number, y: number, z: number, out: Vec3): void {
+export function carToEngine(mount: EngineMount, x: number, y: number, z: number, out: Vec3 & Along<'engine'>): void {
   switch (mount.front) {
     case 'forward':
       out.x = y;
@@ -34,10 +35,10 @@ export function carToEngine(mount: EngineMount, x: number, y: number, z: number,
 }
 
 /**
- * Slope of a still liquid's surface in the engine frame under the car's accelerations (m/s², car frame), as
+ * Slope of a still liquid's surface in the engine frame under the car's accelerations (car frame), as
  * dy/dX and dy/dZ: the surface stays square to the felt gravity (-a_x, -a_y, -(g + a_v)), so tan φ_u = -a_u / (g + a_v).
  */
-export function surfaceSlope(mount: EngineMount, ax: number, ay: number, av: number, g: number, out: Vec3): void {
+export function surfaceSlope(mount: EngineMount, ax: MetresPerS2, ay: MetresPerS2, av: MetresPerS2, g: MetresPerS2, out: Vec3 & Along<'engine'>): void {
   carToEngine(mount, ax, ay, 0, out);
   const down = Math.max(0.5, g + av);
   out.x = -out.x / down;

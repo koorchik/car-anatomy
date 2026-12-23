@@ -6,14 +6,15 @@
 import { describe, expect, it } from 'vitest';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
-import { DT, G } from '../src/lubrication/constants.ts';
-import { bodyFelt, LiveOilFeed, surfaceAngle } from '../src/lubrication/live.ts';
+import { DT } from '../src/lubrication/constants.ts';
+import { bodyFelt, LiveOilFeed, surfaceAngle, type LiveOilPoint } from '../src/lubrication/live.ts';
 import { LubeRunner, runLubrication, type LiveOil } from '../src/lubrication/run.ts';
 import { setupFor } from '../src/lubrication/scenario.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { rollModel } from '../src/suspension/statics.ts';
 import { newLapSample, sampleLap } from '../src/vehicle/lap.ts';
+import { CrankRpm, G, MetresPerS2, Radians, Seconds } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 
 const DEG = 180 / Math.PI;
@@ -38,7 +39,7 @@ describe('the oil live', () => {
     for (let k = 0; k * (1 / 60) <= 2 * trace.lapTime + 0.05; k++) {
       const time = k / 60;
       sampleLap(trace, time % trace.lapTime, smp);
-      feed.push({ time, rpm: smp.rpm, throttle: smp.throttle, axF: smp.axF, ayF: smp.ayF, avF: smp.avF }, keep);
+      feed.push({ time: Seconds(time), rpm: smp.rpm, throttle: smp.throttle, axF: smp.axF, ayF: smp.ayF, avF: smp.avF }, keep);
     }
     expect(kept.length).toBeGreaterThanOrEqual(lapSteps - 1);
     const range = (a: ArrayLike<number>): number => Math.max(...Array.from(a)) - Math.min(...Array.from(a));
@@ -63,47 +64,47 @@ describe('the oil live', () => {
 
   it('steps once every 10 ms of the simulation\'s clock, however the frames come', () => {
     const feed = new LiveOilFeed(new LubeRunner(setup, null, false));
-    const p = { time: 0, rpm: 3000, throttle: 0.5, axF: 0, ayF: 5, avF: 0 };
+    const p: LiveOilPoint = { time: Seconds(0), rpm: CrankRpm(3000), throttle: 0.5, axF: MetresPerS2(0), ayF: MetresPerS2(5), avF: MetresPerS2(0) };
     feed.push(p);
     for (const dt of [0.004, 0.033, 0.016, 0.1, 0.0005, 0.25]) {
-      p.time += dt;
+      p.time = Seconds(p.time + dt);
       feed.push(p);
     }
     expect(feed.steps).toBe(Math.floor(p.time / DT + 1e-9) + 1);
     // A jump back (a new drive) settles it again.
-    feed.push({ ...p, time: 0 });
+    feed.push({ ...p, time: Seconds(0) });
     expect(feed.now.pressure).toBeGreaterThan(0);
   });
 
   it('a live runner settles from the car as it is: a surface square to the felt gravity in a long corner', () => {
     const runner = new LubeRunner(setup, null, false);
-    runner.startLive({ rpm: 5000, throttle: 0.6, axF: 0, ayF: G, avF: 0 });
-    for (let i = 0; i < 300; i++) runner.stepLive({ rpm: 5000, throttle: 0.6, axF: 0, ayF: G, avF: 0 });
+    runner.startLive({ rpm: CrankRpm(5000), throttle: 0.6, axF: MetresPerS2(0), ayF: G, avF: MetresPerS2(0) });
+    for (let i = 0; i < 300; i++) runner.stepLive({ rpm: CrankRpm(5000), throttle: 0.6, axF: MetresPerS2(0), ayF: G, avF: MetresPerS2(0) });
     expect(Math.abs(runner.now.slopeX) + Math.abs(runner.now.slopeZ)).toBeGreaterThan(0.5);
   });
 });
 
 describe('the body roll in the engine\'s gravity', () => {
   it('leaves the accelerations alone on a level body, and turns gravity with the body', () => {
-    const out = { ax: 0, ay: 0, av: 0 };
-    bodyFelt(2, -3, 0.5, 0, 0, out);
+    const out = { ax: MetresPerS2(0), ay: MetresPerS2(0), av: MetresPerS2(0) };
+    bodyFelt(MetresPerS2(2), MetresPerS2(-3), MetresPerS2(0.5), Radians(0), Radians(0), out);
     expect(out.ax).toBeCloseTo(2, 12);
     expect(out.ay).toBeCloseTo(-3, 12);
     expect(out.av).toBeCloseTo(0.5, 12);
     // A body rolled out of a left turn (left side up) feels more of the turn; one pitched nose down under braking more
     // of the stop.
-    expect(bodyFelt(0, 5, 0, 0.05, 0, out).ay).toBeGreaterThan(5);
-    expect(bodyFelt(-5, 0, 0, 0, 0.03, out).ax).toBeLessThan(-5);
+    expect(bodyFelt(MetresPerS2(0), MetresPerS2(5), MetresPerS2(0), Radians(0.05), Radians(0), out).ay).toBeGreaterThan(5);
+    expect(bodyFelt(MetresPerS2(-5), MetresPerS2(0), MetresPerS2(0), Radians(0), Radians(0.03), out).ax).toBeLessThan(-5);
     // The felt gravity keeps its size: the body turns it, it does not grow.
-    bodyFelt(3, 4, 0, 0.04, -0.02, out);
+    bodyFelt(MetresPerS2(3), MetresPerS2(4), MetresPerS2(0), Radians(0.04), Radians(-0.02), out);
     expect(Math.hypot(out.ax, out.ay, G + out.av)).toBeCloseTo(Math.hypot(3, 4, G), 9);
   });
 
   it.each(OVERVIEW_CARS)('is small in the %s: the surface turns by the roll, a few degrees against 45° at 1 g', (id) => {
     const { perf } = driveOf(factoryBuild(id));
     const roll = Math.abs(rollModel(buildChassis(catalogueChassis(perf.chassisDesign!))).gradient) * G;
-    const level = surfaceAngle(G, 0);
-    const leaning = surfaceAngle(G, roll);
+    const level = surfaceAngle(G, Radians(0));
+    const leaning = surfaceAngle(G, Radians(roll));
     expect(level * DEG).toBeCloseTo(45, 9);
     const correction = (leaning - level) * DEG;
     expect(correction).toBeCloseTo(roll * DEG, 9);

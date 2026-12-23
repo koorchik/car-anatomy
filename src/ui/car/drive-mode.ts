@@ -60,6 +60,7 @@ import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
@@ -811,7 +812,10 @@ export class DriveMode {
       this.road?.setDistance(body.x, body.y);
       // The circuit's (x, y) is the car's centre of mass, which stands at the scene's cg.
       this.track?.setPose(body.x, body.y, body.yaw, this.cg.x, this.cg.z);
-      this.oil.frame(v.time, running ? snap.rpm : 0, snap.load, body.ax, body.ay, body.roll - rest.roll, body.pitch - rest.pitch, performance.now());
+      this.oil.frame(
+        Seconds(v.time), CrankRpm(running ? snap.rpm : 0), snap.load, MetresPerS2(body.ax), MetresPerS2(body.ay),
+        Radians(body.roll - rest.roll), Radians(body.pitch - rest.pitch), Milliseconds(performance.now()),
+      );
     }
   }
 
