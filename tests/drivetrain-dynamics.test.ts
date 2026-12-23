@@ -43,7 +43,7 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { peakTorque } from '../src/engine/torque-map.ts';
+import { brakeTorque, peakTorque } from '../src/engine/torque-map.ts';
 import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts';
 import type { MotorLimits } from '../src/drivetrain/control/ths.ts';
 import { ENGINE_CARRIER, MG1_ROTOR, RING } from '../src/drivetrain/layouts/power-split.ts';
@@ -1475,6 +1475,38 @@ describe('10. the variator', () => {
       expect(end.kmh - after[reached]!.kmh, `pedal ${pedal}`).toBeGreaterThan(15);
     }
   }, 120_000);
+
+  it('in "eco" runs the engine on the line it aims at: near full load, giving the power the pedal stands for', () => {
+    for (const pedal of [0.25, 0.3, 0.5, 0.7]) {
+      const run = cvtRun(cd, { mode: 'eco', pedal, seconds: 30, every: 0.01 });
+      const end = run.samples[run.samples.length - 1]!;
+      expect(end.rpm / end.targetRpm, `pedal ${pedal}`).toBeCloseTo(1, 2);
+      // The last step's torque at its speed: LINE_SHARE of the full load, and the pedal's share of the peak power.
+      const now = brakeTorque(cd.map, end.rpm, end.charge);
+      const load = now / brakeTorque(cd.map, end.rpm, 1);
+      expect(load, `pedal ${pedal}`).toBeGreaterThan(0.8);
+      expect(load, `pedal ${pedal}`).toBeLessThan(0.9);
+      expect((now * end.rpm * Math.PI) / 30 / (pedal * sp(run).powerW), `pedal ${pedal}`).toBeCloseTo(1, 1);
+      // Nothing surges on the way: the acceleration's swing within 0.3 s, once the converter is locked.
+      const after = run.samples.filter((x) => x.t > 2.2);
+      const accel = after.map((x, i) => (i < 5 ? 0 : (x.kmh - after[i - 5]!.kmh) / 3.6 / 0.05));
+      for (let from = 5; from + 30 < accel.length; from += 5) {
+        const w = accel.slice(from, from + 30);
+        expect(Math.max(...w) - Math.min(...w), `pedal ${pedal}, ${after[from]!.t.toFixed(1)} s`).toBeLessThan(1);
+      }
+    }
+  }, 120_000);
+
+  it('a steady 90 km/h in "eco" brings the chain to the overdrive, the published 0.570, with the engine under 2000 rpm', () => {
+    const run = cvtRun(cd, { mode: 'eco', pedal: 0.5, cruiseKmh: 90, seconds: 30, every: 0.02 });
+    const cruise = run.samples.filter((x) => x.t > 18);
+    for (const x of cruise) {
+      expect(Math.abs(x.kmh - 90), `${x.t.toFixed(1)} s`).toBeLessThan(1.5);
+      expect(x.overall.toFixed(3)).toBe('0.570');
+      expect(x.rpm).toBeLessThan(2000);
+      expect(x.rp).toBeCloseTo(75.2, 1);
+    }
+  }, 60_000);
 
   it('in "7 steps" holds one fixed ratio at a time and the revs drop at every shift up', () => {
     const run = cvtRun(cd, { mode: 'steps', seconds: 30, every: 0.01 });
