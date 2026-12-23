@@ -224,6 +224,22 @@ export const SHOE_FORCE = {
 export const BRAKE_FLUID = { fluid: '#c8d35a', still: '#59622a', pressed: '#f4ff6a' } as const;
 
 /**
+ * The two circuits of the same fluid, told apart in the lines and the master cylinder (src/scene/brakes/hydraulics.ts):
+ * the first in the fluid's own colour, the second in blue. Dark without pressure, bright under it.
+ */
+export const BRAKE_CIRCUIT = [
+  { still: BRAKE_FLUID.still, pressed: BRAKE_FLUID.pressed },
+  { still: '#234c6b', pressed: '#38a4ff' },
+] as const;
+
+/** What is in the lines where the fluid is not: air or its own vapour, and the bare pipe past a break. */
+export const BRAKE_GAS = { gas: '#f3f8fa', drained: '#8b9195' } as const;
+
+/** A solenoid of the brakes' valves with its current off and on, and the air the vacuum servo lets in. */
+export const BRAKE_VALVE = { off: '#5d5148', on: '#ffb02e' } as const;
+export const SERVO_AIR = '#9fd8ff';
+
+/**
  * A disc by the heat of its surface as the eye sees it: iron only greys up to about 450 °C, glows dark red from about
  * 500 and orange past 700 (docs/research/brakes.md, 4). The light it gives off, by temperature in °C.
  */

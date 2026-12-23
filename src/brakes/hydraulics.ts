@@ -50,7 +50,8 @@ export function boosterKnee(booster: Booster): N {
 
 /** The law of every servo: `gain` times the input up to the knee, the input and a constant above it. */
 const servo = (x: number, gain: number, knee: number): number => (x <= knee ? gain * x : x + (gain - 1) * knee);
-const servoInput = (y: number, gain: number, knee: number): number => (y <= gain * knee ? y / gain : y - (gain - 1) * knee);
+/** The way back through a servo's law: its input from its output. */
+export const servoInput = (y: number, gain: number, knee: number): number => (y <= gain * knee ? y / gain : y - (gain - 1) * knee);
 
 /** Pressure at a rear wheel behind the limiter. */
 export const limitRear = (pressure: Pa, limiter: RearLimiter | null): Pa =>
