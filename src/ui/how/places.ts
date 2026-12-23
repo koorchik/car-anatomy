@@ -59,6 +59,8 @@ const UNTOLD: { systems: readonly CarSystem[]; parts: readonly string[] } = { sy
 export const ROAD_ROOM = { draws: 10, triangles: 12_000 } as const;
 /** The same on the last step, for the lift (its draws are counted) and the gas that burns in the cylinders. */
 const WHOLE_ROOM = { draws: 0, triangles: 4_000 } as const;
+/** Lines and coolers a phone gives for the light on the crankshaft, where they are enough; a car without its exhaust would lose more by it. */
+const FOR_THE_CRANK: readonly CarSystem[] = ['fuel', 'cooling', 'air'];
 
 /** The triangles a phone may draw in the overview (the whole-car plan), here of the whole model, however the visitor turns it. */
 export const PHONE_TRIANGLES = 300_000;
@@ -130,8 +132,8 @@ export function showStep(model: CarAssembly, step: HowStep, phone: boolean, besi
 
 /**
  * The whole way lit, from the crankshaft to the driven wheels. On a phone the glow is the lift's light one with the
- * driven wheels, which show best in a small picture; what the route has not spoken of makes room for it, and the
- * crankshaft is lit where that still leaves calls for it.
+ * driven wheels, which show best in a small picture, and what the route has not spoken of makes room for it. The
+ * crankshaft is lit with them where the lines and coolers make room for that too: on the route's own car they do.
  */
 function wholeWay(model: CarAssembly, phone: boolean, room: () => number, triangles: () => number, crank: Array<{ mesh: THREE.Mesh }>): HighlightOverlay | null {
   model.glowPower(true, phone);
@@ -140,7 +142,14 @@ function wholeWay(model: CarAssembly, phone: boolean, room: () => number, triang
   const wheels = partsOf(model, { keys: [...(drive === 'rwd' ? [] : ['susp.front.wheel']), ...(drive === 'fwd' ? [] : ['susp.rear.wheel'])] });
   let light = new HighlightOverlay(wheels, POWER);
   const short = (): boolean => room() < 0 || triangles() < 0;
-  for (const system of UNTOLD.systems) if (short() && model.systems[system]) model.systems[system].visible = false;
+  const drop = (systems: readonly CarSystem[]): THREE.Object3D[] =>
+    systems.flatMap((system) => {
+      const root = model.systems[system];
+      if (!root?.visible || !short()) return [];
+      root.visible = false;
+      return [root];
+    });
+  drop(UNTOLD.systems);
   for (const key of UNTOLD.parts) {
     if (!short()) break;
     for (const { mesh } of partsOf(model, { keys: [key] })) {
@@ -158,7 +167,9 @@ function wholeWay(model: CarAssembly, phone: boolean, room: () => number, triang
   }
   light.dispose();
   light = new HighlightOverlay([...wheels, ...crank], POWER);
+  const given = drop(FOR_THE_CRANK);
   if (!short()) return light;
+  for (const root of given) root.visible = true;
   light.dispose();
   return new HighlightOverlay(wheels, POWER);
 }

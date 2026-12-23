@@ -152,6 +152,8 @@ describe.each(WHOLE_CARS.map(({ id }) => [id] as const))('%s whole', (id) => {
       if (view !== 'mechanism') {
         expect(car.systems.body!.visible).toBe(true);
         expect([...litKeys(car)], view).toContain(`susp.${axle}.wheel`);
+        // From the crankshaft on the route's own car, which has lines and coolers enough to give for it.
+        if (id === HOW_CAR) expect([...litKeys(car)], view).toContain('crank');
       }
       light?.dispose();
       showStep(car, BRAKES, false)?.dispose();
@@ -219,17 +221,35 @@ describe('another car on the stage', () => {
     vi.stubGlobal('requestAnimationFrame', (run: () => void) => setTimeout(run, 0));
     const placed: Array<{ car: string; radius: number; keep: boolean | undefined }> = [];
     let onStage: Car | null = null;
+    const world = new THREE.Scene();
+    const lights = (root: THREE.Object3D): number => {
+      let n = 0;
+      root.traverseVisible((o) => (n += (o as THREE.Light).isLight ? 1 : 0));
+      return n;
+    };
+    /** Per car compiled: the lights its shaders were written for, and those of the scene with it alone. */
+    const compiled: Array<{ for: number; drawn: number }> = [];
     const own = {
-      renderer: { domElement: { addEventListener: () => {} }, compileAsync: () => Promise.resolve() },
+      renderer: {
+        domElement: { addEventListener: () => {} },
+        compileAsync: (group: THREE.Group) => {
+          compiled.push({ for: lights(world) + lights(group), drawn: lights(group) });
+          return Promise.resolve();
+        },
+      },
+      scene: world,
       extras: new THREE.Group(),
       setModel(model: Car, options: { frameScale: number; keepCamera?: boolean }) {
         expect(onStage, 'the last one is released first, or the stage would dispose it').toBeNull();
         onStage = model;
+        world.add(model.group);
         const sphere = new THREE.Box3().setFromObject(model.group).getBoundingSphere(new THREE.Sphere());
         placed.push({ car: model.car.id, radius: sphere.radius * options.frameScale, keep: options.keepCamera });
       },
       release(model: Car) {
-        if (onStage === model) onStage = null;
+        if (onStage !== model) return;
+        world.remove(model.group);
+        onStage = null;
       },
     } as Record<string, unknown>;
     const stage = new Proxy(own, { get: (o, key: string) => o[key] ?? (() => {}) });
@@ -249,6 +269,11 @@ describe('another car on the stage', () => {
     expect(await coming).toBe(false);
     expect(await other).toBe(true);
     expect(scene.shown.car.id).toBe('porsche-911-carrera-t-992');
+    // An engine has lights of its own: shaders written with both cars' would be written again in the frame of the swap.
+    expect(compiled).toHaveLength(1);
+    expect(compiled[0]!.drawn).toBeGreaterThan(0);
+    expect(compiled[0]!.for).toBe(compiled[0]!.drawn);
+    expect(bmw.group.visible).toBe(true);
     expect(partCard.hidden).toBe(true);
     scene.frame(0.02);
     scene.frame(0.02);
