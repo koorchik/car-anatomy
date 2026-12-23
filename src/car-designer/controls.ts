@@ -158,6 +158,7 @@ const lubeOf = (b: CarBuild): { sump: SumpKind; oilL: number } => {
   return { sump: effectiveSump(d), oilL: Math.round(effectiveOilL(d) * 10) / 10 };
 };
 
+/** @source vehicle/build-bounds */
 export function buildControls(b: CarBuild): BuildControl[] {
   const list: BuildControl[] = [
     {

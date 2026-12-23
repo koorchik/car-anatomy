@@ -30,6 +30,7 @@ export interface VehicleStepSpec {
   bus?: WheelBus;
 }
 
+/** @source vehicle/step-order */
 export class VehicleStep {
   readonly bus: WheelBus;
   readonly solver: DrivetrainSolver;

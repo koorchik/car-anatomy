@@ -69,18 +69,19 @@ export interface RoadRun {
   afterStopS?: Seconds;
 }
 
-/** Seconds between samples. */
+/** Seconds between samples. @source vehicle/numerics */
 export const ROAD_SAMPLE_S = Seconds(0.005);
-/** Slower than this the car has stopped, m/s [our choice]. */
+/** Slower than this the car has stopped, m/s [our choice]. @source vehicle/numerics */
 export const STILL_MS = MetresPerS(0.05);
 
-/** Where each channel stands within a sample. */
+/** Where each channel stands within a sample. @source vehicle/numerics */
 const CAR = {
   speed: 0, distance: 1, y: 2, yaw: 3, heave: 4, roll: 5, pitch: 6, steer: 7, ax: 8, ay: 9, rpm: 10, crank: 11,
   throttle: 12, brake: 13, clutch: 14, gear: 15, lever: 16, roadLoadJ: 17, slideJ: 18,
 } as const;
+/** @source vehicle/numerics */
 const WHEEL = { travel: 19, omega: 23, angle: 27, fz: 31, fx: 35, driveNm: 39, brakeNm: 43, brakeJ: 47 } as const;
-/** The drivetrain's base coordinates come last: their number is the car's. */
+/** The drivetrain's base coordinates come last: their number is the car's. @source vehicle/numerics */
 const PHI = 51;
 
 export interface RoadRecord {

@@ -35,6 +35,7 @@ export const longitudinalSpec = (car: CarBody): LongitudinalSpec => {
   };
 };
 
+/** @source vehicle/pitch-loads */
 export class LongitudinalChassis implements ChassisPort {
   readonly spec: LongitudinalSpec;
   /** Speed along the road, m/s, and distance, m. */

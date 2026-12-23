@@ -11,7 +11,7 @@ export interface LapFollow {
   throttle: number;
 }
 
-/** How far ahead the rate is read, s: about two of the page's updates. */
+/** How far ahead the rate is read, s: about two of the page's updates. @source vehicle/lap-trace */
 const AHEAD_S = 0.1;
 
 const now = newLapSample();

@@ -3,6 +3,7 @@
 // docs/vehicle-model.md.
 import type { RoadLoadTrim } from './road-load.ts';
 
+/** @source vehicle/road-load-trim */
 export const ROAD_LOAD_TRIM: RoadLoadTrim = {
   kEpa: 1.0413,
   rolling: { aPerKg: 0.08619, bPerKg: 0.0020682 },

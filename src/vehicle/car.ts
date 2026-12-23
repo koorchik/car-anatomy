@@ -106,7 +106,8 @@ export interface CarBody {
   aero: { cd: number; areaM2: number } | null;
   /** Filled for the cars of the overview (stage A1c) and of the drivetrains section (stage V4a), which draws a body without a packaging. */
   dimensions?: CarDimensions;
-  /** `quicker`: the maker's second time, in the driving mode it names; the site's runs are held to `zeroTo100S`. */
+  /** `quicker`: the maker's second time, in the driving mode it names; the site's runs are held to `zeroTo100S`.
+   *  @source vehicle/top-speed-rule */
   published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null; quicker?: { mode: string; zeroTo100S: number } };
   sources: readonly Source[];
   /** Fields not confirmed by a source, as paths into the record: 'massKg', 'body.trackFrontM', 'tyre.size'. */
@@ -135,10 +136,10 @@ export interface ElectricCar extends CarBody {
   motorCodes: { front: string | null; rear: string | null };
 }
 
-/** Share of the weight on the driven wheels at rest; all of it on four-wheel drive. */
+/** Share of the weight on the driven wheels at rest; all of it on four-wheel drive. @source vehicle/statics */
 export const drivenShare = (car: CarBody): number => (car.drive === 'awd' ? 1 : car.drive === 'fwd' ? car.body.frontShare : 1 - car.body.frontShare);
 
-/** Distance from the front axle back to the centre of mass, m: a = L·(1 − frontShare). */
+/** Distance from the front axle back to the centre of mass, m: a = L·(1 − frontShare). @source vehicle/statics */
 export const cgBehindFrontAxleM = (car: CarBody): number => car.body.wheelbaseM * (1 - car.body.frontShare);
 
 export const cgHeightM = (car: CarBody): number => car.body.cgHeightM;
