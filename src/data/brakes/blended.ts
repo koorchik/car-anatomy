@@ -3,7 +3,8 @@
 // Tesla's owner's manual of the 2017-2023 car (primary) gives the discs, 320 × 25 mm and 335 × 20 mm, all of them
 // ventilated, ABS on four wheels with electronic distribution, stability control, regeneration on the accelerator, and
 // the electric parking brake inside the rear callipers. Its service manual (primary) has DOT 4 in the lines, an
-// electromechanical booster, and a rear calliper with a single piston on a bracket bolted to the knuckle, which floats.
+// electromechanical booster, and a rear calliper with a single piston on a bracket bolted to the knuckle; a calliper made
+// so floats, though the manual does not say the word.
 // Brembo's catalogue has a front calliper of four 42 mm pistons for the car without the sports package, read as a search
 // excerpt only. The rear bore, the radii and everything between the foot and the lines are estimates.
 //
