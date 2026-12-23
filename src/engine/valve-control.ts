@@ -102,19 +102,21 @@ export function interpolate(xs: number[], ys: number[], x: number): number {
   return ys[ys.length - 1]!;
 }
 
-/** Degrees per second a phaser turns. Oil-pressure phasers manage roughly this; my estimate. */
+/** Degrees per second a phaser turns. Oil-pressure phasers manage roughly this; my estimate. @source combustion/phaser-rate */
 export const PHASER_RATE = 200;
-/** Seconds the light-load conditions must hold before cylinders rest. */
+/** Seconds the light-load conditions must hold before cylinders rest. @source combustion/valve-thresholds */
 const DEACTIVATE_AFTER = 1.5;
-/** Porsche swaps the resting bank every 20 s to keep both catalytic converters warm. */
+/** Porsche swaps the resting bank every 20 s to keep both catalytic converters warm. @source combustion/resting-cylinders */
 const ALTERNATE_EVERY = 20;
-/** MultiAir runs late opening only at light load and low speed (Schaeffler 2010). */
+/** MultiAir runs late opening only at light load and low speed (Schaeffler 2010). @source combustion/valve-thresholds */
 const LIVO_LOAD = 0.2;
+/** @source combustion/multiair-late-opening */
 const LIVO_RPM = 3000;
 
-/** Lift share the computer asks for at this load: small at idle, full at full throttle. */
+/** Lift share the computer asks for at this load: small at idle, full at full throttle. @source combustion/valve-thresholds */
 export const liftShareFor = (load: number): number => 0.02 + 0.98 * clamp((load - 0.12) / 0.73, 0, 1) ** 1.3;
 
+/** @source combustion/valve-thresholds */
 export class ValveControl {
   vvt: VariableValves | null = null;
   readonly state: ValveState = restingState();
@@ -224,10 +226,10 @@ export interface LiveTiming {
   exhaustLift: number;
 }
 
-/** MultiAir's late opening: the oil column is held only after the cam has done this share of its event. */
+/** MultiAir's late opening: the oil column is held only after the cam has done this share of its event. @source combustion/valve-thresholds */
 export const LIVO_START = 0.3;
 
-/** Live events for this moment. Pass `out` to have them written there instead of into a new object. */
+/** Live events for this moment. Pass `out` to have them written there instead of into a new object. @source combustion/lost-motion */
 export function liveTiming(timing: ValveTiming, vvt: VariableValves | undefined | null, state: ValveState | undefined | null, out?: LiveTiming): LiveTiming {
   if (!vvt || !state) return written(out, timing.intakeOpen, timing.intakeClose, timing.exhaustOpen, timing.exhaustClose, 1, 1);
   const sw = vvt.switching;
@@ -283,13 +285,14 @@ function written(out: LiveTiming | undefined, intakeOpen: number, intakeClose: n
 /** An object for liveTiming to write into, so a caller that runs every frame allocates nothing. */
 export const liveScratch = (): LiveTiming => ({ timing: { intakeOpen: 0, intakeClose: 0, exhaustOpen: 0, exhaustClose: 0 }, intakeLift: 1, exhaustLift: 1 });
 
-/** Share of the cam event MultiAir keeps the valve open for, from the lift share asked for. */
+/** Share of the cam event MultiAir keeps the valve open for, from the lift share asked for. @source combustion/valve-thresholds */
 export const multiairClose = (share: number): number => 0.08 + 0.92 * clamp(share, 0, 1);
 
 /**
  * Phase schedule for an engine on factory calibration, without running the performance model. After Toyota's
  * VVT-i strategy: park at idle and light load, internal recirculation at medium load, an early intake close for
  * low-speed torque at full load and a later one toward the top, where the charge keeps flowing in.
+ * @source combustion/phase-strategy, combustion/phase-fractions
  */
 export function ruleSchedule(phaser: PhaserKind, intakeRange: number, exhaustRange: number, redlineRpm: number): Pick<VariableValves, 'wotRpm' | 'wotIntake' | 'wotExhaust' | 'partIntake' | 'partExhaust'> {
   const wotRpm = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05].map((n) => Math.round(n * redlineRpm));
