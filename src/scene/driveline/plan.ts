@@ -32,6 +32,11 @@ export interface DrivelineInputs {
   gearbox: GearboxSpec;
   /** Driven axles that are one beam from wheel to wheel, their shafts inside it; no record of a car says so. */
   solidAxles?: readonly AxleName[];
+  /**
+   * The inner joints of a car with one driven axle, left and right, in place of the record's pair: a scene that tries
+   * halfshafts of other lengths (torque-steer.ts).
+   */
+  innerJoints?: readonly [Vec3, Vec3];
 }
 
 /** Teeth of the final drive as drawn: the gears are cut from these, so they mesh whatever the published ratio rounds to. */
@@ -299,6 +304,7 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const { car, driveline: d, engine, gearbox } = inputs;
   if ('motors' in d.power) throw new Error(`${d.car}: motors on the axles have a plan of their own (electric-plan.ts)`);
   if (d.link?.kind === 'none') throw notDrawn(d, 'a drive without anything between the axles is');
+  if (inputs.innerJoints && d.driven === 'both') throw new Error(`${d.car}: other inner joints are for a car with one driven axle`);
   const hung = hungAxle(d.link);
   const estimated: DrivelinePlan['estimated'] = [];
   if (!car.packaging) estimated.push('engine');
@@ -333,7 +339,7 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
     const flange = inBox ? null : front ? (coupled && points ? joint[0] - points.at(-1)![0] - COUPLING_BEHIND_M : FRONT_FLANGE_M) : points ? points.at(-1)![0] - joint[0] - (coupled ? COUPLING_BEHIND_M : 0) : null;
     return {
       centre,
-      inner: [joint, [joint[0], -joint[1], joint[2]]],
+      inner: inputs.innerJoints ? [...inputs.innerJoints] : [joint, [joint[0], -joint[1], joint[2]]],
       outer: [[wheels[0][0], wheels[0][1] - joinIn, joinZ], [wheels[1][0], wheels[1][1] + joinIn, joinZ]],
       final: helical ?? { kind: 'bevel', teeth: bevelTeeth(axle, gearbox, inBox) },
       pinionBehind,

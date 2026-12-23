@@ -1,7 +1,8 @@
 // The pages of the layouts, #/drivetrains/<layout>[/<car>]?s=<scene> (stage V5b1): one page for every row of pages.ts.
 // It owns what the scenes share: the car with its records, the 3D (stage.ts), the visitor's setup, the panels, the title
 // and the address. The scene shown (scenes.ts) steps its rig and draws; another scene keeps the car and the setup, and
-// another car or layout starts from that car as made. No engine and no sound here: the scenes step on this thread.
+// another car or layout starts from that car as made. The scenes step on this thread with the engine held at its speed,
+// so it is not heard: the page's voice is that of the tyres and the driveline (voice.ts).
 
 import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
 import { drivelineRecords } from '../../../data/driveline-drive.ts';
@@ -12,6 +13,7 @@ import { t } from '../../../i18n/t.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
+import type { Vec3 } from '../../../vehicle/car.ts';
 import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
@@ -25,10 +27,11 @@ import { esc, j1952Name } from '../words.ts';
 import { layoutArticleHtml } from './article.ts';
 import { linkedParts, pageLinks } from './links.ts';
 import { labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
-import { SCENE_ATTR, type LayoutScene, type SceneHost } from './scene.ts';
+import { SCENE_ATTR, type LayoutScene } from './scene.ts';
 import { SCENE_MODULES } from './scenes.ts';
-import { SetupPanel } from './setup-panel.ts';
+import { SetupPanel, type PanelHost } from './setup-panel.ts';
 import { LayoutStage } from './stage.ts';
+import { SceneVoice } from './voice.ts';
 import './layout.css';
 
 const PHONE = 860;
@@ -39,13 +42,14 @@ const PANEL_CLOSED = 'panel-closed';
 /** How a page opens: up a gentle hill, where the power goes on flowing once the car has caught up with the engine. */
 const OPENING = { grade: 0.1 };
 
-export class LayoutPages implements SceneHost {
+export class LayoutPages implements PanelHost {
   ctx!: SectionContext;
   page!: DriveLayoutPage;
   records!: DrivelineRecords;
   setup!: DrivelineSetup;
   stock!: DrivelineSetup;
   stage!: LayoutStage;
+  readonly voice = new SceneVoice();
   private readonly scenes = new Map<SceneId, LayoutScene>(SCENE_MODULES.map((m) => [m.id, m.make()]));
   private scene!: LayoutScene;
   private panel!: SetupPanel;
@@ -53,6 +57,7 @@ export class LayoutPages implements SceneHost {
   private readonly borrowed: Array<() => void> = [];
   private readonly shown = new Map<string, string>();
   private readonly found = new Map<string, HTMLElement>();
+  private joints: readonly [Vec3, Vec3] | null = null;
   private explode = 0;
   private overlaysOn = true;
   private figuresShown = false;
@@ -65,7 +70,7 @@ export class LayoutPages implements SceneHost {
     registerParts(BODY_PARTS);
     const scenes = [...this.scenes.values()];
     slots.status.add(labelsHtml());
-    slots.panel.add(panelHtml());
+    slots.panel.add(panelHtml(scenes));
     slots.results.add(resultsHtml(scenes));
     for (const scene of scenes) {
       const dash = document.createElement('template');
@@ -81,7 +86,12 @@ export class LayoutPages implements SceneHost {
       const box = event.target as HTMLInputElement;
       if (box.dataset.layer) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
     });
-    ctx.keys.bind(LAYOUT_KEY_CONTEXTS[0], drivetrainKeys({ toggle: () => this.scene.toggle() }, t('Їхати або стати')));
+    const toggle = (): void => {
+      // The key is the gesture the browser lets the sound start from.
+      this.voice.wake();
+      this.scene.toggle();
+    };
+    ctx.keys.bind(LAYOUT_KEY_CONTEXTS[0], drivetrainKeys({ toggle, mute: () => this.voice.toggleMute() }, t('Їхати або стати')));
     ctx.view.onChange((mode) => {
       if (this.present) this.stage.setView(mode);
     });
@@ -118,6 +128,8 @@ export class LayoutPages implements SceneHost {
     if (!this.present) return;
     this.present = false;
     this.scene.leave();
+    this.voice.leave();
+    this.joints = null;
     this.stage.hide(this.ctx.stage);
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
@@ -133,7 +145,11 @@ export class LayoutPages implements SceneHost {
 
   laidOut(): void {
     // The first layout of an arrival comes before its scene.
-    if (this.present && this.scene && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    if (!this.present || !this.scene) return;
+    const closeUp = this.scene.closeUp?.();
+    // A new size frames the whole model anew.
+    if (closeUp) this.stage.look(this.ctx.stage, closeUp);
+    if (this.figuresShown !== this.wantsFigures()) this.showTitle();
   }
 
   time(): TimeCapabilities {
@@ -145,10 +161,13 @@ export class LayoutPages implements SceneHost {
     const { stage, time } = this.ctx;
     const { frozen } = time;
     this.scene.frame(frozen ? 0 : dt);
+    this.voice.send(frozen ? 0 : dt);
     if (!frozen) this.homedFor = null;
     else if (frozen !== this.homedFor) {
       this.homedFor = frozen;
       stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+      const closeUp = this.scene.closeUp?.();
+      if (closeUp) this.stage.look(stage, closeUp);
     }
     const labels = this.el('dlp-shafts').getBoundingClientRect();
     const canvas = stage.renderer.domElement.getBoundingClientRect();
@@ -163,6 +182,20 @@ export class LayoutPages implements SceneHost {
     this.stage.setFrontShare(this.setup.frontShare);
     this.panel.write();
     this.scene.edited(was);
+  }
+
+  get current(): LayoutScene | undefined {
+    return this.scene;
+  }
+
+  sceneSet(): void {
+    this.panel.write();
+  }
+
+  setInnerJoints(joints: readonly [Vec3, Vec3] | null): void {
+    if (JSON.stringify(joints) === JSON.stringify(this.joints)) return;
+    this.joints = joints;
+    this.buildModel(true);
   }
 
   el<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -183,6 +216,7 @@ export class LayoutPages implements SceneHost {
   // ---- The car ----
 
   private setCar(id: OpenLayoutId, car: string): void {
+    this.joints = null;
     this.page = layoutPage(id)!;
     this.records = drivelineRecords(car);
     this.stock = stockOf(this.records, cgHeightOf(this.records.car).m);
@@ -203,12 +237,12 @@ export class LayoutPages implements SceneHost {
       );
   }
 
-  private buildModel(): void {
+  private buildModel(keep = false): void {
     const { records } = this;
     this.stage?.dispose();
     const phone = window.innerWidth <= PHONE;
-    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...shaftScales(oneAxleDrive(records)) });
-    this.stage.show(this.ctx.stage);
+    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...shaftScales(oneAxleDrive(records)), ...(this.joints ? { innerJoints: this.joints } : {}) });
+    this.stage.show(this.ctx.stage, { keep });
     this.stage.setFrontShare(this.setup.frontShare);
     for (const box of this.el('dlp-legend').querySelectorAll<HTMLInputElement>('[data-layer]')) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
     this.stage.setOverlays(this.overlaysOn);
@@ -219,10 +253,17 @@ export class LayoutPages implements SceneHost {
 
   private showScene(id: SceneId, anew: boolean): void {
     if (this.scene?.id === id && !anew) return;
-    if (this.scene && this.scene.id !== id) this.scene.leave();
+    const was = this.scene;
+    if (was && was.id !== id) {
+      was.leave();
+      this.setInnerJoints(null);
+    }
     this.scene = this.scenes.get(id)!;
+    // A model just built stands as the page frames it; a scene that looks closer, or the one after it, frames it anew.
+    if (this.scene.closeUp || (!anew && was?.closeUp)) this.stage.aim(this.ctx.stage, this.scene.closeUp?.() ?? null);
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
     this.scene.enter();
+    this.panel.write();
     this.scene.frame(0);
     this.ctx.time.refresh();
   }
@@ -271,7 +312,9 @@ export class LayoutPages implements SceneHost {
   private takePlaces(): void {
     this.present = true;
     const { slots, audio, keys, panels, stage, tools } = this.ctx;
+    // The site's own sound waits; this page's is heard from the same place.
     audio.suspend();
+    this.voice.enter(audio.current?.listenPosition);
     const small = window.innerWidth <= PHONE;
     const results = slots.results.parent;
     const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');

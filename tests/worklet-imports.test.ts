@@ -26,6 +26,15 @@ describe('the audio worklet', () => {
   });
 });
 
+describe("the pages' own worklet (stage V10b)", () => {
+  it('reaches no text, no engine and no solver: it only plays the frames it is sent', () => {
+    const from = reachable('src/audio/page-worklet.ts');
+    expect(from.has('src/audio/page-voice.ts')).toBe(true);
+    const heavy = (file: string): boolean => TEXT(file) || file.startsWith('src/engine/') || /synth\.ts$|drive\.ts$|solver\.ts$/.test(file);
+    expect([...from.keys()].filter(heavy).map((file) => chain(from, file))).toEqual([]);
+  });
+});
+
 describe('the shared core', () => {
   it.each(CORE)('%s imports no text', (dir) => {
     const bad = walk(dir).flatMap((file) => importsOf(file).filter((edge) => TEXT(edge.to)).map((edge) => `${file} → ${edge.to}`));
