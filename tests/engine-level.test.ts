@@ -114,6 +114,8 @@ describe('the designer\'s page', () => {
     vi.useFakeTimers();
     vi.stubGlobal('document', element());
     vi.stubGlobal('window', globalThis);
+    // The design's address hears the end of a gesture from the window (design-address.ts).
+    vi.stubGlobal('addEventListener', () => undefined);
     vi.stubGlobal('ResizeObserver', class {
       observe(): void {}
     });
