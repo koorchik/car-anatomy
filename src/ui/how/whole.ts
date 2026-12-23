@@ -59,23 +59,28 @@ export interface Door {
   readonly label: string;
   /** The catalogue whose table the shell opens over the section's first page. */
   readonly table?: DoorSection;
+  /** Where the door leads, for the page that changes it: its number comes later, and the overview goes by the car. */
+  readonly id: DoorSection | 'designer' | 'overview';
 }
+
+/** The way into the overview of a car, and back to this step. */
+export const overviewDoor = (car: string): string => fromStep(`#/car/${car}`, 'whole');
 
 /** The doors now: a section still to come has none. `car`: the one on the stage, which its overview shows. */
 export function doors(car: string, count: (section: DoorSection) => number | undefined, open: (hash: string) => boolean = addressOpen): Door[] {
   const tables = DOOR_SECTIONS.flatMap((section): Door[] => {
     const href = allHref(section, 'whole');
-    return href && open(href) ? [{ href, label: doorLabel(section, count(section)), table: section }] : [];
+    return href && open(href) ? [{ href, label: doorLabel(section, count(section)), table: section, id: section }] : [];
   });
-  const pages = [
-    { href: '#/car/designer', label: t('Скласти своє авто') },
-    { href: `#/car/${car}`, label: t('Огляд авто') },
+  const pages: Door[] = [
+    { href: fromStep('#/car/designer', 'whole'), label: t('Скласти своє авто'), id: 'designer' },
+    { href: overviewDoor(car), label: t('Огляд авто'), id: 'overview' },
   ];
-  return [...tables, ...pages.filter(({ href }) => open(href)).map(({ href, label }) => ({ href: fromStep(href, 'whole'), label }))];
+  return [...tables, ...pages.filter(({ href }) => open(href))];
 }
 
 /** The doors on the card, in place of the other steps' row «Other ways». Quiet: the numbers come after the card, a live region. */
 export const doorsHtml = (car: string, count: (section: DoorSection) => number | undefined): string =>
   `<nav class="how-doors" aria-label="${esc(t('Каталоги й конструктор авто'))}" aria-live="off">${doors(car, count)
-    .map(({ href, label, table }) => `<a class="btn" href="${esc(href)}"${table ? ` data-table data-door="${table}"` : ''}>${esc(label)}</a>`)
+    .map(({ href, label, table, id }) => `<a class="btn" href="${esc(href)}" data-door="${id}"${table ? ' data-table' : ''}>${esc(label)}</a>`)
     .join('')}</nav>`;

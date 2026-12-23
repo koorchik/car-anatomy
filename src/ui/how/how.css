@@ -636,12 +636,16 @@ body.section-how .engine-name::after {
   color: var(--bone);
 }
 
-/* Room for two lines is kept: the doors under it stay in place from car to car. */
+/* Room for two lines is kept, and in English for the three it takes here: the doors under it stay in place from car to car. */
 .how-stands {
   flex: 1 1 100%;
   min-height: 2.7em;
   font-size: 15px;
   line-height: 1.35;
+}
+
+.how-stands:lang(en) {
+  min-height: 4.05em;
 }
 
 .how-doors {
@@ -670,7 +674,8 @@ body.section-how .engine-name::after {
 }
 
 @media (max-width: 860px), (max-height: 800px) {
-  .how-stands {
+  .how-stands,
+  .how-stands:lang(en) {
     min-height: 2.6em;
     font-size: 14px;
     line-height: 1.3;

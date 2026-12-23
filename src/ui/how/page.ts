@@ -36,7 +36,7 @@ import type { HowRoad } from './road.ts';
 import { fullestReading, ROAD_KEY_CONTEXT, RoadControls, roadControlsHtml, roadFigures, roadKeys, writeRoadFigures } from './road-controls.ts';
 import { HUMP_FACTOR, isRoadStep, newRoadChoice, newRoadReading, ROAD_READY_FROM, roadTime } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep, type HowStepId } from './steps.ts';
-import { DOOR_SECTIONS, doorLabel, doorsHtml, standsWords, wholeHtml, type DoorSection } from './whole.ts';
+import { DOOR_SECTIONS, doorLabel, doorsHtml, overviewDoor, standsWords, wholeHtml, type DoorSection } from './whole.ts';
 import './how.css';
 
 const BODY_CLASS = 'section-how';
@@ -292,8 +292,9 @@ export class HowPage {
     this.swap = swap;
     setSegment(group, this.carShown);
     this.sayWhole();
-    // The overview behind the last door is of the car shown.
-    this.card.querySelector('.how-doors')!.outerHTML = doorsHtml(this.carShown, (section) => this.all.get(section)?.count);
+    // The overview behind the last door is of the car shown. The door itself stays: the visitor may be on it by now.
+    const overview = this.card.querySelector<HTMLAnchorElement>('[data-door="overview"]');
+    if (overview) overview.href = overviewDoor(this.carShown);
   }
 
   /** The sentence about the car shown, or what the visitor waits for. */
