@@ -360,6 +360,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   // Geometry limits (src/designer/constraints.ts)
   'Ближче головки блока зачеплять одна одну. Менший діаметр або довший шатун дозволять звузити розвал.': 'Any closer and the cylinder heads hit each other. A smaller bore or a longer connecting rod allows a narrower bank angle.',
   'Коротший шатун упре спідницю поршня в противагу колінвала.': 'A shorter connecting rod would drive the piston skirt into the crankshaft counterweight.',
+  'Ротор не може підійти до корпусу ближче: найменший об’єм камери задають радіус ротора й ексцентриситет, а ще потрібна виїмка для полум’я.': 'The rotor cannot get closer to the housing: its radius and eccentricity set the smallest chamber, and the flame needs a recess as well.',
   'Більший клапан не вміститься в камері згоряння при такому діаметрі циліндра.': 'A larger valve will not fit in the combustion chamber at this bore.',
   'Понад половину діаметра клапана вигравати вже нічого, а кулачок стає нереальним.': 'Past half the valve diameter there is nothing left to gain, and the cam lobe becomes unrealistic.',
   'Ширший патрубок не підійде до головки циліндра.': 'A wider intake runner will not fit the cylinder head.',

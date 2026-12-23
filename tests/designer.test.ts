@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINES } from '../src/data/engines.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
-import { cylinderChoices, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
+import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
 import { axisAngle, balancedOrder, crankForPreset, firingFromCrank } from '../src/designer/crank.ts';
 import { DEFAULT_DESIGN, displacementL, type Design, type DesignLayout } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
@@ -126,6 +126,60 @@ describe('dependent limits', () => {
   it('a rotor keeps a workable R/e', () => {
     const d = base({ layout: 'rotary', cylinders: 2, rotorR: 105, rotorE: 40 });
     expect(d.rotorR / d.rotorE).toBeGreaterThanOrEqual(6.2);
+  });
+
+  // The flank that follows the housing at every shaft angle, worked out by sweeping the housing over the rotor.
+  it.each([6.5, 7, 9])('a rotary cannot be compressed past what its housing leaves, R/e = %s', (k) => {
+    const housing = (a: number): [number, number] => [Math.cos(3 * a) + k * Math.cos(a), Math.sin(3 * a) + k * Math.sin(a)];
+    // Distance from the rotor's centre to the housing along a ray fixed in the rotor, with the rotor turned by `turn`.
+    const reach = (turn: number, ray: number): number => {
+      const cx = Math.cos(3 * turn);
+      const cy = Math.sin(3 * turn);
+      const dir = turn + ray;
+      let lo = dir - 0.6;
+      let hi = dir + 0.6;
+      const side = (a: number): number => {
+        const [x, y] = housing(a);
+        return (y - cy) * Math.cos(dir) - (x - cx) * Math.sin(dir);
+      };
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (side(mid) < 0) lo = mid;
+        else hi = mid;
+      }
+      const [x, y] = housing(lo);
+      return Math.hypot(x - cx, y - cy);
+    };
+    // The apex sits at ray 0, the next at 120 degrees; the chamber between them is smallest with the flank facing the waist.
+    const rays = 240;
+    let least = 0;
+    for (let i = 0; i < rays; i++) {
+      const ray = ((i + 0.5) / rays) * ((2 * Math.PI) / 3);
+      let flank = Infinity;
+      for (let j = 0; j < 720; j++) flank = Math.min(flank, reach((j / 720) * 2 * Math.PI, ray));
+      const wall = reach(Math.PI / 6, ray);
+      least += ((wall * wall - flank * flank) / 2) * ((2 * Math.PI) / 3 / rays);
+    }
+    const ideal = 1 + (3 * Math.sqrt(3) * k) / least;
+    expect(idealRotaryCompression(k * 15, 15) / ideal).toBeCloseTo(1, 1.5);
+    const d = base({ layout: 'rotary', cylinders: 2, rotorR: k * 15, rotorE: 15, compression: 26 });
+    expect(d.compression).toBeLessThan(ideal);
+    expect(d.compression).toBeGreaterThan(10);
+    expect(paramRange(d, 'compression').maxWhy).toBeTruthy();
+  });
+
+  it('a link with a wide rotary and a high compression settles in one pass', () => {
+    const once = base({ layout: 'rotary', cylinders: 2, rotorR: 105, rotorE: 400, compression: 26 });
+    expect(resolveDesign(once)).toEqual(once);
+  });
+
+  it('takes the two-valve heads GM really made: 55.0 mm in the LS3, 55.9 in the LS7', () => {
+    for (const [bore, intakeValve, exhaustValve] of [[103.25, 55, 40.4], [104.8, 55.9, 40.9]] as const) {
+      const d = base({ layout: 'vee', cylinders: 8, valvetrain: 'ohv', valvesPerCyl: 2, bore, stroke: 92, rodLength: 154, intakeValve, exhaustValve });
+      expect(Math.abs(d.intakeValve - intakeValve)).toBeLessThanOrEqual(0.4);
+      expect(d.exhaustValve).toBe(exhaustValve);
+    }
+    expect(designFromSpec(ENGINES.find((e) => e.id === 'v8-cross')!).intakeValve).toBe(55);
   });
 
   it('switching layouts keeps the other parameters', () => {
