@@ -47,16 +47,17 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 // ---- The shift map ----
 
-/** Pedal positions the map is given at, 0…1. */
+/** Pedal positions the map is given at, 0…1. @source gearboxes/shift-map */
 export const MAP_PEDALS: readonly number[] = [0, 0.3, 0.45, 0.6, 0.75, 0.9, 1];
-/** A floored pedal upshifts this far under the rev limit, rpm (gearbox plan). */
+/** A floored pedal upshifts this far under the rev limit, rpm (gearbox plan). @source gearboxes/shift-map */
 export const LIMIT_MARGIN_RPM = 200;
-/** The light-pedal upshift: at pedal 0 and at LIGHT_PEDAL, rpm (gearbox plan: 1500–2000). */
+/** The light-pedal upshift: at pedal 0 and at LIGHT_PEDAL, rpm (gearbox plan: 1500–2000). @source gearboxes/shift-map */
 export const LIGHT_RPM: readonly [number, number] = [1500, 2000];
+/** @source gearboxes/shift-map */
 const LIGHT_PEDAL = 0.3;
-/** The engine after a light upshift turns at least this share of idle [estimate: no lugging in the new gear]. */
+/** The engine after a light upshift turns at least this share of idle [estimate: no lugging in the new gear]. @source gearboxes/shift-map */
 const AFTER_SHIFT_IDLE = 1.15;
-/** The downshift line lies this share of speed under the upshift line of the gear below (gearbox plan). */
+/** The downshift line lies this share of speed under the upshift line of the gear below (gearbox plan). @source gearboxes/shift-map */
 export const HYSTERESIS = 0.15;
 
 export interface ShiftMapInput {
@@ -86,7 +87,7 @@ export interface ShiftMap {
 /** Road speed, m/s, at an engine speed in a gear. */
 const speedAt = (rpm: number, ratio: number, m: ShiftMapInput): number => (rpm * RAD * m.radiusM) / (ratio * m.finalDrive);
 
-/** The shift map of a car: see the header. */
+/** The shift map of a car: see the header. @source gearboxes/shift-map */
 export function shiftMap(m: ShiftMapInput): ShiftMap {
   const n = m.ratios.length;
   const up: number[][] = [];
@@ -211,6 +212,7 @@ export interface ShiftTuning {
   lateS: number;
 }
 
+/** @source gearboxes/shift-timing */
 export const SHIFT_TUNING: ShiftTuning = { fillS: 0.1, torqueS: 0.12, inertiaS: 0.2, downInertiaS: 0.25, reduce: true, release: 'zero', lateS: 0.1 };
 
 /** Selector positions; codes for the snapshot. */
@@ -222,55 +224,72 @@ export const SHIFT_PHASES = ['engaged', 'engage', 'fill', 'torque', 'inertia', '
 export type AutoPhase = (typeof SHIFT_PHASES)[number];
 const ENGAGED = 0;
 const ENGAGE = 1;
+/** @source gearboxes/numerics */
 const FILL = 2;
+/** @source gearboxes/numerics */
 const TORQUE = 3;
+/** @source gearboxes/numerics */
 const INERTIA = 4;
+/** @source gearboxes/numerics */
 const FINISH = 5;
+/** @source gearboxes/numerics */
 const SWAP = 6;
 
-/** The lock-up closes from this gear (index; 2 is third) above this road speed (gearbox plan [estimate]). */
+/** The lock-up closes from this gear (index; 2 is third) above this road speed (gearbox plan [estimate]). @source gearboxes/lockup-schedule */
 export const LOCKUP_GEAR = 2;
+/** @source gearboxes/lockup-schedule */
 export const LOCKUP_KMH = 40;
-/** A garage shift (N to D or R) closes the gear's elements over this time, s [estimate]. */
+/** A garage shift (N to D or R) closes the gear's elements over this time, s [estimate]. @source gearboxes/shift-timing */
 export const ENGAGE_S = 0.4;
-/** The oncoming clamp rises to full after the lock over this time, s [estimate]. */
+/** The oncoming clamp rises to full after the lock over this time, s [estimate]. @source gearboxes/shift-timing */
 const FINISH_S = 0.1;
-/** Power off: the offgoing element lets go and the oncoming one takes hold over this time, s [estimate]. */
+/** Power off: the offgoing element lets go and the oncoming one takes hold over this time, s [estimate]. @source gearboxes/shift-timing */
 const SWAP_S = 0.1;
-/** The downshift's torque phase, after the input has reached the new speed, s [estimate]. */
+/** The downshift's torque phase, after the input has reached the new speed, s [estimate]. @source gearboxes/shift-timing */
 const DOWN_TORQUE_S = 0.06;
-/** A shift that has not ended after this long is finished at once [a guard]. */
+/** A shift that has not ended after this long is finished at once [a guard]. @source gearboxes/shift-timing */
 const SHIFT_TIMEOUT_S = 2;
-/** Between two shifts at least this long unless the pedal is floored, s [estimate: no hunting]. */
+/** Between two shifts at least this long unless the pedal is floored, s [estimate: no hunting]. @source gearboxes/shift-map */
 const DWELL_S = 0.4;
-/** A climb the control reckons with, as a share of the car's weight [estimate: 1.5 %]. */
+/** A climb the control reckons with, as a share of the car's weight [estimate: 1.5 %]. @source gearboxes/grade-hold */
 const GRADE_FROM = 0.015;
+/** @source gearboxes/numerics */
 const G_ACC = 9.81;
-/** Input torque above which a shift counts as power-on, N·m [estimate]. */
+/** Input torque above which a shift counts as power-on, N·m [estimate]. @source gearboxes/shift-timing */
 const POWER_ON_NM = 20;
-/** The oncoming clamp of the torque phase aims this much past the torque it takes over [estimate]. */
+/** The oncoming clamp of the torque phase aims this much past the torque it takes over [estimate]. @source gearboxes/shift-timing */
 const TORQUE_MARGIN = 0.15;
-/** Feedback gain on the inertia phase's schedule [estimate]. */
+/** Feedback gain on the inertia phase's schedule [estimate]. @source gearboxes/shift-timing */
 const SCHEDULE_GAIN = 4;
-/** The cut never takes more than this share of the engine's torque [estimate]. */
+/** The cut never takes more than this share of the engine's torque [estimate]. @source gearboxes/shift-timing */
 const MAX_CUT_SHARE = 0.7;
-/** A downshift that starts with the pedal past this is a kickdown, for the dash. */
+/** A downshift that starts with the pedal past this is a kickdown, for the dash. @source gearboxes/shift-map */
 export const KICKDOWN_PEDAL = 0.9;
-/** The selector takes P and R only below this road speed, m/s. */
+/** The selector takes P and R only below this road speed, m/s. @source gearboxes/automatic-guards */
 const STAND_SPEED = 1.5;
-/** The parking pawl's hold on each driven wheel, N·m [a stop, not a figure]. */
+/** The parking pawl's hold on each driven wheel, N·m [a stop, not a figure]. @source gearboxes/automatic-guards */
 const PAWL_NM = 50000;
-/** Traction control: driven-wheel slip it aims at (under the site tyre's peak near 0.12), the slip's speed floor, m/s, and its gains [estimates]. */
+/**
+ * Traction control: driven-wheel slip it aims at (under the site tyre's peak near 0.12), the slip's speed floor, m/s, and its gains [estimates].
+ * @source gearboxes/automatic-guards
+ */
 const TCS_SLIP = 0.1;
+/** @source gearboxes/automatic-guards */
 const TCS_FLOOR = 3;
+/** @source gearboxes/automatic-guards */
 const TCS_KI = 2;
+/** @source gearboxes/automatic-guards */
 const TCS_KP = 0.6;
-/** The limiter takes the whole torque away over the last this many m/s under the cap [estimate]. */
+/** The limiter takes the whole torque away over the last this many m/s under the cap [estimate]. @source gearboxes/automatic-guards */
 const CAP_BAND = 0.2;
 
-/** A lock-up slipping less than this when a shift begins is held shut through it, rad/s [estimate: twice its target slip]. */
+/**
+ * A lock-up slipping less than this when a shift begins is held shut through it, rad/s [estimate: twice its target slip].
+ * @source gearboxes/lockup-schedule
+ */
 const HELD_SLIP = 10;
 
+/** @source gearboxes/numerics */
 const SNAPSHOT = 29;
 
 export class AutomaticControl {
@@ -487,6 +506,7 @@ export class AutomaticControl {
    * An upshift from g the map would undo: this gear gathers speed against the present resistance at this pedal, and the
    * next one could not even hold the speed at which the map shifts back down. At the top of the revs the gear goes up
    * all the same: nothing is left to hold.
+   * @source gearboxes/grade-hold
    */
   private wouldHunt(s: DrivetrainSolver, g: number, v: number, pedal: number): boolean {
     const sp = this.spec;
@@ -612,7 +632,7 @@ export class AutomaticControl {
     this.target = this.gear;
   }
 
-  /** One step of a swap; returns the cut of the engine's torque it asks for, N·m. */
+  /** One step of a swap; returns the cut of the engine's torque it asks for, N·m. @source gearboxes/shift-phases */
   private stepShift(s: DrivetrainSolver, input: CrankInput, tIn: number, dt: number): number {
     const t = this.tuning;
     const up = this.target > this.from;

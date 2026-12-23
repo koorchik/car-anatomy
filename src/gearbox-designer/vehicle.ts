@@ -23,18 +23,23 @@ import { engineSource } from './engine-source.ts';
 /**
  * One wheel with its tyre, hub and disc when the base car's record gives none, kg·m² [estimate: the 16-inch wheel of
  * the gearbox plan, as the E30's DriveCar takes it].
+ * @source gearboxes/unknown-driveline
  */
 export const WHEEL_INERTIA_ESTIMATE = 0.9;
 /**
  * A propshaft for a layshaft box in a car whose record has none [estimate, the E30's]: a 70 × 1.6 mm steel tube over
  * half the wheelbase, with its fittings.
+ * @source gearboxes/unknown-driveline
  */
 const PROPSHAFT_ESTIMATE = { outerMm: 70, wallMm: 1.6, wheelbaseShare: 0.5 };
-/** Ceramic (cerametallic) dry facing [estimate: above the organic's 0.25–0.37, research §6 gives no figure]. */
+/** Ceramic (cerametallic) dry facing [estimate: above the organic's 0.25–0.37, research §6 gives no figure]. @source gearboxes/dry-friction */
 const DRY_CERAMIC = { muStatic: 0.4, muKinetic: 0.36 } as const;
-/** Friction faces of a wet multi-plate clutch [estimate: four plates]. */
+/** Friction faces of a wet multi-plate clutch [estimate: four plates]. @source gearboxes/wet-clutch */
 const WET_FACES = 8;
-/** One lined plate of a wet pack, 1.6 mm of steel over the 228/152 mm ring, kg·m² [estimate]; four turn with the input. */
+/**
+ * One lined plate of a wet pack, 1.6 mm of steel over the 228/152 mm ring, kg·m² [estimate]; four turn with the input.
+ * @source gearboxes/wet-clutch
+ */
 const WET_PLATE_INERTIA = 0.0027;
 
 export interface DesignVehicle {
@@ -194,6 +199,7 @@ export function designTyre(d: GearboxDesign): Tyre {
 
 const vehicles = new Map<string, DesignVehicle>();
 
+/** @source gearboxes/numerics */
 export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): DesignVehicle {
   const key = JSON.stringify([d.type, d.car, engineOf ? `own:${engineOf.key}` : d.engine, d.massKg, d.drive, d.frontShare, d.tyreSize, d.tyre, d.cdA, d.crr, d.clutch, d.clutchMm, d.clampN, d.facing, d.damper, d.finalDrive]);
   let v = vehicles.get(key);

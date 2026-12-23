@@ -20,7 +20,7 @@ export interface Linearisation {
   held?: string[];
 }
 
-/** Elastic modes, lowest first; rigid-body motions (ω ≈ 0) are left out. */
+/** Elastic modes, lowest first; rigid-body motions (ω ≈ 0) are left out. @source gearboxes/driveline-modes */
 export function naturalModes(core: DrivetrainCore, lin: Linearisation): Mode[] {
   const { n, P } = core;
   const rows: Matrix = [
@@ -113,7 +113,7 @@ function lowerInverse(l: Matrix): Matrix {
   return inv;
 }
 
-/** Eigenvalues and eigenvectors (columns) of a small symmetric matrix by cyclic Jacobi rotations. */
+/** Eigenvalues and eigenvectors (columns) of a small symmetric matrix by cyclic Jacobi rotations. @source gearboxes/numerics */
 function jacobi(input: Matrix): { values: number[]; vectors: Matrix } {
   const n = input.length;
   const a = input.map((row) => row.slice());
@@ -158,6 +158,7 @@ function jacobi(input: Matrix): { values: number[]; vectors: Matrix } {
  * Longest explicit step that keeps every spring well inside symplectic Euler's limit hω < 2, s: h = 1/ω_max, with
  * ω_max the highest mode of the drivetrain with every element open. Locks only interlace the frequencies below it,
  * so no state is faster. The main thread takes the smaller of this and 1 ms.
+ * @source gearboxes/stable-step
  */
 export function stableStep(core: DrivetrainCore): number {
   const top = naturalModes(core, { locked: [] }).at(-1);

@@ -19,17 +19,18 @@ import { LAUNCH_EVERY_S } from './clutch.ts';
 import type { GearboxPerformance } from './evaluate.ts';
 import { BENDING_LIMIT_MPA, FLANK_LIMIT_MPA, loadForStarts, startsAt, type GearStrength } from './strength.ts';
 
-/** Full-throttle starts under which a gear counts as doomed [estimate: a few track days]. */
+/** Full-throttle starts under which a gear counts as doomed [estimate: a few track days]. @source gearboxes/verdicts */
 export const FATAL_STARTS = 100;
 /**
  * How far over the limit a reconstructed box's teeth may come out before it says anything about the box: teeth picked by
  * the same rules for Tremec's published sets A–F load 0.89–1.25 at ratings their makers validated (scripts/gearbox-table.ts),
  * and the record's face widths are a guess on top of that [estimate].
+ * @source gearboxes/verdicts
  */
 export const RECONSTRUCTED_SPREAD = 1.5;
-/** A load this little over 1 shows as 100 % and says nothing yet. */
+/** A load this little over 1 shows as 100 % and says nothing yet. @source gearboxes/verdicts */
 export const OVER_LOAD = 1.005;
-/** Up to this worst load a box is solid. */
+/** Up to this worst load a box is solid. @source gearboxes/verdicts */
 const SOLID_LOAD = 0.85;
 
 export type GearboxPart = 'teeth' | 'flanks' | 'synchro' | 'clutch' | 'clutchHeat';
@@ -84,6 +85,7 @@ export const teethFix = (perf: GearboxPerformance, gear: number): string =>
     ? t('Ширший зубець, грубіший модуль першої, більша міжосьова або менше число першої.')
     : t('Ширший зубець, грубіший модуль передач або більша міжосьова.');
 
+/** @source gearboxes/verdicts */
 export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
   const weakest = worstGear(perf, 'bending');
   const flank = worstGear(perf, 'contact');

@@ -1,2 +1,11 @@
 {"searched":["differential.lockDrive","differential.lockCoast"],"read":"2026-12-23","note":"Only Drives Today, already on the page, gives 22 and 27 %.","near":["porsche/porsche-911-carrera-s-and-4s-992-technology-press-kit-2019"]}
 {"searched":["finalDrive.kind"],"read":"2026-12-23","note":"Hidden parameters left for last: not searched one by one, and none turned up in the documents read for the visible figures."}
+{"field":"finalDrive.ratio","found":3.56,"doc":"porsche/porsche-911-carrera-t-992-technical-specifications-us-2022","at":"page 1","quote":"Rear Axle Ratio / rear constant transaxle ratio 3.56 3.39 / 0.92","verdict":"confirms","was":3.56,"read":"2026-12-23"}
+{"field":"dynamics.clutch.outerMm","found":228.6,"unit":"mm","doc":"porsche/porsche-911-carrera-t-992-technical-specifications-us-2022","at":"page 1","quote":"9.0 inches","verdict":"confirms","was":229,"read":"2026-12-23"}
+{"field":["differential.lockDrive","differential.lockCoast"],"basis":"unverified","note":"An article on Porsche's torque vectoring (drives.today), which no longer answers; Porsche's releases on the 992 name the lock and no value."}
+{"field":"driveline","basis":"derived","from":["gearboxes/manual-transaxle/porsche-911-carrera-t-992#layout.desc.centreMm"],"by":"gearboxes/gearbox-place","note":"Where the gearbox of its record puts the left inner joint when it is bolted to the engine of the car's record."}
+{"field":"finalDrive.kind","basis":"estimate","note":"Bevel, since the shaft lies along the car; that it is a hypoid, or that it is none, the maker does not say."}
+{"field":"differential.kind","basis":"estimate","note":"Our reading of Porsche's «mechanical locking differential»."}
+{"field":"dynamics.clutch.innerMm","basis":"estimate","by":"gearboxes/dry-clutch","note":"The size of the disc is not published. Of the size the engine's torque asks of a dry disc; the inner radius two thirds of the outer."}
+{"field":"dynamics.halfshaft","basis":"estimate","by":"gearboxes/shaft-stiffness","note":"A steel shaft of the size the torque asks; its length from the car's track and the inner joint."}
+{"field":"dynamics.wheelInertia","basis":"estimate","note":"A wheel with its tyre, hub and disc, by its size; no measurement of this car's was found."}

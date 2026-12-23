@@ -16,8 +16,10 @@ import { faceFor, handRatios, speedPart, type WidePart } from './to-spec.ts';
 /** Changes that do not touch the engineering. */
 const COSMETIC: ReadonlySet<keyof GearboxDesign> = new Set(['name']);
 
+/** @source gearboxes/designer-limits */
 const widen = (d: GearboxDesign, p: PairSetting, part: WidePart): PairSetting => ({ ...p, faceWidth: Math.min(14 * p.module, Math.max(6 * p.module, faceFor(d, part))) });
 
+/** @source gearboxes/designer-starts */
 export function editGearboxDesign(d: GearboxDesign, patch: Partial<GearboxDesign>): GearboxDesign {
   if (patch.type !== undefined && patch.type !== d.type) return withGearboxType({ ...d, ...patch }, patch.type);
   const next: GearboxDesign = { ...d, ...patch, ratios: [...(patch.ratios ?? d.ratios)], pairs: [...(patch.pairs ?? d.pairs)], cones: [...(patch.cones ?? d.cones)] };

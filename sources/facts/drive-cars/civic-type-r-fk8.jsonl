@@ -1,3 +1,9 @@
 {"searched":["differential.tbr","dynamics.clutch"],"read":"2026-12-23","near":["honda/2017-civic-type-r-specifications-and-features"],"absent":true}
 {"searched":["finalDrive.kind"],"read":"2026-12-23","note":"Hidden parameters left for last: not searched one by one, and none turned up in the documents read for the visible figures."}
 {"field":"finalDrive.ratio","found":4.111,"doc":"honda/2017-honda-civic-type-r","verdict":"confirms","was":4.111,"read":"2026-12-23"}
+{"field":["differential.kind","revMatch"],"found":["helical",true],"doc":"honda/2017-civic-type-r-specifications-and-features","quote":"Helical Limited-Slip Differential","verdict":"confirms","was":["helical",true],"read":"2026-12-23","note":"«6-Speed Manual Transmission (6MT) with Adjustable Automatic Rev-Matching»."}
+{"field":"driveline","basis":"derived","from":["gearboxes/manual-transaxle#layout.desc.centreMm"],"by":"gearboxes/gearbox-place","note":"Where the gearbox of its record puts the left inner joint when it is bolted to the engine of the car's record."}
+{"field":"finalDrive.kind","basis":"estimate","note":"A final pair inside a transverse gearbox is a helical one; the maker does not say so of this car."}
+{"field":"dynamics.clutch","basis":"estimate","by":"gearboxes/dry-clutch","note":"The size of the disc is not published. Of the size the engine's torque asks of a dry disc; the inner radius two thirds of the outer."}
+{"field":"dynamics.halfshaft","basis":"estimate","by":"gearboxes/shaft-stiffness","note":"A steel shaft of the size the torque asks; its length from the car's track and the inner joint."}
+{"field":"dynamics.wheelInertia","basis":"estimate","note":"A wheel with its tyre, hub and disc, by its size; no measurement of this car's was found."}

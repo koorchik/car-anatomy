@@ -155,9 +155,11 @@ export interface VehicleSnapshot {
 /**
  * The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, the clock, the
  * whine's straight-cut switch, and the driver's pedal, which engineRequest() weighs the box's blip against.
+ * @source gearboxes/numerics
  */
 const HEAD = 5;
 
+/** @source gearboxes/numerics */
 export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly spec: VehicleLoadSpec;
   readonly vehicle: VehicleStep;

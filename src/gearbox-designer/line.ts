@@ -80,7 +80,10 @@ function lineCar(d: GearboxDesign, line: Driveline, v: DesignVehicle): CarRecord
 
 const drives = new Map<string, LineDrive>();
 
-/** The design in its car on a driveline, as the core drives it; `o` for the centre's options of a car with two driven axles. */
+/**
+ * The design in its car on a driveline, as the core drives it; `o` for the centre's options of a car with two driven axles.
+ * @source gearboxes/numerics
+ */
 export function designLineDrive(d: GearboxDesign, line: DesignLine, engineOf?: DesignEngine, o: AwdDriveOptions = {}): LineDrive {
   const key = JSON.stringify([d, line, engineOf?.key ?? null, o]);
   const hit = drives.get(key);

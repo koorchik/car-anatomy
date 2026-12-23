@@ -213,7 +213,7 @@ export function automaticSpec(ad: AutomaticDrive, core: DrivetrainCore): Automat
   );
 }
 
-/** The shift control's plain data from its parts, with element and member indices of `core`. */
+/** The shift control's plain data from its parts, with element and member indices of `core`. @source gearboxes/shift-map */
 export function controlSpec(ad: ControlParts, core: DrivetrainCore): AutomaticSpec {
   const { box, map } = ad;
   const holds = elementTorquesByState(box.spec);

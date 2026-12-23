@@ -23,7 +23,7 @@ export interface VehicleMode {
   zeta: number;
 }
 
-/** Oscillating modes of the car rolling at v, m/s, in gear g with the clutch closed, lowest first. */
+/** Oscillating modes of the car rolling at v, m/s, in gear g with the clutch closed, lowest first. @source gearboxes/driveline-modes */
 export function vehicleModes(cd: CarDrive, g: CarGear, v: number): VehicleMode[] {
   const [l, r] = cd.driven;
   const rd = cd.radius[l]!;

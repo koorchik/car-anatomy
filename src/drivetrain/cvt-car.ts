@@ -124,7 +124,7 @@ export function variatorDraft(spec: { variator?: VariatorDef }, efficiency: numb
   };
 }
 
-/** A CVT car ready to drive from its records. */
+/** A CVT car ready to drive from its records. @source gearboxes/cvt-control */
 export function cvtDriveOf(records: CvtRecords): CvtDrive {
   const { car, cvt, gearbox, map } = records;
   if (gearbox.layout.kind !== 'cvt') throw new Error(`${gearbox.id}: not a CVT`);
@@ -164,7 +164,7 @@ export function cvtDriveOf(records: CvtRecords): CvtDrive {
   };
 }
 
-/** Engine speed of the map's peak power, rad/s. */
+/** Engine speed of the map's peak power, rad/s. @source gearboxes/numerics */
 export function peakPowerOmega(map: EngineTorqueMap): number {
   let best = 0;
   let at = map.idleRpm;
@@ -178,7 +178,7 @@ export function peakPowerOmega(map: EngineTorqueMap): number {
   return at / RPM;
 }
 
-/** The control's plain data for this car on this core. */
+/** The control's plain data for this car on this core. @source gearboxes/cvt-control */
 export function cvtSpec(cd: CvtDrive, core: DrivetrainCore): CvtSpec {
   const { map, variator, desc } = cd;
   const limits = ratioLimits(variator);

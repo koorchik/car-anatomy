@@ -58,6 +58,20 @@ describe('catalogue', () => {
   });
 });
 
+describe('inertia', () => {
+  it('a gear turns as the steel ring from its bore to its reference circle: ½·m·(r² + r_b²)', () => {
+    const spec = gearboxSpec(e30Record);
+    const g = spec.gears[0]!;
+    const withFace = (faceWidth: number): GearboxSpec => ({ ...spec, gears: [{ ...g, bore: 20, faceWidth }, ...spec.gears.slice(1)] });
+    const [narrow, wide] = [buildGearbox(withFace(g.faceWidth)), buildGearbox(withFace(2 * g.faceWidth))];
+    const at = narrow.members.indexOf(g.member);
+    const r = (g.module * g.teeth) / Math.cos((g.helix * Math.PI) / 180) / 2000;
+    const bore = 0.01;
+    const mass = 7850 * Math.PI * (r * r - bore * bore) * (g.faceWidth / 1000);
+    expect(wide.inertia[at]! - narrow.inertia[at]!).toBeCloseTo((mass * (r * r + bore * bore)) / 2, 12);
+  });
+});
+
 describe('descriptions that cannot be built are refused', () => {
   const desc = e30Record.layout.desc as LayshaftDesc;
   it('a sleeve engaging a speed the box does not have', () => {
