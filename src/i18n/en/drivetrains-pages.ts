@@ -334,7 +334,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Вільний диференціал передає сухому стільки само: до {gain} Н·м.': 'The open differential passes the same to the dry one: up to {gain} N·m.',
   'Рівна дорога. Щойно колесо на льоду обжене середнє своєї осі на {th} рад/с, EDL гальмує його, тут не сильніше ніж {brake} Н·м.': 'A level road. Once the wheel on ice runs {th} rad/s ahead of its axle’s mean, EDL brakes it, here with no more than {brake} N·m.',
   'Без гальма сюди не заїхати': 'No way up without the brake',
-  'З одним колесом на льоду це авто бере до {limit} % ухилу, а з EDL до {edl} %. Тут {grade} %: з гальмом авто їде вгору, без нього сповзає.': 'With one wheel on ice this car climbs up to {limit}%, and with EDL up to {edl}%. Here it is {grade}%: with the brake the car drives up, without it it slides back.',
+  'З одним колесом на льоду це авто бере до {limit} % ухилу, а з EDL до {edl} %. Тут {grade} %: з гальмом авто їде вгору, без нього сповзає.': 'With one wheel on ice this car climbs up to {limit}%, and with EDL up to {edl}%. Here it is {grade}%: with the brake the car drives up, without it, it slides back.',
   'Вищий поріг: більше тепла': 'A higher threshold: more heat',
   'Той самий підйом, але поріг {late} рад/с замість {th}. Після розгойдування колесо на льоду лишається саме на стільки попереду середнього, а авто їде {vLate} км/год замість {v}. Диск швидший, тож на кожен метр іде більше тепла.': 'The same grade, but a threshold of {late} rad/s instead of {th}. After some swinging the wheel on ice stays exactly that far ahead of the mean, and the car does {vLate} km/h instead of {v}. The disc turns faster, so every meter takes more heat.',
   'Колеса зрівнялися, гальмо відпустило': 'The wheels have evened out, the brake has let go',
@@ -371,7 +371,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Шини тримають до {own} g зі своїм приводом і {awd} g із заблокованим міжосьовим.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with the center locked.',
   'Шини тримають до {own} g зі своїм приводом і {awd} g з повним.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with all-wheel drive.',
   'До якої швидкості веде повний': 'Up to what speed all-wheel drive leads',
-  'Авто власника: 718 Cayman GT4 з PDK': 'The owner’s car: the 718 Cayman GT4 with PDK',
+  'Той самий GT4, якби тягнули інші колеса': 'The same GT4 with other wheels driven',
   'Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього: {gaps}. Справжній повний був би важчий і виграв би менше.':
     'A model: Porsche never made such a GT4. The mass, engine and PDK are the same, to 100 km/h against rear-wheel drive: {gaps}. A real all-wheel one would be heavier and gain less.',
   'Без звуку: сповільнений запис мав би чужий тон.': 'No sound: a slowed recording would have the wrong pitch.',
@@ -868,7 +868,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The inner wheel is unloaded and holds less, so the limited-slip differential gives more torque to the outer one.',
   'Зад тримає гірше, і авто закручує.': 'The rear holds less, and the car turns in.',
   'На цьому колі авто не втримало такої швидкості: шинам або вивороту коліс забракло запасу, і воно зійшло з кола ще до газу.':
-    'The car could not keep this speed on this circle: its tyres or its steering lock ran out, and it left the circle before the gas.',
+    'The car could not keep this speed on this circle: its tires or its steering lock ran out, and it left the circle before the gas.',
   'На цьому колі авто не пішло рівно з такою швидкістю, тож газ тут порівняти ні з чим.': 'The car did not go steadily round this circle at this speed, so there is nothing to compare the gas with.',
   'не рівно': 'not steady',
   'Не рівно по колу': 'Not steady on the circle',
@@ -897,8 +897,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The thrust is shared by two axles: half a second after the gas it has taken {front}% of the front one’s side grip and {rear}% of the rear one’s.',
   'Через {s} с після газу воно вже стоїть боком.': '{s} s after the gas it is already sideways.',
   'Швидкість перед газом': 'Speed before the gas',
-  'Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.': 'A tyre has one grip for both directions: what goes into thrust is missing sideways.',
-  'шини тримають убік': 'the tyres hold sideways',
+  'Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.': 'A tire has one grip for both directions: what goes into thrust is missing sideways.',
+  'шини тримають убік': 'the tires hold sideways',
   'Що тяга забирає вбік': 'What the thrust takes sideways',
   'Що тяга лишила осям убік': 'What the thrust leaves the axles sideways',
   // The front axle on a coupling, and the viscous one in its place (awd-panel.ts, awd-flow-scene.ts)

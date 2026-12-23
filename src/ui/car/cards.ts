@@ -190,6 +190,8 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const unpublishedDiff = drive?.unverified.some((f) => f.startsWith('differential.')) ?? false;
   // A plate differential's locking value under power, when the record has it from a source (the E30's 25 %).
   const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && !drive!.unverified.includes('differential.lockDrive') ? diff.lockDrive : null;
+  // Under engine braking too, where the maker gives it (the GT4's 37 %): the note then speaks of the preload alone.
+  const coastShare = diff?.kind === 'plate' && diff.lockCoast !== undefined && !drive!.unverified.includes('differential.lockCoast') ? diff.lockCoast : null;
   const teeth = drive?.finalDrive.teeth && !drive.unverified.includes('finalDrive.teeth') ? drive.finalDrive.teeth : null;
   const finalDrive = card(
     'final-drive',
@@ -204,9 +206,12 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       ...(teeth ? [[t('Зубці головної передачі'), t('{crown} : {pinion}', { crown: teeth[1], pinion: teeth[0] })] as [string, string]] : []),
       ...(diff ? [[t('Диференціал'), DIFFERENTIAL[diff.kind]()] as [string, string]] : []),
       ...(lockShare !== null ? [[t('Блокування під тягою'), t('{pct} %', { pct: num(lockShare * 100) })] as [string, string]] : []),
+      ...(coastShare !== null ? [[t('Блокування під гальмуванням двигуном'), t('{pct} %', { pct: num(coastShare * 100) })] as [string, string]] : []),
     ],
     unpublishedDiff
-      ? lockShare !== null
+      ? lockShare !== null && coastShare !== null
+        ? t('Попереднє стиснення самоблока виробник не публікує.')
+        : lockShare !== null
         ? t('Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.')
         : t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
       : null,

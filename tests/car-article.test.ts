@@ -145,6 +145,23 @@ describe('the oil card', () => {
   });
 });
 
+describe('the final drive’s card of a plate limited-slip', () => {
+  const card = (id: string) => systemCards(carById(id)!, new CarAssembly(carInputs(id)))['final-drive'];
+
+  it('gives both lockings of the GT4, as its drive’s page does, and calls only the preload unpublished', () => {
+    const { rows, note } = card('porsche-718-cayman-gt4');
+    expect(rows).toContainEqual(['Блокування під тягою', '30 %']);
+    expect(rows).toContainEqual(['Блокування під гальмуванням двигуном', '37 %']);
+    expect(note).toBe('Попереднє стиснення самоблока виробник не публікує.');
+  });
+
+  it('leaves the overrun locking out where the record could not verify it: the M3 E30', () => {
+    const { rows, note } = card('bmw-m3-e30');
+    expect(rows.map(([k]) => k)).not.toContain('Блокування під гальмуванням двигуном');
+    expect(note).toContain('на гальмуванні двигуном');
+  });
+});
+
 describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
   const car = carById('subaru-wrx-sti-va')!;
   const assembly = new CarAssembly(carInputs(car.id));

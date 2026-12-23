@@ -651,7 +651,8 @@ export class Shell {
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
     const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
-    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)) });
+    const bottomH = Math.max(sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)), sizes.cover?.bottom ?? 0);
+    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
     section.laidOut?.();

@@ -4,7 +4,7 @@
 //   #/car/designer/from/<car>  a donor as made, for the overview's "build your own on this base";
 //   #/car/designer/<code>?m=drive  the build on the straight (stage C6a): the car section's overview page shows it
 //                              (src/ui/car/drive-mode.ts), not the builder.
-// And the jumps into the unit designers: "Change … in the designer" opens the engine, gearbox or suspension designer
+// And the jumps into the unit designers: "Change … in the designer" opens the engine, gearbox, drivetrain or suspension designer
 // with the build's unit and `ret=car` (plus `car=` with the donor, the visitor's context the router keeps). The build
 // itself is never nested in those addresses: it waits in the store, and "Put in the car" brings the unit back there.
 
@@ -17,9 +17,14 @@ import { encodeChassis } from '../suspension-designer/codec.ts';
 import { DEFAULT_DONOR, donorById, factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { decodeBuildRaw, encodeBuild } from './codec.ts';
 import type { CarPerformance } from './evaluate.ts';
+import { encodeDriveline } from '../drive-layout/designer/codec.ts';
 import { runnable } from '../gearbox-designer/design.ts';
+import type { SystemTarget } from '../vehicle/car-systems.ts';
+import { resolveDriveline } from '../drive-layout/designer/constraints.ts';
+import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
+import { axleBringsDiff, designable, drivelineDesignOf } from './driveline.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
-import { keptBuild, RETURN_KEY, RETURN_TO_CAR } from './store.ts';
+import { keptBuild, RETURN_KEY, RETURN_TO_CAR, withDiffOf } from './store.ts';
 
 /** The builder's address for a build: its code; the router drops nothing of the visitor's context. */
 export const carDesignerRoute = (b: CarBuild): RouteTarget => ({ section: 'car', page: 'designer', path: [encodeBuild(b)], query: {} });
@@ -35,7 +40,8 @@ export const driveRoute = (b: CarBuild): RouteTarget =>
 
 /**
  * Why the drive cannot take a build, or null when it can: it draws the donor with the overview's 3D, drives the
- * suspension's model of its chassis, and its run shifts through a clutch and sleeves (runnable).
+ * suspension's model of its chassis, and its run shifts through a clutch and sleeves (runnable). Any drive will do: the
+ * car's load steps the control of whatever joins its axles and its wheels.
  */
 export function driveProblem(p: Pick<CarPerformance, 'donor' | 'chassisDesign' | 'gearboxDesign'>): 'donor' | 'chassis' | 'gearbox' | null {
   if (!OVERVIEW_CARS.includes(p.donor.id)) return 'donor';
@@ -66,7 +72,7 @@ export function buildFromRoute(route: Pick<Route, 'path'>): { raw: unknown; sour
 }
 
 /** The visitor's context on a jump: the donor, and the flag that brings "Put in the car". */
-const jumpQuery = (p: CarPerformance): Record<string, string> => ({ car: p.donor.id, [RETURN_KEY]: RETURN_TO_CAR });
+const jumpQuery = (p: Pick<CarPerformance, 'donor'>): Record<string, string> => ({ car: p.donor.id, [RETURN_KEY]: RETURN_TO_CAR });
 
 /** "Change the engine in the designer": the build's engine with its sump and oil; a catalogue engine as it is, by its id. */
 export function engineJump(p: CarPerformance): RouteTarget {
@@ -81,6 +87,21 @@ export function gearboxJump(p: CarPerformance): RouteTarget {
   const design = { ...p.gearboxDesign, engine };
   return { section: 'gearboxes', page: 'designer', path: [encodeGearboxDesign(design)], query: jumpQuery(p) };
 }
+
+/** The build's drive as the drivetrain designer opens it, with the differential the builder or its gearbox design gave it. */
+function openedDrive({ build, gearboxDesign }: Pick<CarPerformance, 'build' | 'gearboxDesign'>): DrivelineDesign {
+  const own = drivelineDesignOf(build);
+  return build.differential === null && axleBringsDiff(build) ? own : resolveDriveline(withDiffOf(own, gearboxDesign));
+}
+
+/** "Change the drive in the designer": the build's drive on its donor; null for a donor the drivetrain designer does not take. */
+export function drivelineJump(p: Pick<CarPerformance, 'build' | 'donor' | 'gearboxDesign'>): RouteTarget | null {
+  if (!designable(p.donor.id)) return null;
+  return { section: 'drivetrains', page: 'designer', path: [encodeDriveline(openedDrive(p))], query: jumpQuery(p) };
+}
+
+/** Where the 3D's own cards of a designed drive lead: that design in its designer, with the way back to the car. */
+export const drivelineDrill = (p: Pick<CarPerformance, 'build' | 'gearboxDesign'>): SystemTarget => ({ section: 'drivetrains', page: 'designer', path: [encodeDriveline(openedDrive(p))], query: { car: p.build.donor } });
 
 /** "Change the suspension in the designer": the chassis under this car's mass; null when the donor has none to start from. */
 export function suspensionJump(p: CarPerformance): RouteTarget | null {

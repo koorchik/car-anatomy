@@ -6,6 +6,7 @@
 import { decodeDesign, encodeDesign } from '../designer/codec.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../gearbox-designer/codec.ts';
 import { decodeChassis, encodeChassis } from '../suspension-designer/codec.ts';
+import { decodeDriveline, encodeDriveline } from '../drive-layout/designer/codec.ts';
 import type { CarBuild } from './build.ts';
 import { resolveBuild } from './resolve.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
@@ -22,7 +23,7 @@ export function encodeBuild(b: CarBuild): string {
   if (b.suspension) out.suspension = 'design' in b.suspension ? { code: encodeChassis(b.suspension.design) } : b.suspension;
   if (b.tyre) out.tyre = b.tyre;
   if (b.lubrication) out.lubrication = b.lubrication;
-  if (b.driveline) out.driveline = b.driveline;
+  if (b.driveline) out.driveline = 'design' in b.driveline ? { code: encodeDriveline(b.driveline.design) } : b.driveline;
   return toBase64Url(JSON.stringify(out));
 }
 
@@ -52,6 +53,7 @@ export function decodeBuildRaw(text: string): Record<string, unknown> | null {
     engine: unwrap(own(raw, 'engine'), decodeDesign),
     gearbox: unwrap(own(raw, 'gearbox'), decodeGearboxDesign),
     suspension: unwrap(own(raw, 'suspension'), decodeChassis),
+    driveline: unwrap(own(raw, 'driveline'), decodeDriveline),
   };
 }
 
