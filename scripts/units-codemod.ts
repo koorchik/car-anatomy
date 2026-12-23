@@ -44,10 +44,10 @@ function wrap(file: string, out: string): number {
     let from = e.col;
     let put = (value: string): string => `${e.unit}(${value})`;
     if (e.code === '2322') {
-      // The error stands at the name of the field, a variable or an assignment's target.
+      // The error stands at the name of the field, a variable (its type may follow) or an assignment's target.
       const name = /^[\w.]+/.exec(text.slice(e.col))?.[0] ?? '';
       const after = text.slice(e.col + name.length);
-      const sign = /^\s*(:|=(?!=))\s*/.exec(after);
+      const sign = /^\s*(:\s*[\w<>'|[\] ]+=(?![=>])|:|=(?!=))\s*/.exec(after);
       if (sign) from = e.col + name.length + sign[0].length;
       else put = (value) => `${value}: ${e.unit}(${value})`;
     }
@@ -60,7 +60,8 @@ function wrap(file: string, out: string): number {
   let text = lines.join('\n');
   const imported = /import \{ ([^}]*) \} from '([^']*shared\/units\.ts)';/.exec(text);
   if (imported) {
-    const names = [...new Set([...imported[1]!.split(', '), ...units])].sort((a, b) => a.replace('type ', '').localeCompare(b.replace('type ', '')));
+    // A type-only import of a unit gives way to the import of its maker, which brings the type along.
+    const names = [...new Set([...imported[1]!.split(', ').filter((n) => !units.has(n.replace('type ', ''))), ...units])].sort((a, b) => a.replace('type ', '').localeCompare(b.replace('type ', '')));
     text = text.replace(imported[0], `import { ${names.join(', ')} } from '${imported[2]}';`);
   } else {
     const path = relative(dirname(resolve(file)), resolve('src/shared/units.ts'));
