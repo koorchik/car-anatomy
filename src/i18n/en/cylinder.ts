@@ -170,7 +170,7 @@ export const CYLINDER_EN: Dictionary = {
   'частота дзвону за діаметром циліндра й температурою газу;': 'the frequency of the ringing, from the bore and the temperature of the gas;',
   'колір газу за його температурою і стрілка сили: тиск на площу поршня;': 'the color of the gas from its temperature, and the force arrow: the pressure times the piston’s area;',
   'скільки цяток газу в циліндрі й коли кожна проходить крізь клапан: одна цятка — однакова частка маси;': 'how many dots of gas are in the cylinder and when each passes a valve: every dot is an equal share of the mass;',
-  'скільки тепла йде у стінки: що більше, то яскравіше їхнє світіння.': 'how much heat goes into the walls: the more, the brighter they glow.',
+  'скільки тепла йде у стінки: що більше, то яскравіше їхнє світіння;': 'how much heat goes into the walls: the more, the brighter they glow;',
   'Що лише намальовано': 'What is only drawn',
   'форма головки, каналів, свічки й самих деталей схематична;': 'the shapes of the head, the ports, the spark plug and the parts themselves are schematic;',
   'зморшки полум’я: середній радіус вони не міняють, а глибшають зі швидкістю поршня;': 'the wrinkles of the flame: they do not change its mean radius, and get deeper with the piston’s speed;',
@@ -221,6 +221,8 @@ export const CYLINDER_EN: Dictionary = {
   '{n} мг': '{n} mg',
   'Паливо не спалахнуло.': 'The fuel did not light.',
   'Паливо чекало {t}.': 'The fuel waited {t}.',
+  'Головна порція чекала {t}.': 'The main injection waited {t}.',
+  'Головна порція не спалахнула.': 'The main injection did not light.',
   'Вогонь піднімає тиск на {n}.': 'The fire raises the pressure by {n}.',
   // Demonstration: the diesel
   'Дизель займається сам': 'A diesel lights by itself',

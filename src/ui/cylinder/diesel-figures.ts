@@ -3,13 +3,14 @@
 import { fireRise } from '../../combustion/diesel.ts';
 import type { CycleRecord } from '../../combustion/cycle.ts';
 import { t } from '../../i18n/t.ts';
+import type { Milliseconds } from '../../shared/units.ts';
 import type { DieselRun } from './diesel-run.ts';
 import { was } from './figures.ts';
 import type { LinePart } from './kind.ts';
 import { angleText, bar, celsius, fmt, percent } from './words.ts';
 
 /** Numbers alone, for the test 'no control is dead'. Fuel that never lights waits longer than any does. */
-export function dieselFigures(run: DieselRun): Record<'work' | 'efficiency' | 'exhaust' | 'peak' | 'delay' | 'rise', number> {
+export function dieselFigures(run: DieselRun): Record<'work' | 'efficiency' | 'exhaust' | 'peak' | 'delay' | 'wait' | 'rise', number> {
   const { sums, diesel } = run.shown!.record;
   return {
     work: sums.netWork,
@@ -17,12 +18,21 @@ export function dieselFigures(run: DieselRun): Record<'work' | 'efficiency' | 'e
     exhaust: sums.exhaustTemperature,
     peak: sums.peakPressure,
     delay: diesel!.delay ?? 99,
+    wait: mainWait(run.shown!.record) ?? 99,
     rise: fireRise(run.shown!.record).rate,
   };
 }
 
-/** How long the first fuel waited, '0.34 ms'; null when it never lit. */
-export const delayText = ({ diesel }: CycleRecord): string | null => (diesel?.delay == null ? null : t('{n} мс', { n: fmt(diesel.delay, 2) }));
+/** How long the main injection waited for its fire, ms; null when it never lit. A pilot's own wait is no measure of it. */
+export function mainWait({ diesel, operating }: CycleRecord): Milliseconds | null {
+  const lit = diesel?.mainIgnition;
+  return lit == null || !operating.injection ? null : (((lit - operating.injection.start) / (6 * operating.speed)) * 1000) as Milliseconds;
+}
+/** The same in words, '0.34 ms'. */
+export function delayText(r: CycleRecord): string | null {
+  const wait = mainWait(r);
+  return wait === null ? null : t('{n} мс', { n: fmt(wait, 2) });
+}
 /** How fast the pressure grows from the fire alone, '5.4 bar per degree'. */
 export const riseText = (r: CycleRecord): string => t('{n} бар/°', { n: fmt(fireRise(r).rate / 1e5, 1) });
 
@@ -33,8 +43,11 @@ export function dieselLine(run: DieselRun, short = false): LinePart[] {
   const now = record.sums;
   const share = run.share(shown);
   const wait = delayText(record);
-  const unlit = { text: t('Паливо не спалахнуло.'), bad: true };
-  if (short) return [{ text: t('Робота {work}, вихлоп {t}.', { work: percent(share ?? 1), t: celsius(now.exhaustTemperature) }) }, wait === null ? unlit : { text: t('Паливо чекало {t}.', { t: wait }) }];
+  const { ignition = null } = record.diesel ?? {};
+  // With a pilot it is the main injection's wait that the pilot shortens.
+  const waited = (time: string): LinePart => ({ text: run.shown!.setup.pilot ? t('Головна порція чекала {t}.', { t: time }) : t('Паливо чекало {t}.', { t: time }) });
+  const unlit = { text: ignition === null ? t('Паливо не спалахнуло.') : t('Головна порція не спалахнула.'), bad: true };
+  if (short) return [{ text: t('Робота {work}, вихлоп {t}.', { work: percent(share ?? 1), t: celsius(now.exhaustTemperature) }) }, wait === null ? unlit : waited(wait)];
   const old = before?.record;
   const oldShare = run.share(before);
   const lit = wait === null ? null : { wait: was(wait, (old && delayText(old)) ?? undefined), rise: was(riseText(record), old?.diesel?.ignition == null ? undefined : riseText(old)) };
@@ -43,6 +56,6 @@ export function dieselLine(run: DieselRun, short = false): LinePart[] {
     { text: t('ККД {n}.', { n: was(percent(now.efficiency), old && percent(old.sums.efficiency)) }) },
     { text: t('Вихлоп {t}.', { t: was(celsius(now.exhaustTemperature), old && celsius(old.sums.exhaustTemperature)) }) },
     { text: t('Пік {p} {angle}.', { p: was(bar(now.peakPressure), old && bar(old.sums.peakPressure)), angle: angleText(now.peakAngle) }) },
-    ...(lit ? [{ text: t('Паливо чекало {t}.', { t: lit.wait }) }, { text: t('Вогонь піднімає тиск на {n}.', { n: lit.rise }) }] : [unlit]),
+    ...(lit ? [waited(lit.wait), { text: t('Вогонь піднімає тиск на {n}.', { n: lit.rise }) }] : [unlit]),
   ];
 }
