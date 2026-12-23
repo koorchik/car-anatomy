@@ -315,7 +315,7 @@ describe('one turbo fed by both banks of a V', () => {
       const part = o.userData.part as string | undefined;
       const turbo = o.parent === a.turbos[0]!.unit;
       if (part !== 'header' && !turbo) return;
-      const at = o.geometry.getAttribute('position');
+      const at = (o as THREE.Mesh).geometry.getAttribute('position');
       for (let i = 0; i < at.count; i += 3) {
         point.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).sub(origin);
         if (point.z < a.rear) expect(Math.hypot(point.x, point.y), `${part} against the flywheel`).toBeGreaterThan(wheel);

@@ -134,7 +134,7 @@ describe('the ways of the four', () => {
     const results = resultsOf(editShared(DEFAULT_COMPARISON, { surface }));
     const ways = standings(results).map((i) => totalM(results[i]!)!);
     expect(ways).toEqual([...ways].sort((a, b) => a - b));
-    expect([...standings(results)].sort()).toEqual([0, 1, 2, 3]);
+    expect([...standings(results)].sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
     if (surface === 'dry') expect(results[standings(results)[0]!]!.lane.car).toBe('porsche-718-cayman-gt4');
   });
 

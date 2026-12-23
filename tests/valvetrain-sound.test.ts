@@ -18,7 +18,7 @@ function render(cfg: SynthConfig, seconds: number, pedal: number, rpm: number, o
   const synth = new EngineSynth(cfg, FS);
   if (openAt) {
     let live: { evoShift: number } | null = null;
-    Object.defineProperty(synth, 'live', { get: () => live, set: (v: { evoShift: number } | null) => void (live = v && { ...v, evoShift: 0 }) });
+    Object.defineProperty(synth, 'live', { get: () => live, set: (v: { evoShift: number } | null) => { live = v && { ...v, evoShift: 0 }; } });
   }
   synth.sim.start();
   synth.sim.pedal = pedal;
