@@ -18,10 +18,12 @@ export const LAYOUT: Record<CarRecord['mount']['position'], Record<CarRecord['mo
   rear: { transverse: () => t('двигун поперек ззаду'), longitudinal: () => t('двигун уздовж ззаду') },
 };
 
+/** The drive and where the engine stands: what tells a car's layout from another's. */
+export const layoutLine = (car: CarRecord): string => [DRIVE[car.drive](), LAYOUT[car.mount.position][car.mount.axis]()].join(' · ');
+
 /** The drive, where the engine stands and the mass, from the record, joined by middle dots. */
 export function summaryLine(car: CarRecord): string {
-  const mass = t('{value} кг', { value: car.massKg.toLocaleString(numberLocale) });
-  return [DRIVE[car.drive](), LAYOUT[car.mount.position][car.mount.axis](), mass].join(' · ');
+  return [layoutLine(car), t('{value} кг', { value: car.massKg.toLocaleString(numberLocale) })].join(' · ');
 }
 
 /** The card of the system in focus, over the stage on the right (a sheet at the bottom on a phone). */

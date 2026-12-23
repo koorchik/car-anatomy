@@ -11,7 +11,7 @@
 
 import { AWD_RIG_RPM, AWD_RIG_STEP, AwdRig, type AwdReadings } from '../drivetrain/awd-rig.ts';
 import { CENTRE_LOCK, COUPLING, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
-import type { AxleName } from '../drivetrain/awd-car.ts';
+import type { AxleName, CentreDef } from '../drivetrain/awd-car.ts';
 import { CLUTCH, CRANK, FRICTION, memberIndex } from '../drivetrain/core.ts';
 import { twoAxleDrive, type DrivelineRecords, type TwoAxleDrive } from '../drivetrain/driveline.ts';
 import { PINION } from '../drivetrain/final-drive.ts';
@@ -85,6 +85,8 @@ export class TwoAxleFlow implements FlowRig {
   readonly fullNm: number;
   /** The axles whose shaft the picture shows, in the order of its shafts: the page sets it from the model's plan. */
   props: readonly AxleName[] = ['rear'];
+  /** Another centre in place of the setup's, for a scene that compares devices (split-run.ts); the next apply() takes it. */
+  centre: Partial<CentreDef> | null = null;
   private readonly own: AwdDrive;
   private current: DrivelineSetup;
   private readonly sum = newFlow();
@@ -144,8 +146,9 @@ export class TwoAxleFlow implements FlowRig {
     const build = buildOf(four, this.own, stock);
     const { veh } = rig;
     // The level goes in with a build or under the moving car alike.
-    rig.setCentreLevel(build.level);
-    rig.setBuild(build.options, build.mode);
+    rig.setCentreLevel(this.centre ? 0 : build.level);
+    if (this.centre) rig.setBuild({ ...build.options, centre: this.centre }, 'torsen');
+    else rig.setBuild(build.options, build.mode);
     // The coupling of another axle or range winds nothing up standing still: the range changes only there, as in the car.
     if (rig.hasLowRange && rig.range !== four.range) {
       rig.setRange(four.range);

@@ -11,9 +11,8 @@ import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { carLinks, type PageIndex } from '../../vehicle/links.ts';
 import { sourceLinks } from '../source-links.ts';
-import { summaryLine } from './markup.ts';
+import { layoutLine, summaryLine } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
-import { layoutLinkName } from './layout-link.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 export const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -71,15 +70,40 @@ const unverifiedName = (path: string): string =>
     'published.vmaxLimited': t('чи обмежено максимальну швидкість'),
   })[path] ?? path;
 
+/** The address of the page of a car's layout in the drivetrains section, or null while the car has none open. */
+export function drivetrainHref(car: CarRecord, pages: PageIndex): string | null {
+  const page = LAYOUT_PAGE_OF_CAR[car.id];
+  return page && pages.has('drivetrains', page) ? `#/drivetrains/${page}` : null;
+}
+
+/** The link to that page, by which wheels the car drives. */
+const DRIVE_LINK: Record<CarRecord['drive'], () => string> = {
+  fwd: () => t('Привід: передній'),
+  rwd: () => t('Привід: задній'),
+  awd: () => t('Привід: повний'),
+};
+
+/**
+ * A car with another layout: its overview, and from the words of its layout the page of that layout. The drive alone
+ * would not do: three cars with driven rear wheels lead to three pages.
+ */
+function otherRow(car: CarRecord, pages: PageIndex): string {
+  const href = drivetrainHref(car, pages);
+  const line = summaryLine(car);
+  const layout = layoutLine(car);
+  // The line opens with the layout's words; the mass follows them.
+  const summary = href ? `<a class="sibling" href="${href}">${layout}</a>${line.slice(layout.length)}` : line;
+  return `<li><a class="sibling" href="#/car/${escapeHtml(car.id)}">${escapeHtml(car.name)}</a>: ${summary}</li>`;
+}
+
 /** The pages of this car in the sections, as links. */
 export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
-  // The differential page's car has its rear axle and propshaft there, after its gearbox.
-  const axle = car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential') ? [`<a class="sibling" href="#/gearboxes/differential">${t('Задній міст і кардан')}</a>`] : [];
-  // A car of a layout's page has its centre unit, propshaft and both axles there, behind its gearbox (stage V7a).
-  const layout = car.drive === 'awd' ? LAYOUT_PAGE_OF_CAR[car.id] : undefined;
-  if (layout && pages.has('drivetrains', layout)) {
-    axle.push(`<a class="sibling" href="#/drivetrains/${layout}">${layoutLinkName(layout)}</a>`);
-  }
+  // Behind the gearbox comes the page of the car's layout, with all that stands between the gearbox and the wheels
+  // (stage V11a), and then the differential page, which has one car's rear axle and propshaft.
+  const drive: string[] = [];
+  const layout = drivetrainHref(car, pages);
+  if (layout) drive.push(`<a class="sibling" href="${layout}">${DRIVE_LINK[car.drive]()}</a>`);
+  if (car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential')) drive.push(`<a class="sibling" href="#/gearboxes/differential">${t('Задній міст і кардан')}</a>`);
   const links = carLinks(car, pages)
     .filter((link) => link.section !== 'car')
     .map((link) => {
@@ -97,7 +121,7 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   // After the gearbox's link, or after the engine's and the oil's when the gearbox has no page of its own.
   const gearbox = links.findIndex((l) => l.includes('#/gearboxes/')) + 1;
   const after = gearbox > 0 ? gearbox : links.filter((l) => l.includes('#/engines/') || l.includes('#/sump/')).length;
-  return [...links.slice(0, after), ...axle, ...links.slice(after)];
+  return [...links.slice(0, after), ...drive, ...links.slice(after)];
 }
 
 export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
@@ -120,7 +144,7 @@ export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
     <dl class="figures">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <p class="note">${t('Клацни систему на моделі або кнопку під назвою: камера наблизиться до неї, решта авто поблідне, а картка покаже її числа й поведе в її розділ саме з цим авто.')}</p>
     ${links.length ? `<h3>${t('Це авто в розділах')}</h3><ul class="car-links">${links.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
-    ${others.length ? `<h3>${t('Як ще буває')}</h3><ul class="car-links">${others.map((o) => `<li><a class="sibling" href="#/car/${escapeHtml(o.id)}">${escapeHtml(o.name)}</a>: ${summaryLine(o)}</li>`).join('')}</ul>` : ''}
+    ${others.length ? `<h3>${t('Як ще буває')}</h3><ul class="car-links">${others.map((o) => otherRow(o, pages)).join('')}</ul>` : ''}
     <p class="note">${t('Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.')}</p>
     ${car.body.measuredOn ? `<p class="note">${t('Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.', { car: escapeHtml(car.body.measuredOn) })}</p>` : ''}
     ${car.unverified.length ? `<p class="verify">${t('Не звірено: {list}.', { list: car.unverified.map(unverifiedName).join(', ') })}</p>` : ''}

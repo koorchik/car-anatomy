@@ -10,6 +10,7 @@ import { FlowScene } from './flow-scene.ts';
 import { IceScene } from './ice-scene.ts';
 import { LaunchScene } from './launch-scene.ts';
 import type { LayoutScene } from './scene.ts';
+import { SplitScene } from './split-scene.ts';
 import { SteerScene } from './steer-scene.ts';
 import { TurnScene } from './turn-scene.ts';
 
@@ -31,6 +32,7 @@ export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'ice', key: 'ice', group: 'one-axle', label: () => t('Одне колесо на льоду'), make: () => new IceScene() },
   { id: 'ice', key: 'ice-awd', group: 'awd', label: () => t('На льоду'), make: () => new StepsScene('ice', 'dli') },
   { id: 'tight-turn', key: 'tight-turn', group: 'awd', label: () => t('Тісний поворот'), make: () => new TurnScene() },
+  { id: 'split', key: 'split', group: 'awd', label: () => t('Чому 41:59'), make: () => new SplitScene() },
   { id: 'low', key: 'low', group: 'awd', label: () => t('Знижена передача'), make: () => new StepsScene('low', 'dll') },
 ];
 
