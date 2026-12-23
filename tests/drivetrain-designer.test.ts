@@ -87,6 +87,20 @@ describe('a design', () => {
     }
   });
 
+  it('takes every switch and choice its panel offers', () => {
+    const random = seeded(3);
+    // A portal axle that gives its hubs' gears up for a superposition unit can have the other axle's halfshaft cut.
+    const portal = design(LUAZ, { cls: 'coupling', couplingMode: 'predictive', deviceF: 'superposition', deviceR: 'open' });
+    expect(portal.hub).toBe(1);
+    expect(controlsOf(portal).map((c) => c.key)).toContain('decoupler');
+    for (const d of [portal, ...Array.from({ length: 400 }, () => resolveDriveline(hostile(random)))]) {
+      for (const { key } of controlsOf(d)) {
+        if (key === 'donor' || Object.hasOwn(RANGES, key)) continue;
+        for (const value of triesOf(d, key)) expect(editDesign(d, { [key]: value })[key], `${key} ${JSON.stringify(d)}`).toBe(value);
+      }
+    }
+  });
+
   it('of an unknown donor or of nothing is still a car', () => {
     expect(DONOR_IDS).toContain(resolveDriveline({}).donor);
     expect(isFactory(resolveDriveline({ donor: 'no-such-car' }))).toBe(true);

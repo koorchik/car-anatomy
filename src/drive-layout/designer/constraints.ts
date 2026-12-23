@@ -213,8 +213,8 @@ export function applies(d: DrivelineDesign, key: DesignKey): boolean {
       const donor = donorOf(d.donor);
       return hasSetCoupling(d) && donor.kind === 'engine' && !donor.transverse && !hangsAtGearbox(d, donor);
     }
-    // Any tie between the wheels of the cut axle, or hub gears, would turn its case all the same, and an axle geared
-    // ahead could not be brought up to its wheels (awd.ts checkAxles).
+    // Any tie between the wheels of the cut axle would turn its case all the same, and an axle geared ahead could not be
+    // brought up to its wheels (awd.ts checkAxles); hub gears beside the cut the core does not model (final-drive.ts).
     case 'decoupler':
       return hasSetCoupling(d) && onAxle(d, 'device', otherAxle(d.primary)) === 'open' && d.hub === 1 && d.overspeed === 0;
     case 'deviceF':
@@ -294,7 +294,12 @@ export function resolveDriveline(raw: Partial<Record<DesignKey, unknown>>): Driv
   for (const key of ORDER) {
     const value = raw[key];
     const options = optionsOf(d, key);
-    if (!applies(d, key)) continue;
+    if (!applies(d, key)) {
+      // No clutch of a wheel is modelled ahead of a hub reduction, so a portal axle that gets such clutches loses its hubs'
+      // gears; at once, as the cut halfshaft settled after them reads them.
+      if (key === 'hub') d.hub = 1;
+      continue;
+    }
     if (options) (d as Record<DesignKey, unknown>)[key] = typeof value === 'string' && options.includes(value) ? value : options.includes(factory[key] as string) ? factory[key] : options[0];
     else if (isFlag(key)) (d as Record<DesignKey, unknown>)[key] = typeof value === 'boolean' ? value : factory[key];
     else {
@@ -303,8 +308,6 @@ export function resolveDriveline(raw: Partial<Record<DesignKey, unknown>>): Driv
       (d as Record<DesignKey, unknown>)[key] = Math.min(max, Math.max(min, n));
     }
   }
-  // No clutch of a wheel is modelled ahead of a hub reduction, so a portal axle that gets such clutches loses its hubs' gears.
-  if (!applies(d, 'hub')) d.hub = 1;
   return Object.freeze(d);
 }
 
