@@ -96,7 +96,8 @@ describe('the ramp under the front left wheel', () => {
       const pulled = when(r, (m) => m.brakeNm[RL]! > 0);
       const stood = at(r, pulled - r.sampleS);
       expect(stood.omega[RL]!, car).toBeGreaterThan(10);
-      expect(stood.x, car).toBeCloseTo(end(record(car, 'torsen')).x, 2);
+      // To a centimetre: the Land Cruiser still rocks a little on its springs when he reaches for the lever.
+      expect(Math.abs(stood.x - end(record(car, 'torsen')).x), car).toBeLessThan(0.01);
       const last = end(r);
       // Pulled on both sides alike, and no further than the car needed.
       expect(last.brakeNm[RL]!, car).toBeLessThan(RAMP_HANDBRAKE_NM);
