@@ -3,11 +3,8 @@
 
 import { groupIntervals, type Engine } from '../engine/kinematics.ts';
 import type { VariableValves } from '../engine/valve-control.ts';
-import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import { intervalPattern } from './article.ts';
-
-const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+import { intervalPattern, num } from './article-format.ts';
 
 /** Names of the valve gear fields that could not be confirmed, as a variant's `unverified` lists them. */
 export const VALVETRAIN_FIELD_NAMES: Record<string, string> = {
