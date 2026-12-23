@@ -117,7 +117,7 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
     const { brake } = this.wheels[wheel]!;
     const slide = (Math.abs(omega) * this.slide[wheel]!) as Ms;
     const face = this.heat[wheel]!.surface;
-    return brake.kind === 'disc' ? padMu(brake.pad, face, slide, brake.face) : padMu(brake.lining, face, slide);
+    return brake.kind === 'disc' ? padMu(brake.pad, face, slide, brake.face, brake.material) : padMu(brake.lining, face, slide);
   }
 
   torques(pressure: ArrayLike<number>, omega: ArrayLike<number>, out: Float64Array): void {

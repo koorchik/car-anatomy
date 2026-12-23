@@ -221,6 +221,8 @@ export class MotorControl {
   /** The driver's accelerator, 0…1, and how much of the recovery is asked with it up, 0…1. */
   pedal = 0;
   regen = 0;
+  /** The speed below which recovery fades: REGEN_FADE_SPEED unless the car brakes to a stand by its motors (brakes/blend.ts, 'hold'). */
+  regenFadeMs = REGEN_FADE_SPEED;
   /** The front axle's share the mode asks for, before the limits and the lag. */
   shareTarget: number;
   readonly front: MotorAxle | null;
@@ -290,7 +292,7 @@ export class MotorControl {
     const atShareF = share > 0 ? mapF / share : Number.POSITIVE_INFINITY;
     const atShareR = share < 1 ? mapR / (1 - share) : Number.POSITIVE_INFINITY;
     const most = spare ? mapF + mapR : Math.min(atShareF, atShareR);
-    const ask = dir > 0 ? this.pedal * most : Math.min(most, this.regen * REGEN_G * this.spec.layout.massKg * G * clamp(v / REGEN_FADE_SPEED, 0, 1));
+    const ask = dir > 0 ? this.pedal * most : Math.min(most, this.regen * REGEN_G * this.spec.layout.massKg * G * clamp(v / this.regenFadeMs, 0, 1));
 
     // The limits: the map and the slip of each axle; in 'load' the rest goes to the axle that has room for it.
     const slipF = this.slipBound(front, dir, wheelV ? wheelV[FL]! : v, wheelV ? wheelV[FR]! : v, ask, dt);

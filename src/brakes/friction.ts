@@ -19,7 +19,7 @@
 //
 // No DOM, no t(). The functions called per step take what shoeTerms worked out once and allocate nothing.
 
-import type { Calliper, DiscBrake, DiscFace, PadCompound, ParkingBrake, Shoes, WheelBrake } from './spec.ts';
+import type { Calliper, DiscBrake, DiscFace, DiscMaterial, PadCompound, ParkingBrake, Shoes, WheelBrake } from './spec.ts';
 import type { Celsius, M, M2, Ms, N, Nm, Pa, Rad } from './units.ts';
 
 /**
@@ -30,34 +30,39 @@ import type { Celsius, M, M2, Ms, N, Nm, Pa, Rad } from './units.ts';
 export const COLD_MU: Readonly<Record<PadCompound, number>> = { street: 0.4, 'track-day': 0.41, race: 0.4, lining: 0.35 };
 
 /**
- * Friction by the temperature of the rubbed face, 0, 100, 200 … 800 °C, straight between them.
+ * Friction by the temperature of the rubbed face, 0, 100, 200 … °C, straight between them and level past the last.
  * - street: an estimate of an organic pad: level until some 350 °C, then the fade.
  * - track-day: Ferodo's mean of the DS2500, 0.41, over the 0–500 °C the maker gives it for; the fall past them is an estimate.
  * - race: Pagid's chart of the RST 3, read at each hundred from 100 to 700 °C; outside them an estimate.
  * - lining: an estimate of a drum's shoe, which fades sooner.
+ * - streetOnCeramic: the road pad made for a carbon-ceramic disc, an estimate. No chart of one is published; dealers of a
+ *   racing pad for such discs give it a friction that holds from 100 to 700–800 °C, and Porsche sells its ceramic discs by the
+ *   braking they keep under a long load, so it is level to 700 °C and falls past them.
  */
-const MU_CURVE: Readonly<Record<PadCompound, readonly number[]>> = {
+const MU_CURVE: Readonly<Record<PadCompound | 'streetOnCeramic', readonly number[]>> = {
   street: [0.4, 0.4, 0.41, 0.41, 0.38, 0.31, 0.25, 0.21, 0.19],
   'track-day': [0.41, 0.41, 0.41, 0.41, 0.41, 0.41, 0.38, 0.33, 0.28],
   race: [0.4, 0.4, 0.42, 0.425, 0.45, 0.48, 0.45, 0.42, 0.38],
   lining: [0.35, 0.35, 0.36, 0.33, 0.27, 0.21, 0.17, 0.15, 0.14],
+  streetOnCeramic: [0.4, 0.4, 0.41, 0.41, 0.41, 0.41, 0.41, 0.4, 0.36, 0.31, 0.26],
 };
 /** What the friction loses with each m/s that the pad slides faster than SLIDE_REF, where the curves hold [estimates]. */
-const MU_PER_SLIDE: Readonly<Record<PadCompound, number>> = { street: 0.004, 'track-day': 0.002, race: 0.001, lining: 0.005 };
+const MU_PER_SLIDE: Readonly<Record<keyof typeof MU_CURVE, number>> = { street: 0.004, 'track-day': 0.002, race: 0.001, lining: 0.005, streetOnCeramic: 0.002 };
 const SLIDE_REF = 8;
 const SLIDE_MAX = 30;
 /** Share of the fade that the edges of a worked face save, for they scrape off the film a hot pad lays under itself [estimates]. */
 const WIPING: Readonly<Record<DiscFace, number>> = { plain: 0, dimpled: 0.15, drilled: 0.2, grooved: 0.25 };
 
-/** Friction of a pad or lining whose rubbed face stands at a temperature, sliding at a speed (the wheel's turning times the effective radius). */
-export function padMu(pad: PadCompound, face: Celsius, slide: Ms, worked: DiscFace = 'plain'): number {
-  const curve = MU_CURVE[pad];
+/** Friction of a pad or lining whose rubbed face stands at a temperature, sliding at a speed (the wheel's turning times the effective radius) on a disc of a material. */
+export function padMu(pad: PadCompound, face: Celsius, slide: Ms, worked: DiscFace = 'plain', material: DiscMaterial = 'iron'): number {
+  const compound = pad === 'street' && material === 'carbon-ceramic' ? 'streetOnCeramic' : pad;
+  const curve = MU_CURVE[compound];
   const at = Math.min(curve.length - 1, Math.max(0, face / 100));
   const i = Math.min(curve.length - 2, Math.floor(at));
   let mu = curve[i]! + (curve[i + 1]! - curve[i]!) * (at - i);
   const lost = curve[0]! - mu;
   if (lost > 0) mu += WIPING[worked] * lost;
-  return mu * (1 - MU_PER_SLIDE[pad] * (Math.min(SLIDE_MAX, Math.abs(slide)) - SLIDE_REF));
+  return mu * (1 - MU_PER_SLIDE[compound] * (Math.min(SLIDE_MAX, Math.abs(slide)) - SLIDE_REF));
 }
 
 /** The brake factor at which a shoe that locks itself is held [our bound: ten times a good duo-servo]. */
