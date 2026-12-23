@@ -51,6 +51,13 @@ const PLATE: DifferentialDef = { kind: 'plate', lockDrive: 0.3, lockCoast: 0.3 }
 
 const sameDevice = (a: DrivelineSetup, b: DrivelineSetup): boolean => a.device === b.device && DEVICE_NUMBERS[a.device].every((k) => a[k] === b[k]);
 
+/** The differential the visitor put in the driven axle, whichever that is in a lane; nothing for the car's own. */
+export const ownDeviceOf = (setup: DrivelineSetup, stock: DrivelineSetup): Pick<K2Request, 'devices'> => {
+  if (sameDevice(setup, stock)) return {};
+  const def = defOf(setup);
+  return { devices: { front: def, rear: def } };
+};
+
 /** 'All-wheel 41:59': the drive by its name; the page's own four-wheel drive has whatever link it has. */
 const driveName = (lane: 'fwd' | 'rwd' | 'split', split?: number): string => (lane === 'fwd' ? t('Передній') : lane === 'rwd' ? t('Задній') : split === undefined ? t('Повний') : t('Повний {split}', { split: splitLabel(split) }));
 
@@ -79,7 +86,7 @@ export function cornerRace(records: DrivelineRecords, setup: DrivelineSetup, sto
   }
   /** The device goes with the drive to whichever axle a lane has. */
   const on = (def: DifferentialDef): Pick<K2Request, 'devices'> => ({ devices: { front: def, rear: def } });
-  const devices = sameDevice(setup, stock) ? {} : on(defOf(setup));
+  const devices = ownDeviceOf(setup, stock);
   const mine: CornerLane = { id: 'own', drive: own, color: own, ...(compare === 'device' ? named(deviceName(setup.device)) : { name: called(driveName(own)), short: driveName(own) }), request: { ...base, lane: 'own', ...devices } };
   if (compare === 'device') {
     const [kind, def]: [AxleDeviceKind, DifferentialDef] = setup.device !== 'open' ? ['open', OPEN] : stock.device === 'open' ? ['plate', PLATE] : [stock.device, defOf(stock)];

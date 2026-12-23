@@ -160,7 +160,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: [] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['full-time'] },
   { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear'] },
-  { id: 'vector', pages: ['mr', 'vectoring'], shown: [] },
+  { id: 'vector', pages: ['mr', 'vectoring'], shown: ['mr', 'vectoring'] },
 ];
 
 /** The scenes a page shows now. */

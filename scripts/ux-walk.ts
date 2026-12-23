@@ -87,6 +87,8 @@ const SCREENS: Screen[] = [
   { id: 'drv-hang-on-rear', hash: '#/drivetrains/hang-on-rear', kind: 'catalogue' },
   { id: 'drv-hang-on-rear-timeline', hash: '#/drivetrains/hang-on-rear?s=timeline', kind: 'catalogue' },
   { id: 'drv-vectoring', hash: '#/drivetrains/vectoring', kind: 'catalogue' },
+  { id: 'drv-vectoring-vector', hash: '#/drivetrains/vectoring?s=vector', kind: 'catalogue' },
+  { id: 'drv-mr-vector', hash: '#/drivetrains/mr?s=vector', kind: 'catalogue' },
   // The address this page had among the gearboxes.
   { id: 'drv-moved-awd', hash: '#/gearboxes/awd/toyota-gr-yaris', kind: 'catalogue', own: { h1: 'Повний привід, муфта до задньої осі', article: 'під’єднує муфта' } },
   { id: 'drv-mr-launch', hash: '#/drivetrains/mr?s=launch', kind: 'catalogue' },
