@@ -6,11 +6,11 @@ import type { VehicleFrame } from '../vehicle/vehicle-frame.ts';
 import type { AutomaticCommand, AutomaticLoadSpec, AutomaticReadings, AutomaticSnapshot } from '../vehicle/automatic-load.ts';
 import type { CvtCommand, CvtLoadSpec, CvtReadings, CvtSnapshot } from '../vehicle/cvt-load.ts';
 import type { HybridCommand, HybridLoadSpec, HybridReadings, HybridSnapshot } from '../vehicle/hybrid-load.ts';
-import type { LapTraceCommand, LapTraceReadings, LapTraceSpec } from '../vehicle/lap-trace-load.ts';
+import type { LapTraceCommand, LapTraceReadings, LapTraceSnapshot, LapTraceSpec } from '../vehicle/lap-trace-load.ts';
 import type { TyreSlip } from '../vehicle/tyre-slip.ts';
 import type { VehicleCommand, VehicleLoadSpec, VehicleReadings, VehicleSnapshot } from '../vehicle/vehicle-load.ts';
 import type { BikeReadings } from '../vehicle/bike-load.ts';
-import type { DynoCommand, DynoReadings, DynoSpec } from './dyno-load.ts';
+import type { DynoCommand, DynoReadings, DynoSnapshot, DynoSpec } from './dyno-load.ts';
 import type { EngineState } from './sim.ts';
 
 export interface CrankInput {
@@ -77,7 +77,11 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   readings(): R;
   /** Longest step the load is stable at, s: the main-thread copy never steps longer (a car's drivetrain). */
   maxStepS?(): number;
-  /** Flat state for the hand-over between the audio thread and the main-thread copy, both ways (loadRestore). */
+  /**
+   * The whole state for the hand-over between the audio thread and the main-thread copy, both ways (EngineSnapshot).
+   * Every load of LoadSpec has it (createLoad), since a mute may come at any moment; only a load of a page's own that
+   * never reaches the audio thread goes without.
+   */
   snapshot?(): LoadSnapshot;
   restore?(s: LoadSnapshot): void;
   /**
@@ -110,5 +114,5 @@ export type LoadCommand = DynoCommand | VehicleCommand | HybridCommand | Automat
 export type LoadReadings = DynoReadings;
 /** Readings of any load; a page reads the kind it put on the crank. The motorcycle (stage K17a) runs on the main thread only. */
 export type AnyLoadReadings = DynoReadings | VehicleReadings | HybridReadings | AutomaticReadings | CvtReadings | LapTraceReadings | BikeReadings;
-export type LoadSnapshot = VehicleSnapshot | HybridSnapshot | AutomaticSnapshot | CvtSnapshot;
+export type LoadSnapshot = DynoSnapshot | VehicleSnapshot | HybridSnapshot | AutomaticSnapshot | CvtSnapshot | LapTraceSnapshot;
 export type LoadFrame = VehicleFrame;

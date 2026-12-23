@@ -3,10 +3,10 @@
 
 import type { ValveState } from '../engine/valve-control.ts';
 import { EngineSynth, type ListenPosition, type SynthConfig } from './synth.ts';
-import type { AnyLoadReadings, LoadCommand, LoadFrame, LoadSnapshot, LoadSpec } from '../engine/load.ts';
+import type { AnyLoadReadings, LoadCommand, LoadFrame, LoadSpec } from '../engine/load.ts';
 import { LoadedCrank, type CrankReadings } from '../engine/loaded-crank.ts';
 import { createLoad } from '../engine/loads.ts';
-import type { EngineState } from '../engine/sim.ts';
+import type { EngineSnapshot } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import { applyRung, LoadLadder, type LadderRung } from './load-ladder.ts';
 import { ProcessMeter, scopeClock, type LoadMethod } from './process-meter.ts';
@@ -35,11 +35,11 @@ export type WorkletCommand =
   | { type: 'load'; spec: LoadSpec | null }
   | { type: 'loadCommand'; command: LoadCommand }
   /**
-   * The audio thread takes over from the main-thread copy: the load's state (LoadSnapshot, null for a load without
-   * one), with the state and speed of that copy's engine. `seq` comes back in every report from then on, so the main
-   * thread can tell reports from before the hand-over, which describe a car it has driven on since.
+   * The audio thread takes over from the main-thread copy: that copy's whole engine, with its load. `seq` comes back in
+   * every report from then on, so the main thread can tell reports from before the hand-over, which describe an engine
+   * it has run on since.
    */
-  | { type: 'loadRestore'; snapshot: LoadSnapshot | null; state: EngineState; rpm: number; seq: number }
+  | { type: 'loadRestore'; engine: EngineSnapshot; seq: number }
   /**
    * A synthetic load for checking the ladder on a fast machine (Drive.setBurden): process() spins this share of the
    * block's time on top of its work. Only the browser checks send it; 0 is off.
@@ -47,17 +47,10 @@ export type WorkletCommand =
   | { type: 'burden'; share: number };
 
 export interface WorkletReport {
-  angle: number;
-  rpm: number;
-  state: string;
-  load: number;
-  throttle: number;
-  fuelCut: boolean;
-  boost: number;
+  /** The engine's whole state, its load's with it: what a page shows, and what the main-thread copy goes on from. */
+  engine: EngineSnapshot;
   /** Averages from a load on the crank since the last report. */
   crank: CrankReadings<AnyLoadReadings> | null;
-  /** The load's whole state, for a load that hands it over (a car), so the main-thread copy can go on from it. */
-  loadSnapshot?: LoadSnapshot;
   /** Variable valve gear, only for engines that have it. */
   valves?: ValveState;
   /** What a page shows of the load (a car's speed, gear and angles), for a load that has it. */
@@ -66,6 +59,8 @@ export interface WorkletReport {
   seq: number;
   /** How many load commands this thread has taken, so the main thread knows which of its own the report is without. */
   commands: number;
+  /** How many times a load was put on the crank or taken off, so the state of one taken off since is not given to the next. */
+  loads: number;
   /** Share of the blocks' time process() took over the last window (process-meter.ts), and how it was timed. */
   processShare: number;
   loadMethod: LoadMethod;
@@ -84,6 +79,7 @@ class EngineProcessor extends AudioWorkletProcessor {
   private loadSpec: LoadSpec | null = null;
   private seq = 0;
   private commands = 0;
+  private loads = 0;
   private readonly clock = scopeClock();
   private readonly meter = new ProcessMeter(this.clock, sampleRate);
   private burden = 0;
@@ -143,6 +139,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         this.couple(false);
         break;
       case 'load':
+        this.loads++;
         this.loadSpec = cmd.spec;
         this.couple(true);
         break;
@@ -153,14 +150,10 @@ class EngineProcessor extends AudioWorkletProcessor {
       case 'burden':
         this.burden = Math.max(0, Math.min(2, cmd.share));
         break;
-      case 'loadRestore': {
+      case 'loadRestore':
         this.seq = cmd.seq;
-        const sim = this.synth?.sim;
-        if (!cmd.snapshot || !sim?.crank?.load.restore) break;
-        sim.crank.load.restore(cmd.snapshot);
-        sim.adopt(cmd.state, cmd.rpm);
+        this.synth?.goOnFrom(cmd.engine);
         break;
-      }
     }
   }
 
@@ -199,19 +192,13 @@ class EngineProcessor extends AudioWorkletProcessor {
       this.sinceReport = 0;
       const sim = this.synth.sim;
       const report: WorkletReport = {
-        angle: sim.angle,
-        rpm: sim.rpm,
-        state: sim.state,
-        load: sim.load,
-        throttle: sim.throttle,
-        fuelCut: sim.fuelCut,
-        boost: sim.boost,
+        engine: sim.snapshot(),
         crank: sim.crank ? sim.crank.readings() : null,
         valves: sim.valves.vvt ? { ...sim.valves.state } : undefined,
-        loadSnapshot: sim.crank?.load.snapshot?.(),
         frame: sim.crank?.load.frame?.(),
         seq: this.seq,
         commands: this.commands,
+        loads: this.loads,
         processShare: meter.share,
         loadMethod: meter.method,
         stepSamples: synth.stepSamples,

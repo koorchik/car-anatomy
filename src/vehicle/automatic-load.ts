@@ -73,8 +73,12 @@ export interface AutomaticSnapshot {
   values: Float64Array;
 }
 
-/** The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, and the clock. */
-const HEAD = 3;
+/**
+ * The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, the clock, and what
+ * the control reads of the last step before the vehicle works it out anew, the converter's turbine torque and the
+ * wheels' speed over the road.
+ */
+const HEAD = 4 + WHEELS;
 
 export class AutomaticLoad implements CrankLoad<AutomaticReadings> {
   readonly spec: AutomaticLoadSpec;
@@ -261,6 +265,8 @@ export class AutomaticLoad implements CrankLoad<AutomaticReadings> {
     values[0] = this.crankAngle;
     values[1] = this.crankSpeed;
     values[2] = this.time;
+    values[3] = this.vehicle.solver.converter.turbine;
+    values.set(this.vehicle.bus.vx.subarray(0, WHEELS), 4);
     this.vehicle.snapshot(values, HEAD);
     this.control.snapshot(values, HEAD + this.vehicle.snapshotSize());
     return { kind: 'automatic', values };
@@ -273,6 +279,8 @@ export class AutomaticLoad implements CrankLoad<AutomaticReadings> {
     this.crankAngle = v[0]!;
     this.crankSpeed = v[1]!;
     this.time = v[2]!;
+    this.vehicle.solver.converter.turbine = v[3]!;
+    this.vehicle.bus.vx.set(v.subarray(4, HEAD));
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
   }
