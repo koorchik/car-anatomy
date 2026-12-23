@@ -451,6 +451,16 @@ describe('evaluateChassis', () => {
     expect(t.tyres + t.transfer + t.aligning + t.compliance + t.camber + t.rollSteer).toBeCloseTo(base.understeerPerG, 12);
   });
 
+  it('keeps its ride frequency and braking distance when only the mass changes, as the help of the mass says', () => {
+    const of = (d: ChassisDesign) => evaluateChassis(chassisToSpec(d));
+    const typical = [900, 2500].map((massKg) => of(editChassis(DEFAULT_CHASSIS, { massKg })));
+    expect(Math.abs(typical[1]!.axles[0].rideHz / typical[0]!.axles[0].rideHz - 1)).toBeLessThan(0.03);
+    expect(Math.abs(typical[1]!.brakingM / typical[0]!.brakingM - 1)).toBeLessThan(0.03);
+    // On springs the visitor set, the heavier body moves more slowly.
+    const own = [900, 2500].map((massKg) => of(editChassis(DEFAULT_CHASSIS, { massKg, springNmmF: 25, springNmmR: 30 })));
+    expect(own[1]!.axles[0].rideHz).toBeLessThan(0.8 * own[0]!.axles[0].rideHz);
+  });
+
   it('with an ideal ABS the brake balance sets which axle locks first, not the stopping distance', () => {
     const at = (brakeFront: number) => evaluateChassis(chassisToSpec(editChassis(DEFAULT_CHASSIS, { brakeFront })));
     const front = at(0.9);

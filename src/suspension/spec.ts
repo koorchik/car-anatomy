@@ -359,7 +359,7 @@ export interface ChassisSpec {
 export interface ChassisSteering {
   gear: SteeringGear;
   assist: SteeringAssist;
-  /** The inner wheel's steer at full lock, rad. */
+  /** Steer at full lock of the wheel that turns more (the inner one on ordinary arms), rad. */
   lockInnerRad: number;
   /** A steered solid front axle's knuckles, tie rod, drag link and pitman arm; null on an independent axle (its tie rods
    *  are the steered rods of its linkage). */

@@ -83,10 +83,13 @@ export interface AxleParams {
   /** Front-view slope of the upper arm, degrees, positive when its inner pivot is lower than the ball joint. */
   upperAngleDeg: number;
   /** Heights above the road of the lower arm's inner pivots and of the two ball joints, mm, as the templates take
-   *  them (the steering arm keeps the template's height too). */
+   *  them. They stand on the axle's tyres: another tyre size moves them with the hub (tyre-fit.ts). */
   lowerPivotZMm: number;
   lowerBallZMm: number;
   upperBallZMm: number;
+  /** Height of the steering arm's (or toe link's) ball above the road, mm: the template's, moved with the hub by the
+   *  tyre. No control of the panel: the joint's own shift is tieRodDzMm. */
+  tieRodZMm: number;
   /** Side-view tilt of the arm axes toward the anti effect, degrees. */
   svAngleDeg: number;
   /** Height shift of the inner tie-rod (toe-link) joint from where it gives no bump steer, mm. */
@@ -180,6 +183,9 @@ export interface AxleParams {
   assist: SteeringAssist;
   /** Share of the Jeantaud angle the steering arms point at; null keeps the template's arms. */
   ackermann: number | null;
+  /** Steer of the wheel that turns more at full lock, degrees; null: the car's own, from its published turning circle,
+   *  or the typical one of a car without it (to-spec.ts). */
+  lockDeg: number | null;
   /** Front-view angle of a steered solid axle's drag link to the road, degrees, positive with the pitman end higher
    *  (0: level, parallel to the Panhard rod). */
   dragLinkDeg: number;
@@ -218,13 +224,13 @@ export const TYPICAL_RIDE_HZ: Record<AxleEnd, number> = { F: 1.3, R: 1.45 };
 
 export const AXLE_KEYS = [
   'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
-  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodDzMm', 'sweepDeg',
+  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'sweepDeg',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'solidLateral', 'solidLinks', 'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg',
   'upperLinkAngleDeg', 'lateralZMm', 'diffOutputYMm', 'diffOutputDzMm', 'camberDeg', 'toeDeg', 'springNmm', 'damper',
   'damperCompression', 'damperRebound', 'damperKneeMs', 'damperHighRatio', 'barMm', 'barWallMm', 'barArmMm',
   'unsprungKg', 'tyreWidthMm', 'tyreAspect', 'rimIn', 'brakeInboard', 'rockerRatio', 'rockerProgressionDeg',
-  'thirdSpringNmm', 'springKind', 'steeringGear', 'rackMmPerRev', 'boxRatio', 'variableRatio', 'assist', 'ackermann',
+  'thirdSpringNmm', 'springKind', 'steeringGear', 'rackMmPerRev', 'boxRatio', 'variableRatio', 'assist', 'ackermann', 'lockDeg',
   'dragLinkDeg',
 ] as const satisfies readonly AxleKey[];
 

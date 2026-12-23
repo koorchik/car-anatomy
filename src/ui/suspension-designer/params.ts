@@ -27,7 +27,7 @@ const kg = t('кг');
 /** By the bare key: a car's, or an axle's without its F or R. */
 export const PARAMS: Record<keyof CarParams | AxleKey, ParamInfo> = {
   car: { label: t('Авто-донор'), unit: '', digits: 0, step: 1, help: '' },
-  massKg: { label: t('Маса з водієм'), unit: kg, digits: 0, step: 10, help: t('Більша маса м’якше сідає на ті самі пружини: частота кузова падає, гальмівний шлях і перенесення ваги ростуть.') },
+  massKg: { label: t('Маса з водієм'), unit: kg, digits: 0, step: 10, help: t('Поки пружина «типова», модель добирає її до нової маси, тож частота кузова майже не змінюється. Задай жорсткість сам, і важче авто гойдатиметься повільніше. Шину модель теж добирає під вагу авто, тому зчеплення й гальмівний шлях змінюються мало.') },
   frontShare: { label: t('Частка маси спереду'), unit: '%', scale: 100, digits: 0, step: 1, help: t('Скільки ваги лежить на передній осі. Важкий перед зазвичай дає недостатню поворотність.') },
   cgHeightMm: { label: t('Висота центра мас'), unit: mm, digits: 0, step: 5, help: t('Що вище центр мас, то більше ваги переходить на зовнішні колеса в повороті й на передні при гальмуванні.') },
   wheelbaseMm: { label: t('База'), unit: mm, digits: 0, step: 10, help: t('Відстань між осями. Довша база спокійніша по тангажу й на прямій, коротша спритніша.') },
@@ -50,9 +50,10 @@ export const PARAMS: Record<keyof CarParams | AxleKey, ParamInfo> = {
   upperArmMm: { label: t('Верхній важіль'), unit: mm, digits: 0, step: 5, help: t('Коротший верхній важіль додає від’ємного розвалу на стиску: зовнішнє колесо стоїть рівніше на крені.') },
   upperAngleDeg: { label: t('Нахил верхнього важеля'), unit: deg, digits: 1, step: 0.5, help: t('Нахил верхнього важеля в виді спереду. Разом із нижнім він ставить миттєвий центр, а з ним і центр крену.') },
   lowerPivotZMm: { label: t('Висота внутрішніх опор нижнього важеля'), unit: mm, digits: 0, step: 1, help: t('Опори вище кульової опори піднімають центр крену.') },
-  lowerBallZMm: { label: t('Висота нижньої кульової опори'), unit: mm, digits: 0, step: 1, help: t('Висота нижньої кульової опори над дорогою.') },
+  lowerBallZMm: { label: t('Висота нижньої кульової опори'), unit: mm, digits: 0, step: 1, help: t('Висота нижньої кульової опори над дорогою. Більша шина піднімає її разом із маточиною.') },
   upperBallZMm: { label: t('Висота верхньої кульової опори'), unit: mm, digits: 0, step: 1, help: t('Висота верхньої кульової опори над дорогою. Відстань між опорами — це «висота кулака».') },
   svAngleDeg: { label: t('Нахил осей важелів збоку'), unit: deg, digits: 1, step: 0.5, help: t('Нахил осей важелів у виді збоку дає анти-клювання спереду й анти-присідання ззаду.') },
+  tieRodZMm: { label: t('Висота кульового шарніра тяги'), unit: mm, digits: 0, step: 1, help: t('Висота шарніра рульової тяги або тяги сходження на кулаку. Береться з типової геометрії й піднімається разом із маточиною на більшій шині.') },
   tieRodDzMm: { label: t('Зсув внутрішнього шарніра тяги'), unit: mm, digits: 0, step: 1, help: t('Висота внутрішнього шарніра рульової тяги або тяги сходження від точки без підрулювання. Кілька міліметрів дають помітне підрулювання на ході.') },
   sweepDeg: { label: t('Кут осі важеля'), unit: deg, digits: 0, step: 1, help: t('Кут осі косого важеля до поперечної осі авто: 0° поздовжній важіль, 90° хитний міст.') },
   pivotArmMm: { label: t('Довжина важеля'), unit: mm, digits: 0, step: 5, help: t('Відстань від осі важеля до центра колеса вздовж авто.') },
@@ -90,8 +91,8 @@ export const PARAMS: Record<keyof CarParams | AxleKey, ParamInfo> = {
   barWallMm: { label: t('Стінка порожнистого стабілізатора'), unit: mm, digits: 1, step: 0.5, help: t('0 — суцільний пруток. Труба легша й трохи м’якша.') },
   barArmMm: { label: t('Плече стабілізатора'), unit: mm, digits: 0, step: 5, help: t('Довше плече робить той самий стабілізатор м’якшим.') },
   unsprungKg: { label: t('Непідресорена маса кута'), unit: kg, digits: 0, step: 1, help: t('Колесо, гальмо, кулак і частина важелів. Що легше, то краще колесо тримає дорогу на нерівностях.') },
-  tyreWidthMm: { label: t('Ширина шини'), unit: mm, digits: 0, step: 5, help: t('Ширина профілю шини. У моделі змінює лише розмір колеса, а не зчеплення.') },
-  tyreAspect: { label: t('Висота профілю'), unit: '%', digits: 0, step: 5, help: t('Висота боковини як частка ширини.') },
+  tyreWidthMm: { label: t('Ширина шини'), unit: mm, digits: 0, step: 5, help: t('Ширина профілю шини. Разом із нею росте й висота боковини. Зчеплення в моделі від ширини не залежить.') },
+  tyreAspect: { label: t('Висота профілю'), unit: '%', digits: 0, step: 5, help: t('Висота боковини як частка ширини. Вища шина піднімає маточину, а з нею й опори важелів, тож нахил важелів не змінюється.') },
   rimIn: { label: t('Діаметр колісного диска'), unit: '″', digits: 0, step: 1, help: t('Більший диск лишає більше місця гальму й кульовим опорам.') },
   brakeInboard: { label: t('Гальма біля диференціала'), unit: '', digits: 0, step: 1, help: t('Гальмо на виході диференціала зменшує непідресорену масу, а момент іде через піввісь.') },
   steeringGear: { label: t('Рульовий механізм'), unit: '', digits: 0, step: 1, help: t('Рейка, або черв’як-ролик і кульова гайка із сошкою.') },
@@ -99,7 +100,8 @@ export const PARAMS: Record<keyof CarParams | AxleKey, ParamInfo> = {
   boxRatio: { label: t('Передатне число механізму'), unit: '', digits: 1, step: 0.5, help: t('Кут керма на кут сошки.') },
   variableRatio: { label: t('Змінне передатне число'), unit: '', digits: 2, step: 0.05, help: t('У скільки разів механізм гостріший біля упору, ніж у нулі. 1 — стале число.') },
   assist: { label: t('Підсилювач'), unit: '', digits: 0, step: 1, help: t('Без підсилювача кермо важке на місці; підсилювач знімає більшу частину зусилля.') },
-  ackermann: { label: t('Частка Аккермана'), unit: '%', scale: 100, digits: 0, step: 1, help: t('Наскільки внутрішнє колесо повертає більше за зовнішнє: 100 % — обидва котяться навколо одного центра.') },
+  ackermann: { label: t('Напрям рульових важелів'), unit: '%', scale: 100, digits: 0, step: 1, help: t('Куди дивляться рульові важелі: 100 % — точно на середину задньої осі, 0 — уздовж авто. Що ближче до 100 %, то більше внутрішнє колесо повертає за зовнішнє. Справжню частку Аккермана на упорі модель міряє окремо, і зазвичай вона менша, а в багаторичажної спереду навіть від’ємна.') },
+  lockDeg: { label: t('Кут повного повороту'), unit: deg, digits: 0, step: 1, help: t('На скільки повертається колесо, яке на упорі повернуте більше. Авто котиться навколо центра між осями обох передніх коліс, тож коло залежить від кутів обох. Для авто з опублікованим розворотом кут виведено з нього, для решти він типовий.') },
   dragLinkDeg: { label: t('Нахил поздовжньої тяги'), unit: deg, digits: 1, step: 0.5, help: t('Нахил тяги від сошки до кулака в виді спереду. Коли він не збігається з тягою Панара, міст підрулює на ході.') },
 };
 
@@ -153,6 +155,7 @@ export function limitText(reason: LimitReason): string {
     'tyre-size': t('шина від 0,5 до 0,85 м заввишки'),
     halfshaft: t('вихід диференціала не ближче 60 мм до осі авто й з місцем для піввісі'),
     'ride-frequency': t('частота кузова від 0,6 до 6 Гц'),
+    'tyre-rate': t('далі гнеться вже шина, а не пружина'),
     unsprung: t('кути досить легкі, щоб авто стояло на пружинах'),
     'no-adjuster': t('у хитного моста немає регулювання'),
     'layout-fixed': t('кут осі задає сама компоновка'),
@@ -191,6 +194,6 @@ export const GROUPS: readonly ParamGroup[] = [
   { id: 'damper', title: t('Амортизатор'), scope: 'axle', keys: ['damper', 'damperCompression', 'damperRebound', 'damperKneeMs', 'damperHighRatio'] },
   { id: 'bar', title: t('Стабілізатор'), scope: 'axle', keys: ['barMm', 'barWallMm', 'barArmMm'] },
   { id: 'wheels', title: t('Колеса й гальма'), scope: 'axle', keys: ['tyreWidthMm', 'tyreAspect', 'rimIn', 'unsprungKg', 'brakeInboard'] },
-  { id: 'steering', title: t('Кермо'), scope: 'axle', keys: ['steeringGear', 'rackMmPerRev', 'boxRatio', 'variableRatio', 'assist', 'ackermann', 'dragLinkDeg'] },
+  { id: 'steering', title: t('Кермо'), scope: 'axle', keys: ['steeringGear', 'rackMmPerRev', 'boxRatio', 'variableRatio', 'assist', 'ackermann', 'lockDeg', 'dragLinkDeg'] },
   { id: 'shafts', title: t('Піввісі'), scope: 'axle', keys: ['diffOutputYMm', 'diffOutputDzMm'] },
 ];

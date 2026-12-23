@@ -10,6 +10,7 @@ import { shearCentreOf, type TwistBeamIntent } from '../suspension/templates/twi
 import { catalogueChassis } from './catalogue.ts';
 import { resolveChassis } from './constraints.ts';
 import { typicalAxle } from './defaults.ts';
+import { onTyre } from './tyre-fit.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
 
 /** The twist beam at one end of a design, as the catalogue builds it, and whether it carries a bar inside. Throws when
@@ -31,11 +32,8 @@ export function heaveTwin(design: ChassisDesign, end: AxleEnd): ChassisDesign {
   if (a.layout !== 'twist-beam') return design;
   return resolveChassis(
     withAxle(design, end, {
-      ...typicalAxle('trailing-arm', end),
+      ...onTyre(typicalAxle('trailing-arm', end), a),
       trackMm: a.trackMm,
-      tyreWidthMm: a.tyreWidthMm,
-      tyreAspect: a.tyreAspect,
-      rimIn: a.rimIn,
       barMm: a.barMm,
       barWallMm: a.barWallMm,
       unsprungKg: a.unsprungKg,

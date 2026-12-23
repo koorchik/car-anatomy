@@ -11,8 +11,9 @@
 import type { AxleSpec, ChassisSpec, SolidAxleLinkage } from './spec.ts';
 import {
   ackermannShare, CornerSteering, GEAR_EFFICIENCY, gearInputFor, gearOutput, gearOutputRate, LINK_ARMS_AHEAD, linkTravel,
-  linkTravelRate, SteeredBeam, turningCircleM, type SteerSample,
+  linkTravelRate, SteeredBeam, type SteerSample,
 } from './steering.ts';
+import { turningCircleM } from './turning-circle.ts';
 import {
   driverTorque, manualTorque, sideForceMoment, spindleMoment, splitMuSteer, standstillMoment, tyreAligning,
 } from './steering-forces.ts';
@@ -36,9 +37,9 @@ export interface SteeringPerformance {
   ratioLock: number;
   /** Turns of the steering wheel from lock to lock. */
   turnsLockToLock: number;
-  /** Both wheels at the lock of a left turn (the inner one, the left, at the chassis' lock angle). */
+  /** Both wheels at the lock of a left turn (the one that turns more, the left on ordinary arms, at the chassis' lock angle). */
   lock: SteerSample;
-  /** Diameter of the outer front wheel's circle at the lock, m. */
+  /** Diameter of the circle the middle of the outer front tyre runs on at the lock, m (turning-circle.ts). */
   turningCircleM: number;
   /** Share of full Ackermann at the lock. */
   ackermann: number;
@@ -77,6 +78,8 @@ export interface Kinematics {
   scrub: number;
   kingpinOffset: number;
   axisTrackM: number;
+  /** Contact patches either side of the centre line at design, m. */
+  halfTrackM: number;
   locks: Map<number, { lock: SteerSample; rateAtLock: number; liftRate: number }>;
   axleSteer: number;
 }
@@ -122,6 +125,7 @@ export function kinematicsOf(spec: ChassisSpec): Kinematics {
         rate: steering.ratePerPitman(),
         ...a,
         axisTrackM: 2 * (axle.wheelCentre[1] - a.scrub),
+        halfTrackM: axle.wheelCentre[1],
         locks: new Map(),
         axleSteer: steering.heaveSteer(AXLE_STEER_HEAVE_M),
       };
@@ -138,6 +142,7 @@ export function kinematicsOf(spec: ChassisSpec): Kinematics {
       scrub: d.scrub,
       kingpinOffset: d.kingpinOffset,
       axisTrackM: steering.axisTrackM,
+      halfTrackM: d.contactY,
       locks: new Map(),
       axleSteer: NaN,
     };
@@ -206,7 +211,7 @@ export function evaluateSteering(spec: ChassisSpec): SteeringPerformance | null 
     ratioLock,
     turnsLockToLock: (2 * Math.abs(thetaLock)) / (2 * Math.PI),
     lock,
-    turningCircleM: turningCircleM(lock.right, L),
+    turningCircleM: turningCircleM(lock.left, lock.right, L, k.halfTrackM),
     ackermann: ackermannShare(lock.left, lock.right, L, k.axisTrackM),
     noseLiftM: (lock.dropLeft + lock.dropRight) / 2,
     outerCamberLock: lock.camberRight,
