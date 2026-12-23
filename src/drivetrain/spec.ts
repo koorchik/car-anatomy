@@ -293,7 +293,7 @@ export type DifferentialDef =
   | { kind: 'viscous'; nmPerRadS: number; hump?: ViscousHumpDef }
   | { kind: 'locked' }
   /** Haldex-type, only as a centre device. */
-  | { kind: 'coupling'; maxNm: number; lagS: number; control: 'slip' | 'predictive'; openOnBrake?: boolean; taper?: SpeedTaper; decouple?: DecoupleRule };
+  | { kind: 'coupling'; maxNm: number; lagS: number; control: 'slip' | 'predictive'; openOnBrake?: boolean; taper?: SpeedTaper; decouple?: DecoupleRule; letGo?: LetGoRule };
 
 /**
  * When a coupling's control cuts the axle behind it off (control/coupling.ts), with the dog on that axle's halfshaft
@@ -310,6 +310,12 @@ export interface DecoupleRule {
   /** What the coupling holds to bring the standing shaft up to speed before the dog goes in, N·m. */
   syncNm: number;
 }
+
+/**
+ * When a coupling lets go of an axle on whole halfshafts: DecoupleRule's thresholds without its dog, so the plates hold
+ * nothing while nobody needs the axle, and its shafts go on turning with the wheels. Estimates as well.
+ */
+export type LetGoRule = Pick<DecoupleRule, 'throttle' | 'slip' | 'holdS'>;
 
 /**
  * A coupling's clamp fading with road speed: all of it up to fromMs, `share` of it from toMs on, m/s, straight between

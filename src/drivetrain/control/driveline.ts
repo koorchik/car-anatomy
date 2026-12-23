@@ -190,7 +190,7 @@ export class DrivelineControl {
     f.clutchLevel = this.clutchLevel;
     f.clutchHeld = sp.clutch >= 0 && s.state[sp.clutch] === LOCKED;
     f.couplingNm = this.coupling?.capacity ?? 0;
-    if (this.coupling && this.coupling.snapshotSize() > 0) f.apart = this.coupling.apart;
+    if (this.coupling?.cuts) f.apart = this.coupling.apart;
     f.frontNm = sp.shafts[0] >= 0 ? s.springApplied[sp.shafts[0]]! : 0;
     f.rearNm = sp.shafts[1] >= 0 ? s.springApplied[sp.shafts[1]]! : 0;
     if (this.brakes) f.brake = this.brakes.frame(f.brake);

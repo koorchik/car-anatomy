@@ -61,6 +61,11 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   // 137 + 180 kW. NHTSA rated the Model 3 of 2018-2023 at a rollover risk of 6.6 %, which is its factor of 1.71 or 1.72
   // on the curve of the WRX's; either one makes 0.46 m.
   'tesla-model-3-lr-awd': { powerHp: 431, cgHeight: { m: 0.46, method: 'ssf', ssf: { factor: 1.71, ratedCar: 'Tesla Model 3 2018' } }, compared: false },
+  // NHTSA prints the factor of both Q5 bodies: 1.27 for the model years 2009-2017 and 1.24 for 2018-2025.
+  'audi-q5-8r': { powerHp: 211, cgHeight: { m: 0.636, method: 'ssf', ssf: { factor: 1.27, ratedCar: 'Audi Q5 2009' } }, compared: false },
+  'audi-q5-fy': { powerHp: 265, cgHeight: { m: 0.65, method: 'ssf', ssf: { factor: 1.24, ratedCar: 'Audi Q5 2018' } }, compared: false },
+  // NHTSA never rated a Macan. 0.62 m gives it 1.33, between the Q5s and a car: it stands 4 cm lower than the newer Q5 on a wider track.
+  'porsche-macan-95b': { powerHp: 265, cgHeight: { m: 0.62, method: 'class' }, compared: false },
 };
 
 export type DriveLayoutId =

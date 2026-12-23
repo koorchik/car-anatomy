@@ -7,17 +7,23 @@
 import { drivelineOfAwdCar, drivelineOfDriveCar, type Driveline } from '../drivetrain/driveline-record.ts';
 import { awdCarById } from './awd-cars.ts';
 import { driveCarById } from './drive-cars.ts';
+import { AUDI_Q5_8R } from './drivelines/audi-q5-8r.ts';
+import { AUDI_Q5_FY } from './drivelines/audi-q5-fy.ts';
 import { FORD_FOCUS_RS_MK3 } from './drivelines/ford-focus-rs-mk3.ts';
 import { LUAZ_969M } from './drivelines/luaz-969m.ts';
 import { PORSCHE_911_CARRERA_4_992 } from './drivelines/porsche-911-carrera-4-992.ts';
+import { PORSCHE_MACAN_95B } from './drivelines/porsche-macan-95b.ts';
 import { TESLA_MODEL_3_LR_AWD } from './drivelines/tesla-model-3-lr-awd.ts';
 
-/** The cars described as a Driveline, in the order of the section's pages. None of them has a DriveCar or an AwdCar. */
+/** The cars described as a Driveline: those with a page of the section in the order of its pages, then the rest. None of them has a DriveCar or an AwdCar. */
 export const OWN_DRIVELINES: readonly Driveline[] = [
   LUAZ_969M,
   PORSCHE_911_CARRERA_4_992,
   FORD_FOCUS_RS_MK3,
   TESLA_MODEL_3_LR_AWD,
+  AUDI_Q5_8R,
+  AUDI_Q5_FY,
+  PORSCHE_MACAN_95B,
 ];
 
 const read = new Map<string, Driveline | undefined>();

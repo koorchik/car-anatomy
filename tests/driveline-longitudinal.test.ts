@@ -73,8 +73,11 @@ describe('a twin-clutch box whose drive leaves ahead of the final drive', () => 
     expect(() => dctSpec({ ...pdk.desc, final: { ...bevel, outputAhead: true } })).toThrow(/this box has two/);
   });
 
-  it('no box of the site asks for it, so none names a pair it did not name before', () => {
-    const boxes = ALL_GEARBOXES.filter((r) => r.layout.kind === 'dct');
+  it('of the site\'s boxes only the three SUVs\' ask for it (stage W3), so no other names a pair it did not name before', () => {
+    const all = ALL_GEARBOXES.filter((r) => r.layout.kind === 'dct');
+    const ahead = all.filter((r) => r.layout.kind === 'dct' && r.layout.desc.final.kind === 'bevel' && r.layout.desc.final.outputAhead);
+    expect(ahead.map((r) => r.id)).toEqual(['audi-0b5', 'audi-0cj', 'porsche-macan-pdk']);
+    const boxes = all.filter((r) => !ahead.includes(r));
     expect(boxes.length).toBeGreaterThanOrEqual(3);
     for (const r of boxes) {
       if (r.layout.kind !== 'dct') continue;
@@ -241,7 +244,7 @@ describe('the records', () => {
     expect(() => new CouplingControl(s, def({}), { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR })).toThrow(/needs a dog/);
   });
 
-  it('another device in the coupling\'s place has a whole halfshaft, and no car of the site has a cut one', () => {
+  it('another device in the coupling\'s place has a whole halfshaft, and so does a coupling that cuts nothing off', () => {
     const open = twoAxleDrive(records(ultra()), { centre: { device: { kind: 'open' }, frontShare: 0.5 } });
     for (const id of [HUB_LOCK_LEFT, HUB_LOCK_RIGHT, DECOUPLED_DRAG]) expect(open.core.elements.ids).not.toContain(REAR + id);
     const { ids } = buildAwdDrive('toyota-gr-yaris').core.elements;
