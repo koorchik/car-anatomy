@@ -1,6 +1,7 @@
 // The heights of the dash (the plan of one layout, Dash): one of a few, so that the stage above it keeps the same size
 // from page to page. A phone has one height, and its columns scroll sideways with the action column first
-// (widgets.css). A page returns dashHeight(…) from Section.layout.
+// (widgets.css). A page returns dashHeight(…) from Section.layout and the shell alone writes it as --dash-h: no page sets
+// the property, in its styles or its code, and none measures the dash to say how tall it is.
 
 /** None, low (a row of instruments), the usual (the engine pages), tall (charts under the instruments), px. */
 export const DASH_HEIGHTS = [0, 168, 212, 300] as const;

@@ -172,7 +172,7 @@ export class PairPage {
   layout({ width, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про пару') };
+    return { right: 380, left: 320, dash: dashHeight(168, small), rightLabel: t('Про пару') };
   }
 
   laidOut(): void {
@@ -554,21 +554,17 @@ export class PairPage {
     audio.suspend();
     const small = window.innerWidth <= PHONE;
     const results = slots.results.parent;
-    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const hint = slots.root.querySelector<HTMLElement>('#hint');
     const { body } = document;
-    this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про пару'));
     this.borrow(() => results.hidden, (v) => (results.hidden = v), false);
     this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники'));
     // The body's classes are another section's modes but for the shell's own.
     this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' '));
-    this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`);
     this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale);
     this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false);
     // No floor shadow on a phone: the shadow pass would draw every big body a second time.
     this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !small);
     if (hint) this.borrow(() => hint.hidden, (v) => (hint.hidden = v), true);
-    if (toggle) this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про пару'));
     this.explode = 0;
     tools.explode((x) => {
       this.explode = x;
@@ -595,12 +591,6 @@ export class PairPage {
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(168, small);
-    if (this.present) document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 
   /** Puts `value` in a shared place, to give back on leaving what was there. */

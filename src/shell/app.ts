@@ -23,7 +23,7 @@ import { ShellMenu } from './menu.ts';
 import { modalOpen } from './modal.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
 import { ShellNav } from './nav.ts';
-import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
+import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, type PanelFrameSpec, type PanelTab } from './panels.ts';
 import { NotFound } from './not-found.ts';
 import { ParamsSheet } from './params-sheet.ts';
 import { partUi } from './part-ui.ts';
@@ -440,8 +440,8 @@ export class Shell {
   }
 
   /**
-   * The right panel's tabs and heading for a section on the shared frame (panels.ts): the chosen tab's bodies shown,
-   * the other's hidden. Nothing for a section that has not asked for the frame.
+   * The right panel's tabs for a section on the shared frame (panels.ts): the chosen tab's bodies shown, the other's
+   * hidden. Nothing for a section that has not asked for the frame.
    */
   private applyFrame(): void {
     const el = this.elements;
@@ -462,7 +462,6 @@ export class Shell {
     const html = panelTabsHtml(tabs, 'about');
     if (html !== this.tabsHtml) el.panelTabs.innerHTML = this.tabsHtml = html;
     choosePanelTab(el.panelTabs.querySelectorAll<HTMLElement>('[data-panel-tab-button]'), chosen);
-    this.context.slots.panelTitle.textContent = rightLabel(spec, words);
     if (!tabs.length) return;
     for (const body of el.panel.querySelectorAll<HTMLElement>('[data-panel-tab]')) {
       if (body.hidden || body.dataset.panelTab === chosen) continue;
@@ -687,14 +686,21 @@ export class Shell {
     const css = document.documentElement.style;
     el.resultsPanel.classList.toggle('closed', !this.open.left);
     el.resultsOpen.hidden = !(small && sizes.left > 0);
-    el.panelOpen.textContent = sizes.rightLabel;
-    el.panel.setAttribute('aria-label', sizes.rightLabel);
+    // The right panel's name on every place that says it, written here alone: a section that named the heading itself
+    // took the next section's words for its own as it left, and came back under them.
+    // A page whose code is still on its way has no words yet: the section's name stands, as while a section loads.
+    const label = sizes.rightLabel || sectionLabel(section.id);
+    for (const named of [this.context.slots.panelTitle, el.panelToggleClosed, el.panelOpen]) named.textContent = label;
+    el.panel.setAttribute('aria-label', label);
     // A framed page's left button and panel are named the same on every page (panels.ts); another page names its own.
     if (frame && words) {
       el.resultsOpen.textContent = leftLabel();
       const head = el.resultsPanel.querySelector('.results-head h2');
       if (head) head.textContent = leftLabel();
     }
+    // The one place that sets the dash's height: a page asks for it in its layout, and the next page's replaces it. On
+    // the body itself, over any rule a page's class on the body might bring.
+    document.body.style.setProperty('--dash-h', `${sizes.dash}px`);
     css.setProperty('--left-w', `${leftW}px`);
     const sheetH = this.sheet.layout(small && frame?.kind === 'designer', this.open.right, height);
     const covered = Math.max(sizes.cover?.bottom ?? 0, sheetH);

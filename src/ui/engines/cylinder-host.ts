@@ -141,7 +141,6 @@ export class CylinderMode {
         about.dataset.panelTab = 'about';
         about.hidden = false;
       }
-      ctx.slots.panelTitle.textContent = t('Про циліндр');
     } else {
       delete settings.dataset.panelTab;
       if (about) delete about.dataset.panelTab;

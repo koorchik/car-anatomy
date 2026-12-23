@@ -65,7 +65,7 @@ export interface ShellSlots {
   readonly tools: Slot;
   /** Lines and cards over the stage, after the scale bar: warnings, status, readouts. */
   readonly status: Slot;
-  /** The heading of the right panel. */
+  /** The heading of the right panel: the shell writes it from the layout's rightLabel. */
   readonly panelTitle: HTMLElement;
   /** The right panel under its heading: the section's scrolling bodies (`.panel-scroll`). */
   readonly panel: Slot;
@@ -98,7 +98,11 @@ export interface PanelSizes {
   right: number;
   /** Width of the left panel while it is open, px; 0 when the page has none. */
   left: number;
-  /** Height of the dash at the bottom, px. */
+  /**
+   * Height of the dash at the bottom, px: a number the page knows (dashHeight, ui/widgets/dash-size.ts), never one
+   * measured off the dash. The shell writes it as --dash-h, and nothing else does: the dash itself, both panels, the
+   * tool row and the cards stand by it, so it holds for as long as the page is shown and no longer.
+   */
   dash: number;
   /**
    * A card the page lays over the stage, as how far it reaches from the window's top, left, right and bottom edges, px
@@ -106,7 +110,11 @@ export interface PanelSizes {
    * bar, the open panels and the dash are kept clear.
    */
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
-  /** Name of the button that opens the right panel on a phone. */
+  /**
+   * The right panel's name: its heading, the buttons that open it on a phone and bring it back on a desktop, and what a
+   * screen reader calls it. The shell writes all four; a framed page's comes from its frame (panels.ts). Empty while the
+   * page's code is still loading: the shell then names the section.
+   */
   rightLabel: string;
 }
 

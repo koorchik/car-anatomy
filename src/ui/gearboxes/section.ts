@@ -48,6 +48,7 @@ import type { GearboxDesign } from '../../gearbox-designer/design.ts';
 import type { DesignRun } from '../../gearbox-designer/drive-run.ts';
 import type { GearboxDesignerDash } from '../gearbox-designer/dash.ts';
 import type { GearboxDesignerPage } from '../gearbox-designer/page.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
 import { Ignition } from '../widgets/ignition.ts';
 import { Pedal } from '../widgets/pedal.ts';
 import { Tacho } from '../widgets/tacho.ts';
@@ -202,7 +203,7 @@ export class GearboxSection implements Section {
   /** The gear the buttons show pressed, so the DOM is touched only on a change. */
   private pressedGear = '';
   /** Skeleton texts and states this section changes while it is shown, to give back on leave. */
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   /** The --tools-h the page had before this section measured its own row, to give back on leave. */
   private toolsHBefore = '';
@@ -382,7 +383,6 @@ export class GearboxSection implements Section {
     this.model = null;
     this.composite = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -407,7 +407,7 @@ export class GearboxSection implements Section {
       right: narrow ? 360 : 400,
       // In the car the left panel holds the drive panel instead of the settings.
       left: narrow ? 300 : 340,
-      dash: this.ctx.slots.dash.parent.offsetHeight,
+      dash: dashHeight(212, small),
       rightLabel: this.onDesigner ? t('Параметри') : t('Про коробку'),
       ...(card && card.height > 0 ? { cover: { left: Math.round(card.right + 8) } } : {}),
     };
@@ -606,15 +606,13 @@ export class GearboxSection implements Section {
 
   /** The section on screen: the skeleton's labels for this page, the model on the stage, the panels, time and keys. */
   private present(): void {
-    const { slots, view, time, panels, stage } = this.ctx;
+    const { view, time, panels, stage } = this.ctx;
     const designer = this.onDesigner;
     // A catalogue page stands in the shared frame, whose panels are named alike on every page; the designer too, with
     // its 'Parameters' on the right and 'Performance' on the left (stage U6).
     panels.frame(designer ? DESIGNER_FRAME : GEARBOX_FRAME);
-    this.lend('#panel-toggle-closed', designer ? t('Параметри') : t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    slots.panelTitle.textContent = designer ? t('Параметри') : t('Про коробку');
     document.title = t('{title}. Анатомія авто', { title: designer ? (this.designer?.title ?? this.data.layout.title) : this.data.layout.title });
     // Another page of the section shown in place keeps what the section found when it came.
     if (!this.holding) {
@@ -1499,16 +1497,6 @@ export class GearboxSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  /** Gives a skeleton element another text while this section is shown. */
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {
