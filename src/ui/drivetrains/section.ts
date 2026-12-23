@@ -524,7 +524,7 @@ export class DrivetrainsSection implements Section {
     for (const side of ['four', 'two'] as const) {
       const car = shod[side];
       this.el(`dl-shod-${side}`).textContent = t('{drive}: {tyres}', { drive: laneName(car.lane, 1), tyres: shoeName(car.tyre).toLowerCase() });
-      this.el(`dl-shod-${side}-chip`).dataset.lane = car.lane;
+      this.el(`dl-shod-${side}-chip`).setAttribute('data-lane', car.lane);
       this.el(`dl-shod-${side}-pull`).textContent = t('{g} g', { g: num(car.pullG, 2) });
       this.el(`dl-shod-${side}-bend`).textContent = t('{g} g', { g: num(car.bendG, 2) });
     }
