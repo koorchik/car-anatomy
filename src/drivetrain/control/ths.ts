@@ -14,10 +14,12 @@
 // - MG1 holds that engine speed: its torque is the engine's reaction, 30/108 of the engine torque at the sun, plus a
 //   PI term on the speed error (no wind-up while MG1 sits on a limit). Its torque also reaches the output through the
 //   ring. When the battery cannot take what MG1 generates beyond the reaction, the engine comes down more slowly;
+//   under the brake pedal MG2's recovery gives way instead;
 // - MG2 makes up the rest of the asked output torque, within its torque and power and within what the battery can
 //   give or take at its state of charge;
 // - a road speed cap (the car's limited top speed) takes the asked torque away above the cap, and the brake pedal
-//   recovers what MG2 and the battery can take before the friction brakes do the rest.
+//   recovers what MG2 and the battery can take before the friction brakes do the rest. Slowing the car, the engine
+//   turns without fuel.
 // Every motor torque is applied as a member torque of the solver; the core's members are the gearbox's (S1, S2).
 
 import type { CrankInput } from '../../engine/load.ts';
@@ -89,8 +91,15 @@ const SOC_LOW = 0.45;
 /** MG1's speed loop: bandwidth, rad/s, and damping [estimate]. */
 const SPEED_W = 9;
 const SPEED_ZETA = 0.9;
-/** The engine's speed keeps MG1 within this share of its speed limit, so the speed loop's overshoot stays inside it. */
-const MG1_SPEED_SHARE = 0.95;
+/**
+ * The engine's speed keeps MG1 within this share of its speed limit [estimate]. The rest is for what comes on top: the
+ * speed loop's overshoot, and a floored brake, which slows the ring faster than MG1 can slow the engine: MG1 gains
+ * 2.6 rpm for each rpm the ring loses.
+ */
+const MG1_SPEED_SHARE = 0.90;
+/** Under the brake, MG1 past these shares of its speed limit pulls the engine down whatever the battery takes [estimate]. */
+const SPILL_FROM = 0.93;
+const SPILL_FULL = 0.98;
 /** Below this engine speed with the engine not wanted, MG1 lets it come to rest, rad/s. */
 const REST_OMEGA = 5;
 /** The cap takes this much output torque away per m/s over it, N·m·s/m [estimate: under 1 km/h of droop at 180 km/h]. */
@@ -187,7 +196,9 @@ export class ThsControl {
     const wanted = brakeNm > 0 ? Math.min(demand, 0) - brakeNm : demand;
     if (brakeNm > 0) demand = Math.min(demand, 0) - brakeNm * recover;
     const asked = this.pedal * sp.systemW;
-    const wheelW = Math.max(0, demand * wo);
+    // The power the engine is asked for goes by the road speed, not by the output shaft's own: the shaft swings with the
+    // halfshafts at a few hertz, and an engine target following that swing would feed it through MG1's reaction.
+    const wheelW = Math.max(0, (demand * roadSpeed) / sp.radius);
 
     // 2. Whether the engine runs. MG1 turns backward ever faster as the car goes with the engine stopped: near its
     // speed limit the engine must turn.
@@ -214,6 +225,7 @@ export class ThsControl {
     const ceiling = (mg1Max - k.mg1[1] * wo) / k.mg1[0];
     let target = 0;
     let engineNm = 0;
+    let fuel = false;
     if (this.engineOn) {
       const charge = clamp(CHARGE_W_PER_SOC * (SOC_TARGET - this.soc), -0.5 * ENGINE_MIN_W, 1000 * sp.battery.maxChargeKw);
       const power = clamp(wheelW + charge, ENGINE_MIN_W, Number.POSITIVE_INFINITY);
@@ -221,12 +233,15 @@ export class ThsControl {
       target = clamp(Math.max(target, floor, sp.minOmega), sp.minOmega, Math.min(sp.maxOmega, ceiling));
       if (!running) target = Math.max(sp.startOmega, Math.min(target, sp.startOmega * 1.2));
       const full = brakeTorque(sp.map, we * RPM, 1);
-      engineNm = hold ? this.holdShare * full : Math.min(full, power / Math.max(we, sp.minOmega));
+      // Slowing the car, the engine turns without fuel, unless the battery needs its charge.
+      const dry = demand <= 0 && this.soc > SOC_LOW;
+      engineNm = hold ? this.holdShare * full : dry ? 0 : Math.min(full, power / Math.max(we, sp.minOmega));
+      fuel = hold || !dry;
     }
     this.engineTargetOmega = target;
     this.mode = this.engineOn ? (running ? 'hybrid' : 'starting') : we > REST_OMEGA ? 'stopping' : wo > 0.1 ? 'ev' : 'standby';
     this.request.ignition = this.engineOn;
-    this.request.throttle = running && this.engineOn ? this.throttleFor(engineNm, we) : 0;
+    this.request.throttle = running && this.engineOn && fuel ? this.throttleFor(engineNm, we) : 0;
 
     // 4. MG1 holds the engine speed: the engine's reaction at the sun plus the speed loop.
     let t1 = 0;
@@ -258,19 +273,25 @@ export class ThsControl {
     // More charge than the battery takes, with MG1 generating beyond the engine's reaction (the speed loop pulling
     // the engine down, as when the pedal lifts at high revs): the engine comes down more slowly instead. Otherwise
     // MG2 would have to drive the wheels with what the battery refuses, and the car would surge on a lifted pedal.
-    if (pb < -into && p1 < 0) {
+    // Under the brake pedal MG1 comes first instead: what MG2 recovers is left out of the count and cut below, and the
+    // friction brakes make it up, so the engine still comes down and MG1 does not run away as the ring slows.
+    const braking = brakeNm > 0;
+    if ((braking ? p1 + Math.max(0, pb - p1) : pb) < -into && p1 < 0) {
       // The battery's power is monotonic in t1 between MG1's torque and the bare reaction (MG2 following to keep the
       // asked output), so a bisection finds the torque at the charge limit; the bare reaction is the most it eases.
       let bad = t1;
       let good = limitMotor(reaction, w1, sp.mg1Limits);
-      if (this.batteryFor(good, demand, w1, w2) >= -into) {
+      if (this.batteryFor(good, demand, w1, w2, braking) >= -into) {
         for (let i = 0; i < 24; i++) {
           const mid = 0.5 * (bad + good);
-          if (this.batteryFor(mid, demand, w1, w2) >= -into) good = mid;
+          if (this.batteryFor(mid, demand, w1, w2, braking) >= -into) good = mid;
           else bad = mid;
         }
       }
-      t1 = good;
+      // Close to MG1's speed limit under the brake it pulls the engine down all the same: MG2 burns the surplus against
+      // the friction brakes (a full battery and wheels about to lock).
+      const near = braking ? clamp((w1 / sp.mg1Limits.maxOmega - SPILL_FROM) / (SPILL_FULL - SPILL_FROM), 0, 1) : 0;
+      t1 = good + near * (t1 - good);
       t2 = limitMotor((demand - k.mg1[1] * t1) / k.mg2, w2, sp.mg2Limits);
       p1 = electricPower(t1 * w1);
       pb = p1 + electricPower(t2 * w2);
@@ -290,15 +311,17 @@ export class ThsControl {
     this.outputNm = delivered;
 
     // 6. Friction brakes for what the motors did not recover.
-    const friction = brakeNm > 0 ? clamp((Math.max(0, -wanted) - Math.max(0, -delivered)) / brakeNm, 0, 1) * this.brake : 0;
+    // MG1 pulling the engine down pushes the car on through the ring: they hold that too.
+    const friction = brakeNm > 0 ? clamp((delivered - wanted) / this.brakeTotal, 0, 1) : 0;
     for (let i = 0; i < WHEELS; i++) bus.brakeNm[i] = friction * sp.brakeNm[i]!;
   }
 
-  /** The battery's power with MG1 at t1 and MG2 making up the asked output torque, W. */
-  private batteryFor(t1: number, demand: number, w1: number, w2: number): number {
+  /** The battery's power with MG1 at t1 and MG2 making up the asked output torque, W; `braking` leaves out what MG2 recovers. */
+  private batteryFor(t1: number, demand: number, w1: number, w2: number, braking: boolean): number {
     const k = this.spec.kin;
     const t2 = limitMotor((demand - k.mg1[1] * t1) / k.mg2, w2, this.spec.mg2Limits);
-    return electricPower(t1 * w1) + electricPower(t2 * w2);
+    const p2 = electricPower(t2 * w2);
+    return electricPower(t1 * w1) + (braking ? Math.max(0, p2) : p2);
   }
 
   /** Throttle that gives this engine torque at this speed: the map's charge, linear between shut and full. */

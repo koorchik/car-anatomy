@@ -1266,6 +1266,69 @@ describe('11. the Prius power-split hybrid', () => {
     }
   }, 60_000);
 
+  it('gathers speed evenly at a steady pedal: the engine and MG1 do not feed the halfshafts\' swing', () => {
+    for (const pedal of [0.25, 0.3, 0.4, 0.5, 0.6, 0.8]) {
+      const r = hybridRig(pd);
+      const c = r.load.control;
+      c.pedal = pedal;
+      const v: number[] = [];
+      const battery: number[] = [];
+      let runs = -1;
+      runRig(r, 12, () => {
+        v.push(r.load.chassis.v);
+        battery.push(c.batteryW / 1000);
+        if (runs < 0 && r.sim.state === 'running') runs = v.length;
+      });
+      expect(runs, `pedal ${pedal}`).toBeGreaterThan(0);
+      // Acceleration over 20 steps, and its swing within any 0.3 s once the engine has settled in.
+      const accel = v.map((x, i) => (i < 20 ? 0 : (x - v[i - 20]!) / (20 * r.dt)));
+      const window = Math.round(0.3 / r.dt);
+      let jerk = 0;
+      let swing = 0;
+      for (let from = runs + Math.round(0.7 / r.dt); from + window < v.length; from += 20) {
+        const spread = (of: number[]): number => {
+          const w = of.slice(from, from + window);
+          return Math.max(...w) - Math.min(...w);
+        };
+        jerk = Math.max(jerk, spread(accel));
+        swing = Math.max(swing, spread(battery));
+      }
+      expect(jerk, `pedal ${pedal}, m/s²`).toBeLessThan(0.3);
+      expect(swing, `pedal ${pedal}, kW`).toBeLessThan(15);
+    }
+  }, 60_000);
+
+  it('braking after a hard pull keeps MG1 inside its speed limit, brings the engine down and gives it no fuel', () => {
+    for (const soc of [0.6, 0.8]) {
+      for (const kmh of [40, 60, 100, 120]) {
+        for (const brake of [0.1, 0.3, 0.5, 1]) {
+          const name = `${kmh} km/h, brake ${brake}, charge ${soc}`;
+          const r = hybridRig(pd);
+          const c = r.load.control;
+          c.pedal = 1;
+          runRig(r, 30, () => r.load.chassis.v > kmh / 3.6);
+          c.soc = soc;
+          c.pedal = 0;
+          c.brake = brake;
+          let mg1 = 0;
+          let throttle = 0;
+          let t = 0;
+          let down = Number.NaN;
+          runRig(r, 2, () => {
+            t += r.dt;
+            mg1 = Math.max(mg1, Math.abs(c.mg1Omega));
+            throttle = Math.max(throttle, c.request.throttle);
+            if (Number.isNaN(down) && r.sim.rpm < 1.2 * pd.map.idleRpm) down = t;
+          });
+          expect(mg1, name).toBeLessThan(pd.mg1.maxOmega);
+          expect(throttle, name).toBe(0);
+          // With room in the battery MG1 has the engine down in a second; a full one leaves it to the engine's own drag.
+          if (soc < 0.7) expect(down, name).toBeLessThan(1);
+        }
+      }
+    }
+  }, 60_000);
+
   it('the brake pedal stops the car and holds it: recovery only slows it, and MG2 never drives it backward', () => {
     const r = hybridRig(pd);
     const c = r.load.control;
