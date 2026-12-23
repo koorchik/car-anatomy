@@ -18,8 +18,8 @@ import { sideClutchMaxNm } from '../../drivetrain/vectoring-axle.ts';
 import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
 import { FINAL_DRIVE_EFFICIENCY } from '../../drivetrain/final-drive.ts';
 import { BRAKE_GRIP, BRAKE_YAW_PER_TURN } from '../../drivetrain/control/brakes.ts';
-import { YAW_PER_TURN } from '../../drivetrain/control/vectoring.ts';
-import { COUPLING_FULL_SLIP } from '../../drivetrain/control/coupling.ts';
+import { LEAD_BAND, TWIN_CLUTCH_MAX_SHARE, YAW_PER_TURN } from '../../drivetrain/control/vectoring.ts';
+import { couplingSlip, couplingTarget, parkingShare, steerLead, taperShare } from '../../drivetrain/control/coupling.ts';
 import type { AxleName } from '../../drivetrain/awd-car.ts';
 import type { AxleDevice, Driveline } from '../../drivetrain/driveline-record.ts';
 import { REDUCTION_MESHES } from '../../drivetrain/electric.ts';
@@ -32,6 +32,7 @@ import { CIRCLE_RUN, TIGHT_TURN_RUN } from '../k2-runs.ts';
 import { superpositionMinRadius, twinClutchNoDrive, withFrontSlip, type NoDriveInterval } from '../vectoring-limits.ts';
 import { axleSpeedRatio, windupTorque } from '../windup.ts';
 import { factoryDesign, resolveDriveline } from './constraints.ts';
+import { cruiseLoss, type CruiseCar, type CruiseLoss } from './cruise.ts';
 import { drives, otherAxle, twinClutchAxle, type DrivelineDesign } from './design.ts';
 import { donorOf, type Donor } from './donors.ts';
 import { gain, linkLawOf, linkPartsOf, type LinkParts, type LinkState } from './drive-law.ts';
@@ -85,6 +86,8 @@ export interface Windup {
   /** Torque the shafts hold each other with, N·m on a shaft and at the wheels; 0 when nothing ties them. */
   shaftNm: number;
   wheelNm: number;
+  /** The share of it that axles tied for good would come to. */
+  ofTied: number;
   by: WindupBy;
   /** How much faster one shaft wants to turn than the other, as a share. */
   speedGap: number;
@@ -103,15 +106,20 @@ export interface ClutchDemand {
   readyS: number | null;
   /** How far the second axle runs ahead of the road with its clutches shut, by its gears and both axles' tyres, as a share; 0 for a fluid. */
   lead: number;
-  /** Heat its clutches make on a motorway for that lead, W. */
+  /** What that lead costs on a motorway: the heat of discs that slip, and what the tyres of both axles lose while the discs hold, W. */
   heatW: number;
+  tyreW: number;
+  /** Both as a share of the power the car takes there. */
+  cruiseLoss: number;
 }
 
 export interface Vectoring {
   kind: 'twin-clutch' | 'superposition';
   axle: AxleName;
-  /** Radii at which the unit cannot push the outer wheel ahead, m; null: it always can. */
+  /** Radii at which the unit cannot push the outer wheel ahead, m, with the other axle's wheels rolling and with them pulling
+   *  at full gas on the 40 m circle, whose slip is overspeed for two clutches; null: it always can. */
   dead: NoDriveInterval | null;
+  deadAtGas: NoDriveInterval | null;
   /** Yaw moment into the turn on the 40 m circle at full gas, N·m. */
   yawNm: number;
 }
@@ -132,7 +140,7 @@ export interface DrivelinePerformance {
   idealSplit: { dry: number; snow: number };
   clutch: ClutchDemand | null;
   vectoring: Vectoring | null;
-  /** Share of the gearbox's (or the motors') torque that reaches the wheels on a level road. */
+  /** Share of the gearbox's (or the motors') torque that moves the car on a level road, less what a second axle's lead costs. */
   efficiency: number;
   /** Place of that share among the donor's own ways to drive: 1 the least lost, of `of`. */
   efficiencyRank: { place: number; of: number };
@@ -353,6 +361,7 @@ function circle(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pow
     const asked = (2 * massKg * body.wheelbaseM * YAW_PER_TURN * ay * radiusM) / trackM;
     const most = sideClutchMaxNm(device);
     let dead: NoDriveInterval | null;
+    let deadAtGas: NoDriveInterval | null;
     let delta: number;
     if (device.kind === 'twin-clutch') {
       // The other axle's tyres pull, and their slip is overspeed for the clutches' housing.
@@ -360,19 +369,19 @@ function circle(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pow
       const slip = table.slipAt(Math.min(1, gas[other] / (2 * table.peakN((massKg * G * (other === 'front' ? car.frontShare : 1 - car.frontShare)) / 2))));
       const geometry = { overspeed: device.overspeed, trackM, wheelbaseM: body.wheelbaseM };
       dead = twinClutchNoDrive(geometry);
-      const now = twinClutchNoDrive(withFrontSlip(geometry, Math.max(0, slip)));
+      const now = (deadAtGas = twinClutchNoDrive(withFrontSlip(geometry, Math.max(0, slip))));
       // Each clutch holds its own wheel's half and what is moved to it, up to its capacity.
       const all = gas[axle] * radiusM;
       const across = Math.min(asked, all);
       delta = now && R > now.from && R < now.to ? 0 : Math.max(0, Math.min(most, (all + across) / 2) - (all - across) / 2);
     } else {
       const least = superpositionMinRadius(device.ratio, trackM);
-      dead = { from: 0, to: least };
+      dead = deadAtGas = { from: 0, to: least };
       delta = R > least ? Math.min(asked, most) : 0;
     }
     const nm = (delta * trackM) / (2 * radiusM);
     yawNm += nm;
-    vectoring = { kind: device.kind, axle, dead, yawNm: nm };
+    vectoring = { kind: device.kind, axle, dead, deadAtGas, yawNm: nm };
   }
   if (d.brakeVectoring) {
     const axle: AxleName = drives(d, 'rear') ? 'rear' : 'front';
@@ -392,35 +401,79 @@ function wheelLock(device: AxleDevice, radiusM: number): { lock: number; preload
   return { lock: (bias - 1) / (bias + 1), preloadN: (device.preloadNm ?? 0) / radiusM };
 }
 
+/** The pedal of a car that creeps through the tight turn: the K2 run's own on the cars with a coupling. */
+const CREEP_PEDAL = 0.17;
+
 function windupOf(car: DesignCar, parts: LinkParts | null): Windup {
   const { body } = car.body;
   const { radiusM: R } = TIGHT_TURN_RUN;
   const v = TIGHT_TURN_RUN.speedKmh / 3.6;
   const ahead = axleSpeedRatio(body.wheelbaseM, R);
-  const none: Windup = { shaftNm: 0, wheelNm: 0, by: 'none', speedGap: ahead - 1 };
+  const none: Windup = { shaftNm: 0, wheelNm: 0, ofTied: 0, by: 'none', speedGap: ahead - 1 };
   if (!parts) return none;
   const { centre, front, rear } = parts;
   const { device } = centre;
-  // Two clutches in place of a differential open when the drive asks for nothing; so does a coupling without slip.
+  // Two clutches in place of a differential open when the drive asks for nothing.
   if (front.twin || rear.twin) return none;
-  const gap = Math.abs((v * ahead * front.ratio) / front.radiusM - (v * rear.ratio) / rear.radiusM);
-  const dog = centre.lock || device.kind === 'locked';
-  const holds =
-    (device.kind === 'coupling' ? device.maxNm * Math.min(1, gap / COUPLING_FULL_SLIP) : device.kind === 'viscous' ? device.nmPerRadS * gap : 0) + (centre.clutchNm ?? 0);
-  if (!dog && !(holds > 0)) return none;
   const axle = (name: AxleName) => ({ trackM: name === 'front' ? body.trackFrontM : body.trackRearM, radiusM: car.radii[name], ...wheelLock(car.driveline[name]!.device, car.radii[name]) });
-  const turn = tightTurn(
-    { massKg: car.massKg, frontShare: car.frontShare, cgHeightM: car.cgHeightM, wheelbaseM: body.wheelbaseM, rollingN: car.roadLoad.a, tyre: car.tyre, front: axle('front'), rear: axle('rear') },
-    1, R, v,
-  );
+  const turning = { massKg: car.massKg, frontShare: car.frontShare, cgHeightM: car.cgHeightM, wheelbaseM: body.wheelbaseM, rollingN: car.roadLoad.a, tyre: car.tyre, front: axle('front'), rear: axle('rear') };
   // Tyres that push the final drive backwards lose in it, those it drives gain nothing.
   const shaft = (n: number, a: typeof front): number => ((n * a.radiusM) / a.ratio) * (n < 0 ? a.efficiency : 1 / a.efficiency);
-  const tied = Math.abs(windupTorque(shaft(turn.frontN, front), shaft(turn.rearN, rear), centre.frontShare));
-  const shaftNm = dog ? tied : Math.min(tied, holds);
-  return { shaftNm, wheelNm: shaftNm * rear.ratio, by: dog ? 'dog' : 'clutch', speedGap: ahead - 1 };
+  const alike = (front.radiusM / front.ratio) / (rear.radiusM / rear.ratio);
+  /** What the shafts hold each other with while the front one turns faster than the rear one by the share `slip`, N·m. */
+  const wound = (slip: number): number => {
+    const turn = tightTurn(turning, 1, R, v, alike * (1 + slip));
+    return windupTorque(shaft(turn.frontN, front), shaft(turn.rearN, rear), centre.frontShare);
+  };
+  const rearRad = (v * rear.ratio) / rear.radiusM;
+  const lead = steerLead(Math.atan(body.wheelbaseM / R));
+  /** What the clutches between the axles hold at that slip, N·m. */
+  const holds = (slip: number): number => {
+    const apart = Math.abs(slip) * rearRad;
+    const link =
+      device.kind === 'coupling' ? couplingTarget(device, couplingSlip(apart, rearRad, lead), CREEP_PEDAL, parkingShare(v, CREEP_PEDAL, lead)) : device.kind === 'viscous' ? device.nmPerRadS * apart : 0;
+    return link + (centre.clutchNm ?? 0);
+  };
+  const dog = centre.lock || device.kind === 'locked';
+  // The slip of shafts that nothing ties, both axles rolling.
+  const free = ahead / alike - 1;
+  if (!dog && !(holds(free) > 0)) return none;
+  const tied = Math.abs(wound(0));
+  const shaftNm = dog ? tied : heldBetween(tied, (slip) => Math.abs(wound(slip)), holds, free);
+  // The torque is that of the shaft to the axle behind the link.
+  const { ratio } = centre.frontShare === 0 ? front : rear;
+  return { shaftNm, wheelNm: shaftNm * ratio, ofTied: tied > 0 ? shaftNm / tied : 0, by: dog ? 'dog' : 'clutch', speedGap: ahead - 1 };
 }
 
-function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pull: number): ClutchDemand | null {
+/**
+ * The torque of clutches in one line with the tyres: the two share the gap between the axles, so the tyres' torque falls
+ * with the clutch's slip from `tied`, and where the clutch holds as much the car goes round. `free`: the slip of a clutch that holds nothing.
+ */
+function heldBetween(tied: number, tyresNm: (slip: number) => number, holdsNm: (slip: number) => number, free: number): number {
+  if (holdsNm(0) >= tied) return tied;
+  let [a, b] = [0, free];
+  let [fa, fb] = [tied - holdsNm(0), tyresNm(free) - holdsNm(free)];
+  if (fb >= 0) return Math.min(tied, holdsNm(free));
+  let slip = 0;
+  let side = 0;
+  for (let i = 0; i < 12; i++) {
+    slip = (a * fb - b * fa) / (fb - fa);
+    const f = tyresNm(slip) - holdsNm(slip);
+    if (Math.abs(f) < 0.5) break;
+    if (f > 0) {
+      [a, fa] = [slip, f];
+      if (side === 1) fb /= 2;
+      side = 1;
+    } else {
+      [b, fb] = [slip, f];
+      if (side === -1) fa /= 2;
+      side = -1;
+    }
+  }
+  return Math.min(tied, holdsNm(slip));
+}
+
+function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pull: number, cruise: CruiseLoss | null): ClutchDemand | null {
   if (!parts || d.cls !== 'coupling') return null;
   const axle = otherAxle(d.primary);
   const { table, massKg } = car;
@@ -447,15 +500,15 @@ function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | nul
     share: Math.min(1, bound === 0 ? holds / thrust : bound, holds / thrust),
     readyS: lagS === null ? null : lagS * Math.LN10,
     lead: leadOf(d, parts),
-    heatW: roadLoadN(car.roadLoad, CRUISE_MS, 0) * CRUISE_MS * HUNG_SHARE * Math.abs(leadOf(d, parts)),
+    heatW: cruise?.clutchW ?? 0,
+    tyreW: cruise?.tyreW ?? 0,
+    cruiseLoss: cruise?.share ?? 0,
   };
 }
 
 /** Losses a layout puts on the way besides its final drives [estimates]: a universal joint at a few degrees, the pair of
  *  gears that leads to a second axle, a hub reduction, and a second axle turned along without load. */
 const LOSS = { joint: 0.005, takeOff: 0.02, hub: 0.02, idle: 0.01 } as const;
-/** Share of the drive that goes through the clutches of a hung-on axle while cruising [estimate]: what their overspeed takes. */
-const HUNG_SHARE = 0.3;
 /** Speed of a motorway cruise, m/s. */
 const CRUISE_MS = 130 / 3.6;
 /**
@@ -470,8 +523,34 @@ function leadOf(d: DrivelineDesign, parts: LinkParts | null): number {
   return way(otherAxle(d.primary)) / way(d.primary) - 1;
 }
 
-/** Share of the torque at the gearbox's output (or the motors') that reaches the wheels, cruising; `front`: the axles' split. */
-function efficiencyOf(d: DrivelineDesign, driveline: Driveline, parts: LinkParts | null, front: number): number {
+/** What the lead of an axle behind clutches costs on a motorway (cruise.ts); null without such clutches. */
+function cruiseOf(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, power: GearedPower | MotorPower): CruiseLoss | null {
+  if (!parts || power.kind === 'motors' || d.cls !== 'coupling' || (d.couplingMode === 'viscous' && !twinClutchAxle(d))) return null;
+  const v = CRUISE_MS;
+  const roadN = roadLoadN(car.roadLoad, v, 0);
+  const lead = leadOf(d, parts);
+  const hung = otherAxle(d.primary);
+  const weight = car.massKg * G;
+  const loadOf = (axle: AxleName): number => weight * (axle === 'front' ? car.frontShare : 1 - car.frontShare);
+  const gear = power.gears.at(-1)!;
+  const omega = (v / power.radiusM) * power.outside * gear.ratio;
+  const { twin, ratio, radiusM } = parts[hung];
+  const { device } = parts.centre;
+  let holdsN: CruiseCar['holdsN'];
+  if (twin) {
+    // Two clutches get their axle its share of the weight and no more, and none without a lead (control/vectoring.ts).
+    const share = Math.min(twin.maxShare ?? TWIN_CLUTCH_MAX_SHARE, loadOf(hung) / weight) * Math.min(1, Math.max(0, lead / LEAD_BAND));
+    holdsN = () => Math.min(share * roadN, (2 * twin.maxNm) / radiusM);
+  } else if (device.kind === 'coupling') {
+    const rule = device.decouple ?? device.letGo;
+    const k = gain(parts, hung) * (device.taper ? taperShare(device.taper, v) : 1);
+    holdsN = (slip, pedal) => (rule && pedal <= rule.throttle ? 0 : k * couplingTarget(device, (slip * v * ratio) / radiusM, pedal));
+  } else return null;
+  return cruiseLoss({ v, roadN, tyre: car.tyre, loadN: [loadOf(d.primary), loadOf(hung)], lead, fullN: gearedForceN(power, gear, fullLoadTorque(power.map, omega), omega), holdsN });
+}
+
+/** Share of the torque at the gearbox's output (or the motors') that moves the car, cruising; `front`: the axles' split, `lost`: what the lead of a hung-on axle takes on top of the road load, as a share of it. */
+function efficiencyOf(d: DrivelineDesign, driveline: Driveline, front: number, lost: number): number {
   const electric = d.cls === 'electric';
   const both = d.driven === 'both';
   const second: AxleName = d.cls === 'permanent' ? 'rear' : otherAxle(d.primary);
@@ -486,7 +565,7 @@ function efficiencyOf(d: DrivelineDesign, driveline: Driveline, parts: LinkParts
     sum += (name === 'front' ? front : 1 - front) * eta;
   }
   if (!both || electric || d.cls === 'permanent') return sum;
-  return sum - LOSS.idle - HUNG_SHARE * Math.abs(leadOf(d, parts));
+  return (sum - LOSS.idle) / (1 + lost);
 }
 
 const references = new Map<string, readonly number[]>();
@@ -500,8 +579,9 @@ function rankOf(d: DrivelineDesign, own: number): { place: number; of: number } 
     known = ([['front', 'permanent', 1], ['rear', 'permanent', 0], ['both', 'permanent', 0.5], ['both', 'coupling', null]] as const).flatMap(([driven, cls, front]) => {
       const other = resolveDriveline({ ...plain, driven, cls, centreSplit: 0.5 });
       if (other.driven !== driven) return [];
-      const driveline = designToDriveline(other);
-      return [efficiencyOf(other, driveline, partsOf(other, driveline, tyreRadiiM(donorOf(d.donor).car)), front ?? (other.primary === 'front' ? 1 : 0))];
+      const car = designCar(other);
+      const lost = other.cls === 'coupling' ? cruiseOf(other, car, partsOf(other, car.driveline, car.radii), powerOf(other, car.massKg, launchShare(other))) : null;
+      return [efficiencyOf(other, car.driveline, front ?? (other.primary === 'front' ? 1 : 0), lost?.share ?? 0)];
     });
     references.set(d.donor, known);
   }
@@ -550,7 +630,8 @@ export function evaluateDriveline(d: DrivelineDesign, { siteTo100S }: EvaluateOp
   const model = siteTo100S ? factoryRun(d.donor).toHundredS : null;
   const anchored = model !== null && dry.toHundredS !== null;
   const front = splitOf(d, power);
-  const efficiency = efficiencyOf(d, driveline, parts, front);
+  const cruise = cruiseOf(d, car, parts, power);
+  const efficiency = efficiencyOf(d, driveline, front, cruise?.share ?? 0);
   const first = firstGearN(power);
   const low = lowRange(driveline);
   const { gas, vectoring } = circle(d, car, parts, power);
@@ -568,7 +649,7 @@ export function evaluateDriveline(d: DrivelineDesign, { siteTo100S }: EvaluateOp
     windup: windupOf(car, parts),
     split: front,
     idealSplit: { dry: ideal(SURFACE_MU.dry), snow: ideal(SURFACE_MU.snow) },
-    clutch: clutchDemand(d, car, parts, first),
+    clutch: clutchDemand(d, car, parts, first, cruise),
     vectoring,
     efficiency,
     efficiencyRank: rankOf(d, efficiency),

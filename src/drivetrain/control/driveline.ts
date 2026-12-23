@@ -146,7 +146,7 @@ export class DrivelineControl {
   step(s: DrivetrainSolver, throttle: number, brake: number, v: number, dt: number, bus: WheelBus, steerRad = 0): void {
     const sp = this.spec;
     this.brakes?.step(bus, dt, v, steerRad, brake);
-    this.coupling?.step(s, dt, throttle, brake, v);
+    this.coupling?.step(s, dt, throttle, brake, v, steerRad);
     this.hump?.step(s, dt);
     if (sp.range) {
       if (this.rangeIn === 'none') this.rangeIn = this.range;
