@@ -111,6 +111,8 @@ export class CylinderMode {
   /** In and out of the page. */
   set(on: boolean): void {
     const s = this.section;
+    // Its card closes first, while the page is still there to be put back.
+    if (!on) s.ctx.demos.offer([]);
     const { stage, time, panels } = s.ctx;
     const { balance, dyno } = s.features;
     this.on = on;
@@ -202,14 +204,14 @@ export class CylinderMode {
           {
             idle: ctx.idle,
             time: ctx.time,
-            show: (model, before) => {
+            show: (model, before, same) => {
               // The one before may wait off the stage, where the stage would never dispose it.
               if (before) {
                 ctx.stage.release(before);
                 before.dispose();
               }
               model.setView(ctx.view.mode);
-              ctx.stage.setModel(model, { home: HOME, fitScale: FIT });
+              ctx.stage.setModel(model, { home: HOME, fitScale: FIT, keepCamera: same, keepScale: same });
             },
             heading: (title, sub, walk) => {
               this.heading = { title, sub: esc(sub), walk };
@@ -244,6 +246,8 @@ export class CylinderMode {
       if (shown === this.page.model) this.place();
       ctx.time.refresh();
       ctx.panels.relayout();
+      // Last: an address with ?demo= opens its card at once, on a page that is all there.
+      ctx.demos.offer(this.page.demos());
     });
   }
 }

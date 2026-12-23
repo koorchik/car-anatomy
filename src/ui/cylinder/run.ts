@@ -1,116 +1,227 @@
-// What the page computes: one cylinder of an engine at one operating point, its best spark, and the cycle for the spark
-// the visitor sets. Pure, so the tests run it in Node; the page works it in pieces outside the frame.
+// What the page computes: one cylinder of an engine at the setup the visitor asks for (setup.ts), the best spark there, the
+// earliest one without knock, and the cycle itself with its knock. Pure, so the tests run it in Node; the page works it in
+// pieces outside the frame, and everything here that takes more than a cycle is a generator that yields between them.
 //
-// The point is full throttle at middling revs: there the flame has its hardest work and the spark matters most. The air
-// is the performance model's for that engine at those revs (RpmPoint.fillRatio), so a boosted engine is boosted here too.
+// The throttle is open. The air is the performance model's for that engine at those revs (RpmPoint.fillRatio), so a boosted
+// engine is boosted here too. The inlet pressure that brings it in is found with the engine as it left the factory and then
+// stays: another compression or fuel meets the same manifold, as it would in the metal.
 
-import { newRecord, runCycle, type CycleRecord } from '../../combustion/cycle.ts';
+import { runCycle, type CycleRecord } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Operating } from '../../combustion/cylinder.ts';
-import { mbtSearch } from '../../combustion/mbt.ts';
-import { PETROL } from '../../combustion/reference.ts';
+import { knockOf, type Knock } from '../../combustion/knock.ts';
+import { knockSearch, mbtSearch } from '../../combustion/mbt.ts';
 import { evaluate } from '../../designer/physics.ts';
 import { designFromSpec } from '../../designer/presets.ts';
+import type { Design } from '../../designer/design.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
-import type { CrankRpm, Degrees, Joules, Kelvin, Pascals } from '../../shared/units.ts';
+import type { CrankRpm, Degrees, Joules, Pascals } from '../../shared/units.ts';
+import { chargeTemperature, clampSetup, clampSpark, pageRpm, petrolOf, PETROLS, SPARK_FROM, SPARK_TO, type CylinderSetup, type PetrolId } from './setup.ts';
 
-/** The spark's slider, whole degrees from firing TDC. */
-export const SPARK_FROM = -60;
-export const SPARK_TO = 10;
-
-/** The page's revs, kept inside what the engine turns. */
-const PAGE_RPM = 3000;
-/** Under the bonnet the air comes in warmer than outside [estimate]; the exhaust stands a little over it. */
-const INTAKE_AIR = 312 as Kelvin;
+/** The exhaust stands a little over the outside. */
 const EXHAUST = 1.05e5 as Pascals;
 /** Where the search for the best spark starts, and what is shown until it is over. */
 const FIRST_SPARK = -25 as Degrees;
 
-export const pageRpm = (engine: Engine): CrankRpm =>
-  Math.round(Math.min(engine.spec.redlineRpm * 0.7, Math.max(engine.spec.idleRpm * 1.5, PAGE_RPM)) / 100) * 100 as CrankRpm;
+/** A computed cycle with the setup it is for. */
+export interface CylinderCycle {
+  setup: CylinderSetup;
+  record: CycleRecord;
+  knock: Knock | null;
+}
 
-/** Kept on the slider. */
-export const clampSpark = (spark: number): Degrees => Math.min(SPARK_TO, Math.max(SPARK_FROM, Math.round(spark))) as Degrees;
+/** The two sparks that depend on everything but the spark. */
+export interface Sparks {
+  /** Of the most work, knock or not. */
+  most: Degrees;
+  /** The earliest without knock; null when none knocks. */
+  limit: Degrees | null;
+  /** Every spark the page has knocks: `limit` is only the latest of them. */
+  hopeless: boolean;
+  /** Of the most work without knock: the later of the two. */
+  best: Degrees;
+}
+
+const samePoint = (a: CylinderSetup, b: CylinderSetup): boolean => a.rpm === b.rpm && a.compression === b.compression && a.lambda === b.lambda && a.fuel === b.fuel;
 
 export class CylinderRun {
   readonly engine: Engine;
-  readonly cylinder: Cylinder;
-  readonly rpm: CrankRpm;
-  /** Set once the charge has been found (prepare). */
-  operating: Operating | null = null;
-  /** The cycle on show, and the one before the visitor's last move of the slider. */
-  shown: CycleRecord | null = null;
-  before: CycleRecord | null = null;
-  /** The spark on the slider. */
-  spark: Degrees = FIRST_SPARK;
-  /** The spark that gives the most work, a whole degree, and the work it gives; null until it has been found. */
-  best: { spark: Degrees; work: Joules } | null = null;
+  /** As the engine left the factory: what the page opens with, once prepared. */
+  readonly own: Cylinder;
+  readonly factory: CylinderSetup;
+  /** What the visitor asks for. */
+  setup: CylinderSetup;
+  /** The cycle on show, and the one before the visitor's last move. */
+  shown: CylinderCycle | null = null;
+  before: CylinderCycle | null = null;
+  /** For the setup on show; null while it is being found. */
+  sparks: Sparks | null = null;
+  /** The work of a cycle as the page opens: its 100 %, and the spark of the most work there. */
+  factoryWork: Joules | null = null;
+  anchor: Degrees = FIRST_SPARK;
+  private readonly design: Design;
+  private points: ReadonlyArray<{ rpm: number; fillRatio: number }> | null = null;
+  private readonly pressures = new Map<CrankRpm, Pascals>();
   private from: ChargeState | null = null;
-  private touched = false;
+  /** Setups searched lately, for the way back to one of them. */
+  private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks }> = [];
 
   constructor(engine: Engine) {
     this.engine = engine;
-    this.cylinder = cylinderOf(engine);
-    this.rpm = pageRpm(engine);
+    this.own = cylinderOf(engine);
+    this.design = designFromSpec(engine.spec);
+    const { fuel, lambda } = this.design;
+    this.factory = clampSetup({ rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: PETROLS.includes(fuel as PetrolId) ? (fuel as PetrolId) : 'ai95', spark: 'best' }, engine);
+    this.setup = this.factory;
   }
 
-  /** The work before the page has everything, a cycle or so between yields: the charge, a first cycle, the best spark. */
+  /** The cycle on show is the last spark's still: the page is looking for this setup's own. */
+  get searching(): boolean {
+    return typeof this.setup.spark !== 'number' && this.sparks === null;
+  }
+
+  /** A charger presses the air in: the charge stands less compression before it knocks. */
+  get boosted(): boolean {
+    return this.design.charger !== 'none';
+  }
+
+  /** As the page opens: nothing to put back. */
+  get isFactory(): boolean {
+    return samePoint(this.setup, this.factory) && this.setup.spark === this.factory.spark;
+  }
+
+  /** The spark of the cycle on show. */
+  get spark(): Degrees {
+    return this.shown?.record.operating.spark ?? FIRST_SPARK;
+  }
+
+  /** The work before the page has everything: the charge, a first cycle, the sparks. */
   *prepare(): Generator<void, void, void> {
-    const { engine, cylinder, rpm } = this;
-    const design = designFromSpec(engine.spec);
-    const { points } = evaluate(design);
-    const point = points.reduce((near, p) => (Math.abs(p.rpm - rpm) < Math.abs(near.rpm - rpm) ? p : near));
-    yield;
-    const open: Operating = {
-      speed: rpm,
-      intakePressure: (1.05e5 * Math.max(0.5, point.fillRatio)) as Pascals,
-      intakeTemperature: INTAKE_AIR,
-      exhaustPressure: EXHAUST,
-      lambda: design.lambda,
-      spark: FIRST_SPARK,
-      fuel: PETROL,
-    };
-    this.operating = yield* chargeSearch(cylinder, open, airPerCylinder(engine, point.fillRatio));
-    this.compute(this.spark);
-    yield;
-    const found = yield* mbtSearch(cylinder, this.operating);
-    const spark = clampSpark(found.spark);
-    // The slider has whole degrees: the best of them is run itself, so that its share of the best work is 100 %.
-    const record = runCycle(cylinder, { ...this.operating, spark }, found.record, found.record.sums.next);
-    this.best = { spark, work: record.sums.netWork };
-    if (!this.touched) {
-      this.spark = spark;
-      this.shown = record;
-      this.from = record.sums.next;
-    }
+    yield* this.change(this.factory, false);
+    this.factoryWork = this.shown!.record.sums.netWork;
+    this.anchor = this.sparks!.most;
   }
 
   /**
-   * The cycle for this spark. `fresh` begins a new move of the slider: what was on show until then stays as the cycle
-   * before. The next runs of the same move only change the one on show.
+   * Another setup: at once a cycle with the last spark that fits, then the sparks if the point moved, then the cycle with
+   * its own. `fresh` begins a new move of the visitor's: what was on show until then stays as the cycle before.
    */
-  setSpark(spark: Degrees, fresh: boolean): void {
-    this.touched = true;
-    this.spark = spark;
-    if (!this.operating) return;
-    if (fresh && this.shown) {
-      const kept = this.before;
-      this.before = this.shown;
-      this.shown = kept;
+  *change(asked: CylinderSetup, fresh: boolean): Generator<void, void, void> {
+    const setup = clampSetup(asked, this.engine);
+    this.setup = setup;
+    this.sparks = this.known(setup);
+    const point = yield* this.point(setup);
+    const guess = typeof setup.spark === 'number' ? setup.spark : this.sparks ? this.sparks[setup.spark] : this.spark;
+    const first = this.cycle(setup, point, guess);
+    // Until the page has found its own spark, a knock of the last one says nothing of this setup.
+    this.put(this.searching ? { ...first, knock: null } : first, fresh);
+    if (this.sparks) return;
+    yield;
+    const sparks = yield* this.search(setup, point, guess);
+    this.sparks = sparks;
+    if (typeof setup.spark !== 'number') this.put(this.cycle(setup, point, sparks[setup.spark]), false);
+  }
+
+  /** Two setups side by side, for a demonstration: `setup` on show and `against` as the cycle before. Both come at once. */
+  *compare(asked: CylinderSetup, against: CylinderSetup | null): Generator<void, void, void> {
+    const before = against ? (yield* this.settled(against)).cycle : null;
+    const { cycle, sparks } = yield* this.settled(asked);
+    this.setup = cycle.setup;
+    this.before = before;
+    this.shown = cycle;
+    this.sparks = sparks;
+  }
+
+  /** The work on show over the factory's, or null while that is not known. */
+  share(cycle: CylinderCycle | null): number | null {
+    return cycle && this.factoryWork ? cycle.record.sums.netWork / this.factoryWork : null;
+  }
+
+  private *settled(asked: CylinderSetup): Generator<void, { cycle: CylinderCycle; sparks: Sparks }, void> {
+    const setup = clampSetup(asked, this.engine);
+    const point = yield* this.point(setup);
+    const sparks = this.known(setup) ?? (yield* this.search(setup, point, this.spark));
+    const cycle = this.cycle(setup, point, typeof setup.spark === 'number' ? setup.spark : sparks[setup.spark]);
+    yield;
+    return { cycle, sparks };
+  }
+
+  private put(cycle: CylinderCycle, fresh: boolean): void {
+    if (fresh && this.shown) this.before = this.shown;
+    this.shown = cycle;
+  }
+
+  private known(setup: CylinderSetup): Sparks | null {
+    return this.found.find((f) => samePoint(f.setup, setup))?.sparks ?? null;
+  }
+
+  private cylinder(setup: CylinderSetup): Cylinder {
+    return setup.compression === this.own.compression ? this.own : { ...this.own, compression: setup.compression };
+  }
+
+  private operating({ rpm, lambda, fuel }: CylinderSetup, intakePressure: Pascals): Operating {
+    return { speed: rpm, intakePressure, intakeTemperature: chargeTemperature(fuel), exhaustPressure: EXHAUST, lambda, spark: FIRST_SPARK, fuel: petrolOf(fuel) };
+  }
+
+  /** The operating point but for its spark; the first at some revs finds the pressure in the manifold there. */
+  private *point(setup: CylinderSetup): Generator<void, Operating, void> {
+    const { engine, factory } = this;
+    let pressure = this.pressures.get(setup.rpm);
+    if (pressure === undefined) {
+      if (!this.points) {
+        this.points = evaluate(this.design).points;
+        yield;
+      }
+      const fill = fillAt(this.points, setup.rpm);
+      const open = this.operating({ ...factory, rpm: setup.rpm }, (1.05e5 * Math.max(0.5, fill)) as Pascals);
+      pressure = (yield* chargeSearch(this.own, open, airPerCylinder(engine, fill))).intakePressure;
+      this.pressures.set(setup.rpm, pressure);
     }
-    this.compute(spark);
+    return this.operating(setup, pressure);
   }
 
-  /** Its work over the best spark's, or null while that is not known. */
-  get workShare(): number | null {
-    return this.best && this.shown ? this.shown.sums.netWork / this.best.work : null;
+  private *search(setup: CylinderSetup, point: Operating, near: Degrees): Generator<void, Sparks, void> {
+    const cylinder = this.cylinder(setup);
+    const best = yield* mbtSearch(cylinder, { ...point, spark: near });
+    yield;
+    const most = clampSpark(best.spark);
+    const bound = yield* knockSearch(cylinder, { ...point, spark: most }, best.record.sums.next, SPARK_FROM as Degrees);
+    let limit: Degrees | null = null;
+    let hopeless = false;
+    if (bound !== null) {
+      // Whole degrees on the quiet side, and quiet with the step of the cycle on show, not only with the search's.
+      limit = Math.min(SPARK_TO, Math.ceil(bound)) as Degrees;
+      for (;;) {
+        hopeless = this.cycle(setup, point, limit).knock !== null;
+        yield;
+        if (!hopeless || limit === SPARK_TO) break;
+        limit = (limit + 1) as Degrees;
+      }
+    }
+    const sparks: Sparks = { most, limit, hopeless, best: Math.max(most, limit ?? most) as Degrees };
+    this.found.unshift({ setup, sparks });
+    this.found.length = Math.min(this.found.length, 24);
+    return sparks;
   }
 
-  private compute(spark: Degrees): void {
-    const operating: Operating = { ...this.operating!, spark };
-    const into = this.shown ?? newRecord(this.cylinder, operating);
+  private cycle(setup: CylinderSetup, point: Operating, spark: Degrees): CylinderCycle {
     // Started from the last cycle's end the charge settles in two or three cycles, not in eight.
-    this.shown = runCycle(this.cylinder, operating, into, this.from);
-    this.from = this.shown.sums.next;
+    const record = runCycle(this.cylinder(setup), { ...point, spark }, null, this.from);
+    this.from = record.sums.next;
+    return { setup, record, knock: knockOf(record) };
   }
+}
+
+/** The fill ratio at some revs, on a straight line between the model's points. */
+function fillAt(points: ReadonlyArray<{ rpm: number; fillRatio: number }>, rpm: number): number {
+  const next = points.findIndex((p) => p.rpm >= rpm);
+  if (next <= 0) return points[next < 0 ? points.length - 1 : 0]!.fillRatio;
+  const a = points[next - 1]!;
+  const b = points[next]!;
+  return a.fillRatio + ((b.fillRatio - a.fillRatio) * (rpm - a.rpm)) / (b.rpm - a.rpm);
+}
+
+/** Runs a piece of the page's work to its end: for the tests. */
+export function finish(work: Generator<void, unknown, void>): void {
+  while (!work.next().done);
 }

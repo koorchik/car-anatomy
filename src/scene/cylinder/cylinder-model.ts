@@ -8,16 +8,19 @@
 
 import * as THREE from 'three';
 import { chamberOf, pistonTravel, RAY_COUNT, type Chamber } from '../../combustion/chamber.ts';
+import type { Knock } from '../../combustion/knock.ts';
 import type { Cylinder, ValveSet } from '../../combustion/cylinder.ts';
 import { RAD_PER_DEG, type Degrees, type Metres } from '../../shared/units.ts';
 import { arrowHeadGeometry, Arrows, arrowShaftGeometry, overlayMaterial } from '../arrows.ts';
 import { crankGeometry, pistonGeometry, rodGeometry, valveGeometry, zCylinder } from '../geometry.ts';
 import { createMaterials, glowTexture, type EngineMaterials } from '../materials.ts';
 import { disposeTree, tag, type SceneModel, type ViewMode } from '../model-types.ts';
-import { GAS_COLORS, GAS_FORCE, OVERLAY_WHITE, SPARK } from '../palette.ts';
+import { GAS_COLORS, GAS_FORCE, KNOCK_FLASH, OVERLAY_WHITE, SPARK } from '../palette.ts';
 import { flameMaterial, GasVolume } from './gas-volume.ts';
 import { FlameShape, flameTriangles } from './flame-shape.ts';
 import { gasColor } from './gas-color.ts';
+import { KnockFlash } from './knock-flash.ts';
+import { flashAt } from './knock-ring.ts';
 import { CYLINDER_PARTS } from './parts.ts';
 import type { CylinderMoment } from './moment.ts';
 
@@ -52,6 +55,8 @@ export interface CylinderFrame {
   moment: CylinderMoment;
   /** When the spark comes, from firing TDC. */
   spark: Degrees;
+  /** Of the cycle on show; none when left out. */
+  knock?: Knock | null;
 }
 
 interface ValvePlace {
@@ -102,7 +107,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   /** What the arrow stands for now, N, and its length. */
   arrowLength = 0;
   readonly flame: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private readonly cylinder: Cylinder;
+  readonly cylinder: Cylinder;
   private readonly materials: EngineMaterials;
   private readonly rod: THREE.Mesh;
   private readonly crank: THREE.Mesh;
@@ -115,6 +120,8 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   private readonly spark: THREE.Sprite;
   private readonly light: THREE.PointLight;
   private readonly arrow: Arrows;
+  private readonly flash: KnockFlash;
+  private readonly flashColor = new THREE.Color(KNOCK_FLASH);
   private readonly shell: Array<{ mesh: THREE.Mesh; solid: THREE.Material | THREE.Material[]; glass: THREE.Material | THREE.Material[] }> = [];
   private readonly shellOnly: THREE.Object3D[] = [];
   private readonly matrix = new THREE.Matrix4();
@@ -180,7 +187,8 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.spark.raycast = () => {};
     this.light = new THREE.PointLight(GAS_COLORS.flame, 0, bore * 4, 2);
     this.light.position.set(0, -0.02, bore * 0.1);
-    deck.add(this.spark, this.light);
+    this.flash = new KnockFlash(ch.radius * UNITS);
+    deck.add(this.spark, this.light, this.flash.points);
 
     this.arrow = new Arrows(arrowShaftGeometry(), arrowHeadGeometry(), overlayMaterial(OVERLAY_WHITE), [GAS_FORCE], [bore * 0.022]);
     this.group.add(this.arrow.shafts, this.arrow.heads);
@@ -357,17 +365,19 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.flame.visible = false;
     this.spark.visible = false;
     this.light.intensity = 0;
+    this.flash.set(null, degrees, 0);
     this.arrow.hide(0);
     this.arrow.commit();
   }
 
-  update({ moment: m, spark }: CylinderFrame): void {
+  update({ moment: m, spark, knock = null }: CylinderFrame): void {
     const travel = pistonTravel(this.chamber, m.angle);
     const crownY = this.turnTo(m.angle);
     this.gas.mesh.visible = true;
     this.moveValves(this.valveMeshes[0]!.mesh, this.valveMeshes[0]!.places, m.intakeLift * UNITS);
     this.moveValves(this.valveMeshes[1]!.mesh, this.valveMeshes[1]!.places, m.exhaustLift * UNITS);
-    this.updateGas(m, crownY);
+    this.updateGas(m, crownY, knock);
+    this.flash.set(knock, m.angle, (crownY - this.deckY) / 2);
     this.updateFlame(m, travel);
 
     // The spark stands for a few degrees after it comes; the flame is still a point then.
@@ -381,11 +391,14 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.arrow.commit();
   }
 
-  private updateGas(m: CylinderMoment, crownY: number): void {
+  private updateGas(m: CylinderMoment, crownY: number, knock: Knock | null): void {
     // What the flame has not reached is the fresh charge; once the last of it burns, all the gas is the burnt one.
     const done = m.flameRadius > 0 ? smooth(FLAME_ENDS, 1, m.burnt) : 1;
     gasColor(m.freshTemperature, this.gas.tint);
     if (done > 0) this.gas.tint.lerp(gasColor(m.burntTemperature, this.spare), done);
+    // What the flame has not reached is what lights by itself in a knock: all of it whitens, not only its edge.
+    const flash = flashAt(knock, m.angle);
+    if (flash > 0) this.gas.tint.lerp(this.flashColor, 0.85 * flash * (1 - done));
     // Denser gas is drawn denser, though far less than by its mass: pressed twenty times it would be a wall.
     // Very hot gas glows on top of that. All of it goes by the gas's own state, so nothing jumps when the valves open.
     const kelvin = m.freshTemperature + (m.burntTemperature - m.freshTemperature) * done;
