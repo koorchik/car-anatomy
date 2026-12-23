@@ -22,10 +22,11 @@
 
 import { t } from '../../i18n/t.ts';
 import { cornerSprungKg, resolveChassis, springForRideHz } from '../../suspension-designer/constraints.ts';
-import { DEFAULT_CAR, typicalAxle } from '../../suspension-designer/defaults.ts';
+import { DEFAULT_CAR } from '../../suspension-designer/defaults.ts';
 import { designOf, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { axleGeometry } from '../../suspension-designer/geometry.ts';
 import { designCorner, figuresDesign, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { typicalAxleWith } from '../../suspension-designer/tyre-fit.ts';
 import { tyreVertical } from '../../vehicle/tyre-data.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -33,8 +34,8 @@ import { suspensionCarLink } from '../suspension-links.ts';
 export const TYPICAL_PUSHROD: ChassisDesign = Object.freeze(
   designOf(
     { ...DEFAULT_CAR, massKg: 900, frontShare: 0.44, cgHeightMm: 330, wheelbaseMm: 2700, drive: 'rwd', tyre: 'slick' },
-    { ...typicalAxle('pushrod', 'F'), trackMm: 1600, tyreWidthMm: 265, tyreAspect: 35, rimIn: 18, springNmm: 90, thirdSpringNmm: 40, damper: 'track', barMm: 26, camberDeg: -3, unsprungKg: 25 },
-    { ...typicalAxle('pushrod', 'R'), trackMm: 1560, tyreWidthMm: 305, tyreAspect: 30, rimIn: 18, springNmm: 100, thirdSpringNmm: 50, damper: 'track', barMm: 20, camberDeg: -2, unsprungKg: 28 },
+    typicalAxleWith('pushrod', 'F', { trackMm: 1600, tyreWidthMm: 265, tyreAspect: 35, rimIn: 18, springNmm: 90, thirdSpringNmm: 40, damper: 'track', barMm: 26, camberDeg: -3, unsprungKg: 25 }),
+    typicalAxleWith('pushrod', 'R', { trackMm: 1560, tyreWidthMm: 305, tyreAspect: 30, rimIn: 18, springNmm: 100, thirdSpringNmm: 50, damper: 'track', barMm: 20, camberDeg: -2, unsprungKg: 28 }),
   ),
 );
 

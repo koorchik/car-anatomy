@@ -128,7 +128,7 @@ export function gearInputFor(fn: (theta: number) => number, out: number, maxThet
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Ackermann and the turning circle.
+// Ackermann (the turning circle is in turning-circle.ts).
 
 /** The inner wheel's angle that full Ackermann gives for outer angle `outer` (rad), wheelbase L and axis track t. */
 export function ackermannInner(outer: number, wheelbaseM: number, axisTrackM: number): number {
@@ -141,10 +141,6 @@ export function ackermannShare(inner: number, outer: number, wheelbaseM: number,
   if (!(outer > 1e-6)) return NaN;
   return (inner - outer) / (ackermannInner(outer, wheelbaseM, axisTrackM) - outer);
 }
-
-/** Diameter of the circle the outer front wheel runs on, m: its path square to the wheel about a centre on the rear
- *  axle's line, L / sin δ_o. */
-export const turningCircleM = (outer: number, wheelbaseM: number): number => (2 * wheelbaseM) / Math.sin(outer);
 
 /** Where a steering axis meets a plane of height z: the point on the axis through `lower` and `upper`. */
 function axisAt(lower: Vec3, upper: Vec3, z: number): Vec3 {
@@ -327,6 +323,13 @@ export class CornerSteering {
     const first = Math.min(maxTravelM, (0.8 * lockRad) / this.ratePerM);
     return findLock((x) => this.at(x), lockRad, 2 * RACK_STEP_M, maxTravelM, first);
   }
+}
+
+/** Mean steer of the two wheels per metre of rack at `travel` toward a left turn, rad/m; one-sided, toward the centre:
+ *  past the lock the linkage may not reach. */
+export function rateAt(steering: Pick<CornerSteering, 'at'>, travel: number, step = 1e-3): number {
+  const mean = (s: SteerSample): number => (s.left + s.right) / 2;
+  return (mean(steering.at(travel)) - mean(steering.at(travel - step))) / step;
 }
 
 /** The larger of the two wheels' steer: what the knuckle's stop limits. */

@@ -15,13 +15,16 @@
 import type { CarPoint } from '../drivetrain/drive-car.ts';
 import { bodyOf, carFrameToCg, tyreRadiiM, type CarRecord, type VehicleBody } from '../vehicle/car.ts';
 import { outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
-import { Axle, newCornerSample } from './kinematics.ts';
-import { CornerSolver, POSE_SIZE } from './solve.ts';
+import { Axle } from './kinematics.ts';
+import { CornerSolver } from './solve.ts';
 import type { AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, StrutDamper, Vec3 } from './spec.ts';
 import { doubleWishbone, wishboneDefaults } from './templates/double-wishbone.ts';
 import { macphersonJtekt } from './templates/macpherson.ts';
 import { multilink, multilinkDefaults } from './templates/multilink.ts';
+import { typicalHeightsOn } from './templates/tyre-height.ts';
 import { asLinksCorner } from './pivot-links.ts';
+import { CornerSteering } from './steering.ts';
+import { lockForCircle, middleDiameterM, type PublishedTurning } from './turning-circle.ts';
 import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
 
@@ -36,10 +39,15 @@ export interface ChassisCar {
   rear: AxleChoice;
   /**
    * The published turning circle: 'radius' is the Japanese 最小回転半径, the radius the outer front tyre's contact
-   * centre traces; 'kerb-diameter' the diameter the outer front tyre's outer edge traces. Rigid geometry turns either
-   * into the outer wheel's lock (lockFromTurning).
+   * centre traces; 'kerb-diameter' the diameter the outer front tyre's outer edge traces. It sets the lock of the
+   * typical linkage (steerLock).
    */
-  turning: { kind: 'radius' | 'kerb-diameter'; m: number };
+  turning: PublishedTurning;
+  /**
+   * What the maker (or a road test) gives of the steering: the overall ratio, steering wheel to road wheels, on centre
+   * and where it varies at the lock; or, where only that is given, the turns from lock to lock.
+   */
+  steering?: { ratioCentre: number; ratioLock?: number } | { turns: number };
   /** Anti-roll bars as the maker lists them. */
   antiRollBars: { front: boolean; rear: boolean };
   sources: string[];
@@ -89,8 +97,8 @@ export interface ChassisAxle {
   corner: CornerSpec;
   wheel: WheelSize;
   antiRollBar: boolean;
-  /** Rack travel at full lock (m, either way) and the outer and inner wheels' angles there (rad); null unsteered. */
-  lock: { rackM: number; outerRad: number; innerRad: number } | null;
+  /** Full lock; null unsteered. */
+  lock: SteerLock | null;
   /** The left wheel's sweep over the travel the arches allow for and, steered, over the whole lock. */
   sweep: WheelSweep;
 }
@@ -131,57 +139,36 @@ export function widenCorner(spec: AxleSpec, dy: number): AxleSpec {
   };
 }
 
-/**
- * The outer front wheel's lock (rad) for a turning circle, by rigid geometry: the turning centre on the rear axle's
- * line, the outer wheel's contact centre `R` from it, so sin δ = L / R. A kerb-to-kerb diameter is taken at the outer
- * tyre's outer edge, half a tyre width out from its contact centre.
- */
-export function lockFromTurning(turning: ChassisCar['turning'], wheelbaseM: number, tyreWidthM: number): number {
-  const R = turning.kind === 'radius' ? turning.m : turning.m / 2 - tyreWidthM / 2;
-  if (!(R > wheelbaseM)) throw new Error(`A turning circle of ${turning.m} m is tighter than the wheelbase allows`);
-  return Math.asin(wheelbaseM / R);
-}
-
-/** The left corner's toe (rad, toe-in positive) at design travel with the rack at `rack`. */
-function toeAt(axle: Axle, pose: Float64Array, travel: number, rack: number): number {
-  const res = axle.solver.solve(pose, travel, rack, 40);
-  if (!res.ok) return NaN;
-  const s = newCornerSample();
-  axle.measure(pose, travel, rack, s);
-  return s.toe;
+/** Rack travel at full lock (m, either way) and both wheels' angles there (rad). */
+export interface SteerLock {
+  rackM: number;
+  outerRad: number;
+  innerRad: number;
 }
 
 /**
- * Rack travel that turns the left wheel in by `outerRad`: the outer wheel of a right turn. Rack to the right (negative)
- * pulls the left steering arm in. The inner wheel is the mirror of the left one at the opposite rack.
+ * The lock of a steered corner that turns the car in its published circle: the rack travel at which the car's common
+ * turn centre (turning-circle.ts), with the typical steering arms of its template, puts the middle of the outer front
+ * tyre on that circle.
  */
-export function steerLock(spec: AxleSpec, outerRad: number): { rackM: number; outerRad: number; innerRad: number } {
-  const axle = new Axle(spec, { table: false });
-  const pose = CornerSolver.identity();
-  // Walk out 2 mm at a time (warm starts), then halve the last step.
-  let lo = 0;
-  let hi = 0;
-  for (let rack = -0.002; ; rack -= 0.002) {
-    if (rack < -0.2) throw new Error('The rack does not reach the lock within 200 mm');
-    const toe = toeAt(axle, pose, 0, rack);
-    if (!Number.isFinite(toe)) throw new Error(`The corner does not solve at ${(rack * 1000).toFixed(0)} mm of rack`);
-    if (toe >= outerRad) {
-      lo = rack;
-      hi = rack + 0.002;
-      break;
-    }
+export function steerLock(spec: AxleSpec, turning: PublishedTurning, wheelbaseM: number, tyreWidthM: number): SteerLock {
+  const steering = new CornerSteering(spec);
+  const lock = lockForCircle(steering, middleDiameterM(turning, tyreWidthM), wheelbaseM, steering.design.contactY);
+  return { rackM: steering.sign * lock.travel, outerRad: lock.right, innerRad: lock.left };
+}
+
+const STEERINGS = new WeakMap<ChassisCar, { steering: CornerSteering; lock: SteerLock }>();
+
+/** The steering of a real car's front corner (the template's arms on the car's track and tyres) and its lock, from the
+ *  published turning circle; remembered per car. */
+export function carSteering(car: CarRecord, chassis: ChassisCar): { steering: CornerSteering; lock: SteerLock } {
+  let hit = STEERINGS.get(chassis);
+  if (!hit) {
+    const spec = axleSpec(chassis.front, 'front', car, null);
+    hit = { steering: new CornerSteering(spec), lock: steerLock(spec, chassis.turning, car.body.wheelbaseM, wheelSize(car.tyre.size).tyreWidthM) };
+    STEERINGS.set(chassis, hit);
   }
-  const work = new Float64Array(POSE_SIZE);
-  for (let i = 0; i < 40; i++) {
-    const mid = (lo + hi) / 2;
-    work.set(pose);
-    if (toeAt(axle, work, 0, mid) >= outerRad) lo = mid;
-    else hi = mid;
-  }
-  const rackM = -(lo + hi) / 2;
-  const back = CornerSolver.identity();
-  const innerRad = -toeAt(axle, back, 0, rackM);
-  return { rackM, outerRad, innerRad };
+  return hit;
 }
 
 /**
@@ -278,6 +265,7 @@ class MeasuredSweep implements WheelSweep {
 function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | 'typical' | null): AxleSpec {
   const track = which === 'front' ? car.body.trackFrontM : car.body.trackRearM;
   const h = tyreRadiiM(car)[which];
+  const { rimIn } = parseTyreSize(which === 'rear' ? (car.tyre.sizeRear ?? car.tyre.size) : car.tyre.size);
   const driven = diffOutput !== null;
   const joint = diffOutput === 'typical' ? null : diffOutput;
   let spec: AxleSpec;
@@ -298,6 +286,7 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
     const defaults = wishboneDefaults(which);
     spec = doubleWishbone({
       ...defaults,
+      ...typicalHeightsOn(defaults, { wheelCentreZM: h, rimIn }),
       trackM: track,
       wheelCentreZM: h,
       driven,
@@ -308,6 +297,7 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
     const defaults = multilinkDefaults(which);
     spec = multilink({
       ...defaults,
+      ...typicalHeightsOn(defaults, { wheelCentreZM: h, rimIn }),
       trackM: track,
       wheelCentreZM: h,
       driven,
@@ -371,7 +361,7 @@ export function carChassis(
       tyreRadiusM: wheel.outerRadiusM,
     };
     const steered = spec.linkage.rods.some((r) => r.steer);
-    const lock = steered ? steerLock(spec, lockFromTurning(chassis.turning, L, wheel.tyreWidthM)) : null;
+    const lock = steered ? steerLock(spec, chassis.turning, L, wheel.tyreWidthM) : null;
     const sweep = new MeasuredSweep(sweepPoints(corner, wheel, lock ? lock.rackM : null), spec.wheelCentre);
     return {
       which,

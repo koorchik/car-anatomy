@@ -1,0 +1,91 @@
+// The hardpoints stand on the tyre (src/suspension/templates/tyre-height.ts, src/suspension-designer/tyre-fit.ts): a
+// taller tyre lifts the hub, and the knuckle, the arms and the subframe with it, so the axle's kinematics stay the
+// same. A link made before that keeps the car it was made with.
+
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
+import { TYPICAL_TYRE } from '../src/suspension/templates/tyre-height.ts';
+import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
+import { decodeChassis } from '../src/suspension-designer/codec.ts';
+import { resolveChassis, sameDesign } from '../src/suspension-designer/constraints.ts';
+import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
+import { axleOf, type ChassisDesign } from '../src/suspension-designer/design.ts';
+import { editChassis } from '../src/suspension-designer/edit.ts';
+import { chassisPreset } from '../src/suspension-designer/presets.ts';
+import { rideHz } from '../src/suspension-designer/to-spec.ts';
+
+const DEG = 180 / Math.PI;
+const figuresOf = (d: ChassisDesign) => evaluateChassis(catalogueChassis(d));
+
+/** Road tyres from a small hatchback's to an off-roader's, on the front (the plan's limits: 135–355 mm, 25–85 %). */
+const TYRES = [
+  [155, 80, 13], [195, 65, 15], [205, 55, 16], [225, 45, 17], [255, 35, 19], [305, 30, 20], [255, 55, 18], [235, 75, 15], [265, 70, 17], [285, 75, 16],
+] as const;
+
+describe('a taller tyre carries the hardpoints along', () => {
+  it('the typical heights are drawn for the default car\'s own tyre', () => {
+    const a = axleOf(DEFAULT_CHASSIS, 'F');
+    expect([a.tyreWidthMm, a.tyreAspect, a.rimIn]).toEqual([TYPICAL_TYRE.widthMm, TYPICAL_TYRE.aspect, TYPICAL_TYRE.rimIn]);
+  });
+
+  for (const layoutF of ['double-wishbone', 'multilink', 'pushrod'] as const) {
+    it(`${layoutF}: an axle keeps gaining negative camber on bump and its roll centre above the road, on every tyre`, () => {
+      const base = editChassis(DEFAULT_CHASSIS, { drive: 'rwd', layoutF });
+      const own = figuresOf(base).axles[0];
+      expect(own.camberGain).toBeLessThan(0);
+      for (const [tyreWidthMmF, tyreAspectF, rimInF] of TYRES) {
+        const d = editChassis(base, { tyreWidthMmF, tyreAspectF, rimInF });
+        const a = figuresOf(d).axles[0];
+        const tyre = `${tyreWidthMmF}/${tyreAspectF} R${rimInF}`;
+        // Same links about the hub: the camber the wheel gains is the axle's, not the tyre's.
+        expect(a.camberGain * DEG, tyre).toBeLessThan(-0.6 * Math.abs(own.camberGain * DEG));
+        expect(a.camberGain * DEG, tyre).toBeGreaterThan(-1.6 * Math.abs(own.camberGain * DEG));
+        expect(a.rollCentreM, tyre).toBeGreaterThan(0);
+        expect(a.rollCentreM, tyre).toBeLessThan(0.25);
+        expect(Math.abs(a.bumpSteer * DEG), tyre).toBeLessThan(10);
+      }
+    }, 60_000);
+  }
+
+  it('the off-roader on leaves has an ordinary front axle: a wheel that leans in on bump, a roll centre above the road', () => {
+    const front = figuresOf(chassisPreset('leaf-offroader')!.design()).axles[0];
+    expect(front.camberGain * DEG).toBeLessThan(-10);
+    expect(front.rollCentreM).toBeGreaterThan(0.03);
+  });
+
+  it('gives the heights back when the old tyre returns, and leaves alone those a change sets itself', () => {
+    const d = editChassis(DEFAULT_CHASSIS, { drive: 'rwd', layoutF: 'double-wishbone' });
+    const there = editChassis(d, { tyreAspectF: 55 });
+    expect(there.lowerBallZMmF).toBeGreaterThan(d.lowerBallZMmF + 15);
+    expect(there.tieRodZMmF - d.tieRodZMmF).toBeCloseTo(there.lowerPivotZMmF - d.lowerPivotZMmF, 2);
+    const back = editChassis(there, { tyreAspectF: d.tyreAspectF });
+    for (const key of ['lowerPivotZMmF', 'lowerBallZMmF', 'upperBallZMmF', 'tieRodZMmF'] as const) expect(back[key], key).toBeCloseTo(d[key], 2);
+    expect(editChassis(d, { tyreAspectF: 55, lowerPivotZMmF: 200 }).lowerPivotZMmF).toBe(200);
+  });
+});
+
+describe('links made before the hardpoints moved with the tyre', () => {
+  // Codes and figures written by the model as it was before the change, over presets, page cars and random designs.
+  const OLD = JSON.parse(readFileSync(new URL('./fixtures/chassis-links-before-tyre-fit.json', import.meta.url), 'utf8')) as Array<{
+    id: string;
+    code: string;
+    figures: { rcF: number; rcR: number; cgF: number; cgR: number; hzF: number; hzR: number; roll: number; skid: number };
+  }>;
+  for (const { id, code, figures } of OLD) {
+    it(`${id} opens as the same car`, () => {
+      const d = decodeChassis(code)!;
+      expect(sameDesign(resolveChassis(d), d)).toBe(true);
+      const perf = figuresOf(d);
+      const [f, r] = perf.axles;
+      expect(Math.abs(f.rollCentreM * 1000 - figures.rcF)).toBeLessThan(0.6);
+      expect(Math.abs(r.rollCentreM * 1000 - figures.rcR)).toBeLessThan(0.6);
+      expect(Math.abs(f.camberGain * DEG - figures.cgF)).toBeLessThan(0.06);
+      expect(Math.abs(r.camberGain * DEG - figures.cgR)).toBeLessThan(0.06);
+      expect(Math.abs(rideHz(d, 'F') - figures.hzF)).toBeLessThan(0.006);
+      expect(Math.abs(rideHz(d, 'R') - figures.hzR)).toBeLessThan(0.006);
+      expect(Math.abs(perf.rollPerG * DEG - figures.roll)).toBeLessThan(0.006);
+      expect(Math.abs(perf.skidpadAcc / 9.81 - figures.skid)).toBeLessThan(0.0006);
+    });
+  }
+});

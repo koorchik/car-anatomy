@@ -153,6 +153,7 @@ const AXLE_CONTROLS: readonly AxleControl[] = [
   { key: 'variableRatio', kind: 'number', end: 'F' },
   { key: 'assist', kind: 'choice', options: () => STEERING_ASSISTS, end: 'F' },
   { key: 'ackermann', kind: 'auto', end: 'F' },
+  { key: 'lockDeg', kind: 'auto', end: 'F' },
   { key: 'dragLinkDeg', kind: 'number', applies: (a) => a.layout === 'live-axle', end: 'F' },
 ];
 

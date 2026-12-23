@@ -11,6 +11,7 @@
 // reason with a code (LimitReason), and the page words it.
 
 import { CARS } from '../data/cars.ts';
+import { RIM_CLEARANCE_M } from '../suspension/templates/tyre-height.ts';
 import { tyreVertical } from '../vehicle/tyre-data.ts';
 import {
   AXLE_KEYS, BOX_GEARS, CAR_KEYS, DAMPER_CHOICES, DAMPER_KINDS, DRIVES, FRONT_LAYOUTS, KNUCKLES, REAR_LAYOUTS, STRUT_DAMPERS,
@@ -18,8 +19,9 @@ import {
   axleOf, isDriven, withAxle, type AxleEnd, type AxleKey, type AxleParams, type ChassisDesign,
   type DesignLayout,
 } from './design.ts';
-import { DEFAULT_CHASSIS, layoutDefaults, typicalAxle } from './defaults.ts';
+import { DEFAULT_CHASSIS, typicalAxle } from './defaults.ts';
 import { axleGeometryOf, rimRadiusM, wheelCentreZM, type AxleGeometry } from './geometry.ts';
+import { typicalGeometryOn, type TyreFields } from './tyre-fit.ts';
 
 /** Why a limit sits where it does when another parameter (or the model) sets it. */
 export type LimitReason =
@@ -66,7 +68,7 @@ const fixed = (min: number, max: number): Range => ({ min, max });
 /** Room kept beside the car's centre line for a subframe and a differential, from the wheel centre inward, mm. */
 const SUBFRAME_MM = 200;
 /** Clearance of a ball joint inside the rim, mm, and the least it sits above or below the hub. */
-const RIM_CLEARANCE_MM = 25;
+const RIM_CLEARANCE_MM = RIM_CLEARANCE_M * 1000;
 const BALL_FROM_HUB_MM = 40;
 /** Lowest a body pivot may hang above the road, mm. */
 const GROUND_CLEARANCE_MM = 50;
@@ -161,6 +163,8 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
     }
     case 'svAngleDeg':
       return fixed(-5, 20);
+    case 'tieRodZMm':
+      return fixed(80, 700);
     case 'tieRodDzMm':
       return fixed(-40, 40);
     case 'sweepDeg':
@@ -245,6 +249,9 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
       return fixed(0.6, 1.8);
     case 'ackermann':
       return fixed(-0.5, 1.5);
+    // From a race car's rack to a London taxi's knuckles; the linkage may stop short of it (steering.ts lock).
+    case 'lockDeg':
+      return fixed(15, 55);
     case 'dragLinkDeg':
       return { min: -25, max: 25, minWhy: 'drag-link', maxWhy: 'drag-link' };
   }
@@ -263,7 +270,7 @@ export function paramRange(d: ChassisDesign, key: NumericKey): Range {
 /** Axle parameters in the order resolveChassis clamps them: each limit reads only parameters before it. */
 const CLAMP_ORDER = [
   'trackMm', 'tyreWidthMm', 'rimIn', 'tyreAspect', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm',
-  'upperArmMm', 'upperAngleDeg', 'lowerBallZMm', 'upperBallZMm', 'lowerPivotZMm', 'svAngleDeg', 'tieRodDzMm',
+  'upperArmMm', 'upperAngleDeg', 'lowerBallZMm', 'upperBallZMm', 'lowerPivotZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm',
   'sweepDeg', 'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'rockerRatio', 'rockerProgressionDeg', 'thirdSpringNmm', 'lowerLinkMm',
   'upperLinkMm', 'linkAngleDeg', 'upperLinkAngleDeg', 'lateralZMm',
@@ -313,8 +320,17 @@ function typed(input: unknown): ChassisDesign {
     out[k('assist')] = oneOf(STEERING_ASSISTS, own(src, k('assist')), DEFAULT_CHASSIS.assistF);
     const ackermann = own(src, k('ackermann'));
     out[k('ackermann')] = isNumber(ackermann) ? ackermann : null;
+    const lock = own(src, k('lockDeg'));
+    out[k('lockDeg')] = isNumber(lock) ? lock : null;
   }
   return out as unknown as ChassisDesign;
+}
+
+/** The tyre fields of an axle inside their limits, in the order resolveChassis clamps them. */
+export function clampTyre(d: ChassisDesign, end: AxleEnd, tyre: TyreFields): TyreFields {
+  const a = { ...axleOf(d, end), tyreWidthMm: tyre.tyreWidthMm, tyreAspect: tyre.tyreAspect, rimIn: tyre.rimIn };
+  for (const key of ['tyreWidthMm', 'rimIn', 'tyreAspect'] as const) a[key] = clamp(a[key], axleRange(d, end, key, a));
+  return { tyreWidthMm: a.tyreWidthMm, tyreAspect: a.tyreAspect, rimIn: a.rimIn };
 }
 
 /** The axle's numbers clamped in CLAMP_ORDER (the spring is left for later). */
@@ -335,10 +351,12 @@ function clampAxle(d: ChassisDesign, end: AxleEnd): ChassisDesign {
       changed = true;
     }
   }
-  if (a.ackermann !== null) {
-    const v = clamp(a.ackermann, axleRange(d, end, 'ackermann', a));
-    if (v !== a.ackermann) {
-      patch.ackermann = v;
+  for (const key of ['ackermann', 'lockDeg'] as const) {
+    const own = a[key];
+    if (own === null) continue;
+    const v = clamp(own, axleRange(d, end, key, a));
+    if (v !== own) {
+      patch[key] = v;
       changed = true;
     }
   }
@@ -352,11 +370,11 @@ function buildable(d: ChassisDesign, end: AxleEnd): ChassisDesign {
   let out = clampAxle(d, end);
   if (builds(out)) return out;
   const layout = axleOf(out, end).layout;
-  const { unsprungKg: _unsprung, ...geometry } = layoutDefaults(layout, end);
-  out = clampAxle(withAxle(out, end, geometry), end);
+  out = clampAxle(withAxle(out, end, typicalGeometryOn(layout, end, axleOf(out, end))), end);
   if (builds(out)) return out;
   const typical = typicalAxle(layout, end);
-  out = clampAxle(withAxle(out, end, { trackMm: typical.trackMm, tyreWidthMm: typical.tyreWidthMm, tyreAspect: typical.tyreAspect, rimIn: typical.rimIn }), end);
+  const { tyreWidthMm, tyreAspect, rimIn, trackMm } = typical;
+  out = clampAxle(withAxle(out, end, { trackMm, tyreWidthMm, tyreAspect, rimIn, ...typicalGeometryOn(layout, end, typical) }), end);
   if (builds(out)) return out;
   const fallback = end === 'F' ? 'macpherson' : isDriven(out.drive, 'R') ? 'multilink' : 'twist-beam';
   out = clampAxle(withAxle(out, end, typicalAxle(fallback, end)), end);

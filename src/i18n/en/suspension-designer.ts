@@ -2,8 +2,8 @@
 // diagnoses and the character of the ride (diagnostics.ts), and the figures of "what this changes" (sensitivity.ts). The
 // model of the chassis itself holds no text; the page of the designer (P8c) registers this with its own words.
 export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
-  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові.':
-    'A real car from the catalog: layout, masses and dimensions from the maker; the hardpoints, springs and shock absorbers are typical.',
+  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Передатне число керма й діаметр розвороту — теж від виробника, якщо він їх дає, решта керма типова.':
+    'A real car of the catalog: layout, masses and dimensions from the maker, but typical hardpoints, springs and dampers. The steering ratio and the turning circle are the maker’s too where it gives them; the rest of the steering is typical.',
   'Комфортний седан': 'Comfortable sedan',
   "Задній привід, подвійні важелі спереду й багаторичажна ззаду, м'які амортизатори.":
     'Rear-wheel drive, double wishbones in front and a multilink at the rear, soft shock absorbers.',
@@ -216,6 +216,14 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'помітних змін немає': 'no visible change',
   'типова': 'typical',
   'як у шаблоні': 'as in the template',
+  'за розворотом авто':
+    'from the car’s turning circle',
+  'За розворотом авто':
+    'From the car’s turning circle',
+  'типовий':
+    'typical',
+  'Типовий':
+    'Typical',
   'немає': 'none',
   'суцільний': 'solid',
   'Межа: {why}': 'Limit: {why}',
@@ -289,7 +297,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Висота внутрішніх опор нижнього важеля': 'Lower arm inner pivot height',
   'Опори вище кульової опори піднімають центр крену.': 'Pivots above the ball joint raise the roll center.',
   'Висота нижньої кульової опори': 'Lower ball joint height',
-  'Висота нижньої кульової опори над дорогою.': 'The height of the lower ball joint above the road.',
+  'Висота нижньої кульової опори над дорогою. Більша шина піднімає її разом із маточиною.': 'The height of the lower ball joint above the road. A taller tire lifts it together with the hub.',
   'Висота верхньої кульової опори': 'Upper ball joint height',
   'Висота верхньої кульової опори над дорогою. Відстань між опорами — це «висота кулака».': 'The height of the upper ball joint above the road. The distance between the joints is the “knuckle height”.',
   'Нахил осей важелів збоку': 'Arm axes side angle',
@@ -368,9 +376,9 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Довше плече робить той самий стабілізатор м’якшим.': 'A longer lever makes the same bar softer.',
   'Колесо, гальмо, кулак і частина важелів. Що легше, то краще колесо тримає дорогу на нерівностях.': 'The wheel, the brake, the knuckle and part of the arms. The lighter, the better the wheel holds the road over bumps.',
   'Ширина шини': 'Tire width',
-  'Ширина профілю шини.': "The tire's section width.",
+  'Ширина профілю шини. Разом із нею росте й висота боковини.': "The tire's section width. The sidewall grows taller with it.",
   'Висота профілю': 'Aspect ratio',
-  'Висота боковини як частка ширини.': 'The sidewall height as a share of the width.',
+  'Висота боковини як частка ширини. Вища шина піднімає маточину, а з нею й опори важелів, тож нахил важелів не змінюється.': 'The sidewall height as a share of the width. A taller tire lifts the hub and the arms’ joints with it, so the arms keep their angle.',
   'Діаметр колісного диска': 'Wheel diameter',
   'Більший диск лишає більше місця гальму й кульовим опорам.': 'A larger wheel leaves more room for the brake and the ball joints.',
   'Гальма біля диференціала': 'Inboard brakes',
@@ -385,8 +393,16 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'У скільки разів механізм гостріший біля упору, ніж у нулі. 1 — стале число.': 'How many times sharper the gear is near the lock than at center. 1 is a constant ratio.',
   'Підсилювач': 'Power steering',
   'Без підсилювача кермо важке на місці; підсилювач знімає більшу частину зусилля.': 'Without power assistance the steering is heavy when parked; the assistance takes most of the effort.',
-  'Частка Аккермана': 'Ackermann share',
-  'Наскільки внутрішнє колесо повертає більше за зовнішнє: 100 % — обидва котяться навколо одного центра.': 'How much more the inner wheel steers than the outer one: 100% means both roll around one center.',
+  'Напрям рульових важелів':
+    'Steering arm direction',
+  'Куди дивляться рульові важелі: 100 % — точно на середину задньої осі, 0 — уздовж авто. Що ближче до 100 %, то більше внутрішнє колесо повертає за зовнішнє. Справжню частку Аккермана на упорі модель міряє окремо, і зазвичай вона менша.':
+    'Where the steering arms point: 100% is exactly at the middle of the rear axle, 0 is straight along the car. The closer to 100%, the more the inner wheel turns than the outer. The real Ackermann share at full lock is measured separately and is usually lower.',
+  'Кут повного повороту': 'Full-lock angle',
+  'На скільки повертається колесо, яке на упорі повернуте більше. Авто котиться навколо центра між осями обох передніх коліс, тож коло залежить від кутів обох. Для авто з опублікованим розворотом кут виведено з нього, для решти він типовий.':
+    'How far the wheel that turns more goes at full lock. The car rolls around a center between the axes of both front wheels, so the circle depends on both angles. For a car with a published turning circle the angle comes from it; for the rest it is typical.',
+  'Висота кульового шарніра тяги': 'Tie rod end height',
+  'Висота шарніра рульової тяги або тяги сходження на кулаку. Береться з типової геометрії й піднімається разом із маточиною на більшій шині.':
+    'The height of the steering tie rod’s or toe link’s joint on the knuckle. It comes from the typical geometry and rises with the hub on a taller tire.',
   'Нахил поздовжньої тяги': 'Drag link angle',
   'Нахил тяги від сошки до кулака в виді спереду. Коли він не збігається з тягою Панара, міст підрулює на ході.': 'The angle of the link from the pitman arm to the knuckle seen from the front. When it differs from the Panhard rod, the axle steers over its travel.',
   'Передній': 'Front',

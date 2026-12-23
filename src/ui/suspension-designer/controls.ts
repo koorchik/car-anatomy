@@ -10,7 +10,8 @@ import { axleControl, controlsFor, type ChassisControl } from '../../suspension-
 import type { AxleEnd, ChassisDesign, DesignKey } from '../../suspension-designer/design.ts';
 import { CATALOGUE_PRESETS, ODD_PRESETS, TYPICAL_PRESETS } from '../../suspension-designer/presets.ts';
 import { previewChassisEffects, controlTries } from '../../suspension-designer/sensitivity.ts';
-import { ackermannShown, springRateNm } from '../../suspension-designer/to-spec.ts';
+import { autoShown, springRateNm } from '../../suspension-designer/to-spec.ts';
+import { publishedLockRad } from '../../suspension-designer/car-steering.ts';
 import type { Effect } from '../../shared/sensitivity-core.ts';
 import { fmt } from './charts.ts';
 import { GROUPS, limitText, optionLabel, PARAMS, type ParamInfo } from './params.ts';
@@ -47,11 +48,11 @@ export function shownText(info: ParamInfo, value: number): string {
   return `${fmt(v, info.digits)}${unit}`;
 }
 
-/** The number a spring or an Ackermann control shows when the design keeps the typical one (null). */
+/** The number a spring, a steering-arm or a lock control shows when the design keeps the typical one (null). */
 function effectiveNumber(d: ChassisDesign, control: ChassisControl): number {
   const v = valueOf(d, control.key);
   if (typeof v === 'number') return v;
-  if (control.kind === 'auto') return ackermannShown(d);
+  if (control.kind === 'auto') return autoShown(d, control.key);
   const axle = axleControl(control.key);
   return axle ? springRateNm(d, axle[0]) / 1000 : NaN;
 }
@@ -392,7 +393,9 @@ export class ControlsPanel {
       // A slider being dragged keeps the visitor's own position; setting it again would snap it to the step.
       if (document.activeElement !== row.input) row.input.value = String(this.toSlider(info, range, value));
       const kept = raw === null;
-      const suffix = kept ? ` · ${control.kind === 'spring' ? t('типова') : t('як у шаблоні')}` : '';
+      const own = bareOf(key) === 'lockDeg' ? (publishedLockRad(d.car) === null ? 'typical' : 'car') : null;
+      const suffix = kept ? ` · ${control.kind === 'spring' ? t('типова') : own === 'car' ? t('за розворотом авто') : own ? t('типовий') : t('як у шаблоні')}` : '';
+      if (own && row.typical) row.typical.textContent = own === 'car' ? t('За розворотом авто') : t('Типовий');
       // A bar below its range means none, a tube wall below its range a solid bar.
       const none = typeof raw === 'number' && raw < range.min && (key.startsWith('barMm') || key.startsWith('barWallMm'));
       row.output!.textContent = none ? (key.startsWith('barMm') ? t('немає') : t('суцільний')) : `${shownText(info, value)}${suffix}`;
