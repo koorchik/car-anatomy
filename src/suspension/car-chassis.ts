@@ -28,13 +28,14 @@ import { CornerSteering } from './steering.ts';
 import { lockForCircle, middleDiameterM, type PublishedTurning } from './turning-circle.ts';
 import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
-import type { Source } from '../shared/stated.ts';
+import type { Stated } from '../shared/stated.ts';
 
 /** How one axle of a real car is built: the layouts this stage has. */
 export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind; damper?: StrutDamper } | { layout: 'multilink' } | { layout: 'semi-trailing' } | { layout: 'double-wishbone' };
 
-/** What the suspension knows of a real car beyond its shared record (src/data/chassis/<id>.ts). */
-export interface ChassisCar {
+/** What the suspension knows of a real car beyond its shared record (src/data/chassis/<id>.ts). What it says of its
+ *  sources comes from the register (src/data/stated/chassis.ts). */
+export interface ChassisCar extends Stated {
   /** Shared car id. */
   car: string;
   front: AxleChoice;
@@ -52,9 +53,6 @@ export interface ChassisCar {
   steering?: { ratioCentre: number; ratioLock?: number } | { turns: number };
   /** Anti-roll bars as the maker lists them. */
   antiRollBars: { front: boolean; rear: boolean };
-  sources: readonly Source[];
-  /** Fields not confirmed by a source, as paths: 'turning.kind'. */
-  unverified: string[];
 }
 
 /** Unsprung mass of a corner, kg: the reference quarter car of the research (typical-corner.ts), not the car's.

@@ -26,6 +26,8 @@ import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, type PageCar, 
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
 const MX5_ND: PageCar = {
   link: suspensionCarLink('double-wishbone', 'mazda-mx5-nd')!,
@@ -45,13 +47,7 @@ const MX5_ND: PageCar = {
     t('Спереду подвійні поперечні важелі, ззаду багаторичажна підвіска.'),
     t('Car and Driver на передсерійному MX-5 Club 2016 року: 0,90 g на колі діаметром 300 футів (91 м), гальмування з 70 миль/год до зупинки за 158 футів (48 м).'),
   ],
-  sources: [
-    'https://www.cars.co.za/motoring-news/2016-mazda-mx-5-details-revealed/66328/',
-    'https://integrityexports.com/wp-content/uploads/2015/06/2016-mazda-mx-5-miata-club-test-review',
-    'https://en.wikipedia.org/wiki/Mazda_MX-5_(ND)',
-    'https://autoblog.md/wp-content/uploads/2023/10/2024_mx-5_press-kit.pdf',
-  ],
-  unverified: ['frontShare', 'cgHeightMm'],
+  ...statedOf(STATED, 'double-wishbone/mazda-mx5-nd'),
 };
 
 const GT3_992: PageCar = {
@@ -72,15 +68,7 @@ const GT3_992: PageCar = {
     t('Перший серійний 911 з подвійними поперечними важелями спереду замість стійок Макферсон. Таку передню підвіску Porsche перенесла з гоночного 911 RSR: кулак тримають два важелі, тож розвал набирається на всьому ході, а стійка не мусить ще й тримати колесо.'),
     t('На оновленому 992.2 коротші відбійники додали 27 мм ходу спереду й 24 мм ззаду.'),
   ],
-  sources: [
-    'https://newsroom.porsche.com/en_US/2021/products/porsche-911-gt3-motorsport-technology-world-premiere-23656.html',
-    'https://newsroom.porsche.com/en/press-kits/911-GT3/Chassis-and-dynamics.html',
-    'https://en.wikipedia.org/wiki/Porsche_911_GT3',
-    'https://www.auto-motor-und-sport.de/test/porsche-911-gt3-992-nordschleife-supertest/technische-daten/',
-    'https://newsroom.porsche.com/dam/jcr:46cb0e24-ad5a-489c-a404-52c678071d03/pag-911-gt3-mt-en.pdf',
-    'https://autos.yahoo.com/2022-porsche-911-gt3-leaves-220100613.html',
-  ],
-  unverified: ['cgHeightMm'],
+  ...statedOf(STATED, 'double-wishbone/porsche-911-gt3-992'),
 };
 
 const CORVETTE: PageCar = {
@@ -90,8 +78,7 @@ const CORVETTE: PageCar = {
     t('Спереду й ззаду подвійні поперечні важелі різної довжини з кованого алюмінію.'),
     t('Ззаду гвинтові пружини на амортизаторах замість поперечної ресори, яку мали попередні Corvette. На Z06 адаптивні магнітні амортизатори стоять серійно.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)', 'https://www.caranddriver.com/reviews/a41411338/2023-chevrolet-corvette-z06-by-the-numbers/', 'https://news.gm.com/home.detail.html/Pages/news/us/en/2021/oct/1026-corvette-z06.html'],
-  unverified: ['massKg', 'frontShare', 'cgHeightMm'],
+  ...statedOf(STATED, 'double-wishbone/chevrolet-corvette-z06-c8'),
 };
 
 const BRZ_ZD8: PageCar = {
@@ -112,12 +99,7 @@ const BRZ_ZD8: PageCar = {
     t('Спереду стійки Макферсон, ззаду подвійні поперечні важелі: сторінка показує задню вісь. Те саме шасі має Toyota GR86.'),
     t('Опозитний двигун лежить низько, і центр мас теж: 17,95 дюйма (456 мм) над дорогою, за специфікацією Subaru на американське авто 2025 року.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Toyota_86',
-    'https://autoexpert.com.au/s/MY22-Subaru-BRZ-Specs-2022.pdf',
-    'https://s3.amazonaws.com/subarumedia.iconicweb.com/mediasite/specs/2025_BRZ_Specs_-_FINAL.pdf',
-  ],
-  unverified: ['frontShare'],
+  ...statedOf(STATED, 'double-wishbone/subaru-brz-zd8'),
 };
 
 export const DOUBLE_WISHBONE_PAGE: SuspensionPage = {

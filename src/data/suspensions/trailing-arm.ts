@@ -16,6 +16,8 @@ import { designCorner, figuresDesign, TYPICAL_FWD_TRAILING, type PageCar, type S
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
 const CITROEN_2CV: PageCar = {
   link: suspensionCarLink('trailing-arm', 'citroen-2cv')!,
@@ -39,14 +41,7 @@ const CITROEN_2CV: PageCar = {
     t('Стабілізаторів поперечної стійкості немає: у формі омологації FIA 1965 року Citroën вписав у ці рядки лише інерційні гасителі коливань біля кожного колеса.'),
     t('У конструкторі сайту немає важелів, що тягнуться вперед, тому спереду в цьому дизайні стоїть типова стійка, а сторінка показує задню вісь.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Citro%C3%ABn_2CV',
-    'https://citroenet.org.uk/passenger-cars/michelin/2cv/technical.html',
-    'https://www.citroenet.org.uk/foreign/latin-america/argentina/argentina8.html',
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1601072101/homologation_form_number_5033_group_1.pdf',
-    'https://citroenet.org.uk/passenger-cars/michelin/2cv/1975-autocar.html',
-  ],
-  unverified: ['cgHeightMm'],
+  ...statedOf(STATED, 'trailing-arm/citroen-2cv'),
   frontStandIn: true,
 };
 

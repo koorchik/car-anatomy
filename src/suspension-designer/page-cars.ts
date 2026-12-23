@@ -23,7 +23,7 @@ import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import { onTyre } from './tyre-fit.ts';
 import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
 import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
-import type { Source } from '../shared/stated.ts';
+import type { Stated } from '../shared/stated.ts';
 
 /** A car whose first year is before this one wears the site's tyre of the 1980s ('classic'), a later one the modern
  *  'street' tyre: the summer tyre the street set was measured on is of the 2000s [our rule].
@@ -35,8 +35,7 @@ export interface CarFigures {
   /** The shared car id (src/data/cars.ts when the car has a record there). */
   car: string;
   /** Mass on the road with a driver, kg; share of it on the front axle; centre of mass above the road, mm. One
-   *  nobody measured is its class's (CG_CLASS_M) or NHTSA's stability factor's (ssfHeightM), and the car lists
-   *  'cgHeightMm' in its `unverified`. */
+   *  nobody measured is its class's (CG_CLASS_M) or NHTSA's stability factor's (ssfHeightM), as sources/ says. */
   massKg: number;
   frontShare: number;
   cgHeightMm: number;
@@ -129,16 +128,14 @@ export function specCorner(design: ChassisDesign, spec: ChassisSpec, end: AxleEn
 /** Whether the design drives the wheels of `end`: they then have halfshafts. */
 export const drivesEnd = (design: ChassisDesign, end: AxleEnd): boolean => isDriven(design.drive, end);
 
-/** A real car on a suspension page. */
-export interface PageCar {
+/** A real car on a suspension page. What it says of its sources comes from the register (src/data/stated/suspensions.ts):
+ *  `unverified` has every figure without a document, as paths ('design.trackMmF', 'kerbMassKg'). */
+export interface PageCar extends Stated {
   /** Its line in src/data/suspension-links.ts: id, name, years, the axle shown, the engine on this site. */
   link: SuspensionCarLink;
   design: ChassisDesign;
   /** What the record says of the car's suspension, for the article: visitor text, one fact a line. */
   facts: string[];
-  sources: readonly Source[];
-  /** Figures not confirmed by a source, as the design's keys ('trackMmF', 'frontShare') or a fact's subject. */
-  unverified: string[];
   /** The design's front axle stands in for one the designer cannot build (the 2CV's leading arms, the Beetle's
    *  trailing arms): the page shows the rear, and the steering scene says its front is not the car's. */
   frontStandIn?: true;

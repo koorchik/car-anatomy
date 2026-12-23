@@ -21,6 +21,8 @@ import { designCorner, figuresDesign, independentTwin, TYPICAL_LIVE_AXLE, type P
 import { ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
 /** 3483 lb, the 2005 GT's base curb weight with the manual gearbox. */
 const MUSTANG_KG = 1580;
@@ -46,13 +48,7 @@ const MUSTANG: PageCar = {
     t('Від незалежної задньої підвіски для цього покоління відмовилися, щоб заощадити близько 100 доларів на кожному авто, за Motor Trend. Наступний Mustang 2015 року отримав незалежну задню підвіску.'),
     t('На скідпеді Edmunds виміряв у GT 2011 року 0,92 g бічного прискорення.'),
   ],
-  sources: [
-    'https://web.archive.org/web/20061117042515/http://media.ford.com/products/presskit_display.cfm?vehicle_id=1052&press_section_id=398&make_id=92',
-    'https://en.wikipedia.org/wiki/Ford_Mustang_(fifth_generation)',
-    'https://www.autoguide.com/auto-news/2009/06/independent-rear-scrapped-for-mustang-so-ford-could-save-100-a-car.html',
-    'https://www.edmunds.com/car-reviews/track-tests/track-tested-2012-ford-mustang-boss-302-vs-2011-ford-mustang-gt.html',
-  ],
-  unverified: ['cgHeightMm', 'barMmF'],
+  ...statedOf(STATED, 'live-axle/ford-mustang-gt-s197'),
 };
 
 /** NHTSA's 1988 Wrangler with a full tank and no occupants. */
@@ -80,8 +76,7 @@ const WRANGLER: PageCar = {
     t('NHTSA виміряла Wrangler 1988 року: 1318 кг з повним баком, 50,8 % ваги на передній осі, центр мас на висоті 0,597 м. З двома пасажирами він піднявся до 0,632 м, з чотирма до 0,663 м.'),
     t('Передній міст вмикається вручну, тож дизайн їде лише на задньому. Чи має задній міст власну поперечну тягу, сторінка не звірила, і в дизайні його тримають самі ресори. Керований передній міст із сошкою показує сцена «Кермо».'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Jeep_Wrangler_(YJ)', 'https://www.lfs.net/attachment/44487', 'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v01000/v01012R001.pdf'],
-  unverified: ['barMmR', 'solidLateralR'],
+  ...statedOf(STATED, 'live-axle/jeep-wrangler-yj'),
 };
 
 export const LIVE_AXLE_PAGE: SuspensionPage = {

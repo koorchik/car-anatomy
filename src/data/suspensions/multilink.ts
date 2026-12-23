@@ -32,6 +32,8 @@ import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, type PageCar, 
 import { ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
 const W201: PageCar = {
   link: suspensionCarLink('multilink', 'mercedes-190-w201')!,
@@ -52,8 +54,7 @@ const W201: PageCar = {
     t('Перша серійна п’ятиважільна задня підвіска (1982). Кожна з п’яти тяг має кульові шарніри або сайлентблоки на обох кінцях і працює лише на розтяг і стиск, а разом вони лишають колесу один рух — хід угору-вниз.'),
     t('NHTSA зважила й виміряла 190 1987 року: 1302 кг, 54,4 % ваги спереду, центр мас на висоті 0,559 м.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_W201', 'https://www.lfs.net/attachment/44487', 'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v01400/v01459R001.pdf'],
-  unverified: [],
+  ...statedOf(STATED, 'multilink/mercedes-190-w201'),
 };
 
 const SUPRA_A90: PageCar = {
@@ -63,13 +64,7 @@ const SUPRA_A90: PageCar = {
     t('Спереду стійка Макферсон із подвійним шарніром унизу, ззаду п’ять тяг, важелі алюмінієві.'),
     t('Car and Driver виміряв висоту центра мас: 19,5 дюйма (495 мм). Розподіл ваги 50:50 заявляє сама Toyota, і це округлена цифра.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Toyota_GR_Supra',
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Tech-Specs.pdf',
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Press-Pack.pdf',
-    'https://news.yahoo.com/no-toyota-supras-center-gravity-154000724.html',
-  ],
-  unverified: [],
+  ...statedOf(STATED, 'multilink/toyota-gr-supra-a90'),
 };
 
 const GOLF_7: PageCar = {
@@ -90,13 +85,7 @@ const GOLF_7: PageCar = {
     t('Версії слабші за 90 кВт мають іншу задню вісь вагою 38 кг: поперечний профіль, що працює на скручування, тобто скручувану балку. Тож одна модель авто їздить на двох різних задніх підвісках.'),
     t('ADAC зважив п’ятидверний Golf 2.0 TDI Highline разом з опціями: 1385 кг.'),
   ],
-  sources: [
-    'https://www.volkswagen-newsroom.com/en/the-new-golf-das-auto-international-driving-presentation-2797/the-new-golf-running-gear-suspensions-2847',
-    'https://en.wikipedia.org/wiki/Volkswagen_Golf_Mk7',
-    'https://assets.adac.de/image/upload/Autodatenbank/Autotest/AT4849_VW_Golf_2_0_TDI_BMT_Highline_DPF/VW_Golf_2_0_TDI_BMT_Highline_DPF.pdf',
-    'https://volkswagen-newsroom.com/de/der-neue-golf-das-auto-internationale-fahrvorstellung-2797/download',
-  ],
-  unverified: ['frontShare', 'cgHeightMm'],
+  ...statedOf(STATED, 'multilink/vw-golf-7'),
 };
 
 const CIVIC_FK8: PageCar = {
@@ -106,13 +95,9 @@ const CIVIC_FK8: PageCar = {
     t('Ззаду нова для Type R багаторичажна вісь: верхні, нижні й поздовжні важелі — жорсткі деталі, зроблені лише для цього авто.'),
     t('За словами Honda, ця вісь робить авто стійкішим на гальмуванні й зменшує загальний крен кузова, а разом із нижчим центром мас і ширшою колією дає змогу гальмувати пізніше й проходити повороти швидше.'),
   ],
-  sources: [
-    'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
-    'https://hondanews.com/en-US/releases/release-76077cde3e21424d8dc94793aa0807d4-2018-civic-type-r-specifications-features',
-  ],
   // The weight split is the shared record's; Honda's US sheets give 61.8 to 62.1 % in front. The centre of mass is the
   // record's estimate.
-  unverified: ['cgHeightMm'],
+  ...statedOf(STATED, 'multilink/civic-type-r-fk8'),
 };
 
 export const MULTILINK_PAGE: SuspensionPage = {
