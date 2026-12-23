@@ -40,3 +40,22 @@ export class ColdBrakes implements WheelBrakes {
     return front / (front + this.wheels[2]!.torque(p, this.mu[2]!, true));
   }
 }
+
+/**
+ * Brakes with a chosen split and nothing else: every wheel's torque follows the pressure alone. For a scene whose panel
+ * sets the front axle's share, and for showing what a share does.
+ */
+export class SplitBrakes implements WheelBrakes {
+  readonly front: number;
+  readonly nmPerPa: number;
+
+  /** `totalNmPerPa` is the torque of all four wheels together over the pressure. */
+  constructor(front: number, totalNmPerPa: number) {
+    this.front = front;
+    this.nmPerPa = totalNmPerPa;
+  }
+
+  torques(pressure: ArrayLike<number>, _omega: ArrayLike<number>, out: Float64Array): void {
+    for (let w = 0; w < WHEELS; w++) out[w] = (this.nmPerPa * pressure[w]! * (w < 2 ? this.front : 1 - this.front)) / 2;
+  }
+}

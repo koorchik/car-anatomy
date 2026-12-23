@@ -9,8 +9,9 @@ import { BOILING, boilingPoint } from '../src/brakes/fluid.ts';
 import { COLD_MU, WheelFriction } from '../src/brakes/friction.ts';
 import { ALPINE_DESCENT, DESCENT_DISC, runDescent, runTenStops, TEN_STOPS_KERB, TEN_STOPS_MEASURED, vaneShare, type Reading } from '../src/brakes/heat-benchmarks.ts';
 import { FITTED, heatBody } from '../src/brakes/thermal.ts';
-import { Nm, PA_PER_BAR } from '../src/brakes/units.ts';
+import { Kmh, Nm, PA_PER_BAR } from '../src/brakes/units.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
+import { stopRunOf } from '../src/data/brake-stops.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
@@ -20,6 +21,7 @@ import { G } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { stopTables } from './brake-table-stops.ts';
 
 /** Fit: a constant was set by it. Check: none was. Later: its model is not built yet. None: nothing to hold it against. */
 type Status = 'fit' | 'check' | 'later' | 'none';
@@ -112,7 +114,10 @@ later('GT4 laps, ducts, 70 % of the pace', 'AP Racing, window of an iron disc', 
   const torque = Nm((drivingMassKg(car) * G * front * rollingRadiusM(parseTyreSize(car.tyre.size))) / 2);
   around('E30 pressure at 1 g', 'docs/research/brakes.md, 1', 'check', new WheelFriction(brakesOf(E30)!.spec.front).pressureFor(torque, COLD_MU.street, true) / PA_PER_BAR, 65, 0.1, 'bar');
 }
-later('ABS cycles, dry and wet', 'BMW, Fundamentals of ABS', '2–15 Hz', 'B3a');
+for (const surface of ['dry', 'wet'] as const) {
+  const { cyclesPerS } = stopRunOf({ car: GT4, tyre: 'semi', surface, fromKmh: Kmh(100) }).finish().result;
+  figure(`GT4 ABS cycles, ${surface}, front`, 'BMW, Fundamentals of ABS', 'check', cyclesPerS[0]!, 2, 15, 'Hz', 1);
+}
 later('ESP, sine with dwell', 'FMVSS 126', '≤ 35 % after 1 s, ≤ 20 % after 1.75 s, ≥ 1.83 m', 'BE1');
 figure('Share of the pads in the heat', VOLVO, 'fit', pads * 100, 4.5, 8.5, '%', 1);
 figure('Share of the vanes in the convection', VOLVO, 'fit', vanes * 100, 45, 61, '%');
@@ -126,3 +131,5 @@ for (const r of rows) console.log(line(r, r.ok === undefined ? '' : r.ok ? '  ok
 console.log(`\nFitted on the descent: ${Object.entries(FITTED).map(([k, v]) => `${k} ${v}`).join(', ')}; the test car's ring ${heatBody(DESCENT_DISC).mass.toFixed(1)} kg.`);
 console.log(`Boiling, dry / wet (FMVSS 116): ${(Object.keys(BOILING) as (keyof typeof BOILING)[]).map((kind) => `${kind} ${boilingPoint({ kind, water: 0 }).toFixed(0)} / ${boilingPoint({ kind, water: 0.037 }).toFixed(0)} °C`).join(', ')}.`);
 if (rows.some((r) => r.ok === false)) process.exitCode = 1;
+
+stopTables();
