@@ -366,8 +366,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Кулачкова послідовна': 'Sequential dog box',
   'З двома зчепленнями': 'Dual-clutch',
   '{type}, також робот': '{type}, also as an automated manual',
-  'Повний привід із муфтою': 'All-wheel drive with a coupling',
-  'Повний привід із міжосьовим диференціалом': 'All-wheel drive with a center differential',
   'Диференціал і кардан': 'Differential and driveshaft',
   'Задній міст': 'Rear axle',
   'Тип': 'Type',
@@ -384,7 +382,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Наступна передача вже крутиться': 'The next gear is already turning',
   'Двигун, який не залежить від швидкості': 'An engine independent of speed',
   'Кулачки й барабан': 'Dogs and the drum',
-  'Повний привід на льоду': 'All-wheel drive on ice',
   'Диференціал у повороті': 'The differential in a turn',
   'Кардан і ШРУС': 'Driveshaft and CV joint',
+  'Повний привід → розділ «Приводи»': 'Four-wheel drive → the Drivetrains section',
+  'Міжосьові диференціали, муфти й роздавальна коробка на трьох авто': 'Center differentials, couplings and a transfer case on three cars',
 };

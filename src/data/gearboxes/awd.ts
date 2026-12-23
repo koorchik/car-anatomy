@@ -1,6 +1,6 @@
 // The manual gearboxes of the four-wheel-drive cars (stages K16a, K16b): records outside GEARBOX_PAGES, since the
-// `awd` page shows the cars' drivelines rather than a gearbox. What the visitor reads as unchecked is in the page's
-// article (src/ui/gearboxes/awd/article.ts); what is checked and what is ours is said here and in `unverified`.
+// drivetrains section shows the cars' drivelines rather than a gearbox. What the visitor reads as unchecked is in the
+// articles of their layouts (src/data/drive-layouts/); what is checked and what is ours is said here and in `unverified`.
 //
 // Subaru TY856 of the WRX STI (VA, MY2015–2018), a longitudinal two-shaft transaxle with the front final drive in its
 // case and the centre differential behind the gears (Subaru of America's 2015 press kit, primary: a "specially
@@ -153,5 +153,5 @@ export const TOYOTA_GR_YARIS_6MT: GearboxRecord = {
   unverified: ['published.ratios', 'published.reverse', 'published.finalDrive', 'teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.centreMm'],
 };
 
-/** The AWD cars' gearboxes: the awd page (stage K16b) shows their cars. */
+/** The AWD cars' gearboxes: their cars are on the layout pages of the drivetrains section. */
 export const AWD_GEARBOXES: GearboxRecord[] = [SUBARU_TY856, TOYOTA_H151F, TOYOTA_GR_YARIS_6MT];

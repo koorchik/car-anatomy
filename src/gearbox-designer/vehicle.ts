@@ -14,9 +14,9 @@ import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import { AIR_DENSITY, G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
-import { tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { longitudinalPeakN, tyreAt, type Tyre } from '../vehicle/tyre.ts';
 import { dctClutches } from './dct-layout.ts';
-import { axleOutside, type GearboxDesign } from './design.ts';
+import { axleOutside, DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
 import { engineSource } from './engine-source.ts';
 
 /**
@@ -49,7 +49,10 @@ export interface DesignVehicle {
   frontShare: number;
   cgHeightM: number;
   wheelbaseM: number;
+  /** The axle the box drives; of a car that drives both, the one always driven. */
   drive: GearboxDesign['drive'];
+  /** Both axles pull (line.ts, stage V3a2); `freeShare`: the front share free centre gears hold, so the weaker axle limits both, or null where a lock or a coupling lets each pull what it can. Absent: one driven axle. */
+  both?: { freeShare: number | null };
   clutch: FrictionDef;
   damper: DamperDef;
   spinLoss: SpinLossDef;
@@ -82,6 +85,19 @@ export function designClutches(d: GearboxDesign): FrictionDef[] {
   return [{ faces, rIn: d.clutchMm / 3, rOut: d.clutchMm / 2, ...mu, stribeck: DRY_STRIBECK, clampN: d.clampN, actuator: wet ? 'hydraulic' : 'diaphragm' }];
 }
 
+/**
+ * The most the driven tyres pull at these axle loads, N: one axle's pair, or both pairs, where free centre gears hold
+ * them to the weaker axle at their split, as the driver of awd-runs.ts is.
+ */
+export function axleGripN(v: Pick<DesignVehicle, 'tyre' | 'drive' | 'both'>, frontN: number, rearN: number): number {
+  const pair = (load: number): number => 2 * longitudinalPeakN(v.tyre.set, load / 2);
+  if (!v.both) return pair(v.drive === 'rwd' ? rearN : frontN);
+  const front = pair(frontN);
+  const rear = pair(rearN);
+  const s = v.both.freeShare;
+  return s === null ? front + rear : Math.min(front + rear, front / s, rear / (1 - s));
+}
+
 /** Kinetic capacity of the clutch, N·m: what it passes while it slips at the launch. */
 export const clutchKineticNm = (f: FrictionDef): number => f.muKinetic * f.clampN * meanRadius(f) * f.faces;
 
@@ -96,6 +112,19 @@ export function designDifferential(d: GearboxDesign): DifferentialDef {
     case 'locked':
       return { kind: d.diff };
   }
+}
+
+/** A car's differential in the design's fields, as a copy of a catalogue box takes it: designDifferential the other way. */
+export function designDiff(diff: DifferentialDef): Pick<GearboxDesign, 'diff' | 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr'> {
+  const D = DEFAULT_GEARBOX_DESIGN;
+  const geared = diff.kind === 'torsen' || diff.kind === 'helical';
+  return {
+    diff: diff.kind === 'plate' || diff.kind === 'open' || diff.kind === 'locked' ? diff.kind : geared ? 'helical' : 'open',
+    lockDrive: diff.kind === 'plate' ? (diff.lockDrive ?? D.lockDrive) : D.lockDrive,
+    lockCoast: diff.kind === 'plate' ? (diff.lockCoast ?? D.lockCoast) : D.lockCoast,
+    preloadNm: diff.kind === 'plate' || geared ? (diff.preloadNm ?? 0) : 0,
+    tbr: geared ? (diff.tbr ?? D.tbr) : D.tbr,
+  };
 }
 
 export function designDamper(d: GearboxDesign, map: EngineTorqueMap): DamperDef {

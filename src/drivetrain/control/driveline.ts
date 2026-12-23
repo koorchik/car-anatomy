@@ -20,7 +20,7 @@
 //     straight ahead. It comes out at once: a real one can hang on a wound-up driveline, which the model leaves out.
 //     Freewheeling hubs go in and out with it, so on a car that has them all three wait for each other: let go, the axle's
 //     shafts stand still while its wheels roll, and so the dogs go in only with the car next to standing.
-// The centre lock closes at once, as on the four-wheel-drive page's rig (awd-rig.ts): on the WRX STI it stands for the
+// The centre lock closes at once, as on the four-wheel drives' rig (awd-rig.ts): on the WRX STI it stands for the
 // top level of the DCCD, a clutch that pulls the axles together whatever their slip.
 //
 // It steps on the audio thread inside VehicleLoad: plain numbers, no allocation, no text. The spec is built on the main

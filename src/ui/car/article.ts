@@ -2,9 +2,8 @@
 // it is so, the facts of the record with its sources, what could not be verified, where else on the site this car is,
 // and "Other layouts": the other cars of the overview with another layout. Every figure is the record's own.
 
-import { awdCarById } from '../../data/awd-cars.ts';
 import { carById } from '../../data/cars.ts';
-import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
+import { DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGE_NAMES } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -75,9 +74,10 @@ const unverifiedName = (path: string): string =>
 export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   // The differential page's car has its rear axle and propshaft there, after its gearbox.
   const axle = car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential') ? [`<a class="sibling" href="#/gearboxes/differential">${t('Задній міст і кардан')}</a>`] : [];
-  // A car of the awd page has its gearbox, centre unit, propshaft and both axles there (stage C8b).
-  if (car.drive === 'awd' && awdCarById(car.id) && pages.has('gearboxes', 'awd')) {
-    axle.push(`<a class="sibling" href="#/gearboxes/awd/${escapeHtml(car.id)}">${t('Повний привід: коробка, міжосьовий диференціал і мости')}</a>`);
+  // A car of a layout's page has its centre unit, propshaft and both axles there, behind its gearbox (stage V7a).
+  const layout = car.drive === 'awd' ? LAYOUT_PAGE_OF_CAR[car.id] : undefined;
+  if (layout && pages.has('drivetrains', layout)) {
+    axle.push(`<a class="sibling" href="#/drivetrains/${layout}">${t('Повний привід: коробка, міжосьовий диференціал і мости')}</a>`);
   }
   const links = carLinks(car, pages)
     .filter((link) => link.section !== 'car')
@@ -88,6 +88,7 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
         sump: () => t('Олива на треку'),
         gearboxes: () => t('Коробка: {name}', { name: escapeHtml(GEARBOX_PAGE_NAMES[link.target] ?? link.target) }),
         suspensions: () => `${link.axles === 'both' ? t('Підвіска спереду й ззаду') : link.axles === 'front' ? t('Підвіска спереду') : t('Підвіска ззаду')}: ${escapeHtml(suspensionPageName(link.target))}`,
+        drivetrains: () => '',
         car: () => '',
       }[link.section]();
       return `<a class="sibling" href="${escapeHtml(link.href)}">${text}</a>`;

@@ -4,7 +4,6 @@
 // (src/shell/catalogue-table.ts) from the cards each section's catalogue gives.
 
 import { describe, expect, it } from 'vitest';
-import { AWD_CARS } from '../src/data/awd-cars.ts';
 import { engineHref } from '../src/data/design-engines.ts';
 import { CAR_LIST } from '../src/data/cars.ts';
 import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
@@ -37,14 +36,17 @@ describe('the table of all the gearboxes', async () => {
     for (const page of GEARBOX_PAGES.filter((p) => GEARBOX_PAGES_SHOWN.includes(p.id))) {
       for (const record of [page.base, ...page.variants]) expect(paths, record.id).toContain(record.id);
     }
-    for (const awd of AWD_CARS) expect(paths).toContain(`awd/${awd.car}`);
     expect(new Set(paths).size).toBe(paths.length);
     expect(gearboxCount()).toBe(paths.length);
   });
 
   it('gives each page a card and opens from each row the gearbox page of that row', () => {
-    expect(data.cards.map((c) => c.id)).toEqual([...GEARBOX_PAGES_SHOWN]);
-    const all = links(data);
+    // One card more than the pages: the way to the four-wheel drives, which have a section of their own.
+    expect(data.cards.map((c) => c.id)).toEqual([...GEARBOX_PAGES_SHOWN, 'drivetrains']);
+    const moved = data.cards.at(-1)!;
+    expect(moved.links!.map((l) => l.href)).toEqual(['#/drivetrains/full-time', '#/drivetrains/centre-lsd', '#/drivetrains/hang-on']);
+    for (const link of moved.links!) expect(pageShown('drivetrains', parseRoute(link.href!).path[0]!), link.title).toBe(true);
+    const all = links(data).slice(0, -moved.links!.length);
     expect(all).toHaveLength(gearboxCount());
     gearboxRows().forEach((row, i) => {
       const href = all[i]!.href!;
@@ -61,7 +63,7 @@ describe('the table of all the gearboxes', async () => {
   it('marks the gearbox shown, and a page’s first row for the page’s own address', () => {
     const at = (hash: string) => marked(catalogueBodyHtml(data, GEARBOX_CATALOGUE.locate(parseRoute(hash))));
     expect(at('#/gearboxes/dct/porsche-718-cayman-gt4')).toEqual(['#/gearboxes/dct/porsche-718-cayman-gt4']);
-    expect(at('#/gearboxes/awd')).toEqual([`#/gearboxes/awd/${AWD_CARS[0]!.car}`]);
+    expect(at('#/gearboxes/manual-transaxle')).toEqual([gearboxRows().find((r) => r.path.startsWith('manual-transaxle'))!].map((r) => `#/gearboxes/${r.path}`));
   });
 
   it('gives each row a type, and speeds and a spread where the box has fixed ratios', () => {

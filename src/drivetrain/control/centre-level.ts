@@ -1,7 +1,7 @@
 // The driver's levels of a centre differential's lock (stage V3b), over the two parts the drivetrain has for it
 // (control/driveline.ts): the levels in between are the set clutch at that share of its capacity, which slips once more
-// torque than that has to cross between the axles, and the top one is the centre lock, as the all-wheel-drive page
-// takes the DCCD's top level. Plain numbers: no DOM and no text.
+// torque than that has to cross between the axles, and the top one is the centre lock, as the steps on ice of the
+// layout pages take the DCCD's top level. Plain numbers: no DOM and no text.
 
 /** A centre lock set in levels: the maker's name of it, how many levels over the open one, and the clutch's capacity. */
 export interface CentreLevels {

@@ -148,13 +148,14 @@ describe('«На авто»', () => {
   });
 });
 
-describe('the WRX STI and the awd page (stage C8b)', () => {
+describe('the WRX STI and the page of its layout (stages C8b and V7a)', () => {
   const sti = carById('subaru-wrx-sti-va')!;
 
-  it('takes its gearbox, its three differentials and its propshaft to the awd page with this car', () => {
+  it('takes its gearbox, its three differentials and its propshaft to the page of its layout', () => {
     for (const system of ['gearbox', 'final-drive', 'halfshafts'] as const) {
       const target = drillTarget(sti, system, shown)!;
-      expect(target.path, system).toEqual(['awd', sti.id]);
+      expect(target.section, system).toBe('drivetrains');
+      expect(target.path, system).toEqual(['centre-lsd']);
       expect(target.query.car).toBe(sti.id);
       // «← До авто» from there brings back the system the visitor went in from.
       expect(back(formatRoute(target), sti.id, system), system).toBe(system);
@@ -164,12 +165,14 @@ describe('the WRX STI and the awd page (stage C8b)', () => {
     expect(drillTarget(sti, 'rear-suspension', shown)!.path[0]).toBe('double-wishbone');
   });
 
-  it('is the car «На авто» names on the awd page, with or without its id in the address', () => {
-    for (const hash of ['#/gearboxes/awd', `#/gearboxes/awd/${sti.id}`]) {
+  it('is the car «На авто» names on that page, with or without its id, and at the address the page had', () => {
+    for (const hash of ['#/drivetrains/centre-lsd', `#/drivetrains/centre-lsd/${sti.id}`, '#/gearboxes/awd', `#/gearboxes/awd/${sti.id}`]) {
       const on = onCar(parseRoute(hash));
       expect(on?.name, hash).toBe(sti.name);
-      expect(parseRoute(on!.href).query.focus).toBe('gearbox');
+      // The page is about what shares the torque out, whatever system the visitor came for.
+      expect(parseRoute(on!.href).query.focus).toBe('final-drive');
     }
-    expect(onCar(parseRoute('#/gearboxes/awd/toyota-gr-yaris'))).toBeNull();
+    // The GR Yaris and the Land Cruiser are no cars of the overview.
+    for (const page of ['hang-on', 'full-time']) expect(onCar(parseRoute(`#/drivetrains/${page}`)), page).toBeNull();
   });
 });

@@ -4,9 +4,9 @@
 // LayoutScene and a row of SCENE_MODULES (scenes.ts), not a branch in the page.
 
 import type { DriveLayoutPage, SceneId } from '../../../data/drive-layouts.ts';
-import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import type { DrivelineChange, DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
-import type { SectionContext, TimeCapabilities } from '../../../shell/section.ts';
+import type { SectionContext, TimeCapabilities, TimeMode } from '../../../shell/section.ts';
 import type { Vec3 } from '../../../vehicle/car.ts';
 import type { CloseUp, LayoutStage } from './stage.ts';
 import type { SceneVoice } from './voice.ts';
@@ -23,7 +23,7 @@ export interface SceneHost {
   readonly stage: LayoutStage;
   /** The page's sound: a scene joins its action column to it and says in frame() what its car sounds like (voice.ts). */
   readonly voice: SceneVoice;
-  edit(change: Partial<DrivelineSetup>): void;
+  edit(change: DrivelineChange): void;
   /** The scene's own part of the panel changed: the page's 'As from the factory' goes by it too. */
   sceneSet(): void;
   /**
@@ -39,9 +39,15 @@ export interface SceneHost {
 
 export interface LayoutScene {
   readonly id: SceneId;
+  /** The pace the scene opens at; absent: the readable one. */
+  readonly opens?: TimeMode;
+  /** The scene sets the car itself, step by step: the panel's controls stand aside while it is on. */
+  readonly bySteps?: boolean;
   /** Columns of the dash, each a `.dash-col`, and the scene's part of the left panel. The page hides them while another scene is on. */
   dash(): string;
   figures(): string;
+  /** A demonstration's card stands over the stage: the car is framed beside it. */
+  readonly demo?: boolean;
   /** The scene's own controls in the panel's 'Setup', over the page's; whether they are as the car is made, and back to that. */
   panel?(): string;
   isStock?(): boolean;
@@ -62,5 +68,5 @@ export interface LayoutScene {
   toggle(): void;
 }
 
-/** The scene's own elements: markup with this attribute belongs to the scene it names. */
+/** The scene's own elements: markup with this attribute belongs to the scene whose module has this key (scenes.ts). */
 export const SCENE_ATTR = 'data-dlp-scene';

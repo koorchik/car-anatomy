@@ -367,9 +367,9 @@
     display: none;
   }
 
-  /* The first visit's hint stands over the strip, not on it. */
+  /* The first visit's hint stands over the strip, not on it, however tall the strip is. */
   body:has(#status-cards:not([hidden])) .parts-callout {
-    bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + 64px);
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + var(--status-cards-h, 40px) + 2 * var(--s-3));
   }
 
   /* The demonstration's card is a sheet over the dash. */

@@ -55,8 +55,8 @@ export const DICTIONARIES = {
   'gearbox-shift-lab': { module: 'src/i18n/en/gearbox-shift-lab.ts', load: () => import('./en/gearbox-shift-lab.ts').then((m) => m.GEARBOX_SHIFT_LAB_EN) },
   /** The dual-clutch page: its dash, scenes and chart, demonstration 11, the shift lab's cases and its part cards. */
   'gearbox-dct': { module: 'src/i18n/en/gearbox-dct-ui.ts', load: () => import('./en/gearbox-dct-ui.ts').then((m) => m.GEARBOX_DCT_UI_EN) },
-  /** The four-wheel-drive page: its dash, figures, demonstration 14, article and the driveline's part cards. */
-  'gearbox-awd': { module: 'src/i18n/en/gearbox-awd-ui.ts', load: () => import('./en/gearbox-awd-ui.ts').then((m) => m.GEARBOX_AWD_UI_EN) },
+  /** The part cards of the four-wheel-drive models, which the model viewer shows; the pages are the drivetrains'. */
+  'gearbox-awd': { module: 'src/i18n/en/gearbox-awd-parts.ts', load: () => import('./en/gearbox-awd-parts.ts').then((m) => m.GEARBOX_AWD_PARTS_EN) },
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
   /** The drivetrains section: the comparison of drives, its race, panel, chart, article and table. */
   drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
@@ -67,6 +67,9 @@ export const DICTIONARIES = {
   'drivetrains-fr': { module: 'src/i18n/en/drivetrains-fr.ts', load: () => import('./en/drivetrains-fr.ts').then((m) => m.DRIVETRAINS_FR_EN) },
   'drivetrains-mr': { module: 'src/i18n/en/drivetrains-mr.ts', load: () => import('./en/drivetrains-mr.ts').then((m) => m.DRIVETRAINS_MR_EN) },
   'drivetrains-rr': { module: 'src/i18n/en/drivetrains-rr.ts', load: () => import('./en/drivetrains-rr.ts').then((m) => m.DRIVETRAINS_RR_EN) },
+  'drivetrains-full-time': { module: 'src/i18n/en/drivetrains-full-time.ts', load: () => import('./en/drivetrains-full-time.ts').then((m) => m.DRIVETRAINS_FULL_TIME_EN) },
+  'drivetrains-centre-lsd': { module: 'src/i18n/en/drivetrains-centre-lsd.ts', load: () => import('./en/drivetrains-centre-lsd.ts').then((m) => m.DRIVETRAINS_CENTRE_LSD_EN) },
+  'drivetrains-hang-on': { module: 'src/i18n/en/drivetrains-hang-on.ts', load: () => import('./en/drivetrains-hang-on.ts').then((m) => m.DRIVETRAINS_HANG_ON_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },

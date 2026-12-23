@@ -1,8 +1,8 @@
 // What every drawing of a driveline in its car shares (stage V6a): the frame it stands in, the unit between the axles
 // (centre gears with the driver's lock, a Torsen, a coupling, the transfer case with its two ranges), the wheels, the
 // road under each wheel, and how a frame (driveline-frame.ts) turns them. Two models build on it: DrivelineModel, the
-// whole car of the drivetrain section (model.ts), and LightTrain, the plain driveline of the four-wheel-drive page and
-// of the car overview (light-train.ts).
+// whole car of the drivetrain section (model.ts), and LightTrain, the plain driveline of the car
+// overview (light-train.ts).
 //
 // Every part turns by an angle of the scene: the range gears, the centre case, the wheels; the road under each wheel
 // moves by the distance its centre has gone. The centre unit and its gears are drawn to look right, not data.

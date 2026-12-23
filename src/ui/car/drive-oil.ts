@@ -4,7 +4,7 @@
 // sloshing as the car brakes and turns. The build's own engine, sump and oil, as the car builder runs them on the lap
 // (oilAndWearSteps). A rotary engine has no oil model, and the instrument says so.
 
-import type { DrivePerformance } from '../../car-designer/drive.ts';
+import type { CarPerformance } from '../../car-designer/evaluate.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { buildersRule } from '../../lubrication/bearings.ts';
@@ -155,7 +155,7 @@ export class DriveOil {
   }
 
   /** The oil of the build's engine, settled at rest; a rotary has none. */
-  start(perf: DrivePerformance): void {
+  start(perf: CarPerformance): void {
     const engine = perf.engine;
     this.feed = null;
     this.drawn = 0;

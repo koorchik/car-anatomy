@@ -2,7 +2,7 @@
 // base car's curb weight, 3386 lb) and tracks (60.2 and 60.6 in) from Subaru of America's 2015 specifications, the
 // market whose EPA coast-down gives the road load. The weight split is the oil page's own figure; the top speed is
 // recalled and waits for Subaru's data.
-// The overview's fourth car (stage C8b): its gearbox is the TY856 of the awd page (src/data/gearboxes/awd.ts) and its
+// The overview's fourth car (stage C8b): its gearbox is the TY856 (src/data/gearboxes/awd.ts) and its
 // four-wheel drive the AWD record (src/data/awd-cars/). Length (180.9 in), width (70.7 in), height (58.1 in) and road
 // clearance (4.9 in) are the same specifications' (primary), as are the inverted struts in front and the double
 // wishbones at the rear (src/data/chassis/subaru-wrx-sti-va.ts). The overhangs, the side profile and where the engine,

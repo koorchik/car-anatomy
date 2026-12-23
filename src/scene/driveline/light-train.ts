@@ -1,6 +1,6 @@
 // The plain drawing of a two-axle driveline (stage K16b's, moved here with stage V6a): housings as solids of revolution,
 // propshafts as tubes with a boss at each bend, each axle's final drive with its case and side gears, plain halfshafts.
-// The four-wheel-drive page shows it whole; the car overview takes only what its other models do not draw (`inCar`): the
+// The models' stand shows it whole; the car overview takes only what its other models do not draw (`inCar`): the
 // centre unit behind the gearbox's case, the propshaft to the rear axle and the rear axle's final drive. The drivetrain
 // section's cars are drawn in full by DrivelineModel (model.ts).
 //

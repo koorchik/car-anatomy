@@ -1,5 +1,5 @@
 // Standing start and top speed of a four-wheel-drive car by the whole core (stage K16b; drivetrain-vehicle 1–3 for the
-// awd page's cars): runs.ts's protocol on four driven wheels. The engine is held at the launch speed while the clutch
+// four-wheel drives): runs.ts's protocol on four driven wheels. The engine is held at the launch speed while the clutch
 // passes what the four tyres take, then full load; at the rev limit the foot comes off, the clutch opens, the next
 // sleeve goes in with the engine matched to it, the clutch closes and the torque comes back. The driver eases off when
 // the mean slip of the four wheels passes the tyre's peak slip, and behind centre gears with nothing across them asks for
@@ -14,6 +14,7 @@
 import { peakTorque } from '../engine/torque-map.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
+import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { awdVehicle, CENTRE_FRONT, CENTRE_HUMP, CENTRE_REAR, COUPLING, freeCentreShare, FRONT, humpOf, overallRatio, primaryRadius, REAR, type AwdDrive } from './awd.ts';
 import { CouplingControl } from './control/coupling.ts';
@@ -36,6 +37,10 @@ const LIMITER_BAND = 0.2;
 const WHEELS4: readonly number[] = [FL, FR, RL, RR];
 
 export interface AwdRunOptions {
+  /** Called before every step, as runs.ts's (RunOptions). */
+  observe?: (veh: VehicleStep, phase: string, gear: number) => void;
+  /** Sleeve force of the shifts, N (default RUN.sleeveN). */
+  sleeveN?: number;
   /** Run this long, s; without it the run stops once 100 km/h and 400 m are passed. */
   maxS?: number;
   /** The electronics' top speed, km/h: the torque is cut above it. */
@@ -127,9 +132,11 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   core.coords.forEach((id, k) => {
     if (id === CRANK || id === DISC) s.phiDot[k] = omegaL;
   });
-  s.command[elementIndex(core, ad.gears[0]!.element)] = RUN.sleeveN;
+  const sleeveN = o.sleeveN ?? RUN.sleeveN;
+  s.command[elementIndex(core, ad.gears[0]!.element)] = sleeveN;
   const maxS = o.maxS ?? 60;
   while (veh.time < maxS) {
+    o.observe?.(veh, phase, g);
     const b = veh.bus;
     const wheel = driven.reduce((sum, i) => sum + b.omega[i]! * roll[i]!, 0) / driven.length;
     const slip = wheel * r - ch.v;
@@ -170,7 +177,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
         s.memberTorque[crank] = 0;
         s.command[clutch] = 0;
         s.command[elementIndex(core, gear.element)] = 0;
-        s.command[elementIndex(core, ad.gears[g + 1]!.element)] = RUN.sleeveN;
+        s.command[elementIndex(core, ad.gears[g + 1]!.element)] = sleeveN;
       } else {
         const ramp = phase === 'lift' ? Math.max(0, 1 - (veh.time - liftT) / RUN.torqueRampS) : Math.min(1, (veh.time - backT) / RUN.torqueRampS);
         const full = fullLoadTorque(ad.map, omegaE);

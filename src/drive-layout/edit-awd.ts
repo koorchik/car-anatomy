@@ -1,0 +1,161 @@
+// What a page of a car with both axles driven adds to the visitor's setup (edit-driveline.ts): the device between the
+// axles with its figures, what stands in each axle's differential, the transfer case's range and the brakes' traction
+// control. It hangs on DrivelineSetup as `four` and changes only through editDriveline(), which calls editFour().
+//
+// A device in another one's place is the comparison's of awd-rig.ts (centreOptions), so a page, the demonstration on
+// ice and the core's tests mean one thing by 'a Torsen centre'. buildOf() turns the block into what AwdRig builds.
+//
+// No DOM, no text.
+
+import type { AwdDrive, AwdDriveOptions, Range } from '../drivetrain/awd.ts';
+import type { CentreDef } from '../drivetrain/awd-car.ts';
+import { centreModes, centreOptions, DEMO_COUPLING, ownCentreMode, type CentreMode } from '../drivetrain/awd-rig.ts';
+import { centreCommand, clampLevel, type CentreLevels } from '../drivetrain/control/centre-level.ts';
+import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
+import type { DifferentialDef } from '../drivetrain/spec.ts';
+
+/** What the visitor may put in each axle's differential. */
+export type FourAxleDevice = 'open' | 'plate' | 'helical' | 'locked';
+export const FOUR_AXLE_DEVICES: readonly FourAxleDevice[] = ['open', 'plate', 'helical', 'locked'];
+/** A plate pack where the car has none: the middle of the road cars' published values, as edit-driveline.ts takes it. */
+const PLATE: DifferentialDef = { kind: 'plate', lockDrive: 0.3, lockCoast: 0.3 };
+
+/** What the car itself has, which no control changes. */
+export interface FourWheelCar {
+  /** The centre devices the page offers, the car's own among them; a car whose lock is set in levels locks by the top one, not by a mode. */
+  readonly modes: readonly CentreMode[];
+  /** The levels of the centre's lock (src/data/centre-levels.ts); null for a car without them. */
+  readonly levels: CentreLevels | null;
+  readonly lowRange: boolean;
+}
+
+export interface FourWheelSetup {
+  readonly car: FourWheelCar;
+  readonly centre: CentreMode;
+  /** Front share of the torque the centre gears give. */
+  readonly split: number;
+  /** The level of the centre's lock, 0 open to the top one locked; 0 on a car without levels. */
+  readonly level: number;
+  /** The coupling: its most, N·m at the gearbox output, its lag, s, and what it closes by. */
+  readonly couplingNm: number;
+  readonly lagS: number;
+  readonly control: 'slip' | 'predictive';
+  readonly frontDevice: FourAxleDevice;
+  readonly rearDevice: FourAxleDevice;
+  readonly range: Range;
+  /** The brakes' traction control (control/brakes.ts). */
+  readonly edl: boolean;
+}
+
+export type FourNumber = 'split' | 'level' | 'couplingNm' | 'lagS';
+
+export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number; step: number }>> = {
+  split: { min: 0.3, max: 0.6, step: 0.01 },
+  /** The STI's dial; a car's own levels clamp it further (editFour). */
+  level: { min: 0, max: 6, step: 1 },
+  couplingNm: { min: 50, max: 1500, step: 50 },
+  lagS: { min: 0.01, max: 0.5, step: 0.01 },
+};
+const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
+
+/** The figures each centre device takes; `level` only on a car that has them. */
+export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS'] };
+
+/** The figures the panel shows for this setup: the split and the dial mean nothing to a car without centre gears. */
+export function shownNumbers(s: FourWheelSetup): readonly FourNumber[] {
+  const geared = s.car.modes.includes('torsen');
+  return CENTRE_NUMBERS[s.centre].filter((key) => (key === 'level' ? s.car.levels !== null : key === 'split' ? geared : true));
+}
+
+const kindOf = (def: DifferentialDef): FourAxleDevice => (def.kind === 'torsen' || def.kind === 'helical' ? 'helical' : def.kind === 'plate' || def.kind === 'locked' ? def.kind : 'open');
+
+/** The car as made; `levels`: its lock is set in levels. */
+export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): FourWheelSetup {
+  const own = ad.awd.centre;
+  const coupling = own.device.kind === 'coupling' ? own.device : DEMO_COUPLING;
+  return {
+    car: { modes: centreModes(ad).filter((mode) => !(levels && mode === 'locked')), levels, lowRange: ad.awd.transfer !== null },
+    centre: ownCentreMode(ad),
+    split: own.frontShare,
+    level: 0,
+    couplingNm: coupling.maxNm,
+    lagS: coupling.lagS,
+    control: coupling.control,
+    frontDevice: kindOf(ad.awd.front.differential),
+    rearDevice: kindOf(ad.awd.rear.differential),
+    range: 'high',
+    edl: false,
+  };
+}
+
+/** The block with a change made, inside the ranges; another centre device brings its figures back to the stock ones. */
+export function editFour(four: FourWheelSetup, change: Partial<FourWheelSetup>, stock: FourWheelSetup): FourWheelSetup {
+  const next: { -readonly [K in keyof FourWheelSetup]: FourWheelSetup[K] } = { ...four, ...change, car: four.car };
+  if (!four.car.modes.includes(next.centre)) next.centre = four.centre;
+  if (next.centre !== four.centre) {
+    for (const key of NUMBERS) if (change[key] === undefined) next[key] = stock[key];
+    if (change.control === undefined) next.control = stock.control;
+  }
+  // A coupling car's front axle takes the whole of what the gearbox gives: there is no split to set.
+  const fixed = stock.split === 0 || stock.split === 1;
+  for (const key of NUMBERS) {
+    const { min, max } = FOUR_RANGES[key];
+    next[key] = key === 'split' && fixed ? stock.split : Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : four[key];
+  }
+  next.level = four.car.levels ? clampLevel(four.car.levels, next.level) : 0;
+  if (next.control !== 'slip' && next.control !== 'predictive') next.control = four.control;
+  if (!FOUR_AXLE_DEVICES.includes(next.frontDevice)) next.frontDevice = four.frontDevice;
+  if (!FOUR_AXLE_DEVICES.includes(next.rearDevice)) next.rearDevice = four.rearDevice;
+  if (!four.car.lowRange || (next.range !== 'low' && next.range !== 'high')) next.range = 'high';
+  next.edl = next.edl === true;
+  return next;
+}
+
+/** Whether the drivetrain is the one the car is made with. The range and the brakes are the driver's, not the panel's figures. */
+export const fourIsStock = (s: FourWheelSetup, stock: FourWheelSetup): boolean =>
+  s.centre === stock.centre && s.control === stock.control && s.frontDevice === stock.frontDevice && s.rearDevice === stock.rearDevice && shownNumbers(s).every((key) => s[key] === stock[key]);
+
+/** The setup's front share of the torque while nothing between the axles slips the other way; null when no gears set one. */
+export const nominalSplit = (s: FourWheelSetup): number | null => (!s.car.modes.includes('torsen') || s.centre === 'coupling' || s.centre === 'locked' ? null : s.centre === 'torsen' ? 0.5 : s.split);
+
+/** How far the device between the axles overrules the split of the gears: not at all, giving the axle with grip more, or joining the axles as one. */
+export function centreHold(s: FourWheelSetup): 'none' | 'some' | 'whole' {
+  if (s.centre === 'locked') return 'whole';
+  if (s.centre !== 'open') return 'some';
+  const lock = s.car.levels && centreCommand(s.car.levels, s.level);
+  return !lock ? 'none' : lock.locked ? 'whole' : lock.clutch > 0 ? 'some' : 'none';
+}
+
+/** What AwdRig builds for the setup: the options of the drivetrain, the mode for its commands and the centre clutch's level. */
+export interface FourWheelBuild {
+  readonly options: AwdDriveOptions;
+  readonly mode: CentreMode;
+  readonly level: number;
+}
+
+export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup): FourWheelBuild {
+  const { device } = own.awd.centre;
+  const figures = { maxNm: s.couplingNm, lagS: s.lagS, control: s.control };
+  const { levels } = s.car;
+  const lock = levels && s.centre === 'open' ? centreCommand(levels, s.level) : null;
+  const locked = s.centre === 'locked' || (lock?.locked ?? false);
+  let centre: Partial<CentreDef>;
+  if (device.kind === 'coupling') centre = { device: { ...device, ...figures } };
+  else {
+    centre = { ...centreOptions(own, s.centre)! };
+    if (s.centre === 'coupling') centre.device = { kind: 'coupling', ...figures };
+    else if (s.centre !== 'torsen') {
+      centre.frontShare = s.split;
+      if (levels) centre.clutchNm = levels.clutchNm;
+    }
+  }
+  const axle = (kind: FourAxleDevice, was: FourAxleDevice): DifferentialDef | undefined =>
+    kind === was ? undefined : kind === 'plate' ? PLATE : kind === 'helical' ? { kind, tbr: HELICAL_TBR_ESTIMATE } : { kind };
+  const front = axle(s.frontDevice, stock.frontDevice);
+  const rear = axle(s.rearDevice, stock.rearDevice);
+  return {
+    options: { centre, ...(front ? { frontDifferential: front } : {}), ...(rear ? { rearDifferential: rear } : {}) },
+    mode: locked ? 'locked' : s.centre,
+    level: lock && !locked ? lock.clutch : 0,
+  };
+}

@@ -13,14 +13,19 @@ import { paramRange } from '../designer/constraints.ts';
 import { effectiveOilL, effectiveSump, SUMP_NAMES } from '../designer/lubrication.ts';
 import { CATALOGUE_CHOICES } from '../designer/presets.ts';
 import { SUMP_KINDS, type SumpKind } from '../engine/systems-spec.ts';
+import type { Driveline } from '../drivetrain/driveline-record.ts';
 import { DIFF_CHOICES, type DiffChoice, type GearboxDesign } from '../gearbox-designer/design.ts';
 import { t } from '../i18n/t.ts';
 import { CHASSIS_CATALOGUE } from '../suspension-designer/catalogue.ts';
 import { CARS } from '../data/cars.ts';
+import type { CarRecord } from '../vehicle/car.ts';
 import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { designDiff } from '../gearbox-designer/vehicle.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../gearbox-designer/design.ts';
+import { mainAxle } from '../gearbox-designer/line-car.ts';
 import { designFromRecord } from '../gearbox-designer/presets.ts';
 import { donorById, FINAL_DRIVE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
+import { buildDriveline, onAxles } from './driveline.ts';
 import { drivenTyreSize, engineDesignOf, gearboxChoices, resolveBuild } from './resolve.ts';
 import { patchBuild } from './store.ts';
 
@@ -83,6 +88,19 @@ export function gearboxBase(b: CarBuild): GearboxDesign {
   return d;
 }
 
+/** The donor on the axles the build drives. */
+const carOf = (b: CarBuild): CarRecord => onAxles(donorById(b.donor)!, b.driveline);
+/** The build's driveline where the differential sits in an axle of its own and not in the gearbox (evaluate.ts). */
+const lineOf = (b: CarBuild): Driveline | null => buildDriveline(donorById(b.donor)!, b.driveline, carOf(b));
+
+/** The differential the build drives with, by the designer's names. */
+function diffOf(b: CarBuild): DiffChoice {
+  if (b.differential) return b.differential;
+  const line = b.gearbox && 'design' in b.gearbox ? null : lineOf(b);
+  const device = line && line[mainAxle(line)]!.device;
+  return device && device.kind !== 'twin-clutch' && device.kind !== 'superposition' ? designDiff(device).diff : gearboxBase(b).diff;
+}
+
 const isIdeal = (b: CarBuild): boolean => !!b.gearbox && 'ideal' in b.gearbox;
 const isPiston = (b: CarBuild): boolean => engineDesignOf(b.engine).layout !== 'rotary';
 const ideal = (b: CarBuild) => (b.gearbox && 'ideal' in b.gearbox ? b.gearbox.ideal : IDEAL_DEFAULT);
@@ -95,7 +113,7 @@ function gearboxName(id: string): string {
 
 /** Driven-axle sizes of the site's cars, and the build's own. */
 function sizeOptions(b: CarBuild): Array<[string, string]> {
-  const sizes = new Set<string>([drivenTyreSize(donorById(b.donor)!), ...(b.tyre ? [b.tyre.size] : [])]);
+  const sizes = new Set<string>([drivenTyreSize(carOf(b)), ...(b.tyre ? [b.tyre.size] : [])]);
   for (const car of CAR_LIST) {
     sizes.add(car.tyre.size);
     if (car.tyre.sizeRear) sizes.add(car.tyre.sizeRear);
@@ -103,7 +121,7 @@ function sizeOptions(b: CarBuild): Array<[string, string]> {
   return [...sizes].sort().map((s) => [s, s]);
 }
 
-const tyreOf = (b: CarBuild): { id: TyreId; size: string } => b.tyre ?? { id: donorById(b.donor)!.tyre.id, size: drivenTyreSize(donorById(b.donor)!) };
+const tyreOf = (b: CarBuild): { id: TyreId; size: string } => b.tyre ?? { id: donorById(b.donor)!.tyre.id, size: drivenTyreSize(carOf(b)) };
 const lubeOf = (b: CarBuild): { sump: SumpKind; oilL: number } => {
   if (b.lubrication) return b.lubrication;
   const d = engineDesignOf(b.engine);
@@ -157,9 +175,9 @@ export function buildControls(b: CarBuild): BuildControl[] {
       set: (x, v) => editBuild(x, { finalDrive: v }),
     },
     {
-      kind: 'choice', id: 'differential', group: 'gearbox', label: t('Диференціал'), only: 'drive',
+      kind: 'choice', id: 'differential', group: 'gearbox', label: carOf(b).drive === 'awd' ? t('Задній диференціал') : t('Диференціал'), only: 'drive',
       options: () => DIFF_CHOICES.map((d): [string, string] => [d, DIFF_NAMES[d]]),
-      get: (x) => x.differential ?? gearboxBase(x).diff,
+      get: diffOf,
       set: (x, v) => editBuild(x, { differential: v as DiffChoice }),
     },
     {
@@ -179,7 +197,7 @@ export function buildControls(b: CarBuild): BuildControl[] {
       set: (x, v) => editBuild(x, { tyre: { ...tyreOf(x), id: v as TyreId } }),
     },
     {
-      kind: 'choice', id: 'tyreSize', group: 'tyres', label: t('Розмір шин ведучої осі'),
+      kind: 'choice', id: 'tyreSize', group: 'tyres', label: carOf(b).drive !== 'awd' ? t('Розмір шин ведучої осі') : carOf(b).tyre.sizeRear ? t('Розмір задніх шин') : t('Розмір шин усіх коліс'),
       options: sizeOptions,
       get: (x) => tyreOf(x).size,
       set: (x, v) => editBuild(x, { tyre: { ...tyreOf(x), size: v } }),

@@ -80,6 +80,7 @@ const PAGES: PageIndex = pageIndex({
   engines: () => true,
   sump: () => true,
   gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
+  drivetrains: (target) => pageShown('drivetrains', target),
   suspensions: (target) => pageShown('suspensions', target),
 }, { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) });
 
@@ -367,7 +368,7 @@ export class CarSection implements Section {
       if (ticket !== this.liftTicket || !this.shown) return;
       // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
       // A ready car is the overview's own model; a build is drawn as the car builder draws it (driveAssembly).
-      this.showCar(built.perf.donor.id, choice.kind === 'car' || !('gearbox' in built.perf) ? undefined : m.driveAssembly(built.perf));
+      this.showCar(built.perf.donor.id, choice.kind === 'car' ? undefined : m.driveAssembly(built.perf));
       drive.enter(this.model!, built, choice, fell, this.driveRoad);
       this.afterLift();
     })();
@@ -804,7 +805,7 @@ function whereText(target: SystemTarget): string {
     if (target.page === 'sump') return t('Сторінка «Олива на треку» з двигуном цього авто.');
     return target.query.l ? t('Сторінка двигуна цього авто з увімкненим шаром системи.') : t('Сторінка двигуна цього авто.');
   }
-  if (target.section === 'gearboxes' && target.path[0] === 'awd') return t('Сторінка повного приводу з цим авто.');
+  if (target.section === 'drivetrains') return t('Сторінка повного приводу з цим авто.');
   if (target.section === 'gearboxes') return target.path[0] === 'differential' ? t('Сторінка диференціала з заднім мостом цього авто.') : t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');

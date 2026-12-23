@@ -20,16 +20,16 @@ import type { LayoutScene, SceneHost } from './scene.ts';
 import { kw, stripFigures, stripLabel, stripSvg } from './strip.ts';
 import { voiceColumn } from './voice.ts';
 
-const READABLE = 0.25;
+export const READABLE = 0.25;
 /** The longest step of a slow frame, s. */
-const MAX_STEP_S = 1 / 20;
+export const MAX_STEP_S = 1 / 20;
 /** The figures and the strip follow at this pace, s: a caption that changes every frame cannot be read. */
-const FIGURES_EVERY = 0.1;
-const KMH = 3.6;
+export const FIGURES_EVERY = 0.1;
+export const KMH = 3.6;
 
-const WHEEL_NAMES = [() => t('Переднє ліве'), () => t('Переднє праве'), () => t('Заднє ліве'), () => t('Заднє праве')] as const;
-const WHEEL_SHORT = [() => t('ПЛ'), () => t('ПП'), () => t('ЗЛ'), () => t('ЗП')] as const;
-const groundName = (g: WheelGround): string => (g === 'air' ? t('У повітрі') : surfaceName(g));
+export const WHEEL_NAMES = [() => t('Переднє ліве'), () => t('Переднє праве'), () => t('Заднє ліве'), () => t('Заднє праве')] as const;
+export const WHEEL_SHORT = [() => t('ПЛ'), () => t('ПП'), () => t('ЗЛ'), () => t('ЗП')] as const;
+export const groundName = (g: WheelGround): string => (g === 'air' ? t('У повітрі') : surfaceName(g));
 
 /** What the buttons over the wheels set; `slot` is the left driven wheel. */
 const PRESETS: ReadonlyArray<{ id: string; label: () => string; grounds: (slot: number) => FourGrounds }> = [
@@ -39,18 +39,19 @@ const PRESETS: ReadonlyArray<{ id: string; label: () => string; grounds: (slot: 
   { id: 'split', label: () => t('Одне ведуче на льоду'), grounds: (slot) => [0, 1, 2, 3].map((k) => (k === slot ? 'ice' : 'dry')) as unknown as FourGrounds },
 ];
 
-const slider = (key: 'input' | 'grade', label: string): string => {
+/** The controls of the road, which every flow of power has: `p` starts their ids in a scene of its own (awd-flow-scene.ts). */
+export const slider = (key: 'input' | 'grade', label: string, p = 'dlp'): string => {
   const { min, max, step } = SETUP_RANGES[key];
-  return `<label class="dl-ctl-head" for="dlp-${key}"><span>${label}</span><output id="dlp-${key}-value" for="dlp-${key}"></output></label>
-      <input type="range" id="dlp-${key}" min="${min}" max="${max}" step="${step}" />`;
+  return `<label class="dl-ctl-head" for="${p}-${key}"><span>${label}</span><output id="${p}-${key}-value" for="${p}-${key}"></output></label>
+      <input type="range" id="${p}-${key}" min="${min}" max="${max}" step="${step}" />`;
 };
 
-const wheelSelect = (k: number): string =>
-  `<label class="dlp-wheel"><span>${WHEEL_SHORT[k]!()}</span><select id="dlp-wheel-${k}" aria-label="${WHEEL_NAMES[k]!()}">${WHEEL_GROUNDS.map((g) => `<option value="${g}">${groundName(g)}</option>`).join('')}</select></label>`;
+export const wheelSelect = (k: number, p = 'dlp'): string =>
+  `<label class="dlp-wheel"><span>${WHEEL_SHORT[k]!()}</span><select id="${p}-wheel-${k}" aria-label="${WHEEL_NAMES[k]!()}">${WHEEL_GROUNDS.map((g) => `<option value="${g}">${groundName(g)}</option>`).join('')}</select></label>`;
 
-const row = (id: string, label: string): string => `<div><dt>${label}</dt><dd id="${id}"></dd></div>`;
-const loadRow = (axle: 'front' | 'rear', label: string): string =>
-  `<div class="dlp-load"><span>${label}</span><b id="dlp-load-${axle}"></b><span class="dlp-load-bar" aria-hidden="true"><i id="dlp-load-${axle}-bar"></i><i class="dlp-load-tick" id="dlp-load-${axle}-tick"></i></span><small id="dlp-load-${axle}-note"></small></div>`;
+export const row = (id: string, label: string): string => `<div><dt>${label}</dt><dd id="${id}"></dd></div>`;
+export const loadRow = (axle: 'front' | 'rear', label: string, p = 'dlp'): string =>
+  `<div class="dlp-load"><span>${label}</span><b id="${p}-load-${axle}"></b><span class="dlp-load-bar" aria-hidden="true"><i id="${p}-load-${axle}-bar"></i><i class="dlp-load-tick" id="${p}-load-${axle}-tick"></i></span><small id="${p}-load-${axle}-note"></small></div>`;
 
 export class FlowScene implements LayoutScene {
   readonly id = 'flow' as const;
@@ -75,7 +76,7 @@ export class FlowScene implements LayoutScene {
     <section class="dash-col dlp-wheels">
       <h4>${t('Дорога під колесами')}</h4>
       <div class="dlp-presets" id="dlp-presets" role="group" aria-label="${t('Дорога під колесами')}">${PRESETS.map((p) => `<button type="button" class="chip" data-v="${p.id}" aria-pressed="false">${p.label()}</button>`).join('')}</div>
-      <div class="dlp-wheel-grid">${[0, 1, 2, 3].map(wheelSelect).join('')}</div>
+      <div class="dlp-wheel-grid">${[0, 1, 2, 3].map((k) => wheelSelect(k)).join('')}</div>
     </section>
     <section class="dash-col dlp-strip-col">
       <h4>${t('Куди йде потужність')}<span id="dlp-speed"></span></h4>

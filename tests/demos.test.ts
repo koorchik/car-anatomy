@@ -107,7 +107,6 @@ describe("the gearbox pages' demonstrations and labs", () => {
     dct: ['next', 'lab'],
     'power-split': ['split'],
     sequential: ['dogs'],
-    awd: ['ice'],
     differential: ['diff', 'cardan'],
   };
 

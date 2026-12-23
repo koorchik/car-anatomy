@@ -176,6 +176,90 @@ body.section-drive-layout {
   fill: var(--bone);
 }
 
+/* The scene «One wheel on ice» */
+#dlp-setup > :first-child h3:first-child {
+  margin-top: 0;
+}
+
+.dash > .dlp-ice-set {
+  flex: 0 0 210px;
+  justify-content: flex-start;
+  gap: var(--s-3);
+}
+
+.dash > .dlp-ice-torque {
+  flex: 1.4 1 400px;
+}
+
+.dash > .dlp-ice-energy {
+  flex: 1 1 280px;
+}
+
+.dash .dlp-ice-torque h4,
+.dash .dlp-ice-energy h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.dlp-ice-torque h4 span,
+.dlp-ice-energy h4 span {
+  color: var(--bone);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlp-ice-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--s-3);
+  margin-bottom: var(--s-2);
+  font-size: 14px;
+}
+
+.dlp-ice-row b {
+  font-variant-numeric: tabular-nums;
+}
+
+.dlp-ice-row small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--bone-dim);
+}
+
+.dlp-ice-bar {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  height: 14px;
+  background: var(--petrol-deep);
+}
+
+.dlp-ice-bar > [data-part='road'],
+.dlp-ice-bar > [data-part='car'] {
+  background: var(--intake);
+}
+
+/* The same torque on both bars: the brake holds it on one wheel and the axle hands it to the other. */
+.dlp-ice-bar > [data-part='brake'] {
+  background: var(--ignition);
+}
+
+.dlp-ice-bar > [data-part='heat'] {
+  background: var(--bad);
+}
+
+.dlp-ice-result {
+  margin: 0 0 var(--s-2);
+  padding-top: var(--s-2);
+  border-top: 1px solid currentcolor;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The scene «Torque steer» */
 .dash > .dlp-steer-shaft {
   flex: 0 0 230px;
@@ -390,6 +474,41 @@ body.section-drive-layout {
 
   .dash > .dlp-strip-col {
     flex: 0 0 388px;
+  }
+
+  /* The torques stand right by the button, whole on the screen; the controls wait at the end of the row. */
+  .dash > .dlp-ice-set {
+    flex: 0 0 210px;
+    order: 1;
+  }
+
+  .dash > .dlp-ice-torque {
+    flex: 0 0 220px;
+  }
+
+  .dash > .dlp-ice-energy {
+    flex: 0 0 240px;
+  }
+
+  .dlp-ice-row small {
+    font-size: 12px;
+  }
+
+  .dash .dlp-ice-torque h4,
+  .dash .dlp-ice-energy h4 {
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+    row-gap: 0;
+    line-height: 1.2;
+  }
+
+  .dlp-ice-row {
+    margin-bottom: 2px;
+    line-height: 1.25;
+  }
+
+  .dlp-ice-bar {
+    height: 10px;
   }
 
   .dash > .dlp-steer-torque {

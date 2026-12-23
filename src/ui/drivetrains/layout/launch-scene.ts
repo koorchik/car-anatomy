@@ -12,12 +12,13 @@ import * as THREE from 'three';
 import { LAYOUT_CARS, outlineOf } from '../../../data/drive-layouts.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
-import { shaftScales } from '../../../drive-layout/flow-rig.ts';
+import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
+import { FLOW_CLUTCHES, shaftScales } from '../../../drive-layout/flow-rig.ts';
 import { newLaunchMoment, type LaunchLane, type LaunchMoment } from '../../../drive-layout/launch-bound.ts';
 import { LaunchPose } from '../../../drive-layout/launch-pose.ts';
 import type { RaceRuns } from '../../../drive-layout/launch-replay.ts';
 import type { K2Record } from '../../../drive-layout/k2-record.ts';
-import { oneAxleDrive } from '../../../drivetrain/driveline.ts';
+import { oneAxleDrive, twoAxleDrive } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, type GhostPose } from '../../../scene/driveline/launch-lanes.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
@@ -184,7 +185,7 @@ export class LaunchScene implements LayoutScene {
     void this.times.get(id).then(time, () => time(null));
     this.ask(0);
     this.frameMore(launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
-    ctx.demos.offer([this.demo()]);
+    ctx.demos.offer([this.steps()]);
   }
 
   closeUp(): CloseUp {
@@ -264,10 +265,11 @@ export class LaunchScene implements LayoutScene {
   private arrive(records: readonly K2Record[]): void {
     const { host, race } = this;
     const { car, driveline } = host.records;
-    const scales = shaftScales(oneAxleDrive(host.records));
+    const both = driveline.driven === 'both';
+    const scales = both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
     const mu = SURFACE_MU[this.surface];
     const base = {
-      car, tyre: tyreFor(car).set, surfaceMu: mu, ground: this.surface, shafts: host.stage.overlays.labels.map((l) => l.id), clutches: ['clutch', 'device'], stiffness: scales.stiffness, fullW: race.car.wheelPowerW,
+      car, tyre: tyreFor(car).set, surfaceMu: mu, ground: this.surface, shafts: host.stage.overlays.labels.map((l) => l.id), clutches: both ? FOUR_CLUTCHES : FLOW_CLUTCHES, stiffness: scales.stiffness, fullW: race.car.wheelPowerW,
     } as const;
     this.runs = k2RaceRuns(race, records);
     this.moments = race.lanes.map(() => newLaunchMoment());
@@ -572,7 +574,7 @@ export class LaunchScene implements LayoutScene {
 
   // ---- The demonstration ----
 
-  private demo(): DemoEntry {
+  private steps(): DemoEntry {
     const scene = this;
     const steps = launchSteps(this.host.records.car.id);
     return {

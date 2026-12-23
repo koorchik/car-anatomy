@@ -14,7 +14,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 
 const { CarAssembly } = await import('../src/scene/car/assembly.ts');
 const { assemblyGap, assemblyInputs, assemblyKey, driveAssembly } = await import('../src/car-designer/assembly-inputs.ts');
-const { carInputs } = await import('../src/scene/car/assembly.ts');
+const { carInputs, drivelineOf } = await import('../src/scene/car/assembly.ts');
 
 const BUILDS = [
   ...factoryPresets().map((p) => [p.id, p.build] as const),
@@ -25,6 +25,10 @@ const BUILDS = [
   ['Civic with a flat twin', resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'b2' } })] as const,
   ['Civic with an ideal eight-speed', resolveBuild({ donor: 'civic-type-r-fk8', gearbox: { ideal: { gears: 8, spread: 6 } } })] as const,
   ['Civic with a shorter final drive', resolveBuild({ donor: 'civic-type-r-fk8', finalDrive: 4.6 })] as const,
+  ['STI with the Civic\'s engine and the 911\'s box', resolveBuild({ donor: 'subaru-wrx-sti-va', engine: { catalogue: 'i4/civic-type-r-k20c1' }, gearbox: { catalogue: 'manual-transaxle/porsche-911-carrera-t-992' } })] as const,
+  // The 3D keeps the donor's own driven axles whatever the build drives.
+  ['STI on its front axle alone', resolveBuild({ donor: 'subaru-wrx-sti-va', driveline: { driven: 'front' } })] as const,
+  ['Civic with both axles driven', resolveBuild({ donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.4 } })] as const,
   // The longest engine with the longer six-speed: the gearbox's flange comes back past where the E30's bearing stood.
   ['E30 with a straight eight and the E46 box', resolveBuild({ donor: 'bmw-m3-e30', engine: { catalogue: 'i8' }, gearbox: { catalogue: 'manual-rwd/bmw-m3-e46' } })] as const,
 ];
@@ -41,8 +45,9 @@ describe('the car builder in 3D', () => {
     const model = new CarAssembly(inputs);
     expect(model.engine).toBe(p.engine.engine);
     expect(model.car.massKg).toBe(p.car.massKg);
+    expect(model.car.drive).toBe(p.donor.drive);
     // The donor's own engine and box keep the record's halfshaft joints; anything else moves them with the box.
-    const own = DRIVE_CARS[p.donor.id]!.driveline.diffOutputs;
+    const own = drivelineOf(p.donor)!.diffOutputs;
     const recorded = (own.front ?? own.rear)!;
     if (p.engine.catalogueId === p.donor.engine && p.gearboxKind === 'donor' && build.finalDrive === null && !build.lubrication) expect(inputs.joint).toEqual(recorded);
     // Behind a propshaft (the E30) the rear axle stays put, and the shaft starts at the moved gearbox's own flange.

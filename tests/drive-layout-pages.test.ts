@@ -23,23 +23,24 @@ import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
+import { LAYOUT_PAGE_OF_CAR } from '../src/vehicle/car-systems.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
 import { linkedParts, pageLinks } from '../src/ui/drivetrains/layout/links.ts';
-import { SCENE_MODULES } from '../src/ui/drivetrains/layout/scenes.ts';
+import { sceneModule } from '../src/ui/drivetrains/layout/scenes.ts';
 import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
 import { stripFigures, stripSvg } from '../src/ui/drivetrains/layout/strip.ts';
 import { compareCarOf } from '../src/ui/drivetrains/race.ts';
-import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
+import { FIRST_LAYOUT, OPEN_LAYOUTS, type OpenLayoutId } from '../src/ui/drivetrains/open-layouts.ts';
 import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-/** The pages of one driven axle, all on the same rig. */
+/** The pages of one driven axle, all on the same rig; those of both axles driven have theirs in drive-layout-awd.test.ts. */
 const ONE_AXLE = LAYOUT_PAGES.filter((p) => p.group === 'one-axle').map((p) => p.id);
 const OPEN = LAYOUT_PAGES.filter((p) => scenesOf(p.id).length > 0).map((p) => p.id);
 const carOf = (id: DriveLayoutId): string => layoutPage(id)!.car;
@@ -248,7 +249,7 @@ describe('editDriveline', () => {
   });
 });
 
-describe.each(OPEN)('no control is dead on the page %s', (id) => {
+describe.each(ONE_AXLE)('no control is dead on the page %s', (id) => {
   const car = carOf(id);
   // Each control against the scene it is for: the figures of the page a second into the launch.
   const figures = (setup: DrivelineSetup, seconds: number): number[] => {
@@ -385,7 +386,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
 });
 
 describe('the articles', () => {
-  const text = async (id: 'fwd' | 'fr' | 'mr' | 'rr'): Promise<string> => {
+  const text = async (id: OpenLayoutId): Promise<string> => {
     const a = await LAYOUT_ROWS[id].article();
     return [a.lead, a.how, a.why, a.car, a.verify, ...a.pros, ...a.cons, ...a.others].map((f) => f()).join(' ');
   };
@@ -423,8 +424,7 @@ describe('the pages and their addresses', () => {
   });
 
   it('every scene shown has its module, so ?s= never opens an empty page', () => {
-    const made = SCENE_MODULES.map((m) => m.id);
-    for (const id of OPEN) for (const scene of scenesOf(id)) expect(made, `${id} ${scene}`).toContain(scene);
+    for (const id of OPEN) for (const scene of scenesOf(id)) expect(sceneModule(scene, id), `${id} ${scene}`).toBeDefined();
   });
 
   it('read the page and the car, and give an unknown car the page’s own', () => {
@@ -441,7 +441,29 @@ describe('the pages and their addresses', () => {
       expect(layoutOfRoute(parseRoute(layoutHref(id)))).toEqual({ id, car });
       expect(layoutOfRoute(parseRoute(`#/drivetrains/${id}/${car}?s=flow`))).toEqual({ id, car });
     }
-    expect([...OPEN_LAYOUTS]).toEqual(ONE_AXLE);
+    expect(ONE_AXLE.every((id) => (OPEN_LAYOUTS as readonly string[]).includes(id))).toBe(true);
+  });
+
+  it('are the ones the shell knows before the section’s data: the page of each car of the site’s own layouts', () => {
+    expect(LAYOUT_PAGE_OF_CAR).toEqual(Object.fromEntries(OPEN_LAYOUTS.map((id) => [carOf(id), id])));
+  });
+
+  it('take over the old addresses of the gearboxes’ page of the four-wheel drives', () => {
+    const at = (hash: string) => {
+      const route = parseRoute(hash);
+      expect(route.section, hash).toBe('drivetrains');
+      return { ...layoutOfRoute(route)!, query: route.query };
+    };
+    const [sti, yaris, lc] = ['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100'];
+    expect(at('#/gearboxes/awd')).toEqual({ id: 'centre-lsd', car: sti, query: {} });
+    expect(at(`#/gearboxes/awd/${sti}`)).toEqual({ id: 'centre-lsd', car: sti, query: {} });
+    expect(at(`#/gearboxes/awd/${yaris}`)).toEqual({ id: 'hang-on', car: yaris, query: {} });
+    expect(at(`#/gearboxes/awd/${lc}`)).toEqual({ id: 'full-time', car: lc, query: {} });
+    expect(at('#/gearboxes/awd/nothing')).toEqual({ id: 'centre-lsd', car: sti, query: {} });
+    // The demonstration is the scene now, on the page of the car it was opened on; the way back to the car stays.
+    expect(at('#/gearboxes/awd?demo=ice')).toEqual({ id: 'centre-lsd', car: sti, query: { s: 'ice' } });
+    expect(at(`#/gearboxes/awd/${lc}?demo=ice&m=table&car=${sti}&ret=car`)).toEqual({ id: 'full-time', car: lc, query: { s: 'ice', car: sti, ret: 'car' } });
+    expect(at(`#/gearboxes/awd/${yaris}?m=table&t=real`).query).toEqual({ t: 'real' });
   });
 
   it('the catalogue leads to a layout’s page when it is open and to the comparison until then', () => {
@@ -465,7 +487,7 @@ describe('the pages and their addresses', () => {
   });
 });
 
-describe.each(OPEN)('the page %s', (id) => {
+describe.each(ONE_AXLE)('the page %s', (id) => {
   const records = drivelineRecords(carOf(id));
 
   it('stands its driveline in the car with the overlays on its own shafts, wheels and clutch', () => {

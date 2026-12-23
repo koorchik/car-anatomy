@@ -5,10 +5,10 @@
 
 import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
-import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
+import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { engineById } from '../../../data/engines.ts';
 import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
-import { newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
+import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
 import { t } from '../../../i18n/t.ts';
 import { toScene } from '../../../scene/car/car-frame.ts';
@@ -29,12 +29,20 @@ import { num } from '../words.ts';
 const HOME: [number, number, number] = [1, 0.5, -1.05];
 const GROUND_Y = -0.2;
 const FIT = 0.74;
+/** Beside a demonstration's card the free place is narrow and the car is wider than high: it keeps clear of both sides. */
+const FIT_BESIDE = 0.89;
 const FIT_PHONE = 1.02;
 /** Friction that lights a slipping clutch fully, and the plates of a differential, W: the hardest the scenes make (illustrative). */
 const CLUTCH_FULL_W = 40e3;
 const DEVICE_FULL_W = 5e3;
 /** Half-shaft and propshaft radii for the glow's shells where the record has none, m. */
 const HALF_RADIUS_M = 0.016;
+/** Where a shaft's label may stand, a share of its own height from the middle of the shaft: hung under it first, for a propshaft. */
+const PROP_RISES = [40, -140, 150, -250] as const;
+const HALF_RISE = -140;
+/** A label's size on the screen, px: near enough to keep two of them apart without measuring the page every frame. */
+const LABEL_H = 21;
+const labelWidth = (text: string): number => 14 + 7.5 * text.length;
 /** Units pulled apart no longer stand where the overlays are drawn. */
 const APART = 0.01;
 
@@ -52,7 +60,10 @@ export function shaftsOf(plan: CarPlan, fullNm: { half: number; prop: number }, 
   return shafts;
 }
 
-/** The clutch between the engine and the gearbox and the device between the wheels, in FLOW_CLUTCHES' order. */
+/**
+ * The clutch between the engine and the gearbox and the device between the wheels, in FLOW_CLUTCHES' order; with both
+ * axles driven, what stands between them and then each axle's device, as FOUR_CLUTCHES has them.
+ */
 export function clutchesOf(plan: CarPlan, engine: Engine): OverlayClutch[] {
   if (!hasEngine(plan)) throw new Error('a car with motors has no clutch before a gearbox');
   const toCar = gearboxToCar(plan.placed, engine, 0);
@@ -60,8 +71,20 @@ export function clutchesOf(plan: CarPlan, engine: Engine): OverlayClutch[] {
   const ahead = toCar([0, 0, 1000]);
   const length = Math.hypot(...face.map((v, i) => v - ahead[i]!));
   const clutch: OverlayClutch = { id: 'clutch', at: face, axis: face.map((v, i) => (v - ahead[i]!) / length) as unknown as Vec3, radiusM: 0.125, lengthM: 0.07, fullW: CLUTCH_FULL_W };
+  const { centre } = plan;
+  const device = (id: string, at: Vec3): OverlayClutch => ({ id, at, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W });
+  if (centre && plan.front.drive && plan.rear.drive) {
+    const between: OverlayClutch = { id: 'centre', at: centre.coupling ?? centre.at, axis: [1, 0, 0], radiusM: 0.085, lengthM: 0.1, fullW: DEVICE_FULL_W };
+    return [clutch, between, device('front-device', plan.front.drive.centre), device('rear-device', plan.rear.drive.centre)];
+  }
   const drive = (plan.rear.drive ?? plan.front.drive)!;
   return [clutch, { id: 'device', at: drive.centre, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W }];
+}
+
+/** Whether a label from `left` to `right` at `top` stands clear of those already placed (three numbers each). */
+function clear(taken: readonly number[], left: number, top: number, right: number): boolean {
+  for (let k = 0; k < taken.length; k += 3) if (left < taken[k + 2]! && right > taken[k]! && Math.abs(top - taken[k + 1]!) < LABEL_H) return false;
+  return true;
 }
 
 export interface LayoutStageOptions {
@@ -106,6 +129,8 @@ export class LayoutStage {
   private readonly partner: readonly number[];
   /** Where each label's shaft is on the screen this frame. */
   private readonly screen: readonly THREE.Vector3[];
+  /** Where the halfshafts' labels stand this frame, px from the canvas's corner: left, top, right. */
+  private readonly taken: number[] = [];
   private readonly extraAt = new THREE.Vector3();
   private apart = false;
   /** Draw calls a scene adds beside the model, for the phone's budget. */
@@ -218,6 +243,21 @@ export class LayoutStage {
     this.restN[1] = this.weightN * (1 - share);
   }
 
+  /** The axles whose shaft from the centre is drawn, in the order of the overlays' shafts after the halfshafts. */
+  get props(): AxleName[] {
+    return this.model.plan.shafts.map((s) => s.axle);
+  }
+
+  /** How tightly the car fills the place left to it, for the next layout: whole beside a demonstration's card. */
+  fitBeside(stage: Stage, beside: boolean): void {
+    stage.fitScale = beside ? FIT_BESIDE : this.phone ? FIT_PHONE : FIT;
+  }
+
+  /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */
+  setBrakeScale(fullW: number | null): void {
+    this.car.brakeFullW = fullW ?? BRAKE_FULL_W;
+  }
+
   setView(view: ViewMode): void {
     this.view = view;
     this.model.setView(view);
@@ -273,6 +313,8 @@ export class LayoutStage {
   label(camera: THREE.Camera, box: { left: number; top: number; width: number; height: number }): void {
     const shown = this.on && !this.apart && this.view !== 'solid';
     if (shown) this.overlays.labels.forEach(({ at }, i) => this.overlays.group.localToWorld(this.screen[i]!.copy(at)).project(camera));
+    this.taken.length = 0;
+    // The halfshafts first: a propshaft's label then stands clear of them.
     this.tags.forEach((tag, i) => {
       if (tag.hidden === shown) tag.hidden = !shown;
       if (!shown) return;
@@ -280,10 +322,16 @@ export class LayoutStage {
       const other = this.screen[this.partner[i]!]!;
       // The two halfshafts of an axle meet at the differential: their labels lean outwards, apart.
       const lean = at.x < other.x ? -80 : at.x > other.x ? -20 : -50;
-      // A propshaft's middle is close to them on the screen: its label hangs under the shaft.
-      // So does a halfshaft's where a scene draws its own arrows over it.
-      const rise = this.partner[i] === i ? 40 : this.extra ? 60 : -140;
-      tag.style.transform = `translate(${(box.left + ((at.x + 1) / 2) * box.width).toFixed(1)}px, ${(box.top + ((1 - at.y) / 2) * box.height).toFixed(1)}px) translate(${lean}%, ${rise}%)`;
+      const [x, y] = [((at.x + 1) / 2) * box.width, ((1 - at.y) / 2) * box.height];
+      const width = labelWidth(this.texts[i]!);
+      const left = x + (lean / 100) * width;
+      const top = (rise: number): number => y + (rise / 100) * LABEL_H;
+      const { taken } = this;
+      // Where a scene draws its own arrows over a halfshaft, its label hangs under it.
+      let rise = this.extra ? 60 : HALF_RISE;
+      if (this.partner[i] === i) rise = PROP_RISES.find((r) => clear(taken, left, top(r), left + width)) ?? PROP_RISES[0];
+      taken.push(left, top(rise), left + width);
+      tag.style.transform = `translate(${(box.left + x).toFixed(1)}px, ${(box.top + y).toFixed(1)}px) translate(${lean}%, ${rise}%)`;
     });
     if (!this.extra) return;
     const { on, tag } = this.extra;

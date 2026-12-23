@@ -1,7 +1,7 @@
 // The centre differentials whose lock the driver sets in levels, for the drive and the lift of the car overview (stage
-// V3b): the WRX STI's DCCD. Its record (src/data/awd-cars/) holds only what Subaru publishes, so the clutch's capacity,
-// which nobody publishes, lives here with the levels it is needed for, and the pages that lock the centre outright
-// (the all-wheel-drive page, the 0-100 runs) stay without it. An open clutch changes nothing in the drivetrain:
+// V3b) and the panel of the car's layout page (#/drivetrains/centre-lsd): the WRX STI's DCCD. Its record (src/data/awd-cars/) holds only what Subaru publishes, so the clutch's capacity,
+// which nobody publishes, lives here with the levels it is needed for, and what locks the centre outright
+// (that page's steps on ice, the 0-100 runs) stays without it. An open clutch changes nothing in the drivetrain:
 // tests/centre-levels.test.ts holds the car's 0-100 to the same figure with it and without.
 //
 // Six manual levels up to the full lock: Subaru of America's 2015 press kit (the record's source). The unit's automatic
