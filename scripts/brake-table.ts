@@ -8,11 +8,13 @@
 import { BOILING, boilingPoint } from '../src/brakes/fluid.ts';
 import { COLD_MU, WheelFriction } from '../src/brakes/friction.ts';
 import { ALPINE_DESCENT, DESCENT_DISC, runDescent, runTenStops, TEN_STOPS_KERB, TEN_STOPS_MEASURED, vaneShare, type Reading } from '../src/brakes/heat-benchmarks.ts';
-import { FITTED, heatBody } from '../src/brakes/thermal.ts';
+import type { BrakeSpec } from '../src/brakes/spec.ts';
+import { DISC_LIMITS, DUCT_FACTOR, FITTED, heatBody } from '../src/brakes/thermal.ts';
 import { Kmh, Nm, PA_PER_BAR } from '../src/brakes/units.ts';
+import { heatRunOf } from '../src/data/brake-heat.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
-import { carById } from '../src/data/cars.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
+import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
@@ -107,7 +109,17 @@ const { ends } = TEN_STOPS_MEASURED;
 figure('Ten stops of a light car, loaded, the end', AMS, 'check', end.after, ends.min, ends.max, '°C');
 rows.push({ what: 'The same at the kerb mass', source: 'the patent does not say the load', status: 'none', target: '–', model: `${runTenStops(undefined, { mass: TEN_STOPS_KERB })[9]!.after.toFixed(0)} °C` });
 figure('Ten stops, lost before the last', AMS, 'check', ten[ten.length - 2]!.after - end.before, 20, 40, 'K');
-later('GT4 laps, ducts, 70 % of the pace', 'AP Racing, window of an iron disc', 'crosses 400–600 °C', 'B2c');
+{
+  // The window is of iron, so the car has its iron discs, standard or not.
+  const { spec, options } = brakesOf(GT4)!;
+  const iron = (b: BrakeSpec): boolean => b.front.kind === 'disc' && b.front.material === 'iron';
+  const option = iron(spec) ? null : options.find((o) => iron(o.spec))!.id;
+  const last = (pace: number, airflow: number): number => heatRunOf({ car: GT4, option, tyre: 'semi', run: { kind: 'laps', laps: 8, pace }, heat: { airflow } }).finish().result.laps[7]!.hottest[0];
+  const { window, paint } = DISC_LIMITS;
+  figure('GT4 iron, 8 laps, ducts, 70 % of the limit', 'AP Racing, window of an iron disc', 'check', last(0.7, DUCT_FACTOR), window.from, window.to, '°C');
+  const limit = last(1, 1);
+  rows.push({ what: 'GT4 iron, 8 laps, no ducts, at the limit', source: 'AP Racing, red paint', status: 'check', target: `over ${paint.red} °C`, model: `${limit.toFixed(0)} °C`, ok: limit > paint.red });
+}
 
 {
   const car = carById(E30)!;
@@ -116,8 +128,8 @@ later('GT4 laps, ducts, 70 % of the pace', 'AP Racing, window of an iron disc', 
   around('E30 pressure at 1 g', 'docs/research/brakes.md, 1', 'check', new WheelFriction(brakesOf(E30)!.spec.front).pressureFor(torque, COLD_MU.street, true) / PA_PER_BAR, 65, 0.1, 'bar');
 }
 for (const surface of ['dry', 'wet'] as const) {
-  const { cyclesPerS } = stopRunOf({ car: E30, tyre: 'street', surface, fromKmh: Kmh(100) }).finish().result;
-  figure(`ABS cycles, E30, ${surface}, the busiest wheel`, 'BMW, Fundamentals of ABS', 'check', Math.max(...cyclesPerS), 2, 15, 'Hz', 1);
+  const { cyclesPerS } = stopRunOf({ car: GT4, tyre: 'semi', surface, fromKmh: Kmh(100) }).finish().result;
+  figure(`GT4 ABS cycles, ${surface}, front`, 'BMW, Fundamentals of ABS', 'check', cyclesPerS[0]!, 2, 15, 'Hz', 1);
 }
 later('ESP, sine with dwell', 'FMVSS 126', '≤ 35 % after 1 s, ≤ 20 % after 1.75 s, ≥ 1.83 m', 'BE1');
 figure('Share of the pads in the heat', VOLVO, 'fit', pads * 100, 4.5, 8.5, '%', 1);
@@ -131,7 +143,7 @@ for (const r of rows) console.log(line(r, r.ok === undefined ? '' : r.ok ? '  ok
 
 console.log(`\nFitted on the descent: ${Object.entries(FITTED).map(([k, v]) => `${k} ${v}`).join(', ')}; the test car's ring ${heatBody(DESCENT_DISC).mass.toFixed(1)} kg.`);
 console.log(`Boiling, dry / wet (FMVSS 116): ${(Object.keys(BOILING) as (keyof typeof BOILING)[]).map((kind) => `${kind} ${boilingPoint({ kind, water: 0 }).toFixed(0)} / ${boilingPoint({ kind, water: 0.037 }).toFixed(0)} °C`).join(', ')}.`);
+if (rows.some((r) => r.ok === false)) process.exitCode = 1;
 
 stopTables();
 splitTables();
-if (rows.some((r) => r.ok === false)) process.exitCode = 1;

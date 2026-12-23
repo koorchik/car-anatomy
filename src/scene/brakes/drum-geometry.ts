@@ -198,8 +198,14 @@ export function cylinderGeometry(layout: DrumLayout, x: DrumAxial): THREE.Buffer
     }
     return merge(parts);
   };
-  return layout.plan.cylinders === 'shared' ? one() : merge([one(), halfTurn(one())]);
+  if (layout.plan.cylinders === 'shared') return one();
+  // Each shoe has a cylinder of its own: a pipe behind the plate takes the fluid from the one to the other.
+  const across = new THREE.TorusGeometry(y, 2.2 * k, 8, 40, Math.PI).rotateZ(-Math.PI / 2).rotateY(-Math.PI / 2).translate(x.plate - 12 * k, 0, 0);
+  return merge([one(), halfTurn(one()), across]);
 }
+
+/** Where the hose screws in: the union of the upper cylinder, behind the back plate. */
+export const drumPort = (layout: DrumLayout, x: DrumAxial): THREE.Vector3 => new THREE.Vector3(x.plate - 16 * layout.k * 0.01, layout.pushY * S, 0);
 
 /** One piston with its dust boot, from inside its cylinder to the shoe: its end at the origin, along +Z. */
 export function pistonGeometry(layout: DrumLayout): THREE.BufferGeometry {

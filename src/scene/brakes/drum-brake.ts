@@ -20,7 +20,7 @@ import { castBumpTexture, glassMaterial } from '../materials.ts';
 import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT, OVERLAY_WHITE, SHOE_FORCE } from '../palette.ts';
 import {
-  adjusterGeometry, axialOf, casingGeometry, cylinderGeometry, holdDownGeometry, housingGeometry, leverGeometry, leverPlace, liningGeometry, M_TO_SCENE,
+  adjusterGeometry, axialOf, casingGeometry, cylinderGeometry, drumPort, holdDownGeometry, housingGeometry, leverGeometry, leverPlace, liningGeometry, M_TO_SCENE,
   pistonGeometry, plateGeometry, returnSpringGeometry, shoeGeometry, supportGeometry, trackGeometry, unitRodGeometry, type DrumAxial,
 } from './drum-geometry.ts';
 import { DrumLayout, movedY, movedZ, newMotion, type DrumSetup, type Motion, type Pt, type Which } from './drum-layout.ts';
@@ -566,9 +566,11 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     for (const [o, order] of this.orders) o.renderOrder = order + base;
   }
 
-  /** Where the wheel bolts on, and the wheel's centre as the linings have it. */
+  /** Where the wheel bolts on, the wheel's centre as the linings have it, and the hose's port of a drum with a cylinder. */
   anchors(): Record<string, THREE.Vector3> {
-    return { hubFace: new THREE.Vector3(this.x.outside, 0, 0), centre: new THREE.Vector3() };
+    const out: Record<string, THREE.Vector3> = { hubFace: new THREE.Vector3(this.x.outside, 0, 0), centre: new THREE.Vector3() };
+    if (this.layout.setup.cylinderM !== null) out.port = drumPort(this.layout, this.x);
+    return out;
   }
 
   dispose(): void {
