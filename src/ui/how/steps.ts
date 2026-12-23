@@ -195,11 +195,11 @@ export const HOW_STEPS: readonly HowStep[] = [
     title: HOW_STEP_TITLES.whole,
     text: () => t('Увесь шлях пройдено: крапля, поршень, колінвал, зчеплення, коробка, диференціал, шина. Майже кожну з цих частин роблять по-різному, і двигун може стояти спереду, посередині чи ззаду. Тут можна роздивитися інші варіанти й скласти власне авто.'),
     try: () => t('постав інше авто: Porsche 911 чи Honda Civic.'),
-    live: false,
+    live: true,
     system: null,
     from: [0.82, 0.42, 0.92],
     motion: 'turning',
-    // Its ways on are doors into the whole catalogues (stage H6).
+    // Its ways on are doors into the whole catalogues (whole.ts).
     others: [],
   },
 ];

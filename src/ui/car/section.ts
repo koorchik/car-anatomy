@@ -44,7 +44,7 @@ import type { DriveAssembly } from '../../car-designer/assembly-inputs.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
 import { buildNoteHtml, carArticleHtml, escapeHtml } from './article.ts';
-import { systemCards, type SystemCard } from './cards.ts';
+import { partCards, systemCards, type SystemCard } from './cards.ts';
 import { withDesignedDrive } from './designed-cards.ts';
 import { overviewFrameScale } from './frame.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
@@ -543,10 +543,7 @@ export class CarSection implements Section {
       // A build's cards go by the axles its 3D drives, whichever its donor does.
       const own = systemCards({ ...car, drive: model.car.drive }, model);
       const cards = swap?.driveline ? withDesignedDrive(own, model, swap.driveline.name) : own;
-      const hover = Object.fromEntries(
-        CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),
-      ) as Partial<Record<CarSystem, PartInfo>>;
-      built = { model, cards, hover };
+      built = { model, cards, hover: partCards(cards) };
       this.built.set(key, built);
     }
     if (built.model === this.model) return false;

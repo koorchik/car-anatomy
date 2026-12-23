@@ -10,7 +10,8 @@
 //
 // The first six steps have a control in the card (controls.ts, stage H3): it writes into the route's state (live.ts), and
 // the 3D reads that state and works the engine and the car on the lift by it. The next three have theirs in
-// road-controls.ts, and road.ts plays them recorded runs. Whether the engine is heard is one wish for both (HowLive.muted).
+// road-controls.ts, and road.ts plays them recorded runs. The last one puts another car on the stage and has the doors
+// into the catalogues in place of «Other ways» (whole.ts). Whether the engine is heard is one wish for both (HowLive.muted).
 //
 // Under the step's words the card has the row «Other ways» (others.ts): the ways deeper into the site, each with the way
 // back to this step. The page stays mounted while the visitor is there, so the step waits as it was left.
@@ -22,6 +23,7 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import { allLabel } from '../../shell/catalogue-table.ts';
 import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
+import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { SECTIONS } from '../../shell/registry.ts';
 import { CONTEXT_KEYS, type SectionId } from '../../shell/routes.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
@@ -33,7 +35,8 @@ import type { HowScene } from './scene.ts';
 import type { HowRoad } from './road.ts';
 import { fullestReading, ROAD_KEY_CONTEXT, RoadControls, roadControlsHtml, roadFigures, roadKeys, writeRoadFigures } from './road-controls.ts';
 import { HUMP_FACTOR, isRoadStep, newRoadChoice, newRoadReading, ROAD_READY_FROM, roadTime } from './road-steps.ts';
-import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep, type HowStepId } from './steps.ts';
+import { HOW_CAR, HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep, type HowStepId } from './steps.ts';
+import { DOOR_SECTIONS, doorLabel, doorsHtml, overviewDoor, standsWords, wholeHtml, type DoorSection } from './whole.ts';
 import './how.css';
 
 const BODY_CLASS = 'section-how';
@@ -42,6 +45,8 @@ const PANEL_CLOSED = 'panel-closed';
 const PANEL_W = 380;
 /** Stands in for 'All engines: 132' while the card is measured. */
 const WIDEST_ALL = '0'.repeat(22);
+/** The same for the number on a door of the last step. */
+const WIDEST_COUNT = 888;
 /** A swipe over the card: this far, and at least twice as far across as along. */
 const SWIPE_PX = 50;
 
@@ -81,8 +86,11 @@ export function howTitle(at: number): TitleState {
   };
 }
 
-/** The card of step `at`; `all` is 'All engines: 132' of its section once that is known. */
-export const howCardHtml = (at: number, all?: string): string =>
+/**
+ * The card of step `at`; `all` is 'All engines: 132' of its section once that is known. The last step has doors instead,
+ * with the numbers `count` knows by now, one of them to the car on the stage.
+ */
+export const howCardHtml = (at: number, all?: string, car = HOW_CAR, count: (section: DoorSection) => number | undefined = () => undefined): string =>
   stepCardHtml({
     name: t('Як працює авто'),
     at,
@@ -90,7 +98,7 @@ export const howCardHtml = (at: number, all?: string): string =>
     counter: t('Крок {n} з {count}', { n: at + 1, count: HOW_STEPS.length }),
     title: HOW_STEPS[at]!.title(),
     text: HOW_STEPS[at]!.text(),
-    more: othersHtml(HOW_STEPS[at]!, all),
+    more: HOW_STEPS[at]!.id === 'whole' ? doorsHtml(car, count) : othersHtml(HOW_STEPS[at]!, all),
   });
 
 /** Which way a finger that moved this far turns the steps: a swipe to the left goes on, as a page is turned. */
@@ -101,6 +109,7 @@ export function swipeMove(dx: number, dy: number): 'prev' | 'next' | null {
 
 const panelHtml = (): string => `<div class="panel-scroll how-panel" id="how-panel" tabindex="0">
     <p>${t('Маршрут стоїть на одному авто від першого до останнього кроку: BMW M3 (E30). Його двигун, коробка, кардан і диференціал стоять один за одним, тож шлях сили видно як лінію. Зчеплення тут із педаллю, а циліндрів чотири.')}</p>
+    <p>${t('На останньому кроці замість нього можна поставити інше.')}</p>
     <p>${t('Більшість сучасних авто влаштовані інакше: двигун стоїть упоперек, а сила йде на передні колеса.')}</p>
     <div id="how-from"></div>
   </div>`;
@@ -128,8 +137,10 @@ export class HowPage {
   private borrowed: Array<() => void> = [];
   /** The card's width and the window's height its height was measured at. */
   private measured = '';
-  /** 'All engines: 132' of each section asked for; undefined while its catalogue is on its way. */
-  private readonly all = new Map<SectionId, string | undefined>();
+  /** 'All engines: 132' of each section asked for, and its number; undefined while its catalogue is on its way. */
+  private readonly all = new Map<SectionId, { label: string; count: number } | undefined>();
+  /** The car the visitor has put on the last step is being built, or could not be. */
+  private swap: 'waiting' | 'failed' | null = null;
   /** Steps 7 to 9: what the visitor has chosen, the controls on the card, the runs once their chunk has come, and a press that waits for it. */
   private readonly choice = newRoadChoice();
   private roadControls: RoadControls | null = null;
@@ -218,6 +229,8 @@ export class HowPage {
     if (this.scene) {
       if (first) this.stand();
       else if (moved) this.scene.show(HOW_STEPS[at]!);
+      // The card was drawn before the stage: the route's own car may be back on it.
+      if (id === 'whole') this.wholeStands(null);
       this.readyRoad();
     } else {
       void (this.loading ??= this.bring());
@@ -232,19 +245,71 @@ export class HowPage {
     document.title = t('{title}. Анатомія авто', { title: `${step.title()}. ${t('Як працює авто')}` });
     // A button pressed keeps the focus over the drawing, or the other one once it has gone inactive at an end.
     const pressed = this.card.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.demoMove : undefined;
-    this.card.innerHTML = howCardHtml(this.at, this.all.get(allSection(step)));
+    this.card.innerHTML = howCardHtml(this.at, this.all.get(allSection(step))?.label, this.carShown, (section) => this.all.get(section)?.count);
     const extra = this.card.querySelector<HTMLElement>('.demo-card-extra')!;
     extra.innerHTML = this.extraHtml(this.at);
     this.controls.mount(step.id, extra);
     this.roadControls = isRoadStep(step.id)
       ? new RoadControls(extra, this.choice, { chosen: () => this.road?.chosen(), press: () => this.press(), sound: (on) => this.setSound(on) })
       : null;
+    if (step.id === 'whole') this.wireWhole(extra);
     this.card.scrollTop = 0;
     if (pressed) {
       const button = (move: string) => this.card.querySelector<HTMLButtonElement>(`[data-demo-move="${move}"]:not(:disabled)`);
       (button(pressed) ?? button(pressed === 'next' ? 'prev' : 'next'))?.focus();
     }
-    if (this.scene) this.count(allSection(step));
+    if (this.scene) this.countFor(step);
+  }
+
+  /** The car on the last step: the route's own until the 3D has come. */
+  private get carShown(): string {
+    return this.scene?.shown.car.id ?? HOW_CAR;
+  }
+
+  /** The last step's control: another car, built while the present one turns on the stage. */
+  private wireWhole(extra: HTMLElement): void {
+    this.swap = null;
+    const group = extra.querySelector<HTMLElement>('[data-act="car"]')!;
+    onSegment(group, (id) => {
+      if (!this.scene) return;
+      setSegment(group, id);
+      this.swap = 'waiting';
+      this.sayWhole();
+      this.scene.putCar(id).then(
+        (there) => there && this.wholeStands(null),
+        (error: unknown) => {
+          console.error(error);
+          this.wholeStands('failed');
+        },
+      );
+    });
+    this.sayWhole();
+  }
+
+  /** The car asked for stands on the stage, or the one before it still does. */
+  private wholeStands(swap: 'failed' | null): void {
+    const group = this.card.querySelector<HTMLElement>('[data-act="car"]');
+    if (!group) return;
+    this.swap = swap;
+    setSegment(group, this.carShown);
+    this.sayWhole();
+    // The overview behind the last door is of the car shown. The door itself stays: the visitor may be on it by now.
+    const overview = this.card.querySelector<HTMLAnchorElement>('[data-door="overview"]');
+    if (overview) overview.href = overviewDoor(this.carShown);
+  }
+
+  /** The sentence about the car shown, or what the visitor waits for. */
+  private sayWhole(): void {
+    const at = this.card.querySelector<HTMLElement>('.how-stands');
+    if (!at) return;
+    for (const b of this.card.querySelectorAll<HTMLButtonElement>('[data-act="car"] button')) b.disabled = !this.scene;
+    at.textContent = this.swap === 'waiting' ? t('Збираю авто…') : this.swap === 'failed' ? t('Не вдалося поставити це авто.') : this.scene ? standsWords(this.scene.shown.car) : '';
+  }
+
+  /** The numbers a step's card has: of its section's catalogue, or of every door's. */
+  private countFor(step: HowStep): void {
+    if (step.id === 'whole') for (const section of DOOR_SECTIONS) this.count(section);
+    else this.count(allSection(step));
   }
 
   /**
@@ -258,10 +323,13 @@ export class HowPage {
       SECTIONS.find((s) => s.id === section)!
         .catalogue()
         .then((catalogue) => {
-          const all = allLabel(catalogue.words, catalogue.count());
-          this.all.set(section, all);
+          const count = catalogue.count();
+          const label = allLabel(catalogue.words, count);
+          this.all.set(section, { label, count });
           const step = HOW_STEPS[this.at]!;
-          if (allSection(step) === section) addAll(this.card.querySelector('.how-others')!, step, all);
+          const door = this.card.querySelector(`[data-door="${section}"]`);
+          if (door) door.textContent = doorLabel(section as DoorSection, count);
+          else if (step.id !== 'whole' && allSection(step) === section) addAll(this.card.querySelector('.how-others')!, step, label);
         })
         .catch((error: unknown) => {
           this.all.delete(section);
@@ -275,7 +343,8 @@ export class HowPage {
   /** Under the step's text: the thing to try, once its control is on the page, and the control. */
   private extraHtml(at: number): string {
     const step = HOW_STEPS[at]!;
-    return stepExtraHtml(step) + (isRoadStep(step.id) ? roadControlsHtml(step.id, this.choice, !this.live.muted) : '');
+    const control = isRoadStep(step.id) ? roadControlsHtml(step.id, this.choice, !this.live.muted) : step.id === 'whole' ? wholeHtml(this.carShown) : '';
+    return stepExtraHtml(step) + control;
   }
 
   /** The step's own start: its keys, and on the road its speed and its sound. */
@@ -349,7 +418,8 @@ export class HowPage {
       this.turns = figures.howTurns();
       this.ctx.slots.root.querySelector('#how-from')!.innerHTML = about.whereFromHtml(figures.howFigures());
       if (this.shown) this.stand();
-      this.count(allSection(HOW_STEPS[this.at]!));
+      this.sayWhole();
+      this.countFor(HOW_STEPS[this.at]!);
     } catch (error) {
       console.error(error);
       this.loading = null;
@@ -461,7 +531,7 @@ export class HowPage {
     let tallest = 0;
     for (let at = 0; at < HOW_STEPS.length; at++) {
       // With the longest of the counts, which come later than the card.
-      trial.innerHTML = howCardHtml(at, WIDEST_ALL);
+      trial.innerHTML = howCardHtml(at, WIDEST_ALL, HOW_CAR, () => WIDEST_COUNT);
       const extra = trial.querySelector<HTMLElement>('.demo-card-extra')!;
       extra.innerHTML = this.extraHtml(at);
       const { id } = HOW_STEPS[at]!;

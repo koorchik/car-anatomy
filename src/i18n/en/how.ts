@@ -178,4 +178,26 @@ export const HOW_EN: Record<string, string> = {
   'Диференціал ділить оберти між колесами: коли одне стоїть, друге крутиться вдвічі швидше. У цього авто в диференціалі є ще й тертя пластин, тож двигунові доводиться його долати. Коли колесо відпустити, гальмо другого вирівнює їхні оберти.':
     "The differential shares its turns between the wheels: while one stands, the other turns twice as fast. This car's differential also has friction plates, and the engine has to overcome them. When the wheel is let go, the other one's brake evens their speeds.",
   'Що спрощено': 'What is simplified',
+  'усе авто': 'the whole car',
+  'На підйомнику двигун повільно крутить колеса на третій передачі: так видно, які з них ведучі. Двигуна тут не чути. Світиться шлях сили від колінвала до цих коліс. На телефоні двигун може не світитися, а частин, про які маршрут не розповідав, може не бути видно.':
+    'On the lift the engine turns the wheels slowly in third gear, which shows the ones it drives. The engine is not heard here. The way of the force glows from the crankshaft to those wheels. On a phone the engine may stay unlit, and some parts the route has not spoken of may not be drawn.',
+  // The last step: another car and the doors (src/ui/how/whole.ts, page.ts).
+  'На останньому кроці замість нього можна поставити інше.': 'On the last step you can bring in another car in its place.',
+  'Постав інше авто': 'Bring in another car',
+  '{car}: двигун стоїть {where}, а сила йде {wheels}.': '{car}: the engine sits {where} and drives {wheels}.',
+  'спереду вздовж авто': 'lengthwise at the front',
+  'спереду впоперек': 'crosswise at the front',
+  'посередині вздовж авто': 'lengthwise in the middle',
+  'посередині впоперек': 'crosswise in the middle',
+  'ззаду вздовж авто': 'lengthwise at the back',
+  'ззаду впоперек': 'crosswise at the back',
+  'на передні колеса': 'the front wheels',
+  'на задні колеса': 'the rear wheels',
+  'на всі чотири колеса': 'all four wheels',
+  'Не вдалося поставити це авто.': 'This car could not be brought in.',
+  'Каталоги й конструктор авто': 'The catalogues and the car builder',
+  'Коробки': 'Transmissions',
+  '{section}: {count}': '{section}: {count}',
+  'Скласти своє авто': 'Build your own car',
+  'Огляд авто': 'Car overview',
 };

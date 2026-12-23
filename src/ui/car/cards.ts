@@ -16,7 +16,8 @@ import { t } from '../../i18n/t.ts';
 import type { CarAssembly } from '../../scene/car/assembly.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../../suspension/templates/macpherson.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
-import type { CarSystem } from '../../vehicle/car-systems.ts';
+import type { PartInfo } from '../../scene/parts-info.ts';
+import { CAR_SYSTEMS, type CarSystem } from '../../vehicle/car-systems.ts';
 import { radiatorFarFromEngine, tankAhead } from '../../vehicle/packaging.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 
@@ -481,3 +482,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     body,
   };
 }
+
+/** What a part of the car answers with while its system is not in focus (CarAssembly.setCards): the system's name, its kind and its words. */
+export const partCards = (cards: Record<CarSystem, SystemCard>): Partial<Record<CarSystem, PartInfo>> =>
+  Object.fromEntries(CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]));
