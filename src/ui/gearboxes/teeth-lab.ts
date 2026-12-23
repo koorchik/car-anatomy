@@ -22,6 +22,7 @@ import { TOOTH_PAIR_HOME, ToothPairModel, type ToothPairFrame } from '../../scen
 import { TOOTH_PARTS } from '../../scene/gearbox/tooth-parts.ts';
 import type { PageLabHost } from './page-lab.ts';
 import { MeshFigure, StringFigure } from './teeth-figures.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 
 /** The lab's slow-down factors, slowest last; a step picks one. */
 export const LAB_SLOWDOWN = [0.02, 0.004, 0.001] as const;
@@ -233,7 +234,7 @@ export class TeethLab {
   private buildModel(key: string): void {
     const keep = this.model !== null;
     this.modelKey = key;
-    this.model = new ToothPairModel(this.lab, window.innerWidth <= 860 ? 'low' : 'high', TOOTH_PARTS);
+    this.model = new ToothPairModel(this.lab, phoneLayout() ? 'low' : 'high', TOOTH_PARTS);
     // The stage disposes the pair it replaces.
     this.host.stage.setModel(this.model, { home: TOOTH_PAIR_HOME, keepCamera: keep, keepScale: keep, fitScale: 1.05 });
     this.model.setView(this.host.view());

@@ -149,7 +149,7 @@
   text-align: center;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The phone's dash: one height, its columns scroll sideways, the action column first. */
   .dash:has(> .dash-col:not([data-section-away]):not([data-gbx-page-away]):not([data-dl-away]):not([data-brk-away])) {
     overflow-x: auto;

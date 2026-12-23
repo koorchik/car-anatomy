@@ -131,8 +131,14 @@ export class ShellToolRow implements ToolsControl {
       if (open === 'time' && (choice.getAttribute('aria-disabled') === 'true' || this.speedExtraShown())) return;
       this.openMenu(null);
     });
-    // What stands over the row (the status strip, a demonstration's sheet) keeps clear of it.
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => document.documentElement.style.setProperty('--tool-row-h', `${el.row.offsetHeight}px`)).observe(el.row);
+    // What stands over the row (the status strip, a demonstration's sheet) or beside it keeps clear of it.
+    if (typeof ResizeObserver !== 'undefined') {
+      const css = document.documentElement.style;
+      new ResizeObserver(() => {
+        css.setProperty('--tool-row-h', `${el.row.offsetHeight}px`);
+        css.setProperty('--tool-row-w', `${el.row.offsetWidth}px`);
+      }).observe(el.row);
+    }
     // A tap anywhere else closes the menu, as a menu does.
     el.row.ownerDocument.addEventListener('pointerdown', (event) => {
       if (this.openGroup && !el.row.contains(event.target as Node)) this.openMenu(null);

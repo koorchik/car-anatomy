@@ -95,3 +95,22 @@ input {
 body[data-section='home'] #app {
   visibility: hidden;
 }
+
+/* A finger needs 40 px (the plan of one layout), and the rows of a phone's page have no height to give: a button drawn
+ * smaller takes the taps round it too, as far as its middle ± 20 px. Where two such areas meet, the later one has the
+ * gap between them. No weight in the cascade, so a button that places itself keeps its place. */
+@media (max-width: 860px), (max-height: 500px), (pointer: coarse) {
+  :where(button, a.btn, a.chip, .segmented a, .mode-tabs a, .title-nav a, .item-nav a) {
+    position: relative;
+  }
+
+  :where(button, a.btn, a.chip, .segmented a, .mode-tabs a, .title-nav a, .item-nav a)::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+}

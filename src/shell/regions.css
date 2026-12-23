@@ -4,7 +4,7 @@
 
 /* A page on the shared regions has the whole stage's width for its TitleBlock, so that ItemNav with the designer's
  * link stays one row between the panels; a page not on them keeps the narrower block its own markup was laid out for. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .engine-name:has(> .title-shared:not([hidden])) {
     max-width: min(680px, calc(100vw - var(--panel-w, 0px) - var(--left-w, 0px) - var(--s-6)));
   }
@@ -74,6 +74,10 @@
   padding: var(--s-1) 0;
   list-style: none;
   min-width: 220px;
+  /* A dozen scenes are taller than a small phone: the list scrolls (title-block.ts says where its top is). */
+  max-height: calc(100dvh - var(--mode-menu-top, 50dvh) - var(--s-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--petrol);
   border: 1px solid var(--rule);
   border-radius: var(--r-2);
@@ -355,7 +359,7 @@ a.cat-card-link:hover {
   color: var(--bone-dim);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The block takes the screen's width, so ItemNav's arrows stand at its edges on every page and in every mode, not
    * only where a wide row (the car's chips) stretches the block; the lap of a car has none. */
   .engine-name:has(> .title-shared:not([hidden])) {

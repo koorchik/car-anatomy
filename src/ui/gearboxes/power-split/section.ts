@@ -28,6 +28,7 @@ import { POWER_SPLIT_PARTS } from '../../../scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../../scene/gearbox/power-split-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../../vehicle/car.ts';
@@ -52,7 +53,6 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 const PAGE_ID = 'power-split';
 const CAR_ID = 'toyota-prius-xw30';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.powerSplit;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front right and above, the axis across the picture. */
 const HOME: [number, number, number] = [1, 0.5, 0.45];
@@ -313,7 +313,7 @@ export class PowerSplitSection implements Section {
     this.measureTools();
     this.buildModel();
     this.model?.setView(view.mode);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
@@ -323,8 +323,8 @@ export class PowerSplitSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new PowerSplitModel(this.box, { quality: window.innerWidth <= PHONE ? 'low' : 'high' });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new PowerSplitModel(this.box, { quality: phoneLayout() ? 'low' : 'high' });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -417,7 +417,7 @@ export class PowerSplitSection implements Section {
     this.el('gbp-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -520,7 +520,7 @@ export class PowerSplitSection implements Section {
     if (this.mode !== 'drive') this.setMode('drive');
     this.demo = { steps: this.demoSteps(), at: 0, done: false };
     // The nomogram is half of the demonstration: open it where there is room.
-    if (window.innerWidth > PHONE && !this.ctx.panels.isOpen('left')) {
+    if (!phoneLayout() && !this.ctx.panels.isOpen('left')) {
       this.ctx.panels.setOpen('left', true);
       if (window.innerWidth < BOTH_PANELS) this.ctx.panels.setOpen('right', false);
       this.ctx.panels.relayout();

@@ -46,7 +46,7 @@
 }
 
 /* A phone has no room for the line under the name, but the reason must show there too. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .engine-name .title-sub:has(> .gbd-refused) {
     display: block;
   }
@@ -231,13 +231,13 @@ body.gbd-on .dash > #gbd-gears .gear-gate {
 }
 
 /* The figures stay open beside the parameters on a desktop (the plan of one layout, LeftPanel). */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   body.gbd-on #results-close {
     display: none;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   body.gbd-on .dash > .gbx-pedal {
     flex: 0 0 76px;
     min-width: 76px;

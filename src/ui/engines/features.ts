@@ -8,6 +8,7 @@
 
 import type { Engine } from '../../engine/kinematics.ts';
 import type { EngineModel } from '../../scene/model-types.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { BalancePanel } from '../balance-panel.ts';
 import type { DynoPanel, EngineSource } from '../dyno/dyno-panel.ts';
@@ -271,7 +272,7 @@ export class EngineFeatures {
         const tool = $('systems-tool');
         const limit = valves && shown(valves) ? valves.getBoundingClientRect().top : Infinity;
         const aside = shown(tool) && tool.classList.contains('aside');
-        const withCards = shown(cards) && window.innerWidth > 860;
+        const withCards = shown(cards) && !phoneLayout();
         if (!aside && !withCards) return limit;
         const bottom = Math.min(limit, app.getBoundingClientRect().bottom - parseFloat(getComputedStyle(app).getPropertyValue('--dash-h')) - 116);
         // Until a status card shows, only the switches go under the force card (18 px below it, as engines.css puts them).

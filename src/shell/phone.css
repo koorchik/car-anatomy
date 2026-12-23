@@ -1,0 +1,279 @@
+/* The phone's own rules of the shell, over the ones in shell.css, regions.css and tools.css: a phone held sideways,
+ * then the size of what a finger taps. Which screens are a phone's says phone.ts. Only tokens here: tests/ui-tokens.test.ts
+ * allows this file no literal colour or radius. */
+
+/*
+ * An upright phone: the page's modes and its buttons share a line where both fit, so the title block leaves the stage a
+ * line more. The low screen below takes the block apart altogether.
+ */
+@media (max-width: 860px) and (min-height: 501px), (max-width: 559px) {
+  #app .title-shared:not([hidden]) {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+
+  #app .title-shared > :not(.mode-tabs, .mode-menu, .page-actions),
+  #app .title-shared > .page-actions:has(> .action-chips) {
+    flex: 0 0 100%;
+  }
+}
+
+/* The three menus of the tool row keep one line on the narrowest phones. */
+@media (max-width: 380px) {
+  #app .tool-menu-open {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+}
+
+/*
+ * A phone held sideways (phone.ts, lowLayout): 360–430 px of height for everything. The page's name moves up into the
+ * top bar, between ☰ and the languages (low-bar.ts measures the room); its navigation makes one row under the bar that
+ * scrolls sideways, with the tool row at its right end; the rest of the height is the stage's and the dash's.
+ */
+@media (max-height: 500px) and (min-width: 560px) {
+  /* What stands above the tool row on other screens stands above the dash here. */
+  body {
+    --tool-row-h: 0px;
+    --tools-h: 0px;
+  }
+
+  #app .topbar .brand {
+    display: none;
+  }
+
+  #app .engine-name,
+  #app .engine-name:has(> .title-shared:not([hidden])) {
+    top: var(--top-h);
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    width: calc(100vw - var(--tool-row-w, 0px) - 28px);
+    max-width: none;
+    height: 44px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+
+  /* The row fades where it goes on, until it is scrolled to its end. Not a mask, which would take the name in the bar with
+   * it. A row with nothing more to show has no scroll for the animation to follow, and no fade. */
+  #app .engine-name {
+    scroll-timeline: --title-row x;
+  }
+
+  #app .engine-name::after {
+    content: '';
+    position: sticky;
+    right: 0;
+    inset-inline-start: auto;
+    z-index: 1;
+    flex: 0 0 24px;
+    align-self: stretch;
+    width: 24px;
+    height: auto;
+    margin-left: calc(-1 * var(--s-2));
+    background: linear-gradient(to right, transparent, var(--petrol-deep));
+    opacity: 0;
+    animation: title-row-more linear both;
+    animation-timeline: --title-row;
+    pointer-events: none;
+  }
+
+  @keyframes title-row-more {
+    from,
+    95% {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+    }
+  }
+
+  #app .title-shared:not([hidden]) {
+    display: contents;
+  }
+
+  #app .engine-name > *,
+  #app .title-shared > * {
+    flex: none;
+    max-width: none;
+  }
+
+  /* Fixed: out of the row, whose scroll would take it along. */
+  #app .engine-name .title-shared h1 {
+    position: fixed;
+    top: 0;
+    left: var(--bar-from, 90px);
+    width: calc(var(--bar-to, 50vw) - var(--bar-from, 90px));
+    margin: 0;
+    overflow: hidden;
+    font-size: 22px;
+    line-height: var(--top-h);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  #app .title-shared .title-sub {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  #app .title-shared .item-nav,
+  #app .title-shared .page-actions,
+  #app .title-shared .action-chips,
+  #app .title-shared .variant-chips {
+    align-self: center;
+    flex-wrap: nowrap;
+    max-width: none;
+    overflow: visible;
+  }
+
+  /* As wide as a finger needs: the row clips the wider touch area of its first button. */
+  #app .title-shared .item-nav .btn {
+    flex: none;
+    min-width: 40px;
+  }
+
+  /* The page's own modes come before the car it stands in and the long lists of cars and engines. */
+  #app .engine-name > .title-nav {
+    order: 1;
+  }
+
+  #app .title-shared .variant-chips {
+    order: 2;
+  }
+
+  #app .engine-name::after {
+    order: 3;
+  }
+
+  /* Why an inactive mode cannot be chosen: under the row, not in it. */
+  #app .title-shared .mode-why {
+    position: fixed;
+    top: calc(var(--top-h) + 48px);
+    left: 10px;
+  }
+
+  /* Over the page: the row's scroll would cut it off (title-block.ts says where the button is). */
+  #app .title-shared .mode-menu-list {
+    position: fixed;
+    top: var(--mode-menu-top, 90px);
+    left: var(--mode-menu-left, 10px);
+  }
+
+  #app .view-tools {
+    top: var(--top-h);
+    right: 10px;
+    bottom: auto;
+    left: auto;
+    flex-wrap: nowrap;
+    max-width: none;
+    padding: 2px;
+  }
+
+  #app .tool-menu-open {
+    padding-inline: var(--s-2);
+  }
+
+  /* The menus open downwards, over the stage and the dash. */
+  #app .tool-row .tool-group.open > .tool-group-body {
+    top: calc(100% + var(--s-1));
+    right: 0;
+    bottom: auto;
+    left: auto;
+    max-height: calc(100dvh - var(--top-h) - 56px);
+    overflow-y: auto;
+  }
+
+  #app .status-cards {
+    right: 10px;
+    bottom: calc(var(--dash-h) + var(--s-2));
+    left: auto;
+    width: max-content;
+    max-width: 50vw;
+  }
+
+  /* The band of the stage is too low to read cards in: open, they take the height of the page at its right. */
+  #app .status-cards.expanded {
+    z-index: var(--z-tools);
+    bottom: var(--s-2);
+    width: min(400px, 50vw);
+    max-height: calc(100dvh - var(--top-h) - var(--s-4));
+  }
+
+  #app .status-strip {
+    min-height: 40px;
+  }
+
+  /* The first visit's hint leaves the middle to the model. */
+  #app .parts-callout {
+    bottom: calc(var(--dash-h) + var(--s-2));
+    left: 10px;
+    max-width: 260px;
+    transform: none;
+    text-wrap: balance;
+  }
+
+  /* The start button in the wide first column of a dash that has nothing else to put there. */
+  #app .dash .action-primary {
+    max-width: 360px;
+  }
+
+  #app .scale-bar {
+    top: calc(var(--title-bottom, 90px) + var(--s-2));
+  }
+
+  /* The demonstration stands beside the stage, not over it: half the height is not enough for both one above the other. */
+  #app .demo-card {
+    top: var(--top-h);
+    right: auto;
+    bottom: var(--dash-h);
+    left: 0;
+    width: min(400px, 46vw);
+    max-height: none;
+    border-radius: 0 var(--r-2) var(--r-2) 0;
+  }
+}
+
+/*
+ * What a finger taps (base.css widens the buttons). A row that scrolls sideways clips what stands out of it, so it takes
+ * the 40 px in itself and gives the height back to the page round it; between its buttons the model still turns. What
+ * clips at its own frame is as tall as a finger needs, and the page's main action a little taller.
+ */
+@media (max-width: 860px), (max-height: 500px) {
+  #app :is(.variant-chips, .action-chips) {
+    padding-block: 7px;
+    margin-block: -7px;
+    scrollbar-width: none;
+    pointer-events: none;
+  }
+
+  #app :is(.variant-chips, .action-chips) > * {
+    pointer-events: auto;
+  }
+
+  #app .mode-tabs a,
+  #app .topbar .btn {
+    min-height: 40px;
+    line-height: 28px;
+  }
+
+  #app .lang-switch button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  #app :is(.action-primary, .ignition) {
+    min-height: 44px;
+  }
+
+  #app input[type='range'] {
+    height: 40px;
+    margin-block: -9px;
+  }
+}

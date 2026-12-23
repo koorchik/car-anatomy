@@ -39,6 +39,7 @@ import { t } from '../../i18n/t.ts';
 import { GEARBOX_PARTS } from '../../scene/gearbox/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
@@ -71,7 +72,6 @@ import '../engines/engines.css';
 import './gearboxes.css';
 import { pageLookup, type PageLookup } from './page-scope.ts';
 
-const PHONE = 860;
 /** The designer in the shared panels: its parameters on the right, its figures on the left, 'Performance'. */
 const DESIGNER_FRAME: PanelFrameSpec = { kind: 'designer', left: true };
 /** Below this width a desktop has no room for both side panels and the stage: the settings open in place of the article. */
@@ -627,7 +627,7 @@ export class GearboxSection implements Section {
     // The engine in front of the box is offered in the car only: a page left in the car comes back on the table.
     this.el('gbx-engine-tool').hidden = this.mode !== 'drive';
     this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small);
     // The figures stay open beside the page on a wide desktop, and beside the designer's parameters on every desktop
     // (the plan of one layout, LeftPanel).
@@ -702,13 +702,13 @@ export class GearboxSection implements Section {
       this.rebuildDue = false;
       return;
     }
-    const model = this.data.layout.model(this.box, window.innerWidth <= PHONE ? 'low' : 'high');
+    const model = this.data.layout.model(this.box, phoneLayout() ? 'low' : 'high');
     // With the engine in front only in the car: the table turns the box alone.
     const engineShown = this.withEngine && this.mode === 'drive' && this.engineView !== null;
     const composite = engineShown ? this.engineView!.withEngine(this.data.engine, model) : null;
     // The camera frames the engine too when it comes or goes.
     const keep = keepCamera && engineShown === (this.composite !== null);
-    this.ctx.stage.setModel(composite ?? model, { home: HOME, keepCamera: keep, keepScale: keep, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    this.ctx.stage.setModel(composite ?? model, { home: HOME, keepCamera: keep, keepScale: keep, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     this.composite = composite;
     (composite ?? model).setView(this.ctx.view.mode);
@@ -794,7 +794,7 @@ export class GearboxSection implements Section {
       // The buttons show the table's own gear again.
       this.pressedGear = '';
       this.pressGear(this.table.selected);
-      panels.setOpen('left', window.innerWidth > PHONE && window.innerWidth >= BOTH_PANELS);
+      panels.setOpen('left', !phoneLayout() && window.innerWidth >= BOTH_PANELS);
       panels.relayout();
     }
     time.refresh();
@@ -1043,7 +1043,7 @@ export class GearboxSection implements Section {
     this.el('gbx-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -1202,7 +1202,7 @@ export class GearboxSection implements Section {
       const { panels } = this.ctx;
       this.leftBeforeLab = panels.isOpen('left');
       this.rightBeforeLab = panels.isOpen('right');
-      if (window.innerWidth > PHONE) {
+      if (!phoneLayout()) {
         panels.setOpen('left', false);
         // Beside the card the close-up needs the room of a phone's screen at least: on a narrow desktop the article
         // makes way too.

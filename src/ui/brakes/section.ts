@@ -12,6 +12,7 @@ import { BRAKE_PARTS } from '../../scene/brakes/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
@@ -24,7 +25,6 @@ import { SCENE_MODULES, sceneModule } from './scenes.ts';
 import { esc } from './words.ts';
 import './brakes.css';
 
-const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const BODY_CLASS = 'section-brakes';
@@ -262,7 +262,7 @@ export class BrakePages implements SceneHost {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -280,7 +280,7 @@ export class BrakePages implements SceneHost {
     const { slots, audio, keys, panels, stage, tools } = this.ctx;
     // No engine turns here, and the section has no sound of its own yet.
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     this.phone = small;
     const results = slots.results.parent;
     const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');

@@ -219,7 +219,7 @@ body.section-car #hint {
   background: rgba(236, 230, 214, 0.06);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* On a phone the card is a sheet at the bottom of the stage; the model is framed above it (layout()). */
   .car-focus {
     position: absolute;
@@ -299,7 +299,7 @@ body.section-car.car-lap .dash {
 
 /* The drive's cards (its words, the lap's map, the live oil) stack taller than a laptop's stage: the column stops above
  * the dash and scrolls, instead of running under it. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   body.section-car.car-lift .status-cards {
     max-height: max(200px, calc(100dvh - max(var(--hint-bottom, 120px), var(--top-h), var(--status-clear, 0px)) - var(--dash-h) - 2 * var(--s-3)));
     overflow-y: auto;
@@ -493,7 +493,7 @@ body.section-car .dash > .car-dash-extra {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The phone's one dash height; the columns scroll sideways, the action column first (widgets.css). */
   body.section-car.car-lift {
     --dash-h: 176px;

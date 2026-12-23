@@ -323,11 +323,11 @@ export class ShellDemos implements DemosControl {
     const button = document.querySelector<HTMLElement>('[data-action="demos"]');
     this.opener = (document.activeElement as HTMLElement | null) ?? button;
     menu.innerHTML = demoMenuHtml(this.list);
-    // Under the button, inside the window.
+    // Under the button, inside the window; a list longer than the room below scrolls (tools.css).
     const rect = button?.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, rect?.left ?? 18)}px`;
-    menu.style.top = `${(rect?.bottom ?? 120) + 4}px`;
     menu.hidden = false;
+    menu.style.left = `${Math.max(8, Math.min(rect?.left ?? 18, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.setProperty('--menu-top', `${(rect?.bottom ?? 120) + 4}px`);
     button?.setAttribute('aria-expanded', 'true');
     menu.querySelector<HTMLElement>('[data-demo]')?.focus();
   }

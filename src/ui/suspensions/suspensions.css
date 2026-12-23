@@ -240,7 +240,7 @@ body.susp-scene-handling .susp-setup {
   color: #ffb36b;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .susp-tyre-dash {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
@@ -681,7 +681,7 @@ body.susp-scene-handling .susp-setup {
 }
 
 /* The pages' phone layout, after the rules it overrides. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The curves two by two beside the front view; the numbers go to the panel. */
   .susp-travel-dash {
     grid-template-columns: minmax(0, 1fr) 116px;
@@ -908,7 +908,7 @@ body.susp-scene-handling .susp-setup {
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The chart over the buttons; the numbers go to the panel. */
   .susp-handling-dash {
     grid-template-columns: minmax(0, 1fr);
@@ -1053,7 +1053,7 @@ body.susp-scene-handling .susp-setup {
   font-size: 15px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The rough road: the bars over the chart. The shaker: one chart over the other. */
   .susp-ride-dash,
   .susp-shaker-dash {
@@ -1220,7 +1220,7 @@ body.susp-scene-handling .susp-setup {
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The g-g diagram and the map over the buttons; the numbers go to the panel. */
   .susp-lap-dash {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
@@ -1376,7 +1376,7 @@ body.section-suspensions:not(.susp-scene-springs):not(.susp-scene-active) .susp-
   transition: opacity 0.2s;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .susp-pair-dash {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);

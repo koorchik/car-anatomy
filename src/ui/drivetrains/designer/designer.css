@@ -529,7 +529,7 @@ body.section-drive-designer {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The shell hides the line under a page's name on a phone; the figures stay, the summary goes. */
   .engine-name .title-sub:has(> .dld-headline) {
     display: block;

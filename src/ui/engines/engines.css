@@ -89,6 +89,21 @@
   color: var(--bone-dim);
 }
 
+/* What the row means: the tooltip says it to a mouse, a finger reads it under the row. */
+.bar-hint {
+  display: none;
+  grid-column: 1 / -1;
+  margin: -6px 0 4px;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+@media (max-width: 860px), (max-height: 500px), (pointer: coarse) {
+  .bar-hint {
+    display: block;
+  }
+}
+
 .bar-track {
   height: 9px;
   background: rgba(236, 230, 214, 0.08);
@@ -246,6 +261,8 @@
 .tacho {
   height: 100%;
   max-height: 196px;
+  /* A phone's column is narrower than its dash is high. */
+  max-width: 100%;
   width: auto;
   display: block;
 }
@@ -460,7 +477,7 @@
 }
 
 /* Small screens: panel becomes a sheet, the picture and the controls stay together. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
 
   .firing-col {
     display: none !important;
@@ -936,7 +953,7 @@
   stroke: var(--bone-dim);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
 
   .designer-mode .engine-name p {
     display: none;
@@ -953,7 +970,7 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The phone top bar holds only what fits: the two sheets matter more here than the engine table. */
   .designer-mode #open-table {
     display: none;
@@ -1348,7 +1365,7 @@
  * right, under the full force card and under the systems' switches when those sit there too, and stop above the valve
  * gear's labels or the scale bar. A phone keeps the shell's strip over the tool row.
  */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   /* --cards-top: where the column starts, which the systems' card measures its room from. */
   body[data-section='engines'] .status-cards {
     --cards-top: max(calc(var(--hint-bottom, 120px) + var(--s-3)), calc(var(--top-h) + var(--forces-card-h, 0px) + 18px));
@@ -1463,7 +1480,8 @@
   font-size: 11.5px;
 }
 
-/* Three or four layers, and always on a phone: one line per layer, cut short; the whole text shows on hover. */
+/* Three or four layers: one line per layer, cut short; the whole text shows on hover, or after a tap (.open). On a phone
+ * the card is opened to be read, so there each layer takes the lines it needs. */
 .systems-readout.compact .systems-section {
   margin-bottom: 3px;
   white-space: nowrap;
@@ -1485,8 +1503,13 @@
   display: none;
 }
 
-.systems-readout.compact .systems-warning {
+.systems-readout.compact .systems-warning,
+.systems-readout.compact .systems-section.open {
   white-space: normal;
+}
+
+.systems-readout.compact .systems-section.open .systems-gauge {
+  display: block;
 }
 
 .systems-readout.compact .systems-mode {
@@ -1501,16 +1524,16 @@
   background: #ffffff;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .systems-readout {
     font-size: 12.5px;
   }
 
-  .systems-readout .systems-section {
-    margin-bottom: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .systems-readout .systems-section,
+  .systems-readout.compact .systems-section {
+    margin-bottom: 4px;
+    line-height: 1.3;
+    white-space: normal;
   }
 
   .systems-readout .systems-line,
@@ -1522,15 +1545,16 @@
     content: ' · ';
   }
 
-  .systems-readout .systems-gauge,
-  .systems-note {
-    display: none;
+  .systems-readout.compact .systems-gauge {
+    display: block;
   }
 
-  .systems-readout .systems-mode {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .systems-readout.compact .systems-note {
+    display: inline;
+  }
+
+  .systems-readout.compact .systems-mode {
+    white-space: normal;
   }
 
   .systems-warm .btn {
@@ -1718,7 +1742,8 @@
   border-bottom: 1px solid var(--rule);
 }
 
-.sump-segmented button.factory::after {
+/* Not ::after: on a phone that widens the button (base.css). */
+.sump-segmented button.factory::before {
   content: '•';
   position: absolute;
   top: 0;
@@ -1801,7 +1826,7 @@
 }
 
 /* A phone: the dash's columns in a row that scrolls sideways, the action column always first (the plan's dash). */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .sump-dash-inner {
     display: flex;
     overflow-x: auto;
@@ -2127,7 +2152,7 @@ body.dyno-mode {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   body.dyno-mode {
     --dash-h: 360px;
   }
@@ -2359,7 +2384,7 @@ body.dyno-mode {
   margin-left: 6px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* Under the scale bar: on a phone the row of view options ends with the systems switches. */
   .valve-state {
     right: 10px;
@@ -2387,7 +2412,7 @@ body.dyno-mode {
 }
 
 /* Two switches stacked fit the height of the other tools. On a phone the switch is alone and keeps its full height. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .tool-checks .check {
     height: 26px;
   }
@@ -2427,7 +2452,7 @@ body.dyno-mode {
 }
 
 /* A phone has no keys to name. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .settings-group .check kbd {
     display: none;
   }

@@ -8,6 +8,7 @@ import { articleHtml } from '../article.ts';
 import { $ } from './dom.ts';
 import { catalogueEngineId, DEFAULT_ENGINE } from './routes.ts';
 import type { EnginesSection } from './section.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 
 export class CataloguePage {
   private readonly section: EnginesSection;
@@ -57,7 +58,7 @@ export class CataloguePage {
     if (next.spec.id !== now.spec.id) {
       // Within one layout the camera stays where it is, so one engine next to another shows its real size.
       this.load(next, true, next.spec.id.split('/')[0] === now.spec.id.split('/')[0]);
-      if (window.innerWidth <= 860) s.setPanel(false);
+      if (phoneLayout()) s.setPanel(false);
     } else {
       s.ctx.slots.table.open(false);
     }

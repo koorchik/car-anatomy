@@ -30,6 +30,7 @@ import { gainScale, OVERLAY_LEGEND } from '../../../scene/driveline/overlay-lege
 import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { M } from '../../../scene/driveline/train.ts';
 import { POWER } from '../../../scene/palette.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -79,8 +80,6 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** A ghost's name hangs over its nose, m from the middle of its wheelbase: the page's car has its own labels aft. */
 const NAME_AHEAD_M = 2.4;
 const KMH = 3.6;
-/** The shell's own width of a phone, px (base.css). */
-const PHONE = 860;
 
 const NUMBERS = Object.keys(CORNER_RANGES) as CornerNumber[];
 const LABELS: Record<CornerNumber, () => string> = {
@@ -432,7 +431,7 @@ export class CornerScene implements LayoutScene {
   private lookFrom(top: boolean): void {
     const { stage } = this.host.ctx;
     this.top = top;
-    const [from, to] = ROOM[!top ? 'home' : window.innerWidth <= PHONE ? 'topPhone' : 'top'];
+    const [from, to] = ROOM[!top ? 'home' : phoneLayout() ? 'topPhone' : 'top'];
     this.room.frame(stage, new THREE.Box3(new THREE.Vector3(...from), new THREE.Vector3(...to)));
     // At once: on the way there the camera would not keep to the circle.
     stage.setCameraPreset(top ? 'top' : 'home', { durationS: 0 });

@@ -29,6 +29,7 @@ import { DctModel, type DctFrame } from '../../../scene/gearbox/dct-model.ts';
 import { GEARBOX_PARTS } from '../../../scene/gearbox/parts.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dctShiftCases, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
 import { Tacho } from '../../widgets/tacho.ts';
@@ -51,7 +52,6 @@ type Run = DctLabResult['run'];
 
 const PAGE_ID = 'dct';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.dct;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** From the front left and above: the clutches, both output shafts and the reverse shaft show. */
 const HOME: [number, number, number] = [-1, 0.55, 0.3];
@@ -373,7 +373,7 @@ export class DctSection implements Section {
     this.measureTools();
     this.buildModel();
     this.model?.setView(view.mode);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small);
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
@@ -384,8 +384,8 @@ export class DctSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new DctModel(this.box, this.desc, { quality: window.innerWidth <= PHONE ? 'low' : 'high' });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new DctModel(this.box, this.desc, { quality: phoneLayout() ? 'low' : 'high' });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -444,7 +444,7 @@ export class DctSection implements Section {
     this.el('gbd-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }

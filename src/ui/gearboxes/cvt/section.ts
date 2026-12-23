@@ -27,6 +27,7 @@ import { CVT_PARTS } from '../../../scene/gearbox/cvt-parts.ts';
 import { CvtModel, type CvtFrame } from '../../../scene/gearbox/cvt-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
@@ -45,7 +46,6 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const PAGE_ID = 'cvt';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.cvt;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front left and above, so both pulleys and the chain show. */
 const HOME: [number, number, number] = [-0.55, 0.75, 0.75];
@@ -286,7 +286,7 @@ export class CvtSection implements Section {
     this.measureTools();
     this.buildModel();
     this.model?.setView(view.mode);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small);
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
@@ -297,8 +297,8 @@ export class CvtSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new CvtModel(this.cd.box, this.cd.desc, { quality: window.innerWidth <= PHONE ? 'low' : 'high' });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new CvtModel(this.cd.box, this.cd.desc, { quality: phoneLayout() ? 'low' : 'high' });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -380,7 +380,7 @@ export class CvtSection implements Section {
     this.el('gbc-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }

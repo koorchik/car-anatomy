@@ -48,7 +48,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dlm-told,
   .dash > .dlm-chart {
     flex: 0 0 340px;

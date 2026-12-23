@@ -9,7 +9,7 @@
 }
 
 /* A phone has no keyboard to ask about, and its bar needs the room for the page's buttons. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .topbar .keys-open {
     display: none;
   }

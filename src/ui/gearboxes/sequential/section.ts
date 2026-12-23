@@ -30,6 +30,7 @@ import { SEQUENTIAL_PARTS } from '../../../scene/gearbox/sequential-parts.ts';
 import { SequentialModel, type SequentialFrame } from '../../../scene/gearbox/sequential-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
@@ -53,7 +54,6 @@ const PAGE_ID = 'sequential';
 const BIKE_ID = 'honda-cg125';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.sequential;
 const DEMO_ID = 'dogs';
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from behind on the sprocket's side, above, so the drum and forks show. */
 const HOME: [number, number, number] = [0.75, 0.6, -0.7];
@@ -328,7 +328,7 @@ export class SequentialSection implements Section {
     this.toolsHBefore = document.documentElement.style.getPropertyValue('--tools-h');
     this.measureTools();
     this.buildModel();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small);
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
@@ -341,8 +341,8 @@ export class SequentialSection implements Section {
 
   private buildModel(): void {
     const bike = this.bd.bike;
-    const model = new SequentialModel(this.bd.box, this.bd.desc, { quality: window.innerWidth <= PHONE ? 'low' : 'high', sprocketTeeth: bike.chain.front });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new SequentialModel(this.bd.box, this.bd.desc, { quality: phoneLayout() ? 'low' : 'high', sprocketTeeth: bike.chain.front });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -417,7 +417,7 @@ export class SequentialSection implements Section {
     this.el('gbq-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }

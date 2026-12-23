@@ -12,6 +12,7 @@ import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { SystemLayer } from '../../scene/systems/layer.ts';
 import { t } from '../../i18n/t.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { StatusCard, TitleState } from '../../shell/section.ts';
 import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import type { SumpHost, SumpPage } from '../sump/sump-page.ts';
@@ -234,7 +235,7 @@ export class SumpMode {
       view.set('xray');
       this.oilLayerBefore = systems.isOn('oil');
       if (!this.oilLayerBefore) systems.toggle('oil', false);
-      panels.setOpen('right', window.innerWidth > 860);
+      panels.setOpen('right', !phoneLayout());
       this.regions(true);
     } else {
       this.page?.leave();

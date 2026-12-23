@@ -35,6 +35,7 @@ import type { Stage } from '../../scene/stage.ts';
 import { compareMetrics, type Metric } from '../../shared/sensitivity-core.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
 import { putNote } from './put-note.ts';
@@ -62,8 +63,6 @@ const DRIVE_PROBLEM = {
   gearbox: () => t('Поїхати не можна: водій прямої ще не вміє перемикати таку коробку.'),
 } as const;
 
-/** The shell's phone width (src/shell/app.ts): at or below it the panels are sheets with their own buttons. */
-const PHONE_WIDTH = 860;
 const PANEL_CLOSED = 'panel-closed';
 
 /** Every donor is framed for the longest of them, so cars opened one after another show true size. */
@@ -245,7 +244,7 @@ export class CarDesignerPage {
     // a page that closed it (the gearbox designer below 1280 px does) must not take them away here. On a phone the
     // panels are sheets over the car, and a sheet left open by the page before (a unit's designer) would hide the car
     // the visitor came back to see.
-    if (window.innerWidth > PHONE_WIDTH) panels.setOpen('left', true);
+    if (!phoneLayout()) panels.setOpen('left', true);
     else for (const side of ['left', 'right'] as const) panels.setOpen(side, false);
     panels.relayout();
   }

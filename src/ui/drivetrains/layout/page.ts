@@ -21,6 +21,7 @@ import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
 import type { CarBody, Vec3 } from '../../../vehicle/car.ts';
 import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
@@ -45,7 +46,6 @@ import './awd.css';
 import './split.css';
 import './electric.css';
 
-const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const BODY_CLASS = 'section-drive-layout';
@@ -279,7 +279,7 @@ export class LayoutPages implements PanelHost {
   private buildModel(keep = false): void {
     const { made } = this;
     this.stage?.dispose();
-    const phone = window.innerWidth <= PHONE;
+    const phone = phoneLayout();
     const scales = hasMotors(made)
       ? electricShaftScales(electricDriveOf(electricBodyOf(made.car), made.driveline))
       : made.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(made)) : shaftScales(oneAxleDrive(made));
@@ -369,7 +369,7 @@ export class LayoutPages implements PanelHost {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -388,7 +388,7 @@ export class LayoutPages implements PanelHost {
     // The site's own sound waits; this page's is heard from the same place.
     audio.suspend();
     this.voice.enter(audio.current?.listenPosition);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
     const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const { body } = document;

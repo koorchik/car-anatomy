@@ -23,6 +23,7 @@ import { electricBodyOf, electricDriveOf } from '../../../drivetrain/electric.ts
 import { t } from '../../../i18n/t.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, type GhostPose } from '../../../scene/driveline/launch-lanes.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -185,7 +186,7 @@ export class LaunchScene implements LayoutScene {
     // The gearboxes' section has no time of a car without a gearbox: the own lane's run is its only one.
     if (!host.electric) void siteTimes.get(id).then(time, () => time(null));
     this.ask(0);
-    this.room.frame(ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
+    this.room.frame(ctx.stage, launchFrame(this.race.lanes.length - 1, phoneLayout()));
     ctx.demos.offer([this.demonstration()]);
   }
 

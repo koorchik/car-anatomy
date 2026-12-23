@@ -13,6 +13,7 @@ import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { BalanceOverlay, FORCE_COLORS, colorOf } from '../scene/balance-arrows.ts';
 import type { EngineModel } from '../scene/model-types.ts';
+import { phoneLayout } from '../shell/phone.ts';
 import type { ViewControl } from '../shell/section.ts';
 import { DiagramSheet, ForceDiagram } from './balance-diagram.ts';
 import { forcesToggle } from './forces-toggle.ts';
@@ -186,7 +187,7 @@ export class BalancePanel {
       const nameRight = name?.getBoundingClientRect().right ?? stage.left;
       const topH = parseFloat(getComputedStyle(this.stageBox).getPropertyValue('--top-h')) || 0;
       const fullBottom = stage.top + topH + 8 + this.fullHeight;
-      const compact = window.innerWidth <= 860 || stage.right - CARD_GAP - CARD_W < nameRight + 12 || fullBottom + 8 > this.room();
+      const compact = phoneLayout() || stage.right - CARD_GAP - CARD_W < nameRight + 12 || fullBottom + 8 > this.room();
       this.card.classList.toggle('compact', compact);
       this.publish();
     };

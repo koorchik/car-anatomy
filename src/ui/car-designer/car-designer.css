@@ -370,7 +370,7 @@ body.car-designer {
   stroke-linejoin: round;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The shell hides the line under a page's name on a phone; the figures stay, the summary goes. */
   .engine-name .title-sub:has(> .cd-headline) {
     display: block;
