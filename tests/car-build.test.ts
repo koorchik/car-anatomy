@@ -106,7 +106,7 @@ describe('the axles a build drives', () => {
   });
 
   it('weigh what the drivetrain designer says the same layout weighs, and carry it where it hangs', () => {
-    for (const [donor, driven] of [[STI, 'front'], [STI, 'rear'], ['porsche-718-cayman-gt4', 'front'], ['porsche-911-carrera-t-992', 'front']] as const) {
+    for (const [donor, driven] of [[STI, 'front'], [STI, 'rear'], ['bmw-m3-e30', 'front'], ['porsche-718-cayman-gt4', 'front'], ['porsche-911-carrera-t-992', 'front']] as const) {
       const own = of({ donor });
       const p = of({ donor, driveline: { driven } });
       const open = resolveDriveline({ ...factoryDesign(donor), driven, deviceF: 'open', deviceR: 'open' });

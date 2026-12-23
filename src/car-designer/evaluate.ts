@@ -563,7 +563,9 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const place = (gearboxDelta: number, box?: LaneCar['box']): CarRecord => {
     const drive = drivelineChange(donor, build.driveline, base, box);
     const driveKg = drive.frontKg + drive.middleKg + drive.rearKg;
-    if (engineDelta === 0 && gearboxDelta === 0 && driveKg === 0 && fit.crankDropMm === 0 && !build.tyre) return base;
+    // An axle moved to the other end may weigh nothing more, and still leans on the other wheels.
+    const driveMoved = drive.frontKg !== 0 || drive.middleKg !== 0 || drive.rearKg !== 0;
+    if (engineDelta === 0 && gearboxDelta === 0 && !driveMoved && fit.crankDropMm === 0 && !build.tyre) return base;
     const M = drivingMassKg(donor);
     const a = donor.body.wheelbaseM * (1 - donor.body.frontShare);
     const x0 = -a;
@@ -581,7 +583,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     const z1 = ((M + driveKg) * z0 + perf.massKg * e1[2] - donorPerf.massKg * e0[2] + gearboxDelta * gAt[2]) / M1;
     const size = tyre.size;
     const tyres = base.drive === 'fwd' ? { ...donor.tyre, id: tyre.id, size } : { ...donor.tyre, id: tyre.id, ...(donor.tyre.sizeRear ? { sizeRear: size } : { size }) };
-    const moved = engineDelta !== 0 || gearboxDelta !== 0 || driveKg !== 0 || fit.crankDropMm !== 0;
+    const moved = engineDelta !== 0 || gearboxDelta !== 0 || driveMoved || fit.crankDropMm !== 0;
     return {
       ...base,
       engine: engineId,
