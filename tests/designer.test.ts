@@ -5,7 +5,7 @@ import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, reso
 import { axisAngle, balancedOrder, crankForPreset, firingFromCrank } from '../src/designer/crank.ts';
 import { DEFAULT_DESIGN, displacementL, type Design, type DesignLayout } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
-import { pipeTables } from '../src/designer/pipes.ts';
+import { onePipeLength, pipeTables } from '../src/designer/pipes.ts';
 import { designFromSpec, editDesign, ODD_PRESETS, randomDesign, withLayout } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { balance, buildEngine, cyclePhase, mod, pistonPin } from '../src/engine/kinematics.ts';
@@ -367,6 +367,16 @@ describe('pipes and covers the panel starts from', () => {
       const lengths = Array.isArray(before.headerM) ? before.headerM : Array(d.cylinders).fill(before.headerM as number);
       // To the millimetre the panel shows.
       (after.headerM as number[]).forEach((m, i) => expect(Math.abs(m - lengths[i]!), `${d.name}, pipe ${i + 1}`).toBeLessThan(0.000501));
+    }
+  });
+
+  it('ticking separate pipes and unticking them again gives back the one length and its pipes, however often', () => {
+    for (const layout of ['boxer', 'vr', 'w'] as const) {
+      const d = withLayout(base({ cylinders: 4 }), layout);
+      let back = d;
+      for (let i = 0; i < 5; i++) back = editDesign(editDesign(back, pipeTables(back)), onePipeLength(editDesign(back, pipeTables(back))));
+      expect(back.headerLengths, layout).toBeNull();
+      expect(Math.abs(back.headerLength - d.headerLength), layout).toBeLessThanOrEqual(1);
     }
   });
 

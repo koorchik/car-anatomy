@@ -6,7 +6,7 @@ import { previewEffects, type Effect } from '../../designer/sensitivity.ts';
 import { axisAngle, firingFromCrank } from '../../designer/crank.ts';
 import { exhaustGroups, isRotary, type CrankThrow, type Design } from '../../designer/design.ts';
 import type { Performance } from '../../designer/physics.ts';
-import { pipeTables } from '../../designer/pipes.ts';
+import { onePipeLength, pipeTables } from '../../designer/pipes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { LiveTiming } from '../../engine/valve-control.ts';
@@ -295,7 +295,7 @@ class PipesWidget {
     const d = this.latest;
     if (!d) return;
     if (!on) {
-      this.onChange({ headerLengths: null, collectorOf: null, pans: null });
+      this.onChange(onePipeLength(d));
     } else {
       this.onChange(pipeTables(d));
     }
