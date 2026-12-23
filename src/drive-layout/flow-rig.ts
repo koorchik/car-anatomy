@@ -78,8 +78,8 @@ export interface FlowReadings {
 /** A scene of the layout pages that shows the flow of power. */
 export interface FlowRig {
   readonly setup: DrivelineSetup;
-  /** The axle that is driven, for the page's words. */
-  readonly axle: AxleName;
+  /** The axle that is driven, for the page's words; both on a four-wheel drive (awd-flow.ts). */
+  readonly axle: AxleName | 'both';
   readonly flow: Readonly<PowerFlow>;
   /** The engine's power at full torque and the held speed: what a glow of 1 stands for, W. */
   readonly fullW: number;
