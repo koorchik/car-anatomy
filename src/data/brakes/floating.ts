@@ -1,8 +1,10 @@
 // The brakes of the floating-calliper page: BMW M3 (E30).
 //
 // Brembo's parts catalogue for the M3 2.3 (secondary) gives one piston of 54 mm to each front calliper and of 38 mm to
-// each rear one, parking shoes of 160 × 25 mm, and a master cylinder of 19.05 mm. That bore is small for a car of this
-// class, and the catalogue is the only place it was found, so it is used and stays unverified. The same page has the
+// each rear one, parking shoes of 160 × 25 mm, and a master cylinder of 19.05 mm. BimmerWorld, a dealer in parts for these
+// cars, names "the stock E30 M3 23.8mm master cylinder" instead (secondary, bimmerworld.com, the 25 mm master cylinder
+// kit). The two disagree. The record takes 23.8 mm: 19.05 mm would ask 90 N of the foot for 1 g, and brake the car harder
+// with a dead booster than any other car here. It stays unverified. The same page of the catalogue has the
 // outlines of the pads, 158 × 57 mm and 123 × 45 mm, backing plates and ears counted, from which the rubbing areas here
 // are estimates. BMW's history of the M3 names the vented front disc, the single-piston callipers, the drum of the
 // parking brake inside the rear disc and the ABS, but only an excerpt of it was read (docs/research/brakes.md, 2).
@@ -27,7 +29,7 @@ export const BRAKES = brakeRecord({
     },
     circuits: 'front-rear',
     booster: { kind: 'vacuum', gain: 4.5, kneeN: 600 },
-    master: { boreM: 0.01905, strokeM: 0.018 },
+    master: { boreM: 0.0238, strokeM: 0.018 },
     pedalRatio: 4,
     rearLimiter: null,
     parking: {
