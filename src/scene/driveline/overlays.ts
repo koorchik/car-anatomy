@@ -5,7 +5,7 @@
 // it but a place: the tyres, shafts, discs and drums it lights are shells of its own a little larger than the parts.
 //
 // Forces and loads are drawn on the suspension section's scale, 1 kN = 40 mm (FORCE_SCALE), never fitted to the frame,
-// so a longer arrow is always a larger force; circles are the tyre's peak force on the same scale, and the white dot is
+// so a longer arrow is always a larger force (a scene about the forces themselves may ask for a larger one, setGain); circles are the tyre's peak force on the same scale, and the white dot is
 // the tip of the sum of the two arrows. The yaw arc has a scale of its own (YAW_SCALE). Colours are in palette.ts, their
 // names in overlay-legend.ts.
 //
@@ -29,6 +29,14 @@ export { FORCE_SCALE };
 
 /** Length of the yaw arc per N·m, scene units: 1 kN·m = 500 mm of arc. */
 export const YAW_SCALE = 5 / 1000;
+
+/** How many times larger than on those scales a scene has the tyres' forces with their circles, and the yaw arc; the
+ *  legend then gives its own scale (overlay-legend.ts). */
+export interface OverlayGain {
+  readonly forces: number;
+  readonly yaw: number;
+}
+const PLAIN: OverlayGain = Object.freeze({ forces: 1, yaw: 1 });
 
 /** What can be switched on its own, in the order fit() keeps them. */
 export const OVERLAY_LAYERS = ['forces', 'slip', 'heat', 'windUp', 'circles', 'loads', 'yaw'] as const;
@@ -190,6 +198,7 @@ export class DrivelineOverlays {
   private readonly bars: Instances;
   private readonly glow: Instances;
   private readonly yaw: CoupleArcs;
+  private gain = PLAIN;
   private readonly on: Record<OverlayLayer, boolean> = { forces: true, slip: true, heat: true, windUp: true, circles: true, loads: true, yaw: true };
   /** The layers that are on and that fit(): what update() draws. */
   private readonly shown: Record<OverlayLayer, boolean> = { ...this.on };
@@ -270,6 +279,11 @@ export class DrivelineOverlays {
     this.fit(this.calls);
   }
 
+  /** Draws the forces and the yaw arc larger; null: on their own scales. The next update() shows it. */
+  setGain(gain: OverlayGain | null): void {
+    this.gain = gain ?? PLAIN;
+  }
+
   layerOn(layer: OverlayLayer): boolean {
     return this.on[layer];
   }
@@ -297,7 +311,7 @@ export class DrivelineOverlays {
     this.drawGlows(f);
     this.drawLoads(f);
     const nm = this.shown.yaw ? f.yawNm : 0;
-    this.yaw.set(0, nm, Math.abs(nm) * YAW_SCALE);
+    this.yaw.set(0, nm, Math.abs(nm) * YAW_SCALE * this.gain.yaw);
     for (let i = 0; i < this.labels.length; i++) this.labels[i]!.torqueNm = f.shaftNm[i]!;
   }
 
@@ -311,6 +325,7 @@ export class DrivelineOverlays {
   private drawWheels(f: OverlayFrame): void {
     const forces = this.shown.forces;
     const circles = this.shown.circles;
+    const scale = FORCE_SCALE * this.gain.forces;
     this.circles.begin();
     this.dots.begin();
     let arrows = false;
@@ -321,8 +336,8 @@ export class DrivelineOverlays {
       const s = Math.sin(f.steer[i]!);
       const c = Math.cos(f.steer[i]!);
       // The wheel's heading is (cos, sin) in the car's (x, y), which the scene draws along (z, x).
-      const fx = f.fx[i]! * FORCE_SCALE;
-      const fy = f.fy[i]! * FORCE_SCALE;
+      const fx = f.fx[i]! * scale;
+      const fy = f.fy[i]! * scale;
       // Arrows hides what is shorter than half its width: such a wheel must not keep the empty meshes drawn.
       if (forces && Math.max(Math.abs(fx), Math.abs(fy)) >= ARROW_WIDTH / 2) {
         this.forces.set(2 * i, x, y, z, fx * s, 0, fx * c);
@@ -337,7 +352,7 @@ export class DrivelineOverlays {
       if (circles && dx > 0 && dy > 0) {
         this.turn.setFromAxisAngle(UP, f.steer[i]!);
         this.at.set(x, y, z);
-        this.matrix.compose(this.at, this.turn, this.size.set(dy * FORCE_SCALE, 1, dx * FORCE_SCALE));
+        this.matrix.compose(this.at, this.turn, this.size.set(dy * scale, 1, dx * scale));
         const usage = Math.sqrt((f.fx[i]! / dx) ** 2 + (f.fy[i]! / dy) ** 2);
         this.circles.set(i, this.matrix, scratchColor.copy(parsed.circle).lerp(parsed.circleFull, clamp01((usage - 0.85) / 0.12)));
         this.at.set(x + fx * s + fy * c, y, z + fx * c - fy * s);

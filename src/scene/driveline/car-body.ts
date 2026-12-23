@@ -175,11 +175,11 @@ class StandInBody implements DrivelineBody {
 export const drivelineBody = (plan: CarPlan, paint = BODY_PAINT): DrivelineBody => (plan.shell.dimensions ? shellBody(plan, paint) : new StandInBody(plan, paint));
 
 const turned = new THREE.Vector3();
-const ACROSS = new THREE.Vector3(1, 0, 0);
 
-/** Turns a body's holder about a point of the scene, the nose down by `pitch`, rad, and lifts it by `heaveM`. Forward is −Z. */
-export function leanBody(holder: THREE.Object3D, about: THREE.Vector3, heaveM: number, pitch: number): void {
-  holder.rotation.x = -pitch;
-  holder.position.copy(about).sub(turned.copy(about).applyAxisAngle(ACROSS, -pitch));
+/** Turns a body's holder about a point of the scene, the nose down by `pitch` and the left side up by `roll`, rad, and lifts
+ *  it by `heaveM`. Forward is −Z. */
+export function leanBody(holder: THREE.Object3D, about: THREE.Vector3, heaveM: number, pitch: number, roll = 0): void {
+  holder.rotation.set(-pitch, 0, -roll);
+  holder.position.copy(about).sub(turned.copy(about).applyEuler(holder.rotation));
   holder.position.y += heaveM * M;
 }

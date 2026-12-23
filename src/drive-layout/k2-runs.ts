@@ -29,6 +29,7 @@ import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
+import type { DriverParams } from '../suspension/driver.ts';
 import { newBodyPose, type RoadChassis, type RoadSpec } from '../vehicle/road-chassis.ts';
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { CRANK_SLOT, VehicleLoad, type VehicleLoadSpec, type VehicleReadings } from '../vehicle/vehicle-load.ts';
@@ -63,6 +64,8 @@ export interface K2Ground {
   /** Ties the axles before the start or leaves them free: the centre's lock, or a part-time drive's dog. Only a car with
    *  one takes it; absent, the car starts as its record has it. */
   lockCentre?: boolean;
+  /** How far the clutch beside the centre gears is closed, 0 to 1 (a DCCD's level); absent: open. A car without one has nothing to close. */
+  centreClutch?: number;
 }
 
 export interface LaunchRun {
@@ -82,6 +85,8 @@ export interface CircleRun {
    *  on the circle. null: the car goes round steadily to the end. */
   step: { atS: number; pedal: number; hands: 'held' | 'path' } | null;
   maxS: number;
+  /** The hands on the circle; absent: CIRCLE_DRIVER. */
+  driver?: DriverParams;
 }
 
 export interface TightTurnRun {
@@ -150,7 +155,7 @@ export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimPar
 /** The load of a car on the run's circle. */
 const onCircle = (load: VehicleLoadSpec, core: RoadSpec, p: CircleRun | TightTurnRun): VehicleLoadSpec => ({
   ...load,
-  chassis: { kind: 'road', core: { ...core, circle: { radiusM: p.radiusM, driver: p.kind === 'tight-turn' ? TIGHT_DRIVER : CIRCLE_DRIVER } } },
+  chassis: { kind: 'road', core: { ...core, circle: { radiusM: p.radiusM, driver: p.kind === 'tight-turn' ? TIGHT_DRIVER : (p.driver ?? CIRCLE_DRIVER) } } },
 });
 
 /** One run, worked out by portions: advance() until it says true, then `record`. */
@@ -210,6 +215,7 @@ export class K2Run {
       this.command({ kind: 'vehicle', action: 'centreLock', locked: protocol.lockCentre });
       this.command({ kind: 'vehicle', action: 'axleDog', engaged: protocol.lockCentre });
     }
+    if (protocol.centreClutch !== undefined) this.command({ kind: 'vehicle', action: 'centreClutch', level: protocol.centreClutch });
     this.turn = protocol.kind === 'launch' ? null : new TurnDriver(this.load, car.map, protocol.speedKmh / 3.6, protocol.kind === 'circle');
   }
 

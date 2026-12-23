@@ -29,6 +29,8 @@ const ROAD_L = 1200;
 const MARK_EVERY = 400;
 /** How far the road drops under a wheel in the air, mm. */
 const AIR_DROP = 90;
+/** The turn about the vertical that has a wheel face out of the car, on its left and right side, rad. */
+const OUTWARD = [-Math.PI / 2, Math.PI / 2] as const;
 /** Height a ramp lifts its wheel to when the frame gives none, m, and its slopes' length each way, mm. */
 export const RAMP_M = 0.1;
 const RAMP_SLOPE = 520;
@@ -335,7 +337,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     holder.position.copy(this.at(wheel.at));
     // Local Z outward from the car, so the spokes face out; the order lets leanWheels tilt that about the car's length.
     holder.rotation.order = 'ZYX';
-    holder.rotation.y = k % 2 === 0 ? -Math.PI / 2 : Math.PI / 2;
+    holder.rotation.y = OUTWARD[k % 2]!;
     on.add(holder);
     this.wheelHolders.push({ holder, y: holder.position.y });
     const spin = new THREE.Group();
@@ -456,6 +458,11 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
 
   /** The axles and the shafts of the model that draws them. */
   protected abstract turnShafts(frame: DrivelineFrame): void;
+
+  /** Turns the front wheels to the left, rad. */
+  steerWheels(rad: number): void {
+    for (const k of [0, 1]) this.wheelHolders[k]!.holder.rotation.y = OUTWARD[k]! + rad;
+  }
 
   /** Both wheels of an axle (0 front, 1 rear) lean with the beam that carries them, rad about the scene's Z. */
   protected leanWheels(axle: number, roll: number): void {

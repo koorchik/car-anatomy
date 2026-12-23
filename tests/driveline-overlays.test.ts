@@ -11,7 +11,7 @@ import {
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
 import { DrivelineOverlays, FORCE_SCALE, heatColor, OVERLAY_CALLS, OVERLAY_LAYERS, overlayRoom, slipColor, YAW_SCALE } from '../src/scene/driveline/overlays.ts';
-import { OVERLAY_LEGEND } from '../src/scene/driveline/overlay-legend.ts';
+import { gainScale, OVERLAY_LEGEND } from '../src/scene/driveline/overlay-legend.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
 import { inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, newTyreState, stepTyre, tyreAt, tyreFor } from '../src/vehicle/tyre.ts';
@@ -473,6 +473,31 @@ describe('the labels and the legend', () => {
     // Between the points at −0.6 and −1.6 m, above the tube.
     expect(label.at.z).toBeCloseTo(-11, 6);
     expect(label.at.y).toBeGreaterThan(3.1 + 0.32);
+    o.dispose();
+  });
+
+  it('draws the forces and the yaw arc larger for a scene that asks, on the scale its legend gives, and the loads as they were', () => {
+    const o = new DrivelineOverlays(CAR);
+    const f = busy();
+    const m = new THREE.Matrix4();
+    const read = (): { force: number; circle: number; load: number } => {
+      o.update(f);
+      const { tail, tip } = arrow(o, 0);
+      const [, circles, bars] = instanced(o);
+      const sizeOf = (mesh: THREE.InstancedMesh): THREE.Vector3 => (mesh.getMatrixAt(0, m), new THREE.Vector3().setFromMatrixScale(m));
+      return { force: tip.distanceTo(tail), circle: sizeOf(circles!).x, load: sizeOf(bars!).y };
+    };
+    const plain = read();
+    o.setGain({ forces: 2.5, yaw: 3 });
+    const large = read();
+    expect(large.force).toBeCloseTo(2.5 * plain.force, 5);
+    expect(large.circle).toBeCloseTo(2.5 * plain.circle, 5);
+    expect(large.load).toBeCloseTo(plain.load, 9);
+    o.setGain(null);
+    expect(read()).toEqual(plain);
+    expect(gainScale('circles', { forces: 2.5, yaw: 3 })).toContain(`= ${2.5 * FORCE_SCALE * 1000 * 100} `);
+    expect(gainScale('yaw', { forces: 2.5, yaw: 3 })).toContain(`= ${3 * YAW_SCALE * 1000 * 100} `);
+    expect(gainScale('loads', { forces: 2.5, yaw: 3 })).toBeNull();
     o.dispose();
   });
 

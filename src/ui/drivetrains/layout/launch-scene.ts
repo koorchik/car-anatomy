@@ -8,7 +8,6 @@
 //
 // The demonstration's steps set the road and play; what they say is in launch-race.ts.
 
-import * as THREE from 'three';
 import { LAYOUT_CARS, outlineOf } from '../../../data/drive-layouts.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
@@ -36,9 +35,11 @@ import type { Race } from '../race.ts';
 import { laneColours } from '../race-view.ts';
 import { SiteTimes } from '../site-time.ts';
 import { deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
+import { GhostLabels } from './ghost-labels.ts';
 import { crossoverSpeeds, launchRaceOf, launchSteps, variantName, variantsToM, type LaunchStep, type LaunchSurface } from './launch-race.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
+import { StageRoom } from './stage-room.ts';
 import '../lanes.css';
 
 /** The readable time: the wheels' first turns and the body going back can be followed, and the race still ends. */
@@ -52,23 +53,12 @@ const FIGURES_EVERY = 0.1;
 /** The strip of the dash, m. */
 const STRIP_M = 100;
 const KMH = 3.6;
-/** A ghost's label keeps this far from the edge of the free area, and is about this high, px. */
-const EDGE_PX = 8;
-const LABEL_PX = 26;
 /** The most lanes a page has: an all-wheel drive's own and the three variants. */
 const SLOTS = [0, 1, 2, 3] as const;
 const SURFACES: readonly LaunchSurface[] = ['dry', 'snow'];
 
 const loadRow = (axle: 'front' | 'rear', label: string): string =>
   `<div class="dlp-load"><span>${label}</span><b id="dlp-launch-${axle}"></b><span class="dlp-load-bar" aria-hidden="true"><i id="dlp-launch-${axle}-bar"></i><i class="dlp-load-tick" id="dlp-launch-${axle}-tick"></i></span><small id="dlp-launch-${axle}-note"></small></div>`;
-
-interface Ghost {
-  pose: LaunchPose;
-  label: HTMLElement;
-  text: string;
-  /** Half the label's width as last written; 0 until it was on the screen. */
-  halfPx: number;
-}
 
 export class LaunchScene implements LayoutScene {
   readonly id = 'launch' as const;
@@ -83,7 +73,8 @@ export class LaunchScene implements LayoutScene {
   /** Null until the runs of this race are here. */
   private runs: RaceRuns | null = null;
   private own: LaunchPose | null = null;
-  private ghosts: Ghost[] = [];
+  private ghosts: LaunchPose[] = [];
+  private labels!: GhostLabels;
   private ghostPoses: GhostPose[] = [];
   private lanes: LaunchLanes | null = null;
   private lanesView: ViewMode | null = null;
@@ -97,16 +88,9 @@ export class LaunchScene implements LayoutScene {
   private since = 0;
   private measured = 0;
   private step: LaunchStep | null = null;
-  /** Stands on the stage unseen, for the camera to frame. */
-  private room: THREE.Mesh | null = null;
-  private readonly at = new THREE.Vector3();
+  private readonly room = new StageRoom();
   /** The centre of mass the bodies of this race lean about, in the car's frame. */
   private cg: Vec3 = [0, 0, 0];
-  /** Where the page's title and its buttons stand, measured as often as the figures are written. */
-  private titleBoxes: DOMRect[] = [];
-  /** The shell's title block and its row of tools. */
-  private title: HTMLElement | null = null;
-  private tools: HTMLElement | null = null;
   private colours: Record<LaunchLane, string> | null = null;
 
   dash(): string {
@@ -146,6 +130,7 @@ export class LaunchScene implements LayoutScene {
 
   mount(host: SceneHost): void {
     this.host = host;
+    this.labels = new GhostLabels(host);
     this.action = new ActionColumn(host.el('dlp-launch-action'), { primary: () => this.start(true) });
     host.el('dlp-launch-pause').addEventListener('click', () => this.pause());
     onSegment(host.el('dlp-launch-surface'), (value) => {
@@ -184,7 +169,7 @@ export class LaunchScene implements LayoutScene {
     };
     void this.times.get(id).then(time, () => time(null));
     this.ask(0);
-    this.frameMore(launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
+    this.room.frame(ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
     ctx.demos.offer([this.demonstration()]);
   }
 
@@ -275,15 +260,10 @@ export class LaunchScene implements LayoutScene {
     this.moments = race.lanes.map(() => newLaunchMoment());
     this.own = new LaunchPose({ ...base, driveline }, records[0]!);
     // The requests go in the scene's own order of lanes: the own drive, then the variants.
-    this.dropGhosts();
-    this.ghosts = race.lanes.slice(1).map(({ lane }, k) => {
-      const label = document.createElement('span');
-      label.className = 'dlp-shaft dlp-ghost';
-      label.dataset.lane = lane;
-      host.el('dlp-shafts').append(label);
-      return { pose: new LaunchPose({ ...base, driveline: { front: null, rear: null } }, records[k + 1]!), label, text: '', halfPx: 0 };
-    });
-    this.ghostPoses = this.ghosts.map(({ pose }) => ({ aheadM: 0, angle: pose.moment.angle, heaveM: 0, pitch: 0 }));
+    const others = race.lanes.slice(1);
+    this.labels.set(others.map(({ lane }) => lane));
+    this.ghosts = others.map((_, k) => new LaunchPose({ ...base, driveline: { front: null, rear: null } }, records[k + 1]!));
+    this.ghostPoses = this.ghosts.map((pose) => ({ aheadM: 0, angle: pose.moment.angle, heaveM: 0, pitch: 0 }));
     this.placeLanes();
     host.ctx.status.card('dlp-launch').show(false);
     this.write();
@@ -311,15 +291,11 @@ export class LaunchScene implements LayoutScene {
     return [-cgBehindFrontAxleM({ ...records.car, body: { ...records.car.body, frontShare: setup.frontShare } }), 0, setup.cgHeightM];
   }
 
-  private dropGhosts(): void {
-    for (const { label } of this.ghosts) label.remove();
-    this.ghosts = [];
-  }
-
   /** Takes away all this scene stood round the car, and frames the car as the page does. */
   private clear(): void {
     const { host } = this;
-    this.dropGhosts();
+    this.labels.set([]);
+    this.ghosts = [];
     this.own = null;
     this.runs = null;
     if (this.lanes) {
@@ -328,26 +304,7 @@ export class LaunchScene implements LayoutScene {
     }
     host.stage.setRoad(null);
     host.stage.model.setBodyPose(0, 0, [0, 0, 0]);
-    this.frameMore(null);
-  }
-
-  /** Has the camera frame this much, through every resize; null: the car alone, as the page does. */
-  private frameMore(box: THREE.Box3 | null): void {
-    const { stage } = this.host.ctx;
-    if (this.room) {
-      this.room.removeFromParent();
-      this.room.geometry.dispose();
-      (this.room.material as THREE.Material).dispose();
-      this.room = null;
-      if (!box) stage.fit(true);
-    }
-    if (!box) return;
-    const size = box.getSize(this.at);
-    this.room = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshBasicMaterial({ visible: false }));
-    this.room.raycast = () => {};
-    box.getCenter(this.room.position);
-    stage.extras.add(this.room);
-    stage.fit(true);
+    this.room.frame(host.ctx.stage, null);
   }
 
   private start(play: boolean): void {
@@ -412,7 +369,7 @@ export class LaunchScene implements LayoutScene {
     const lean = own.body();
     host.stage.model.setBodyPose(lean.heaveM, lean.pitch, this.cg);
     host.stage.draw(this.pose);
-    this.ghosts.forEach(({ pose }, k) => {
+    this.ghosts.forEach((pose, k) => {
       const m = pose.read(this.clock);
       const out = this.ghostPoses[k]!;
       const { heaveM, pitch } = pose.body();
@@ -427,9 +384,9 @@ export class LaunchScene implements LayoutScene {
     this.measured += dt;
     if (due || this.measured >= FIGURES_EVERY) {
       this.measured = 0;
-      this.measureTitle();
+      this.labels.measure();
     }
-    this.labels();
+    this.name();
     time.clock(Math.max(0, this.clock));
     if (!due) return;
     this.since = 0;
@@ -437,47 +394,13 @@ export class LaunchScene implements LayoutScene {
     else this.writeWaiting();
   }
 
-  /**
-   * Every ghost names itself over its roof: which drive it has and how far off it is. One that has left the picture says
-   * so at the edge it went over, or the winner would be gone from sight without a word.
-   */
-  private labels(): void {
-    const { host, lanes } = this;
-    const { camera, renderer } = host.ctx.stage;
-    const canvas = renderer.domElement.getBoundingClientRect();
-    // The labels' box is the free part of the stage, between the panels; the row of tools stands at its bottom.
-    const box = host.el('dlp-shafts').getBoundingClientRect();
-    this.tools ??= host.ctx.slots.root.querySelector<HTMLElement>('.tool-row')!;
-    const tools = this.tools.getBoundingClientRect();
-    const floor = (tools.height > 0 ? tools.top : box.bottom) - EDGE_PX;
-    this.ghosts.forEach((ghost, k) => {
-      const at = lanes!.roof(k, this.at).project(camera);
-      // Behind the camera the picture turns over.
-      const flip = at.z > 1 ? -1 : 1;
-      const x = canvas.left + ((flip * at.x + 1) / 2) * canvas.width;
-      const y = canvas.top + ((1 - flip * at.y) / 2) * canvas.height;
-      const arrow = x > box.right ? ' →' : x < box.left ? ' ←' : '';
+  /** Every ghost names itself over its roof: which drive it has and how far off it is. */
+  private name(): void {
+    this.labels.draw(({ k, at }) => {
+      this.lanes!.roof(k, at);
       const ahead = this.ghostPoses[k]!.aheadM;
-      const text = `${variantName(this.race.lanes[k + 1]!.lane, this.race.own)}${Math.abs(ahead) < 0.05 ? '' : ` ${t('{d} м', { d: signed(ahead, 1) })}`}${arrow}`;
-      const { label } = ghost;
-      if (text !== ghost.text) {
-        label.textContent = ghost.text = text;
-        if (!label.hidden) ghost.halfPx = label.offsetWidth / 2;
-      }
-      const left = Math.min(box.right - EDGE_PX - ghost.halfPx, Math.max(box.left + EDGE_PX + ghost.halfPx, x));
-      const bottom = Math.min(floor, Math.max(box.top + LABEL_PX, y));
-      // Not over the page's title and its buttons: there it would be read as part of them.
-      const seen = !this.titleBoxes.some((r) => r.width > 0 && bottom > r.top && bottom - LABEL_PX < r.bottom && left - ghost.halfPx < r.right && left + ghost.halfPx > r.left);
-      if (label.hidden === seen) label.hidden = !seen;
-      if (!seen) return;
-      ghost.halfPx ||= label.offsetWidth / 2;
-      label.style.transform = `translate(${(left - box.left).toFixed(1)}px, ${(bottom - box.top).toFixed(1)}px) translate(-50%, -100%)`;
+      return `${variantName(this.race.lanes[k + 1]!.lane, this.race.own)}${Math.abs(ahead) < 0.05 ? '' : ` ${t('{d} м', { d: signed(ahead, 1) })}`}`;
     });
-  }
-
-  private measureTitle(): void {
-    this.title ??= this.host.ctx.slots.root.querySelector<HTMLElement>('.engine-name')!;
-    this.titleBoxes = Array.from(this.title.querySelectorAll('h1, a, button'), (el) => el.getBoundingClientRect());
   }
 
   // ---- What the page says ----
