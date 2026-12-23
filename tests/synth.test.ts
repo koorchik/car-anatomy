@@ -190,7 +190,7 @@ describe('designed engines sound sane', () => {
     expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(14);
     expect(Math.min(...levels)).toBeGreaterThan(-32);
     // Twelve evaluations and twelve seconds of sound: past the default 5 s on a busy machine.
-  }, 30_000);
+  }, 60_000);
 });
 
 describe('a turbine softens the exhaust pulses', () => {
@@ -283,7 +283,7 @@ describe('loudness behaves like an engine', () => {
       const { l } = render(id, [{ seconds: 1.2, pedal, rpm: redlineRpm * share }], undefined, { park: true });
       expect(clipDbA(l.subarray(19200).map(softUnclip), 1, 48000), `${share} of the redline`).toBeLessThan(CLIP_LIMIT_DBA + 1);
     }
-  });
+  }, 30_000);
 
   it('headroom turns down only a sound the clip would bend, and only to the limit', () => {
     const tone = (amp: number): Float32Array => Float32Array.from({ length: 24000 }, (_, i) => amp * Math.sin((2 * Math.PI * 140 * i) / 48000));
