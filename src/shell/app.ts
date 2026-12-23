@@ -104,6 +104,8 @@ export class Shell {
   private readonly reopen = (): void => this.go(router.current);
   /** The code of the section shown that is still on its way at this address (LoadingControl). */
   private readonly onTheWay = new CodeOnTheWay((state) => {
+    // While another section is on its way, its own loading is what the visitor is told of.
+    if (router.current.section !== router.owner) return;
     const entry = this.sections.find((s) => s.id === this.shown?.id);
     if (entry) this.showLoading(state && { entry, ...state, retry: () => this.onTheWay.retry() });
   }, LOADING_DELAY_MS);
@@ -518,6 +520,8 @@ export class Shell {
       this.showHome(false);
     }
     if (section !== this.shown) {
+      // What the page left asked for after the address had changed is not the coming page's to report.
+      this.onTheWay.forget();
       if (this.shown) {
         if (!left) this.shown.leave(route);
         this.sectionDom.claim(this.shown.id);
