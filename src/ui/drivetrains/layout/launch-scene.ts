@@ -185,7 +185,7 @@ export class LaunchScene implements LayoutScene {
     void this.times.get(id).then(time, () => time(null));
     this.ask(0);
     this.frameMore(launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
-    ctx.demos.offer([this.steps()]);
+    ctx.demos.offer([this.demonstration()]);
   }
 
   closeUp(): CloseUp {
@@ -574,7 +574,7 @@ export class LaunchScene implements LayoutScene {
 
   // ---- The demonstration ----
 
-  private steps(): DemoEntry {
+  private demonstration(): DemoEntry {
     const scene = this;
     const steps = launchSteps(this.host.records.car.id);
     return {

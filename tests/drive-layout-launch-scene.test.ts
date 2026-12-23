@@ -4,12 +4,12 @@
 
 import * as THREE from 'three';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cgHeightOf, DRIVE_SCENES, LAYOUT_CARS } from '../src/data/drive-layouts.ts';
+import { cgHeightOf, DRIVE_SCENES, LAYOUT_CARS, layoutPage } from '../src/data/drive-layouts.ts';
 import { engineById } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { carById } from '../src/data/cars.ts';
 import type { K2Request } from '../src/data/k2-car.ts';
-import { isStandIn } from '../src/data/k2-chassis.ts';
+import { isStandIn, k2ChassisDesign } from '../src/data/k2-chassis.ts';
 import { anyK2RunOf } from '../src/data/k2-electric.ts';
 import { electricCarById } from '../src/data/electric-cars.ts';
 import { drivelineById } from '../src/data/drivelines.ts';
@@ -66,8 +66,10 @@ describe('the lanes of the scene', () => {
     expect(raceIn(STI, 'dry').lanes.map((l) => l.lane)).toEqual(['split', 'fwd', 'rwd', 'ideal']);
   });
 
-  it('is open on every page the section has open', () => {
-    expect(DRIVE_SCENES.find((s) => s.id === 'launch')!.shown).toEqual(DRIVE_SCENES.find((s) => s.id === 'flow')!.shown);
+  it('is open on every page the section has open whose car has a chassis to drive', () => {
+    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => k2ChassisDesign(layoutPage(id)!.car));
+    expect(open).toContain('centre-lsd');
+    expect(DRIVE_SCENES.find((s) => s.id === 'launch')!.shown).toEqual(open);
   });
 });
 
@@ -111,6 +113,16 @@ describe('the steps on the GT4', () => {
       const { runs } = sceneRunsOf(launchRaceOf(id, surface, { ...stock, frontShare: frontShare ?? stock.frontShare }));
       for (const run of runs.slice(1)) expect(run.endS, `${id} ${surface} ${frontShare} ${run.lane}`).toBeGreaterThan(runs[0]!.to100MS!);
     }
+  });
+
+  it('speaks of a locked centre beside a car with both axles driven already', () => {
+    const race = raceIn(STI, 'snow');
+    const runs = sceneRunsOf(race);
+    const text = launchSteps(STI).find((s) => s.id === 'snow')!.words(race, runs).text;
+    expect(text).toContain('g із заблокованим міжосьовим');
+    expect(text).not.toContain('з повним');
+    expect(runs.deltaS[3]!).toBeLessThan(0);
+    expect(runs.deltaS[1]!).toBeGreaterThan(1);
   });
 
   it('says which of the two did not reach 100 km/h within the run', () => {
