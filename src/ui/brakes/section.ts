@@ -120,6 +120,8 @@ export class BrakePages implements SceneHost {
     this.scene.leave();
     this.sceneOn = false;
     this.takeModelOff();
+    // What a scene that came late put on the page is not among what the host hides under another page.
+    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = true;
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
