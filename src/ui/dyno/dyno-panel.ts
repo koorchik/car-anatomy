@@ -325,6 +325,8 @@ export class DynoPanel {
       this.prepare();
       this.lastSource = drive.readingsSource;
     } else {
+      // The help lies over the whole page, outside this section's markup: left open, it would cover the next section's.
+      this.closeHelp();
       this.abortRun('stopped');
       drive.setLoad(null);
       drive.setTorqueMap(null);
@@ -901,7 +903,7 @@ export class DynoPanel {
     ].filter(Boolean);
     this.help.innerHTML = `<div class="dyno-help-card">
       <div class="panel-head"><h2>${t('Як читати стенд')}</h2><button type="button" class="btn" data-act="close-help">${t('Закрити')}</button></div>
-      <div class="dyno-help-body">${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
+      <div class="dyno-help-body" tabindex="0" role="group" aria-label="${t('Як читати стенд')}">${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
     </div>`;
     this.helpOpener = document.activeElement as HTMLElement | null;
     this.help.hidden = false;
