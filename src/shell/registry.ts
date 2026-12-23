@@ -85,7 +85,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     ],
   },
   // Which axle drives the car (docs/superpowers/plans/2026-12-05-drivetrains.md). The comparison is the first page, the
-  // layouts' own pages the next, opening on the mid-engined Porsche; the designer (V9b) joins the tabs when it exists.
+  // layouts' own pages the next, opening on the mid-engined Porsche, and the designer the last.
   {
     id: 'drivetrains',
     load: loadDrivetrains,
@@ -95,6 +95,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     pages: [
       { key: 'compare', href: '#/drivetrains' },
       { key: 'catalogue', href: `#/drivetrains/${FIRST_LAYOUT}` },
+      { key: 'designer', href: '#/drivetrains/designer' },
     ],
   },
   {

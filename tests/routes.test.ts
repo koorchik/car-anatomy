@@ -179,6 +179,14 @@ describe('routes', () => {
     expect(formatRoute(parseRoute(car))).toBe(car);
   });
 
+  it('takes the drivetrain designer before the layouts’ pages', () => {
+    expect(parseRoute('#/drivetrains/designer')).toEqual({ section: 'drivetrains', page: 'designer', path: [], query: {} });
+    const preset = '#/drivetrains/designer/from/gt4-fwd?ret=car';
+    expect(parseRoute(preset)).toMatchObject({ page: 'designer', path: ['from', 'gt4-fwd'], query: { ret: 'car' } });
+    expect(formatRoute(parseRoute(preset))).toBe(preset);
+    expect(RESERVED.drivetrains).toContain('designer');
+  });
+
   it('writes the addresses the pages wrote before the router', () => {
     const design = designFromSpec(engineById('i4')!);
     expect(formatRoute({ ...designerRoute(design), query: {} })).toBe(`#/designer/${encodeDesign(design)}`);

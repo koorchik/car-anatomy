@@ -13,7 +13,7 @@ const NEGLIGIBLE = 0.02;
 export interface ChartLine {
   name: string;
   colour: string;
-  /** A number a sample. */
+  /** A number a sample; NaN where the line has none, as a shorter run to compare with. */
   values: Float64Array;
   width?: number;
   dashed?: boolean;
@@ -27,6 +27,16 @@ export interface ChartModel {
   endName: string;
   /** The moment marked, s, and what is written there. */
   mark: { t: number; text: string } | null;
+}
+
+/** A run longer than this has another step of its time axis, s. */
+const LONG_S = 5;
+
+/** The last number of a line. */
+function lastOf(values: Float64Array): number {
+  let i = values.length - 1;
+  while (i > 0 && Number.isNaN(values[i]!)) i--;
+  return values[i] ?? 0;
 }
 
 /** A step of the axis that is easy to read, for about `lines` lines over `span`. */
@@ -116,9 +126,11 @@ export class TimeChart {
       const at = Math.round(y(v)) + 0.5;
       const zero = Math.abs(v) < this.step / 2;
       line(left, at, right, at, zero ? dim : rule);
-      text(num(v), left - 5, at + 4, 'right');
+      text(num(v, this.step < 1 ? 1 : 0), left - 5, at + 4, 'right');
     }
-    for (let s = 0; s < end - 0.2; s += 0.5) text(num(s, 1), x(s), this.height - 3, 'center');
+    // Half a second apart on a short run; a long one takes a rounder step, and the last figure leaves room for the unit.
+    const tick = end > LONG_S ? axisStep(end, 8) : 0.5;
+    for (let s = 0; s < end - (end > LONG_S ? tick / 2 : 0.2); s += tick) text(num(s, tick < 1 ? 1 : 0), x(s), this.height - 3, 'center');
     text(model.endName, right, this.height - 3, 'right');
     if (model.mark) {
       const at = x(model.mark.t);
@@ -128,7 +140,7 @@ export class TimeChart {
       text(model.mark.text, at + 4, top - 5, 'left', bone);
     }
     // The names at the ends of their lines, moved apart where two would run into each other.
-    const ends = model.lines.map((l) => ({ l, y: y(l.values[model.samples - 1]!) })).sort((a, b) => a.y - b.y);
+    const ends = model.lines.map((l) => ({ l, y: y(lastOf(l.values)) })).sort((a, b) => a.y - b.y);
     ends.forEach((e, i) => (e.y = i ? Math.max(e.y, ends[i - 1]!.y + NAME_GAP) : Math.max(e.y, top)));
     for (let i = ends.length - 1; i >= 0; i--) ends[i]!.y = Math.min(ends[i]!.y, i === ends.length - 1 ? bottom : ends[i + 1]!.y - NAME_GAP);
     for (const { l, y: at } of ends) text(l.name, right + 6, at + 4, 'left', l.colour);

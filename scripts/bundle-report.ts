@@ -69,6 +69,7 @@ const PAGES: PagePath[] = [
   { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/pages.ts'], limit: 400, limitText: '400' },
   { id: 'drivetrains', label: 'приводи', exists: 'src/ui/drivetrains/section.ts', modules: ['src/ui/drivetrains/section.ts', 'src/ui/drivetrains/host.ts'], limit: 400, limitText: '400' },
   { id: 'layout', label: 'компоновка приводу', exists: 'src/ui/drivetrains/layout/page.ts', modules: ['src/ui/drivetrains/layout/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
+  { id: 'drive-designer', label: 'конструктор приводу', exists: 'src/ui/drivetrains/designer/page.ts', modules: ['src/ui/drivetrains/designer/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
   { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: 400, limitText: '400' },
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).
   { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: 450, limitText: '450' },

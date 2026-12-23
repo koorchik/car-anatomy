@@ -14,7 +14,7 @@ import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -93,6 +93,11 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
     title: () => t('Конструктор коробки'),
     text: () => t('Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.'),
     art: 'gearbox-designer',
+  },
+  'drivetrains/designer': {
+    title: () => t('Конструктор приводу'),
+    text: () => t('Дай справжньому авто інші ведучі осі, муфти й самоблоки, а модель порахує розгін на сухому й на снігу, лід під одним колесом і ціну в поворотах.'),
+    art: 'drivetrain-designer',
   },
   'suspensions/designer': {
     title: () => t('Конструктор підвіски'),

@@ -51,6 +51,12 @@ export const DRIVETRAIN_CATALOGUE: SectionCatalogue = {
     return at && { item: at.id };
   },
   count: () => DRIVE_LAYOUTS.length,
+  // A layout's page opens the designer on its own car, the comparison on the car it shows.
+  designerHref: (route) => {
+    if (route.section !== 'drivetrains' || route.page === 'designer') return null;
+    const car = route.page === 'compare' ? compareCarOf(route.query) : layoutOfRoute(route)?.car;
+    return car === undefined ? '#/drivetrains/designer' : formatRoute({ section: 'drivetrains', page: 'designer', path: ['from', car], query: {} });
+  },
   keep: ['g', 's'],
   table: async () => ({
     intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.'),
