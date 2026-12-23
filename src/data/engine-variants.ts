@@ -1019,7 +1019,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 320,
       torqueRpm: 3700,
       voiceEvidence: 'default',
-      unverified: ['engineCode', 'redline', 'firingOrder', 'fuel', 'exhaust.character', 'phaseRange'],
+      unverified: ['engineCode', 'redline', 'firingOrder', 'fuel', 'exhaust', 'phaseRange'],
       sources: ['https://en.wikipedia.org/wiki/BMW_B38', 'https://press.bmwgroup.com/global/article/attachment/T0171007EN/254654', 'https://www.carsales.com.au/research/bmw/i8/2014/no-badge/', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST1505%20B58%20Engine/B58%20Engine.pdf'],
       factory: {
         idleRpm: 960,
@@ -1439,9 +1439,10 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       // The figures are Audi's 2008 release, read on a third-party site. It gives 60° of intake phasing and the
       // two-stage lift on the exhaust valves, but no speed for the power peak. Audi's training programme SSP 436 lists
       // the 155 kW, 350 N·m longitudinal engine as CDNC with 4300–6000 rpm; that it is the Q5's own is read from the
-      // figures matching, so the code and the speed stay unverified.
-      // SSP 436 also gives the exhaust cam: 10 mm and 215° against 6.35 mm and 180°, changing over near 3100 rpm. The
-      // low profile here keeps that difference of 35°, as `lowDuration` is counted from the intake side.
+      // figures matching, so the code, the speed and the cam below stay unverified.
+      // SSP 436 also gives the exhaust cam: 10 mm and 215° against 6.35 mm and 180°, changing over near 3100 rpm,
+      // a speed it calls an example that depends on the control unit's software. The low profile here keeps that
+      // difference of 35°, as `lowDuration` is counted from the intake side.
       // Power and torque are quoted where their plateaus start, on all three of these engines.
       id: 'audi-20-tfsi-155',
       name: 'Audi Q5 2.0 TFSI (2008)',
@@ -1454,7 +1455,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 350,
       torqueRpm: 1500,
       voiceEvidence: 'default',
-      unverified: ['powerRpm', 'redline', 'idle', 'rodLength', 'boostBar', 'turboSizeHp', 'headerLength', 'exhaust', 'oilL', 'flywheelKg', 'years'],
+      unverified: ['engineCode', 'powerRpm', 'redline', 'idle', 'rodLength', 'boostBar', 'turboSizeHp', 'switchRpm', 'lowCam', 'headerLength', 'exhaust', 'oilL', 'flywheelKg', 'years'],
       sources: [
         'https://www.audiblog.nl/2008/07/q5-in-detail',
         'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_436_2.0L_TFSI.pdf',
