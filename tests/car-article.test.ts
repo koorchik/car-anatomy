@@ -75,6 +75,25 @@ describe('the body card', () => {
   });
 });
 
+describe('the final drive card of a plate differential', () => {
+  const final = (id: string) => systemCards(carById(id)!, new CarAssembly(carInputs(id)))['final-drive'];
+
+  it('shows both locking values Porsche publishes for the GT4 and calls only the preload unpublished', () => {
+    const { rows, note } = final('porsche-718-cayman-gt4');
+    expect(Object.fromEntries(rows)).toMatchObject({ 'Блокування під тягою': '30 %', 'Блокування під час гальмування двигуном': '37 %' });
+    expect(note).toBe('Попереднє стиснення самоблока виробник не публікує.');
+  });
+
+  it('shows of the others only what their records could verify', () => {
+    const e30 = final('bmw-m3-e30');
+    expect(e30.rows.map(([k]) => k)).not.toContain('Блокування під час гальмування двигуном');
+    expect(e30.note).toContain('Блокування на гальмуванні двигуном');
+    const carrera = final('porsche-911-carrera-t-992');
+    expect(carrera.rows.map(([k]) => k).filter((k) => k.startsWith('Блокування'))).toEqual([]);
+    expect(carrera.note).toContain('Коефіцієнт блокування');
+  });
+});
+
 describe('the M3 E30 behind its propshaft (stage C8a)', () => {
   const car = carById('bmw-m3-e30')!;
   const assembly = new CarAssembly(carInputs(car.id));

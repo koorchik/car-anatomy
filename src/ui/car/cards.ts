@@ -194,9 +194,11 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   );
   const finalRatio = drive?.finalDrive.ratio ?? record?.published.finalDrive ?? null;
   const diff = drive?.differential;
-  const unpublishedDiff = drive?.unverified.some((f) => f.startsWith('differential.')) ?? false;
   // A plate differential's locking value under power, when the record has it from a source (the E30's 25 %).
-  const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && !drive!.unverified.includes('differential.lockDrive') ? diff.lockDrive : null;
+  const known = (field: 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr'): boolean => !drive?.unverified.includes(`differential.${field}`);
+  const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && known('lockDrive') ? diff.lockDrive : null;
+  // And under engine braking, which its maker may publish too (the 718 GT4's 37 %).
+  const coastShare = diff?.kind === 'plate' && diff.lockCoast !== undefined && known('lockCoast') ? diff.lockCoast : null;
   const teeth = drive?.finalDrive.teeth && !drive.unverified.includes('finalDrive.teeth') ? drive.finalDrive.teeth : null;
   const finalDrive = card(
     'final-drive',
@@ -211,12 +213,16 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       ...(teeth ? [[t('Зубці головної передачі'), t('{crown} : {pinion}', { crown: teeth[1], pinion: teeth[0] })] as [string, string]] : []),
       ...(diff ? [[t('Диференціал'), DIFFERENTIAL[diff.kind]()] as [string, string]] : []),
       ...(lockShare !== null ? [[t('Блокування під тягою'), t('{pct} %', { pct: num(lockShare * 100) })] as [string, string]] : []),
+      ...(coastShare !== null ? [[t('Блокування під час гальмування двигуном'), t('{pct} %', { pct: num(coastShare * 100) })] as [string, string]] : []),
     ],
-    unpublishedDiff
-      ? lockShare !== null
-        ? t('Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.')
-        : t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
-      : null,
+    // Only what the record itself holds as an estimate: an open differential has nothing to publish.
+    known('lockDrive') && known('lockCoast') && known('tbr') && known('preloadNm')
+      ? null
+      : lockShare === null
+        ? t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
+        : coastShare === null
+          ? t('Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.')
+          : t('Попереднє стиснення самоблока виробник не публікує.'),
   );
 
   // ---- Halfshafts: inner joint to wheel centre, both sides ----
