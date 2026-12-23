@@ -12,7 +12,6 @@ import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from './brake-links.
 import { brakeCarOf, ownForceShare } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
-import type { Source } from '../shared/stated.ts';
 
 /** A second car whose ideal curve the balance scene draws beside the page's: where this car's split comes from. */
 export interface SplitTwin {
@@ -120,7 +119,7 @@ export function scenesOfPage(id: BrakePageId): BrakeSceneId[] {
 /**
  * The article of a page, its text alone: src/data/brake-articles/<page>.ts, fetched with its own English (`brakes-<page>`).
  * The car's figures are not in it: the page writes them from the records (src/ui/brakes/record-facts.ts), and a number a
- * sentence needs is taken from the record as well.
+ * sentence needs is taken from the record as well. What its words stand on is in sources/facts/articles/brake-articles/ (docs/sources.md).
  */
 export interface BrakeArticle {
   /** The type in two sentences. */
@@ -140,7 +139,4 @@ export interface BrakeArticle {
   readonly others: ReadonlyArray<() => string>;
   /** Pages of the site that show what the article names, besides the car's own. */
   readonly seeAlso: ReadonlyArray<{ readonly href: string; readonly label: () => string }>;
-  /** What the article read beside the record's sources: the makers' and lawmakers' own, and the rest. */
-  readonly sources: readonly Source[];
-  readonly secondary: readonly Source[];
 }

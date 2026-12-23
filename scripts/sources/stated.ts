@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Source, Stated } from '../../src/shared/stated.ts';
-import { DOMAINS, kindOf } from './domains.ts';
+import { DOMAINS, domainOfRecord, kindOf } from './domains.ts';
 import { factsFor, originsOf, type Figure, type Origin } from './figures.ts';
 import { ROOT, TRUST, factRecords, isBasis, isFinding, type Doc, type Finding, type Trust } from './register.ts';
 import { recordNames } from './records.ts';
@@ -16,10 +16,13 @@ const RANK = Object.keys(TRUST) as Trust[];
 /** «pages 8-9; 13» of «pages 8-9, 803 e)». A section or a table is no page. */
 const pagesIn = (at: string | undefined): string[] => [...(at ?? '').matchAll(/\b(?:pages?|pp?\.)\s*(\d+(?:\s*[-–]\s*\d+)?)/gi)].map(([, n]) => n!.replace(/\s*-\s*/, '–'));
 
+/** An address as a browser sends it: letters that are not Latin go in as codes. */
+const encoded = (url: string): string => url.replace(/[^\x20-\x7e]+/g, encodeURIComponent);
+
 /** A document as the reader gets it: its open address, the copy of a page that is gone, or its name and pages. */
 export function shown(doc: Doc, rows: ReadonlyArray<{ at?: string }> = []): Source {
-  if (doc.url && !doc.hidden && doc.closed !== 'gone') return doc.url;
-  if (doc.copy) return doc.copy;
+  if (doc.url && !doc.hidden && doc.closed !== 'gone') return encoded(doc.url);
+  if (doc.copy) return encoded(doc.copy);
   const pages = [...new Set(rows.flatMap((r) => pagesIn(r.at)))].join(', ');
   return { title: doc.title, publisher: doc.publisher, ...(doc.year ? { year: doc.year } : {}), ...(pages ? { pages } : {}) };
 }
@@ -57,7 +60,19 @@ export function statedFor(record: string, docs: ReadonlyMap<string, Doc>): State
   }
   const ranked = [...rows].sort(([a], [b]) => RANK.indexOf(a.trust) - RANK.indexOf(b.trust));
   const list = (primary: boolean): Source[] => ranked.filter(([d]) => PRIMARY.includes(d.trust) === primary).map(([d, r]) => shown(d, r));
-  return { sources: list(true), secondary: list(false), unverified: unsupported(record, origins) };
+  const beside = besideOf(origins, domainOfRecord(record)?.records[kindOf(record)]?.beside ?? [], docs);
+  return { sources: list(true), secondary: list(false), unverified: unsupported(record, origins), ...(Object.keys(beside).length ? { beside } : {}) };
+}
+
+/** The source of each part of a record that the page shows with its source: the first document its figures stand on. */
+function besideOf(origins: ReadonlyMap<Figure, Origin>, parts: readonly string[], docs: ReadonlyMap<string, Doc>): Record<string, Source> {
+  const out: Record<string, Source> = {};
+  for (const [{ path }, { findings }] of origins) {
+    const part = parts.map((p) => new RegExp(`^${p.replace(/[.[\]]/g, '\\$&').replaceAll('\\[\\]', '\\[\\d+\\]')}(?=\\.)`).exec(path)?.[0]).find(Boolean);
+    const doc = findings[0] && docs.get(findings[0].doc);
+    if (part && doc && !(part in out)) out[part] = shown(doc, findings.slice(0, 1));
+  }
+  return out;
 }
 
 /** The records of a kind and what the page finds each by: «porsche-718-cayman-gt4», «i4/honda-k20c1», «fixed». */
@@ -79,8 +94,8 @@ export function statedFiles(docs: ReadonlyMap<string, Doc>): Map<string, string>
       if (!stated) continue;
       const rows = recordsOfKind(kind).map(({ record, id }) => {
         const s = statedFor(record, docs);
-        const line = (key: keyof Stated): string => (s[key].length ? `    ${key}: [\n${s[key].map((x) => `      ${quoted(x)},\n`).join('')}    ],\n` : `    ${key}: [],\n`);
-        return `  '${id}': {\n${line('sources')}${line('secondary')}${line('unverified')}  },\n`;
+        const line = (key: 'sources' | 'secondary' | 'unverified'): string => (s[key].length ? `    ${key}: [\n${s[key].map((x) => `      ${quoted(x)},\n`).join('')}    ],\n` : `    ${key}: [],\n`);
+        return `  '${id}': {\n${line('sources')}${line('secondary')}${line('unverified')}${s.beside ? `    beside: {\n${Object.entries(s.beside).map(([part, x]) => `      '${part}': ${quoted(x)},\n`).join('')}    },\n` : ''}  },\n`;
       });
       files.set(
         `src/data/stated/${kind.split('/').at(-1)!}.ts`,

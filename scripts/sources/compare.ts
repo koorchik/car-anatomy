@@ -50,7 +50,9 @@ export function agreement(field: string, today: unknown, found: unknown, unit?: 
   if (typeof today === 'string' && typeof found === 'string' && today === found) return 'agrees';
   if (typeof today === 'boolean' && typeof found === 'boolean') return today === found ? 'agrees' : 'differs';
   const a = numbers(today);
-  const b = numbers(found);
+  let b = numbers(found);
+  // «Six pistons of 30 mm»: one number for a list of the same.
+  if (Array.isArray(today) && a && typeof found === 'number') b = a.map(() => found);
   if (!a || !b || a.length === 0 || a.length !== b.length) return 'unknown';
   const name = field.split('.').at(-1)!.replace(/\[\d+\]$/, '');
   const ours = FIELD_UNITS.find(([end]) => end.test(name));

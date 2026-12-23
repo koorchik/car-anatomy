@@ -11,6 +11,8 @@ export interface RecordKind {
   notFigures?: readonly string[];
   /** Fields where null says something, as that a car has no such valve. Elsewhere null means that the site has nothing. */
   noneCounts?: readonly string[];
+  /** Parts of the record beside which the page puts the source itself: «measured[]». */
+  beside?: readonly string[];
   /**
    * The records of this kind take their sources and their unverified fields from the register, through the file that
    * «write» makes. Until then they keep lists of their own.

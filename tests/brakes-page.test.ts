@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 import { axleLoads, brakeForces, brakingState, criticalDecelG, idealFrontShare, lockPoints } from '../src/brakes/balance.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
-import { isUnverified, sourcesOf, specFields } from '../src/brakes/record.ts';
 import { BLENDED_ARTICLE, calmPowerKw } from '../src/data/brake-articles/blended.ts';
 import { DRUM_ARTICLE, leadingOverTrailing } from '../src/data/brake-articles/drum.ts';
 import { FIXED_ARTICLE } from '../src/data/brake-articles/fixed.ts';
@@ -160,10 +159,7 @@ describe.each(BRAKE_PAGE_IDS)('the article of %s', (id) => {
   const body = carBodyById(p.car)!;
   const html = brakeArticleHtml(p, ARTICLES[id], body);
 
-  it('says every figure of the record with a source or calls it an estimate', () => {
-    for (const option of [kept, ...kept.options]) {
-      for (const field of specFields(option.spec)) expect(isUnverified(option, field) || sourcesOf(option, field).length > 0, field).toBe(true);
-    }
+  it('names every estimate of the record', () => {
     expect(kept.unverified.length).toBeGreaterThan(0);
     // No word missing, no value without one, nothing left of a template.
     expect(html).toContain('Оцінки в моделі: ');
@@ -171,7 +167,7 @@ describe.each(BRAKE_PAGE_IDS)('the article of %s', (id) => {
   });
 
   it('names a site for every source, each its own', () => {
-    const { primary, secondary } = brakeSources(ARTICLES[id], kept);
+    const { primary, secondary } = brakeSources(id, p.car);
     expect(primary.length + secondary.length).toBeGreaterThan(0);
     const names = [...html.matchAll(/<p class="note small">.*?<\/p>/g)].flatMap(([line]) => [...line.matchAll(/rel="noopener">([^<]*)</g)].map((m) => m[1]!));
     expect(names).toHaveLength(primary.length + secondary.length);
@@ -224,7 +220,7 @@ describe('the figures of the articles', () => {
   it('say who measured a stop that has no address to lead to', () => {
     for (const id of BRAKE_PAGE_IDS) {
       for (const stop of brakesOf(brakePage(id)!.car)!.measured) {
-        expect(stop.url ?? stop.by, id).toBeTruthy();
+        expect(stop.source ?? stop.by, id).toBeTruthy();
         if (stop.by) expect(html(id)).toContain(stop.by);
       }
     }

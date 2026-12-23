@@ -39,6 +39,4 @@ export const FLOATING_ARTICLE: BrakeArticle = {
   seeAlso: [
     { href: '#/brakes/fixed', label: () => t('Нерухома скоба на Porsche 718 Cayman GT4') },
   ],
-  sources: [],
-  secondary: ['https://uk.wikipedia.org/wiki/%D0%97%D0%90%D0%97-1102'],
 };

@@ -4,7 +4,12 @@ export const DOMAIN: Domain = {
   id: 'brakes',
   title: 'Гальма',
   records: {
-    brakes: { stated: true, notFigures: ['measured[].by', 'measured[].option', 'options[].id'], noneCounts: ['spec.rearLimiter', 'options[].spec.rearLimiter'] },
+    brakes: {
+      stated: true,
+      beside: ['measured[]'],
+      notFigures: ['measured[].source', 'measured[].by', 'measured[].option', 'options[].id'],
+      noneCounts: ['spec.rearLimiter', 'options[].spec.rearLimiter'],
+    },
     'brake-blend': { stated: true },
     'articles/brake-articles': { stated: true },
   },

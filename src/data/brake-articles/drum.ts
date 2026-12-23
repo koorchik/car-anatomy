@@ -54,6 +54,4 @@ export const DRUM_ARTICLE: BrakeArticle = {
     { href: '#/suspensions/twist-beam/zaz-1102', label: () => t('Задня підвіска «Таврії»') },
     { href: '#/engines/i4/zaz-1102-memz-245', label: () => t('Двигун «Таврії»') },
   ],
-  sources: [],
-  secondary: ['https://uk.wikipedia.org/wiki/%D0%97%D0%90%D0%97-1102'],
 };

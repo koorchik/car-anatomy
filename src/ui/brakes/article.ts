@@ -6,9 +6,12 @@ import type { BrakeArticle, BrakePage } from '../../data/brakes.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { cgHeightOf } from '../../data/drive-layouts.ts';
 import { t } from '../../i18n/t.ts';
-import type { BrakeRecord } from '../../brakes/record.ts';
+import type { BrakePageId, BrakeRecord } from '../../brakes/record.ts';
 import { drivingMassKg, type CarBody } from '../../vehicle/car.ts';
-import type { Source } from '../../shared/stated.ts';
+import { statedOf, type Source } from '../../shared/stated.ts';
+import { STATED as STATED_ARTICLES } from '../../data/stated/brake-articles.ts';
+import { STATED as STATED_BLENDS } from '../../data/stated/brake-blend.ts';
+import { STATED as STATED_CARS } from '../../data/stated/brakes.ts';
 import { sourceLinks } from '../source-links.ts';
 import { carPages } from './article-links.ts';
 import { brakeRows, estimatesOf } from './record-facts.ts';
@@ -38,19 +41,18 @@ function facts(record: BrakeRecord, car: CarBody): string {
   return `<dl class="brk-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 
-const once = (sources: readonly Source[]): Source[] => [...new Set(sources)];
+const KINDS = [STATED_CARS, STATED_BLENDS];
 
-/** The makers' and lawmakers' own documents the page stands on, and the press, catalogues and encyclopaedias. */
-export function brakeSources(article: Pick<BrakeArticle, 'sources' | 'secondary'>, record: BrakeRecord): { primary: Source[]; secondary: Source[] } {
-  const all = [record, ...record.options].flatMap((o) => o.sources);
-  const primary = once([...all.filter((s) => !s.secondary).map((s) => s.url), ...article.sources]);
-  const secondary = once([...all.filter((s) => s.secondary).map((s) => s.url), ...record.measured.flatMap((m) => m.url ?? []), ...article.secondary]);
-  return { primary, secondary: secondary.filter((url) => !primary.includes(url)) };
+/** The makers' and lawmakers' own documents the page stands on, and the press, catalogues and encyclopaedias (docs/sources.md). */
+export function brakeSources(page: BrakePageId, car: string): { primary: Source[]; secondary: Source[] } {
+  const all = [...KINDS.map((kind) => statedOf(kind, car)), statedOf(STATED_ARTICLES, page)];
+  const primary = [...new Set(all.flatMap((s) => s.sources))];
+  return { primary, secondary: [...new Set(all.flatMap((s) => s.secondary))].filter((s) => !primary.includes(s)) };
 }
 
 export function brakeArticleHtml(page: BrakePage, article: BrakeArticle, car: CarBody): string {
   const record = brakesOf(car.id)!;
-  const { primary, secondary } = brakeSources(article, record);
+  const { primary, secondary } = brakeSources(page.id, car.id);
   const links = [...carPages(car), ...article.seeAlso.map(({ href, label }) => ({ href, label: label() }))];
   return `<p class="lead">${article.lead()}</p>
     <h3>${t('Як це влаштовано')}</h3>

@@ -23,6 +23,7 @@
 //   node scripts/sources.ts text                        write the missing texts beside the documents
 //   node scripts/sources.ts manifest                    write the library's list of documents from the register
 //   node scripts/sources.ts check                       every document of the library against its sha256
+//   node scripts/sources.ts quotes [domain]             quotes that the text of their document does not have
 //
 // How it is arranged: docs/sources.md.
 
@@ -34,13 +35,13 @@ import { parseArgs } from 'node:util';
 import { offences } from '../tests/no-russian-rule.ts';
 import { agreement } from './sources/compare.ts';
 import { coverageOf, slips, wholeCoverage } from './sources/coverage.ts';
-import { domainById } from './sources/domains.ts';
+import { domainById, domainOfRecord } from './sources/domains.ts';
 import { STATES } from './sources/figures.ts';
 import { NO_LFS, download, hasLfs, hashOf, heldAs, hiddenAddresses, libraryAddress, libraryDir, manifest, put, searchTexts, textFile, textOfDocument } from './sources/library.ts';
 import { decodePage, pageFile } from './sources/page-text.ts';
 import { placeOf, recordExists, recordNames } from './sources/records.ts';
 import {
-  BASES, ROOT, TRUST, addressesOf, documents, factRecords, factsOf, fieldsOf, groupOf, isFinding, openOf, plainUrl, writeDocuments, writeFacts, writeOpen,
+  BASES, ROOT, TRUST, addressesOf, documents, factRecords, factsOf, fieldsOf, groupOf, isFinding, models, openOf, plainUrl, writeDocuments, writeFacts, writeOpen,
   type Basis, type Doc, type Fact, type Finding, type Trust,
 } from './sources/register.ts';
 import { readFile, statedFiles, writeFile } from './sources/stated.ts';
@@ -56,6 +57,7 @@ const { values: flags, positionals } = parseArgs({
     doc: { type: 'string' }, absent: { type: 'boolean' }, as: { type: 'string' }, by: { type: 'string' },
   },
 });
+process.stdout.on('error', () => process.exit()); // «| head» closes the pipe
 const say = (line = ''): boolean => process.stdout.write(line + '\n');
 const fail = (line: string): never => {
   process.stderr.write(line + '\n');
@@ -284,6 +286,11 @@ function addState([record, ...fields]: readonly string[]): void {
     const place = recordExists(record) ? placeOf(record, field) : fail(`No such record: ${record}`);
     if (!place.ok) return fail(`${record} ${field}: ${place.why}`);
   }
+  for (const field of from?.split(',') ?? []) {
+    const [other, path] = field.includes('#') ? (field.trim().split('#') as [string, string]) : [record, field.trim()];
+    const place = recordExists(other) ? placeOf(other, path) : null;
+    if (!place?.ok || !place.present) return fail(`No figure ${field.trim()} to work it out from.`);
+  }
   const row: Basis = { field: fields.length === 1 ? fields[0]! : fields, basis: as as Basis['basis'], ...(from ? { from: from.split(',').map((f) => f.trim()) } : {}), ...(by ? { by } : {}), ...(note ? { note } : {}) };
   if (row.basis === 'derived' && !(row.from && row.by)) fail('A derived figure needs --from <fields> and --by <formula or entry>.');
   if (row.basis === 'estimate' && !(row.note || row.by)) fail('An estimate needs --note: what it leans on.');
@@ -336,13 +343,15 @@ async function archive(ids: readonly string[]): Promise<void> {
     try {
       const { bytes } = await download(`https://archive.org/wayback/available?url=${encodeURIComponent(doc.url!)}`);
       const closest = (JSON.parse(new TextDecoder().decode(bytes)) as { archived_snapshots?: { closest?: { url: string; status: string } } }).archived_snapshots?.closest;
-      if (closest?.status === '200') doc.copy = closest.url.replace(/^http:/, 'https:');
+      if (closest?.status === '200') {
+        doc.copy = closest.url.replace(/^http:/, 'https:');
+        writeDocuments(groupOf(doc), docs.filter((d) => groupOf(d) === groupOf(doc)));
+      }
       say(`${doc.id}: ${doc.copy ?? 'no copy'}`);
     } catch (error) {
       say(`${doc.id}: ${(error as Error).message}`);
     }
   }
-  for (const group of new Set(wanted.filter((d) => d.copy).map(groupOf))) writeDocuments(group, docs.filter((d) => groupOf(d) === group));
 }
 
 async function check(): Promise<void> {
@@ -361,6 +370,32 @@ async function check(): Promise<void> {
   }
   say(`${docs.filter((d) => d.file).length} documents, ${wrong} not in order.`);
   process.exitCode = wrong ? 1 : 0;
+}
+
+/** Quotes that the text of their document does not have: a slip of the pen, or the wrong document. A reader's «…» parts one. */
+function quotes(domain: string | undefined): void {
+  const plain = (text: string): string => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const texts = new Map<string, string | null>();
+  const textOf = (id: string): string | null => {
+    const doc = byId.get(id);
+    if (!texts.has(id)) texts.set(id, doc?.file && !doc.scan && existsSync(join(DIR, textFile(doc.file))) ? plain(readFileSync(join(DIR, textFile(doc.file)), 'utf8')) : null);
+    return texts.get(id)!;
+  };
+  const rows = [
+    ...factRecords().filter((r) => !domain || domainOfRecord(r)?.id === domain).flatMap((r) => factsOf(r).filter(isFinding).map((f) => ({ of: `${r} ${fieldsOf(f)[0]!}`, doc: f.doc, quote: f.quote }))),
+    ...models().filter((m) => !domain || m.id.startsWith(`${domain}/`)).flatMap((m) => (m.docs ?? []).map((d) => ({ of: m.id, ...d }))),
+  ];
+  let read = 0;
+  let missing = 0;
+  for (const { of, doc, quote } of rows) {
+    const text = quote ? textOf(doc) : null;
+    if (!quote || text === null) continue;
+    read++;
+    const lost = quote.split('…').filter((part) => !text.includes(plain(part)));
+    if (lost.length) say(`${of}: not in ${doc}: ${lost.map((part) => `«${part.trim()}»`).join(' ')}`);
+    if (lost.length) missing++;
+  }
+  say(`${read} quotes looked up, ${missing} not found word for word.`);
 }
 
 const [command, ...rest] = positionals;
@@ -390,5 +425,6 @@ switch (command) {
   }
   case 'manifest': writeManifest(docs); break;
   case 'check': await check(); break;
+  case 'quotes': quotes(rest[0]); break;
   default: print(whence(positionals, byId));
 }

@@ -19,6 +19,8 @@ export interface Stated {
   secondary: readonly Source[];
   /** Fields whose figures no document gives: estimates, and what could not be verified. */
   unverified: readonly string[];
+  /** Where a page leads from the figure itself, by its path: «measured[0]». */
+  beside?: Readonly<Record<string, Source>>;
 }
 
 const NOTHING: Stated = { sources: [], secondary: [], unverified: [] };

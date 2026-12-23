@@ -9,7 +9,7 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&
 const hostOf = (href: string): string => href.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]!;
 const link = (href: string, text: string): string => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`;
 
-/** «Bosch, Automotive Handbook, 2018, с. 812». */
+/** «Bosch, Automotive Handbook, 2018, p. 812». */
 const citation = ({ title, publisher, year, pages }: Citation): string =>
   escapeHtml([publisher && !title.includes(publisher) ? publisher : '', title, year ? String(year) : '', pages ? t('с. {pages}', { pages }) : ''].filter(Boolean).join(', '));
 

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { clampArea, COLD_MU, discCStar, discTorque, padForce, WheelFriction } from '../src/brakes/friction.ts';
 import { boosterKnee, Hydraulics, limitRear, newHydraulicState, noFaults, pistonTravel, wheelVolume, type HydraulicFaults } from '../src/brakes/hydraulics.ts';
-import { isUnverified, sourcesOf, specFields } from '../src/brakes/record.ts';
+import { isUnverified, specFields } from '../src/brakes/record.ts';
 import { circuitOf, specProblems, type BrakeSpec, type DiscBrake } from '../src/brakes/spec.ts';
 import { M, M3, N, Nm, Pa, PA_PER_BAR } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
@@ -314,13 +314,11 @@ describe('the records of the cars', () => {
     expect(specProblems(r.spec)).toEqual([]);
   });
 
-  it.each(specs)('%s: every field has a source or is called unverified, and not both', (_, r) => {
+  // That every field has an origin is tests/provenance.test.ts.
+  it.each(specs)('%s: calls unverified only fields that are there', (_, r) => {
     const fields = specFields(r.spec);
-    for (const field of fields) expect([field, sourcesOf(r, field).length > 0]).toEqual([field, !isUnverified(r, field)]);
-    // No path names a field that is not there.
-    for (const path of [...r.unverified, ...r.sources.flatMap((s) => s.fields)]) {
-      expect(fields.some((f) => f === path || f.startsWith(`${path}.`)), path).toBe(true);
-    }
+    for (const path of r.unverified) expect(fields.some((f) => f === path || f.startsWith(`${path}.`)), path).toBe(true);
+    expect(fields.some((f) => !isUnverified(r, f))).toBe(true);
   });
 
   it.each(BRAKE_RECORDS.map((r) => [r.car, r] as const))('%s: stops at 0.8 g with a foot FMVSS 135 allows', (id, r) => {
@@ -375,6 +373,6 @@ describe('the core', () => {
 
   it('gets its records without a word of the pages: the workers read them too', () => {
     const records = reached('src/data/brake-records.ts');
-    expect(records.filter((f) => !/^src\/(brakes|vehicle|shared|data\/brakes)\//.test(f))).toEqual(['src/data/brake-records.ts']);
+    expect(records.filter((f) => !/^src\/(brakes|vehicle|shared|data\/stated|data\/brakes)\//.test(f))).toEqual(['src/data/brake-records.ts']);
   });
 });

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { AUTOMATIC_CARS } from '../../src/data/automatic-cars.ts';
 import { AWD_CARS } from '../../src/data/awd-cars.ts';
 import { BIKES } from '../../src/data/bikes.ts';
-import { REGEN } from '../../src/data/brake-blend.ts';
+import { REGEN } from '../../src/data/brake-regen.ts';
 import { BRAKE_RECORDS } from '../../src/data/brake-records.ts';
 import { CAR_LIST } from '../../src/data/cars.ts';
 import { CHASSIS_CARS } from '../../src/data/chassis.ts';

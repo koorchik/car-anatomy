@@ -50,9 +50,4 @@ export const FIXED_ARTICLE: BrakeArticle = {
     () => t('Porsche 718 Cayman GT4 RS: шість поршнів спереду й чотири ззаду, як у GT4, але чавунні диски спереду більші'),
   ],
   seeAlso: [],
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:025790c8-dd18-4c32-a87f-eeaaa9c09113/PAG-718-cayman-gt4-rs-EN.pdf',
-    'https://www.ecfr.gov/current/title-49/section-571.135',
-  ],
-  secondary: [],
 };

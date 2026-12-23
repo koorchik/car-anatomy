@@ -51,6 +51,4 @@ export const BLENDED_ARTICLE: BrakeArticle = {
   verify: () => t('Tesla публікує розміри дисків, але не поршнів і не радіусів, тож розподіл сили між осями тут — оцінка. Не пише вона й про те, як розділено контури. У моделі вони діагональні, бо за сервісною інструкцією скоби прокачують парами навхрест. Про гідравлічну педаль пише преса, а не Tesla, і чи стоїть там саме Bosch iBooster, ми не звірили. Документа Toyota про гальма Prius у відкритому доступі немає, тому посилання нижче підтверджують опис лише частинами.'),
   others: [() => t('Toyota Prius XW30: рекуперація й колодки за однією педаллю')],
   seeAlso: [{ href: '#/gearboxes/power-split', label: () => t('Привід Toyota Prius із двома моторами') }],
-  sources: ['https://service.tesla.com/docs/Model3/ServiceManual/en-us/GUID-242044A0-A455-4E05-A408-E9702C8BB268.html', 'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf', 'https://www.mlit.go.jp/common/001003914.pdf'],
-  secondary: ['https://automotivetechinfo.com/wp-content/uploads/2022/04/Understanding-the-Toyota-Hybrid-Braking-System.pdf'],
 };

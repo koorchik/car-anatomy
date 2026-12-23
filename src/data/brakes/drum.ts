@@ -9,6 +9,8 @@
 // that the foot adds the same to both axles and the rear's share grows again.
 
 import { brakeRecord } from '../../brakes/record.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/brakes.ts';
 
 const SHOES = { radiusM: 0.115, widthM: 0.04, arcDeg: [20, 140], pivotM: 0.095, armM: 0.19, lining: 'lining' } as const;
 
@@ -29,17 +31,6 @@ export const BRAKES = brakeRecord({
     esp: false,
     regen: false,
   },
-  sources: [
-    {
-      url: 'https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969%D0%9C',
-      fields: ['front.kind', 'rear.kind', 'circuits', 'booster.kind', 'booster.circuit', 'parking.kind'],
-      secondary: true,
-    },
-  ],
-  unverified: [
-    ...['front', 'rear'].flatMap((axle) => ['radiusM', 'widthM', 'arcDeg', 'pivotM', 'armM', 'lining', 'layout', 'cylinderM'].map((f) => `${axle}.${f}`)),
-    'booster.gain', 'booster.kneePa', 'master', 'pedalRatio', 'rearLimiter', 'parking.pull', 'fluid', 'abs', 'esp', 'regen',
-  ],
   options: [],
   measured: [],
-});
+}, statedOf(STATED, 'luaz-969m'));

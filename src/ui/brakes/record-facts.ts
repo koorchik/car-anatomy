@@ -99,8 +99,8 @@ function stopRow(stop: MeasuredStop): FactRow {
   const speeds = Number.isInteger(stop.fromKmh) ? t('{from}–{to} км/год', { from: num(stop.fromKmh), to: num(stop.toKmh) }) : t('{from}–{to} км/год (від {mph} миль/год)', { from: num(stop.fromKmh), to: num(stop.toKmh), mph: num(mph) });
   const which = stop.stop && { cold: t('холодні гальма'), warm: t('теплі гальма'), mean: t('середнє з кількох') }[stop.stop];
   const metres = t('{n} м', { n: num(stop.metres, 1) });
-  const shown = stop.url ? `<a href="${esc(stop.url)}" target="_blank" rel="noopener">${metres}</a>` : metres;
-  const notes = [which, stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.url && t('з уривка статті')].filter(Boolean).join(', ');
+  const shown = typeof stop.source === 'string' ? `<a href="${esc(stop.source)}" target="_blank" rel="noopener">${metres}</a>` : metres;
+  const notes = [which, stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.source && t('з уривка статті')].filter(Boolean).join(', ');
   return [t('Виміряно, {speeds}', { speeds }), notes ? `${shown} (${notes})` : shown];
 }
 
