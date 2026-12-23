@@ -39,6 +39,8 @@ export const BRAKES_EN: Record<string, string> = {
   'Ціле авто': 'Whole car',
   'Гальмувати, доки тримаєте': 'Brake while held',
   'Між осями': 'Between axles',
+  'Різний ґрунт': 'Split road',
+  'Сили шин, їхні межі й дуги, що крутять авто': 'The tires’ forces, their limits and the arcs that turn the car',
   'Сцена': 'Scene',
   'Сили': 'Forces',
   'Сили, кола тертя й навантаження': 'Forces, friction circles and loads',

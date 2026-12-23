@@ -303,6 +303,9 @@ export const HEAT_PAINT = [
 /** What lies on the road of the brakes' scenes over the asphalt, by the surface chosen: the wet's dark sheen, snow, ice. */
 export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as const;
 
+/** The ways of two cars over a split road (src/scene/brakes/split-model.ts) and on its plan: this stop's, and the one it is laid beside. */
+export const SPLIT_TRACE = { now: '#ff7a1a', other: '#f4e9c8' } as const;
+
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
 

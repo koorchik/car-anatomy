@@ -3,7 +3,7 @@
 // this one instead: it answers at once what the page asks before the scene has come, keeps the places of its markup, and
 // hands everything on afterwards.
 
-import type { TimeCapabilities } from '../../shell/section.ts';
+import type { PanelSizes, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { SCENE_ATTR, type BrakeScene, type SceneHost } from './scene.ts';
 
 /** What the page needs to know of a scene that has not come yet. Its words are in the pages' own dictionary. */
@@ -83,6 +83,14 @@ export class LazyScene implements BrakeScene {
 
   press(on: boolean): void {
     if (this.mounted) this.body!.press(on);
+  }
+
+  cover(viewport: Viewport): PanelSizes['cover'] {
+    return this.mounted ? this.body!.cover?.(viewport) : undefined;
+  }
+
+  laidOut(): void {
+    if (this.mounted) this.body!.laidOut?.();
   }
 
   private fetch(): void {

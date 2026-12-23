@@ -105,6 +105,7 @@ const SCREENS: Screen[] = [
   { id: 'brk-drum', hash: '#/brakes/drum', kind: 'catalogue' },
   { id: 'brk-blended', hash: '#/brakes/blended', kind: 'catalogue' },
   { id: 'brk-abs', hash: '#/brakes/fixed?s=abs', kind: 'catalogue' },
+  { id: 'brk-split', hash: '#/brakes/floating?s=mu-split', kind: 'catalogue' },
   { id: 'brk-fixed-wet', hash: '#/brakes/fixed?s=balance&g=wet', kind: 'catalogue' },
   { id: 'car', hash: '#/car/civic-type-r-fk8', kind: 'catalogue' },
   { id: 'car-911', hash: '#/car/porsche-911-carrera-t-992', kind: 'catalogue' },

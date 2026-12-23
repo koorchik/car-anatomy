@@ -71,6 +71,16 @@ export interface RunPose {
   pitch: number;
   /** How far each wheel has turned, rad. */
   angle: ArrayLike<number>;
+  /** How far the front wheels are steered to the left, rad; straight without. */
+  steer?: number;
+}
+
+/** What the car stands on in place of the drive's road, moved under it the same way (road-model.ts). */
+export interface ModelGround {
+  readonly group: THREE.Group;
+  setView(mode: ViewMode): void;
+  setDistance(alongM: number, asideM: number): void;
+  dispose(): void;
 }
 
 /** A mark behind a wheel, in metres back from its patch: from `head` (0 while it is being drawn) to `tail`. */
@@ -93,7 +103,9 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   private readonly body: DrivelineBody;
   /** What pitches: the body and the load in it. */
   private readonly sprung = new THREE.Group();
-  private readonly road = new RoadModel();
+  private readonly road: ModelGround;
+  /** The front wheels, which steer. */
+  private readonly steered: THREE.Group[] = [];
   private readonly film: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly crate: THREE.Mesh;
   /** By wheel, FL, FR, RL, RR. */
@@ -116,8 +128,9 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   private overlaysOn = true;
   private apart = 0;
 
-  constructor(car: CarBody, brakes: BrakeSpec, { phone = false }: { phone?: boolean } = {}) {
+  constructor(car: CarBody, brakes: BrakeSpec, { phone = false, ground, forces = FORCES }: { phone?: boolean; ground?: ModelGround; forces?: number } = {}) {
     this.phone = phone;
+    this.road = ground ?? new RoadModel();
     // Without a packaging, as an electric car or one of the drivetrains' records, the bay follows from the car's profile.
     const { packaging, mount } = car as Partial<CarRecord>;
     const shell = packaging && mount ? (car as CarRecord) : { ...shellOf(car, null), mount: mount ?? { position: 'front' as const } };
@@ -165,7 +178,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
 
     this.restN = [0, 0];
     const overlayCar = { ...overlayCarOf(car), restN: this.restN };
-    this.overlays = new DrivelineOverlays(overlayCar, FORCES).seat('gearbox', plan.midX);
+    this.overlays = new DrivelineOverlays(overlayCar, forces).seat('gearbox', plan.midX);
     this.overlays.setLayer('yaw', false);
     this.overlay = newOverlayFrame(overlayCar);
     this.vehicle.add(this.overlays.group);
@@ -217,6 +230,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
         local.add(rimGroup, discGroup, caliper);
         wheel.add(local);
         this.vehicle.add(wheel);
+        if (axle.which === 'front') this.steered.push(wheel);
         for (const mesh of rimGroup.children) mesh.castShadow = true;
         this.rims.push(rimGroup);
         this.discs.push(discGroup);
@@ -291,11 +305,12 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     }
     this.vehicle.position.set(0, 0, 0);
     this.vehicle.rotation.y = 0;
+    for (const wheel of this.steered) wheel.rotation.y = 0;
     this.film.position.x = (ROAD.laneM / 2) * M;
   }
 
   /** A moment of that stop: the car stands where the camera has it and turns, the road and its marks run under it. */
-  updateRun({ t, x, y, yaw, pitch, angle }: RunPose): void {
+  updateRun({ t, x, y, yaw, pitch, angle, steer = 0 }: RunPose): void {
     this.road.setDistance(x, y);
     this.film.position.x = (ROAD.laneM / 2 - y) * M;
     // Ahead of the middle by the centre of mass, back along the turned car: the centre of mass itself stays.
@@ -303,6 +318,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     this.vehicle.position.set(this.cgAhead * Math.sin(yaw), 0, this.cgAhead * (Math.cos(yaw) - 1));
     this.sprung.rotation.x = -pitch;
     for (let i = 0; i < 4; i++) this.rims[i]!.rotation.z = this.discs[i]!.rotation.z = -this.outward[i]! * (angle[i]! % TAU);
+    for (const wheel of this.steered) wheel.rotation.y = steer;
     this.trails?.show(t, x, y);
     if (this.overlays.group.visible) this.overlays.update(this.overlay);
   }
