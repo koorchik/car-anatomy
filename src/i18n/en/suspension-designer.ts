@@ -2,8 +2,8 @@
 // diagnoses and the character of the ride (diagnostics.ts), and the figures of "what this changes" (sensitivity.ts). The
 // model of the chassis itself holds no text; the page of the designer (P8c) registers this with its own words.
 export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
-  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Передатне число керма й діаметр розвороту — теж від виробника, якщо він їх дає, решта керма типова.':
-    'A real car of the catalog: layout, masses and dimensions from the maker, but typical hardpoints, springs and dampers. The steering ratio and the turning circle are the maker’s too where it gives them; the rest of the steering is typical.',
+  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число керма теж, де воно відоме, а решта керма типова.':
+    'A real car of the catalog: layout, masses and dimensions from the maker, but typical hardpoints, springs and dampers. The turning circle is the published one, so is the steering ratio where it is known, and the rest of the steering is typical.',
   'Комфортний седан': 'Comfortable sedan',
   "Задній привід, подвійні важелі спереду й багаторичажна ззаду, м'які амортизатори.":
     'Rear-wheel drive, double wishbones in front and a multilink at the rear, soft shock absorbers.',
@@ -402,8 +402,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Без підсилювача кермо важке на місці; підсилювач знімає більшу частину зусилля.': 'Without power assistance the steering is heavy when parked; the assistance takes most of the effort.',
   'Напрям рульових важелів':
     'Steering arm direction',
-  'Куди дивляться рульові важелі: 100 % — точно на середину задньої осі, 0 — уздовж авто. Що ближче до 100 %, то більше внутрішнє колесо повертає за зовнішнє. Справжню частку Аккермана на упорі модель міряє окремо, і зазвичай вона менша.':
-    'Where the steering arms point: 100% is exactly at the middle of the rear axle, 0 is straight along the car. The closer to 100%, the more the inner wheel turns than the outer. The real Ackermann share at full lock is measured separately and is usually lower.',
+  'Куди дивляться рульові важелі: 100 % — точно на середину задньої осі, 0 — уздовж авто. Що ближче до 100 %, то більше внутрішнє колесо повертає за зовнішнє. Справжню частку Аккермана на упорі модель міряє окремо, і зазвичай вона менша, а в багаторичажної спереду навіть від’ємна.':
+    'Where the steering arms point: 100% is exactly at the middle of the rear axle, 0 is straight along the car. The closer to 100%, the more the inner wheel turns than the outer. The real Ackermann share at full lock is measured separately and is usually lower, on a multilink front even negative.',
   'Кут повного повороту': 'Full-lock angle',
   'На скільки повертається колесо, яке на упорі повернуте більше. Авто котиться навколо центра між осями обох передніх коліс, тож коло залежить від кутів обох. Для авто з опублікованим розворотом кут виведено з нього, для решти він типовий.':
     'How far the wheel that turns more goes at full lock. The car rolls around a center between the axes of both front wheels, so the circle depends on both angles. For a car with a published turning circle the angle comes from it; for the rest it is typical.',
@@ -460,8 +460,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'шина від 0,5 до 0,85 м заввишки': 'a tire from 0.5 to 0.85 m tall',
   'вихід диференціала не ближче 60 мм до осі авто й з місцем для піввісі': 'the differential output no closer than 60 mm to the centerline and with room for the half-shaft',
   'частота кузова від 0,6 до 6 Гц': 'a body frequency from 0.6 to 6 Hz',
-  'жорсткішу пружину модель не бере: далі гнеться вже шина, а не вона':
-    'a stiffer spring is not offered: past this the tire flexes, not the spring',
+  'далі гнеться вже шина, а не пружина':
+    'past this the tire flexes, not the spring',
   'кути досить легкі, щоб авто стояло на пружинах': 'corners light enough for the car to stand on its springs',
   'у хитного моста немає регулювання': 'a swing axle has no adjustment',
   'кут осі задає сама компоновка': 'the layout itself sets the axis angle',

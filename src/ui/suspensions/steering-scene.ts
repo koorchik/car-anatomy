@@ -24,7 +24,7 @@ import { RIG_HEAVE_M, splitMuPull, splitMuWith, SteeringRig, TORQUE_MAX_G } from
 import { axleOf, BOX_GEARS, KNUCKLES, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { editChassis } from '../../suspension-designer/edit.ts';
 import { specCorner } from '../../suspension-designer/page-cars.ts';
-import { publishedLockRad, publishedRack } from '../../suspension-designer/car-steering.ts';
+import { publishedSteering } from '../../suspension-designer/car-steering.ts';
 import { knuckleRows, steeringCar, type KnuckleRow, type SteeringCar } from '../../suspension-designer/steering-cars.ts';
 import { chassisToSpec } from '../../suspension-designer/to-spec.ts';
 import type { PageChoice } from './pages.ts';
@@ -404,9 +404,12 @@ export class SteeringScene {
           : basis === 'before-electric'
             ? t('Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.')
             : t('Механізм і підсилювач для цього авто не звірено: стоять типові.'),
-        publishedLockRad(design.car) !== null && Object.keys(publishedRack(design.car!)).length > 0
-          ? t('Передатне число й діаметр розвороту — за даними виробника.')
-          : t('Передатне число й кут повного повороту теж типові, тож справжній діаметр розвороту може бути іншим.'),
+        {
+          ratio: t('Передатне число керма й діаметр розвороту цього авто опубліковані.'),
+          turns: t('Оберти керма від упору до упору й діаметр розвороту цього авто опубліковані, а передатне число виходить із моделі.'),
+          circle: t('Діаметр розвороту цього авто опубліковано, а передатне число типове.'),
+          none: t('Передатне число й кут повного повороту теж типові, тож справжній діаметр розвороту може бути іншим.'),
+        }[publishedSteering(design.car) ?? 'none'],
       );
     }
     $('susp-steer-car').textContent = `${[what, gearLabel(a.steeringGear), name].join(' · ')}.${notes.length ? ` ${notes.join(' ')}` : ''}`;

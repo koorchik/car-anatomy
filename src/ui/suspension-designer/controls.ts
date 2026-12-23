@@ -385,7 +385,10 @@ export class ControlsPanel {
     const raw = valueOf(d, key);
     if (row.input && row.range !== null && row.input instanceof HTMLInputElement && row.input.type === 'range') {
       const range = paramRange(d, key as NumericKey);
-      if (range.min !== row.range.min || range.max !== row.range.max) {
+      // A spring from an old link stretches its own range, so the range shrinks as that spring is dragged down: the
+      // slider keeps its scale under the visitor's hand, or every step would run on from the last one.
+      const underHand = document.activeElement === row.input && range.min === row.range.min && range.max < row.range.max;
+      if (!underHand && (range.min !== row.range.min || range.max !== row.range.max)) {
         row.range = range;
         this.setSlider(row.input, info, range);
       }

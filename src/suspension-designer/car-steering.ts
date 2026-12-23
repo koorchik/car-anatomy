@@ -16,6 +16,17 @@ export function publishedLockRad(id: string | null): number | null {
   return Math.max(lock.innerRad, lock.outerRad);
 }
 
+/**
+ * What of a car's steering is published, for the words beside its figures: its turning circle always, and with it the
+ * overall ratio ('ratio') or only the turns from lock to lock ('turns', the ratio then being the model's). Null for a
+ * car whose steering is all typical.
+ */
+export function publishedSteering(id: string | null): 'ratio' | 'turns' | 'circle' | null {
+  if (id === null || publishedLockRad(id) === null) return null;
+  const given = CHASSIS_CARS[id]!.steering;
+  return !given ? 'circle' : 'turns' in given ? 'turns' : 'ratio';
+}
+
 /** The rack of a car whose sheet gives the ratio or the turns, as the design's fields; empty for others. */
 export function publishedRack(id: string): Partial<Pick<AxleParams, 'rackMmPerRev' | 'variableRatio'>> {
   const chassis = CHASSIS_CARS[id];

@@ -12,6 +12,7 @@ import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import { decodeChassis, encodeChassis } from '../src/suspension-designer/codec.ts';
 import { resolveChassis } from '../src/suspension-designer/constraints.ts';
+import { publishedSteering } from '../src/suspension-designer/car-steering.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
 import { chassisToSpec, lockShown } from '../src/suspension-designer/to-spec.ts';
 
@@ -95,6 +96,17 @@ describe('a real car steers as its maker says', () => {
       expect(s.lock.right).toBeCloseTo(lock.outerRad, 5);
     });
   }
+});
+
+describe('the words beside a car\'s steering', () => {
+  it('name as published only what a sheet gives', () => {
+    expect(publishedSteering('bmw-m3-e30')).toBe('ratio');
+    // Honda gives the turns, not the ratio; Porsche gives the 911 Carrera T neither.
+    expect(publishedSteering('civic-type-r-fk8')).toBe('turns');
+    expect(publishedSteering('porsche-911-carrera-t-992')).toBe('circle');
+    expect(publishedSteering('volkswagen-golf-7')).toBeNull();
+    expect(publishedSteering(null)).toBeNull();
+  });
 });
 
 describe('the lock is the design\'s', () => {

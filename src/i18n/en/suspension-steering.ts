@@ -64,8 +64,10 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.':
     'Hydraulic power steering: electric assist did not exist yet, and whether this car had hydraulic assist is not checked.',
   'Механізм і підсилювач для цього авто не звірено: стоять типові.': 'The steering gear and assist of this car are not checked: typical ones are shown.',
-  'Передатне число й діаметр розвороту — за даними виробника.':
-    'The steering ratio and the turning circle follow the maker’s figures.',
+  'Передатне число керма й діаметр розвороту цього авто опубліковані.': 'This car’s steering ratio and turning circle are published figures.',
+  'Оберти керма від упору до упору й діаметр розвороту цього авто опубліковані, а передатне число виходить із моделі.':
+    'This car’s turns from lock to lock and its turning circle are published figures; the steering ratio comes from the model.',
+  'Діаметр розвороту цього авто опубліковано, а передатне число типове.': 'This car’s turning circle is a published figure; the steering ratio is typical.',
   'Передатне число й кут повного повороту теж типові, тож справжній діаметр розвороту може бути іншим.':
     'The steering ratio and the full-lock angle are typical too, so the real turning circle may differ.',
   'Механізм для цього авто не звірено: стоїть типовий.': 'The steering gear of this car is not checked: a typical one is shown.',
