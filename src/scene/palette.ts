@@ -84,6 +84,17 @@ export const ARROW_RIM = '#3a1604';
 export const POWER = '#ea6a15';
 
 /**
+ * The way of the torque walked step by step (the pair of layouts, stage W6): the step lit now, the steps behind it, and
+ * the ones past a clutch or a dog that is not always closed: cold, for nothing may come through there.
+ */
+export const TORQUE_WAY = { now: '#ffe9a8', always: POWER, sometimes: '#4aa3df' } as const;
+
+/** An axle's share of a car's weight on the ground under it, on the bar of the whole weight (the pair of layouts). */
+export const PAIR_LOAD = { axle: '#4fd1b0', whole: '#33454d' } as const;
+/** The box an engine takes and its reach ahead of the front axle, on the same scene. */
+export const PAIR_ENGINE = '#a9cbff';
+
+/**
  * Electric power in a motor, as bright as its share of the motor's most: blue while the motor draws it, green while it
  * gives it back (regeneration). Not the power path's orange, which is torque on its way through shafts and gears.
  */

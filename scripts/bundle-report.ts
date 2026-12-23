@@ -71,6 +71,7 @@ const PAGES: PagePath[] = [
   { id: 'drivetrains', label: 'приводи', exists: 'src/ui/drivetrains/section.ts', modules: ['src/ui/drivetrains/section.ts', 'src/ui/drivetrains/host.ts'], limit: 400, limitText: '400' },
   { id: 'layout', label: 'компоновка приводу', exists: 'src/ui/drivetrains/layout/page.ts', modules: ['src/ui/drivetrains/layout/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
   { id: 'drive-designer', label: 'конструктор приводу', exists: 'src/ui/drivetrains/designer/page.ts', modules: ['src/ui/drivetrains/designer/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
+  { id: 'pair', label: 'дві схеми поруч', exists: 'src/ui/drivetrains/pair/page.ts', modules: ['src/ui/drivetrains/pair/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
   { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: 400, limitText: '400' },
   { id: 'brakes', label: 'гальма', exists: 'src/ui/brakes/section.ts', modules: ['src/ui/brakes/section.ts', 'src/ui/brakes/host.ts'], limit: P_D6, limitText: 'P_Д6' },
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).

@@ -73,6 +73,8 @@ const SCREENS: Screen[] = [
   { id: 'gbx-differential-then-dct', after: '#/gearboxes/differential', hash: '#/gearboxes/dct', kind: 'catalogue', own: { h1: 'Коробка з двома зчепленнями', article: 'PDK' } },
   { id: 'drv-compare', hash: '#/drivetrains', kind: 'catalogue' },
   { id: 'drv-compare-snow', hash: '#/drivetrains?c=subaru-wrx-sti-va&g=snow', kind: 'catalogue' },
+  { id: 'drv-pair', hash: '#/drivetrains/pair', kind: 'catalogue' },
+  { id: 'drv-pair-sti', hash: '#/drivetrains/pair/subaru-wrx-sti-va/audi-q5-8r', kind: 'catalogue' },
   { id: 'drv-fwd', hash: '#/drivetrains/fwd', kind: 'catalogue' },
   { id: 'drv-fr', hash: '#/drivetrains/fr', kind: 'catalogue' },
   { id: 'drv-rr', hash: '#/drivetrains/rr', kind: 'catalogue' },

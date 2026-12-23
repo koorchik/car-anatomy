@@ -10,7 +10,7 @@ export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspe
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
   section: SectionId | 'home' | 'not-found';
-  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'compare', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
+  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'compare', 'pair', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
@@ -36,6 +36,7 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'gearboxes', page: 'designer', prefix: ['gearboxes', 'designer'] },
   { section: 'gearboxes', page: 'catalogue', prefix: ['gearboxes'] },
   { section: 'drivetrains', page: 'designer', prefix: ['drivetrains', 'designer'] },
+  { section: 'drivetrains', page: 'pair', prefix: ['drivetrains', 'pair'] },
   { section: 'drivetrains', page: 'compare', prefix: ['drivetrains'], bare: true },
   { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
@@ -79,7 +80,8 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   // #/sump/design/<code> is a design, #/sump/<engine> an engine.
   engines: ['design'],
   gearboxes: ['designer'],
-  drivetrains: ['designer'],
+  // The words of the designer and of the pair of cars, which no layout may take.
+  drivetrains: ['designer', 'pair'],
   suspensions: ['designer'],
   // The stopping distance (stage B6a) and the designer (B8c) are still to come; no type of brake may take their words.
   brakes: ['designer', 'stop'],
