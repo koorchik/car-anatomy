@@ -102,9 +102,12 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
     limitRpm: cd.map.limitRpm,
     fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
   });
+  // Ahead of the final drives the output is a shaft of the box, which turns that much faster and against the crank.
+  const ahead = control.gears[0]!.ratio < 0;
+  const perOutput = ahead && 'awd' in cd ? (-radiusM * cd.gears[0]!.ratio) / overallRatio(cd, cd.gears[0]!.name) : radiusM;
   const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
   return {
-    ...control, manual, map, radiusM, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
+    ...control, manual, map, radiusM: perOutput, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
     idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,
   };
 }

@@ -160,7 +160,8 @@ export interface GearboxSpec {
   /**
    * A transaxle's final drive inside the case: the pinion on the output shaft turns the differential case, which is
    * then the spec's `output`, so the state ratios are overall (speed times final drive). Absent: the box ends at its
-   * output shaft and the final drive is the car's (DriveCar.finalDrive).
+   * output shaft and the final drive is the car's (DriveCar.finalDrive). A dual-clutch box always ends at its
+   * differential case and names the pair only where the drive may leave ahead of it (DctFinalDesc.outputAhead).
    */
   finalDrive?: FinalDriveDef;
   /** Where the plate packs of an automatic's clutches and brakes sit, for the 3D. Layouts without packs leave it out. */

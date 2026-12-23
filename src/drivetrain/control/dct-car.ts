@@ -38,7 +38,10 @@ export interface DctCarSpec extends DctControlSpec {
   manual: number[];
   /** Upshift and downshift lines of the automatic mode, road speeds of the driven wheels (shiftMap). */
   map: ShiftMap;
-  /** Rolling radius of the driven tyres, m. */
+  /**
+   * Rolling radius of the driven tyres, m, behind the differential case; from an output shaft ahead of the final drive,
+   * the way the car goes per radian of that shaft, negative where it turns against the crank.
+   */
   radiusM: number;
   /**
    * The undriven wheels (WheelBus slots) and their rolling radius, m: the road speed the map reads, as the box's unit

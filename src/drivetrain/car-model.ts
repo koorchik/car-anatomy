@@ -95,10 +95,13 @@ export const carGears = (box: Gearbox): CarGear[] =>
  * A dual-clutch box's control data (control/dct.ts) on a core built from this car's draft (`cd.core`, or the car load's
  * with the crank anchored): its forward gears and reverse, each on its side's clutch and its sleeve, the basket, the
  * output and what turns with the basket while a clutch slips (the crank, the flywheel's secondary, the hub, the basket).
+ * A box without its final drive (withoutFinalDrive, a drive that leaves ahead of it) turns its output against the crank,
+ * so its forward ratios are negative here and reverse's positive, as in the lever's data (car-load.ts).
  */
 export function dctControlSpecOf(cd: Pick<CarDrive, 'box' | 'gears' | 'map' | 'launch'>, core: DrivetrainCore): DctControlSpec {
   const box = cd.box;
-  const reverse = box.states.find((s) => s.kind === 'gear' && s.ratio !== null && s.ratio < 0);
+  const dir = Math.sign(box.states.find((s) => s.name === '1')?.ratio ?? 1);
+  const reverse = box.states.find((s) => s.kind === 'gear' && s.ratio !== null && dir * s.ratio < 0);
   if (!isDualClutch(box) || !reverse) throw new Error(`${box.spec.id}: not a dual-clutch box with a reverse`);
   const k1 = cd.gears[0]!.clutch;
   const gear = (g: { name: string; ratio: number; clutch: string; element: string }): DctGear => ({
@@ -107,7 +110,7 @@ export function dctControlSpecOf(cd: Pick<CarDrive, 'box' | 'gears' | 'map' | 'l
   const input = box.spec.input;
   return {
     kind: 'dct',
-    gears: cd.gears.map(gear),
+    gears: cd.gears.map((g) => gear({ ...g, ratio: dir * g.ratio })),
     reverse: gear({ name: reverse.name, ratio: reverse.ratio!, ...gearParts(box, reverse) }),
     basket: memberIndex(core, input),
     output: memberIndex(core, box.spec.output),

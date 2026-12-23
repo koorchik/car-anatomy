@@ -12,7 +12,8 @@
 //
 // A dual-clutch box joins two output shafts at its final drive, so the drive cannot leave between them, as it does in
 // another transaxle (withoutFinalDrive). There the centre stands on the box's differential case, as on a cross-engined
-// all-wheel drive that takes its rear axle from the front one's ring gear, and the shafts turn at wheel speed.
+// all-wheel drive that takes its rear axle from the front one's ring gear, and the shafts turn at wheel speed. One whose
+// drive does leave ahead of the final drive (DctFinalDesc.outputAhead, its spec then names the pair) is as any transaxle.
 
 import type { AwdAxle } from '../drivetrain/awd-car.ts';
 import type { AxleName, DrivenAxle, Driveline, InterAxleLink } from '../drivetrain/driveline-record.ts';
@@ -54,7 +55,7 @@ const other = (axle: AxleName): AxleName => (axle === 'front' ? 'rear' : 'front'
 export function laneDriveline(own: Driveline, lane: K2Lane, { car, box }: LaneCar, splitFront = 0.5): Driveline {
   if (lane === 'own' || (lane === 'fwd' && own.driven === 'front') || (lane === 'rwd' && own.driven === 'rear')) return own;
   if ('motors' in own.power) throw new Error(`${own.car}: the lanes change the axles behind a gearbox, not motors`);
-  const dual = box.kind === 'dct';
+  const dual = box.kind === 'dct' && !box.finalDrive;
   /** The final drive is in the gearbox's case. */
   const inBox = dual || !!box.finalDrive;
   const radii = tyreRadiiM(car);
