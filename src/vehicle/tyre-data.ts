@@ -219,8 +219,9 @@ const sharing = <T>(of: (share: number) => T): Record<SharedType, T> =>
 export const BRUSH_SLIP_STIFFNESS: Record<TyreId, number> = { classic: 20, street: 22, semi: 26, slick: 30, ...sharing((share) => 22 * share) };
 
 /**
- * Peak friction of each choice, the same along and across (TYRES in vehicle.ts says where the numbers come from). Here
- * as plain data so that the tyre step, which the audio worklet runs, loads no names.
+ * What a whole car holds on each choice, the lap's one μ along and across (TYRES in vehicle.ts says where the numbers
+ * come from); its tyres' peaks are that times PEAK_OVER_MU. Here as plain data so that the tyre step, which the audio
+ * worklet runs, loads no names.
  */
 export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: 1.0, semi: 1.25, slick: 1.6, ...STREET_SHARE };
 
