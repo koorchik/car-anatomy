@@ -85,7 +85,7 @@ describe('the car builder against the sections', () => {
     expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.03);
   });
 
-  it.each(['civic-type-r-fk8', 'bmw-m3-e30'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
+  it.each(['civic-type-r-fk8', 'bmw-m3-e30', 'subaru-wrx-sti-va'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
     const base = evaluateBuild(factoryBuild(id));
     const own = base.gearboxDesign.finalDrive;
     // The panel rounds to 0.01: the donor's own figure typed in is still the donor's box.
