@@ -196,7 +196,10 @@ describe('1. resolveGearboxDesign', () => {
     expect(old.gears).toBe(6);
     expect(old.cones).toHaveLength(6);
     expect(resolveGearboxDesign(old)).toEqual(old);
-    expect(encodeGearboxDesign(DEFAULT_GEARBOX_DESIGN)).toBe(btoa('{}').replace(/=+$/, ''));
+    // An empty link means the design every link was first written against, on the tyres the E30 had then.
+    const base = resolveGearboxDesign({ ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16' });
+    expect(encodeGearboxDesign(base)).toBe(btoa('{}').replace(/=+$/, ''));
+    expect(decodeGearboxDesign(btoa('{}'))).toEqual(base);
   });
 });
 
