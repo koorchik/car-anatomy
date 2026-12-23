@@ -191,6 +191,18 @@ describe('the amount of fuel', () => {
     }
   });
 
+  it('is not all burnt under the smoke limit: there the spray no longer finds the air that is left', () => {
+    const per = (lambda: number): number => {
+      const s = runCycle(F1A, plain({ lambda })).sums;
+      return s.heatReleased / s.fuel;
+    };
+    // 1.4 % of the heat is in the carbon monoxide alone at λ 1.17 (Heywood, figure 4-22), and more at λ 1.
+    expect(per(1.17) / per(1.6)).toBeLessThan(0.99);
+    expect(per(1.17) / per(1.6)).toBeGreaterThan(0.94);
+    expect(per(1.02)).toBeLessThan(per(1.17));
+    expect(per(1.45) / per(2)).toBeGreaterThan(0.99);
+  });
+
   it('changes the work, hardly the air: there is no throttle', () => {
     const [rich, lean] = [1.5, 3].map((lambda) => runCycle(F1A, plain({ lambda })).sums);
     expect(lean!.netWork / rich!.netWork).toBeGreaterThan(0.4);
