@@ -146,6 +146,45 @@ body.section-drive-layout {
   fill: var(--bone);
 }
 
+/* The scene «Torque steer» */
+.dash > .dlp-steer-shaft {
+  flex: 0 0 230px;
+}
+
+.dash > .dlp-steer-torque {
+  flex: 1 1 260px;
+}
+
+.dash > .dlp-steer-rack {
+  flex: 1.6 1 380px;
+}
+
+.dash h4 #dlp-steer-clock {
+  color: var(--bone);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlp-steer-torque canvas,
+.dlp-steer-rack canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+/* As wide as the chart's plot, whose names stand at the right of it. */
+.dlp-steer-rack input {
+  flex: none;
+  width: 100%;
+  margin: 2px 0 0;
+}
+
+/* The force the hands hold stands out among the torques. */
+.dlp-extra {
+  font-size: 15px;
+}
+
 /* The left panel */
 .dlp-results > :first-child h3:first-child {
   margin-top: 0;
@@ -297,6 +336,14 @@ body.section-drive-layout {
 
   .dash > .dlp-strip-col {
     flex: 0 0 388px;
+  }
+
+  .dash > .dlp-steer-torque {
+    flex: 0 0 280px;
+  }
+
+  .dash > .dlp-steer-rack {
+    flex: 0 0 360px;
   }
 
   .dlp-strip-name {
