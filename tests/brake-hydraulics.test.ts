@@ -9,6 +9,7 @@ import { circuitOf, specProblems, type BrakeSpec, type DiscBrake } from '../src/
 import { M, M3, N, Nm, Pa, PA_PER_BAR } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
+import { brakeChassis } from '../src/data/brake-stops.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
 import { electricCarById } from '../src/data/electric-cars.ts';
@@ -63,10 +64,19 @@ describe('the disc', () => {
     const bar = new WheelFriction(E30.front).pressureFor(Nm(torque), COLD_MU.street, true) / PA_PER_BAR;
     expect(bar).toBeGreaterThan(65 * 0.9);
     expect(bar).toBeLessThan(65 * 1.1);
-    // A foot within the 500 N of FMVSS 135 makes that pressure even without the booster's help.
-    const hydraulics = new Hydraulics(E30);
-    expect(hydraulics.pedalFor(Pa(bar * PA_PER_BAR))).toBeLessThan(200);
-    expect(hydraulics.pedalFor(Pa(bar * PA_PER_BAR), 0, true)).toBeLessThan(500);
+    expect(new Hydraulics(E30).pedalFor(Pa(bar * PA_PER_BAR))).toBeLessThan(200);
+  });
+
+  it.each([['E30', E30, 'bmw-m3-e30'], ['GT4', GT4, 'porsche-718-cayman-gt4']] as const)('the %s stops as FMVSS 135 asks with a dead booster, and nowhere near a full stop', (_, spec, id) => {
+    // S7.11: from 100 km/h within 168 m, with 500 N of the foot. A master cylinder of a class too small would let the leg
+    // alone brake such a car as hard as the booster does; one too big fails the rule.
+    const chassis = brakeChassis(id);
+    const nm = new Float64Array(WHEELS);
+    const foot = press(spec, 500, { boosterFailed: true });
+    new ColdBrakes(spec).torques(foot.pressure, new Float64Array(WHEELS), nm);
+    const decelG = nm.reduce((sum, x, w) => sum + x / chassis.corners[w]!.restWheelZM, 0) / (chassis.massKg * G);
+    expect(decelG).toBeGreaterThan((100 / 3.6) ** 2 / (2 * 168 * G));
+    expect(decelG).toBeLessThan(1);
   });
 
   it('shares the torque of the E30 by its pistons, 54² to 38²', () => {
@@ -221,8 +231,8 @@ describe('the volume of the fluid', () => {
     // On the floor the circuit holds exactly the cylinder's volume, whichever side of the knee it ends on.
     const hydraulics = new Hydraulics(limited);
     const sides = new Set<boolean>();
-    for (const cm3 of [0, 2, 4.2, 6]) {
-      const air = M3(cm3 * 1e-6);
+    for (const share of [0, 0.4, 0.8, 1.2]) {
+      const air = M3(share * area * E30.master.strokeM);
       const most = hydraulics.strokePressure(1, air);
       sides.add(most > 30e5);
       expect(hydraulics.volumeAt(1, most, air) / (area * E30.master.strokeM)).toBeCloseTo(1, 9);
@@ -231,21 +241,22 @@ describe('the volume of the fluid', () => {
   });
 
   it('puts the foot on the floor when the air is more than the stroke', () => {
-    const air = (cm3: number) => ({ airM3: [M3(cm3 * 1e-6), M3(0)] as [M3, M3] });
+    /** So much of what the cylinder's stroke moves. */
+    const air = (share: number) => ({ airM3: [M3((share * Math.PI * E30.master.boreM ** 2 * E30.master.strokeM) / 4), M3(0)] as [M3, M3] });
     let last = Infinity;
-    for (const cm3 of [0, 2, 3, 4, 6]) {
-      const { pressure } = press(E30, 300, air(cm3));
+    for (const share of [0, 0.4, 0.6, 0.8, 1.2]) {
+      const { pressure } = press(E30, 300, air(share));
       expect(pressure[FL]!).toBeLessThanOrEqual(last);
       last = pressure[FL]!;
     }
-    const boiled = press(E30, 300, air(6));
+    const boiled = press(E30, 300, air(1.2));
     expect(boiled.bar[FL]).toBeLessThan(5);
     // The circuit without it still works, over a piston that stands on the bottom.
     expect(boiled.bar[RL]).toBeCloseTo(press(E30, 300).bar[RL]!, 9);
     expect(boiled.stroke[0]).toBeCloseTo(E30.master.strokeM, 9);
     // A harder foot changes nothing in it: the pedal is on the floor for that circuit.
-    expect(press(E30, 500, air(6)).bar[FL]).toBeCloseTo(boiled.bar[FL]!, 9);
-    expect(press(E30, 500, { airM3: [M3(6e-6), M3(6e-6)] }).floored).toBe(true);
+    expect(press(E30, 500, air(1.2)).bar[FL]).toBeCloseTo(boiled.bar[FL]!, 9);
+    expect(press(E30, 500, { airM3: [air(1.2).airM3[0], air(1.2).airM3[0]] }).floored).toBe(true);
   });
 });
 

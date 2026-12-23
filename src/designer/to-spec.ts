@@ -7,6 +7,7 @@ import { firingFromCrank, layoutDef } from './crank.ts';
 import { safeCounterweight } from './constraints.ts';
 import { effectiveOpen, effectivePops, effectiveRasp, exhaustGroups, isRotary, isTurbo, type Design } from './design.ts';
 import { FUELS } from './fuels.ts';
+import { primaryLengths } from './pipes.ts';
 import { Model, reciprocatingMass, rotatingMass, rotorMass, type Performance } from './physics.ts';
 import { systemsOfDesign } from './systems.ts';
 import { camAt, deactivationSets, deactivationWindow, hasVariableValves, phaserRanges, timingOf } from './valvetrain.ts';
@@ -47,15 +48,6 @@ const aspiration = (d: Design): Aspiration => {
     case 'centrifugal':
       return 'supercharged';
   }
-};
-
-/** Unequal primaries spread evenly around the nominal length, in a fixed pattern along the engine. */
-const primaryLengths = (d: Design): number | number[] => {
-  if (d.headerLengths) return d.headerLengths.map((mm) => mm / 1000);
-  const nominal = d.headerLength / 1000;
-  if (d.headerSpread <= 0) return nominal;
-  const pattern = [0.5, -0.5, 0.15, -0.2, 0.35, -0.35, 0.05, -0.05];
-  return Array.from({ length: d.cylinders }, (_, i) => nominal * (1 + d.headerSpread * pattern[i % pattern.length]! * 1.4));
 };
 
 /** The figures a spec takes from the performance model. The schedule comes from it only after an engineering change. */
@@ -181,7 +173,7 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
     exhaust: {
       groups,
       pans: d.pans ?? (groups.length > 1 ? groups.map((_, i) => (groups.length === 1 ? 0 : -0.55 + (1.1 * i) / (groups.length - 1))) : undefined),
-      headerM: primaryLengths(d),
+      headerM: !d.headerLengths && d.headerSpread <= 0 ? d.headerLength / 1000 : primaryLengths(d),
       pipeM: d.pipeLength / 1000,
       open: effectiveOpen(d),
       rasp: effectiveRasp(d),
@@ -213,7 +205,8 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
   };
 }
 
-const COVER_COLORS: Record<Design['layout'], string> = {
+/** The covers of a design that names no colour of its own. */
+export const COVER_COLORS: Record<Design['layout'], string> = {
   inline: '#a81c20',
   vee: '#b8141a',
   boxer: '#5a6066',

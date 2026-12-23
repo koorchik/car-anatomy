@@ -64,7 +64,9 @@
 // of one side off the road, gravity's moment about the outer contact patches falls as the body tips while the side
 // force's grows, and the roll runs away (a 1.1 g step does it to the typical hot hatch, whose rigid limit t/2h is
 // 1.3 g). Past ROLLOVER_RAD the small-angle model no longer holds, so the simulation stops there and says so
-// (`rolledOver`) instead of rolling through 90° into nonsense and NaN. The side force is not cut at the wheels' limit
+// (`rolledOver`) instead of rolling through 90° into nonsense and NaN. Over its nose the same: a short and tall car
+// whose tyres hold more than (b/h)·g lifts its rear wheels under the brakes, and from there the pitch runs away in the
+// same way. It is measured from the plane of the road under the wheels, for a car on a steep ramp is not going over. The side force is not cut at the wheels' limit
 // (wheel-forces.ts marks such a sample impossible instead): whether real tyres would let go first is for the scene to
 // read from `impossible` and for the designer's rollover diagnosis.
 
@@ -79,7 +81,7 @@ export const CHASSIS_STEP_S = 0.001;
 /** Positions: z, φ, θ, w_FL, w_FR, w_RL, w_RR. */
 export const CHASSIS_DOF = 7;
 
-/** Body roll over the road past which the car is on two wheels and going over, rad (20°): the typical cars that
+/** Body roll, and pitch, over the road past which the car is on two wheels and going over, rad (20°): the typical cars that
  *  recover from lifting both inner wheels after a 1 g step roll 13° at most, and none comes back from here. */
 export const ROLLOVER_RAD = 0.35;
 
@@ -159,7 +161,7 @@ export class ChassisSim {
    *  prescribed sharing (wheel-forces.ts) is skipped. */
   externalForces = false;
   t = 0;
-  /** The body rolled past ROLLOVER_RAD (or its state stopped being finite): step() stands still until reset(). */
+  /** The body rolled or pitched past ROLLOVER_RAD (or its state stopped being finite): step() stands still until reset(). */
   rolledOver = false;
   /** Positions and velocities: z, φ, θ, w_FL, w_FR, w_RL, w_RR. */
   readonly pos = new Float64Array(CHASSIS_DOF);
@@ -331,7 +333,7 @@ export class ChassisSim {
     let raisedFx = 0;
     let ahead = 0;
     const road = this.road;
-    const plane = (road[0] + road[1] - road[2] - road[3]) / (2 * (c.axleX[0] - c.axleX[1]));
+    const plane = this.incline();
     const rise = (road[0] + road[1] + road[2] + road[3]) / 4;
     let unsprungRoll = 0;
     let unsprungPitch = 0;
@@ -423,8 +425,15 @@ export class ChassisSim {
       pos[i] += h * vel[i];
     }
     this.t += h;
-    // Written so that NaN counts as rolled over too.
-    if (!(Math.abs(pos[1]) <= ROLLOVER_RAD)) this.rolledOver = true;
+    // Written so that NaN counts as rolled over too. The nose is down when the pitch is positive, and up by the road's
+    // own rise on an incline.
+    if (!(Math.abs(pos[1]) <= ROLLOVER_RAD && Math.abs(pos[2] + this.incline()) <= ROLLOVER_RAD)) this.rolledOver = true;
+  }
+
+  /** Rise of the road under the front wheels over the rear ones, over the wheelbase: uphill positive. */
+  private incline(): number {
+    const { road, chassis } = this;
+    return (road[0] + road[1] - road[2] - road[3]) / (2 * (chassis.axleX[0] - chassis.axleX[1]));
   }
 
   /** Fills `out` for the current state without stepping. */

@@ -39,7 +39,7 @@ export const BLENDED_ARTICLE: BrakeArticle = {
   ],
   why: () => t('У цієї Model 3 мотор стоїть на кожній осі, а самі гальма звичайні: диски, скоби й рідина. На ній легко відокремити одне від другого.'),
   car: () =>
-    t('Рекуперація прив’язана до педалі газу: водій відпускає її, і мотори сповільнюють авто. Щоб спокійно гальмувати на {g} g зі {v} км/год, вони мають забирати в коліс близько {kw} кВт, а ще трохи допомагає опір повітря. Педаль гальма окрема й гідравлічна: зусилля ноги доходить до колодок через рідину, а підсилює його електромотор. ABS діє на всі чотири колеса, а електронний розподіл стримує задню вісь.', { g: figure(CALM.g, 1), v: figure(CALM.kmh), kw: figure(calmPowerKw()) }),
+    t('Рекуперація прив’язана до педалі газу: водій відпускає її, і мотори сповільнюють авто. Щоб спокійно гальмувати на {g} g зі {v} км/год, вони мають забирати в коліс близько {kw} кВт, а ще трохи допомагає опір повітря. Педаль гальма окрема й гідравлічна: зусилля ноги доходить до колодок через рідину, а підсилює його електромотор. Цей мотор може притиснути колодки й сам: у режимі «Hold», коли авто зупинилося, або якщо водій увімкнув налаштування «Apply Brakes When Regenerative Braking is Limited» і рекуперації бракує. ABS діє на всі чотири колеса, а електронний розподіл стримує задню вісь.', { g: figure(CALM.g, 1), v: figure(CALM.kmh), kw: figure(calmPowerKw()) }),
   more: [
     {
       title: () => t('А як у Prius'),
@@ -50,6 +50,6 @@ export const BLENDED_ARTICLE: BrakeArticle = {
   verify: () => t('Tesla публікує розміри дисків, але не поршнів і не радіусів, тож розподіл сили між осями тут — оцінка. Про гідравлічну педаль пише преса, а не Tesla, і чи стоїть там саме Bosch iBooster, ми не звірили. Документа Toyota про гальма Prius у відкритому доступі немає, тому посилання нижче підтверджують опис лише частинами.'),
   others: [() => t('Toyota Prius XW30: рекуперація й колодки за однією педаллю')],
   seeAlso: [{ href: '#/gearboxes/power-split', label: () => t('Привід Toyota Prius із двома моторами') }],
-  sources: ['https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf', 'https://www.mlit.go.jp/common/001003914.pdf'],
+  sources: ['https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-3DFFB071-C0F6-474D-8A45-17BE1A006365.html', 'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf', 'https://www.mlit.go.jp/common/001003914.pdf'],
   secondary: ['https://automotivetechinfo.com/wp-content/uploads/2022/04/Understanding-the-Toyota-Hybrid-Braking-System.pdf'],
 };

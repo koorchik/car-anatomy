@@ -2,6 +2,7 @@
 // form («Усі коробки: N», no neighbours), «Поставити в авто» among its actions after ret=car with the way back named
 // for the car builder, its panels «Показники» and «Параметри», and one gear selector for every type it builds.
 import { describe, expect, it } from 'vitest';
+import { CARS } from '../src/data/cars.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../src/gearbox-designer/design.ts';
 import { withGearboxType } from '../src/gearbox-designer/presets.ts';
 import { backLabel, backToCar } from '../src/shell/menu-model.ts';
@@ -39,6 +40,17 @@ describe('the gearbox designer\'s title block', () => {
     expect(state.title).toBe('Моя <коробка>');
     expect(state.sub).toBe('5 передач, з проміжним валом · BMW M3 (E30) · двигун BMW M3 E30 (S14)');
     expect(titleBlockHtml(state)).toContain('Моя &lt;коробка&gt;');
+  });
+
+  it('says why a box the builder\'s car does not take cannot be put in it, in place of the button', () => {
+    const put = (): void => undefined;
+    const dct = withGearboxType(DEFAULT_GEARBOX_DESIGN, 'dct');
+    const refused = gearboxDesignerTitle(dct, put, CARS['bmw-m3-e30']);
+    expect(refused.actions).toBeUndefined();
+    expect(refused.sub).toContain('Поставити цю коробку в авто не вийде: BMW M3 (E30) бере лише коробку іншої будови (з проміжним валом).');
+    expect(gearboxDesignerTitle(DEFAULT_GEARBOX_DESIGN, put, CARS['bmw-m3-e30']).actions).toHaveLength(1);
+    // Without the way back to a car there is nothing to refuse.
+    expect(gearboxDesignerTitle(dct, null, CARS['bmw-m3-e30']).sub).not.toContain('не вийде');
   });
 
   it('offers «Поставити в авто» among the page\'s actions when the visitor came from the car builder', () => {

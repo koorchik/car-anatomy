@@ -3,6 +3,7 @@
 import { cylinderChoices, type NumericKey } from '../../designer/constraints.ts';
 import { effectiveOpen, effectivePops, effectiveRasp, isBoosted, isRotary, isTurbo, type Design } from '../../designer/design.ts';
 import { FUELS, type FuelId } from '../../designer/fuels.ts';
+import { COVER_COLORS } from '../../designer/to-spec.ts';
 import { VALVETRAIN_GROUP } from './valvetrain-params.ts';
 import type { Performance } from '../../designer/physics.ts';
 import { FUEL_SYSTEM_NAMES, fuelSystemsFor, shownSystems } from '../../designer/systems.ts';
@@ -127,7 +128,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
       { kind: 'number', key: 'narrowAngle', label: t('Вузький кут'), unit: '°', step: 1, help: t('Кут між сусідніми циліндрами в зигзагу. Що менший, то компактніша одна спільна головка.'), applies: (d) => d.layout === 'vr' || d.layout === 'w' },
       { kind: 'number', key: 'tilt', label: t('Нахил двигуна'), unit: '°', step: 1, only: 'looks', help: t('Нахил рядного двигуна, щоб опустити капот. На механіку майже не впливає.'), applies: (d) => d.layout === 'inline' },
       { kind: 'choice', key: 'blockMaterial', label: t('Блок'), options: [['aluminium', t('Алюміній')], ['iron', t('Чавун')]], help: t('Алюміній легший, чавун міцніший і дешевший.') },
-      { kind: 'color', key: 'coverColor', label: t('Колір кришок'), help: t('На роботу не впливає, зате легко впізнати свій двигун.'), only: 'looks', shown: (d) => d.coverColor ?? '#a81c20' },
+      { kind: 'color', key: 'coverColor', label: t('Колір кришок'), help: t('На роботу не впливає, зате легко впізнати свій двигун.'), only: 'looks', shown: (d) => d.coverColor ?? COVER_COLORS[d.layout] },
     ],
   },
   {
@@ -380,7 +381,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
     params: [
       { kind: 'number', key: 'headerLength', label: t('Довжина первинних труб'), unit: t('мм'), step: 10, log: true, help: t('Хвиля розрідження повертається до клапана і допомагає витягнути гази. Довгі труби налаштовані на нижчі оберти. Ще довжина змінює висоту звуку.') },
       { kind: 'number', key: 'headerDia', label: t('Діаметр первинних труб'), unit: t('мм'), step: 1, help: t('Вузькі труби тримають швидкість газів і момент внизу, широкі менше душать на верхах.') },
-      { kind: 'number', key: 'headerSpread', label: t('Різниця довжин труб'), unit: '%', step: 0.01, percent: true, only: 'sound', help: t('Труби різної довжини зсувають імпульси в часі. Саме так Subaru отримує своє бурчання при рівних спалахах.') },
+      { kind: 'number', key: 'headerSpread', label: t('Різниця довжин труб'), unit: '%', step: 0.01, percent: true, only: 'sound', applies: (d) => d.headerLengths === null, help: t('Труби різної довжини зсувають імпульси в часі. Саме так Subaru отримує своє бурчання при рівних спалахах.') },
       {
         kind: 'choice',
         key: 'collector',

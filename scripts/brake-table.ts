@@ -54,7 +54,7 @@ const E30 = 'bmw-m3-e30';
 /** The stop from 100 km/h with every brake beyond the tyres and the ideal anti-lock: cold brakes, as the first stop is. */
 function firstStop(car: string, tyre: TyreId): number {
   const spec = rollSpec(catalogueEntry(car)!.design, car);
-  return brakingDistance(rollChassis({ ...spec, tyre }), 100 / 3.6);
+  return brakingDistance(rollChassis({ ...spec, tyre }), 100 / 3.6)!;
 }
 const gt4Stop = firstStop(GT4, 'semi');
 around('GT4 100–0, semi', 'auto motor und sport, 34.4 m', 'check', gt4Stop, 34.4, 0.1, 'm', 1);

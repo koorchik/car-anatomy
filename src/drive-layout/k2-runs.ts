@@ -32,7 +32,6 @@ import { EngineSim, type SimParams } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
-import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { rampPaths } from '../suspension/road.ts';
 import { newBodyPose, type RoadChassis, type RoadSpec } from '../vehicle/road-chassis.ts';
@@ -147,7 +146,7 @@ const HUNDRED = 100 / 3.6;
 const STRIP_M = 100;
 /** A circle whose speed the car does not reach in this time starts its record as it is, s. */
 const GATHER_MAX_S = 40;
-/** Sideways to its way by more than this, rad, the car on the circle has spun [our choice: no driver brings it back]. */
+/** Sideways to its way by more than this, rad, the car has spun [our choice: no driver brings it back]. */
 export const SPUN_RAD = Math.PI / 4;
 /** The understeer angle of a car slower than this is read at it, m/s, as skidpad.ts has it. */
 export const UNDERSTEER_MIN_MS = 0.1;
@@ -206,7 +205,7 @@ export class K2Run {
   done = false;
   /** Ended by the car going over backwards. */
   overturned = false;
-  /** Ended by the car turning round on the circle. */
+  /** Ended by the car turning round, on the circle or on the straight of a launch. */
   spun = false;
   /** The circle's speed was held when its record began. */
   steady = true;
@@ -324,15 +323,19 @@ export class K2Run {
     if (this.to100MS === null && x >= STRIP_M) this.to100MS = from + (h * (STRIP_M - this.lastX)) / (x - this.lastX);
     this.lastV = v;
     this.lastX = x;
+    if (this.slidOff()) {
+      this.done = this.spun = true;
+      return;
+    }
     if (this.since % this.every !== 0) return;
     this.sample();
     const p = this.protocol as LaunchRun;
     this.done = this.t >= p.maxS || (v * 3.6 >= p.toKmh && x >= p.toM);
   }
 
-  /** Past this the small-angle body no longer holds, as in roll (chassis-sim.ts), and a few steps on it is NaN. */
+  /** Over on its side or its tail, by the lean from the plane of the road (ChassisSim.rolledOver): a steep ramp is neither. */
   private overturns(): boolean {
-    if (Math.abs(this.chassis.pose(this.body).pitch) <= ROLLOVER_RAD && !this.chassis.car.sim.rolledOver) return false;
+    if (!this.chassis.car.sim.rolledOver) return false;
     this.done = this.overturned = true;
     return true;
   }
@@ -410,7 +413,7 @@ export class K2Run {
     this.sample();
   }
 
-  /** The car on the circle goes sideways past SPUN_RAD. */
+  /** The car goes sideways past SPUN_RAD. */
   private slidOff(): boolean {
     const { car } = this.chassis;
     return Math.abs(car.v) > Math.abs(car.u) * Math.tan(SPUN_RAD) && Math.hypot(car.u, car.v) > 1;
