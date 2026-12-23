@@ -263,9 +263,9 @@ describe('the cards', () => {
     const fade = { kind: 'fade', axle: 'front', surface: 500, mu: 0.3, cold: 0.4, missing: 0, legOut: false } as const;
     expect(failureCard(fade).title).not.toContain('гальмує слабше');
     expect(failureCard({ ...fade, missing: 1, legOut: true }).title).toContain('гальмує слабше');
-    // The E30's tenth stop on hot street pads is as long as its first: the foot pays, not the road.
+    // The loaded E30's tenth stop on hot street pads is as long as its first: the foot pays, not the road.
     const page = pageOf('floating');
-    const setup = setupOf(page, {});
+    const setup = setupOf(page, { bootKg: 200 });
     const { stops } = runOf(setup, page).result;
     expect([...failuresOf(setup, page).keys()]).toEqual(['fade']);
     expect(stops[9]!.metres).toBeCloseTo(stops[0]!.metres, 1);

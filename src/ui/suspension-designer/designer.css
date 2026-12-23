@@ -3,7 +3,6 @@
  * shell's TitleBlock under the name (title.ts). The page has no dash. */
 
 body.susp-designer {
-  --dash-h: 0px;
   /* The red of a fatal diagnosis as text: --bad itself reads at about 4 : 1 on the panel, lightened towards the bone
    * it passes 5 : 1. Borders take --bad as it is, as the shell's status cards do. */
   --sd-bad-ink: color-mix(in srgb, var(--bad) 70%, var(--bone));
@@ -15,41 +14,9 @@ body.susp-designer {
   display: none !important;
 }
 
-/* The line under the title: the layouts, the drive and the mass, then the character and the few figures that say most. */
-.sd-line {
-  display: block;
-}
-
-/* Whose suspension it is: the one word of the line a phone keeps. */
+/* Whose suspension it is, before the layouts in the line under the title. */
 .sd-car {
   color: var(--bone);
-}
-
-.sd-headline {
-  display: flex;
-  margin-top: var(--s-1);
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-3);
-  font-size: 13.5px;
-  color: var(--bone);
-  font-variant-numeric: tabular-nums;
-}
-
-.sd-hl small {
-  color: var(--bone-dim);
-  font-size: 12px;
-}
-
-.sd-hl-fatal {
-  color: var(--sd-bad-ink);
-}
-
-.sd-hl-warn {
-  color: var(--warn);
-}
-
-.sd-hl-ok {
-  color: #9fd47a;
 }
 
 /* Panel */
@@ -377,21 +344,6 @@ body.susp-designer {
 }
 
 @media (max-width: 860px) {
-  /* The shell hides the line under a page's name on a phone; the character and figures stay, the summary goes. */
-  .engine-name .title-sub:has(> .sd-headline) {
-    display: block;
-  }
-
-  .sd-summary {
-    display: none;
-  }
-
-  .sd-headline {
-    margin-top: 0;
-    font-size: 12.5px;
-    gap: 2px 10px;
-  }
-
   .sd-chart {
     height: 190px;
   }

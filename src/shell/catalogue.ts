@@ -74,7 +74,7 @@ export interface CatalogueCardLink {
 export interface CatalogueCardData {
   /** The item's id, for marking the one shown. */
   readonly id: string;
-  /** Where the card's head leads; null for a card whose item has no page of its own yet. */
+  /** Where the card's head leads; null for a card whose item has no page of its own yet: drawn quieter, it sends to its links. */
   readonly href: string | null;
   readonly title: string;
   readonly sub?: string;

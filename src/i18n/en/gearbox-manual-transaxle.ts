@@ -6,9 +6,9 @@ export const GEARBOX_MANUAL_TRANSAXLE_EN: Record<string, GearboxTextEn> = {
   'manual-transaxle': {
     verifyNote:
       'The gear ratios 3.625 / 2.115 / 1.529 / 1.125 / 0.911 / 0.734, the 3.757 reverse and the 4.111 final drive come from the Honda Europe specifications of the 2017 Civic Type R. ' +
-      'The tooth counts, modules, helix angles and center distances are our reconstruction. We assume Honda cuts its figures off after the third place rather than rounding them: Honda gives sixth as 0.734, and DSPORT gives 0.735 for the same car. Our sixth, 36/49 = 0.73469, gives both, cut off and rounded. ' +
+      'The tooth counts, modules, helix angles and center distances are our reconstruction. Honda Europe cuts its figures off after the third place rather than rounding them: for the same car Honda in the US gives sixth as 0.735 and reverse as 3.758. Our 36/49 = 0.73469 and 3.7579 give both forms. ' +
       'The 18/74 final drive is suggested by the Civic Type R FL5 with its 3.842 = 73/19 final drive: the tooth sum is the same (92), so in the same case both pairs run on one center distance. ' +
-      'No pair through a single reverse idler that fits between shafts 80 mm apart gives 3.757, so we took a compound idler (19 → 34 and 20 → 42). ' +
+      'No pair through a single reverse idler that fits between shafts 80 mm apart gives 3.757, so we took a compound idler (19 → 34 and 20 → 42). Whether it has a synchronizer is not certain: the model has one, while the form Australia’s motorsport federation filled in for this car marks none. ' +
       'The 80 mm center distance, the shaft positions, the face widths, the helix hand, the order of the sleeves (1–2 on the output shaft, 3–4 and 5–6 on the input shaft) and the place of the differential are estimates.',
   },
   'manual-transaxle/porsche-911-carrera-t-992': {
@@ -22,11 +22,10 @@ export const GEARBOX_MANUAL_TRANSAXLE_EN: Record<string, GearboxTextEn> = {
   },
   'manual-transaxle/luaz-969m': {
     verifyNote:
-      'The gear ratios 3.8 / 2.12 / 1.41 / 0.96, the 4.15 reverse and the 4.125 final drive come from the articles of LuAZ chief designer L. Perel (1975, 1978). They describe the transmission of the LuAZ-969A, which the LuAZ-969M inherited. ' +
-      'For the LuAZ-969M itself Ukrainian Wikipedia gives the same gears more precisely, 2.118 / 1.409 / 0.964, a 4.156 reverse and the 7.2 creeper gear, but we found no factory source for this very car. ' +
+      'The gear ratios 3.8 / 2.118 / 1.409 / 0.964, the 4.156 reverse, the 7.2 creeper gear and the 4.125 final drive come from the factory manuals of the LuAZ-969M: the repair manual (1983) and the owner’s manual (1989). ' +
       'The tooth counts, modules, helix angles and center distance are our reconstruction, which gives these ratios. ' +
-      'In the real transmission the creeper has several meshes in a case of its own at the back; their tooth counts were not published, so the model has one 10/72 pair with the same ratio. ' +
-      'By the description all four speeds have synchronizers, while reverse and the creeper are engaged without them, at a standstill. ' +
+      'In the real transmission the creeper has several meshes in a case of its own at the back; we did not find their tooth counts, so the model has one 10/72 pair with the same ratio. ' +
+      'By the manual all four speeds have synchronizers, while reverse and the creeper are engaged without them, at a standstill, and the creeper only together with the rear axle. ' +
       'The real car’s final drive has spiral teeth; we drew it as a straight bevel pair. ' +
       'The 1.294 hub reducers multiply the torque once more: they sit at the wheel hubs, so the transmission’s ratios leave them out, but the speeds in the table count them in. ' +
       'The order of the sleeves, the face widths and the place of the differential are estimates.',

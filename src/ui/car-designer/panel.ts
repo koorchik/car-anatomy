@@ -180,6 +180,7 @@ export class BuildPanel {
             `<div class="cd-ctl" data-control="${c.id}"><label class="cd-ctl-head" for="${id}"><span>${escapeHtml(c.label)}</span><output></output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${c.step}" />`,
           );
         }
+        if (c.note) parts.push(`<p class="cd-note">${escapeHtml(c.note)}</p>`);
         parts.push(`<ul class="cd-effects" data-effects="${c.id}" hidden></ul><p class="cd-hint" data-hint="${c.id}" hidden></p></div>`);
       }
       if (unit && jump) parts.push(`<a class="btn cd-jump" id="cd-jump-${unit}" href="${escapeHtml(jump)}">${escapeHtml(JUMP_LABELS[unit]())}</a>`);

@@ -30,7 +30,7 @@ const barHtml = (id: 'heave' | 'roll', label: string): string => `<div class="su
 export const thirdSpringHtml = (): string => `<section class="susp-bump-controls susp-third" id="susp-third" hidden>
       <h3>${t('Третя пружина')}</h3>
       <p>${t('Вона стоїть поперек авто між коромислами лівого й правого колеса. Посунь повзунок: жорсткість на підйом росте, а на крен майже не змінюється.')}</p>
-      <label class="susp-ctl">
+      <label class="susp-ctl" for="susp-third-rate">
         <span class="susp-ctl-head"><span>${t('Додає кожному колесу на підйомі')}</span><output id="susp-third-value" for="susp-third-rate"></output></span>
         <input type="range" id="susp-third-rate" min="0" max="${THIRD_SPRING_MAX_NMM}" step="${THIRD_SPRING_STEP_NMM}" value="0" />
       </label>

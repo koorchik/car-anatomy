@@ -31,7 +31,7 @@ import { steeringAboutHtml, steeringPanelHtml, steeringToolsHtml } from './steer
  *  travel scene's), the whole car's sliders and cameras, and the corner's overlays. Each shows in its scene only
  *  (suspensions.css); the scenes are the TitleBlock's modes (page-title.ts). Travel in mm. */
 export const toolsHtml = (minMm: number, maxMm: number): string => `<div class="susp-tools" id="susp-tools">
-    <label class="tool susp-travel-tool susp-only-travel">
+    <label class="tool susp-travel-tool susp-only-travel" for="susp-travel">
       <span class="tool-label">${t('Хід колеса')}: <output id="susp-travel-value" for="susp-travel">0</output></span>
       <input type="range" id="susp-travel" min="${minMm}" max="${maxMm}" step="1" value="0" />
     </label>
@@ -97,7 +97,7 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
         <div class="segmented susp-obstacle" role="group" aria-label="${t('Перешкода')}" id="susp-obstacle">
           ${OBSTACLE_IDS.filter((o) => o !== 'kerb-hard').map((o) => `<button type="button" data-v="${o}" aria-pressed="false">${obstacleLabel(o)}</button>`).join('')}
         </div>
-        <label class="susp-ctl">
+        <label class="susp-ctl" for="susp-speed">
           <span class="susp-ctl-head"><span>${t('Швидкість')}</span><output id="susp-speed-value" for="susp-speed"></output></span>
           <input type="range" id="susp-speed" min="${BUMP_SPEED_KMH[0]}" max="${BUMP_SPEED_KMH[1]}" step="1" />
         </label>

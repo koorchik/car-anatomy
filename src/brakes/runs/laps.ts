@@ -16,10 +16,10 @@ import type { BrakingAsk, HeatCar } from './quasi.ts';
 
 export { LAPS_MAX, LAPS_RUN, PACE, type LapsProtocol };
 
-/** A lap that falls short by less than this, m/s², is its trace's own rounding between two samples. */
+/** A lap that falls short by less than this, m/s², is its trace's own rounding between two samples. @source brakes/numerics */
 const SHORT = 0.05;
 
-/** `trace` is the canonical lap of this car on these tyres (lapFor). */
+/** `trace` is the canonical lap of this car on these tyres (lapFor). @source brakes/lap-pace */
 export const lapsRun = (car: HeatCar, spec: BrakeSpec, trace: LapTrace, change: Partial<LapsProtocol> = {}, options: HeatRunOptions = {}): HeatRun => {
   const protocol = { ...LAPS_RUN, ...change };
   if (!(protocol.laps >= 1 && protocol.laps <= LAPS_MAX)) throw new Error(`${protocol.laps} laps: a run has 1 to ${LAPS_MAX}`);

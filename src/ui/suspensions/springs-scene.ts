@@ -32,7 +32,7 @@ export const springsPanelHtml = (): string => `<section class="susp-bump-control
           ${ELEMENTS.map((e) => `<button type="button" data-v="${e}" aria-pressed="false">${elementLabel(e)}</button>`).join('')}
         </div>
       </div>
-      <label class="susp-ctl">
+      <label class="susp-ctl" for="susp-springs-load">
         <span class="susp-ctl-head"><span>${t('Вантаж на кут')}</span><output id="susp-springs-load-value" for="susp-springs-load"></output></span>
         <input type="range" id="susp-springs-load" min="${LOAD_KG[0]}" max="${LOAD_KG[1]}" step="10" value="0" />
       </label>

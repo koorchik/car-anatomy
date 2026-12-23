@@ -34,6 +34,7 @@ import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { beforeStartWords, readableDegreesPerSecond } from '../../../shell/time.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
@@ -105,7 +106,6 @@ export class AutomaticSection implements Section {
   private sub = '';
   private away = false;
   private demoMode = true;
-  private starting = false;
   private slowRpm = SLOW_RPM_DEFAULT;
   private explode = 0;
   private glow = true;
@@ -130,7 +130,7 @@ export class AutomaticSection implements Section {
   private lastShift: { from: string; to: string } | null = null;
   /** The engine was stalled by elements that hold the input. */
   private stalled = false;
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
   private shown = { input: '', output: '', gear: '', note: '' };
@@ -314,7 +314,6 @@ export class AutomaticSection implements Section {
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -339,9 +338,9 @@ export class AutomaticSection implements Section {
     this.present();
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 360 : 400, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про коробку') };
+    return { right: narrow ? 360 : 400, left: narrow ? 330 : 370, dash: dashHeight(212, small), rightLabel: t('Про коробку') };
   }
 
   time(): TimeCapabilities {
@@ -378,7 +377,6 @@ export class AutomaticSection implements Section {
     const { view, time, panels, stage } = this.ctx;
     // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame());
-    this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Гідромеханічний автомат') });
@@ -409,7 +407,7 @@ export class AutomaticSection implements Section {
 
   private renderMatrix(): void {
     const ids = this.box.spec.elements.map((e) => e.id);
-    const head = `<thead><tr><th>${t('Передача')}</th>${ids.map((id, i) => `<th style="color:${elementColor(id, i)}">${id}</th>`).join('')}<th>${t('Число')}</th></tr></thead>`;
+    const head = `<thead><tr><th>${t('Передача')}</th>${ids.map((id, i) => `<th><span class="gba-element" style="border-color:${elementColor(id, i)}">${id}</span></th>`).join('')}<th>${t('Число')}</th></tr></thead>`;
     const rows = this.box.states
       .filter((s) => s.kind === 'gear')
       .map((s) => {
@@ -526,7 +524,7 @@ export class AutomaticSection implements Section {
     if (this.lab || this.shift) this.ctx.demos.open(null);
     const drive = this.drive;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       drive.stop();
       this.ignition.show(false);
       return;
@@ -540,25 +538,21 @@ export class AutomaticSection implements Section {
     this.ctx.time.refresh();
     this.stalled = false;
     this.readoutsFor.key = '';
-    this.starting = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    // The input cannot turn while the elements hold it: the engine would not even crank.
-    const kind = this.table.state.kind;
-    if (this.mode === 'table' && (kind === 'input-locked' || kind === 'locked')) {
-      this.starting = false;
+    await drive.startWhenReady(() => {
+      // The input cannot turn while the elements hold it: the engine would not even crank.
+      const kind = this.table.state.kind;
+      if (this.mode !== 'table' || (kind !== 'input-locked' && kind !== 'locked')) return true;
       this.ignition.show(false);
       this.stalled = true;
       this.readoutsFor.key = '';
-      return;
-    }
-    drive.start();
-    this.starting = false;
+      return false;
+    });
   }
 
   private async pressThrottle(): Promise<void> {
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- The car (stage K12b) ----
@@ -626,7 +620,7 @@ export class AutomaticSection implements Section {
     }
     const running = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
     this.tacho.update(snap?.rpm ?? 0, running && snap!.fuelCut && (snap?.rpm ?? 0) > this.engine.spec.redlineRpm - 200);
-    if (running !== this.ignition.on && !this.starting) this.ignition.show(running);
+    if (running !== this.ignition.on && !this.drive.startPending) this.ignition.show(running);
   }
 
   // ---- Demonstration 10: the shift-quality lab ----
@@ -822,7 +816,9 @@ export class AutomaticSection implements Section {
     // Before the first start the box turns gently; with the input held nothing turns it, but the output rolls.
     const revs = tableRevs(time.mode, { show: this.demoMode, running, rpm: engineRpm, idleRpm: spec.idleRpm, redlineRpm: spec.redlineRpm, slowRpm: this.slowRpm });
     const rollBase = time.mode === 'slow' ? this.slowRpm : time.mode === 'readable' || this.demoMode ? readableDegreesPerSecond(spec.idleRpm, spec.idleRpm, spec.redlineRpm) / 6 : spec.idleRpm;
-    this.table.step(frozen ? 0 : dt, held ? 0 : revs.seen, ROLL_SHARE * rollBase);
+    // It turns by itself before the first start only for a visitor who has nothing against it.
+    const still = this.demoMode && time.calm && time.mode !== 'slow';
+    this.table.step(frozen || still ? 0 : dt, held ? 0 : revs.seen, ROLL_SHARE * rollBase);
     if (this.model) {
       const pose = this.table.frame();
       if (this.glow) this.model.update(pose);
@@ -839,7 +835,7 @@ export class AutomaticSection implements Section {
     }
     this.tacho.update(revs.tacho, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
     this.readouts(held ? 0 : revs.figures, held ? ROLL_SHARE * (time.mode === 'slow' ? this.slowRpm : spec.idleRpm) : 0);
-    if (running !== this.ignition.on && !this.demoMode && !this.starting) this.ignition.show(running);
+    if (running !== this.ignition.on && !this.demoMode && !this.drive.startPending) this.ignition.show(running);
   }
 
   /** A frame of the lab: its run moves on by `dt` seconds of run time, the gearbox turns in first at its turbine's speed. */
@@ -913,15 +909,6 @@ export class AutomaticSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

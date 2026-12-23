@@ -8,7 +8,7 @@
 // ones; roll positive with the left side up.
 
 import type { Chassis } from './chassis.ts';
-import { newWheelSample, type WheelSample } from './chassis-axle.ts';
+import { newWheelSample, type WheelSample } from './axle-tables.ts';
 import { ChassisSim } from './chassis-sim.ts';
 import { G } from './forces.ts';
 import { settle, type RollModel, type SteadyState } from './statics.ts';

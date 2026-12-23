@@ -1,0 +1,9 @@
+{"searched":["design.fuel","firing.order"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"powerHp","found":200,"unit":"PS","doc":"press/grr-garage-four-things-we-love-about-our-new-fiesta-st-2019","also":["catalogues/ford-fiesta-viii-mk8-5-door-st-1-5-ecoboost-200-hp-2018"],"quote":"fast for a supermini. The 200PS (197bhp) from that 1.5-litre","verdict":"confirms","was":200,"read":"2026-12-23"}
+{"field":"design.bore","found":84,"unit":"mm","doc":"catalogues/ford-fiesta-viii-mk8-5-door-st-1-5-ecoboost-200-hp-2018","quote":"Cylinder Bore 84 mm 3.31 in.","verdict":"weak","was":84,"read":"2026-12-23"}
+{"field":"design.stroke","found":90,"unit":"mm","doc":"catalogues/ford-fiesta-viii-mk8-5-door-st-1-5-ecoboost-200-hp-2018","quote":"Piston Stroke 90 mm 3.54 in.","verdict":"weak","was":90,"read":"2026-12-23"}
+{"field":"design.compression","found":9.7,"unit":":1","doc":"catalogues/ford-fiesta-viii-mk8-5-door-st-1-5-ecoboost-200-hp-2018","verdict":"weak","was":9.7,"read":"2026-12-23"}
+{"field":"powerRpm","found":6000,"unit":"rpm","doc":"catalogues/ford-fiesta-viii-mk8-5-door-st-1-5-ecoboost-200-hp-2018","quote":"200 Hp @ 6000 rpm.","verdict":"weak","was":6000,"read":"2026-12-23"}
+{"field":"torqueNm","found":290,"unit":"N·m","doc":"press/2018-ford-fiesta-st-review","also":["catalogues/ford-fiesta-viii-mk8-5-door-st-1-5-ecoboost-200-hp-2018"],"quote":"engine, the ST has 197bhp and 290Nm of torque at its disposal and","verdict":"confirms","was":290,"read":"2026-12-23"}
+{"field":"torqueRpm","found":1600,"unit":"rpm","doc":"catalogues/ford-fiesta-viii-mk8-5-door-st-1-5-ecoboost-200-hp-2018","quote":"290 Nm @ 1600-4000 rpm. 214 lb.-ft. @","verdict":"weak","was":1600,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":6000,"unit":"rpm","doc":"press/ford-fiesta-st-review-2018","quote":"until around 5,500rpm, with the 6,000rpm redline arriving not soon","verdict":"confirms","was":6000,"read":"2026-12-23"}

@@ -3,12 +3,12 @@
 import type { SiteFigureRequest } from '../../data/site-figures.ts';
 import { siteFigure } from './site-figures-job.ts';
 
-const scope = self as unknown as { onmessage: ((e: MessageEvent<{ key: string; request: SiteFigureRequest }>) => void) | null; postMessage(message: unknown): void };
+const scope = self as unknown as { onmessage: ((e: MessageEvent<{ id: number; request: SiteFigureRequest }>) => void) | null; postMessage(message: unknown): void };
 
-scope.onmessage = ({ data: { key, request } }) => {
+scope.onmessage = ({ data: { id, request } }) => {
   try {
-    scope.postMessage({ key, value: siteFigure(request) });
+    scope.postMessage({ id, data: siteFigure(request) });
   } catch (error) {
-    scope.postMessage({ key, error: String(error) });
+    scope.postMessage({ id, error: String(error) });
   }
 };

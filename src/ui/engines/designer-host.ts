@@ -2,14 +2,14 @@
 // The designer's chunk starts here (chunks.ts): its code loads the first time the page is opened.
 //
 // The page stands on the shared regions (the plan of one layout, the designer's row of its matrix): the shell's
-// TitleBlock carries the design's name and line, 'All engines: N' without neighbours and the modes 'Overview / On the
+// TitleBlock carries the page's name, the design's line and figures, 'All engines: N' without neighbours and the modes 'Overview / On the
 // dyno'; the right panel is 'Parameters' and the left one 'Performance', both in the shell's frame.
 
 import { encodeDesign } from '../../designer/codec.ts';
 import { t } from '../../i18n/t.ts';
 import type { Route } from '../../shell/routes.ts';
 import { DesignerPage, designerAddress } from '../designer/designer-page.ts';
-import { designerTitle } from './designer-title.ts';
+import { designerFigures, designerTitle } from './designer-title.ts';
 import { $ } from './dom.ts';
 import type { EnginesSection } from './section.ts';
 
@@ -39,6 +39,7 @@ export class DesignerHost {
       heading: () => {
         this.syncHeading();
       },
+      showParams: () => s.ctx.panels.reveal('right'),
       soundEngine: (next, perf) => {
         const running = s.drive.snapshot().state === 'running';
         s.drive.setEngine(next);
@@ -112,9 +113,6 @@ export class DesignerHost {
     this.framed = on;
     this.titleShown = '';
     if (!on) ctx.title.set(null);
-    // The frame names the panel once the section's words are here (the catalogue's chunk); until then it would still
-    // read as the catalogue page left it, 'About this engine'.
-    if (on) ctx.slots.panelTitle.textContent = t('Параметри');
     ctx.panels.frame(on ? { kind: 'designer', left: true } : null);
     if (on) this.syncHeading();
   }
@@ -153,7 +151,8 @@ export class DesignerHost {
     const onDyno = this.onDyno;
     this.dynoShown = onDyno;
     const { intoCar } = this.page;
-    const state = { ...designerTitle(this.page.title, this.page.summary, onDyno, intoCar.actions()), ...intoCar.title() };
+    const figures = designerFigures(this.page.performance, this.page.strength);
+    const state = { ...designerTitle(this.page.title, this.page.summary, onDyno, figures, intoCar.actions()), ...intoCar.title() };
     const key = JSON.stringify([state, 'wayBack' in state]);
     if (key === this.titleShown) return;
     this.titleShown = key;

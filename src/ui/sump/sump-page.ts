@@ -39,7 +39,7 @@ import { oneOf } from '../../shared/parse.ts';
 import { BarGauge } from '../../shared/units.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
-import { LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
+import { layoutPathOf } from '../../vehicle/car-systems.ts';
 import { lapMomentTime } from '../../vehicle/lap-moment.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { TRACK_TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
@@ -47,7 +47,7 @@ import { Tacho } from '../widgets/tacho.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
-import { SiteTimes } from '../drivetrains/site-time.ts';
+import { siteTimes } from '../drivetrains/site-time.ts';
 import { factoryModelHtml } from '../widgets/factory-model.ts';
 import { nextTask } from '../next-task.ts';
 import { sumpArticleHtml } from './article.ts';
@@ -235,7 +235,6 @@ export class SumpPage {
   private readonly sample: LapSample = newLapSample();
   private readonly follow = newLapFollow();
   /** The site's 0–100 of a car with both axles driven. */
-  private readonly siteTimes = new SiteTimes();
   /** The engine's torque map for the lap's sound, and the source it is for. */
   private soundMap: { key: string; map: EngineTorqueMap } | null = null;
   private readonly sceneFrame: SumpSceneFrame = { levelOut: 0, levelBox: 0, slopeX: 0, slopeZ: 0, pickupOil: 1, pumpSupply: 1, boxFlow: 0, heads: new Float32Array(4), tankShare: 0, accumulatorShare: 0, dt: 0, tubeSpeed: 0 };
@@ -593,9 +592,9 @@ export class SumpPage {
     // drives it in the overview, not in a car mode of that page.
     const dual = lapCarDrive(this.car.carId!)?.box.spec.kind === 'dct';
     // A car with both axles driven stands with its gearbox on its page of the drivetrains.
-    const layout = lapAwdDrive(this.car.carId!) ? LAYOUT_PAGE_OF_CAR[this.car.carId!] : undefined;
+    const layout = lapAwdDrive(this.car.carId!) ? layoutPathOf(this.car.carId!) : null;
     const href = layout
-      ? formatRoute({ section: 'drivetrains', page: 'catalogue', path: [layout], query: {} })
+      ? formatRoute({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
       : formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
     const car = this.car;
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
@@ -625,7 +624,7 @@ export class SumpPage {
     render(undefined);
     if (layout) {
       // The site's one 0–100 of a car with both axles driven, which its worker works out.
-      this.siteTimes.get(car.carId!).then(
+      siteTimes.get(car.carId!).then(
         (seconds) => {
           if (this.car === car && this.active) render(seconds);
         },

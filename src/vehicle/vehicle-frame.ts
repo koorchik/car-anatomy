@@ -3,6 +3,7 @@
 // continues its angles to the frame by their speeds, as it does the crank's (DriveSnapshot.vehicle). Plain numbers and
 // typed arrays, for postMessage. No DOM and no text.
 
+import type { LiveBrakesFrame } from '../brakes/live.ts';
 import type { DrivelineFrame } from '../drivetrain/control/driveline.ts';
 import type { ShiftPhase } from '../drivetrain/control/manual.ts';
 import type { LapDriverPhase } from './lap-driver.ts';
@@ -61,6 +62,8 @@ export interface VehicleFrame {
    * a car of either kind whose brakes work for the driveline. With one driven axle only `brake` says anything.
    */
   driveline?: DrivelineFrame;
+  /** The car's own brakes, on a car that has them (src/brakes/live.ts): the discs' temperatures, the fluid, the foot. */
+  brakes?: LiveBrakesFrame;
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
   launch?: LaunchPhase;
   /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
@@ -85,6 +88,8 @@ export interface LapFrame {
   /** The driver works the lever (false: the visitor took it), and what the driver is doing. */
   ownGears: boolean;
   phase: LapDriverPhase;
+  /** The share of the plan's braking the driver still counts on; under 1 the brakes gave too little, and it brakes earlier. */
+  braking: number;
   /** The driver's plan's lap time and the canonical lap's over the pace. */
   plan: number;
   predicted: number;
@@ -190,6 +195,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     d.clutch[1] = s.command[dct.clutches[1]]!;
   }
   if (load.driveline) f.driveline = load.driveline.frame(s, f.driveline);
+  if (load.brakes) f.brakes = load.brakes.frame(f.brakes);
   const clock = load.clock;
   if (clock) {
     const st = (f.straight ??= { to100: Number.NaN, stopS: Number.NaN, stopM: Number.NaN });
@@ -199,7 +205,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   }
   const lap = load.lap;
   if (lap) {
-    const l = (f.lap ??= { s: 0, offset: 0, laps: 0, lapTime: Number.NaN, last: Number.NaN, best: Number.NaN, wideLast: Number.NaN, pace: 0, ownGears: true, phase: 'idle', plan: 0, predicted: 0, l2: 0, splitShift: Number.NaN, splitOffLimit: Number.NaN, splitChassis: Number.NaN });
+    const l = (f.lap ??= { s: 0, offset: 0, laps: 0, lapTime: Number.NaN, last: Number.NaN, best: Number.NaN, wideLast: Number.NaN, pace: 0, ownGears: true, phase: 'idle', braking: 1, plan: 0, predicted: 0, l2: 0, splitShift: Number.NaN, splitOffLimit: Number.NaN, splitChassis: Number.NaN });
     l.s = lap.s;
     l.offset = lap.offset;
     l.laps = lap.laps;
@@ -210,6 +216,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     l.pace = lap.pace;
     l.ownGears = lap.ownGears;
     l.phase = lap.phase;
+    l.braking = lap.counted;
     l.plan = lap.planLapS;
     l.predicted = lap.predictedLapS;
     l.l2 = lap.spec.lapTimeS;

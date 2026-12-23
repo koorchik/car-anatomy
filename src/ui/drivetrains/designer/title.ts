@@ -4,7 +4,7 @@
 import type { Severity } from '../../../drive-layout/designer/diagnostics.ts';
 import type { DrivelinePerformance } from '../../../drive-layout/designer/evaluate.ts';
 import { t } from '../../../i18n/t.ts';
-import type { PageAction, TitleState } from '../../../shell/title-block.ts';
+import type { PageAction, TitleFigure, TitleState } from '../../../shell/title-block.ts';
 import { esc } from '../words.ts';
 import { shownMetrics, type SiteTime } from './figures.ts';
 import { donorName, driveText, metricText, VERDICTS } from './words.ts';
@@ -21,11 +21,12 @@ export interface DesignerTitle {
 export function designerTitle({ perf, site, worst, actions = [], homeless = false }: DesignerTitle): TitleState {
   const { design } = perf;
   const figures = shownMetrics(perf, site);
-  const item = (label: string, id: (typeof figures)[number]['id']): string => {
+  const item = (label: string, id: (typeof figures)[number]['id']): TitleFigure[] => {
     const m = figures.find((x) => x.id === id);
-    return m ? `<span><small>${esc(label)}</small> ${esc(metricText(id, m.value))}</span>` : '';
+    return m ? [{ label, value: metricText(id, m.value) }] : [];
   };
-  const headline = [item(t('0–100 сухо'), 'dry100'), item(t('на снігу'), 'snow100'), item(t('колесо на льоду'), 'ice'), `<span data-severity="${worst ?? 'clean'}">${esc(VERDICTS[worst ?? 'clean']())}</span>`].join('');
+  const tone = worst === null ? 'ok' : worst === 'fatal' ? 'bad' : worst === 'warning' ? 'warn' : undefined;
+  const headline = [...item(t('0–100 сухо'), 'dry100'), ...item(t('на снігу'), 'snow100'), ...item(t('колесо на льоду'), 'ice'), { value: VERDICTS[worst ?? 'clean'](), tone } satisfies TitleFigure];
   const why = homeless ? `<span class="dld-homeless">${esc(t('{car} у конструкторі авто поки немає, тож його привід там не поставити.', { car: donorName(design.donor) }))}</span>` : '';
-  return { title: t('Свій привід'), sub: `<span class="dld-summary">${esc(donorName(design.donor))} · ${esc(driveText(design))}</span><span class="dld-headline">${headline}</span>${why}`, actions };
+  return { title: t('Конструктор приводу'), sub: `${esc(donorName(design.donor))} · ${esc(driveText(design))}${why}`, figures: headline, actions };
 }

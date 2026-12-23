@@ -6,9 +6,11 @@
 import type { Operating } from '../src/combustion/cylinder.ts';
 import { runCycle } from '../src/combustion/cycle.ts';
 import { firstBurnRate, peakBurnRate, steepestRise } from '../src/combustion/diesel.ts';
-import { findMbt } from '../src/combustion/mbt.ts';
+import { knockOf } from '../src/combustion/knock.ts';
+import { findMbt, knockLimitedSpark } from '../src/combustion/mbt.ts';
 import { AJ133, AJ133_FIRED, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, PART_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
-import { CrankDegrees, CrankRpm, kelvinToCelsius, Pascals, PA_PER_BAR } from '../src/shared/units.ts';
+import { FUELS } from '../src/designer/fuels.ts';
+import { CrankDegrees, CrankRpm, kelvinToCelsius, Pascals, PA_PER_BAR, type JoulesPerKg, type KelvinAbsolute } from '../src/shared/units.ts';
 
 const SPEEDS = [1000, 1500, 2000, 3000, 4500, 6000];
 const cylinder = SQUARE_HALF_LITRE;
@@ -53,6 +55,24 @@ for (const speed of SPEEDS) {
   const work = sums.map((s) => s.netWork);
   cells(speed, mark(top(work), 0.85 - 1e-9, 0.95 + 1e-9, 2), `${(100 * (1 - work[20]! / Math.max(...work))).toFixed(2)} %`,
     mark(top(sums.map((s) => s.exhaustTemperature)), 0.95 - 1e-9, 1.05 + 1e-9, 2));
+}
+
+console.log('\nThe earliest spark without knock at compression 12.5, λ = 1, an alcohol\'s charge cooled by its vapour; the best spark beside it');
+{
+  const squeezed = { ...cylinder, compression: 12.5 };
+  const speeds = [1500, 3000, 6000];
+  cells('fuel', ...speeds.flatMap((n) => [`${n}: limit`, 'best']), 'share', 'at', 'ring, kHz');
+  for (const id of ['ai92', 'ai95', 'ai98', 'race', 'e85', 'methanol'] as const) {
+    const { octane, afr, lhv, chargeCooling } = FUELS[id];
+    const burning = (n: number): Operating => at(n, { fuel: { airPerFuel: afr, heat: (lhv * 1e6) as JoulesPerKg, octane }, intakeTemperature: (FULL_THROTTLE.intakeTemperature - (chargeCooling - FUELS.ai95.chargeCooling)) as KelvinAbsolute });
+    const pairs = speeds.map((n) => {
+      const { spark, record } = findMbt(squeezed, burning(n));
+      return { spark, limit: knockLimitedSpark(squeezed, { ...burning(n), spark }, record.sums.next), knock: knockOf(record) };
+    });
+    // The knock of the best spark at the first of the speeds.
+    const { knock } = pairs[0]!;
+    cells(id, ...pairs.flatMap((p) => [p.limit === null ? 'none' : p.limit.toFixed(1), p.spark.toFixed(1)]), ...(knock ? [`${(100 * knock.share).toFixed(0)} %`, knock.angle.toFixed(1), (knock.frequency / 1e3).toFixed(2)] : ['-', '-', '-']));
+  }
 }
 
 console.log('\nThe first law and the processor time of a cycle, 3000 rpm (limits: 1 % at 1°, 0.6 % at 0.5°; 6 ms at 0.5°)');

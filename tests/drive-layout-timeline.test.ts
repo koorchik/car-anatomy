@@ -202,7 +202,7 @@ describe('the words of the scene', () => {
   )('%s: every choice is the setup it names, and the captions read the figures of its run', (_name, hung, s) => {
     const ad = twoAxleDrive(drivelineRecords(CARS[hung]));
     const choices = choicesOf(s.step, ad);
-    expect(stepText(s, hung, ad)).not.toMatch(/NaN|undefined|\{/);
+    expect(stepText(s, hung, ad, CARS[hung])).not.toMatch(/NaN|undefined|\{/);
     choices.forEach((choice, i) => {
       const { four } = carOf(hung, choice.change).setup;
       expect(chosen(choices, four!)).toBe(i);

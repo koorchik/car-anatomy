@@ -23,7 +23,8 @@ import { SECTIONS } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { compareModes } from '../src/ui/drivetrains/compare-modes.ts';
 import { aboutHtml, driveSentence, estimatesOf, linksOf, pairedCar } from '../src/ui/drivetrains/pair/about.ts';
-import { labelText, pairHref, pairRow, pairWalk, stageLine, wayLine } from '../src/ui/drivetrains/pair/words.ts';
+import { pairHref } from '../src/ui/drivetrains/pages.ts';
+import { labelText, pairRow, pairWalk, stageLine, wayLine } from '../src/ui/drivetrains/pair/words.ts';
 import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { reachable } from './import-graph.ts';
 

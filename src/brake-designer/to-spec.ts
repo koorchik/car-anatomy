@@ -4,10 +4,11 @@
 // Lengths keep to the micrometre on the way, so a record that says 0.41 m comes back as the same bits from 410 mm.
 // Anything brakesToSpec is given has been through resolveBrakes. No t().
 
-import { brakeSpec, type Booster, type BrakeSpec, type ParkingBrake, type Shoes, type WheelBrake } from '../brakes/spec.ts';
+import { brakeSpec, type Booster, type BrakeSpec, type ParkingBrake, type RearLimiter, type Shoes, type WheelBrake } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, USUAL_SPLIT_CONTROL, type SplitChoice } from '../brakes/split.ts';
 import { DUCT_FACTOR } from '../brakes/thermal.ts';
 import { PA_PER_BAR, type Plain } from '../brakes/units.ts';
+import { brakesOf } from '../data/brake-records.ts';
 import {
   axleOf, PARK_KEYS, parkingShoes, SHOE_KEYS, suffixed, type AxleEnd, type AxleParams, type BrakeDesign, type CarParams, type ShoeParams,
 } from './design.ts';
@@ -58,6 +59,12 @@ function parkingOf(d: BrakeDesign): Plain<ParkingBrake> {
   return d.parking === 'cable-drum' ? { kind: 'cable-drum', pull } : { kind: 'drum-in-disc', shoes: shoesOf(parkingShoes(d)), pull };
 }
 
+/** What holds the rear pressure back: on a donor that has a spring by its pedal the design tunes that, on any other a valve. */
+const limiterOf = (d: BrakeDesign): Plain<RearLimiter> => {
+  const by = brakesOf(d.car)?.spec.rearLimiter?.by;
+  return { ...(by && { by }), kneePa: pascals(d.limiterBar), slope: d.limiterSlope };
+};
+
 export const brakesToSpec = (d: BrakeDesign): BrakeSpec => brakeSpec({
   front: wheelBrake(axleOf(d, 'F')),
   rear: wheelBrake(axleOf(d, 'R')),
@@ -65,7 +72,7 @@ export const brakesToSpec = (d: BrakeDesign): BrakeSpec => brakeSpec({
   booster: boosterOf(d),
   master: { boreM: metres(d.masterMm), strokeM: metres(d.strokeMm) },
   pedalRatio: d.pedalRatio,
-  rearLimiter: d.limiter ? { kneePa: pascals(d.limiterBar), slope: d.limiterSlope } : null,
+  rearLimiter: d.limiter ? limiterOf(d) : null,
   parking: parkingOf(d),
   fluid: { kind: d.fluid, water: Math.round(d.waterPct * 1000) / 1e5 },
   abs: d.abs,

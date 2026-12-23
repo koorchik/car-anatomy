@@ -33,6 +33,9 @@ export const layoutOpen = (id: string): id is OpenLayoutId => OPEN_LAYOUTS.some(
 export const layoutHref = (id: DriveLayoutId, car?: string): string =>
   formatRoute({ section: 'drivetrains', page: 'catalogue', path: car && car !== layoutPage(id)!.car ? [id, car] : [id], query: {} });
 
+/** The page of two cars standing beside each other (stage W6). */
+export const pairHref = (a: string, b: string): string => formatRoute({ section: 'drivetrains', page: 'pair', path: [a, b], query: {} });
+
 /** The page and the car an address asks for: a layout nobody knows or whose page is still to come gives null, a car the page has not its own. */
 export function layoutOfRoute(route: Route, pages: readonly DriveLayoutPage[] = LAYOUT_PAGES): { id: OpenLayoutId; car: string } | null {
   const id = route.path[0] ?? '';

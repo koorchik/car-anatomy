@@ -5,14 +5,15 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   // controls.ts
   'Авто-донор': 'Donor car',
   'Донор': 'Donor car',
+  'Донорів {n} з {all}: лише для них є кузов, відсік і привід.': 'Only {n} of {all} cars have a body, engine bay and drivetrain.',
   'Коробка передач': 'Transmission',
   'Двигун із конструктора': 'Engine from the designer',
-  'Власна коробка авто': "The car's own transmission",
+  'Заводська коробка цього авто': "This car's factory transmission",
   'Ідеальна коробка': 'Ideal transmission',
   'Коробка з конструктора': 'Transmission from the designer',
   'Число передач': 'Number of gears',
   'Розкид передач': 'Gear spread',
-  'Власна підвіска авто': "The car's own suspension",
+  'Заводська підвіска цього авто': "This car's factory suspension",
   'Підвіска з конструктора': 'Suspension from the designer',
   'Розмір шин ведучої осі': 'Tire size on the driven axle',
   'Розмір задніх шин': 'Rear tire size',
@@ -20,7 +21,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Задній диференціал': 'Rear differential',
   'Передній диференціал': 'Front differential',
   'Ведучі колеса': 'Driven wheels',
-  'Власний привід авто': "The car's own",
+  'Заводський привід цього авто': "This car's factory drivetrain",
   'Усі колеса, вільний міжосьовий': 'All wheels, open center differential',
   'Свій: {name}': 'Designed: {name}',
   'Частка моменту на передню вісь': 'Share of the torque to the front axle',
@@ -41,21 +42,21 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'В посиланні авто «{id}», якого немає серед донорів. Збірка починається з Civic Type R.':
     'The link names the car "{id}", which is not among the donor cars. The build starts from the Civic Type R.',
   'Такого двигуна немає': 'No such engine',
-  'Двигуна «{id}» немає в каталозі, тож в авто стоїть його власний.': 'The engine "{id}" is not in the catalog, so the car keeps its own.',
+  'Двигуна «{id}» немає в каталозі, тож в авто стоїть його заводський.': 'The engine "{id}" is not in the catalog, so the car keeps its own.',
   'Такої коробки немає': 'No such transmission',
-  'Коробки «{id}» немає серед тих, що пасують цьому авто, тож стоїть його власна.':
+  'Коробки «{id}» немає серед тих, що пасують цьому авто, тож стоїть його заводська.':
     'The transmission "{id}" is not among those that fit this car, so it keeps its own.',
   'Коробку замінено': 'Transmission replaced',
-  'Коробка такої будови цьому авто не підійде: стоїть власна коробка авто.':
+  'Коробка такої будови цьому авто не підійде: стоїть заводська коробка авто.':
     'A transmission of this type does not suit this car: the car keeps its own.',
-  'Коробка для поздовжнього двигуна не стане біля поперечного: стоїть власна коробка авто.':
+  'Коробка для поздовжнього двигуна не стане біля поперечного: стоїть заводська коробка авто.':
     'A transmission made for a longitudinal engine does not fit a transverse one: the car keeps its own.',
-  'Коробка для поперечного двигуна не стане за поздовжнім: стоїть власна коробка авто.':
+  'Коробка для поперечного двигуна не стане за поздовжнім: стоїть заводська коробка авто.':
     'A transmission made for a transverse engine does not fit behind a longitudinal one: the car keeps its own.',
-  'Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть власна коробка авто.':
+  'Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть заводська коробка авто.':
     "A two-shaft transmission with the final drive in its case does not fit behind a front longitudinal engine: the car keeps its own.",
   'Такої підвіски немає': 'No such suspension',
-  'Підвіски «{id}» немає в каталозі, тож стоїть власна підвіска авто.': 'The suspension "{id}" is not in the catalog, so the car keeps its own.',
+  'Підвіски «{id}» немає в каталозі, тож стоїть заводська підвіска авто.': 'The suspension "{id}" is not in the catalog, so the car keeps its own.',
   'Шини не прочитано': 'Tires not read',
   'Розмір шин у посиланні не прочитався, тож стоять шини авто.': "The tire size in the link could not be read, so the car keeps its own tires.",
   'Привід не прочитано': 'Driveline not read',
@@ -118,7 +119,12 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Найвища передача впирається у відсічку': 'Top gear runs into the rev limiter',
   'На {kmh} км/год двигун доходить до межі обертів раніше, ніж опір повітря зупиняє розгін.':
     'At {kmh} km/h the engine reaches its rev limit before the drag stops the car gaining speed.',
-  'Довша головна передача.': 'A taller final drive.',
+  'Вища передача задовга для двигуна': 'The next gear is too tall for the engine',
+  'У {gear}-й передачі на {kmh} км/год двигун уже на відсічці, а в {next}-й йому не вистачає тяги їхати швидше.':
+    'In gear {gear} at {kmh} km/h the engine is already at the rev limiter, and in gear {next} it does not pull hard enough to go any faster.',
+  'Головна передача {ratio} дасть близько {kmh} км/год.': 'A final drive of {ratio} gives about {kmh} km/h.',
+  'Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год: змінити його можна в конструкторі коробки.':
+    'A ratio of {ratio} in gear {gear} gives about {kmh} km/h: the gearbox designer lets you change it.',
   'Обмежувач швидкості не перенесено': 'Speed limiter not carried over',
   'Заводське авто обмежене на {kmh} км/год електронікою; збірка показує, скільки дає сам опір.':
     'The factory car is limited electronically to {kmh} km/h; the build shows what the drag alone allows.',
@@ -172,7 +178,17 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   '{value} с': '{value} s',
   '{value} км/год': '{value} km/h',
   '{value} кг': '{value} kg',
-  'власна коробка': 'its own transmission',
+  'заводська коробка': 'factory transmission',
+  // The build on the road (src/ui/car/build-title.ts, build-article.ts).
+  'Моя збірка: {car}': 'My build: {car}',
+  '{mode}: заводське авто': '{mode}: factory car',
+  'Збірка й заводське авто': 'The build and the factory car',
+  'Заводське': 'Factory',
+  '{value} Н·м': '{value} N·m',
+  'Маса з водієм': 'Mass with driver',
+  '{value} кг із водієм': '{value} kg with driver',
+  'Обидва стовпчики рахує модель сайту, тож їх можна порівнювати. Нижче стаття про заводське авто з цифрами виробника.':
+    "Both columns come from the site's model, so they compare. The article below is about the factory car, with the maker's figures.",
   'коробка з іншого авто': 'a transmission from another car',
   'коробка з конструктора': 'a transmission from the designer',
   'ідеальна коробка': 'an ideal transmission',
@@ -214,10 +230,12 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   '{value} м/с²': '{value} m/s²',
   'Чесні межі': 'Honest limits',
   'Кузов, гальма й аеродинаміка донора не підлаштовуються під новий двигун.': "The donor's body, brakes and aerodynamics do not adapt to the new engine.",
+  'Висоту центра мас, якої ніхто не міряв, узято за класом авто.': 'A center of mass whose height nobody has measured is taken from the car’s class.',
   'Маси дають моделі конструкторів, а не ваги.': "The masses come from the designers' models, not from scales.",
   'Охолодження й впуск на нову потужність не перевіряються.': 'Cooling and intake are not checked against the new power.',
   'Кермо не перераховується під нову масу.': 'The steering is not worked out again for the new mass.',
   'Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.': "Acceleration is quasi-static: a careful driver keeps the tires at 98% of their grip and shifts in 0.25 s, with no launch control, so it can be slower than the maker's figure. The lap has no shift time and no downforce.",
+  'Зчеплення на колі взято з випробувань цілих авто, тож заводський розмір шин у ньому вже є. Інший розмір модель рахує як різницю з заводським, і величина цієї різниці — оцінка.': "The grip on the lap comes from tests of whole cars, so the factory tire size is already in it. The model works out another size as a difference from the factory one, and how large that difference is remains an estimate.",
   'Габарит коробки не перевіряється, лише двигуна.': "Only the engine's envelope is checked, not the transmission's.",
   'Електронне обмеження швидкості донора не переноситься.': "The donor's electronic speed limit is not carried over.",
   'Тяга на колесах': 'Tractive force at the wheels',
@@ -266,6 +284,9 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'В авто стоїть підвіска з конструктора.': 'The car now has the suspension from the designer.',
   'В авто стоїть привід із конструктора.': 'The car now has the driveline from the designer.',
   'Цей привід зроблено для іншого авто, тож збірка почалася з нього.': 'This driveline was made for another car, so the build starts from that one.',
+  'Вузол із конструктора такий самий, як у каталозі, тож в авто стоїть каталожний.': 'What came from the designer is the same as in the catalog, so the car has the catalog one.',
+  'Шини взято з конструктора: {size}, {tyre}.': 'The tires are from the designer: {size}, {tyre}.',
+  'опір повітря': 'air drag',
   // "Drive" (stage C6a): why the build cannot go on the straight.
   'Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.': 'Only a car the overview shows can drive: this donor has no 3D model yet.',
   'Поїхати не можна: для шасі цього донора ще немає моделі підвіски.': 'It cannot drive: this donor\'s chassis has no suspension model yet.',

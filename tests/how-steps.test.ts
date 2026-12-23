@@ -2,11 +2,20 @@
 // Their order and addresses, how much a card may say, and that the numbers in its words follow from the car's records.
 
 import { describe, expect, it } from 'vitest';
+import { findMbt } from '../src/combustion/mbt.ts';
+import { FULL_THROTTLE } from '../src/combustion/reference.ts';
+import { carById } from '../src/data/cars.ts';
+import { engineById } from '../src/data/engines.ts';
+import { designFromSpec } from '../src/designer/presets.ts';
+import { evaluate } from '../src/designer/physics.ts';
+import { airPerCylinder, chargedWith, cylinderOf } from '../src/engine/cylinder-of.ts';
+import { buildEngine } from '../src/engine/kinematics.ts';
+import { PA_PER_BAR } from '../src/shared/units.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { whereFrom } from '../src/ui/how/about.ts';
-import { howFigures } from '../src/ui/how/figures.ts';
+import { howFigures, STROKE } from '../src/ui/how/figures.ts';
 import { howCardHtml, howTitle, swipeMove } from '../src/ui/how/page.ts';
 import { HOW_CAR, HOW_STEP_IDS, HOW_STEPS, howHref, howRoute, howStepAt } from '../src/ui/how/steps.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
@@ -74,6 +83,18 @@ describe('the numbers in the words', () => {
   it('three such cars on the piston', () => {
     expect(textOf('piston')).toContain('три таких авто');
     expect(Math.floor(f.carsOnPiston)).toBe(3);
+  });
+
+  it('the burning and the push are those of the site’s own cylinder at the speed the panel names', () => {
+    const spec = engineById(carById(HOW_CAR)!.engine)!;
+    const engine = buildEngine(spec);
+    const cylinder = cylinderOf(engine);
+    const fill = evaluate(designFromSpec(spec)).points.reduce((a, b) => (Math.abs(b.rpm - STROKE.at) < Math.abs(a.rpm - STROKE.at) ? b : a)).fillRatio;
+    const operating = chargedWith(cylinder, { ...FULL_THROTTLE, speed: STROKE.at, lambda: 0.9 }, airPerCylinder(engine, fill));
+    const { spark, record } = findMbt(cylinder, operating);
+    const peak = record.sums.peakPressure / PA_PER_BAR - 1.013;
+    expect(Math.abs((record.sums.ca90! - spark) / STROKE.burn - 1)).toBeLessThan(0.04);
+    expect(Math.abs(peak / STROKE.peak - 1)).toBeLessThan(0.04);
   });
 
   it('12 turns in the first gear and a little over three in the fifth, from the teeth', () => {

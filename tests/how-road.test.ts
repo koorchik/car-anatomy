@@ -12,7 +12,7 @@ import { LIFT } from '../src/vehicle/lift.ts';
 import { FL, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { lockedAt, runOf, startDistance, stopOf, timeAt } from '../src/ui/how/road-readings.ts';
 import { roadControlsHtml, roadFigures } from '../src/ui/how/road-controls.ts';
-import { newRoadChoice, newRoadReading, ROAD_READY_FROM, runKey, runsFor, type RoadStepId } from '../src/ui/how/road-steps.ts';
+import { newRoadChoice, newRoadReading, PEDAL, ROAD_READY_FROM, runKey, runsFor, type RoadStepId } from '../src/ui/how/road-steps.ts';
 import { HOW_CAR, HOW_STEP_IDS, HOW_STEPS } from '../src/ui/how/steps.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -40,8 +40,7 @@ const engineDrive = {
   setEngine: () => {}, lock: () => {}, setPedal: () => {}, setTorqueMap: () => {}, setLoad: (spec: unknown) => void heard.push(spec ? 'load' : 'no load'),
   loadCommand: (c: { action: string }) => void (heard.at(-1) !== c.action && heard.push(c.action)),
   pause: (on: boolean) => void heard.push(on ? 'pause' : 'go on'),
-  ensureAudio: () => ({ then: (go: () => void) => go() }),
-  start: () => void ((engineDrive.wantsRunning = true), heard.push('start')),
+  startWhenReady: (before: () => boolean) => void (before() && ((engineDrive.wantsRunning = true), heard.push('start'))),
 };
 const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {}, level: new SoundLevel() };
 const scene = new HowScene({ stage, view, idle, time, audio } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(audio.level));
@@ -156,6 +155,19 @@ describe('what the card shows', () => {
     expect(road.reading.stop!.metres / locked).toBeLessThan(3.6);
   }, 120_000);
 
+  it('shows about three times the way on snow with the pedal the step opens on, and none more under a light foot', () => {
+    const metres = (pedal: number, surface: 'dry' | 'snow'): number => {
+      const s = stopOf(new RoadRecorder(road.runs.car!, runOf(runKey('brakes', { ...newRoadChoice(), pedal, surface }))).finish());
+      expect(s.metres).not.toBeNull();
+      if (surface === 'dry') expect(s.locked).toBe(false);
+      return s.metres!;
+    };
+    const { pedal } = newRoadChoice();
+    expect(Math.round(metres(pedal, 'snow') / metres(pedal, 'dry'))).toBe(3);
+    // The words of «About the route» on a light pedal.
+    expect(metres(PEDAL.min, 'snow') / metres(PEDAL.min, 'dry')).toBeCloseTo(1, 2);
+  }, 60_000);
+
   it('stops from the lightest pedal the slider has too', () => {
     const record = new RoadRecorder(road.runs.car!, runOf('brakes:10:snow')).finish();
     expect(stoppingDistance(record)).not.toBeNull();
@@ -230,13 +242,17 @@ describe('the car', () => {
     playTo(1.5);
     const { record, m } = road.playing!;
     expect(m.speed).toBeGreaterThan(1);
-    // Braking, the nose goes down: the front of the body is under its place at rest, and the back over it.
+    // Braking, the nose goes down: the front of the body is under its place at rest, and the back over it,
+    // though less: the rear brakes, a third of the whole, pull their end of the body down through the arms.
     expect(road.road.pose.rise(record, m, FL)).toBeLessThan(-0.05);
-    expect(road.road.pose.rise(record, m, RL)).toBeGreaterThan(0.05);
+    expect(road.road.pose.rise(record, m, RL)).toBeGreaterThan(0.03);
     expect(scene.model.group.rotation.x).toBeGreaterThan(0.005);
     scene.show(HOW_STEPS.at(-1)!, 0);
     expect(scene.model.group.rotation.x).toBe(0);
-    expect(scene.model.group.position.length()).toBe(0);
+    // The last step has the car up on the lift (how-whole.test.ts), and nowhere else than over its place.
+    const { position } = scene.model.group;
+    expect([position.x, position.z]).toEqual([0, 0]);
+    expect(position.y).toBeCloseTo(LIFT.heightM * 10, 9);
     expect(road.road.group.parent).toBeNull();
     expect(world.getObjectByName('road')).toBeUndefined();
     expect(time.seconds).toBeNull();

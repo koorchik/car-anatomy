@@ -1,0 +1,8 @@
+{"searched":["design.rpmLimit"],"read":"2026-12-23"}
+{"field":"design.bore","found":84,"unit":"mm","doc":"catalogues/volkswagen-golf-iv-r32-3-2-vr6-24v-240-hp-2002","quote":"Cylinder Bore 84 mm 3.31 in.","verdict":"weak","was":84,"read":"2026-12-23"}
+{"field":"design.stroke","found":95.9,"unit":"mm","doc":"catalogues/volkswagen-golf-iv-r32-3-2-vr6-24v-240-hp-2002","quote":"Piston Stroke 95.9 mm 3.78 in.","verdict":"weak","was":95.9,"read":"2026-12-23"}
+{"field":"design.compression","found":11.3,"unit":":1","doc":"catalogues/volkswagen-golf-iv-r32-3-2-vr6-24v-240-hp-2002","verdict":"weak","was":11.3,"read":"2026-12-23"}
+{"field":"powerHp","found":241,"unit":"PS","doc":"encyclopedia/en-list-of-discontinued-volkswagen-group-petrol-engines","quote":"177 kW (241 PS; 237 bhp) at 6,250 rpm; 320 N⋅m (236 lbf⋅ft) at","verdict":"weak","was":241,"read":"2026-12-23"}
+{"field":"powerRpm","found":6250,"unit":"rpm","doc":"encyclopedia/en-list-of-discontinued-volkswagen-group-petrol-engines","quote":"177 kW (241 PS; 237 bhp) at 6,250 rpm; 320 N⋅m (236 lbf⋅ft) at","verdict":"weak","was":6250,"read":"2026-12-23"}
+{"field":"torqueNm","found":320,"unit":"N·m","doc":"encyclopedia/en-list-of-discontinued-volkswagen-group-petrol-engines","quote":"(241 PS; 237 bhp) at 6,250 rpm; 320 N⋅m (236 lbf⋅ft) at 2,800–3,200 rpm — BML — VW Golf Mk4","verdict":"weak","was":320,"read":"2026-12-23"}
+{"field":"torqueRpm","found":2800,"unit":"rpm","doc":"encyclopedia/en-list-of-discontinued-volkswagen-group-petrol-engines","quote":"(241 PS; 237 bhp) at 6,250 rpm; 320 N⋅m (236 lbf⋅ft) at 2,800–3,200 rpm — BML — VW Golf Mk4","verdict":"weak","was":2800,"read":"2026-12-23"}

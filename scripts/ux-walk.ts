@@ -11,6 +11,10 @@
 //
 //   npx vite --port 5200 --strictPort &
 //   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 1440x900,390x844] [--out dir] [screen...]
+//   node scripts/ux-walk.ts --pairs [the same options] [screen...]
+//
+// --pairs goes between a page of every kind of every section by the address, every ordered pair, and compares each
+// arrival with a fresh load (ux-pairs.ts): what one section leaves behind for the next. Name screens to walk only them.
 //
 // Options: --chrome <path> (or $CHROME; default google-chrome). Each run starts its own browser on its own port and
 // profile and stops only that one, so agents working side by side do not meet. It exits with 1 when a screen breaks
@@ -19,6 +23,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchChrome, openTab, sleep } from './cdp.ts';
+import { PAIR_SCREENS, walkPairs } from './ux-pairs.ts';
 import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
 
 const REPO = resolve(import.meta.dirname, '..');
@@ -111,7 +116,7 @@ const SCREENS: Screen[] = [
   { id: 'drv-compare-then-mr', after: '#/drivetrains', hash: '#/drivetrains/mr?s=flow', kind: 'catalogue', own: { h1: 'Двигун у базі, привід назад', article: 'між кабіною й задньою віссю' } },
   { id: 'drv-designer', hash: '#/drivetrains/designer', kind: 'designer' },
   { id: 'drv-designer-from', hash: '#/drivetrains/designer/from/civic-awd-30-70', kind: 'designer' },
-  { id: 'drv-mr-then-designer', after: '#/drivetrains/mr', hash: '#/drivetrains/designer/from/gt4-fwd', kind: 'designer', own: { h1: 'Свій привід', article: '' } },
+  { id: 'drv-mr-then-designer', after: '#/drivetrains/mr', hash: '#/drivetrains/designer/from/gt4-fwd', kind: 'designer', own: { h1: 'Конструктор приводу', article: '' } },
   { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
   { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },
   { id: 'susp-car', hash: '#/suspensions/macpherson/porsche-718-cayman-gt4', kind: 'catalogue' },
@@ -128,11 +133,17 @@ const SCREENS: Screen[] = [
   { id: 'susp-active', hash: '#/suspensions/macpherson?s=active', kind: 'catalogue' },
   { id: 'susp-beam', hash: '#/suspensions/twist-beam', kind: 'catalogue' },
   { id: 'susp-designer', hash: '#/suspensions/designer', kind: 'designer' },
+  { id: 'ty-compare', hash: '#/tyres', kind: 'catalogue' },
+  { id: 'ty-compare-snow', hash: '#/tyres?g=snow', kind: 'catalogue' },
   { id: 'brk-fixed', hash: '#/brakes', kind: 'catalogue' },
   { id: 'brk-floating', hash: '#/brakes/floating', kind: 'catalogue' },
   { id: 'brk-drum', hash: '#/brakes/drum', kind: 'catalogue' },
   { id: 'brk-blended', hash: '#/brakes/blended', kind: 'catalogue' },
+  { id: 'brk-abs', hash: '#/brakes/fixed?s=abs', kind: 'catalogue' },
+  { id: 'brk-split', hash: '#/brakes/floating?s=mu-split', kind: 'catalogue' },
   { id: 'brk-fixed-wet', hash: '#/brakes/fixed?s=balance&g=wet', kind: 'catalogue' },
+  { id: 'brk-stop', hash: '#/brakes/stop', kind: 'tool' },
+  { id: 'brk-stop-ice', hash: '#/brakes/stop?g=ice', kind: 'tool' },
   { id: 'car', hash: '#/car/civic-type-r-fk8', kind: 'catalogue' },
   { id: 'car-911', hash: '#/car/porsche-911-carrera-t-992', kind: 'catalogue' },
   { id: 'car-gt4', hash: '#/car/porsche-718-cayman-gt4', kind: 'catalogue' },
@@ -172,6 +183,8 @@ interface Options {
   sizes: Array<[number, number]>;
   out: string;
   screens: Screen[];
+  /** Walk the pairs of the screens instead of each alone. */
+  pairs: boolean;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -185,6 +198,7 @@ function parseArgs(argv: string[]): Options {
     ],
     out: join(REPO, '.tmp', 'ux-walk'),
     screens: SCREENS,
+    pairs: false,
   };
   const wanted: string[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -198,12 +212,14 @@ function parseArgs(argv: string[]): Options {
     else if (arg === '--port') options.port = Number(value());
     else if (arg === '--chrome') options.chrome = value();
     else if (arg === '--out') options.out = resolve(value());
+    else if (arg === '--pairs') options.pairs = true;
     else if (arg === '--sizes') options.sizes = value().split(',').map((s) => s.split('x').map(Number) as [number, number]);
     else wanted.push(arg);
   }
   const unknown = wanted.filter((id) => !SCREENS.some((s) => s.id === id));
   if (unknown.length) throw new Error(`Unknown screens: ${unknown.join(', ')}. Known: ${SCREENS.map((s) => s.id).join(' ')}`);
-  if (wanted.length) options.screens = SCREENS.filter((s) => wanted.includes(s.id));
+  const chosen = wanted.length ? wanted : options.pairs ? PAIR_SCREENS : null;
+  if (chosen) options.screens = SCREENS.filter((s) => chosen.includes(s.id));
   return options;
 }
 
@@ -341,6 +357,12 @@ const HOME_SHEET = `(() => {
   return { open: !!sheet && !sheet.hidden && sheet.getBoundingClientRect().width > 0, sections: sheet ? sheet.querySelectorAll('.sheet-section > a').length : 0 };
 })()`;
 
+/** A designer's sheet of parameters on a phone (src/shell/params-sheet.ts), after «Змінити параметри» was pressed. */
+const PARAMS_SHEET = `(() => {
+  const r = document.querySelector('#panel').getBoundingClientRect();
+  return { top: Math.round(r.top), bottom: Math.round(r.bottom), figures: (document.querySelector('.panel-figures')?.textContent ?? '').trim() };
+})()`;
+
 /** The home page's contract: the top bar of every screen with its menu (☰ on a phone), and a count on every section's card. */
 function judgeHome([width]: [number, number], r: HomeRegions): { hard: string[]; soft: string[] } {
   const hard: string[] = [];
@@ -413,6 +435,14 @@ async function main(): Promise<void> {
   const profile = join(options.out, `chrome-${options.port || 'auto'}-${process.pid}`);
   const browser = await launchChrome(options.chrome, profile, options.port);
   const results: Result[] = [];
+  if (options.pairs) {
+    try {
+      process.exitCode = (await walkPairs(browser, options, options.screens)) ? 1 : 0;
+    } finally {
+      browser.stop();
+    }
+    return;
+  }
   try {
     for (const screen of options.screens) {
       for (const size of options.sizes) {
@@ -457,6 +487,16 @@ async function main(): Promise<void> {
             writeFileSync(join(options.out, `${name}-sheet.png`), Buffer.from(shot.data, 'base64'));
             if (!sheet?.open) verdict.hard.push('☰ does not open the sheet of sections');
             else if (sheet.sections < 4) verdict.hard.push(`${sheet.sections} sections in the sheet`);
+          }
+          // On a phone a designer's main button opens the parameters under the model, its figures at the sheet's top.
+          if (screen.kind === 'designer' && width <= 860) {
+            await tab.send('Runtime.evaluate', { expression: `document.querySelector('.item-change')?.click()` });
+            await sleep(600);
+            const sheet = (await tab.send<{ result: { value?: { top: number; bottom: number; figures: string } } }>('Runtime.evaluate', { expression: PARAMS_SHEET, returnByValue: true })).result.value;
+            const shot = await tab.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
+            writeFileSync(join(options.out, `${name}-sheet.png`), Buffer.from(shot.data, 'base64'));
+            if (!sheet || sheet.top < height * 0.4 || sheet.top > height * 0.6 || sheet.bottom !== height) verdict.hard.push(`«Змінити параметри» does not open the sheet over the lower half (${sheet?.top}–${sheet?.bottom})`);
+            else if (!sheet.figures) verdict.hard.push("no figures at the top of the designer's sheet");
           }
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
           const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, errors: tab.errors };

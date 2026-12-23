@@ -5,6 +5,7 @@
 
 import type { BatteryDef } from './battery.ts';
 import type { DamperDef, DifferentialDef } from './spec.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** The control's figures that belong to the car, not to the code (control/ths.ts). */
 export interface ThsFigures {
@@ -30,7 +31,7 @@ export interface HybridCar {
   wheelInertia: number;
   battery: BatteryDef;
   control: ThsFigures;
-  sources: string[];
+  sources: readonly Source[];
   /** Field paths not confirmed against a source. */
   unverified: string[];
 }

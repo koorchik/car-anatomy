@@ -24,7 +24,7 @@ import { SLIP } from './solver.ts';
 import type { DifferentialDef } from './spec.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_MU, type RoadSurfaceId } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
 
@@ -35,7 +35,7 @@ export type DiffDevice = 'open' | 'plate' | 'helical' | 'locked';
 export const DIFF_DEVICES: readonly DiffDevice[] = ['open', 'plate', 'helical', 'locked'];
 
 /** What a wheel stands on; the differential page offers dry, ice and air, the drivetrains' pages all of them. */
-export type WheelGround = SurfaceId | 'air';
+export type WheelGround = RoadSurfaceId | 'air';
 
 /** The scene's step, s: the core tests' 1/3000 s. */
 export const RIG_STEP = 1 / 3000;
