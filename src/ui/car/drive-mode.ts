@@ -620,7 +620,8 @@ export class DriveMode {
       if (!(await this.startEngine(drive))) return;
       // The engine settles at idle before the launch.
       await new Promise((resolve) => setTimeout(resolve, 900));
-      if (this.engineDrive !== drive) return;
+      // The engine was switched off, or the mode left, meanwhile.
+      if (this.engineDrive !== drive || !drive.wantsRunning) return;
     }
     this.carDash.pedal.reset();
     this.brakeSent = -1;
