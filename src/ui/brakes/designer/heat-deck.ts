@@ -21,6 +21,8 @@ const WHEEL_RPM = { slow: 60, fast: 1800 } as const;
 /** Points of the chart: a run has its own uneven samples. */
 const POINTS = 420;
 
+const HEATED = ['surface', 'bulk', 'hub', 'pad', 'fluid'] as const;
+
 const temperature = (celsius: number): string => t('{n} °C', { n: num(celsius) });
 
 export class HeatDeck extends ReplayDeck<HeatRunKind> {
@@ -117,7 +119,8 @@ export class HeatDeck extends ReplayDeck<HeatRunKind> {
     const { corners, pair } = host.stage;
     sampleHeat(record, this.at, m);
     const { radii } = host.shown().donor;
-    corners.forEach((c: PairCorner, i) => {
+    for (let i = 0; i < 2; i++) {
+      const c = corners[i]!;
       const w = 2 * i;
       const omega = m.v / (i === 0 ? radii.front : radii.rear);
       const rpm = (omega * 30) / Math.PI;
@@ -126,8 +129,8 @@ export class HeatDeck extends ReplayDeck<HeatRunKind> {
       c.pressure = m.pressure[w]! as PairCorner['pressure'];
       c.mu = m.mu[w]!;
       const T = c.temperatures as unknown as Record<'surface' | 'bulk' | 'hub' | 'pad' | 'fluid', number>;
-      for (const part of ['surface', 'bulk', 'hub', 'pad', 'fluid'] as const) T[part] = m[part][w]!;
-    });
+      for (const part of HEATED) T[part] = m[part][w]!;
+    }
     pair?.update(corners);
   }
 
