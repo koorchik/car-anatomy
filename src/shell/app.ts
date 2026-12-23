@@ -321,6 +321,8 @@ export class Shell {
     const cards = this.elements.statusCards;
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
+    // The title block measures its words, which the fonts widen once they are here.
+    void document.fonts.ready.then(() => this.nav.fit());
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
     this.mark(route);
@@ -648,6 +650,7 @@ export class Shell {
     css.setProperty('--stage-left', `${leftW}px`);
     css.setProperty('--panel-w', `${panelW}px`);
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
+    this.nav.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
     const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);

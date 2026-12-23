@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { DICTIONARIES, type DictionaryName } from '../src/i18n/dictionaries.ts';
 import { UI_EN } from '../src/i18n/en/ui.ts';
-import { neighbourHref, neighbours, type SectionCatalogue } from '../src/shell/catalogue.ts';
+import { neighbourHref, neighbours, SHORT_NAME, type SectionCatalogue } from '../src/shell/catalogue.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
@@ -76,8 +76,30 @@ describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogu
     expect(catalogue.count()).toBeGreaterThanOrEqual(items.reduce((n, item) => n + Math.max(0, item.variants.length - 1), 0));
   });
 
+  it('says which type a page shows, and gives every item a short name of its own for the neighbours’ buttons', () => {
+    const shorts = items.map((item) => item.short?.() ?? '');
+    for (const [i, short] of shorts.entries()) {
+      expect(short.length, items[i]!.id).toBeGreaterThan(0);
+      expect(short.length, short).toBeLessThanOrEqual(SHORT_NAME);
+    }
+    expect(new Set(shorts).size, shorts.join(', ')).toBe(shorts.length);
+    items.forEach((item, i) => {
+      for (const href of [item.href, ...item.variants.map((v) => v.href)]) {
+        const { nav } = itemNavModel(entry, catalogue, parseRoute(href));
+        expect(nav!.types, href).toBe(walks ? catalogue.types({ n: i + 1, of: items.length }) : undefined);
+        if (!walks) continue;
+        expect(nav!.types, href).toContain(`${i + 1} з ${items.length}`);
+        expect([nav!.prev!.text, nav!.next!.text], href).toEqual([shorts.at(i - 1), shorts[(i + 1) % shorts.length]]);
+        // One width on every page, so that a second click on 'Next' in the same place goes on.
+        expect(nav!.stepLetters, href).toBe(Math.max(...shorts.map((s) => s.length)));
+      }
+    });
+  });
+
   it('has English for its words', () => {
     for (const [name, word] of Object.entries(catalogue.words)) expect(ENGLISH[word()], `${name}: ${word()}`).toBeDefined();
+    // A short name may be the same in both languages (I4, Civic Type R): only a Ukrainian one needs its English.
+    for (const item of items) if (/[а-яіїєґ]/i.test(item.short!())) expect(ENGLISH[item.short!()], item.short!()).toBeDefined();
   });
 
   it('gives every catalogue page both neighbours, if there are any, and «Усі …», and every other page «Усі …» without neighbours', () => {
@@ -100,6 +122,7 @@ describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogu
       expect(nav?.prev, href).toBeUndefined();
       expect(nav?.next, href).toBeUndefined();
       expect(nav?.all.text, href).toMatch(/^Усі /);
+      expect(nav?.types, href).toBeUndefined();
       expect(variants, href).toBeUndefined();
     }
   });
