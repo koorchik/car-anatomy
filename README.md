@@ -40,6 +40,7 @@
 npm install
 npm run dev        # http://localhost:5173
 npm test           # кінематика, динаміка обертів, звук
+npm run lint       # лінтер із типами
 npm run build      # статичний сайт у dist/
 ```
 
