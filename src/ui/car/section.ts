@@ -52,7 +52,7 @@ import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
-import { CAR_MODES, carHasMode, carModeHref, focusQuery, type CarMode } from './modes.ts';
+import { CAR_MODES, carHasMode, carModeHref, carModeTabHref, focusQuery, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from './overview-keys.ts';
 import './car.css';
@@ -479,10 +479,12 @@ export class CarSection implements Section {
     const model = this.model;
     if (!this.shown || !car || !model) return;
     const has = (mode: CarMode): boolean => (mode === 'lap' ? hasCarLap(car.id) : carHasMode(car.id, mode));
+    const route = this.ctx.router.current;
     const modes = CAR_MODES.map((mode) => ({
       key: mode,
       label: tabLabel(`car/${mode}`) ?? mode,
-      href: carModeHref(car.id, mode),
+      // The drive of a build stays on the build, the other modes are its donor's.
+      href: mode === 'drive' && isDriveRoute(route) ? carModeTabHref(route, mode) : carModeHref(car.id, mode),
       current: mode === this.mode,
       disabled: mode === this.mode || has(mode) ? undefined : modeMissing(mode),
     }));
