@@ -318,7 +318,7 @@ export const CAR_EN: Record<string, string> = {
   'Передача': 'Gear',
   'Нейтраль': 'Neutral',
   'Педаль гальма': 'Brake pedal',
-  'Гальма': 'Brake',
+  'Гальма': 'Brakes',
   'Пригальмувати ліве колесо': 'Brake the left wheel',
   'Гальмо лівого': 'Brake left',
   'Автозчеплення': 'Auto clutch',

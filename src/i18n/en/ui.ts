@@ -14,6 +14,7 @@ export const UI_EN: Record<string, string> = {
   'Порівняти': 'Compare',
   'Компоновки': 'Layouts',
   'Підвіски': 'Suspensions',
+  'Гальма': 'Brakes',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
   'Про двигун': 'About the engine',
