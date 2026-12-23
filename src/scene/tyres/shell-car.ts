@@ -1,10 +1,10 @@
 // What the body shell (src/scene/car/body-shell.ts) draws a lap's car from. A car of the overview has it all in its
-// record. For the others this fills in what the record lacks from what every record has, the wheelbase, the tracks and
-// the tyres: a usual car's height in rolling radii, overhangs and glass-house [estimates], and an engine bay that only
-// says where the lid is. `simplified` tells the page that such a body is not the car's own shape.
+// record. For the others this fills in what the record lacks from what every record has, the wheelbase, the tracks, the
+// tyres and the height of the centre of mass: a usual car's height over it, overhangs and glass-house [estimates], and
+// an engine bay that only says where the lid is. `simplified` tells the page that such a body is not the car's own shape.
 
 import type { CarBody, CarDimensions, CarPackaging, CarRecord } from '../../vehicle/car.ts';
-import { tyreRadiiM } from '../../vehicle/car.ts';
+import { cgHeightM } from '../../vehicle/car.ts';
 import { parseTyreSize } from '../../vehicle/tyre-size.ts';
 import type { ShellCar } from '../car/body-shell.ts';
 
@@ -17,15 +17,17 @@ export interface LapShell {
   simplified: boolean;
 }
 
-/** About 4.75 rolling radii high, as the cars whose height the site has; the overhangs and the rest are a usual car's, m. */
-const USUAL = { heightInRadii: 4.75, frontOverhangM: 0.84, rearOverhangM: 0.88, clearanceM: 0.13, besideTyresM: 0.04 } as const;
+/**
+ * The height over that of the centre of mass: 2.56 to 2.81 on the site's cars that have both, sports cars and off-roaders
+ * alike (in rolling radii they run from 3.7 to 5.9). The overhangs and the rest are a usual car's, m.
+ */
+const USUAL = { heightOverCg: 2.7, frontOverhangM: 0.84, rearOverhangM: 0.88, clearanceM: 0.13, besideTyresM: 0.04 } as const;
 /** The side profile: heights as shares of the car's, places back from the front axle and ahead of the rear one, m. */
 const PROFILE = { bonnet: 0.56, cowl: 0.72, cowlBehindM: 0.45, roofBehindM: 1.15, roofAheadOfRearM: 0.35 } as const;
 
 function usualDimensions(car: AttackCar): CarDimensions {
   const { wheelbaseM, trackFrontM, trackRearM } = car.body;
-  const radii = tyreRadiiM(car);
-  const heightM = USUAL.heightInRadii * Math.max(radii.front, radii.rear);
+  const heightM = USUAL.heightOverCg * cgHeightM(car);
   const front = trackFrontM + parseTyreSize(car.tyre.size).widthMm / 1000;
   const rear = trackRearM + parseTyreSize(car.tyre.sizeRear ?? car.tyre.size).widthMm / 1000;
   return {

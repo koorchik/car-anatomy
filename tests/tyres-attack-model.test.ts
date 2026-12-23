@@ -10,6 +10,7 @@ import { centreAt } from '../src/scene/car/track-model.ts';
 import { TYRE_HEAT } from '../src/scene/palette.ts';
 import { AttackModel, bendSteer, GHOST_LANES, newAttackFrame, type AttackCar, type AttackFrame } from '../src/scene/tyres/attack-model.ts';
 import { treadColour } from '../src/scene/tyres/heat-colour.ts';
+import { lapShell } from '../src/scene/tyres/shell-car.ts';
 import { Celsius, Metres, MetresPerS2, Radians } from '../src/shared/units.ts';
 import { surfaceGrip } from '../src/tyres/grip.ts';
 import { TYRE_TYPES } from '../src/tyres/types.ts';
@@ -63,6 +64,16 @@ describe('the car', () => {
       });
       expect(model.simplified, car.id).toBe(!car.dimensions);
       model.dispose();
+    }
+  });
+
+  it('gives a car without dimensions about the height its centre of mass says', () => {
+    // Asked of the cars whose height the site has: their own figure is the check.
+    for (const car of CAR_LIST) {
+      if (!car.dimensions) continue;
+      const { car: drawn, simplified } = lapShell({ ...car, dimensions: undefined });
+      expect(simplified).toBe(true);
+      expect(Math.abs(drawn.dimensions!.heightM / car.dimensions.heightM - 1), car.id).toBeLessThan(0.06);
     }
   });
 
