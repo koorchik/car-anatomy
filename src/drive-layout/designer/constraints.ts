@@ -93,7 +93,9 @@ function deviceFields(device: AxleDevice | undefined): { id: AxleDeviceId; lockD
       return { ...none, id: 'superposition', clutchNm: device.maxDeltaNm, stage: device.ratio };
     case 'open':
       return { ...none, id: device.lock ? 'dog' : 'open' };
-    default:
+    case 'viscous':
+    case 'coupling':
+    case undefined:
       return none;
   }
 }

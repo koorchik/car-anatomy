@@ -14,7 +14,7 @@
 import type { Design, PublishedFigures } from '../designer/design.ts';
 import type { Performance } from '../designer/physics.ts';
 import { DRIVELINE, lapPowertrain, testTrack } from '../lubrication/scenario.ts';
-import { lapTorqueCurve } from '../lubrication/torque.ts';
+import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapTrace } from '../vehicle/lap.ts';

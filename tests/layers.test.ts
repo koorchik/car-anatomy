@@ -96,7 +96,7 @@ const EXCEPTIONS: Exception[] = [
   { from: 'src/lubrication/scenario.ts', to: 'src/data/cars.ts', kind: 'value', why: 'The scenario looks its car up by id instead of being given the record.' },
   { from: 'src/lubrication/scenario.ts', to: 'src/designer/design.ts', kind: 'type', why: 'The scenario takes an engine of the designer.' },
   { from: 'src/lubrication/scenario.ts', to: 'src/designer/physics.ts', kind: 'value', why: 'The scenario evaluates that engine itself instead of being given its figures.' },
-  { from: 'src/lubrication/torque.ts', to: 'src/designer/physics.ts', kind: 'type', why: 'The torque curve is read off the points of the engine designer.' },
+  { from: 'src/lubrication/scenario.ts', to: 'src/designer/lap-torque.ts', kind: 'value', why: 'The scenario brings that engine to its published figures itself, as the dyno does, instead of being given its curve.' },
   { from: 'src/systems/air.ts', to: 'src/designer/physics.ts', kind: 'value', why: 'Compressor and supercharger formulas live with the engine designer.' },
   { from: 'src/shared/sensitivity-core.ts', to: 'src/i18n/locale.ts', kind: 'value', why: 'It words the changes for four designers, so it writes numbers in the language of the page.' },
   { from: 'src/shell/menu-model.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'The menu needs the first car of the overview before the section loads; a list of ids.' },

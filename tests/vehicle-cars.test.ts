@@ -19,7 +19,7 @@ import { SECTOR_NAMES, sectorName, TYRE_NAMES } from '../src/data/vehicle-names.
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, testTrack } from '../src/lubrication/scenario.ts';
-import { lapTorqueCurve } from '../src/lubrication/torque.ts';
+import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import {
   bodyOf,
   carFrameToCg,

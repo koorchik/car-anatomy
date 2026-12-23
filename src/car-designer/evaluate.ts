@@ -53,7 +53,7 @@ import { assessGearbox, type GearboxReliability, type GearboxVerdictId } from '.
 import { designBuild } from '../gearbox-designer/to-spec.ts';
 import { clampToHold, clutchHoldNm, designDiff, designVehicle, type DesignEngine, type DesignVehicle } from '../gearbox-designer/vehicle.ts';
 import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
-import { lapTorqueCurve } from '../lubrication/torque.ts';
+import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../suspension-designer/design.ts';

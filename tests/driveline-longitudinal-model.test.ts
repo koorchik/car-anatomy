@@ -332,7 +332,7 @@ describe('a halfshaft that a dog cuts', () => {
     for (const { across } of turning(model, onAxle(model, 'halfshaft', 'rear'), true)) expect(across).toBeCloseTo(wheel, 1);
     const right = meshesOf(model, 'cv').filter((m) => middle(extent(model, [m]))[1]! < 0 && middle(extent(model, [m]))[0]! < model.plan.midX);
     expect(right).toHaveLength(3);
-    expect(turning(model, right, true).map(({ across }) => Math.sign(across)).sort()).toEqual([-1, 1, 1]);
+    expect(turning(model, right, true).map(({ across }) => Math.sign(across)).sort((a, b) => a - b)).toEqual([-1, 1, 1]);
     // Closed, all of it turns together.
     for (const { across } of turning(model, right)) expect(across).toBeCloseTo(wheel, 1);
   });

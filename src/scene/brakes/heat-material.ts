@@ -135,7 +135,9 @@ function fieldGlsl(field: HeatField): string {
       }`;
     case 'hat':
       return `float brakeT() { return mix(uHub + ${f(field.joined)} * (uBulk - uHub), uHub, clamp((vHub.x - ${f(field.ringX)}) / ${f(field.hubX - field.ringX)}, 0.0, 1.0)); }`;
-    default:
+    case 'hub':
+    case 'pad':
+    case 'fluid':
       return `float brakeT() { return ${{ hub: 'uHub', pad: 'uPad', fluid: 'uFluid' }[field.kind]}; }`;
   }
 }

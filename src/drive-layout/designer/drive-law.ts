@@ -101,7 +101,7 @@ export function linkLawOf(d: LinkParts, at: LinkState): LinkLaw {
       const lock = device.kind === 'plate' ? (device.lockDrive ?? 0) : lockOfTbr(device.tbr ?? HELICAL_TBR_ESTIMATE);
       return gears(centre.lockToFront ?? lock / 2, centre.lockToRear ?? lock / 2, (device.preloadNm ?? 0) / 2);
     }
-    default:
+    case 'open':
       return gears(0, 0, 0);
   }
 }

@@ -98,7 +98,7 @@ export interface SectionCatalogue {
   /** The table's cards, made when the table opens: a card may compute its sketch. */
   table(): Promise<CatalogueTableData>;
   /** Where '✎ Change in the designer' leads from this route; null hides it. */
-  designerHref?(route: Route): string | null;
+  designerHref?: (route: Route) => string | null;
   /** Query keys a step to a neighbour or to a variant keeps: the car's mode stays when ← goes to the next car. */
   readonly keep?: readonly string[];
   /**

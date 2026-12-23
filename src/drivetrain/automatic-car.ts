@@ -8,7 +8,7 @@
 // A converter car has no clutch, so it is not a DriveCar (drive-car.ts), whose dynamics start from one: its record,
 // AutomaticCar, has the same final drive, differential and driveline and the rest of the dynamics.
 
-import { mapValue, peakTorque, brakeTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { fullLoadNm, peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
 import { drivenTyreRadiusM, drivingMassKg, tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -78,13 +78,6 @@ export interface AutomaticDrive extends AutomaticRecords {
 
 const pathLength = (points: readonly (readonly number[])[]): number =>
   points.slice(1).reduce((s, p, i) => s + Math.hypot(p[0]! - points[i]![0]!, p[1]! - points[i]![1]!, p[2]! - points[i]![2]!), 0);
-
-/** The engine's full-load torque at a speed with the boost its turbo holds there (as the converter lab's), N·m. */
-export function fullLoadNm(map: EngineTorqueMap, rpm: number): number {
-  const r = Math.min(Math.max(rpm, map.idleRpm), map.limitRpm);
-  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, r));
-  return brakeTorque(map, r, top);
-}
 
 /** An automatic car ready to drive from its records. */
 export function automaticDriveOf(records: AutomaticRecords): AutomaticDrive {

@@ -101,7 +101,7 @@ export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: number, fz: number): 
   };
   // The peak slip, by golden section below κ = 0.5 (every set of tyre-data.ts peaks there), cached per 10 N of load.
   let cache = peaks.get(set);
-  if (!cache) peaks.set(set, (cache = new Map()));
+  if (!cache) peaks.set(set, (cache = new Map<number, number>()));
   const key = Math.round(fz / 10);
   let peak = cache.get(key);
   if (peak === undefined) {

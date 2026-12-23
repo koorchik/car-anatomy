@@ -227,7 +227,8 @@ function icyAxle(device: AxleDevice, iceN: number, dryN: number, radiusM: number
       const bias = biasRatio(device);
       return biased(bias, (((bias + 1) / 2) * (device.preloadNm ?? 0)) / radiusM);
     }
-    default:
+    case 'viscous':
+    case 'coupling':
       return biased(1, 0);
   }
 }

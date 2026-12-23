@@ -30,7 +30,7 @@ import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
-import { lapTorqueCurve } from '../src/lubrication/torque.ts';
+import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { awdPowertrain, drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';

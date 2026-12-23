@@ -4,13 +4,12 @@
 // any Driveline, stage V2a) goes the same way, with the control of what sits between its axles beside the gearbox's.
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
-import { peakTorque } from '../engine/torque-map.ts';
+import { fullLoadNm, peakTorque } from '../engine/torque-map.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { CRANK_SLOT, type VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { fullLoadNm } from './automatic-car.ts';
 import { dctControlSpecOf, gearParts, isDualClutch, PROPSHAFT, type CarDrive } from './car-model.ts';
 import { shiftMap } from './control/automatic.ts';
 import type { DctCarSpec } from './control/dct-car.ts';

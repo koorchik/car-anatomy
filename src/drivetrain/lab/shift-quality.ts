@@ -15,11 +15,11 @@
 // dyno's torque map with a steady boost (labEngineTorque), held back by the control's maxNm. Scripts, tests and the
 // main thread: it derives.
 
-import { peakTorque } from '../../engine/torque-map.ts';
+import { fullLoadNm, peakTorque } from '../../engine/torque-map.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { newWheelBus } from '../../vehicle/wheel-bus.ts';
 import { withPlanetaryFriction, WHEELS, type AutomaticLoad } from '../automatic.ts';
-import { boxGears, controlSpec, fullLoadNm } from '../automatic-car.ts';
+import { boxGears, controlSpec } from '../automatic-car.ts';
 import { AutomaticControl, shiftMap, SHIFT_TUNING, type ShiftTuning } from '../control/automatic.ts';
 import { converterDamper, lockupClutch, TURBINE_INERTIA } from '../converter.ts';
 import { labEngineTorque, type LabInput } from '../converter-lab.ts';

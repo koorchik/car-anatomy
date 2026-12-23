@@ -22,7 +22,7 @@ export interface SceneHost {
   /** An element of the page by id, wherever the page put it. */
   el<T extends HTMLElement = HTMLElement>(id: string): T;
   /** Writes a text only when it changed. */
-  put(id: string, text: string): void;
+  put: (id: string, text: string) => void;
 }
 
 export type BrakeModel = SceneModel<unknown> & {

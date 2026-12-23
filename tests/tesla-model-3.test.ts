@@ -13,7 +13,8 @@ import { cgHeightOf, DRIVE_LAYOUTS, factorySetup, layoutPage, outlineOf } from '
 import { drivelineById } from '../src/data/drivelines.ts';
 import { ELECTRIC_CARS, electricCarById } from '../src/data/electric-cars.ts';
 import { hasK2Car, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
-import { anyK2RunOf, electricChassis, electricDriveById, electricRunOf, hasK2Run } from '../src/data/k2-electric.ts';
+import { electricChassis } from '../src/data/electric-chassis.ts';
+import { anyK2RunOf, electricDriveById, electricRunOf, hasK2Run } from '../src/data/k2-electric.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { SUSPENSION_CAR_LINKS } from '../src/data/suspension-links.ts';
 import { launchCarOf } from '../src/drive-layout/launch-car.ts';

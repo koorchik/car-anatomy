@@ -1,10 +1,10 @@
-// The engine's full-throttle torque for the lap: the dyno's curve (designer/anchor.ts), so the track, the stand and the
-// gearbox pages drive one engine. A catalogue engine meets its published power and torque, a design without published
-// figures is the model as it is.
+// The engine's full-throttle torque for the lap: the dyno's curve (anchor.ts), so the track, the stand and the gearbox
+// pages drive one engine. A catalogue engine meets its published power and torque, a design without published figures is
+// the model as it is. It lives beside the anchor; the lap (lubrication/scenario.ts) and the car builder read it.
 
-import { anchoredTorque, anchorFor } from '../designer/anchor.ts';
-import type { PublishedFigures } from '../designer/design.ts';
-import type { RpmPoint } from '../designer/physics.ts';
+import { anchoredTorque, anchorFor } from './anchor.ts';
+import type { PublishedFigures } from './design.ts';
+import type { RpmPoint } from './physics.ts';
 
 export interface LapTorque {
   /** Torque at the crank, N·m, at a speed: linear between the model's points. */

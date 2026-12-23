@@ -174,7 +174,7 @@ const peaks = new WeakMap<MfSet, Map<number, { kappa: number; fx: number }>>();
 /** The peak of the force along the road at this load, by golden section below κ = 0.5, cached per 10 N of load. */
 function peakSlip(set: MfSet, fz: number): { kappa: number; fx: number } {
   let cache = peaks.get(set);
-  if (!cache) peaks.set(set, (cache = new Map()));
+  if (!cache) peaks.set(set, (cache = new Map<number, { kappa: number; fx: number }>()));
   const key = Math.round(fz / 10);
   const hit = cache.get(key);
   if (hit) return hit;

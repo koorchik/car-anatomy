@@ -289,7 +289,7 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     this.piece(name).nodes.push(mesh);
     this.orders.set(mesh, mesh.renderOrder);
     if (shadow) this.casters.push(mesh);
-    const cast = Object.getPrototypeOf(mesh).raycast as THREE.Mesh['raycast'];
+    const cast = (Object.getPrototypeOf(mesh) as THREE.Mesh).raycast;
     const at = new THREE.Vector3();
     mesh.raycast = (raycaster, hits) => {
       const before = hits.length;

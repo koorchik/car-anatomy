@@ -24,7 +24,7 @@ import { brakesOf } from './brake-records.ts';
 import { carById } from './cars.ts';
 import { cgHeightOf } from './drive-layouts.ts';
 import { electricCarById } from './electric-cars.ts';
-import { electricChassis } from './k2-electric.ts';
+import { electricChassis } from './electric-chassis.ts';
 
 export interface StopRequest {
   /** Shared car id, of a car with a brake record. */

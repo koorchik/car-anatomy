@@ -125,7 +125,7 @@ describe('lines', () => {
         for (const p of pieces) if (!reached.has(p) && [...reached].some((q) => joined(p, q))) grew = !!reached.add(p);
       }
       const ends = [...reached].filter((p) => p.wheel !== null && !p.drilled).map((p) => p.wheel);
-      expect(ends.sort()).toEqual([0, 1, 2, 3].filter((w) => circuitOf(spec.circuits, w) === c));
+      expect(ends.sort((a, b) => a! - b!)).toEqual([0, 1, 2, 3].filter((w) => circuitOf(spec.circuits, w) === c));
     }
   });
 

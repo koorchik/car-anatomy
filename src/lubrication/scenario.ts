@@ -23,7 +23,7 @@ import { buildTrack, TEST_CIRCUIT, type Track } from '../vehicle/track.ts';
 import { dragForce, TYRES, type TyreId, type VehicleSpec } from '../vehicle/vehicle.ts';
 import { LubeRunner, runLubrication, type LubeRun } from './run.ts';
 import { lubeSetup, type LubeSetup } from './setup.ts';
-import { lapTorqueCurve } from './torque.ts';
+import { lapTorqueCurve } from '../designer/lap-torque.ts';
 
 /** Driveline efficiency, gear count and spread of the stand-in gearbox (estimates for six-speed boxes). */
 export const DRIVELINE = { efficiency: 0.85, gears: 6, spread: 4.3 };
