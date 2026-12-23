@@ -11,15 +11,12 @@
 // - DQ250: two concentric wet clutches, K1 on the solid shaft with 1, 3, 5 and R, K2 on the hollow shaft with 2, 4, 6;
 //   two output shafts, 1-4 on the first and 5, 6, R on the second; a reverse shaft; shared gears 1/R and 4/6; triple-
 //   cone synchronisers on 1-3, single on 4-6, double on reverse; 350 N·m: VW's self-study programme 308 (primary).
-//   The ratios 3.46 / 2.05 / 1.30 / 0.90 / 0.91 / 0.76 with final drives 4.12 (1-4) and 3.04 (5, 6, R) are secondary
-//   and tied to no particular car: SSP 308 has no ratios, and no ETKA or service data was at hand. Reverse 3.987 with
-//   the same set (3.462 / 2.050 / 1.300 / 0.902 / 0.914 / 0.756, finals 4.118 / 3.043) for a Passat B6 2.0 TDI: gearbox
-//   catalogues seen only as search snippets (gearboxlist.com did not answer), so reverse is unverified too.
+//   The ratios 3.46 / 2.05 / 1.30 / 0.90 / 0.91 / 0.76 with final drives 4.12 (1-4) and 3.04 (5, 6, R) and reverse 3.990:
+//   the workshop table of the 02E (DQ250) of the Audi A3 2.0 TDI, code HFQ, with the teeth 13/45, 20/41, 30/39, 41/37,
+//   35/32 and 41/31. SSP 308 has no ratios, and no table of the Golf GTD itself was found, so they stay unverified.
 // - 718 Cayman GT4 PDK: seventh 0.71 (shorter than the 0.62 of the other 718 PDKs) and the 430 N·m: Porsche's 2020
 //   releases (primary). The whole set, 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88 / 0.71, reverse 3.55 and the total
-//   transmission ratio RA 3.62: Porsche's technical data of the 718 Spyder with PDK (primary), the GT4's twin with the
-//   same 309 kW engine and box (Porsche's PDK release names the two together). No sheet of the GT4 with PDK itself was
-//   found; an owners' forum quotes the same figures for it.
+//   transmission ratio RA 3.62: Porsche's technical data of the GT4 with PDK (primary).
 //
 // Reconstructed (ours): every tooth count, module, helix, centre distance and shaft angle, the order of the gears along
 // the shafts, the clutch plates and their clamp, and for both PDKs that they have two output shafts and a reverse shaft
@@ -121,9 +118,9 @@ const DQ250_GOLF_GTD: GearboxRecord = {
   published: { ratios: [3.46, 2.05, 1.3, 0.9, 0.91, 0.76], reverse: 3.99, ratedTorqueNm: 350, centreMm: null },
   verifyNote:
     'Будову взято з програми самонавчання VW 308: два концентричні мокрі зчеплення, K1 на суцільному валу з 1-ю, 3-ю, 5-ю й задньою, K2 на порожнистому з 2-ю, 4-ю й 6-ю; два вторинні вали (1–4 на першому, 5, 6 і задня на другому); окремий вал заднього ходу; спільні шестерні 1/R і 4/6; триконусні синхронізатори на 1–3, одноконусні на 4–6, двоконусний на задній; 350 Н·м. ' +
-    'Передаточних чисел у програмі 308 немає. Числа 3,46 / 2,05 / 1,30 / 0,90 / 0,91 / 0,76 і дві головні передачі 4,12 (для 1–4) і 3,04 (для 5, 6 і задньої) — із вторинних джерел і не прив’язані до конкретного авто; з ETKA чи сервісними даними VW для Golf GTD ми їх не звірили. ' +
-    'Задній хід 3,987 разом із цими ж числами передач (3,462 / 2,050 / 1,300 / 0,902 / 0,914 / 0,756) і головними 4,118 і 3,043 наводять каталоги коробок для Passat B6 2.0 TDI, але ми бачили лише їхні анотації в пошуку, а не самі сторінки; наші пари дають 3,99. ' +
-    'Зубці, модулі, кути нахилу, міжосьові, кути валів, порядок шестерень уздовж валів, диски зчеплень і сила їх стиснення — наша реконструкція. Спільна шестерня 4/6 має 41 зубець: тоді 37/41 дає 0,90, а 31/41 дає 0,76, і друга пара доходить до свого вала зі зміщенням профілю. ' +
+    'Передаточних чисел у програмі 308 немає. Числа 3,46 / 2,05 / 1,30 / 0,90 / 0,91 / 0,76 і дві головні передачі 4,12 (для 1–4) і 3,04 (для 5, 6 і задньої) — той самий набір, що в сервісній таблиці коробки 02E (DQ250) Audi A3 2.0 TDI з кодом HFQ; таблиці саме для Golf GTD ми не знайшли. ' +
+    'Та сама таблиця дає задній хід 3,990 і зубці: перша 13/45, четверта 41/37, п’ята 35/32, шоста 41/31, головні 17/70 і 23/70, як у моделі, а друга 20/41, третя 30/39 і задній хід через 13/33 і 14/22 — у моделі вони інші. ' +
+    'Решта зубців, модулі, кути нахилу, міжосьові, кути валів, порядок шестерень уздовж валів, диски зчеплень і сила їх стиснення — наша реконструкція. Спільна шестерня 4/6 має 41 зубець: тоді 37/41 дає 0,90, а 31/41 дає 0,76, і друга пара доходить до свого вала зі зміщенням профілю. ' +
     'У Golf GTD стоїть потужніша версія EA288, якої в каталозі двигунів сайту немає: звук і лабораторія сторінки йдуть на 2.0 TDI EA288 на 150 к.с. (CRBC), тож моменти на перемиканнях менші, ніж у GTD.',
   ...statedOf(STATED, 'dct/vw-dq250-golf-gtd'),
 };
@@ -169,7 +166,7 @@ const PDK_718_GT4: GearboxRecord = {
   published: { ratios: [3.91, 2.29, 1.65, 1.3, 1.08, 0.88, 0.71], reverse: 3.55, ratedTorqueNm: null, centreMm: null, finalDrive: 3.62 },
   verifyNote:
     'Що сьома передача PDK у 718 Cayman GT4 коротша, 0,71 замість 0,62 в інших 718 з PDK, і що момент з PDK зростає до 430 Н·м, пише Porsche. ' +
-    'Усі числа 3,91 / 2,29 / 1,65 / 1,30 / 1,08 / 0,88 / 0,71, задній хід 3,55 і загальну головну передачу 3,62 дають технічні дані Porsche для 718 Spyder з PDK — близнюка GT4 з тим самим двигуном на 309 кВт і тією самою коробкою. Окремого аркуша Porsche саме для GT4 з PDK ми не знайшли; форум власників наводить для нього ті самі числа. ' +
+    'Усі числа 3,91 / 2,29 / 1,65 / 1,30 / 1,08 / 0,88 / 0,71, задній хід 3,55 і загальну головну передачу 3,62 дають технічні дані Porsche для 718 Cayman GT4 з PDK. ' +
     'Як 3,62 ділиться на сталу пару й конічну, Porsche не пише: ми взяли сталу пару 23/25 = 0,92, як у восьмиступінчастій PDK, і конічну 59/15, що разом дають 3,62. ' +
     'Діаметри зчеплень 202 і 153 мм узято, як у PDK 991. Вали, зубці, модулі, кути нахилу, міжосьові й порядок шестерень — наша реконструкція.',
   ...statedOf(STATED, 'dct/porsche-718-cayman-gt4'),

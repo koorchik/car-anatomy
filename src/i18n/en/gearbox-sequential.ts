@@ -6,9 +6,9 @@ export const GEARBOX_SEQUENTIAL_EN: Record<string, GearboxTextEn> = {
   sequential: {
     verifyNote:
       'Four constant-mesh speeds and a chain to the rear wheel are confirmed by the page of Atlas Honda, which still builds the CG125. ' +
-      'The ratios 2.769 / 1.722 / 1.272 / 1.000 agree across several secondary sources, but we have not checked them against a Honda service manual: the copies online would not open. ' +
-      'Sources give the primary reduction as 3.333, 3.833 or 4.055. We took 3.333: with the 14- and 45-tooth sprockets it is the only one that brings the top speed close to the published 105 km/h; the others give well under 90 km/h. ' +
-      'Honda does not publish the teeth, the 2 mm module, the 49 mm center distance, the dog rings or the drum\'s tracks: they are our reconstruction.',
+      'The ratios 2.769 / 1.722 / 1.272 / 1.000, with teeth of 13/36, 18/31, 22/28 and 25/25, are printed in Hartford\'s service manual (1999) for a copy of this engine. We found no Honda manual for the four-speed transmission; Haynes covers the five-speed CG125s sold in Britain, and their first gear is the same, 13/36. ' +
+      'The primary reduction is 4.055 in Hartford\'s manual and 4.055 or, from 1985, 3.333 in Haynes. We took 3.333: with the 14- and 45-tooth sprockets it is the only one that brings the top speed close to the published 105 km/h; 4.055 gives well under 90 km/h. Hartford pairs 4.055 with other sprockets, 15 and 41 teeth, and the overall ratio is almost the same as ours. ' +
+      'The teeth of fourth (24/24 instead of 25/25) and of the primary drive, the 2 mm module, the 49 mm center distance, the dog rings and the drum\'s tracks are our reconstruction.',
   },
 };
 

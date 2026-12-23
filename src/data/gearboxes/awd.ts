@@ -158,7 +158,8 @@ export const TOYOTA_GR_YARIS_6MT: GearboxRecord = {
 //
 // What is published:
 // - 0B5: 3.69 / 2.24 / 1.56 / 1.18 / 0.92 / 0.74 / 0.62, reverse 2.94, final drive 4.66: the data table of auto motor und
-//   sport's test of the Q5 2.0 TFSI (secondary; no Audi sheet of this car was found). Odd speeds on the solid shaft behind
+//   sport's test of the Q5 2.0 TFSI (secondary); the workshop table of the 0B5 has the same ratios with their teeth, 13/48,
+//   21/47, 34/53, 40/47, 47/43, 51/38, 60/37 and reverse 18/53, read after ours were picked. Odd speeds on the solid shaft behind
 //   K1, even ones and reverse on the hollow one behind K2, the gears 4, 6, 2, R, 1, 3, 7, 5 from the front back: Audi's
 //   press text of 2008 (a copy of it, so secondary).
 // - Q5 45 TFSI: 3.188 / 2.190 / 1.517 / 1.057 / 0.738 / 0.557 / 0.433, reverse 2.750, final drive 5.302: Audi's data sheet of
@@ -216,9 +217,9 @@ export const AUDI_0B5: GearboxRecord = {
   },
   published: { ratios: [3.69, 2.24, 1.56, 1.18, 0.92, 0.74, 0.62], reverse: 2.94, ratedTorqueNm: null, centreMm: null, finalDrive: 4.66 },
   verifyNote:
-    'Передаточні числа 3,69 / 2,24 / 1,56 / 1,18 / 0,92 / 0,74 / 0,62, задній хід 2,94 і головну передачу 4,66 узято з таблиці тесту auto motor und sport: паспорта Audi для цього авто ми не знайшли. ' +
+    'Передаточні числа 3,69 / 2,24 / 1,56 / 1,18 / 0,92 / 0,74 / 0,62, задній хід 2,94 і головну передачу 4,66 узято з таблиці тесту auto motor und sport. Сервісна таблиця коробки 0B5 для Q5 2.0 TFSI дає їх із точнішими знаками й разом із зубцями: 13/48, 21/47, 34/53, 40/47, 47/43, 51/38, 60/37, задній хід 18/53. ' +
     'Що непарні передачі сидять на суцільному валу, а парні й задня на порожнистому, і порядок шестерень 4, 6, 2, R, 1, 3, 7, 5 — з тексту Audi 2008 року, який ми читали в копії. ' +
-    'Зубці, модулі, кути нахилу, міжосьова 90 мм, один вторинний вал, муфти й диски зчеплень — наша реконструкція. Вона відтворює кожну передачу до опублікованого знака, а головна 42/9 дає 4,67.',
+    'Зубці моделі ми підібрали до того, як прочитали цю таблицю, тож із нею збігаються лише перша й задня. Модулі, кути нахилу, міжосьова 90 мм, один вторинний вал, муфти й диски зчеплень теж наша реконструкція. Вона відтворює кожну передачу до опублікованого знака, а головна 42/9 дає 4,67. Третя й задня в Audi мають триконусні синхронізатори, у моделі — двоконусні.',
   ...statedOf(STATED, 'audi-0b5'),
 };
 

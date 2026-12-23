@@ -4,10 +4,10 @@
 // What is published:
 // - the 8HP51 in the GR Supra 3.0, ratios 5.250 / 3.360 / 2.172 / 1.720 / 1.316 / 1.000 / 0.822 / 0.640, reverse
 //   3.712, final drive 3.150: Toyota GB's technical specifications of 2024 (primary);
-// - the teeth 48/96, 54/96, 60/96, 24/102, the joins, the elements and the shift matrix: the English Wikipedia
+// - the joins, the elements, the shift matrix and the 500 N·m rating: ZF's functional description of the 8HP (primary);
+// - the teeth 48/96, 54/96, 60/96, 24/102: the English Wikipedia
 //   article on the ZF 8HP (secondary, with a ZF repair manual cited for sets 1 and 2); they reproduce Toyota's
-//   ratios to the last place (−464/125, 21/4, 84/25, 63/29, 43/25, 6371/4841, 1, 208/253, 16/25);
-// - the 500 N·m rating: the same article (secondary); ZF's brochure gives 220–1000 N·m for the family (primary).
+//   ratios to the last place (−464/125, 21/4, 84/25, 63/29, 43/25, 6371/4841, 1, 208/253, 16/25).
 //
 // The car's engine is the catalogue's B58 (i6/toyota-supra-b58). The car's shared record and its drivetrain record
 // came with stage K12b (src/data/cars/, src/data/automatic-cars/); the page reads its name, engine and final drive from
@@ -42,9 +42,9 @@ const ZF_8HP51_SUPRA: GearboxRecord = {
   layout: { kind: 'planetary', desc: { ...zf8hpDesc('automatic', [[48, 96, 4], [54, 96, 5], [60, 96, 4], [24, 102, 3]]), converter: { kStall: 99 } } },
   published: { ratios: [5.25, 3.36, 2.172, 1.72, 1.316, 1.0, 0.822, 0.64], reverse: 3.712, ratedTorqueNm: 500, centreMm: null },
   verifyNote:
-    'Передаточні числа, задній хід і головну передачу дає технічна специфікація Toyota GR Supra 2024 року. Зубці рядів 48/96, 54/96, 60/96 і 24/102, з’єднання рядів і матрицю перемикань ми взяли з англійської Вікіпедії, ' +
-    'а вона для рядів 1 і 2 посилається на інструкцію з ремонту ZF. Ці зубці відтворюють усі числа Toyota до останнього знака. Розрахунковий момент 500 Н·м теж із Вікіпедії. ' +
-    'Скільки сателітів у кожному ряду, у джерелах немає. Їх можна рівно розставити лише тоді, коли сума зубців сонячної й коронної ділиться на їхню кількість: 144 — на 3, 4 або 6, 150 — на 3, 5 або 6, 156 — на 3, 4 або 6, 126 — на 3 або 6. ' +
+    'Передаточні числа, задній хід і головну передачу дає технічна специфікація Toyota GR Supra 2024 року, а з’єднання рядів, матрицю перемикань і розрахунковий момент 500 Н·м — посібник ZF. Зубці рядів 48/96, 54/96, 60/96 і 24/102 ми взяли з англійської Вікіпедії, ' +
+    'а вона для рядів 1 і 2 посилається на інструкцію з ремонту ZF. Ці зубці відтворюють усі числа Toyota до останнього знака. ' +
+    'Скільки сателітів у рядах саме цієї коробки, у джерелах немає: ZF дає для всієї родини 3–5 у двох передніх рядах і 3–4 у двох інших. Їх можна рівно розставити лише тоді, коли сума зубців сонячної й коронної ділиться на їхню кількість: 144 — на 3, 4 або 6, 150 — на 3, 5 або 6, 156 — на 3, 4 або 6, 126 — на 3 або 6. ' +
     'Ми взяли найбільше число до п’яти, за якого між сателітами лишається місце для стійок водила: 4, 5, 4 і 3. Модуль 1,75 мм, ширини вінців, прямі зубці, місця рядів і пакетів уздовж осі — наша оцінка. ' +
     'Оберти на зупинці для 8HP у первинних джерелах ми не знайшли. Гідротрансформатор має форму виміряної кривої GM 6T40 (EPA), а його розмір K = 99 об/хв/√(Н·м) ми підібрали так, щоб двигун B58 ставав близько 2200 об/хв. Діаметр 273 мм і муфта блокування теж оцінка.',
   ...statedOf(STATED, 'automatic'),
