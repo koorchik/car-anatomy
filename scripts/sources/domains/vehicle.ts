@@ -11,7 +11,7 @@ const CAR: RecordKind = {
     },
     {
       field: 'body.cgHeightM', basis: 'estimate', by: 'vehicle/cg-classes',
-      note: 'No measurement of this car was found: the middle of what NHTSA measured on cars of its class.',
+      note: 'Nobody measured or rated this car: the height of its class, set by what NHTSA measured and rated on other cars.',
     },
     {
       field: 'dimensions.profile', basis: 'estimate',
