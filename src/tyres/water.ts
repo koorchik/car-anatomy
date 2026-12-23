@@ -3,7 +3,7 @@
 // load, as its pressure grows with the square of speed. What is left, the dry share, multiplies the wet friction of
 // grip.ts, which was measured on a thin film.
 //
-//   V_a = 86 km/h · √(p / 2.3 bar) · √(225 mm / w) · √(3.2 mm / h_e),   h_e = max(h − φ·D, 0.5 mm),
+//   V_a = 86 km/h · √(p / 2.3 bar) · √(225 mm / w) · √(3.2 mm / h_e),   h_e = max(h − φ·D, 0.5 mm), but no more than h,
 //
 // h the water, D the tread, φ the share of the tread that takes water out (TyreType.grooves). √p is Horne's, √(1/w) and
 // √(1/h) Gengenbach's. Two numbers were fitted to two tests, 86 km/h of a new tyre and 0.6 through a worn one [estimate];
@@ -23,7 +23,8 @@ export interface WetTyre {
 }
 
 const FITTED = { speed: kmhToMps(KmPerH(86)), bar: 2.3, widthMm: 225, waterMm: 3.2 } as const;
-/** Some water is left under any tread. */
+/** Some water is left under any tread, though never more than stands on the road: a film thinner than this lifts less,
+ *  so the first drop changes nothing. */
 const LEAST_WATER = Millimetres(0.5);
 /** No tyre floats below this share of Horne's speed, however little tread it has [estimate]. */
 const LEAST_OF_HORNE = 0.6;
@@ -34,7 +35,7 @@ export const horneSpeed = (pressure: BarGauge): MetresPerS => kmhToMps((6.36 * M
 /** The speed at which the tyre floats up on `water` standing on the road; infinite where none stands. */
 export function spinUpSpeed(tyre: WetTyre, water: Millimetres): MetresPerS {
   if (!(water > 0)) return Infinity as MetresPerS;
-  const left = Math.max(water - tyre.grooves * tyre.tread, LEAST_WATER);
+  const left = Math.min(water, Math.max(water - tyre.grooves * tyre.tread, LEAST_WATER));
   const speed = FITTED.speed * Math.sqrt(((tyre.pressure / FITTED.bar) * FITTED.widthMm * FITTED.waterMm) / (tyre.width * left));
   return Math.max(speed, LEAST_OF_HORNE * horneSpeed(tyre.pressure)) as MetresPerS;
 }

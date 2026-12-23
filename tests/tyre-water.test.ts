@@ -60,6 +60,19 @@ describe('the dry share of the patch', () => {
     for (const water of [0, -1]) for (const v of [0, 30, 90]) expect(dryShare(MetresPerS(v), spinUpSpeed(NEW, Millimetres(water)))).toBe(1);
   });
 
+  it('leaves 1 without a step as the film grows from nothing', () => {
+    let before = 1;
+    for (let k = 1; k <= 100; k++) {
+      const share = dryShare(kmhToMps(KmPerH(80)), spinUpSpeed(NEW, Millimetres(k / 10)));
+      expect(share, `${k / 10} mm`).toBeLessThanOrEqual(before);
+      // A third of the patch per millimetre at the most.
+      expect(before - share, `${k / 10} mm`).toBeLessThan(0.034);
+      before = share;
+    }
+    // On the deepest water nearly the whole patch floats at that speed.
+    expect(before).toBeLessThan(0.1);
+  });
+
   it('falls as the square of the speed to nothing at the spin-up speed', () => {
     const spinUp = spinUpSpeed(NEW, DEEP);
     expect(dryShare(MetresPerS(0), spinUp)).toBe(1);
