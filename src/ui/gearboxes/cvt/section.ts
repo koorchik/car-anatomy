@@ -408,9 +408,7 @@ export class CvtSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
-    drive.start();
+    await drive.startWhenReady();
   }
 
   // ---- Frame ----

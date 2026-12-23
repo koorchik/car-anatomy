@@ -47,6 +47,7 @@ import { buildNoteHtml, carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
 import { withDesignedDrive } from './designed-cards.ts';
 import { overviewFrameScale } from './frame.ts';
+import { KeptCars } from './kept-cars.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
@@ -101,8 +102,8 @@ export class CarSection implements Section {
   readonly id = 'car' as const;
   readonly solidLabel = t('Ціле авто');
   private ctx!: SectionContext;
-  /** Built once per car and kept while the visitor is elsewhere, so coming back is instant. */
-  private readonly built = new Map<string, { model: CarAssembly; cards: Record<CarSystem, SystemCard>; hover: Partial<Record<CarSystem, PartInfo>> }>();
+  /** The cars built and kept while the visitor is elsewhere, so coming back is instant (kept-cars.ts). */
+  private readonly built = new KeptCars<{ model: CarAssembly; cards: Record<CarSystem, SystemCard>; hover: Partial<Record<CarSystem, PartInfo>> }>();
   private model: CarAssembly | null = null;
   private car: CarRecord | null = null;
   private cards: Record<CarSystem, SystemCard> | null = null;
@@ -538,8 +539,7 @@ export class CarSection implements Section {
     const car = carById(carId)!;
     const key = swap ? `${carId}|${swap.key}` : carId;
     this.designedDrive = swap?.driveline?.target ?? null;
-    let built = this.built.get(key);
-    if (!built) {
+    const built = this.built.take(key, !!swap, () => {
       const model = new CarAssembly(swap ? swap.inputs() : carInputs(carId));
       // A build's cards go by the axles its 3D drives, whichever its donor does.
       const own = systemCards({ ...car, drive: model.car.drive }, model);
@@ -547,9 +547,8 @@ export class CarSection implements Section {
       const hover = Object.fromEntries(
         CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),
       ) as Partial<Record<CarSystem, PartInfo>>;
-      built = { model, cards, hover };
-      this.built.set(key, built);
-    }
+      return { model, cards, hover };
+    });
     if (built.model === this.model) return false;
     const { model, cards, hover } = built;
     // Another car comes down off the lift first; enter() puts it up again if the address still asks.
@@ -577,6 +576,7 @@ export class CarSection implements Section {
     // Every car of the overview is framed for one sphere, so cars opened one after another show true size (frame.ts).
     this.ctx.stage.fitScale = this.wholeFit();
     this.ctx.stage.setModel(model, { home: HOME, frameScale: overviewFrameScale(model.group) });
+    this.built.trim(this.small);
     model.setView(this.ctx.view.mode);
     this.posed = null;
     this.ctx.slots.partCard.hidden = true;

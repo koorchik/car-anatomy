@@ -4,8 +4,9 @@
 // each rear one, parking shoes of 160 × 25 mm, and a master cylinder of 19.05 mm. That bore is small for a car of this
 // class, and the catalogue is the only place it was found, so it is used and stays unverified. The same page has the
 // outlines of the pads, 158 × 57 mm and 123 × 45 mm, backing plates and ears counted, from which the rubbing areas here
-// are estimates. BMW's history of the M3 names the vented front disc, the single-piston callipers, the drum of the
-// parking brake inside the rear disc and the ABS, but only an excerpt of it was read (docs/research/brakes.md, 2).
+// are estimates. BMW's history of the M3 names the vented front disc, the single-piston callipers and the drum of the
+// parking brake inside the rear disc, but only an excerpt of it was read (docs/research/brakes.md, 2). That the ABS was
+// standard is in BMW's story of the car's 30 years, read whole.
 //
 // The discs' sizes (280 × 25 and 282 × 12 mm) differ between parts sellers. The effective radii are estimates, taken
 // alike, so that the split between the axles is the pistons' own: 54² to 38², 0.669 in front. Whether the car has a
@@ -46,13 +47,14 @@ export const BRAKES = brakeRecord({
       fields: ['front.kind', 'rear.kind', 'front.calliper', 'rear.calliper', 'parking.kind', 'parking.shoes.radiusM', 'parking.shoes.widthM'],
       secondary: true,
     },
+    { url: 'https://newsroom.bmwgroup.com/global/30-years-of-the-bmw-m3---the-story-behind-the-legend', fields: ['abs'] },
   ],
   unverified: [
     ...['front', 'rear'].flatMap((axle) =>
       ['outerM', 'innerM', 'thicknessM', 'cheekM', 'vanes', 'face', 'hat', 'material', 'padAreaM2', 'effectiveRadiusM', 'pad'].map((f) => `${axle}.${f}`)),
     'circuits', 'booster', 'master', 'pedalRatio', 'rearLimiter',
     'parking.shoes.layout', 'parking.shoes.arcDeg', 'parking.shoes.pivotM', 'parking.shoes.armM', 'parking.shoes.lining', 'parking.pull',
-    'fluid', 'abs', 'esp', 'regen',
+    'fluid', 'esp', 'regen',
   ],
   options: [],
   // auto motor und sport's test of 2022, on new tyres; read as a search excerpt.

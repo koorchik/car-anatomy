@@ -237,7 +237,12 @@ export interface Tyre {
   /** The load the set is centred on, N, and the peak friction it has there on a dry road at zero camber. */
   wheelLoadN: number;
   mu: number;
+  /** The set the tyre brakes on, where it is not the one it drives on (car-tyre.ts, onChassis): the two differ in the peak along only. */
+  braking?: MfSet;
 }
+
+/** The set a tyre holds a braked wheel with. */
+export const brakingSet = (t: Tyre): MfSet => t.braking ?? t.set;
 
 /** Slip angle (as tan) and longitudinal slip at which a set saturates, D/K at its nominal load and zero camber. */
 const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)));
@@ -337,7 +342,7 @@ const scratch = newMfForces();
  * writes `o`. Allocates nothing.
  */
 export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, radiusM: number, vx: number, vy: number, fz: number, gamma: number, surfaceMu: number, dt: number, o: TyreForces): void {
-  const p = t.set;
+  let p = t.set;
   if (!(fz > 0)) {
     s.ux = s.uy = 0;
     o.fx = o.fy = o.mz = o.dFxdOmega = o.dFxdV = o.kappa = o.alpha = o.dx = o.dy = 0;
@@ -351,6 +356,9 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   const ay = 1 + (dt * avx) / sy;
   let ux = (s.ux + dt * vsx) / ax;
   let uy = (s.uy + dt * vy) / ay;
+  // The tyre brakes while its deflection pulls against its motion. The sets part from the same line at no slip (their
+  // stiffness is one), so the force is continuous where the deflection changes its sign.
+  if (t.braking && ux * vx < 0) p = t.braking;
 
   // Below LOW_SPEED_MS the force fades from the Magic Formula into the carcass spring K·u/σ inside the friction
   // ellipse, and a damper of the deflection fades in. A rolling patch slides in part at any slip, which bends the MF

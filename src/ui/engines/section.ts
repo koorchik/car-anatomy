@@ -72,8 +72,6 @@ export class EnginesSection implements Section {
   onDesigner = false;
   reducedMotion = false;
   private shake = 0.45;
-  /** True while the audio thread is loading after the first press of the start button. */
-  private starting = false;
   /** The freeze the camera has gone home for (see TimeControl.frozen). */
   private homedFor: FreezeOptions | null = null;
   /** Between leave() and the next enter(): another section is shown. */
@@ -388,20 +386,17 @@ export class EnginesSection implements Section {
   async toggleIgnition(): Promise<void> {
     const state = this.drive.snapshot().state;
     const ignition = this.dash.ignition;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || this.drive.startPending) {
       this.features.dyno?.abort('stopped');
       this.drive.stop();
       ignition.show(false);
       return;
     }
     this.demoMode = false;
-    this.starting = true;
     this.cards.wreck.show(false);
     if (this.onDesigner && this.designer?.page.isBroken) this.designer.page.repair();
     ignition.show(true);
-    await this.drive.ensureAudio();
-    this.drive.start();
-    this.starting = false;
+    if (!(await this.drive.startWhenReady())) return;
     if (this.drive.audioFailed) {
       $('spectrum-text').textContent = t('звук недоступний у цьому браузері');
     }
@@ -410,7 +405,7 @@ export class EnginesSection implements Section {
   /** Touching the pedal on a silent engine also starts it, which is what people try first. */
   async pressThrottle(): Promise<void> {
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   /** Off the designer's page, for a tool page opened from it. */
@@ -693,7 +688,7 @@ export class EnginesSection implements Section {
     this.dashTexts(Math.round(firingHz), snap.state === 'off', drive.audioFailed);
 
     const shouldBeOn = snap.state === 'running' || snap.state === 'cranking';
-    if (shouldBeOn !== ignition.on && !demo && !this.starting) ignition.show(shouldBeOn);
+    if (shouldBeOn !== ignition.on && !demo && !drive.startPending) ignition.show(shouldBeOn);
   }
 
   /** The lines over the firing diagram and the spectrum. Built only when what they say changes: not every frame. */

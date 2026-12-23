@@ -33,7 +33,7 @@ import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
 import { DESIGNER_KEY_CONTEXTS, drivetrainKeys } from '../keys.ts';
-import { SiteTimes } from '../site-time.ts';
+import { siteTimes } from '../site-time.ts';
 import { ControlsPanel } from './controls.ts';
 import { readChanges, shownMetrics, type SiteTime } from './figures.ts';
 import { DesignerResults } from './results.ts';
@@ -61,7 +61,6 @@ export class DrivetrainDesignerPage {
   private deck!: RunDeck;
   stage!: DesignStage;
   private readonly labels = document.createElement('div');
-  private readonly siteTimes = new SiteTimes();
   /** The site's 0–100 of the donors asked about so far. */
   private readonly sites = new Map<string, number | null>();
   private perf: DrivelinePerformance = evaluateDriveline(factoryDesign(DEFAULT_DONOR));
@@ -241,7 +240,7 @@ export class DrivetrainDesignerPage {
     const { donor } = design;
     this.perf = evaluateDriveline(design, { siteTo100S: this.sites.get(donor) });
     if (this.sites.has(donor)) return;
-    this.siteTimes.get(donor).then(
+    siteTimes.get(donor).then(
       (seconds) => this.gotSite(donor, seconds),
       (error: unknown) => {
         // Without the site's figure the page shows the model's own rather than nothing.

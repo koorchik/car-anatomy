@@ -35,7 +35,7 @@ import { boundRuns, k2RaceRequests, k2RaceRuns } from '../k2-race.ts';
 import { k2Runs } from '../k2-runner.ts';
 import { shortOf100, type Race } from '../race.ts';
 import { laneColours } from '../race-view.ts';
-import { SiteTimes } from '../site-time.ts';
+import { siteTimes } from '../site-time.ts';
 import { deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
 import { GhostLabels } from './ghost-labels.ts';
 import { crossoverSpeeds, launchRaceOf, launchSteps, motorLimits, motorRace, variantName, variantsToM, wayDeltaS, type LaunchStep, type LaunchSurface } from './launch-race.ts';
@@ -69,7 +69,6 @@ export class LaunchScene implements LayoutScene {
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: AccelChart;
-  private readonly times = new SiteTimes();
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly pose = newDrivelineFrame();
   private surface: LaunchSurface = 'dry';
@@ -182,7 +181,7 @@ export class LaunchScene implements LayoutScene {
       this.writeTable();
     };
     // The gearboxes' section has no time of a car without a gearbox: the own lane's run is its only one.
-    if (!host.electric) void this.times.get(id).then(time, () => time(null));
+    if (!host.electric) void siteTimes.get(id).then(time, () => time(null));
     this.ask(0);
     this.look();
     ctx.demos.offer([this.demonstration()]);

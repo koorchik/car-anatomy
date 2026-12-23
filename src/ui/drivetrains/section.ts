@@ -34,7 +34,7 @@ import { layoutChips } from './layout-cars.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
 import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
-import { SiteTimes } from './site-time.ts';
+import { siteTimes } from './site-time.ts';
 import { deltaText, esc, laneName, limitWord, num, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
 import './drivetrains.css';
@@ -75,7 +75,6 @@ export class DrivetrainsSection implements Section {
   private present = false;
   /** The page's 0–100 of the car shown; undefined until the worker has it. */
   private siteS: number | null | undefined;
-  private readonly times = new SiteTimes();
   private view!: RaceView;
   private chart!: AccelChart;
   private action!: ActionColumn;
@@ -138,7 +137,7 @@ export class DrivetrainsSection implements Section {
       this.change = surface === 'dry' ? {} : { surface };
       this.siteS = undefined;
       this.recompute();
-      void this.times.get(car).then(
+      void siteTimes.get(car).then(
         (seconds) => this.setSiteTime(car, seconds),
         () => this.setSiteTime(car, null),
       );
