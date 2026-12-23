@@ -760,7 +760,9 @@ export class CarAssembly implements SceneModel<CarFrame> {
   setPhone(on: boolean): void {
     if (on === this.onPhone) return;
     this.onPhone = on;
-    this.dropGhosts();
+    // Laid on again, as after a change of view: a phone may also leave out small parts, and their tint with them.
+    this.focusSystem(this.focused);
+    this.highlightSystem(this.highlighted);
   }
 
   private dropGhosts(): void {

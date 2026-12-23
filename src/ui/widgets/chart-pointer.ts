@@ -1,7 +1,7 @@
 // Reading a chart's value under the pointer, the same with a mouse and with a finger. A mouse reads by moving over the
-// chart and lets the value go as it leaves. A finger has no hover: a tap reads, a sideways drag reads along (the canvas
-// gives the browser only the up-and-down scroll of the panel), and the value stays when the finger is lifted, until a
-// tap anywhere else.
+// chart, a stylus by hovering over it, and the value goes as it leaves. A finger has no hover: a tap reads, a sideways
+// drag reads along (the canvas gives the browser only the up-and-down scroll of the panel), and the value stays when the
+// finger is lifted, until a tap anywhere else.
 
 /** `read` gets the place on the canvas, CSS px from its left and top, and the event, or null when nothing is read any more. */
 export function bindChartPointer(canvas: HTMLElement, read: (at: { x: number; y: number } | null, event?: PointerEvent) => void): void {
@@ -27,6 +27,7 @@ export function bindChartPointer(canvas: HTMLElement, read: (at: { x: number; y:
   });
   canvas.addEventListener('pointermove', at);
   canvas.addEventListener('pointerleave', (e) => {
-    if (e.pointerType === 'mouse') letGo();
+    // A stylus that only hovered was never down, so no tap elsewhere would come to let its value go.
+    if (e.pointerType === 'mouse' || !held) letGo();
   });
 }

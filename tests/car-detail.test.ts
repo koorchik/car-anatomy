@@ -168,7 +168,18 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
     car.setPhone(false);
     car.focusSystem('halfshafts');
     expect(inner.every((g) => g.visible)).toBe(true);
+    // A window widened while a system is in focus shows what a desktop would have shown from the start.
+    const shown = (): number => frameCount(car.group).calls;
+    for (const system of CAR_SYSTEMS.filter((s) => car.has(s))) {
+      car.focusSystem(system);
+      car.highlightSystem(system);
+      const desktop = shown();
+      car.setPhone(true);
+      car.setPhone(false);
+      expect(shown(), system).toBe(desktop);
+    }
     car.focusSystem(null);
+    car.highlightSystem(null);
   });
 
   it.runIf(hasCarLap(id))('stays within them on the car\'s lap, with the circuit under the car (stage C3b), in every view', () => {

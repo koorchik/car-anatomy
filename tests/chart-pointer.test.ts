@@ -22,7 +22,7 @@ function bound() {
   };
   let value: number | null = null;
   bindChartPointer(canvas as unknown as HTMLElement, (at) => (value = at && at.x));
-  const send = (pointerType: 'mouse' | 'touch', ...types: string[]) => {
+  const send = (pointerType: 'mouse' | 'touch' | 'pen', ...types: string[]) => {
     for (const type of types) own[type]?.({ pointerType, clientX: 140, clientY: 60, target: canvas });
   };
   return { canvas, send, page, elsewhere: () => [...page].forEach((h) => h({ target: {} })), value: () => value };
@@ -49,6 +49,17 @@ describe('reading a chart', () => {
     send('mouse', 'pointermove');
     expect(value()).toBe(40);
     send('mouse', 'pointerdown', 'pointerleave');
+    expect(value()).toBeNull();
+    expect(page.size).toBe(0);
+  });
+
+  it('a stylus reads as it hovers and lets go as it leaves, and its tap stays as a finger\'s does', () => {
+    const { send, value, elsewhere, page } = bound();
+    send('pen', 'pointermove', 'pointerleave');
+    expect(value()).toBeNull();
+    send('pen', 'pointermove', 'pointerdown', 'pointerup', 'pointerleave');
+    expect(value()).toBe(40);
+    elsewhere();
     expect(value()).toBeNull();
     expect(page.size).toBe(0);
   });
