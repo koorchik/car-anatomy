@@ -12,9 +12,13 @@
 // ramp under one side, a ditch across. The grade a 'road' command sets is kept for the commands every chassis takes, and
 // the free car does not read it (the drive's straight has none). Each wheel's surface is the free car's own.
 //
+// The dampers may be made weaker (RoadSpec.damperShare, the beginner's route, stage H4): the same car with its springs
+// alone, whose body goes on swinging after a hump.
+//
 // Built from plain data (RoadSpec: the chassis as chassisCore gives it, the tyre and the drivetrain's rolling radii),
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
 
+import type { Chassis, ChassisCorner } from '../suspension/chassis.ts';
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
 import { FreeCar } from '../suspension/free-car.ts';
@@ -40,6 +44,16 @@ export interface RoadSpec {
   /** What stands under the left and the right wheels along the straight; absent: a flat road. Not with a track, whose
    *  distance is not the plane's x. */
   paths?: PathEvents;
+  /** The dampers' force as a share of the car's own, both ways and past the knee; absent: 1, as built. */
+  damperShare?: number;
+}
+
+/** The chassis with its dampers' force scaled: the springs, the stops and the tyres' own damping stay. */
+function withDampers(chassis: Chassis, share: number): Chassis {
+  if (!(share >= 0)) throw new Error(`vehicle: the dampers' share of their force must not be negative: ${share}`);
+  const [fl, fr, rl, rr] = chassis.corners;
+  const weaker = (c: ChassisCorner): ChassisCorner => ({ ...c, damper: { ...c.damper, compression: c.damper.compression * share, rebound: c.damper.rebound * share } });
+  return { ...chassis, corners: [weaker(fl), weaker(fr), weaker(rl), weaker(rr)] };
 }
 
 /** Where the body is, for the 3D: the car on the plane and the sprung body over its wheels. */
@@ -83,7 +97,8 @@ export class RoadChassis implements ChassisPort {
 
   constructor(spec: RoadSpec) {
     this.spec = spec;
-    const chassis = chassisFromCore(spec.chassis);
+    const built = chassisFromCore(spec.chassis);
+    const chassis = spec.damperShare === undefined ? built : withDampers(built, spec.damperShare);
     if (spec.paths && spec.track) throw new Error('vehicle: road events run along the straight, not a track');
     this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius, paths: spec.paths ? pathRoads(spec.paths) : null });
     if (spec.circle && (spec.track || spec.paths)) throw new Error('vehicle: a circle runs on a flat road without a track');
