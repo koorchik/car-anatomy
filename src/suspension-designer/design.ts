@@ -219,7 +219,7 @@ export type AxleKey = keyof AxleParams;
 export type DesignKey = keyof ChassisDesign;
 
 /** The body ride frequency a typical spring gives, Hz, with the tyre in series: front lower than rear for a flat ride.
- *  The typical cars' figures (templates/typical-chassis.ts tests), estimates. */
+ *  The typical cars' figures (templates/typical-chassis.ts tests), estimates. @source suspension/typical-ride-hz */
 export const TYPICAL_RIDE_HZ: Record<AxleEnd, number> = { F: 1.3, R: 1.45 };
 
 export const AXLE_KEYS = [

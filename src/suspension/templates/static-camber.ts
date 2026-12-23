@@ -8,6 +8,7 @@ import type { LayoutId, Vec3 } from '../spec.ts';
 
 const DEG = Math.PI / 180;
 
+/** @source suspension/static-camber */
 const INDEPENDENT = { F: -0.7, R: -1.2 } as const;
 
 /** Layouts that set a camber: the wheel hangs on links or on an arm made with it. */

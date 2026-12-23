@@ -54,9 +54,11 @@ const o = newMfForces();
 /** Newton steps before a solve is given up; the step that ends it, rad (the next would be its square); and the slip no
  *  road tyre still grows its force past. */
 const NEWTON_STEPS = 60;
+/** @source suspension/numerics */
 const TOLERANCE = 1e-6;
+/** @source suspension/understeer */
 const SLIP_MAX = 0.6;
-/** Step of the tyre's slope, rad. */
+/** Step of the tyre's slope, rad. @source suspension/numerics */
 const DS = 1e-5;
 
 /** The sum of each axle's aligning moments, N·m, its wheels' slips, and the last axle's side forces and their slopes. */
@@ -126,10 +128,12 @@ function axleSlip(car: TurnCar, k: 0 | 1, a: number, f: number, terms: TurnTerms
   return NaN;
 }
 
-/** Fixed-point steps of the aligning moments on the axles' forces: each brings the error down some fiftyfold. */
+/** Fixed-point steps of the aligning moments on the axles' forces: each brings the error down some fiftyfold.
+ *  @source suspension/numerics */
 const ALIGNING_STEPS = 3;
 
-/** The understeer angle x_f − x_r of a steady left turn at a, rad (positive: understeer), without the steer on roll. */
+/** The understeer angle x_f − x_r of a steady left turn at a, rad (positive: understeer), without the steer on roll.
+ *  @source suspension/understeer */
 export function understeerAngle(car: TurnCar, a: number, terms: TurnTerms = ALL_TURN_TERMS): number {
   let out = 0;
   let shift = 0;
@@ -146,7 +150,8 @@ export function understeerAngle(car: TurnCar, a: number, terms: TurnTerms = ALL_
 }
 
 /** Where the straight line of least squares over an interval is read from two points: at √(3/5) of its half either side
- *  of the middle a chord has the slope of that line exactly, for a curve of up to the fourth power. */
+ *  of the middle a chord has the slope of that line exactly, for a curve of up to the fourth power.
+ *  @source suspension/understeer */
 const CHORD_AT = Math.sqrt(3 / 5);
 
 /** Slope over LINEAR_RANGE_G, per g, of a function of the lateral acceleration (m/s²): the least-squares line the skidpad

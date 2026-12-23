@@ -57,7 +57,8 @@ export interface ChassisCar {
   unverified: string[];
 }
 
-/** Unsprung mass of a corner, kg: the reference quarter car of the research (typical-corner.ts), not the car's. */
+/** Unsprung mass of a corner, kg: the reference quarter car of the research (typical-corner.ts), not the car's.
+ *  @source suspension/typical-corner */
 export const UNSPRUNG_KG = 40;
 
 /** The car's wheel as the 3D draws it: from the tyre size, the rim a little narrower than the tyre's section. */
@@ -69,6 +70,7 @@ export interface WheelSize {
   tyreWidthM: number;
 }
 
+/** @source suspension/chassis-of-a-car */
 export function wheelSize(size: string): WheelSize {
   const s = parseTyreSize(size);
   const tyreWidthM = s.widthMm / 1000;
@@ -112,7 +114,7 @@ export interface CarChassis {
   rear: ChassisAxle;
 }
 
-/** Bump travel the wheel arches leave room for above the static wheel, m: typical. */
+/** Bump travel the wheel arches leave room for above the static wheel, m: typical. @source suspension/travel-range */
 export const ARCH_BUMP_M = 0.04;
 
 /** Every lateral position of a corner on links moved by `dy` (out for dy > 0): the same linkage on a wider track. */
@@ -173,6 +175,7 @@ export function carSteering(car: CarRecord, chassis: ChassisCar): { steering: Co
 /**
  * Points of the tyre as a cylinder of its free radius and section width, at a solved pose, axle frame: rings at five
  * places across the tread, every 10°.
+ * @source suspension/chassis-of-a-car
  */
 function tyrePoints(axle: Axle, pose: Float64Array, wheel: WheelSize, out: Vec3[]): void {
   const spec = axle.spec;
@@ -202,7 +205,8 @@ function tyrePoints(axle: Axle, pose: Float64Array, wheel: WheelSize, out: Vec3[
   }
 }
 
-/** Tyre points of the left wheel over the arches' travel (design and ARCH_BUMP_M of bump) and, steered, the lock. */
+/** Tyre points of the left wheel over the arches' travel (design and ARCH_BUMP_M of bump) and, steered, the lock.
+ *  @source suspension/chassis-of-a-car */
 export function sweepPoints(corner: CornerSpec, wheel: WheelSize, lockRackM: number | null): Vec3[] {
   const axle = new Axle(corner.axle, { table: false });
   const racks = lockRackM === null ? [0] : [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => k * lockRackM);
@@ -269,7 +273,8 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
   return { ...drawn, track: which === 'front' ? car.body.trackFrontM : car.body.trackRearM, spinAxis };
 }
 
-/** The axle with its wheels upright, their centres where the static camber wants them. */
+/** The axle with its wheels upright, their centres where the static camber wants them.
+ *  @source suspension/chassis-of-a-car */
 function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | 'typical' | null, camberDeg: number): AxleSpec {
   const h = tyreRadiiM(car)[which];
   const track = hubTrackM(which === 'front' ? car.body.trackFrontM : car.body.trackRearM, h, camberDeg);

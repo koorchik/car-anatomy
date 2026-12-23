@@ -26,6 +26,7 @@ export const SHAKER_SPEED_MS = 1;
  * velocity half a step old, which at 1 ms shifts a wheel driven at its hop resonance by up to 4 % (a bump excites the
  * hop only briefly, so the bump scene keeps 1 ms); at 0.25 ms the points stay within 1 % of the linear curves. The
  * points are computed ahead, so the cost (about 0.2 s for 30 points) is spread over frames.
+ * @source suspension/numerics
  */
 export const SHAKER_STEP_S = 0.00025;
 
@@ -74,7 +75,7 @@ export interface SteppedSineOptions {
   damperKind?: DamperKind;
 }
 
-/** Least-squares fit of a + b·sin + c·cos, accumulated sample by sample. */
+/** Least-squares fit of a + b·sin + c·cos, accumulated sample by sample. @source suspension/shaker-fit */
 class SineFit {
   private readonly m = new Float64Array(9);
   private readonly r = new Float64Array(3);
@@ -112,7 +113,7 @@ class SineFit {
   }
 }
 
-/** Measures the corner on the post at each frequency in turn. */
+/** Measures the corner on the post at each frequency in turn. @source suspension/shaker-fit */
 export class SteppedSine {
   readonly rc: ResolvedCorner;
   readonly options: SteppedSineOptions;

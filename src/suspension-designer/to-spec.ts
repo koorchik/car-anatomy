@@ -25,16 +25,19 @@ import { cornerSprungKg, springForRideHz } from './constraints.ts';
 import { publishedLockRad } from './car-steering.ts';
 import { thirdSpringRate } from '../suspension/templates/pushrod.ts';
 
-/** Twisting section of a bar: the track less 0.5 m for the bushes and the frame rails (typical-chassis.ts). */
+/** Twisting section of a bar: the track less 0.5 m for the bushes and the frame rails (typical-chassis.ts).
+ *  @source suspension/typical-bars */
 const BAR_INSIDE_TRACK_M = 0.5;
 /** Damper knee of a preset: the templates' 0.1 m/s (the preset's slope past it comes from dampingFromZeta). An own
- *  damper takes the design's knee and slope. */
+ *  damper takes the design's knee and slope. @source suspension/damper-presets */
 const PRESET_KNEE_MS = 0.1;
 
 /** Steer at full lock of the wheel that turns more, degrees, of a car whose turning circle is not published: the typical
- *  compact car then turns in 10.9 m (the middle of the outer tyre), as such cars do. An estimate. */
+ *  compact car then turns in 10.9 m (the middle of the outer tyre), as such cars do. An estimate.
+ *  @source suspension/typical-lock */
 export const LOCK_TYPICAL_DEG = 38;
-/** Pitman arm of a box on an independent axle (with a centre link and an idler arm), m: an estimate. */
+/** Pitman arm of a box on an independent axle (with a centre link and an idler arm), m: an estimate.
+ *  @source suspension/steered-beam-typical */
 export const IDLER_PITMAN_ARM_M = 0.14;
 
 /** The lock of a design, degrees: its own, or the one its car's published turning circle asks for, or the typical. */

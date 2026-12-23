@@ -24,12 +24,13 @@ import type { Tyre } from '../vehicle/tyre.ts';
 import { mfForces, newMfForces } from '../vehicle/tyre.ts';
 import type { SteeringAssist } from './steering.ts';
 
-/** Steering-wheel torque the driver carries alone before the assist starts, N·m (illustrative). */
+/** Steering-wheel torque the driver carries alone before the assist starts, N·m (illustrative).
+ *  @source suspension/assist-curves */
 export const ASSIST_THRESHOLD_NM = 1;
 
 /** Each assist: how many times the driver's torque past the threshold it adds, and the most it adds, in N·m at the
  *  steering wheel. Illustrative (see the header). By wire there is no shaft: the feel is the motor's, shaped like the
- *  others, and the road wheels have their own motor with no limit the driver feels. */
+ *  others, and the road wheels have their own motor with no limit the driver feels. @source suspension/assist-curves */
 export const ASSIST_CURVES: Record<SteeringAssist, { gain: number; capacityNm: number }> = {
   none: { gain: 0, capacityNm: 0 },
   hydraulic: { gain: 8, capacityNm: 100 },
@@ -40,7 +41,8 @@ export const ASSIST_CURVES: Record<SteeringAssist, { gain: number; capacityNm: n
   'by-wire': { gain: 10, capacityNm: Infinity },
 };
 
-/** The torque the driver feels at the steering wheel when the steering needs `manualNm` without assist (signed). */
+/** The torque the driver feels at the steering wheel when the steering needs `manualNm` without assist (signed).
+ *  @source suspension/assist-curves */
 export function driverTorque(assist: SteeringAssist, manualNm: number): number {
   const { gain, capacityNm } = ASSIST_CURVES[assist];
   const m = Math.abs(manualNm);
@@ -50,7 +52,7 @@ export function driverTorque(assist: SteeringAssist, manualNm: number): number {
 }
 
 /** Torque at the steering wheel without assist for a sum of moments about the steering axes (N·m), the overall ratio
- *  there and the gear's efficiency. */
+ *  there and the gear's efficiency. @source suspension/steering-torque */
 export const manualTorque = (kingpinNm: number, ratio: number, efficiency: number): number => kingpinNm / (ratio * efficiency);
 
 const mf = newMfForces();
@@ -58,6 +60,7 @@ const mf = newMfForces();
 /**
  * One wheel's side force and aligning moment at load `fz` for the side force `fy` it must make (N, positive), on a
  * straight wheel: the slip angle found by bisection, then the Magic Formula's M_z. NaN past the tyre's peak.
+ * @source suspension/steering-torque
  */
 export function tyreAligning(tyre: Tyre, fz: number, fy: number): { alpha: number; mz: number; pneumaticTrail: number } {
   const force = (a: number): number => {
@@ -83,16 +86,18 @@ export function tyreAligning(tyre: Tyre, fz: number, fy: number): { alpha: numbe
   return { alpha, mz: mf.mz, pneumaticTrail: -mf.mz / mf.fy };
 }
 
-/** Moment about a steering axis from a side force on a wheel, aligning positive: (F_y·n − M_z)·u_z (see the header). */
+/** Moment about a steering axis from a side force on a wheel, aligning positive: (F_y·n − M_z)·u_z (see the header).
+ *  @source suspension/steering-torque */
 export function sideForceMoment(fy: number, mz: number, trailM: number, caster: number, kpi: number): number {
   const uz = 1 / Math.sqrt(1 + Math.tan(caster) ** 2 + Math.tan(kpi) ** 2);
   return (fy * trailM - mz) * uz;
 }
 
-/** Inflation pressure the standstill rule uses, Pa: a typical 2.3 bar (an estimate). */
+/** Inflation pressure the standstill rule uses, Pa: a typical 2.3 bar (an estimate).
+ *  @source suspension/steering-torque */
 export const TYRE_PRESSURE_PA = 2.3e5;
 
-/** Moment to twist one tyre on the spot, N·m: (μ/3)·√(F_z³/p) (see the header). */
+/** Moment to twist one tyre on the spot, N·m: (μ/3)·√(F_z³/p) (see the header). @source suspension/steering-torque */
 export const standstillMoment = (mu: number, fz: number, pressurePa = TYRE_PRESSURE_PA): number =>
   (mu / 3) * Math.sqrt((fz * fz * fz) / pressurePa);
 
@@ -105,6 +110,7 @@ export const standstillMoment = (mu: number, fz: number, pressurePa = TYRE_PRESS
  * Returns the net moment the brakes put on the steering, positive turning the wheels toward the high-μ side, and the
  * difference of the front brake forces. Positive scrub turns the wheels toward the grippier side, where the car's yaw
  * already pulls it; negative scrub turns them away and so against the pull.
+ * @source suspension/steering-torque
  */
 export function splitMuSteer(input: {
   /** Load on each front wheel, N. */
@@ -120,5 +126,6 @@ export function splitMuSteer(input: {
 }
 
 /** Moment about one steering axis from a drive force at the hub on the kingpin offset there, N·m: the tug that each
- *  front wheel puts on the steering under power (it cancels only while both wheels pull alike). */
+ *  front wheel puts on the steering under power (it cancels only while both wheels pull alike).
+ *  @source suspension/steering-torque */
 export const spindleMoment = (driveForceN: number, kingpinOffsetM: number): number => driveForceN * kingpinOffsetM;

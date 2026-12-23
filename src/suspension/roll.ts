@@ -93,8 +93,10 @@ export function frontTransferShare(s: RollState): number {
   return f / (f + r);
 }
 
-/** Step of a sweep's lateral acceleration and how far it goes, m/s²: past the 1 g of the slider, for the skidpad. */
+/** Step of a sweep's lateral acceleration and how far it goes, m/s²: past the 1 g of the slider, for the skidpad.
+ *  @source suspension/numerics */
 export const SWEEP_STEP = 0.02 * G;
+/** @source suspension/numerics */
 export const SWEEP_MAX = 1.3 * G;
 
 /**
@@ -167,10 +169,12 @@ function lerpState(a: RollState, b: RollState, w: number, out: RollState): RollS
   return out;
 }
 
-/** A sudden turn: the lateral acceleration rises from 0 to its target in SWERVE_RAMP_S and holds. */
+/** A sudden turn: the lateral acceleration rises from 0 to its target in SWERVE_RAMP_S and holds.
+ *  @source suspension/obstacles */
 export const SWERVE_RAMP_S = 0.3;
+/** @source suspension/obstacles */
 export const SWERVE_S = 2.5;
-/** Interval of the recorded samples, s. */
+/** Interval of the recorded samples, s. @source suspension/numerics */
 export const SWERVE_EVERY_S = 0.004;
 
 /** A sudden turn recorded in time, one sample every SWERVE_EVERY_S. */
@@ -269,6 +273,7 @@ export function swerveAt(trace: SwerveTrace, t: number, out: RollState): RollSta
  * centre line at C_y·tanβ, the roll centre of kinematics.ts. On a beam (a solid axle, a twist beam) each wheel also
  * moves with the other one's travel, and in roll the other wheel goes the opposite way, so the line takes the slope
  * tanβ − tanβ_cross (solid-kinematics.ts' rcHeight); a corner's cross slopes are zero. Null when the lines are parallel.
+ * @source suspension/roll-centre
  */
 export function rollCentre(L: WheelSample, R: WheelSample, out: { y: number; z: number }): { y: number; z: number } | null {
   const tl = L.tanBeta - L.tanBetaCross;
@@ -281,7 +286,7 @@ export function rollCentre(L: WheelSample, R: WheelSample, out: { y: number; z: 
   return out;
 }
 
-/** The roll centre of axle k of a chassis at its two travels (rollCentre). */
+/** The roll centre of axle k of a chassis at its two travels (rollCentre). @source suspension/roll-centre */
 export function axleRollCentre(chassis: Chassis, k: 0 | 1, qL: number, qR: number, out: { y: number; z: number }): { y: number; z: number } | null {
   const L = SAMPLES[0];
   const R = SAMPLES[1];
@@ -291,7 +296,7 @@ export function axleRollCentre(chassis: Chassis, k: 0 | 1, qL: number, qR: numbe
 
 const SAMPLES: [WheelSample, WheelSample] = [newWheelSample(), newWheelSample()];
 
-/** What the lowering takes off the ride height, m (the travel scene's lowering button). */
+/** What the lowering takes off the ride height, m (the travel scene's lowering button). @source suspension/obstacles */
 export const ROLL_LOWER_M = 0.04;
 
 /**

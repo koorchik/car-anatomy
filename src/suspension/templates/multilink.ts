@@ -31,6 +31,7 @@ export interface MultilinkIntent extends WishboneIntent {
  * 0.10 m short of their virtual ball joint and the upper ones 0.04 m: with the two pairs split alike (0.05 and 0.04 m,
  * or 0.15 and 0.12 m) the upper virtual pivot ran away faster than the lower one and the camber gain changed sign in
  * droop, which a production five-link avoids. Typical geometry.
+ * @source suspension/multilink-typical
  */
 export function multilinkDefaults(axle: 'front' | 'rear'): MultilinkIntent {
   const front = axle === 'front';
@@ -54,7 +55,7 @@ function splitArm(arm: Wishbone, gap: number, upper: boolean): [Rod, Rod] {
   return [leg(arm.front, 'front'), leg(arm.rear, 'rear')];
 }
 
-/** A five-link corner from its intent. */
+/** A five-link corner from its intent. @source suspension/multilink-typical */
 export function multilink(it: MultilinkIntent): AxleSpec {
   const f = wishboneFrame(it);
   const lower = splitArm(f.lower, it.lowerGapM, false);

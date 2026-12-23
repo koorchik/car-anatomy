@@ -25,17 +25,21 @@ import type { Side } from './kinematics.ts';
 import { AXLE_STATE_SIZE, SolidAxleSolver, type AxleSolveResult } from './solve-axle.ts';
 import { dist, mirrorY, rotateQuatBy } from './vec.ts';
 
-/** Largest step of a walk between two pairs of travels, m. */
+/** Largest step of a walk between two pairs of travels, m. @source suspension/numerics */
 const STEP_M = 0.01;
 /** Largest move of the corrector from the prediction of one step: of the axle centre (m), of the axle's turn and of a
  *  Watt rocker's or shackle's swing (rad). The templates' correctors move under 0.3 mm, 2 mrad and 8 mrad; another
- *  assembly (a crossed Watt rocker, a shackle over its dead point) lies a good part of a radian away. */
+ *  assembly (a crossed Watt rocker, a shackle over its dead point) lies a good part of a radian away.
+ *  @source suspension/numerics */
 const JUMP_M = 0.005;
+/** @source suspension/numerics */
 const JUMP_RAD = 0.1;
 /** Iterations a step may take before the walk halves it, and the shortest step it halves down to, m. A step of the
  *  templates takes up to 6. Near a shackle's dead point a leaf axle converges ever more slowly, and past it there is no
- *  pose: a short shackle on a well-arched leaf reaches it in droop (a 60 mm shackle on 90 mm of arch at about −90 mm). */
+ *  pose: a short shackle on a well-arched leaf reaches it in droop (a 60 mm shackle on 90 mm of arch at about −90 mm).
+ *  @source suspension/numerics */
 const STEP_ITERATIONS = 40;
+/** @source suspension/numerics */
 const MIN_STEP_M = 0.0005;
 const X_AXIS: Vec3 = [1, 0, 0];
 
@@ -119,6 +123,7 @@ interface Slopes {
   mrDamper: number;
 }
 
+/** @source suspension/solid-axle-solver */
 export class SolidAxle {
   readonly spec: AxleSpec<SolidAxleLinkage>;
   readonly solver: SolidAxleSolver;

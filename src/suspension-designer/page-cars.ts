@@ -26,7 +26,8 @@ import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleP
 import type { Source } from '../shared/stated.ts';
 
 /** A car whose first year is before this one wears the site's tyre of the 1980s ('classic'), a later one the modern
- *  'street' tyre: the summer tyre the street set was measured on is of the 2000s [our rule]. */
+ *  'street' tyre: the summer tyre the street set was measured on is of the 2000s [our rule].
+ *  @source suspension/classic-tyre-year */
 export const CLASSIC_UNTIL = 1995;
 
 /** A real car as the suspension pages know it: what its maker or a measurement gives, and what is typical. */
@@ -186,6 +187,7 @@ export const carName = (car: PageCar): string => car.link.name;
  * rear, double wishbones in front) on the same track, tyres and bar, with a typical independent corner's unsprung mass
  * (40 kg, not the axle's half): what the solid-axle pages set beside the axle, so the difference is the layout alone. A
  * design whose axle is independent comes back as it is.
+ * @source suspension/typical-corner
  */
 export function independentTwin(design: ChassisDesign, end: AxleEnd): ChassisDesign {
   const a = axleOf(design, end);
@@ -211,7 +213,8 @@ export const brakeInboardAt = (design: ChassisDesign, end: AxleEnd): boolean => 
 export const choiceDesign = (page: SuspensionPage, car: PageCar | null): ChassisDesign | null => car?.design ?? page.base.design?.() ?? null;
 
 /** The typical car of the double wishbone and multilink pages: the default design driven at the rear, with a double
- *  wishbone in front and a multilink at the back, and a little more of its weight at the rear. Estimates throughout. */
+ *  wishbone in front and a multilink at the back, and a little more of its weight at the rear. Estimates throughout.
+ *  @source suspension/typical-chassis */
 export const TYPICAL_RWD: ChassisDesign = Object.freeze(
   designOf(carParams({ drive: 'rwd', frontShare: 0.52 }), typicalAxle('double-wishbone', 'F'), typicalAxle('multilink', 'R')),
 );
@@ -219,13 +222,14 @@ export const TYPICAL_RWD: ChassisDesign = Object.freeze(
 /** The typical car of the trailing-arm page: the default compact front-driven car on trailing arms at the rear. */
 export const TYPICAL_FWD_TRAILING: ChassisDesign = Object.freeze(designOf(DEFAULT_CAR, typicalAxle('macpherson', 'F'), typicalAxle('trailing-arm', 'R')));
 
-/** The typical car of the semi-trailing page: the default design driven at the rear on semi-trailing arms. */
+/** The typical car of the semi-trailing page: the default design driven at the rear on semi-trailing arms.
+ *  @source suspension/typical-chassis */
 export const TYPICAL_RWD_SEMI: ChassisDesign = Object.freeze(
   designOf(carParams({ drive: 'rwd', frontShare: 0.52 }), typicalAxle('macpherson', 'F'), typicalAxle('semi-trailing', 'R')),
 );
 
 /** The typical car of the swing-axle page: a small car with its engine at the back over a driven swing axle, most of
- *  its weight on the rear wheels. Estimates throughout. */
+ *  its weight on the rear wheels. Estimates throughout. @source suspension/typical-chassis */
 export const TYPICAL_REAR_ENGINE: ChassisDesign = Object.freeze(
   designOf(carParams({ massKg: 1000, drive: 'rwd', frontShare: 0.42 }), typicalAxle('macpherson', 'F'), typicalAxle('swing-axle', 'R')),
 );
@@ -235,13 +239,14 @@ export const TYPICAL_REAR_ENGINE: ChassisDesign = Object.freeze(
 export const TYPICAL_FWD_TWIST: ChassisDesign = Object.freeze(designOf(DEFAULT_CAR, typicalAxle('macpherson', 'F'), typicalAxle('twist-beam', 'R')));
 
 /** The typical car of the live-axle page: the default rear-driven car with a live axle on four parallel links and a
- *  Panhard rod (the template's typical intent), a strut in front. Estimates throughout. */
+ *  Panhard rod (the template's typical intent), a strut in front. Estimates throughout.
+ *  @source suspension/typical-chassis */
 export const TYPICAL_LIVE_AXLE: ChassisDesign = Object.freeze(
   resolveChassis(designOf(carParams({ drive: 'rwd', frontShare: 0.53 }), typicalAxle('macpherson', 'F'), typicalAxle('live-axle', 'R'))),
 );
 
 /** The typical car of the de Dion page: the same car with a de Dion tube on Watt's linkage and the differential on the
- *  body. Estimates throughout. */
+ *  body. Estimates throughout. @source suspension/typical-chassis */
 export const TYPICAL_DE_DION: ChassisDesign = Object.freeze(
   resolveChassis(designOf(carParams({ drive: 'rwd', frontShare: 0.52 }), typicalAxle('macpherson', 'F'), typicalAxle('de-dion', 'R'))),
 );

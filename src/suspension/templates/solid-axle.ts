@@ -64,7 +64,7 @@ export interface SolidAxleIntent {
   front?: boolean;
 }
 
-/** Typical leaf spring: an estimate, not a drawing. */
+/** Typical leaf spring: an estimate, not a drawing. @source suspension/solid-axle-typical */
 const LEAF_TYPICAL: SolidAxleIntent['leaf'] = {
   lengthM: 1.3,
   frontShare: 0.5,
@@ -76,6 +76,7 @@ const LEAF_TYPICAL: SolidAxleIntent['leaf'] = {
   rateNmm: 25,
 };
 
+/** @source suspension/solid-axle-typical */
 const COMMON: SolidAxleIntent = {
   layout: 'live-axle',
   lateral: 'panhard',
@@ -105,41 +106,60 @@ export const SOLID_TYPICAL = {
   deDion: { ...COMMON, layout: 'de-dion', lateral: 'watt' },
 } as const satisfies Record<string, SolidAxleIntent>;
 
-/** Wheel travel from design to the bump stop, m, as on the other templates. */
+/** Wheel travel from design to the bump stop, m, as on the other templates. @source suspension/travel-range */
 export const SOLID_BUMP_STOP_TRAVEL_M = 0.08;
-/** Travel range, m: to a pressed bump stop and to damper top-out. Typical, an estimate. */
+/** Travel range, m: to a pressed bump stop and to damper top-out. Typical, an estimate.
+ *  @source suspension/travel-range */
 export const SOLID_TRAVEL = { bumpM: 0.12, droopM: 0.1 } as const;
 
 /** Link brackets on the axle: lower under the tube, upper over it, m from the wheel centre height; lateral positions
- *  of the brackets as a distance in from the wheel centre. Typical, an estimate. */
+ *  of the brackets as a distance in from the wheel centre. Typical, an estimate. @source suspension/solid-axle-typical */
 const LOWER_DZ_M = -0.1;
+/** @source suspension/solid-axle-typical */
 const UPPER_DZ_M = 0.12;
+/** @source suspension/solid-axle-typical */
 const LOWER_IN_M = 0.2;
+/** @source suspension/solid-axle-typical */
 const UPPER_IN_M = 0.3;
-/** Triangulated upper links: axle end and body end from the centre line, m. About 35° in plan; an estimate. */
+/** Triangulated upper links: axle end and body end from the centre line, m. About 35° in plan; an estimate.
+ *  @source suspension/solid-axle-typical */
 const TRI_AXLE_Y_M = 0.35;
+/** @source suspension/solid-axle-typical */
 const TRI_BODY_Y_M = 0.12;
 /** Panhard rod and Watt's linkage sit this far behind the axle, m; the Panhard body end this far past the far wheel's
- *  bracket; the Watt rocker this long and its rods this long. Estimates. */
+ *  bracket; the Watt rocker this long and its rods this long. Estimates. @source suspension/solid-axle-typical */
 const LATERAL_X_M = -0.1;
+/** @source suspension/solid-axle-typical */
 const PANHARD_AXLE_Y_M = 0.55;
+/** @source suspension/solid-axle-typical */
 const PANHARD_BODY_Y_M = -0.58;
+/** @source suspension/solid-axle-typical */
 const WATT_ROCKER_M = 0.2;
+/** @source suspension/solid-axle-typical */
 const WATT_ROD_M = 0.5;
-/** Coil spring over the axle and damper behind it: positions on the axle and length at design. Estimates. */
+/** Coil spring over the axle and damper behind it: positions on the axle and length at design. Estimates.
+ *  @source suspension/solid-axle-typical */
 const SPRING_IN_M = 0.25;
+/** @source suspension/solid-axle-typical */
 const SPRING_DZ_M = 0.05;
+/** @source suspension/solid-axle-typical */
 const SPRING_LENGTH_M = 0.3;
+/** @source suspension/solid-axle-typical */
 const DAMPER_X_M = -0.1;
+/** @source suspension/solid-axle-typical */
 const DAMPER_IN_M = 0.2;
+/** @source suspension/solid-axle-typical */
 const DAMPER_DZ_M = -0.08;
+/** @source suspension/solid-axle-typical */
 const DAMPER_TOP: Vec3 = [-0.15, 0, 0.3];
-/** De Dion outer joint: on the hub axis this far inboard of the wheel centre, m. An estimate. */
+/** De Dion outer joint: on the hub axis this far inboard of the wheel centre, m. An estimate.
+ *  @source suspension/solid-axle-typical */
 const OUTER_JOINT_INBOARD_M = 0.1;
 
 const DEG = Math.PI / 180;
 
-/** A solid axle from its intent. Damper coefficients are left for the axle, as on the other templates. */
+/** A solid axle from its intent. Damper coefficients are left for the axle, as on the other templates.
+ *  @source suspension/solid-axle-typical */
 export function solidAxle(intent: SolidAxleIntent): AxleSpec<SolidAxleLinkage> {
   const { trackM, wheelCentreZM: zW, lowerLinkM, upperLinkM } = intent;
   const numbers = ['trackM', 'wheelCentreZM', 'lowerLinkM', 'upperLinkM', 'linkAngleDeg', 'upperAngleDeg', 'lateralZM', 'rodStiffness', 'diffOutputYM'] as const;
@@ -280,7 +300,7 @@ export function solidAxle(intent: SolidAxleIntent): AxleSpec<SolidAxleLinkage> {
   return spec;
 }
 
-/** The left leaf of an intent. */
+/** The left leaf of an intent. @source suspension/solid-axle-typical */
 function leafOf(intent: SolidAxleIntent): LeafSpec {
   const l = intent.leaf;
   if (!(l.lengthM > 0.4 && l.frontShare > 0.2 && l.frontShare < 0.8)) throw new Error('The leaf must be long and its seat between the eyes');
@@ -300,7 +320,7 @@ function leafOf(intent: SolidAxleIntent): LeafSpec {
   };
 }
 
-/** Length of the left damper of a solid axle when both wheels are at `travel`. */
+/** Length of the left damper of a solid axle when both wheels are at `travel`. @source suspension/solid-axle-typical */
 export function damperLengthAt(spec: AxleSpec<SolidAxleLinkage>, travel: number): number {
   const d = spec.damper;
   if (d.wheel === 'strut') throw new Error('A solid axle has no strut');
