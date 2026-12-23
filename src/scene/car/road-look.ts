@@ -220,6 +220,18 @@ export class RoadLook {
     this.fade.fogFar.value = Math.max(near + 40, far * 0.96);
   }
 
+  /** Makes the material of something else on this road fade into the distance with it. Call before it is first drawn. */
+  fadeToo(material: THREE.Material): void {
+    material.defines = { ...material.defines, USE_FOG: '' };
+    const own = material.onBeforeCompile.bind(material);
+    const key = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+      own(shader, renderer);
+      Object.assign(shader.uniforms, this.fade);
+    };
+    material.customProgramCacheKey = () => `${key}-on-road`;
+  }
+
   /** Dimmer in the X-ray and the mechanism: toward the background, so the car's systems stay in front. */
   setView(mode: ViewMode): void {
     this.dim = DIM[mode];
