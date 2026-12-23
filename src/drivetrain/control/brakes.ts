@@ -9,11 +9,12 @@
 // transmitted to the wheels via the differential"). An open differential gives both wheels the same torque, so a wheel
 // on ice leaves the dry one with no more than the ice holds. Braking the spinning wheel with T_b makes the halfshaft
 // carry T_ice + T_b, and the other one carries the same: the dry wheel gains exactly T_b. The law, per wheel:
-//   e = min(ω − ω_mean, ω − v_wheel/r) − EDL_THRESHOLD       in the direction the axle turns,
+//   e = min(ω − ω_mean, ω − v_wheel/r) − threshold           in the direction the axle turns,
 //   T_b = T_max·(e + ∫e dt/EDL_RESET_S)/EDL_BAND             held between 0 and T_max.
 // The first difference is the one the wheel sensors give, the wheel against the mean of its axle. The second asks that
 // the wheel itself spins: in a turn the outer wheel runs ahead of the mean and still rolls. T_max is what the other
-// wheel of the axle could put on a dry road, near enough (BRAKE_GRIP): more would only spin that one. When the other
+// wheel of the axle could put on a dry road, near enough (BRAKE_GRIP): more would only spin that one. A self-locking
+// device passes on its bias ratio times T_b, so for one BrakeControlDef.bias divides T_max. When the other
 // wheel spins as well there is nothing to pass on, and the brake fades away with that wheel's slip.
 //
 // Brake vectoring: a yaw moment into the turn in proportion to the turn a neutral car would make at this steer and
@@ -86,7 +87,7 @@ export function brakeControlSpec(car: CarRecord, def: BrakeControlDef): BrakeCon
       wheels: name === 'front' ? [FL, FR] : [RL, RR],
       radiusM: body.radiusM,
       trackM: body.trackM,
-      maxNm: (BRAKE_GRIP * body.massKg * G * body.weightShare * body.radiusM) / 2,
+      maxNm: (BRAKE_GRIP * body.massKg * G * body.weightShare * body.radiusM) / 2 / (def.bias ?? 1),
     };
   };
   const axles = car.drive === 'awd' ? [axle('front'), axle('rear')] : [axle(car.drive === 'fwd' ? 'front' : 'rear')];
@@ -174,6 +175,7 @@ export class BrakeControl {
     const { wheels, radiusM, maxNm } = axle;
     const mean = (bus.omega[wheels[0]]! + bus.omega[wheels[1]]!) / 2;
     const way = mean < 0 ? -1 : 1;
+    const threshold = this.spec.def.edlThreshold ?? EDL_THRESHOLD;
     for (let side = 0; side < 2; side++) {
       const i = wheels[side]!;
       if (!this.edl) {
@@ -182,7 +184,7 @@ export class BrakeControl {
       }
       const other = wheels[1 - side]!;
       const own = way * (bus.omega[i]! - wheelV[i]! / radiusM);
-      const e = Math.min(way * (bus.omega[i]! - mean), own) - EDL_THRESHOLD;
+      const e = Math.min(way * (bus.omega[i]! - mean), own) - threshold;
       const slip = (way * (bus.omega[other]! * radiusM - wheelV[other]!)) / Math.max(LOW_SPEED_MS, Math.abs(wheelV[other]!));
       const grips = fade(slip, GRIP_SLIP);
       const part = (maxNm * e) / EDL_BAND;
