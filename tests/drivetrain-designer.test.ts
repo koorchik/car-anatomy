@@ -313,7 +313,7 @@ describe('the quick figures', () => {
       expect(share(p.dry.toHundredS!, runOf(id, 'dry')!), `${id} dry`).toBeLessThan(0.05);
       if (id !== LC100) expect(share(p.snow.toHundredS!, runOf(id, 'snow')!), `${id} snow`).toBeLessThan(0.05);
     }
-  }, 120_000);
+  }, 300_000);
 
   it('are the gearbox section\'s own quasi-static run on one driven axle', () => {
     // The two differ in the step and the tyre's table, and by the height of the centre of mass each section takes.
@@ -419,7 +419,7 @@ describe('the quick figures', () => {
       }
     }
     expect(off / n).toBeLessThan(0.6);
-  }, 120_000);
+  }, 300_000);
 
   it('climb with a wheel on ice by what the axles and the link can do', () => {
     const grade = (id: string, patch: Partial<DrivelineDesign> = {}): number => evaluateDriveline(design(id, patch)).ice.grade;

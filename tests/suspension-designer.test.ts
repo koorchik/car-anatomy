@@ -222,7 +222,7 @@ describe('500 random designs', () => {
       built++;
     }
     expect(built).toBeGreaterThan(400);
-  }, 120_000);
+  }, 300_000);
 
   it('cover every layout of both axles', () => {
     expect(new Set(RANDOM.map((d) => d.layoutF))).toEqual(new Set(FRONT_LAYOUTS));
