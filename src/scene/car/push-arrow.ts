@@ -13,6 +13,8 @@ const LONGEST = 1.15;
 const WIDTH = 0.055;
 /** The dark rim round it, of the bore: the piston it stands on is as light as the arrow when it is lit. */
 const RIM = 0.016;
+/** Shorter than this, of the bore, there is no arrow: its rim alone would lie on the crown as a dark stub. */
+const SHORTEST = 0.02;
 /** The crown over the pin, of the stroke, as piston-engine.ts draws it. */
 const CROWN = 0.42;
 
@@ -51,9 +53,13 @@ export class PushArrow {
     const crown = crownHeight(this.engine, this.cylinder, theta);
     const length = share * LONGEST * this.bore;
     const rim = RIM * this.bore;
-    if (length > 0) this.arrows.set(0, 0, crown + rim, 0, 0, -length - 3 * rim, 0);
-    else this.arrows.hide(0);
-    this.arrows.set(1, 0, crown, 0, 0, -length, 0);
+    if (length < SHORTEST * this.bore) {
+      this.arrows.hide(0);
+      this.arrows.hide(1);
+    } else {
+      this.arrows.set(0, 0, crown + rim, 0, 0, -length - 3 * rim, 0);
+      this.arrows.set(1, 0, crown, 0, 0, -length, 0);
+    }
     this.arrows.commit();
   }
 
