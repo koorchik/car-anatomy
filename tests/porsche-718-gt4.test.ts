@@ -60,8 +60,11 @@ describe('the 718 Cayman GT4 record', () => {
     expect(car.aero!.cd * car.aero!.areaM2).toBeCloseTo(0.69, 2);
   });
 
-  it('marks the PDK car\'s mass and top speed unverified, so its drag is Porsche\'s Cd·A', () => {
-    expect(car.unverified).toEqual(expect.arrayContaining(['massKg', 'published.vmaxKmh']));
+  it('has Porsche\'s mass of the PDK car and marks its top speed unverified, so its drag is Porsche\'s Cd·A', () => {
+    expect(car.unverified).toContain('published.vmaxKmh');
+    // Porsche's GT4 RS release: 1415 kg, 35 kg less than a GT4 with PDK.
+    expect(car.massKg).toBe(1415 + 35);
+    expect(car.unverified).not.toContain('massKg');
     // Porsche's September 2020 release gives the PDK car's own 0-100 km/h: half a second quicker than the manual.
     expect(car.published.zeroTo100S).toBe(3.9);
     expect(car.unverified).not.toContain('published.zeroTo100S');
