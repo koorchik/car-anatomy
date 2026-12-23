@@ -19,7 +19,12 @@ const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&a
 /** Along the crank and a little from the exhaust's side and above: the cut faces the viewer and the piston's crown shows. */
 const HOME: [number, number, number] = [0.2, 0.17, 1];
 /** How large the chamber and the stroke stand in the free part of the stage. */
-const FIT = 1;
+const FIT = 0.86;
+/** The dash and the tool row under the stage, px: the piston's lowest place is seen over them where the window is high enough. */
+const DASH = 300;
+const ROW = 92;
+/** The views of the camera: the whole cylinder, or the chamber close by, where the flame is. */
+type Look = 'whole' | 'chamber';
 
 export class CylinderMode {
   on = false;
@@ -39,6 +44,9 @@ export class CylinderMode {
   private homedFor: FreezeOptions | null = null;
   /** The tab 'Setup' and the dash, made on the first visit: the other pages of the engines carry nothing of this one. */
   private places: { settings: HTMLElement; dash: HTMLElement } | null = null;
+  /** The page's own switch in the tool row, and what it stands at. */
+  private lookTool: HTMLElement | null = null;
+  private look: Look = 'whole';
 
   constructor(section: EnginesSection) {
     this.section = section;
@@ -51,6 +59,44 @@ export class CylinderMode {
     slots.afterDash.add('<footer class="cylinder-dash" id="cylinder-dash" hidden></footer>');
     this.places = { settings: $('cylinder-host'), dash: $('cylinder-dash') };
     return this.places;
+  }
+
+  /** The switch of the camera's views, made on the first visit too. */
+  private makeLookTool(): HTMLElement {
+    if (this.lookTool) return this.lookTool;
+    const box = document.createElement('div');
+    box.className = 'tool';
+    box.innerHTML = `<span class="tool-label">${t('Показати')}</span><div class="segmented" role="group" aria-label="${t('Показати')}"><button type="button" data-look="whole">${t('Весь циліндр')}</button><button type="button" data-look="chamber">${t('Камера згоряння')}</button></div>`;
+    box.addEventListener('click', (event) => {
+      const look = (event.target as Element).closest<HTMLElement>('[data-look]')?.dataset.look;
+      if (look === 'whole' || look === 'chamber') this.lookAt(look);
+    });
+    this.lookTool = box;
+    this.section.ctx.tools.add(box);
+    return box;
+  }
+
+  /** Brings the camera to a view; `at once` where the page was laid out anew and the stage has framed the whole again. */
+  lookAt(look: Look, atOnce = false): void {
+    this.look = look;
+    for (const button of this.lookTool?.querySelectorAll<HTMLElement>('[data-look]') ?? []) button.setAttribute('aria-pressed', String(button.dataset.look === look));
+    const { stage } = this.section.ctx;
+    const model = this.page?.model;
+    if (!model || !this.on) return;
+    const options = { direction: HOME, ...(atOnce ? { durationS: 0 } : {}) };
+    if (look === 'chamber') stage.focus(model.chamberBox(), options);
+    else if (!atOnce) stage.focusWhole(options);
+  }
+
+  /** What stands over the stage on a desktop: the page's name on the left, and under the cylinder the tool row. */
+  cover(width: number, height: number): { left: number; top: number; bottom: number } {
+    return { left: Math.round(Math.min(440, width * 0.3)), top: 118, bottom: height > 820 ? DASH + ROW : 0 };
+  }
+
+  /** The page has its places: the charts take theirs, and a close look comes back after the stage framed the whole. */
+  laidOut(small: boolean): void {
+    this.page?.resize(small);
+    this.lookAt(this.look, true);
   }
 
   /** The page's name at once, then the engine under it with the page's own list. */
@@ -93,8 +139,11 @@ export class CylinderMode {
     if (on) {
       this.toolsAway = [...box.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !el.hidden && !el.hasAttribute('data-section-away'));
       for (const el of this.toolsAway) el.hidden = true;
+      this.makeLookTool().hidden = false;
+      this.lookAt(this.look, true);
       ctx.tools.explode(null);
     } else {
+      if (this.lookTool) this.lookTool.hidden = true;
       for (const el of this.toolsAway) el.hidden = false;
       this.toolsAway = [];
       ctx.tools.explode(s.onExplode);
@@ -179,7 +228,10 @@ export class CylinderMode {
     this.section.features.valves?.withhold(true);
     if (!this.page?.model) return;
     this.page.frame(dt, frozen);
-    if (frozen && frozen !== this.homedFor) this.section.ctx.stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+    if (frozen && frozen !== this.homedFor) {
+      this.section.ctx.stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+      this.lookAt(this.look, true);
+    }
     this.homedFor = frozen;
   }
 
@@ -189,6 +241,7 @@ export class CylinderMode {
     if (!model) return;
     model.setView(this.section.ctx.view.mode);
     this.section.ctx.stage.setModel(model, { home: HOME, fitScale: FIT });
+    this.lookAt(this.look, true);
   }
 
   /** Each address of the page: loads its code the first time, then hands it the route. */
@@ -210,6 +263,7 @@ export class CylinderMode {
               }
               model.setView(ctx.view.mode);
               ctx.stage.setModel(model, { home: HOME, fitScale: FIT });
+              this.lookAt(this.look, true);
             },
             heading: (title, sub, walk) => {
               this.heading = { title, sub: esc(sub), walk };

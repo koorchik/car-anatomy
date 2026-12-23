@@ -5,6 +5,8 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Олива на треку: як картер тримає оливу в поворотах': 'Oil on track: how the sump keeps oil at the pickup in corners',
   'Усередині циліндра: як горить суміш і що штовхає поршень': 'Inside the cylinder: how the mixture burns and what pushes the piston',
   'Про циліндр': 'About the cylinder',
+  'Показати': 'Show',
+  'Весь циліндр': 'Whole cylinder',
   'Крутити або пауза': 'Play or pause',
   'пауза': 'pause',
   'На градус назад або вперед': 'A degree back or forward',

@@ -161,6 +161,7 @@ export class CycleChart {
       c.textAlign = 'right';
       c.fillText(t('об’єм, см³'), w - MARGIN.right, 12);
     } else {
+      const quarter = (w - MARGIN.left - MARGIN.right) / 4;
       for (let a = -360; a <= 360; a += 180) {
         const x = this.xOfAngle(a);
         c.strokeStyle = RULE;
@@ -168,12 +169,13 @@ export class CycleChart {
         c.moveTo(x, MARGIN.top);
         c.lineTo(x, bottom);
         c.stroke();
+        // A phone's chart has no room for every label: the ends and TDC are left.
+        if (Math.abs(a) === 180 && quarter < 48) continue;
         c.textAlign = a === -360 ? 'left' : a === 360 ? 'right' : 'center';
         c.fillText(a === 0 ? t('ВМТ') : `${fmt(a)}°`, x, h - 6);
       }
       // The strokes over their quarters: intake, compression, power, exhaust from the left.
       c.textAlign = 'center';
-      const quarter = (w - MARGIN.left - MARGIN.right) / 4;
       if (quarter > 62) [2, 3, 0, 1].forEach((stroke, i) => c.fillText(STROKES[stroke]!.toLocaleLowerCase(), MARGIN.left + quarter * (i + 0.5), 12));
     }
     if (!cycle) return;

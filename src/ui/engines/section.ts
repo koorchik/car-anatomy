@@ -298,7 +298,7 @@ export class EnginesSection implements Section {
 
   layout(viewport: Viewport): PanelSizes {
     // The cylinder stands beside the page's name, not under it: it is tall and narrow.
-    if (this.cylinder.on) return { ...(viewport.small ? {} : { cover: { left: Math.round(Math.min(440, viewport.width * 0.3)), top: 118 } }), right: PANEL_RIGHT_W, left: 0, dash: dashHeight(300, viewport.small), rightLabel: t('Про циліндр') };
+    if (this.cylinder.on) return { ...(viewport.small ? {} : { cover: this.cylinder.cover(viewport.width, viewport.height) }), right: PANEL_RIGHT_W, left: 0, dash: dashHeight(300, viewport.small), rightLabel: t('Про циліндр') };
     // The designer stands on the shell's frame (designer-host.ts), whose sizes these are: the same before the section's
     // words arrive and the frame takes over, so the page does not jump.
     // So does the oil page, a tool page of the section with 'About oil' and 'Setup'. Its engine stands large, to show
@@ -319,7 +319,7 @@ export class EnginesSection implements Section {
     const sb = $('spectrum-body');
     this.dash.spectrum.resize(sb.clientWidth, sb.clientHeight);
     if (this.sump.on) this.sump.page?.resize();
-    if (this.cylinder.on) this.cylinder.page?.resize(window.innerWidth <= 860);
+    if (this.cylinder.on) this.cylinder.laidOut(window.innerWidth <= 860);
   }
 
   time(): TimeCapabilities {
