@@ -122,7 +122,7 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
   };
   const variants =
     at && !own && at.item.variants.length > 1
-      ? { label: t('Реальні приклади: {title}', { title: at.item.title() }), list: at.item.variants.map((v) => ({ href: link(v.href), title: v.title(), current: v.id === at.variant })) }
+      ? { label: t('Реальні приклади: {title}', { title: at.item.title() }), list: at.item.variants.map((v) => ({ href: link(neighbourHref(catalogue, route, v)), title: v.title(), current: v.id === at.variant })) }
       : undefined;
   return { nav, variants };
 }
