@@ -20,6 +20,8 @@ import { SplitGround } from './split-ground.ts';
 
 /** From above the car fills the picture and its forces must be told apart on ice: 1 kN = 150 mm, as the scene's legend says, scene units a newton. */
 const FORCES = 1.5e-3;
+/** The shafts of the arrows: the four forces are what the scene is about, and no thinner than its arcs, scene units. */
+const ARROW = 0.2;
 /** The arc of what holds the car stands round the arc of what turns it, scene units. */
 const HOLD_RADIUS = 12;
 const HOLD_WIDTH = 0.17;
@@ -39,7 +41,7 @@ export class SplitModel extends BalanceModel {
 
   constructor(car: CarBody, brakes: BrakeSpec, sides: readonly [left: SurfaceId, right: SurfaceId], { phone = false }: { phone?: boolean } = {}) {
     const ground = new SplitGround(...sides);
-    super(car, brakes, { phone, ground, forces: FORCES });
+    super(car, brakes, { phone, ground, forces: FORCES, arrow: ARROW });
     this.ground = ground;
     // How the load moves is the other scene's; the wheels here show it by their circles.
     for (const layer of ['loads', 'slip', 'heat', 'windUp'] as const) this.overlays.setLayer(layer, false);

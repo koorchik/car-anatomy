@@ -128,7 +128,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   private overlaysOn = true;
   private apart = 0;
 
-  constructor(car: CarBody, brakes: BrakeSpec, { phone = false, ground, forces = FORCES }: { phone?: boolean; ground?: ModelGround; forces?: number } = {}) {
+  constructor(car: CarBody, brakes: BrakeSpec, { phone = false, ground, forces = FORCES, arrow }: { phone?: boolean; ground?: ModelGround; forces?: number; arrow?: number } = {}) {
     this.phone = phone;
     this.road = ground ?? new RoadModel();
     // Without a packaging, as an electric car or one of the drivetrains' records, the bay follows from the car's profile.
@@ -178,7 +178,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
 
     this.restN = [0, 0];
     const overlayCar = { ...overlayCarOf(car), restN: this.restN };
-    this.overlays = new DrivelineOverlays(overlayCar, forces).seat('gearbox', plan.midX);
+    this.overlays = new DrivelineOverlays(overlayCar, forces, arrow).seat('gearbox', plan.midX);
     this.overlays.setLayer('yaw', false);
     this.overlay = newOverlayFrame(overlayCar);
     this.vehicle.add(this.overlays.group);
