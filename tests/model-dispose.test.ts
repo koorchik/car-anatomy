@@ -99,5 +99,8 @@ describe('the cars kept built', () => {
     show('911');
     show('civic|1');
     expect(alive()).toEqual(['911', 'civic|1']);
+    // A build in place of a build takes its place only, not the car's before them.
+    show('civic|2');
+    expect(alive()).toEqual(['911', 'civic|2']);
   });
 });

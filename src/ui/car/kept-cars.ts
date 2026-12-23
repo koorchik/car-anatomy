@@ -29,13 +29,16 @@ export class KeptCars<T extends Built> {
 
   /** Frees what is not worth keeping now that the car taken last is on the stage and every other one off it. */
   trim(phone: boolean): void {
-    const newestFirst = [...this.cars].reverse();
+    let stay = 0;
     let builds = 0;
-    newestFirst.forEach(([key, { car, build }], i) => {
-      if (build) builds++;
-      if (!(phone && i >= PHONE_CARS) && !(build && builds > 1)) return;
+    for (const [key, { car, build }] of [...this.cars].reverse()) {
+      if (!(phone && stay >= PHONE_CARS) && !(build && builds > 0)) {
+        stay++;
+        if (build) builds++;
+        continue;
+      }
       this.cars.delete(key);
       car.model.dispose();
-    });
+    }
   }
 }

@@ -311,6 +311,8 @@ export class CarLapMode {
     // Another page may give the one Drive another engine before the lap comes back: it is set again then.
     this.soundCar = '';
     if (this.model) this.rest(this.model);
+    // The section may free the car while the lap is away (kept-cars.ts): enter() gets its model again.
+    this.model = null;
     this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
     this.name(t('Про авто'));
