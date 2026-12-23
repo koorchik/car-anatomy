@@ -115,7 +115,9 @@
   max-width: 260px;
 }
 
+/* Its line stays while it has nothing to say, or the figures over it would jump when the car stops. */
 .brk-regen-now .brk-note {
+  display: block;
   min-height: 2.7em;
 }
 
