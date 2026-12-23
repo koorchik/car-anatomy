@@ -5,14 +5,11 @@
 import { catalogueEntry } from './catalogue.ts';
 import { layoutDefaults } from './defaults.ts';
 import { axleOf, type AxleEnd, type AxleKey, type ChassisDesign } from './design.ts';
-import { typicalGeometryOn } from './tyre-fit.ts';
+import { SAME_MM, typicalGeometryOn } from './tyre-fit.ts';
 
 /** Fields of a layout's typical geometry that are a choice of parts, not hardpoints: a split knuckle brings its own axis. */
 const PARTS: readonly AxleKey[] = ['knuckle', 'kingpinOffsetMm', 'kpiDeg', 'unsprungKg', 'thirdSpringNmm'];
 const JOINT: readonly AxleKey[] = ['diffOutputYMm', 'diffOutputDzMm'];
-
-/** Heights are kept in micrometres, and a tyre changed there and back may leave one. */
-const SAME_MM = 0.002;
 
 const same = (a: unknown, b: unknown): boolean => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= SAME_MM : a === b);
 

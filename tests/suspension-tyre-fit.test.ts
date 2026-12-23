@@ -67,6 +67,28 @@ describe('a taller tyre carries the hardpoints along', () => {
   });
 });
 
+describe('a tyre slider dragged there and back', () => {
+  for (const layoutF of ['double-wishbone', 'multilink', 'pushrod'] as const) {
+    it(`${layoutF}: leaves the axle it found, even over rims too small for its ball joints`, () => {
+      const d = editChassis(DEFAULT_CHASSIS, { drive: 'rwd', layoutF });
+      let out = d;
+      for (const rimInF of [16, 15, 14, 13]) out = editChassis(out, { rimInF });
+      // The upper ball joint has moved in to the 13-inch rim.
+      expect(out.upperBallZMmF - out.lowerBallZMmF).toBeLessThan(d.upperBallZMmF - d.lowerBallZMmF - 20);
+      for (const rimInF of [14, 15, 16, 17, 20, 17]) out = editChassis(out, { rimInF });
+      for (const key of ['lowerPivotZMmF', 'lowerBallZMmF', 'upperBallZMmF', 'tieRodZMmF'] as const) expect(out[key], key).toBeCloseTo(d[key], 2);
+      expect(onTypicalPoints(out, 'F')).toBe(true);
+    });
+  }
+
+  it('moves the points the visitor set with the hub, and only the rest to the typical ones', () => {
+    const d = editChassis(editChassis(DEFAULT_CHASSIS, { drive: 'rwd', layoutF: 'double-wishbone' }), { upperBallZMmF: 450 });
+    const up = editChassis(d, { rimInF: 18 });
+    expect(up.upperBallZMmF - d.upperBallZMmF).toBeCloseTo(up.lowerBallZMmF - d.lowerBallZMmF, 2);
+    expect(up.upperBallZMmF - d.upperBallZMmF).toBeGreaterThan(10);
+  });
+});
+
 describe('links made before the hardpoints moved with the tyre', () => {
   // Codes and figures written by the model as it was before the change, over presets, page cars and random designs.
   const OLD = JSON.parse(readFileSync(new URL('./fixtures/chassis-links-before-tyre-fit.json', import.meta.url), 'utf8')) as Array<{

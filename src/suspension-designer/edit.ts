@@ -8,7 +8,7 @@
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { clampTyre, resolveChassis } from './constraints.ts';
 import { axleOf, isDriven, withAxle, type AxleEnd, type ChassisDesign, type DesignLayout } from './design.ts';
-import { heightsOnTyre, sameTyre, typicalGeometryOn } from './tyre-fit.ts';
+import { heightsRefitted, sameTyre, typicalGeometryOn } from './tyre-fit.ts';
 
 /** Moves one end of the car to another layout with that layout's typical geometry and a typical spring. */
 export function withLayout(d: ChassisDesign, end: AxleEnd, layout: DesignLayout): ChassisDesign {
@@ -25,7 +25,7 @@ export function editChassis(d: ChassisDesign, patch: Partial<ChassisDesign>): Ch
     const before = axleOf(d, end);
     if (!sameTyre(before, axleOf(out, end))) {
       const tyre = clampTyre(out, end, axleOf(out, end));
-      const moved = Object.entries(heightsOnTyre(before, tyre)).filter(([key]) => !Object.hasOwn(patch, `${key}${end}`));
+      const moved = Object.entries(heightsRefitted(before, end, tyre)).filter(([key]) => !Object.hasOwn(patch, `${key}${end}`));
       out = withAxle(out, end, { ...tyre, ...Object.fromEntries(moved) });
     }
     const a = axleOf(out, end);

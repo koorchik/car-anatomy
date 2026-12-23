@@ -32,6 +32,29 @@ export function heightsOnTyre(a: AxleParams, tyre: TyreFields): Pick<AxleParams,
   };
 }
 
+/** Heights are kept in micrometres, and a tyre changed there and back may leave one. */
+export const SAME_MM = 0.002;
+
+type HeightKey = keyof ReturnType<typeof heightsOnTyre>;
+/** The heights that move together: the lower arm's pivot follows its ball joint where the rim stops that. */
+const HEIGHT_GROUPS: readonly (readonly HeightKey[])[] = [['lowerPivotZMm', 'lowerBallZMm'], ['upperBallZMm'], ['tieRodZMm'], ['lateralZMm']];
+
+/**
+ * The heights of an axle that is given another tyre in the panel. Points still at the layout's typical ones go to the
+ * typical ones of the new tyre, not on from where a smaller rim had pushed them: a slider dragged over a 13″ rim and
+ * back leaves the axle it found. Points the visitor set move with the hub.
+ */
+export function heightsRefitted(a: AxleParams, end: AxleEnd, tyre: TyreFields): ReturnType<typeof heightsOnTyre> {
+  const typical = typicalAxle(a.layout, end);
+  const was = heightsOnTyre(typical, a);
+  const now = heightsOnTyre(typical, tyre);
+  const out = heightsOnTyre(a, tyre);
+  for (const group of HEIGHT_GROUPS) {
+    if (group.every((key) => Math.abs(a[key] - was[key]) <= SAME_MM)) for (const key of group) out[key] = now[key];
+  }
+  return out;
+}
+
 /** The axle on another tyre: the same axle, standing higher or lower on it. */
 export function onTyre(a: AxleParams, tyre: TyreFields): AxleParams {
   const { tyreWidthMm, tyreAspect, rimIn } = tyre;
