@@ -11,10 +11,12 @@ import { tyreGrip } from '../brakes/grip.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { CounterSteer, type HandsParams } from '../brakes/runs/mu-split.ts';
 import { FootToLock, PanelBrakes, SPLIT_PA } from '../brakes/runs/panic.ts';
+import { PEDAL_MAX } from '../brakes/pedal.ts';
 import { StopRun, type StopSetup } from '../brakes/runs/stop.ts';
+import { TailFoot } from '../brakes/runs/tail-foot.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
-import { Kg, Ms, RadS, type Kmh, type M, type N, type S } from '../brakes/units.ts';
+import { Kg, Ms, RadS, type Kmh, type M, type Ms2, type N, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
@@ -24,7 +26,7 @@ import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { brakeCarOf } from './brake-cars.ts';
+import { brakeCarOf, tailLimitG } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
 import { carById } from './cars.ts';
@@ -49,6 +51,7 @@ export interface StopRequest {
   /** A driver who countersteers to keep the car on its straight (CounterSteer); the steering is held straight without. */
   hands?: HandsParams;
   reactionS?: S;
+  /** All that the test of brakes asks of a foot by default, or as much as the rear axle of a car without ABS stands (tailLimitG, brake-cars.ts). */
   pedal?: N;
   yawRate?: RadS;
   /**
@@ -98,7 +101,7 @@ export function brakeChassis(id: string, tyre?: TyreId, loadKg = 0): Chassis {
   return made;
 }
 
-/** The foot that looks for the first lock comes down at once to this share of the pedal the algebra has for it [illustration]. */
+/** The foot that looks for the first lock comes down at once to this share of the pedal the algebra has for it. @source brakes/first-lock-foot */
 const TO_LOCK_FROM = 0.98;
 
 /** Lines that give that pressure at every wheel for the foot of the request: no booster, no limiter. */
@@ -115,10 +118,12 @@ export function stopPartsOf(r: StopRequest): { spec: BrakeSpec; common: Omit<Sto
   const on = r.surface ?? 'dry';
   const surfaceMu = (typeof on === 'string' ? [on, on, on, on] : on).map((s) => SURFACE_MU[s]);
   const { hands } = r;
+  const tailG = r.pedal === undefined && !r.panel && !r.split && (r.electronics === false || !spec.abs) ? tailLimitG(carBodyById(r.car)!, r.tyre, on) : null;
   const common: Omit<StopSetup, 'hydraulics' | 'brakes'> = {
     chassis, surfaceMu, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
     electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
     hands: hands && ((car) => new CounterSteer(car, hands)),
+    foot: tailG === null ? undefined : new TailFoot(PEDAL_MAX, (tailG * G) as Ms2),
   };
   return { spec, common };
 }

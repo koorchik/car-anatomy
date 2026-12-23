@@ -1,0 +1,2 @@
+{"searched":["powerRpm","torqueNm","torqueRpm","design.rpmLimit","design.bore","design.stroke","design.fuel","firing.order","design.blockMaterial","design.fuelSystem"],"read":"2026-12-23"}
+{"field":"design.compression","found":6.45,"unit":":1","doc":"parts/1941-packard-super-8-one-sixty-catalog-and-classic-car-guide-ratings-and-features","quote":"Compression Ratio: | 6.45:1","verdict":"weak","was":6.45,"read":"2026-12-23"}

@@ -58,9 +58,9 @@ export const newLiveBrakesFrame = (): LiveBrakesFrame => ({
   discC: new Float64Array(WHEELS), faceC: new Float64Array(WHEELS), fluidC: 0 as Celsius, boilsC: 0 as Celsius, footN: 0 as N, floored: false, fade: 0, antiLock: false, coldOnly: false,
 });
 
-/** Points of the cold brakes' force over the pedal. */
+/** Points of the cold brakes' force over the pedal. @source brakes/numerics */
 const PEDAL_POINTS = 64;
-/** Sliding speed at which hot and cold pads are compared, m/s: the fade is the heat's alone. */
+/** Sliding speed at which hot and cold pads are compared, m/s: the fade is the heat's alone. @source brakes/numerics */
 const COMPARED_AT = 8 as Ms;
 
 export class LiveBrakes {

@@ -497,7 +497,8 @@ export class BalanceScene implements BrakeScene {
     put(
       'brk-valve-note',
       {
-        none: this.brakes.booster.kind === 'line-vacuum' ? t('клапана немає, а підсилювач допомагає лише переднім гальмам') : t('тиск спереду й ззаду однаковий завжди'),
+        none: this.brakes.rearLimiter?.by === 'pedal-spring' ? t('клапана немає: задні гальма стримує пружина біля педалі, а підсилювач допомагає лише переднім')
+          : this.brakes.booster.kind === 'line-vacuum' ? t('клапана немає, а підсилювач допомагає лише переднім гальмам') : t('тиск спереду й ззаду однаковий завжди'),
         limiter: t('пружинний клапан, як у старих авто'), ebd: t('електроніка стежить за ковзанням і дає задній осі майже стільки, скільки тримають її шини') }[setup.valve],
     );
     put('brk-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));

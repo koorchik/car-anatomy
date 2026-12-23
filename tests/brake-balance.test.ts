@@ -67,7 +67,7 @@ describe('the ideal distribution', () => {
       // Not the research's row, which had the GT3 at 0.52 m: f + z·h/L with the 0.47 m of its record.
       [GT3, [[0.3, 0.447], [0.8, 0.543], [1, 0.581], [1.2, 0.62]]],
       [E30, [[0.3, 0.595], [0.8, 0.699], [1, 0.741], [1.2, 0.783]]],
-      [LUAZ, [[0.3, 0.728], [0.8, 0.909], [1, 0.981], [1.2, null]]],
+      [LUAZ, [[0.3, 0.743], [0.8, 0.924], [1, 0.996], [1.2, null]]],
       [TESLA, [[0.3, 0.547], [0.8, 0.627], [1, 0.659], [1.2, 0.691]]],
     ];
     for (const [c, row] of table)
@@ -75,7 +75,7 @@ describe('the ideal distribution', () => {
         if (share === null) expect(axleLoads(c, z).rear).toBe(0);
         else expect(Math.abs(idealFrontShare(c, z) - share), `${z}`).toBeLessThanOrEqual(0.002);
       }
-    expect(rearLiftG(LUAZ)).toBeCloseTo(1.05, 2);
+    expect(rearLiftG(LUAZ)).toBeCloseTo(1.01, 2);
   });
 });
 

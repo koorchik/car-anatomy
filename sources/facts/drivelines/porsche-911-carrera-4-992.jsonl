@@ -1,0 +1,4 @@
+{"searched":["power.gearbox","link.coupling.control","link.overspeed","front.finalDrive","rear.finalDrive.kind","clutch"],"read":"2026-12-23","note":"No first-hand source with this value was found."}
+{"searched":["link.coupling.maxNm"],"read":"2026-12-23","note":"The Carrera 4S press kit speaks of reinforced, water-cooled discs without a figure; 500 N·m is Porsche's figure for the Turbo S."}
+{"searched":["link.coupling.lagS"],"read":"2026-12-23","note":"Porsche gives 100 ms as the longest response only for the 911 Turbo of 2006. Its ePTM page says 10 ms is about five times faster than a conventional system."}
+{"searched":["front.shaft","front.halfshaft","rear.shaft","rear.halfshaft","wheelInertia","driveline.diffOutputs","driveline.propshaft"],"read":"2026-12-23","note":"Hidden parameter of the model: no maker's document with this dimension, position or inertia was found."}

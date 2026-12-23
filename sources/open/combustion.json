@@ -1,0 +1,22 @@
+{
+ "figures": {},
+ "code": {
+  "src/combustion/burn.ts": 7,
+  "src/combustion/chamber.ts": 5,
+  "src/combustion/cycle.ts": 11,
+  "src/combustion/diesel.ts": 12,
+  "src/combustion/dissociation.ts": 10,
+  "src/combustion/flame.ts": 1,
+  "src/combustion/gas.ts": 4,
+  "src/combustion/heat-loss.ts": 6,
+  "src/combustion/mbt.ts": 4,
+  "src/combustion/reference.ts": 12,
+  "src/combustion/valve-flow.ts": 3,
+  "src/designer/valvetrain-diagnostics.ts": 1,
+  "src/designer/valvetrain.ts": 9,
+  "src/engine/cycle-torque.ts": 7,
+  "src/engine/cylinder-of.ts": 6,
+  "src/engine/torque-ripple.ts": 10,
+  "src/engine/valve-control.ts": 11
+ }
+}

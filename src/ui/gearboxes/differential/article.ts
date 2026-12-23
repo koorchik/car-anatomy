@@ -4,6 +4,8 @@
 
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import type { Source } from '../../../shared/stated.ts';
+import { numberedSources } from '../../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -17,7 +19,7 @@ export interface DiffArticleFacts {
   limits: { open: number; plate: number; helical: number; locked: number };
   propAnglesDeg: [number, number];
   propSwingPct: number;
-  sources: readonly string[];
+  sources: readonly Source[];
 }
 
 export function differentialArticleHtml(f: DiffArticleFacts): string {
@@ -29,7 +31,7 @@ export function differentialArticleHtml(f: DiffArticleFacts): string {
     [t('Піввісі'), t('по ШРУСу з кожного кінця')],
     [t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}`],
   ];
-  const sources = `<p class="note small">${t('Джерела: {links}', { links: f.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
+  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(f.sources) })}</p>`;
   return `<h3>${t('Задній міст · {car}', { car: escapeHtml(f.car.name) })}</h3>
     <dl class="figures">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <p class="note">${t('Каталог запчастин BMW для європейського M3 підтверджує головну передачу 39:12 = 3,25, самоблок «25 %», склад кардана (муфта з колом отворів 96 мм, підшипник проміжної опори 30 × 55 мм, два карданні шарніри, фланець моста на чотирьох болтах) і ШРУСи на обох кінцях піввісей.')}</p>

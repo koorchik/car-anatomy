@@ -1,0 +1,4 @@
+{"field":"kerbMassKg","found":1450,"unit":"kg","doc":"porsche/porsche-718-cayman-gt4-pdk-technical-data-2020","quote":"Unladen weight according to DIN 1,450 kg","verdict":"confirms","was":1450,"read":"2026-12-23","note":"Source replaced at the check by the maker's sheet of this very car. The release on the GT4 RS agrees: 1,415 kg DIN, \"35 kg less than a PDK-equipped 718 GT4\"."}
+{"searched":["design.frontShare"],"read":"2026-12-23","note":"No first-hand figure opened."}
+{"searched":["design.cgHeightMm"],"read":"2026-12-23","note":"No first-hand figure opened (Porsche is not SSF-rated)."}
+{"searched":["design.strutDamperF"],"read":"2026-12-23","note":"The sentence follows the rear axle; nothing says how the front dampers stand.","near":["porsche/porsche-718-spyder-and-cayman-gt4-my2020-press-kit-us-2019"]}

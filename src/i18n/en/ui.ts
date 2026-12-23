@@ -282,4 +282,5 @@ export const UI_EN: Record<string, string> = {
   'Моторний щит': 'Firewall',
   'Перегородка між моторним відсіком і салоном. Тримає жар, шум і запахи двигуна подалі від людей.':
     'The wall between the engine bay and the cabin. It keeps the engine’s heat, noise and fumes away from the people inside.',
+  'с. {pages}': 'p. {pages}',
 };

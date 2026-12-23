@@ -8,8 +8,8 @@ export const BRAKES_EN: Record<string, string> = {
   'Підвіски: як авто гальмує в повороті': 'Suspensions: how a car brakes in a turn',
   'Поршні з обох боків диска, скоба прикручена намертво': 'Pistons on both sides of the rotor, the caliper bolted down solid',
   'наш розрахунок: частка, ідеальна для 911 GT3 991.2 на 1,25 g. Porsche розподілу не публікує': 'our calculation: the share that is ideal for the 911 GT3 991.2 at 1.25 g. Porsche does not publish the split',
-  'розрахунок за поршнями з каталогу Brembo, {front} мм спереду й {rear} мм ззаду. Радіуси, на яких тиснуть колодки, взято однаковими':
-    'worked out from the pistons in Brembo’s catalog, {front} mm front and {rear} mm rear. The radii the pads press at are taken as equal',
+  'розрахунок за поршнями з омологаційної форми FISA, {front} мм спереду й {rear} мм ззаду. Радіуси, на яких тиснуть колодки, взято однаковими':
+    'worked out from the pistons in the FISA homologation form, {front} mm front and {rear} mm rear. The radii the pads press at are taken as equal',
   'оцінка: типові барабани, а підсилювач лише в передньому контурі. Справжніх розмірів ми не знайшли':
     'an estimate: typical drums, with a booster in the front circuit only. We did not find the real sizes',
   'оцінка: Tesla публікує розміри дисків, але не поршнів. Гальмування моторами сюди не входить':
@@ -58,6 +58,8 @@ export const BRAKES_EN: Record<string, string> = {
   'EBD': 'EBD',
   'тиск спереду й ззаду однаковий завжди': 'the pressure is always the same front and rear',
   'клапана немає, а підсилювач допомагає лише переднім гальмам': 'no valve, and the booster helps only the front brakes',
+  'клапана немає: задні гальма стримує пружина біля педалі, а підсилювач допомагає лише переднім':
+    'no valve: a spring at the pedal holds the rear brakes back, and the booster helps only the front ones',
   'пружинний клапан, як у старих авто': 'a spring-loaded valve, as in older cars',
   'електроніка стежить за ковзанням і дає задній осі майже стільки, скільки тримають її шини': 'the electronics watch the slip and give the rear axle almost as much as its tires can hold',
   'Регулятор стримує від': 'The limiter holds back from',
@@ -102,7 +104,8 @@ export const BRAKES_EN: Record<string, string> = {
   'Чому задню вісь доводиться стримувати': 'Why the rear axle has to be held back',
   'Гальма ділять силу {split} завжди, а ідеально це лише на {own}. Шини цього авто тримають {grip}, тож на сильному гальмуванні першою зривається задня вісь. Тут допомагає клапан у задньому контурі або ABS: спробуйте регулятор у «Налаштувати».':
     'The brakes always split the force {split}, which is ideal only at {own}. This car’s tires hold {grip}, so under hard braking the rear axle locks first. A valve in the rear circuit helps here, or ABS: try the limiter in “Setup”.',
-  'Чи був такий клапан у самого M3, ми не звірили.': 'We did not verify whether the M3 itself had such a valve.',
+  'Омологаційна форма FISA каже, що регулятор гальмівної сили у M3 є, але не пояснює, що це за пристрій і з якого тиску він діє.':
+    'The FISA homologation form says that the M3 has a brake force regulator, but does not explain what the device is or at what pressure it works.',
   'Задні колеса майже нічого не важать': 'The rear wheels carry almost nothing',
   'Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip}, межі його шин, на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.':
     'The car is short and tall: a wheelbase of {base} m and a center of mass {height} m up. At {grip}, the limit of its tires, only {n}% of the weight is left on the rear wheels. They can brake almost nothing, and the booster helps only the front ones.',
@@ -260,8 +263,10 @@ export const BRAKES_EN: Record<string, string> = {
   'підсилювач': 'booster',
   'наскільки допомагає підсилювач': 'how much the booster helps',
   'головний циліндр': 'master cylinder',
+  'хід головного циліндра': 'stroke of the master cylinder',
   'важіль педалі': 'pedal ratio',
-  'чи є клапан у задньому контурі': 'whether the rear circuit has a valve',
+  'клапан у задньому контурі': 'valve in the rear circuit',
+  'наскільки пружина біля педалі стримує задні гальма': 'how much the spring at the pedal holds the rear brakes back',
   'колодки стоянкового гальма': 'shoes of the parking brake',
   'сила стоянкового гальма': 'force of the parking brake',
   'рідина': 'fluid',

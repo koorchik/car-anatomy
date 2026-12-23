@@ -15,7 +15,7 @@ export interface TightTurnCase {
 
 /** Radius of the turning circle kerb to kerb, by the outer front wheel, m. */
 const KERB_RADIUS_M: Readonly<Record<string, number>> = {
-  // L. Perel, 1978.
+  // The plant's owner's manual (1989, p. 5): 5 m by the middle of the outer front wheel's track, no more than 5.5 by the bumper.
   'luaz-969m': 5,
   // Ford of Europe's technical specifications of the car, its record's source: 11.8 m kerb to kerb.
   'ford-focus-rs-mk3': 11.8 / 2,

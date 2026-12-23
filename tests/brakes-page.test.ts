@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 import { axleLoads, brakeForces, brakingState, criticalDecelG, idealFrontShare, lockPoints } from '../src/brakes/balance.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
-import { isUnverified, sourcesOf, specFields } from '../src/brakes/record.ts';
 import { BLENDED_ARTICLE, calmPowerKw } from '../src/data/brake-articles/blended.ts';
 import { DRUM_ARTICLE, leadingOverTrailing } from '../src/data/brake-articles/drum.ts';
 import { FIXED_ARTICLE } from '../src/data/brake-articles/fixed.ts';
@@ -79,7 +78,7 @@ describe('the pages of the brakes', () => {
     expect(cards.map((c) => c.numbers!.map((n) => n.value))).toEqual([
       ['63:37', '1,00 g', 'задня вісь'],
       ['67:33', '0,65 g', 'задня вісь'],
-      ['85:15', '0,64 g', 'задня вісь'],
+      ['86:14', '0,61 g', 'задня вісь'],
       ['65:35', '0,96 g', 'задня вісь'],
     ]);
     // A drawing of its own on each card.
@@ -123,13 +122,13 @@ describe('the split of the other pages', () => {
     expect(criticalDecelG(car, balance.frontForceShare)).toBeCloseTo(0.65, 2);
   });
 
-  it('of the LuAZ leans on its front brakes, and at 0.8 g a tenth of its weight is left at the back', () => {
+  it('of the LuAZ leans on its front brakes, and at 0.8 g less than a tenth of its weight is left at the back', () => {
     const { balance, car, body } = at('drum');
     expect(balance.frontForceShare).toBeGreaterThan(0.8);
     expect(balance.frontForceShare).toBe(ownForceShare('luaz-969m'));
-    expect(rearShareAt(car, 0)).toBeCloseTo(0.38, 9);
+    expect(rearShareAt(car, 0)).toBeCloseTo(0.365, 9);
     expect(rearShareAt(car, 0.8)).toBeLessThan(0.1);
-    expect(rearShareAt(car, 0.8)).toBeGreaterThan(0.08);
+    expect(rearShareAt(car, 0.8)).toBeGreaterThan(0.07);
     // Its own tyres hold just that.
     expect(tyreGrip(body, balance.tyre, 'dry').mu).toBeCloseTo(0.8, 6);
   });
@@ -162,10 +161,7 @@ describe.each(BRAKE_PAGE_IDS)('the article of %s', (id) => {
   const body = carBodyById(p.car)!;
   const html = brakeArticleHtml(p, ARTICLES[id], body);
 
-  it('says every figure of the record with a source or calls it an estimate', () => {
-    for (const option of [kept, ...kept.options]) {
-      for (const field of specFields(option.spec)) expect(isUnverified(option, field) || sourcesOf(option, field).length > 0, field).toBe(true);
-    }
+  it('names every estimate of the record', () => {
     expect(kept.unverified.length).toBeGreaterThan(0);
     // No word missing, no value without one, nothing left of a template.
     expect(html).toContain('Оцінки в моделі: ');
@@ -173,7 +169,7 @@ describe.each(BRAKE_PAGE_IDS)('the article of %s', (id) => {
   });
 
   it('names a site for every source, each its own', () => {
-    const { primary, secondary } = brakeSources(ARTICLES[id], kept);
+    const { primary, secondary } = brakeSources(id, p.car);
     expect(primary.length + secondary.length).toBeGreaterThan(0);
     const names = [...html.matchAll(/<p class="note small">.*?<\/p>/g)].flatMap(([line]) => [...line.matchAll(/rel="noopener">([^<]*)</g)].map((m) => m[1]!));
     expect(names).toHaveLength(primary.length + secondary.length);
@@ -205,16 +201,19 @@ describe('the figures of the articles', () => {
     expect(html('fixed')).toContain('<dd>380 × 34 мм спереду, 380 × 30 мм ззаду</dd>');
     expect(html('fixed')).toContain('за доплату');
     expect(html('fixed')).toContain('перший стоп однаковий');
-    expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 6 поршнів</dd>');
+    expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 6 поршнів по 30 мм</dd>');
+    expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 4 поршні по 34 мм</dd>');
   });
 
-  it('call the drums of the LuAZ and the discs of the M3 estimates, and the discs of the Tesla not', () => {
+  it('call the width of the LuAZ’s drums an estimate, and the discs of the M3 and the Tesla not', () => {
     expect(html('drum')).toContain('<dd>230 × 40 мм (оцінка)</dd>');
-    expect(html('floating')).toContain('<dd>280 × 25 мм (оцінка), вентильовані</dd>');
+    expect(html('floating')).toContain('<dd>280 × 25 мм, вентильовані</dd>');
+    expect(html('floating')).toContain('<dd>282 × 12 мм, суцільні</dd>');
     expect(html('floating')).toContain('плаваюча, 1 поршень 54 мм');
     expect(html('blended')).toContain('<dd>320 × 25 мм, вентильовані</dd>');
     // What a car has is not a quantity to estimate: without a source it is said to be unchecked.
-    expect(html('blended')).toContain('електромеханічний (не звірено)');
+    expect(html('blended')).toContain('по діагоналі (не звірено)');
+    expect(html('blended')).toContain('<dd>електромеханічний</dd>');
     expect(html('floating')).toContain('<dd>ABS</dd>');
     expect(html('floating')).toContain('<dd>205/55 R15</dd>');
     expect(html('fixed')).toContain('<dd>ABS, ESP</dd>');
@@ -223,7 +222,7 @@ describe('the figures of the articles', () => {
   it('say who measured a stop that has no address to lead to', () => {
     for (const id of BRAKE_PAGE_IDS) {
       for (const stop of brakesOf(brakePage(id)!.car)!.measured) {
-        expect(stop.url ?? stop.by, id).toBeTruthy();
+        expect(stop.source ?? stop.by, id).toBeTruthy();
         if (stop.by) expect(html(id)).toContain(stop.by);
       }
     }

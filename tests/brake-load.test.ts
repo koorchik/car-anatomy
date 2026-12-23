@@ -86,8 +86,8 @@ describe.each(CARS)('the brakes of the %s', (id) => {
     now.load.command({ kind: 'vehicle', action: 'brakesCold', on: true });
     for (const run of [was, now]) straight(run);
     expect(now.load.clock!.stopM / was.load.clock!.stopM - 1).toBeLessThan(0.02);
-    // The plain ones end at BRAKE_FLOORED_G, and for a moment, as the GT4's nose dives, its front tyres hold more than that.
-    expect(now.load.clock!.stopM / was.load.clock!.stopM - 1).toBeGreaterThan(-0.02);
+    // The plain ones end at BRAKE_FLOORED_G, and the semi-slicks of the GT4 hold more than that: its own brakes reach it.
+    expect(now.load.clock!.stopM / was.load.clock!.stopM - 1).toBeGreaterThan(id === GT4 ? -0.05 : -0.02);
     // «Cold for ever» stays cold.
     expect([...vehicleFrame(now.load).brakes!.discC]).toEqual([20, 20, 20, 20]);
   }, RUNS_MS);

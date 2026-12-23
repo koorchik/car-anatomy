@@ -7,6 +7,7 @@
 
 import type { DifferentialDef } from './spec.ts';
 import type { SuperpositionDef } from './vectoring-axle.ts';
+import type { Source } from '../shared/stated.ts';
 
 /**
  * A point in the car's FRONT-AXLE frame (ISO 8855: x forward, y left, z up, metres; origin on the road under the
@@ -93,7 +94,7 @@ export interface DriveCar {
   driveline: DrivelineGeometry;
   /** What the solver needs to drive it (stage K2b); absent, the car can be shown but not driven. */
   dynamics?: DrivelineDynamics;
-  sources: string[];
+  sources: readonly Source[];
   /** Field paths not confirmed against a source. */
   unverified: string[];
 }

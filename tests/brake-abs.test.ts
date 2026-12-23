@@ -12,7 +12,7 @@ import {
 } from '../src/brakes/control.ts';
 import { Hydraulics, newHydraulicState } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
-import { brakeShare, newStopMoment, sampleStop, stopDuration, type StopRecord } from '../src/brakes/runs/stop-record.ts';
+import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import type { StopWorkerAnswer, StopWorkerRequest } from '../src/data/brake-stops-worker.ts';
@@ -139,7 +139,23 @@ describe('the anti-lock', () => {
       const { peakSlip } = unitCarOf(new FreeCar(brakeChassis(car, 'street')));
       expect(brakeShare(record.result), car).toBeGreaterThan(1 - RELEASE_OVER_PEAK * Math.max(...peakSlip));
     }
-    for (const [, of] of CARS) for (const surface of ROADS) expect(brakeShare(of(surface, false).result)).toBeLessThan(0.1);
+    // A disc that stands turns nothing into heat: the discs have what the car lost before all four wheels locked, and
+    // beside it only the spin those wheels had, a twentieth of the whole at most.
+    for (const [name, of] of CARS) {
+      for (const surface of ROADS) {
+        const record = of(surface, false);
+        let lockedMs = NaN;
+        for (const { u, slip } of moments(record)) {
+          if (slip.every((s) => s < -0.99)) {
+            lockedMs = u;
+            break;
+          }
+        }
+        const lost = 1 - (lockedMs / (100 / 3.6)) ** 2;
+        expect(lost, `${name}, ${surface}`).toBeLessThan(0.25);
+        expect(brakeShare(record.result), `${name}, ${surface}`).toBeLessThan(lost + 0.05);
+      }
+    }
   });
 
   it('leaves no joule out: brakes, tyres, air and rolling take what the car had', () => {
@@ -200,6 +216,12 @@ describe('stops against road tests', () => {
     expect(Math.abs(tesla() / (130 * 0.3048) - 1)).toBeLessThan(0.15);
   });
 
+  // ADAC's stop of the very car, on summer tyres of its own time.
+  it('Tesla 100–0 within 15 % of 34.1 m', () => {
+    expect(published(TESLA, 1)).toBe(34.1);
+    expect(Math.abs(stop({ car: TESLA, tyre: 'street', fromKmh: 100 }).result.brakingM / 34.1 - 1)).toBeLessThan(0.15);
+  });
+
   // The plan asks for 15 % of the mean, 46.3 m. The model is 23 % short of it, and so is the ideal anti-lock: on the
   // site's street tyre no brake makes that stop. When the tyres or the heat close the gap, `it.fails` becomes `it`.
   it.fails('Tesla 60–0 mph within 15 % of the mean of the series, 46.3 m', () => {
@@ -207,25 +229,39 @@ describe('stops against road tests', () => {
     expect(Math.abs(tesla() / 46.3 - 1)).toBeLessThan(0.15);
   });
 
-  it('LuAZ stops on its drums without electronics', () => {
-    const { result } = stop({ car: 'luaz-969m', fromKmh: 60 });
-    expect(result.end).toBe('stopped');
-    expect(result.releasedAtS).toBeNull();
+  // Short and tall: the most a foot gives would lift the rear wheels, so the driver holds them on the road (tailLimitG).
+  it('LuAZ stops on any tyres: its driver keeps the rear wheels on the road', () => {
+    for (const tyre of ['classic', 'street', 'slick'] as const) {
+      for (const fromKmh of [30, 60, 90]) {
+        const run = stop({ car: 'luaz-969m', tyre, fromKmh });
+        expect(run.result.end, `${tyre}, ${fromKmh} km/h`).toBe('stopped');
+        expect(run.result.releasedAtS).toBeNull();
+        for (const m of moments(run)) expect(m.pedalN).toBeLessThan(500);
+      }
+    }
+    // Some 0.7 g, as much as its manual asks of it laden.
+    const { brakingM } = stop({ car: 'luaz-969m', fromKmh: 60 }).result;
+    expect(brakingM).toBeGreaterThan(17);
+    expect(brakingM).toBeLessThan(22);
   });
 
-  // The rear wheels leave the road from a/h of deceleration, 0.68 m behind the front axle and 0.65 m up: 1.05 g. The
-  // semi-slicks hold more, and past 20 degrees there is no stop to speak of, whatever the speed at which it began.
-  it('LuAZ goes over its nose on tyres that hold more than its weight does, and the run ends there', () => {
+  it('LuAZ slides on its own tyres when the road is wet: the foot has nothing to hold back there', () => {
+    const { data, result } = stop({ car: 'luaz-969m', surface: 'wet', fromKmh: 60 });
+    expect(result.end).toBe('stopped');
+    expect(data[(Math.floor(data.length / STOP_STRIDE / 2) * STOP_STRIDE) + stopCarAt('pedalN')]).toBe(500);
+  });
+
+  // The rear wheels leave the road from a/h of deceleration, 0.66 m behind the front axle and 0.65 m up: 1.01 g, and the
+  // nose-down car goes at less. The tyres hold it, and past 20 degrees there is no stop to speak of.
+  it('LuAZ goes over its nose under a foot that presses on, and the run ends there', () => {
     for (const fromKmh of [30, 100]) {
-      const run = stop({ car: 'luaz-969m', tyre: 'semi', fromKmh });
+      const run = stop({ car: 'luaz-969m', tyre: 'semi', fromKmh, pedal: N(500) });
       expect(run.result.end).toBe('rollover');
       expect(run.data.every(Number.isFinite)).toBe(true);
       for (const m of moments(run)) expect(Math.abs(m.pitch) / DEG).toBeLessThan(20.5);
       const last = sampleStop(run, stopDuration(run), newStopMoment());
       expect(last.fz[RL]! + last.fz[RR]!).toBe(0);
     }
-    // On its own tyres it stops. A modern road tyre already holds enough to tip it.
-    expect(stop({ car: 'luaz-969m', fromKmh: 90 }).result.end).toBe('stopped');
   });
 });
 

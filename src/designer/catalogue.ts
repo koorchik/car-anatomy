@@ -10,6 +10,7 @@ import { DEFAULT_DESIGN, type CrankThrow, type Design, type PublishedFigures } f
 import type { SYSTEM_KEYS } from './systems.ts';
 import { factoryInputs, designToSpec } from './to-spec.ts';
 import { NO_MECHANISMS } from './valvetrain.ts';
+import type { Source } from '../shared/stated.ts';
 
 export interface CatalogueEntry {
   id: string;
@@ -68,7 +69,7 @@ export interface EngineFacts {
   unverified: string[];
   /** What the sump label leaves out, for the article's lubrication line. */
   sumpNote?: string;
-  sources: string[];
+  sources: readonly Source[];
 }
 
 /** Another real engine of a page's layout: only what differs from the page's own configuration. */

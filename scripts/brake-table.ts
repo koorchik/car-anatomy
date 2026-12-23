@@ -64,7 +64,7 @@ around('GT4 100–0, semi', 'Auto Zeitung, cold, 33.9 m', 'check', gt4Stop, 33.9
 around('GT4 100–0, semi', 'Auto Zeitung, warm, 32.2 m', 'check', gt4Stop, 32.2, 0.1, 'm', 1);
 around('E30 100–0, street', 'auto motor und sport 2022, 39.5 m', 'check', firstStop(E30, 'street'), 39.5, 0.15, 'm', 1);
 later('Tesla 60–0 mph, street', 'Consumer Reports, 46.3 m', '39.4–53.2 m', 'B6a');
-rows.push({ what: 'LuAZ 100–0', source: 'no published figure', status: 'none', target: '–', model: 'shown without a factory figure' });
+rows.push({ what: 'LuAZ 80–0, 1360 kg', source: 'owner’s manual, 1989', status: 'none', target: '≤ 50.7 m', model: 'a norm, not a measurement; the model stops the car with its driver alone' });
 later('Ideal split, formula against FreeCar', 'the axle loads of the settled car', '1 %', 'B1a');
 
 // With the split the GT3's ideal curve gives at 1.25 g, the GT4 crosses its own at β − share over h/L.

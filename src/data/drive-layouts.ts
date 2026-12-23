@@ -12,6 +12,7 @@ import type { LaunchSetup } from '../drive-layout/launch-car.ts';
 import { drivingMassKg, type CarBody, type CarDimensions } from '../vehicle/car.ts';
 import type { CgKnown } from '../vehicle/cg-height.ts';
 import { drivelineById } from './drivelines.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** A height of the centre of mass with how it is known. */
 export type CgHeight = { readonly m: number } & CgKnown;
@@ -90,7 +91,7 @@ export interface LayoutArticle {
   readonly others: ReadonlyArray<() => string>;
   /** Neighbouring layouts, for the article's last section. */
   readonly seeAlso: readonly DriveLayoutId[];
-  readonly sources: readonly string[];
+  readonly sources: readonly Source[];
 }
 
 export interface DriveLayoutPage {

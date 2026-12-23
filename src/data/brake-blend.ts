@@ -1,13 +1,7 @@
 // The braking with motors and pads by the car's id (src/brakes/runs/blend.ts): finds the car's motors, battery, brakes and
 // chassis. A request is plain data that crosses to the worker (brake-blend-worker.ts). Worker, scripts and tests.
-//
-// The Tesla's battery: 350 V and 230 A·h, as the press quotes EPA's document of the 2017 Long Range with one motor. The
-// document itself was not read, and that the car with two motors has the same battery is our assumption, so it is
-// `unverified`. What it takes is an estimate for every battery alike (ACCEPT_PER_H and the rest in
-// brakes/blend.ts). That the car recovers on the lifted accelerator, and less with a cold or a full battery, is its owner's
-// manual's.
 
-import type { BlendMode, BlendScheme, TractionBattery } from '../brakes/blend.ts';
+import type { BlendMode, BlendScheme } from '../brakes/blend.ts';
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
@@ -19,34 +13,16 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeSpecOf } from './brake-heat.ts';
 import { brakeChassis } from './brake-stops.ts';
 import { electricDriveById } from './k2-electric.ts';
+import { REGEN } from './brake-regen.ts';
 
-export interface RegenRecord {
-  battery: TractionBattery;
-  /** How this car shares the braking. */
-  scheme: BlendScheme;
-  sources: readonly string[];
-  unverified: readonly string[];
-}
-
-/** The cars with motors and a brake record, by the shared id. */
-export const REGEN: Readonly<Record<string, RegenRecord>> = {
-  'tesla-model-3-lr-awd': {
-    battery: { nominalV: 350, capacityAh: 230 },
-    scheme: 'accelerator',
-    sources: [
-      'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-3DFFB071-C0F6-474D-8A45-17BE1A006365.html',
-      'https://insideevs.com/news/332718/tesla-model-3-gets-805-kwh-battery-258-hp-according-to-epa-document/',
-    ],
-    unverified: ['battery'],
-  },
-};
-
-/** Where a run starts when nobody says. */
+/** Where a run starts when nobody says. @source brakes/blend-defaults */
 export const DEFAULT_SOC = 0.6;
+/** @source brakes/blend-defaults */
 export const DEFAULT_BATTERY_C = Celsius(25);
 
-/** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. */
+/** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. @source brakes/blend-defaults */
 const SIMULATOR_N_PER_M = 5000;
+/** @source brakes/blend-defaults */
 const PUMP_PA = Pa(180e5);
 
 export interface BlendRequest {

@@ -12,6 +12,7 @@ import { drivingMassKg } from './mass.ts';
 import { roadLoadCoeffs, type RoadLoad } from './road-load.ts';
 import { parseTyreSize, rollingRadiusM } from './tyre-size.ts';
 import type { EngineMount, TyreId, VehicleSpec } from './vehicle.ts';
+import type { Source } from '../shared/stated.ts';
 
 export { DRIVER_KG, drivingMassKg } from './mass.ts';
 
@@ -107,7 +108,7 @@ export interface CarBody {
   dimensions?: CarDimensions;
   /** `quicker`: the maker's second time, in the driving mode it names; the site's runs are held to `zeroTo100S`. */
   published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null; quicker?: { mode: string; zeroTo100S: number } };
-  sources: string[];
+  sources: readonly Source[];
   /** Fields not confirmed by a source, as paths into the record: 'massKg', 'body.trackFrontM', 'tyre.size'. */
   unverified: string[];
 }

@@ -1,0 +1,9 @@
+{"field":"design.fuel","found":"RON 98","unit":"RON","doc":"nissan/nissan-gt-r-2010-owners-manual","quote":"93 AKI (RON 98)","verdict":"confirms","was":"ai98","read":"2026-12-23","note":"The manual is of the 2010 car; the site shows 2017-2025."}
+{"searched":["design.numbering"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}
+{"searched":["design.intakePhaseRange","design.exhaustPhaseRange","design.boostBar"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":["design.bore","design.stroke"],"found":[95.5,88.4],"unit":"mm","doc":"nissan/2023-nissan-gtr-press-kit-2022","also":["nissan/nissan-gt-r-2017-owners-manual"],"quote":"95.5 x 88.4 (Plasma-sprayed bore)","verdict":"confirms","was":[95.5,88.4],"read":"2026-12-23"}
+{"field":"design.compression","found":9,"unit":":1","doc":"nissan/2023-nissan-gtr-press-kit-2022","quote":"Compression ratio (:1) 9.0","verdict":"confirms","was":9,"read":"2026-12-23"}
+{"field":"torqueNm","found":633,"unit":"N·m","doc":"encyclopedia/en-nissan-vr-engine","quote":"(GT-R50) | 430–467 lb⋅ft (583–633 N⋅m) @ 3,200-6,000/ 3,300-5,800 rpm","verdict":"weak","was":633,"read":"2026-12-23"}
+{"field":"torqueRpm","found":3300,"unit":"rpm","doc":"encyclopedia/en-nissan-vr-engine","quote":"(GT-R50) | 430–467 lb⋅ft (583–633 N⋅m) @ 3,200-6,000/ 3,300-5,800 rpm","verdict":"weak","was":3300,"read":"2026-12-23"}
+{"field":"firing.order","found":[1,2,3,4,5,6],"doc":"nissan/nissan-gt-r-2017-owners-manual","also":["catalogues/nissan-3-8l-firing-order-rerev-com-2023"],"quote":"1-2-3-4-5-6","verdict":"confirms","was":[1,2,3,4,5,6],"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":7100,"unit":"rpm","doc":"nissan/2023-nissan-gtr-press-kit-2022","quote":"Maximum engine speed 7,100 RPM","verdict":"confirms","was":7100,"read":"2026-12-23"}

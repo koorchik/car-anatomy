@@ -62,6 +62,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
+import { linksIn } from './source-links-in.ts';
 
 /** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
 const drivelineGearbox = (id: string): string | undefined => {
@@ -132,8 +133,8 @@ describe('car records', () => {
         expect(track).toBeGreaterThan(1.2);
         expect(track).toBeLessThan(1.8);
       }
-      // The slowest is the LuAZ-969M with 40 hp and a flat front.
-      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(90);
+      // The slowest is the LuAZ-969M with 40 hp and a flat front: 85 km/h in the plant's manual.
+      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(85);
       expect(car.published.vmaxKmh).toBeLessThan(400);
       if (car.published.zeroTo100S !== null) expect(car.published.zeroTo100S).toBeGreaterThan(2);
       expect(car.years).toMatch(/^\d{4}-(\d{4})?$/);
@@ -146,7 +147,7 @@ describe('car records', () => {
 
     it('names a source and lists only real fields as unverified', () => {
       expect(car.sources.length).toBeGreaterThan(0);
-      for (const url of car.sources) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(car.sources)) expect(url).toMatch(/^https:\/\//);
       expect(new Set(car.unverified).size).toBe(car.unverified.length);
       for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
       // Only this very car's own measurement of the centre of mass is verified: a factor or a class is an estimate.

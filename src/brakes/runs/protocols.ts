@@ -23,6 +23,7 @@ export interface DescentProtocol {
   gear: number | null;
 }
 
+/** @source brakes/descent-driver */
 export const ALPINE_RUN: DescentProtocol = { grade: 0.08, speed: (60 / 3.6) as Ms, lasts: 1200 as S, gear: null };
 
 export interface LapsProtocol {
@@ -34,6 +35,8 @@ export interface LapsProtocol {
   engine: boolean;
 }
 
+/** @source brakes/numerics */
 export const LAPS_MAX = 15;
+/** @source brakes/lap-pace */
 export const PACE = { min: 0.6, max: 1 } as const;
 export const LAPS_RUN: LapsProtocol = { laps: 8, pace: 1, engine: true };

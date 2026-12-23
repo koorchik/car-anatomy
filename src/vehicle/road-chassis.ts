@@ -188,7 +188,7 @@ export class RoadChassis implements ChassisPort {
    * the tyres read travel too: observe() on the restored state would give the newer ones.
    */
   snapshotSize(): number {
-    return this.car.snapshotSize() + PathFollower.SNAPSHOT + 1 + 5 * WHEELS + 3;
+    return this.car.snapshotSize() + PathFollower.SNAPSHOT + 1 + 5 * WHEELS + 5;
   }
 
   snapshot(out: Float64Array, offset: number): void {
@@ -209,6 +209,8 @@ export class RoadChassis implements ChassisPort {
       out[o++] = e.toe[i]!;
       out[o++] = e.camberRoad[i]!;
     }
+    out[o++] = e.pitch;
+    out[o++] = e.roll;
   }
 
   restore(from: Float64Array, offset: number): void {
@@ -234,5 +236,7 @@ export class RoadChassis implements ChassisPort {
       e.toe[i] = from[o++]!;
       e.camberRoad[i] = from[o++]!;
     }
+    e.pitch = from[o++]!;
+    e.roll = from[o++]!;
   }
 }

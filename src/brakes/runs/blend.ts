@@ -30,13 +30,13 @@ import { readSensors, unitCarOf } from './free-car-unit.ts';
 import { BLEND_CAR, BLEND_STRIDE, BLEND_WHEEL, type BlendCarChannel, type BlendEnd, type BlendRecord, type BlendWheelChannel } from './blend-record.ts';
 import { PEDAL_MAX, STOP_STEP_S } from './stop.ts';
 
-/** The asked braking grows to its full over this time [estimate: a foot in no hurry]. */
+/** The asked braking grows to its full over this time [estimate: a foot in no hurry]. @source brakes/blend-defaults */
 export const ASK_RAMP_S = 0.5 as S;
-/** Steps between two samples of the record: 10 ms. */
+/** Steps between two samples of the record: 10 ms. @source brakes/numerics */
 const STEPS_PER_SAMPLE = 30;
-/** The car has stopped below this speed, m/s. */
+/** The car has stopped below this speed, m/s. @source brakes/numerics */
 const STOPPED_MS = 0.05;
-/** Slower than this a recorded slip is read at it, m/s. */
+/** Slower than this a recorded slip is read at it, m/s. @source brakes/numerics */
 const SLOWEST_MS = 0.5;
 
 export interface BlendSetup extends BlendOptions {
@@ -55,6 +55,7 @@ export interface BlendSetup extends BlendOptions {
   maxS?: S;
 }
 
+/** @source brakes/regen-share */
 export class BlendRun {
   readonly car: FreeCar;
   readonly system: BrakeSystem<SensorReadings>;

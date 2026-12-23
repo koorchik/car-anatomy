@@ -19,7 +19,7 @@ const which = (m: MeasuredStop): string[] => [...(m.stop === 'mean' ? [t('сер
 const tyresOfTest = (car: string, m: MeasuredStop): string =>
   m.tyres === null ? t('шини не названо') : t('шини {kind}, {tyres}', { kind: tyreName(m.kind ?? ownTyre(car)).toLowerCase(), tyres: esc(m.tyres) });
 
-const byline = (m: MeasuredStop): string => (m.url ? sourceLinks([m.url]) : esc(m.by ?? ''));
+const byline = (m: MeasuredStop): string => (m.source ? sourceLinks([m.source]) : esc(m.by ?? ''));
 
 /** The left panel's line, with the sources as links. */
 export function publishedHtml(lane: Lane, speedKmh: Kmh): string {

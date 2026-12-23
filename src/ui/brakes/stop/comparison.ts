@@ -11,6 +11,7 @@
 import { tyreGrip } from '../../../brakes/grip.ts';
 import type { MeasuredStop } from '../../../brakes/record.ts';
 import { Kmh, S } from '../../../brakes/units.ts';
+import { tailLimitG } from '../../../data/brake-cars.ts';
 import { BRAKE_PAGE_CAR } from '../../../data/brake-links.ts';
 import { BRAKE_RECORDS, brakesOf } from '../../../data/brake-records.ts';
 import type { StopRequest } from '../../../data/brake-stops.ts';
@@ -300,10 +301,13 @@ export const requestOf = (lane: Lane, speedKmh: Kmh): StopRequest => ({
   car: lane.car, tyre: lane.tyre, surface: lane.surface, fromKmh: speedKmh, ...(hasAbs(lane.car) ? { electronics: lane.abs } : {}), ...(lane.option === null ? {} : { option: lane.option }),
 });
 
+/** Where the driver of a lane without ABS stops pressing harder, g, so that the tail stays down; null for all but a short and tall car. */
+export const tailLimitOf = (lane: Lane): number | null => (lane.abs ? null : tailLimitG(carBodyById(lane.car)!, lane.tyre, lane.surface));
+
 /** About how far a lane brakes, m, before its run has come: the tyres' μ all the way. Only the scale of the picture takes it. */
 export function roughBrakingM(lane: Lane, speedKmh: Kmh): number {
   const grip = tyreGrip(carBodyById(lane.car)!, lane.tyre, lane.surface);
-  return (speedKmh / 3.6) ** 2 / (2 * G * (lane.abs ? grip.mu : grip.slideMu));
+  return (speedKmh / 3.6) ** 2 / (2 * G * (lane.abs ? grip.mu : (tailLimitOf(lane) ?? grip.slideMu)));
 }
 
 /** The stops somebody measured under the very conditions of a lane: speed, tyres, brakes, a dry road, a working ABS, no row of stops before. */

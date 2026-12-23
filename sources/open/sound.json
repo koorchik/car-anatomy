@@ -1,0 +1,21 @@
+{
+ "figures": {},
+ "code": {
+  "src/audio/drive.ts": 4,
+  "src/audio/dsp.ts": 2,
+  "src/audio/gear-trim.ts": 1,
+  "src/audio/gear-voice.ts": 26,
+  "src/audio/load-ladder.ts": 6,
+  "src/audio/loudness-trim.ts": 1,
+  "src/audio/page-sound.ts": 2,
+  "src/audio/page-voice.ts": 15,
+  "src/audio/synth.ts": 11,
+  "src/audio/tyre-voice.ts": 13,
+  "src/audio/worklet.ts": 1,
+  "src/designer/loudness.ts": 5,
+  "src/drivetrain/gear-rattle.ts": 5,
+  "src/drivetrain/gear-whine.ts": 8,
+  "src/drivetrain/motor-sound.ts": 5,
+  "src/gearbox-designer/mesh-sound.ts": 2
+ }
+}

@@ -12,6 +12,7 @@ import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
 import { pageShown } from '../../../shell/registry.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
+import { numberedSources } from '../../source-links.ts';
 import { layoutHref, layoutOpen } from '../pages.ts';
 import { esc, num, splitLabel, weightPct } from '../words.ts';
 import { shortName } from './words.ts';
@@ -127,7 +128,7 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
     ${note ? `<p class="dl-note">${note}</p>` : ''}
     <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}${lets ? ` ${t('На льоду під ведучою віссю й малому газу муфта то вмикає другу вісь, то відпускає її: модель не пам’ятає, що дорога слизька.')}` : ''}</p>
     ${links.length ? `<h3>${t('Сторінки цих авто')}</h3><ul class="dlx-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : ''}
-    ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>` : ''}`;
+    ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(sources) })}</p>` : ''}`;
 }
 
 export const pairedCar = (id: string, figures: PairFigures): PairedCar => ({ car: carBodyById(id)!, driveline: drivelineById(id)!, figures });

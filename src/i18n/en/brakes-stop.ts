@@ -106,8 +106,8 @@ export const BRAKES_STOP_EN: Record<string, string> = {
     '{car}: the front brakes are at {front} °C, and the leg presses with all its {foot} N. There is nothing to spare any more, though the distance is still almost the same.',
   '{car}: передні гальма мають {front} °C, і шлях довший на {more} м. Нога тисне всі {foot} Н, а слабші колодки довше повертають колесо до межі після кожного циклу ABS.':
     '{car}: the front brakes are at {front} °C, and the distance is {more} m longer. The leg presses with all its {foot} N, and the weaker pads take longer to bring the wheel back to its limit after every ABS cycle.',
-  '{car} на таких шинах не зупиняється, а перекидається через передні колеса, тож шляху в нього немає. База коротка, а центр мас високо (його висота тут — оцінка): задні колеса відриваються від дороги вже від {g} g, а шини тримають більше.':
-    'On these tires the {car} does not stop but goes over its front wheels, so it has no distance. The wheelbase is short and the center of mass is high (its height here is an estimate): the rear wheels leave the road from {g} g already, and the tires hold more.',
+  'У {car} коротка база й високий центр мас (його висота тут — оцінка). Задні колеса відірвалися б від дороги вже на {g} g, тому водій тисне не щосили, хоча шини тримають більше.':
+    'The {car} has a short wheelbase and a high center of mass (its height here is an estimate). Its rear wheels would leave the road at {g} g already, so the driver does not press with full force, though the tires hold more.',
   'перекидається вперед': 'goes over its nose',
   'З такої швидкості багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху.':
     'From such a speed the air does much of the work: the {car} gives it and the rolling resistance {p} % of its energy of motion.',

@@ -1,5 +1,5 @@
-// The page of the floating caliper, on the BMW M3 E30 (docs/research/brakes.md §2). The pistons are Brembo's parts
-// catalogue's; nobody the site reads gives the discs of the M3 in BMW's own words. The Tavria is Ukrainian Wikipedia's.
+// The page of the floating caliper, on the BMW M3 E30 (docs/research/brakes.md §2). The pistons and
+// the discs are those of BMW's homologation form for the car, FISA A-5327. The Tavria is Ukrainian Wikipedia's.
 // English: src/i18n/en/brakes-floating.ts.
 
 import type { DiscBrake } from '../../brakes/spec.ts';
@@ -27,11 +27,11 @@ export const FLOATING_ARTICLE: BrakeArticle = {
   ],
   why: () => t('У M3 на кожному колесі по одному поршню, тому на ньому найпростіше побачити, звідки береться розподіл гальмівної сили між осями: з площ двох поршнів.'),
   car: () =>
-    t('Каталог запчастин Brembo дає поршень {front} мм спереду й {rear} мм ззаду. Площа росте як квадрат діаметра, тож за того самого тиску передня скоба тисне у {n} раза сильніше. Стоянкове гальмо окреме: невеликий барабан із колодками всередині заднього диска.', {
+    t('За омологаційною формою FISA у скобі один поршень: {front} мм спереду й {rear} мм ззаду. Площа росте як квадрат діаметра, тож за того самого тиску передня скоба тисне у {n} раза сильніше. Стоянкове гальмо окреме: невеликий барабан із колодками всередині заднього диска.', {
       front: millimetres(bore('front')), rear: millimetres(bore('rear')), n: figure((bore('front') / bore('rear')) ** 2, 2),
     }),
   more: [],
-  verify: () => t('Розміри дисків M3 у продавців запчастин розходяться, а першоджерела ми не знайшли. Не звірено й того, чи стримував щось тиск у задньому контурі: у моделі клапана немає, і задню вісь стереже ABS.'),
+  verify: () => t('Омологаційна форма FISA, за якою M3 допустили до перегонів, дає диски, поршні й головний циліндр. Каже вона й про регулятор гальмівної сили під капотом, але не пояснює, що це за пристрій і з якого тиску він діє. Тому в моделі клапана немає, і задню вісь стереже ABS. Площі колодок форма не дає, лише їхню довжину, тож площа — наша оцінка.'),
   others: [
     () => t('ЗАЗ-1102 «Таврія»: плаваючі скоби спереду, барабани ззаду'),
     () => t('Більшість звичайних легкових авто: така скоба дешевша, а сили її вистачає'),
@@ -39,6 +39,4 @@ export const FLOATING_ARTICLE: BrakeArticle = {
   seeAlso: [
     { href: '#/brakes/fixed', label: () => t('Нерухома скоба на Porsche 718 Cayman GT4') },
   ],
-  sources: [],
-  secondary: ['https://uk.wikipedia.org/wiki/%D0%97%D0%90%D0%97-1102'],
 };

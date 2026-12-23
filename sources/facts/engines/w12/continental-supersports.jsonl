@@ -1,0 +1,8 @@
+{"field":"years","found":"2017-2018","unit":"year","doc":"bentley/bentley-newsroom-2017-continental-supersports-da17uwr","quote":"Date Produced 2017-2018; this model 2017","verdict":"confirms","was":"2017-2018","read":"2026-12-23"}
+{"field":"design.directInjection","found":false,"doc":"bentley/bentley-news-2017-new-bentley-continental-supersports-the-worlds-fastest-four-seat","quote":"6-litre twin-turbocharged port injection W12","verdict":"confirms","was":false,"read":"2026-12-23"}
+{"searched":["design.rpmLimit","design.bore","design.stroke","design.fuel"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":["design.bore","design.stroke"],"found":[84,90.2],"unit":"mm","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"72° W12 engine; bore x stroke: 84.0 mm × 90.2 mm (3.31 in × 3.55 in), stroke","verdict":"weak","was":[84,90.2],"read":"2026-12-23"}
+{"field":"powerHp","found":710,"unit":"PS","doc":"bentley/bentley-news-2017-new-bentley-continental-supersports-the-worlds-fastest-four-seat","quote":"Most powerful Bentley yet: 710 PS (700 bhp), 1,017 Nm (750 lb.ft.)","verdict":"confirms","was":710,"read":"2026-12-23"}
+{"field":"powerRpm","found":5900,"unit":"rpm","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"522 kW (710 PS; 700 bhp) at 5,900 rpm; 1,017 N⋅m (750 lbf⋅ft) at","verdict":"weak","was":5900,"read":"2026-12-23"}
+{"field":["torqueNm","torqueRpm"],"found":[1017,2050],"unit":"N·m, rpm","doc":"bentley/bentley-news-2017-new-bentley-continental-supersports-the-worlds-fastest-four-seat","quote":"1,017 Nm / 750 lb.ft @ 2,050 – 4,500 rpm","verdict":"confirms","was":[1017,2050],"read":"2026-12-23"}

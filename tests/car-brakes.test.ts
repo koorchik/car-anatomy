@@ -256,13 +256,13 @@ describe('the words about a car’s brakes', () => {
     expect(calliper).toContain('6 поршнів');
   });
 
-  it('call the E30’s sizes estimates, and give the bore its parts catalogue has', () => {
+  it('give the E30’s sizes and bores as its homologation form has them', () => {
     const card = cardOf('bmw-m3-e30');
-    expect(card.rows[0]).toEqual(['Передні диски', '280 × 25 мм (оцінка), вентильовані']);
-    expect(card.rows[2]).toEqual(['Задні диски', '282 × 12 мм (оцінка), суцільні']);
+    expect(card.rows[0]).toEqual(['Передні диски', '280 × 25 мм, вентильовані']);
+    expect(card.rows[2]).toEqual(['Задні диски', '282 × 12 мм, суцільні']);
     expect(card.note).toBeNull();
     const [disc, calliper] = texts('bmw-m3-e30', 'rear');
-    expect(disc).toContain('282 × 12 мм (оцінка)');
+    expect(disc).toContain('282 × 12 мм');
     expect(disc).toContain('суцільний');
     expect(disc).toContain('стоянкового гальма');
     expect(calliper).toContain('1 поршень 38 мм');

@@ -83,6 +83,7 @@ function overrunFor(car: string): Overrun {
 /**
  * The pull of a car whose drive the site has no gears of: its published 0–100 km/h as one constant power, an estimate.
  * The runs only need how long the brakes cool between two stops.
+ * @source brakes/stops-start
  */
 function pullOfFigure(car: CarBody): (v: Ms) => N {
   const seconds = car.published.zeroTo100S;
@@ -128,10 +129,10 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
   return lapFor(design, engineFacts(car.engine) ?? design.factory?.published ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
 }
 
-/** The whole tens of km/h that a car reaches with ease. */
+/** The whole tens of km/h that a car reaches with ease. @source brakes/stops-start */
 export const easyTop = (id: string): Ms => Ms((Math.floor((carBodyById(id)!.published.vmaxKmh * 0.95) / 10) * 10) / 3.6);
 
-/** From where a car stops when nobody says: 100 km/h, or the most that it reaches with ease. */
+/** From where a car stops when nobody says: 100 km/h, or the most that it reaches with ease. @source brakes/stops-start */
 export const stopsFrom = (id: string): Ms => Ms(Math.min(TEN_STOPS_RUN.from, easyTop(id)));
 
 /** The run of a request, to be advanced. The same request gives the same bits. */

@@ -346,7 +346,7 @@ export function fittings(l: HydraulicsLayout): THREE.BufferGeometry {
     const [end, before] = [p.points[k]!, p.points[k - 1]!];
     const back = before.clone().sub(end).normalize();
     parts.push(rodBetween(end.clone().addScaledVector(back, -mm(12)), end.clone().addScaledVector(back, mm(10)), mm(7.5), 6), boxAt(mm(30), mm(2.5), mm(24), end));
-    if (l.spec.rearLimiter && p.wheel >= 2) parts.push(rodBetween(end.clone().addScaledVector(back, mm(18)), end.clone().addScaledVector(back, mm(52)), mm(13), 20));
+    if (l.spec.rearLimiter && l.spec.rearLimiter.by !== 'pedal-spring' && p.wheel >= 2) parts.push(rodBetween(end.clone().addScaledVector(back, mm(18)), end.clone().addScaledVector(back, mm(52)), mm(13), 20));
   }
   for (const at of l.junctions) parts.push(rounded(mm(24), mm(24), mm(40), mm(3)).translate(at.x, at.y, at.z));
   return fuse(parts);

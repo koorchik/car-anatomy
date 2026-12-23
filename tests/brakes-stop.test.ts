@@ -258,7 +258,9 @@ describe('what others measured', () => {
     }
     expect(measuredFor(gt4, Kmh(99))).toEqual([]);
     // What the source does not say, the page does not claim.
-    expect(publishedHtml(lane('tesla-model-3-lr-awd'), Kmh(100))).toMatch(/46,3 м, 97–0 км\/год на сухому, шини не названо/);
+    const tesla = lane('tesla-model-3-lr-awd');
+    expect(publishedHtml(tesla, Kmh(100))).toMatch(/^Замір гальмування: 34,1 м/);
+    expect(publishedHtml(tesla, Kmh(90))).toMatch(/46,3 м, 97–0 км\/год на сухому, шини не названо/);
     expect(measuredFor({ ...lane('bmw-m3-e30'), tyre: 'street' }, Kmh(100)).map((m) => m.metres)).toEqual([39.5]);
   });
 
@@ -284,7 +286,7 @@ describe('what the page says', () => {
 
   it('that a car asked past its top speed does not go so fast', () => {
     expect(tooFast(['luaz-969m', 'bmw-m3-e30'], Kmh(100))).toEqual(['luaz-969m']);
-    expect(text(DEFAULT_COMPARISON)).toMatch(/ЛуАЗ-969М так швидко не їде: найвища швидкість 90/);
+    expect(text(DEFAULT_COMPARISON)).toMatch(/ЛуАЗ-969М так швидко не їде: найвища швидкість 85/);
   });
 
   it('that on ice the air stops a boxy car, not its brakes', () => {
@@ -327,20 +329,13 @@ describe('what the page says', () => {
     expect(said).not.toMatch(/На слизькому/);
   });
 
-  it('that a short tall car on sticky tyres goes over its nose, and gives it no distance', () => {
+  it('why the driver of a short tall car does not press with all he has, unless the heat asks for it', () => {
     const c = comparisonFromQuery({ t: 'semi' });
-    const results = resultsOf(c);
-    const luaz = results.findIndex((r) => r.lane.car === 'luaz-969m');
-    const r = results[luaz]!;
-    expect(r).toMatchObject({ stop: null, failed: true });
-    expect(standings(results).at(-1)).toBe(luaz);
-    expect(laneAt(r, 1e3, newLaneMoment()).phase).toBe('tipped');
-    expect(shownM(r)).toBeGreaterThan(r.reactionM);
-    // The other three keep their numbers.
-    for (const other of results.filter((x) => x !== r)) expect(totalM(other)).toBeGreaterThan(other.reactionM);
-    const said = text(c);
-    expect(said).toMatch(/ЛуАЗ-969М на таких шинах не зупиняється, а перекидається через передні колеса.*від 1,1 g/);
-    expect(said).not.toMatch(/NaN|не число/);
+    for (const r of resultsOf(c)) expect(totalM(r)).toBeGreaterThan(r.reactionM);
+    const line = /У ЛуАЗ-969М коротка база й високий центр мас.*вже на 1,0 g/;
+    expect(text(c)).toMatch(line);
+    expect(text(editShared(DEFAULT_COMPARISON, { surface: 'wet' }))).not.toMatch(line);
+    expect(text(editShared(c, { hot: true }))).not.toMatch(line);
   });
 
   it('nothing but finite numbers, whatever tyres all four stand on', () => {

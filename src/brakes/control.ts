@@ -118,15 +118,17 @@ export function askAtMost(demand: BrakeDemand, wheel: number, pressure: Pa): voi
   if (pressure < demand.cap[wheel]!) demand.cap[wheel] = Math.max(0, pressure);
 }
 
-/** How long the valves take to follow the demand, s [estimate, the plan's]. */
+/** How long the valves take to follow the demand, s [estimate, the plan's]. @source brakes/valve-rates */
 export const VALVE_LAG_S = 0.01;
-/** The fastest the pressure of a wheel moves, Pa/s [estimates; the outlet's is the research prototype's]. */
+/** The fastest the pressure of a wheel moves, Pa/s [estimates; the outlet's is the research prototype's]. @source brakes/valve-rates */
 export const INLET_PA_S = 500 * PA_PER_BAR;
+/** @source brakes/valve-rates */
 export const OUTLET_PA_S = 700 * PA_PER_BAR;
+/** @source brakes/valve-rates */
 export const PUMP_PA_S = 200 * PA_PER_BAR;
-/** This close to the foot's pressure a wheel with nothing asked of it any more gets its inlet open again, Pa. */
+/** This close to the foot's pressure a wheel with nothing asked of it any more gets its inlet open again, Pa. @source brakes/valve-rates */
 const REJOIN_PA = 0.5 * PA_PER_BAR;
-/** Slower than this the pressure counts as held, Pa/s: both valves shut. */
+/** Slower than this the pressure counts as held, Pa/s: both valves shut. @source brakes/valve-rates */
 const HELD_PA_S = 10 * PA_PER_BAR;
 
 /** What a wheel's valves are doing. */
@@ -144,11 +146,14 @@ export const VALVE = {
 } as const;
 export type ValveState = (typeof VALVE)[keyof typeof VALVE];
 
-/** Where a wheel's fluid comes from. */
+/** Where a wheel's fluid comes from. @source brakes/numerics */
 const FOOT = 0;
+/** @source brakes/numerics */
 const THROTTLED = 1;
+/** @source brakes/numerics */
 const PUMPED = 2;
 
+/** @source brakes/valves */
 export class Modulator {
   /** Pressure at each wheel, Pa. */
   readonly pressure = new Float64Array(WHEELS);
