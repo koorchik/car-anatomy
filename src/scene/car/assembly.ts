@@ -72,6 +72,7 @@ import type { PistonAnchors } from '../systems/anchors.ts';
 import type { LayerPlan } from '../systems/route.ts';
 import { ANCILLARY, IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
+import { brakesFit, ownBrakes } from './car-brakes.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
 import { DesignedLineModel, type DesignedLine } from './designed-line.ts';
 import { CarDetail, drawn } from './detail.ts';
@@ -274,10 +275,14 @@ function gearboxModelOf({ car, engine, gearbox, joint, dct }: CarInputs): CarMod
   return dct ? new DctModel(gearbox, dct, { stubs, quality: 'low' }) : new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs, quality: 'low' });
 }
 
-/** The chassis with its body shell, the lid open where the engine comes through. */
+/** Whether the wheels this chassis has take the car's own brakes (car-brakes.ts). */
+const wheelsTakeBrakes = ({ car, chassis }: Pick<CarInputs, 'car' | 'chassis'>): boolean =>
+  brakesFit(car.id, { front: chassis.front.wheel.rimRadiusM, rear: chassis.rear.wheel.rimRadiusM });
+
+/** The chassis with its body shell and the car's own brakes, the lid open where the engine comes through. */
 function chassisModelOf({ car, engine, chassis }: CarInputs): ChassisModel {
   const cut = bayOverflow(car, engine).throughLid;
-  return new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [] });
+  return new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: wheelsTakeBrakes({ car, chassis }) ? ownBrakes(car.id) : {} });
 }
 
 /**
@@ -330,6 +335,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
   /** The far part of a build's drive (stage V9c); null for a car on its maker's. */
   readonly lineModel: DesignedLineModel | null;
   readonly chassisModel: ChassisModel;
+  /** Whether the car's own brakes go into its wheels; a build on smaller wheels stands on the typical ones. */
+  readonly brakesFit: boolean;
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
   readonly intercooler: IntercoolerModel | null;
@@ -440,6 +447,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
 
     // ---- Chassis and body, with the lid open where the engine comes through ----
     this.overflow = bayOverflow(car, engine);
+    this.brakesFit = wheelsTakeBrakes(inputs);
     this.chassisModel = inputs.models?.chassis ?? chassisModelOf(inputs);
     this.chassisModel.group.position.copy(toScene(cgPoint(car)).setY(0));
     this.group.add(this.chassisModel.group);

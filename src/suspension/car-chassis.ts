@@ -14,7 +14,7 @@
 
 import type { CarPoint } from '../drivetrain/drive-car.ts';
 import { bodyOf, carFrameToCg, tyreRadiiM, type CarRecord, type VehicleBody } from '../vehicle/car.ts';
-import { outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
+import { drawnRimWidthM, outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
 import { Axle } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
 import type { AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, StrutDamper, Vec3 } from './spec.ts';
@@ -28,6 +28,7 @@ import { CornerSteering } from './steering.ts';
 import { lockForCircle, middleDiameterM, type PublishedTurning } from './turning-circle.ts';
 import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** How one axle of a real car is built: the layouts this stage has. */
 export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind; damper?: StrutDamper } | { layout: 'multilink' } | { layout: 'semi-trailing' } | { layout: 'double-wishbone' };
@@ -51,7 +52,7 @@ export interface ChassisCar {
   steering?: { ratioCentre: number; ratioLock?: number } | { turns: number };
   /** Anti-roll bars as the maker lists them. */
   antiRollBars: { front: boolean; rear: boolean };
-  sources: string[];
+  sources: readonly Source[];
   /** Fields not confirmed by a source, as paths: 'turning.kind'. */
   unverified: string[];
 }
@@ -68,13 +69,10 @@ export interface WheelSize {
   tyreWidthM: number;
 }
 
-/** Rim width as a share of the tyre's section width: 8.5J on 245 and 11.5J on 305 (Porsche) give 0.88 and 0.96. */
-const RIM_SHARE = 0.9;
-
 export function wheelSize(size: string): WheelSize {
   const s = parseTyreSize(size);
   const tyreWidthM = s.widthMm / 1000;
-  return { outerRadiusM: outerDiameterM(s) / 2, rimRadiusM: (s.rimIn * 0.0254) / 2, rimWidthM: tyreWidthM * RIM_SHARE, tyreWidthM };
+  return { outerRadiusM: outerDiameterM(s) / 2, rimRadiusM: (s.rimIn * 0.0254) / 2, rimWidthM: drawnRimWidthM(tyreWidthM), tyreWidthM };
 }
 
 /** Where the wheel sweeps relative to its design centre (axle frame, left wheel), for the body's wheel arches. */

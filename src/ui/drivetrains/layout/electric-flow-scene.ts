@@ -15,6 +15,7 @@ import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num, pct } from '../words.ts';
 import { electricFiguresHtml, writeElectricFigures } from './electric-figures.ts';
+import { drivingState } from './electric-flow-words.ts';
 import { chipMode, modeChips, modeNote, pressChips } from './electric-panel.ts';
 import { electricStrip, electricStripLabel, electricStripSvg } from './electric-strip.ts';
 import { FIGURES_EVERY, KMH, MAX_STEP_S, READABLE, row, slider, WHEEL_NAMES, WHEEL_SHORT, wheelSelect } from './flow-scene.ts';
@@ -92,7 +93,7 @@ export class ElectricFlowScene implements LayoutScene {
       ${row(`${P}-used`, t('віддала батарея'))}
       ${row(`${P}-returned`, t('повернулося в неї'))}
     </dl>
-    <p class="dl-note">${t('Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає все, що їй повертають. Обидва числа — оцінки.')}</p>`;
+    <p class="dl-note">${t('Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає потужність до межі з панелі «Налаштувати». Обидва числа — оцінки. У справжнього авто межа, мабуть, нижча, тож на великій швидкості рекуперація в нього слабша.')}</p>`;
   }
 
   mount(host: SceneHost): void {
@@ -214,24 +215,16 @@ export class ElectricFlowScene implements LayoutScene {
 
   /** What the car does now, in a line under the button. */
   private state(): string {
-    const { rig, readings: r } = this;
-    const { grounds, input } = this.host.setup;
-    if (rig.hangs) return t('Усі колеса в повітрі: авто висить на місці');
-    if (r.v < -0.1) return t('Тяги бракує: авто котиться назад');
-    if (r.held) return t('Гальма тримають авто, доки мотори не потягнуть');
-    if (Math.abs(r.v) < 0.05 && !rig.isGoing) return t('Стоїть на гальмах');
-    if (r.recovers) return t('Мотори гальмують, енергія повертається в батарею');
-    if (!rig.isGoing) return t('Гальмує');
-    const flying = [0, 1, 2, 3].filter((k) => grounds[k] === 'air' && Math.abs(this.slip[k]!) > 1);
-    if (flying.length && r.v < 0.5) return t('Момент тікає в колеса, що висять: авто стоїть');
-    if (r.front.limiting && r.rear.limiting) return t('Програма тримає обидві осі на межі шин');
-    if (r.front.limiting) return t('Програма тримає передню вісь на межі шин');
-    if (r.rear.limiting) return t('Програма тримає задню вісь на межі шин');
-    const slides = [0, 1, 2, 3].filter((k) => grounds[k] !== 'air' && slipState(this.host.stage.overlay, k) === 'past');
-    if (slides.length) return t('Буксує: {wheel}', { wheel: slides.map((k) => WHEEL_NAMES[k]!().toLowerCase()).join(', ') });
-    if (input === 0) return t('Педаль відпущено');
-    if (r.front.full || r.rear.full) return t('Мотор дає все, що може');
-    return Math.abs(r.ax) < 0.1 && r.v > 25 ? t('Тримає 100 км/год') : t('Розганяється');
+    const { rig, readings } = this;
+    const { setup, stage } = this.host;
+    const { grounds } = setup;
+    const wheels = [0, 1, 2, 3];
+    return drivingState(readings, setup, {
+      going: rig.isGoing,
+      hangs: rig.hangs,
+      flying: wheels.some((k) => grounds[k] === 'air' && Math.abs(this.slip[k]!) > 1),
+      slides: wheels.filter((k) => grounds[k] !== 'air' && slipState(stage.overlay, k) === 'past').map((k) => WHEEL_NAMES[k]!().toLowerCase()),
+    });
   }
 
   /** Before the first start: what there is between the axles, and what to try. */

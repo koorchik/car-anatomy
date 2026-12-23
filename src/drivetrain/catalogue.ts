@@ -11,6 +11,7 @@ import { powerSplitSpec, type PowerSplitDesc } from './layouts/power-split.ts';
 import { sequentialSpec, type SequentialDesc } from './layouts/sequential.ts';
 import { transaxleSpec, type TransaxleDesc } from './layouts/transaxle.ts';
 import type { GearboxSpec } from './spec.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** Grows with each layout: dct, sequential, planetary… */
 export type GearboxLayout =
@@ -55,7 +56,7 @@ export interface GearboxRecord {
   published: PublishedGearbox;
   /** What could not be checked against a primary source, shown in the article (source language; English per page). */
   verifyNote?: string;
-  sources: string[];
+  sources: readonly Source[];
   /** Field names not confirmed against a source. */
   unverified: string[];
   /**

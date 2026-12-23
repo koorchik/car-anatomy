@@ -1,0 +1,7 @@
+{"searched":["design.rpmLimit","design.fuel","firing.order","design.blockMaterial","design.directInjection","design.oilL"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":["design.bore","design.stroke"],"found":[86,86],"unit":"mm","doc":"encyclopedia/en-bugatti-veyron","also":["encyclopedia/en-bugatti-w16-engine"],"quote":"cc (487.8 cu in), with a square 86 by 86 mm (3.39 by 3.39 in) bore and","verdict":"weak","was":[86,86],"read":"2026-12-23"}
+{"field":"powerHp","found":1200,"unit":"PS","doc":"bugatti/bugatti-w16-engine-the-last-of-its-kind-2022","at":"p. 4","quote":"modiﬁcations, the W16 delivered 1,200 PS in the Veyron 16.4 Super Sport","verdict":"confirms","was":1200,"read":"2026-12-23"}
+{"field":"powerRpm","found":6400,"unit":"rpm","doc":"encyclopedia/en-bugatti-veyron","quote":"increased engine power output of 1,200 PS (882 kW; 1,183 hp) at 6,400 rpm and a maximum torque of","verdict":"weak","was":6400,"read":"2026-12-23"}
+{"field":"torqueNm","found":1500,"unit":"N·m","doc":"bugatti/bugatti-presents-veyron-16-4-super-sport-to-public-2010","quote":"(882 kW) and a maximum torque of 1,500 Newton meters, offering experienced","verdict":"confirms","was":1500,"read":"2026-12-23"}
+{"field":"torqueRpm","found":3000,"unit":"rpm","doc":"encyclopedia/en-bugatti-veyron","quote":"rpm and a maximum torque of 1,500 N⋅m (1,106 lb⋅ft) at 3,000–5,000 rpm and a revised","verdict":"weak","was":3000,"read":"2026-12-23"}

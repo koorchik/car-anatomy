@@ -31,12 +31,15 @@ export function airPlan(engine: Engine, _systems: SystemsSpec, a: PistonAnchors)
   const blower = a.supercharger;
   // Airbox off the rear end of the plenum, on the intake side.
   const side = Math.sign(p.x) || -Math.sign(a.alternator.x || 1);
-  const box = v(p.x + side * 0.6 * b, p.y + 0.2 * b, p.zMin - 1.0 * b);
+  // Ahead of the plenum when the turbo has the other end: its compressor looks forward.
+  const ahead = a.turbos.some((t) => t.inValley);
+  const box = ahead ? v(p.x + side * 1.0 * b, p.y + 0.45 * b, p.zMax + 0.9 * b) : v(p.x + side * 0.6 * b, p.y + 0.2 * b, p.zMin - 1.0 * b);
+  const back = ahead ? -1 : 1;
   plan.parts.push({ part: 'airbox', shape: 'box', position: box.clone(), half: v(0.6 * b, 0.3 * b, 0.4 * b), material: 'dark' });
-  const snorkel = box.clone().add(v(side * 0.75 * b, 0.1 * b, -0.2 * b));
-  addRoute(plan, { part: 'airbox', channel: 'snorkel', points: [snorkel.clone().add(v(side * 0.4 * b, 0, -0.2 * b)), snorkel], radius: duct * 0.9 });
-  const out = box.clone().add(v(0, 0, 0.42 * b));
-  const maf = out.clone().add(v(0, 0, 0.2 * b));
+  const snorkel = box.clone().add(v(side * 0.75 * b, 0.1 * b, -0.2 * b * back));
+  addRoute(plan, { part: 'airbox', channel: 'snorkel', points: [snorkel.clone().add(v(side * 0.4 * b, 0, -0.2 * b * back)), snorkel], radius: duct * 0.9 });
+  const out = box.clone().add(v(0, 0, 0.42 * b * back));
+  const maf = out.clone().add(v(0, 0, 0.2 * b * back));
   plan.parts.push({ part: 'maf', shape: 'ring', position: maf.clone(), axis: v(0, 0, 1), radius: duct * 1.5, inner: duct * 1.05, length: 0.12 * b, material: 'dark' });
 
   // Where the air meets the throttle: the plenum's end, a blower's inlet, or the charge pipe's last stretch.

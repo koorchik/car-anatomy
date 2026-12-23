@@ -47,18 +47,10 @@ export function suspensionKeys(actions: SuspensionKeyActions): KeyBinding[] {
       // The page's own scene until the section names the one shown (sceneEventLabel).
       label: sceneEventLabel('bump'),
       down: (event) => {
-        // A focused button or link takes Space itself, as a keyboard expects: the pause button pauses, a choice is chosen.
-        if (inside(event.target, 'button, a[href], [role="button"]')) return false;
         if (!actions.event()) return false;
         event.preventDefault();
         return true;
       },
     },
   ];
-}
-
-/** Whether a key went to an element that matches `selector` or to something inside one. */
-function inside(target: EventTarget | null, selector: string): boolean {
-  const el = target as { closest?: (selector: string) => unknown } | null;
-  return typeof el?.closest === 'function' && el.closest(selector) !== null;
 }

@@ -11,13 +11,13 @@ import type { BrakingAsk, HeatCar } from './quasi.ts';
 
 export { ALPINE_RUN, type DescentProtocol };
 
-/** The driver takes back what the car has gained within about this time, s, and no quicker than the run steps. */
+/** The driver takes back what the car has gained within about this time, s, and no quicker than the run steps. @source brakes/descent-driver */
 const CORRECT_S = 2;
-/** So much over the asked speed, and the brakes have lost the car. */
+/** So much over the asked speed, and the brakes have lost the car. @source brakes/descent-driver */
 const LOST = 1.1;
-/** So much over it, and the run is over: nobody rides it out. */
+/** So much over it, and the run is over: nobody rides it out. @source brakes/descent-driver */
 const RUNAWAY = 1.5;
-/** How the driver stops on the level at the foot of the hill, m/s²: as on any road. */
+/** How the driver stops on the level at the foot of the hill, m/s²: as on any road. @source brakes/descent-driver */
 const HALT = 3 as Ms2;
 
 export const descentRun = (car: HeatCar, spec: BrakeSpec, change: Partial<DescentProtocol> = {}, options: HeatRunOptions = {}): HeatRun => {

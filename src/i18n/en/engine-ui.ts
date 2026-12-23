@@ -13,6 +13,13 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Попередній двигун': 'Previous engine',
   'Попередній': 'Previous',
   'Попередній або наступний двигун': 'Previous or next engine',
+  'Тип {n} з {of} · усього двигунів {all}': 'Type {n} of {of} · {all} engines in all',
+  'I4 дизель': 'I4 diesel',
+  'I6 дизель': 'I6 diesel',
+  'V8 хрестовий': 'V8 cross-plane',
+  'V8 плоский': 'V8 flat-plane',
+  '2 ротори': '2 rotors',
+  '4 ротори': '4 rotors',
   'інший двигун': 'another engine',
   'газ': 'gas',
   'запуск': 'start',
@@ -56,7 +63,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Зношується: {part}': 'Wearing out: {part}',
   'Двигун зламався': 'The engine broke',
   // The dash (src/ui/engines/dash.ts)
-  'Увімкнути звук': 'Unmute',
   // The start button (src/ui/widgets/ignition.ts)
   'Заглушити': 'Shut off',
   // The pedal (src/ui/widgets/pedal.ts)
@@ -214,6 +220,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'тихий скид тиску': 'quiet blow-off',
   'скид тиску назад у впуск, без пшику': 'blow-off recirculated to the intake, no hiss',
   'випускні групи розділені': 'exhaust groups kept separate',
+  'випускні колектори рядів сходяться в одній турбіні': 'both banks’ exhaust manifolds meet in one turbine',
   'часті прострели': 'frequent overrun pops',
   'заводські прострели у спортивному режимі': 'factory overrun pops in sport mode',
   'зрідка хлопки на скиданні газу': 'occasional pops on lift-off',

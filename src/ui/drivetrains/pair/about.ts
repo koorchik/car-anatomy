@@ -5,13 +5,14 @@
 import { carBodyById } from '../../../data/car-bodies.ts';
 import { DEFAULT_PAIR, presetOf } from '../../../data/driveline-pairs.ts';
 import { drivelineById } from '../../../data/drivelines.ts';
-import { layoutLabel, pageOfCar } from '../../../data/drive-layouts.ts';
+import { LAYOUT_CARS, layoutLabel, pageOfCar } from '../../../data/drive-layouts.ts';
 import type { Driveline } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
 import { pageShown } from '../../../shell/registry.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
+import { numberedSources } from '../../source-links.ts';
 import { layoutHref, layoutOpen } from '../pages.ts';
 import { esc, num, splitLabel, weightPct } from '../words.ts';
 import { shortName } from './words.ts';
@@ -78,7 +79,7 @@ export function estimatesOf({ car, driveline: d, figures }: PairedCar): string[]
   return [
     // The engine's own size is the model's, and no maker says where it stands over the axle.
     ...(figures.engineAheadM === null ? [] : [t('виступ двигуна')]),
-    ...(car.unverified.includes('body.frontShare') ? [t('частка ваги')] : []),
+    ...(car.unverified.includes('body.frontShare') && !LAYOUT_CARS[car.id]?.weighedBy ? [t('частка ваги')] : []),
     ...(unsure('front.halfshaft') || unsure('rear.halfshaft') || unsure('driveline.diffOutputs') ? [t('довжина піввісей і місце диференціала')] : []),
     ...(d.link?.kind === 'coupling' && unsure('link.coupling.maxNm') ? [t('місткість муфти')] : []),
     ...(unsure('link.coupling.decouple') || unsure('link.coupling.letGo') ? [t('коли муфта розмикається')] : []),
@@ -127,7 +128,7 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
     ${note ? `<p class="dl-note">${note}</p>` : ''}
     <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}${lets ? ` ${t('На льоду під ведучою віссю й малому газу муфта то вмикає другу вісь, то відпускає її: модель не пам’ятає, що дорога слизька.')}` : ''}</p>
     ${links.length ? `<h3>${t('Сторінки цих авто')}</h3><ul class="dlx-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : ''}
-    ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>` : ''}`;
+    ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(sources) })}</p>` : ''}`;
 }
 
 export const pairedCar = (id: string, figures: PairFigures): PairedCar => ({ car: carBodyById(id)!, driveline: drivelineById(id)!, figures });

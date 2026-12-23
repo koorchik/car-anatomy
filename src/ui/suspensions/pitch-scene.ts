@@ -31,6 +31,7 @@ import { canInboardRear, hasPropshaft, liveRear, ownInboardRear, pitchCamaro, wi
 import { inertiaSource, rollChassis, rollDesignOf, rollSpec } from '../../suspension-designer/roll-cars.ts';
 import { pageName, type PageChoice } from './pages.ts';
 import { PitchChart, type PitchSeries } from './pitch-chart.ts';
+import { brakeLinkHtml, showBrakeLink } from './brake-link.ts';
 import { antiCaption, inboardCaption, pct, pedalLabel, pitchLegendHtml, pitchRows, shaftCaption, startLine } from './pitch-text.ts';
 import { inertiaNote } from './roll-text.ts';
 import { sceneAxles, sceneShell } from './roll-scene.ts';
@@ -72,7 +73,7 @@ function mustang(): PageCar | null {
 }
 
 /** The scene's tools under the stage: the pedal, the view, the construction. */
-export const pitchToolsHtml = (): string => `<label class="tool susp-ax-tool susp-only-pitch">
+export const pitchToolsHtml = (): string => `<label class="tool susp-ax-tool susp-only-pitch" for="susp-ax">
       <span class="tool-label">${t('Гальмо — газ')}: <output id="susp-ax-value" for="susp-ax"></output></span>
       <input type="range" id="susp-ax" min="${-PEDAL_STEPS}" max="${PEDAL_STEPS}" step="1" value="0" />
     </label>
@@ -110,6 +111,7 @@ export const pitchPanelHtml = (): string => `<section class="susp-roll-controls 
         </div>
       </div>
       <p class="susp-caption" id="susp-pitch-car-line"></p>
+      ${brakeLinkHtml('susp-pitch-brakes')}
       <p class="susp-caption" id="susp-pitch-start"></p>
       <div class="susp-ctl">
         <span class="susp-ctl-head"><span>${t('Анти-клювання')}</span><output id="susp-pitch-anti-value"></output></span>
@@ -370,6 +372,7 @@ export class PitchScene {
     inboard.disabled = !canInboard;
     this.$('susp-pitch-inboard-line').textContent = canInboard ? this.inboardLine(base.design, base.carId, base.propshaft) : t('Задня вісь не ведуча: диференціала, біля якого стояли б гальма, немає.');
     this.$('susp-pitch-car-line').textContent = this.carLine(base, built);
+    showBrakeLink(this.$<HTMLAnchorElement>('susp-pitch-brakes'), 'pitch', base.carId);
     this.startText = null;
     this.$('susp-pitch-start').textContent = this.car !== 'page' || base.carId === MUSTANG_ID ? this.startComparison() : '';
     this.targetDirty = true;

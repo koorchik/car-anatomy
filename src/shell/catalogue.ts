@@ -20,6 +20,11 @@ export interface CatalogueItem {
   /** `#/…`, through formatRoute. */
   readonly href: string;
   title(): string;
+  /**
+   * The item in a word or two, on the neighbours' buttons: 'I5', 'Double wishbone' (at most SHORT_NAME letters, and no two
+   * items of a section alike). Without one the button says 'Next'.
+   */
+  short?(): string;
   /** Group heading in the table: 'Inline', 'V'. */
   group?(): string;
   /** Real examples of the item, its own example first; empty when the item has none. */
@@ -47,7 +52,12 @@ export interface CatalogueWords {
   other(): string;
   /** 'About the gearbox': the right panel's tab and its button on a phone. */
   about(): string;
+  /** What the variants' chips are, before them: 'Cars with this gearbox'. 'Real examples' by default. */
+  variants?(): string;
 }
+
+/** The longest short name of an item, in letters: two of them stand on either side of 'All …: N' between two panels. */
+export const SHORT_NAME = 16;
 
 /** A link in a table card: a variant, or a page of another section the item leads to. */
 export interface CatalogueCardLink {
@@ -64,7 +74,7 @@ export interface CatalogueCardLink {
 export interface CatalogueCardData {
   /** The item's id, for marking the one shown. */
   readonly id: string;
-  /** Where the card's head leads; null for a card whose item has no page of its own yet. */
+  /** Where the card's head leads; null for a card whose item has no page of its own yet: drawn quieter, it sends to its links. */
   readonly href: string | null;
   readonly title: string;
   readonly sub?: string;
@@ -95,6 +105,11 @@ export interface SectionCatalogue {
   locate(route: Route): { item: string; variant?: string } | null;
   /** What the 'All …: N' button counts: every real record, variants included. */
   count(): number;
+  /**
+   * The level of types, over ItemNav's buttons: 'Type 4 of 25 · 137 engines in all'. `n` is the item's place in the walk
+   * and `of` the number of items; the section adds what 'All …: N' counts, where that is more than its types.
+   */
+  types(place: { n: number; of: number }): string;
   /** The table's cards, made when the table opens: a card may compute its sketch. */
   table(): Promise<CatalogueTableData>;
   /** Where '✎ Change in the designer' leads from this route; null hides it. */

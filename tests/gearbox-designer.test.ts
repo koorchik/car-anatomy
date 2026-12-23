@@ -30,6 +30,7 @@ import { CONE_TEST_LIMITS } from '../src/drivetrain/synchro-math.ts';
 import { gearboxControls } from '../src/gearbox-designer/controls.ts';
 import { diagnoseGearbox } from '../src/gearbox-designer/diagnostics.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
+import { offeredRange } from '../src/gearbox-designer/module-fit.ts';
 import { gearboxMass, TR6060_MASS_KG, tr6060Design } from '../src/gearbox-designer/mass.ts';
 import { assessGearbox } from '../src/gearbox-designer/reliability.ts';
 import { controlTries, gearboxCausesOf, gearboxSnapshot, previewGearboxEffects } from '../src/gearbox-designer/sensitivity.ts';
@@ -99,7 +100,7 @@ function randomDesign(r: Random): GearboxDesign {
     massKg: junk(between(r, 300, 3500)),
     drive: junk(pick(r, ['fwd', 'rwd', 'awd'])),
     frontShare: junk(between(r, 0.2, 0.8)),
-    tyreSize: junk(pick(r, ['225/45 R16', '245/30 R20', 'P225/75R15', 'size'])),
+    tyreSize: junk(pick(r, ['205/55 R15', '245/30 R20', 'P225/75R15', 'size'])),
     tyre: junk(pick(r, ['classic', 'street', 'semi', 'slick', 'ice'])),
     cdA: junk(between(r, 0.1, 2)),
     crr: junk(between(r, 0, 0.05)),
@@ -645,10 +646,13 @@ describe('6. directions', () => {
   });
 
   it('a larger centre distance lowers first gear\'s bending at the same ratios', () => {
-    const wide = editGearboxDesign(own, { centreMm: own.centreMm + 8 });
+    // Both boxes from the picker: a new centre distance takes the copy's constant-mesh pair back too, and the picker's
+    // splits the ratio its own way.
+    const picked = resolveGearboxDesign({ ...own, pairs: own.pairs.map(() => null), mainPair: null });
+    const wide = editGearboxDesign(picked, { centreMm: own.centreMm + 8 });
     const e = evaluateGearbox(wide);
     e.gears.forEach((g, i) => expect(Math.abs(g.ratio / base.gears[i]!.ratio - 1)).toBeLessThan(0.03));
-    expect(bending(wide)).toBeLessThan(base.strength[0]!.bending);
+    expect(bending(wide)).toBeLessThan(bending(picked));
   });
 
   it('a coarser module on first lowers its bending', () => {
@@ -716,6 +720,19 @@ describe('the factory record and edits', () => {
     expect(editGearboxDesign(e30, { cones: e30.cones.map(() => 2) }).factory).toBeNull();
   });
 
+  it('a changed catalogue box says so in its name, once; the visitor\'s own name stays', () => {
+    const changed = `Моя ${e30.name}, змінена`;
+    const heavier = editGearboxDesign(e30, { clampN: e30.clampN + 100 });
+    expect(heavier.name).toBe(changed);
+    expect(editGearboxDesign(heavier, { gears: 4 }).name).toBe(changed);
+    expect(editGearboxDesign(e30, { type: 'dog' }).name).toBe(changed);
+    expect(editGearboxDesign(e30, { clampN: e30.clampN }).name).toBe(e30.name);
+    const mine = editGearboxDesign(e30, { name: 'Стріла · 1' });
+    expect(editGearboxDesign(mine, { type: 'dct' }).name).toBe('Стріла · 1');
+    expect(editGearboxDesign(mine, { gears: 4 }).name).toBe('Стріла · 1');
+    for (const p of [...catalogueGearboxPresets(), ...publishedRatioPresets()]) expect(editGearboxDesign(p.design, { faceWidth: p.design.faceWidth + 1 }).name, p.id).toBe(`Моя ${p.name}, змінена`);
+  });
+
   it('a change of module, helix or centre hands the copy\'s teeth back to the picker with their ratios', () => {
     for (const patch of [{ module: e30.module + 0.25 }, { helix: e30.helix - 4 }, { centreMm: e30.centreMm + 6 }] as Array<Partial<GearboxDesign>>) {
       const d = editGearboxDesign(e30, patch);
@@ -723,9 +740,35 @@ describe('the factory record and edits', () => {
       evaluateGearbox(d).gears.forEach((g, i) => expect(Math.abs(g.ratio / before[i]!.ratio - 1), JSON.stringify(patch)).toBeLessThan(0.03));
     }
     // A wider face keeps the teeth and widens them.
-    const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 2 });
+    const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 4 });
     wide.pairs.forEach((p, i) => p && expect(p.teeth).toEqual(e30.pairs[i]!.teeth));
     expect(wide.pairs[1]!.faceWidth).toBeGreaterThan(e30.pairs[1]!.faceWidth);
+  });
+
+  it('a module slider goes where it is dragged: the box gets the value asked, or the last on the way to it that its teeth allow', () => {
+    for (const { id, design: d } of [...catalogueGearboxPresets(), ...publishedRatioPresets()]) {
+      for (const key of ['module', 'lowModule', 'mainModule'] as const) {
+        if (!gearboxControls(d).some((c) => c.key === key)) continue;
+        const range = offeredRange(d, key);
+        const now = d[key];
+        expect(range.min, `${id} ${key}`).toBeLessThanOrEqual(now);
+        expect(range.max, `${id} ${key}`).toBeGreaterThanOrEqual(now);
+        // Past the range too: a number may be typed in.
+        for (const asked of [1.5, 1.8, 2.05, 2.4, 2.7, 2.95, 3.3, 3.75, 4.5, range.min, range.max]) {
+          const got = editGearboxDesign(d, { [key]: asked });
+          const label = `${id}: ${key} ${now}, asked ${asked}, got ${got[key]}`;
+          expect(got[key], label).toBeGreaterThanOrEqual(Math.min(now, asked) - 1e-9);
+          expect(got[key], label).toBeLessThanOrEqual(Math.max(now, asked) + 1e-9);
+          expect(resolveGearboxDesign(got), label).toEqual(got);
+        }
+        for (const end of [range.min, range.max]) expect(editGearboxDesign(d, { [key]: end })[key], `${id}: the end of the ${key} slider`).toBeCloseTo(end, 9);
+      }
+    }
+    // A coarser first gear than the picker would cut keeps the teeth of the copy, on another helix.
+    const carrera = catalogueGearboxPresets().find((p) => p.id === 'manual-transaxle/porsche-911-carrera-t-992')!.design;
+    const coarser = editGearboxDesign(carrera, { lowModule: carrera.lowModule + 0.05 });
+    expect(coarser.pairs[0]!.teeth).toEqual(carrera.pairs[0]!.teeth);
+    expect(designBuild(coarser).teeth.speeds[0]!.module).toBeCloseTo(carrera.lowModule + 0.05, 9);
   });
 
   it('a new number of gears gives every gear its synchroniser, and edits stay resolved', () => {

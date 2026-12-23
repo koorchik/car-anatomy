@@ -1,0 +1,4 @@
+{"searched":["link.coupling.maxNm"],"read":"2026-12-23","note":"Porsche's technical data names an electronically controlled, map-controlled multi-plate clutch, no capacity."}
+{"searched":["link.coupling.lagS"],"read":"2026-12-23","note":"No figure for this car; Porsche calls the electric Macan's 10 ms about five times faster than a conventional system."}
+{"searched":["link.coupling.control","link.overspeed","front.finalDrive","driveline.frontShaft","link.coupling.letGo","rear.finalDrive.kind"],"read":"2026-12-23","note":"No first-hand source with this value was found."}
+{"searched":["front.shaft","front.halfshaft","rear.shaft","rear.halfshaft","wheelInertia","driveline.diffOutputs","driveline.propshaft"],"read":"2026-12-23","note":"Hidden parameter of the model: no maker's document with this dimension, position or inertia was found."}

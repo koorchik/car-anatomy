@@ -14,6 +14,7 @@ import type { CouplingDef } from './control/coupling.ts';
 import type { DriveCar, DrivelineGeometry, FinalDriveDesc, PropshaftDef } from './drive-car.ts';
 import type { DifferentialDef } from './spec.ts';
 import type { SuperpositionDef, TwinClutchDef, VectoringUnit } from './vectoring-axle.ts';
+import type { Source } from '../shared/stated.ts';
 
 export type { SuperpositionDef, TwinClutchDef, VectoringUnit } from './vectoring-axle.ts';
 
@@ -134,7 +135,7 @@ export interface Driveline {
   driveline: DrivelineGeometry;
   /** The maker's own rev matching on downshifts (DriveCar.revMatch); absent: not stated. */
   revMatch?: boolean;
-  sources: string[];
+  sources: readonly Source[];
   /** Field paths of this description not confirmed against a source. */
   unverified: string[];
 }

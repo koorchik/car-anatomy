@@ -125,7 +125,7 @@ export function sceneShell(carId: string | null): CarChassis | null {
 }
 
 /** The scene's tools under the stage: the lateral acceleration, the view, the construction. */
-export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp-only-roll">
+export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp-only-roll" for="susp-ay">
       <span class="tool-label">${t('Бокове прискорення')}: <output id="susp-ay-value" for="susp-ay"></output></span>
       <input type="range" id="susp-ay" min="0" max="100" step="1" value="${Math.round(OPENING_G * 100)}" />
     </label>

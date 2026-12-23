@@ -25,7 +25,7 @@ import { HeatedBrake, type HeatOptions } from './thermal.ts';
 import type { Celsius, M3, Ms, N, Pa, RadS, S, W } from './units.ts';
 import type { WheelBrakes } from './wheel-brakes.ts';
 
-/** How often the banked joules go into the heat, s: the plan's 10 ms. */
+/** How often the banked joules go into the heat, s: the plan's 10 ms. @source brakes/heat-bank */
 export const HEAT_STEP = 0.01 as S;
 
 /** The electronics as the system sees them: the foot's pressure at each wheel in, the valves' out. */
@@ -42,6 +42,7 @@ export interface BrakeSystemOptions<Sensors> extends HeatOptions {
   unit?: PressureUnit<Sensors>;
 }
 
+/** @source brakes/heat-bank */
 export class BrakeSystem<Sensors = never> implements WheelBrakes {
   readonly spec: BrakeSpec;
   readonly hydraulics: Hydraulics;
@@ -74,12 +75,15 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
   private readonly bankJ = new Float64Array(WHEELS);
   private readonly bankTurn = new Float64Array(WHEELS);
   private bankS = 0;
+  /** The heat of brakes nobody has used yet, for cool(). */
+  private readonly start: ReadonlyArray<readonly number[]>;
 
   constructor(spec: BrakeSpec, options: BrakeSystemOptions<Sensors>) {
     this.spec = spec;
     this.hydraulics = new Hydraulics(spec);
     this.wheels = Array.from({ length: WHEELS }, (_, w) => new WheelFriction(axleBrake(spec, w)));
     this.heat = this.wheels.map(({ brake }) => new HeatedBrake(brake, options));
+    this.start = this.heat.map((brake) => brake.snapshot());
     this.unit = options.unit ?? null;
     this.radius = Float64Array.from(options.radius);
     this.slide = Float64Array.from(this.wheels, (w) => w.radius);
@@ -117,7 +121,7 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
     const { brake } = this.wheels[wheel]!;
     const slide = (Math.abs(omega) * this.slide[wheel]!) as Ms;
     const face = this.heat[wheel]!.surface;
-    return brake.kind === 'disc' ? padMu(brake.pad, face, slide, brake.face) : padMu(brake.lining, face, slide);
+    return brake.kind === 'disc' ? padMu(brake.pad, face, slide, brake.face, brake.material) : padMu(brake.lining, face, slide);
   }
 
   torques(pressure: ArrayLike<number>, omega: ArrayLike<number>, out: Float64Array): void {
@@ -145,6 +149,15 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
     for (let w = 0; w < WHEELS; w++) {
       this.heat[w]!.step((this.bankJ[w]! / this.bankS) as W, (this.bankTurn[w]! / this.bankS) as RadS, this.bankS as S);
     }
+    this.bankJ.fill(0);
+    this.bankTurn.fill(0);
+    this.bankS = 0;
+    this.boil();
+  }
+
+  /** Every brake back at the temperature it started with, at once; what the electronics hold and a visitor has broken stay. */
+  cool(): void {
+    this.heat.forEach((brake, w) => brake.restore(this.start[w]!));
     this.bankJ.fill(0);
     this.bankTurn.fill(0);
     this.bankS = 0;
@@ -210,4 +223,5 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
   }
 }
 
+/** @source brakes/numerics */
 const SCALARS = 8;

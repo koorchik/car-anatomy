@@ -35,7 +35,7 @@ export const RANGES: Readonly<Record<NumberKey, Range>> = {
   centreViscous: { min: 1, max: 100, step: 1 },
   centreClutchNm: { min: 0, max: 1500, step: 50 },
   couplingNm: { min: 50, max: 1500, step: 50 },
-  couplingLagS: { min: 0.01, max: 0.5, step: 0.01 },
+  couplingLagS: { min: 0.01, max: 0.5, step: 0.005 },
   overspeed: { min: 0, max: 0.1, step: 0.001 },
   ...axles('lockDrive', { min: 0, max: 0.8, step: 0.01 }),
   ...axles('lockCoast', { min: 0, max: 0.8, step: 0.01 }),

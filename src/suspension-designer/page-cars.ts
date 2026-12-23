@@ -23,6 +23,7 @@ import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import { onTyre } from './tyre-fit.ts';
 import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
 import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** A car whose first year is before this one wears the site's tyre of the 1980s ('classic'), a later one the modern
  *  'street' tyre: the summer tyre the street set was measured on is of the 2000s [our rule]. */
@@ -134,7 +135,7 @@ export interface PageCar {
   design: ChassisDesign;
   /** What the record says of the car's suspension, for the article: visitor text, one fact a line. */
   facts: string[];
-  sources: string[];
+  sources: readonly Source[];
   /** Figures not confirmed by a source, as the design's keys ('trackMmF', 'frontShare') or a fact's subject. */
   unverified: string[];
   /** The design's front axle stands in for one the designer cannot build (the 2CV's leading arms, the Beetle's

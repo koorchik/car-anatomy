@@ -15,7 +15,7 @@ import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, Section, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
-import { readableDegreesPerSecond } from '../../shell/time.ts';
+import { beforeStartWords, readableDegreesPerSecond } from '../../shell/time.ts';
 import { IDLE_LOAD, shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CataloguePage } from './catalogue-page.ts';
@@ -72,8 +72,6 @@ export class EnginesSection implements Section {
   onDesigner = false;
   reducedMotion = false;
   private shake = 0.45;
-  /** True while the audio thread is loading after the first press of the start button. */
-  private starting = false;
   /** The freeze the camera has gone home for (see TimeControl.frozen). */
   private homedFor: FreezeOptions | null = null;
   /** Between leave() and the next enter(): another section is shown. */
@@ -316,6 +314,7 @@ export class EnginesSection implements Section {
   }
 
   laidOut(): void {
+    this.features.systems.place();
     const fb = $('firing-body');
     this.dash.firing.resize(fb.clientWidth, fb.clientHeight);
     const sb = $('spectrum-body');
@@ -335,8 +334,9 @@ export class EnginesSection implements Section {
     // Slow motion locks the crank at walking pace, where no absorber can work.
     // The crank turns with the sound, so true physics cannot be slowed down here (time.ts shows the mode inactive).
     const slowdown = t('Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».');
-    if (this.features.dyno?.isActive) return { modes, unavailable: { slow: t('Стенд не працює на {rpm} об/хв', { rpm: this.slowRpm }), slowdown } };
-    return { modes, unavailable: { slowdown } };
+    const words = this.demoMode ? { words: beforeStartWords() } : {};
+    if (this.features.dyno?.isActive) return { modes, unavailable: { slow: t('Стенд не працює на {rpm} об/хв', { rpm: this.slowRpm }), slowdown }, ...words };
+    return { modes, unavailable: { slowdown }, ...words };
   }
 
   /** Everything drawn from the engine's geometry. Shared by the catalogue, the designer and the oil page. */
@@ -388,20 +388,18 @@ export class EnginesSection implements Section {
   async toggleIgnition(): Promise<void> {
     const state = this.drive.snapshot().state;
     const ignition = this.dash.ignition;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || this.drive.startPending) {
       this.features.dyno?.abort('stopped');
       this.drive.stop();
       ignition.show(false);
       return;
     }
     this.demoMode = false;
-    this.starting = true;
+    this.ctx.time.refresh();
     this.cards.wreck.show(false);
     if (this.onDesigner && this.designer?.page.isBroken) this.designer.page.repair();
     ignition.show(true);
-    await this.drive.ensureAudio();
-    this.drive.start();
-    this.starting = false;
+    if (!(await this.drive.startWhenReady())) return;
     if (this.drive.audioFailed) {
       $('spectrum-text').textContent = t('звук недоступний у цьому браузері');
     }
@@ -410,7 +408,7 @@ export class EnginesSection implements Section {
   /** Touching the pedal on a silent engine also starts it, which is what people try first. */
   async pressThrottle(): Promise<void> {
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   /** Off the designer's page, for a tool page opened from it. */
@@ -548,13 +546,12 @@ export class EnginesSection implements Section {
       gas: (on) => {
         pedal.holdKey(on);
         if (!on) return;
-        (document.activeElement as HTMLElement | null)?.blur?.();
         void this.pressThrottle();
       },
       ignition: () => void this.toggleIgnition(),
       mute: () => this.dash.toggleMute(),
       layer: (id) => this.features.systems.toggle(id),
-      closeHelp: () => this.features.dyno?.closeHelp(),
+      closeHelp: () => this.features.dyno?.closeHelp() ?? false,
       lap: (event) => this.sump.page?.key(event) ?? false,
       cycle: (event) => this.cylinder.page?.key(event) ?? false,
     });
@@ -693,7 +690,7 @@ export class EnginesSection implements Section {
     this.dashTexts(Math.round(firingHz), snap.state === 'off', drive.audioFailed);
 
     const shouldBeOn = snap.state === 'running' || snap.state === 'cranking';
-    if (shouldBeOn !== ignition.on && !demo && !this.starting) ignition.show(shouldBeOn);
+    if (shouldBeOn !== ignition.on && !demo && !drive.startPending) ignition.show(shouldBeOn);
   }
 
   /** The lines over the firing diagram and the spectrum. Built only when what they say changes: not every frame. */

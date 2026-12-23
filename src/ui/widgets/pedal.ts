@@ -2,6 +2,7 @@
 // The gas key eases in and out so that the note does not step.
 
 import { t } from '../../i18n/t.ts';
+import { pedalStep } from './foot-pedal.ts';
 
 /** The pedal's markup, for a dash column (`.pedal-col`). Another pedal than the gas brings its own words. */
 export const pedalHtml = (words: { aria: string; name: string } = { aria: t('Педаль газу'), name: t('Газ') }): string => `
@@ -56,16 +57,14 @@ export class Pedal {
     pedal.addEventListener('pointercancel', release);
     // Keyboard users move the pedal in steps with the arrow keys when it has focus.
     pedal.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowDown') {
-        this.held = Math.max(0, this.held - 0.1);
-      } else if (event.key === 'ArrowUp') {
-        this.held = Math.min(1, this.held + 0.1);
-        this.latched = true;
-      } else {
-        return;
-      }
+      const to = pedalStep(event.key, this.held);
+      if (to === null) return;
       event.preventDefault();
       event.stopPropagation();
+      if (to > this.held && !event.repeat) host.press();
+      this.held = to;
+      // The arrows leave the pedal where they put it, so it is held; let up all the way, it no longer is.
+      this.latched = to > 0;
       this.latch.setAttribute('aria-pressed', String(this.latched));
       this.apply();
     });

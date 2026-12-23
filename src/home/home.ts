@@ -1,17 +1,18 @@
 // The home page: the front door of the site. The top bar every screen has, a lead about what the site is, a card for
-// every section of the menu and for its designers and tools, the ready cars, demonstrations to start from and how the
-// models are made. It is plain HTML and SVG over the page, with
-// no 3D: a first visit to the empty address downloads the loader and this chunk, and the shell with Three.js comes
+// every section of the menu and for its designers and tools, the ready cars, questions the site answers with a model,
+// demonstrations to start from and how the models are made. It is plain HTML and SVG over the page, with no 3D: a first visit to the empty address downloads the loader and this chunk, and the shell with Three.js comes
 // only once a card is opened (src/main.ts). With the shell running, the shell shows and hides it (HomeView in app.ts).
 
 import './home.css';
 import { locale } from '../i18n/locale.ts';
-import { t } from '../i18n/t.ts';
+import { plural, t } from '../i18n/t.ts';
 import { modelsAbout } from '../shell/model-note.ts';
 import { SECTIONS } from '../shell/registry.ts';
 import type { SectionId } from '../shell/routes.ts';
-import { artHtml, carArt, crankKeyframes, HERO_POINTS, heroArt } from './home-art.ts';
+import { carArt } from '../ui/car/car-art.ts';
+import { artHtml, crankKeyframes, HERO_POINTS, heroArt } from './home-art.ts';
 import { catalogueSummary, demos, designerCards, menuHref, partsCars, readyCars, sectionCards, toolCards, type CatalogueSummary, type HomeCard, type SectionCard } from './home-cards.ts';
+import { questionGroups, type Question, type QuestionGroup } from './home-questions.ts';
 import { homeOverlaysHtml, HomeTopBar, homeTopBarHtml } from './home-top-bar.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`);
@@ -20,12 +21,13 @@ function cardArtHtml(art: HomeCard['art']): string {
   return art ? `<div class="card-art art-${art}">${artHtml(art)}</div>` : '';
 }
 
-function cardHtml(card: HomeCard): string {
-  return `<a class="home-card" href="${esc(menuHref(card.section, card.page))}">
+function cardHtml(card: HomeCard, wide = false): string {
+  return `<a class="home-card${wide ? ' wide' : ''}" href="${esc(menuHref(card.section, card.page))}">
         ${cardArtHtml(card.art)}
         <div class="card-body">
           <span class="card-where">${esc(card.where)}</span>
           <h3>${esc(card.title)}</h3>
+          ${card.way ? `<p class="card-way">${esc(card.way)}</p>` : ''}
           ${card.text ? `<p>${esc(card.text)}</p>` : ''}
         </div>
       </a>`;
@@ -55,6 +57,19 @@ export function sectionCardHtml(card: SectionCard, summary?: CatalogueSummary, w
           ${links ? `<p class="card-links">${links}</p>` : ''}
         </div>
       </article>`;
+}
+
+/** The questions of a section in sight at once; the rest open under them, so that the block stays short. */
+const QUESTIONS_SHOWN = 3;
+
+function questionGroupHtml(group: QuestionGroup): string {
+  const list = (questions: readonly Question[]): string => `<ul>${questions.map((q) => `<li><a href="${esc(q.href)}">${esc(q.ask())}</a></li>`).join('')}</ul>`;
+  const { questions } = group;
+  // One more is shown rather than hidden behind a button of the same height.
+  const shown = questions.length <= QUESTIONS_SHOWN + 1 ? questions.length : QUESTIONS_SHOWN;
+  const n = questions.length - shown;
+  const rest = n ? `<details><summary>${esc(plural(n, { one: t('Ще {n} питання', { n }), few: t('Ще {n} питання', { n }), many: t('Ще {n} питань', { n }) }))}</summary>${list(questions.slice(shown))}</details>` : '';
+  return `<div class="question-group"><h3>${esc(group.title)}</h3>${list(questions.slice(0, shown))}${rest}</div>`;
 }
 
 /** A label over the hero's car, its stem down to the point it names (HERO_POINTS). */
@@ -107,7 +122,7 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
         <div class="hero-actions">
           <a class="cta primary" href="${esc(menuHref('car', 'how'))}">${t('Як працює авто: 10 кроків')}</a>
           <a class="cta" href="${esc(menuHref('car', 'overview'))}">${t('Відкрити ціле авто')}</a>
-          <a class="cta" href="${esc(menuHref('engines', 'catalogue'))}">${t('Почати з двигунів')}</a>
+          <a class="cta" href="${esc(menuHref('car', 'designer'))}">${t('Зібрати своє авто')}</a>
         </div>
       </div>
       <div class="hero-art">
@@ -122,19 +137,27 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
       <h2 id="home-sections">${t('Розділи')}</h2>
       <div class="home-grid sections-grid">${sectionCards()
         .map((card, i) => sectionCardHtml(card, summaries[card.section], i === 0))
-        .join('')}${toolCards().map(cardHtml).join('')}</div>
+        .join('')}${toolCards().map((card) => cardHtml(card)).join('')}</div>
     </section>
 
     <section class="home-block" aria-labelledby="home-designers">
       <h2 id="home-designers">${t('Конструктори')}</h2>
       <p class="block-lead">${t('Зміни будь-яку цифру, і модель перерахує, що з цього вийде: потужність, розгін, міцність, поведінку на дорозі. Посилання зберігає конструкцію, тож нею легко поділитися.')}</p>
-      <div class="home-grid designers-grid">${designerCards().map(cardHtml).join('')}</div>
+      <div class="home-grid designers-grid">${designerCards()
+        .map((card) => cardHtml(card, card.section === 'car'))
+        .join('')}</div>
     </section>
 
     <section class="home-block" aria-labelledby="home-cars">
       <h2 id="home-cars">${t('Готові авто')}</h2>
       <p class="block-lead">${t('У цих авто кожна система має свою модель і джерела. Відкрий авто в рентгені, а звідти перейди в будь-який його вузол. Помаранчевим позначено двигун і ведучі колеса.')}</p>
       <div class="home-cars">${cars}${parts}</div>
+    </section>
+
+    <section class="home-block" aria-labelledby="home-questions">
+      <h2 id="home-questions">${t('Питання')}</h2>
+      <p class="block-lead">${t('Обери питання, і відкриється модель, на якій видно відповідь: рух, цифри й коротке пояснення.')}</p>
+      <div class="home-questions">${questionGroups().map(questionGroupHtml).join('')}</div>
     </section>
 
     <section class="home-block" aria-labelledby="home-start">

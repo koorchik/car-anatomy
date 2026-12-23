@@ -1,0 +1,10 @@
+{"searched":["design.fuel"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"firing.order","found":[1,5,3,6,2,4],"doc":"bmw/bmw-technical-training-ms-s54-engine-electronics-2001","quote":"(1-5-3-6-2-4)","verdict":"confirms","was":[1,5,3,6,2,4],"read":"2026-12-23"}
+{"field":"design.bore","found":87,"unit":"mm","doc":"bmw/bmw-technical-training-m-engines-2009","at":"p. 77","quote":"The cylinder bores are 87 mm in diameter and are spaced 91 mm","verdict":"confirms","was":87,"read":"2026-12-23"}
+{"field":"design.stroke","found":91,"unit":"mm","doc":"bmw/bmw-technical-training-m-engines-2009","at":"p. 77","quote":"to absorb the high 91 mm stroke. The crankshaft is","verdict":"confirms","was":91,"read":"2026-12-23"}
+{"field":"design.compression","found":11.5,"unit":":1","doc":"bmw/bmw-technical-training-m-engines-2009","at":"p. 9","quote":"11.5 to 1 compression","verdict":"confirms","was":11.5,"read":"2026-12-23"}
+{"field":"powerHp","found":343,"unit":"PS","doc":"encyclopedia/en-bmw-s54","quote":"E46 M3 — produces 252 kW (343 PS; 338 hp) at 7,900 rpm and 365 N⋅m (269 lb⋅ft) at","verdict":"weak","was":343,"read":"2026-12-23"}
+{"field":"powerRpm","found":7900,"unit":"rpm","doc":"encyclopedia/en-bmw-s54","quote":"E46 M3 — produces 252 kW (343 PS; 338 hp) at 7,900 rpm and 365 N⋅m (269 lb⋅ft) at","verdict":"weak","was":7900,"read":"2026-12-23"}
+{"field":"torqueNm","found":365,"unit":"N·m","doc":"encyclopedia/en-bmw-s54","quote":"PS; 338 hp) at 7,900 rpm and 365 N⋅m (269 lb⋅ft) at 4,900 rpm. Models for the United","verdict":"weak","was":365,"read":"2026-12-23"}
+{"field":"torqueRpm","found":4900,"unit":"rpm","doc":"encyclopedia/en-bmw-s54","quote":"PS; 338 hp) at 7,900 rpm and 365 N⋅m (269 lb⋅ft) at 4,900 rpm. Models for the United","verdict":"weak","was":4900,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":8000,"unit":"rpm","doc":"encyclopedia/en-bmw-s54","quote":"used by the M54.[12] Redline is 8,000 rpm.","verdict":"weak","was":8000,"read":"2026-12-23"}
