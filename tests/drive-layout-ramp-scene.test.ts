@@ -106,7 +106,7 @@ describe('the words of the steps', () => {
     }
   });
 
-  it('with the axles tied say the wheel in the air spins only where the light front one slips with it', () => {
+  it('with the axles tied go on without a wheel that spins, and have a line for a light front one that slips with it', () => {
     for (const id of [LC, STI, GR]) {
       const pose = run(id, 'lock');
       const states = new Set<string>();
@@ -116,11 +116,12 @@ describe('the words of the steps', () => {
       }
       expect(states.has('spins'), id).toBe(false);
       expect(states.has('stands'), id).toBe(false);
-      // The Land Cruiser's front right wheel holds less than the ramp's push; the others' hold it.
-      expect(states.has('scrabbles'), id).toBe(id === LC);
+      // On the dry ramp even the Land Cruiser's front right wheel, the lightest of the three, holds its part of the push.
+      expect(states.has('scrabbles'), id).toBe(false);
     }
     const { moment: m } = run(LC, 'lock');
-    expect(rampResult(m, { slopeN: 0, pullN: 0 }, 2, RAMP_FOOT_M, 1, 2)).toContain('разом із заднім лівим');
+    expect(rampState({ ...m, v: 0.2 }, 2, RAMP_FOOT_M, 2)).toBe('scrabbles');
+    expect(rampResult({ ...m, v: 0.2 }, { slopeN: 0, pullN: 0 }, 2, RAMP_FOOT_M, 1, 2)).toContain('разом із заднім лівим');
   });
 
   it('end with the car standing on the first two and going on the last two', () => {

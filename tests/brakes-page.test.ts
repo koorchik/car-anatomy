@@ -130,8 +130,10 @@ describe('the split of the other pages', () => {
     expect(rearShareAt(car, 0)).toBeCloseTo(0.38, 9);
     expect(rearShareAt(car, 0.8)).toBeLessThan(0.1);
     expect(rearShareAt(car, 0.8)).toBeGreaterThan(0.08);
-    // Its own tyres hold just that.
-    expect(tyreGrip(body, balance.tyre, 'dry').mu).toBeCloseTo(0.8, 6);
+    // Its own tyres brake it a little harder, and the rear is then nearly off the road.
+    const { mu } = tyreGrip(body, balance.tyre, 'dry');
+    expect(rearShareAt(car, mu)).toBeLessThan(0.06);
+    expect(rearShareAt(car, mu)).toBeGreaterThan(0);
   });
 
   it('of the Tesla crosses later than the others’, for its centre of mass is low', () => {

@@ -126,9 +126,9 @@ export function answerText(record: K2Record): string {
   const change = understeerChange(record);
   const n = num(Math.abs(change) * DEG, 1);
   const said = {
-    wide: () => t('За півсекунди авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.', { n }),
-    in: () => t('За півсекунди авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.', { n }),
-    even: () => t('За півсекунди поворот майже не змінився: різниця {n}°.', { n }),
+    wide: () => t('За секунду авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.', { n }),
+    in: () => t('За секунду авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.', { n }),
+    even: () => t('За секунду поворот майже не змінився: різниця {n}°.', { n }),
   }[answerOf(change)]();
   const goneS = k2Duration(record) - GAS_S;
   const s = num(goneS, 1);
@@ -145,7 +145,7 @@ const gasText = ({ pedal }: CornerSetup): string => (pedal === 1 ? t('газ д�
 export const turnText = (corner: CornerSetup): string =>
   t('Коло {r} м, {v} км/год, {g} g убік. На помаранчевій смузі {gas}, а кермо стоїть.', { r: num(corner.radiusM), v: num(corner.speedKmh), g: num(lateralG(corner), 2), gas: gasText(corner) });
 
-/** What the drive takes of each axle's lateral grip half a second after the gas (research §3.3). */
+/** What the drive takes of each axle's lateral grip a second after the gas (research §3.3). */
 export function gripText(race: CornerRace, record: K2Record): string {
   const unsteady = startText(record);
   if (unsteady) return unsteady;
@@ -157,10 +157,10 @@ export function gripText(race: CornerRace, record: K2Record): string {
   const answer = answerOf(understeerChange(record));
   const said =
     driveline.driven === 'both'
-      ? t('Тяга ділиться на дві осі: за півсекунди після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.', { front, rear })
+      ? t('Тяга ділиться на дві осі: за секунду після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.', { front, rear })
       : driveline.driven === 'front'
-        ? t('За півсекунди після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.', { front, rear })
-        : t('За півсекунди після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.', { front, rear });
+        ? t('За секунду після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.', { front, rear })
+        : t('За секунду після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.', { front, rear });
   // The rule of thumb, where the run bears it out: on a tight circle at a crawl a front drive may pull its nose in.
   const so = driveline.driven === 'front' && answer === 'wide' ? ` ${t('Перед тримає гірше, і авто виносить.')}` : driveline.driven === 'rear' && answer === 'in' ? ` ${t('Зад тримає гірше, і авто закручує.')}` : '';
   return `${rule} ${said}${so} ${t('Дивіться на кола тертя: стрілка тяги росте, і вбік місця лишається менше.')}`;
@@ -174,7 +174,7 @@ export const yawText = (nm: number): string => {
 
 const tracksOf = (race: CornerRace): [number, number] => [race.records.car.body.trackFrontM, race.records.car.body.trackRearM];
 
-/** Mean yaw moment of the drive over the first half a second of the gas, N·m, a lane. */
+/** Mean yaw moment of the drive over the first second of the gas, N·m, a lane. */
 export const yawOf = (race: CornerRace, record: K2Record): number => meanDriveYawNm(record, tracksOf(race));
 
 /** The two devices against each other, by the moment each gave and by what it came from. */
@@ -183,7 +183,7 @@ export function deviceText(race: CornerRace, runs: readonly K2Record[]): string 
   if (unsteady) return unsteady;
   const [a, b] = [yawOf(race, runs[0]!), yawOf(race, runs[1]!)];
   const [mine, other] = race.lanes;
-  const said = t('Різна тяга коліс повертає авто (дуга рискання). Середня за півсекунди: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
+  const said = t('Різна тяга коліс повертає авто (дуга рискання). Середня за секунду: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
   if (race.device !== 'plate' && race.device !== 'helical') return said;
   const why = a > Math.max(0, b)
     ? innerSpins(runs[0]!, GAS_S + ANSWER_S, tyreFor(race.records.car).set, race.records.driveline.driven === 'front' ? 0 : 1)

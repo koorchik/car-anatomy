@@ -8,7 +8,7 @@ export const ROAD_LOAD_TRIM: RoadLoadTrim = {
   rolling: { aPerKg: 0.08619, bPerKg: 0.0020682 },
   areaShare: 0.8585,
   cars: {
-    'bmw-m3-e30': { rule: 'vmax', cdA: 0.7113 },
+    'bmw-m3-e30': { rule: 'vmax', cdA: 0.7117 },
     'bmw-m3-e46': { rule: 'brochure', cdA: 0.7216 },
     'luaz-969m': { rule: 'vmax', cdA: 2.6809 },
     'porsche-718-cayman-gt4': { rule: 'brochure', cdA: 0.7187 },

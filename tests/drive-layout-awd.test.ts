@@ -55,7 +55,7 @@ const DIAGONAL: FourGrounds = ['air', 'dry', 'dry', 'air'];
 describe.each(PAGES)('the flow of power on the page %s', (id) => {
   // The clutch and the centre slip, a wheel past its axle's device runs away and the brakes hold it: what can turn power into heat does.
   const slipping: Record<Page, { grounds: FourGrounds; input: number; four: Partial<FourWheelSetup> }> = {
-    'part-time': { grounds: ['ice', 'dry', 'ice', 'dry'], input: 0.3, four: { centre: 'locked', rearDevice: 'plate' } },
+    'part-time': { grounds: ['ice', 'dry', 'ice', 'dry'], input: 0.4, four: { centre: 'locked', rearDevice: 'plate' } },
     'full-time': { grounds: ['ice', 'ice', 'ice', 'dry'], input: 0.7, four: { centre: 'torsen' } },
     'centre-lsd': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.3, four: { level: 1, frontDevice: 'plate', rearDevice: 'open' } },
     'hang-on': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', couplingNm: 50 } },

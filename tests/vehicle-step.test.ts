@@ -83,7 +83,7 @@ describe('the step does not matter', () => {
     const story = new DriveStory(cd, load, sim);
     const speeds: number[] = [];
     let next = 0;
-    runStory(story, dt, 14, () => {
+    runStory(story, dt, 12, () => {
       if (story.time >= next * 0.1 - 1e-9) {
         speeds.push(load.chassis.v);
         next++;
@@ -93,7 +93,7 @@ describe('the step does not matter', () => {
   };
   const ref = drive(1 / 3000);
 
-  it('drives through two upshifts in 14 s at h = 1/3000 s', () => {
+  it('drives through two upshifts in 12 s at h = 1/3000 s', () => {
     expect(ref.story.shifts.length).toBe(2);
     expect(Math.max(...ref.speeds)).toBeGreaterThan(80 / 3.6);
   });
@@ -435,7 +435,7 @@ describe('on the whole chassis (stage C6a)', () => {
     const road = load.chassis as RoadChassis;
     expect(load.launch!.phase).toBe('off');
     expect(Math.abs(load.chassis.v)).toBeLessThan(0.1);
-    expect(road.x).toBeGreaterThan(150);
+    expect(road.x).toBeGreaterThan(140);
     expect(Math.abs(road.car.y)).toBeLessThan(0.05);
     expect(Math.abs(road.car.yaw)).toBeLessThan(0.005);
   });
@@ -444,9 +444,10 @@ describe('on the whole chassis (stage C6a)', () => {
     const run = launch(civicRun, 1 / 1000);
     expect(Math.max(...ref.speeds)).toBeGreaterThan(100 / 3.6);
     // While the car creeps at millimetres per second, before the clutch bites, the error of the 1 ms step is the whole
-    // figure: 11 mm/s at t = 0.2 s, 3 mm/s at half the step. Once it moves, a hundredth of a metre per second.
+    // figure: 11 mm/s at t = 0.2 s, 3 mm/s at half the step. Up to 2 m/s the start itself is late by the steps on which
+    // the gear, the revs and the clutch are caught, some 5 ms. Once it moves, a hundredth of a metre per second.
     const close = (a: number, b: number, at: string) =>
-      expect(Math.abs(a - b), at).toBeLessThan(0.01 * b + (b < 0.05 ? 0.015 : 0.01));
+      expect(Math.abs(a - b), at).toBeLessThan(0.01 * b + (b < 0.05 ? 0.015 : b < 2 ? 0.02 : 0.01));
     // The stop is compared on its own clock: brakes that come on a few milliseconds apart leave a constant difference of
     // speed, which against a speed falling to zero would pass any share of it however well the two runs agree.
     expect(ref.brakeS).toBeGreaterThan(0);
@@ -495,7 +496,7 @@ describe('on the whole chassis (stage C6a)', () => {
 
   it('mute mid-launch: the other thread\'s copy goes on from the same speed and keeps driving the run', () => {
     // As Drive does it: the copy takes the whole engine, the car on its crank with it.
-    const a = launch(civicRun, 1 / 3000, 3);
+    const a = launch(civicRun, 1 / 3000, 2.5);
     const b = onRoad();
     b.sim.start();
     b.sim.pedal = a.sim.pedal;

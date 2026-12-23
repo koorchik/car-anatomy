@@ -19,7 +19,7 @@ import { axleSpeedRatio } from '../src/drive-layout/windup.ts';
 import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
+import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 
 const LUAZ = 'luaz-969m';
 const LC100 = 'toyota-land-cruiser-100';
@@ -151,8 +151,9 @@ describe('what the picture shows of the LuAZ’s turn', () => {
     expect(frontShare).toBeGreaterThan(0.5);
     const cap = turnCapNm(drive, load, 1);
     expect(turnCapNm(drive, [load[0]! * 2, load[1]! * 2, load[2]!, load[3]!], 1)).toBeCloseTo(cap, 6);
-    // μ·F_zr·r over 4.125 · 1.294.
-    const plain = (TYRE_MU[records.car.tyre.id] * (1 - frontShare) * weight * drive.radius[2]!) / (4.125 * hub);
+    // μ·F_zr·r over 4.125 · 1.294, μ along the road.
+    const { id } = records.car.tyre;
+    const plain = (TYRE_MU[id] * PEAK_OVER_MU[id].along * (1 - frontShare) * weight * drive.radius[2]!) / (4.125 * hub);
     expect(cap / plain).toBeGreaterThan(0.95);
     expect(cap / plain).toBeLessThan(1.08);
   });
@@ -171,8 +172,8 @@ describe('what the picture shows of the LuAZ’s turn', () => {
       // Slack and twist part the shaft from its pinion by no more than a few degrees at the wheels.
       expect(Math.abs(axle.prop - axle.pinion)).toBeLessThan(1);
     }
-    // Locked together the two shafts part by what their own twist and slack allow, a small part of a turn.
-    expect(Math.abs(frame.angles.axles[0]!.prop - frame.angles.axles[1]!.prop)).toBeLessThan(0.3);
+    // Locked together the two shafts part by what their own twist and the slack of both axles allow, a small part of a turn.
+    expect(Math.abs(frame.angles.axles[0]!.prop - frame.angles.axles[1]!.prop)).toBeLessThan(0.8);
     const free = runOf(LUAZ, 'dry', false);
     turnFrame(free, STEADY_S, at(free, STEADY_S), car, frame);
     expect(frame.locked).toBe(false);

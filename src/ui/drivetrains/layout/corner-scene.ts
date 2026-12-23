@@ -163,7 +163,7 @@ export class CornerScene implements LayoutScene {
   }
 
   figures(): string {
-    return `<h3>${t('За півсекунди після газу')}</h3>
+    return `<h3>${t('За секунду після газу')}</h3>
     <table class="dl-table dlp-launch-table">
       <thead><tr><th scope="col">${t('Авто')}</th><th scope="col">${t('Кут, °')}</th><th scope="col">${t('Дуга, Н·м')}</th></tr></thead>
       <tbody>${SLOTS.map((k) => `<tr id="dlp-turn-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-turn-row-${k}-chip" aria-hidden="true"></i><span id="dlp-turn-row-${k}-name"></span></th><td id="dlp-turn-row-${k}-deg"></td><td id="dlp-turn-row-${k}-nm"></td></tr>`).join('')}</tbody>
@@ -553,7 +553,7 @@ export class CornerScene implements LayoutScene {
 
   // ---- What the page says ----
 
-  /** What stays through a replay: the setup, the names and the answers of the first half a second. */
+  /** What stays through a replay: the setup, the names and the answers of the first second. */
   private write(): void {
     const { host, race, runs, corner } = this;
     const oneAxle = race.device !== null;

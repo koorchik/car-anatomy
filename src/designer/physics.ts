@@ -994,7 +994,9 @@ function solvePower(at: (x: number) => RpmPoint, lo: number, hi: number, target:
   let a = lo;
   let b = hi;
   let pb = at(b);
-  if (f(pb) < 0) return null;
+  // The end with little power is `lo` where power rises and `hi` where it falls: too much there is as low as it goes,
+  // and too little at the other end is an engine that cannot make the power at all.
+  if (f(pb) < 0) return rising ? null : pb;
   let pa: RpmPoint;
   if (seed !== undefined && seed > lo && seed < hi) {
     const ps = at(seed);
@@ -1010,7 +1012,7 @@ function solvePower(at: (x: number) => RpmPoint, lo: number, hi: number, target:
   }
   let fa = f(pa);
   let fb = f(pb);
-  if (fa >= 0) return pa;
+  if (fa >= 0) return rising ? pa : null;
   let side = 0;
   let last = pb;
   for (let i = 0; i < 14; i++) {
@@ -1297,13 +1299,21 @@ const interpolateTable = (xs: number[], ys: number[], x: number): number => {
   return ys[ys.length - 1]!;
 };
 
-/** Lowest speed from 2500 rpm up at which the engine makes the cruise power with something in hand, or the highest one tried. */
+/** Lowest speed from 2500 rpm up at which the engine makes the cruise power with something in hand, or the one tried that makes the most. */
 function cruiseSpeed(model: Model, limit: number): number {
   let rpm = Math.min(2500, limit * 0.7);
   const top = Math.max(rpm, limit * 0.8);
   const op: OperatingPoint = { throttle: 1, lambda: model.fuel.diesel ? 1.3 : 1, noBoost: false };
-  while (rpm < top && model.at(rpm, op).powerKw < 1.15 * CRUISE_KW) rpm = Math.min(top, rpm * 1.15);
-  return rpm;
+  let best = rpm;
+  let most = -Infinity;
+  for (;;) {
+    const { powerKw } = model.at(rpm, op);
+    if (powerKw >= 1.15 * CRUISE_KW) return rpm;
+    // A strangled engine is past its peak long before the top, and the top gear of its car would not take it there.
+    if (powerKw > most) [best, most] = [rpm, powerKw];
+    if (rpm >= top) return best;
+    rpm = Math.min(top, rpm * 1.15);
+  }
 }
 
 /**

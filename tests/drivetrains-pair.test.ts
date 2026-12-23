@@ -290,7 +290,9 @@ describe('the pair under way', () => {
   });
 
   it('answers ice under its own axle with the other one', () => {
-    const q5 = run(Q5, 8, { road: 'ice-front' });
+    // While the car still gathers speed: once it has caught up with the held engine, the front tyres just hold the hill
+    // on ice, and the clutch lets go and closes again.
+    const q5 = run(Q5, 3, { road: 'ice-front' });
     expect(q5.readings().frontShare).toBeLessThan(0.7);
     // Under the axle that is not driven ice changes nothing.
     expect(run(MACAN, 8, { road: 'ice-front' }).readings().frontShare).toBeLessThan(0.01);

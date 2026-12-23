@@ -54,7 +54,7 @@ export const TIMELINE_STEPS: Readonly<Record<AxleName, readonly TimelineScript[]
   ],
   front: [
     { step: 'launch', input: 0.4, grade: 0, runInS: 0, atS: 0.6, endS: 1.6, from: DRY, to: REAR_LEFT },
-    { step: 'viscous', input: 0.4, grade: 0.12, runInS: 0, atS: 0.6, endS: 3.6, from: DRY, to: REAR_LEFT },
+    { step: 'viscous', input: 0.4, grade: 0.12, runInS: 0, atS: 0.6, endS: 3, from: DRY, to: REAR_LEFT },
     { step: 'brake', input: 0.4, grade: 0, runInS: 1, atS: 0.3, endS: 1.3, from: DRY, to: SNOW, brake: { g: 0.3, front: 0.8 } },
   ],
 };

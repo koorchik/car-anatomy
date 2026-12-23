@@ -21,7 +21,7 @@
 
 import { drivingMassKg, type CarBody } from './car.ts';
 import { G } from './constants.ts';
-import { MF_185_80R14, TYRE_MU, TYRE_SETS, type MfSet } from './tyre-data.ts';
+import { MF_185_80R14, PEAK_OVER_MU, TYRE_MU, TYRE_SETS, type MfSet } from './tyre-data.ts';
 import type { TyreId } from './vehicle.ts';
 
 export type TyreSide = 'left' | 'right';
@@ -274,8 +274,15 @@ export function tyreAt(id: TyreId, wheelLoadN: number, mu: number = TYRE_MU[id],
 /** Mean static load on one wheel of a car, N: the mass every derived model carries (drivingMassKg), over four wheels. */
 export const staticWheelLoadN = (car: CarBody): number => (drivingMassKg(car) * G) / 4;
 
-/** The car's tyre, or another choice on the same car (the oil page offers three). */
-export const tyreFor = (car: CarBody, id: TyreId = car.tyre.id): Tyre => tyreAt(id, staticWheelLoadN(car));
+/**
+ * A drivetrain's tyre at a wheel load: across the road its peak is the lap's μ, along it the peak the whole-chassis
+ * models give it (PEAK_OVER_MU), so a car pulls away and stops on one tyre on every page. A measured tyre holds more
+ * along the road than across it (BRAKING_OVER_CORNERING).
+ */
+export const driveTyreAt = (id: TyreId, wheelLoadN: number): Tyre => tyreAt(id, wheelLoadN, TYRE_MU[id], TYRE_MU[id] * PEAK_OVER_MU[id].along);
+
+/** The car's tyre as its drivetrain has it, or another choice on the same car. */
+export const tyreFor = (car: CarBody, id: TyreId = car.tyre.id): Tyre => driveTyreAt(id, staticWheelLoadN(car));
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Relaxation and low speed. The state is the carcass deflection u along and across, m, so the transient slips are

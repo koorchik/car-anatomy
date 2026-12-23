@@ -12,8 +12,9 @@ const everywhere = (surface: SurfaceId): [number, number, number, number] => {
   return [mu, mu, mu, mu];
 };
 
-/** The gas of step 7's two buttons, a share of the pedal's way: gentle, and on the floor [our choice]. */
-export const GENTLE_PEDAL = 0.3;
+/** The gas of step 7's two buttons, a share of the pedal's way: gentle, just short of what the tyres hold on snow (at
+ *  0.33 they spin), and on the floor [our choice]. */
+export const GENTLE_PEDAL = 0.32;
 export const FLOORED_PEDAL = 1;
 export const LAUNCH_S = Seconds(5);
 

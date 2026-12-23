@@ -186,6 +186,11 @@ export class SplitRun {
     this.top = null;
   }
 
+  /** The engine has less in first than the tyres hold with this centre: it then sets how hard the car pulls. */
+  get engineShort(): boolean {
+    return this.setupNow.input >= this.mostInput;
+  }
+
   /** Pulls away; a run that is over starts anew. `false` holds the picture where it is. */
   go(on: boolean): void {
     if (on && this.ended) this.restart();

@@ -6,6 +6,7 @@ import {
   axleLoads, brakeForces, brakingState, criticalDecelG, fixedSplitLimit, frontLimitG, idealDecelG, idealFrontShare, idealRearForce, LIMITER_SLOPE, lockPoints, rearLiftG, rearLimitG, withRearLoad,
   type BrakeCar, type BrakeSplit, type RearValve,
 } from '../src/brakes/balance.ts';
+import { donorOf } from '../src/brake-designer/donor.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
 import { Kg } from '../src/brakes/units.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
@@ -219,5 +220,11 @@ describe('the car at a pedal', () => {
         expect(slideMu).toBeLessThan(0.9 * mu);
       }
     expect(tyreGrip(body, 'semi', 'dry').mu).toBe(1.25);
+  });
+
+  it.each(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'subaru-wrx-sti-va'])('%s brakes here on the grip the brake designer stops it with', (id) => {
+    const body = carBodyById(id)!;
+    // One μ for every load against the tyres' own peaks under the loads of the stop: a few hundredths either way.
+    for (const tyre of [body.tyre.id, 'street'] as const) expect(Math.abs(tyreGrip(body, tyre, 'dry').mu / donorOf(id, tyre).tyreG - 1), tyre).toBeLessThan(0.05);
   });
 });
