@@ -3198,6 +3198,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       powerRpm: 4000,
       torqueNm: 580,
       torqueRpm: 1750,
+      rodLengthSourced: true,
       voiceEvidence: 'default',
       unverified: ['years', 'engineCode', 'boostBar', 'redline', 'idle', 'oilL', 'flywheelKg'],
       sources: [
@@ -3241,7 +3242,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         turboSizeHp: 220,
         intercooler: 0.7,
         fuel: 'diesel',
-        lambda: 1.25,
+        lambda: 1.3,
         headerLength: 450,
         headerDia: 38,
         pipeDia: 70,
