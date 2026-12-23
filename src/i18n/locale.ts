@@ -39,5 +39,7 @@ export function switchLocale(next: Locale): void {
   }
   const url = new URL(location.href);
   url.searchParams.set('lang', next);
+  // The language is outside the hash, so the whole page loads anew.
+  // oxlint-disable-next-line site/no-address-write
   location.href = url.toString();
 }
