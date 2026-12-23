@@ -296,6 +296,7 @@ export class SplitScene implements LayoutScene {
     if (road === 'dry' && ours && Math.abs(curve.best - own) <= SAME) {
       return t('За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум збігається з {own}; посуньте висоту центра мас.', { phi: weightPct(setup.frontShare), h: num(setup.cgHeightM, 2), own: figures.own });
     }
+    if (best === figures.own) return t('Найкращий поділ і тут {best}, як у STI: до {bestG} g.', { best, bestG: num(curve.bestG, 2) });
     return t('Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.', { ...figures, bestG: num(curve.bestG, 2) });
   }
 

@@ -468,6 +468,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум збігається з {own}; посуньте висоту центра мас.':
     'With our estimates of the front weight ({phi}%) and of the height of the center of mass ({h} m) the optimum matches {own}; move the height of the center of mass.',
   'Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.': 'The best split is now {best}: up to {bestG} g. {own} gives {ownG} g.',
+  'Найкращий поділ і тут {best}, як у STI: до {bestG} g.': 'The best split is {best} here too, as in the STI: up to {bestG} g.',
   '{split}, найкращий': '{split}, the best',
   '{split}, шестерні STI': '{split}, the STI’s gears',
   'як тримають шини': 'as the tires hold',
