@@ -56,6 +56,20 @@ export function firstSlips({ sampleS, front, rear }: SlipHistory): readonly [num
   return [first(front), first(rear)];
 }
 
+/** A wheel that holds for less than this between two slips has not stopped slipping, s [our choice]. */
+const REST_S = 0.2;
+/** How long each axle's first slip lasts, s: as the clutch bites, a wheel may let go for a moment and roll on; null for an axle that never slips. */
+export function firstSlipLasts({ sampleS, front, rear }: SlipHistory): readonly [number | null, number | null] {
+  const lasts = (of: Float32Array): number | null => {
+    const from = of.findIndex((v) => v > 1);
+    if (from < 0) return null;
+    let last = from;
+    for (let i = from; i < of.length && (i - last) * sampleS < REST_S; i++) if (of[i]! > 1) last = i;
+    return (last + 1 - from) * sampleS;
+  };
+  return [lasts(front), lasts(rear)];
+}
+
 export type FirstAxle = 'front' | 'rear' | 'both' | 'none';
 export function firstAxle([front, rear]: readonly [number | null, number | null]): FirstAxle {
   if (front === null) return rear === null ? 'none' : 'rear';
@@ -89,6 +103,8 @@ export interface StartResult {
   /** The time over START_M, s; null for a car that never got there. */
   readonly wayS: number | null;
   readonly slips: readonly [number | null, number | null];
+  /** How long each of those slips lasts, s. */
+  readonly lasts: readonly [number | null, number | null];
   readonly first: FirstAxle;
   /** halfInS of a car with a coupling; undefined for one without. */
   readonly halfS: number | null | undefined;
@@ -127,10 +143,11 @@ const UNDER_WAY_S = 0.5;
 
 /** @param couplingNm The most the car's coupling holds, N·m; null: it has none. */
 export function startResult(record: K2Record, tyre: MfSet, mu: number, couplingNm: number | null): StartResult {
-  const slips = firstSlips(slipHistory(record, tyre, mu));
+  const history = slipHistory(record, tyre, mu);
+  const slips = firstSlips(history);
   const end = record.to100MS ?? k2Duration(record);
   return {
-    wayS: record.to100MS ?? null, slips, first: firstAxle(slips),
+    wayS: record.to100MS ?? null, slips, lasts: firstSlipLasts(history), first: firstAxle(slips),
     halfS: couplingNm === null ? undefined : halfInS(record, couplingNm),
     frontShare: frontThrust(record, UNDER_WAY_S, end), use: gripUse(record, tyre, mu, UNDER_WAY_S, end),
   };
@@ -163,6 +180,8 @@ export interface GasResult {
   /** The thrust of each axle ANSWER_S after the gas, N. */
   readonly thrustN: readonly [number, number];
   readonly frontShare: number;
+  /** Before the gas: the front axle's share of the thrust, and whether a dog holds the axle behind the coupling cut off. */
+  readonly before: { readonly frontShare: number; readonly apart: boolean };
   /** The load the gas took off the front axle by then, N. */
   readonly frontLostN: number;
   readonly halfS: number | null | undefined;
@@ -181,9 +200,30 @@ export function gasResult(record: K2Record, couplingNm: number | null, endS: num
     offsetM: sampleK2(record, endS, newK2Moment()).offset - steady.offset,
     thrustN,
     frontShare: all > 0 ? Math.min(1, Math.max(0, thrustN[0] / all)) : 0,
+    before: { frontShare: frontThrust(record, 0, GAS_S - record.sampleS), apart: steady.apart > 0 },
     frontLostN: steady.fz[0]! + steady.fz[1]! - m.fz[0]! - m.fz[1]!,
     halfS: couplingNm === null ? undefined : halfInS(record, couplingNm, GAS_S),
   };
+}
+
+/**
+ * What two tyre sizes of its own make of the difference between a car and the other one, from the three answers in degrees:
+ * the car on its own tyres, the same car on the other one's, and the other car. `partDeg` is how much of the difference goes
+ * away with them; negative: the difference grows, its own tyres hide some of it.
+ *   'none': no clear difference either way; 'hidden': there is one only on alike tyres; 'share': the tyres make a part of it;
+ *   'less': they make it smaller; 'all': without them nothing clear is left on that side, 'turned': the other car turns less then.
+ */
+export interface TyrePart {
+  readonly kind: 'none' | 'hidden' | 'share' | 'less' | 'all' | 'turned';
+  readonly partDeg: number;
+}
+export function tyrePart(ownDeg: number, alikeDeg: number, otherDeg: number): TyrePart {
+  const [was, now] = [ownDeg - otherDeg, alikeDeg - otherDeg];
+  const partDeg = (was < 0 ? -1 : 1) * (was - now);
+  const clear = (d: number): boolean => Math.abs(d) >= EVEN_DEG;
+  if (!clear(was)) return { kind: clear(now) ? 'hidden' : 'none', partDeg };
+  if (was * now <= 0) return { kind: clear(now) ? 'turned' : 'all', partDeg };
+  return { kind: partDeg < 0 ? 'less' : 'share', partDeg };
 }
 
 export interface GasVerdict {

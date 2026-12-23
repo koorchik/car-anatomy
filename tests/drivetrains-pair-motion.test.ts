@@ -9,10 +9,11 @@ import { drivelineById } from '../src/data/drivelines.ts';
 import { hasK2Car, k2Build, k2RunOf, onTyresOf } from '../src/data/k2-car.ts';
 import { PAIR_EXTRAS } from '../src/data/pair-extras.ts';
 import { CORNER_STOCK, CornerPlace, GAS_S } from '../src/drive-layout/corner.ts';
+import type { AwdDrive } from '../src/drivetrain/awd.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import { newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { K2_STEP_S } from '../src/drive-layout/k2-runs.ts';
-import { EVEN_DEG, EVEN_S, firstAxle, gasVerdict, startVerdict } from '../src/drive-layout/pair-motion.ts';
+import { EVEN_DEG, EVEN_S, firstAxle, firstSlipLasts, gasVerdict, startVerdict, tyrePart } from '../src/drive-layout/pair-motion.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
 import { Strip } from '../src/scene/driveline/launch-lanes.ts';
@@ -25,7 +26,7 @@ import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { pairHref } from '../src/ui/drivetrains/pages.ts';
 import { motionCar } from '../src/ui/drivetrains/pair/motion-cars.ts';
 import { canMove, gasOf, MOTION_SCENES, MOTION_START, motionRequests, motionRuns, playedRuns, recordOf, startOf, tyreSwap, type MotionRuns, type PairIds } from '../src/ui/drivetrains/pair/motion-race.ts';
-import { answerLine, estimateLines, gasVerdictLine, idleLine, motionSteps, otherLines, resultLines, slipLine, startVerdictLine, tyresLine, verdictLine } from '../src/ui/drivetrains/pair/motion-words.ts';
+import { answerLine, beforeLine, clampLine, estimateLines, gasVerdictLine, gasWhyLine, idleLine, motionSteps, otherLines, resultLines, slipLine, startVerdictLine, trailLine, tyresLine, verdictLine } from '../src/ui/drivetrains/pair/motion-words.ts';
 import { pairWalk } from '../src/ui/drivetrains/pair/words.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
@@ -112,10 +113,12 @@ describe('what the two cars are asked', () => {
     const on = onTyresOf(recordOf(MACAN), Q5);
     expect(on.tyre).toEqual(recordOf(Q5).tyre);
     expect({ ...on, tyre: 0 }).toEqual({ ...recordOf(MACAN), tyre: 0 });
-    // The swapped tyres are smaller across: only the tyres change, the drive's tooth counts stay.
-    const build = (tyresOf?: string) => k2Build({ car: MACAN, lane: 'own', sized: true, ...(tyresOf ? { tyresOf } : {}) });
-    expect(build(Q5).car).toBeDefined();
-    expect(build(Q5)).not.toEqual(build());
+    // The swapped tyres are smaller across, and the front axle's gearing follows them: rolling straight, the two shafts
+    // turn alike on either set, so that no clutch between them is wound up by the swap.
+    for (const tyresOf of [undefined, Q5]) {
+      const { radius, front, rear } = k2Build({ car: MACAN, lane: 'own', sized: true, ...(tyresOf ? { tyresOf } : {}) }).drive as AwdDrive;
+      expect(front.ratio / radius[0]! / (rear.ratio / radius[2]!), tyresOf ?? 'own').toBeCloseTo(1, 3);
+    }
   });
 });
 
@@ -149,6 +152,10 @@ describe('the slippery start of the Q5 and the Macan', () => {
     }
   });
 
+  it('keeps both couplings shut all the way: neither slips once it is pressed', () => {
+    for (const r of start.made) for (let t = 0; t < 8; t += 0.1) expect(Math.abs(at(r, t).couplingSlip), `${t}`).toBeLessThan(0.05);
+  });
+
   it('is not of the step: a half as fine one gives the same axles and the same way', () => {
     const coarse = race('launch', RIVALS, 2 * K2_STEP_S);
     for (const [i, id] of RIVALS.entries()) {
@@ -173,6 +180,18 @@ describe('the gas in the turn of the Q5 and the Macan', () => {
     expect(gasVerdict(results).wider).toBeNull();
   });
 
+  it('begins with one axle pulling, the front of the Q5 and the rear of the Macan, and the Q5’s other axle cut off', () => {
+    const [q5, macan] = gasOf(RIVALS, gas.made);
+    expect(q5!.before).toEqual({ frontShare: 1, apart: true });
+    expect(macan!.before.frontShare).toBe(0);
+    expect(macan!.before.apart).toBe(false);
+    expect(beforeLine(Q5, q5!)).toMatch(/лише передня вісь.*кардан стоїть/);
+    expect(beforeLine(MACAN, macan!)).toMatch(/лише задня вісь\.$/);
+    expect(gasWhyLine(RIVALS, gas.made)).toContain(beforeLine(Q5, q5!)!);
+    // A car both of whose axles always pull has nothing to say here.
+    expect(beforeLine(STI, gasOf(FAR, farGas.made)[0])).toBeNull();
+  });
+
   it('is not of the step', () => {
     const coarse = gasOf(RIVALS, race('corner', RIVALS, 2 * K2_STEP_S).made);
     for (const [i, r] of gasOf(RIVALS, gas.made).entries()) {
@@ -195,6 +214,8 @@ describe('what is said of the runs', () => {
     const [a, b] = RIVALS.map((id, i) => startOf(id, start.made[i]!, 'snow'));
     expect(slipLine(Q5, a!)).toContain(`передня вісь, на ${said(a!.slips[0]!, 2)} с`);
     expect(slipLine(MACAN, b!)).toContain(`задня вісь, на ${said(b!.slips[1]!, 2)} с`);
+    // Which axle is the direct one is said before the other axle is named.
+    expect(slipLine(Q5, a!)).toMatch(/передня вісь[^.]*\. Саме її коробка крутить напряму\..*Задня на/);
     const g = gasOf(RIVALS, gas.made);
     for (const [i, id] of RIVALS.entries()) expect(answerLine(id, gas.made[i]!, g[i]!)).toContain(`назовні на ${said(g[i]!.changeDeg, 1)}°`);
   });
@@ -250,6 +271,39 @@ describe('what is said of the runs', () => {
     expect(line).toContain(`${said(d1!, 2)}° замість ${said(d0!, 2)}°`);
     expect(tyresLine('launch', RIVALS, start)).toContain('Час на 100 м від цього змінюється');
     expect(tyresLine('corner', FAR, farGas)).toBeNull();
+  });
+
+  it('tells the part of the tyres by its sign: they make a difference, hide it or turn it round', () => {
+    // On its own tyres, on alike ones, the other car: degrees of running wide.
+    expect(tyrePart(1, 0.9, 0.95).kind).toBe('none');
+    expect(tyrePart(0.3, -1.2, 0.3).kind).toBe('hidden');
+    expect(tyrePart(1.5, 1.1, 0.5)).toEqual({ kind: 'share', partDeg: expect.closeTo(0.4, 6) as number });
+    expect(tyrePart(-1.5, -1.1, -0.5)).toEqual({ kind: 'share', partDeg: expect.closeTo(0.4, 6) as number });
+    expect(tyrePart(-1.2, -2.2, 1.5)).toEqual({ kind: 'less', partDeg: expect.closeTo(-1, 6) as number });
+    expect(tyrePart(1, 0.45, 0.5).kind).toBe('all');
+    expect(tyrePart(1, 0.1, 0.5).kind).toBe('turned');
+  });
+
+  it('gives no reason and no way for a car that never went round steadily', () => {
+    const off = [gas.made[0], { ...gas.made[1], steady: false }] as const;
+    expect(gasWhyLine(RIVALS, off)).toBe('');
+    expect(trailLine(RIVALS, off)).toBe('');
+    const lines = resultLines('corner', RIVALS, MOTION_START, { made: off, swapped: gas.swapped });
+    expect(lines[0]).toContain('Порівнювати нема чого');
+    expect(lines).toHaveLength(3);
+    for (const s of motionSteps('corner', RIVALS)) expect(s.words(RIVALS, MOTION_START, { made: off, swapped: gas.swapped }).text, s.id).toMatch(/\S/);
+  });
+
+  it('says how short a first slip is, and from when a clamp is counted', () => {
+    // A wheel that catches for one sample has not stopped slipping; a fifth of a second of holding ends the slip.
+    const slip = { sampleS: 0.05, front: Float32Array.of(0, 2, 0, 2, 0, 0, 0, 0, 2), rear: new Float32Array(9) };
+    expect(firstSlipLasts(slip)).toEqual([expect.closeTo(0.15, 6), null]);
+    expect(slipLine(STI, startOf(STI, farStart.made[0], 'snow'))).not.toContain('Лише на мить');
+    const q5 = startOf(Q5, start.made[0], 'snow');
+    expect(slipLine(Q5, q5)).toContain(`Лише на мить: за ${said(q5.lasts[0]!, 2)} с`);
+    expect(slipLine(Q5, { ...q5, lasts: [2, 1] })).not.toContain('Лише на мить');
+    expect(clampLine(Q5, 0)).toContain('ще до руху');
+    expect(clampLine(Q5, 0, 'gas')).toContain('ще до газу');
   });
 
   it('lists what else sets them apart from their papers, and what is our guess', () => {

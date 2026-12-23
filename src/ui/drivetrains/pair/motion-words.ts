@@ -8,7 +8,7 @@ import { engineFacts } from '../../../data/engines.ts';
 import { PAIR_EXTRAS } from '../../../data/pair-extras.ts';
 import { circleStart, GAS_S, lateralG } from '../../../drive-layout/corner.ts';
 import { newK2Moment, sampleK2, type K2Record } from '../../../drive-layout/k2-record.ts';
-import { idleAxle, EVEN_DEG, EVEN_S, gasVerdict, HARDLY_PULLS, sharedEndS, START_M, startVerdict, type GasResult, type StartResult } from '../../../drive-layout/pair-motion.ts';
+import { idleAxle, EVEN_DEG, EVEN_S, gasVerdict, HARDLY_PULLS, sharedEndS, START_M, startVerdict, tyrePart, type GasResult, type StartResult, type TyrePart } from '../../../drive-layout/pair-motion.ts';
 import type { AxleName } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { DemoStep } from '../../../shell/section.ts';
@@ -35,25 +35,33 @@ function alwaysDriven(id: string): AxleName | null {
 
 // ---- The slippery start ----
 
-/** Which axle of a car lets go first, and when the other one does. */
-export function slipLine(id: string, { slips, first }: StartResult): string {
+/** A first slip shorter than this is a moment as the clutch bites, and no spinning wheel, s [our choice]. */
+const BRIEF_S = 0.2;
+
+/** Which axle of a car lets go first, whether for a moment only, and when the other one does. */
+export function slipLine(id: string, { slips, lasts, first }: StartResult): string {
   const car = carName(id);
   const at = (s: number): string => num(s, 2);
   if (first === 'none') return t('{car}: жодна вісь не зривається.', { car });
   if (first === 'both') return t('{car}: обидві осі зриваються разом, на {s} с.', { car, s: at(Math.min(slips[0]!, slips[1]!)) });
   const [sooner, later] = first === 'front' ? slips : [slips[1], slips[0]];
   const said = first === 'front' ? t('{car}: першою зривається передня вісь, на {s} с.', { car, s: at(sooner!) }) : t('{car}: першою зривається задня вісь, на {s} с.', { car, s: at(sooner!) });
+  const held = lasts[first === 'front' ? 0 : 1]!;
+  const brief = held < BRIEF_S ? ` ${t('Лише на мить: за {s} с вона знову котиться.', { s: at(held) })}` : '';
   const other = later === null ? (first === 'front' ? t('Задня не зривається.') : t('Передня не зривається.')) : first === 'front' ? t('Задня на {s} с.', { s: at(later) }) : t('Передня на {s} с.', { s: at(later) });
-  return `${said} ${other}${alwaysDriven(id) === first ? ` ${t('Це та вісь, яку коробка крутить напряму.')}` : ''}`;
+  // Right after the axle it speaks of: past the other one's it would read as said of that.
+  const direct = alwaysDriven(id) === first ? ` ${t('Саме її коробка крутить напряму.')}` : '';
+  return `${said}${direct}${brief} ${other}`;
 }
 
-/** When a car's second axle is really joined to the first. */
-export function clampLine(id: string, halfS: StartResult['halfS']): string {
+/** When a car's second axle is really joined to the first, counted from the start or from the gas. */
+export function clampLine(id: string, halfS: StartResult['halfS'], from: 'start' | 'gas' = 'start'): string {
   const car = carName(id);
   const { link } = drivelineById(id)!;
   if (halfS === undefined) return link?.kind === 'centre' && link.centre.device.kind !== 'locked' ? t('{car}: муфти немає, обидві осі завжди з’єднує міжосьовий диференціал.', { car }) : t('{car}: муфти між осями немає.', { car });
   if (halfS === null) return t('{car}: муфта так і не набирає половини місткості.', { car });
-  return halfS > 0 ? t('{car}: муфта набирає половину місткості за {s} с.', { car, s: num(halfS, 2) }) : t('{car}: муфта тримає половину місткості ще до руху.', { car });
+  if (halfS > 0) return t('{car}: муфта набирає половину місткості за {s} с.', { car, s: num(halfS, 2) });
+  return from === 'gas' ? t('{car}: муфта тримає половину місткості ще до газу.', { car }) : t('{car}: муфта тримає половину місткості ще до руху.', { car });
 }
 
 /** Said once under the clamps when either coupling is pressed by the pedal. */
@@ -125,21 +133,32 @@ export function gasVerdictLine(ids: PairIds, runs: readonly [K2Record, K2Record]
   return t('{car} повертає слабше, ніж {other}: різниця {d}°.', { car: carName(ids[v.wider]), other: carName(ids[1 - v.wider]!), d: num(v.gapDeg, 1) });
 }
 
+/** Which axle carried a car round before the gas, where one of them only joins the other; null where both pull or neither has a say. */
+export function beforeLine(id: string, { before: { frontShare, apart } }: Pick<GasResult, 'before'>): string | null {
+  if (alwaysDriven(id) === null || (frontShare > HARDLY_PULLS && frontShare < 1 - HARDLY_PULLS)) return null;
+  const car = carName(id);
+  const said = frontShare > 0.5 ? t('{car}: до газу везе лише передня вісь.', { car }) : t('{car}: до газу везе лише задня вісь.', { car });
+  return apart ? `${said} ${t('Другу відчеплено, її кардан стоїть.')}` : said;
+}
+
+/** Why it came out so; empty when a car did not go round steadily, for then the gas explains nothing. */
 export function gasWhyLine(ids: PairIds, runs: readonly [K2Record, K2Record]): string {
+  if (runs.some((r) => !r.steady)) return '';
   const [a, b] = gasOf(ids, runs);
   const shares = t('Через пів секунди передня вісь дає {a} % тяги {carA} і {b} % тяги {carB}.', { a: pct(a.frontShare), b: pct(b.frontShare), carA: carName(ids[0]), carB: carName(ids[1]) });
   const clamps = ids.flatMap((id, i) => {
     const { halfS } = i ? b : a;
-    return halfS === undefined ? [] : [clampLine(id, halfS)];
+    return halfS === undefined ? [] : [clampLine(id, halfS, 'gas')];
   });
-  const steady = runs.every((r) => r.steady);
-  const even = steady && gasVerdict([a, b]).wider === null;
+  const before = ids.flatMap((id, i) => beforeLine(id, i ? b : a) ?? []);
+  const even = gasVerdict([a, b]).wider === null;
   const both = [a, b].every((r) => r.changeDeg >= EVEN_DEG && r.frontLostN > 0);
-  return [...clamps, shares, ...(steady && both ? [t('Розгін зняв із передніх осей {a} і {b} кН ваги, і передні шини тримають поворот слабше: тому виносить обидва.', { a: num(a.frontLostN / 1000, 1), b: num(b.frontLostN / 1000, 1) })] : []), ...(even && bothPull(a) && bothPull(b) ? [t('Обидва вже тягнуть двома осями, тому завжди ведуча вісь тут мало що вирішує.')] : [])].join(' ');
+  return [...before, ...clamps, shares, ...(both ? [t('Розгін зняв із передніх осей {a} і {b} кН ваги, і передні шини тримають поворот слабше: тому виносить обидва.', { a: num(a.frontLostN / 1000, 1), b: num(b.frontLostN / 1000, 1) })] : []), ...(even && bothPull(a) && bothPull(b) ? [t('Обидва вже тягнуть двома осями, тому завжди ведуча вісь тут мало що вирішує.')] : [])].join(' ');
 }
 
-/** Where the trails end: how far each car left its circle and how fast it goes by then. */
+/** Where the trails end: how far each car left its circle and how fast it goes by then; empty when one was not on it before the gas. */
 export function trailLine(ids: PairIds, runs: readonly [K2Record, K2Record]): string {
+  if (runs.some((r) => !r.steady)) return '';
   const end = sharedEndS(runs);
   const [a, b] = gasOf(ids, runs);
   const speed = (r: K2Record): string => num(3.6 * sampleK2(r, end, newK2Moment()).v);
@@ -152,6 +171,18 @@ export const turnLine = ({ corner }: MotionSetup): string =>
   t('Обидва їдуть однаковим колом: радіус {r} м, {v} км/год, {g} g убік. На позначці газ на {p} %, а кермо стоїть.', { r: num(corner.radiusM), v: num(corner.speedKmh), g: num(lateralG(corner), 2), p: pct(corner.pedal) });
 
 // ---- What the drive alone gives ----
+
+function partLine({ kind, partDeg }: TyrePart): string {
+  const n = num(Math.abs(partDeg), 2);
+  return {
+    none: () => t('Обидві різниці менші за {limit}°: ні ширші задні шини, ні привід тут ясної різниці не дають.', { limit: num(EVEN_DEG, 1) }),
+    hidden: () => t('Власні шини ховають різницю: на однакових вона вже ясна.'),
+    share: () => t('Шини дають {n}° цієї різниці, решту — привід, момент двигуна й маса.', { n }),
+    less: () => t('Власні шини зменшують цю різницю на {n}°: на однакових вона більша.', { n }),
+    all: () => t('Цю різницю дають самі шини: на однакових ясної вже немає.'),
+    turned: () => t('Цю різницю дають самі шини: на однакових слабше повертає вже інше авто.'),
+  }[kind]();
+}
 
 /** The car with two tyre sizes once more on the other car's one: how much of the difference its tyres make. Null for a pair without such a car. */
 export function tyresLine(scene: MotionScene, ids: PairIds, runs: MotionRuns): string | null {
@@ -170,11 +201,7 @@ export function tyresLine(scene: MotionScene, ids: PairIds, runs: MotionRuns): s
   const [made, swapped] = [gasOf(ids, runs.made), gasOf(ids, alike)];
   const [d0, d1] = [gasVerdict(made), gasVerdict(swapped)];
   const figures = t('Газ змінює поворот на {on}° замість {own}° на своїх. Різниця між авто {d1}° замість {d0}°.', { on: signed(swapped[swap.side].changeDeg, 2), own: signed(made[swap.side].changeDeg, 2), d1: num(d1.gapDeg, 2), d0: num(d0.gapDeg, 2) });
-  const part =
-    d0.wider === null && d1.wider === null
-      ? t('Обидві різниці менші за {limit}°: ні ширші задні шини, ні привід тут ясної різниці не дають.', { limit: num(EVEN_DEG, 1) })
-      : t('На шини припадає {n}°, решту дають привід, момент двигуна й маса.', { n: signed(d0.gapDeg - d1.gapDeg, 2) });
-  return `${put} ${figures} ${part}`;
+  return `${put} ${figures} ${partLine(tyrePart(made[swap.side].changeDeg, swapped[swap.side].changeDeg, made[1 - swap.side]!.changeDeg))}`;
 }
 
 // ---- What else sets them apart ----
@@ -240,7 +267,7 @@ export function resultLines(scene: MotionScene, ids: PairIds, setup: MotionSetup
     return [startVerdictLine(ids, played), ...ids.map((id, i) => slipLine(id, results[i]!)), [...ids.map((id, i) => clampLine(id, results[i]!.halfS)), pedalLine(ids)].filter(Boolean).join(' '), startWhyLine(ids, played, setup.surface)];
   }
   const results = gasOf(ids, played);
-  return [gasVerdictLine(ids, played), ...ids.map((id, i) => answerLine(id, played[i]!, results[i]!)), gasWhyLine(ids, played), trailLine(ids, played)];
+  return [gasVerdictLine(ids, played), ...ids.map((id, i) => answerLine(id, played[i]!, results[i]!)), gasWhyLine(ids, played), trailLine(ids, played)].filter(Boolean);
 }
 
 /** The one line the dash has room for. */
@@ -293,8 +320,8 @@ export function motionSteps(scene: MotionScene, ids: PairIds): readonly MotionSt
   }
   return [
     step('answer', () => t('Куди веде газ'), (pair, setup, { made }) => `${turnLine(setup)} ${pair.map((id, i) => answerLine(id, made[i]!, gasOf(pair, made)[i]!)).join(' ')}`),
-    step('verdict', () => t('Чи є різниця'), (pair, _, { made }) => `${gasVerdictLine(pair, made)} ${gasWhyLine(pair, made)}`),
-    step('trails', () => t('Сліди з однієї точки'), (pair, _, { made }) => trailLine(pair, made)),
+    step('verdict', () => t('Чи є різниця'), (pair, _, { made }) => `${gasVerdictLine(pair, made)} ${gasWhyLine(pair, made)}`.trimEnd()),
+    step('trails', () => t('Сліди з однієї точки'), (pair, _, { made }) => trailLine(pair, made) || gasVerdictLine(pair, made)),
     ...last,
   ];
 }
