@@ -6,7 +6,7 @@ import type { RampPush } from '../../../drive-layout/ramp-pose.ts';
 import type { RampStep } from '../../../drive-layout/ramp.ts';
 import { TORSEN_TBR } from '../../../drivetrain/awd-rig.ts';
 import { t } from '../../../i18n/t.ts';
-import { RL } from '../../../vehicle/wheel-bus.ts';
+import { FR, RL } from '../../../vehicle/wheel-bus.ts';
 import { num } from '../words.ts';
 
 /** What of the car the words go by. */
@@ -47,8 +47,8 @@ export function rampCaption(step: RampStep, car: RampWordsCar): RampCaption {
       };
     case 'lock':
       return car.coupled
-        ? { title: t('Своя муфта, стиснута'), text: t('Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.') }
-        : { title: t('Заблокований міжосьовий'), text: t('Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.') };
+        ? { title: t('Своя муфта, стиснута'), text: t('Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.') }
+        : { title: t('Заблокований міжосьовий'), text: t('Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.') };
   }
 }
 
@@ -56,30 +56,37 @@ export function rampCaption(step: RampStep, car: RampWordsCar): RampCaption {
 const AIR_N = 100;
 /** The rim runs this far ahead of the road, m/s, when it spins, and the car goes on above this speed, m/s. */
 const SPINS_MS = 1;
-const GOES_MS = 0.05;
+export const GOES_MS = 0.05;
 
 const kn = (n: number): string => num(n / 1000, 1);
 
-export type RampState = 'level' | 'climbs' | 'spins' | 'stands' | 'goes';
+export type RampState = 'level' | 'climbs' | 'spins' | 'scrabbles' | 'stands' | 'goes';
 
-/** What the car is doing: `rim` is the rear left rim's speed over the road, m/s, `footM` the front axle's way to the ramp. */
-export function rampState(m: K2Moment, rim: number, footM: number): RampState {
+/**
+ * What the car is doing: `rim` is the rear left rim's speed over the road, m/s, `footM` the front axle's way to the ramp.
+ * `lightRim` is the front right one's: with the shafts tied the wheel in the air cannot spin without it, and where the
+ * ramp left it too little load for the whole push (the Land Cruiser) the two slip together and the car crawls on.
+ */
+export function rampState(m: K2Moment, rim: number, footM: number, lightRim = 0): RampState {
   if (m.x < footM && m.road[0]! <= 0) return 'level';
+  if (rim > SPINS_MS && lightRim > SPINS_MS && m.v >= GOES_MS) return 'scrabbles';
   if (rim > SPINS_MS) return Math.abs(m.v) < GOES_MS ? 'stands' : 'spins';
   return m.fz[RL]! < AIR_N ? 'goes' : 'climbs';
 }
 
 /** The line under the caption: what the run shows now. */
-export function rampResult(m: K2Moment, { slopeN, pullN }: RampPush, rim: number, footM: number, restN: number): string {
+export function rampResult(m: K2Moment, { slopeN, pullN }: RampPush, rim: number, footM: number, restN: number, lightRim = 0): string {
   const push = t('рампа штовхає назад з силою {slope} кН, привід дає {pull} кН', { slope: kn(slopeN), pull: kn(pullN) });
   const braked = m.brakeNm[RL]! > 0;
-  switch (rampState(m, rim, footM)) {
+  switch (rampState(m, rim, footM, lightRim)) {
     case 'level':
       return t('Рівна дорога: заднє ліве несе {n} кН.', { n: kn(restN) });
     case 'climbs':
       return t('Рампа піднімає переднє ліве. Заднє ліве несе вже {n} кН з {rest}.', { n: kn(m.fz[RL]!), rest: kn(restN) });
     case 'spins':
       return braked ? t('Гальмо тримає колесо, що крутиться, і авто рушає: {push}.', { push }) : t('Заднє ліве зірвалося в буксування: {push}.', { push });
+    case 'scrabbles':
+      return t('Праве переднє несе лише {n} кН і прослизає разом із заднім лівим, та авто повзе далі: {push}.', { n: kn(m.fz[FR]!), push });
     case 'stands':
       return t('Колесо крутиться, авто стоїть: {push}.', { push });
     case 'goes':

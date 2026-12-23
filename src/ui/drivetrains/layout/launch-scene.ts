@@ -35,8 +35,9 @@ import { boundRuns, k2RaceRequests, k2RaceRuns } from '../k2-race.ts';
 import { k2Runs } from '../k2-runner.ts';
 import { shortOf100, type Race } from '../race.ts';
 import { laneColours } from '../race-view.ts';
-import { SiteTimes } from '../site-time.ts';
-import { deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
+import { siteTimes } from '../site-time.ts';
+import { makerTimeText } from '../maker-time.ts';
+import { brokenOff, closedFormNote, deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
 import { GhostLabels } from './ghost-labels.ts';
 import { crossoverSpeeds, launchRaceOf, launchSteps, motorLimits, motorRace, variantName, variantsToM, wayDeltaS, type LaunchStep, type LaunchSurface } from './launch-race.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
@@ -69,7 +70,6 @@ export class LaunchScene implements LayoutScene {
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: AccelChart;
-  private readonly times = new SiteTimes();
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly pose = newDrivelineFrame();
   private surface: LaunchSurface = 'dry';
@@ -126,6 +126,7 @@ export class LaunchScene implements LayoutScene {
     <p class="dl-note" id="dlp-launch-body"></p>
     <div id="dlp-launch-lead">
     <h3>${t('Доки веде повний')}</h3>
+    <p class="dl-note">${closedFormNote()}</p>
     <dl class="dl-speeds">
       <div><dt>${t('повний виходить на межу потужності')}</dt><dd id="dlp-launch-v-awd"></dd></div>
       <div><dt>${t('свій привід виходить на неї, і перевага зникає')}</dt><dd id="dlp-launch-v-own"></dd></div>
@@ -182,7 +183,7 @@ export class LaunchScene implements LayoutScene {
       this.writeTable();
     };
     // The gearboxes' section has no time of a car without a gearbox: the own lane's run is its only one.
-    if (!host.electric) void this.times.get(id).then(time, () => time(null));
+    if (!host.electric) void siteTimes.get(id).then(time, () => time(null));
     this.ask(0);
     this.room.frame(ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
     ctx.demos.offer([this.demonstration()]);
@@ -487,13 +488,15 @@ export class LaunchScene implements LayoutScene {
           : [
               ...(shortOf100(race) ? [t('До 100 км/год це авто не доходить: його найвища швидкість {v} км/год. Порівнюйте час на 100 м.', { v: num(car.published.vmaxKmh) })] : []),
               ...(host.setup.four?.car.partTime ? [t('Свій привід тут 2WD, а повний — це те саме авто з увімкненим заднім мостом.')] : []),
-              ...(shortOf100(race) ? [] : [boxed ? t('Час свого приводу той самий, що в розділі коробок.') : t('Час свого приводу дає повний заїзд моделі з коробкою.')]),
-              ...(stock || shortOf100(race) ? [] : [t('Це час заводського авто на сухому, а різниці пораховано для вибраних умов.')]),
+              ...(shortOf100(race) ? [] : [boxed ? t('Час свого приводу той самий, що в розділі коробок.') : t('Час свого приводу дає повний заїзд моделі з коробкою.'), makerTimeText(car, this.siteS)]),
+              ...(stock || shortOf100(race) ? [] : [t('Це час моделі з заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.')]),
               t('Інші приводи — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. Повний тут із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням.'),
             ]),
         ...(LAYOUT_CARS[car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),
-        ...(runs?.runs.some((r) => r.overturned) ? [t('З таким центром мас одне з авто перекидається назад: далі його заїзду немає.')] : []),
-      ].join(' '),
+        ...(runs ? brokenOff(runs) : []),
+      ]
+        .filter(Boolean)
+        .join(' '),
     );
   }
 

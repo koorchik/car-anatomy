@@ -36,6 +36,8 @@ export interface UnitCar {
   y: Float64Array;
   /** Slip of the peak of the braking force of each wheel's tyre on a dry road at its static load (peakSlip). */
   peakSlip: Float64Array;
+  /** What those tyres hold the car back with on a dry road, all four at their static loads, m/s². */
+  dryGrip: Ms2;
   /** The way each wheel's tyre rolls while it takes up a new slip, m: its relaxation length at that load. */
   relaxM: Float64Array;
   wheelbaseM: M;

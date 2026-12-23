@@ -96,8 +96,11 @@ describe('the records', () => {
   });
 
   it('what no maker publishes stays marked', () => {
-    for (const id of [Q5_FY, MACAN]) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.maxNm', 'link.coupling.lagS', 'driveline.frontShaft']));
-    expect(lineOf(MACAN).unverified).toContain('front.finalDrive');
+    for (const id of [Q5_FY, MACAN]) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.lagS', 'driveline.frontShaft']));
+    expect(lineOf(MACAN).unverified).toEqual(expect.arrayContaining(['front.finalDrive', 'link.coupling.maxNm']));
+    // Audi's service programme gives the Q5's: "VTK080 = Coupling with 800 Nm coupling torque".
+    expect(lineOf(Q5_FY).link).toMatchObject({ coupling: { maxNm: 800 } });
+    expect(lineOf(Q5_FY).unverified).not.toContain('link.coupling.maxNm');
     expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad', 'published.zeroTo100S', 'published.vmaxKmh']));
   });
 

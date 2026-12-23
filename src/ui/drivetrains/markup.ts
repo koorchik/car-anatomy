@@ -9,7 +9,7 @@ import { LAUNCH_RANGES, type LaunchNumber } from '../../drive-layout/launch-car.
 import { t } from '../../i18n/t.ts';
 import { SURFACE_IDS } from '../../vehicle/surface.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
-import { esc, surfaceName } from './words.ts';
+import { closedFormNote, esc, surfaceName } from './words.ts';
 
 const chip = (lane: string): string => `<i class="dl-chip" data-lane="${lane}" aria-hidden="true"></i>`;
 
@@ -65,6 +65,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll dl-results" i
     <p class="dl-big"><b id="dl-ideal"></b> <span>${t('вперед : назад')}</span></p>
     <p id="dl-ideal-note"></p>
     <h3>${t('Доки веде повний')}</h3>
+    <p class="dl-note">${closedFormNote()}</p>
     <dl class="dl-speeds">
       <div><dt>${t('повний виходить на межу потужності')}</dt><dd id="dl-v-awd"></dd></div>
       <div><dt>${t('свій привід виходить на неї, і перевага зникає')}</dt><dd id="dl-v-own"></dd></div>

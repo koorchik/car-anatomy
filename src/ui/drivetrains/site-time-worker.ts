@@ -2,12 +2,18 @@
 
 import { siteZeroTo100 } from './site-time-job.ts';
 
-const scope = self as unknown as { onmessage: ((e: MessageEvent<string>) => void) | null; postMessage(message: unknown): void };
+interface Request {
+  id: number;
+  car: string;
+}
+
+const scope = self as unknown as { onmessage: ((e: MessageEvent<Request>) => void) | null; postMessage(message: unknown): void };
 
 scope.onmessage = (e) => {
+  const { id, car } = e.data;
   try {
-    scope.postMessage({ car: e.data, seconds: siteZeroTo100(e.data) });
+    scope.postMessage({ id, data: siteZeroTo100(car) });
   } catch (error) {
-    scope.postMessage({ car: e.data, error: String(error) });
+    scope.postMessage({ id, error: String(error) });
   }
 };

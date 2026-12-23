@@ -31,17 +31,18 @@ import { RUN } from './runs.ts';
 /**
  * Deceleration the brakes give with the pedal floored, in g [estimate: more than the classic and street tyres hold
  * (TYRE_MU 0.8 and 1.0), so a floored pedal locks their wheels; the model has no ABS]. The semi-slick and the slick
- * hold more, so on them a floored pedal stops short of the limit. The car's own brakes are not in the data.
+ * hold more, so on them a floored pedal stops short of the limit. No car's own total is in the data.
  */
 export const BRAKE_FLOORED_G = 1.2;
 
 /**
  * Brake torque each wheel holds with the pedal floored, N·m: BRAKE_FLOORED_G of the car's weight at the tyres, split
- * front to rear by the site's one rule (brakeFrontShare).
+ * front to rear by the site's one rule (brakeFrontShare), or by `front`, the share of a car whose own brakes the site
+ * has on record (src/brakes/force-share.ts).
  */
-export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>): number[] {
+export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>, front?: number): number[] {
   const { car } = cd;
-  const front = brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
+  front ??= brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
   const force = BRAKE_FLOORED_G * drivingMassKg(car) * G;
   const at = (i: number) => (force * (i === FL || i === FR ? front : 1 - front) * cd.radius[i]!) / 2;
   return [at(FL), at(FR), at(RL), at(RR)];

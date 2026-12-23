@@ -104,12 +104,9 @@ export class AutomaticSection implements Section {
   private sub = '';
   private away = false;
   private demoMode = true;
-  private starting = false;
   private slowRpm = SLOW_RPM_DEFAULT;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private homedFor: FreezeOptions | null = null;
   private demo: { steps: MatrixStep[]; at: number } | null = null;
   private lab: ConverterLabUi | null = null;
@@ -172,18 +169,8 @@ export class AutomaticSection implements Section {
     this.el('gba-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
     this.pedal = new Pedal(this.el('gba-pedal-col'), { setThrottle: (value) => this.drive.setPedal(value), press: () => void this.pressThrottle() });
-    this.ignition = new EngineColumn(this.el('gba-action'), {
-      primary: () => void this.toggleIgnition(),
-      mute: (muted) => {
-        this.muted = muted;
-        this.syncSound();
-      },
-      volume: (value) => {
-        this.volume = value;
-        this.muted = value === 0;
-        this.syncSound();
-      },
-    });
+    this.ignition = new EngineColumn(this.el('gba-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition.follow(ctx.audio.level);
     this.gears = new GearSelector(this.el('gba-gears'), { select: (gear) => this.select(gear) });
     this.lever = new GearSelector(this.el('gba-selector'), {
       select: (selector) => this.car?.select(selector as 'P' | 'R' | 'N' | 'D'),
@@ -195,10 +182,7 @@ export class AutomaticSection implements Section {
     const keys = gearboxKeys({
       gas: (on) => this.pedal.holdKey(on),
       ignition: () => void this.toggleIgnition(),
-      mute: () => {
-        this.muted = !this.muted;
-        this.syncSound();
-      },
+      mute: () => this.ignition.toggleMute(),
       gear: (name) => this.select(name),
       brake: () => {},
       // An automatic has no clutch pedal; its keys come only with the car mode.
@@ -534,17 +518,12 @@ export class AutomaticSection implements Section {
     });
   }
 
-  private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
-    this.ignition.setMuted(this.muted);
-  }
-
   private async toggleIgnition(): Promise<void> {
     // The lab replays its own engine; the live one starts only once it is closed.
     if (this.lab || this.shift) this.ctx.demos.open(null);
     const drive = this.drive;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       drive.stop();
       this.ignition.show(false);
       return;
@@ -557,25 +536,21 @@ export class AutomaticSection implements Section {
     this.demoMode = false;
     this.stalled = false;
     this.readoutsFor.key = '';
-    this.starting = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    // The input cannot turn while the elements hold it: the engine would not even crank.
-    const kind = this.table.state.kind;
-    if (this.mode === 'table' && (kind === 'input-locked' || kind === 'locked')) {
-      this.starting = false;
+    await drive.startWhenReady(() => {
+      // The input cannot turn while the elements hold it: the engine would not even crank.
+      const kind = this.table.state.kind;
+      if (this.mode !== 'table' || (kind !== 'input-locked' && kind !== 'locked')) return true;
       this.ignition.show(false);
       this.stalled = true;
       this.readoutsFor.key = '';
-      return;
-    }
-    drive.start();
-    this.starting = false;
+      return false;
+    });
   }
 
   private async pressThrottle(): Promise<void> {
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- The car (stage K12b) ----
@@ -643,7 +618,7 @@ export class AutomaticSection implements Section {
     }
     const running = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
     this.tacho.update(snap?.rpm ?? 0, running && snap!.fuelCut && (snap?.rpm ?? 0) > this.engine.spec.redlineRpm - 200);
-    if (running !== this.ignition.on && !this.starting) this.ignition.show(running);
+    if (running !== this.ignition.on && !this.drive.startPending) this.ignition.show(running);
   }
 
   // ---- Demonstration 10: the shift-quality lab ----
@@ -855,7 +830,7 @@ export class AutomaticSection implements Section {
     const figuresRpm = held ? 0 : time.mode === 'slow' && (running || this.demoMode) ? this.slowRpm : rpm;
     this.tacho.update(this.demoMode ? (held ? 0 : spec.idleRpm) : engineRpm, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
     this.readouts(figuresRpm, held ? ROLL_SHARE * (time.mode === 'slow' ? this.slowRpm : spec.idleRpm) : 0);
-    if (running !== this.ignition.on && !this.demoMode && !this.starting) this.ignition.show(running);
+    if (running !== this.ignition.on && !this.demoMode && !this.drive.startPending) this.ignition.show(running);
   }
 
   /** A frame of the lab: its run moves on by `dt` seconds of run time, the gearbox turns in first at its turbine's speed. */

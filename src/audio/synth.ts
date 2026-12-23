@@ -8,7 +8,7 @@
 // Baldan et al., "Physically informed car engine sound synthesis" (2015).
 
 import { mod, type Engine } from '../engine/kinematics.ts';
-import { EngineSim, type SimParams } from '../engine/sim.ts';
+import { EngineSim, type EngineSnapshot, type SimParams } from '../engine/sim.ts';
 import type { ValveTiming } from '../engine/spec.ts';
 import { interpolate, liveTiming } from '../engine/valve-control.ts';
 import { LOUDNESS_TRIM } from './loudness-trim.ts';
@@ -386,12 +386,28 @@ export class EngineSynth {
       this.modeGain.push(gains[i]!);
     });
     this.sim.configure(cfg.sim);
+    this.alignPhases();
+  }
+
+  /** The valve events are looked for from the crank angle now: one the crank was moved over is not an event. */
+  private alignPhases(): void {
     const dir = this.sim.angle;
+    const { cycle } = this.cfg.sim;
     for (const v of this.cyl) {
-      v.evoPrev = mod(dir - v.cfg.evo - v.angleOffset, cfg.sim.cycle);
-      v.ivoPrev = mod(dir - v.cfg.ivo, cfg.sim.cycle);
-      v.firePrev = mod(dir - v.cfg.fire, cfg.sim.cycle);
+      v.evoPrev = mod(dir - v.cfg.evo - v.angleOffset, cycle);
+      v.ivoPrev = mod(dir - v.cfg.ivo, cycle);
+      v.firePrev = mod(dir - v.cfg.fire, cycle);
     }
+  }
+
+  /**
+   * The engine goes on from the main-thread copy's state (the worklet's loadRestore). The crank and the throttle leap to
+   * where they are there; neither a burst of exhaust pulses nor a dump of boost is heard for it.
+   */
+  goOnFrom(engine: EngineSnapshot): void {
+    this.sim.restore(engine);
+    this.alignPhases();
+    this.bovPrevThrottle = this.sim.throttle;
   }
 
   /** 0 to 1: how much the engine is suffering. Heard as irregular knocks from the block. */

@@ -32,7 +32,6 @@ import { EngineSim, type SimParams } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
-import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { rampPaths } from '../suspension/road.ts';
 import { newBodyPose, type RoadChassis, type RoadSpec } from '../vehicle/road-chassis.ts';
@@ -114,7 +113,7 @@ export interface RampRun {
   /** Once the car has stood for `afterS` the driver pulls the handbrake until the car goes, to `nm` at each rear wheel at the most; null: never. */
   brake: { afterS: number; nm: number } | null;
   /** The run ends this far, m, past the point where a wheel left the ground, or after the car has stood this long, s, and
-   *  rocks no more; with a handbrake, this long since that was pulled all the way. */
+   *  rocks no more or only in place; with a handbrake, this long since that was pulled all the way. */
   pastM: number;
   standsS: number;
   maxS: number;
@@ -147,13 +146,16 @@ const HUNDRED = 100 / 3.6;
 const STRIP_M = 100;
 /** A circle whose speed the car does not reach in this time starts its record as it is, s. */
 const GATHER_MAX_S = 40;
-/** Sideways to its way by more than this, rad, the car on the circle has spun [our choice: no driver brings it back]. */
+/** Sideways to its way by more than this, rad, the car has spun [our choice: no driver brings it back]. */
 export const SPUN_RAD = Math.PI / 4;
 /** The understeer angle of a car slower than this is read at it, m/s, as skidpad.ts has it. */
 export const UNDERSTEER_MIN_MS = 0.1;
 /** A car that stands on the ramp has settled on its springs after this long without moving, s: what the record ends on is
  *  held on the screen, and must not be a moment of a swing. */
 const SETTLED_S = 0.5;
+/** Some cars never settle: where the spinning wheel just grazes the road, each touch pushes all four through the open gears
+ *  and rocks the car by a few millimetres (the Land Cruiser). It has stood long enough after this much more, s. */
+const ROCKS_S = 5;
 /** Below this a rolling car has stopped, m/s. */
 const STILL_MS = 0.02;
 
@@ -203,7 +205,7 @@ export class K2Run {
   done = false;
   /** Ended by the car going over backwards. */
   overturned = false;
-  /** Ended by the car turning round on the circle. */
+  /** Ended by the car turning round, on the circle or on the straight of a launch. */
   spun = false;
   /** The circle's speed was held when its record began. */
   steady = true;
@@ -321,15 +323,19 @@ export class K2Run {
     if (this.to100MS === null && x >= STRIP_M) this.to100MS = from + (h * (STRIP_M - this.lastX)) / (x - this.lastX);
     this.lastV = v;
     this.lastX = x;
+    if (this.slidOff()) {
+      this.done = this.spun = true;
+      return;
+    }
     if (this.since % this.every !== 0) return;
     this.sample();
     const p = this.protocol as LaunchRun;
     this.done = this.t >= p.maxS || (v * 3.6 >= p.toKmh && x >= p.toM);
   }
 
-  /** Past this the small-angle body no longer holds, as in roll (chassis-sim.ts), and a few steps on it is NaN. */
+  /** Over on its side or its tail, by the lean from the plane of the road (ChassisSim.rolledOver): a steep ramp is neither. */
   private overturns(): boolean {
-    if (Math.abs(this.chassis.pose(this.body).pitch) <= ROLLOVER_RAD && !this.chassis.car.sim.rolledOver) return false;
+    if (!this.chassis.car.sim.rolledOver) return false;
     this.done = this.overturned = true;
     return true;
   }
@@ -395,7 +401,8 @@ export class K2Run {
     this.sample();
     const { bus } = this.load.vehicle;
     if (Number.isNaN(this.liftedX) && bus.fz.some((n) => n <= 0)) this.liftedX = this.chassis.x;
-    const stands = driver.stoodS >= p.standsS && driver.quietS >= SETTLED_S && (!p.brake || this.t >= this.brakedAt + p.brake.nm / LEVER_NM_S + p.standsS);
+    const settled = driver.quietS >= SETTLED_S || driver.stoodS >= p.standsS + ROCKS_S;
+    const stands = driver.stoodS >= p.standsS && settled && (!p.brake || this.t >= this.brakedAt + p.brake.nm / LEVER_NM_S + p.standsS);
     this.done = this.t >= p.maxS - 1e-9 || stands || this.chassis.x >= this.liftedX + p.pastM;
   }
 
@@ -406,7 +413,7 @@ export class K2Run {
     this.sample();
   }
 
-  /** The car on the circle goes sideways past SPUN_RAD. */
+  /** The car goes sideways past SPUN_RAD. */
   private slidOff(): boolean {
     const { car } = this.chassis;
     return Math.abs(car.v) > Math.abs(car.u) * Math.tan(SPUN_RAD) && Math.hypot(car.u, car.v) > 1;

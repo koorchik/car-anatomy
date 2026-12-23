@@ -99,7 +99,12 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Найвища передача впирається у відсічку': 'Top gear runs into the rev limiter',
   'На {kmh} км/год двигун доходить до межі обертів раніше, ніж опір повітря зупиняє розгін.':
     'At {kmh} km/h the engine reaches its rev limit before the drag stops the car gaining speed.',
-  'Довша головна передача.': 'A taller final drive.',
+  'Вища передача задовга для двигуна': 'The next gear is too tall for the engine',
+  'У {gear}-й передачі на {kmh} км/год двигун уже на відсічці, а в {next}-й йому не вистачає тяги їхати швидше.':
+    'In gear {gear} at {kmh} km/h the engine is already at the rev limiter, and in gear {next} it does not pull hard enough to go any faster.',
+  'Головна передача {ratio} дасть близько {kmh} км/год.': 'A final drive of {ratio} gives about {kmh} km/h.',
+  'Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год: змінити його можна в конструкторі коробки.':
+    'A ratio of {ratio} in gear {gear} gives about {kmh} km/h: the gearbox designer lets you change it.',
   'Обмежувач швидкості не перенесено': 'Speed limiter not carried over',
   'Заводське авто обмежене на {kmh} км/год електронікою; збірка показує, скільки дає сам опір.':
     'The factory car is limited electronically to {kmh} km/h; the build shows what the drag alone allows.',
@@ -194,6 +199,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   '{value} м/с²': '{value} m/s²',
   'Чесні межі': 'Honest limits',
   'Кузов, гальма й аеродинаміка донора не підлаштовуються під новий двигун.': "The donor's body, brakes and aerodynamics do not adapt to the new engine.",
+  'Висоту центру мас, якої виробник не дає, узято однаковою, {m} м. Конструктор приводу оцінює її за компоновкою авто: у спортивних Porsche вона там нижча, тож і вага на розгоні переходить менше.':
+    'A center of mass whose height the maker does not publish is taken at the same {m} m for every car. The drivetrain designer estimates it by the car’s layout: for the Porsche sports cars it is lower there, so less weight shifts under acceleration.',
   'Маси дають моделі конструкторів, а не ваги.': "The masses come from the designers' models, not from scales.",
   'Охолодження й впуск на нову потужність не перевіряються.': 'Cooling and intake are not checked against the new power.',
   'Кермо не перераховується під нову масу.': 'The steering is not worked out again for the new mass.',
@@ -229,6 +236,15 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'В авто стоїть двигун із конструктора.': 'The car now has the engine from the designer.',
   'В авто стоїть коробка з конструктора.': 'The car now has the transmission from the designer.',
   'В авто стоїть підвіска з конструктора.': 'The car now has the suspension from the designer.',
+  'Вузол із конструктора такий самий, як у каталозі, тож в авто стоїть каталожний.': 'What came from the designer is the same as in the catalog, so the car has the catalog one.',
+  'Не взято з конструктора, бо належить авто: {list}.': 'Not taken from the designer, as it belongs to the car: {list}.',
+  'Шини взято з конструктора: {size}, {tyre}.': 'The tires are from the designer: {size}, {tyre}.',
+  'маса й розподіл ваги': 'mass and weight distribution',
+  'шини': 'tires',
+  'опір повітря': 'air drag',
+  'двигун': 'engine',
+  'колісна база': 'wheelbase',
+  'привід': 'drive',
   // "Drive" (stage C6a): why the build cannot go on the straight.
   'Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.': 'Only a car the overview shows can drive: this donor has no 3D model yet.',
   'Поїхати не можна: для шасі цього донора ще немає моделі підвіски.': 'It cannot drive: this donor\'s chassis has no suspension model yet.',

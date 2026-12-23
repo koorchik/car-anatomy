@@ -285,11 +285,12 @@ export function resolveDesign(input: Design): Design {
     (d[key] as number) = clamp(d[key] as number, range.min, range.max);
   }
   resolveDeactivationWindow(d);
+  // Before the pans, which follow the number of collectors.
+  if (d.collector === 'bybank' && !['vee', 'flatvee', 'boxer', 'w'].includes(d.layout)) d.collector = 'single';
   resolveExhaustTables(d);
   resolveIdentity(d);
   for (const key of ['pistonJets', 'glowPlugs', 'oilFilter'] as const) if (d[key] !== true && d[key] !== false) d[key] = null;
   resolveSystems(d);
-  if (d.collector === 'bybank' && !['vee', 'flatvee', 'boxer', 'w'].includes(d.layout)) d.collector = 'single';
   if (d.throws.length !== d.cylinders && d.crankPreset === 'custom') d.crankPreset = 'even';
   d.throws = crankForPreset(d, d.crankPreset).map((t) => {
     const pin = Number.isFinite(t?.pin) ? t.pin : 0;

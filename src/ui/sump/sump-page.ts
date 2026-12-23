@@ -45,7 +45,7 @@ import { Tacho } from '../widgets/tacho.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
-import { SiteTimes } from '../drivetrains/site-time.ts';
+import { siteTimes } from '../drivetrains/site-time.ts';
 import { nextTask } from '../next-task.ts';
 import { sumpArticleHtml } from './article.ts';
 import { GgMeter, PressureGauge, StripChart, TrackMap } from './gauges.ts';
@@ -69,7 +69,7 @@ export interface SumpHost {
   heading(title: string, sub: string, walk: { prev: WalkLink; next: WalkLink }): void;
   /** The live card over the stage: the oil now. `more` holds the card's further lines, put under its title and line. */
   status(content: StatusCardContent, more: HTMLElement): void;
-  /** The engine pages' one volume, which the action column's slider shares with the catalogue's dash. */
+  /** The site's one volume (src/shell/sound-level.ts), which the action column's slider works. */
   volume: { get(): number; set(value: number): void; unmute(): void };
   /**
    * Starts the engine's sound on the first call; then the lap drives the engine under load (lap-trace-load.ts), so a
@@ -232,7 +232,6 @@ export class SumpPage {
   private readonly sample: LapSample = newLapSample();
   private readonly follow = newLapFollow();
   /** The site's 0–100 of a car with both axles driven. */
-  private readonly siteTimes = new SiteTimes();
   /** The engine's torque map for the lap's sound, and the source it is for. */
   private soundMap: { key: string; map: EngineTorqueMap } | null = null;
   private readonly sceneFrame: SumpSceneFrame = { levelOut: 0, levelBox: 0, slopeX: 0, slopeZ: 0, pickupOil: 1, pumpSupply: 1, boxFlow: 0, heads: new Float32Array(4), tankShare: 0, accumulatorShare: 0, dt: 0, tubeSpeed: 0 };
@@ -401,9 +400,8 @@ export class SumpPage {
   enter(route: Route): void {
     const wasActive = this.active;
     this.active = true;
-    // The catalogue's dash may have moved the volume they share since the page was last shown.
-    const volume = this.dash.querySelector<HTMLInputElement>('.action-volume');
-    if (volume) volume.value = String(this.host.volume.get());
+    // Another page may have moved the site's one volume since the page was last shown.
+    this.showVolume();
     const { source, params } = SumpPage.parse(route);
     const nextSource = source ?? (wasActive ? this.source : { kind: 'car', car: DEFAULT_SUMP_CAR });
     const changedEngine = !wasActive || this.sourceKey(nextSource) !== this.sourceKey(this.source);
@@ -617,7 +615,7 @@ export class SumpPage {
     render(undefined);
     if (layout) {
       // The site's one 0–100 of a car with both axles driven, which its worker works out.
-      this.siteTimes.get(car.carId!).then(
+      siteTimes.get(car.carId!).then(
         (seconds) => {
           if (this.car === car && this.active) render(seconds);
         },
@@ -751,10 +749,18 @@ export class SumpPage {
     this.idling = false;
   }
 
+  private showVolume(): void {
+    const slider = this.dash.querySelector<HTMLInputElement>('.action-volume');
+    if (slider) slider.value = String(this.host.volume.get());
+  }
+
   private setSound(on: boolean): void {
     this.soundOn = on;
     // The button is the page's sound: on, it is heard, whatever mute the catalogue's dash was left with.
-    if (on) this.host.volume.unmute();
+    if (on) {
+      this.host.volume.unmute();
+      this.showVolume();
+    }
     if (!this.soundOn) this.host.sound(null);
     this.lastSound = 0;
     this.idling = false;

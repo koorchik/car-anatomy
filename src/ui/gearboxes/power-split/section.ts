@@ -94,14 +94,11 @@ export class PowerSplitSection implements Section {
   private sub = '';
   private mode: Mode = 'table';
   private away = false;
-  private starting = false;
   /** The car is on the crank with its system on (the car mode's ignition). */
   private ready = false;
   private tableKmh = 30;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private homedFor: FreezeOptions | null = null;
   private latest: { load: HybridReadings; engineNm: number } | null = null;
   private brakePointer = 0;
@@ -162,18 +159,8 @@ export class PowerSplitSection implements Section {
     this.el('gbp-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
     this.pedal = new Pedal(this.el('gbp-pedal-col'), { setThrottle: (value) => this.setPedal(value), press: () => void this.pressThrottle() });
-    this.ignition = new EngineColumn(this.el('gbp-action'), {
-      primary: () => void this.toggleIgnition(),
-      mute: (muted) => {
-        this.muted = muted;
-        this.syncSound();
-      },
-      volume: (value) => {
-        this.volume = value;
-        this.muted = value === 0;
-        this.syncSound();
-      },
-    });
+    this.ignition = new EngineColumn(this.el('gbp-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition.follow(ctx.audio.level);
     this.listen();
     ctx.keys.bind(
       KEY_CONTEXT,
@@ -448,11 +435,6 @@ export class PowerSplitSection implements Section {
     brake.addEventListener('pointercancel', release);
   }
 
-  private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
-    this.ignition.setMuted(this.muted);
-  }
-
   private setPedal(value: number): void {
     this.pedalValue = value;
     if (this.mode === 'table') {
@@ -475,23 +457,18 @@ export class PowerSplitSection implements Section {
       this.ready = true;
       this.showIgnition();
       await drive.ensureAudio();
-      this.syncSound();
       if (!this.ready || this.mode !== 'drive' || this.away) return;
       this.putCar();
       return;
     }
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       drive.stop();
       this.ignition.show(false);
       return;
     }
-    this.starting = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    this.syncSound();
-    if (this.mode === 'table' && !this.away) drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   private async pressThrottle(): Promise<void> {
@@ -500,7 +477,7 @@ export class PowerSplitSection implements Section {
       return;
     }
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- Demonstration 13 ----
@@ -648,7 +625,7 @@ export class PowerSplitSection implements Section {
         mg1MaxRpm: this.desc.mg1.maxRpm,
       });
     }
-    if (this.mode === 'table' && !this.starting) {
+    if (this.mode === 'table' && !this.drive.startPending) {
       const on = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
       if (on !== this.ignition.on) this.ignition.show(on);
     }

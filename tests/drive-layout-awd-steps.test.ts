@@ -12,9 +12,10 @@ import { buildAwdDrive } from '../src/data/car-drive.ts';
 import { carById } from '../src/data/cars.ts';
 import { buildTwoAxleDrive } from '../src/data/driveline-drive.ts';
 import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
-import { AwdRig, centreModes, DEMO_COUPLING, iceLimitGrade, newAwdAngles, rangeForces, type AwdReadings } from '../src/drivetrain/awd-rig.ts';
+import { AwdRig, centreModes, DEMO_COUPLING, iceLimitGrade, newAwdAngles, rangeForces, TORSEN_TBR, type AwdReadings } from '../src/drivetrain/awd-rig.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import { AwdModel } from '../src/scene/gearbox/awd-model.ts';
+import { AWD_PARTS } from '../src/scene/gearbox/awd-parts.ts';
 import {
   applyAwdScene, awdDemo, awdDemoFacts, demoGrade, EDL, GR_YARIS, HILL_PHASE_S, ICE_READ_S, LAND_CRUISER, LEVEL_PHASE_S, LUAZ, luazFacts, STI, stepsOf, type AwdDemoControls, type AwdDemoStep,
 } from '../src/ui/drivetrains/layout/awd-steps.ts';
@@ -208,19 +209,28 @@ describe('demonstration 14', () => {
 describe('demonstration 14 after the move', () => {
   const near = (a: number, b: number): void => expect(Math.abs(a - b)).toBeLessThan(1e-9 * Math.max(1, Math.abs(b)));
 
+  // The Torsen's own figures were taken again when its bias went from 4 to the 3 of Audi's (TORSEN_TBR); the rest stands.
   it('has the limits, the forces and the masses it had', () => {
     near(facts.frontShare, 0.41);
     near(facts.limits.open, 0.1259085013276075);
     near(facts.limits.locked, 0.5532987552339996);
-    near(facts.limits.torsen, 0.2601527484657838);
+    near(facts.limits.torsen, 0.20886696390363238);
     near(facts.rollN, 182.4);
     near(facts.meqKg, 1672.1933815639804);
     const forces = rangeForces(buildAwdDrive(LAND_CRUISER));
     near(forces.high, 16768.6975503697);
     near(forces.low!, 41720.51950531981);
     const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
-    [0.04873941020724976, 0.5610238702787391, 0.2620755465021704].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
-    [0.08053789006027828, 0.44635434494526055, 0.20360306979537704].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));
+    [0.04873941020724976, 0.5610238702787391, 0.2110525723130513].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
+    [0.08053789006027828, 0.44635434494526055, 0.16358939279618648].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));
+  });
+
+  it('gives the Torsen of the comparison one bias in the step and on its part card', () => {
+    const share = `${Math.round((100 * TORSEN_TBR) / (1 + TORSEN_TBR))} %`;
+    for (const text of [awdDemo(facts)[2]!.text, AWD_PARTS['gbx-awd-torsen']!.text]) {
+      expect(text).toContain(`TBR ${TORSEN_TBR}`);
+      expect(text).toContain(share);
+    }
   });
 
   // The seconds each step ran on `next`, where the car stood then and the line the page said.
@@ -229,7 +239,7 @@ describe('demonstration 14 after the move', () => {
       (r) => [[r.v, 3.945814685664739], [r.ax, 0.6322671447520634], [r.force[0], 260.85320484258756], [r.force[2], 354.0230828312657]]],
     [1, 10, 'Авто стоїть: 0,00 км/год. Передні колеса буксують на 344 об/хв, задні тягнуть лише 1 315 Н.',
       (r) => [[r.v, 0], [r.omega[0], 36.01992827747742], [r.force[0], 438.60335415357133], [r.force[2], 657.459296111625]]],
-    [2, 17.9, 'блокування (верхній рівень DCCD): їде вгору, 16,6 км/год, задній вал 184 Н·м; Torsen 50:50, TBR 4: їде вгору, 6,9 км/год, задній вал 197 Н·м. Зараз: муфта підключення.',
+    [2, 17.9, 'блокування (верхній рівень DCCD): їде вгору, 16,6 км/год, задній вал 184 Н·м; Torsen 50:50, TBR 3: їде вгору, 4,6 км/год, задній вал 181 Н·м. Зараз: муфта підключення.',
       (r) => [[r.v, 4.587046068861819], [r.couplingNm, 107.01922503689138], [r.rearShaftNm, 115.0562051546595]]],
     [3, 7.9, 'міжосьовий вільний: колеса на землі тягнуть 0 Н, 0,0 км/год. Зараз: міжосьовий заблокований.', (r) => [[r.v, 0], [r.omega[0], 29.536347533299477]]],
     [4, 15.9, 'прямий діапазон: 17,9 км/год. Зараз: знижений діапазон.', (r) => [[r.v, 1.995280636880427], [r.rearShaftNm, 295.2377030581982]]],

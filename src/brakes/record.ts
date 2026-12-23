@@ -24,6 +24,8 @@ export interface MeasuredStop {
   metres: M;
   /** The tyres by their makers' own name and size, shown as they are; null where the source does not say. */
   tyres: string | null;
+  /** The stop was made decades after the car, on new tyres of that later year, and not on the ones the site's car wears. */
+  newTyres?: true;
   /** The option of the record the car had (BrakeOption.id); null for the brakes of the record's own spec, or where the source does not say. */
   option: string | null;
   /** Which stop the figure is; the page has the words. */
