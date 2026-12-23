@@ -496,11 +496,9 @@ export interface LuazFacts {
   firstLimit: number;
   finalDrive: number;
   hubRatio: number;
+  /** Under load, as the plant's chief designer gives it (the car's record). */
   clearanceMm: number;
 }
-
-/** Under load, as the plant's chief designer L. Perel gives it (1978). */
-const LUAZ_CLEARANCE_MM = 280;
 
 export function luazFacts(ad: AwdDrive): LuazFacts {
   const [first, creeper] = [ad.gears[0]!, ad.crawler!];
@@ -512,7 +510,7 @@ export function luazFacts(ad: AwdDrive): LuazFacts {
     gears: [first.name, creeper.name], box: [Math.abs(first.ratio), Math.abs(creeper.ratio)], overall, forceN,
     firstLimit: Math.tan(Math.asin((forceN[0] - roadLoad.a) / (roadLoad.massKg * G))),
     finalDrive: ad.rear.ratio / hubRatio, hubRatio,
-    clearanceMm: LUAZ_CLEARANCE_MM,
+    clearanceMm: Math.round(1000 * ad.car.dimensions!.groundClearanceM),
   };
 }
 
