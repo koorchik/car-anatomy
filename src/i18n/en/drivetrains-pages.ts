@@ -713,7 +713,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   // The vector in a turn (vector-race.ts, vector-scene.ts, radius-chart.ts)
   'Вектор у повороті': 'Vector in a turn',
   'Гальмо внутрішнього колеса': 'Inner wheel brake',
-  'Гальма': 'Brake',
+  'Гальма': 'Brakes',
   'Без допомоги гальм': 'Without the brakes',
   'Без гальма': 'No brake',
   'Муфти': 'Clutches',
