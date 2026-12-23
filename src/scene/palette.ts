@@ -141,6 +141,13 @@ export const BAR_STRIPE = '#f2c14e';
  *  travel scene's front view colours them (suspensions.css, .susp-fv-ic and .susp-fv-rc). */
 export const ROLL_CENTRE = { instant: '#b5e48c', roll: '#ffd25a', jack: '#ffffff' } as const;
 
+/**
+ * The beginner's route on the road (src/ui/how/road.ts): the push of the wheel on the road beside the road's push on
+ * the car, which is the tyre's yellow, and the light the wheel and the body draw behind them.
+ */
+export const ROAD_PUSH = '#62c6ec';
+export const LIGHT_TRACE = { wheel: SUSPENSION_FORCE.tyre, body: '#8fe8ff' } as const;
+
 /** The overlays' own white: arrows whose instances carry their colour, a sum. */
 export const OVERLAY_WHITE = '#ffffff';
 
