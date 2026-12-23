@@ -98,8 +98,8 @@ export interface ItemNavModel {
   label: string;
   /** The level of types, over the buttons: 'Type 4 of 25 · 137 engines in all'. */
   types?: string;
-  /** How many letters wide the neighbours' buttons are, the same on every page of a section. */
-  stepLetters?: number;
+  /** The short names of the whole section: its neighbours' buttons are as wide as the widest one (fitSteps). */
+  stepNames?: readonly string[];
   prev?: StepModel;
   next?: StepModel;
   all: { text: string };
@@ -150,7 +150,7 @@ export function itemNavHtml(nav: ItemNavModel): string {
     nav.next ? step('next', nav.next) : '',
     nav.designer ? `<a class="btn link item-designer" href="${esc(nav.designer.href)}">${esc(t('✎ Змінити в конструкторі'))}</a>` : '',
   ];
-  return `<nav class="item-nav" data-region="item-nav" aria-label="${esc(nav.label)}"${nav.stepLetters ? ` style="--step-letters:${nav.stepLetters}"` : ''}>${parts.join('')}</nav>`;
+  return `<nav class="item-nav" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
 }
 
 export function variantsHtml(variants: NonNullable<TitleBlockModel['variants']>): string {
@@ -238,6 +238,27 @@ function fitLine(line: HTMLElement | null): void {
 }
 
 /**
+ * Gives a section's neighbour buttons one width on all its pages, --step-w: what a button with the widest of its short
+ * names takes, measured on copies of a button on the page, since letters differ too much to be counted. On a phone,
+ * whose buttons break a name between its words, the widest word.
+ */
+function fitSteps(block: HTMLElement, names: readonly string[] | undefined): void {
+  const button = names && block.querySelector<HTMLElement>('.item-next:has(.item-short), .item-prev:has(.item-short)');
+  if (!names || !button) return;
+  const content = getComputedStyle(button).whiteSpace === 'nowrap' ? 'max-content' : 'min-content';
+  const copies = names.map((name) => {
+    const copy = button.cloneNode(true) as HTMLElement;
+    copy.querySelector('.item-short')!.textContent = name;
+    Object.assign(copy.style, { position: 'absolute', visibility: 'hidden', width: content });
+    return copy;
+  });
+  button.after(...copies);
+  const widest = Math.max(...copies.map((copy) => copy.getBoundingClientRect().width));
+  for (const copy of copies) copy.remove();
+  block.style.setProperty('--step-w', `${Math.ceil(widest)}px`);
+}
+
+/**
  * The block on the page: the rows after the Crumbs (which the menu keeps, menu.ts) in a container of the skeleton. Only
  * a row whose markup changed is written again, so a link under the pointer or in focus stays put when another row
  * changes. Clicks on the actions and the list of modes are handled here.
@@ -246,6 +267,7 @@ export class TitleBlock {
   private readonly el: HTMLElement;
   private readonly drawn = new Map<Region, { html: string; node: Element | null }>();
   private actions: readonly PageAction[] = [];
+  private stepNames: readonly string[] | undefined;
   /** The reason shown under the tabs for an inactive mode tapped, and the timer that takes it away. */
   private why: { node: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
 
@@ -307,6 +329,7 @@ export class TitleBlock {
   render(model: TitleBlockModel | null): void {
     this.el.hidden = model === null;
     this.actions = model?.actions ?? [];
+    this.stepNames = model?.nav?.stepNames;
     const rows = model ? regionsHtml({ ...model, crumbs: undefined }) : null;
     // A reason shown for an inactive mode belongs to the tabs it was shown under: tabs written again take it away.
     if ((this.drawn.get('modes')?.html ?? '') !== (rows?.modes ?? '')) this.explainMode(null);
@@ -345,9 +368,10 @@ export class TitleBlock {
     if (changed) this.fit();
   }
 
-  /** Fits the name, the line under it and the chips into the block's width now (chip-fold.ts); again when that changes. */
+  /** Fits the name, the line under it, the neighbours' buttons and the chips into the block's width now; again when that changes. */
   fit(): void {
     if (this.el.hidden) return;
+    fitSteps(this.el, this.stepNames);
     fitLine(this.el.querySelector('h1'));
     fitLine(this.el.querySelector('.title-sub'));
     const chips = this.el.querySelector<HTMLElement>('.variant-chips');

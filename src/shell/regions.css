@@ -99,10 +99,10 @@
   color: var(--bone-dim);
 }
 
-/* Both neighbours are as wide as the section's longest short name, so 'Next' stands in one place too. */
-.item-nav[style] .item-prev,
-.item-nav[style] .item-next {
-  width: calc(var(--step-letters) * 0.95ch + 28px);
+/* Both neighbours are as wide as the section's widest short name (title-block.ts), so 'Next' stands in one place too. */
+.item-nav .item-prev:has(.item-short),
+.item-nav .item-next:has(.item-short) {
+  width: var(--step-w, auto);
   padding-inline: var(--s-2);
   overflow: hidden;
   text-align: center;
@@ -477,7 +477,8 @@ a.cat-card-link:hover {
   .item-nav .item-prev:has(.item-short),
   .item-nav .item-next:has(.item-short) {
     display: flex;
-    flex: 0 0 27%;
+    flex: 0 0 max(27%, var(--step-w, 0px));
+    width: auto;
     align-items: center;
     justify-content: center;
     gap: var(--s-1);
@@ -491,6 +492,9 @@ a.cat-card-link:hover {
     flex: 1 1 0;
     padding-inline: var(--s-1);
     font-size: 14px;
+    /* Two lines on a narrow phone rather than a second row of buttons. */
+    line-height: 1.15;
+    white-space: normal;
   }
 
   .variant-chips,

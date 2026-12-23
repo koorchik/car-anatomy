@@ -60,7 +60,7 @@ describe('the title block', () => {
     expect([...nav.matchAll(/<span class="item-short">([^<]*)</g)].map((m) => m[1])).toEqual(['I8', 'V8 плоский']);
     expect(nav).toContain(`<span class="item-types">Тип ${at + 1} з ${items.length} · усього двигунів ${catalogue.count()}</span>`);
     expect(nav).toMatch(/>Усі двигуни: \d+</);
-    expect(html).toMatch(/<nav class="item-nav" data-region="item-nav" aria-label="Двигуни: попередній і наступний" style="--step-letters:12">/);
+    expect(html).toMatch(/<nav class="item-nav" data-region="item-nav" aria-label="Двигуни: попередній і наступний">/);
     // The neighbours are links, so a key, a click and a new tab all work.
     expect(nav).toMatch(/<a class="btn item-prev" href="#\/engines\//);
   });

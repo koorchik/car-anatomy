@@ -91,7 +91,7 @@ describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogu
         expect(nav!.types, href).toContain(`${i + 1} з ${items.length}`);
         expect([nav!.prev!.text, nav!.next!.text], href).toEqual([shorts.at(i - 1), shorts[(i + 1) % shorts.length]]);
         // One width on every page, so that a second click on 'Next' in the same place goes on.
-        expect(nav!.stepLetters, href).toBe(Math.max(...shorts.map((s) => s.length)));
+        expect(nav!.stepNames, href).toEqual(shorts);
       }
     });
   });

@@ -30,6 +30,8 @@ interface Shown {
   nextLeft: number;
   types: string;
   chipRows: number;
+  /** A neighbour's name wider than its button. */
+  stepCut: boolean;
   /** A row of chips without the current one in sight. */
   lost: boolean;
 }
@@ -43,6 +45,7 @@ const PROBE = `(() => {
   return {
     h1: h1.textContent, h1Lines: Math.round(at(h1).height / parseFloat(getComputedStyle(h1).lineHeight)), cut: h1.scrollWidth > h1.clientWidth + 1,
     navTop: Math.round(at(nav).top * 10) / 10, nextLeft: next ? Math.round(at(next).left) : -1, types: el('.item-types')?.textContent ?? '',
+    stepCut: [...document.querySelectorAll('.item-short')].some((s) => { const b = s.parentElement; const r = document.createRange(); r.selectNodeContents(b); const t = at(r), o = at(b); return b.scrollWidth > b.clientWidth || t.left < o.left || t.right > o.right; }),
     chipRows: new Set(chips.map((c) => Math.round(at(c).top))).size, lost: chips.length > 0 && !chips.some((c) => c.hasAttribute('aria-current')),
   };
 })()`;
@@ -69,6 +72,7 @@ try {
       if (first && shown.nextLeft !== first.nextLeft) faults.push(`«Next» at ${shown.nextLeft}, not ${first.nextLeft}`);
       if (shown.h1Lines !== 1) faults.push(`h1 on ${shown.h1Lines} lines`);
       if (shown.cut) faults.push(`h1 cut: ${shown.h1}`);
+      if (shown.stepCut) faults.push('a neighbour’s name cut on its button');
       if (!shown.types) faults.push('no line of types');
       if (shown.chipRows > 2) faults.push(`${shown.chipRows} rows of chips`);
       if (shown.lost) faults.push('the example shown is folded away');

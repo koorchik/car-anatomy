@@ -7,7 +7,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import { neighbourHref, neighbours, SHORT_NAME, type CatalogueItem, type SectionCatalogue } from './catalogue.ts';
+import { neighbourHref, neighbours, type CatalogueItem, type SectionCatalogue } from './catalogue.ts';
 import { allLabel, catalogueBodyHtml, catalogueHeadHtml } from './catalogue-table.ts';
 import { sectionLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
@@ -95,12 +95,12 @@ export function pageWalk(entry: SectionEntry, catalogue: SectionCatalogue, route
 }
 
 /**
- * How many letters the neighbours' buttons are wide on every page of a section: its longest short name, so that 'Next'
- * stays under the pointer from page to page. Undefined where the buttons say 'Previous' and 'Next', which do not change.
+ * Every short name the neighbours' buttons of a section may carry: the buttons are as wide as the widest of them on each
+ * page, so that 'Next' stays under the pointer. Undefined where they say 'Previous' and 'Next', which do not change.
  */
-function stepLetters(catalogue: SectionCatalogue, walk: Walk | null): number | undefined {
+function stepNames(catalogue: SectionCatalogue, walk: Walk | null): string[] | undefined {
   if (!walk?.prev?.short && !walk?.next?.short) return undefined;
-  return Math.min(SHORT_NAME, Math.max(...catalogue.items().map((item) => item.short?.().length ?? 0)));
+  return catalogue.items().flatMap((item) => item.short?.() ?? []);
 }
 
 /** A neighbour named in full, with its short name where the full one has it not: what the button says must be in it. */
@@ -129,7 +129,7 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
   const nav = {
     kind,
     types: at && items.length > 1 ? catalogue.types({ n: items.findIndex((item) => item.id === at.item.id) + 1, of: items.length }) : undefined,
-    stepLetters: stepLetters(catalogue, walk),
+    stepNames: stepNames(catalogue, walk),
     label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: text.prev.toLocaleLowerCase(), next: text.next.toLocaleLowerCase() }),
     prev: step('prev'),
     next: step('next'),

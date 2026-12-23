@@ -321,8 +321,8 @@ export class Shell {
     const cards = this.elements.statusCards;
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
-    // The title block measures its words, which the fonts widen once they are here.
-    void document.fonts.ready.then(() => this.nav.fit());
+    // The title block measures its words, which a font changes when it comes: some come only with the first page that uses them.
+    document.fonts.addEventListener('loadingdone', () => this.nav.fit());
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
     this.mark(route);
