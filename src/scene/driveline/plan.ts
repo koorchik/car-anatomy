@@ -39,6 +39,11 @@ export interface DrivelineInputs {
    * halfshafts of other lengths (torque-steer.ts).
    */
   innerJoints?: readonly [Vec3, Vec3];
+  /**
+   * A halfshaft a dog cuts where the drawn link does not say it: a drivetrain design whose coupling stands behind the
+   * gearbox in the place of centre gears (design-inputs.ts). The link's own decoupler comes first.
+   */
+  cut?: { axle: AxleName; side: 'left' | 'right' };
 }
 
 /** Teeth of the final drive as drawn: the gears are cut from these, so they mesh whatever the published ratio rounds to. */
@@ -408,7 +413,7 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
     // The middle of a transaxle's case tells which side of the crown wheel its pinion is on.
     const pinionBehind = inBox ? toCar([0, 0, transaxleMiddle(gearbox)])[0] < joint[0] : front;
     const coupled = hung === which && !atGearbox;
-    const cut = d.link?.kind === 'coupling' && hung === which ? d.link.decoupler : undefined;
+    const cut = d.link?.kind === 'coupling' && hung === which ? d.link.decoupler : inputs.cut?.axle === which ? inputs.cut.side : undefined;
     if (cut && (solid || hub || vectoring)) throw notDrawn(d, 'a cut halfshaft of a beam axle, with hub reductions or beside a clutch for each wheel is');
     const forward = !front || !wayForward ? null : wayForward === 'inside' ? INSIDE_FLANGE_M : Math.max(PINION_GEAR_BEHIND_M, joint[0] - wayForward.points.at(-1)![0]) + PAST_GEAR_M;
     const flange = forward ?? (inBox ? null : front ? (coupled && points ? joint[0] - points.at(-1)![0] - COUPLING_BEHIND_M : FRONT_FLANGE_M) : points ? points.at(-1)![0] - joint[0] - (coupled ? COUPLING_BEHIND_M : 0) : null);

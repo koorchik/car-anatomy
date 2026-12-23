@@ -22,6 +22,8 @@ export const UNIT_KG = {
   centreGears: 6,
   dog: 3,
   coupling: 8,
+  /** The dog in a halfshaft of a hung axle, with its case and what moves it. */
+  decoupler: 2,
   /** The second gear train of a transfer case, and a pair of hub reductions. */
   lowRange: 20,
   hubs: 14,
@@ -58,7 +60,7 @@ export function drivelineMass(d: Driveline, boxAxle: AxleName | null): Driveline
   if (link && link.kind !== 'none') {
     middle += UNIT_KG.takeOff;
     if (link.kind === 'dog') middle += UNIT_KG.dog;
-    else if (link.kind === 'coupling') middle += UNIT_KG.coupling;
+    else if (link.kind === 'coupling') middle += UNIT_KG.coupling + (link.decoupler ? UNIT_KG.decoupler : 0);
     else {
       const { centre } = link;
       const gears = centre.frontShare > 0 && centre.frontShare < 1 && centre.device.kind !== 'locked';
