@@ -16,7 +16,6 @@ import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { drivingMassKg, type ElectricCar } from '../vehicle/car.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
-import { cgHeightOf } from './drive-layouts.ts';
 import { drivelineById } from './drivelines.ts';
 import { electricCarById } from './electric-cars.ts';
 import { hasK2Car, k2RunOf, withFigures, type K2Figures, type K2Request } from './k2-car.ts';
@@ -33,8 +32,8 @@ export interface K2Runnable {
   readonly record: K2Record;
 }
 
-/** The record as the section drives it: with the registry's height of the centre of mass and the visitor's figures. */
-const carWith = (car: ElectricCar, f: K2Figures = {}): ElectricCar => withFigures(car, { ...f, cgHeightM: f.cgHeightM ?? cgHeightOf(car).m });
+/** The record with the visitor's figures on it. */
+const carWith = (car: ElectricCar, f: K2Figures = {}): ElectricCar => withFigures(car, f);
 
 /** An electric car ready to drive on its own driveline. The tyre stays fitted to the car as made, as k2Build keeps it. */
 export function electricDriveById(id: string, figures?: K2Figures): ElectricDrive {

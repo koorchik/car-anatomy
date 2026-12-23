@@ -16,6 +16,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, independentTwin, TYPICAL_LIVE_AXLE, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -28,7 +29,7 @@ const MUSTANG: PageCar = {
     car: 'ford-mustang-gt-s197',
     massKg: MUSTANG_KG + DRIVER_KG,
     frontShare: 0.54,
-    cgHeightMm: null,
+    cgHeightMm: ssfHeightM(1.582, 1.588, 1.53) * 1000,
     wheelbaseMm: 2720,
     trackMm: [1582, 1588],
     drive: 'rwd',

@@ -19,9 +19,12 @@
   "drivingMassKg": 1525,
   "body": {
     "frontShare": 0.44,
-    "cgHeightM": null,
+    "cgHeightM": 0.47,
+    "cgKnown": {
+      "method": "class"
+    },
     "wheelbaseM": 2.484,
-    "trackFrontM": 1.539,
+    "trackFrontM": 1.538,
     "trackRearM": 1.534,
     "inertia": null,
     "seat": null
@@ -31,11 +34,11 @@
     "rear": 0.3322
   },
   "dimensions": {
-    "lengthM": 4.458,
-    "widthM": 1.803,
-    "heightM": 1.27,
+    "lengthM": 4.456,
+    "widthM": 1.801,
+    "heightM": 1.269,
     "frontOverhangM": 1,
-    "rearOverhangM": 0.974,
+    "rearOverhangM": 0.972,
     "groundClearanceM": 0.1,
     "shape": "coupe",
     "profile": {
@@ -146,42 +149,42 @@
     ],
     "front.left.contact": [
       0,
-      0.7695,
+      0.769,
       0
     ],
     "front.left.rackEnd": [
       0.077,
-      0.3155,
+      0.315,
       0.3776
     ],
     "front.left.strutTop": [
       -0.057,
-      0.5955,
+      0.595,
       0.7996
     ],
     "front.left.wheelCentre": [
       0,
-      0.7655,
+      0.765,
       0.3296
     ],
     "front.right.contact": [
       0,
-      -0.7695,
+      -0.769,
       0
     ],
     "front.right.rackEnd": [
       0.077,
-      -0.3155,
+      -0.315,
       0.3776
     ],
     "front.right.strutTop": [
       -0.057,
-      -0.5955,
+      -0.595,
       0.7996
     ],
     "front.right.wheelCentre": [
       0,
-      -0.7655,
+      -0.765,
       0.3296
     ],
     "rear.left.contact": [

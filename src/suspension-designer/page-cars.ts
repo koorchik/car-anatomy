@@ -10,7 +10,7 @@
 import type { AxleSpec, ChassisSpec, CornerSpec, KnuckleKind, SolidAxleLinkage } from '../suspension/spec.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { asLinksCorner } from '../suspension/pivot-links.ts';
-import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarBody } from '../vehicle/car.ts';
+import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { CARS } from '../data/cars.ts';
 import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
@@ -31,11 +31,12 @@ export const CLASSIC_UNTIL = 1995;
 export interface CarFigures {
   /** The shared car id (src/data/cars.ts when the car has a record there). */
   car: string;
-  /** Mass on the road with a driver, kg; share of it on the front axle; centre of mass above the road, mm (null:
-   *  the typical CG_HEIGHT_ESTIMATE_M, and the car lists 'cgHeightMm' in its `unverified`). */
+  /** Mass on the road with a driver, kg; share of it on the front axle; centre of mass above the road, mm. One
+   *  nobody measured is its class's (CG_CLASS_M) or NHTSA's stability factor's (ssfHeightM), and the car lists
+   *  'cgHeightMm' in its `unverified`. */
   massKg: number;
   frontShare: number;
-  cgHeightMm: number | null;
+  cgHeightMm: number;
   wheelbaseMm: number;
   trackMm: readonly [number, number];
   drive: Drive;
@@ -78,7 +79,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
 export function figuresDesign(f: CarFigures): ChassisDesign {
   // Resolved here, so the design the page holds is the one the designer opens (a small wheel moves the ball joints).
   return resolveChassis(designOf(
-    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm ?? Math.round(CG_HEIGHT_ESTIMATE_M * 1000), wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.tyre ? { tyre: f.tyre } : {}) }),
+    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.tyre ? { tyre: f.tyre } : {}) }),
     figureAxle(f, 'F'),
     figureAxle(f, 'R'),
   ));
@@ -90,7 +91,7 @@ export function recordFigures(car: CarBody, layouts: CarFigures['layouts'], extr
     car: car.id,
     massKg: drivingMassKg(car),
     frontShare: car.body.frontShare,
-    cgHeightMm: car.body.cgHeightM === null ? null : car.body.cgHeightM * 1000,
+    cgHeightMm: Math.round(car.body.cgHeightM * 1e6) / 1e3,
     wheelbaseMm: car.body.wheelbaseM * 1000,
     trackMm: [car.body.trackFrontM * 1000, car.body.trackRearM * 1000],
     drive: car.drive,

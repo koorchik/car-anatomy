@@ -15,6 +15,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, independentTwin, TYPICAL_DE_DION, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -24,7 +25,7 @@ const ALFA_75: PageCar = {
     car: 'alfa-romeo-75',
     massKg: 1200 + DRIVER_KG,
     frontShare: 0.5,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2510,
     trackMm: [1368, 1358],
     drive: 'rwd',
@@ -48,7 +49,7 @@ const SMART_FORTWO: PageCar = {
     car: 'smart-fortwo-451',
     massKg: 750 + DRIVER_KG,
     frontShare: 0.45,
-    cgHeightMm: null,
+    cgHeightMm: ssfHeightM(1.283, 1.385, 1.16) * 1000,
     wheelbaseMm: 1867,
     trackMm: [1283, 1385],
     drive: 'rwd',

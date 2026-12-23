@@ -27,6 +27,7 @@
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_FWD_TWIST, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { heaveTwin } from '../../suspension-designer/beam-page.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -36,7 +37,7 @@ const GOLF_7: PageCar = {
     car: 'vw-golf-7-12-tsi',
     massKg: 1260 + DRIVER_KG,
     frontShare: 0.615,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2637,
     trackMm: [1549, 1520],
     drive: 'fwd',
@@ -65,7 +66,7 @@ const GOLF_3: PageCar = {
     // ADAC's EU unladen mass already holds a 75 kg driver.
     massKg: 1075,
     frontShare: 0.62,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2475,
     trackMm: [1450, 1420],
     drive: 'fwd',
@@ -91,7 +92,7 @@ const TAVRIA: PageCar = {
     car: 'zaz-1102',
     massKg: 745 + DRIVER_KG,
     frontShare: 0.6,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2320,
     trackMm: [1314, 1306],
     drive: 'fwd',
