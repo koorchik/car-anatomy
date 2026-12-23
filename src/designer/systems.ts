@@ -35,7 +35,7 @@ const isDiesel = (d: Design): boolean => FUELS[d.fuel].diesel;
 /** Fuel systems that fit the fuel and the injection the power model was told about. */
 export function fuelSystemsFor(d: Design): FuelSystem[] {
   if (isDiesel(d)) return d.directInjection ? ['diesel-pump', 'unit-injector', 'common-rail'] : ['diesel-idi'];
-  return d.directInjection ? ['direct', 'dual'] : ['carburettor', 'mechanical', 'port'];
+  return d.directInjection ? ['direct', 'dual'] : ['carburettor', 'mechanical', 'mechanical-timed', 'port'];
 }
 
 /**
@@ -55,8 +55,9 @@ export function systemDefaults(d: Design): SystemChoices {
     cooling,
     oilCooler,
     pistonJets: isBoosted(d) || diesel,
-    sparkPlugs: 1,
-    ignition: shownFuel === 'carburettor' || shownFuel === 'mechanical' ? 'distributor' : 'coil-on-plug',
+    // A rotary's long chamber usually takes two, leading and trailing.
+    sparkPlugs: isRotary(d) ? 2 : 1,
+    ignition: shownFuel === 'carburettor' || shownFuel === 'mechanical' || shownFuel === 'mechanical-timed' ? 'distributor' : 'coil-on-plug',
     glowPlugs: diesel,
     oilPump: 'crank',
     oilFilter: true,
@@ -79,7 +80,7 @@ export function shownSystems(d: Design): SystemChoices {
   };
 }
 
-/** The SystemsSpec of a design. A rotary's cooling, plugs and pump are fixed by its construction. */
+/** The SystemsSpec of a design. A rotary's cooling and pump are fixed by its construction. */
 export function systemsOfDesign(d: Design): SystemsSpec {
   const s = shownSystems(d);
   const fuel = FUELS[d.fuel];
@@ -90,7 +91,7 @@ export function systemsOfDesign(d: Design): SystemsSpec {
     cooling: rotary ? 'liquid' : s.cooling,
     oilCooler: s.oilCooler,
     pistonJets: rotary ? false : s.pistonJets,
-    sparkPlugs: fuel.diesel ? 0 : rotary ? 2 : s.sparkPlugs,
+    sparkPlugs: fuel.diesel ? 0 : s.sparkPlugs,
     ignition: fuel.diesel ? null : s.ignition,
     glowPlugs: fuel.diesel ? s.glowPlugs : false,
     oilPump: rotary ? 'chain' : s.oilPump,
@@ -115,6 +116,7 @@ export function resolveSystems(d: Design): void {
 export const FUEL_SYSTEM_NAMES: Record<FuelSystem, string> = {
   carburettor: t('карбюратор'),
   mechanical: t('механічне безперервне упорскування'),
+  'mechanical-timed': t('механічне упорскування з дозувальним насосом'),
   port: t('упорскування у впускні канали'),
   direct: t('безпосереднє упорскування'),
   dual: t('упорскування в канали й у циліндри'),

@@ -164,7 +164,7 @@ export class FuelModel {
     if (system === 'carburettor' || system === 'mechanical') {
       st.continuous = fuelling ? clamp(share, 0.05, 1) : 0;
       st.railBar = system === 'mechanical' ? 5 : null;
-    } else if (system === 'port' || system === 'dual' || system === 'direct') {
+    } else if (system === 'port' || system === 'mechanical-timed' || system === 'dual' || system === 'direct') {
       if (fuelling) {
         const tCycleRed = (60 / spec.redlineRpm) * (cycle / 360);
         const portRate = this.maxPerCycle / (PORT_DUTY * tCycleRed);
@@ -198,7 +198,7 @@ export class FuelModel {
           }
         }
       }
-      st.railBar = hasDirectInjectors(system) ? Math.min(200, 50 + 150 * Math.max(input.load, rpm / spec.redlineRpm)) : 3.5;
+      st.railBar = hasDirectInjectors(system) ? Math.min(200, 50 + 150 * Math.max(input.load, rpm / spec.redlineRpm)) : system === 'port' ? 3.5 : null;
     } else if (fuelling) {
       const soi = dieselStart(input.load, rpm, spec.redlineRpm);
       const span = 4 + 28 * input.load;
