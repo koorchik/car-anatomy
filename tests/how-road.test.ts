@@ -30,7 +30,17 @@ const time = { mode: 'real', factor: 1, frozen: null, seconds: null as number | 
 const view = { mode: 'xray' as 'xray' | 'solid' | 'mechanism' };
 const world = new THREE.Scene();
 const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, scene: world, shadows: true } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
-const audio = { current: null, snapshot: null, suspend: () => {}, resume: () => {} };
+/** The site's sound, noted instead of heard. */
+const heard: string[] = [];
+const engineDrive = {
+  wantsRunning: false,
+  setEngine: () => {}, lock: () => {}, setPedal: () => {}, setTorqueMap: () => {}, setLoad: (spec: unknown) => void heard.push(spec ? 'load' : 'no load'),
+  loadCommand: (c: { action: string }) => void (heard.at(-1) !== c.action && heard.push(c.action)),
+  pause: (on: boolean) => void heard.push(on ? 'pause' : 'go on'),
+  ensureAudio: () => ({ then: (go: () => void) => go() }),
+  start: () => void ((engineDrive.wantsRunning = true), heard.push('start')),
+};
+const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {} };
 const scene = new HowScene({ stage, view, idle, time, audio } as unknown as ConstructorParameters<typeof HowScene>[0]);
 world.add(scene.model.group);
 scene.enter(false);
@@ -238,6 +248,30 @@ describe('the car', () => {
     playTo(3);
     expect(road.road.arrows!.lengths[0]!).toBeLessThan(0.5 * dry);
     expect(road.road.arrows!.lengths[0]!).toBeGreaterThan(0.5);
+  }, 60_000);
+});
+
+describe('the engine heard', () => {
+  it('waits for the road when it is asked for off it, and follows the run in real time only', () => {
+    scene.show(HOW_STEPS[0]!, 0);
+    heard.length = 0;
+    road.setSound(true);
+    scene.frame(1 / 60);
+    expect(heard).toEqual([]);
+
+    start('tyre', { gas: 'floored', surface: 'dry' });
+    scene.frame(1 / 60);
+    expect(heard).toEqual(['start', 'load', 'follow']);
+    time.mode = 'slowdown';
+    scene.frame(1 / 60);
+    expect(heard.at(-1)).toBe('pause');
+    time.mode = 'real';
+    scene.frame(1 / 60);
+    expect(heard).toContain('go on');
+
+    scene.show(HOW_STEPS[0]!, 0);
+    expect(heard.slice(-2)).toEqual(['no load', 'off']);
+    road.setSound(false);
   }, 60_000);
 });
 

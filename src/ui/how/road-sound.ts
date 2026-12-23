@@ -38,11 +38,14 @@ export class RoadSound {
     return this.wanted ?? this.audio.current?.wantsRunning ?? false;
   }
 
-  /** From the visitor's own gesture: a browser lets a sound start only out of one. */
-  set(on: boolean): void {
+  /**
+   * From the visitor's own gesture: a browser lets a sound start only out of one. Off the road (`here` false) the wish
+   * is only kept: the engine starts with the first frame on it.
+   */
+  set(on: boolean, here: boolean): void {
     this.wanted = on;
-    if (on) this.start();
-    else this.leave();
+    if (!on) this.leave();
+    else if (here) this.start();
   }
 
   /** A frame: the run shown and its moment, or null while the car waits. */

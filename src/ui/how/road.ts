@@ -157,7 +157,10 @@ export class HowRoad {
     const key = runKey(this.step, this.choice);
     this.waited = key;
     this.stand();
-    if (this.runs.failed) return;
+    if (this.runs.failed) {
+      this.reading.state = 'failed';
+      return;
+    }
     this.reading.state = 'waiting';
     this.ready(this.step);
     this.begin();
@@ -165,7 +168,7 @@ export class HowRoad {
 
   /** The visitor lets the engine be heard, or not. */
   setSound(on: boolean): void {
-    this.sound.set(on);
+    this.sound.set(on, this.step !== null);
   }
 
   get soundOn(): boolean {
@@ -217,7 +220,7 @@ export class HowRoad {
   dispose(): void {
     this.show(null);
     for (const road of Object.values(this.roads)) road.dispose();
-    this.sound.set(false);
+    this.sound.set(false, false);
   }
 
   /** What stands on the road in the scene, for the test. */
