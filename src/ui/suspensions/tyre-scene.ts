@@ -136,7 +136,7 @@ export function readTyre(s: TyreState, fitted: Tyre = fitTyre(s)): TyreReading {
   return { fx: p.fx, fy: p.fy, mz: p.mz, patch, code, ktNm };
 }
 
-const slider = (id: string, label: string, min: number, max: number, step: number, value: number): string => `<label class="susp-ctl">
+const slider = (id: string, label: string, min: number, max: number, step: number, value: number): string => `<label class="susp-ctl" for="${id}">
       <span class="susp-ctl-head"><span>${label}</span><output id="${id}-value" for="${id}"></output></span>
       <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" />
     </label>`;

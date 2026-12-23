@@ -43,7 +43,7 @@ function siteKeys(): ShellKeys {
   const target = { addEventListener: noop } as unknown as EventTarget;
   const keys = new ShellKeys(target, () => false);
   keys.bind(SHELL_KEYS, [...shellBindings({ close: noop, view: noop, currentView: () => 'xray', help: noop }), ...navKeys()]);
-  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false });
+  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: () => false, lap: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
   keys.bind(DRIVETRAIN_KEY_CONTEXTS[0], drivetrainKeys({ toggle: noop }));
@@ -189,13 +189,14 @@ describe('keys of the site', () => {
     expect(steps).toEqual([1, 1]);
   });
 
-  it('leaves Space to a focused button, so the keyboard can press it', () => {
-    let events = 0;
-    const space = suspensionKeys({ event: () => (events++, true) }).find((b) => b.codes.includes('Space'))!;
-    const press = (target: unknown) => space.down({ code: 'Space', target, preventDefault: noop } as unknown as KeyboardEvent) !== false;
-    expect(press({ closest: (selector: string) => (selector.includes('button') ? {} : null) })).toBe(false);
-    expect(press({ closest: () => null })).toBe(true);
-    expect(events).toBe(1);
+  it('leaves the arrows to a pedal, an open list and the tabs of the panel in focus, too', () => {
+    const steps: number[] = [];
+    const arrows = navBindings({ step: (d) => (steps.push(d), true), table: noop, mode: () => true, demos: () => true }).find((b) => b.codes.includes('ArrowRight'))!;
+    for (const role of ['slider', 'listbox', 'tablist', 'menu']) {
+      const target = { closest: (selector: string) => (selector.includes(`[role="${role}"]`) ? {} : null) };
+      expect(arrows.down({ code: 'ArrowRight', target, preventDefault: noop } as unknown as KeyboardEvent), role).toBe(false);
+    }
+    expect(steps).toEqual([]);
   });
 
   it('gives the suspension pages the scenes on [ and ] from the shell, Space for the event and V for the views', () => {
@@ -269,7 +270,7 @@ describe('keys of the site', () => {
     expect(navLabels(ENGINE_CATALOGUE, true, { title: 'Олива на треку', walk }).step).toBe('Попередній або наступний двигун');
     // The lap's seek and play go through the page: a key it does not take goes on to the contexts under it.
     const taken: string[] = [];
-    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: (event) => (taken.push(event.code), event.code !== 'KeyM') }).sump;
+    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: () => false, lap: (event) => (taken.push(event.code), event.code !== 'KeyM') }).sump;
     const press = (code: string) => sump.find((b) => b.codes.includes(code))!.down({ code, preventDefault: noop } as unknown as KeyboardEvent);
     expect([press('Comma'), press('Period'), press('KeyM')]).toEqual([true, true, false]);
     expect(taken).toEqual(['Comma', 'Period', 'KeyM']);

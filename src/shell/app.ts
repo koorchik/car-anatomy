@@ -18,9 +18,10 @@ import { keyHintHtml } from './key-hint.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
 import { routeEntry, sectionLabel } from './menu-model.ts';
 import { ShellMenu } from './menu.ts';
+import { modalOpen } from './modal.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
 import { ShellNav } from './nav.ts';
-import { framedSizes, leftLabel, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
+import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
 import { NotFound } from './not-found.ts';
 import { partUi } from './part-ui.ts';
 import type { SectionEntry } from './registry.ts';
@@ -93,6 +94,8 @@ export class Shell {
   /** The panels' frame each section on it asked for (panels.ts), and the right panel's tab it shows. */
   private readonly frames = new Map<string, PanelFrameSpec>();
   private readonly panelTab = new Map<string, PanelTab>();
+  /** The panel's tabs as last written. */
+  private tabsHtml = '';
   /** The words the frame was last named after on a TitleBlock's drawing (nav.ts). */
   private framedWords: object | null = null;
   /** The panel's bodies the frame's tabs hide now, to be shown again when the tab or the page changes. */
@@ -137,7 +140,7 @@ export class Shell {
     // The first layout places the panel without sliding (start): a phone's would otherwise slide away across the whole
     // page at every load, and take the taps meant for the page while it does.
     elements.panel.classList.add('no-slide');
-    const places = [slots.backdrop, slots.actions, slots.title, slots.tools, slots.panel, slots.results, slots.dash, slots.table.head].map((slot) => slot.parent);
+    const places = [slots.backdrop, slots.actions, slots.title, slots.tools, slots.status, slots.panel, slots.results, slots.dash, slots.table.head].map((slot) => slot.parent);
     this.sectionDom = new SectionDom([root, ...places, elements.toolSection, elements.speedExtra, elements.statusList]);
     try {
       this.stage = new Stage(elements.canvas);
@@ -155,7 +158,7 @@ export class Shell {
     const help = elements.keysHelp;
     const about = elements.modelsAbout;
     // Under an overlay only the keys that reach everywhere work: Esc, mostly.
-    const keys = new ShellKeys(window, () => slots.table.isOpen || this.menu.sheetOpen || !help.hidden || !about.hidden || this.away);
+    const keys = new ShellKeys(window, () => this.away || modalOpen());
     this.keys = keys;
     this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote });
     this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra });
@@ -184,6 +187,17 @@ export class Shell {
       if (!button || !this.shown) return;
       this.panelTab.set(this.shown.id, button.dataset.panelTabButton as PanelTab);
       this.applyFrame();
+    });
+    // The tabs are one stop of Tab, and the arrows go between them, as in any tablist.
+    elements.panelTabs.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const tabs = [...elements.panelTabs.querySelectorAll<HTMLElement>('[data-panel-tab-button]')];
+      const at = tabs.indexOf(event.target as HTMLElement);
+      if (at < 0) return;
+      event.preventDefault();
+      const next = tabs[(at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]!;
+      next.click();
+      next.focus();
     });
     this.nav = new ShellNav(
       { topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table },
@@ -214,6 +228,8 @@ export class Shell {
     const shellKeys = shellBindings({
       // Esc closes what is on top: the help, the sheet, the table, then the part's card.
       close: () => {
+        // The browser's own dialog (the forces' diagram) closes itself.
+        if (document.querySelector('dialog[open]')) return;
         if (!about.hidden) this.showAbout(false);
         else if (!help.hidden) this.showHelp(false);
         else if (this.menu.sheetOpen) this.menu.openSheet(false);
@@ -264,7 +280,6 @@ export class Shell {
     elements.tableClose.addEventListener('click', () => slots.table.open(false));
     partUi(this.stage, { canvas: elements.canvas, tip: elements.partTip, card: slots.partCard, callout: elements.partsCallout });
     this.scaleBar = new ScaleBar(this.stage, elements.scaleLine, elements.scaleLabel);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) this.stage.setOrbit(false);
     window.addEventListener('hashchange', () => this.go(router.current));
     // The pages' own links (a variant, the way to the designer, a row of the table) are plain `#/…` in their markup.
     // Followed, they keep the visitor's context as the router's writes do, so 'back to the car' stays on the next page.
@@ -405,7 +420,10 @@ export class Shell {
     const tabs = panelTabs(spec, words);
     const chosen = this.panelTab.get(this.shown!.id) ?? spec.first ?? 'about';
     el.panelTabs.hidden = tabs.length === 0;
-    el.panelTabs.innerHTML = panelTabsHtml(tabs, chosen);
+    // Written only when the page has other tabs, so that the one pressed keeps the focus.
+    const html = panelTabsHtml(tabs, 'about');
+    if (html !== this.tabsHtml) el.panelTabs.innerHTML = this.tabsHtml = html;
+    choosePanelTab(el.panelTabs.querySelectorAll<HTMLElement>('[data-panel-tab-button]'), chosen);
     this.context.slots.panelTitle.textContent = rightLabel(spec, words);
     if (!tabs.length) return;
     for (const body of el.panel.querySelectorAll<HTMLElement>('[data-panel-tab]')) {
@@ -495,6 +513,8 @@ export class Shell {
       this.away = false;
       this.lost.show(null);
       this.showHome(false);
+      // A closed panel stays out of reach once the card gives the page back.
+      this.elements.panel.inert = !this.open.right;
     }
     if (section !== this.shown) {
       if (this.shown) {
@@ -636,7 +656,7 @@ export class Shell {
     css.setProperty('--left-w', `${leftW}px`);
     el.panel.classList.toggle('closed', !this.open.right);
     // A closed panel slides out of sight but stays in the page: inert keeps the keyboard and screen readers out of it.
-    el.panel.inert = !this.open.right;
+    el.panel.inert = !this.open.right || !el.notFound.hidden;
     document.body.classList.toggle('panel-closed', !this.open.right);
     el.panelToggleClosed.hidden = this.open.right || small;
     // The button that brings a closed panel back stands over the right end of the top bar, which keeps clear of it.

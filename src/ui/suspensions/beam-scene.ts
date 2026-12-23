@@ -40,7 +40,7 @@ export const beamPanelHtml = (): string => `<section class="susp-only-beam susp-
           <button type="button" data-v="both" aria-pressed="false">${t('Обидва колеса')}</button>
         </div>
       </div>
-      <label class="susp-ctl">
+      <label class="susp-ctl" for="susp-beam-pos">
         <span class="susp-ctl-head"><span>${t('Де балка з’єднує важелі')}</span><output id="susp-beam-pos-value" for="susp-beam-pos"></output></span>
         <input type="range" id="susp-beam-pos" min="0" max="1" step="0.05" value="0.35" />
       </label>

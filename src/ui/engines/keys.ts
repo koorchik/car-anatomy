@@ -13,8 +13,8 @@ export interface EngineKeyActions {
   ignition(): void;
   mute(): void;
   layer(id: LayerKey): void;
-  /** Closes the dyno's help, if it is open. */
-  closeHelp(): void;
+  /** Closes the dyno's help, if it is open: true when it was. */
+  closeHelp(): boolean;
   /** The oil page's lap takes the key: true when it did something with it. */
   lap(event: KeyboardEvent): boolean;
 }
@@ -39,15 +39,12 @@ export function engineKeys(actions: EngineKeyActions): { engines: KeyBinding[]; 
   };
   const layer = (code: string, id: LayerKey, label: string): KeyBinding => ({ codes: [code], label, down: () => actions.layer(id) });
   const engines: KeyBinding[] = [
-    // Esc closes the dyno's help and then goes on to the shell, which closes the table: Esc closes whatever is open.
+    // Esc closes the dyno's help, or goes on to the shell, which closes the table: Esc closes whatever is on top.
     {
       codes: ['Escape'],
       label: t('Закрити'),
       reach: 'always',
-      down: () => {
-        actions.closeHelp();
-        return false;
-      },
+      down: () => actions.closeHelp(),
     },
     // Space works on a slider too: it is the gas wherever the visitor is.
     { codes: ['Space'], reach: 'controls', hint: t('газ'), ...gas },

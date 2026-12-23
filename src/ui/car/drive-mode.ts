@@ -60,6 +60,7 @@ import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { footPedalKeys } from '../widgets/foot-pedal.ts';
 import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
@@ -238,7 +239,8 @@ export class DriveMode {
   private offered = false;
   private keptSound = false;
   private pausedForMute = false;
-  private brakePointer = false;
+  /** How far the pointer or the arrows press the brake, 0–1. */
+  private brakePointer = 0;
   private brakeKey = false;
   private brakeValue = 0;
   private brakeSent = -1;
@@ -248,7 +250,7 @@ export class DriveMode {
   private dual = false;
   private boxShifts = true;
   private clutchKey = false;
-  private clutchPointer = false;
+  private clutchPointer = 0;
   private clutchValue = 0;
   private clutchSent = -1;
   private clutchFilled = -1;
@@ -370,6 +372,7 @@ export class DriveMode {
     const letClutchUp = (): void => this.holdClutch(false, 'pointer');
     clutch.addEventListener('pointerup', letClutchUp);
     clutch.addEventListener('pointercancel', letClutchUp);
+    footPedalKeys(clutch, { value: () => this.clutchAt(), set: (value) => this.setClutchPedal(value), hold: (on) => this.holdClutch(on, 'key') });
     this.$('drive-offer-mute').addEventListener('click', () => this.ctx.audio.level.setMuted(true));
     this.$('drive-offer-keep').addEventListener('click', () => {
       this.keptSound = true;
@@ -378,15 +381,17 @@ export class DriveMode {
     const brake = this.$('drive-brake');
     brake.addEventListener('pointerdown', (event) => {
       brake.setPointerCapture(event.pointerId);
-      this.brakePointer = true;
+      this.brakePointer = 1;
     });
     const release = (): void => {
-      this.brakePointer = false;
+      this.brakePointer = 0;
     };
     brake.addEventListener('pointerup', release);
     brake.addEventListener('pointercancel', release);
+    footPedalKeys(brake, { value: () => this.brakePointer, set: (value) => (this.brakePointer = value), hold: (on) => (this.brakeKey = on) });
     window.addEventListener('blur', () => {
-      this.brakePointer = this.brakeKey = this.clutchPointer = this.clutchKey = false;
+      this.brakeKey = this.clutchKey = false;
+      this.brakePointer = this.clutchPointer = 0;
     });
   }
 
@@ -423,7 +428,8 @@ export class DriveMode {
     this.shown = { caption: '', to100: '', stop: '', launch: '' };
     this.carDash.setGears(drive.spec.control.gears.filter((g) => g.name !== 'R').length);
     this.autoClutch = true;
-    this.clutchKey = this.clutchPointer = false;
+    this.clutchKey = false;
+    this.clutchPointer = 0;
     this.clutchValue = 0;
     this.clutchSent = this.clutchFilled = -1;
     // A dual-clutch box has no clutch pedal: the pedal and the auto clutch give way to D and M.
@@ -464,7 +470,8 @@ export class DriveMode {
     this.model = null;
     this.drive = null;
     this.pose = null;
-    this.brakeKey = this.brakePointer = this.clutchKey = this.clutchPointer = false;
+    this.brakeKey = this.clutchKey = false;
+    this.brakePointer = this.clutchPointer = 0;
     this.ctx.keys.use(['car']);
     this.show(false);
   }
@@ -623,7 +630,8 @@ export class DriveMode {
     this.brakeSent = -1;
     // The run gives the car back with the auto clutch on (launch-driver.ts): the dash says so from the start.
     this.autoClutch = true;
-    this.clutchKey = this.clutchPointer = false;
+    this.clutchKey = false;
+    this.clutchPointer = 0;
     this.clutchSent = -1;
     this.drawAutoClutch();
     drive.loadCommand({ kind: 'vehicle', action: 'launch', on: true });
@@ -648,7 +656,7 @@ export class DriveMode {
     if (!on) {
       const f = this.engineDrive?.snapshot().vehicle;
       this.clutchValue = Math.max(this.clutchValue, f ? clampPedal(f.clutch) : 0);
-    }
+    } else this.clutchPointer = 0;
     this.autoClutch = on;
     this.clutchSent = -1;
     this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'autoClutch', on });
@@ -664,12 +672,26 @@ export class DriveMode {
     if (this.dual) return;
     if (on) this.setAutoClutch(false);
     if (by === 'key') this.clutchKey = on;
-    else this.clutchPointer = on;
+    else this.clutchPointer = on ? 1 : 0;
+  }
+
+  /** The arrows on the pedal in focus put it here, and it stays. */
+  private setClutchPedal(value: number): void {
+    if (this.dual) return;
+    this.setAutoClutch(false);
+    this.clutchPointer = value;
+  }
+
+  /** Where the driver's pedal goes on from: the auto clutch's own while it works, so that taking it over does not slam it. */
+  private clutchAt(): number {
+    const f = this.autoClutch ? this.engineDrive?.snapshot().vehicle : null;
+    return f ? clampPedal(f.clutch) : this.clutchPointer;
   }
 
   private sendClutch(dt: number, drive: Drive): void {
-    if (this.clutchKey || this.clutchPointer) this.clutchValue += (1 - this.clutchValue) * Math.min(1, CLUTCH_DOWN_RATE * dt);
-    else this.clutchValue = Math.max(0, this.clutchValue - CLUTCH_UP_RATE * dt);
+    const foot = this.clutchKey ? 1 : this.clutchPointer;
+    if (foot > this.clutchValue) this.clutchValue += (foot - this.clutchValue) * Math.min(1, CLUTCH_DOWN_RATE * dt);
+    else this.clutchValue = Math.max(foot, this.clutchValue - CLUTCH_UP_RATE * dt);
     if (this.autoClutch) return;
     const pedal = Math.round(this.clutchValue * 100) / 100;
     if (pedal === this.clutchSent) return;
@@ -740,8 +762,7 @@ export class DriveMode {
     const drive = this.engineDrive;
     if (!model || !drive || !this.drive || !this.pose) return;
     this.carDash.pedal.frame(dt);
-    const pressed = this.brakePointer || this.brakeKey;
-    this.brakeValue += ((pressed ? 1 : 0) - this.brakeValue) * Math.min(1, BRAKE_RATE * dt);
+    this.brakeValue += ((this.brakeKey ? 1 : this.brakePointer) - this.brakeValue) * Math.min(1, BRAKE_RATE * dt);
     if (this.brakeValue < 0.005) this.brakeValue = 0;
     const brake = Math.round(this.brakeValue * 100) / 100;
     if (brake !== this.brakeSent) {

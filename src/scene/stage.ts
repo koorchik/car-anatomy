@@ -227,7 +227,9 @@ export class Stage {
     this.reducedMotion = motion?.matches ?? false;
     motion?.addEventListener('change', (event) => {
       this.reducedMotion = event.matches;
+      if (!this.frozen) this.controls.autoRotate = this.orbits;
     });
+    this.controls.autoRotate = this.orbits;
   }
 
   /**
@@ -446,9 +448,15 @@ export class Stage {
     return this.orbitAllowed;
   }
 
+  /** Whether the slow orbit turns the model: allowed by the page, and not with prefers-reduced-motion. */
+  private get orbits(): boolean {
+    return this.orbitAllowed && !this.reducedMotion;
+  }
+
+  /** Lets the model turn slowly on show, or not. With prefers-reduced-motion it stands whatever a page asks. */
   setOrbit(enabled: boolean): void {
     this.orbitAllowed = enabled;
-    this.controls.autoRotate = enabled;
+    this.controls.autoRotate = this.orbits;
   }
 
   /**
@@ -460,7 +468,7 @@ export class Stage {
       if (!this.frozen) return;
       this.frozen = false;
       this.controls.enableDamping = true;
-      this.controls.autoRotate = this.orbitAllowed;
+      this.controls.autoRotate = this.orbits;
       return;
     }
     this.frozen = true;
@@ -491,7 +499,7 @@ export class Stage {
 
   render(dtSeconds: number): void {
     // Picks the slow orbit back up after the viewer has left the model alone for a while.
-    if (!this.frozen && this.orbitAllowed && this.idleSince > 0 && performance.now() - this.idleSince > 12000) {
+    if (!this.frozen && this.orbits && this.idleSince > 0 && performance.now() - this.idleSince > 12000) {
       this.controls.autoRotate = true;
       this.idleSince = 0;
     }

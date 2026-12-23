@@ -1434,8 +1434,9 @@
   background: var(--bone);
 }
 
+/* The dot before the section has the layer's colour: a text this small would be too dark to read in it. */
 .systems-flags {
-  color: var(--swatch);
+  color: var(--bone);
   font-size: 12.5px;
 }
 
@@ -1764,7 +1765,7 @@
 }
 
 .sump-compare tbody th small {
-  color: var(--ignition);
+  color: var(--bone-dim);
 }
 
 .sump-compare tr.current th,

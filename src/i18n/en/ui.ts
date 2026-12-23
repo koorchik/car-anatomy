@@ -31,7 +31,6 @@ export const UI_EN: Record<string, string> = {
   'Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше': 'Hover over a part to see its name, click to learn more',
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',
-  'Показники двигуна': 'Engine performance',
   'Закрити': 'Close',
   'Усі двигуни': 'All engines',
   'Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.': 'This page shows engines in 3D, but the browser could not turn on WebGL. Try enabling hardware acceleration or open the page in another browser.',
@@ -248,7 +247,6 @@ export const UI_EN: Record<string, string> = {
   'Попередній або наступний крок': 'Previous or next step',
   // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts)
   'Вимкнути звук': 'Mute',
-  'Увімкнути звук': 'Unmute',
   'Гучність': 'Volume',
   'Передача': 'Gear',
   'Передача {n}': 'Gear {n}',

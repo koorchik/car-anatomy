@@ -187,7 +187,8 @@ export class TurnScene implements LayoutScene {
     this.tied = true;
     this.run = this.other = null;
     this.at = 0;
-    this.playing = true;
+    // With less motion asked for, the car waits at the start for 'Go'.
+    this.playing = !this.host.ctx.time.calm;
     this.lightWindUp(true);
     this.write();
     void this.load();
