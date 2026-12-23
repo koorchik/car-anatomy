@@ -13,7 +13,7 @@ import { GR_FOUR_MODES, modeCapNm, recordTimeline, TIMELINE_STEPS, timelineFacts
 import type { FourWheelSetup } from '../src/drive-layout/edit-awd.ts';
 import { editDriveline } from '../src/drive-layout/edit-driveline.ts';
 import { k2Duration, newK2Moment, sampleK2 } from '../src/drive-layout/k2-record.ts';
-import { RAMP_STEPS, rampSetting } from '../src/drive-layout/ramp.ts';
+import { RAMP_FOOT_M, RAMP_STEPS, rampSetting } from '../src/drive-layout/ramp.ts';
 import { awdWheelForceN } from '../src/drivetrain/awd-figures.ts';
 import { AWD_RIG_RPM } from '../src/drivetrain/awd-rig.ts';
 import { overallRatio, primaryRadius, type AwdDrive } from '../src/drivetrain/awd.ts';
@@ -61,14 +61,14 @@ if (on('low')) {
 }
 
 if (on('ramp')) {
-  console.log('\nThe ramp: how far the front axle gets, m, and the handbrake it left on, N·m a wheel');
+  console.log('\nThe ramp: how far past its foot the front axle gets, m, and the handbrake it left on, N·m a wheel');
   for (const car of ['toyota-land-cruiser-100', 'subaru-wrx-sti-va', 'toyota-gr-yaris']) {
     const figures = { cgHeightM: cgHeightOf(carById(car)!).m };
     const said = RAMP_STEPS.map((step) => {
       const { run, ...setting } = rampSetting(awdCarById(car)!.centre, step);
       const r = k2RunOf({ car, lane: 'own', figures, surfaceMu: [1, 1, 1, 1], ...setting, run }).finish();
       const m = sampleK2(r, k2Duration(r), newK2Moment());
-      return `${step} ${n(m.x, 2)}${m.v > 0.1 ? ' goes' : ' stands'}${step === 'brake' ? ` (${n(m.brakeNm[2]!)})` : ''}`;
+      return `${step} ${n(m.x - RAMP_FOOT_M, 2)}${m.v > 0.1 ? ' goes' : ' stands'}${step === 'brake' ? ` (${n(m.brakeNm[2]!)})` : ''}`;
     });
     console.log(`  ${car.padEnd(24)} ${said.join(', ')}`);
   }
