@@ -315,6 +315,9 @@ export class Shell {
     // The status cards stand under the hint of the keys, whose lines each page's keys decide.
     const hint = this.elements.hint;
     new ResizeObserver(() => document.documentElement.style.setProperty('--hint-bottom', `${Math.ceil(hint.getBoundingClientRect().bottom)}px`)).observe(hint);
+    // On a phone the first visit's hint stands over their strip, whose title may take two lines and which a tap opens.
+    const cards = this.elements.statusCards;
+    new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
