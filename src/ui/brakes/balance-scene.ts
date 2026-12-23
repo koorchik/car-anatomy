@@ -28,7 +28,7 @@ import { tyreFor } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
-import { aboveCurve, askedAtMost, flatCard, FlatOut } from './flat-out.ts';
+import { aboveCurve, flatCard, FlatOut } from './flat-out.ts';
 import { FEET, FLAT_FACTORY, flatB, flatFromQuery, flatKmh, flatMax, flatRequest, type FlatSetup, type Foot } from './flat-setup.ts';
 import { KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
@@ -57,6 +57,9 @@ const PITCH_LAG_S = 0.16;
 const FLAT_READABLE = 0.4;
 /** A slider asks for a stop this long after its last step, ms. */
 const ASK_AFTER_MS = 180;
+
+/** What the camera frames in the event, scene units: the car turned any way, with room for its marks. */
+const FLAT_ROOM = new Box3(new Vector3(-22, 0, -30), new Vector3(22, 10, 52));
 
 /** What the button and Space hold: just past the first lock, but short of the second when there is one to be seen. */
 export function holdDemandG({ first, front, rear }: LockPoints): number {
@@ -115,7 +118,7 @@ export class BalanceScene implements BrakeScene {
   private pitch = 0;
   /** The event 'Flat out': the same car, brakes and road in a stop worked out on the free car. */
   private readonly flat = new FlatOut(() => {
-    this.flatAbove = aboveCurve(this.car, this.split, askedAtMost(this.flat.record!, FULL_PEDAL_G));
+    this.flatAbove = aboveCurve(this.car, this.split, this.flat.foundG);
   });
   private flatSetup: FlatSetup = FLAT_FACTORY;
   private flatAbove = false;
@@ -232,6 +235,7 @@ export class BalanceScene implements BrakeScene {
     this.setup = setupFromQuery(query, this.factory);
     this.flatSetup = flatFromQuery(query);
     this.apply();
+    this.flatAgain();
   }
 
   leave(): void {
@@ -266,12 +270,20 @@ export class BalanceScene implements BrakeScene {
     const anew = !flat.on;
     this.latch(false);
     this.key = false;
-    flat.start(flatRequest(host.car.id, setup, this.flatSetup, host.car.published.vmaxKmh, FULL_PEDAL_G), () => this.model, this.calm.matches);
+    flat.start(flatRequest(host.car.id, setup, this.flatSetup, host.car.published.vmaxKmh, FULL_PEDAL_G), FULL_PEDAL_G, () => this.model, this.calm.matches);
     if (!anew) return;
     this.showFlat();
-    // From above, over the car's right side where the screen is wide and from behind where it is tall, with room for the marks.
-    const box = new Box3(new Vector3(-22, 0, -30), new Vector3(22, 10, 52));
-    host.ctx.stage.focus(box, { from: host.phone ? [0, 0.88, 0.47] : [0.5, 0.86, -0.05] });
+    this.lookFromAbove();
+  }
+
+  /** From above, over the car's right side where the screen is wide and from behind where it is tall. */
+  private lookFromAbove(durationS?: number): void {
+    this.host.ctx.stage.focus(FLAT_ROOM, { from: this.host.phone ? [0, 0.88, 0.47] : [0.5, 0.86, -0.05], durationS });
+  }
+
+  /** A new layout frames the whole model again: the event goes back to its own look. */
+  laidOut(): void {
+    if (this.flat.on) this.lookFromAbove(0);
   }
 
   private endFlat(): void {
@@ -293,8 +305,13 @@ export class BalanceScene implements BrakeScene {
   private editFlat(change: Partial<FlatSetup>): void {
     this.flatSetup = { ...this.flatSetup, ...change };
     this.writeFlat();
-    this.host.record({ b: flatB(this.flatSetup, this.host.ctx.router.current.query.b) });
+    this.record();
     this.flatAgain();
+  }
+
+  /** The address: the panel's fields and the event's together, for a second change comes before the first is written. */
+  private record(): void {
+    this.host.record(setupQuery(this.setup, this.factory, flatB(this.flatSetup, this.host.ctx.router.current.query.b) ?? undefined));
   }
 
   /** The panel has changed under the event: the new stop from its start, once the slider rests. */
@@ -316,7 +333,7 @@ export class BalanceScene implements BrakeScene {
     kmh.max = String(flatMax(setup.surface, vmaxKmh));
     kmh.value = String(now);
     host.put('brk-flat-kmh-value', t('{n} км/год', { n: num(now) }));
-    host.put('brk-flat-foot-note', flatSetup.flatFoot === 'to-lock' ? t('нога зупиняється, щойно стала перша вісь: видно, що робить саме вона') : t('блокуються всі чотири колеса, як у переляканого водія авто без ABS'));
+    host.put('brk-flat-foot-note', flatSetup.flatFoot === 'to-lock' ? t('щойно стала перша вісь, нога трохи відпускає педаль: видно, що робить саме ця вісь') : t('блокуються всі чотири колеса, як у переляканого водія авто без ABS'));
     setSegment(host.el('brk-flat-foot'), flatSetup.flatFoot);
   }
 
@@ -330,7 +347,7 @@ export class BalanceScene implements BrakeScene {
   private edit(change: Partial<BrakeSetup>): void {
     this.setup = { ...this.setup, ...change };
     this.apply();
-    this.host.record(setupQuery(this.setup, this.factory, this.host.ctx.router.current.query.b));
+    this.record();
     this.flatAgain();
   }
 
@@ -405,7 +422,7 @@ export class BalanceScene implements BrakeScene {
     this.writeNow();
     this.card.show(true);
     const { vmaxKmh } = host.car.published;
-    this.card.set(flatCard(record, story, clock.t, this.flatAbove, flatKmh(this.flatSetup, setup.surface, vmaxKmh) < flatMax(setup.surface, vmaxKmh)));
+    this.card.set(flatCard(record, story, clock.t, { above: this.flatAbove, faster: flatKmh(this.flatSetup, setup.surface, vmaxKmh) < flatMax(setup.surface, vmaxKmh), floored: flat.foundG > 0.999 * FULL_PEDAL_G }));
   }
 
   private writeFlatAction(): void {

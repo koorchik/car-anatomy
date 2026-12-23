@@ -35,6 +35,8 @@ export class FlatOut {
   /** What the pedal asks now, g, and where the point of the chart stands: it stays where the lock was found, as the foot eases after. */
   askedG = 0;
   pointG = 0;
+  /** What the pedal asked at the most by the first lock, g. */
+  foundG = 0;
   private readonly runner = new StopRunner();
   private readonly listener: () => void;
 
@@ -43,14 +45,15 @@ export class FlatOut {
     this.listener = loaded;
   }
 
-  /** Asks for the stop and plays it once it comes. */
-  start(request: StopRequest, model: () => BalanceModel | null, still: boolean): void {
+  /** Asks for the stop and plays it once it comes; `fullG` is what the pedal at the floor asks. */
+  start(request: StopRequest, fullG: number, model: () => BalanceModel | null, still: boolean): void {
     this.on = true;
     this.runner.ask('flat', request, (record) => {
       const drawn = model();
       if (!this.on || !drawn) return;
       this.record = record;
       this.story = panicStory(record);
+      this.foundG = askedByLock(record, this.story, fullG);
       // The first sample stands before the first step, without loads.
       this.clock.load(record.sampleS, record.sampleS, stopDuration(record));
       if (still) this.clock.hold(record.sampleS);
@@ -109,18 +112,19 @@ export class FlatOut {
     model.updateRun({ t: this.clock.t, x: m.x, y: m.y, yaw: m.yaw, pitch: going ? (-m.ax / G) * pitchPerG : 0, angle: m.angle });
     this.askedG = (m.driver[0]! / SPLIT_PA) * fullG;
     const lock = firstLock(this.story!);
-    this.pointG = lock !== null && this.clock.t >= lock ? askedAtMost(this.record!, fullG) : this.askedG;
+    this.pointG = lock !== null && this.clock.t >= lock ? this.foundG : this.askedG;
   }
 }
 
 /** When the first axle stood, s of the record; null when none did. */
 export const firstLock = ({ frontAtS, rearAtS }: PanicStory): number | null => (frontAtS === null ? rearAtS : rearAtS === null ? frontAtS : Math.min(frontAtS, rearAtS));
 
-/** The most the foot ever asked of the brakes, g: where it found the lock, for it eases after that (FootToLock). */
-export function askedAtMost({ data, samples }: StopRecord, fullG: number): number {
+/** The most the foot had asked of the brakes by the first lock, g: what it took, for it eases as the axle lets go (FootToLock). */
+export function askedByLock({ data, samples, sampleS }: StopRecord, story: PanicStory, fullG: number): number {
   const at = stopWheelAt('driver', 0);
+  const lock = firstLock(story) ?? Infinity;
   let most = 0;
-  for (let i = 0; i < samples; i++) most = Math.max(most, data[i * STOP_STRIDE + at]!);
+  for (let i = 0; i < samples && i * sampleS <= lock; i++) most = Math.max(most, data[i * STOP_STRIDE + at]!);
   return (most / SPLIT_PA) * fullG;
 }
 
@@ -130,8 +134,18 @@ export function aboveCurve(car: BrakeCar, split: BrakeSplit, askedG: number): bo
   return rear > (1 - Math.min(1, idealFrontShare(car, front + rear))) * (front + rear);
 }
 
-/** The caption of the event at a moment, s of the record: what has locked, what it does to the car, and the point on the chart; `faster`: the car and the road take more speed. */
-export function flatCard(record: StopRecord, story: PanicStory, at: number, above: boolean, faster: boolean): StatusCardContent {
+/** What the caption knows besides the record. */
+export interface FlatFacts {
+  /** The point of the chart stands over the ideal curve at the lock (aboveCurve). */
+  above: boolean;
+  /** The car and the road take more speed. */
+  faster: boolean;
+  /** The pedal went to the floor. */
+  floored: boolean;
+}
+
+/** The caption of the event at a moment, s of the record: what has locked, what it does to the car, and the point on the chart. */
+export function flatCard(record: StopRecord, story: PanicStory, at: number, { above, faster, floored }: FlatFacts): StatusCardContent {
   const { frontAtS: front, rearAtS: rear, kind } = story;
   const { brakingM, yaw } = record.result;
   const done = at >= stopDuration(record);
@@ -139,10 +153,11 @@ export function flatCard(record: StopRecord, story: PanicStory, at: number, abov
   const card = (tone: StatusCardContent['tone'], title: string, ...text: string[]): StatusCardContent => ({ tone, title, text: text.filter(Boolean).join(' ') });
   if (at < record.brakeAtS) return card('info', t('Їдемо без ABS'), t('Зараз нога натисне на гальма, а електроніки, яка б її стримала, немає.'));
   if (at < (firstLock(story) ?? Infinity) && !done) return card('info', t('Гальмує'), t('Усі колеса ще котяться, і авто слухається керма.'));
-  if (kind === 'none') return card('info', t('Жодна вісь не заблокувалася'), t('Шини тримають більше, ніж просять гальма.'), metres);
-  if (kind !== 'spin' && front !== null && rear !== null && Math.abs(front - rear) < TOGETHER_S)
-    return card('warn', t('Заблоковано всі чотири'), t('Жодна шина не тримає вбік: авто не слухається керма, але й розвертати його нема чому.'), metres);
+  if (kind === 'none') return card('info', t('Жодна вісь не заблокувалася'), floored ? t('Шини тримають більше, ніж просять гальма.') : t('Авто спинилося раніше, ніж нога знайшла межу шин.'), metres);
   const rearFirst = rear !== null && (front === null || rear < front);
+  // All four at once, and a car turned round by its front wheels is no other case: with none of them holding, the least push keeps it turning.
+  if (front !== null && rear !== null && (Math.abs(front - rear) < TOGETHER_S || (kind === 'spin' && !rearFirst)))
+    return card('warn', t('Заблоковано всі чотири'), kind === 'spin' ? t('Жодна шина не тримає вбік: кермо нічого не змінить, а від найменшого поштовху авто поволі повертається.') : t('Жодна шина не тримає вбік: авто не слухається керма, але й розвертати його нема чому.'), metres);
   // The algebra of the chart gives a tyre the same friction under any load; the free car's tyre holds a smaller share of a bigger one.
   const why =
     rearFirst !== above

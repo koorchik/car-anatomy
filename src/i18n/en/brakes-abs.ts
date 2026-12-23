@@ -5,8 +5,8 @@ import type { Dictionary } from '../english.ts';
 
 export const BRAKES_ABS_EN: Dictionary = {
   'Пляма контакту': 'Contact patch',
-  'Тут шина торкається дороги, і все гальмування йде через цю пляму завбільшки з половину аркуша А4. Зелена частина протектора тримається за асфальт, червона вже ковзає. Коли колесо заблоковано, ковзає вся пляма.':
-    'Here the tire touches the road, and all the braking goes through this patch, about half a sheet of letter paper. The green part of the tread holds on to the asphalt, the red part already slides. When the wheel is locked, the whole patch slides.',
+  'Тут шина торкається дороги, і все гальмування йде через цю пляму завбільшки з долоню. Зелена частина протектора тримається за асфальт, червона вже ковзає. Коли колесо заблоковано, ковзає вся пляма. Тут її намальовано довшою, ніж вона є: довжину взято як хорду круглого колеса.':
+    'Here the tire touches the road, and all the braking goes through this patch, about the size of a palm. The green part of the tread holds on to the asphalt, the red part already slides. When the wheel is locked, the whole patch slides. It is drawn longer here than it really is: its length is taken as the chord of a round wheel.',
   'Мітки ковзання': 'Slip marks',
   'Мітки на шині й на дорозі стоять через однакову відстань. Колесо, що котиться, ставить кожну свою мітку на наступну мітку дороги. Коли воно ковзає, його мітки відстають.':
     'The marks on the tire and on the road are spaced the same distance apart. A rolling wheel sets each of its marks on the next mark of the road. When it slips, its marks fall behind.',
@@ -68,8 +68,8 @@ export const BRAKES_ABS_EN: Dictionary = {
   'Колесо на мить зупинилося': 'The wheel has stopped for a moment',
   'ABS уже скинула тиск, і дорога зараз розкрутить його знову.': 'ABS has already dropped the pressure, and the road is about to spin it up again.',
   'Колесо заблоковано': 'The wheel is locked',
-  'Диск стоїть і не гріється, а шина їде по дорозі юзом і стирається. Кермо такого колеса не слухається.':
-    'The rotor stands still and does not heat up, while the tire skids along the road and wears away. Such a wheel does not obey the steering.',
+  'Диск стоїть і не гріється, а шина їде по дорозі юзом і стирається. Вбік таке колесо майже не тримає.':
+    'The rotor stands still and does not heat up, while the tire skids along the road and wears away. Such a wheel hardly holds sideways.',
   'Тиск росте, і стримати його нікому': 'The pressure rises, and nothing holds it back',
   'Без ABS до колеса йде все, що натисла нога.': 'Without ABS the wheel gets everything the foot has pressed.',
   'ABS працює': 'ABS at work',
@@ -92,7 +92,7 @@ export const BRAKES_ABS_EN: Dictionary = {
   'Тут різниці майже немає: ABS лишає авто кероване, але не коротить шлях.':
     'There is almost no difference here: ABS keeps the car steerable but does not shorten the stop.',
   'Без ABS шлях довший на {m} м, це {p} %.': 'Without ABS the stop is {m} m longer, that is {p}%.',
-  'Без ABS шлях тут коротший на {m} м, зате авто не слухається керма.':
+  'Без ABS шлях тут коротший на {m} м, але авто не слухається керма.':
     'Without ABS the stop is {m} m shorter here, but the car does not obey the steering.',
   'Там, де авто з ABS уже стоїть, авто без ABS іще їде {n} км/год.':
     'Where the car with ABS already stands, the car without it is still going {n} km/h.',
@@ -126,8 +126,8 @@ export const BRAKES_ABS_EN: Dictionary = {
   'До першого блокування': 'To the first lock',
   'До підлоги': 'To the floor',
   'До упору': 'Flat out',
-  'нога зупиняється, щойно стала перша вісь: видно, що робить саме вона':
-    'the foot stops as soon as the first axle locks: you see what that axle alone does',
+  'щойно стала перша вісь, нога трохи відпускає педаль: видно, що робить саме ця вісь':
+    'once the first axle locks, the foot eases a little: you see what that axle alone does',
   'блокуються всі чотири колеса, як у переляканого водія авто без ABS': 'all four wheels lock, as with a frightened driver of a car without ABS',
   'Авто стоїть': 'The car has stopped',
   'Гальмівний шлях {m} м.': 'Stopping distance {m} m.',
@@ -137,7 +137,10 @@ export const BRAKES_ABS_EN: Dictionary = {
   'Усі колеса ще котяться, і авто слухається керма.': 'All the wheels still roll, and the car obeys the steering.',
   'Жодна вісь не заблокувалася': 'No axle locked',
   'Шини тримають більше, ніж просять гальма.': 'The tires hold more than the brakes ask for.',
+  'Авто спинилося раніше, ніж нога знайшла межу шин.': 'The car stopped before the foot found the limit of the tires.',
   'Заблоковано всі чотири': 'All four are locked',
+  'Жодна шина не тримає вбік: кермо нічого не змінить, а від найменшого поштовху авто поволі повертається.':
+    'No tire holds sideways: the steering will change nothing, and the slightest push keeps the car slowly turning.',
   'Жодна шина не тримає вбік: авто не слухається керма, але й розвертати його нема чому.':
     'No tire holds sideways: the car does not obey the steering, but nothing swings it round either.',
   'За графіком мала б зірватися інша вісь. Там шина тримає однакову частку будь-якої ваги, а справжня під більшою вагою тримає меншу.':

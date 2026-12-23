@@ -51,6 +51,8 @@ export interface BrakeScene {
   time(): TimeCapabilities;
   /** What the scene's labels and the page's title keep of the stage, so that the model stands clear of them; without it the shell's own framing holds. */
   cover?(viewport: Viewport): PanelSizes['cover'];
+  /** After every layout, which frames the whole model anew: a scene with a look of its own takes it again. */
+  laidOut?(): void;
   /** What Space does while it is held. */
   press(on: boolean): void;
   /** What the shared switch over the model shows here, and what the help says of Space; without them the forces, and the brake held. */

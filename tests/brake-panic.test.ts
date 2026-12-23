@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { panicStory, SPIN_RAD } from '../src/brakes/runs/panic.ts';
-import type { StopRecord } from '../src/brakes/runs/stop-record.ts';
+import { STOP_STRIDE, stopCarAt, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { Kmh, RadS } from '../src/brakes/units.ts';
 import { stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 
@@ -30,6 +30,22 @@ describe('a stop at the first lock, without electronics', () => {
     expect(story.turned / DEG).toBeGreaterThan(30);
     expect(story.turned / DEG).toBeLessThan(90);
   });
+
+  it('keeps the first axle standing and the car coming round further the faster it goes', () => {
+    const turned = [60, 100, 130, 160].map((kmh) => {
+      const r = run(request(E30, 0.669, kmh));
+      const story = panicStory(r);
+      expect(story.rearAtS, `${kmh} km/h`).not.toBeNull();
+      // The caption says the rear wheels stand, so they do, down to a walking pace.
+      const [u, slip] = [stopCarAt('u'), stopWheelAt('slip', 2)];
+      for (let i = Math.ceil(story.rearAtS! / r.sampleS); i < r.samples && r.data[i * STOP_STRIDE + u]! > 4; i++)
+        for (const w of [0, 1]) expect(r.data[i * STOP_STRIDE + slip + w]!, `${kmh} km/h`).toBeLessThan(-0.9);
+      return story.turned;
+    });
+    expect([...turned].sort((a, b) => a - b)).toEqual(turned);
+    // Slow, it stands before it has come round.
+    expect(turned[0]! / DEG).toBeLessThan(5);
+  }, 60_000);
 
   it('comes round further the more of the force is behind', () => {
     const own = panicStory(run(request(E30, 0.669, 160)));
@@ -70,9 +86,8 @@ describe('a stop at the first lock, without electronics', () => {
 });
 
 describe('every page has the event', () => {
-  // The LuAZ's rear is all but weightless, so it takes a split further back than its own to see it come round.
   it.each([
-    ['porsche-718-cayman-gt4', 'semi', 0.655, 160], ['luaz-969m', 'classic', 0.7, 85], ['tesla-model-3-lr-awd', 'street', 0.6, 160],
+    ['porsche-718-cayman-gt4', 'semi', 0.655, 160], ['luaz-969m', 'classic', 0.755, 90], ['tesla-model-3-lr-awd', 'street', 0.6, 160],
   ] as const)('%s swings round with too much of the force behind', (car, tyre, share, kmh) => {
     expect(panicStory(run(request(car, share, kmh, {}, { tyre }))).kind).toBe('spin');
   });

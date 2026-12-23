@@ -87,8 +87,9 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   readonly overlay: OverlayFrame;
   /** What turns over the road when the car swings round: everything of the car. It stands about the centre of mass. */
   private readonly vehicle = new THREE.Group();
-  /** The centre of mass ahead of the wheelbase's middle, scene units. */
-  private readonly cgAhead: number;
+  /** The centre of mass, with what lies in the boot, ahead of the wheelbase's middle, scene units. */
+  private cgAhead: number;
+  private readonly wheelbaseM: number;
   private readonly body: DrivelineBody;
   /** What pitches: the body and the load in it. */
   private readonly sprung = new THREE.Group();
@@ -131,6 +132,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     this.sprung.add(this.body.group);
     this.vehicle.add(this.sprung);
     this.group.add(this.vehicle);
+    this.wheelbaseM = car.body.wheelbaseM;
     this.cgAhead = (car.body.wheelbaseM / 2 - cgBehindFrontAxleM(car)) * M;
 
     this.buildWheels(plan, brakes);
@@ -237,6 +239,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   setLoad(kg: number, frontRestN: number, rearRestN: number): void {
     this.restN[0] = frontRestN;
     this.restN[1] = rearRestN;
+    this.cgAhead = this.wheelbaseM * (0.5 - rearRestN / (frontRestN + rearRestN)) * M;
     this.crate.visible = kg > 0;
     // Longer across the car than along it, and low.
     const edge = Math.cbrt(Math.max(0, kg) * LOAD_M3_PER_KG) * M;

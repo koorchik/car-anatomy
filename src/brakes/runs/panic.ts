@@ -5,6 +5,7 @@
 //
 // No DOM, no text. Page, worker and Node.
 
+import { PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -52,21 +53,28 @@ export const STANDS_BELOW = -0.95;
 /** Slower than this a wheel that stands says nothing of a lock, m/s. */
 const SLOW_MS = 3;
 
-/** How fast the foot goes on looking for the lock, as a share of the pedal in a second, and how soon it gets to where it looks [illustration]. */
-const CREEP_PER_S = 0.02;
+/** How fast the foot goes on looking for the lock, as a share of the pedal in a second, how soon it gets to where it looks, and how fast it eases [illustration]. */
+const CREEP_PER_S = 0.05;
 const TOUCH_S = 0.15;
+const EASE_PER_S = 2;
 /** Both wheels of an axle past this slip are past any tyre's peak: at the same pedal they go on to a stand. */
-const LETTING_GO = -0.3;
-/** Once an axle stands the foot eases to this share: wheels that stand need less to be held than to be stopped, and the other axle keeps rolling. */
-const EASED = 0.87;
+const LETTING_GO = -0.2;
+/** While one axle lets go the foot minds the other past this share of its peak slip: it eases to EASED, though never under what still slows the first. */
+const NEAR_PEAK = 0.5;
+const EASED = 0.95;
+const SLOWS = 1.06;
+/** Wheels that stand need less than it took to stop them: the foot eases to this share, or to what holds them with a little over. */
+const STANDING = 0.87;
+const HOLDS = 1.1;
 
 /**
- * A foot that finds the first lock and keeps to it: down quickly to `from` of the pedal, then on slowly, waiting while
- * an axle lets go, for a wheel takes a tenth of a second and more to stop, and a foot that goes on has locked the other
- * axle by then. The disturbance any road gives, a small yaw rate, comes with the lock: a car that still rolls on all
- * four wheels would have straightened by then.
+ * A foot that finds the first lock and keeps to it: down quickly to `from` of the pedal, then on slowly. Past the peak a
+ * tyre holds less, so the axle that lets go stops at a little less pedal than it took to get it there; the foot eases by
+ * that much where the other axle is close to its own peak, and once wheels stand it presses only as hard as keeps them
+ * standing. The other axle rolls on for as long as it can. The disturbance any road gives, a small yaw rate, comes with
+ * the lock: a car that still rolls on all four wheels would have straightened by then.
  *
- * The foot is a driver of the scene and not a model of one: it only keeps the second axle from locking at once.
+ * The foot is a driver of the scene and not a model of one: it only shows what each axle does by itself.
  */
 export class FootToLock implements StopFoot {
   private readonly pedal: N;
@@ -74,7 +82,11 @@ export class FootToLock implements StopFoot {
   private readonly from: number;
   private share = 0;
   private last = 0;
-  private locked = false;
+  /** The axle that lets go, the share of the pedal at which it did, and whether it stands. */
+  private axle: 0 | 1 | null = null;
+  private foundAt = 0;
+  private stands = false;
+  private peak: PeakSlip | null = null;
 
   constructor(pedal: N, from: number, nudge: RadS) {
     this.pedal = pedal;
@@ -83,24 +95,55 @@ export class FootToLock implements StopFoot {
   }
 
   force(car: FreeCar, since: S): N {
-    if (!this.locked) {
-      const dt = since - this.last;
-      this.last = since;
-      if (axlePast(car, STANDS_BELOW)) {
-        this.locked = true;
-        this.share *= EASED;
-        car.r += this.nudge;
-      } else if (since < TOUCH_S) this.share = (this.from * since) / TOUCH_S;
-      else if (!axlePast(car, LETTING_GO)) this.share = Math.min(1, this.share + CREEP_PER_S * dt);
-    }
+    const dt = since - this.last;
+    this.last = since;
+    if (!this.stands) this.look(car);
+    if (this.axle !== null) {
+      const least = this.foundAt * (this.stands ? STANDING : EASED);
+      const holds = this.share * neededShare(car, this.axle) * (this.stands ? HOLDS : SLOWS);
+      const to = this.stands || this.nearPeak(car, this.axle === 0 ? 1 : 0) ? Math.max(least, holds) : 1;
+      // Wheels that begin to turn again are caught at once, the search goes slowly.
+      this.share += Math.min((this.stands ? EASE_PER_S : CREEP_PER_S) * dt, Math.max(-EASE_PER_S * dt, to - this.share));
+    } else if (since < TOUCH_S) this.share = (this.from * since) / TOUCH_S;
+    else this.share += CREEP_PER_S * dt;
+    this.share = Math.min(1, this.share);
     return (this.pedal * this.share) as N;
+  }
+
+  /** Whether a wheel of the axle has come this near the slip at which its tyre holds the most. */
+  private nearPeak(car: FreeCar, axle: 0 | 1): boolean {
+    const { bus } = car;
+    const peak = (this.peak ??= new PeakSlip(car.tyre.set));
+    const near = (w: number): boolean => slipOf(car, w) < -NEAR_PEAK * peak.at(bus.fz[w]!, bus.surfaceMu[w]!);
+    return near(2 * axle) || near(2 * axle + 1);
+  }
+
+  private look(car: FreeCar): void {
+    const standing = axlePast(car, STANDS_BELOW);
+    const going = standing ?? axlePast(car, LETTING_GO);
+    if (going !== null && this.axle === null) this.foundAt = this.share;
+    this.axle = going;
+    if (standing === null) return;
+    this.stands = true;
+    car.r += this.nudge;
   }
 }
 
-/** Whether both wheels of an axle slip by more than this. */
-function axlePast({ bus }: FreeCar, slip: number): boolean {
-  const past = (w: number): boolean => bus.vx[w]! > SLOW_MS && (bus.omega[w]! * bus.rEff[w]!) / bus.vx[w]! - 1 < slip;
-  return (past(0) && past(1)) || (past(2) && past(3));
+/** The axle whose wheels both slip by more than this, the one that slips more; null when neither does. */
+function axlePast(car: FreeCar, slip: number): 0 | 1 | null {
+  // What slips least on each axle.
+  const front = Math.max(slipOf(car, 0), slipOf(car, 1));
+  const rear = Math.max(slipOf(car, 2), slipOf(car, 3));
+  return Math.min(front, rear) >= slip ? null : front < rear ? 0 : 1;
+}
+
+/** The slip of a wheel; none of a slow one, which says nothing of a lock. */
+const slipOf = ({ bus }: FreeCar, w: number): number => (bus.vx[w]! > SLOW_MS ? (bus.omega[w]! * bus.rEff[w]!) / bus.vx[w]! - 1 : 0);
+
+/** The share of its brakes' torque that the road takes from an axle, of the wheel that needs more of it. */
+function neededShare({ bus }: FreeCar, axle: 0 | 1): number {
+  const of = (w: number): number => (bus.brakeNm[w]! > 0 ? Math.abs(bus.fx[w]! * bus.rEff[w]!) / bus.brakeNm[w]! : 0);
+  return Math.max(of(2 * axle), of(2 * axle + 1));
 }
 
 /** How a stop without electronics went: when each axle's wheels both locked, s of the record, and how far the car came round. */

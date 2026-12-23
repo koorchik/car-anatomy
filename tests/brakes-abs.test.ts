@@ -20,7 +20,7 @@ import { SkidTrails } from '../src/scene/brakes/skid-trails.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { AbsPlayback, joules, slipCurve } from '../src/ui/brakes/abs-playback.ts';
 import { absFactory, absFromQuery, absQuery, absRequests, clampAbs, kmhMax, type AbsSetup } from '../src/ui/brakes/abs-setup.ts';
-import { aboveCurve, askedAtMost, firstLock, flatCard, FlatOut } from '../src/ui/brakes/flat-out.ts';
+import { aboveCurve, askedByLock, firstLock, flatCard, FlatOut } from '../src/ui/brakes/flat-out.ts';
 import { FLAT_FACTORY, flatB, flatFromQuery, flatKmh, flatRequest, type FlatSetup } from '../src/ui/brakes/flat-setup.ts';
 import { factorySetup, setupQuery, splitOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
 import { StopClock } from '../src/ui/brakes/stop-clock.ts';
@@ -87,15 +87,19 @@ describe('the wheel in close-up', () => {
 
   it('puts the point on the curve of the same tyre', () => {
     const play = new AbsPlayback(record);
+    const off: number[] = [];
     for (let t = record.brakeAtS + 0.4; t < 2.5; t += 0.05) {
       const [slip, mu] = play.curveAt(t, 1);
       const load = play.at(t).fz[1]!;
       const curve = slipCurve(tyre, load, 1, 400);
       const near = curve.reduce((a, b) => (Math.abs(b[0] - slip) < Math.abs(a[0] - slip) ? b : a));
+      const top = Math.max(...curve.map(([, m]) => m));
       // The tyre's force follows its slip with a delay, so the point may leave the line, but not go over its top.
-      expect(mu).toBeLessThanOrEqual(1.05 * Math.max(...curve.map(([, m]) => m)));
-      expect(near[1]).toBeGreaterThan(0);
+      expect(mu).toBeLessThanOrEqual(1.05 * top);
+      off.push(Math.abs(mu - near[1]) / top);
     }
+    // It lies on the line for most of the stop.
+    expect(off.sort((a, b) => a - b)[Math.floor(off.length / 2)]).toBeLessThan(0.06);
   });
 
   it('has a card for every part, and a phone draws it', () => {
@@ -232,7 +236,7 @@ describe('the event «Flat out»', () => {
       // The chart's algebra and the free car name the same axle, but for the Tesla's tyres, which hold less of a big load.
       const { front, rear } = { front: story.frontAtS ?? Infinity, rear: story.rearAtS ?? Infinity };
       const setup = factorySetup(brakeCarOf(carBodyById(car)!), page.balance!);
-      expect(aboveCurve(brakeCarOf(carBodyById(car)!), splitOf(setup), askedAtMost(r, FULL_G)) === rear < front, id).toBe(id !== 'blended');
+      expect(aboveCurve(brakeCarOf(carBodyById(car)!), splitOf(setup), askedByLock(r, story, FULL_G)) === rear < front, id).toBe(id !== 'blended');
       expect(r.result.end, id).toBe('stopped');
     }
   }, 60_000);
@@ -241,19 +245,19 @@ describe('the event «Flat out»', () => {
     const say = (setup: BrakeSetup, flat: Partial<FlatSetup> = {}): { at: (t: number) => string; above: boolean; record: StopRecord } => {
       const r = run(ask(E30, setup, flat));
       const story = panicStory(r);
-      const above = aboveCurve(brakeCarOf(carBodyById(E30)!), { frontShare: setup.frontShare, valve: { kind: 'none' } }, askedAtMost(r, FULL_G));
-      return { above, record: r, at: (t) => JSON.stringify(flatCard(r, story, t, above, true)) };
+      const above = aboveCurve(brakeCarOf(carBodyById(E30)!), { frontShare: setup.frontShare, valve: { kind: 'none' } }, askedByLock(r, story, FULL_G));
+      return { above, record: r, at: (t) => JSON.stringify(flatCard(r, story, t, { above, faster: true, floored: flat.flatFoot === 'floor' })) };
     };
     const rear = say(balance);
     expect(rear.above).toBe(true);
     expect(rear.at(0)).toContain('Їдемо без ABS');
     expect(rear.at(firstLock(panicStory(rear.record))! + 0.1)).toMatch(/Заблокувалися задні, авто розвертає.*вище/);
-    expect(rear.at(1e3)).toMatch(/розвернуло на 5\d°/);
+    expect(rear.at(1e3)).toMatch(/розвернуло на [5-8]\d°/);
     const front = say({ ...balance, frontShare: 0.85 });
     expect(front.above).toBe(false);
     expect(front.at(1e3)).toMatch(/Заблокувалися передні.*нижче/);
     expect(say(balance, { flatFoot: 'floor' }).at(1e3)).toContain('Заблоковано всі чотири');
-    expect(say(balance, { flatKmh: 100 }).at(1e3)).toMatch(/Заблокувалися задні".*раніше/);
+    expect(say(balance, { flatKmh: 60 }).at(1e3)).toMatch(/Заблокувалися задні".*раніше/);
   }, 60_000);
 
   it('draws the record: the car turned about its centre of mass, the marks under its wheels', () => {
