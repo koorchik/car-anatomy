@@ -389,7 +389,8 @@ const sharedCache = new Map<string, SharedPins | null>();
 function sharedPins(d: Design): SharedPins | null {
   const rows = rowCount(d);
   if (d.cylinders !== rows * 2) return null;
-  const key = layoutKey(d);
+  // The exact angle, not the order's step of five degrees: a degree off, shared pins no longer fire evenly.
+  const key = `${layoutKey(d)}/${d.veeAngle}`;
   const cached = sharedCache.get(key);
   if (cached !== undefined) return cached;
   const evenly = evenPinSets(d);
