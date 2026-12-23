@@ -28,7 +28,7 @@ export const DRIVELINE_PAIRS: readonly DrivelinePair[] = [
     id: 'centre-or-clutch',
     a: 'audi-q5-8r',
     b: 'audi-q5-fy',
-    label: () => t('Q5 2008 і 2017'),
+    label: () => t('Q5 2008 і Q5 ultra'),
     differs: () => t('Те саме місце двигуна, а між осями різне: у старшого самоблокувальний диференціал, який крутить обидві осі завжди, у новішого муфта, яка підключає задню.'),
   },
   {

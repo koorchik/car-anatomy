@@ -6,7 +6,7 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   // The ready pairs (driveline-pairs.ts)
   'Q5 і Macan': 'Q5 and Macan',
   'Двигун стоїть однаково, а завжди ведуча вісь різна: в Audi передня, у Porsche задня.': 'The engine sits the same way, but the axle that always drives differs: the front one in the Audi, the rear one in the Porsche.',
-  'Q5 2008 і 2017': 'Q5 2008 and 2017',
+  'Q5 2008 і Q5 ultra': 'Q5 2008 and Q5 ultra',
   'Те саме місце двигуна, а між осями різне: у старшого самоблокувальний диференціал, який крутить обидві осі завжди, у новішого муфта, яка підключає задню.':
     'The engine sits in the same place, but what joins the axles differs: the older car has a self-locking differential that always drives both, the newer one a clutch that brings in the rear.',
   'Q5 і GR Yaris': 'Q5 and GR Yaris',

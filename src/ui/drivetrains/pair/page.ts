@@ -32,8 +32,8 @@ import { labelText, pairHref, pairRow, pairWalk, shortName, stageLine, wayLine }
 import './pair.css';
 
 const PHONE = 860;
-/** A desktop narrower than this has room for one side panel. */
-const BOTH_PANELS = 1200;
+/** A desktop narrower than this has room for one side panel: between two, the tools wrap and cover the noses compared here. */
+const BOTH_PANELS = 1420;
 const BODY_CLASS = 'section-drive-pair';
 const PANEL_CLOSED = 'panel-closed';
 /** From ahead and above: both noses side by side, the engines' reach and the shafts in one look. */

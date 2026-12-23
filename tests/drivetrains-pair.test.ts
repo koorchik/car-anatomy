@@ -294,23 +294,23 @@ describe('the pair under way', () => {
     expect(run(MACAN, 8, { road: 'ice-front' }).readings().frontShare).toBeLessThan(0.01);
   });
 
-  it('settles at the closed forms: the split of an open centre, and a pull that is the resistance and the hill', () => {
-    const sti = run(STI, 10);
+  it('settles at the closed form of an open centre: the split of its gears', () => {
     const { link } = drivelineById(STI)!;
     if (link?.kind !== 'centre') throw new Error('a centre differential was expected');
-    expect(sti.readings().frontShare).toBeCloseTo(link.centre.frontShare, 2);
-    for (const id of [Q5, MACAN, STI, Q5_2008]) {
-      const car = run(id, 10) as BothAxlesCar;
-      const mean = { pull: 0, n: 0 };
-      for (let k = 0; k < 60; k++) {
-        car.advance(1 / 60);
-        const r = car.readings();
-        mean.pull += r.frontN + r.rearN;
-        mean.n++;
-      }
-      // At 4–5 m/s the air is a few newtons.
-      expect(Math.abs(mean.pull / mean.n / car.rig.climbN - 1), id).toBeLessThan(0.05);
+    expect(run(STI, 10).readings().frontShare).toBeCloseTo(link.centre.frontShare, 2);
+  });
+
+  it.each([Q5, MACAN, STI, Q5_2008])('settles at a pull that is the resistance and the hill: %s', (id) => {
+    const car = run(id, 10) as BothAxlesCar;
+    const mean = { pull: 0, n: 0 };
+    for (let k = 0; k < 60; k++) {
+      car.advance(1 / 60);
+      const r = car.readings();
+      mean.pull += r.frontN + r.rearN;
+      mean.n++;
     }
+    // At 4–5 m/s the air is a few newtons.
+    expect(Math.abs(mean.pull / mean.n / car.rig.climbN - 1)).toBeLessThan(0.05);
   });
 
   it('shows in the panel what the rig reads, and in the glow what the hubs get', () => {
@@ -329,13 +329,13 @@ describe('the pair under way', () => {
     expect(frame.glowRear).toBeGreaterThan(0);
   });
 
-  it('runs every car of the section, and tells one that cannot move', () => {
-    for (const id of PAIR_CARS) {
-      const r = run(id, 6).readings();
-      expect(r.v, id).toBeGreaterThan(1);
-      const row = pairRow(r, drivelineById(id)!);
-      for (const text of Object.values(row)) expect(text, id).not.toMatch(/NaN|undefined/);
-    }
+  it.each(PAIR_CARS)('runs every car of the section: %s', (id) => {
+    const r = run(id, 6).readings();
+    expect(r.v).toBeGreaterThan(1);
+    for (const text of Object.values(pairRow(r, drivelineById(id)!))) expect(text).not.toMatch(/NaN|undefined/);
+  });
+
+  it('tells a car that cannot move, and one with no shaft along it', () => {
     // Rear drive on ice, uphill.
     expect(run('bmw-m3-e30', 4, { road: 'ice-rear', grade: 0.2 }).readings().v).toBeLessThan(0);
     const tesla = pairRow(run(TESLA, 3).readings(), drivelineById(TESLA)!);
