@@ -37,6 +37,7 @@ import { geometryKey, rimRadiusM } from '../../suspension-designer/geometry.ts';
 import { chassisPreset, randomChassis } from '../../suspension-designer/presets.ts';
 import { chassisMetrics } from '../../suspension-designer/sensitivity.ts';
 import { chassisToSpec, springRateNm } from '../../suspension-designer/to-spec.ts';
+import { drawnRimWidthM } from '../../vehicle/tyre-size.ts';
 import { ControlsPanel } from './controls.ts';
 import { optionLabel } from './params.ts';
 import { DesignerResults, type DesignCurves } from './results.ts';
@@ -432,7 +433,7 @@ export class SuspensionDesignerPage {
     const d = this.ev.design;
     const wheel = (end: AxleEnd) => {
       const a = axleOf(d, end);
-      return { rimRadiusM: rimRadiusM(a), rimWidthM: (a.tyreWidthMm / 1000) * 0.9, tyreWidthM: a.tyreWidthMm / 1000 };
+      return { rimRadiusM: rimRadiusM(a), rimWidthM: drawnRimWidthM(a.tyreWidthMm / 1000), tyreWidthM: a.tyreWidthMm / 1000 };
     };
     let model: SpecChassisModel;
     try {

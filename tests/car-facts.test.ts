@@ -118,7 +118,8 @@ describe('figures of the records against their sources', () => {
   it('gives the 911 GT3 (992) its own tracks, wider in front than the Carrera’s', () => {
     const gt3 = pageCar('double-wishbone', 'porsche-911-gt3-992');
     expect([gt3.design.trackMmF, gt3.design.trackMmR]).toEqual([1601, 1553]);
-    expect(gt3.unverified).toEqual(['frontShare', 'cgHeightMm']);
+    // Car and Driver's scales give the split; nobody measured the height.
+    expect(gt3.unverified).toEqual(['cgHeightMm']);
   });
 
   it('gives a car of the suspension pages the figures of its record, when it has one', () => {

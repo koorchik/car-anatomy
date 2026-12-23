@@ -21,6 +21,7 @@ import { carTyre, onChassis } from '../src/vehicle/car-tyre.ts';
 import { brakingSet, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, newTyreState, stepTyre, tyreAt } from '../src/vehicle/tyre.ts';
 import { TYRE_MU, TYRE_SETS, tyreVertical, type TyreChoice } from '../src/vehicle/tyre-data.ts';
 import { FILE_SIZE, loadRatio, nominalLoadN, rhyneStiffnessNm, sizedVertical, type TyreDims } from '../src/vehicle/tyre-rating.ts';
+import { CROSS_PLY_ASPECT } from '../src/vehicle/tyre-size.ts';
 
 const G = 9.80665;
 const KINDS: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
@@ -187,6 +188,18 @@ describe('a car’s tyres are of its time', () => {
     expect(page.tyre).toBe(preset.tyre);
     expect(Math.abs(estimate(page).skidpadAcc / estimate(preset).skidpadAcc - 1)).toBeLessThan(0.03);
     expect(Math.abs(estimate(page).brakingM / estimate(preset).brakingM - 1)).toBeLessThan(0.03);
+  });
+
+  it('the designer holds the oldest cars’ own tyres, printed in inches or narrow, not the nearest modern size', () => {
+    // Chevrolet's 1961 shop manual, Volkswagen's 1963 owner's manual, THauto 06/2017, Autocar 1975.
+    const printed = { 'chevrolet-corvair': [6.5, 13], 'vw-beetle': [5.6, 15], 'tatra-11': [4, 18] } as const;
+    for (const [id, [inches, rim]] of Object.entries(printed)) {
+      const d = PAGE_CARS.find((c) => c.link.car === id)!.design;
+      expect([d.tyreWidthMmF, d.rimInF, d.tyreWidthMmR, d.rimInR], id).toEqual([inches * 25.4, rim, inches * 25.4, rim]);
+      expect([d.tyreAspectF, d.tyreAspectR], id).toEqual([CROSS_PLY_ASPECT, CROSS_PLY_ASPECT]);
+    }
+    const duck = PAGE_CARS.find((c) => c.link.car === 'citroen-2cv')!.design;
+    expect([duck.tyreWidthMmF, duck.tyreWidthMmR, duck.rimInR]).toEqual([125, 125, 15]);
   });
 
   it('so no car of the 1950s out-brakes a modern hot hatch', () => {
