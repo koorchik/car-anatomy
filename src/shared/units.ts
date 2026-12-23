@@ -38,8 +38,8 @@ type Unit =
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
   | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N/m' | 'N/mm' | 'N·s/m'
   | 'J' | 'W' | 'kW' | 'hp'
-  | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min'
-  | '°C' | 'K' | 'J/(kg·K)' | 'W/(m²·K)'
+  | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min' | 'kg/s'
+  | '°C' | 'K' | 'J/kg' | 'J/(kg·K)' | 'W/(m²·K)'
   | '1';
 /** Every kind a quantity can be of, closed for the same reason. */
 type Kind = 'crank' | 'cam' | 'wheel' | 'gauge' | 'absolute' | 'difference' | 'slip' | 'friction';
@@ -176,6 +176,8 @@ export type LitresPerS = Quantity<'L/s'>;
 export const LitresPerS = same as Maker<LitresPerS>;
 export type LitresPerMin = Quantity<'L/min'>;
 export const LitresPerMin = same as Maker<LitresPerMin>;
+export type KgPerS = Quantity<'kg/s'>;
+export const KgPerS = same as Maker<KgPerS>;
 export type Celsius = Quantity<'°C'>;
 export const Celsius = same as Maker<Celsius>;
 /** Kelvins of either kind, without a maker for the same reason: 50 K is a cold night or a warm disc's rise. */
@@ -186,6 +188,9 @@ export const KelvinAbsolute = same as KindMaker<Kelvins, 'absolute'>;
 /** How much hotter one thing is than another: what cooling by air takes, and what two Celsius differ by. */
 export type KelvinDifference = Of<Kelvins, 'difference'>;
 export const KelvinDifference = same as KindMaker<Kelvins, 'difference'>;
+/** A fuel's heating value, a gas's enthalpy. */
+export type JoulesPerKg = Quantity<'J/kg'>;
+export const JoulesPerKg = same as Maker<JoulesPerKg>;
 /** Specific heat. */
 export type JoulesPerKgK = Quantity<'J/(kg·K)'>;
 export const JoulesPerKgK = same as Maker<JoulesPerKgK>;

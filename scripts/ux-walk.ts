@@ -121,6 +121,9 @@ const SCREENS: Screen[] = [
   { id: 'car-gt4', hash: '#/car/porsche-718-cayman-gt4', kind: 'catalogue' },
   { id: 'car-m3', hash: '#/car/bmw-m3-e30', kind: 'catalogue' },
   { id: 'car-wrx', hash: '#/car/subaru-wrx-sti-va', kind: 'catalogue' },
+  // The beginner's route: a page of the car section with its own steps for ← →.
+  { id: 'how', hash: '#/how', kind: 'tool' },
+  { id: 'how-brakes', hash: '#/how/brakes', kind: 'tool' },
   { id: 'car-lift', hash: '#/car/bmw-m3-e30?m=lift', kind: 'catalogue' },
   { id: 'car-drive', hash: '#/car/bmw-m3-e30?m=drive', kind: 'catalogue' },
   // The M3 E30 has no lap (not on the oil page yet, lap-cars.ts): its ?m=lap is the overview, so the lap is the Civic's.

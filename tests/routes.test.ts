@@ -589,7 +589,7 @@ describe('the car builder, there and back', async () => {
   it('is in the menu as the car section\'s last tab, after the car\'s modes, and the builder\'s address is reserved', async () => {
     const { SECTIONS } = await import('../src/shell/registry.ts');
     const car = SECTIONS.find((s) => s.id === 'car')!;
-    expect(car.pages?.map((p) => p.href)).toEqual([`#/car/${DEFAULT_CAR}`, `#/car/${DEFAULT_CAR}?m=lift`, `#/car/${DEFAULT_CAR}?m=drive`, `#/car/${DEFAULT_CAR}?m=lap`, '#/car/designer']);
+    expect(car.pages?.map((p) => p.href)).toEqual([`#/car/${DEFAULT_CAR}`, '#/how', `#/car/${DEFAULT_CAR}?m=lift`, `#/car/${DEFAULT_CAR}?m=drive`, `#/car/${DEFAULT_CAR}?m=lap`, '#/car/designer']);
     expect(parseRoute('#/car/designer/abc').page).toBe('designer');
     expect(RESERVED.car).toContain('designer');
   });

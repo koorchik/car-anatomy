@@ -84,6 +84,9 @@ export const UI_EN: Record<string, string> = {
   'Своя коробка': 'Design your own',
   'Своя підвіска': 'Design your own',
   'Огляд': 'Overview',
+  'Як працює авто': 'How a car works',
+  // The first view in the car section, whichever of its pages the visitor opens first.
+  'Ціле авто': 'Whole car',
   'На підйомнику': 'On the lift',
   'Міжосьовий диференціал': 'Center differential',
   'Коло': 'Lap',

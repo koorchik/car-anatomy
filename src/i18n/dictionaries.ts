@@ -58,6 +58,8 @@ export const DICTIONARIES = {
   /** The part cards of the four-wheel-drive models, which the model viewer shows; the pages are the drivetrains'. */
   'gearbox-awd': { module: 'src/i18n/en/gearbox-awd-parts.ts', load: () => import('./en/gearbox-awd-parts.ts').then((m) => m.GEARBOX_AWD_PARTS_EN) },
   'gearbox-designer': { module: 'src/i18n/en/gearbox-designer.ts', load: () => import('./en/gearbox-designer.ts').then((m) => m.GEARBOX_DESIGNER_EN) },
+  /** «How a car works»: the ten steps' words, the page and «About the route» (src/ui/how/). */
+  how: { module: 'src/i18n/en/how.ts', load: () => import('./en/how.ts').then((m) => m.HOW_EN) },
   /** The drivetrains section: the comparison of drives, its race, panel, chart, article and table. */
   drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
   /** The layouts' own pages (src/ui/drivetrains/layout/): their scenes, panels and the frame of the article. */

@@ -23,7 +23,7 @@ const OTHER_PAGES: Record<string, string[]> = {
   engines: ['#/designer', '#/designer/from/v8-cross', '#/sump', '#/sump/b6/porsche-718-gt4-4-0'],
   gearboxes: ['#/gearboxes/designer'],
   suspensions: ['#/suspensions/designer'],
-  car: ['#/car/designer'],
+  car: ['#/car/designer', '#/how', '#/how/gears'],
 };
 
 describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogue of %s', (id, entry) => {

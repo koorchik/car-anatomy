@@ -50,6 +50,19 @@ export interface WalkLink {
   title: string;
 }
 
+/** What a page calls the neighbours of its own list (TitleState.walk) where they are not the catalogue's items: a route's steps. */
+export interface WalkWords {
+  /** On the buttons: 'Previous' and 'Next' in the word's own gender. */
+  prev: string;
+  next: string;
+  /** For a screen reader and the buttons' hints: 'Previous step'. */
+  prevItem: string;
+  nextItem: string;
+  /** What ← → do, in the help «?», and in the line of hints over the stage. */
+  either: string;
+  other: string;
+}
+
 /** What a section says about the page it shows (SectionContext.title). */
 export interface TitleState {
   title: string;
@@ -61,9 +74,10 @@ export interface TitleState {
   actions?: PageAction[];
   /**
    * The page's own list, which ItemNav's '‹ Previous / Next ›' and ← → walk in place of the catalogue's: the oil on
-   * track goes through its engines in their cars, the comparison of drives through the cars it races.
+   * track goes through its engines in their cars, the comparison of drives through the cars it races. A list with ends
+   * (a route's steps) leaves out the side that leads nowhere, and `words` name neighbours that are not the section's items.
    */
-  walk?: { prev: WalkLink; next: WalkLink };
+  walk?: { prev?: WalkLink; next?: WalkLink; words?: WalkWords };
 }
 
 /** ItemNav as drawn: the neighbours on a catalogue page, 'All …: N' on every page, the designer where there is one. */

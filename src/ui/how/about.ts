@@ -1,0 +1,53 @@
+// «About the route», the right panel of «How a car works»: which car it is, that it is a model, and where each number
+// of the steps' words comes from (figures.ts). The derivations come with the 3D's chunk, which has the car's records;
+// until then the panel has its first part only.
+
+import { numberLocale } from '../../i18n/locale.ts';
+import { t } from '../../i18n/t.ts';
+import { STOP_FROM, TYRE_PRESSURE, type HowFigures } from './figures.ts';
+
+const num = (value: number, digits = 0): string => value.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** Each step with a number in its words: the words and how the number came about. */
+export function whereFrom(f: HowFigures): Array<{ words: string; from: string }> {
+  return [
+    {
+      words: t('одна крапля пального'),
+      from: t('За один робочий хід на повному газі циліндр бере близько {ml} мл бензину. Крапля води з піпетки — приблизно 0,05 мл. Наповнення циліндра повітрям — оцінка.', { ml: num(f.fuel * 1000, 2) }),
+    },
+    {
+      words: t('дві тисячні секунди'),
+      from: t('Дев\'ять десятих суміші згоряє за 37° повороту колінвала. На 3000 об/хв це {ms} мс. Кут — оцінка.', { ms: num(f.burn, 1) }),
+    },
+    {
+      words: t('три таких авто'),
+      from: t('На піку газ тисне приблизно на 65 бар сильніше за повітря знадвору. На поршень такого діаметра це сила, з якою важать {cars} таких авто з водієм. Тиск — оцінка.', { cars: num(f.carsOnPiston, 1) }),
+    },
+    {
+      words: t('12 обертів і трохи більше ніж три'),
+      from: t('Число першої передачі, помножене на число головної передачі, дає {first}, число п\'ятої — {fifth}.', { first: num(f.turns.first, 1), fifth: num(f.turns.fifth, 2) }),
+    },
+    {
+      words: t('майже 9 метрів'),
+      from: t('Зовнішнє колесо їде по колу, радіус якого більший на відстань між колесами, тож різниця дорівнює 2π на цю відстань: {m} м. Сам радіус повороту на неї не впливає.', { m: num(f.outerFurther, 2) }),
+    },
+    {
+      words: t('листівка'),
+      from: t('На колесо припадає чверть ваги. Якщо в шині {bar} бар, дороги торкається близько {cm} см², а листівка А6 має 155 см². Тиск — оцінка.', { bar: num(TYRE_PRESSURE, 1), cm: num(f.patchCm2) }),
+    },
+    {
+      words: t('півтора літра води'),
+      from: t('Енергія авто масою {kg} кг на {v} км/год нагріває від 20 до 100 °C {l} л води.', { kg: num(f.mass), v: num(STOP_FROM), l: num(f.boiled, 2) }),
+    },
+    {
+      words: t('на снігу втричі довша'),
+      from: t('У моделі сайту сніг тримає шину в {times} раза слабше, ніж сухий асфальт, і в стільки ж разів довша зупинка.', { times: num(f.snowLonger, 1) }),
+    },
+  ];
+}
+
+const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+export const whereFromHtml = (f: HowFigures): string =>
+  `<h3>${esc(t('Звідки числа'))}</h3>
+    <dl class="how-from">${whereFrom(f).map(({ words, from }) => `<div><dt>${esc(words)}</dt><dd>${esc(from)}</dd></div>`).join('')}</dl>`;

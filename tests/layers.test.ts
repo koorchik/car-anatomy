@@ -1,6 +1,6 @@
 // Which folder may import which: the arrows of «Цільова будова» in docs/superpowers/plans/2026-12-23-architecture.md.
 //
-//   shared, engine, vehicle, suspension, drivetrain, lubrication, systems, brakes   the cores: no DOM, Three.js, t() or records
+//   shared, engine, vehicle, suspension, drivetrain, lubrication, systems, brakes, combustion   the cores: no DOM, Three.js, t() or records
 //   sound (src/audio without the page's side of it)                         runs in the audio thread: as a core
 //   designer, *-designer, drive-layout                                      models of the designers
 //   data, i18n                                                              the records and their words
@@ -20,7 +20,7 @@ import { chain, filesUnder, importsOf, reachable, referencesOf, ROOT, targetOf, 
 type Layer = 'core' | 'sound' | 'soundHost' | 'model' | 'data' | 'i18n' | 'scene' | 'ui' | 'home' | 'shell' | 'main' | 'three' | 'package';
 
 const FOLDERS: Record<string, Layer> = {
-  shared: 'core', engine: 'core', vehicle: 'core', suspension: 'core', drivetrain: 'core', lubrication: 'core', systems: 'core', brakes: 'core',
+  shared: 'core', engine: 'core', vehicle: 'core', suspension: 'core', drivetrain: 'core', lubrication: 'core', systems: 'core', brakes: 'core', combustion: 'core',
   audio: 'sound',
   designer: 'model', 'car-designer': 'model', 'gearbox-designer': 'model', 'suspension-designer': 'model', 'drive-layout': 'model',
   data: 'data', i18n: 'i18n', scene: 'scene', ui: 'ui', home: 'home', shell: 'shell', 'main.ts': 'main',
@@ -50,8 +50,11 @@ const FORBIDDEN: Partial<Record<Layer, readonly Layer[]>> = {
   soundHost: ['three', 'scene', 'ui', 'home', 'shell', 'main', 'data', 'model'],
 };
 
-/** What the shell offers to the sections as code. The rest a section gets through its SectionContext, and types are free. */
-const SHELL_INTERFACE = ['model-note', 'panels', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
+/**
+ * What the shell offers to the sections as code. The rest a section gets through its SectionContext, and types are free.
+ * demos.ts gives the page «How a car works» the card of a step, so that its steps look like a demonstration's.
+ */
+const SHELL_INTERFACE = ['demos', 'model-note', 'panels', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
 /** The home page draws the shell's top row with no shell there, from its parts. */
 const HOME_INTERFACE = [...SHELL_INTERFACE, ...['catalogue-table', 'key-help', 'keys', 'menu', 'menu-model', 'top-bar'].map((name) => `src/shell/${name}.ts`)];
 

@@ -5,12 +5,12 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CAMERA_FAR, CameraMove, DEFAULT_MOVE_S, farPlane, fitDistance, presetDirection, type CameraPose, type CameraPreset, type Insets, type MoveOptions } from './camera-moves.ts';
+import { CAMERA_FAR, CameraMove, DEFAULT_MOVE_S, farPlane, fitDistance, presetDirection, type CameraPose, type CameraPreset, type FocusOptions, type Insets, type MoveOptions } from './camera-moves.ts';
 import type { SceneModel } from './model-types.ts';
 import { partInfo, type PartInfo } from './parts-registry.ts';
 import { QualityGovernor } from './stage-quality.ts';
 
-export type { CameraPreset, Insets, MoveOptions } from './camera-moves.ts';
+export type { CameraPreset, FocusOptions, Insets, MoveOptions } from './camera-moves.ts';
 
 /** Studio lighting captured as an environment map, so metal has something to reflect. */
 function buildStudioEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
@@ -413,19 +413,27 @@ export class Stage {
     this.moveTo({ target, direction: presetDirection(name, this.homeDirection), distance }, options);
   }
 
-  /** Brings a part of the model, such as one system of a car, to fill the free area, from where the camera looks now. */
-  focus(box: THREE.Box3, options: MoveOptions = {}): void {
+  /**
+   * Brings a part of the model, such as one system of a car, to fill the free area, from where the camera looks now or
+   * from `direction` where the page names one.
+   */
+  focus(box: THREE.Box3, options: FocusOptions = {}): void {
     if (box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.moveTo({ target: sphere.center.clone(), direction: this.pose().direction, distance: this.fittedDistance(sphere.radius) }, options);
+    this.moveTo({ target: sphere.center.clone(), direction: this.focusDirection(options), distance: this.fittedDistance(sphere.radius) }, options);
   }
 
   /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the camera looks now. */
-  focusWhole(options: MoveOptions = {}): void {
+  focusWhole(options: FocusOptions = {}): void {
     const box = this.framedBox();
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.moveTo({ target: sphere.center.clone(), direction: this.pose().direction, distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
+    this.moveTo({ target: sphere.center.clone(), direction: this.focusDirection(options), distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
+  }
+
+  /** The direction a focus looks from: the one asked for, else the camera's own now. */
+  private focusDirection(options: FocusOptions): THREE.Vector3 {
+    return options.direction ? new THREE.Vector3(...options.direction).normalize() : this.pose().direction;
   }
 
   /** True while the camera is on its way to a view. */
