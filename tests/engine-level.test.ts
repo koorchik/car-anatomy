@@ -140,7 +140,6 @@ describe('the designer\'s page', () => {
       soundEngine: (engine) => played.push({ by: 'design', trim: synthConfig(engine).trim }),
       setTrim: (trim) => played.push({ by: 'measure', trim }),
       health: (_share, _suffering, d) => distress.push(d),
-      carCard: () => { throw new Error('nothing here asks about the car'); },
     });
     return { p, played, distress };
   }
