@@ -210,7 +210,7 @@ export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions & Lau
   const roll = tyreRadiiM(car);
   checkAxles(d.car, awd, centre, roll.front / roll.rear);
   const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential), freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
-  const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
+  const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), ...(o.rearUnit ? { vectoring: o.rearUnit } : {}), freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
   checkTwinClutches(d.car, centre.device, front.vectoring, rear.vectoring);
   addLash([front, rear], o.lashScale);
   return { ...common(records, { box, launch: launchParts(d, box, map, o), centre, front, rear }), awd, centre, front, rear };

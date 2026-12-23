@@ -6,6 +6,7 @@ import { applyRung } from '../src/audio/load-ladder.ts';
 import { synthConfig } from '../src/audio/synth.ts';
 import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
 import { engineById } from '../src/data/engines.ts';
+import { k2Build } from '../src/data/k2-car.ts';
 import { CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, RANGE_HIGH, RANGE_LOW, REAR_SHAFT } from '../src/drivetrain/awd.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { BRAKE_ON, CouplingControl, taperShare, type CouplingDef } from '../src/drivetrain/control/coupling.ts';
@@ -24,6 +25,15 @@ import { awdDrive, DCCD_NM, LC100, onWholeChassis, STI, YARIS } from './awd-load
 
 const H = 1 / 3000;
 const ICE = 0.1;
+/** The Focus RS on its whole chassis, and an axle with Audi's stages (the numbers of its sport differential). */
+const FOCUS = k2Build({ car: 'ford-focus-rs-mk3', lane: 'own' });
+const SPORT = { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 } as const;
+const FOCUS_SPORT = k2Build({ car: 'ford-focus-rs-mk3', lane: 'own', devices: { centre: { device: { kind: 'open' }, frontShare: 0.45 }, rear: SPORT } });
+/** The load driven round a circle of 25 m, turning left. */
+const onCircle = (load: VehicleLoadSpec): VehicleLoadSpec => {
+  if (load.chassis?.kind !== 'road') throw new Error('the whole chassis is expected');
+  return { ...load, chassis: { kind: 'road', core: { ...load.chassis.core, circle: { radiusM: 25 } } } };
+};
 
 interface Rig {
   d: TwoAxleDrive;
@@ -305,10 +315,25 @@ describe('the control between the axles', () => {
     expect(held).toBeGreaterThan(100);
   });
 
-  it('a car with a clutch for each wheel is refused until the load steps their control', () => {
-    const { car, awd, gearbox, map } = buildAwdDrive(STI);
-    const rear = { ...awd.rear, differential: { kind: 'open' as const }, vectoring: { kind: 'superposition' as const, ratio: 0.1, maxDeltaNm: 1800 } };
-    expect(() => vehicleLoadSpec(twoAxleDrive({ car, driveline: drivelineOfAwdCar({ ...awd, rear }), gearbox, map }))).toThrow(/not yet/);
+  it('a clutch for each wheel comes with its control, on both axles driven and on one, and a split set by hand reaches a twin clutch only', () => {
+    const r = rig(FOCUS.drive as TwoAxleDrive, FOCUS.car.load);
+    command(r, { action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] });
+    pullAway(r, 0.4, 2);
+    const f = r.load.frame().driveline!;
+    // Going straight the two clutches hold alike; the front axle's wheels have none.
+    expect(f.sideNm![2]).toBeGreaterThan(50);
+    expect(f.sideNm![3]! / f.sideNm![2]!).toBeCloseTo(1, 1);
+    expect([f.sideNm![0], f.sideNm![1]]).toEqual([0, 0]);
+    // The rear shaft's torque is what the clutches let through.
+    expect(f.rearNm).toBeGreaterThan(50);
+
+    const { car, drive, gearbox, map } = buildCarDrive('bmw-m3-e30');
+    const own = drivelineOfDriveCar(drive);
+    const one = vehicleLoadSpec(oneAxleDrive({ car, driveline: { ...own, rear: { ...own.rear!, device: SPORT } }, gearbox, map }));
+    expect(one.driveline!.vectoring).toHaveLength(1);
+    const load = new VehicleLoad(one);
+    load.command({ kind: 'vehicle', action: 'sideSplit', split: { share: 0.55, outer: 0.9, hold: true } });
+    expect(load.driveline!.vectoring[0]!.unit.kind).toBe('superposition');
   });
 });
 
@@ -414,6 +439,30 @@ describe('snapshot and restore across threads', () => {
         return r;
       },
       [{ kind: 'vehicle', action: 'centreLock', locked: true }],
+    ],
+    [
+      'the Focus RS in a bend, the split of its rear clutches set by hand', FOCUS.drive as TwoAxleDrive, onCircle(FOCUS.car.load),
+      () => {
+        const r = rig(FOCUS.drive as TwoAxleDrive, onCircle(FOCUS.car.load));
+        command(r, { action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] });
+        command(r, { action: 'sideSplit', split: { share: 0.55, outer: 0.9, hold: true } });
+        pullAway(r, 0.4, 2);
+        const [, , left, right] = r.load.frame().driveline!.sideNm!;
+        expect(right! / left!).toBeCloseTo(9, 0);
+        return r;
+      },
+      [{ kind: 'vehicle', action: 'sideSplit', split: null }],
+    ],
+    [
+      'the Focus RS with stages of a superposition on its rear axle', FOCUS_SPORT.drive as TwoAxleDrive, onCircle(FOCUS_SPORT.car.load),
+      () => {
+        const r = rig(FOCUS_SPORT.drive as TwoAxleDrive, onCircle(FOCUS_SPORT.car.load));
+        command(r, { action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] });
+        pullAway(r, 0.4, 2);
+        expect(r.load.frame().driveline!.sideNm![3]).toBeGreaterThan(20);
+        return r;
+      },
+      [{ kind: 'vehicle', action: 'brake', value: 0.3 }],
     ],
   ];
 

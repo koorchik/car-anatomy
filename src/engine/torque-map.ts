@@ -108,6 +108,16 @@ export function brakeTorque(map: EngineTorqueMap, rpm: number, charge: number): 
   return torque;
 }
 
+/** The charge that gives this brake torque at this speed (brakeTorque read backwards), none above the engine's own full load. */
+export function chargeFor(map: EngineTorqueMap, rpm: number, nm: number): number {
+  const m0 = intercept(map, rpm);
+  const base = mapValue(map, map.baseNm, rpm);
+  if (nm <= base) return clamp((nm + m0) / Math.max(base + m0, 1e-6), 0, 1);
+  const wot = mapValue(map, map.wotNm, rpm);
+  const ratio = mapValue(map, map.pressureRatio, rpm);
+  return wot > base && ratio > 1.001 ? 1 + (ratio - 1) * Math.min(1, (nm - base) / (wot - base)) : 1;
+}
+
 /** Torque it takes to turn the engine with no fuel at this charge, positive, N·m. */
 export function motoringTorque(map: EngineTorqueMap, rpm: number, charge: number): number {
   const m0 = intercept(map, rpm);

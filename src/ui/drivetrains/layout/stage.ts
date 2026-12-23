@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
-import type { AxleName } from '../../../drivetrain/driveline.ts';
+import type { AxleName, Driveline } from '../../../drivetrain/driveline.ts';
 import { hasMotors, type LayoutRecords } from '../../../data/electric-records.ts';
 import { carEngineSpec } from '../../../data/car-engine.ts';
 import { hungAxle, type CentreBody, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
@@ -19,6 +19,7 @@ import { leanBody } from '../../../scene/driveline/car-body.ts';
 import { DrivelineModel } from '../../../scene/driveline/model.ts';
 import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayGain, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import { hasEngine, type CarPlan } from '../../../scene/driveline/plan.ts';
+import { vectoringClutches } from '../../../scene/driveline/vectoring-plan.ts';
 import type { PartDictionary } from '../../../scene/parts-registry.ts';
 import type { Stage } from '../../../scene/stage.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
@@ -65,9 +66,10 @@ export function shaftsOf(plan: CarPlan, fullNm: { half: number; prop: number }, 
 
 /**
  * The clutch between the engine and the gearbox and the device between the wheels, in FLOW_CLUTCHES' order; with both
- * axles driven, what stands between them and then each axle's device, as FOUR_CLUTCHES has them. None with motors.
+ * axles driven, what stands between them and then each axle's device, as FOUR_CLUTCHES has them, and behind them the
+ * clutch of each wheel by the core's id, on an axle that has them. None with motors.
  */
-export function clutchesOf(plan: CarPlan, engine: Engine | null): OverlayClutch[] {
+export function clutchesOf(plan: CarPlan, engine: Engine | null, driveline?: Driveline): OverlayClutch[] {
   // A motor drives its axle through gears alone.
   if (!engine || !hasEngine(plan)) return [];
   const toCar = gearboxToCar(plan.placed, engine, 0);
@@ -79,7 +81,7 @@ export function clutchesOf(plan: CarPlan, engine: Engine | null): OverlayClutch[
   const device = (id: string, at: Vec3): OverlayClutch => ({ id, at, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W });
   if (centre && plan.front.drive && plan.rear.drive) {
     const between: OverlayClutch = { id: 'centre', at: centre.coupling ?? centre.at, axis: [1, 0, 0], radiusM: 0.085, lengthM: 0.1, fullW: DEVICE_FULL_W };
-    return [clutch, between, device('front-device', plan.front.drive.centre), device('rear-device', plan.rear.drive.centre)];
+    return [clutch, between, device('front-device', plan.front.drive.centre), device('rear-device', plan.rear.drive.centre), ...(driveline ? vectoringClutches(plan, driveline) : [])];
   }
   const drive = (plan.rear.drive ?? plan.front.drive)!;
   return [clutch, { id: 'device', at: drive.centre, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W }];
@@ -158,7 +160,7 @@ export class LayoutStage {
     const bodies = [...(centres ?? []), ...viscous];
     this.model = Object.assign(new DrivelineModel({ ...inputs, ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high', centres: bodies }), { parts });
     const { plan } = this.model;
-    const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine));
+    const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine, driveline));
     this.weightN = drivingMassKg(car) * G;
     // The ticks of the load bars follow the visitor's own weight split, so the pair is kept to be written.
     this.restN = [...base.restN];
@@ -261,6 +263,11 @@ export class LayoutStage {
   /** The axles whose shaft from the centre is drawn, in the order of the overlays' shafts after the halfshafts. */
   get props(): AxleName[] {
     return this.model.plan.shafts.map((s) => s.axle);
+  }
+
+  /** What the overlays light as clutches, by id: a feeder writes their heat in this order. */
+  get clutches(): readonly string[] {
+    return this.car.clutches.map((c) => c.id);
   }
 
   /** How tightly the car fills the place left to it, for the next layout: whole beside a demonstration's card. */

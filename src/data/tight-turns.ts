@@ -13,14 +13,26 @@ export interface TightTurnCase {
   readonly speedKmh: number;
 }
 
-/** L. Perel, 1978: 5 m by the outer front wheel. */
-const LUAZ_TURN_M = 5;
+/** Radius of the turning circle kerb to kerb, by the outer front wheel, m. */
+const KERB_RADIUS_M: Readonly<Record<string, number>> = {
+  // L. Perel, 1978.
+  'luaz-969m': 5,
+  // Ford of Europe's technical specifications of the car, its record's source: 11.8 m kerb to kerb.
+  'ford-focus-rs-mk3': 11.8 / 2,
+  // Porsche's US technical specifications of 2020: 37.5 ft; that it is kerb to kerb is our reading (its chassis file).
+  'porsche-718-cayman-gt4': (37.5 * 0.3048) / 2,
+};
+
+/** The tightest circle the car can go round, by the middle of its rear axle, m; null where the maker's figure is not on the site. */
+export function tightestRadiusM(carId: string): number | null {
+  const kerb = KERB_RADIUS_M[carId];
+  if (kerb === undefined) return null;
+  const { wheelbaseM, trackFrontM } = carById(carId)!.body;
+  return fullLockRadiusM(kerb, wheelbaseM, trackFrontM);
+}
 
 const CASES: Readonly<Record<string, () => TightTurnCase>> = {
-  'luaz-969m': () => {
-    const { wheelbaseM, trackFrontM } = carById('luaz-969m')!.body;
-    return { radiusM: fullLockRadiusM(LUAZ_TURN_M, wheelbaseM, trackFrontM), fullLock: true, speedKmh: 6 };
-  },
+  'luaz-969m': () => ({ radiusM: tightestRadiusM('luaz-969m')!, fullLock: true, speedKmh: 6 }),
   'toyota-land-cruiser-100': () => ({ radiusM: 6, fullLock: false, speedKmh: 8 }),
 };
 

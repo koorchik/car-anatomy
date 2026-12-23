@@ -33,8 +33,11 @@ import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
+import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
+import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT } from '../drivetrain/vectoring-axle.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { rampPaths } from '../suspension/road.ts';
+import { G } from '../vehicle/constants.ts';
 import { newBodyPose, type RoadChassis, type RoadSpec } from '../vehicle/road-chassis.ts';
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { CRANK_SLOT, VehicleLoad, type VehicleLoadSpec, type VehicleReadings } from '../vehicle/vehicle-load.ts';
@@ -73,6 +76,8 @@ export interface K2Ground {
   lockCentre?: boolean;
   /** How far the clutch beside the centre gears is closed, 0 to 1 (a DCCD's level); absent: open. A car without one has nothing to close. */
   centreClutch?: number;
+  /** The split a twin-clutch axle is asked for in place of its control's own law (control/vectoring.ts); a car without one ignores it. */
+  sideSplit?: VectoringSplit;
 }
 
 export interface LaunchRun {
@@ -89,8 +94,9 @@ export interface CircleRun {
   radiusM: number;
   speedKmh: number;
   /** The gas `atS` seconds into the record: to this pedal, 0…1, with the steering held where it was, or the driver still
-   *  on the circle. null: the car goes round steadily to the end. */
-  step: { atS: number; pedal: number; hands: 'held' | 'path' } | null;
+   *  on the circle. `pullG` asks for the pedal at which the driven wheels push with so much of the car's weight, in
+   *  place of `pedal`: the same thrust in every gear, on circles of different radii. null: the car goes round steadily to the end. */
+  step: { atS: number; pedal: number; hands: 'held' | 'path'; pullG?: number } | null;
   maxS: number;
   /** The hands on the circle; absent: CIRCLE_DRIVER. */
   driver?: DriverParams;
@@ -217,6 +223,10 @@ export class K2Run {
   private readonly body = newBodyPose();
   /** The spring to the crank: what the car takes from the engine. */
   private readonly damper: number;
+  /** Each wheel's own clutch, an element of the drivetrain; −1 for none. */
+  private readonly sides: readonly number[];
+  /** The brakes' heat at the record's first sample, J. */
+  private readonly coldJ = new Float64Array(WHEELS);
   /** The driver in a turn; null at the launch, whose driver sits in the load. */
   private readonly turn: TurnDriver | null;
   /** The driver on the ramp; null at every other run. */
@@ -249,6 +259,10 @@ export class K2Run {
     );
     this.chassis = this.load.chassis as RoadChassis;
     this.damper = car.load.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
+    const { ids } = car.load.drivetrain.elements;
+    const one = car.load.driveline?.vectoring?.[0];
+    const prefixes = one?.prefix === '' ? (one.body.axle === 'front' ? ['', null] : [null, '']) : [FRONT, REAR];
+    this.sides = prefixes.flatMap((p) => [SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT].map((id) => (p === null ? -1 : ids.indexOf(p + id))));
     this.knocks = Array.from(car.load.drivetrain.springs.lash).some((lash) => lash > 0) ? [] : null;
     this.sim = new EngineSim(car.engine);
     // A whole number of steps per sample.
@@ -262,6 +276,7 @@ export class K2Run {
       this.command({ kind: 'vehicle', action: 'axleDog', engaged: protocol.lockCentre });
     }
     if (protocol.centreClutch !== undefined) this.command({ kind: 'vehicle', action: 'centreClutch', level: protocol.centreClutch });
+    if (protocol.sideSplit) this.command({ kind: 'vehicle', action: 'sideSplit', split: protocol.sideSplit });
     this.ramp = protocol.kind === 'ramp' ? new RampDriver(this.load, car.map, protocol.speedKmh / 3.6) : null;
     this.turn = protocol.kind === 'launch' || protocol.kind === 'ramp' ? null : new TurnDriver(this.load, car.map, protocol.speedKmh / 3.6, protocol.kind === 'circle');
   }
@@ -360,7 +375,7 @@ export class K2Run {
     this.since++;
     this.t = this.since * h;
     if (p.kind === 'circle' && p.step && driver.foot === null && this.t >= p.step.atS) {
-      driver.foot = p.step.pedal;
+      driver.foot = p.step.pullG === undefined ? p.step.pedal : driver.pedalForThrust(p.step.pullG * G * car.chassis.massKg, this.sim.rpm);
       if (p.step.hands === 'held') this.heldSteer = car.steer;
     }
     if (p.kind === 'tight-turn' && p.coastAtS !== null && driver.foot === null && this.t >= p.coastAtS) driver.coast();
@@ -434,6 +449,8 @@ export class K2Run {
     row[carChannel('shaftRearNm')] = car.shafts[1] < 0 ? 0 : s.springApplied[car.shafts[1]]!;
     row[carChannel('gear')] = car.names.indexOf(c.gearIn(s));
     row[carChannel('onLimit')] = load.launch!.onLimit ? 1 : 0;
+    const heat = load.driveline?.brakes?.heatJ;
+    if (heat && this.rows.length === 0) this.coldJ.set(heat);
     const body = chassis.car;
     row[carChannel('ay')] = pose.ay;
     row[carChannel('yawRate')] = body.r;
@@ -464,6 +481,11 @@ export class K2Run {
       row[wheelChannel('alpha', i)] = body.alpha[i]!;
       row[wheelChannel('brakeNm', i)] = bus.brakeNm[i]!;
       row[wheelChannel('road', i)] = body.sim.road[i]!;
+      if (heat) row[wheelChannel('brakeJ', i)] = heat[i]! - this.coldJ[i]!;
+      const side = this.sides[i]!;
+      if (side < 0) continue;
+      row[wheelChannel('sideNm', i)] = s.command[side]!;
+      row[wheelChannel('sideW', i)] = Math.abs(s.torque[side]! * s.slip[side]!);
     }
     this.rows.push(row);
   }

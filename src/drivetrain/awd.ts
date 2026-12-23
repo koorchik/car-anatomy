@@ -45,7 +45,7 @@ import {
 import type { DrivetrainSolver } from './solver.ts';
 import type { DifferentialDef, GearboxSpec, SpinLossDef, ViscousHumpDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
-import { checkTwinClutches } from './vectoring-axle.ts';
+import { checkTwinClutches, type VectoringUnit } from './vectoring-axle.ts';
 
 /** Prefixes of the two axles' ids (final-drive.ts). */
 export const FRONT = 'front-';
@@ -109,6 +109,8 @@ export interface AwdDriveOptions {
   /** Other axle differentials (the open ones of the diagonal lift). */
   frontDifferential?: DifferentialDef;
   rearDifferential?: DifferentialDef;
+  /** Another rear unit with a clutch for each wheel in place of the car's own one (twoAxleDrive). */
+  rearUnit?: VectoringUnit;
   /** Backlash of both axles, times a usual driveline's (lashOf); absent or 0: none, as in the runs. */
   lashScale?: number;
 }

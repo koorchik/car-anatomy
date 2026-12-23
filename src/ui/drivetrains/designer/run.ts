@@ -198,7 +198,7 @@ export class RunDeck {
   }
 
   private get problem() {
-    return runProblem(this.design, this.kind, donorOf(this.design.donor).kind === 'motors');
+    return runProblem(this.kind, donorOf(this.design.donor).kind === 'motors');
   }
 
   private get end(): number {
@@ -238,7 +238,7 @@ export class RunDeck {
     this.failed = false;
     this.write();
     const factory = factoryDesign(design.donor);
-    const compared = !isFactory(design) && runProblem(factory, kind, donorOf(design.donor).kind === 'motors') === null;
+    const compared = !isFactory(design) && runProblem(kind, donorOf(design.donor).kind === 'motors') === null;
     try {
       const own = this.runner.get(runRequest(design, kind, surface));
       // The donor's own run is only a line to compare with: without it the design still drives.
