@@ -3,15 +3,16 @@
 // visitor reached from the builder (`ret=car`) puts its design back here with "Put in the car", and the builder
 // opens it from here (#/car/designer without a code).
 //
-// The build is kept as plain data, not as a link code, so that this module needs nothing but types: the engine, gearbox
-// and suspension designers import it without the builder's models. What it holds is not trusted: the builder reads it
+// The build is kept as plain data, not as a link code, so that this module needs nothing but types: the engine, gearbox,
+// drivetrain and suspension designers import it without the builder's models. What it holds is not trusted: the builder reads it
 // through resolveBuild, as it reads a link from someone else.
 //
 // patchBuild holds the rules of what a change of one unit takes along, so that the builder's panel (editBuild) and a
 // designer's "Put in the car" follow one set: another donor brings its own tyres, final drive and driven axles, another engine its
-// own sump and oil, another gearbox its own final drive and differential.
+// own sump and oil, another gearbox its own final drive and differential, and another drive its own differentials.
 
 import type { Design } from '../designer/design.ts';
+import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
 import type { GearboxDesign } from '../gearbox-designer/design.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import type { RouteTarget } from '../shell/router.ts';
@@ -98,12 +99,14 @@ export function patchBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
     if (!('finalDrive' in patch)) out.finalDrive = null;
     if (!('differential' in patch)) out.differential = null;
   }
+  if (patch.driveline !== undefined && !same(patch.driveline, b.driveline) && !('differential' in patch)) out.differential = null;
   return out;
 }
 
 /** A unit a designer puts into the car. */
-export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign };
-export type CarUnitKind = 'engine' | 'gearbox' | 'suspension';
+export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign } | { driveline: DrivelineDesign };
+/** 'driveline-car': a drive made on another car than the kept build's, which brought that car with it (putInCar). */
+export type CarUnitKind = 'engine' | 'gearbox' | 'suspension' | 'driveline' | 'driveline-car';
 
 /** The unit "Put in the car" brought since the builder last asked, once: the builder names it in its note. */
 export function takePut(): CarUnitKind | null {
@@ -114,11 +117,19 @@ export function takePut(): CarUnitKind | null {
 
 /**
  * "Put in the car": the kept build with this unit in place of its own, kept again. Without a kept build the unit goes
- * into an empty one, which resolveBuild turns into the default donor with it. The builder resolves what it opens.
+ * into an empty one, which resolveBuild turns into the default donor with it. The builder resolves what it opens. A drive
+ * is made on a car: one made on another car than the kept build's starts a build of that car as made.
  */
 export function putInCar(unit: CarUnit): void {
   const raw = keptBuild();
   const base = (typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? raw : {}) as CarBuild;
+  if ('driveline' in unit) {
+    const { donor } = unit.driveline;
+    const here = base.donor === donor;
+    keepBuild(here ? patchBuild(base, { driveline: { design: unit.driveline } }) : ({ donor, driveline: { design: unit.driveline } } as CarBuild));
+    lastPut = here || base.donor === undefined ? 'driveline' : 'driveline-car';
+    return;
+  }
   const patch: Partial<CarBuild> =
     'engine' in unit ? { engine: { design: unit.engine } } : 'gearbox' in unit ? { gearbox: { design: unit.gearbox } } : { suspension: { design: unit.suspension } };
   keepBuild(patchBuild(base, patch));

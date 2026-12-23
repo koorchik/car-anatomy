@@ -14,7 +14,7 @@ import type { CarSection } from './section.ts';
 
 /** The builder's page, fetched with its dictionaries the first time it is opened. */
 export const loadBuilderPage = (): Promise<typeof import('../car-designer/page.ts')> =>
-  withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'car-designer', 'designer', 'presets', 'systems', 'lubrication', 'gearboxes', 'gearbox-designer', 'suspension-designer'], () =>
+  withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'car-designer', 'designer', 'presets', 'systems', 'lubrication', 'gearboxes', 'gearbox-designer', 'suspension-designer', 'drivetrains'], () =>
     import('../car-designer/page.ts'),
   );
 

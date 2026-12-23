@@ -3,14 +3,20 @@
 // brings the same system back into focus.
 
 import { describe, expect, it } from 'vitest';
+import { factoryBuild } from '../src/car-designer/build.ts';
+import { drivelineJump } from '../src/car-designer/routes.ts';
+import { cameFromCar } from '../src/car-designer/store.ts';
+import { encodeDriveline } from '../src/drive-layout/designer/codec.ts';
+import { factoryDesign } from '../src/drive-layout/designer/constraints.ts';
+import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
 import { carById } from '../src/data/cars.ts';
 import { suspensionCarLink } from '../src/data/suspension-links.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { steeringCar } from '../src/suspension-designer/steering-cars.ts';
 import { pageScenesOf, scenesOf } from '../src/ui/suspensions/scenes.ts';
-import { backToCar, onCar } from '../src/shell/menu-model.ts';
+import { backLabel, backToCar, onCar } from '../src/shell/menu-model.ts';
 import { pageHasCar, pageShown } from '../src/shell/registry.ts';
-import { formatRoute, parseRoute } from '../src/shell/routes.ts';
+import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
 import { CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
@@ -224,5 +230,24 @@ describe('the WRX STI and the page of its layout (stages C8b and V7a)', () => {
     }
     // The GR Yaris and the Land Cruiser are no cars of the overview.
     for (const page of ['hang-on', 'full-time']) expect(onCar(parseRoute(`#/drivetrains/${page}`)), page).toBeNull();
+  });
+});
+
+describe('the drivetrain designer and the way back (stage V9c)', () => {
+  it.each(OVERVIEW_CARS)('%s: opened from the car it comes back to the final drive', (carId) => {
+    expect(back(`#/drivetrains/designer/from/${carId}?car=${carId}`, carId, 'final-drive')).toBe('final-drive');
+    // The page writes its design into the address over the one it was opened with.
+    const code = encodeDriveline(factoryDesign(carId));
+    expect(back(`#/drivetrains/designer/${code}?car=${carId}`, carId, 'halfshafts')).toBe('halfshafts');
+  });
+
+  it.each(OVERVIEW_CARS)('%s: opened from the car builder it goes back to the build', (carId) => {
+    const target = drivelineJump({ donor: carById(carId)!, build: factoryBuild(carId) })!;
+    const route = parseRoute(formatRoute(target as Route));
+    expect(route).toMatchObject({ section: 'drivetrains', page: 'designer', query: { car: carId, ret: 'car' } });
+    expect(designFromPath(route.path)).toEqual(factoryDesign(carId));
+    expect(cameFromCar(route)).toBe(true);
+    expect(backLabel(route)).toBe('← До конструктора авто');
+    expect(parseRoute(backToCar(route)!)).toMatchObject({ section: 'car', page: 'designer', path: [] });
   });
 });

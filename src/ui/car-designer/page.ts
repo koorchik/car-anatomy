@@ -24,7 +24,7 @@ import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostic
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
-import { buildFromRoute, carDesignerRoute, driveProblem, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
+import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
 import { keepBuild, takePut, type CarUnitKind } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
@@ -59,6 +59,7 @@ const DRIVE_PROBLEM = {
   donor: () => t('Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.'),
   chassis: () => t('Поїхати не можна: для шасі цього донора ще немає моделі підвіски.'),
   gearbox: () => t('Поїхати не можна: водій прямої ще не вміє перемикати таку коробку.'),
+  driveline: () => t('Поїхати не можна: муфтами окремих коліс модель авто ще не керує. Цифри рахуються.'),
 } as const;
 
 /** The shell's phone width (src/shell/app.ts): at or below it the panels are sheets with their own buttons. */
@@ -84,6 +85,8 @@ const PUT_NOTES: Record<CarUnitKind, () => string> = {
   engine: () => t('В авто стоїть двигун із конструктора.'),
   gearbox: () => t('В авто стоїть коробка з конструктора.'),
   suspension: () => t('В авто стоїть підвіска з конструктора.'),
+  driveline: () => t('В авто стоїть привід із конструктора.'),
+  'driveline-car': () => t('Цей привід зроблено для іншого авто, тож збірка почалася з нього.'),
 };
 
 export class CarDesignerPage {
@@ -401,7 +404,8 @@ export class CarDesignerPage {
   private jumps(p: CarPerformance): Partial<Record<BuildUnit, string | null>> {
     const router = this.ctx.router;
     const suspension = suspensionJump(p);
-    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), suspension: suspension ? router.href(suspension) : null };
+    const driveline = drivelineJump(p);
+    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), driveline: driveline ? router.href(driveline) : null, suspension: suspension ? router.href(suspension) : null };
   }
 
   /** The title's line, the headline and the results. */

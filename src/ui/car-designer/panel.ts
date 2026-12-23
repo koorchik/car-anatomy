@@ -1,6 +1,6 @@
 // The car builder's panel of parameters (whole-car plan, the builder): where to start from (a donor as made or an odd
 // build), the designers' shared 'Reset' and 'Copy link' (src/ui/widgets/designer-actions.ts), and every control of src/car-designer/controls.ts in its group, with the way into the unit's own
-// designer under the engine, the gearbox and the suspension. What moving a control did shows under it at once; what
+// designer under the engine, the gearbox, the drive and the suspension. What moving a control did shows under it at once; what
 // each control would change (the "what this changes" pass, sensitivity.ts) comes later, when the page has been idle.
 //
 // The controls are drawn again only when their set or their options change (another donor, another gearbox), so a
@@ -16,7 +16,7 @@ import type { Effect } from '../../shared/sensitivity-core.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { designerActionsRow } from '../widgets/designer-actions.ts';
 
-export type BuildUnit = 'engine' | 'gearbox' | 'suspension';
+export type BuildUnit = 'engine' | 'gearbox' | 'driveline' | 'suspension';
 
 export interface PresetOption {
   id: string;
@@ -38,10 +38,11 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '
 const JUMP_LABELS: Record<BuildUnit, () => string> = {
   engine: () => t('Змінити двигун у конструкторі'),
   gearbox: () => t('Змінити коробку в конструкторі'),
+  driveline: () => t('Змінити привід у конструкторі'),
   suspension: () => t('Змінити підвіску в конструкторі'),
 };
 
-const UNIT_GROUP: Record<BuildUnit, ControlGroup> = { engine: 'engine', gearbox: 'gearbox', suspension: 'suspension' };
+const UNIT_GROUP: Record<BuildUnit, ControlGroup> = { engine: 'engine', gearbox: 'gearbox', driveline: 'driveline', suspension: 'suspension' };
 
 const digitsOf = (step: number): number => (step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
 const numberText = (v: number, step: number): string => {
