@@ -6,6 +6,7 @@
 // With a GripModel (LapOptions.grip, level L2) the same passes take their limits from it instead of the flat ellipse,
 // each at the wheel loads of the state it allows (src/suspension/lap.ts, docs/vehicle-model.md).
 
+import { CrankRpm, Metres, MetresPerS, MetresPerS2, Radians, Seconds } from '../shared/units.ts';
 import type { Powertrain, DriveSample } from './powertrain.ts';
 import type { Track } from './track.ts';
 import { AIR_DENSITY, dragForce, G, type TyreSpec, type VehicleSpec } from './vehicle.ts';
@@ -34,19 +35,19 @@ export interface LapTrace {
 }
 
 export interface LapSample {
-  /** Distance along the lap, m. */
-  s: number;
-  x: number;
-  y: number;
-  heading: number;
-  v: number;
-  ax: number;
-  ay: number;
-  av: number;
-  axF: number;
-  ayF: number;
-  avF: number;
-  rpm: number;
+  /** Distance along the lap. */
+  s: Metres;
+  x: Metres;
+  y: Metres;
+  heading: Radians;
+  v: MetresPerS;
+  ax: MetresPerS2;
+  ay: MetresPerS2;
+  av: MetresPerS2;
+  axF: MetresPerS2;
+  ayF: MetresPerS2;
+  avF: MetresPerS2;
+  rpm: CrankRpm;
   gear: number;
   throttle: number;
   brake: number;
@@ -56,7 +57,11 @@ export interface LapSample {
   index: number;
 }
 
-export const newLapSample = (): LapSample => ({ s: 0, x: 0, y: 0, heading: 0, v: 0, ax: 0, ay: 0, av: 0, axF: 0, ayF: 0, avF: 0, rpm: 0, gear: 1, throttle: 0, brake: 0, sector: -1, index: 0 });
+export const newLapSample = (): LapSample => ({
+  s: Metres(0), x: Metres(0), y: Metres(0), heading: Radians(0), v: MetresPerS(0),
+  ax: MetresPerS2(0), ay: MetresPerS2(0), av: MetresPerS2(0), axF: MetresPerS2(0), ayF: MetresPerS2(0), avF: MetresPerS2(0),
+  rpm: CrankRpm(0), gear: 1, throttle: 0, brake: 0, sector: -1, index: 0,
+});
 
 /**
  * Levels of the lap model (docs/vehicle-model.md): L0 a point mass on the oil page's stand-ins, L1 the car's record
@@ -360,11 +365,11 @@ function gripCornerSpeed(grip: GripModel, lim: GripLimit, kappa: number, normalA
 }
 
 /**
- * Time at which this trace passes distance `s` from the start, s: linear between samples, the distance wrapped into
+ * Time at which this trace passes distance `s` from the start: linear between samples, the distance wrapped into
  * the lap. The one moment every page shares through ls= (a lap at another level or on other tyres reaches the same
  * point of the track at another time).
  */
-export function timeAtDistance(trace: LapTrace, s: number): number {
+export function timeAtDistance(trace: LapTrace, s: Metres): Seconds {
   const track = trace.track;
   const n = trace.t.length;
   const length = n * track.ds;
@@ -372,7 +377,7 @@ export function timeAtDistance(trace: LapTrace, s: number): number {
   const x = ss / track.ds;
   const i = Math.min(n - 1, Math.floor(x));
   const f = x - i;
-  return trace.t[i]! + sampleDt(trace, i) * f;
+  return Seconds(trace.t[i]! + sampleDt(trace, i) * f);
 }
 
 /** Time from sample i to the next. */
@@ -398,20 +403,20 @@ export function sampleLap(trace: LapTrace, time: number, out: LapSample): void {
   const mix = (a: ArrayLike<number>): number => a[i]! + (a[j]! - a[i]!) * f;
   const track = trace.track;
   out.index = i;
-  out.s = (i + f) * track.ds;
-  out.x = mix(track.x);
-  out.y = mix(track.y);
+  out.s = ((i + f) * track.ds) as Metres;
+  out.x = mix(track.x) as Metres;
+  out.y = mix(track.y) as Metres;
   let dh = track.heading[j]! - track.heading[i]!;
   dh -= Math.round(dh / (2 * Math.PI)) * 2 * Math.PI;
-  out.heading = track.heading[i]! + dh * f;
-  out.v = mix(trace.v);
-  out.ax = mix(trace.ax);
-  out.ay = mix(trace.ay);
-  out.av = mix(trace.av);
-  out.axF = mix(trace.axF);
-  out.ayF = mix(trace.ayF);
-  out.avF = mix(trace.avF);
-  out.rpm = mix(trace.rpm);
+  out.heading = (track.heading[i]! + dh * f) as Radians;
+  out.v = mix(trace.v) as MetresPerS;
+  out.ax = mix(trace.ax) as MetresPerS2;
+  out.ay = mix(trace.ay) as MetresPerS2;
+  out.av = mix(trace.av) as MetresPerS2;
+  out.axF = mix(trace.axF) as MetresPerS2;
+  out.ayF = mix(trace.ayF) as MetresPerS2;
+  out.avF = mix(trace.avF) as MetresPerS2;
+  out.rpm = mix(trace.rpm) as CrankRpm;
   out.gear = trace.gear[i]!;
   out.throttle = mix(trace.throttle);
   out.brake = mix(trace.brake);

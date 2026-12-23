@@ -35,8 +35,9 @@ import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap-replay.ts';
 import { OVERFULL } from '../../suspension/lap-wheels.ts';
-import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../../systems/oil.ts';
+import { reliefBarOf } from '../../systems/oil.ts';
 import { cgPoint, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
+import { BarGauge, type Metres } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance, type LapSample } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
@@ -126,7 +127,7 @@ export class CarLapMode {
   private idling = false;
   /** Lap time shown, s; a distance to land on when the lap comes (ls=). */
   private time = 0;
-  private pendingS: number | null = null;
+  private pendingS: Metres | null = null;
   private asked = '';
   private writeAge = Infinity;
   private lastSound = 0;
@@ -547,8 +548,8 @@ export class CarLapMode {
     const run = d.run;
     const i = Math.min(run.count - 1, Math.floor(this.time / run.dt));
     const spec = model.engine.spec;
-    const relief = spec.aspiration !== 'na' || spec.fuel === 'diesel' ? RELIEF_BAR_HEAVY : RELIEF_BAR;
-    this.gauge.draw(run.pressure[i]!, run.need[i]!, relief, buildersRule(smp.rpm));
+    const relief = reliefBarOf(spec);
+    this.gauge.draw(BarGauge(run.pressure[i]!), BarGauge(run.need[i]!), relief, buildersRule(smp.rpm));
     this.gg.draw(smp.axF, smp.ayF, d.tyre, this.playing && step > 0);
     this.map.draw(smp.index);
     this.circles.draw(rs.ux, rs.uy, rs.fz);

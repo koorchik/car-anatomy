@@ -21,6 +21,7 @@ import { engineFacts } from '../src/data/engines.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../src/vehicle/lap.ts';
+import { Metres } from '../src/shared/units.ts';
 import { lapDistanceOf, lapDistanceParam, lapMomentTime } from '../src/vehicle/lap-moment.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -395,7 +396,7 @@ describe('the moment of the lap between pages (ls=)', () => {
     const scene = lapSceneData('civic-type-r-fk8', 'semi');
     for (const time of moments(oil)) {
       const s = distanceAt(oil, time);
-      const target = suspensionLapTarget('civic-type-r-fk8', s, 'semi')!;
+      const target = suspensionLapTarget('civic-type-r-fk8', Metres(s), 'semi')!;
       const route = parseRoute(formatRoute({ ...target, query: Object.fromEntries(Object.entries(target.query!).map(([k, v]) => [k, v!])) }));
       expect(route.section).toBe('suspensions');
       expect(route.path).toEqual(['macpherson', 'civic-type-r-fk8']);
@@ -416,7 +417,7 @@ describe('the moment of the lap between pages (ls=)', () => {
     let moved = 0;
     for (const time of moments(scene.point.trace)) {
       const s = distanceAt(scene.point.trace, time);
-      const hash = formatRoute({ section: 'engines', page: 'sump', path: CIVIC.engineId.split('/'), query: { ls: lapDistanceParam(s), t: 'street' } });
+      const hash = formatRoute({ section: 'engines', page: 'sump', path: CIVIC.engineId.split('/'), query: { ls: lapDistanceParam(Metres(s)), t: 'street' } });
       const route = parseRoute(hash);
       expect(SumpPage.parse(route).params.get('t')).toBe('street');
       const at = lapMomentTime(oil, route.query)!;
@@ -446,7 +447,7 @@ describe('the moment of the lap between pages (ls=)', () => {
     expect(car.tyre).toBe('street');
     for (const time of moments(oil)) {
       const s = distanceAt(oil, time);
-      const target = carLapTarget('civic-type-r-fk8', s)!;
+      const target = carLapTarget('civic-type-r-fk8', Metres(s))!;
       const route = parseRoute(formatRoute({ ...target, query: Object.fromEntries(Object.entries(target.query!).map(([k, v]) => [k, v!])) }));
       expect(route.section).toBe('car');
       expect(route.path).toEqual(['civic-type-r-fk8']);
@@ -455,22 +456,22 @@ describe('the moment of the lap between pages (ls=)', () => {
       expect(apart(car.trace, distanceAt(car.trace, at), s), `${time} s`).toBeLessThanOrEqual(1);
       // The car's lap sends that place on to the oil page (its own tyres) and the lap scene.
       const back = distanceAt(car.trace, at);
-      const hash = formatRoute({ section: 'engines', page: 'sump', path: car.engineId.split('/'), query: { ls: lapDistanceParam(back), t: car.tyre } });
+      const hash = formatRoute({ section: 'engines', page: 'sump', path: car.engineId.split('/'), query: { ls: lapDistanceParam(Metres(back)), t: car.tyre } });
       const street = lapFor(design, hp, CIVIC.vehicle, 'street');
       const oilAt = lapMomentTime(street, parseRoute(hash).query)!;
       expect(apart(street, distanceAt(street, oilAt), s), `${time} s`).toBeLessThanOrEqual(1);
-      const scene = suspensionLapTarget(car.car, back, car.tyre)!;
+      const scene = suspensionLapTarget(car.car, Metres(back), car.tyre)!;
       const sceneLap = lapSceneData('civic-type-r-fk8', 'street').transfer.trace;
       expect(apart(sceneLap, distanceAt(sceneLap, lapMomentTime(sceneLap, { ls: scene.query!.ls! })!), s)).toBeLessThanOrEqual(1);
     }
-    expect(carLapTarget('chevrolet-camaro-ss-gen6', 100)).toBeNull();
+    expect(carLapTarget('chevrolet-camaro-ss-gen6', Metres(100))).toBeNull();
     expect(carLapTarget('porsche-911-carrera-t-992')!.query).toEqual({ m: 'lap' });
   });
 
   it('offers the suspension only for a car the suspension pages show', () => {
-    expect(suspensionLapTarget('chevrolet-camaro-ss-gen6', 100, 'street')).toBeNull();
-    expect(suspensionLapTarget(undefined, 100, 'street')).toBeNull();
-    expect(suspensionLapTarget('chevrolet-corvette-z06-c8', 100.4, 'slick')!.query).toEqual({ s: 'lap', ls: '100', t: 'slick' });
+    expect(suspensionLapTarget('chevrolet-camaro-ss-gen6', Metres(100), 'street')).toBeNull();
+    expect(suspensionLapTarget(undefined, Metres(100), 'street')).toBeNull();
+    expect(suspensionLapTarget('chevrolet-corvette-z06-c8', Metres(100.4), 'slick')!.query).toEqual({ s: 'lap', ls: '100', t: 'slick' });
   });
 });
 

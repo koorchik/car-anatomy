@@ -31,7 +31,9 @@ import { router } from '../../shell/router.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { Route } from '../../shell/routes.ts';
 import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-scene.ts';
-import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../../systems/oil.ts';
+import { RELIEF_BAR, reliefBarOf } from '../../systems/oil.ts';
+import { oneOf } from '../../shared/parse.ts';
+import { BarGauge } from '../../shared/units.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
 import { lapMomentTime } from '../../vehicle/lap-moment.ts';
@@ -400,16 +402,13 @@ export class SumpPage {
     this.source = nextSource;
     const spec = this.specOf(nextSource);
     const factoryKind = systemsOf(spec).sump;
-    const k = params.get('k');
-    this.sumpKind = (SUMP_KINDS as readonly string[]).includes(k ?? '') ? (k as SumpKind) : changedEngine ? factoryKind : this.sumpKind;
-    const ty = params.get('t');
-    this.tyre = (TYRE_IDS as readonly string[]).includes(ty ?? '') ? (ty as TyreId) : changedEngine ? 'street' : this.tyre;
+    this.sumpKind = oneOf(SUMP_KINDS, params.get('k')) ?? (changedEngine ? factoryKind : this.sumpKind);
+    this.tyre = oneOf(TYRE_IDS, params.get('t')) ?? (changedEngine ? 'street' : this.tyre);
     const o = OIL_LEVELS.find(([v]) => String(v) === params.get('o'));
     this.oilDeltaL = o ? o[0] : changedEngine ? 0 : this.oilDeltaL;
     this.accumulator = params.get('a') === '1' ? true : params.get('a') === '0' ? false : changedEngine ? false : this.accumulator;
-    const w = params.get('w');
     const factoryPlace = nextSource.kind === 'car' ? nextSource.car.well : 'middle';
-    this.place = (WELL_PLACES as readonly string[]).includes(w ?? '') ? (w as WellPlace) : changedEngine ? factoryPlace : this.place;
+    this.place = oneOf(WELL_PLACES, params.get('w')) ?? (changedEngine ? factoryPlace : this.place);
     this.fillCarSelect();
     this.rebuild(changedEngine);
     // A link's moment: the same place of the track (ls=) on this page's own lap, whatever its settings.
@@ -803,8 +802,8 @@ export class SumpPage {
       }
     }
     this.tacho.update(smp.rpm, false);
-    const relief = this.engine && (this.engine.spec.aspiration !== 'na' || this.engine.spec.fuel === 'diesel') ? RELIEF_BAR_HEAVY : RELIEF_BAR;
-    if (run) this.gauge.draw(run.pressure[i]!, run.need[i]!, relief, buildersRule(smp.rpm));
+    const relief = this.engine ? reliefBarOf(this.engine.spec) : RELIEF_BAR;
+    if (run) this.gauge.draw(BarGauge(run.pressure[i]!), BarGauge(run.need[i]!), relief, buildersRule(smp.rpm));
     this.gg.draw(smp.axF, smp.ayF, this.tyre, this.playing);
     this.map.draw(smp.index);
     if (run) this.strip.draw(run, trace, this.time);

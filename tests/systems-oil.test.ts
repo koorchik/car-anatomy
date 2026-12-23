@@ -8,6 +8,7 @@ import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { AMBIENT_C } from '../src/systems/air.ts';
 import { JET_OPEN_BAR, JET_SPAN_BAR, SCAVENGE_RATIO, newOilState, oilParams, oilStep, type OilState } from '../src/systems/oil.ts';
+import { Celsius, CrankRpm } from '../src/shared/units.ts';
 import { viscosity, viscosityRatio } from '../src/systems/viscosity.ts';
 
 const design = (over: Partial<Design>): Engine => {
@@ -17,7 +18,7 @@ const design = (over: Partial<Design>): Engine => {
 
 const at = (engine: Engine, rpm: number, tempC: number, over: Partial<{ supply: number; running: boolean; live: boolean }> = {}): OilState => {
   const out = newOilState();
-  oilStep(oilParams(engine, systemsOf(engine.spec)), { rpm, tempC, supply: 1, running: true, live: true, ...over }, out);
+  oilStep(oilParams(engine, systemsOf(engine.spec)), { rpm: CrankRpm(rpm), tempC: Celsius(tempC), supply: 1, running: true, live: true, ...over }, out);
   return out;
 };
 
@@ -134,9 +135,9 @@ describe('oil pressure', () => {
     expect(at(plain, 3000, 100).scavenge).toBe(0);
     const dry = { ...wet, scavengeLitresPerRev: SCAVENGE_RATIO * wet.pumpLitresPerRev };
     const out = newOilState();
-    oilStep(dry, { rpm: 3000, tempC: 100, supply: 1, scavengeSupply: 0.6, running: true, live: true }, out);
+    oilStep(dry, { rpm: CrankRpm(3000), tempC: Celsius(100), supply: 1, scavengeSupply: 0.6, running: true, live: true }, out);
     expect(out.scavenge).toBeCloseTo(0.6 * SCAVENGE_RATIO * out.pumpFlow, 9);
-    oilStep(dry, { rpm: 3000, tempC: 100, supply: 1, running: true, live: true }, out);
+    oilStep(dry, { rpm: CrankRpm(3000), tempC: Celsius(100), supply: 1, running: true, live: true }, out);
     expect(out.scavenge).toBeCloseTo(SCAVENGE_RATIO * out.pumpFlow, 9);
   });
 
