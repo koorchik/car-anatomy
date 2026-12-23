@@ -6,12 +6,15 @@
 // k2-electric.ts, the LuAZ's one of typical trailing arms on its record's mass, wheelbase, tracks and tyres: a page may
 // show how such a car stops on it, but no figure of its suspension.
 
+import { lockPoints, withRearLoad, type BrakeSplit } from '../brakes/balance.ts';
+import { tyreGrip } from '../brakes/grip.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { CounterSteer, type HandsParams } from '../brakes/runs/mu-split.ts';
+import { FootToLock, PanelBrakes } from '../brakes/runs/panic.ts';
 import { StopRun, type StopSetup } from '../brakes/runs/stop.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
-import { Ms, Pa, type Kmh, type N, type RadS, type S } from '../brakes/units.ts';
+import { Kg, Ms, Pa, RadS, type Kmh, type M, type N, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
@@ -19,8 +22,11 @@ import { figuresDesign, recordFigures } from '../suspension-designer/page-cars.t
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import type { CarBody } from '../vehicle/car.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
+import { brakeCarOf } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
+import { carBodyById } from './car-bodies.ts';
 import { carById } from './cars.ts';
 import { cgHeightOf } from './drive-layouts.ts';
 import { electricCarById } from './electric-cars.ts';
@@ -50,6 +56,11 @@ export interface StopRequest {
    * of the car with the foot down.
    */
   split?: { front: number; decelG: number };
+  /**
+   * The same from a panel (stage B5d): the split with its valve on the car as loaded, `loadKg` over the rear axle, and
+   * no electronics. The pedal at the floor asks `decelG`; a foot that goes 'to-lock' stays where the first axle locks.
+   */
+  panel?: { split: BrakeSplit; decelG: number; loadKg?: number; foot: 'floor' | 'to-lock' };
 }
 
 const chassisMade = new Map<string, Chassis>();
@@ -61,22 +72,34 @@ function standIn(id: string): ChassisDesign | null {
   return figuresDesign(recordFigures({ ...car, body: { ...car.body, cgHeightM: cgHeightOf(car).m } }, ['trailing-arm', 'trailing-arm']));
 }
 
+/** Mass and front share with a load over the rear axle at the height of the car's own centre of mass (withRearLoad). */
+function loadedFigures(car: { massKg: number; frontShare: number } | CarBody, loadKg: number): { massKg: number; frontShare: number } {
+  const own = 'body' in car ? brakeCarOf(car) : car;
+  const massKg = own.massKg + loadKg;
+  return { massKg, frontShare: (own.frontShare * own.massKg) / massKg };
+}
+
 /** The chassis a car brakes on, with a choice of tyres; the same object for the same request. */
-export function brakeChassis(id: string, tyre?: TyreId): Chassis {
-  const key = `${id}|${tyre ?? ''}`;
+export function brakeChassis(id: string, tyre?: TyreId, loadKg = 0): Chassis {
+  const key = `${id}|${tyre ?? ''}|${loadKg}`;
   let made = chassisMade.get(key);
   if (made) return made;
   if (electricCarById(id)) {
-    made = electricChassis(id, {}, tyre);
+    made = electricChassis(id, loadKg > 0 ? loadedFigures(carBodyById(id)!, loadKg) : {}, tyre);
   } else {
     const design = catalogueEntry(id)?.design ?? standIn(id);
     const own = carById(id)?.tyre.id;
     if (!design || !own) throw new Error(`${id}: no chassis to brake on`);
-    made = buildChassis(catalogueChassis({ ...design, tyre: tyre ?? own }));
+    // The springs of a design go by the load they carry, so a loaded car here sits as an unloaded one does.
+    const load = loadKg > 0 ? loadedFigures(design, loadKg) : {};
+    made = buildChassis(catalogueChassis({ ...design, ...load, tyre: tyre ?? own }));
   }
   chassisMade.set(key, made);
   return made;
 }
+
+/** The foot that looks for the first lock comes down at once to this share of the pedal the algebra has for it [illustration]. */
+const TO_LOCK_FROM = 0.98;
 
 /** The pressure at which the brakes of a request with a split of its own ask what it says, Pa: any will do. */
 const SPLIT_PA = Pa(1e7);
@@ -90,7 +113,7 @@ export function stopRunOf(r: StopRequest): StopRun {
   const option = r.option === undefined ? record : record.options.find((o) => o.id === r.option);
   if (!option) throw new Error(`${r.car}: no brakes '${r.option}'`);
   const { spec } = option;
-  const chassis = brakeChassis(r.car, r.tyre);
+  const chassis = brakeChassis(r.car, r.tyre, r.panel?.loadKg);
   const on = r.surface ?? 'dry';
   const surfaceMu = (typeof on === 'string' ? [on, on, on, on] : on).map((s) => SURFACE_MU[s]);
   const { hands } = r;
@@ -99,6 +122,19 @@ export function stopRunOf(r: StopRequest): StopRun {
     electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
     hands: hands && ((car) => new CounterSteer(car, hands)),
   };
+  if (r.panel) {
+    const { split, decelG, loadKg = 0, foot } = r.panel;
+    const hydraulics = plainLines(spec);
+    const radius = (w: number): M => ((chassis.corners[w]!.restWheelZM + chassis.corners[w + 1]!.restWheelZM) / 2) as M;
+    const body = carBodyById(r.car)!;
+    const car = withRearLoad(brakeCarOf(body), Kg(loadKg));
+    const brakes = new PanelBrakes(car, split, decelG / SPLIT_PA, { front: radius(0), rear: radius(2) });
+    const pedal = hydraulics.pedalFor(SPLIT_PA);
+    const { first, front, rear } = lockPoints(car, split, tyreGrip(body, r.tyre ?? body.tyre.id, typeof on === 'string' ? on : on[0]), decelG);
+    const near = first === null ? 1 : (TO_LOCK_FROM * (first === 'front' ? front! : rear!)) / decelG;
+    const toLock = foot === 'to-lock' ? new FootToLock(pedal, near, r.yawRate ?? RadS(0)) : undefined;
+    return new StopRun({ ...common, electronics: undefined, hydraulics, brakes, pedal, foot: toLock, yawRate: toLock ? undefined : r.yawRate });
+  }
   if (r.split) {
     const hydraulics = plainLines(spec);
     const radius = chassis.corners.reduce((sum, c) => sum + c.restWheelZM / 4, 0);
