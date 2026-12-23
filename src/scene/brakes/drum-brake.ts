@@ -238,7 +238,8 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     if (adjuster === 'strut' || setup.lever) {
       this.strutSlack = layout.apart(1, true) / 2;
       const reach = layout.strutZ - this.strutSlack;
-      this.strut = this.mesh(this.middle, adjusterGeometry(-reach, reach, layout.strutY, -2 * k, layout.k), m.bright, 'brk.drum-adjuster');
+      // Half against the webs' edges and half against the lever's, which lies beside the web.
+      this.strut = this.mesh(this.middle, adjusterGeometry(-reach, reach, layout.strutY, 2.6 * k, layout.k), m.bright, 'brk.drum-adjuster');
     }
 
     // ---- The parking lever on the second shoe, its strut and cable ----

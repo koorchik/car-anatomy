@@ -110,18 +110,47 @@ describe('where the shoes stand', () => {
       }
       return out;
     };
+    /** Where each drawn lining starts and ends round the wheel from its own pivot, whole degrees. */
+    const arcs = (): number[][] =>
+      meshes(model, 'brk.lining').map((mesh, shoe) => {
+        const position = mesh.geometry.getAttribute('position');
+        const angles = Array.from({ length: position.count }, (_, i) => {
+          const z = position.getZ(i) * (shoe === 0 ? 1 : -1);
+          const y = position.getY(i) * (shoe === 1 && setup.shoes.layout === 'duplex' ? -1 : 1);
+          return (Math.atan2(z, -y) * 180) / Math.PI;
+        });
+        return [Math.round(Math.min(...angles)), Math.round(Math.max(...angles))];
+      });
     for (const forward of [true, false]) {
       model.update(pressed({ forward }));
       model.group.updateMatrixWorld(true);
       const touching = face();
       expect(touching.length).toBeGreaterThan(300);
       for (const at of touching) expect(at).toBeCloseTo(r, 5);
+      expect(arcs()).toEqual([setup.shoes.arcDeg, setup.shoes.arcDeg]);
       model.update(pressed({ forward, travel: 0 }));
       model.group.updateMatrixWorld(true);
       // The gap is what the shoe's swing leaves at the angle: a·sin θ·δ, least where the lining starts.
       const least = setup.shoes.pivotM * Math.sin(layout.terms.pivot.from) * layout.swing * 10;
       expect(r - Math.max(...face())).toBeGreaterThan(0.9 * least);
     }
+    model.dispose();
+  });
+
+  it.each(DRUMS)('%s: the drum itself, flat between its corners, leaves the linings their radius', (_name, setup) => {
+    const model = new DrumBrakeModel(setup);
+    const r = setup.shoes.radiusM * 10;
+    const [rim] = meshes(model, setup.disc ? 'brk.disc-hat' : 'brk.drum');
+    const geometry = rim!.geometry.toNonIndexed();
+    const position = geometry.getAttribute('position');
+    let least = Infinity;
+    const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
+    for (let i = 0; i < position.count; i += 3) {
+      p.forEach((v, n) => v.fromBufferAttribute(position, i + n));
+      for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) least = Math.min(least, radius(p[a].clone().add(p[b]).multiplyScalar(0.5)));
+    }
+    expect(least).toBeGreaterThan(r - 1e-5);
+    expect(least).toBeLessThan(r + 0.001);
     model.dispose();
   });
 
@@ -158,14 +187,48 @@ describe('where the shoes stand', () => {
         for (const travel of [0, 0.5, 1]) {
           model.update(pressed({ by, travel }));
           for (const part of ['brk.parking-lever', 'brk.drum-adjuster', 'brk.return-spring']) {
-            vertices(model, part, (p) => expect(radius(p), `${layout}, ${part}`).toBeGreaterThan(bore));
+            let least = Infinity;
+            vertices(model, part, (p) => (least = Math.min(least, radius(p))));
+            expect(least, `${layout}, ${part}`).toBeGreaterThan(bore);
           }
           // The cable is a straight rod, seen best along it.
-          vertices(model, 'brk.parking-cable', (p) => expect(p.y).toBeLessThan(-bore));
+          let top = -Infinity;
+          vertices(model, 'brk.parking-cable', (p) => (top = Math.max(top, p.y)));
+          expect(top).toBeLessThan(-bore);
         }
       }
       model.dispose();
     }
+  });
+
+  it.each(CASES)('%s: everything inside stays between the back plate and the drum’s wall', (_name, setup) => {
+    const model = new DrumBrakeModel(setup);
+    const across = (part: string): [number, number] => {
+      let [least, most] = [Infinity, -Infinity];
+      vertices(model, part, (p) => {
+        least = Math.min(least, p.x);
+        most = Math.max(most, p.x);
+      });
+      return [least, most];
+    };
+    model.setCut(false);
+    const wall = setup.disc ? 'brk.disc-hat' : 'brk.drum';
+    const plate = across('brk.back-plate')[0];
+    // The wall's outer side is the drum's end; it is 5 mm thick on a drum of 115 mm.
+    const inside = across(wall)[1] - 0.05 * model.layout.k;
+    for (const by of ['cylinder', 'cable'] as const) {
+      model.update(pressed({ by }));
+      for (const part of ['brk.shoe', 'brk.lining', 'brk.drum-adjuster', 'brk.return-spring', 'brk.hold-down', 'brk.parking-lever']) {
+        if (meshes(model, part).length === 0) continue;
+        const [least, most] = across(part);
+        expect(least, part).toBeGreaterThan(plate);
+        expect(most, part).toBeLessThan(inside);
+      }
+      for (const part of ['brk.wheel-cylinder', 'brk.expander', 'brk.shoe-anchor', 'brk.parking-cable']) {
+        if (meshes(model, part).length > 0) expect(across(part)[1], part).toBeLessThan(inside);
+      }
+    }
+    model.dispose();
   });
 
   it('holds at the edges of what a designer may ask for', () => {
@@ -345,6 +408,9 @@ describe('the parking brake', () => {
         expect(ends[1]).toBeCloseTo(web, 3);
         // The lever's edge at the strut's height, from where its pin is and how far it has turned.
         const lever = meshes(model, 'brk.parking-lever')[0]!;
+        // Its pin is on the rear shoe, over the strut, whichever end that shoe pivots at.
+        expect(lever.position.y).toBeGreaterThan(strutY * 10 + 0.2);
+        expect(lever.position.z).toBeLessThan(-0.3);
         const at = lever.position.z + Math.sin(lever.rotation.x) * (strutY - leverY) * 10 - (strutZ - Math.sqrt(model.layout.midR ** 2 - leverY ** 2)) * 10;
         expect(Math.abs(ends[0]! - at)).toBeLessThan(0.06);
       }

@@ -46,6 +46,10 @@ export function planar(outline: readonly Pt[], x: number, width: number): THREE.
 /** A ring round the wheel's axis from x0 to x1. */
 const ring = (inner: number, outer: number, x0: number, x1: number, radial = 96): THREE.BufferGeometry => annulus(inner, outer, x0, x1, radial).rotateZ(-Math.PI / 2);
 
+/** Radius of a many-sided ring whose flats, not its corners, lie on `radius`: linings on that radius stay inside it. */
+const roundOutside = (radius: number, sides: number): number => radius / Math.cos(Math.PI / sides);
+const DRUM_SIDES = 96;
+
 const at = (x: number, [z, y]: Pt): THREE.Vector3 => new THREE.Vector3(x, y * S, z * S);
 
 export interface HousingGeometry {
@@ -66,7 +70,8 @@ export function housingGeometry(layout: DrumLayout, x: DrumAxial, disc: DiscBrak
   const k = layout.k * 0.01;
   const r = layout.shoes.radiusM * S;
   const wall = r + (disc ? 6 : 8) * k;
-  const parts = [ring(r, wall, x.open, x.face)];
+  const rubbed = roundOutside(r, DRUM_SIDES);
+  const parts = [ring(rubbed, wall, x.open, x.face, DRUM_SIDES)];
   let outerR = wall;
   if (disc) {
     outerR = (disc.outerM * S) / 2;
@@ -100,7 +105,7 @@ export function housingGeometry(layout: DrumLayout, x: DrumAxial, disc: DiscBrak
   return {
     rim: merge(parts),
     face: ring(bore, wall, x.face, x.outside),
-    section: ring(r, wall, x.face, x.face + 0.6 * k),
+    section: ring(rubbed, wall, x.face, x.face + 0.6 * k, DRUM_SIDES),
     hub: merge(hub),
     outerR,
   };
@@ -257,7 +262,7 @@ export interface LeverPlace {
   pin: Pt;
   strut: Pt;
   eye: Pt;
-  /** Its middle along the axis, behind the web. */
+  /** Its middle along the axis, metres: against the web, on the wheel's side. */
   x: number;
 }
 
@@ -268,7 +273,7 @@ export function leverPlace(layout: DrumLayout): LeverPlace {
     pin: [-Math.sqrt(midR * midR - leverY * leverY), leverY],
     strut: [-strutZ - 0.001 * k, strutY],
     eye: [-0.44 * r, -0.44 * r],
-    x: 0.055 * k,
+    x: 0.0055 * k,
   };
 }
 
@@ -283,7 +288,7 @@ export function leverGeometry(layout: DrumLayout): THREE.BufferGeometry {
     boss(p, X, (i === 0 ? 7 : i === 3 ? 6 : 5.5) * k, 3 * k, 24),
     ...(i > 0 ? [slab(points[i - 1]!, p, X, 11 * k, 3 * k)] : []),
   ]);
-  parts.push(boss(new THREE.Vector3(3 * k, 0, 0), X, 3.4 * k, 9 * k, 16));
+  parts.push(boss(new THREE.Vector3(0.5 * k, 0, 0), X, 3.4 * k, 5 * k, 16));
   return merge(parts);
 }
 
