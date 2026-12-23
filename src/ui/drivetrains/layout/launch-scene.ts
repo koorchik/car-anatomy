@@ -188,9 +188,9 @@ export class LaunchScene implements LayoutScene {
     this.host.ctx.panels.relayout();
   }
 
-  /** Frames every lane; on a phone the steps' card is a sheet under the stage and covers none of them. */
+  /** Frames every lane. */
   private look(): void {
-    this.room.frame(this.host.ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860 ? 'phone' : this.step ? 'beside' : 'wide'));
+    this.room.frame(this.host.ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860 ? (this.step ? 'sheet' : 'phone') : this.step ? 'beside' : 'wide'));
   }
 
   leave(): void {
@@ -534,7 +534,9 @@ export class LaunchScene implements LayoutScene {
         // The runs of a road already seen come from the runner's store in a moment.
         this.surface = step.surface;
         this.ask(0);
+        // On a phone the card is a sheet as tall as its step's words.
         if (opening) this.reframe();
+        else if (window.innerWidth <= 860) this.host.ctx.panels.relayout();
       },
       close: () => {
         this.step = null;
@@ -549,7 +551,10 @@ export class LaunchScene implements LayoutScene {
   }
 
   private follow(): void {
-    const { demos } = this.host.ctx;
-    if (this.step && demos.current?.id === 'launch') demos.follow(demos.current.step);
+    const { demos, panels } = this.host.ctx;
+    if (!this.step || demos.current?.id !== 'launch') return;
+    demos.follow(demos.current.step);
+    // The step's words came with the runs, and the sheet of a phone grew with them.
+    if (window.innerWidth <= 860) panels.relayout();
   }
 }

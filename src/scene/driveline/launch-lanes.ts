@@ -26,8 +26,8 @@ const SNOW = { grass: '#72848f', asphalt: '#596973', paint: '#dfe7ea' } as const
 export const LAUNCH_HOME = [1, 0.55, 0.25] as const;
 /** Along the road the camera frames this much, scene units: on a wide screen more of it behind the cars, so they stand
  *  clear of the title on the left and the one that pulls away stays longer in sight. Beside the steps' card only the
- *  stage right of it is left, and the cars alone fill it. */
-const ALONG = { wide: [-12, 48], beside: [-22, 22], phone: [-30, 30] } as const;
+ *  stage right of it is left, and the cars alone fill it; over their sheet on a phone all the lanes fit a low band. */
+const ALONG = { wide: [-12, 48], beside: [-22, 22], phone: [-30, 30], sheet: [-60, 64] } as const;
 
 /** What the camera frames instead of the car alone: every lane, from the page's car to the last of the `ghosts`. */
 export function launchFrame(ghosts: number, place: keyof typeof ALONG): THREE.Box3 {

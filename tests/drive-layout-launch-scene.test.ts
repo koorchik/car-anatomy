@@ -280,7 +280,7 @@ describe('the ghosts on their lanes', () => {
   });
 
   it('are all in the picture on the line, one over the other', () => {
-    for (const place of ['wide', 'beside', 'phone'] as const) {
+    for (const place of ['wide', 'beside', 'phone', 'sheet'] as const) {
       for (const n of [2, 3]) {
         const lanes = new LaunchLanes(plan, Array.from({ length: n }, () => ghosts[1]!), { snow: false, noseM: 0.9, cg: [-1.4, 0, 0.47] });
         lanes.update(0, Array.from({ length: n }, () => pose(0)));

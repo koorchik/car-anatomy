@@ -63,8 +63,9 @@ const HOME = [0.6, 0.62, 1] as const;
 /** From above the way ahead goes up and to the right by this, rad, for the same reason. */
 const TOP_TURN = 0.5;
 /** What the camera frames, scene units: the car and the ground round it, more of it ahead, where the page's title stands.
- *  Beside the steps' card half the stage is left, and the steps speak of the friction circles: there it is nearer. */
-const ROOM = { home: [[-30, 0, -58], [30, 10, 36]], beside: [[-15, 0, -30], [15, 10, 27]], top: [[-62, 0, -100], [62, 10, 62]], topNear: [[-40, 0, -70], [40, 10, 46]] } as const;
+ *  Beside the steps' card half the stage is left, and over their sheet on a phone a low band; the steps speak of the
+ *  friction circles: there it is nearer. */
+const ROOM = { home: [[-30, 0, -58], [30, 10, 36]], beside: [[-15, 0, -30], [15, 10, 27]], sheet: [[-11, 0, -22], [11, 10, 28]], topSheet: [[-20, 0, -38], [20, 10, 42]], top: [[-62, 0, -100], [62, 10, 62]], topNear: [[-40, 0, -70], [40, 10, 46]] } as const;
 /** The shadow falls on the road itself: the pads the other scenes stand it under are away. */
 const GROUND_Y = -0.02;
 /** A ghost is drawn once it has parted from the page's car by this, m, or this, rad: before that it would only fog it. */
@@ -438,8 +439,8 @@ export class CornerScene implements LayoutScene {
     const { stage } = this.host.ctx;
     this.top = top;
     const phone = window.innerWidth <= PHONE;
-    const beside = this.step !== null && !phone;
-    const [from, to] = ROOM[top ? (phone || beside ? 'topNear' : 'top') : beside ? 'beside' : 'home'];
+    const beside = this.step !== null;
+    const [from, to] = ROOM[beside && phone ? (top ? 'topSheet' : 'sheet') : top ? (phone || beside ? 'topNear' : 'top') : beside ? 'beside' : 'home'];
     this.room.frame(stage, new THREE.Box3(new THREE.Vector3(...from), new THREE.Vector3(...to)));
     // At once: on the way there the camera would not keep to the circle.
     stage.setCameraPreset(top ? 'top' : 'home', { durationS: 0 });
@@ -689,8 +690,8 @@ export class CornerScene implements LayoutScene {
         this.compare = step.compare;
         this.host.sceneSet();
         this.ask(0);
-        // The card takes a part of the stage: the car is framed beside it.
-        if (opening) this.reframe();
+        // The card takes a part of the stage: the car is framed beside it. On a phone it is as tall as its step's words.
+        if (opening || window.innerWidth <= PHONE) this.reframe();
       },
       close: () => {
         this.step = null;
@@ -725,6 +726,9 @@ export class CornerScene implements LayoutScene {
 
   private follow(): void {
     const { demos } = this.host.ctx;
-    if (this.step && demos.current?.id === 'corner') demos.follow(demos.current.step);
+    if (!this.step || demos.current?.id !== 'corner') return;
+    demos.follow(demos.current.step);
+    // The step's words came with the runs, and the sheet of a phone grew with them.
+    if (window.innerWidth <= PHONE) this.reframe();
   }
 }

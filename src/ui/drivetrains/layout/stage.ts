@@ -34,6 +34,8 @@ const FIT = 0.74;
 /** Beside a demonstration's card the free place is narrow and the car is wider than high: it keeps clear of both sides. */
 const FIT_BESIDE = 0.89;
 const FIT_PHONE = 1.02;
+/** Over a demonstration's sheet on a phone the free band is wide and low, as the car is: it may fill more than the band's height. */
+const FIT_SHEET = 0.62;
 /** Friction that lights a slipping clutch fully, and the plates of a differential, W: the hardest the scenes make (illustrative). */
 const CLUTCH_FULL_W = 40e3;
 const DEVICE_FULL_W = 5e3;
@@ -262,7 +264,7 @@ export class LayoutStage {
 
   /** How tightly the car fills the place left to it, for the next layout: whole beside a demonstration's card. */
   fitBeside(stage: Stage, beside: boolean): void {
-    stage.fitScale = beside ? FIT_BESIDE : this.phone ? FIT_PHONE : FIT;
+    stage.fitScale = beside ? (this.phone ? FIT_SHEET : FIT_BESIDE) : this.phone ? FIT_PHONE : FIT;
   }
 
   /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */
