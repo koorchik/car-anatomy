@@ -25,6 +25,11 @@ const DRAW_EVERY_MS = 200;
 /** Share of the cold force the pads must have lost for the card to come, and to go again. */
 const FADE_SHOWN = 0.15;
 const FADE_GONE = 0.1;
+/** The faces cool between two bends, and the next braking has them hot again: the card goes by the worst of the last
+ *  brakings, which fades from memory in this time, s, so that it does not blink with every bend. */
+const FADE_KEPT_S = 20;
+/** The share on the card is told by steps of so many per cent: it is read aloud at every change. */
+const FADE_STEP = 5;
 /** The driver of the lap counts on less than this share of the plan's braking: said on the card. */
 const EARLIER = 0.98;
 
@@ -43,19 +48,25 @@ const DISC_PARTS = [
 
 export type FadeCause = 'fluid' | 'pads';
 
-/** What the heat has done to the brakes, for the card; null while there is nothing to say. `was`: the card is up. */
-export function fadeOf(b: LiveBrakesFrame, was: boolean): FadeCause | null {
+/** The fade of the last brakings: what the pads have lost now, or a worse loss of a while ago, `dt` s after `kept`. */
+export function keptFade(kept: number, b: LiveBrakesFrame, dt: number): number {
+  // Brakes put back cold have nothing to remember, and a clock that went back is another car's.
+  return b.coldOnly || !(dt >= 0) ? b.fade : Math.max(b.fade, kept * Math.exp(-dt / FADE_KEPT_S));
+}
+
+/** What the heat has done to the brakes, for the card; null while there is nothing to say. `fade`: keptFade. `was`: the card is up. */
+export function fadeOf(b: LiveBrakesFrame, fade: number, was: boolean): FadeCause | null {
   if (b.coldOnly) return null;
   if (b.fluidC >= b.boilsC) return 'fluid';
-  return b.fade > (was ? FADE_GONE : FADE_SHOWN) ? 'pads' : null;
+  return fade > (was ? FADE_GONE : FADE_SHOWN) ? 'pads' : null;
 }
 
 /** The card's words. Pure, so the test reads every state of it. `counted`: LapFrame.braking, 1 off the lap. */
-export function fadeText(cause: FadeCause, b: LiveBrakesFrame, counted: number): string {
+export function fadeText(cause: FadeCause, fade: number, counted: number): string {
   const what =
     cause === 'fluid'
       ? t('Рідина в супорті закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.')
-      : t('Колодки перегрілися й тримають {pct} % того, що холодні за того самого тиску. Педаль тверда, але тиснути на неї треба сильніше.', { pct: num(100 * (1 - b.fade)) });
+      : t('Колодки перегрілися й тримають {pct} % того, що холодні за того самого тиску. Педаль тверда, але тиснути на неї треба сильніше.', { pct: num(FADE_STEP * Math.round((100 * (1 - fade)) / FADE_STEP)) });
   return counted < EARLIER ? `${what} ${t('Водієві вже бракує сповільнення: він розраховує на {pct} % від плану й гальмує раніше.', { pct: num(100 * counted) })}` : what;
 }
 
@@ -81,6 +92,9 @@ export class DriveBrakes {
   private car: string | null = null;
   private cold = false;
   private fading = false;
+  /** keptFade, and the car's time it is of, s. */
+  private fade = 0;
+  private fadeAt = Number.NaN;
   private drawn = 0;
   private now: LiveBrakesFrame | null = null;
   /** The cards of the discs that this has put its line in, so that one the focus writes anew gets it again. */
@@ -116,6 +130,8 @@ export class DriveBrakes {
     this.car = own ? car : null;
     this.now = null;
     this.fading = false;
+    this.fade = 0;
+    this.fadeAt = Number.NaN;
     this.drawn = 0;
     this.shown.clear();
     this.column.hidden = !this.car;
@@ -156,10 +172,12 @@ export class DriveBrakes {
     this.write('foot', b.antiLock ? t('Педаль {n} Н, ABS', { n: num(b.footN) }) : t('Педаль {n} Н', { n: num(b.footN) }));
     this.write('fluid', t('Гальмівна рідина {t} °C', { t: num(b.fluidC) }));
     this.drawOpenCard();
-    const cause = fadeOf(b, this.fading);
+    this.fade = keptFade(this.fade, b, v.time - this.fadeAt);
+    this.fadeAt = v.time;
+    const cause = fadeOf(b, this.fade, this.fading);
     this.fading = cause !== null;
     if (cause) {
-      const text = fadeText(cause, b, v.lap?.braking ?? 1);
+      const text = fadeText(cause, this.fade, v.lap?.braking ?? 1);
       if (this.shown.get('fade') !== text) {
         this.shown.set('fade', text);
         this.cardBody.querySelector('p')!.textContent = text;
