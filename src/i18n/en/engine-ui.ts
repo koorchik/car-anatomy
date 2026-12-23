@@ -65,7 +65,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   // The dash (src/ui/engines/dash.ts)
   // The start button (src/ui/widgets/ignition.ts)
   'Заглушити': 'Shut off',
-  // The pedal (src/ui/widgets/pedal.ts)
   // The tachometer (src/ui/widgets/tacho.ts)
   'Тахометр': 'Tachometer',
   'об/хв': 'rpm',

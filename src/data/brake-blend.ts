@@ -1,11 +1,12 @@
 // The braking with motors and pads by the car's id (src/brakes/runs/blend.ts): finds the car's motors, battery, brakes and
 // chassis. A request is plain data that crosses to the worker (brake-blend-worker.ts). Worker, scripts and tests.
+// What the cars' batteries are is in brake-regen.ts, which a page can read without the runs.
 
 import type { BlendMode, BlendScheme, Stopping } from '../brakes/blend.ts';
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
-import { Celsius, Kg, Ms, Pa, type Kmh, type S } from '../brakes/units.ts';
+import { Kg, Ms, Pa, type Celsius, type Kmh, type S } from '../brakes/units.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
 import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
@@ -13,12 +14,9 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeSpecOf } from './brake-heat.ts';
 import { brakeChassis } from './brake-stops.ts';
 import { electricDriveById } from './k2-electric.ts';
-import { REGEN } from './brake-regen.ts';
+import { DEFAULT_BATTERY_C, DEFAULT_SOC, REGEN } from './brake-regen.ts';
 
-/** Where a run starts when nobody says. @source brakes/blend-defaults */
-export const DEFAULT_SOC = 0.6;
-/** @source brakes/blend-defaults */
-export const DEFAULT_BATTERY_C = Celsius(25);
+export { DEFAULT_BATTERY_C, DEFAULT_SOC } from './brake-regen.ts';
 
 /** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. @source brakes/blend-defaults */
 const SIMULATOR_N_PER_M = 5000;
