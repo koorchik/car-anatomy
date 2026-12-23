@@ -127,8 +127,10 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Чи холодніша кераміка': 'Does ceramic run cooler',
   'Керамічний диск удвічі легший, тож за один стоп гріється сильніше за чавунний. На спокійних колах він трохи холодніший, бо більший і віддає більше тепла, а на межі різниця зникає.':
     'A ceramic rotor weighs half as much, so a single stop heats it more than an iron one. On calmer laps it runs slightly cooler, because it is larger and gives off more heat, but at the limit the difference disappears.',
-  'Шини тут усю зупинку на межі, без циклів ABS. Тому стоп на кілька відсотків коротший, ніж на сторінці «Гальмівний шлях».':
-    'Here the tires are at their limit for the whole stop, without the cycles of ABS. That makes a stop a few percent shorter than on the page “Stopping distance”.',
+  'На сторінці «Гальмівний шлях» те саме авто їде довше, бо там водій тисне щосили й колеса блокуються.':
+    'On the page “Stopping distance” the same car goes further, because there the driver presses as hard as they can and the wheels lock.',
+  'Шини тут усю зупинку на межі, без циклів ABS. На класичних і дорожніх шинах шлях майже той самий, що й на сторінці «Гальмівний шлях», а на липкіших тут коротший.':
+    'Here the tires are at their limit for the whole stop, without the cycles of ABS. On classic and street tires the distance is almost the same as on the page “Stopping distance”, and on stickier ones it is shorter here.',
   'Чому шлях довший, ніж у журналі': 'Why the distance is longer than in the magazine',
   'auto motor und sport зупинив M3 зі 100 км/год за 39,5 м, але на нових дорожніх шинах. Модель стоїть на класичних, які тримають слабше. Виберіть «Дорожні» в «Налаштувати», і перший стоп стане значно коротшим.':
     'auto motor und sport stopped the M3 from 100 km/h in 39.5 m, but on new street tires. The model stands on classic ones, which hold less. Choose “Street” in “Setup”, and the first stop becomes much shorter.',

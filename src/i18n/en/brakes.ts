@@ -102,8 +102,8 @@ export const BRAKES_EN: Record<string, string> = {
     'The brakes always split the force {split}, which is ideal only at {own}. This car’s tires hold {grip}, so under hard braking the rear axle locks first. A valve in the rear circuit helps here, or ABS: try the limiter in “Setup”.',
   'Чи був такий клапан у самого M3, ми не звірили.': 'We did not verify whether the M3 itself had such a valve.',
   'Задні колеса майже нічого не важать': 'The rear wheels carry almost nothing',
-  'Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip}, межі його шин, на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.':
-    'The car is short and tall: a wheelbase of {base} m and a center of mass {height} m up. At {grip}, the limit of its tires, only {n}% of the weight is left on the rear wheels. They can brake almost nothing, and the booster helps only the front ones.',
+  'Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip}, межі його шин, без вантажу на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.':
+    'The car is short and tall: a wheelbase of {base} m and a center of mass {height} m up. At {grip}, the limit of its tires, only {n}% of the weight is left on the rear wheels of the unloaded car. They can brake almost nothing, and the booster helps only the front ones.',
   'Висота центра мас — оцінка, як і розподіл сили.': 'The height of the center of mass is an estimate, and so is the split of the force.',
   'Мотори тут не гальмують': 'The motors do not brake here',
   'Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу.':
