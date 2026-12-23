@@ -17,40 +17,45 @@ import { Biquad, Noise } from './dsp.ts';
 import type { ListenPosition } from './synth.ts';
 import type { TyreSlip } from '../vehicle/tyre-slip.ts';
 
+/** @source sound/numerics */
 const WHEELS = 4;
-/** RMS of one wheel at full level, against the engine's soft-clipped ±1 [estimate]. */
+/** RMS of one wheel at full level, against the engine's soft-clipped ±1 [estimate]. @source sound/tyre-level */
 export const TYRE_GAIN = 0.19;
-/** The sliding tyres at each listening position: under the car's floor and behind its glass they are quieter [estimates]. */
+/** The sliding tyres at each listening position: under the car's floor and behind its glass they are quieter [estimates]. @source sound/tyre-level */
 export const TYRES_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.7, cabin: 0.5 };
-/** Slip power at half of the full amplitude, W [estimate: a front tyre at the limit of a bend on the lap, 5–10 kW]. */
+/** Slip power at half of the full amplitude, W [estimate: a front tyre at the limit of a bend on the lap, 5–10 kW]. @source sound/tyre-level */
 export const HALF_POWER_W = 10_000;
-/** The squeal's pitch at a crawl and at the fastest sliding, Hz, and the slip speed half way, m/s [estimates]. */
+/** The squeal's pitch at a crawl and at the fastest sliding, Hz, and the slip speed half way, m/s [estimates]. @source sound/tyre-colour */
 const SQUEAL_HZ: readonly [number, number] = [480, 1250];
+/** @source sound/tyre-colour */
 const SQUEAL_HALF_MS = 3;
+/** @source sound/tyre-colour */
 const SQUEAL_Q = 14;
-/** The rubbing is noise up to this share of the squeal's pitch [estimate]: a dull sound under the squeal. */
+/** The rubbing is noise up to this share of the squeal's pitch [estimate]: a dull sound under the squeal. @source sound/tyre-colour */
 const RUB_TOP = 0.9;
-/** Slip speed at which the squeal takes half of the voice's energy, m/s, and its second harmonic's share of it. */
+/** Slip speed at which the squeal takes half of the voice's energy, m/s, and its second harmonic's share of it. @source sound/tyre-colour */
 const SQUEAL_FROM_MS = 1;
+/** @source sound/tyre-colour */
 const SECOND_SHARE = 0.15;
-/** How much of a wheel's energy is heard on its own side. */
+/** How much of a wheel's energy is heard on its own side. @source sound/tyre-level */
 const NEAR_SHARE = 0.8;
-/** The level and the colour follow the car's steps within this time, s: no zipper, and no click when a wheel locks. */
+/** The level and the colour follow the car's steps within this time, s: no zipper, and no click when a wheel locks. @source sound/numerics */
 const FOLLOW_S = 0.012;
-/** Below this amplitude a wheel is silent and costs nothing. */
+/** Below this amplitude a wheel is silent and costs nothing. @source sound/numerics */
 const SILENT = 1e-5;
-/** RMS of the uniform noise the bands are cut from. */
+/** RMS of the uniform noise the bands are cut from. @source sound/noise-bandwidth */
 const NOISE_RMS = 1 / Math.sqrt(3);
 
-/** The amplitude of a wheel's voice at a slip power, 0…1. */
+/** The amplitude of a wheel's voice at a slip power, 0…1. @source sound/tyre-level */
 export const tyreLevel = (powerW: number): number => (powerW > 0 ? powerW / (powerW + HALF_POWER_W) : 0);
 
-/** The squeal's pitch at a slip speed, Hz. */
+/** The squeal's pitch at a slip speed, Hz. @source sound/tyre-colour */
 export const squealHz = (speed: number): number => SQUEAL_HZ[0] + ((SQUEAL_HZ[1] - SQUEAL_HZ[0]) * speed) / (speed + SQUEAL_HALF_MS);
 
 /**
  * Gain that brings the noise through a filter to unit RMS, from the filter's noise width, Hz: π/2·hz/q for a band of
  * Biquad.bandpass, π/(2√2)·hz for a second-order lowpass without a peak.
+ * @source sound/noise-bandwidth
  */
 const unitGain = (widthHz: number, fs: number): number => 1 / (NOISE_RMS * Math.sqrt((2 * widthHz) / fs));
 const bandWidth = (hz: number): number => ((Math.PI / 2) * hz) / SQUEAL_Q;
@@ -108,6 +113,7 @@ class WheelVoice {
   }
 }
 
+/** @source sound/tyre-level */
 export class TyreVoice {
   /** The last sample of next(). */
   left = 0;

@@ -9,7 +9,7 @@ import type { PairGeometry } from '../drivetrain/gear-geometry.ts';
 import { whineFactor } from '../drivetrain/gear-whine.ts';
 import type { Gearbox } from '../drivetrain/topology.ts';
 
-/** Input speed the frequencies are given at, rpm (gearbox plan). */
+/** Input speed the frequencies are given at, rpm (gearbox plan). @source sound/designer-whine */
 export const SOUND_RPM = 3000;
 
 export interface MeshTone {
@@ -26,11 +26,12 @@ export interface GearTones {
   db: number | null;
 }
 
-/** Relative whine level of a pair by its contact ratios, dB. */
+/** Relative whine level of a pair by its contact ratios, dB. @source sound/designer-whine */
 export function whineDb(g: Pick<PairGeometry, 'epsAlpha' | 'epsBeta'>): number {
   return 20 * Math.log10(whineFactor(g.epsAlpha, g.epsBeta));
 }
 
+/** @source sound/designer-whine */
 export function gearTones(box: Gearbox, gears: number): GearTones[] {
   return Array.from({ length: gears }, (_, i) => {
     const s = box.states.find((x) => x.name === String(i + 1));
