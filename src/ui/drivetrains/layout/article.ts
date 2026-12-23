@@ -2,12 +2,12 @@
 // car that stands for it, with its figures from the records, the pages about its parts, the neighbouring layouts and the
 // sources. One frame for every page, so a page writes only its text.
 
-import { cgHeightOf, layoutLabel, layoutPage, LAYOUT_CARS, type LayoutArticle } from '../../../data/drive-layouts.ts';
+import { cgHeightOf, layoutLabel, LAYOUT_CARS, type LayoutArticle } from '../../../data/drive-layouts.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
-import { layoutItemHref } from '../catalogue.ts';
+import { layoutItemHref, layoutShown } from '../catalogue.ts';
 import { cgHeightNote, frontShareNote } from '../figure-notes.ts';
 import { esc, num, pct } from '../words.ts';
 import type { PageLink } from './links.ts';
@@ -62,7 +62,7 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
     <ul>${list(article.others)}</ul>
     <h3>${t('Як ще буває')}</h3>
     <ul class="dlp-links">${article.seeAlso
-      .filter((id) => !layoutPage(id)!.pending)
+      .filter(layoutShown)
       .map((id) => `<li><a href="${esc(layoutItemHref(id))}">${layoutLabel(id)}</a></li>`)
       .join('')}</ul>
     <h3>${t('Що тут рахується')}</h3>

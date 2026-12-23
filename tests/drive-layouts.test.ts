@@ -3,12 +3,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { AWD_CARS } from '../src/data/awd-cars.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { cgHeightOf, DRIVE_LAYOUTS, DRIVE_SCENES, factorySplitOf, LAYOUT_CARS, LAYOUT_PAGES, layoutLabel, layoutPage, pageOfCar, scenesOf } from '../src/data/drive-layouts.ts';
 import { drivelineById, OWN_DRIVELINES } from '../src/data/drivelines.ts';
 import { engineFacts } from '../src/data/engines.ts';
 import { drivelineOfAwdCar, drivelineOfDriveCar, type InterAxleLink } from '../src/drivetrain/driveline-record.ts';
+import { HP_PER_KW } from '../src/engine/torque-map.ts';
 import { reachable } from './import-graph.ts';
 
 const live = LAYOUT_PAGES.filter((p) => !p.pending);
@@ -45,7 +47,7 @@ describe('the pages', () => {
       expect(d, id).toBeDefined();
       expect(d!.car).toBe(id);
       expect(d!.driven === 'both', id).toBe(page.group === 'awd');
-      expect(carById(id)?.dimensions, id).toBeDefined();
+      expect(carBodyById(id)?.dimensions, id).toBeDefined();
       expect(LAYOUT_CARS[id], id).toBeDefined();
     }
   });
@@ -62,6 +64,7 @@ describe('the pages', () => {
     expect(linkOf('centre-lsd')).toMatchObject({ kind: 'centre', centre: { frontShare: 0.41 } });
     expect(linkOf('hang-on')).toMatchObject({ kind: 'coupling', primary: 'front' });
     expect(linkOf('hang-on-rear')).toMatchObject({ kind: 'coupling', primary: 'rear' });
+    expect(linkOf('electric')).toEqual({ kind: 'none' });
   });
 
   it('knows the split of every four-wheel drive as made, whichever record describes it', () => {
@@ -71,7 +74,8 @@ describe('the pages', () => {
     // Behind a coupling the axle driven directly has all of it until the plates close.
     expect(split('hang-on')).toBe(1);
     expect(split('hang-on-rear')).toBe(0);
-    for (const id of ['fwd', 'fr', 'mr', 'rr']) expect(split(id), id).toBeNull();
+    // Two motors have no split of the car's own: their control moves it (control/motors.ts).
+    for (const id of ['fwd', 'fr', 'mr', 'rr', 'electric']) expect(split(id), id).toBeNull();
   });
 });
 
@@ -98,9 +102,12 @@ describe('the scenes', () => {
 
 describe("the section's cars", () => {
   it.each(Object.entries(LAYOUT_CARS))('%s: its power is the engine catalogue’s and its centre of mass says how it is known', (id, car) => {
-    const record = carById(id);
-    // A car whose record is not a CarRecord (an electric one) has no engine of the catalogue.
-    if (record) expect(car.powerHp).toBe(engineFacts(record.engine)?.powerHp);
+    const record = carBodyById(id);
+    const engine = carById(id)?.engine;
+    const { power } = drivelineById(id)!;
+    // A car with motors has no engine of the catalogue: its power is what they give together.
+    if ('motors' in power) expect(car.powerHp).toBe(Math.round(((power.motors.front?.maxKw ?? 0) + (power.motors.rear?.maxKw ?? 0)) * HP_PER_KW));
+    else if (engine) expect(car.powerHp).toBe(engineFacts(engine)?.powerHp);
     const h = car.cgHeight;
     expect(h.m).toBeGreaterThan(0.4);
     expect(h.m).toBeLessThan(0.8);
@@ -115,12 +122,18 @@ describe("the section's cars", () => {
     }
   });
 
-  it("takes the STI's factor from the rollover risk NHTSA publishes for the WRX of its body", () => {
+  it("takes the STI's and the Model 3's factors from the rollover risks NHTSA publishes for cars of their bodies", () => {
     // NHTSA's risk in a single-vehicle crash of a car that did not tip in the test, by its SSF: the curve its 43 factors
     // from 0.92 to 1.83 and the ratings of the same cars lie on (docs/drivetrain-layout-model.md).
     const risk = (ssf: number) => 1 / (1 + Math.exp(2.8891 + 1.1686 * Math.log(ssf - 0.9)));
     expect(risk(1.12)).toBeCloseTo(0.246, 3); // Toyota 4Runner 2010-2013
     expect(risk(1.44)).toBeCloseTo(0.103, 3); // Subaru Impreza WRX/STI 2012-2014
+    // The Model 3's 0.066 leaves two, 1.71 and 1.72, and they make one height to the centimetre.
+    const tesla = [1.71, 1.72];
+    expect(Array.from({ length: 100 }, (_, i) => (100 + i) / 100).filter((ssf) => Math.round(risk(ssf) * 1000) === 66)).toEqual(tesla);
+    const { cgHeight } = LAYOUT_CARS['tesla-model-3-lr-awd']!;
+    expect(tesla).toContain(cgHeight.ssf!.factor);
+    for (const ssf of tesla) expect(carBodyById('tesla-model-3-lr-awd')!.body.trackFrontM / 2 / ssf).toBeCloseTo(cgHeight.m, 2);
     // The published 0.101, to its three decimals, leaves one factor of two decimals.
     const fits = Array.from({ length: 100 }, (_, i) => (100 + i) / 100).filter((ssf) => Math.round(risk(ssf) * 1000) === 101);
     expect(fits).toEqual([LAYOUT_CARS['subaru-wrx-sti-va']!.cgHeight.ssf!.factor]);

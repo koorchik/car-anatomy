@@ -4,7 +4,7 @@
 // limiter holds it and the figure is checked; else the maker's Cd·A times k_EPA. The numbers outside the records come
 // from road-load-trim.ts, which `node scripts/calibrate-road-load.ts` writes (docs/vehicle-model.md).
 
-import type { CarRecord } from './car.ts';
+import type { CarBody } from './car.ts';
 import { AIR_DENSITY, G } from './constants.ts';
 import { drivingMassKg } from './mass.ts';
 import { ROAD_LOAD_TRIM } from './road-load-trim.ts';
@@ -52,20 +52,20 @@ export function coeffsFromDrag(massKg: number, cdA: number, crr: number): RoadLo
  * The rule a car without an EPA row falls under, from its record alone: the top speed solve needs a published v_max
  * that no limiter holds and that is checked (neither field in unverified); otherwise the maker's Cd and area.
  */
-export function nonEpaRule(car: CarRecord): Exclude<RoadLoadRule, 'epa'> | null {
+export function nonEpaRule(car: CarBody): Exclude<RoadLoadRule, 'epa'> | null {
   const checked = !car.unverified.includes('published.vmaxKmh') && !car.unverified.includes('published.vmaxLimited');
   if (!car.published.vmaxLimited && checked) return 'vmax';
   return car.aero ? 'brochure' : null;
 }
 
 /** Null: no EPA row, no checked top speed and no maker's Cd, so nothing calibrates the car. */
-export const roadLoadRule = (car: CarRecord): RoadLoadRule | null => (car.roadLoad ? 'epa' : nonEpaRule(car));
+export const roadLoadRule = (car: CarBody): RoadLoadRule | null => (car.roadLoad ? 'epa' : nonEpaRule(car));
 
 /**
  * The car's road load. The coast-down already holds the final drive and wheel bearings, so the drivetrain adds no idle
  * losses to an EPA car. A car without a row rolls like the mean of the calibration list per kg of its mass.
  */
-export function roadLoadCoeffs(car: CarRecord, trim: RoadLoadTrim = ROAD_LOAD_TRIM): RoadLoadCoeffs {
+export function roadLoadCoeffs(car: CarBody, trim: RoadLoadTrim = ROAD_LOAD_TRIM): RoadLoadCoeffs {
   const massKg = drivingMassKg(car);
   if (car.roadLoad) {
     const { a, b, c } = car.roadLoad;

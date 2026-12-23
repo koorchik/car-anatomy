@@ -119,7 +119,7 @@ const GATHER_MAX_S = 40;
 /** Sideways to its way by more than this, rad, the car on the circle has spun [our choice: no driver brings it back]. */
 export const SPUN_RAD = Math.PI / 4;
 /** The understeer angle of a car slower than this is read at it, m/s, as skidpad.ts has it. */
-const UNDERSTEER_MIN_MS = 0.1;
+export const UNDERSTEER_MIN_MS = 0.1;
 /** Below this a rolling car has stopped, m/s. */
 const STILL_MS = 0.02;
 

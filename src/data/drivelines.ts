@@ -10,12 +10,14 @@ import { driveCarById } from './drive-cars.ts';
 import { FORD_FOCUS_RS_MK3 } from './drivelines/ford-focus-rs-mk3.ts';
 import { LUAZ_969M } from './drivelines/luaz-969m.ts';
 import { PORSCHE_911_CARRERA_4_992 } from './drivelines/porsche-911-carrera-4-992.ts';
+import { TESLA_MODEL_3_LR_AWD } from './drivelines/tesla-model-3-lr-awd.ts';
 
 /** The cars described as a Driveline, in the order of the section's pages. None of them has a DriveCar or an AwdCar. */
 export const OWN_DRIVELINES: readonly Driveline[] = [
   LUAZ_969M,
   PORSCHE_911_CARRERA_4_992,
   FORD_FOCUS_RS_MK3,
+  TESLA_MODEL_3_LR_AWD,
 ];
 
 const read = new Map<string, Driveline | undefined>();

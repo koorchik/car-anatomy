@@ -7,15 +7,15 @@
 // share no member, link, spring or element, so the axles meet only through the road and the body. The motors turn as the
 // hybrid's do (power-split-car.ts): a torque on the rotor member, set every step by the control (control/motors.ts).
 //
-// It takes the body as numbers and not as a CarRecord, which names a catalogue engine. Main thread, scripts and tests:
-// the page steps it there.
+// It takes the body as numbers and not as a CarRecord, which names a catalogue engine; electricBodyOf reads them from any
+// CarBody. Main thread, scripts and tests: the page steps it there.
 
-import type { CarRecord } from '../vehicle/car.ts';
+import type { CarBody } from '../vehicle/car.ts';
 import type { ChassisPort } from '../vehicle/chassis-port.ts';
 import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
 import { longitudinalOf, tyreFor, type Tyre } from '../vehicle/tyre.ts';
 import { VehicleStep } from '../vehicle/vehicle-step.ts';
-import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
+import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
 import { FRONT, REAR } from './awd.ts';
 import { MOTOR_LAG_S, type MotorAxleSpec, type MotorControlSpec } from './control/motors.ts';
 import { buildCore, memberIndex, mergeDrafts, type CoreDraft, type DrivetrainCore } from './core.ts';
@@ -46,8 +46,8 @@ export interface ElectricBody {
   tyre: Tyre;
 }
 
-/** A car record's body, to put motors under a car of the site. */
-export const electricBodyOf = (car: CarRecord): ElectricBody => ({ id: car.id, chassis: longitudinalSpec(car), tyre: tyreFor(car) });
+/** The body of a car of the site: an electric one's own, or a CarRecord's, to put motors under it. */
+export const electricBodyOf = (car: CarBody): ElectricBody => ({ id: car.id, chassis: longitudinalSpec(car), tyre: tyreFor(car) });
 
 /** An electric driveline ready to drive. */
 export interface ElectricDrive {
@@ -148,8 +148,11 @@ export function electricDriveOf(body: ElectricBody, d: Driveline): ElectricDrive
   };
 }
 
-/** The car standing still, on the longitudinal chassis unless told otherwise. MotorControl.step goes before each step of it. */
-export function electricVehicle(ed: ElectricDrive, chassis: ChassisPort = new LongitudinalChassis(ed.body.chassis)): VehicleStep {
+/**
+ * The car standing still, on the longitudinal chassis unless told otherwise; `bus`: the wheels' bus of a chassis that
+ * holds its own (RoadChassis). MotorControl.step goes before each step of it.
+ */
+export function electricVehicle(ed: ElectricDrive, chassis: ChassisPort = new LongitudinalChassis(ed.body.chassis), bus?: WheelBus): VehicleStep {
   const tyre = longitudinalOf(ed.tyre);
-  return new VehicleStep({ core: ed.core, chassis, tyres: [tyre, tyre, tyre, tyre], wheelInertia: ed.wheelInertia, propshaft: -1 });
+  return new VehicleStep({ core: ed.core, chassis, tyres: [tyre, tyre, tyre, tyre], wheelInertia: ed.wheelInertia, propshaft: -1, ...(bus ? { bus } : {}) });
 }

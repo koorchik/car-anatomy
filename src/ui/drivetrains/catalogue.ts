@@ -19,6 +19,9 @@ export const compareHref = (car: string): string => formatRoute({ section: 'driv
 /** Where a layout is shown: its own page, or the comparison while it has none. */
 export const layoutItemHref = (id: DriveLayoutId): string => (layoutOpen(id) ? layoutHref(id) : compareHref(layoutPage(id)!.car));
 
+/** Whether a layout is shown anywhere yet: on its own page, or in the comparison, which races only some of the cars. */
+export const layoutShown = (id: DriveLayoutId): boolean => layoutOpen(id) || layoutOfCar(layoutPage(id)!.car) !== undefined;
+
 const ITEMS: readonly CatalogueItem[] = DRIVE_LAYOUTS.map((r) => ({
   id: r.id,
   href: layoutItemHref(r.id),

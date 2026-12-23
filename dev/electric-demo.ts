@@ -1,8 +1,6 @@
-// A car with a motor on each axle for the model viewer and the 3D tests until the site has the record of one (stage
-// V4e): the figures of the Tesla Model 3 Long Range AWD that docs/research/drivetrains.md §7.11 takes from its owner's
-// manual (wheelbase, tracks, 9:1, the kinds of the motors, 3D3 and 3D5 with their torque and power). Which motor is on
-// which axle, the tyres, the centre of mass, the motors' top speed, the shafts and the inertia are assumptions, and
-// nothing a visitor sees reads this file.
+// A car with a motor on each axle for the model viewer and the 3D tests that need one without dimensions or with a motor
+// taken off: the figures of the Tesla Model 3 Long Range AWD, whose own record is src/data/electric-cars/ and
+// src/data/drivelines/tesla-model-3-lr-awd.ts. Nothing a visitor sees reads this file.
 
 import type { DrivenAxle, Driveline } from '../src/drivetrain/driveline-record.ts';
 import type { ElectricInputs } from '../src/scene/driveline/electric-plan.ts';

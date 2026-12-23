@@ -21,7 +21,8 @@ export const K2_CAR = [
   /** The turn (stage V2c2): acceleration to the left, m/s², yaw rate, rad/s, side slip of the centre of mass, rad, the
    *  understeer angle δ − L·r/u, rad, as skidpad.ts has it, and how far the rear axle is outside its path, m. */
   'ay', 'yawRate', 'beta', 'understeer', 'offset',
-  /** The driver's gas pedal, 0…1, on the circle and the tight turn; the launch's driver asks for torque, not travel: 0. */
+  /** The driver's gas pedal, 0…1, on the circle, the tight turn and the launch of a car with motors; the driver of a
+   *  launch with a clutch asks for torque, not travel: 0. */
   'pedal',
   /** Speed of the front and the rear axle's shaft at its final drive, rad/s; 0 for an axle without a shaft. */
   'shaftFrontRad', 'shaftRearRad',
@@ -62,7 +63,7 @@ export interface K2Record {
   samples: number;
   /** `samples` rows of K2_STRIDE numbers. */
   data: Float64Array;
-  /** Names of the forward gears, first first. */
+  /** Names of the forward gears, first first; none for a car with motors (k2-electric.ts), whose crank, clutch and shafts to the axles are 0. */
   gears: string[];
   /** Seconds from t = 0 to 100 km/h and to 100 m; null for a mark the run did not reach. */
   to100KmhS: number | null;
