@@ -42,6 +42,7 @@ body.section-tyres .hint {
 
   .status-card[data-card='tyre-chain'] {
     padding: var(--s-1) var(--s-3);
+    container-type: inline-size;
   }
 
   .ty-chain-box {
@@ -56,6 +57,23 @@ body.section-tyres .hint {
 
   .ty-chain-box .ty-chain-note {
     flex: 0 0 132px;
+  }
+
+  /* Between two open panels of a laptop the note goes under the cells, which need the whole width for their words. */
+  @container (max-width: 620px) {
+    .ty-chain-box {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .ty-chain-box .ty-chain-note {
+      flex: none;
+    }
+
+    .ty-chain b {
+      font-size: 14.5px;
+    }
   }
 }
 
