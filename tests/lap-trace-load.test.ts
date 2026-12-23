@@ -28,7 +28,7 @@ const CIVIC = SUMP_CARS.find((c) => c.car === 'civic-type-r-fk8')!;
 const spec = engineById(CIVIC.engineId)!;
 const map: EngineTorqueMap = catalogueTorqueMap(spec);
 const params: SimParams = synthConfig(buildEngine(spec)).sim;
-const trace: LapTrace = lapFor(designFromSpec(spec), engineFacts(CIVIC.engineId)?.powerHp ?? null, CIVIC.vehicle, 'street');
+const trace: LapTrace = lapFor(designFromSpec(spec), engineFacts(CIVIC.engineId) ?? null, CIVIC.vehicle, 'street');
 
 const idling = (): EngineSim => {
   const sim = new EngineSim(params);

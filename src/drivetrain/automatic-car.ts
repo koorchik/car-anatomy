@@ -9,7 +9,8 @@
 // AutomaticCar, has the same final drive, differential and driveline and the rest of the dynamics.
 
 import { mapValue, peakTorque, brakeTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { drivenTyreRadiusM, tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
+import { drivenTyreRadiusM, drivingMassKg, tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
+import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { tyreFor, type Tyre } from '../vehicle/tyre.ts';
 import type { AutomaticLoadSpec } from '../vehicle/automatic-load.ts';
@@ -190,6 +191,10 @@ export interface ControlParts {
   brakeNm: number[];
   driven: [number, number];
   vmaxCap: number | null;
+  /** The car's mass with its driver, kg. */
+  massKg: number;
+  /** Its road load on the level. */
+  roadLoad: RoadLoadCoeffs;
 }
 
 /** The forward gears and the reverse of a derived planetary box, as AutomaticDrive lists them. */
@@ -208,7 +213,7 @@ export function automaticSpec(ad: AutomaticDrive, core: DrivetrainCore): Automat
   return controlSpec(
     {
       box: ad.box, map: ad.map, gears: ad.gears, reverse: ad.reverse, finalDrive: ad.axle.ratio, radiusM: drivenTyreRadiusM(ad.car), shiftMap: ad.shiftMap,
-      brakeNm: brakeTorques(ad), driven: ad.driven, vmaxCap: ad.car.published.vmaxLimited ? ad.car.published.vmaxKmh / 3.6 : null,
+      brakeNm: brakeTorques(ad), driven: ad.driven, vmaxCap: ad.car.published.vmaxLimited ? ad.car.published.vmaxKmh / 3.6 : null, massKg: drivingMassKg(ad.car), roadLoad: roadLoadCoeffs(ad.car),
     },
     core,
   );
@@ -249,6 +254,9 @@ export function controlSpec(ad: ControlParts, core: DrivetrainCore): AutomaticSp
     finalDrive: ad.finalDrive,
     radiusM: ad.radiusM,
     map: ad.shiftMap,
+    torque: map,
+    massKg: ad.massKg,
+    roadLoad: ad.roadLoad,
     idleRpm: map.idleRpm,
     limitRpm: map.limitRpm,
     peakNm: Math.max(...Array.from({ length: 61 }, (_, i) => fullLoadNm(map, map.idleRpm + ((map.limitRpm - map.idleRpm) * i) / 60))),

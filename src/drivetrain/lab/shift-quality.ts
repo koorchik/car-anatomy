@@ -16,6 +16,7 @@
 // main thread: it derives.
 
 import { peakTorque } from '../../engine/torque-map.ts';
+import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { newWheelBus } from '../../vehicle/wheel-bus.ts';
 import { withPlanetaryFriction, WHEELS, type AutomaticLoad } from '../automatic.ts';
 import { boxGears, controlSpec, fullLoadNm } from '../automatic-car.ts';
@@ -84,8 +85,9 @@ export const SHIFT_LAB_CASES: readonly ShiftLabCase[] = [
   { id: 'normal', kind: 'automatic', tuning: {} },
   { id: 'early', kind: 'automatic', tuning: { release: 'early' } },
   { id: 'late', kind: 'automatic', tuning: { release: 'late' } },
-  // Comfort and quick differ only in how long the torque and inertia phases take [estimates].
-  { id: 'comfort', kind: 'automatic', tuning: { torqueS: 0.2, inertiaS: 0.4 } },
+  // Comfort and quick differ only in how long the phases take [estimates]. Comfort lengthens the inertia phase alone:
+  // a longer torque phase only lets the output fall further before the slip begins, and the jerk is no smaller.
+  { id: 'comfort', kind: 'automatic', tuning: { inertiaS: 0.4 } },
   { id: 'fast', kind: 'automatic', tuning: { torqueS: 0.08, inertiaS: 0.15 } },
   // The physics without the engine's torque cut (drivetrain-dynamics 12); not a button of the page.
   { id: 'no-cut', kind: 'automatic', tuning: { reduce: false } },
@@ -230,6 +232,8 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
       box, map, gears, reverse, finalDrive: load.finalDrive, radiusM: load.radiusM,
       shiftMap: shiftMap({ ratios: gears.map((g) => g.ratio), efficiencies: gears.map((g) => g.efficiency), finalDrive: load.finalDrive, radiusM: load.radiusM, idleRpm: map.idleRpm, limitRpm: map.limitRpm, fullLoadNm: (rpm) => fullLoadNm(map, rpm) }),
       brakeNm: [0, 0, 0, 0], driven: [2, 3], vmaxCap: null,
+      // The lab's car runs without road load.
+      massKg: load.wheelInertia / load.radiusM ** 2, roadLoad: coeffsFromDrag(0, 0, 0),
     },
     core,
   );

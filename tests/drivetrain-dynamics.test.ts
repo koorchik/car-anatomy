@@ -19,7 +19,7 @@ import { coneTorque, syncTime } from '../src/drivetrain/synchro-math.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { cardanRatio, singleJoint, twoJoints } from '../src/drivetrain/cardan.ts';
-import { DiffRig, HILL_HOLD_S, deviceDef, limitGrade } from '../src/drivetrain/diff-rig.ts';
+import { DiffRig, HILL_HOLD_S, deviceDef, limitGrade, type DiffDevice } from '../src/drivetrain/diff-rig.ts';
 import { benchPose, propshaftLayout, propshaftPose } from '../src/drivetrain/propshaft-pose.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
 import { buildCarDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
@@ -43,7 +43,7 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { peakTorque } from '../src/engine/torque-map.ts';
+import { brakeTorque, peakTorque } from '../src/engine/torque-map.ts';
 import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts';
 import type { MotorLimits } from '../src/drivetrain/control/ths.ts';
 import { ENGINE_CARRIER, MG1_ROTOR, RING } from '../src/drivetrain/layouts/power-split.ts';
@@ -921,11 +921,11 @@ describe('9. differentials', () => {
     expect(r.readings().torque[1] / r.readings().torque[0]).toBeCloseTo(HELICAL_TBR_ESTIMATE, 1);
   });
 
-  it.each(['plate', 'helical', 'locked'] as const)('the scene\'s limit grade of the %s device holds on the car: a point above it the car never climbs, a point below it climbs', (device) => {
-    const lim = limitGrade(buildCarDrive('bmw-m3-e30'), deviceDef(device, factory)).grade;
+  it.each([['plate'], ['helical'], ['locked'], ['plate', 200]] as Array<[DiffDevice, number?]>)('the scene\'s limit grade of the %s device (preload %s N·m) holds on the car: a point above it the car never climbs, a point below it climbs', (device, preload) => {
+    const lim = limitGrade(buildCarDrive('bmw-m3-e30'), deviceDef(device, factory, preload)).grade;
     const run = (grade: number) => {
       const r = rig();
-      r.setDevice(device);
+      r.setDevice(device, preload);
       r.setGround(0, 'ice');
       r.setGrade(grade);
       r.go(true);
@@ -1266,6 +1266,88 @@ describe('11. the Prius power-split hybrid', () => {
     }
   }, 60_000);
 
+  it('gathers speed evenly at a steady pedal: the engine and MG1 do not feed the halfshafts\' swing', () => {
+    for (const pedal of [0.25, 0.3, 0.4, 0.5, 0.6, 0.8]) {
+      const r = hybridRig(pd);
+      const c = r.load.control;
+      c.pedal = pedal;
+      const v: number[] = [];
+      const battery: number[] = [];
+      let runs = -1;
+      runRig(r, 12, () => {
+        v.push(r.load.chassis.v);
+        battery.push(c.batteryW / 1000);
+        if (runs < 0 && r.sim.state === 'running') runs = v.length;
+      });
+      expect(runs, `pedal ${pedal}`).toBeGreaterThan(0);
+      // Acceleration over 20 steps, and its swing within any 0.3 s once the engine has settled in.
+      const accel = v.map((x, i) => (i < 20 ? 0 : (x - v[i - 20]!) / (20 * r.dt)));
+      const window = Math.round(0.3 / r.dt);
+      let jerk = 0;
+      let swing = 0;
+      for (let from = runs + Math.round(0.7 / r.dt); from + window < v.length; from += 20) {
+        const spread = (of: number[]): number => {
+          const w = of.slice(from, from + window);
+          return Math.max(...w) - Math.min(...w);
+        };
+        jerk = Math.max(jerk, spread(accel));
+        swing = Math.max(swing, spread(battery));
+      }
+      expect(jerk, `pedal ${pedal}, m/s²`).toBeLessThan(0.3);
+      expect(swing, `pedal ${pedal}, kW`).toBeLessThan(15);
+    }
+  }, 60_000);
+
+  it('braking after a hard pull keeps MG1 inside its speed limit, brings the engine down and gives it no fuel', () => {
+    for (const soc of [0.6, 0.8]) {
+      for (const kmh of [40, 60, 100, 120]) {
+        for (const brake of [0.1, 0.3, 0.5, 1]) {
+          const name = `${kmh} km/h, brake ${brake}, charge ${soc}`;
+          const r = hybridRig(pd);
+          const c = r.load.control;
+          c.pedal = 1;
+          runRig(r, 30, () => r.load.chassis.v > kmh / 3.6);
+          c.soc = soc;
+          c.pedal = 0;
+          c.brake = brake;
+          let mg1 = 0;
+          let throttle = 0;
+          let t = 0;
+          let down = Number.NaN;
+          runRig(r, 2, () => {
+            t += r.dt;
+            mg1 = Math.max(mg1, Math.abs(c.mg1Omega));
+            throttle = Math.max(throttle, c.request.throttle);
+            if (Number.isNaN(down) && r.sim.rpm < 1.2 * pd.map.idleRpm) down = t;
+          });
+          expect(mg1, name).toBeLessThan(pd.mg1.maxOmega);
+          expect(throttle, name).toBe(0);
+          // With room in the battery MG1 has the engine down in a second; a full one leaves it to the engine's own drag.
+          if (soc < 0.7) expect(down, name).toBeLessThan(1);
+        }
+      }
+    }
+  }, 60_000);
+
+  it('a car standing with a low battery charges it in one go and then rests its engine: the fuel does not switch on and off', () => {
+    for (const brake of [0, 0.5]) {
+      const r = hybridRig(pd, { soc: 0.44 });
+      const c = r.load.control;
+      c.brake = brake;
+      let switches = 0;
+      let last = -1;
+      runRig(r, 60, () => {
+        if (r.sim.state !== 'running') return;
+        const fuel = c.request.throttle > 0 ? 1 : 0;
+        if (last >= 0 && fuel !== last) switches++;
+        last = fuel;
+      });
+      expect(switches, `brake ${brake}`).toBeLessThanOrEqual(1);
+      expect(c.soc, `brake ${brake}`).toBeGreaterThan(0.49);
+      expect(r.sim.state, `brake ${brake}`).toBe('off');
+    }
+  }, 60_000);
+
   it('the brake pedal stops the car and holds it: recovery only slows it, and MG2 never drives it backward', () => {
     const r = hybridRig(pd);
     const c = r.load.control;
@@ -1413,6 +1495,38 @@ describe('10. the variator', () => {
       expect(end.kmh - after[reached]!.kmh, `pedal ${pedal}`).toBeGreaterThan(15);
     }
   }, 120_000);
+
+  it('in "eco" runs the engine on the line it aims at: near full load, giving the power the pedal stands for', () => {
+    for (const pedal of [0.25, 0.3, 0.5, 0.7]) {
+      const run = cvtRun(cd, { mode: 'eco', pedal, seconds: 30, every: 0.01 });
+      const end = run.samples[run.samples.length - 1]!;
+      expect(end.rpm / end.targetRpm, `pedal ${pedal}`).toBeCloseTo(1, 2);
+      // The last step's torque at its speed: LINE_SHARE of the full load, and the pedal's share of the peak power.
+      const now = brakeTorque(cd.map, end.rpm, end.charge);
+      const load = now / brakeTorque(cd.map, end.rpm, 1);
+      expect(load, `pedal ${pedal}`).toBeGreaterThan(0.8);
+      expect(load, `pedal ${pedal}`).toBeLessThan(0.9);
+      expect((now * end.rpm * Math.PI) / 30 / (pedal * sp(run).powerW), `pedal ${pedal}`).toBeCloseTo(1, 1);
+      // Nothing surges on the way: the acceleration's swing within 0.3 s, once the converter is locked.
+      const after = run.samples.filter((x) => x.t > 2.2);
+      const accel = after.map((x, i) => (i < 5 ? 0 : (x.kmh - after[i - 5]!.kmh) / 3.6 / 0.05));
+      for (let from = 5; from + 30 < accel.length; from += 5) {
+        const w = accel.slice(from, from + 30);
+        expect(Math.max(...w) - Math.min(...w), `pedal ${pedal}, ${after[from]!.t.toFixed(1)} s`).toBeLessThan(1);
+      }
+    }
+  }, 120_000);
+
+  it('a steady 90 km/h in "eco" brings the chain to the overdrive, the published 0.570, with the engine under 2000 rpm', () => {
+    const run = cvtRun(cd, { mode: 'eco', pedal: 0.5, cruiseKmh: 90, seconds: 30, every: 0.02 });
+    const cruise = run.samples.filter((x) => x.t > 18);
+    for (const x of cruise) {
+      expect(Math.abs(x.kmh - 90), `${x.t.toFixed(1)} s`).toBeLessThan(1.5);
+      expect(x.overall.toFixed(3)).toBe('0.570');
+      expect(x.rpm).toBeLessThan(2000);
+      expect(x.rp).toBeCloseTo(75.2, 1);
+    }
+  }, 60_000);
 
   it('in "7 steps" holds one fixed ratio at a time and the revs drop at every shift up', () => {
     const run = cvtRun(cd, { mode: 'steps', seconds: 30, every: 0.01 });

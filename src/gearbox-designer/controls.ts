@@ -30,10 +30,10 @@ interface ControlBase {
   label: string;
   applies?: (d: GearboxDesign) => boolean;
   /**
-   * What the control moves when none of the quasi-static figures: 'drive', the differential the full run of the page
-   * drives with (vehicle.ts designDifferential).
+   * What the control moves when none of the figures: 'coast', how the differential shares the engine's braking between
+   * the wheels, which only a turn or uneven grip shows (the car's lap; this page has neither).
    */
-  only?: 'drive';
+  only?: 'coast';
 }
 
 export interface NumberControl extends ControlBase {
@@ -136,11 +136,11 @@ export function gearboxControls(d: GearboxDesign): GearboxControl[] {
     num('clampN', 'clutch', t('Притискання')),
     choice('facing', 'clutch', t('Накладка'), fixed(CHOICES.facing), { applies: (x) => x.clutch !== 'wet' }),
     choice('damper', 'clutch', t('Демпфер'), fixed(CHOICES.damper)),
-    choice('diff', 'diff', t('Диференціал'), fixed(CHOICES.diff), { only: 'drive' }),
-    num('lockDrive', 'diff', t('Блокування в тязі'), { applies: plate, only: 'drive' }),
-    num('lockCoast', 'diff', t('Блокування в гальмуванні'), { applies: plate, only: 'drive' }),
-    num('preloadNm', 'diff', t('Попереднє стиснення'), { applies: (x) => x.diff === 'plate' || x.diff === 'helical', only: 'drive' }),
-    num('tbr', 'diff', t('Розподіл моменту'), { applies: (x) => x.diff === 'helical', only: 'drive' }),
+    choice('diff', 'diff', t('Диференціал'), fixed(CHOICES.diff)),
+    num('lockDrive', 'diff', t('Блокування в тязі'), { applies: plate }),
+    num('lockCoast', 'diff', t('Блокування в гальмуванні'), { applies: plate, only: 'coast' }),
+    num('preloadNm', 'diff', t('Попереднє стиснення'), { applies: (x) => x.diff === 'plate' || x.diff === 'helical' }),
+    num('tbr', 'diff', t('Розподіл моменту'), { applies: (x) => x.diff === 'helical' }),
     choice('car', 'car', t('Кузов'), carOptions),
     choice('engine', 'car', t('Двигун'), engineOptions),
     num('massKg', 'car', t('Маса авто')),

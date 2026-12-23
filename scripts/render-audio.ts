@@ -230,7 +230,7 @@ export function renderLap(carId: string, tyre: TyreId = 'street', locked = false
   const car = carById(carId);
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
-  const trace = lapFor(designFromSpec(spec), engineFacts(car.engine)?.powerHp ?? null, vehicleSpec(car), tyre);
+  const trace = lapFor(designFromSpec(spec), engineFacts(car.engine) ?? null, vehicleSpec(car), tyre);
   const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
   const map = catalogueTorqueMap(spec);
   const load = new LapTraceLoad(lapTraceSpec(map));

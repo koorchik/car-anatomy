@@ -10,7 +10,9 @@ import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { dctSpeedRatio } from '../src/drivetrain/layouts/dct.ts';
 import { centreDistance, gearGeometry, helixForCentre, shiftSumForCentre, undercut } from '../src/drivetrain/gear-geometry.ts';
 import { gcd } from '../src/drivetrain/gear-pick.ts';
+import { limitGrade } from '../src/drivetrain/limit-grade.ts';
 import { quasiStaticRun, RUN } from '../src/drivetrain/runs.ts';
+import { designCarDrive } from '../src/gearbox-designer/drive-run.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../src/gearbox-designer/codec.ts';
 import { paramRange, resolveGearboxDesign, typeStart, type NumericKey } from '../src/gearbox-designer/constraints.ts';
 import {
@@ -744,18 +746,37 @@ describe('no control is dead', () => {
     ['dog box from the E30', resolveGearboxDesign({ ...withGearboxType(e30, 'dog'), diff: 'open' })],
   ];
   const figures = (d: GearboxDesign): string => JSON.stringify(gearboxSnapshot(d).map((m) => [m.id, Math.round(m.value * 1e4)]));
-  const drive = (d: GearboxDesign): string => JSON.stringify(designDifferential(d));
+  // The one control this page has no figure for: what the core's own axle makes of the engine's braking.
+  const coast = (d: GearboxDesign): string => JSON.stringify(Array.from(designCarDrive(d).core.diffs.coast));
 
   for (const [label, d] of boxes) {
     for (const control of gearboxControls(d)) {
       it(`${label}: ${control.id} changes something`, () => {
         const tries = controlTries(d, control, 0.15);
         if (!tries.length) return; // A single available option leaves nothing to move.
-        const read = control.only === 'drive' ? drive : figures;
+        const read = control.only === 'coast' ? coast : figures;
         expect(tries.some((x) => read(editGearboxDesign(d, x.patch)) !== read(d))).toBe(true);
       });
     }
   }
+
+  it('the differential shows on the grade with one wheel on ice: open under plate under helical under locked, and preload adds', () => {
+    const base = resolveGearboxDesign({ ...DEFAULT_GEARBOX_DESIGN });
+    const ice = (patch: Partial<GearboxDesign>): number => evaluateGearbox(editGearboxDesign(base, patch)).iceGradePct;
+    const open = ice({ diff: 'open' });
+    const plate = ice({ diff: 'plate', lockDrive: 0.3, preloadNm: 0 });
+    const preloaded = ice({ diff: 'plate', lockDrive: 0.3, preloadNm: 200 });
+    const helical = ice({ diff: 'helical', tbr: 2.5, preloadNm: 0 });
+    const locked = ice({ diff: 'locked' });
+    expect([open, plate, helical, locked]).toEqual([open, plate, helical, locked].sort((a, b) => a - b));
+    expect(plate).toBeGreaterThan(open + 1);
+    expect(preloaded).toBeGreaterThan(plate + 1);
+    // The panel's figure is the differential page's own, for the car of the full run.
+    for (const patch of [{ diff: 'open' }, { diff: 'plate', lockDrive: 0.3, preloadNm: 200 }] as const) {
+      const d = editGearboxDesign(base, patch);
+      expect(evaluateGearbox(d).iceGradePct).toBeCloseTo(100 * limitGrade(designCarDrive(d), designDifferential(d)).grade, 1);
+    }
+  });
 
   it('every choice tells its options apart by label', () => {
     for (const [, d] of boxes) {

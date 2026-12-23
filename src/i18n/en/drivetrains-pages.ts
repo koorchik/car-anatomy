@@ -47,7 +47,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'колесо, що тримає, отримує до {n} раза більший момент': 'the wheel that grips gets up to {n} times the torque',
   '{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» поставте ухил униз':
     '{bias}. Works when the wheels turn the engine: set a downhill grade in “Power flow”',
-  'цей момент самоблок тримає й без навантаження': 'the differential holds this much torque even with no load',
+  'на стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок зрушить на половині цього': 'one wheel can get this much more torque than the other, even with the other in the air. If you turn one wheel while the other is held, the unit slips at half of this',
   'Сили й навантаження': 'Forces and loads',
   'Сили': 'Forces',
   'Що намальовано': 'What is drawn',
@@ -208,8 +208,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'муфта тримає до {nm} Н·м (оцінка)': 'the clutch holds up to {nm} N·m (estimate)',
   'Виробник цієї цифри не публікує: типове значення — оцінка': 'The maker does not publish this figure: the default is an estimate',
   'за цей час муфта проходить 63 % шляху. Типове значення — оцінка': 'in this time the coupling covers 63% of the way. The default is an estimate',
-  'Знижена передача {low}: сила на колесах у стільки ж разів більша, швидкість менша. Авто рушає знову з місця.':
-    'Low range {low}: the force at the wheels is as many times greater, the speed lower. The car starts again from rest.',
+  'Знижена передача {low}: шестерні дають колесам у стільки ж разів більшу силу, доки її тримають шини, а швидкість менша. Авто рушає знову з місця.':
+    'Low range {low}: the gears give the wheels as many times more force, as long as the tires hold it, and the speed is lower. The car starts again from rest.',
   'Тут авто, дорогу й пристрої задає крок. Свої налаштування пробуйте в сцені {link}.':
     'Here the step sets the car, the road and the devices. Try your own settings in the scene {link}.',
   '«Потік потужності»': '“Power flow”',
@@ -257,8 +257,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Прискорення {a} м/с²; за формулою ({front} · (1 + {k}) − {roll}) / {m} = {calc} м/с². Передні колеса тягнуть {front} Н, задні {rear} Н.':
     'Acceleration {a} m/s²; by the formula ({front} · (1 + {k}) − {roll}) / {m} = {calc} m/s². The front wheels pull {front} N, the rear ones {rear} N.',
   'Той самий лід на підйомі': 'The same ice on a hill',
-  'Сцена рахує для STI ухил, на якому лід спереду разом із часткою задньої осі вже не тягнуть авто вгору: {limit} %. Ставимо на 2 п. п. більше, {grade} %. З вільним міжосьовим авто не їде, хоча задні колеса стоять на сухому.':
-    'The scene works out the grade at which the ice at the front and the rear axle’s share no longer pull the STI up: {limit}%. We set 2 points more, {grade}%. With an open center differential the car does not climb, though its rear wheels stand on dry pavement.',
+  'Сцена рахує для STI ухил, на якому лід спереду разом із часткою задньої осі вже не тягнуть авто вгору: {limit} %. Ставимо на 2 п. п. більше, {grade} %. З вільним міжосьовим авто не їде, хоча задні колеса стоять на сухому. Це межа самих шестерень. У справжнього STI поруч стоїть ще й механічний самоблок, але його силу не опубліковано, тож у моделі його немає: справжнє авто візьме крутіший ухил.':
+    'The scene works out the grade at which the ice at the front and the rear axle’s share no longer pull the STI up: {limit}%. We set 2 points more, {grade}%. With an open center differential the car does not climb, though its rear wheels stand on dry pavement. This is the limit of the gears alone. The real STI also has a mechanical limited slip beside them, but how strong it is is not published, so the model leaves it out: the real car climbs a steeper grade.',
   'Авто {state}: {kmh} км/год. Передні колеса буксують на {rpm} об/хв, задні тягнуть лише {rear} Н.':
     'The car {state}: {kmh} km/h. The front wheels spin at {rpm} rpm, the rear ones pull only {rear} N.',
   'блокування (верхній рівень DCCD)': 'lock (the DCCD’s top level)',
@@ -285,8 +285,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   '{range}: {kmh} км/год': '{range}: {kmh} km/h',
   'Зараз: {range}.': 'Now: {range}.',
   'Знижена передача на підйомі': 'Low range on a hill',
-  'Land Cruiser 100 на ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.':
-    'The Land Cruiser 100 on a {grade}% grade, front axle on ice, center locked. The engine holds {rpm} rpm in first. The transfer case’s low range of {low} (Toyota’s figure) multiplies the force at the wheels: at full throttle at this speed {high} N in high range and {lowN} N in low, {k} times as much, and the speed as many times lower.',
+  'Land Cruiser 100 на ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу, яку дають шестерні: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша. Стільки дорога не прийме: на цьому ухилі шини тримають разом {hill} Н, а на рівному сухому асфальті {dry} Н. Знижена потрібна, щоб їхати повільно й точно, а не заради зчеплення.':
+    'The Land Cruiser 100 on a {grade}% grade, front axle on ice, center locked. The engine holds {rpm} rpm in first. The transfer case’s low range of {low} (Toyota’s figure) multiplies the force the gears give: at full throttle at this speed {high} N in high range and {lowN} N in low, {k} times as much, and the speed as many times lower. The road cannot take that much: on this grade the tires hold {hill} N together, and on level dry pavement {dry} N. Low range is for going slowly and precisely, not for grip.',
   'Швидкість у {k} раза менша на тих самих обертах.': 'The speed is {k} times lower at the same engine speed.',
 
   'Тягне кермо': 'Torque steer',

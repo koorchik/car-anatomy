@@ -12,12 +12,14 @@
 
 import type { DriveLayoutId, SceneId } from '../../../data/drive-layouts.ts';
 import type { AwdDrive, Range } from '../../../drivetrain/awd.ts';
+import { tyreHoldN } from '../../../drivetrain/awd-figures.ts';
 import {
   AWD_CLUTCH_CLOSE_S, AWD_HILL_HOLD_S, AWD_RIG_RPM, DEMO_COUPLING, iceLimitGrade, rangeForces, TORSEN_TBR, type AwdGround, type AwdReadings, type AwdRig, type CentreMode,
 } from '../../../drivetrain/awd-rig.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
+import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
 
 /** A live reading: a value that rounds to zero shows as 0, not as "-0,00" from a car settling back and forth. */
@@ -82,6 +84,9 @@ export interface AwdDemoStep {
   result(view: AwdDemoView, controls: AwdDemoControls): string;
 }
 
+/** Newtons to the nearest thousand: a tyre's peak on a real road is no better known. */
+const thousand = (n: number): string => num(Math.round(n / 1000) * 1000);
+
 export interface AwdDemoFacts {
   /** The STI's open centre: front share, the limit grades of each device with the front on ice. */
   frontShare: number;
@@ -92,6 +97,8 @@ export interface AwdDemoFacts {
   /** The Land Cruiser: its low range, the force at full load in first at the held speed in each range. */
   lcLow: number;
   lcForces: { high: number; low: number };
+  /** What its tyres hold together, N: on dry level asphalt, and on the demonstration's hill with the front axle on ice. */
+  lcHold: { dry: number; hill: number };
 }
 
 /** The captions' figures, from the two cars' own drives. */
@@ -102,18 +109,23 @@ export function awdDemoFacts(sti: AwdDrive, lc: AwdDrive): AwdDemoFacts {
   const J = sti.wheelInertia[RL]!;
   const spec = longitudinalSpec(sti.car);
   const forces = rangeForces(lc);
+  const open = iceLimitGrade(sti, 'open')!;
   return {
     frontShare: sf,
-    limits: { open: iceLimitGrade(sti, 'open')!, locked: iceLimitGrade(sti, 'locked')!, torsen: iceLimitGrade(sti, 'torsen')! },
+    limits: { open, locked: iceLimitGrade(sti, 'locked')!, torsen: iceLimitGrade(sti, 'torsen')! },
     rollN: spec.roadLoad.a,
     meqKg: spec.roadLoad.massKg + ((2 * J) / (r * r)) * (1 + k * k),
     lcLow: lc.awd.transfer!.low,
     lcForces: { high: forces.high, low: forces.low! },
+    lcHold: { dry: tyreHoldN(lc), hill: tyreHoldN(lc, demoGradeOf(open), SURFACE_MU.ice) },
   };
 }
 
 /** The demonstration's hill: the STI's limit with an open centre plus 2 points (gearbox plan, demonstration 14). */
-export const demoGrade = (f: AwdDemoFacts): number => f.limits.open + 0.02;
+export const demoGrade = (f: AwdDemoFacts): number => demoGradeOf(f.limits.open);
+function demoGradeOf(openLimit: number): number {
+  return openLimit + 0.02;
+}
 
 const front = (r: AwdReadings): number => r.force[0] + r.force[1];
 const rear = (r: AwdReadings): number => r.force[2] + r.force[3];
@@ -181,7 +193,7 @@ export function awdDemo(f: AwdDemoFacts): AwdDemoStep[] {
     },
     {
       title: t('Той самий лід на підйомі'),
-      text: t('Сцена рахує для STI ухил, на якому лід спереду разом із часткою задньої осі вже не тягнуть авто вгору: {limit} %. Ставимо на 2 п. п. більше, {grade} %. З вільним міжосьовим авто не їде, хоча задні колеса стоять на сухому.', {
+      text: t('Сцена рахує для STI ухил, на якому лід спереду разом із часткою задньої осі вже не тягнуть авто вгору: {limit} %. Ставимо на 2 п. п. більше, {grade} %. З вільним міжосьовим авто не їде, хоча задні колеса стоять на сухому. Це межа самих шестерень. У справжнього STI поруч стоїть ще й механічний самоблок, але його силу не опубліковано, тож у моделі його немає: справжнє авто візьме крутіший ухил.', {
         limit: pct(f.limits.open),
         grade: pct(grade),
       }),
@@ -287,13 +299,15 @@ function lowRangeStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGr
   );
   return {
     title: t('Знижена передача на підйомі'),
-    text: t('Land Cruiser 100 на ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.', {
+    text: t('Land Cruiser 100 на ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу, яку дають шестерні: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша. Стільки дорога не прийме: на цьому ухилі шини тримають разом {hill} Н, а на рівному сухому асфальті {dry} Н. Знижена потрібна, щоб їхати повільно й точно, а не заради зчеплення.', {
       grade: pct(grade),
       rpm: num(AWD_RIG_RPM),
       low: num(f.lcLow, 3),
       high: num(f.lcForces.high),
       lowN: num(f.lcForces.low),
       k: num(f.lcForces.low / f.lcForces.high, 3),
+      hill: thousand(f.lcHold.hill),
+      dry: thousand(f.lcHold.dry),
     }),
     scene: { car: LAND_CRUISER, mode: 'locked', grounds, grade, range: 'high' },
     result: ({ rig }, controls) => {

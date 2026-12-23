@@ -11,6 +11,7 @@ import { AUTOMATIC_SPIN_LOSS, withPlanetaryFriction } from '../src/drivetrain/au
 import { automaticLoadSpec, fullLoadNm, slipInertia } from '../src/drivetrain/automatic-car.ts';
 import { automaticRig, automaticRun, runAutomatic } from '../src/drivetrain/automatic-runs.ts';
 import { HYSTERESIS, LIGHT_RPM, LIMIT_MARGIN_RPM, mapAt } from '../src/drivetrain/control/automatic.ts';
+import { pedalThrottle } from '../src/drivetrain/control/pedal-demand.ts';
 import { PUMP_INERTIA, TURBINE_INERTIA } from '../src/drivetrain/converter.ts';
 import { runShiftLab, SHIFT_LAB_CASES, type ShiftLabCaseId, type ShiftLabInput } from '../src/drivetrain/lab/shift-quality.ts';
 import { LOCKED } from '../src/drivetrain/solver.ts';
@@ -132,6 +133,13 @@ describe('12. the automatic (drivetrain-dynamics, in the shift-quality lab)', ()
     expect(fast.heatKJ).toBeLessThan(comfort.heatKJ);
     expect(fast.timeS).toBeLessThan(comfort.timeS);
   });
+
+  it('a comfortable shift is one that jerks less than the ordinary shift: a tenth at least, for more heat', () => {
+    const { normal, comfort } = { normal: lab.normal.run.figures, comfort: lab.comfort.run.figures };
+    expect(comfort.jerk).toBeLessThan(0.9 * normal.jerk);
+    expect(comfort.dipNm).toBeLessThan(1.02 * normal.dipNm);
+    expect(comfort.heatKJ).toBeGreaterThan(normal.heatKJ);
+  });
 });
 
 describe('the GR Supra in the car', () => {
@@ -182,6 +190,48 @@ describe('the GR Supra in the car', () => {
     runAutomatic(r, 1.5);
     expect(Number(c.gearIn(r.load.vehicle.solver))).toBeLessThan(4);
   }, 60_000);
+
+  it('every bit of pedal past the take-up drives the car faster than its creep: the first tenth is not dead', () => {
+    const steady = (pedal: number): number => {
+      const r = automaticRig(ad, engine);
+      r.sim.pedal = pedal;
+      runAutomatic(r, 40);
+      return r.load.chassis.v * 3.6;
+    };
+    const creep = steady(0);
+    // A torque converter creeps at 5–10 km/h on the level (idle against the open converter).
+    expect(creep).toBeGreaterThan(5);
+    expect(creep).toBeLessThan(10);
+    const light = [0.05, 0.08, 0.1].map(steady);
+    expect(light[0]).toBeGreaterThan(creep + 1.5);
+    expect(light[1]).toBeGreaterThan(light[0]! + 5);
+    expect(light[2]).toBeGreaterThan(light[1]! + 5);
+  }, 120_000);
+
+  it('the ends of the pedal stay where they were: shut at 0, full load at 1, and it only rises between them', () => {
+    for (const rpm of [ad.map.idleRpm, 2000, 4000, ad.map.limitRpm]) {
+      expect(pedalThrottle(ad.map, rpm, 0)).toBe(0);
+      expect(pedalThrottle(ad.map, rpm, 1)).toBeCloseTo(1, 12);
+      for (let i = 1; i <= 50; i++) expect(pedalThrottle(ad.map, rpm, i / 50)).toBeGreaterThan(pedalThrottle(ad.map, rpm, (i - 1) / 50));
+    }
+  });
+
+  it('climbs a steady grade at a steady pedal in one gear: after the first minute it does not hunt', () => {
+    for (const [grade, pedal] of [[0.05, 0.2], [0.06, 0.25], [0.08, 0.3], [0.1, 0.25], [0.1, 0.35]] as const) {
+      const r = automaticRig(ad, engine);
+      const c = r.load.control;
+      r.sim.pedal = pedal;
+      r.load.command({ kind: 'automatic', action: 'road', gradeRad: Math.atan(grade), surfaceMu: [1, 1, 1, 1] });
+      runAutomatic(r, 60);
+      let gear = c.target;
+      let shifts = 0;
+      runAutomatic(r, 45, () => {
+        if (c.target !== gear) shifts++;
+        gear = c.target;
+      });
+      expect(shifts, `${grade * 100} % at pedal ${pedal}`).toBe(0);
+    }
+  }, 240_000);
 
   it('the selector: R backs the car, N and P leave it standing, and P is refused on the move', () => {
     const r = automaticRig(ad, engine, { selector: 'R' });
