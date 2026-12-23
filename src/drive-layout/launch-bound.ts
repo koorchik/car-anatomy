@@ -34,6 +34,8 @@ export interface LaunchCar {
   cgHeightM: number;
   /** Peak friction of one tyre at this load on this road: the tyre's own times the surface's share. */
   peakMu(wheelLoadN: number): number;
+  /** The same of a rear tyre, on a road whose surface differs under the two axles; absent: as `peakMu`. */
+  peakMuRear?(wheelLoadN: number): number;
   /** Power at the driven wheels, W. */
   wheelPowerW: number;
   /** Rolling resistance and drag at a speed, N. */
@@ -99,10 +101,11 @@ export function tractionLimit(car: LaunchCar, s: number | null): TractionLimit {
   const weight = car.massKg * G;
   const phi = car.frontShare;
   const k = car.cgHeightM / car.wheelbaseM;
+  const rearMu = (fz: number): number => (car.peakMuRear ? car.peakMuRear(fz) : car.peakMu(fz));
   let loadF = phi * weight;
   let loadR = weight - loadF;
   let muF = car.peakMu(loadF / 2);
-  let muR = car.peakMu(loadR / 2);
+  let muR = rearMu(loadR / 2);
   let at = closedForm(phi, k, muF, muR, s);
   let iterations = 0;
   while (iterations < MAX_ITERATIONS) {
@@ -111,7 +114,7 @@ export function tractionLimit(car: LaunchCar, s: number | null): TractionLimit {
     loadR = weight - loadF;
     // An axle off the road has no friction to ask for; keep the last one, its limit is zero either way.
     if (loadF > 0) muF = car.peakMu(loadF / 2);
-    muR = car.peakMu(loadR / 2);
+    muR = rearMu(loadR / 2);
     const next = closedForm(phi, k, muF, muR, s);
     const settled = Math.abs(next.t - at.t) < TOLERANCE;
     at = next;
