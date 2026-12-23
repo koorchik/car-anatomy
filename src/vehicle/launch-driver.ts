@@ -101,6 +101,9 @@ const SWAP_LEAD_S = DCT_TUNING.fillS + DCT_TUNING.torqueS;
 export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake', 'swap'] as const;
 export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
 
+/** Peak friction of a wheel's tyre under the brake at a load, on a dry road (RoadChassis.brakingMu). */
+export type BrakingMu = (wheel: number, fz: number) => number;
+
 export class LaunchDriver {
   readonly spec: LaunchSpec;
   phase: LaunchPhase = 'off';
@@ -349,7 +352,7 @@ export class LaunchDriver {
   }
 
   /** After the car's step, from the bus it left: what the driver feels, and what the tyres allow on the next step. */
-  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, v: number, ax: number, dt: number): void {
+  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, brakingMu: BrakingMu, v: number, ax: number, dt: number): void {
     if (this.phase === 'off') return;
     this.felt += (dt / (FEEL_S + dt)) * (ax - this.felt);
     const driven = this.spec.driven;
@@ -358,7 +361,7 @@ export class LaunchDriver {
     const slip = rim / driven.length - v;
     this.slipFelt += (dt / (FEEL_S + dt)) * (slip - this.slipFelt);
     this.grip = this.gripNm(control, bus, tyre, v);
-    for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
+    for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
   }
 
   /** The engine request of the coming step, or null when the run leaves the engine to the driver's pedal. */
