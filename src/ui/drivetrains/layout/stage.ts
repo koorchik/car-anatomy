@@ -344,8 +344,11 @@ export class LayoutStage {
       const other = this.screen[this.partner[i]!]!;
       // The two halfshafts of an axle meet at the differential: their labels lean outwards, apart.
       const lean = at.x < other.x ? -80 : at.x > other.x ? -20 : -50;
-      const [x, y] = [((at.x + 1) / 2) * box.width, ((1 - at.y) / 2) * box.height];
+      const y = ((1 - at.y) / 2) * box.height;
       const width = labelWidth(this.texts[i]!);
+      // Seen from afar the shafts are shorter than their labels, which then move aside by half of what they cover.
+      const cover = (Math.abs(at.y - other.y) / 2) * box.height < LABEL_H ? 0.2 * (width + labelWidth(this.texts[this.partner[i]!]!)) - (Math.abs(at.x - other.x) / 2) * box.width : 0;
+      const x = ((at.x + 1) / 2) * box.width + (Math.sign(at.x - other.x) * Math.max(0, cover)) / 2;
       const left = x + (lean / 100) * width;
       const top = (rise: number): number => y + (rise / 100) * LABEL_H;
       const { taken } = this;

@@ -120,8 +120,7 @@ interface Going {
 
 export class CornerScene implements LayoutScene {
   readonly id = 'corner' as const;
-  /** The car is framed beside the card of the steps while it is open. */
-  /** Not simply whether the card is on the screen: it is still there while it closes. */
+  /** The car is framed beside the card of the steps while it is open: not while the card is on the screen, it is still there as it closes. */
   get demo(): boolean {
     return this.step !== null;
   }
