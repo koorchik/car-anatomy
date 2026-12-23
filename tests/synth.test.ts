@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ENGINES, engineById } from '../src/data/engines.ts';
 import { engineOrders, goertzel, measureOrders, type OrderRow } from '../scripts/analysis.ts';
 import { peak, render, rmsDb } from '../scripts/render-audio.ts';
+import { dbA } from '../scripts/gear-sound.ts';
 import { EngineSynth, runnerOffsets, synthConfig, type SynthConfig } from '../src/audio/synth.ts';
-import { AllPass } from '../src/audio/dsp.ts';
-import { measureTrim } from '../src/designer/loudness.ts';
+import { AllPass, Biquad } from '../src/audio/dsp.ts';
+import { loudnessFilter, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
@@ -215,17 +216,16 @@ describe('a turbine softens the exhaust pulses', () => {
   const voiced = (id: string, turbos: number): SynthConfig => ({ ...synthConfig(buildEngine(engineById(id)!)), turbos, turboWhine: 0, blowoff: 0 });
   const bands = (x: Float32Array): { low: number; high: number } => {
     const a = 1 - Math.exp((-2 * Math.PI * 1500) / FS);
-    const b = 1 - Math.exp((-2 * Math.PI * 300) / FS);
     let lp = 0;
-    let lpLow = 0;
     let high = 0;
-    let low = 0;
     for (const v of x) {
       lp += a * (v - lp);
-      lpLow += b * (v - lpLow);
       high += (v - lp) ** 2;
-      low += lpLow ** 2;
     }
+    // The note: the lines on half orders under 300 Hz, where the turbine smooths. A first-order smoother takes at most
+    // 3 dB there. A gentle low-pass would let the lines above it in, which a turbine takes more from.
+    let low = 0;
+    for (let hz = 4000 / 120; hz < 300; hz += 4000 / 120) low += goertzel(x, hz) ** 2;
     return { low: 10 * Math.log10(low), high: 10 * Math.log10(high) };
   };
 
@@ -251,10 +251,24 @@ describe('a turbine softens the exhaust pulses', () => {
 
 describe('loudness behaves like an engine', () => {
   it.each(ENGINES.map((e) => [e.id, e] as const))('%s is louder under full throttle than at idle', (id, spec) => {
-    const db = (pedal: number, rpm: number): number => rmsDb(render(id, [{ seconds: 0.5, pedal, rpm }, { seconds: 1, pedal, rpm }]).l, 24000);
+    // Loud means what the trims count (loudnessFilter): the hum of a twelve's idle, at 65 Hz, is felt more than heard.
+    const db = (pedal: number, rpm: number): number => {
+      const filter = loudnessFilter(48000);
+      return rmsDb(render(id, [{ seconds: 0.5, pedal, rpm }, { seconds: 1, pedal, rpm }]).l.map((v) => filter.process(v)), 24000);
+    };
     const idle = db(0, spec.idleRpm);
     const wot = db(1, spec.redlineRpm * 0.85);
     expect(wot).toBeGreaterThan(idle + 3);
+  });
+
+  it('bass does not turn an engine down: the measure lets the top through and little of what is under a phone speaker', () => {
+    const through = (hz: number): number => {
+      const filter = loudnessFilter(48000);
+      const x = Float32Array.from({ length: 48000 }, (_, i) => Math.sin((2 * Math.PI * hz * i) / 48000));
+      return rmsDb(x.map((v) => filter.process(v)), 24000) - rmsDb(x, 24000);
+    };
+    expect(through(60)).toBeLessThan(-12);
+    expect(Math.abs(through(500))).toBeLessThan(0.5);
   });
 
   it('engines stay within a comfortable range of each other at full throttle', () => {
@@ -327,6 +341,108 @@ describe('switching layout in the designer changes the sound', () => {
   it('a custom crank gives way, because its table belongs to the old cylinder layout', () => {
     const start = resolveDesign({ ...DEFAULT_DESIGN, throws: [], crankPreset: 'custom' });
     expect(withLayout(start, 'vee').crankPreset).toBe('even');
+  });
+});
+
+describe('idle hums, it does not tick', () => {
+  // Swing of a band's envelope: 2 ms levels, the 98th percentile over the 30th. 36 tailpipe recordings of idling cars
+  // with 3 to 12 cylinders and a rotary (docs/engine-sound-model.md) give at most 7.9 in 1.5-4 kHz and 12.8 in 4-9 kHz,
+  // nine in ten of them under 3.1 and 3.3; the first three seconds after 29 starts at most 14.0 and 11.2. A recording's
+  // own background only lowers the swing, so the bound for all is the highest one and the tight one is for the median.
+  // Three recordings beside a running engine stay under the same bounds.
+  const BANDS = [
+    { lo: 1500, hi: 4000, idle: 7.9, common: 3.1, start: 14 },
+    { lo: 4000, hi: 9000, idle: 12.8, common: 3.3, start: 11.2 },
+  ];
+  const FS = 48000;
+  const BLOCK = 128;
+
+  const swing = (x: Float32Array, lo: number, hi: number): number => {
+    const filters = [new Biquad(), new Biquad(), new Biquad(), new Biquad()];
+    filters.forEach((f, i) => (i < 2 ? f.highpass(lo, 0.7, FS) : f.lowpass(hi, 0.7, FS)));
+    const step = FS * 0.002;
+    const levels: number[] = [];
+    let sum = 0;
+    for (let i = 0; i < x.length; i++) {
+      let y = x[i]!;
+      for (const f of filters) y = f.process(y);
+      sum += y * y;
+      if ((i + 1) % step === 0) {
+        if (i > FS * 0.05) levels.push(Math.sqrt(sum / step));
+        sum = 0;
+      }
+    }
+    levels.sort((p, q) => p - q);
+    return levels[Math.floor(levels.length * 0.98)]! / levels[Math.floor(levels.length * 0.3)]!;
+  };
+
+  /** A start and the idle after it, heard from one place. Sound from the moment the engine catches. */
+  const startAndIdle = (spec: (typeof ENGINES)[number], place: 'exhaust' | 'bay'): Float32Array => {
+    const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
+    synth.setListen(place);
+    const l = new Float32Array(BLOCK);
+    const r = new Float32Array(BLOCK);
+    const out: number[] = [];
+    const run = (seconds: number, keep: boolean): void => {
+      for (let i = 0; i < (seconds * FS) / BLOCK; i++) {
+        synth.process(l, r);
+        if (keep) for (let k = 0; k < BLOCK; k++) out.push((l[k]! + r[k]!) / 2);
+      }
+    };
+    run(1, false); // the listening place fades over before the starter turns
+    synth.sim.start();
+    for (let i = 0; i < 2000 && synth.sim.state !== 'running'; i++) synth.process(l, r);
+    run(0.1, false);
+    run(6, true);
+    return Float32Array.from(out);
+  };
+
+  // One and two cylinders fire so rarely that each pulse is heard apart on the real engine too: no recording bounds them.
+  const engines = ENGINES.filter((e) => buildEngine(e).cylinders.length > 2);
+
+  it.each(['exhaust', 'bay'] as const)('at the %s the bands above 1.5 kHz swing no more than on recordings, at idle and after the start', (place) => {
+    const idle: number[][] = BANDS.map(() => []);
+    for (const spec of engines) {
+      const x = startAndIdle(spec, place);
+      BANDS.forEach((b, i) => {
+        const steady = swing(x.subarray(3 * FS), b.lo, b.hi);
+        idle[i]!.push(steady);
+        expect(steady, `${spec.id} idle, ${b.lo} Hz`).toBeLessThan(b.idle);
+        expect(swing(x.subarray(0, 3 * FS), b.lo, b.hi), `${spec.id} after the start, ${b.lo} Hz`).toBeLessThan(b.start);
+      });
+    }
+    BANDS.forEach((b, i) => {
+      const sorted = idle[i]!.sort((p, q) => p - q);
+      expect(sorted[Math.floor(sorted.length / 2)]!, `median, ${b.lo} Hz`).toBeLessThan(b.common);
+    });
+  });
+});
+
+describe('under the hood the engine still answers the throttle', () => {
+  // Load moves a petrol engine's noise by 5-6 dB(A) at one speed (SCOPE 24, Lamure). The machine noise ignores load, so
+  // too much of it would hide the throttle and make every engine alike: at least 3 dB(A) on each, 5 on the median one.
+  const FS = 48000;
+  const level = (spec: (typeof ENGINES)[number], pedal: number): number => {
+    const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
+    synth.setListen('bay');
+    synth.sim.state = 'running';
+    synth.sim.rpm = 2500;
+    synth.sim.lockedRpm = 2500;
+    synth.sim.pedal = pedal;
+    const x = new Float32Array(FS * 2);
+    const other = new Float32Array(128);
+    for (let at = 0; at < x.length; at += 128) synth.process(x.subarray(at, at + 128), other);
+    return dbA(x, FS, FS * 2);
+  };
+
+  it('full throttle is heard over the machine noise on every petrol engine', () => {
+    const rises = ENGINES.filter((e) => e.fuel !== 'diesel').map((spec) => {
+      const rise = level(spec, 1) - level(spec, 0);
+      expect(rise, spec.id).toBeGreaterThan(3);
+      return rise;
+    });
+    rises.sort((p, q) => p - q);
+    expect(rises[Math.floor(rises.length / 2)]!).toBeGreaterThan(5);
   });
 });
 

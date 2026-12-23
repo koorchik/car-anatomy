@@ -82,7 +82,7 @@ export const MEMZ_969A: DesignEngine = {
     ignition: 'distributor',
   },
   firing: [1, 3, 4, 2],
-  trim: 0.284,
+  trim: 0.350,
   facts: {
     name: t('МеМЗ-969А'),
     cars: [t('ЛуАЗ-969М')],
