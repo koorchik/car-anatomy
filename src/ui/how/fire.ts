@@ -5,6 +5,7 @@
 // A chunk of its own, which scene.ts fetches once the step's card and the car are on the screen; until its first cycle is
 // there the engine model draws its gas as everywhere else.
 
+import type * as THREE from 'three';
 import type { CycleRecord } from '../../combustion/cycle.ts';
 import type { Cylinder, Engine } from '../../engine/kinematics.ts';
 import { crownHeight } from '../../scene/car/push-arrow.ts';
@@ -27,6 +28,7 @@ export class HowFire {
   private readonly moment = newMoment();
   private record: CycleRecord | null = null;
   private shown = false;
+  private compiled = false;
 
   /** `band`: where the engine draws in the car (CAR_BANDS). `calm`: the visitor asked for less motion. */
   constructor(engine: Engine, model: PistonEngineModel, cylinder: Cylinder, band: number, calm: boolean) {
@@ -50,9 +52,22 @@ export class HowFire {
     frame.add(group);
   }
 
-  /** The first cycle is here, and the fire can stand in for the simple gas. */
+  /**
+   * Has the shaders of all it draws made by `make` while it is still out of sight: made at once in the frame that first
+   * shows it, they held the picture for a fifth of a second. Without them it shows all the same, only not as smoothly.
+   */
+  async compile(make: (part: THREE.Object3D) => Promise<unknown>): Promise<void> {
+    try {
+      await Promise.all([this.inside.group, ...this.model.valvesInGlass(this.lent.n)].map(make));
+    } catch (error) {
+      console.error(error);
+    }
+    this.compiled = true;
+  }
+
+  /** The first cycle and the shaders are here, and the fire can stand in for the simple gas. */
   get ready(): boolean {
-    return this.cycles.most > 0;
+    return this.compiled && this.cycles.most > 0;
   }
 
   /** On the two steps of the cylinder; elsewhere the engine draws all its cylinders itself. */

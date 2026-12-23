@@ -983,27 +983,34 @@ export class PistonEngineModel implements EngineModel {
    */
   lendCylinder(lent: LentCylinder | null): void {
     this.lent = lent;
-    if (lent && !this.glassValves) {
-      const band = this.crank.renderOrder;
-      const glass = (solid: THREE.InstancedMesh, exhaust: boolean): THREE.InstancedMesh => {
-        const count = this.valves.filter((v) => v.cyl.n === lent.n && v.exhaust === exhaust).length;
-        const material = glassMaterial((solid.material as THREE.MeshStandardMaterial).color, 0.16, 0.9);
-        const mesh = tag(new THREE.InstancedMesh(solid.geometry, material, count), solid.userData.part as string);
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        mesh.frustumCulled = false;
-        // Under the gas, which is drawn from 2 on.
-        mesh.renderOrder = band + 1;
-        this.mounted.add(mesh);
-        return mesh;
-      };
-      this.glassValves = { inlet: glass(this.valveMeshIn, false), exhaust: glass(this.valveMeshEx, true) };
-    }
+    if (lent) this.valvesInGlass(lent.n);
     if (this.glassValves) this.glassValves.inlet.visible = this.glassValves.exhaust.visible = lent !== null;
     const seen = this.viewMode !== 'solid';
     for (const c of this.cylinders) {
       c.gas.visible = seen && c.def.n !== lent?.n;
       c.spark.visible = seen && this.systemsLook.ownSparks && this.engine.spec.fuel !== 'diesel' && c.def.n !== lent?.n;
     }
+  }
+
+  /** The glass valves of a cylinder to be lent, out of sight until it is: ahead of time, so that their shader may be compiled. */
+  valvesInGlass(n: number): readonly THREE.InstancedMesh[] {
+    if (!this.glassValves) {
+      const band = this.crank.renderOrder;
+      const glass = (solid: THREE.InstancedMesh, exhaust: boolean): THREE.InstancedMesh => {
+        const count = this.valves.filter((v) => v.cyl.n === n && v.exhaust === exhaust).length;
+        const material = glassMaterial((solid.material as THREE.MeshStandardMaterial).color, 0.16, 0.9);
+        const mesh = tag(new THREE.InstancedMesh(solid.geometry, material, count), solid.userData.part as string);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        // Under the gas, which is drawn from 2 on.
+        mesh.renderOrder = band + 1;
+        mesh.visible = false;
+        this.mounted.add(mesh);
+        return mesh;
+      };
+      this.glassValves = { inlet: glass(this.valveMeshIn, false), exhaust: glass(this.valveMeshEx, true) };
+    }
+    return [this.glassValves.inlet, this.glassValves.exhaust];
   }
 
   systemsAnchors(): PistonAnchors {
@@ -1239,7 +1246,7 @@ export class PistonEngineModel implements EngineModel {
     let exIndex = 0;
     let springIndex = 0;
     let rockerIndex = 0;
-    const lent = this.lent && this.glassValves ? { n: this.lent.n, ...this.glassValves } : null;
+    const lent = this.lent ? this.glassValves : null;
     let lentIn = 0;
     let lentEx = 0;
     const seat = b * 0.2;
@@ -1259,7 +1266,7 @@ export class PistonEngineModel implements EngineModel {
       const bankAlpha = e.banks[v.cyl.bank]!.alpha * DEG;
       offset.makeTranslation(Math.sin(bankAlpha) * exploded * 2.6 * b, Math.cos(bankAlpha) * exploded * 2.6 * b, 0);
       m.multiplyMatrices(v.base, lift).premultiply(offset);
-      if (lent && v.cyl.n === lent.n) {
+      if (lent && v.cyl.n === this.lent!.n) {
         if (v.exhaust) lent.exhaust.setMatrixAt(lentEx++, m);
         else lent.inlet.setMatrixAt(lentIn++, m);
         // Its solid valves shrink to nothing: they are instances among the others.

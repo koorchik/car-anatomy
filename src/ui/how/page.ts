@@ -228,7 +228,11 @@ export class HowPage {
     if (drives(id) && (first || (moved && !drives(from)))) this.ctx.time.open('real');
     if (this.scene) {
       if (first) this.stand();
-      else if (moved) this.scene.show(HOW_STEPS[at]!);
+      else if (moved) {
+        // The card of a part the visitor clicked belongs to the step they leave, as to a system in the overview.
+        this.ctx.slots.partCard.hidden = true;
+        this.scene.show(HOW_STEPS[at]!);
+      }
       // The card was drawn before the stage: the route's own car may be back on it.
       if (id === 'whole') this.wholeStands(null);
       this.readyRoad();

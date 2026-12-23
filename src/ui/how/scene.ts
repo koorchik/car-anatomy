@@ -14,6 +14,7 @@
 // the lift again, in gear, and its engine turns the wheels at the speed of «Readable» time at idle; there another car
 // may stand in its place (whole-car.ts), and every other step has the route's own back.
 
+import type * as THREE from 'three';
 import { CAR_BANDS, CarAssembly, carFrame, carInputs, type CarFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
@@ -38,7 +39,7 @@ import type { HowFire } from './fire.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep, type HowStepId } from './steps.ts';
-import { buildGuest, disposeGuest, GearedCar, ghostLift, type Guest } from './whole-car.ts';
+import { buildGuest, disposeGuest, GearedCar, ghostLift, nextFrame, type Guest } from './whole-car.ts';
 
 /** From the front left and a little above, as in the overview: the last step's direction. */
 const HOME = HOW_STEPS[HOW_STEPS.length - 1]!.from;
@@ -64,6 +65,21 @@ const loadFire = () => withDictionaries(['engines', 'presets', 'cylinder'], () =
 
 /** The first two steps look into one cylinder. */
 const looksInside = (id: HowStepId): boolean => id === 'fuel' || id === 'piston';
+
+/**
+ * Makes the shaders of something on the stage that is not seen yet. A driver may leave the last of the work to a shader's
+ * first use, so each is used once here, one a frame, or all of them would hold the frame that first draws them.
+ */
+async function readyShaders({ renderer, camera, scene }: SectionContext['stage'], part: THREE.Object3D): Promise<void> {
+  const known = new Set(renderer.info.programs);
+  const compiled = renderer.compileAsync(part, camera, scene);
+  const made = renderer.info.programs!.filter((p) => !known.has(p));
+  await compiled;
+  for (const program of made) {
+    await nextFrame();
+    program.getUniforms();
+  }
+}
 
 export class HowScene {
   readonly model: CarAssembly;
@@ -283,6 +299,7 @@ export class HowScene {
         const { engine, engineModel } = this.model;
         this.fire = new HowFire(engine, engineModel, this.front, CAR_BANDS.engine, matchMedia('(prefers-reduced-motion: reduce)').matches);
         this.fireWork = this.fire.cycles.work();
+        void this.fire.compile((part) => readyShaders(this.ctx.stage, part));
       })
       .catch((error: unknown) => {
         console.error(error);
@@ -444,7 +461,8 @@ export class HowScene {
     }
     // A step on the road poses the car itself, so the engine takes its cylinder back here.
     if (!inside) this.fire?.show(false);
-    this.arrow.show(inside);
+    // A closed body shows neither the gas nor the piston: an arrow over it would point at nothing.
+    this.arrow.show(inside && this.ctx.view.mode !== 'solid');
     this.clutch.group.visible = step.id === 'clutch';
     // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
     this.light = showStep(this.shown, step, this.phone, (raised(step) ? this.rigShown.meshCount : 0) + (inside ? FIRE_ROOM : 0));
