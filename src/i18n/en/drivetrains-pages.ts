@@ -818,7 +818,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Випередження осі за муфтою': 'Overspeed of the axle behind the coupling',
   '{nm} Н·м': '{nm} N·m',
   'вали крутяться однаково, доки не ковзають шини': 'the shafts turn alike until the tires slip',
-  'на стільки повільніше крутиться вал до задньої осі, коли всі колеса котяться. Оцінка': 'how much slower the shaft to the rear axle turns while every wheel rolls. An estimate',
+  'на стільки повільніше крутиться вал до задньої осі, коли всі колеса котяться': 'how much slower the shaft to the rear axle turns while every wheel rolls',
   'на стільки повільніше крутиться вал до передньої осі, понад різницю головних передач. Оцінка': 'how much slower the shaft to the front axle turns, on top of the difference of the final drives. An estimate',
   'Після ковзання задньої осі': 'After the rear axle slips',
   // «Who is first» (timeline-scene.ts, timeline-words.ts)

@@ -10,7 +10,8 @@
 //
 // Both axles are open. The brakes' own lock (EDL) that Audi builds on them has no figures, so `brake` stays null.
 //
-// The final drive, 4.66, is the data table's of auto motor und sport, one figure for both axles.
+// The final drives are the workshop manual's of the 0B5: in front a spur pair 35:31 and a bevel pair 33:8, 4.657 together,
+// kept here as one number, since the record knows one pair to an axle; at the rear 42:9.
 //
 // Estimated: the way the side shaft runs, two points, 7.2° off the car's axis, between the unit behind the box and the pinion
 // behind the front axle; the inner joints on the wheels' line (the crown wheel stands behind the axle in the drawing); the
@@ -26,14 +27,14 @@ export const AUDI_Q5_8R: Driveline = {
   transfer: null,
   link: { kind: 'centre', centre: { device: { kind: 'torsen' }, frontShare: 0.4, lock: false, lockToFront: 0.25, lockToRear: 0.25 } },
   front: {
-    finalDrive: { ratio: 4.66, teeth: null, kind: 'spiral-bevel' },
+    finalDrive: { ratio: 4.657, teeth: null, kind: 'spiral-bevel' },
     device: { kind: 'open' },
     shaft: { tubeOuterMm: 36, tubeWallMm: 6, couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: 0.42 },
     halfshaft: { diameterMm: 27, lengthM: 0.55 },
     hubRatio: null,
   },
   rear: {
-    finalDrive: { ratio: 4.66, teeth: null, kind: 'hypoid' },
+    finalDrive: { ratio: 4.667, teeth: [9, 42], kind: 'hypoid' },
     device: { kind: 'open' },
     shaft: { tubeOuterMm: 70, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: true, lengthM: 1.93 },
     halfshaft: { diameterMm: 27, lengthM: 0.55 },
@@ -60,17 +61,14 @@ export const AUDI_Q5_8R: Driveline = {
   },
   sources: [
     'https://www.audiblog.nl/2008/07/q5-in-detail',
-    'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
+    'https://workshop-manuals.com/audi/q5_mk1/7_speed_dual_clutch_gearbox_0b5_s_tronic/technical_data/allocation_of_gearbox_to_engine/',
     'https://www.audi-technology-portal.de/en/download?file=670',
   ],
   unverified: [
-    'link.centre.frontShare',
-    'link.centre.lockToFront',
-    'link.centre.lockToRear',
-    'front.finalDrive',
+    'front.finalDrive.kind',
     'front.shaft',
     'front.halfshaft',
-    'rear.finalDrive',
+    'rear.finalDrive.kind',
     'rear.shaft',
     'rear.halfshaft',
     'wheelInertia',
