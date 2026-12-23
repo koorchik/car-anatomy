@@ -366,6 +366,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Старт на сухому': 'Launch on a dry road',
   'Розгін до сотні проти свого приводу: {gaps}.': 'To 100 km/h against its own drive: {gaps}.',
   'Той самий старт на снігу': 'The same launch on snow',
+  'Шини тримають до {own} g зі своїм приводом і {awd} g із заблокованим міжосьовим.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with the center locked.',
   'Шини тримають до {own} g зі своїм приводом і {awd} g з повним.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with all-wheel drive.',
   'До якої швидкості веде повний': 'Up to what speed all-wheel drive leads',
   'Авто власника: 718 Cayman GT4 з PDK': 'The owner’s car: the 718 Cayman GT4 with PDK',

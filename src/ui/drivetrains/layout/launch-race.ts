@@ -107,6 +107,11 @@ const working = (): string => t('Рахую заїзд повної моделі
 const own = (race: Race): string => num(race.lanes[0]!.limitG, 2);
 const best = (race: Race): string => num(limitG(race.car, race.lanes.find((l) => l.lane === 'ideal')!.trace.limit), 2);
 
+const snowText = (race: Race): string => {
+  const g = { own: own(race), awd: best(race) };
+  return race.own === 'split' ? t('Шини тримають до {own} g зі своїм приводом і {awd} g із заблокованим міжосьовим.', g) : t('Шини тримають до {own} g зі своїм приводом і {awd} g з повним.', g);
+};
+
 const STEPS: readonly LaunchStep[] = [
   {
     id: 'dry',
@@ -118,7 +123,7 @@ const STEPS: readonly LaunchStep[] = [
     surface: 'snow',
     words: (race, runs) => ({
       title: t('Той самий старт на снігу'),
-      text: runs ? `${t('Шини тримають до {own} g зі своїм приводом і {awd} g з повним.', { own: own(race), awd: best(race) })} ${t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) })}` : working(),
+      text: runs ? `${snowText(race)} ${t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) })}` : working(),
     }),
   },
   { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('До якої швидкості веде повний'), text: crossoverText(race) }) },
