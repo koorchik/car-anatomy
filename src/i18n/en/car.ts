@@ -566,4 +566,14 @@ export const CAR_EN: Record<string, string> = {
     'This device cannot compute the sound of the whole car in time, so it may crackle. Without sound the car drives on just as it was.',
   'Без звуку': 'No sound',
   'Лишити звук': 'Keep the sound',
+  // The cards of a drive from the drivetrain designer (stage V9c).
+  'Де стоять ці деталі, оцінено за розмірами авто: виробник такого приводу не робив.': 'Where these parts sit is estimated from the car\'s size: its maker never built such a drive.',
+  'Цей привід зібрано в конструкторі: тягне лише вісь біля коробки, а її головна передача з диференціалом стоїть у картері коробки.':
+    'This drive was put together in the designer: only the axle next to the gearbox pulls, and its final drive and differential sit in the gearbox\'s case.',
+  'Цей привід зібрано в конструкторі. Одна головна передача з диференціалом стоїть у картері коробки, друга на іншій осі, а обертання до неї несе кардан.':
+    'This drive was put together in the designer. One final drive and differential sit in the gearbox\'s case, the other on the far axle, and a propshaft takes the drive to it.',
+  'Цей привід зібрано в конструкторі. Тягне вісь, далека від коробки: її головна передача з диференціалом стоїть окремо, а обертання до неї несе кардан.':
+    'This drive was put together in the designer. The axle away from the gearbox pulls: its final drive and differential stand on their own, and a propshaft takes the drive to them.',
+  'Кардан іде від коробки до дальньої осі, а до кожного ведучого колеса йде піввісь із шарнірами рівних кутових швидкостей.':
+    'The propshaft runs from the gearbox to the far axle, and a halfshaft with constant-velocity joints goes to each driven wheel.',
 };

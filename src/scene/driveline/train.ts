@@ -239,10 +239,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     const backward: Vec3 = [centre[0] - 1, centre[1], centre[2]];
     if (unit.kind === 'coupling') {
       // The transfer gear at the front axle: a small bevel box taking the drive back to the propshaft.
-      if (!unit.toFront) {
-        const { group } = this.along([centre[0] + 0.12, centre[1], centre[2]], backward);
-        this.shell(group, lathe([[0, 0], [70, 0], [80, 40], [70, 120], [0, 120]], 28), 'ptu', 160);
-      }
+      if (!unit.toFront) this.buildTakeOff(centre);
       // The coupling stands on the nose of the axle it brings in: its plate pack at the propshaft's end.
       const end = unit.coupling!;
       this.buildCoupling(this.along(end, [end[0] + (unit.toFront ? 1 : -1), end[1], end[2]]).group, true);
@@ -291,6 +288,12 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     // The extension housing round the centre unit.
     const [r0, r1] = unit.slim ? [92, 98] : [120, 125];
     this.shell(group, lathe([[0, -CENTRE_AHEAD_MM], [r0, -CENTRE_AHEAD_MM], [r1, CENTRE_HALF + 40], [70, CENTRE_HALF + 90], [0, CENTRE_HALF + 90]], 36), unit.slim ?? 'centre-housing', 260);
+  }
+
+  /** The bevel box that turns a transverse gearbox's drive back to a propshaft from this point. */
+  protected buildTakeOff(at: Vec3): void {
+    const { group } = this.along([at[0] + 0.12, at[1], at[2]], [at[0] - 1, at[1], at[2]]);
+    this.shell(group, lathe([[0, 0], [70, 0], [80, 40], [70, 120], [0, 120]], 28), 'ptu', 160);
   }
 
   /** The transfer case's two range gears ahead of the centre unit's point, on the gearbox output (the Land Cruiser's). */

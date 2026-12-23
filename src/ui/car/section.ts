@@ -44,6 +44,7 @@ import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, typ
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
 import { carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
+import { withDesignedDrive } from './designed-cards.ts';
 import { overviewFrameScale } from './frame.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
@@ -473,7 +474,8 @@ export class CarSection implements Section {
             pressed: s === this.focused,
             run: () => this.setFocus(s === this.focused ? null : s),
           }));
-    this.ctx.title.set({ title: car.name, sub: escapeHtml(summaryLine(car)), modes, actions });
+    // A build has its own mass and may drive other axles than the car it is made of.
+    this.ctx.title.set({ title: car.name, sub: escapeHtml(summaryLine(model.car)), modes, actions });
   }
 
   private show(): void {
@@ -517,13 +519,15 @@ export class CarSection implements Section {
   }
 
   /** Puts a car on the stage, built the first time it is shown. True when it arrived now. */
-  private showCar(carId: string, swap?: { key: string; inputs: () => CarInputs }): boolean {
+  private showCar(carId: string, swap?: { key: string; inputs: () => CarInputs; driveline?: string | null }): boolean {
     const car = carById(carId)!;
     const key = swap ? `${carId}|${swap.key}` : carId;
     let built = this.built.get(key);
     if (!built) {
       const model = new CarAssembly(swap ? swap.inputs() : carInputs(carId));
-      const cards = systemCards(car, model);
+      // A build's cards go by the axles its 3D drives, whichever its donor does.
+      const own = systemCards({ ...car, drive: model.car.drive }, model);
+      const cards = swap?.driveline ? withDesignedDrive(own, model, swap.driveline) : own;
       const hover = Object.fromEntries(
         CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),
       ) as Partial<Record<CarSystem, PartInfo>>;

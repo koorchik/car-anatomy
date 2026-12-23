@@ -4,6 +4,10 @@
 // gives.
 
 import { describe, expect, it, vi } from 'vitest';
+import { DONORS } from '../src/car-designer/build.ts';
+import { drivenOf } from '../src/car-designer/driveline.ts';
+import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
+import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { evaluateBuild, oilAndWear, oilAndWearSteps } from '../src/car-designer/evaluate.ts';
 import { factoryPresets, oddPresets } from '../src/car-designer/presets.ts';
@@ -13,7 +17,10 @@ const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), s
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
 const { CarAssembly } = await import('../src/scene/car/assembly.ts');
-const { assemblyGap, assemblyInputs, assemblyKey, driveAssembly } = await import('../src/car-designer/assembly-inputs.ts');
+const { systemCards } = await import('../src/ui/car/cards.ts');
+const { withDesignedDrive } = await import('../src/ui/car/designed-cards.ts');
+const { drawCalls } = await import('../src/scene/car/detail.ts');
+const { assemblyGap, assemblyInputs, assemblyKey, drawsBuildDrive, driveAssembly } = await import('../src/car-designer/assembly-inputs.ts');
 const { carInputs, drivelineOf } = await import('../src/scene/car/assembly.ts');
 
 const BUILDS = [
@@ -26,12 +33,102 @@ const BUILDS = [
   ['Civic with an ideal eight-speed', resolveBuild({ donor: 'civic-type-r-fk8', gearbox: { ideal: { gears: 8, spread: 6 } } })] as const,
   ['Civic with a shorter final drive', resolveBuild({ donor: 'civic-type-r-fk8', finalDrive: 4.6 })] as const,
   ['STI with the Civic\'s engine and the 911\'s box', resolveBuild({ donor: 'subaru-wrx-sti-va', engine: { catalogue: 'i4/civic-type-r-k20c1' }, gearbox: { catalogue: 'manual-transaxle/porsche-911-carrera-t-992' } })] as const,
-  // The 3D keeps the donor's own driven axles whatever the build drives.
+  // Drives other than the donor's own (stage V9c).
   ['STI on its front axle alone', resolveBuild({ donor: 'subaru-wrx-sti-va', driveline: { driven: 'front' } })] as const,
   ['Civic with both axles driven', resolveBuild({ donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.4 } })] as const,
   // The longest engine with the longer six-speed: the gearbox's flange comes back past where the E30's bearing stood.
   ['E30 with a straight eight and the E46 box', resolveBuild({ donor: 'bmw-m3-e30', engine: { catalogue: 'i8' }, gearbox: { catalogue: 'manual-rwd/bmw-m3-e46' } })] as const,
 ];
+
+/** Every car of the builder on the drives a design can give it: other axles, a clutch, a dog, one shaft to both. */
+const DESIGNED = DONORS.flatMap(({ id }) =>
+  ([
+    ['front', { driven: 'front' }],
+    ['rear', { driven: 'rear' }],
+    ['centre gears', { driven: 'both', cls: 'permanent', centreDevice: 'open', centreSplit: 0.4 }],
+    ['a clutch to the rear', { driven: 'both', cls: 'coupling', primary: 'front' }],
+    ['a clutch to the front', { driven: 'both', cls: 'coupling', primary: 'rear' }],
+    ['a viscous coupling', { driven: 'both', cls: 'coupling', couplingMode: 'viscous' }],
+    ['a dog', { driven: 'both', cls: 'part-time', dogEngaged: true }],
+    ['a clutch for each rear wheel', { driven: 'both', cls: 'coupling', primary: 'front', deviceR: 'twin-clutch' }],
+  ] as Array<[string, Partial<DrivelineDesign>]>).map(([name, patch]) => [`${id}: ${name}`, resolveBuild({ donor: id, driveline: { design: resolveDriveline({ ...factoryDesign(id), ...patch }) } })] as const),
+)
+  // The builder's own simple change of axles, which may put a transverse car on its rear wheels alone.
+  .concat(DONORS.flatMap(({ id }) => [{ driven: 'front' }, { driven: 'rear' }, { driven: 'both', frontShare: 0.4 }].map((driveline) => [`${id}: simply ${driveline.driven}`, resolveBuild({ donor: id, driveline })] as const)))
+  .filter(([, build]) => build.driveline !== null);
+
+describe('a designed drive in 3D (stage V9c)', () => {
+  const DRIVE = { front: 'fwd', rear: 'rwd', both: 'awd' } as const;
+  const halfshafts = (car: InstanceType<typeof CarAssembly>, axle: 'front' | 'rear'): number => {
+    let n = 0;
+    car.chassisModel[axle].group.traverse((o) => (n += Number(/\.halfshaft$/.test((o.userData.part as string | undefined) ?? '') || ((o.userData.partOf as string[] | undefined) ?? []).some((k) => /\.halfshaft$/.test(k)))));
+    return n;
+  };
+
+  const own = new Map<string, number>();
+  const ownCalls = (id: string): number => own.get(id) ?? own.set(id, drawCalls(new CarAssembly(carInputs(id)).group)).get(id)!;
+
+  it('has a transverse car driven from behind among them', () => expect(DESIGNED.map(([name]) => name)).toContain('civic-type-r-fk8: simply rear'));
+
+  it.each(DESIGNED)('%s: has halfshafts where it drives, and a shaft from the gearbox to the far axle', (_id, build) => {
+    const p = evaluateBuild(build);
+    const driven = drivenOf(build.driveline!);
+    const car = new CarAssembly(assemblyInputs(p)!);
+    // The E30's gearbox sends its drive to an axle of its own: there is no place for a front one under its engine.
+    if (!drawsBuildDrive(p)) {
+      expect(p.donor.id).toBe('bmw-m3-e30');
+      expect(car.car.drive).toBe('rwd');
+      return;
+    }
+    expect(car.car.drive).toBe(DRIVE[driven]);
+    for (const axle of ['front', 'rear'] as const) expect(halfshafts(car, axle) > 0, axle).toBe(driven === 'both' || driven === axle);
+    const far = p.donor.mount.position === 'front' ? 'rear' : 'front';
+    const line = car.lineModel;
+    if (car.axleModel || (driven !== 'both' && driven !== far)) expect(line).toBeNull();
+    else {
+      expect(line!.line.far).toBe(far);
+      // The far axle stands on its wheels' line, its shaft runs along the car to it, and a step forward turns its case with them.
+      const points = line!.line.points;
+      const run = far === 'front' ? 1 : -1;
+      for (let k = 1; k < points.length; k++) expect((points[k]![0] - points[k - 1]![0]) * run).toBeGreaterThan(0.05);
+      expect(line!.line.driveline.driveline.diffOutputs[far]![0]).toBeCloseTo(far === 'front' ? 0 : -p.donor.body.wheelbaseM, 1);
+      line!.turn([1, 1.2], [0.9, 1.1]);
+      const TAU = 2 * Math.PI;
+      expect(((line!.caseAngles()[0]! % TAU) + TAU) % TAU).toBeCloseTo(far === 'front' ? 1.1 : 1, 6);
+    }
+  });
+
+  // A build is held to no phone budget of its own (the W16 in the Civic takes 319 calls); its drive keeps to what the
+  // chassis asks for two more halfshafts with their joints and to a few bodies more.
+  it.each(DESIGNED)('%s: takes the picture few draw calls more than the donor\'s own drive', (_id, build) => {
+    const car = new CarAssembly(assemblyInputs(evaluateBuild(build))!);
+    expect(car.drawnMeshes()).toBeLessThan(450);
+    expect(drawCalls(car.group)).toBeLessThanOrEqual(ownCalls(build.donor) + 26);
+  });
+
+  it('says in its cards which axles the build drives', () => {
+    const cards = (id: string, patch: Partial<DrivelineDesign>) => {
+      const p = evaluateBuild(resolveBuild({ donor: id, driveline: { design: resolveDriveline({ ...factoryDesign(id), ...patch }) } }));
+      const { inputs, driveline } = driveAssembly(p);
+      const model = new CarAssembly(inputs());
+      return withDesignedDrive(systemCards({ ...p.donor, drive: model.car.drive }, model), model, driveline!);
+    };
+    const both = cards('porsche-718-cayman-gt4', { driven: 'both', cls: 'coupling' });
+    expect(both['final-drive'].kind).toBe('повний привід через муфту');
+    expect(both.halfshafts.name).toBe('Кардан і піввісі');
+    expect(both['front-suspension'].text).not.toContain('піввісей до них немає');
+    expect(cards('subaru-wrx-sti-va', { driven: 'front' })['final-drive'].text).toContain('лише вісь біля коробки');
+    expect(cards('porsche-718-cayman-gt4', { driven: 'front' })['final-drive'].text).toContain('далека від коробки');
+  });
+
+  it('is drawn anew for another drive, not for a stronger clutch', () => {
+    const key = (patch: Partial<DrivelineDesign>): string =>
+      assemblyKey(evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', driveline: { design: resolveDriveline({ ...factoryDesign('civic-type-r-fk8'), driven: 'both', cls: 'coupling', ...patch }) } })));
+    expect(key({ couplingNm: 900 })).toBe(key({ couplingNm: 700 }));
+    expect(key({ cls: 'permanent' })).not.toBe(key({}));
+    expect(key({ driven: 'rear' })).not.toBe(key({}));
+  });
+});
 
 describe('the car builder in 3D', () => {
   it.each(BUILDS)('%s: goes together, or says why it cannot', (_id, build) => {
@@ -45,7 +142,7 @@ describe('the car builder in 3D', () => {
     const model = new CarAssembly(inputs);
     expect(model.engine).toBe(p.engine.engine);
     expect(model.car.massKg).toBe(p.car.massKg);
-    expect(model.car.drive).toBe(p.donor.drive);
+    expect(model.car.drive).toBe(drawsBuildDrive(p) ? p.car.drive : p.donor.drive);
     // The donor's own engine and box keep the record's halfshaft joints; anything else moves them with the box.
     const own = drivelineOf(p.donor)!.diffOutputs;
     const recorded = (own.front ?? own.rear)!;

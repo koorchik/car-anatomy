@@ -23,7 +23,8 @@ import type { CarRecord } from '../vehicle/car.ts';
 import { linkGripOf } from './link-grip.ts';
 import type { CarBuild, DrivelineChoice } from './build.ts';
 
-const DRIVE = { front: 'fwd', rear: 'rwd', both: 'awd' } as const;
+/** A car record's word for the axles a drive turns. */
+export const DRIVE = { front: 'fwd', rear: 'rwd', both: 'awd' } as const;
 const LANE = { front: 'fwd', rear: 'rwd', both: 'split' } as const;
 
 /** The axles a choice drives. */
@@ -57,6 +58,10 @@ export function drivelineDesignOf({ donor, driveline }: Pick<CarBuild, 'donor' |
   if (!driveline) return factoryDesign(donor);
   return 'design' in driveline ? driveline.design : plainDesign(donor, driveline.driven, driveline.driven === 'both' ? driveline.frontShare : undefined);
 }
+
+/** The build's drive as the 3D places it: the drivetrain designer has no rear-driven transverse car, a simple change does. */
+export const drawnDesignOf = (build: Pick<CarBuild, 'donor' | 'driveline'>): DrivelineDesign =>
+  build.driveline && !('design' in build.driveline) ? { ...drivelineDesignOf(build), driven: build.driveline.driven } : drivelineDesignOf(build);
 
 /**
  * The description of what turns the wheels of a build on `car`, or null where the gearbox designer's own axle is it.
