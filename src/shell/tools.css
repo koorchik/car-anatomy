@@ -133,6 +133,21 @@
   color: var(--bone-dim);
 }
 
+.status-lines {
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
 /* DemoMenu: the list under «Демонстрації: N ▾». */
 .demo-menu {
   position: fixed;

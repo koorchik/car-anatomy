@@ -78,6 +78,11 @@ export interface TitleState {
    * (a route's steps) leaves out the side that leads nowhere, and `words` name neighbours that are not the section's items.
    */
   walk?: { prev?: WalkLink; next?: WalkLink; words?: WalkWords };
+  /**
+   * The visitor takes the way back over the name ('← To the car builder', in the phone's sheet as well): true, and the
+   * page asks something first instead of being left. Left out, the link is followed.
+   */
+  wayBack?(): boolean;
 }
 
 /** ItemNav as drawn: the neighbours on a catalogue page, 'All …: N' on every page, the designer where there is one. */

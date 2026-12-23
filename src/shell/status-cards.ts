@@ -6,15 +6,19 @@
 // statusCardHtml() and statusStripText() are pure for the tests; ShellStatus works them on the page.
 
 import { t } from '../i18n/t.ts';
-import type { StatusCard, StatusCardContent, StatusControl, StatusTone } from './section.ts';
+import type { StatusAction, StatusCard, StatusCardContent, StatusControl, StatusTone } from './section.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** A card's inside: its title, its line, in the card's tone. */
+const buttonHtml = (a: StatusAction): string => `<button class="btn${a.primary ? ' primary' : ''}" type="button" data-status-action="${esc(a.key)}">${esc(a.label)}</button>`;
+
+/** A card's inside: its title, its rows, its line and its buttons, in the card's tone. */
 export function statusCardHtml(content: StatusCardContent): string {
   const title = content.title ? `<h3 class="status-title">${esc(content.title)}</h3>` : '';
   const text = content.text ? `<p class="status-text">${esc(content.text)}</p>` : '';
-  return title + text;
+  const lines = content.lines?.length ? `<ul class="status-lines">${content.lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : '';
+  const actions = content.actions?.length ? `<div class="status-actions shared-ui">${content.actions.map(buttonHtml).join('')}</div>` : '';
+  return title + lines + text + actions;
 }
 
 /** How bad a tone is, for the strip that shows the worst. */
@@ -40,30 +44,42 @@ export interface StatusElements {
   list: HTMLElement;
 }
 
+/** The rows and the buttons a card shows, to tell whether they changed. */
+const partsOf = (c: StatusCardContent): string => (c.lines || c.actions ? JSON.stringify([c.lines ?? [], (c.actions ?? []).map((a) => [a.key, a.label, a.primary])]) : '[[],[]]');
+
 class Card implements StatusCard {
   readonly el: HTMLElement;
   content: StatusCardContent = {};
   private readonly changed: () => void;
 
-  constructor(el: HTMLElement, changed: () => void) {
+  private readonly asked: () => void;
+
+  constructor(el: HTMLElement, changed: () => void, asked: () => void) {
+    this.asked = asked;
     this.el = el;
     this.changed = changed;
+    el.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLElement>('[data-status-action]');
+      if (button) this.content.actions?.find((a) => a.key === button.dataset.statusAction)?.run();
+    });
   }
 
   set(content: StatusCardContent): void {
     // A live card may be written every frame: the page and the strip change only when what it says does.
     const was = this.content;
-    if (was.title === content.title && was.text === content.text && (was.tone ?? 'info') === (content.tone ?? 'info')) return;
     this.content = { ...content };
+    if (was.title === content.title && was.text === content.text && (was.tone ?? 'info') === (content.tone ?? 'info') && partsOf(was) === partsOf(content)) return;
     this.el.dataset.tone = content.tone ?? 'info';
     this.el.innerHTML = statusCardHtml(content);
     this.changed();
   }
 
   show(on: boolean): void {
-    if (this.el.hidden === !on) return;
-    this.el.hidden = !on;
-    this.changed();
+    if (this.el.hidden === on) {
+      this.el.hidden = !on;
+      this.changed();
+    }
+    if (on && this.content.actions?.length) this.asked();
   }
 
   get shown(): boolean {
@@ -76,6 +92,8 @@ export class ShellStatus implements StatusControl {
   /** Each section's cards by id: a section shown again gets its own back (section-dom.ts hides the others'). */
   private readonly cards = new Map<string, Card>();
   private shown: string | null = null;
+  /** What the phone's strip says of the cards shown. */
+  private said = '';
   /** The page's title block, which the column keeps clear of (keepClear). */
   private title: HTMLElement | null = null;
 
@@ -101,7 +119,11 @@ export class ShellStatus implements StatusControl {
       el.dataset.tone = 'info';
       el.hidden = true;
       this.el.list.append(el);
-      card = new Card(el, () => this.refresh());
+      card = new Card(
+        el,
+        () => this.refresh(),
+        () => this.expand(true),
+      );
       this.cards.set(key, card);
     }
     return card;
@@ -132,13 +154,21 @@ export class ShellStatus implements StatusControl {
     const was = this.el.box.hidden;
     this.el.box.hidden = shown.length === 0;
     if (was && !this.el.box.hidden) this.keepClear(null);
-    this.el.strip.textContent = `${strip.text} ▾`;
+    this.said = strip.text;
     this.el.strip.dataset.tone = strip.tone;
-    if (!shown.length) this.expand(false);
+    if (shown.length) this.writeStrip();
+    else this.expand(false);
   }
 
   private expand(open: boolean): void {
     this.el.strip.setAttribute('aria-expanded', String(open));
     this.el.box.classList.toggle('expanded', open);
+    this.writeStrip();
+  }
+
+  /** Folded, the strip says what the cards do; open, they stand right over it, and it only folds them. */
+  private writeStrip(): void {
+    const open = this.el.strip.getAttribute('aria-expanded') === 'true';
+    this.el.strip.textContent = open ? `${t('Сховати')} ▴` : `${this.said} ▾`;
   }
 }

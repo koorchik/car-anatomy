@@ -213,6 +213,11 @@ export class ShellNav {
     );
   }
 
+  /** Whether the page shown keeps the visitor who takes the way back over its name, to ask first (TitleState.wayBack). */
+  holdsBack(): boolean {
+    return (this.entry && this.states.get(this.entry.id)?.wayBack?.()) ?? false;
+  }
+
   /** The words of the section shown, once its catalogue is here. */
   get words(): SectionCatalogue['words'] | null {
     return this.catalogue?.words ?? null;

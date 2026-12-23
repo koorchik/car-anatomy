@@ -273,6 +273,11 @@ export class Shell {
       const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#/"]');
       if (!link || link.target) return;
       const written = link.getAttribute('href')!;
+      // The way back over the page's name: a page with unsaved work of the visitor's asks first.
+      if (link.matches('.back-to-car, .sheet-back') && this.nav.holdsBack()) {
+        event.preventDefault();
+        return;
+      }
       // A mode that changes the page in place takes the place of the current history entry (Router.swap).
       if (link.hasAttribute('data-replace')) {
         event.preventDefault();
