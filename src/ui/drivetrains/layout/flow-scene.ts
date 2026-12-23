@@ -15,7 +15,7 @@ import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { t } from '../../../i18n/t.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
-import { num, pct, signed, surfaceName } from '../words.ts';
+import { num, pct, signed, surfaceName, unitWhole } from '../words.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { kw, stripFigures, stripLabel, stripSvg } from './strip.ts';
 import { voiceColumn } from './voice.ts';
@@ -98,7 +98,7 @@ export class FlowScene implements LayoutScene {
           ['use', t('Від межі шини, %')],
           ['slip', t('Ковзання, м/с')],
         ]
-          .map(([key, label]) => `<tr><th scope="row">${label}</th><td id="dlp-${key}-0"></td><td id="dlp-${key}-1"></td></tr>`)
+          .map(([key, label]) => `<tr><th scope="row">${unitWhole(label)}</th><td id="dlp-${key}-0"></td><td id="dlp-${key}-1"></td></tr>`)
           .join('')}
       </tbody>
     </table>

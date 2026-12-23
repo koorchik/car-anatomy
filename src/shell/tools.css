@@ -190,6 +190,11 @@
   box-shadow: var(--card-shadow);
 }
 
+/* The first visit's hint would show half its words from under the card: it waits until the card closes. */
+body.demo-open .parts-callout {
+  display: none;
+}
+
 .demo-card-head,
 .demo-card-foot {
   display: flex;

@@ -13,6 +13,9 @@ export const CIRCLE_HOME = [0.6, 0.62, 1] as const;
 const TOP_TURN = 0.5;
 /** What the camera frames, scene units: the car and the ground round it, more of it ahead, where the page's title stands. */
 const ROOM = { home: [[-30, 0, -58], [30, 10, 36]], top: [[-62, 0, -100], [62, 10, 62]], topPhone: [[-40, 0, -70], [40, 10, 46]] } as const;
+/** The same while the steps are open: beside their card half the stage is left, and over their sheet on a phone a low
+ *  band, and the steps speak of what stands at the wheels. So near already that no scene comes nearer. */
+const STEPS_ROOM = { home: [[-15, 0, -30], [15, 10, 27]], top: [[-40, 0, -70], [40, 10, 46]], homePhone: [[-11, 0, -22], [11, 10, 28]], topPhone: [[-20, 0, -38], [20, 10, 42]] } as const;
 /** The shell's own width of a phone, px (base.css). */
 export const PHONE = 860;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -36,10 +39,13 @@ export class CircleCamera {
     return this.isTop;
   }
 
-  lookFrom(stage: Stage, top: boolean): void {
+  /** @param steps The card of the scene's steps is open and takes a part of the stage. */
+  lookFrom(stage: Stage, top: boolean, steps: boolean): void {
     this.isTop = top;
-    const [from, to] = ROOM[!top ? 'home' : window.innerWidth <= PHONE ? 'topPhone' : 'top'];
-    this.room.frame(stage, new THREE.Box3(new THREE.Vector3(...from).multiplyScalar(this.close), new THREE.Vector3(...to).multiplyScalar(this.close)));
+    const phone = window.innerWidth <= PHONE;
+    const [from, to] = steps ? STEPS_ROOM[top ? (phone ? 'topPhone' : 'top') : phone ? 'homePhone' : 'home'] : ROOM[!top ? 'home' : phone ? 'topPhone' : 'top'];
+    const close = steps ? 1 : this.close;
+    this.room.frame(stage, new THREE.Box3(new THREE.Vector3(...from).multiplyScalar(close), new THREE.Vector3(...to).multiplyScalar(close)));
     // At once: on the way there the camera would not keep to the circle.
     stage.setCameraPreset(top ? 'top' : 'home', { durationS: 0 });
     this.turned = 0;

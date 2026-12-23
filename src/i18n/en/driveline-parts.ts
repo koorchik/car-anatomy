@@ -99,7 +99,7 @@ export const DRIVELINE_PARTS_EN: Dictionary = {
   'Дорога': 'Road',
   'Сухий асфальт під колесом. Мітки біжать назад зі швидкістю центру колеса.': 'Dry asphalt under the wheel. The marks run back at the speed of the wheel\'s center.',
   'Мокра дорога': 'Wet road',
-  'Асфальт під водою. Тримає приблизно на третину слабше за сухий, тож шина починає ковзати за меншого моменту.': 'Asphalt under water. It holds about a third less than dry, so the tyre starts to slide at a smaller torque.',
+  'Асфальт під водою. Тримає приблизно на третину слабше за сухий, тож шина починає ковзати за меншого моменту.': 'Asphalt under water. It holds about a third less than dry, so the tire starts to slide at a smaller torque.',
   'Лід': 'Ice',
   'Тримає приблизно в десять разів слабше за сухий асфальт, тож колесо легко зривається в буксування.': 'It holds about ten times less than dry asphalt, so the wheel breaks into a spin easily.',
   'Сніг': 'Snow',

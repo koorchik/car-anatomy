@@ -100,8 +100,11 @@ interface Going {
 
 export class VectorScene implements LayoutScene {
   readonly id = 'vector' as const;
-  /** The car is framed beside the card of the steps while it is open. */
-  readonly demo = true;
+  /** The car is framed beside the card of the steps while it is open: not while the card is on the screen, it is still there as it closes. */
+  get demo(): boolean {
+    return this.step !== null;
+  }
+
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: TimeChart;
@@ -456,7 +459,7 @@ export class VectorScene implements LayoutScene {
   }
 
   private lookFrom(top: boolean): void {
-    this.view.lookFrom(this.host.ctx.stage, top);
+    this.view.lookFrom(this.host.ctx.stage, top, this.step !== null);
     this.host.el(`${P}-top`).setAttribute('aria-pressed', String(top));
   }
 
@@ -664,8 +667,8 @@ export class VectorScene implements LayoutScene {
         this.lane = step.lane;
         this.host.sceneSet();
         this.ask(0);
-        // The card takes a part of the stage: the car is framed beside it.
-        if (opening) this.host.ctx.panels.relayout();
+        // The card takes a part of the stage: the car is framed beside it. On a phone it is as tall as its step's words.
+        if (opening || window.innerWidth <= PHONE) this.reframe();
       },
       close: () => {
         this.step = null;
@@ -679,9 +682,15 @@ export class VectorScene implements LayoutScene {
           this.host.sceneSet();
           this.ask(0);
         }
-        this.host.ctx.panels.relayout();
+        this.reframe();
       },
     };
+  }
+
+  /** The steps' card opened or closed: another part of the stage is free, and the camera stands for it. */
+  private reframe(): void {
+    this.host.ctx.panels.relayout();
+    this.lookFrom(this.view.top);
   }
 
   /** Puts a setup's devices in the car for the steps, or back after them. */
@@ -699,6 +708,9 @@ export class VectorScene implements LayoutScene {
 
   private follow(): void {
     const { demos } = this.host.ctx;
-    if (this.step && demos.current?.id === 'vector') demos.follow(demos.current.step);
+    if (!this.step || demos.current?.id !== 'vector') return;
+    demos.follow(demos.current.step);
+    // The step's words came with the runs, and the sheet of a phone grew with them.
+    if (window.innerWidth <= PHONE) this.reframe();
   }
 }
