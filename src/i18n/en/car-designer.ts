@@ -176,6 +176,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Заводське': 'Factory',
   '{value} Н·м': '{value} N·m',
   'Маса з водієм': 'Mass with driver',
+  '{value} кг із водієм': '{value} kg with driver',
   'Обидва стовпчики рахує модель сайту, тож їх можна порівнювати. Нижче стаття про заводське авто з цифрами виробника.':
     "Both columns come from the site's model, so they compare. The article below is about the factory car, with the maker's figures.",
   'коробка з іншого авто': 'a transmission from another car',

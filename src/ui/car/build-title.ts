@@ -22,8 +22,9 @@ export function buildTitle(p: TitlePerformance & Pick<CarPerformance, 'build'>, 
   const drive = driveRoute(p.build);
   return {
     title: t('Моя збірка: {car}', { car: p.donor.name }),
+    // The factory car's own line gives the mass without a driver, so this one says which it is.
     // The span keeps the line on a phone, where the shell hides the others (car.css): it says which engine drives.
-    sub: `<span class="car-build-sub">${escapeHtml(`${buildUnits(p)} · ${t('{value} кг', { value: Math.round(p.massKg).toLocaleString(numberLocale) })}`)}</span>`,
+    sub: `<span class="car-build-sub">${escapeHtml(`${buildUnits(p)} · ${t('{value} кг із водієм', { value: Math.round(p.massKg).toLocaleString(numberLocale) })}`)}</span>`,
     modes: modes.map((mode) => {
       if (mode.key === 'drive') return { ...mode, href: formatRoute({ section: drive.section, page: drive.page, path: drive.path, query: { m: 'drive' } }) };
       return mode.disabled === undefined ? { ...mode, label: t('{mode}: заводське авто', { mode: mode.label }) } : mode;

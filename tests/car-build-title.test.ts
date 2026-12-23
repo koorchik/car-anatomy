@@ -33,7 +33,7 @@ describe('the title of a build on the road', () => {
   it('names the build, its engine, its gearbox and its mass, not the car as made', () => {
     expect(title.title).toBe('Моя збірка: BMW M3 (E30)');
     expect(title.sub).toContain('ЗАЗ-1102 «Таврія» (МеМЗ-245) · заводська коробка · ');
-    expect(title.sub).toMatch(/· 1.218 кг/);
+    expect(title.sub).toMatch(/· 1.218 кг із водієм/);
   });
 
   it('says of each tab that leaves the build that it is the factory car, and keeps the drive the build’s', () => {
