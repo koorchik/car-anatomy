@@ -22,7 +22,7 @@ for (const car of cars) {
   console.log('sump            tyres   oil   lap s   min bar  below s  longest  wear %/lap  band');
   for (const tyre of TYRE_IDS) {
     const t0 = performance.now();
-    const lap = lapFor(design, facts?.powerHp ?? null, car.vehicle, tyre);
+    const lap = lapFor(design, facts ?? null, car.vehicle, tyre);
     const lapMs = performance.now() - t0;
     for (const kind of SUMP_KINDS) {
       for (const delta of [0, -1, -2]) {

@@ -375,7 +375,10 @@ describe('on the whole chassis (stage C6a)', () => {
     sim.attach(new LoadedCrank(d.map, load));
     return { sim, load };
   };
-  /** The straight's run from the engine idling: speeds every 0.1 s from the launch, and the times it gave. */
+  /**
+   * The straight's run from the engine idling: speeds every 0.1 s from the launch, when the brakes came on and the
+   * speeds every 0.1 s from then, and the times it gave.
+   */
   const launch = (d = civicRun, dt = 1 / 3000, seconds = 10) => {
     const { sim, load } = onRoad(d);
     sim.startImmediately();
@@ -385,14 +388,19 @@ describe('on the whole chassis (stage C6a)', () => {
     let t = 0;
     let moved = -1;
     let to100 = -1;
+    const every = Math.round(0.1 / dt);
+    const stop: number[] = [];
+    let brakeStep = -1;
     for (let i = 0, n = Math.round(seconds / dt); i < n; i++) {
-      if (i % Math.round(0.1 / dt) === 0) speeds.push(load.chassis.v);
+      if (i % every === 0) speeds.push(load.chassis.v);
+      if (brakeStep < 0 && load.launch!.phase === 'brake') brakeStep = i;
+      if (brakeStep >= 0 && (i - brakeStep) % every === 0) stop.push(load.chassis.v);
       sim.step(dt);
       t += dt;
       if (moved < 0 && load.chassis.v > 0.15) moved = t;
       if (to100 < 0 && load.chassis.v >= 100 / 3.6) to100 = t - moved;
     }
-    return { sim, load, speeds, to100 };
+    return { sim, load, speeds, to100, brakeS: brakeStep * dt, stop };
   };
   const ref = launch();
 
@@ -436,10 +444,19 @@ describe('on the whole chassis (stage C6a)', () => {
   it('gives the speed curve of h = 1/3000 s to 1 % at h = 1/1000 s over 10 s, the whole chassis on the real engine', () => {
     const run = launch(civicRun, 1 / 1000);
     expect(Math.max(...ref.speeds)).toBeGreaterThan(100 / 3.6);
-    const n = Math.min(run.speeds.length, ref.speeds.length);
-    for (let i = 0; i < n; i++) {
-      expect(Math.abs(run.speeds[i]! - ref.speeds[i]!), `t = ${(i * 0.1).toFixed(1)} s`).toBeLessThan(0.01 * ref.speeds[i]! + 0.01);
-    }
+    // While the car creeps at millimetres per second, before the clutch bites, the error of the 1 ms step is the whole
+    // figure: 11 mm/s at t = 0.2 s, 3 mm/s at half the step. Once it moves, a hundredth of a metre per second.
+    const close = (a: number, b: number, at: string) =>
+      expect(Math.abs(a - b), at).toBeLessThan(0.01 * b + (b < 0.05 ? 0.015 : 0.01));
+    // The stop is compared on its own clock: brakes that come on a few milliseconds apart leave a constant difference of
+    // speed, which against a speed falling to zero would pass any share of it however well the two runs agree.
+    expect(ref.brakeS).toBeGreaterThan(0);
+    expect(Math.abs(run.brakeS / ref.brakeS - 1)).toBeLessThan(0.01);
+    const n = Math.ceil(Math.min(run.brakeS, ref.brakeS) / 0.1);
+    for (let i = 0; i < n; i++) close(run.speeds[i]!, ref.speeds[i]!, `t = ${(i * 0.1).toFixed(1)} s`);
+    const m = Math.min(run.stop.length, ref.stop.length);
+    expect(m).toBeGreaterThan(20);
+    for (let i = 0; i < m; i++) close(run.stop[i]!, ref.stop[i]!, `${(i * 0.1).toFixed(1)} s into the stop`);
   });
 
   it.each(Object.keys(drives))('the straight\'s 0–100 km/h of %s lands within 5 % of the builder\'s quasi-static figure', (id) => {

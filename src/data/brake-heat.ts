@@ -120,7 +120,7 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
   const car = carById(id);
   const design = car && engineDesign(car.engine);
   if (!car || !design) throw new Error(`${id} has no lap: the site drives it round with an engine`);
-  return lapFor(design, engineFacts(car.engine)?.powerHp ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
+  return lapFor(design, engineFacts(car.engine) ?? design.factory?.published ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
 }
 
 /** From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease. */

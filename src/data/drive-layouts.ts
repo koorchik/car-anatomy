@@ -54,7 +54,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'toyota-land-cruiser-100': { powerHp: 205, cgHeight: { m: 0.72, method: 'class' }, compared: true, standInChassis: true, rti: 499 },
   // This generation's STI has no rating of its own; the 2020 WRX of the same body has a rollover risk of 10.1 %, which is
   // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
-  'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true, rti: 300 },
+  'subaru-wrx-sti-va': { powerHp: 309, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true, rti: 300 },
   // The LuAZ's height was not published. 0.65 m is the class's (short off-roaders on independent suspension): a factor of
   // 1.02 on its narrow track, under the wider Land Cruiser's, and the low flat-floored body keeps it under that car's height.
   'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false, standInChassis: true },

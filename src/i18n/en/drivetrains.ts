@@ -156,8 +156,8 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Сніг, μ = 0,3': 'Snow, μ = 0.3',
   'перед': 'front',
   'зад': 'rear',
-  'Підручникові числа: μ поверхні, одна висота центра мас ({h} м; у M3 E30 виміряна). Доріжки на сцені рахують інакше: на шинах моделі, у яких μ падає з навантаженням, і з висотою центра мас цього авто. Тому їхні межі інші.':
-    'Textbook figures: the surface’s μ and one height of the center of mass ({h} m; measured on the M3 E30). The lanes are worked out differently: on the model’s tires, whose μ falls with load, and with this car’s own center of mass. So their limits differ.',
+  'Підручникові числа: μ поверхні однаковий для всіх шин. Доріжки на сцені рахують на шинах моделі, у яких μ падає з навантаженням. Тому їхні межі інші. Висота центра мас там і тут та сама, своя в кожного авто.':
+    'Textbook figures: the surface’s μ is the same for every tire. The lanes run on the model’s tires, whose μ falls with load. So their limits differ. The height of the center of mass is the same in both, each car’s own.',
   'Чого тут немає': 'What is left out',
   'Перемикань, зчеплення й буксування: колеса стоять рівно на піку тертя, а коробка ідеальна. Це межа, а не заїзд. Повний заїзд із коробкою рахує модель розділу коробок передач, і цифра 0–100 на доріжці свого приводу взята звідти.':
     'Shifts, the clutch and wheelspin: the wheels sit exactly at the peak of their friction and the transmission is ideal. This is a limit, not a run. The model of the transmissions section works out the full run with the gearbox, and the 0–100 figure on the lane of the car’s own drive comes from there.',

@@ -44,7 +44,7 @@ export function carLapData(car: string): CarLapData {
   if (!c || !record || !catalogueEntry(car)) throw new Error(`${car} has no car lap`);
   const spec = engineById(c.engineId)!;
   const tyre = record.tyre.id;
-  const trace = lapFor(designFromSpec(spec), engineFacts(c.engineId)?.powerHp ?? null, c.vehicle, tyre);
+  const trace = lapFor(designFromSpec(spec), engineFacts(c.engineId) ?? null, c.vehicle, tyre);
   const replay = replayLap(carLapChassis(car), trace, TYRES[tyre]);
   const base = systemsOf(spec);
   const oil: OilChoice = { kind: base.sump, oilDeltaL: 0, accumulator: false, place: c.well };

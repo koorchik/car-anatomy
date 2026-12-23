@@ -27,7 +27,9 @@ const snap = (value: number, step: number): number => Math.round(value / step) *
 export const effectsHtml = (effects: GearboxEffect[]): string => effects.map((e) => `<span class="effect"><span>${e.name}</span> <b>${e.text}</b></span>`).join('');
 
 const nothingChanged = (c: GearboxControl): string =>
-  c.only === 'drive' ? t('На квазістатичні цифри не впливає: змінює заїзд «Проїхати».') : t('На цій коробці майже нічого не змінилось.');
+  c.only === 'coast'
+    ? t('На цифри цієї сторінки не впливає: діє, коли відпустити газ у повороті. Поставте коробку в авто й проїдьте коло в «Їзді».')
+    : t('На цій коробці майже нічого не змінилось.');
 
 interface Row {
   control: GearboxControl;

@@ -25,7 +25,7 @@ export const GEARBOX_AUTOMATIC_ARTICLE_EN: GearboxArticle = {
     'Neighboring gears differ by one element only, so a shift is one clutch letting go while another closes, and the torque never drops out.',
   sound:
     'Planetary gearsets are quiet: the torque is shared between several planets, and each set has many meshes. In sixth gear the whole mechanism turns as one piece, and no mesh rolls at all. ' +
-    'For now this page plays only the engine: the torque converter works silently in the lab, and automatic shifting comes later.',
+    'On this site the gears and the torque converter have no voice of their own; you hear only the engine. On the table you pick the gear, and in the “In the car” mode the gearbox shifts by itself: the revs drop at every upshift and jump at a kickdown.',
   pros: [
     'The gears are always in mesh and one clutch changes the gear: shifts without a break in pull',
     'Eight speeds with a ratio span of 8.2 from four gearsets, because each set works in several gears',

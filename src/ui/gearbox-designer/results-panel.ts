@@ -296,6 +296,7 @@ export class GearboxResultsPanel {
       [t('Оберти на 100 і 120 км/год у вищій'), t('{a} і {b} об/хв', { a: num(perf.topRpmAt100), b: num(perf.topRpmAt120) })],
       [t('Смуга потужності'), t('{a}–{b} об/хв', { a: num(perf.powerBand[0]), b: num(perf.powerBand[1]) })],
       [t('Найкрутіший ухил рушання'), `${num(perf.startGradePct)} %`],
+      ...(perf.iceGradePct === null ? [] : [[t('Ухил, коли одне ведуче колесо на льоду'), `${num(perf.iceGradePct, 1)} %`] as [string, string]]),
       ...this.shiftRows(),
       ...sync,
       [t('Запас зчеплення'), num(c.margin, 2)],

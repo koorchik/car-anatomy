@@ -235,13 +235,13 @@ function printLap(drive: DriveCar): void {
   const engine = engineById(car.engine);
   if (!engine) return;
   const design = designFromSpec(engine);
-  const hp = engineFacts(car.engine)?.powerHp ?? null;
+  const published = engineFacts(car.engine) ?? null;
   const real = vehicleSpec(car);
   const { carId: _, ...generic } = real;
   const tyre = car.tyre.id;
-  const realPt = lapPowertrain(design, hp, real);
-  const idealPt = lapPowertrain(design, hp, generic);
-  const withReal = lapFor(design, hp, real, tyre);
+  const realPt = lapPowertrain(design, published, real);
+  const idealPt = lapPowertrain(design, published, generic);
+  const withReal = lapFor(design, published, real, tyre);
   const withIdeal = transferLap(testTrack(), generic, TYRES[tyre], idealPt, gripChassisFor(car, TYRES[tyre]));
   const gears = (trace: LapTrace) => [...new Set(trace.gear)].sort().join('');
   const vmax = (trace: LapTrace) => (Math.max(...trace.v) * 3.6).toFixed(1);

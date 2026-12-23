@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
-import { DRIVE_LAYOUTS, factorySetup, LAYOUT_PAGES } from '../src/data/drive-layouts.ts';
+import { cgHeightOf, DRIVE_LAYOUTS, factorySetup, LAYOUT_PAGES } from '../src/data/drive-layouts.ts';
 import { drivelineById } from '../src/data/drivelines.ts';
-import { LAUNCH_DISTANCE_M, LAUNCH_LANES } from '../src/drive-layout/launch-bound.ts';
+import { LAUNCH_DISTANCE_M, LAUNCH_LANES, textbookLimitG } from '../src/drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
@@ -58,6 +58,19 @@ describe('the panel of the comparison', () => {
 
   it('opens on Setup, and the visitor finds the article beside it', () => {
     expect(panelTabs({ kind: 'catalogue', settings: true, left: true, first: 'settings' }, { about: () => 'a' }).map((x) => x.tab)).toEqual(['about', 'settings']);
+  });
+});
+
+describe('the textbook table', () => {
+  it('takes the same height of the centre of mass as the lanes, each car its own', () => {
+    const html = articleHtml();
+    for (const { car: id } of DRIVE_LAYOUTS) {
+      const car = carById(id)!;
+      const { frontShare, wheelbaseM } = car.body;
+      const row = html.slice(html.indexOf(`<th scope="row">${car.name}</th>`)).split('</tr>')[0]!;
+      const cells = [1, 0, 0.5, 0.41].map((s) => num(textbookLimitG({ frontShare, wheelbaseM, cgHeightM: cgHeightOf(car).m }, 1, s), 2));
+      expect([...row.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].slice(0, 4).map((m) => m[1]), id).toEqual(cells);
+    }
   });
 });
 
@@ -241,9 +254,9 @@ describe('the article', () => {
   it("shows the textbook's table for every car, with its caption", () => {
     const html = articleHtml();
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);
-    expect(html).toContain('Підручникові числа: μ поверхні, одна висота центра мас');
-    // The 718 GT4 on a dry road: the research's own numbers.
-    for (const cell of ['0,36', '0,71', '0,62', '0,23']) expect(html).toContain(`>${cell}</td>`);
+    expect(html).toContain('Підручникові числа: μ поверхні однаковий для всіх шин');
+    // The 718 GT4 on a dry road, at its own height of 0.47 m (the research's table takes 0.52 m for every car).
+    for (const cell of ['0,37', '0,69', '0,64', '0,25']) expect(html).toContain(`>${cell}</td>`);
   });
 });
 

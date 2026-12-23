@@ -53,7 +53,8 @@ import { gearboxStrength, type GearStrength } from './strength.ts';
 import { shiftTime, synchroFigures, type SynchroFigures } from './synchro.ts';
 import { designBuild, type DesignLayout, type DesignTeeth } from './to-spec.ts';
 import type { PickedPair } from './teeth.ts';
-import { axleGripN, clutchKineticNm, designClutches, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
+import { limitGradeOf } from '../drivetrain/limit-grade.ts';
+import { axleGripN, clutchKineticNm, designClutches, designDifferential, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
@@ -126,6 +127,8 @@ export interface GearboxPerformance {
   /** Steepest grade, per cent, on which first gear pulls the car away, and what stops it on a steeper one. */
   startGradePct: number;
   startGradeLimit: StartGradeLimit;
+  /** Steepest grade, per cent, the car climbs with one driven wheel on ice: what the differential is for (limit-grade.ts). */
+  iceGradePct: number | null;
   zeroTo100S: number | null;
   zeroTo400mS: number | null;
   at400mKmh: number | null;
@@ -665,6 +668,21 @@ function traction(m: Model, vTop: number): TractionCurves {
 }
 
 /**
+ * With one driven wheel on ice, per cent: by the differential, and never steeper than the car pulls away on dry road.
+ * Null on a driveline that drives both axles: there the centre decides too, and the drivetrain designer works it out.
+ */
+function iceGrade(d: GearboxDesign, v: DesignVehicle, startPct: number): number | null {
+  if (v.both) return null;
+  const front = v.drive === 'fwd';
+  const chassis = {
+    roadLoad: v.roadLoad, frontShare: v.frontShare, cgHeightM: v.cgHeightM, wheelbaseM: v.wheelbaseM,
+    radiusFront: front ? v.radius : v.otherRadius, radiusRear: front ? v.otherRadius : v.radius,
+  };
+  const { grade } = limitGradeOf({ chassis, tyre: v.tyre, drive: v.drive }, designDifferential(d));
+  return Math.min(startPct, Math.max(0, 100 * grade));
+}
+
+/**
  * Everything the designer shows of a resolved design; `engine` drives it with an engine of the engine designer
  * (vehicle.ts), `line` on other axles than its car's own (line.ts).
  */
@@ -717,6 +735,7 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: 
     topRpmAt120: ((120 / KMH / v.radius) * topGear.overall) * RPM,
     startGradePct: grade.pct,
     startGradeLimit: grade.limit,
+    iceGradePct: iceGrade(d, v, grade.pct),
     ...standingStart(m),
     shifts,
     powerBand: band,

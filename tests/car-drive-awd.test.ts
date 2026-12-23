@@ -115,7 +115,7 @@ describe('the drive of the WRX STI as made', () => {
     // The builder's figure is the gearbox designer's quasi-static model of the run awd-runs.ts steps.
     expect(Math.abs(drive.perf.zeroTo100S! / awdDynamicRun(page).zeroTo100S! - 1)).toBeLessThan(0.005);
     expect(drive.perf.zeroTo100S!.toFixed(1)).toBe(awdDynamicRun(page).zeroTo100S!.toFixed(1));
-    const lap = lapFor(designFromSpec(engineById(car.engine)!), drive.perf.engine.publishedHp, vehicleSpec(car), car.tyre.id);
+    const lap = lapFor(designFromSpec(engineById(car.engine)!), drive.perf.engine.published, vehicleSpec(car), car.tyre.id);
     expect(drive.perf.lapTimeS).toBe(lap.lapTime);
   });
 

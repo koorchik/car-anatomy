@@ -170,7 +170,7 @@ describe('derived models', () => {
     'v8-flat/corvette-z06-c8-lt6': { name: 'Chevrolet Corvette Z06 (C8)', drive: 'rwd', drivenShare: 0.6, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
     'b6/porsche-992-carrera-3-0': { name: 'Porsche 911 Carrera T (992)', drive: 'rwd', drivenShare: 0.62, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
     // Stage C8c, from its record.
-    'b6/porsche-718-gt4-4-0': { name: 'Porsche 718 Cayman GT4', drive: 'rwd', drivenShare: 0.56, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
+    'b6/porsche-718-gt4-4-0-pdk': { name: 'Porsche 718 Cayman GT4', drive: 'rwd', drivenShare: 0.56, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
   };
 
   it('give the oil page its cars from their records: the same six and those added since, now with driver, road load and tyre radius', () => {
@@ -306,7 +306,7 @@ describe('road load', () => {
     } else {
       // The lap's own top speed with this road load is the published one.
       const design = designFromSpec(engineById(car.engine)!);
-      const peak = lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine)?.powerHp ?? null).peakPowerW;
+      const peak = lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine) ?? null).peakPowerW;
       expect(topSpeed(vehicleSpec(car), peak, DRIVELINE.efficiency) * 3.6).toBeCloseTo(car.published.vmaxKmh, 0);
     }
   });

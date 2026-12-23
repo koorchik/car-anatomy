@@ -129,7 +129,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v2/hd-pan-america-revolution-max': {
     name: 'Harley-Davidson Pan America Revolution Max 1250',
-    note: 'The bank angle is only 60°, but the crankpins are offset by 30°, so the firing intervals are 270° and 450°, like a 90° engine. It is the same rhythm as the Ducati in a narrow engine, and nothing like the rhythm of the base 45° Harley.',
+    note: 'The bank angle is only 60°, but the crankpins are offset by 30°, so the firing intervals are 270° and 450°, like a 90° engine. It is the same rhythm as the Ducati in a narrow engine, and nothing like the rhythm of the base 45° Harley. The real engine has a second balancer in the cylinder head: only the main one, in the crankcase, is counted here.',
     cars: ['Harley-Davidson Pan America 1250'],
     years: '2021-',
   },
@@ -186,7 +186,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   'i4/prius-2zr-fxe': {
     name: 'Toyota Prius 1.8 (XW30)',
     note:
-      'The same block as the Corolla 1.8, built for a hybrid: a 13 : 1 compression ratio and a late-closing intake, so the piston pushes part of the charge back out and the engine compresses less than it expands. This is the Atkinson cycle: 98 hp at 5200 rpm versus 133 for the 2ZR-FE, but a higher efficiency. ' +
+      'The same block as the Corolla 1.8, built for a hybrid: a 13 : 1 compression ratio and a late-closing intake, so the piston pushes part of the charge back out and the engine compresses less than it expands. This is the Atkinson cycle: 99 hp at 5200 rpm versus 133 for the 2ZR-FE, but a higher efficiency. ' +
       'There is no starter, and the water pump is electric, with no belt. The generator starts and stops the engine and also sets its speed, so the revs are not tied to road speed. At 5200 rpm that is about 173 firing events per second. ' +
       'The model underestimates how much charge the late closing pushes back at high revs, and without being tied to Toyota’s figures it gives about 115 hp.',
     cars: ['Toyota Prius XW30'],
@@ -342,7 +342,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i5/mercedes-300d-om617': {
     name: 'Mercedes-Benz 300 D Turbodiesel (OM617)',
-    note: 'The only diesel on this page: prechamber, cast-iron block and cylinder head, and two valves per cylinder. The inline-five rhythm is the same, but the power peak at 4350 rpm gives only 181 firing events per second, and the abrupt combustion is heard as a clatter over the low tone.',
+    note: 'The only diesel on this page: prechamber, cast-iron block and cylinder head, and two valves per cylinder. The inline-five rhythm is the same, but the power peak at 4350 rpm gives only 181 firing events per second, and the abrupt combustion is heard as a clatter over the low tone. At low revs the model gives more torque than the factory figure: the real pump limits the fuel there.',
     cars: ['Mercedes-Benz 300 D Turbodiesel W123', 'Mercedes-Benz 300 TD Turbodiesel S123', 'Mercedes-Benz 300 SD W126'],
     years: '1981-1985',
   },
@@ -418,7 +418,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
 
   'v6-60': {
     name: 'Nissan VQ35DE',
-    note: 'A naturally aspirated engine from a sports coupe: even firing events every 120° of crankshaft rotation, a 95.5 mm bore with a short 81.4 mm stroke, and 287 hp at 6200 rpm.',
+    note: 'A naturally aspirated engine from a sports coupe: even firing events every 120° of crankshaft rotation, a 95.5 mm bore with a short 81.4 mm stroke, and 291 hp at 6200 rpm.',
     cars: [],
     years: '',
   },
@@ -527,6 +527,12 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     note: 'The same bore and stroke as the GT3 (102 by 81.5 mm), but a different design and a rev limit of 8000 rpm instead of 9000. There are 11% fewer firing events at the top of the range, so the naturally aspirated tone is lower than the GT3.',
     cars: ['Porsche 718 Cayman GT4', 'Porsche 718 Spyder'],
     years: '2019-2023',
+  },
+  'b6/porsche-718-gt4-4-0-pdk': {
+    name: 'Porsche 718 Cayman GT4 4.0 (PDK)',
+    note: 'The same engine as in the manual GT4, so it sounds the same. With the PDK transmission Porsche rates it at 430 N·m at 5500 rpm instead of 420 N·m.',
+    cars: ['Porsche 718 Cayman GT4 (PDK)', 'Porsche 718 Spyder (PDK)'],
+    years: '2020-2023',
   },
   'b6/porsche-cayman-981-3-4': {
     name: 'Porsche Cayman S (981) 3.4',
@@ -641,7 +647,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v8-flat/corvette-z06-c8-lt6': {
     name: 'Chevrolet Corvette Z06 C8 LT6',
-    note: 'The largest piston (104.25 mm) and 5.5 L displacement with a short 80 mm stroke, so the engine makes 670 hp without boost. At 8600 rpm the firing frequency is about 573 Hz, nearly matching the F136, but the large displacement makes each firing pulse heavier and the sound is lower than the Ferrari.',
+    note: 'The largest piston (104.25 mm) and 5.5 L displacement with a short 80 mm stroke, so the engine makes 679 hp without boost. At 8600 rpm the firing frequency is about 573 Hz, nearly matching the F136, but the large displacement makes each firing pulse heavier and the sound is lower than the Ferrari.',
     cars: ['Chevrolet Corvette Z06 C8'],
     years: '2023-',
   },
@@ -660,7 +666,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v10/huracan-lp610-4': {
     name: 'Lamborghini Huracan LP 610-4',
-    note: 'Mechanically the same 5.2 L as the R8, with the same 90° and 54° firing intervals, but 84 hp more and a power peak at 8250 rpm instead of 8000. The rhythm does not change, so the difference in sound comes only from slightly higher rpm and exhaust tuning. From model year 2016 one bank shuts off at light load and the V10 runs as a five-cylinder.',
+    note: 'Mechanically the same 5.2 L as the R8, with the same 90° and 54° firing intervals, but 85 hp more and a power peak at 8250 rpm instead of 8000. The rhythm does not change, so the difference in sound comes only from slightly higher rpm and exhaust tuning. From model year 2016 one bank shuts off at light load and the V10 runs as a five-cylinder.',
     cars: ['Lamborghini Huracan LP 610-4'],
     years: '2014-2019',
   },
@@ -853,7 +859,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'r4/mercedes-c111-ii': {
     name: 'Mercedes-Benz C111-II M 950 four-rotor',
-    note: 'An experimental Mercedes prototype, not a race engine: about 602 cc per rotor and a power peak of 350 hp at 6000 rpm. With half the power and lower rpm, the sound is calmer and lower than the R26B.',
+    note: 'An experimental Mercedes prototype, not a race engine: about 602 cc per rotor, one spark plug per rotor and a power peak of 350 hp at 6000 rpm (some sources say 7000). With half the power and lower rpm, the sound is calmer and lower than the R26B.',
     cars: ['Mercedes-Benz C111-II'],
     years: '1970',
   },

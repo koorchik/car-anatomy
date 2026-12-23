@@ -130,11 +130,12 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
   }
 
   // Carburettor on the plenum, fed by a mechanical pump on the block; or a fuel distributor at the throttle.
-  if (system === 'carburettor' || system === 'mechanical') {
+  if (system === 'carburettor' || system === 'mechanical' || system === 'mechanical-timed') {
+    const meter = system === 'mechanical-timed' ? 'fuel-metering' : 'fuel-distributor';
     const p = a.plenum;
     const zc = system === 'carburettor' ? (p.zMin + p.zMax) / 2 : p.zMin - 0.25 * b;
     const body = v(p.x, p.y + p.r + (system === 'carburettor' ? 0.2 * b : 0.1 * b), zc);
-    plan.parts.push({ part: system === 'carburettor' ? 'carburettor' : 'fuel-distributor', shape: 'box', position: body.clone(), half: v(0.2 * b, 0.18 * b, 0.2 * b), material: 'metal' });
+    plan.parts.push({ part: system === 'carburettor' ? 'carburettor' : meter, shape: 'box', position: body.clone(), half: v(0.2 * b, 0.18 * b, 0.2 * b), material: 'metal' });
     if (system === 'carburettor') {
       plan.parts.push({ part: 'carburettor', shape: 'box', position: body.clone().add(v(0.26 * b, -0.04 * b, 0)), half: v(0.08 * b, 0.12 * b, 0.14 * b), material: 'metal' });
       plan.fixedSprays.push({ part: 'carburettor', channel: 'spray', from: body.clone().add(v(0, 0.05 * b, 0)), to: v(p.x, p.y, zc), radius: 0.16 * b, slot: slots.continuous });
@@ -144,7 +145,7 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
       addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [pumpAt.clone(), v(pumpAt.x, body.y + 0.1 * b, pumpAt.z), body.clone().add(v(0.26 * b, 0.1 * b, 0))], radius: line });
     } else {
       addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [feedStart.clone(), v(feedStart.x, body.y, body.z), body.clone()], radius: line });
-      for (const tops of portTops) for (const top of tops) addRoute(plan, { part: 'fuel-distributor', channel: 'rail', points: [body.clone(), v(top.x, body.y, (top.z + body.z) / 2), top.clone().add(v(0, 0.06 * b, 0))], radius: 0.014 * b });
+      for (const tops of portTops) for (const top of tops) addRoute(plan, { part: meter, channel: 'rail', points: [body.clone(), v(top.x, body.y, (top.z + body.z) / 2), top.clone().add(v(0, 0.06 * b, 0))], radius: 0.014 * b });
     }
   }
 
@@ -311,10 +312,13 @@ export function rotaryFuelPlan(engine: Engine, systems: SystemsSpec, a: RotaryAn
     plan.fixedSprays.push({ part: 'carburettor', channel: 'spray', from: body.clone(), to: v(p.x, p.y, body.z), radius: 0.15 * R, slot: slots.continuous });
     addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [v(body.x, body.y, a.rear - 0.9 * R), body.clone().add(v(0, 0.1 * R, -0.25 * R))], radius: 0.022 * b });
   }
-  // Leading plug below the short axis, trailing above, both through the housing on the plug side.
+  // Leading plug below the short axis, trailing above, both through the housing on the plug side. A rotor with one
+  // plug has it in the leading one's place.
+  const plugsOf = (p: RotaryAnchors['plugs'][number]) => (systems.sparkPlugs === 1 ? [[p.leading, 0]] as const : [[p.leading, 0], [p.trailing, 1]] as const);
   a.plugs.forEach((p, r) => {
-    for (const [tip, slot] of [[p.leading, slots.spark(r * 2)], [p.trailing, slots.spark(r * 2 + 1)]] as const) {
-      const part = slot % 2 === 0 ? 'plug-leading' : 'plug-trailing';
+    for (const [tip, k] of plugsOf(p)) {
+      const slot = slots.spark(r * 2 + k);
+      const part = systems.sparkPlugs === 1 ? 'plug-single' : k === 0 ? 'plug-leading' : 'plug-trailing';
       const out = tip.clone().add(v(a.half - tip.x + 0.3 * R, 0, 0));
       plan.parts.push({ part, shape: 'cylinder', position: tip.clone().lerp(out, 0.5), axis: v(1, 0, 0), radius: 0.05 * b, length: tip.distanceTo(out), material: 'metal' });
       plan.flashes!.push({ part, position: tip.clone(), slot });
@@ -326,7 +330,7 @@ export function rotaryFuelPlan(engine: Engine, systems: SystemsSpec, a: RotaryAn
     // One spark of each plug per shaft turn: the rotor arm turns with the shaft.
     plan.spinners!.push({ part: 'distributor', position: cap.clone().add(v(0, 0, 0.1 * R)), axis: v(0, 0, 1), length: 0.12 * R, radius: 0.02 * R, ratio: 1 });
     a.plugs.forEach((p, r) => {
-      for (const [tip, k] of [[p.leading, 0], [p.trailing, 1]] as const) {
+      for (const [tip, k] of plugsOf(p)) {
         const end = tip.clone().add(v(a.half - tip.x + 0.3 * R, 0, 0));
         addRoute(plan, { part: 'ht-lead', channel: `ht-${r * 2 + k}`, points: [cap.clone(), v(end.x + 0.1 * R, cap.y, (cap.z + end.z) / 2), end], radius: 0.014 * b });
       }

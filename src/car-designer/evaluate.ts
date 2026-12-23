@@ -29,7 +29,7 @@
 import { engineById, engineFacts } from '../data/engines.ts';
 import { lapCarDrive } from '../data/car-drive.ts';
 import { gearboxById } from '../data/gearboxes.ts';
-import type { Design } from '../designer/design.ts';
+import type { Design, PublishedFigures } from '../designer/design.ts';
 import { FUELS } from '../designer/fuels.ts';
 import { evaluate, Model, type Performance, type RpmPoint } from '../designer/physics.ts';
 import { designFromSpec } from '../designer/presets.ts';
@@ -120,7 +120,7 @@ export interface BuildEngineParts {
   engine: Engine;
   systems: SystemsSpec;
   /** The published power the lap's curve is brought to (lapTorqueCurve), as the oil page does. */
-  publishedHp: number | null;
+  published: PublishedFigures | null;
 }
 
 /** The engine's design with the build's sump and oil. */
@@ -136,10 +136,10 @@ export function engineParts(build: CarBuild, design: Design, perf: Performance):
     const id = build.engine.catalogue;
     const base = engineById(id)!;
     const spec = lube ? { ...base, systems: { ...systemsOf(base), sump: lube.sump, oilL: lube.oilL } } : base;
-    return { catalogueId: id, name: base.example, design, spec, engine: buildEngine(spec), systems: systemsOf(spec), publishedHp: engineFacts(id)?.powerHp ?? null };
+    return { catalogueId: id, name: base.example, design, spec, engine: buildEngine(spec), systems: systemsOf(spec), published: engineFacts(id) ?? null };
   }
   const spec = designToSpec(design, design.factory ? factoryInputs(design) : perf);
-  return { catalogueId: null, name: design.name, design, spec, engine: buildEngine(spec), systems: systemsOf(spec), publishedHp: design.factory?.published?.powerHp ?? null };
+  return { catalogueId: null, name: design.name, design, spec, engine: buildEngine(spec), systems: systemsOf(spec), published: design.factory?.published ?? null };
 }
 
 /** The donor's own engine. */
@@ -550,7 +550,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const donorBox = donorGearbox(donor);
   const tyre = build.tyre ?? { id: donor.tyre.id, size: drivenTyreSize(base) };
   const engineId = parts.catalogueId ?? donor.engine;
-  const lapTorque = lapTorqueCurve(perf.points, parts.publishedHp);
+  const lapTorque = lapTorqueCurve(perf.points, parts.published);
   const g = build.gearbox;
   const kind: CarPerformance['gearboxKind'] = g === null ? 'donor' : 'catalogue' in g ? 'catalogue' : 'design' in g ? 'design' : 'ideal';
   const donorGearboxMassKg = donorBox ? gearboxMassKg(donorBox) : 0;
@@ -677,7 +677,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   yield;
 
   // The lap.
-  const pt = buildLapPowertrain(parts.design, parts.publishedHp, vehicle, perf, lapBox);
+  const pt = buildLapPowertrain(parts.design, parts.published, vehicle, perf, lapBox);
   const lap = buildLap(car, vehicle, tyre.id, pt);
   yield;
 
