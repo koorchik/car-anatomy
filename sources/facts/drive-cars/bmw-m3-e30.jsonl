@@ -8,7 +8,7 @@
 {"field":"driveline.diffOutputs","basis":"estimate","note":"On the rear axle's line at the height of the wheel centres, some 0.16 m from the middle, the half width of such a case."}
 {"field":"driveline.propshaft","basis":"estimate","note":"From the flange of the drawn gearbox to the drawn pinion, with the bearing where the joints bend least; no drawing of the car's was found."}
 {"field":"finalDrive.kind","basis":"estimate","note":"Bevel, since the shaft lies along the car; that it is a hypoid, or that it is none, the maker does not say."}
-{"field":"differential.kind","basis":"estimate","note":"The usual make of such a differential."}
+{"field":"differential.kind","found":"ZF- Lamellen- Selbstsperrdifferenzial","doc":"catalogues/bmw-m3-e30-data-m3-klassik-de","quote":"ZF- Lamellen- Selbstsperrdifferenzial","verdict":"weak","was":"plate","read":"2026-12-24","note":"A plate differential of ZF."}
 {"field":"dynamics.clutch.innerMm","basis":"estimate","by":"gearboxes/dry-clutch","note":"Only the outer diameter is published. The inner one is two thirds of it, as such discs have."}
 {"field":["dynamics.propshaft.tubeOuterMm","dynamics.propshaft.tubeWallMm","dynamics.propshaft.couplingNmPerRad"],"basis":"estimate","by":"gearboxes/shaft-stiffness","note":"No size of the tube or of the rubber coupling was found: a steel tube as such cars have, the coupling much softer than the tube."}
 {"field":"dynamics.halfshaft","basis":"estimate","by":"gearboxes/shaft-stiffness","note":"A steel shaft of the size the torque asks; its length from the car's track and the inner joint."}

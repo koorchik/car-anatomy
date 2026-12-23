@@ -16,7 +16,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'driveline.diffOutputs',
       'driveline.propshaft',
       'finalDrive.kind',
-      'differential.kind',
       'dynamics.clutch.innerMm',
       'dynamics.propshaft.tubeOuterMm',
       'dynamics.propshaft.tubeWallMm',
