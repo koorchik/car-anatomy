@@ -20,6 +20,14 @@
   "body": {
     "frontShare": 0.6,
     "cgHeightM": null,
+    "cgEstimate": {
+      "m": 0.53,
+      "method": "ssf",
+      "ssf": {
+        "factor": 1.45,
+        "ratedCar": "Subaru WRX 2020"
+      }
+    },
     "wheelbaseM": 2.65,
     "trackFrontM": 1.529,
     "trackRearM": 1.539,

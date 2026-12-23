@@ -20,6 +20,10 @@
   "body": {
     "frontShare": 0.38,
     "cgHeightM": null,
+    "cgEstimate": {
+      "m": 0.47,
+      "method": "class"
+    },
     "wheelbaseM": 2.45,
     "trackFrontM": 1.589,
     "trackRearM": 1.557,

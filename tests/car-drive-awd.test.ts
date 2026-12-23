@@ -238,7 +238,7 @@ describe('the WRX STI on the lift', () => {
     r.run(0.5);
     r.sim.pedal = 0.3;
     r.run(3);
-    r.send({ action: 'wheelBrake', wheel: RL, value: 0.3 });
+    r.send({ action: 'wheelBrake', wheel: RL, value: 0.35 });
     r.run(3);
     const { omega } = r.load.vehicle.bus;
     const axle = (l: number, right: number): number => (omega[l]! + omega[right]!) / 2;

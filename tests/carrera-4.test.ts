@@ -153,7 +153,7 @@ describe('the run', () => {
     expect(siteZeroTo100(ID)).toBeCloseTo(run.zeroTo100S!, 6);
   }, 60_000);
 
-  it('misses the 4.2 s of the PDK by the shift of the manual: without the break in the drive it is within +5/−15 %', () => {
+  it('misses the 4.2 s of the PDK by the shift of the manual', () => {
     const t = run.zeroTo100S!;
     // The pull breaks once, between first and second: the time the car hardly gains speed, after the launch.
     const v = run.speeds;
@@ -161,12 +161,12 @@ describe('the run', () => {
     for (let i = 101; i / 100 < t; i++) if ((v[i]! - v[i - 1]!) / 0.01 < 1) broken += 0.01;
     expect(broken).toBeGreaterThan(0.25);
     expect(broken).toBeLessThan(0.6);
-    // The whole run is outside the band the plan asks for, so the page says why (the note in LAYOUT_CARS). Porsche's own
+    // The whole run is slower than the maker's, so the page says why (the note in LAYOUT_CARS). Porsche's own
     // cars lose more: the Carrera S takes 4.2 s with this gearbox and 3.5 s with the PDK (releases of April 2020 and 2019).
-    expect(t).toBeGreaterThan(1.05 * PUBLISHED);
+    expect(t).toBeGreaterThan(1.03 * PUBLISHED);
     expect(t).toBeLessThan((4.2 / 3.5) * PUBLISHED);
-    // What a dual-clutch box saves, the break itself, brings it inside.
-    expect(t - broken).toBeLessThan(1.05 * PUBLISHED);
+    // What a dual-clutch box saves, the break itself, takes the whole difference away.
+    expect(t - broken).toBeLessThan(PUBLISHED);
     expect(t - broken).toBeGreaterThan(0.85 * PUBLISHED);
   });
 
