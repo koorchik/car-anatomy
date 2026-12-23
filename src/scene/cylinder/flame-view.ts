@@ -179,6 +179,7 @@ export class FlameView {
     const n = normal.array as Float32Array;
     const f = front.array as Float32Array;
     const { count, rays, shares } = fineSurface();
+    const { free } = shape;
     for (let i = 0; i < count; i++) {
       const at = i * 3;
       const a = rays[at]!;
@@ -187,11 +188,17 @@ export class FlameView {
       const u = shares[at]!;
       const v = shares[at + 1]!;
       const w = shares[at + 2]!;
-      for (let k = 0; k < 3; k++) {
-        p[at + k] = ends[a * 3 + k]! * u + ends[b * 3 + k]! * v + ends[c * 3 + k]! * w;
-        n[at + k] = slopes[a * 3 + k]! * u + slopes[b * 3 + k]! * v + slopes[c * 3 + k]! * w;
-      }
-      f[i] = shape.free[a]! * u + shape.free[b]! * v + shape.free[c]! * w;
+      f[i] = free[a]! * u + free[b]! * v + free[c]! * w;
+      const a3 = a * 3;
+      const b3 = b * 3;
+      const c3 = c * 3;
+      // Written out, not a loop over the axes: this runs for two thousand points in every frame of the flame.
+      p[at] = ends[a3]! * u + ends[b3]! * v + ends[c3]! * w;
+      p[at + 1] = ends[a3 + 1]! * u + ends[b3 + 1]! * v + ends[c3 + 1]! * w;
+      p[at + 2] = ends[a3 + 2]! * u + ends[b3 + 2]! * v + ends[c3 + 2]! * w;
+      n[at] = slopes[a3]! * u + slopes[b3]! * v + slopes[c3]! * w;
+      n[at + 1] = slopes[a3 + 1]! * u + slopes[b3 + 1]! * v + slopes[c3 + 1]! * w;
+      n[at + 2] = slopes[a3 + 2]! * u + slopes[b3 + 2]! * v + slopes[c3 + 2]! * w;
     }
     position.needsUpdate = true;
     normal.needsUpdate = true;

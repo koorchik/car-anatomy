@@ -106,23 +106,22 @@ export class DotsView {
     const head = this.head.array as Float32Array;
     const look = this.look.array as Float32Array;
     const n = dots.count;
+    // Each scene for all the dots at once: ChargeDots keeps the sines of the last angle it was asked for.
     for (let i = 0; i < n; i++) {
-      dots.place(i, before, at);
-      const unseen = at.alpha === 0;
-      tail[i * 3] = at.x;
-      tail[i * 3 + 1] = at.y;
-      tail[i * 3 + 2] = at.z;
       dots.place(i, now, at);
       head[i * 3] = at.x;
       head[i * 3 + 1] = at.y;
       head[i * 3 + 2] = at.z;
-      if (unseen) {
-        tail[i * 3] = at.x;
-        tail[i * 3 + 1] = at.y;
-        tail[i * 3 + 2] = at.z;
-      }
       look[i * 2] = at.burnt;
       look[i * 2 + 1] = at.alpha * (solid + (inFire - solid) * at.burnt);
+    }
+    for (let i = 0; i < n; i++) {
+      dots.place(i, before, at);
+      // One that was not seen a moment ago has no tail.
+      const from = at.alpha === 0 ? head : null;
+      tail[i * 3] = from ? from[i * 3]! : at.x;
+      tail[i * 3 + 1] = from ? from[i * 3 + 1]! : at.y;
+      tail[i * 3 + 2] = from ? from[i * 3 + 2]! : at.z;
     }
     this.mesh.geometry.instanceCount = n;
     this.tail.needsUpdate = true;
