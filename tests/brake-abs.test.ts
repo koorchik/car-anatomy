@@ -485,7 +485,7 @@ describe('the sources', () => {
       seen.add(file);
       for (const edge of importsOf(file)) walk(edge.to);
     };
-    for (const file of ['src/brakes/abs.ts', 'src/brakes/control.ts', 'src/brakes/runs/stop.ts']) walk(file);
+    for (const file of ['src/brakes/abs.ts', 'src/brakes/control.ts', 'src/brakes/runs/stop.ts', 'src/brakes/runs/blend.ts']) walk(file);
     expect([...seen].filter((f) => /src\/(ui|scene|shell|i18n|audio|data)\//.test(f))).toEqual([]);
   });
 });
