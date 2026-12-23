@@ -40,6 +40,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
     secondary: [
       'https://ik.imagekit.io/agmamedia/gt/issues/1120x/automotive-drive-concepts.pdf',
       'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/drive_shaft/drive_shaft_univ_joint_center_mounting',
+      'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/rear_axle/differential_limited_slip_diff_unit',
+      'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/rear_axle/rear_axle_drive',
       'https://en.wikipedia.org/wiki/Front-engine,_rear-wheel-drive_layout',
     ],
     unverified: [],
@@ -75,7 +77,9 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://newsroom.porsche.com/dam/jcr:d5712d5c-b376-41d9-8201-09731162e143/2020_911_Carrera_S_and_911_Carrera_4S_US_specifications.pdf.PDF',
       'https://newsroom.bmwgroup.com/global/the-new-bmw-m5-with-m-xdrive',
     ],
-    secondary: [],
+    secondary: [
+      'https://jalopnik.com/how-all-wheel-drive-works-a-ridiculously-detailed-tech-1846233533',
+    ],
     unverified: [],
   },
   'hang-on': {
