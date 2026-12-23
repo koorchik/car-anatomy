@@ -215,6 +215,8 @@ export const SHOE_FORCE = {
   push: '#a5e06a',
   dragOn: '#ff7a3a',
   dragOff: '#6fa8ff',
+  /** A disc's drag on its pads, which neither helps nor hinders them. */
+  dragPlain: '#f2efe6',
 } as const;
 
 /**
