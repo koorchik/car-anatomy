@@ -58,6 +58,8 @@ export class BrakePages implements SceneHost {
   private explode = 0;
   private overlaysOn = true;
   private overlaysBox: Element | null = null;
+  /** Between a scene's enter and its leave. */
+  private sceneOn = false;
   private readonly keys: KeyBinding[] = brakeKeys({ press: (on) => this.present && this.scene.press(on) });
   /** What Space does in a scene that says nothing of it. */
   private readonly spaceHeld = this.keys[0]!.label;
@@ -120,6 +122,7 @@ export class BrakePages implements SceneHost {
     this.present = false;
     this.dropRecord();
     this.scene.leave();
+    this.sceneOn = false;
     this.takeModelOff();
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
@@ -244,11 +247,11 @@ export class BrakePages implements SceneHost {
       next.open(query);
       return;
     }
-    if (this.model) {
-      before?.leave();
-      this.takeModelOff();
-    }
+    // Asked of the scene and not of the model: a scene may still be waiting for its models.
+    if (this.sceneOn) before?.leave();
+    this.takeModelOff();
     this.scene = next;
+    this.sceneOn = true;
     this.nameShared();
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
     next.enter(query);
