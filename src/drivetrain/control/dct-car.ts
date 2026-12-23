@@ -112,9 +112,10 @@ export class DctDrive {
 
   /**
    * Sets the clutches, the sleeves and the brakes for the coming step. `leverHeld`: a driver in the load works the lever
-   * (the straight's run, the lap's driver), so the automatic mode leaves the gear to it.
+   * (the straight's run, the lap's driver), so the automatic mode leaves the gear to it. `foot` is that driver's own
+   * throttle, by which the box picks the gear that waits: the visitor's pedal may rest while the driver is flat out.
    */
-  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number, leverHeld: boolean): void {
+  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number, leverHeld: boolean, foot = input.pedal): void {
     const tcu = this.tcu;
     const sp = this.spec;
     const G = this.forward;
@@ -135,7 +136,7 @@ export class DctDrive {
         tcu.tuning.release = input.engineNm > sp.powerOffNm ? 'zero' : 'early';
         tcu.request(s, target, input.engineNm);
       } else {
-        this.beside(m, s, bus, input, dt, inGear);
+        this.beside(m, s, bus, input, dt, inGear, foot);
         this.feel(input.omega, dt);
         this.plan(s, input.omega);
         return;
@@ -161,7 +162,7 @@ export class DctDrive {
    * the box keeps the free side: no sleeve there on the side of the gear the lever goes to, and the gear it expects next
    * waiting while a forward gear holds.
    */
-  private beside(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number, inGear: number): void {
+  private beside(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number, inGear: number, foot: number): void {
     const tcu = this.tcu;
     const sp = this.spec;
     const G = this.forward;
@@ -184,8 +185,8 @@ export class DctDrive {
       return;
     }
     // The gear expected next waits on the free side: down with the foot off or on the brake, up under power.
-    if (input.pedal >= FOOT_ON && m.brake === 0) this.down = false;
-    else if (input.pedal <= FOOT_OFF) this.down = true;
+    if (foot >= FOOT_ON && m.brake === 0) this.down = false;
+    else if (foot <= FOOT_OFF) this.down = true;
     const want = this.down ? (now > 0 ? now - 1 : now + 1) : now < G - 1 ? now + 1 : now - 1;
     tcu.want = want >= 0 && want < G ? want : -1;
     tcu.step(s, input.engineNm, dt);
