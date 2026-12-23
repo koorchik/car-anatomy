@@ -149,7 +149,8 @@ export class RegenScene implements SceneBody {
     this.at = null;
     this.playing = this.eager = false;
     this.rolledM = 0;
-    this.record = null;
+    this.record = this.handover = null;
+    host.el<HTMLButtonElement>('brk-rg-to-handover').disabled = true;
     // The motors and the battery are inside: a car shown whole would hide what the scene is about.
     if (ctx.view.mode === 'solid') {
       this.viewBefore = 'solid';
@@ -264,7 +265,7 @@ export class RegenScene implements SceneBody {
       host.el('brk-rg-handover').innerHTML = handoverHtml(this.handover, this.setup);
       host.el<HTMLButtonElement>('brk-rg-to-handover').disabled = !this.handover;
     }
-    host.el('brk-rg-figures').innerHTML = regenFiguresHtml(record, this.runs.get(this.padsRequest()), this.setup);
+    host.el('brk-rg-figures').innerHTML = regenFiguresHtml(record, this.runs.get(this.padsRequest()), this.setup, this.runs.failed(this.padsRequest()));
     if (this.eager) {
       this.eager = false;
       this.toggle();
@@ -360,14 +361,17 @@ export class RegenScene implements SceneBody {
 
   private writeCard(moving: boolean, limit: (typeof REGEN_LIMITS)[number]): void {
     const { card, moment, setup } = this;
-    const handing = moving && setup.mode === 'blend' && this.handover !== null && moment.u <= HANDOVER_FROM;
-    const short = moving && limit === 'battery' && moment.asked - moment.motor > TOLD_G;
     const locked = moving && limit === 'anti-lock';
+    // The anti-lock has the last word: a sum the road does not carry is not held level.
+    const handing = moving && !locked && setup.mode === 'blend' && this.handover !== null && moment.u <= HANDOVER_FROM;
+    const short = moving && limit === 'battery' && moment.asked - moment.motor > TOLD_G;
     card.show(handing || short || locked);
     if (handing)
       card.set({
         title: t('Мотори відпускають, колодки підхоплюють'),
-        text: setup.scheme === 'by-wire' ? t('Сума обох майже не змінюється, тож пасажири цього не помічають.') : t('Сума на мить просідає, доки водій не натисне сильніше.'),
+        text: this.handover!.slipping
+          ? t('Але дорога слизька: колодки ось-ось заблокують колеса.')
+          : setup.scheme === 'by-wire' ? t('Сума обох майже не змінюється, тож пасажири цього не помічають.') : t('Сума на мить просідає, доки водій не натисне сильніше.'),
       });
     else if (short) {
       const why = batteryShort(REGEN[this.host.car.id]!.battery, setup);

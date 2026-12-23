@@ -103,6 +103,12 @@ describe('the figures of the scene', () => {
     // Nothing to hand over, or nobody to take it.
     expect(handoverOf(stop({ ...town, soc: 1 }))).toBeNull();
     expect(handoverOf(stop({ ...town, mode: 'motor' }))).toBeNull();
+    // On ice it is the road that gives way as the pads take over, and the words blame it, not the pump.
+    const ice: RegenSetup = { ...town, askG: 0.1, scheme: 'by-wire', surface: 'ice' };
+    const slid = handoverOf(stop(ice))!;
+    expect([own.slipping, wire.slipping, slid.slipping]).toEqual([false, false, true]);
+    expect(slid.sag).toBeGreaterThan(wire.sag);
+    expect(handoverHtml(slid, ice)).toContain('ABS');
     // Of the chart: the two parts at the start of the hand-over are the braking asked for.
     const curves = regenCurves(stop(town));
     const k = curves.t.findIndex((t) => t >= own.from - 0.2);

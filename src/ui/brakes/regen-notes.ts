@@ -59,8 +59,8 @@ const kj = (j: number): string => t('{n} кДж', { n: num(j / 1000) });
 /** A line of the energy: its name, its figure and its share of the bar over them. */
 const row = (key: string, name: string, j: number): string => `<div><dt><i class="brk-key" data-energy="${key}" aria-hidden="true"></i>${name}</dt><dd>${kj(j)}</dd></div>`;
 
-/** What the record tells: where the energy went, the discs against the same stop on the pads alone, and the way. */
-export function regenFiguresHtml(r: BlendRecord, pads: BlendRecord | null, setup: RegenSetup): string {
+/** What the record tells: where the energy went, the discs against the same stop on the pads alone (null until it comes, or for good), and the way. */
+export function regenFiguresHtml(r: BlendRecord, pads: BlendRecord | null, setup: RegenSetup, padsFailed = false): string {
   const { result } = r;
   const shares = energyShares(result);
   const all = shares.battery + shares.motors + shares.pads + shares.tyres + shares.road;
@@ -77,8 +77,10 @@ export function regenFiguresHtml(r: BlendRecord, pads: BlendRecord | null, setup
   const against = own
     ? t('Мотори вимкнено, тож усе дісталося дискам.')
     : pads
-      ? t('Те саме гальмування лише колодками: {a} і {b} °C.', { a: num(pads.result.surface[0]), b: num(pads.result.surface[1]) })
-      : t('Рахую те саме гальмування лише колодками…');
+      ? kept(t('Те саме гальмування лише колодками: {a} і {b} °C.', { a: num(pads.result.surface[0]), b: num(pads.result.surface[1]) }))
+      : padsFailed
+        ? t('Те саме гальмування лише колодками порахувати не вдалося.')
+        : t('Рахую те саме гальмування лише колодками…');
   const stopped = result.end === 'stopped';
   return `<h3>${t('Куди поділася енергія')}</h3>
     <p class="brk-big"><b>${t('{n} %', { n: num((100 * shares.battery) / all) })}</b></p>
@@ -108,8 +110,9 @@ export function handoverHtml(h: Handover | null, setup: RegenSetup): string {
   const why = t('Чим повільніше крутиться мотор, тим менше енергії він дає, а біля нуля вже витрачав би свою. Тому від {a} до {b} км/год він поступово відпускає.', { a: num(3.6 * HANDOVER_FROM), b: num(3.6 * HANDOVER_TO) });
   let text: string;
   if (h) {
-    text =
-      setup.scheme === 'by-wire'
+    text = h.slipping
+      ? t('Дорога слизька: щойно колодки підхопили, колеса почали блокуватися, і ABS відпустила їх. Тому сума просідає на {n} %.', { n: num(100 * h.sag) })
+      : setup.scheme === 'by-wire'
         ? h.sag < 0.06
           ? t('Колодки підхоплюють рівно стільки, скільки відпускають мотори: сума просідає лише на {n} %. Педаль під ногою не рухається.', { n: num(100 * h.sag) })
           : t('Насос додає тиск, щойно мотори відпускають, а сума просідає на {n} %.', { n: num(100 * h.sag) })

@@ -36,6 +36,9 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Мотори вимкнено, тож усе дісталося дискам.': 'The motors are off, so the rotors got it all.',
   'Те саме гальмування лише колодками: {a} і {b} °C.': 'The same stop on the pads alone: {a} and {b} °C.',
   'Рахую те саме гальмування лише колодками…': 'Working out the same stop on the pads alone…',
+  'Те саме гальмування лише колодками порахувати не вдалося.': 'The same stop on the pads alone could not be worked out.',
+  'Дорога слизька: щойно колодки підхопили, колеса почали блокуватися, і ABS відпустила їх. Тому сума просідає на {n} %.':
+    'The road is slippery: as soon as the pads took over, the wheels began to lock, and ABS let them go. So the sum dips by {n} %.',
   'Куди поділася енергія': 'Where the energy went',
   'енергії авто повернулося в батарею за це гальмування': 'of the car’s energy returned to the battery during this stop',
   'Найбільший нагрів дисків': 'Hottest the rotors got',
@@ -110,6 +113,7 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Авто ще котиться': 'The car is still rolling',
   Гальмує: 'Braking',
   'Мотори відпускають, колодки підхоплюють': 'The motors let go, the pads take over',
+  'Але дорога слизька: колодки ось-ось заблокують колеса.': 'But the road is slippery: the pads are about to lock the wheels.',
   'Сума обох майже не змінюється, тож пасажири цього не помічають.': 'The sum of the two hardly changes, so the passengers do not notice.',
   'Сума на мить просідає, доки водій не натисне сильніше.': 'The sum dips for a moment, until the driver presses harder.',
   'Батарея повна': 'The battery is full',
