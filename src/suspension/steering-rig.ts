@@ -21,7 +21,7 @@ import { G } from './forces.ts';
 import { evaluateSteering, ICE_MU, kinematicsOf, type Kinematics, type SteeringPerformance } from './evaluate-steering.ts';
 import { ackermannInner, GEAR_EFFICIENCY, gearOutput, linkTravel, SteeredBeam, type CornerSteering, type SteerSample } from './steering.ts';
 import { driverTorque, manualTorque, splitMuSteer, tyreAligning } from './steering-forces.ts';
-import { tyreAt } from '../vehicle/tyre.ts';
+import { carTyre } from '../vehicle/car-tyre.ts';
 import { TYRE_MU } from '../vehicle/tyre-data.ts';
 
 /** Reach of the steered axle's heave in the scene, m. */
@@ -168,7 +168,7 @@ export class SteeringRig {
     const st = spec.steering!;
     const m = spec.body.massKg;
     const fz = (m * G * spec.body.frontShare) / 2;
-    const tyre = tyreAt(spec.tyre, (m * G) / 4);
+    const tyre = carTyre(spec.tyre, (m * G) / 4);
     const fy = (m * ayG * G * spec.body.frontShare) / 2;
     const k = this.kin;
     const uz = 1 / Math.sqrt(1 + Math.tan(k.caster) ** 2 + Math.tan(k.kpi) ** 2);

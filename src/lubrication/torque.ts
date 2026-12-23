@@ -1,6 +1,9 @@
-// The engine's full-throttle torque for the lap. Temporary: once feature/dyno is merged, the full-throttle row of its
-// torqueMapFor(design, perf, published) replaces this, so the dyno and the track show the same absolute curve.
+// The engine's full-throttle torque for the lap: the dyno's curve (designer/anchor.ts), so the track, the stand and the
+// gearbox pages drive one engine. A catalogue engine meets its published power and torque, a design without published
+// figures is the model as it is.
 
+import { anchoredTorque, anchorFor } from '../designer/anchor.ts';
+import type { PublishedFigures } from '../designer/design.ts';
 import type { RpmPoint } from '../designer/physics.ts';
 
 export interface LapTorque {
@@ -10,15 +13,11 @@ export interface LapTorque {
   peakPowerW: number;
 }
 
-/**
- * The model's curve shape at the level of a published peak power, or as it is when none is given (the designer).
- * Replaced by torqueMapFor's full-throttle row after feature/dyno.
- */
-export function lapTorqueCurve(points: RpmPoint[], publishedHp: number | null): LapTorque {
-  const modelPeak = Math.max(...points.map((p) => p.powerHp));
-  const scale = publishedHp && modelPeak > 0 ? publishedHp / modelPeak : 1;
+/** The model's curve brought to the published figures, or as it is when none are given (the designer). */
+export function lapTorqueCurve(points: RpmPoint[], published: PublishedFigures | null): LapTorque {
+  const anchor = anchorFor(points, published);
   const rpm = points.map((p) => p.rpm);
-  const nm = points.map((p) => Math.max(0, p.torqueNm * scale));
+  const nm = points.map((p) => Math.max(0, anchoredTorque(anchor, p.rpm, p.torqueNm)));
   const at = (n: number): number => {
     if (n <= rpm[0]!) return nm[0]!;
     for (let i = 1; i < rpm.length; i++) {

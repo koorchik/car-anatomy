@@ -64,7 +64,8 @@ export const DCT_LAB_CASES: readonly DctLabCase[] = [
   { id: 'normal', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: {} },
   { id: 'early', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { release: 'early' } },
   { id: 'late', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { release: 'late' } },
-  { id: 'comfort', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.2, inertiaS: 0.4 } },
+  // The inertia phase alone, as in the automatic's comfortable case (shift-quality.ts).
+  { id: 'comfort', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { inertiaS: 0.4 } },
   { id: 'fast', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.06, inertiaS: 0.12 } },
   // The physics without the engine's torque cut (drivetrain-dynamics 12); not a button of the page.
   { id: 'no-cut', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { reduce: false } },

@@ -2,7 +2,7 @@
 // crank as the straight's (drive.ts), with the circuit's centre line on its road and the lap's driver in its load.
 // The driver's profile is the build's canonical lap (CarPerformance.lap, L2: the builder's lap time), on the same
 // track, so the pace's prediction is the builder's own lap time over the pace. The corners are held to what the car
-// itself holds on the skidpad (skidpad.ts: the same free car, about 0.1 s of work), as lap-driver.ts explains. Main
+// itself holds on the skidpad (skidpad.ts: the same free car on the same tyre, about 0.1 s of work), as lap-driver.ts explains. Main
 // thread only: it derives.
 
 import type { AwdDrive } from '../drivetrain/awd.ts';
@@ -24,7 +24,7 @@ export function lapDriveSpec(drive: DriveBuild, pace = DEFAULT_PACE): VehicleLoa
   const trace = perf.lap;
   const path = trackPathSpec(trace.track);
   const launch = spec.launch;
-  const skidpad = runSkidpad(chassisFromCore(spec.chassis.core.chassis)).result;
+  const skidpad = runSkidpad(chassisFromCore(spec.chassis.core.chassis), { car: { tyre: spec.chassis.core.tyre } }).result;
   let brakeDecel = 0;
   for (let i = 0; i < trace.ax.length; i++) brakeDecel = Math.max(brakeDecel, -trace.ax[i]!);
   const { launch: _straight, ...rest } = spec;

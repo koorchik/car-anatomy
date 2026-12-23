@@ -4,6 +4,7 @@
 import { groupIntervals, type Engine } from '../engine/kinematics.ts';
 import type { VariableValves } from '../engine/valve-control.ts';
 import { numberLocale } from '../i18n/locale.ts';
+import { engineFacts } from '../data/engines.ts';
 import { t } from '../i18n/t.ts';
 import { intervalPattern } from './article.ts';
 
@@ -52,7 +53,11 @@ export function valvetrainFigures(engine: Engine): Array<[string, string]> {
 
 export function valvetrainArticleHtml(engine: Engine): string {
   const v = engine.spec.vvt;
-  if (!v) return '';
+  if (!v) {
+    // The real engine moves its cams, but no source says how far: the visitor learns that ours stand still.
+    if (!engineFacts(engine.spec.id)?.variableValves) return '';
+    return `<h3>${t('Керування клапанами')}</h3><p class="note">${t('У справжнього двигуна фази клапанів змінюються на ходу. На скільки градусів, з джерел дізнатися не вдалося, тому тут розподільчі вали стоять у сталому положенні.')}</p>`;
+  }
   const parts: string[] = [`<h3>${t('Керування клапанами')}</h3>`];
   const p = (text: string): void => {
     parts.push(`<p>${text}</p>`);

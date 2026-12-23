@@ -49,6 +49,15 @@ export function lapCarDrive(carId: string): CarDrive | null {
   return cd;
 }
 
+const lapAwdDrives = new Map<string, AwdDrive | null>();
+
+/** The same for a car of AWD_CARS, both axles driven; null for every other car. Cached. */
+export function lapAwdDrive(carId: string): AwdDrive | null {
+  let hit = lapAwdDrives.get(carId);
+  if (hit === undefined) lapAwdDrives.set(carId, (hit = awdCarById(carId) ? buildAwdDrive(carId) : null));
+  return hit;
+}
+
 /** A power-split car of HYBRID_CARS ready to drive (stage K15a). */
 export function buildPowerSplitDrive(carId: string): PowerSplitDrive {
   const hybrid = hybridCarById(carId);

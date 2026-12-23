@@ -444,9 +444,10 @@ export class RotaryEngineModel implements EngineModel {
     this.undoFailure?.();
     this.undoFailure = null;
     if (!part) return;
-    // No turbine is drawn here, so its failure shows on the pipes that would feed it.
+    // No turbine or blower is drawn here, so its failure shows on the pipes next to it.
+    const blower = part === 'turbo' && this.engine.spec.aspiration === 'supercharged';
     const inExhaust = part === 'exhaust' || part === 'turbo';
-    const undo = (inExhaust ? this.pipeMaterials : [this.materials.piston]).map(markDamaged);
+    const undo = (blower ? [this.materials.intake] : inExhaust ? this.pipeMaterials : [this.materials.piston]).map(markDamaged);
     this.undoFailure = () => undo.forEach((restore) => restore());
   }
 

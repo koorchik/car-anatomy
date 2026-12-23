@@ -91,6 +91,7 @@ describe('a tyre slider dragged there and back', () => {
 
 describe('links made before the hardpoints moved with the tyre', () => {
   // Codes and figures written by the model as it was before the change, over presets, page cars and random designs.
+  // The skidpad figures are of the handling model of stage P1 (steady-turn.ts, car-tyre.ts) without that change.
   const OLD = JSON.parse(readFileSync(new URL('./fixtures/chassis-links-before-tyre-fit.json', import.meta.url), 'utf8')) as Array<{
     id: string;
     code: string;

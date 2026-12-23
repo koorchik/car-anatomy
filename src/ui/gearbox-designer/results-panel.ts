@@ -231,7 +231,7 @@ export class GearboxResultsPanel {
     this.gears.innerHTML = `<div class="gbd-scroll"><table>
         <thead><tr><th scope="col">${t('Пер.')}</th><th scope="col">${t('Зубці')}</th><th scope="col">${t('Число')}</th><th scope="col">${t('Крок')}</th><th scope="col">${t('км/год')}</th><th scope="col">${t('Після')}</th><th scope="col">${t('Згин')}</th><th scope="col">${t('Контакт')}</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
-      <p class="note small">${main}${t('Головна передача {final}, задній хід {reverse}, діапазон {range}. Км/год — швидкість на відсічці; «після» — оберти, коли з цієї передачі перемкнулися на наступну. Згин і контакт — навантаження найслабшої пари передачі на піковому моменті {torque} Н·м, де 100 % — межа.', {
+      <p class="note small">${main}${t('Головна передача {final}, задній хід {reverse}, діапазон {range}. Км/год — швидкість на відсічці; «після» — оберти, коли з цієї передачі перемкнулися на наступну. Згин і контакт — навантаження найслабшої пари передачі, де 100 % — межа. Рахуємо їх на піковому моменті {torque} Н·м або на меншому, якщо раніше зриваються шини чи зчеплення.', {
         final: num(perf.finalDrive, 2),
         reverse: perf.reverse ? num(perf.reverse.ratio, 2) : t('немає'),
         range: num(perf.range, 2),
@@ -284,16 +284,19 @@ export class GearboxResultsPanel {
   private renderDetails(): void {
     const perf = this.perf!;
     const sync12 = perf.synchro.shifts.find((s) => s.from === 1 && s.to === 2);
+    const sync21 = perf.synchro.shifts.find((s) => s.from === 2 && s.to === 1);
+    const seconds = (s: typeof sync12): string => (!s ? '—' : s.fails ? t('не вмикається') : t('{s} с', { s: num(s.timeS, 2) }));
     const c = perf.clutch;
     const loudest = Math.max(...perf.tones.flatMap((g) => g.meshes.map((m) => m.db)));
     // A dog box has no synchroniser: its shift rows say what it does instead.
     const type = this.design?.type;
     const sync: Array<[string, string]> =
-      type === 'dog' ? [] : [[type === 'dct' ? t('Попередній вибір 1→2') : t('Синхронізація 1→2'), sync12 ? t('{s} с', { s: num(sync12.timeS, 2) }) : '—']];
+      type === 'dog' ? [] : [[type === 'dct' ? t('Попередній вибір 1→2') : t('Синхронізація 1→2'), seconds(sync12)], ...(type === 'dct' ? [] : [[t('Синхронізація 2→1'), seconds(sync21)] as [string, string]])];
     const rows: Array<[string, string]> = [
       [t('Оберти на 100 і 120 км/год у вищій'), t('{a} і {b} об/хв', { a: num(perf.topRpmAt100), b: num(perf.topRpmAt120) })],
       [t('Смуга потужності'), t('{a}–{b} об/хв', { a: num(perf.powerBand[0]), b: num(perf.powerBand[1]) })],
       [t('Найкрутіший ухил рушання'), `${num(perf.startGradePct)} %`],
+      [t('Ухил, коли одне ведуче колесо на льоду'), `${num(perf.iceGradePct, 1)} %`],
       ...this.shiftRows(),
       ...sync,
       [t('Запас зчеплення'), num(c.margin, 2)],

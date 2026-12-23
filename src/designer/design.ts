@@ -216,7 +216,7 @@ export const DEFAULT_DESIGN: Design = {
   intakeDuration: 245,
   exhaustDuration: 245,
   lobeSeparation: 112,
-  springForce: 700,
+  springForce: 400,
   runnerLength: 320,
   runnerDia: 40,
   charger: 'none',
@@ -298,8 +298,13 @@ export const exhaustGroups = (d: Design): number[][] => {
     return Array.from({ length: count }, (_, g) => all.filter((n) => d.collectorOf![n - 1] === g)).filter((g) => g.length > 0);
   }
   if (d.collector === 'single') return [all];
-  if (d.layout === 'w') return [all.slice(0, d.cylinders / 2), all.slice(d.cylinders / 2)];
-  return [all.filter((n) => n % 2 === 1), all.filter((n) => n % 2 === 0)];
+  return [all.filter((n) => onFirstBank(d, n)), all.filter((n) => !onFirstBank(d, n))];
+};
+
+/** Whether this cylinder sits in the first bank. A VR and an inline engine always zigzag: odd against even. */
+const onFirstBank = (d: Design, n: number): boolean => {
+  const alongBanks = d.layout === 'w' || (d.numbering === 'sequential' && d.layout !== 'vr' && d.layout !== 'inline');
+  return alongBanks ? n <= d.cylinders / 2 : n % 2 === 1;
 };
 
 export const isRotary = (d: Design): boolean => d.layout === 'rotary';

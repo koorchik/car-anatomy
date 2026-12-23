@@ -5,16 +5,23 @@
 
 import { describe, expect, it } from 'vitest';
 import { gearboxById } from '../src/data/gearboxes.ts';
+import { AUTOMATIC } from '../src/data/gearboxes/automatic.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { levers, leverSpeeds } from '../src/drivetrain/nomogram.ts';
 import { analyseState, buildGearbox } from '../src/drivetrain/topology.ts';
 import { matrixSteps } from '../src/ui/gearboxes/automatic/demo.ts';
 import { nomogramSvg } from '../src/ui/gearboxes/automatic/nomogram-svg.ts';
+import { GEARBOX_AUTOMATIC_ARTICLE_EN } from '../src/i18n/en/gearbox-automatic.ts';
 
 const box = buildGearbox(gearboxSpec(gearboxById('automatic')!));
 const round = (v: number, digits = 4): number => Math.round(v * 10 ** digits) / 10 ** digits;
 
 describe('the gearbox page automatic', () => {
+  it('promises nothing the page already has: its automatic shifts are in the car mode', () => {
+    expect(AUTOMATIC.article!.sound).not.toMatch(/пізніше|поки/);
+    expect(GEARBOX_AUTOMATIC_ARTICLE_EN.sound).not.toMatch(/later|for now/i);
+  });
+
   it('shows the Toyota GR Supra ZF 8HP51 as pinned', () => {
     const shown = {
       gears: box.spec.gears.map((g) => ({ id: g.id, member: g.member, teeth: g.teeth, module: g.module, internal: !!g.internal, z: g.z, faceWidth: g.faceWidth })),

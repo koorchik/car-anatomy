@@ -7,13 +7,7 @@
 // inner wheel's centre moves at v·(1 − w/2R) and the outer one's at v·(1 + w/2R), a difference of v·w/R. The yaw and
 // the sideways forces are not modelled; the drive forces still add up along the path.
 //
-// The limit grade is the scene's own figure, the one the demonstration sets and the test checks: with one wheel on
-// ice the device lets the other wheel pull its multiple of what the ice holds (open 1, plate and helical their torque
-// bias ratio, locked everything the dry wheel has), and the car stops climbing where
-//   m·g·sin θ = F_drive − F_roll,
-// with the ice pulling its peak at its wheel's load on that grade (a standing tyre holds its peak on the carcass
-// spring). The loads are the chassis's own on the grade: going up, the driven rear axle gains m·g·sin θ·h/L and both
-// lose cos θ, which the locked axle's 20 % feels (a point and a half against the level loads).
+// The limit grade the demonstration sets and the test checks is in limit-grade.ts.
 //
 // No DOM and no text: the page and the tests run it. The car's drive comes from a builder (src/data/car-drive.ts),
 // so this core file imports no data.
@@ -30,9 +24,10 @@ import type { DifferentialDef } from './spec.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
-import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
+
+export { biasRatio, limitGrade, type LimitGrade } from './limit-grade.ts';
 
 /** The devices the page's switch offers on the same axle. */
 export type DiffDevice = 'open' | 'plate' | 'helical' | 'locked';
@@ -75,25 +70,6 @@ export function deviceDef(device: DiffDevice, factory: DifferentialDef, preloadN
   }
 }
 
-/** Torque bias ratio of a device without preload: how many times the ice wheel's torque the other wheel may take. */
-export function biasRatio(def: DifferentialDef): number {
-  switch (def.kind) {
-    case 'open':
-      return 1;
-    case 'locked':
-      return Number.POSITIVE_INFINITY;
-    case 'plate': {
-      const s = def.lockDrive ?? 0;
-      return (1 + s) / (1 - s);
-    }
-    case 'helical':
-    case 'torsen':
-      return def.tbr ?? HELICAL_TBR_ESTIMATE;
-    default:
-      throw new Error(`diff rig: no bias ratio for a ${def.kind} differential`);
-  }
-}
-
 /** The body going round a circle as well as along the road: the driven wheels' centres move at their own speeds. */
 export class TurningChassis extends LongitudinalChassis {
   /** 1/R of the path through the middle of the axles, 1/m; positive turns left, 0 runs straight. */
@@ -125,46 +101,6 @@ export class TurningChassis extends LongitudinalChassis {
     bus.vx[RL] = this.v * (1 - rear);
     bus.vx[RR] = this.v * (1 + rear);
   }
-}
-
-/** The pieces of the limit grade, so that a caption can show its sum. */
-export interface LimitGrade {
-  /** What the ice holds at its wheel's load on the limit grade, N. */
-  iceN: number;
-  /** What the device lets both wheels pull together, N. */
-  driveN: number;
-  /** Rolling resistance (the road load's constant part), N. */
-  rollN: number;
-  massKg: number;
-  /** tan θ: the grade as a fraction; negative when the car cannot pull even on the level. */
-  grade: number;
-}
-
-/**
- * The grade at which a car with one driven wheel on ice stops climbing, for its device (the open differential when
- * left out). The plate and helical devices without preload pass TBR times the ice's torque to the dry wheel, capped
- * by what the dry wheel holds; the locked one passes all of it.
- */
-export function limitGrade(cd: CarDrive, device: DifferentialDef = { kind: 'open' }): LimitGrade {
-  const ch = new LongitudinalChassis(longitudinalSpec(cd.car));
-  const rollN = ch.spec.roadLoad.a;
-  const massKg = ch.spec.roadLoad.massKg;
-  const tbr = biasRatio(device);
-  let iceN = 0;
-  let driveN = 0;
-  let theta = 0;
-  // The loads depend on the grade and the grade on the loads: a fixed point, which a few passes settle (each pass
-  // changes the next by a few per cent of the last change).
-  for (let pass = 0; pass < 12; pass++) {
-    ch.gradeRad = theta;
-    const loads = ch.axleLoads(0);
-    const fz = (cd.car.drive === 'fwd' ? loads.front : loads.rear) / 2;
-    iceN = longitudinalPeakN(cd.tyre.set, fz, 0, SURFACE_MU.ice);
-    const dryN = longitudinalPeakN(cd.tyre.set, fz, 0, SURFACE_MU.dry);
-    driveN = iceN + Math.min(dryN, iceN * tbr);
-    theta = Math.asin(Math.max(-1, Math.min(1, (driveN - rollN) / (massKg * G))));
-  }
-  return { iceN, driveN, rollN, massKg, grade: Math.tan(theta) };
 }
 
 /** What the page reads from the scene each frame. */

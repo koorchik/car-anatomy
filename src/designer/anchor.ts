@@ -6,6 +6,7 @@
 // Both published peaks are met, and the curve never claims more than the maker does. A linear tilt between the two
 // peaks was tried first and could not meet both on engines whose model torque peak sits close to the power peak.
 
+import { mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
 import type { PublishedFigures } from './design.ts';
 import type { RpmPoint } from './physics.ts';
 
@@ -68,4 +69,32 @@ export function anchorFor(points: RpmPoint[], published: PublishedFigures | null
   }
   const limited = Math.min(K_MAX, Math.max(K_MIN, scale));
   return { ...a, scale: limited, clamped: limited !== scale };
+}
+
+/** A published peak the curve does not reach at the speed the maker names for it. */
+export interface Shortfall {
+  rpm: number;
+  want: number;
+  got: number;
+}
+
+/** Below this share of a published figure the page says the curve is short there. */
+const SHORT_SHARE = 0.93;
+
+/**
+ * Where the anchored curve is short of the article: it always reaches both published peaks somewhere, but a turbo that
+ * spools late or a head that breathes badly puts them at another speed.
+ */
+export function shortfalls(map: EngineTorqueMap): { torque: Shortfall | null; power: Shortfall | null } {
+  const p = map.anchor.published;
+  if (!p) return { torque: null, power: null };
+  const short = (rpm: number | null, want: number | null, of: (nm: number, rpm: number) => number): Shortfall | null => {
+    if (rpm === null || want === null) return null;
+    const got = of(mapValue(map, map.wotNm, rpm), rpm);
+    return got < want * SHORT_SHARE ? { rpm, want, got } : null;
+  };
+  return {
+    torque: short(p.torqueRpm, p.torqueNm, (nm) => nm),
+    power: short(p.powerRpm, p.powerHp, (nm, rpm) => ((nm * rpm) / RPM_PER_KW_NM) * HP_PER_KW),
+  };
 }

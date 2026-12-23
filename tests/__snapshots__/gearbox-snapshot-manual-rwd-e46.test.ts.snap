@@ -23,7 +23,7 @@ exports[`the gearbox variant manual-rwd/bmw-m3-e46 > shows the BMW M3 E46 Getrag
     6524.4,
     6620.7,
   ],
-  "finalDrive": 3.64,
+  "finalDrive": 3.62,
   "gears": [
     {
       "faceWidth": 22,
@@ -326,33 +326,33 @@ exports[`the gearbox variant manual-rwd/bmw-m3-e46 > shows the BMW M3 E46 Getrag
   ],
   "table": [
     {
-      "atRedline": 62.9,
-      "per1000": 7.86,
+      "atRedline": 63.2,
+      "per1000": 7.9,
       "ratio": 4.2266,
     },
     {
-      "atRedline": 105.1,
-      "per1000": 13.14,
+      "atRedline": 105.7,
+      "per1000": 13.21,
       "ratio": 2.5283,
     },
     {
-      "atRedline": 159.2,
-      "per1000": 19.89,
+      "atRedline": 160,
+      "per1000": 20,
       "ratio": 1.6694,
     },
     {
-      "atRedline": 216.7,
-      "per1000": 27.09,
+      "atRedline": 217.9,
+      "per1000": 27.24,
       "ratio": 1.2262,
     },
     {
-      "atRedline": 265.7,
-      "per1000": 33.21,
+      "atRedline": 267.2,
+      "per1000": 33.4,
       "ratio": 1,
     },
     {
-      "atRedline": 321.1,
-      "per1000": 40.13,
+      "atRedline": 322.8,
+      "per1000": 40.35,
       "ratio": 0.8276,
     },
   ],

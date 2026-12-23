@@ -52,7 +52,8 @@ const valveShares = (d: Design): { intake: number; exhaust: number; sum: number 
   // Fractions of the bore a valve head may take. They come from packing the circles in a pent-roof.
   switch (d.valvesPerCyl) {
     case 2:
-      return { intake: 0.52, exhaust: 0.45, sum: 0.92 };
+      // Wedge and canted heads fit more than a pent-roof: GM's LS3 has 55.0 mm in a bore of 103.25, the LS7 55.9 in 104.8.
+      return { intake: 0.54, exhaust: 0.45, sum: 0.92 };
     case 3:
       return { intake: 0.4, exhaust: 0.48, sum: 0.86 };
     case 4:
@@ -61,6 +62,20 @@ const valveShares = (d: Design): { intake: number; exhaust: number; sum: number 
       return { intake: 0.32, exhaust: 0.36, sum: 0.66 };
   }
 };
+
+/**
+ * Compression of a rotary whose flanks follow the housing exactly, with no recess: the geometry's own limit. The smallest
+ * chamber between the epitrochoid and the envelope of its rotor, per e² of rotor width, against the 3√3·R·e it sweeps.
+ */
+export const idealRotaryCompression = (rotorR: number, rotorE: number): number => {
+  const k = rotorR / rotorE;
+  const lean = Math.asin(Math.min(1, 3 / k));
+  const least = Math.PI / 3 + k * (2 * Math.cos(lean) - 1.5 * Math.sqrt(3)) + ((2 * k * k) / 9 + 4) * lean;
+  return 1 + (3 * Math.sqrt(3) * k) / least;
+};
+
+/** The flame needs a recess in the flank to pass the housing's waist: at least a third of the smallest chamber [estimate]. */
+const maxRotaryCompression = (rotorR: number, rotorE: number): number => Math.floor((1 + (idealRotaryCompression(rotorR, rotorE) - 1) * 0.75) * 10) / 10;
 
 const CYLINDER_CHOICES: Record<DesignLayout, number[]> = {
   inline: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12],
@@ -105,6 +120,7 @@ export function paramRange(d: Design, key: NumericKey): Range {
       return { min, max: Math.max(min + 20, Math.round(d.stroke * 3.6)), minWhy: t('Коротший шатун упре спідницю поршня в противагу колінвала.') };
     }
     case 'compression':
+      if (d.layout === 'rotary') return { min: 4, max: maxRotaryCompression(d.rotorR, d.rotorE), maxWhy: t('Ротор не може підійти до корпусу ближче: найменший об’єм камери задають радіус ротора й ексцентриситет, а ще потрібна виїмка для полум’я.') };
       return fixed(4, 26);
     case 'flywheelKg':
       return fixed(1, 60);
@@ -228,10 +244,12 @@ const ALLOWED = {
 };
 
 const ORDERED_KEYS: NumericKey[] = [
+  // Before compression, which a rotary's shape bounds.
+  'rotorR', 'rotorE', 'rotorWidth',
   'bore', 'stroke', 'rodLength', 'veeAngle', 'narrowAngle', 'wAngle', 'tilt', 'compression', 'flywheelKg',
   'exhaustValve', 'intakeValve', 'exhaustValve', 'lift', 'intakeDuration', 'exhaustDuration', 'lobeSeparation', 'springForce',
   'runnerLength', 'runnerDia', 'boostBar', 'turboSizeHp', 'intercooler', 'lambda', 'ignitionOffset',
-  'headerLength', 'headerDia', 'headerSpread', 'pipeDia', 'pipeLength', 'rpmLimit', 'rotorR', 'rotorE', 'rotorWidth',
+  'headerLength', 'headerDia', 'headerSpread', 'pipeDia', 'pipeLength', 'rpmLimit',
   'mufflerOpen', 'rasp', 'pops', 'turboWhine', 'oilL',
   // After lift, intakeDuration and rpmLimit, which bound them.
   'intakePhaseRange', 'exhaustPhaseRange', 'switchRpm', 'lowLift', 'lowDuration',

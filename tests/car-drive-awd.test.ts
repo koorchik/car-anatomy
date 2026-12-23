@@ -113,7 +113,7 @@ describe('the drive of the WRX STI as made', () => {
 
   it('shows the site\'s one 0–100 of the car and its canonical lap', () => {
     expect(drive.perf.zeroTo100S).toBe(awdDynamicRun(page).zeroTo100S);
-    const lap = lapFor(designFromSpec(engineById(car.engine)!), drive.perf.engine.publishedHp, vehicleSpec(car), car.tyre.id);
+    const lap = lapFor(designFromSpec(engineById(car.engine)!), drive.perf.engine.published, vehicleSpec(car), car.tyre.id);
     expect(drive.perf.lapTimeS).toBe(lap.lapTime);
   });
 

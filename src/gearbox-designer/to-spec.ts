@@ -12,6 +12,7 @@
 // - dual-clutch and dog boxes: dct-layout.ts and dog-layout.ts (stage K10b).
 
 import type { GearboxLayout } from '../drivetrain/catalogue.ts';
+import { estimatedSynchro } from '../drivetrain/elements.ts';
 import { centreDistance } from '../drivetrain/gear-geometry.ts';
 import { dctSpec, type DctDesc, type DctFinalDesc } from '../drivetrain/layouts/dct.ts';
 import { layshaftSpec, type LayshaftDesc, type SleeveDesc } from '../drivetrain/layouts/layshaft.ts';
@@ -44,8 +45,21 @@ export interface DesignTeeth {
   mainRatio: number;
 }
 
-/** A pair's face width: the design's width at its speed module, scaled with the pair's module. */
-export const faceFor = (d: GearboxDesign, module: number): number => Math.round(((d.faceWidth * module) / d.module) * 10) / 10;
+/** The pairs whose face width is not the design's own: first gear and reverse, the constant-mesh pair, the final drive and its transfer pair. */
+export type WidePart = 'speed' | 'low' | 'main' | 'final' | 'transfer';
+
+/**
+ * Face widths over the upper speeds' one [estimates: the site's reconstructed boxes, where first is 1.2-1.4 times as wide as
+ * the upper gears, the constant-mesh pair about 1.15 and a final drive about 1.7]. The share is fixed, not the module's: a
+ * coarser module of the upper gears must not make first gear any narrower, nor weaker.
+ */
+const FACE_SHARE: Record<WidePart, number> = { speed: 1, low: 9 / 7, main: 8 / 7, final: 1.7, transfer: 1.4 };
+
+/** The face width of one of the box's parts, mm. */
+export const faceFor = (d: Pick<GearboxDesign, 'faceWidth'>, part: WidePart): number => Math.round(d.faceWidth * FACE_SHARE[part] * 10) / 10;
+
+/** The part a forward gear's pair belongs to: first is cut apart from the others, except in a dog box. */
+export const speedPart = (d: Pick<GearboxDesign, 'type'>, gear: number): WidePart => (gear === 1 && d.type !== 'dog' ? 'low' : 'speed');
 
 /** The ratio a pair set by hand gives a forward gear (a layshaft's through the constant-mesh pair), or null. */
 export function handRatios(d: GearboxDesign): Array<number | null> {
@@ -71,7 +85,7 @@ export function designTeeth(d: GearboxDesign): DesignTeeth {
     ? null
     : d.mainPair
       ? handPair(d.mainPair)
-      : pickCylPair({ ratio: mainTarget(targetRatios(d)[0]!), centreMm: a, module: d.mainModule, helix, pressureAngle: alpha, faceWidth: faceFor(d, d.mainModule) });
+      : pickCylPair({ ratio: mainTarget(targetRatios(d)[0]!), centreMm: a, module: d.mainModule, helix, pressureAngle: alpha, faceWidth: faceFor(d, 'main') });
   if (layshaft && !main) throw new Error(`designer: no constant-mesh pair at ${a} mm with module ${d.mainModule}`);
   const mainRatio = main ? main.ratio : 1;
   // Hand-set pairs fix their gears' ratios; the targets of the others step away from them.
@@ -82,26 +96,26 @@ export function designTeeth(d: GearboxDesign): DesignTeeth {
     const hand = d.pairs[i];
     if (hand) return handPair(hand);
     const module = i === 0 ? firstModuleOf(d) : d.module;
-    const pick = pickCylPair({ ratio: target / mainRatio, centreMm: a, module, helix, pressureAngle: alpha, faceWidth: faceFor(d, module) });
+    const pick = pickCylPair({ ratio: target / mainRatio, centreMm: a, module, helix, pressureAngle: alpha, faceWidth: faceFor(d, speedPart(d, i + 1)) });
     if (!pick) throw new Error(`designer: no pair for gear ${i + 1} (${(target / mainRatio).toFixed(3)}) at ${a} mm with module ${module}`);
     // A dog box's pairs take the shifts its layout gives them (layouts/sequential.ts), which the 3D and the figures read.
     return d.type === 'dog' ? { ...pick, shift: dogShifts(d, pick.teeth) } : pick;
   });
   let reverse: PickedReverse | null = null;
   if (d.type === 'dct') {
-    const r = pickDctReverse(d, speeds[REVERSE_SHARES - 1]!, faceFor(d, d.lowModule));
+    const r = pickDctReverse(d, speeds[REVERSE_SHARES - 1]!, faceFor(d, 'low'));
     if (!r) throw new Error(`designer: no dual-clutch reverse for ${d.reverseRatio} at ${a} mm with module ${d.lowModule}`);
     reverse = { teeth: [...r.teeth], module: r.module, helix: 0, faceWidth: r.faceWidth, shift: [0, 0, 0], ratio: r.ratio, target: r.target, hand: false };
   } else if (d.type !== 'dog') {
     reverse = d.reverse
       ? handReverse(d.reverse)
-      : pickReverse(d.type, d.reverseRatio / mainRatio, a, d.lowModule, faceFor(d, d.lowModule), alpha);
+      : pickReverse(d.type, d.reverseRatio / mainRatio, a, d.lowModule, faceFor(d, 'low'), alpha);
     if (!reverse) throw new Error(`designer: no reverse for ${d.reverseRatio} at ${a} mm with module ${d.lowModule}`);
   }
   const finalKind = d.drive === 'fwd' ? 'helical' : 'bevel';
   let final: PickedFinal | null = null;
   if (d.type === 'transaxle' || d.type === 'dct') {
-    final = d.finalPair ? handFinal(finalKind, d.finalPair) : pickFinal(finalKind, d.finalDrive, d.mainModule, helix, faceFor(d, d.mainModule), alpha);
+    final = d.finalPair ? handFinal(finalKind, d.finalPair) : pickFinal(finalKind, d.finalDrive, d.mainModule, helix, faceFor(d, 'final'), alpha);
     // A crown wheel's face is at most a third of its cone distance.
     if (finalKind === 'bevel') final = { ...final, faceWidth: Math.min(final.faceWidth, bevelMaxFace(final.module, final.teeth[0], final.teeth[1])) };
   }
@@ -201,7 +215,7 @@ function dctLayout(d: GearboxDesign, teeth: DesignTeeth): DctDesc {
   const final: DctFinalDesc =
     f.kind === 'helical'
       ? { kind: 'helical', pinions: [f.teeth[0], f.teeth[0]], ring: f.teeth[1], module: f.module, helix: f.helix, faceWidth: f.faceWidth, side: 1 }
-      : { kind: 'bevel', teeth: f.teeth, module: f.module, faceWidth: f.faceWidth, shift: f.shift, side: 1, transfer: dctTransfer(d, faceFor(d, Math.min(4, Math.max(2.5, d.mainModule)))) };
+      : { kind: 'bevel', teeth: f.teeth, module: f.module, faceWidth: f.faceWidth, shift: f.shift, side: 1, transfer: dctTransfer(d, faceFor(d, 'transfer')) };
   return {
     id: 'designer',
     outputs: DCT_OUTPUT_DEG.map((deg) => ({ centreMm: d.centreMm, deg })),
@@ -223,26 +237,14 @@ export const MESH_EFFICIENCY = 0.99;
 
 /** Friction of the cone by its lining [estimates: brass 0.10 is research §4.3; the coatings' "more friction" is unverified]. */
 export const CONE_MU: Readonly<Record<SynchroMaterial, number>> = { brass: 0.1, molybdenum: 0.11, carbon: 0.13 };
-/**
- * Synchroniser size follows the shafts [estimate]: the research example's 35 mm outer cone and 40 mm chamfers sit in
- * the E30's 76 mm box (elements.ts, ESTIMATED_SYNCHRO), so cone and chamfer radii scale with the centre distance.
- */
-const CONE_SHARE = 35 / 76;
-const CHAMFER_SHARE = 40 / 76;
-
-/** The synchroniser of a gear with this many cones, everything else from the design. */
+/** The synchroniser of a gear with this many cones: its size follows the shafts (elements.ts estimatedSynchro), the rest is the design's. */
 export function synchroOf(d: GearboxDesign, cones: 1 | 2 | 3): SynchroDef {
   return {
+    ...estimatedSynchro(d.centreMm),
     cones,
     coneHalfAngle: d.coneAngle,
-    coneRadius: CONE_SHARE * d.centreMm,
-    coneWidth: 8,
     muCone: CONE_MU[d.synchroMaterial],
     chamfer: d.roofAngle / 2,
-    chamferRadius: CHAMFER_SHARE * d.centreMm,
-    muChamfer: 0.06,
-    dogTeeth: 36,
-    travel: 8,
   };
 }
 

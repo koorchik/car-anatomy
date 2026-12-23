@@ -114,6 +114,8 @@ export interface GearedPower {
   /** Mass at the tyres in each gear, with the engine and without it, and with nothing that the drive turns, kg. */
   masses: { locked: readonly number[]; down: readonly number[]; body: number };
   powerShift: boolean;
+  /** How long each upshift leaves the car without drive, s (shift-break.ts). */
+  breaks: readonly number[];
 }
 
 /** A motor on an axle: the force it has for the tyres at a road speed, N. */
@@ -224,7 +226,7 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
       }
       if (phase === 'shift') {
         a = -resist / masses.down[g + 1]!;
-        if (t - since >= RUN.shiftS - 1e-9) {
+        if (t - since >= power.breaks[g]! - 1e-9) {
           g++;
           phase = 'drive';
           back = t;

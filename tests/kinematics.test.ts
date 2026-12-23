@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINES, engineById } from '../src/data/engines.ts';
+import { torqueCurve } from '../src/engine/cycle-torque.ts';
 import {
   balance,
   buildEngine,
@@ -8,7 +9,6 @@ import {
   mod,
   pistonAcceleration,
   pistonPin,
-  torqueCurve,
 } from '../src/engine/kinematics.ts';
 
 const engine = (id: string) => buildEngine(engineById(id)!);
@@ -250,8 +250,25 @@ describe('torque smoothness', () => {
     expect(dip('v12')).toBeGreaterThan(0);
   });
 
+  // Gas pushes on the piston against the crankcase, so with open valves nearly nothing turns the crank.
+  it('the intake and exhaust strokes of a single neither drive nor brake the crank at full load', () => {
+    const e = engine('i1');
+    const c = torqueCurve(e);
+    const at = (phi: number) => c[Math.round(mod(e.cylinders[0]!.fire + phi, 720) / 2) % 360]!;
+    for (const phi of [200, 270, 340, 380, 450, 520]) expect(Math.abs(at(phi)), `${phi}° after firing`).toBeLessThan(0.2);
+  });
+
+  it('a diesel four dips below zero between firings about as the ripple model of the drivetrain has it, not four times deeper', () => {
+    expect(dip('i4d')).toBeLessThan(-1);
+    expect(dip('i4d')).toBeGreaterThan(-2.2);
+    expect(dip('i6d')).toBeGreaterThan(-1.2);
+    expect(peak('i4d')).toBeLessThan(5.5);
+  });
+
   it('mean is normalised to one', () => {
     const c = torqueCurve(engine('i6'));
     expect(c.reduce((a, b) => a + b, 0) / c.length).toBeCloseTo(1, 4);
+    const r = torqueCurve(engine('r2'));
+    expect(r.reduce((a, b) => a + b, 0) / r.length).toBeCloseTo(1, 4);
   });
 });

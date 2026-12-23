@@ -230,7 +230,8 @@ describe('figures for the text', () => {
 describe('what is left', () => {
   it.each([
     ['i1', ['force1', 'force2']],
-    ['i3', ['couple1', 'couple2']],
+    // Its balance shaft takes the first-order couple.
+    ['i3', ['couple2']],
     ['i4', ['force2']],
     ['i5', ['couple1', 'couple2']],
     ['i6', []],

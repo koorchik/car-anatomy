@@ -1,7 +1,7 @@
 // Air through the engine and the fuel it carries. The supercharger law and the compressor temperature come from the
 // designer's model (physics.ts), so the layer and the results panel show the same boost and the same heat.
 
-import { T_ATM, compressorOutletK, superchargerRatio } from '../designer/physics.ts';
+import { T_ATM, chargerEfficiency, compressorOutletK, superchargerRatio } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SuperchargerKind, SystemsSpec } from '../engine/systems-spec.ts';
 import { litresPerRev, strokeM, turboCountOf } from './size.ts';
@@ -88,7 +88,7 @@ export function airStep(p: AirParams, input: AirInput, out: AirState): void {
     const wot = superchargerRatio(p.supercharger, p.boostBar, input.rpm, p.strokeM);
     pr = 1 + (wot - 1) * clamp((load - 0.3) / 0.55, 0, 1);
   }
-  const t2 = pr > 1 ? compressorOutletK(pr) : T_ATM;
+  const t2 = pr > 1 ? compressorOutletK(pr, chargerEfficiency(p.supercharger ?? 'turbo', pr)) : T_ATM;
   const t3 = pr > 1 ? t2 - p.intercooler * (t2 - T_ATM) : T_ATM;
   const density = (fill * pr * P_ATM) / (R_AIR * t3);
   const airGs = density * VE * (p.litresPerRev / 1000) * (Math.max(0, input.rpm) / 60) * 1000;

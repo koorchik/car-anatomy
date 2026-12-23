@@ -189,6 +189,17 @@ export function lateralPeakN(p: MfSet, fz: number, gamma = 0, muScale = 1): numb
   return (p.PDY1 + p.PDY2 * loadChange(p, fz)) * (1 - p.PDY3 * gamma * gamma) * p.LMUY * Math.max(MU_MIN, muScale) * fz;
 }
 
+/**
+ * Side force the inclination alone gives at the peak, N, toward +y at a positive γ·(PVY3 + PVY4·dfz): the camber part of
+ * S_Vy, which shifts the whole curve, so D_y ± it is where the force of a leaning tyre tops out. γ is the inclination of
+ * inclinationOf, on either side of the car (the mirror turns both signs). D_y alone is even in γ and cannot tell a tyre
+ * that leans into the turn from one that leans out of it.
+ */
+export function camberThrustN(p: MfSet, fz: number, gamma: number, muScale = 1): number {
+  if (!(fz > 0)) return 0;
+  return fz * (p.PVY3 + p.PVY4 * loadChange(p, fz)) * gamma * p.LMUY * Math.max(MU_MIN, muScale);
+}
+
 /** Peak force along the road D_x, N. */
 export function longitudinalPeakN(p: MfSet, fz: number, gamma = 0, muScale = 1): number {
   if (!(fz > 0)) return 0;

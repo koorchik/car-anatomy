@@ -84,6 +84,12 @@ describe('12. the dual-clutch box (drivetrain-dynamics, in the shift-quality lab
     expect(fast.heatKJ).toBeLessThan(comfort.heatKJ);
     expect(fast.timeS).toBeLessThan(comfort.timeS);
   });
+
+  it('a comfortable shift jerks less than the ordinary one, for more heat', () => {
+    expect(lab.comfort.run.figures.jerk).toBeLessThan(0.95 * lab.normal.run.figures.jerk);
+    expect(lab.comfort.run.figures.dipNm).toBeLessThan(1.02 * lab.normal.run.figures.dipNm);
+    expect(lab.comfort.run.figures.heatKJ).toBeGreaterThan(lab.normal.run.figures.heatKJ);
+  });
 });
 
 describe('acceptance: pre-selection, no break in the pull, the unprepared kickdown', () => {

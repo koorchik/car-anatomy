@@ -8,7 +8,7 @@
 // - any other gearbox: its real overall ratios and efficiencies, the driver in the gear that pulls hardest, shifts that
 //   take no time, the clutch slipping at launch as the stand-in's does.
 
-import type { Design, } from '../designer/design.ts';
+import type { Design, PublishedFigures } from '../designer/design.ts';
 import type { Performance } from '../designer/physics.ts';
 import { DRIVELINE, lapPowertrain, testTrack } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../lubrication/torque.ts';
@@ -68,9 +68,9 @@ export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: numb
 export type LapBox = { kind: 'donor' } | { kind: 'ideal'; ideal: IdealGearbox } | { kind: 'real'; gears: RealGear[] };
 
 /** The powertrain the build laps with (see the header). */
-export function buildLapPowertrain(design: Design, publishedHp: number | null, vehicle: VehicleSpec, perf: Pick<Performance, 'points'>, box: LapBox): Powertrain {
-  if (box.kind === 'donor') return lapPowertrain(design, publishedHp, vehicle, perf);
-  const torque = lapTorqueCurve(perf.points, publishedHp);
+export function buildLapPowertrain(design: Design, published: PublishedFigures | null, vehicle: VehicleSpec, perf: Pick<Performance, 'points'>, box: LapBox): Powertrain {
+  if (box.kind === 'donor') return lapPowertrain(design, published, vehicle, perf);
+  const torque = lapTorqueCurve(perf.points, published);
   const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800);
   if (box.kind === 'ideal') {
     return idealGearbox({

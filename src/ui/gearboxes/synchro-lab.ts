@@ -10,7 +10,7 @@
 // the run passes them; slowed down there is none, as a real gear makes no sound that slow (gearbox plan).
 
 import { renderGearSound } from '../../audio/gear-voice.ts';
-import { DISC_HUB, MANUAL_SPIN_LOSS } from '../../drivetrain/elements.ts';
+import { discInertia, MANUAL_SPIN_LOSS } from '../../drivetrain/elements.ts';
 import type { SynchroDef } from '../../drivetrain/spec.ts';
 import { blockingMargin, selfLocking, SHIFT_FORCE_N } from '../../drivetrain/synchro-math.ts';
 import {
@@ -62,7 +62,7 @@ export function labCase(box: Gearbox, s: LabSettings): SynchroLabCase | null {
   return {
     def,
     forceN: s.forceN,
-    inputInertia: inputSideInertia(box, DISC_HUB),
+    inputInertia: inputSideInertia(box, discInertia()),
     ratio: loose.ratio,
     outputOmega: (out * (s.direction === 'up' ? i3 : i2)) / loose.ratio,
     inputOmega: out * (s.direction === 'up' ? i2 : i3),
@@ -506,7 +506,7 @@ function labHtml(): string {
     <p class="gbx-lab-margin small" id="gbx-lab-margin"></p>
     <p class="small" id="gbx-lab-sync"></p>
     <p class="gbx-lab-crunch" id="gbx-lab-crunch" aria-live="polite"></p>
-    <p class="gbx-lab-bad small" id="gbx-lab-stick" hidden>${t('Конус крутіший за кут тертя: кільце прилипне до конуса й після перемикання.')}</p>
+    <p class="gbx-lab-bad small" id="gbx-lab-stick" hidden>${t('Кут конуса менший за кут тертя: кільце прилипне до конуса й після перемикання.')}</p>
     <details class="gbx-lab-settings" id="gbx-lab-settings">
       <summary>${t('Параметри')}</summary>
       <div class="segmented gbx-lab-dir" id="gbx-lab-dir" role="group" aria-label="${t('Напрям перемикання')}">

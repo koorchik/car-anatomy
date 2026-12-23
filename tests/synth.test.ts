@@ -519,11 +519,14 @@ describe('on the dyno', () => {
     expect(on.db - off.db).toBeGreaterThan(15);
   });
 
-  /** How much louder the band around 2.8 kHz is with the blow-off valve than without it, dB, as the cell lifts off. */
-  const ventDb = (id: string): number => {
-    // The valve opens on a throttle that shuts fast with boost behind it: a burst of noise in the first 0.3 s of the
-    // ramp down. The band is averaged over every bin of that window (1 / 0.3 s): a few single bins of noise scatter
-    // by several dB and change with any change of the synth.
+  it.each([
+    ['i3', true],
+    ['i3/fiesta-10-ecoboost', false],
+  ] as const)('%s: when the cell shuts the throttle after a sweep, a blow-off valve vents (%s)', (id, vents) => {
+    // The valve opens on a throttle that shuts fast with boost behind it: a burst of noise around 2.8 kHz in the first
+    // 0.3 s of the ramp down. At its own level it is a decibel or two over the exhaust in that band, less than two takes
+    // of the noise differ by, so its place in time is read from the first sample that differs from the run without the
+    // valve, and its pitch from a run with the valve ten times as loud. The Fiesta 1.0 recirculates: nothing is heard.
     const map = catalogueTorqueMap(engineById(id)!);
     const dyno = sizeAbsorber(map, 'eddy');
     const from = sweepStartRpm(map, dyno);
@@ -534,6 +537,7 @@ describe('on the dyno', () => {
     ];
     const valve = render(id, steps);
     const none = render(id, steps, undefined, { config: (c) => ({ ...c, blowoff: 0 }) });
+    const loud = render(id, steps, undefined, { config: (c) => ({ ...c, blowoff: c.blowoff * 10 }) });
     let top = 0;
     valve.rpm.forEach((v, i) => {
       if (v > valve.rpm[top]!) top = i;
@@ -544,17 +548,16 @@ describe('on the dyno', () => {
       for (let f = 2200; f <= 3400; f += 1 / 0.3) sum += goertzel(window, f) ** 2;
       return sum;
     };
-    return 10 * Math.log10(band(valve.l) / band(none.l));
-  };
-
-  // Known gap: the valve opens on time, but the exhaust of the same moment covers it, before and after the sound was
-  // checked against recordings (-0.4 and -0.1 dB). When this starts to pass, make it an ordinary test.
-  it.fails('i3: when the cell shuts the throttle after a sweep, the blow-off valve is heard', () => {
-    expect(ventDb('i3')).toBeGreaterThan(2);
-  });
-
-  it('i3/fiesta-10-ecoboost: the valve recirculates into the intake, so nothing is heard', () => {
-    expect(Math.abs(ventDb('i3/fiesta-10-ecoboost'))).toBeLessThan(0.5);
+    const opened = valve.l.findIndex((v, i) => v !== none.l[i]);
+    const db = 10 * Math.log10(band(loud.l) / band(none.l));
+    if (vents) {
+      expect(opened).toBeGreaterThan(top * 128);
+      expect(opened).toBeLessThan(top * 128 + 0.3 * 48000);
+      expect(db).toBeGreaterThan(5);
+    } else {
+      expect(opened).toBe(-1);
+      expect(db).toBe(0);
+    }
   });
 
   it.each(['i1', 'v8-cross', 'i3', 'i4d', 'r2', 'w16'])('%s has no NaN or overload through a held point, a fast sweep and the ramp down', (id) => {

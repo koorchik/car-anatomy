@@ -417,10 +417,13 @@ describe('evaluateChassis', () => {
   it('moves the way the physics says', () => {
     const at = (patch: Partial<ChassisDesign>) => evaluateChassis(chassisToSpec(editChassis(DEFAULT_CHASSIS, patch)));
     const base = evaluateChassis(chassisToSpec(DEFAULT_CHASSIS));
-    // A stiffer front bar takes more of the transfer to the front and adds understeer, and the body rolls less.
+    // A stiffer front bar takes more of the transfer to the front, which adds understeer, and the body rolls less, which
+    // takes some of the roll steer away: over the linear range the two nearly cancel, toward the limit the transfer wins.
     const bar = at({ barMmF: 30 });
     expect(bar.frontTransferShare).toBeGreaterThan(base.frontTransferShare);
-    expect(bar.understeerPerG).toBeGreaterThan(base.understeerPerG);
+    expect(bar.understeerTerms.transfer).toBeGreaterThan(base.understeerTerms.transfer);
+    const steerAt = (p: ChassisPerformance, g: number): number => p.turnAt(g * G).slipDiff + p.turnAt(g * G).rollSteerDiff;
+    expect(steerAt(bar, 0.75)).toBeGreaterThan(steerAt(base, 0.75));
     expect(bar.rollPerG).toBeLessThan(base.rollPerG);
     // More negative static camber leans the outer wheel less to the road: −2° keeps the front off its shoulder.
     const cambered = at({ camberDegF: -2 }).axles[0].outerCamberRoad;
@@ -443,9 +446,9 @@ describe('evaluateChassis', () => {
     expect(base.skidpadAcc / G).toBeGreaterThan(0.7);
     expect(base.skidpadAcc / G).toBeLessThan(1.05);
     expect(base.brakingAcc / G).toBeLessThan(1.05);
-    // Without roll steer the parts add up to the gradient.
+    // The parts add up to the gradient.
     const t = base.understeerTerms;
-    expect(t.tyres + t.transfer + t.camber + t.rollSteer).toBeCloseTo(base.understeerPerG, 12);
+    expect(t.tyres + t.transfer + t.aligning + t.compliance + t.camber + t.rollSteer).toBeCloseTo(base.understeerPerG, 12);
   });
 
   it('keeps its ride frequency and braking distance when only the mass changes, as the help of the mass says', () => {
@@ -501,11 +504,23 @@ describe('diagnoses', () => {
       'too-soft': ['floaty', 'bottoming'],
       'bump-steer': ['bump-steer'],
       'high-roll-centre': ['jacking'],
-      'corvair-swing-axle': ['unstable'],
+      // NHTSA found the Corvair understeering up to about 0.4 g and oversteering past it: no critical speed the driver
+      // meets, but a tail that jacks and lets go at once.
+      'corvair-swing-axle': ['jacking', 'snap'],
     };
     for (const [id, expected] of Object.entries(odd)) expect(ids(chassisPreset(id)!.design()), id).toEqual(expect.arrayContaining(expected));
     const plain = ids(DEFAULT_CHASSIS);
     for (const expected of Object.values(odd).flat()) expect(plain).not.toContain(expected);
+  });
+
+  it('a car whose rear needs far more slip than its front is unstable: the swing axle with a bar added at the rear', () => {
+    // Roll stiffness at the rear made the early Corvair worse (docs/suspension-research/suspension_types.md).
+    const barred = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20 });
+    const perf = evaluateChassis(chassisToSpec(barred));
+    expect(perf.understeerPerG).toBeLessThan(evaluateChassis(chassisToSpec(chassisPreset('corvair-swing-axle')!.design())).understeerPerG);
+    // v = √(L·g/|K|) (Milliken & Milliken, ch. 5).
+    expect(perf.criticalSpeedMs).toBeCloseTo(Math.sqrt((perf.chassis.wheelbaseM * G) / -perf.understeerPerG), 9);
+    expect(diagnosed(barred).filter((x) => x.severity === 'fatal').map((x) => x.id)).toEqual(['unstable']);
   });
 
   it('jacking is a diagnosis of independent wheels: a high live axle does not jack, a swing axle does', () => {
