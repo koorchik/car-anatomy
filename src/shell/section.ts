@@ -150,7 +150,7 @@ export type TimeMode = 'real' | 'readable' | 'slow' | 'slowdown';
 export interface TimeCapabilities {
   /**
    * The modes this page offers. The control shows all four modes whatever the page offers; none at all (a page
-   * where the model stands still) shows the group inactive with 'The model stands still here'.
+   * where the model stands still) shows the one line 'The model stands still here' instead.
    */
   modes: readonly TimeMode[];
   /**

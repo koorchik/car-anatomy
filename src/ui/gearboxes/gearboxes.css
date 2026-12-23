@@ -95,6 +95,13 @@
   border-color: var(--bone);
 }
 
+.gbx-show-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--bone-dim);
+}
+
 .gbx-gear-note {
   margin: 0;
   font-size: 13px;
@@ -519,6 +526,11 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
   }
 
   .gbx-gears-col h4 span {
+    display: none;
+  }
+
+  /* Before the first start the figures are all nothing: the line that says why stands in their place. */
+  .gbx-gears-col:has(.gbx-show-note:not([hidden])) .gbx-shafts {
     display: none;
   }
 

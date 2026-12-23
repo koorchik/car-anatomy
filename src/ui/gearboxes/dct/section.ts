@@ -164,7 +164,7 @@ export class DctSection implements Section {
         this.muted = value === 0;
         this.syncSound();
       },
-    });
+    }, 'sound');
     // The gas asks for the shift again from the driver's request, a silent engine starting first; S and M as on every
     // page with sound.
     ctx.keys.bind(

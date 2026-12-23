@@ -44,7 +44,7 @@ const LAYERS: Array<{ id: LayerId; label: string; title: string }> = [
   { id: 'air', label: t('Повітря'), title: t('Повітря: фільтр, дросель, ресивер, патрубки, наддув') },
 ];
 
-/** Small pictures for the switches: a drop, a thermometer, a flame and gusts. Their text shows on wide stages only. */
+/** Small pictures for the switches, beside their names: a drop, a thermometer, a flame and gusts. */
 const ICONS: Record<LayerId, string> = {
   oil: '<path d="M8 1.6C6.4 4.2 3.8 7 3.8 10a4.2 4.2 0 0 0 8.4 0C12.2 7 9.6 4.2 8 1.6z"/>',
   coolant: '<path d="M6.4 2.6a1.6 1.6 0 0 1 3.2 0v6.6a3.2 3.2 0 1 1-3.2 0z"/>',
@@ -69,6 +69,19 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   if (text !== undefined) node.textContent = text;
   return node;
 };
+
+/** How far right the title block's words and buttons reach between two heights of the screen, px. */
+function titleRight(title: HTMLElement | null, top: number, bottom: number): number {
+  if (!title) return 0;
+  let right = title.getBoundingClientRect().left;
+  for (const el of title.querySelectorAll<HTMLElement>('h1, p, a, button')) {
+    // A line of words is as wide as its words, not as the block that holds it.
+    const words = document.createRange();
+    words.selectNodeContents(el);
+    for (const r of [...words.getClientRects(), ...(el.matches('a, button') ? [el.getBoundingClientRect()] : [])]) if (r.width > 0 && r.bottom > top && r.top < bottom) right = Math.max(right, r.right);
+  }
+  return right;
+}
 
 /** One layer's block in the readout. Built once; the numbers change in place. */
 interface Section {
@@ -138,14 +151,18 @@ export class SystemsView {
     if (host.placeLive) host.placeLive(this.live);
     else readout.after(this.live);
     // Where the row of view options has no room for the switches, they move to the top right of the stage, so the row
-    // keeps to one line. Whatever the row takes, the first-visit hint and the scale bar stay above it.
+    // keeps to one line: in one line beside the title block, or two by two where that is too wide, without
+    // their names only where even that would cover its buttons. Whatever the row takes, the first-visit hint and the scale bar stay above it.
     // The shell's tool row, whose groups dissolve into it on a desktop (tool-row.ts): the switches stand among its items.
     const row = tool.closest<HTMLElement>('.view-tools') ?? tool.parentElement;
     if (row && typeof ResizeObserver !== 'undefined') {
       const root = document.documentElement;
       const phone = window.matchMedia?.('(max-width: 860px)');
+      const title = document.querySelector<HTMLElement>('[data-region="title-block"]');
       const place = (): void => {
         const style = getComputedStyle(row);
+        // Measured in one line, wherever they stand now.
+        tool.classList.remove('aside', 'pairs', 'bare');
         const others = rowItems(row).filter((c) => c !== tool && c.offsetParent !== null);
         const gap = parseFloat(style.columnGap) || 0;
         const needed = others.reduce((sum, c) => sum + c.offsetWidth + gap, tool.offsetWidth);
@@ -153,6 +170,16 @@ export class SystemsView {
         const room = parseFloat(style.maxWidth) - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderLeftWidth) || 0) - (parseFloat(style.borderRightWidth) || 0);
         const aside = !phone?.matches && needed > room;
         tool.classList.toggle('aside', aside);
+        if (aside) {
+          const meetsTitle = (): boolean => {
+            const box = tool.getBoundingClientRect();
+            return titleRight(title, box.top, box.bottom) + gap > box.left;
+          };
+          if (meetsTitle()) tool.classList.add('pairs');
+          // A narrow window: only the pictures leave the title block's buttons free; their hints still name them.
+          if (tool.classList.contains('pairs') && meetsTitle()) tool.classList.replace('pairs', 'bare');
+        }
+        root.style.setProperty('--systems-aside-h', `${aside ? tool.offsetHeight : 0}px`);
         // The row's own --dash-h: the dyno sets a taller one on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
         root.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
@@ -162,6 +189,7 @@ export class SystemsView {
       observer.observe(root);
       // Hidden while another section is shown, the switches measure nothing; they place themselves again on coming back.
       observer.observe(tool);
+      if (title) observer.observe(title);
     }
 
     try {

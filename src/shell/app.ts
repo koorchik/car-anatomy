@@ -157,7 +157,7 @@ export class Shell {
     // Under an overlay only the keys that reach everywhere work: Esc, mostly.
     const keys = new ShellKeys(window, () => slots.table.isOpen || this.menu.sheetOpen || !help.hidden || !about.hidden || this.away);
     this.keys = keys;
-    this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote });
+    this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote, what: elements.timeWhat, box: elements.speed.closest<HTMLElement>('.tool-group') });
     this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra });
     this.status = new ShellStatus({ box: elements.statusCards, strip: elements.statusStrip, list: elements.statusList });
     const demos = new ShellDemos({ card: elements.demoCard, menu: elements.demoMenu }, router, () => this.nav?.redraw());

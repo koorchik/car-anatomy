@@ -35,7 +35,7 @@ export const resultsHtml = (): string => `<p class="gbx-mode-note"><b>${t('Мо�
 
 // The dash: the shared action column, the tachometer, the gas, the shared lever Q ▼ / E ▲ with the gear between, then
 // the speed, the cut and neutral.
-export const dashHtml = (): string => `${engineColumnHtml('gbq-action')}
+export const dashHtml = (): string => `${engineColumnHtml('gbq-action', 'sound')}
     <section class="tacho-wrap gbx-tacho" id="gbq-tacho"></section>
     <section class="pedal-col gbx-pedal" id="gbq-pedal-col">${pedalHtml()}</section>
     ${gearSelectorHtml({ variant: 'sequential', current: 'N' }, 'gbq-lever')}

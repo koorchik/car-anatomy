@@ -170,7 +170,7 @@ export class SequentialSection implements Section {
         this.muted = value === 0;
         this.syncSound();
       },
-    });
+    }, 'sound');
     this.lever = new GearSelector(this.el('gbq-lever'), { select: () => this.neutral(), shift: (direction) => this.tap(direction) });
     this.pedal = new Pedal(this.el('gbq-pedal-col'), { setThrottle: (value) => (this.throttle = value), press: () => void this.pressThrottle() });
     this.el('gbq-shift-rpm').textContent = num(this.shiftRpm);

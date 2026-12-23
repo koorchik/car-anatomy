@@ -151,7 +151,7 @@ export class CvtSection implements Section {
         this.muted = value === 0;
         this.syncSound();
       },
-    });
+    }, 'sound');
     // The gas asks for the standing start again, a silent engine starting first; S and M as on every page with sound.
     ctx.keys.bind(
       KEY_CONTEXT,

@@ -39,7 +39,6 @@ import { GEARBOX_PARTS } from '../../scene/gearbox/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
-import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
@@ -64,6 +63,7 @@ import { dashHtml, panelHtml, resultsHtml, slowToolHtml, SLOW_RPM_DEFAULT, statu
 import { GEARBOX_FRAME, gearboxSubHtml, modeText, tableDriveModes, type GearboxMode } from './page-frame.ts';
 import { CardBody, demoCardRect, demoTitle, loadingStep, resultLine, showResult } from './demo-card.ts';
 import { SetupPanel } from './setup-panel.ts';
+import { ShowNote, tableRevs } from './table-show.ts';
 import { tableLayout, type AnyTableDesc, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
 import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
@@ -212,7 +212,8 @@ export class GearboxSection implements Section {
   /** Last texts of the readouts, so the DOM is touched only when they change. */
   private shown = { input: '', output: '', diff: '', gear: '', note: '' };
   /** What the readouts were last built from: the texts are built only when it changes, not every frame. */
-  private readoutsFor = { rpm: NaN, engaged: '', selected: '', box: null as Gearbox | null };
+  private readoutsFor = { rpm: NaN, engaged: '', selected: '', box: null as Gearbox | null, show: true };
+  private showNote: ShowNote | null = null;
   /** The members' angles on the last frame, for their speeds: the teeth blur by them in real time. */
   private lastAngles: Float64Array | null = null;
   private blurSpeeds: Float64Array | null = null;
@@ -1378,18 +1379,9 @@ export class GearboxSection implements Section {
     const spec = this.data.engine.spec;
     const running = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
     const engineRpm = snap?.rpm ?? 0;
-    // The revs the figures are for, and the revs the box is shown turning at.
-    const rpm = this.demoMode ? spec.idleRpm : engineRpm;
-    const shownRpm =
-      time.mode === 'slow'
-        ? this.demoMode || running
-          ? this.slowRpm
-          : 0
-        : time.mode === 'readable'
-          ? readableDegreesPerSecond(rpm, spec.idleRpm, spec.redlineRpm) / 6
-          : rpm;
+    const revs = tableRevs(time.mode, { show: this.demoMode, running, rpm: engineRpm, idleRpm: spec.idleRpm, redlineRpm: spec.redlineRpm, slowRpm: this.slowRpm });
     const carPose = this.car?.on ? this.car.frame(frozen ? 0 : dt, snap, this.ctx.panels.isOpen('left')) : null;
-    if (!this.car?.on) this.table.step(frozen ? 0 : dt, shownRpm);
+    if (!this.car?.on) this.table.step(frozen ? 0 : dt, revs.seen);
     else if (snap?.vehicle) this.pressGear(snap.vehicle.selected);
     if (this.model) {
       if (this.rebuildDue && (this.sinceRebuild += dt) >= REBUILD_S) this.buildModel(true);
@@ -1413,9 +1405,10 @@ export class GearboxSection implements Section {
       stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
     }
 
-    const figuresRpm = time.mode === 'slow' && (running || this.demoMode) ? this.slowRpm : rpm;
-    this.tacho.update(this.demoMode ? spec.idleRpm : engineRpm, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
-    if (!this.car?.on) this.readouts(figuresRpm);
+    this.showNote ??= new ShowNote(this.el('gbx-show-note'));
+    this.showNote.set(this.demoMode && !this.car?.on);
+    this.tacho.update(revs.tacho, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
+    if (!this.car?.on) this.readouts(revs.figures);
     else this.showCarDemoResult();
     if (running !== this.ignition.on && !this.demoMode && !this.starting) this.ignition.show(running);
   }
@@ -1467,20 +1460,22 @@ export class GearboxSection implements Section {
     const engaged = this.table.engaged;
     const was = this.readoutsFor;
     const whole = Math.round(rpm);
-    if (whole === was.rpm && engaged === was.engaged && this.table.selected === was.selected && this.box === was.box) return;
+    if (whole === was.rpm && engaged === was.engaged && this.table.selected === was.selected && this.box === was.box && was.show === this.demoMode) return;
     was.rpm = whole;
     was.engaged = engaged;
     was.selected = this.table.selected;
     was.box = this.box;
+    was.show = this.demoMode;
     const state = this.box.states.find((s) => s.name === engaged);
     const layout = this.data.layout;
     const { output: own, diff: overall } = layout.shafts(this.box, state);
     const speed = (ratio: number | null): string =>
-      ratio === null ? t('стоїть') : t('{rpm} об/хв', { rpm: num(Math.abs(rpm / ratio)) }) + (ratio < 0 ? ` ${t('назад')}` : '');
+      ratio === null ? t('стоїть') : t('{rpm} об/хв', { rpm: num(Math.abs(rpm / ratio)) }) + (ratio < 0 && whole > 0 ? ` ${t('назад')}` : '');
     const input = t('{rpm} об/хв', { rpm: num(rpm) });
     const output = speed(own);
     const gear = own === null ? (this.table.selected === 'N' ? t('нейтраль') : '…') : t('число {ratio}', { ratio: num(Math.abs(own), 3) });
-    const note = layout.note(this.box, state);
+    // With no gear in, the layout's words say that the gears turn: not under an engine that has been stopped.
+    const note = whole === 0 && !this.demoMode && own === null ? t('Двигун стоїть, тож вали теж') : layout.note(this.box, state);
     const s = this.shown;
     if (input !== s.input) this.el('gbx-input-rpm').textContent = s.input = input;
     if (output !== s.output) this.el('gbx-output-rpm').textContent = s.output = output;

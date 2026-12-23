@@ -1,11 +1,11 @@
 // The row of tools under the stage (src/shell/tool-row.ts, the plan of one layout, ToolRow): «Вигляд», «Швидкість»,
 // «Розібрати», then the section's switches, in that order on every page; the speed always has its four modes, and one
-// the page lacks is inactive with the reason in its hint. The status cards over the stage (status-cards.ts) share one
+// the page lacks is inactive with the reason in its hint, while the rest say what they do. The status cards over the stage (status-cards.ts) share one
 // strip on a phone.
 
 import { describe, expect, it } from 'vitest';
 import { statusCardHtml, statusStripText } from '../src/shell/status-cards.ts';
-import { STILL_REASON, timeButtons } from '../src/shell/time.ts';
+import { modeWords, STILL_REASON, timeButtons } from '../src/shell/time.ts';
 import { TOOL_GROUPS, toolGroupLabel, toolRowHtml } from '../src/shell/tool-row.ts';
 
 const row = (offer: Parameters<typeof timeButtons>[0], mode: Parameters<typeof timeButtons>[1] = 'readable') => toolRowHtml({ solid: 'Двигун', time: timeButtons(offer, mode) });
@@ -48,13 +48,14 @@ describe('the tool row', () => {
     expect(inactive.map((b) => b[1])).toEqual(['slow', 'slowdown']);
     for (const b of inactive) expect(b[2]).toMatch(/title="[^"]+"/);
     expect(inactive[0]![2]).toContain('title="Стенд не працює на 40 об/хв"');
-    // A speed that can be chosen has no hint and is not inactive; the one shown is pressed.
+    // A speed that can be chosen says what it does and is not inactive; the one shown is pressed.
     const active = buttons.filter((b) => !b[2]!.includes('aria-disabled'));
     expect(active.map((b) => b[1])).toEqual(['readable', 'real']);
+    for (const b of active) expect(b[2]).toContain(`title="${modeWords(b[1] as 'readable' | 'real')}"`);
     expect(active.map((b) => b[2]!.includes('aria-pressed="true"'))).toEqual([true, false]);
   });
 
-  it('shows a page without motion in time as one inactive group', () => {
+  it('presses no speed on a page without motion in time, whose one line stands for them (shell-time.test.ts)', () => {
     const buttons = [...row({ modes: [] }).matchAll(/<button type="button" data-v="(slow|readable|real|slowdown)"([^>]*)>/g)];
     expect(buttons.every((b) => b[2]!.includes(`title="${STILL_REASON()}"`) && b[2]!.includes('aria-pressed="false"'))).toBe(true);
     expect(STILL_REASON()).toBe('Тут модель стоїть');

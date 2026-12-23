@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { TimeCapabilities, TimeMode } from '../src/shell/section.ts';
-import { clockLabel, factorLabel, ShellTime, STILL_REASON, TIME_MODES, timeButtons } from '../src/shell/time.ts';
+import { clockLabel, factorLabel, modeWords, ShellTime, STILL_REASON, TIME_MODES, timeButtons } from '../src/shell/time.ts';
 
 /** A button of the segmented control, as much of it as the control touches. */
 interface FakeButton {
@@ -31,12 +31,17 @@ function setup(offer: TimeCapabilities) {
       this.attrs.delete(name);
     },
   }));
-  const group = { addEventListener: () => undefined, querySelectorAll: () => buttons } as unknown as HTMLElement;
+  const group = { hidden: false, addEventListener: () => undefined, querySelectorAll: () => buttons } as unknown as HTMLElement;
+  const line = () => ({ hidden: true, textContent: '', classList: { toggle: () => undefined } }) as unknown as HTMLElement;
+  const what = line();
+  const note = line();
+  const still = { on: false };
+  const box = { classList: { toggle: (_: string, on: boolean) => (still.on = on) } } as unknown as HTMLElement;
   const state = { offer };
-  const time = new ShellTime(group, () => state.offer);
+  const time = new ShellTime(group, () => state.offer, { what, note, box });
   const heard: TimeMode[] = [];
   time.onChange((mode) => heard.push(mode));
-  return { time, state, heard, buttons };
+  return { time, state, heard, buttons, group, what, note, still };
 }
 
 /** Each button as 'mode:on', 'mode:off' (inactive) or 'mode:hidden'. */
@@ -127,10 +132,10 @@ describe('ShellTime', () => {
   it('gives the reason a mode cannot be chosen in its hint, and takes it away once it can', () => {
     const { time, state, buttons } = setup({ modes: ['slow', 'readable', 'real'], unavailable: { slow: 'Стенд не працює на 40 об/хв' } });
     time.refresh();
-    expect(buttons.map((b) => b.title)).toEqual(['Стенд не працює на 40 об/хв', '', '', 'На цій сторінці цього режиму немає']);
+    expect(buttons.map((b) => b.title)).toEqual(['Стенд не працює на 40 об/хв', modeWords('readable'), modeWords('real'), 'На цій сторінці цього режиму немає']);
     state.offer = { modes: ['slow', 'readable', 'real'] };
     time.refresh();
-    expect(buttons[0]!.title).toBe('');
+    expect(buttons[0]!.title).toBe(modeWords('slow'));
   });
 
   it('keeps the factor of the slow-down the page offers, and refuses one it does not', () => {
@@ -164,11 +169,30 @@ describe('ShellTime', () => {
     expect(timeButtons({ modes: ['real'], unavailable: { slowdown: 'no steps' } }, 'real')[3]!.reason).toBe('no steps');
   });
 
-  it('shows a page without motion in time as one inactive group that says the model stands still', () => {
-    const { time, state, buttons, heard } = setup({ modes: ['slow', 'readable', 'real'] });
+  it('says under the buttons what the mode shown does, in one short sentence of its own', () => {
+    const { time, state, what } = setup({ modes: ['slow', 'readable', 'real'] });
+    time.refresh();
+    expect([what.hidden, what.textContent]).toEqual([false, modeWords('readable')]);
+    time.set('slow');
+    expect(what.textContent).toBe(modeWords('slow'));
+    state.offer = { modes: ['real', 'slowdown'], slowdown: [0.1] };
+    time.refresh();
+    expect(what.textContent).toBe(modeWords('real'));
+    // The oil page's lap: no speed can be chosen, so there is nothing to explain.
+    state.offer = { modes: ['real'], unavailable: { real: 'lap' } };
+    time.refresh();
+    expect(what.hidden).toBe(true);
+    const sentences = TIME_MODES.map(modeWords);
+    expect(new Set(sentences).size).toBe(4);
+    for (const s of sentences) expect(s.length, s).toBeLessThanOrEqual(52);
+  });
+
+  it('puts one line that says the model stands still in place of the buttons on a page without motion in time', () => {
+    const { time, state, buttons, heard, group, what, note, still } = setup({ modes: ['slow', 'readable', 'real'] });
     time.set('slow');
     state.offer = { modes: [] };
     time.refresh();
+    expect([group.hidden, still.on, what.hidden, note.hidden, note.textContent]).toEqual([true, true, true, false, STILL_REASON()]);
     expect(looks(buttons)).toEqual(['slow:off', 'readable:off', 'real:off', 'slowdown:off']);
     expect(new Set(buttons.map((b) => b.title))).toEqual(new Set([STILL_REASON()]));
     expect(buttons.map((b) => b.attrs.get('aria-pressed'))).toEqual(['false', 'false', 'false', 'false']);
@@ -177,6 +201,7 @@ describe('ShellTime', () => {
     state.offer = { modes: ['slow', 'readable', 'real'] };
     time.showSection();
     expect(time.mode).toBe('slow');
+    expect([group.hidden, still.on, note.hidden]).toEqual([false, false, true]);
   });
 
   it('takes the factor list and clock of the slow-down away on a page where the model stands still', () => {
