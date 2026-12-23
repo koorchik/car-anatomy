@@ -21,7 +21,7 @@ import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
 import { SECTIONS } from '../../shell/registry.ts';
 import { CONTEXT_KEYS, type SectionId } from '../../shell/routes.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
-import { othersHtml } from './others.ts';
+import { addAll, allSection, othersHtml } from './others.ts';
 import type { HowScene } from './scene.ts';
 import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep } from './steps.ts';
 import './how.css';
@@ -184,14 +184,14 @@ export class HowPage {
     document.title = t('{title}. Анатомія авто', { title: `${step.title()}. ${t('Як працює авто')}` });
     // A button pressed keeps the focus over the drawing, or the other one once it has gone inactive at an end.
     const pressed = this.card.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.demoMove : undefined;
-    this.card.innerHTML = howCardHtml(this.at, this.all.get(step.all));
+    this.card.innerHTML = howCardHtml(this.at, this.all.get(allSection(step)));
     if (step.live) this.card.querySelector('.demo-card-extra')!.innerHTML = `<p class="how-try"><strong>${t('Спробуй:')}</strong> ${step.try()}</p>`;
     this.card.scrollTop = 0;
     if (pressed) {
       const button = (move: string) => this.card.querySelector<HTMLButtonElement>(`[data-demo-move="${move}"]:not(:disabled)`);
       (button(pressed) ?? button(pressed === 'next' ? 'prev' : 'next'))?.focus();
     }
-    if (this.scene) this.count(step.all);
+    if (this.scene) this.count(allSection(step));
   }
 
   /**
@@ -205,9 +205,10 @@ export class HowPage {
       SECTIONS.find((s) => s.id === section)!
         .catalogue()
         .then((catalogue) => {
-          this.all.set(section, allLabel(catalogue.words, catalogue.count()));
+          const all = allLabel(catalogue.words, catalogue.count());
+          this.all.set(section, all);
           const step = HOW_STEPS[this.at]!;
-          if (step.all === section) this.card.querySelector('.how-others')!.outerHTML = othersHtml(step, this.all.get(section));
+          if (allSection(step) === section) addAll(this.card.querySelector('.how-others')!, step, all);
         })
         .catch((error: unknown) => {
           this.all.delete(section);
@@ -227,7 +228,7 @@ export class HowPage {
       this.scene = new scene.HowScene(this.ctx);
       this.ctx.slots.root.querySelector('#how-from')!.innerHTML = about.whereFromHtml(figures.howFigures());
       if (this.shown) this.stand();
-      this.count(HOW_STEPS[this.at]!.all);
+      this.count(allSection(HOW_STEPS[this.at]!));
     } catch (error) {
       console.error(error);
       this.loading = null;

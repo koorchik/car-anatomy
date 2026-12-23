@@ -2,17 +2,18 @@
 // docs/superpowers/plans/2026-12-23-how-a-car-works.md): the row «Other ways» of each card, the address ret=how-<step>
 // on every page a visitor goes on to, and what the shell's way back says and where it leads.
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ENGINES } from '../src/data/engines.ts';
 import { catalogueSummary } from '../src/home/home-cards.ts';
 import { allLabel } from '../src/shell/catalogue-table.ts';
 import { HOW_STEP_IDS, HOW_STEP_TITLES, howReturn, stepOfReturn } from '../src/shell/how-steps.ts';
 import { backLabel, backToCar } from '../src/shell/menu-model.ts';
+import { ShellNav, type NavElements } from '../src/shell/nav.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { Router, type RouterWindow } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, QUERY_KEYS } from '../src/shell/routes.ts';
 import { howCardHtml } from '../src/ui/how/page.ts';
-import { addressOpen, allHref, fromStep, othersHtml, shownOthers } from '../src/ui/how/others.ts';
+import { addAll, addressOpen, allHref, allSection, fromStep, othersHtml, shownOthers } from '../src/ui/how/others.ts';
 import { HOW_STEPS, howHref } from '../src/ui/how/steps.ts';
 
 /** A browser with a history: a link or push() adds an entry, back() leaves it. */
@@ -162,6 +163,9 @@ describe('«Other ways» on the cards', () => {
     expect(shown('brakes', without)).toEqual(['#/suspensions/macpherson?s=pitch']);
     expect(shown('brakes', () => true)).toEqual(['#/brakes']);
     expect(shown('brakes', () => false)).toEqual([]);
+    // The link to the whole catalogue goes over to the brakes' with the chip.
+    expect(allSection(step('brakes'), without)).toBe('suspensions');
+    expect(allSection(step('brakes'), () => true)).toBe(parseRoute('#/brakes').section);
   });
 
   it('go by the registry: a page it does not list, or a catalogue’s item not open yet, has no chip', () => {
@@ -175,9 +179,25 @@ describe('«Other ways» on the cards', () => {
     expect(addressOpen('#/no-such-page')).toBe(false);
   });
 
+  it('end with the catalogue of the section their chips lead to', () => {
+    expect(Object.fromEntries(HOW_STEPS.map((s) => [s.id, allSection(s)]))).toEqual({
+      fuel: 'engines',
+      piston: 'engines',
+      crank: 'engines',
+      clutch: 'gearboxes',
+      gears: 'gearboxes',
+      differential: 'drivetrains',
+      tyre: 'drivetrains',
+      spring: 'suspensions',
+      // The suspensions' until the brakes have a section of their own.
+      brakes: SECTIONS.some((s) => (s.id as string) === 'brakes' && s.pages?.length) ? 'brakes' : 'suspensions',
+      whole: 'car',
+    });
+  });
+
   it('end with the section’s whole catalogue, counted as on the home page, once it has come', async () => {
     for (const [at, step] of HOW_STEPS.entries()) {
-      const entry = SECTIONS.find((s) => s.id === step.all)!;
+      const entry = SECTIONS.find((s) => s.id === allSection(step))!;
       const catalogue = await entry.catalogue();
       const label = allLabel(catalogue.words, catalogue.count());
       expect(label).toBe(catalogueSummary(entry, catalogue).all);
@@ -185,12 +205,73 @@ describe('«Other ways» on the cards', () => {
       expect(before).not.toContain('how-all');
       const html = howCardHtml(at, label);
       expect(html).toContain(`data-table>${label}</a>`);
-      expect(hrefs(html).at(-1)).toBe(allHref(step.all, step.id));
+      expect(hrefs(html).at(-1)).toBe(allHref(allSection(step), step.id));
       expect(hrefs(html).at(-1)).toBe(fromStep(entry.pages![0]!.href, step.id));
       for (const href of hrefs(html)) expect(parseRoute(href).query.ret).toBe(howReturn(step.id));
       // The row stands between what the step brings to try and the buttons.
       expect(html.indexOf('how-others')).toBeGreaterThan(html.indexOf('demo-card-extra'));
       expect(html.indexOf('how-others')).toBeLessThan(html.indexOf('demo-card-foot'));
     }
+  });
+});
+
+describe('the link «All …: N» and its table', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The shell's navigation on elements that only take what it writes; `shown` lists the tables it opens. */
+  function shellNav() {
+    vi.stubGlobal('document', { activeElement: null });
+    const el = (): unknown => ({ hidden: false, innerHTML: '', textContent: '', addEventListener: () => undefined, querySelector: el, ownerDocument: { addEventListener: () => undefined } });
+    const shown: string[] = [];
+    const elements = { topButton: el(), title: el(), tableHead: el(), table: { show: (label: string) => void shown.push(label) } } as unknown as NavElements;
+    const nav = new ShellNav(elements, browser('#/how/gears').router);
+    const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
+    return { shown, open: (hash: string) => nav.update(entry, parseRoute(hash)), nav };
+  }
+  const all = allHref('gearboxes', 'gears')!;
+  /** Longer than the catalogue, already imported here, and its cards take. */
+  const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 50));
+
+  it('opens over the page the link leads to, once', async () => {
+    const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
+    const catalogue = await entry.catalogue();
+    await catalogue.table();
+    const { nav, open, shown } = shellNav();
+    nav.tableOn(all);
+    open(all);
+    await vi.waitFor(() => expect(shown).toEqual([allLabel(catalogue.words, catalogue.count())]));
+    open(all);
+    await settle();
+    expect(shown).toHaveLength(1);
+  });
+
+  it('stays closed when the visitor has gone on before it was ready, or gone elsewhere', async () => {
+    await (await SECTIONS.find((s) => s.id === 'gearboxes')!.catalogue()).table();
+    const { nav, open, shown } = shellNav();
+    nav.tableOn(all);
+    open(all);
+    open('#/gearboxes/cvt');
+    await settle();
+    nav.tableOn(all);
+    open('#/gearboxes/dct');
+    await settle();
+    // The catalogue is here now, so only the cards are waited for.
+    nav.tableOn(all);
+    open(all);
+    open('#/gearboxes/cvt');
+    await settle();
+    expect(shown).toEqual([]);
+  });
+
+  it('gets its link at the end of a row that is already there, whose chips stay as they are', () => {
+    const row = (childElementCount: number) => {
+      const added: string[] = [];
+      addAll({ childElementCount, insertAdjacentHTML: (_where: string, html: string) => void added.push(html) } as unknown as Element, HOW_STEPS[0]!, 'All: 1');
+      return added.join('');
+    };
+    expect(row(3)).toMatch(/^<a class="how-all"/);
+    // A row that had nothing to show gets its name with it.
+    expect(row(0)).toMatch(/^<span class="how-others-name">/);
+    expect(othersHtml(HOW_STEPS[0]!).replace('</nav>', `${row(3)}</nav>`)).toBe(othersHtml(HOW_STEPS[0]!, 'All: 1'));
   });
 });

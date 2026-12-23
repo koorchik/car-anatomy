@@ -8,7 +8,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { HOW_STEP_IDS, HOW_STEP_TITLES, type HowStepId } from '../../shell/how-steps.ts';
-import { formatRoute, type Route, type SectionId } from '../../shell/routes.ts';
+import { formatRoute, type Route } from '../../shell/routes.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
 
 /** The car of the whole route: engine, gearbox, propshaft and final drive one behind another, and a clutch pedal. */
@@ -52,8 +52,6 @@ export interface HowStep {
   readonly motion: 'turning' | 'rest';
   /** «Other ways»: other kinds of the same part, the plan's list. */
   readonly others: readonly HowOther[];
-  /** The section whose whole catalogue the row ends with: 'All engines: 132'. */
-  readonly all: SectionId;
 }
 
 export const HOW_STEPS: readonly HowStep[] = [
@@ -71,7 +69,6 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('дизель, де іскри немає'), href: '#/engines/i4d' },
       { label: () => t('упорскування просто в циліндр'), href: '#/cylinder' },
     ],
-    all: 'engines',
   },
   {
     id: 'piston',
@@ -87,7 +84,6 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('лежачі поршні'), href: '#/engines/b4' },
       { label: () => t('замість поршня ротор'), href: '#/engines/r2' },
     ],
-    all: 'engines',
   },
   {
     id: 'crank',
@@ -103,7 +99,6 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('вісім'), href: '#/engines/v8-cross' },
       { label: () => t('шістнадцять'), href: '#/engines/w16' },
     ],
-    all: 'engines',
   },
   {
     id: 'clutch',
@@ -119,7 +114,6 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('зчеплення з оливи, гідротрансформатор'), href: '#/gearboxes/automatic' },
       { label: () => t('два зчеплення'), href: '#/gearboxes/dct' },
     ],
-    all: 'gearboxes',
   },
   {
     id: 'gears',
@@ -135,7 +129,6 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('ланцюг замість шестерень'), href: '#/gearboxes/cvt' },
       { label: () => t('склади свою'), href: '#/gearboxes/designer' },
     ],
-    all: 'gearboxes',
   },
   {
     id: 'differential',
@@ -151,7 +144,6 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('сила на передні колеса'), href: '#/drivetrains/fwd' },
       { label: () => t('на всі чотири'), href: '#/drivetrains/full-time' },
     ],
-    all: 'drivetrains',
   },
   {
     id: 'tyre',
@@ -167,7 +159,6 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('хто рушить першим'), href: '#/drivetrains' },
       { label: () => t('шина зблизька'), href: '#/suspensions/macpherson?s=tyre' },
     ],
-    all: 'drivetrains',
   },
   {
     id: 'spring',
@@ -184,7 +175,6 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('колеса на одній балці'), href: '#/suspensions/twist-beam' },
       { label: () => t('склади свою'), href: '#/suspensions/designer' },
     ],
-    all: 'suspensions',
   },
   {
     id: 'brakes',
@@ -197,9 +187,8 @@ export const HOW_STEPS: readonly HowStep[] = [
     from: [1, 0.2, -0.45],
     motion: 'rest',
     others: [
-      { label: () => t('розділ «Гальма»'), href: '#/brakes', until: { label: () => t('як авто клює носом на гальмах'), href: '#/suspensions/macpherson?s=pitch' } },
+      { label: () => t('розділ «Гальма»'), href: '#/brakes', until: { label: () => t('як авто клює носом під час гальмування'), href: '#/suspensions/macpherson?s=pitch' } },
     ],
-    all: 'suspensions',
   },
   {
     id: 'whole',
@@ -212,7 +201,6 @@ export const HOW_STEPS: readonly HowStep[] = [
     motion: 'turning',
     // Its ways on are doors into the whole catalogues (stage H6).
     others: [],
-    all: 'car',
   },
 ];
 

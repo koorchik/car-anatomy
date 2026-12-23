@@ -55,7 +55,7 @@ export const HOW_EN: Record<string, string> = {
   'п\'ять важелів на колесо': 'five arms per wheel',
   'колеса на одній балці': 'wheels on one beam',
   'розділ «Гальма»': 'the Brakes section',
-  'як авто клює носом на гальмах': 'how a car dives under braking',
+  'як авто клює носом під час гальмування': 'how a car dives under braking',
 
   // The page (page.ts)
   'Десять кроків від краплі пального до колеса на BMW M3 (E30)': 'Ten steps from a drop of fuel to the wheel on a BMW M3 (E30)',

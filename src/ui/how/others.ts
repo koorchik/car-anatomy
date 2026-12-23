@@ -34,17 +34,39 @@ export function fromStep(hash: string, id: HowStepId): string {
   return formatRoute({ ...route, query: { ...route.query, ret: howReturn(id) } });
 }
 
+/**
+ * The section whose whole catalogue the row ends with, 'All engines: 132': the one its first chip leads to, so the
+ * brakes' own takes the place of the suspensions' together with the chip. A step without chips is about whole cars.
+ */
+export function allSection(step: HowStep, open?: (hash: string) => boolean): SectionId {
+  const [first] = shownOthers(step, open);
+  return first ? (parseRoute(first.href).section as SectionId) : 'car';
+}
+
 /** Where 'All engines: 132' leads: the section's first page, over which the shell opens the table (data-table). */
 export const allHref = (section: SectionId, id: HowStepId, sections: readonly SectionEntry[] = SECTIONS): string | null => {
   const first = sections.find((s) => s.id === section)?.pages?.[0]?.href;
   return first ? fromStep(first, id) : null;
 };
 
+/** The link that ends the row; `all` is its words, 'All engines: 132'. */
+export function allHtml(step: HowStep, all: string): string {
+  const href = allHref(allSection(step), step.id);
+  return href ? `<a class="how-all" href="${esc(href)}" data-table>${esc(all)}</a>` : '';
+}
+
+/** The row's name, before what it lists: it waits with a row that has nothing yet. */
+const nameHtml = (): string => `<span class="how-others-name">${t('Буває інакше:')}</span>`;
+
 /** The row. `all` is 'All engines: 132' once the section's catalogue has come; until then the row ends with its chips. */
 export function othersHtml(step: HowStep, all?: string): string {
   const chips = shownOthers(step).map((other) => `<a class="chip" href="${esc(fromStep(other.href, step.id))}">${esc(other.label())}</a>`);
-  const href = all ? allHref(step.all, step.id) : null;
-  if (href) chips.push(`<a class="how-all" href="${esc(href)}" data-table>${esc(all!)}</a>`);
+  if (all) chips.push(allHtml(step, all));
   // Quiet: the count comes after the card, and the card is a live region.
-  return `<nav class="how-others" aria-label="${esc(t('Буває інакше'))}" aria-live="off">${chips.length ? `<span class="how-others-name">${t('Буває інакше:')}</span>${chips.join('')}` : ''}</nav>`;
+  return `<nav class="how-others" aria-label="${esc(t('Буває інакше'))}" aria-live="off">${chips.length ? nameHtml() + chips.join('') : ''}</nav>`;
+}
+
+/** Ends a row already on the page with its link. What stands there stays: the visitor may be on a chip, or have scrolled the row. */
+export function addAll(row: Element, step: HowStep, all: string): void {
+  row.insertAdjacentHTML('beforeend', (row.childElementCount ? '' : nameHtml()) + allHtml(step, all));
 }
