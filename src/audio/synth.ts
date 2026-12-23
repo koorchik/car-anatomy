@@ -28,9 +28,10 @@ export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
  * anywhere. The cabin's filter takes the engine's highs and the bay's mix has less exhaust, so the whine's share grows
  * there by itself: these gains keep it 20–25 dBA under on the pull in second in every car that whines
  * (tests/drivetrain-sound.test.ts 5), the largest share in the cabin, where the box reaches through the floor and the
- * tunnel. The M3 E46, whose cabin hears the least of its engine, sets the cabin's.
+ * tunnel. The M3 E46, whose cabin hears the least of its engine, bounds the cabin's from above; the E30 bounds the
+ * bay's from below and the Civic keeps the two apart, so both sit within a few hundredths of a decibel of a bound.
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.67 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.52, cabin: 0.658 };
 /**
  * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where no engine masks them.
  * A linear gain over the whine's level by the exhaust, +20 dB: most of the margin the trim took away comes back, and
@@ -41,6 +42,8 @@ export const GEAR_ONLY_MAKEUP = 10;
 /** Exhaust gas in the primary pipe at load, some 950 K: √(1.35·287·T). Past the collector it has cooled to about 600 K. */
 const PRIMARY_SOUND_SPEED = 600; // m/s
 const HOT_SOUND_SPEED = 480; // m/s
+/** The port in the head belongs to the primary: a header's length is given from the flange, and the valve sits this far behind it [typical]. */
+const PORT_M = 0.09;
 const COLD_SOUND_SPEED = 345; // m/s in intake air
 /**
  * A runner is open to the plenum at one end and all but shut by its valve at the other, so a wave comes back turned
@@ -96,18 +99,25 @@ export interface SynthValves {
   rodRatio: number;
 }
 
+/** Share of the spacing of two rotors, or two cylinders [estimate, fitted to recordings of one car, an RX-8]. */
+const PAIR_OFF_CENTRE = 0.25;
+
 /**
  * How much longer (+) or shorter (-) each cylinder's primary pipe is than the collector's average, metres, by cylinder
- * number. The collector sits amidships of the cylinders it serves, so the end ones reach further along the crank. The
- * path difference grows into a phase difference with frequency, which is one source of a real engine's orders between
- * the firing ones (SAE 2003-01-1657 for Y-pipe branches; compared with recordings in docs/engine-sound-model.md).
+ * number. The collector sits amidships of the cylinders it serves, so the end ones reach further along the crank. Two
+ * rotors or two cylinders would then be exactly alike, which no manifold makes them: there it sits PAIR_OFF_CENTRE of
+ * their spacing to one side. The path difference grows into a phase difference with frequency, which is one source of a
+ * real engine's orders between the firing ones (SAE 2003-01-1657 for Y-pipe branches; compared with recordings in
+ * docs/engine-sound-model.md).
  */
 export function runnerOffsets(engine: Engine): Map<number, number> {
   const offsets = new Map<number, number>();
   for (const group of engine.spec.exhaust.groups) {
     const served = engine.cylinders.filter((c) => group.includes(c.n));
     const zs = served.map((c) => c.z);
-    const middle = (Math.min(...zs) + Math.max(...zs)) / 2;
+    const [low, high] = [Math.min(...zs), Math.max(...zs)];
+    const pair = new Set(zs).size === 2;
+    const middle = (low + high) / 2 + (pair ? PAIR_OFF_CENTRE * (high - low) : 0);
     const reach = zs.map((z) => Math.abs(z - middle));
     const mean = reach.reduce((a, b) => a + b, 0) / Math.max(1, reach.length);
     served.forEach((c, i) => offsets.set(c.n, (reach[i]! - mean) / 1000));
@@ -232,7 +242,7 @@ class CylinderVoice {
     this.cfg = cfg;
     this.n = n;
     // Primary pipe: a closed valve at one end, an open junction at the other.
-    this.header = new Pipe(cfg.headerM, PRIMARY_SOUND_SPEED, -0.38, 5200, fs);
+    this.header = new Pipe(cfg.headerM + PORT_M, PRIMARY_SOUND_SPEED, -0.38, 5200, fs);
     // No two cylinders are identical: this is what produces half-order content in real engines.
     this.gain = 1 + (noise.next() * 0.09 * (0.4 + rough));
     this.angleOffset = noise.next() * 0.9 * (0.4 + rough);
@@ -248,19 +258,23 @@ const TURBINE_SMOOTHING_HZ = 300;
 
 /**
  * Chambers and perforated pipes of a silencer pass the pulse along paths of different length: its energy stays, its
- * arrival spreads out. Modelled as all-pass sections, so no order changes its level here. Chamber lengths in metres
- * [typical]; the strength is fitted globally to recordings (docs/engine-sound-model.md). An open pipe has no chambers.
+ * arrival spreads out. Modelled as all-pass sections, so no order changes its level here. The short ones are chambers,
+ * the long ones the pipes between the catalyst, the middle silencer and the rear one [typical, metres]. Without the long
+ * ones every firing at idle stands alone and the engine ticks: recordings hardly beat at the firing rate. Any silencer
+ * spreads the pulse, only a nearly open pipe does not. The strength is fitted globally to recordings
+ * (docs/engine-sound-model.md).
  */
-const CHAMBERS_M = [0.21, 0.34, 0.47, 0.62];
-const SILENCER_DIFFUSION = 0.8;
+const CHAMBERS_M = [0.21, 0.34, 0.47, 0.62, 0.8, 1.1, 1.5];
+const SILENCER_DIFFUSION = 0.7;
 
 /**
  * Noise of the gas leaving the pipe. It follows the flow the silencer lets through, not each pulse: the chambers fill
  * and empty more slowly than the cylinders fire, so the noise lasts from one pulse to the next. Peak of the spectrum at
- * St = 0.2·U/D, some hundreds of hertz for a tailpipe [estimate]. Corner and level are fitted to idle recordings.
+ * St = 0.2·U/D, some hundreds of hertz for a tailpipe and lower at idle [estimate]. Corner and level are fitted to idle
+ * recordings.
  */
 const FLOW_SMOOTHING_HZ = 12;
-const FLOW_NOISE_HZ = 500;
+const FLOW_NOISE_HZ = 300;
 
 /**
  * The end of the pipe is much narrower than a bass wave is long, so the bass is mostly thrown back and the pipe rings
@@ -323,7 +337,7 @@ class GroupVoice {
     // A pipe end radiates the time derivative of its volume flow. Below this corner the far field
     // rises 6 dB per octave, which is why a tailpipe has little real energy under the firing tone.
     this.radiate.setCutoff(70, fs);
-    const spread = SILENCER_DIFFUSION * (1 - open);
+    const spread = SILENCER_DIFFUSION * (1 - open ** 3);
     this.chambers = spread > 0 ? CHAMBERS_M.map((m) => new AllPass((2 * m) / HOT_SOUND_SPEED, spread, fs)) : [];
     this.rumbleCut.setCutoff(24, fs);
     this.flowEnv.setCutoff(FLOW_SMOOTHING_HZ, fs);
@@ -358,6 +372,10 @@ const WAVE_UNIT = 0.945;
 const TRIM_UNIT = 0.45;
 /** Shock and wall losses hold the largest waves back: the pressure half bends from about 1/WAVE_BEND [form; strength fitted to recordings]. */
 const WAVE_BEND = 1.5;
+/** Suction behind the pulse grows less than pressure, but a small wave is the same both ways: the slope is one through zero. */
+const SMALL_SLOPE = 1.12;
+const SUCTION_SLOPE = 0.7;
+const SUCTION_BEND = 4.5;
 /**
  * A pressure wave travels faster where it is stronger, so its crest catches up with its front: that edge is the rasp of
  * a race exhaust. Seconds a unit of amplitude gains on the way: a crest a fifth of a bar high runs about a tenth faster
@@ -412,6 +430,14 @@ const BLOWOFF_CLOSING = 2;
 const MIX_S = 0.023;
 const GATE_SHUT_S = 0.001;
 const POP_S = 0.0107;
+/**
+ * The output is turned down while its peaks pass this, and comes back slowly: a big engine's bass note then loses level
+ * for as long as it lasts, where the soft clip alone would bend it into a buzz, or the trim would keep the engine quiet
+ * at every speed because of one.
+ */
+const PEAK_LIMIT = 0.9;
+const PEAK_RISE_S = 0.0005;
+const PEAK_FALL_S = 0.4;
 const BLOWOFF_S = 0.12;
 const BLOWOFF_PAUSE_S = 0.35;
 /** Knocks a second from an engine at the end of its strength. */
@@ -513,6 +539,11 @@ export class EngineSynth {
 
   // The start itself isn't modelled: the engine turns over in silence and is heard from the moment it catches.
   private startGate = 0;
+  /** Off while a trim is looked for: raised against the limiter it would only make the idle louder (loudness.ts). */
+  limitPeaks = true;
+  private peak = 0;
+  private readonly peakRise: number;
+  private readonly peakFall: number;
   private readonly easeMix: number;
   private readonly easeShut: number;
   /** The gears' crunch and knocks, made the first time a load on the crank has a gear sound (gear-voice.ts). */
@@ -558,6 +589,8 @@ export class EngineSynth {
     this.cabinBoomL.peaking(85, 1.2, 8, fs);
     this.cabinBoomR.peaking(85, 1.2, 8, fs);
     this.easeMix = perSample(MIX_S, fs);
+    this.peakRise = perSample(PEAK_RISE_S, fs);
+    this.peakFall = perSample(PEAK_FALL_S, fs);
     this.easeShut = perSample(GATE_SHUT_S, fs);
     this.popDecay = Math.exp(-1 / (POP_S * fs));
     this.bovDecay = Math.exp(-1 / (BLOWOFF_S * fs));
@@ -820,7 +853,10 @@ export class EngineSynth {
       let exR = 0;
       for (const g of this.groups) {
         let v = g.sum * this.ampScale;
-        v = v > 0 ? Math.tanh(v * WAVE_BEND) / WAVE_BEND + v * 0.12 : v * 0.7;
+        v =
+          v > 0
+            ? Math.tanh(v * WAVE_BEND) / WAVE_BEND + v * (SMALL_SLOPE - 1)
+            : v * SUCTION_SLOPE + (Math.tanh(v * SUCTION_BEND) / SUCTION_BEND) * (SMALL_SLOPE - SUCTION_SLOPE);
         v = g.pipe.process(g.steepen(v, steepen, steepenMax));
         if (turboShare) v = g.turbine.process(v) * damping + v * (1 - damping) * 0.75;
         const open = this.cfg.open;
@@ -831,7 +867,7 @@ export class EngineSynth {
         const radiated = g.radiate.process(shelled) * 1.15 + g.rumbleCut.process(shelled) * 0.5;
         // Turbulent roar of the gas leaving the pipe: load and revs reach it through the flow itself.
         const through = g.flowEnv.process(Math.abs(muffled));
-        const flow = g.flowBand.process(noise.next() * hush) * through * (0.5 + 2.2 * open);
+        const flow = g.flowBand.process(noise.next() * hush) * through * (0.75 + 3.3 * open);
         const out = radiated + flow;
         const l = 0.5 - g.pan * 0.5;
         const r = 0.5 + g.pan * 0.5;
@@ -959,10 +995,13 @@ export class EngineSynth {
       // An engine that won't catch keeps its pumping sound, or the failed start would seem like a dead button.
       const silent = sim.state === 'cranking' && this.cfg.sim.catches !== false;
       this.startGate += ((silent ? 0 : 1) - this.startGate) * (silent ? this.easeShut : k);
-      outL = softClip(this.dcL.process(outL) * this.fade * this.startGate);
-      outR = softClip(this.dcR.process(outR) * this.fade * this.startGate);
-      left[s] = outL;
-      right[s] = outR;
+      outL = this.dcL.process(outL) * this.fade * this.startGate;
+      outR = this.dcR.process(outR) * this.fade * this.startGate;
+      const now = Math.max(Math.abs(outL), Math.abs(outR));
+      this.peak += (now - this.peak) * (now > this.peak ? this.peakRise : this.peakFall);
+      const hold = this.limitPeaks && this.peak > PEAK_LIMIT ? PEAK_LIMIT / this.peak : 1;
+      left[s] = softClip(outL * hold);
+      right[s] = softClip(outR * hold);
     }
   }
 
