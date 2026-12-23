@@ -10,14 +10,15 @@
 // it goes on from where it stands whatever turns it, and Pace eases the speed from one step's to the next's.
 //
 // After the sixth step the car comes down to the floor and off the crank. On steps 7 to 9 the floor is a road and the
-// car goes through recorded runs (road.ts); until their code has come the parts are at rest. In the last step the
-// engine turns at the speed of «Readable» time at idle and the gearbox in neutral with it, while the wheels stand.
+// car goes through recorded runs (road.ts); until their code has come the parts are at rest. On the last step it is up on
+// the lift again, in gear, and its engine turns the wheels at the speed of «Readable» time at idle; there another car
+// may stand in its place (whole-car.ts), and every other step has the route's own back.
 
-import { CarAssembly, carFrame, carInputs } from '../../scene/car/assembly.ts';
+import { CarAssembly, carFrame, carInputs, type CarFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { ClutchDisc } from '../../scene/car/clutch-disc.ts';
-import { LiftRig } from '../../scene/car/lift-model.ts';
+import type { LiftRig } from '../../scene/car/lift-model.ts';
 import { PushArrow } from '../../scene/car/push-arrow.ts';
 import { memberAngles, poseAt, type TablePose } from '../../drivetrain/table-drive.ts';
 import { cyclePhase, type Cylinder } from '../../engine/kinematics.ts';
@@ -26,7 +27,7 @@ import type { PistonAnchors } from '../../scene/systems/anchors.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
-import { RAD_PER_DEG, RPM_PER_RAD_S, type Rpm } from '../../shared/units.ts';
+import { RAD_PER_DEG, RPM_PER_RAD_S, type Degrees, type Rpm } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
@@ -35,6 +36,7 @@ import { stepBox, showStep } from './places.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep } from './steps.ts';
+import { buildGuest, disposeGuest, GearedCar, ghostLift, type Guest } from './whole-car.ts';
 
 /** From the front left and a little above, as in the overview: the last step's direction. */
 const HOME = HOW_STEPS[HOW_STEPS.length - 1]!.from;
@@ -44,12 +46,13 @@ const FIT = { whole: 0.82, wholePhone: 0.95, part: 1.12 } as const;
 const OPENING = { waitS: 0.7, flightS: 1.6 } as const;
 /** How quickly the engine comes up to speed or runs down on screen, a share a second. */
 const SPIN_RATE = 3;
-/** The lift's outline: there to say why the wheels hang, too faint to stand before what the step shows. */
-const LIFT_GHOST = 0.1;
 /** How fast the car comes down to the floor or goes up, m/s: seen, and over soon after the camera has landed. */
 const LIFT_SPEED = 0.28;
 /** The share of real time the two slow steps start and end at, about their own crank speed at idle. */
 const SLOW_SHARE = 0.015;
+
+/** The steps the car hangs on the lift: those its drivetrain turns on. */
+const raised = (step: HowStep): boolean => isLive(step.id) || !step.system;
 
 /** The Drive's side of the lift with the engine's torque map, which needs its own dictionary: fetched after the car. */
 const loadDrive = () => withDictionaries(['presets'], () => import('../car/lift-drive.ts'));
@@ -61,6 +64,11 @@ export class HowScene {
   private readonly live: HowLive;
   /** The gearbox in neutral, turned by the page itself. */
   private readonly neutral: TablePose;
+  /** The route's car whole and in gear, as the last step turns it. */
+  private readonly geared: GearedCar;
+  /** Another car in its place on the last step, and which one the visitor has asked for last. */
+  private guest: Guest | null = null;
+  private asked = 0;
   /** The angles of the picture, whoever turns it. */
   private readonly turned: TurnedAngles;
   private readonly delta: number[];
@@ -101,6 +109,7 @@ export class HowScene {
     this.model = new CarAssembly(carInputs(HOW_CAR));
     this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0);
     this.turned = { theta: 0, wheels: new Float64Array(4), angles: this.neutral.angles };
+    this.geared = new GearedCar(this.model, this.frameState, this.turned);
     this.delta = this.neutral.angles.slice();
     const { box } = this.model.gearboxModel;
     this.input = box.members.indexOf(box.spec.input);
@@ -115,8 +124,7 @@ export class HowScene {
     this.arrow = new PushArrow(engine, this.front, anchor);
     this.clutch = new ClutchDisc(this.model);
     this.clutch.group.visible = false;
-    this.rig = new LiftRig(this.model.car);
-    this.rig.ghost(LIFT_GHOST);
+    this.rig = ghostLift(this.model);
     const canvas = ctx.stage.renderer.domElement;
     const hold = (): void => {
       if (!this.onStage) return;
@@ -131,6 +139,48 @@ export class HowScene {
   /** The step shown now. */
   get current(): HowStep | null {
     return this.step;
+  }
+
+  /** The car on the stage: the route's own, or on the last step the one put in its place. */
+  get shown(): CarAssembly {
+    return this.guest?.model ?? this.model;
+  }
+
+  /**
+   * Puts another car on the last step, under the same camera and as large as it is beside the present one, which goes on
+   * turning until the other is ready. False when the visitor has asked for something else meanwhile.
+   */
+  async putCar(id: string): Promise<boolean> {
+    const asked = ++this.asked;
+    if (id === this.shown.car.id) return true;
+    const guest = id === HOW_CAR ? null : await buildGuest(id, this.ctx.stage, () => asked !== this.asked);
+    if (asked !== this.asked || (!guest && id !== HOW_CAR)) return false;
+    this.exchange(guest);
+    this.lightUp(this.step!);
+    this.shown.setCards({}, null);
+    return true;
+  }
+
+  /** Changes the car on the stage: a guest in, or (null) the route's own back. The one that leaves is freed, unless it is the route's. */
+  private exchange(guest: Guest | null): void {
+    const { stage, view, slots } = this.ctx;
+    const last = this.guest;
+    this.light?.dispose();
+    this.light = null;
+    stage.release(this.shown);
+    this.rigShown.group.removeFromParent();
+    this.guest = guest;
+    this.lift();
+    stage.extras.add(this.rigShown.group);
+    stage.setModel(this.shown, { home: HOME, keepCamera: true, keepScale: true, frameScale: overviewFrameScale(this.shown.group) });
+    this.shown.setView(view.mode);
+    slots.partCard.hidden = true;
+    if (last) disposeGuest(last);
+  }
+
+  /** The lift under the car shown. */
+  private get rigShown(): LiftRig {
+    return this.guest?.rig ?? this.rig;
   }
 
   /** The road of steps 7 to 9 has come: the step shown stands on it at once if it is one of them. */
@@ -156,24 +206,31 @@ export class HowScene {
     this.onStage = true;
     this.step = null;
     // The car is framed where the step has it: raised for the first six, as if it had always been.
-    this.height = first && isLive(first.id) ? LIFT.heightM : 0;
+    this.height = first && raised(first) ? LIFT.heightM : 0;
+    // The car the visitor left on the last step waits there; the other steps have the route's own.
+    if (this.guest && first?.system) {
+      disposeGuest(this.guest);
+      this.guest = null;
+    }
     this.lift();
-    stage.extras.add(this.rig.group);
+    stage.extras.add(this.rigShown.group);
     this.opening = opening && !matchMedia('(prefers-reduced-motion: reduce)').matches ? OPENING.waitS : null;
     stage.fitScale = this.wholeFit;
-    stage.setModel(this.model, { home: HOME, frameScale: overviewFrameScale(this.model.group) });
-    this.model.setView(view.mode);
+    stage.setModel(this.shown, { home: HOME, frameScale: overviewFrameScale(this.shown.group) });
+    this.shown.setView(view.mode);
   }
 
   leave(): void {
     if (!this.onStage) return;
     this.onStage = false;
     this.opening = null;
+    // A car on its way comes no more.
+    this.asked++;
     this.standOnRoad();
     this.takeOff();
-    this.rig.group.removeFromParent();
-    this.model.group.position.y = 0;
-    this.ctx.stage.release(this.model);
+    this.rigShown.group.removeFromParent();
+    this.shown.group.position.y = 0;
+    this.ctx.stage.release(this.shown);
   }
 
   // The drivetrain on the crank.
@@ -238,9 +295,9 @@ export class HowScene {
 
   /** The car at its height, and the lift's arms with it. */
   private lift(): void {
-    this.model.group.position.y = this.height * 10;
-    this.rig.setHeight(this.height);
-    this.rig.group.visible = this.height > 0.01;
+    this.shown.group.position.y = this.height * 10;
+    this.rigShown.setHeight(this.height);
+    this.rigShown.group.visible = this.height > 0.01;
   }
 
   private get wholeFit(): number {
@@ -250,16 +307,26 @@ export class HowScene {
   /** Brings a step's part into the picture: `durationS` 0 at once, left out as the stage moves. */
   show(step: HowStep, durationS?: number): void {
     const { stage } = this.ctx;
+    const last = this.step;
     this.step = step;
     this.held = false;
+    if (step.system) {
+      this.asked++;
+      // Every step but the last is told on the route's own car.
+      if (this.guest) this.exchange(null);
+      if (last && !last.system) this.frameState.gearbox = this.neutral;
+    } else if (last !== step) {
+      this.geared.engage();
+      this.spin = 0;
+    }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.height = isLive(step.id) ? LIFT.heightM : 0;
+      this.height = raised(step) ? LIFT.heightM : 0;
       this.lift();
     }
     this.lightUp(step);
     void this.driveFor(step);
     // Parts of the system in focus answer with their own cards, the rest with their system's.
-    this.model.setCards({}, step.system);
+    this.shown.setCards({}, step.system);
     // Only the last step, the whole car, turns slowly on show.
     stage.setOrbit(!step.system && !matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (this.opening === null) this.look(durationS);
@@ -272,11 +339,10 @@ export class HowScene {
     if (!step) return;
     const options = { ...(durationS === undefined ? {} : { durationS }), ...(keep ? {} : { direction: step.from }) };
     // Where the step has the car, not where the lift has brought it so far.
-    const { position } = this.model.group;
+    const { position } = this.shown.group;
     const { y } = position;
-    if (isLive(step.id)) position.y = LIFT.heightM * 10;
-    else if (this.height > 0) position.y = 0;
-    const box = stepBox(this.model, step);
+    position.y = raised(step) ? LIFT.heightM * 10 : 0;
+    const box = stepBox(this.shown, step);
     stage.fitScale = box ? FIT.part : this.wholeFit;
     if (box) stage.focus(box, options);
     else stage.focusWhole(options);
@@ -286,7 +352,7 @@ export class HowScene {
   /** Another view lays the overview's focus on again, so the step's own light and ghosts follow it. */
   setView(mode: SectionContext['view']['mode']): void {
     if (!this.onStage) return;
-    this.model.setView(mode);
+    this.shown.setView(mode);
     if (this.step) this.lightUp(this.step);
   }
 
@@ -302,7 +368,7 @@ export class HowScene {
     this.arrow.show(step.id === 'fuel' || step.id === 'piston');
     this.clutch.group.visible = step.id === 'clutch';
     // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
-    this.light = showStep(this.model, step, this.phone, isLive(step.id) ? this.rig.meshCount : 0);
+    this.light = showStep(this.shown, step, this.phone, raised(step) ? this.rigShown.meshCount : 0);
     this.standOnRoad();
   }
 
@@ -323,19 +389,20 @@ export class HowScene {
       }
     }
     const frozen = time.frozen;
-    const toward = isLive(step.id) ? LIFT.heightM : 0;
+    const toward = raised(step) ? LIFT.heightM : 0;
     if (this.height !== toward && !frozen) {
       const by = LIFT_SPEED * dt;
       this.height = toward > this.height ? Math.min(toward, this.height + by) : Math.max(toward, this.height - by);
       this.lift();
     }
-    if (frozen) {
+    if (!step.system) this.frameWhole(dt, frozen?.theta);
+    else if (frozen) {
       this.turnFree(frozen.theta - this.turned.theta);
       this.pose(dt, true, step.motion === 'turning');
     } else if (isLive(step.id)) this.frameLive(step, dt);
     // A run starts once the car has come down from the lift, and poses the whole car itself.
     else if (this.road?.frame(dt, this.height === 0)) this.spin = 0;
-    else this.frameFree(step, dt);
+    else this.frameFree(dt);
     this.tell(step);
     if (!frozen) {
       this.homedFor = null;
@@ -389,22 +456,37 @@ export class HowScene {
     this.pose(dt, !lifted);
   }
 
-  /** The steps on the floor: the engine at rest or slowly turning in neutral. */
-  private frameFree(step: HowStep, dt: number): void {
-    const turning = step.motion === 'turning';
-    this.spin += ((turning ? 1 : 0) - this.spin) * Math.min(1, SPIN_RATE * dt);
-    if (!turning && this.spin < 0.01) this.spin = 0;
-    const e = this.frameState.engine;
-    if (!this.spin && !e.running) return;
-    const { spec } = this.model.engine;
-    this.turnFree(this.spin * readableDegreesPerSecond(spec.idleRpm, spec.idleRpm, spec.redlineRpm) * dt);
-    e.rpm = this.spin * spec.idleRpm;
+  /** The steps on the floor: the engine comes to rest in neutral. */
+  private frameFree(dt: number): void {
+    this.spin -= this.spin * Math.min(1, SPIN_RATE * dt);
+    if (this.spin < 0.01) this.spin = 0;
+    if (!this.spin && !this.frameState.engine.running) return;
+    this.turnFree(this.idle(this.model, this.frameState.engine) * dt);
+    this.pose(dt, true);
+  }
+
+  /** The last step: the car shown in gear, from its engine to its wheels, once it hangs on the lift. */
+  private frameWhole(dt: number, frozenAt?: number): void {
+    const car = this.guest ?? this.geared;
+    this.spin = frozenAt !== undefined ? 1 : this.spin + ((this.height === LIFT.heightM ? 1 : 0) - this.spin) * Math.min(1, SPIN_RATE * dt);
+    const e = car.frame.engine;
+    const speed = this.idle(car.model, e);
+    car.turn((frozenAt !== undefined ? frozenAt - car.turned.theta : speed * dt) as Degrees);
+    e.theta = car.turned.theta;
+    e.dt = dt;
+    car.model.update(car.frame);
+  }
+
+  /** An idling engine's look in `spin`, and how fast its crank turns in the picture, degrees a second. */
+  private idle(model: CarAssembly, e: CarFrame['engine']): number {
+    const { idleRpm, redlineRpm } = model.engine.spec;
+    e.rpm = this.spin * idleRpm;
     e.running = this.spin > 0.05;
     e.fuelCut = false;
     e.load = 0;
     e.shake = 0;
     e.charge = 1;
-    this.pose(dt, true);
+    return this.spin * readableDegreesPerSecond(idleRpm, idleRpm, redlineRpm);
   }
 
   /** Draws the angles; `still`: the chassis and the rear axle stand, and only what turns is posed. */
