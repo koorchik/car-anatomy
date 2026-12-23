@@ -404,7 +404,7 @@ export class DesignerPage {
       if (!this.active) return;
       const target = designerAddress(this.design, router.current);
       const code = target.path[0]!;
-      router.replace(target);
+      router.keep(target);
       try {
         localStorage.setItem(STORAGE_KEY, code);
       } catch {

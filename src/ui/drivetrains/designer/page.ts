@@ -387,7 +387,7 @@ export class DrivetrainDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.present) return;
-      this.ctx.router.replace(driveDesignerRoute(this.design));
+      this.ctx.router.keep(driveDesignerRoute(this.design));
       saveDesign(this.design);
     }, URL_MS);
   }

@@ -474,7 +474,7 @@ export class SuspensionDesignerPage {
     this.urlTimer = window.setTimeout(() => {
       if (!this.shown) return;
       const target = chassisDesignerRoute(this.ev.design);
-      this.ctx.router.replace(target);
+      this.ctx.router.keep(target);
       try {
         localStorage.setItem(STORAGE_KEY, target.path[0]!);
       } catch {

@@ -366,7 +366,7 @@ export class GearboxDesignerPage {
     this.urlTimer = window.setTimeout(() => {
       if (!this.active) return;
       const target = gearboxDesignerRoute(this.design);
-      router.replace(target);
+      router.keep(target);
       try {
         localStorage.setItem(STORAGE_KEY, target.path[0]!);
       } catch {
