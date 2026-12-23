@@ -88,7 +88,8 @@ export function navLabels(catalogue: SectionCatalogue | null, walks: boolean, st
 export function pageWalk(entry: SectionEntry, catalogue: SectionCatalogue, route: Route, own?: Walk): Walk | null {
   const kind = entry.kind(route);
   if (own) return own;
-  const at = kind === 'catalogue' ? neighbours(catalogue, route) : null;
+  // A section with one page open so far has no other to walk to.
+  const at = kind === 'catalogue' && catalogue.items().length > 1 ? neighbours(catalogue, route) : null;
   const link = (item: CatalogueItem) => ({ href: neighbourHref(catalogue, route, item), title: item.title() });
   return at ? { prev: link(at.prev), next: link(at.next) } : null;
 }

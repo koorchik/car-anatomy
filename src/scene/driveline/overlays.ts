@@ -184,6 +184,7 @@ export class DrivelineOverlays {
   /** One a shaft of the car, in its order. */
   readonly labels: readonly ShaftLabel[];
   private readonly car: OverlayCar;
+  private readonly scale: number;
   private readonly forces: Arrows;
   private readonly circles: Instances;
   private readonly dots: Instances;
@@ -207,8 +208,10 @@ export class DrivelineOverlays {
   private readonly axis = new THREE.Vector3();
   private readonly upright = new THREE.Quaternion();
 
-  constructor(car: OverlayCar) {
+  /** `scale` is scene units a newton, for a scene that needs its forces larger than the site's 1 kN = 40 mm and says so in its legend. */
+  constructor(car: OverlayCar, scale = FORCE_SCALE) {
     this.car = car;
+    this.scale = scale;
     const shaft = arrowShaftGeometry();
     const head = arrowHeadGeometry();
     const flat = overlayMaterial(OVERLAY_WHITE);
@@ -321,8 +324,8 @@ export class DrivelineOverlays {
       const s = Math.sin(f.steer[i]!);
       const c = Math.cos(f.steer[i]!);
       // The wheel's heading is (cos, sin) in the car's (x, y), which the scene draws along (z, x).
-      const fx = f.fx[i]! * FORCE_SCALE;
-      const fy = f.fy[i]! * FORCE_SCALE;
+      const fx = f.fx[i]! * this.scale;
+      const fy = f.fy[i]! * this.scale;
       // Arrows hides what is shorter than half its width: such a wheel must not keep the empty meshes drawn.
       if (forces && Math.max(Math.abs(fx), Math.abs(fy)) >= ARROW_WIDTH / 2) {
         this.forces.set(2 * i, x, y, z, fx * s, 0, fx * c);
@@ -337,7 +340,7 @@ export class DrivelineOverlays {
       if (circles && dx > 0 && dy > 0) {
         this.turn.setFromAxisAngle(UP, f.steer[i]!);
         this.at.set(x, y, z);
-        this.matrix.compose(this.at, this.turn, this.size.set(dy * FORCE_SCALE, 1, dx * FORCE_SCALE));
+        this.matrix.compose(this.at, this.turn, this.size.set(dy * this.scale, 1, dx * this.scale));
         const usage = Math.sqrt((f.fx[i]! / dx) ** 2 + (f.fy[i]! / dy) ** 2);
         this.circles.set(i, this.matrix, scratchColor.copy(parsed.circle).lerp(parsed.circleFull, clamp01((usage - 0.85) / 0.12)));
         this.at.set(x + fx * s + fy * c, y, z + fx * c - fy * s);
@@ -405,8 +408,8 @@ export class DrivelineOverlays {
       const x = car.tracksM[axle]! * 5 + BAR.out;
       const z = car.axlesXM[axle]! * 10;
       this.bar(3 * axle, x, 0, z, BAR.side, Math.min(load, rest), parsed.load);
-      this.bar(3 * axle + 1, x, Math.min(load, rest) * FORCE_SCALE, z, BAR.side, Math.abs(load - rest), load > rest ? parsed.loadGained : parsed.loadLost);
-      this.at.set(x, rest * FORCE_SCALE - BAR.tickHeight / 2, z);
+      this.bar(3 * axle + 1, x, Math.min(load, rest) * this.scale, z, BAR.side, Math.abs(load - rest), load > rest ? parsed.loadGained : parsed.loadLost);
+      this.at.set(x, rest * this.scale - BAR.tickHeight / 2, z);
       bars.set(3 * axle + 2, this.matrix.compose(this.at, this.upright, this.size.set(BAR.tick, BAR.tickHeight, BAR.tick)), parsed.loadRest);
     }
     bars.commit();
@@ -414,7 +417,7 @@ export class DrivelineOverlays {
 
   /** Part of a bar from height y up, as tall as the load `n`. */
   private bar(i: number, x: number, y: number, z: number, side: number, n: number, color: THREE.Color): void {
-    const height = n * FORCE_SCALE;
+    const height = n * this.scale;
     if (height < 1e-3) {
       this.bars.hide(i);
       return;
