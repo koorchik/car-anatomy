@@ -65,6 +65,26 @@ export interface Engagement {
  * inertia() is only what is rigidly coupled to the crank at this moment. A load with a slipping element (a clutch,
  * a torque converter) integrates the speed behind it itself and reports zero inertia for it.
  */
+/** Numbers a request takes in a load's snapshot (writeRequest). */
+export const REQUEST_SIZE = 3;
+
+/**
+ * The request a driver in the load leaves for the next step (launch-driver.ts, lap-driver.ts), into its snapshot at `o`:
+ * the engine reads it before the driver works out a new one. NaN stands for what is not asked.
+ */
+export function writeRequest(r: EngineRequest, out: Float64Array, o: number): void {
+  out[o] = r.throttle ?? Number.NaN;
+  out[o + 1] = r.maxNm ?? Number.NaN;
+  out[o + 2] = r.cutFuel ? 1 : 0;
+}
+
+export function readRequest(r: EngineRequest, from: Float64Array, o: number): void {
+  const asked = (v: number): number | undefined => (Number.isNaN(v) ? undefined : v);
+  r.throttle = asked(from[o]!);
+  r.maxNm = asked(from[o + 1]!);
+  r.cutFuel = from[o + 2] === 1 ? true : undefined;
+}
+
 export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   active(): boolean;
   inertia(): number;

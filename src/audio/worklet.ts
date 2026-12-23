@@ -57,10 +57,11 @@ export interface WorkletReport {
   frame?: LoadFrame;
   /** The last hand-over this thread has taken (loadRestore's seq). */
   seq: number;
-  /** How many load commands this thread has taken, so the main thread knows which of its own the report is without. */
-  commands: number;
-  /** How many times a load was put on the crank or taken off, so the state of one taken off since is not given to the next. */
-  loads: number;
+  /**
+   * How many messages this thread has taken, so the main thread knows what the report is without: a load command, a
+   * start, another engine or another load it has posted since.
+   */
+  taken: number;
   /** Share of the blocks' time process() took over the last window (process-meter.ts), and how it was timed. */
   processShare: number;
   loadMethod: LoadMethod;
@@ -78,8 +79,7 @@ class EngineProcessor extends AudioWorkletProcessor {
   private torqueMap: EngineTorqueMap | null = null;
   private loadSpec: LoadSpec | null = null;
   private seq = 0;
-  private commands = 0;
-  private loads = 0;
+  private taken = 0;
   private readonly clock = scopeClock();
   private readonly meter = new ProcessMeter(this.clock, sampleRate);
   private burden = 0;
@@ -93,6 +93,7 @@ class EngineProcessor extends AudioWorkletProcessor {
   }
 
   private handle(cmd: WorkletCommand): void {
+    this.taken++;
     switch (cmd.type) {
       case 'config':
         if (this.synth) this.synth.setConfig(cmd.config);
@@ -112,7 +113,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         this.synth?.sim.stop();
         break;
       case 'halt':
-        this.synth?.sim.adopt('off', 0);
+        this.synth?.sim.halt();
         break;
       case 'lock':
         if (!this.synth) break;
@@ -139,12 +140,10 @@ class EngineProcessor extends AudioWorkletProcessor {
         this.couple(false);
         break;
       case 'load':
-        this.loads++;
         this.loadSpec = cmd.spec;
         this.couple(true);
         break;
       case 'loadCommand':
-        this.commands++;
         this.synth?.sim.crank?.load.command(cmd.command);
         break;
       case 'burden':
@@ -197,8 +196,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         valves: sim.valves.vvt ? { ...sim.valves.state } : undefined,
         frame: sim.crank?.load.frame?.(),
         seq: this.seq,
-        commands: this.commands,
-        loads: this.loads,
+        taken: this.taken,
         processShare: meter.share,
         loadMethod: meter.method,
         stepSamples: synth.stepSamples,

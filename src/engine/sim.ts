@@ -189,15 +189,16 @@ export class EngineSim {
     this.crank.restore(s.crank);
   }
 
-  /** Puts the engine into a state at a speed, whatever it was doing (Drive.halt: off at once). */
-  adopt(state: EngineState, rpm: number): void {
-    // As start(), stop() and startImmediately() enter their states, from any state (stop() leaves 'off' alone).
-    if (state !== this.state) {
-      this.state = state;
-      this.stateTime = 0;
-      if (state === 'cranking') this.idleIntegral = 0;
-    }
-    this.rpm = rpm;
+  /** Off at once from whatever it was doing, with no run-down and no boost left over for the next start (Drive.halt). */
+  halt(): void {
+    this.state = 'off';
+    this.stateTime = 0;
+    this.rpm = 0;
+    this.throttle = 0;
+    this.load = 0;
+    this.fuelCut = true;
+    this.boost = 0;
+    this.catchFlare = 0;
   }
 
   /** Couples a load to the crank, or takes it off with null. */

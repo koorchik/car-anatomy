@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Drive } from '../src/audio/drive.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
-import { ENGINES } from '../src/data/engines.ts';
+import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
+import { engineById, ENGINES } from '../src/data/engines.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { sizeAbsorber } from '../src/engine/dyno-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -14,9 +15,11 @@ import { lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
 import { frame, standIns, thread } from './audio-thread.ts';
 
 let DriveClass: typeof Drive;
+let ShellAudio: typeof import('../src/shell/audio-host.ts').ShellAudio;
 beforeAll(async () => {
   standIns();
   DriveClass = (await import('../src/audio/drive.ts')).Drive;
+  ShellAudio = (await import('../src/shell/audio-host.ts')).ShellAudio;
 });
 afterAll(() => vi.unstubAllGlobals());
 
@@ -123,6 +126,56 @@ describe('the engine alone', () => {
     d.pause(false);
     run(d, 0.2);
     expect(d.readingsSource).toBe('worklet');
+  });
+});
+
+describe('what the page does between the last report and a mute', () => {
+  const CATALOGUE = Object.entries(ENGINE_VARIANTS)
+    .flatMap(([page, v]) => v.variants.map((x) => engineById(`${page}/${x.id}`)!))
+    .concat(ENGINES);
+
+  it('an engine silenced by a section without one stays silent on coming back', async () => {
+    const audio = new ShellAudio();
+    const d = audio.drive(buildEngine(ENGINES[0]!));
+    await d.ensureAudio();
+    d.start();
+    d.setPedal(0.8);
+    expect(run(d, 2).rpm).toBeGreaterThan(3000);
+    audio.suspend();
+    expect([d.snapshot().state, d.snapshot().rpm]).toEqual(['off', 0]);
+    audio.release();
+    // A browser takes a frame or more to wake its audio.
+    thread.state = 'suspended';
+    frame(d);
+    thread.state = 'running';
+    let top = 0;
+    run(d, 0.5, (s) => (top = Math.max(top, s.rpm)));
+    expect(d.readingsSource).toBe('worklet');
+    expect(top).toBe(0);
+  });
+
+  it('another engine put on does not get the last one\'s resting cylinders', async () => {
+    const rests = CATALOGUE.find((e) => e.vvt?.deactivation)!;
+    const never = CATALOGUE.find((e) => e.vvt && !e.vvt.deactivation)!;
+    const d = new DriveClass(buildEngine(rests));
+    await d.ensureAudio();
+    d.start();
+    d.setPedal(0.2);
+    expect(run(d, 6).valves!.active).toBeLessThan(1);
+    d.setEngine(buildEngine(never));
+    d.pause(true);
+    expect(run(d, 0.5).valves).toMatchObject({ off: [], active: 1 });
+    expect(d.readingsSource).toBe('local');
+  }, 60_000);
+
+  it('an engine just started starts', async () => {
+    const d = new DriveClass(buildEngine(ENGINES[0]!));
+    await d.ensureAudio();
+    run(d, 0.2);
+    expect(d.readingsSource).toBe('worklet');
+    d.start();
+    d.pause(true);
+    expect(run(d, 1.5).state).toBe('running');
   });
 });
 

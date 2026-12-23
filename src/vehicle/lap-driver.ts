@@ -35,7 +35,7 @@
 // No DOM, nothing allocated per step.
 
 import type { ManualControl } from '../drivetrain/control/manual.ts';
-import type { CrankInput, EngineRequest } from '../engine/load.ts';
+import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import type { RoadChassis } from './road-chassis.ts';
 import { LapSplit } from './lap-split.ts';
@@ -412,7 +412,7 @@ export class LapDriver {
     return this.spec.lapTimeS / this.pace;
   }
 
-  static readonly SNAPSHOT = 18 + WHEELS + LapSplit.SNAPSHOT;
+  static readonly SNAPSHOT = 18 + WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.pace;
@@ -434,7 +434,8 @@ export class LapDriver {
     out.set(this.brakeCap, o + 16);
     out[o + 16 + WHEELS] = this.halfway ? 1 : 0;
     out[o + 17 + WHEELS] = this.time;
-    this.split.snapshot(out, o + 18 + WHEELS);
+    writeRequest(this.request, out, o + 18 + WHEELS);
+    this.split.snapshot(out, o + 18 + WHEELS + REQUEST_SIZE);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -458,6 +459,7 @@ export class LapDriver {
     this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
     this.halfway = from[o + 16 + WHEELS] === 1;
     this.time = from[o + 17 + WHEELS]!;
-    this.split.restore(from, o + 18 + WHEELS);
+    readRequest(this.request, from, o + 18 + WHEELS);
+    this.split.restore(from, o + 18 + WHEELS + REQUEST_SIZE);
   }
 }

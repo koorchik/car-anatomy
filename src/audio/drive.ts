@@ -121,14 +121,14 @@ export class Drive {
   /** A hand-over has been sent and its first report has not come yet: the local copy goes on meanwhile. */
   private awaiting = false;
   /**
-   * The load commands posted to the audio thread, counted, and those its last report was made without. When the thread
-   * stops (takeOver) the local copy goes on from that report, so it takes them again: a gear or a level set just
+   * The messages posted to the audio thread, counted, and the load commands its last report was made without. When the
+   * thread stops (takeOver) the local copy goes on from that report, so it takes them again: a gear or a level set just
    * before a mute would be lost on both threads.
    */
   private sent = 0;
   private unreported: Array<{ n: number; command: LoadCommand }> = [];
-  /** How many times a load was put on the audio thread's crank or taken off (WorkletReport.loads). */
-  private loadsSent = 0;
+  /** Which of the messages was the last to change the engine, the load on its crank, or to start it: 0, none yet. */
+  private readonly lastSent = { config: 0, load: 0, start: 0 };
   /** The load's frame as shown (DriveSnapshot.vehicle), and the local copy's, filled in place every frame. */
   private shownFrame: LoadFrame | null = null;
   private localFrame: LoadFrame | null = null;
@@ -190,7 +190,7 @@ export class Drive {
       node.port.onmessage = (event: MessageEvent<WorkletReport>) => {
         this.report = event.data;
         this.reportAt = performance.now();
-        while (this.unreported.length && this.unreported[0]!.n <= event.data.commands) this.unreported.shift();
+        while (this.unreported.length && this.unreported[0]!.n <= event.data.taken) this.unreported.shift();
         if (event.data.crank) this.queueReading(event.data.crank);
       };
       this.node = node;
@@ -252,9 +252,9 @@ export class Drive {
 
   private post(cmd: WorkletCommand): void {
     if (!this.node) return;
-    if (cmd.type === 'load') this.loadsSent++;
+    this.sent++;
+    if (cmd.type === 'config' || cmd.type === 'load' || cmd.type === 'start') this.lastSent[cmd.type] = this.sent;
     if (cmd.type === 'loadCommand') {
-      this.sent++;
       // While the local copy runs it has taken the command itself, and hands it over in its state.
       if (this.wasWorklet || this.awaiting) this.unreported.push({ n: this.sent, command: cmd.command });
     }
@@ -303,10 +303,14 @@ export class Drive {
 
   start(): void {
     this.wanted = true;
-    this.local.start();
-    if (this.lockedRpm !== null) this.local.startImmediately();
+    this.startLocal();
     this.post({ type: 'start' });
     if (this.lockedRpm !== null) this.post({ type: 'lock', rpm: this.lockedRpm, running: true });
+  }
+
+  private startLocal(): void {
+    this.local.start();
+    if (this.lockedRpm !== null) this.local.startImmediately();
   }
 
   stop(): void {
@@ -321,7 +325,14 @@ export class Drive {
    */
   halt(): void {
     this.wanted = false;
-    this.local.adopt('off', 0);
+    // Both copies stand now, and the local one is the newest: a last report from before the halt says the engine still
+    // runs, and taken over from there it would run down after all, on the audio thread, on the page that comes back.
+    if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
+    this.wasWorklet = false;
+    this.awaiting = false;
+    this.unreported = [];
+    this.seq++;
+    this.local.halt();
     this.post({ type: 'halt' });
   }
 
@@ -538,20 +549,24 @@ export class Drive {
 
   /**
    * The audio thread stopped: the local copy, not stepped while it ran, goes on from its last report, the engine and
-   * its load, unless the page has stopped the engine since or put another load on it.
+   * its load. What the page has done since that report comes on top: another engine or load, a start, a stop.
    */
   private takeOver(): void {
     this.wasWorklet = false;
     const r = this.report;
     if (!r) return;
-    const sameLoad = r.loads === this.loadsSent;
+    const { config, load, start } = this.lastSent;
+    const sameLoad = r.taken >= load;
     this.local.restore(r.engine, sameLoad);
+    // The report is of the engine before this one: its valve gear and its revs are not for the new one.
+    if (r.taken < config) this.local.configure(this.config.sim);
     // The local load has taken every command itself, but has just gone back to the report's state.
     if (sameLoad) for (const { command } of this.unreported) this.local.crank?.load.command(command);
     this.unreported = [];
     // The crank goes on from where the picture showed it.
     if (Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
     if (!this.wanted) this.local.stop();
+    else if (r.taken < start) this.startLocal();
   }
 
   snapshot(): DriveSnapshot {

@@ -1089,7 +1089,7 @@ describe('16. state hand-over', () => {
     const damper = b.load.vehicle.solver.core.springs.ids.indexOf('damper');
     runFor(a.sim, 1);
     runFor(b.sim, 1, () => (damperPeak = Math.max(damperPeak, Math.abs(b.load.vehicle.solver.springApplied[damper]!))));
-    expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.01);
+    expect(b.load.chassis.v).toBe(a.load.chassis.v);
     // A starter dragging the crank would wind the damper far past the engine's own torque.
     expect(damperPeak).toBeLessThan(peakTorque(e30Car.map).nm);
   });

@@ -3,6 +3,9 @@
 // state left out of a snapshot is heard as a jolt; the two copies' own fields are compared one by one to find it.
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
+import { factoryBuild } from '../src/car-designer/build.ts';
+import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
+import { driveOf } from '../src/car-designer/drive.ts';
 import { buildAnyDrive, buildAutomaticDrive, buildCvtDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
 import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
 import { engineById, ENGINES } from '../src/data/engines.ts';
@@ -59,17 +62,25 @@ interface Case {
   then?: { at: number; do: (sim: EngineSim) => void };
 }
 
+const command = (c: object): LoadCommand => c as LoadCommand;
 const turbo = ENGINES.find((e) => e.aspiration === 'turbo')!;
 const turboMap = catalogueTorqueMap(turbo);
 const resting = Object.entries(ENGINE_VARIANTS)
   .flatMap(([page, v]) => v.variants.map((x) => engineById(`${page}/${x.id}`)!))
   .find((e) => e.vvt?.deactivation)!;
 const civic = buildAnyDrive('civic-type-r-fk8');
+const m3 = buildAnyDrive('bmw-m3-e46');
+/** Cars of the overview's drive, whose load has a driver of its own: the straight's run or the lap. */
+const straight = (id: string): Pick<Case, 'engine' | 'load' | 'map'> => {
+  const d = driveOf(factoryBuild(id));
+  return { engine: d.engine.spec, load: d.spec, map: d.map };
+};
+const lapCar = driveOf(factoryBuild('civic-type-r-fk8'));
+const launch = command({ kind: 'vehicle', action: 'launch', on: true });
 const supra = buildAutomaticDrive('toyota-gr-supra-a90')!;
 const forester = buildCvtDrive('subaru-forester-sj')!;
 const prius = buildPowerSplitDrive('toyota-prius-xw30')!;
 const dyno = sizeAbsorber(turboMap, 'eddy');
-const command = (c: object): LoadCommand => c as LoadCommand;
 
 const CASES: Case[] = [
   { name: 'free, just fired and flaring', engine: turbo.id, seconds: 0.5, pedal: 0 },
@@ -89,6 +100,20 @@ const CASES: Case[] = [
     commands: [command({ kind: 'vehicle', action: 'gear', gear: '2' })],
     then: { at: 2.9, do: (sim) => (sim.pedal = 0) },
   },
+  {
+    name: 'in a car whose robot shifts down for the driver',
+    engine: m3.car.engine,
+    load: vehicleLoadSpec(m3),
+    map: m3.map,
+    seconds: 4.1,
+    pedal: 0.9,
+    commands: [command({ kind: 'vehicle', action: 'amt', on: true }), command({ kind: 'vehicle', action: 'gear', gear: '2' })],
+    then: { at: 4, do: (sim) => sim.crank!.load.command(command({ kind: 'vehicle', action: 'gear', gear: '1' })) },
+  },
+  { name: 'on the straight\'s run, the clutch still slipping', ...straight('civic-type-r-fk8'), seconds: 0.4, pedal: 0, commands: [launch] },
+  { name: 'on the straight\'s run, between two gears', ...straight('civic-type-r-fk8'), seconds: 3, pedal: 0, commands: [launch] },
+  { name: 'on the straight\'s run in a car with two clutches', ...straight('porsche-718-cayman-gt4'), seconds: 2, pedal: 0, commands: [launch] },
+  { name: 'on the lap with its driver', engine: lapCar.engine.spec, load: lapDriveSpec(lapCar), map: lapCar.map, seconds: 5, pedal: 0 },
   { name: 'in an automatic', engine: supra.car.engine, load: automaticLoadSpec(supra), map: supra.map, seconds: 1.3, pedal: 0.7, first: [command({ kind: 'automatic', action: 'select', selector: 'P' })], commands: [command({ kind: 'automatic', action: 'select', selector: 'D' })] },
   { name: 'in a car with a CVT', engine: forester.engine, load: cvtLoadSpec(forester), map: forester.map, seconds: 1.3, pedal: 0.7, commands: [command({ kind: 'cvt', action: 'select', selector: 'D' })] },
   { name: 'in a hybrid', engine: prius.engine, load: hybridLoadSpec(prius), map: prius.map, seconds: 1.3, pedal: 0, commands: [command({ kind: 'hybrid', action: 'select', selector: 'D' }), command({ kind: 'hybrid', action: 'pedal', value: 0.7 })] },
