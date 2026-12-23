@@ -352,3 +352,9 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as 
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
+
+/**
+ * A tread by its temperature against its type's window (src/scene/tyres/heat-colour.ts): each lighter than the one
+ * before, so that the three are told apart in greys and by an eye that mixes red and green.
+ */
+export const TYRE_HEAT = { cold: '#2448b8', working: '#178a4e', overheated: '#ff8248' } as const;
