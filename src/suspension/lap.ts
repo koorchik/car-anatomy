@@ -237,6 +237,14 @@ function refitted(car: CarBody, tyre: TyreSpec, made: CarBody): GripChassis {
   return { ...gripChassisFor(car, tyre), tyres: [at(0), at(1)] };
 }
 
+const slippery = (tyre: Tyre, share: number): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * share, LMUY: tyre.set.LMUY * share } });
+
+/** The same tyres on a road with a share of their dry friction (SURFACE_MU, or surfaceShare of a type), as every peak of the shared model takes it. */
+export const onSurface = (grip: GripChassis, share: number): GripChassis => ({
+  ...grip,
+  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], share)],
+});
+
 /**
  * Tyres of other sizes on a fitted chassis, null for an axle that keeps its own. The zero is the car's `factory` sizes,
  * front and rear apart: the lap's μ was measured on whole cars on their own widths, so the fit has them in it. Pressure
