@@ -1,10 +1,12 @@
 // The dash's chart: the acceleration each drive allows against the speed. The flat part is the tyres' limit, the falling
 // one the power, the same for all four, so each curve joins the others where its own tyres stop mattering. A dot rides each curve in the
-// race; two marks show where the ideal all-wheel drive and the car's own drive come off their tyres.
+// race; two marks show where the ideal all-wheel drive and the car's own drive come off their tyres. Once the whole car's
+// runs are here (RaceRuns.full), each draws its own acceleration and the bound stays under it as a thin line.
 
 import { G } from '../../vehicle/constants.ts';
 import { t } from '../../i18n/t.ts';
 import type { LaunchMoment } from '../../drive-layout/launch-bound.ts';
+import { curveAt, type RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { accelAt, type Race } from './race.ts';
 import { laneColours, type LaneColours } from './race-view.ts';
 import { num } from './words.ts';
@@ -39,7 +41,8 @@ export class AccelChart {
     this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  draw(race: Race, moments: readonly LaunchMoment[]): void {
+  /** `t` is the race's clock, s. */
+  draw(race: Race, moments: readonly LaunchMoment[], { runs, full }: RaceRuns, t0: number): void {
     const g = this.g;
     if (this.width < 60 || this.height < 40) return;
     if (!this.lanes) {
@@ -81,7 +84,8 @@ export class AccelChart {
     text(t('{v} км/год', { v: num(vMax) }), right, this.height - 4, 'right');
     race.lanes.forEach((lane) => {
       g.strokeStyle = this.lanes![lane.lane];
-      g.lineWidth = lane.lane === race.own ? 3 : 1.75;
+      g.lineWidth = full ? 1 : lane.lane === race.own ? 3 : 1.75;
+      g.globalAlpha = full ? 0.6 : 1;
       g.setLineDash(lane.lane === 'ideal' ? [6, 4] : []);
       g.beginPath();
       for (let px = left; px <= right; px += 2) {
@@ -92,7 +96,23 @@ export class AccelChart {
       }
       g.stroke();
     });
+    g.globalAlpha = 1;
     g.setLineDash([]);
+    // To the strip's end: what a car does past it is no part of the race.
+    runs.forEach(({ curve, lane, to100MS, endS }) => {
+      if (!curve) return;
+      const last = to100MS ?? endS;
+      g.strokeStyle = this.lanes![lane];
+      g.lineWidth = lane === race.own ? 3 : 1.75;
+      g.beginPath();
+      curve.v.forEach((v, i) => {
+        if (3.6 * v > vMax || i * curve.stepS > last) return;
+        const py = y(Math.min(gMax, Math.max(0, curve.a[i]! / G)));
+        if (i) g.lineTo(x(3.6 * v), py);
+        else g.moveTo(x(3.6 * v), py);
+      });
+      g.stroke();
+    });
     // Where the power takes over: the ideal all-wheel drive's mark, then the own drive's, past which the all-wheel drive no longer leads it.
     const marks: Array<[number, string]> = [
       [race.vAwdKmh, dim],
@@ -117,7 +137,9 @@ export class AccelChart {
       const kmh = 3.6 * m.v;
       if (kmh > vMax) return;
       g.beginPath();
-      g.arc(x(kmh), y(accelAt(race, lane, m.v) / G), 4.5, 0, 2 * Math.PI);
+      const { curve, to100MS } = runs[i]!;
+      const acc = curve ? Math.min(gMax * G, Math.max(0, curveAt(curve, Math.min(t0, to100MS ?? t0)))) : accelAt(race, lane, m.v);
+      g.arc(x(kmh), y(acc / G), 4.5, 0, 2 * Math.PI);
       g.fillStyle = this.lanes![lane.lane];
       g.fill();
       g.strokeStyle = bone;
