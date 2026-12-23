@@ -162,6 +162,7 @@ export class DiffRig {
   brakes: BrakeControl | null = null;
   private brakeDef: BrakeControlDef | null = null;
   private grounds: [WheelGround, WheelGround] = ['dry', 'dry'];
+  private shareOf: (surface: SurfaceId) => number = (surface) => SURFACE_MU[surface];
   /** The free axle's wheels, left and right. */
   private freeGrounds: [WheelGround, WheelGround] = ['dry', 'dry'];
   /** A device with figures of the visitor's own, in place of `device`. */
@@ -234,6 +235,12 @@ export class DiffRig {
 
   ground(side: 0 | 1): WheelGround {
     return this.grounds[side];
+  }
+
+  /** What each surface holds as a share of the car's dry friction: SURFACE_MU until a scene puts other tyres on. */
+  setRoadShare(of: (surface: SurfaceId) => number): void {
+    this.shareOf = of;
+    this.applyRoad();
   }
 
   /** The ground under a wheel of the axle that is not driven. */
@@ -441,7 +448,7 @@ export class DiffRig {
     const [l, r] = this.cd.driven;
     const [fl, fr] = l === FL ? [RL, RR] : [FL, FR];
     const put = (slot: number, g: WheelGround): void => {
-      ch.surfaceMu[slot] = SURFACE_MU[g === 'air' ? 'dry' : g];
+      ch.surfaceMu[slot] = this.shareOf(g === 'air' ? 'dry' : g);
       ch.lifted[slot] = g === 'air' ? 1 : 0;
     };
     put(l, this.grounds[0]);

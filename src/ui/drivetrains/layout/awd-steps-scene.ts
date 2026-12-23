@@ -8,11 +8,13 @@ import type { SceneId } from '../../../data/drive-layouts.ts';
 import { awdOverlay, awdPose } from '../../../drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { PeakSlip } from '../../../drive-layout/overlay-frame.ts';
+import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { AWD_RIG_RPM, AwdRig, type AwdReadings } from '../../../drivetrain/awd-rig.ts';
 import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
+import type { Shoe } from '../../../tyres/shod.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num } from '../words.ts';
@@ -20,6 +22,7 @@ import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figur
 import { applyAwdScene, EDL, stepsOf, type AwdDemoControls, type AwdDemoStep } from './awd-steps.ts';
 import { FIGURES_EVERY, KMH, READABLE } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
+import { mountTyreControl, tyreControlHtml, writeTyreControl } from './tyre-control.ts';
 import { voiceColumn } from './voice.ts';
 
 const RAD = Math.PI / 30;
@@ -76,6 +79,7 @@ export class StepsScene implements LayoutScene {
     this.host = host;
     const { p } = this;
     this.action = host.voice.join(host.el(`${p}-action`), { primary: () => this.toggle() });
+    if (this.id === 'ice') mountTyreControl(host, p);
     host.el(`${p}-restart`).addEventListener('click', () => this.play(this.at));
     host.el(`${p}-steps`).addEventListener('click', (event) => {
       const step = (event.target as HTMLElement).closest<HTMLElement>('button[data-step]')?.dataset.step;
@@ -84,7 +88,7 @@ export class StepsScene implements LayoutScene {
   }
 
   enter(): void {
-    const { records, page } = this.host;
+    const { records } = this.host;
     const { car } = records;
     this.rig = new AwdRig({ build: (o) => buildTwoAxleDrive(car.id, o) });
     const { ad } = this.rig;
@@ -108,7 +112,7 @@ export class StepsScene implements LayoutScene {
       setGear: (gear) => again(() => this.rig.setGear(gear)),
       setRearLock: (on) => again(() => this.rig.setRearLock(on)),
     };
-    this.steps = stepsOf(page.id, this.id, (id) => buildTwoAxleDrive(id));
+    this.steps = this.stepsNow();
     this.host.el(`${this.p}-steps`).innerHTML = this.steps.map((s, i) => `<button type="button" class="chip" data-step="${i}" aria-pressed="false">${i + 1}. ${s.title}</button>`).join('');
     this.play(0);
   }
@@ -122,8 +126,14 @@ export class StepsScene implements LayoutScene {
     return this.rig;
   }
 
-  /** The page's panel sets nothing here. */
-  edited(): void {}
+  /** The page's panel sets nothing here but the tyres: the step starts again on them, on the hill they are worked out for. */
+  edited(was: DrivelineSetup): void {
+    if (this.id === 'ice' && (was.tyre ?? 'weather') !== this.tyre) this.play(this.at);
+  }
+
+  panel(): string {
+    return this.id === 'ice' ? tyreControlHtml(this.p) : '';
+  }
 
   toggle(): void {
     // A finished step or a standing car starts the step again: its result is read from the start.
@@ -132,10 +142,19 @@ export class StepsScene implements LayoutScene {
     this.write();
   }
 
+  /** 'On ice' plays on the tyres chosen in its panel, 'Low range' on those of the car. */
+  private get tyre(): Shoe {
+    return this.id === 'ice' ? (this.host.setup.tyre ?? 'weather') : 'weather';
+  }
+
+  private stepsNow(): AwdDemoStep[] {
+    return stepsOf(this.host.page.id, this.id, (id) => buildTwoAxleDrive(id), this.tyre);
+  }
+
   private play(step: number): void {
     this.at = step;
-    this.steps = stepsOf(this.host.page.id, this.id, (id) => buildTwoAxleDrive(id));
-    applyAwdScene(this.rig, this.steps[step]!.scene);
+    this.steps = this.stepsNow();
+    applyAwdScene(this.rig, this.steps[step]!.scene, this.tyre);
     this.since = Number.POSITIVE_INFINITY;
     this.write();
   }
@@ -193,6 +212,7 @@ export class StepsScene implements LayoutScene {
   private write(): void {
     const { host, rig, p } = this;
     const step = this.steps[this.at]!;
+    if (this.id === 'ice') writeTyreControl(host, p, 'ice');
     host.put(`${p}-title`, step.title);
     host.put(`${p}-text`, step.text);
     for (const button of host.el(`${p}-steps`).querySelectorAll<HTMLElement>('button[data-step]')) button.setAttribute('aria-pressed', String(Number(button.dataset.step) === this.at));

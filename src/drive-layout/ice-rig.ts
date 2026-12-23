@@ -17,7 +17,9 @@
 import { BrakeControl, EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
 import { limitGrade, RIG_RPM } from '../drivetrain/diff-rig.ts';
 import type { DrivelineRecords } from '../drivetrain/driveline.ts';
+import { icyRoadShare } from '../tyres/shod.ts';
 import { G } from '../vehicle/constants.ts';
+import type { SurfaceId } from '../vehicle/surface.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import { defOf, setupBias, type DrivelineSetup, type FourGrounds } from './edit-driveline.ts';
 import { OneAxleFlow } from './flow-rig.ts';
@@ -94,10 +96,14 @@ export class IceRun {
     const { chassis } = this.own.rig;
     this.own.apply(setup);
     this.plain.apply(setup);
+    for (const { rig } of [this.own, this.plain]) rig.setRoadShare(this.share);
     this.control(setup);
     // Another device builds another car, which stands where it started.
     if (this.own.rig.chassis !== chassis) this.heightM = 0;
   }
+
+  /** What a surface holds under the tyres of the setup, as a share of the car's dry friction. */
+  readonly share = (surface: SurfaceId): number => icyRoadShare(this.own.setup.tyre ?? 'weather', this.own.rig.cd.car.tyre.id)(surface);
 
   /** The control as the setup has it; the car goes on, and so do its heat and the torque the control holds. */
   private control(setup: DrivelineSetup): void {
@@ -169,7 +175,7 @@ export class IceRun {
   }
 }
 
-/** The figures of a car the captions quote, on the axle and the masses `setup` has. */
+/** The figures of a car the captions quote, on the axle and the masses it is made with and the tyres its run is on. */
 export interface IceFacts {
   /** How many times the braked wheel's torque the car's own device passes on; 1 for an open differential. */
   bias: number;
@@ -190,17 +196,17 @@ const PAST_LIMIT = 0.05;
 
 export function iceFacts(run: IceRun): IceFacts {
   const { cd } = run.own.rig;
-  const { stock } = run;
+  const { stock, share } = run;
   const bias = setupBias(stock);
   const mass = { frontShare: stock.frontShare, cgHeightM: stock.cgHeightM };
-  const limit = limitGrade(cd, defOf(stock), { mass }).grade;
+  const limit = limitGrade(cd, defOf(stock), { mass, share }).grade;
   const { caseRad, brakeMaxNm } = run;
   return {
     bias,
     brakeNm: brakeMaxNm,
     gainNm: bias * brakeMaxNm,
     limit,
-    edlLimit: limitGrade(cd, defOf(stock), { mass, brakeNm: brakeMaxNm }).grade,
+    edlLimit: limitGrade(cd, defOf(stock), { mass, brakeNm: brakeMaxNm, share }).grade,
     grade: Math.round(100 * (limit + PAST_LIMIT)) / 100,
     settles: (threshold) => (caseRad - threshold) * cd.radius[run.slots[0]]!,
   };

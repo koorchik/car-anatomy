@@ -152,10 +152,10 @@ export function circleStart(record: K2Record): CircleStart {
   return Math.abs(sampleK2(record, 0, START).offset) > OFF_CIRCLE_M ? 'left' : 'uneven';
 }
 
-/** Whether an inner wheel (0 front, 1 rear axle; the turn is to the left) spins `t` seconds into a record on a dry road: its slip is past the tyre's peak. */
-export function innerSpins(record: K2Record, t: number, tyre: MfSet, axle: 0 | 1): boolean {
+/** Whether an inner wheel (0 front, 1 rear axle; the turn is to the left) spins `t` seconds into a record on a road that holds `share` of the tyre's dry friction: its slip is past the tyre's peak. */
+export function innerSpins(record: K2Record, t: number, tyre: MfSet, axle: 0 | 1, share = 1): boolean {
   const { fz, kappa } = sampleK2(record, t, newK2Moment());
-  return kappa[2 * axle]! > new PeakSlip(tyre).at(Math.max(0, fz[2 * axle]!), 1);
+  return kappa[2 * axle]! > new PeakSlip(tyre).at(Math.max(0, fz[2 * axle]!), share);
 }
 
 /** Mean yaw moment of the drive forces over the first `forS` after the gas, N·m: positive turns the car into the turn. */
@@ -192,10 +192,10 @@ export function axleGrip(f: Pick<OverlayFrame, 'fx' | 'fy' | 'dx' | 'dy'>, axle:
   return out;
 }
 
-/** The share of an axle's lateral grip the drive takes `t` seconds into a record on a dry road, 0 to 1. */
-export function gripTaken(record: K2Record, t: number, tyre: MfSet, axle: 0 | 1): number {
+/** The share of an axle's lateral grip the drive takes `t` seconds into a record, 0 to 1, on a road that holds `share` of the tyre's dry friction. */
+export function gripTaken(record: K2Record, t: number, tyre: MfSet, axle: 0 | 1, share = 1): number {
   const { fz, fx, fy } = sampleK2(record, t, newK2Moment());
-  const peaks = (peak: typeof lateralPeakN): Float64Array => fz.map((n) => peak(tyre, Math.max(0, n), 0, 1));
+  const peaks = (peak: typeof lateralPeakN): Float64Array => fz.map((n) => peak(tyre, Math.max(0, n), 0, share));
   const { mostN, leftN } = axleGrip({ fx, fy, dx: peaks(longitudinalPeakN), dy: peaks(lateralPeakN) }, axle, newAxleGrip());
   return mostN > 0 ? 1 - leftN / mostN : 0;
 }

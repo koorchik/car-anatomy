@@ -14,6 +14,7 @@ import { EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
 import { biasRatio, type WheelGround } from '../drivetrain/diff-rig.ts';
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
+import { shoeOf, type Shoe } from '../tyres/shod.ts';
 import { editFour, fourIsStock, type FourWheelSetup } from './edit-awd.ts';
 import { editElectric, electricIsStock, type ElectricSetup } from './edit-electric.ts';
 
@@ -36,6 +37,8 @@ export interface DrivelineSetup {
   readonly cgHeightM: number;
   readonly frontShare: number;
   readonly grounds: FourGrounds;
+  /** The tyres on every wheel, for the scenes that offer the choice; absent: shod for the weather, as all the others are. */
+  readonly tyre?: Shoe;
   /** tan θ, uphill; negative runs down, where the wheels turn the engine. */
   readonly grade: number;
   /** Share of the engine's full torque the clutch lets into the gearbox. */
@@ -52,7 +55,7 @@ export interface DrivelineSetup {
 /** A change of the setup: the block of a car with both axles driven may come in part. */
 export type DrivelineChange = Partial<Omit<DrivelineSetup, 'four' | 'electric'>> & { readonly four?: Partial<FourWheelSetup>; readonly electric?: Partial<ElectricSetup> };
 
-export type SetupNumber = Exclude<keyof DrivelineSetup, 'device' | 'grounds' | 'edl' | 'four' | 'electric'>;
+export type SetupNumber = Exclude<keyof DrivelineSetup, 'device' | 'grounds' | 'tyre' | 'edl' | 'four' | 'electric'>;
 
 export const SETUP_RANGES: Readonly<Record<SetupNumber, { min: number; max: number; step: number }>> = {
   lockDrive: { min: 0, max: 0.8, step: 0.01 },
@@ -116,6 +119,7 @@ export function editDriveline(setup: DrivelineSetup, change: DrivelineChange, st
   if (setup.four && four) next.four = editFour(setup.four, four, stock.four!);
   if (setup.electric && electric) next.electric = editElectric(setup.electric, electric);
   if (!AXLE_DEVICES.includes(next.device)) next.device = setup.device;
+  if (shoeOf(next.tyre) === 'weather') delete (next as { tyre?: Shoe }).tyre;
   if (typeof next.edl !== 'boolean') next.edl = setup.edl;
   if (next.device !== setup.device) for (const key of new Set(Object.values(DEVICE_NUMBERS).flat())) if (change[key] === undefined) next[key] = stock[key];
   for (const key of NUMBERS) {

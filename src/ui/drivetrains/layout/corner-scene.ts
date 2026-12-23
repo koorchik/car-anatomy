@@ -45,6 +45,7 @@ import { GhostLabels } from './ghost-labels.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart, type ChartLine } from './time-chart.ts';
+import { mountTyreControl, onOwnTyres, tyreControlHtml, writeTyreControl } from './tyre-control.ts';
 import '../lanes.css';
 import './corner.css';
 
@@ -183,7 +184,7 @@ export class CornerScene implements LayoutScene {
   }
 
   panel(): string {
-    return NUMBERS.map(slider).join('');
+    return `${NUMBERS.map(slider).join('')}${tyreControlHtml('dlp-corner')}`;
   }
 
   mount(host: SceneHost): void {
@@ -204,6 +205,7 @@ export class CornerScene implements LayoutScene {
         this.setCorner(editCorner(this.corner, { [key]: Number((event.target as HTMLInputElement).value) }));
       });
     }
+    mountTyreControl(host, 'dlp-corner');
     const canvas = host.el<HTMLCanvasElement>('dlp-corner-chart');
     this.chart = new TimeChart(canvas);
     new ResizeObserver(() => {
@@ -259,12 +261,12 @@ export class CornerScene implements LayoutScene {
   }
 
   isStock(): boolean {
-    return isStockCorner(this.corner);
+    return isStockCorner(this.corner) && onOwnTyres(this.host);
   }
 
   toFactory(): void {
     this.kept = null;
-    if (!this.isStock()) this.setCorner(CORNER_STOCK);
+    if (!isStockCorner(this.corner)) this.setCorner(CORNER_STOCK);
   }
 
   toggle(): void {
@@ -339,7 +341,7 @@ export class CornerScene implements LayoutScene {
     const scales = both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
     const { wheelPowerW } = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, factorySetup(car));
     const base = {
-      car, tyre: tyreFor(car).set, surfaceMu: 1, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: wheelPowerW,
+      car, tyre: tyreFor(car).set, surfaceMu: race.share, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: wheelPowerW,
     } as const;
     this.clear();
     this.runs = [...records];
@@ -572,6 +574,7 @@ export class CornerScene implements LayoutScene {
       host.put(`dlp-corner-${key}-value`, texts[key][0]);
       host.put(`dlp-corner-${key}-note`, texts[key][1]);
     }
+    writeTyreControl(host, 'dlp-corner', 'dry');
     for (const k of SLOTS) {
       const lane = race.lanes[k];
       host.el(`dlp-turn-${k}`).hidden = host.el(`dlp-turn-row-${k}`).hidden = !lane;
