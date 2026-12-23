@@ -262,7 +262,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'кг': 'kg',
   'Авто-донор': 'Donor car',
   'Маса з водієм': 'Mass with driver',
-  'Більша маса м’якше сідає на ті самі пружини: частота кузова падає, гальмівний шлях і перенесення ваги ростуть.': 'More mass sits softer on the same springs: the body frequency drops, the braking distance and the weight transfer grow.',
+  'Поки пружина «типова», модель добирає її до нової маси, тож частота кузова майже не змінюється. Задай жорсткість сам, і важче авто гойдатиметься повільніше. Шину модель теж добирає під вагу авто, тому зчеплення й гальмівний шлях змінюються мало.':
+    'While the spring is “typical”, the model fits it to the new mass, so the body frequency hardly changes. Set the rate yourself, and a heavier car bounces more slowly. The model also fits the tire to the car’s weight, so grip and braking distance change little.',
   'Частка маси спереду': 'Front weight share',
   'Скільки ваги лежить на передній осі. Важкий перед зазвичай дає недостатню поворотність.': 'How much of the weight is on the front axle. A heavy front usually means understeer.',
   'Висота центра мас': 'Center of mass height',
