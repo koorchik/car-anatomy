@@ -84,6 +84,13 @@ describe('the ignition delay', () => {
     expect(coldStart({ ...FULL_THROTTLE, speed: CrankRpm(300) })).toBeNull();
   });
 
+  it('is not asked for without fuel: at λ = ∞ the engine is only turned, however slowly', () => {
+    const cut = runCycle(F1A, plain({ lambda: Infinity, speed: CrankRpm(300) }));
+    expect(cut.pressure).toEqual(runCycle(F1A, plain({ fire: false, speed: CrankRpm(300) })).pressure);
+    expect(cut.burnt.every((x) => x === 0)).toBe(true);
+    expect([cut.sums.fuel, cut.sums.burnt, cut.sums.efficiency, cut.diesel!.ignition]).toEqual([0, 0, 0, null]);
+  });
+
   it('leaves the fuel unburnt where the air is never hot enough', () => {
     const r = runCycle(squeezed(16.3), injected({ start: Degrees(70), duration: Degrees(10) }));
     expect(r.diesel!.ignition).toBeNull();
@@ -158,6 +165,11 @@ describe('the fuel on its way', () => {
     expect(alone.diesel!.mainIgnition).toBe(alone.diesel!.ignition);
     expect(alone.diesel!.delay!).toBeGreaterThan(0.4);
     expect(steepestRise(r)).toBeLessThan(0.8 * steepestRise(alone));
+    // A main injection the exhaust valve comes before has lit nowhere, though its pilot has.
+    const late = runCycle(F1A, injected({ start: Degrees(140), pilot: { start: Degrees(-10), duration: Degrees(2), share: 0.5 } }));
+    expect(late.diesel!.ignition).not.toBeNull();
+    expect(late.diesel!.mainIgnition).toBeNull();
+    expect(late.sums.burnt).toBeCloseTo(0.5, 6);
     // A pilot without fuel is no pilot.
     const none = runCycle(F1A, injected({ ...main, pilot: { start: Degrees(-18), duration: Degrees(1.5), share: 0 } }));
     expect(none.pressure).toEqual(alone.pressure);

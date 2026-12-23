@@ -15,7 +15,7 @@ import {
   type CrankRpm, type CubicMetres, type Degrees, type Joules, type Kelvin, type Kilograms, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Pascals,
 } from '../shared/units.ts';
 import { burnOutTime, COMBUSTION_EFFICIENCY, feltTurbulence, KERNEL_M, laminarSpeed, releasedShare, turbulence } from './burn.ts';
-import { DIESEL_EFFICIENCY, FIRE_LAMBDA, newDieselRecord, refuseColdStart, Spray, type DieselRecord } from './diesel.ts';
+import { DIESEL_EFFICIENCY, FIRE_LAMBDA, isFed, newDieselRecord, refuseColdStart, Spray, type DieselRecord } from './diesel.ts';
 import { chamberOf, farthestWall, pistonTravel, RAY_COUNT, volumeAt, wallDistances, type Chamber } from './chamber.ts';
 import type { ChargeState, Cylinder, Operating } from './cylinder.ts';
 import { burntMakeup, newTiedHeat, tiedHeat, type BurntMakeup } from './dissociation.ts';
@@ -641,7 +641,7 @@ function setUp(cylinder: Cylinder, operating: Operating, record: CycleRecord): S
     record.exhaustLift[i] = cylinder.exhaust.lift * liftShare(cylinder.exhaust, angle);
   }
   const { fuel, speed, injection } = operating;
-  const fire = operating.fire ?? true;
+  const fire = injection ? isFed(operating) : (operating.fire ?? true);
   // A diesel burns its fuel with only a part of its air; petrol burns as it was mixed.
   const lambda = injection ? Math.min(operating.lambda, FIRE_LAMBDA) : operating.lambda;
   const fuelPerAir = 1 / (fuel.airPerFuel * lambda);

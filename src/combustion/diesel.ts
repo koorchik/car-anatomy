@@ -35,9 +35,12 @@ export const LEAST_AIR_K = 280;
 
 export type ColdStart = 'slow' | 'cold';
 
+/** Whether the injector feeds the engine: not without fire, nor at λ = ∞, an overrun with the fuel cut. */
+export const isFed = (o: Operating): boolean => o.injection !== undefined && o.fire !== false && o.lambda !== Infinity;
+
 /** Why the model has no answer for this diesel: it turns too slowly or breathes too cold air. null when it has one. */
 export function coldStart(o: Operating): ColdStart | null {
-  if (!o.injection || o.fire === false) return null;
+  if (!isFed(o)) return null;
   // Written so that a missing number is refused too.
   if (!(o.speed >= LEAST_RPM)) return 'slow';
   return o.intakeTemperature >= LEAST_AIR_K && (o.trapped?.temperature ?? LEAST_AIR_K) >= LEAST_AIR_K ? null : 'cold';
@@ -69,7 +72,7 @@ export interface DieselRecord {
   ignition: Degrees | null;
   /** From the first fuel to that. */
   delay: Milliseconds | null;
-  /** Where the main injection lights; the same as ignition without a pilot. */
+  /** Where the main injection lights; the same as ignition without a pilot, null when the exhaust opens before it. */
   mainIgnition: Degrees | null;
 }
 
@@ -111,6 +114,8 @@ export class Spray {
   /** How far the delay has run, 0 to 1, and its rate a step ago, 1/°. */
   private waited = 0;
   private rate = -1;
+  /** The angle the fuel has been followed to. */
+  private reached = -Infinity;
 
   /** earliest is where the valves have shut: nothing is injected before it. perDegree is seconds in a degree. */
   constructor(injection: Injection, cetane: number, pistonSpeed: MetresPerS, perDegree: number, earliest: Degrees) {
@@ -133,6 +138,7 @@ export class Spray {
     this.total = total;
     this.injected = this.vaporised = this.burnt = this.waited = 0;
     this.rate = -1;
+    this.reached = -Infinity;
     this.ignition = null;
     for (const s of this.shots) {
       s.flow = (s.share * total) / ((s.end - s.start) * this.perDegree);
@@ -142,7 +148,7 @@ export class Spray {
   }
 
   get mainIgnition(): Degrees | null {
-    return Number.isFinite(this.main.lit) ? (this.main.lit as Degrees) : null;
+    return this.main.lit <= this.reached ? (this.main.lit as Degrees) : null;
   }
 
   get delay(): Milliseconds | null {
@@ -152,6 +158,7 @@ export class Spray {
   /** Moves the fuel over a step from the angle phi, with the air's state at its start. Returns the fuel burnt in it, kg. */
   advance(phi: number, step: number, t: Kelvin, p: Pascals): number {
     if (this.ignition === null) this.wait(phi, step, t, p);
+    this.reached = phi + step;
     const before = this.burnt;
     for (const s of this.shots) {
       // The step falls into parts at the injector's opening and closing and at the ignition; each is solved exactly.
