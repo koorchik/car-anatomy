@@ -371,7 +371,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Шини тримають до {own} g зі своїм приводом і {awd} g із заблокованим міжосьовим.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with the center locked.',
   'Шини тримають до {own} g зі своїм приводом і {awd} g з повним.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with all-wheel drive.',
   'До якої швидкості веде повний': 'Up to what speed all-wheel drive leads',
-  'Авто власника: 718 Cayman GT4 з PDK': 'The owner’s car: the 718 Cayman GT4 with PDK',
+  'Той самий GT4, якби тягнули інші колеса': 'The same GT4 with other wheels driven',
   'Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього: {gaps}. Справжній повний був би важчий і виграв би менше.':
     'A model: Porsche never made such a GT4. The mass, engine and PDK are the same, to 100 km/h against rear-wheel drive: {gaps}. A real all-wheel one would be heavier and gain less.',
   'Без звуку: сповільнений запис мав би чужий тон.': 'No sound: a slowed recording would have the wrong pitch.',
