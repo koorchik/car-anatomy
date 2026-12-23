@@ -18,7 +18,7 @@ import { keyHintHtml } from './key-hint.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
 import { routeEntry, sectionLabel } from './menu-model.ts';
 import { ShellMenu } from './menu.ts';
-import { keepFocusInModals, modalOpen } from './modal.ts';
+import { modalOpen } from './modal.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
 import { ShellNav } from './nav.ts';
 import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
@@ -159,7 +159,6 @@ export class Shell {
     const about = elements.modelsAbout;
     // Under an overlay only the keys that reach everywhere work: Esc, mostly.
     const keys = new ShellKeys(window, () => this.away || modalOpen());
-    keepFocusInModals();
     this.keys = keys;
     this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote });
     this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra });

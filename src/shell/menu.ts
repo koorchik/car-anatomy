@@ -4,6 +4,7 @@
 
 import { t } from '../i18n/t.ts';
 import { backLabel, backToCar, menuItems, onCar, type MenuItem } from './menu-model.ts';
+import { keepFocusInModals } from './modal.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import type { Route } from './routes.ts';
@@ -35,6 +36,8 @@ export class ShellMenu {
     this.sections = sections;
     this.router = router;
     el.back.textContent = t('← До авто');
+    // The menu stands on every page, the home page's too, so Tab is kept inside every overlay from here.
+    keepFocusInModals();
     el.sheetOpen.addEventListener('click', () => this.openSheet(true));
     el.sheetClose.addEventListener('click', () => this.openSheet(false));
     // A link to the page already shown changes no route, and the sheet must still close.

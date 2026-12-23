@@ -29,7 +29,7 @@ export function tabStep(at: number, count: number, back: boolean): number | null
 
 const kept = new WeakSet<Document>();
 
-/** Keeps Tab and Shift+Tab inside whatever overlay is open; the shell and the home page both ask, whichever comes first. */
+/** Keeps Tab and Shift+Tab inside whatever overlay is open; the menus of the shell and of the home page both ask, whichever comes first. */
 export function keepFocusInModals(doc: Document = document): void {
   if (kept.has(doc)) return;
   kept.add(doc);
