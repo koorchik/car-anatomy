@@ -65,6 +65,7 @@ export interface ArticleParts {
 
 export function layoutArticleHtml({ article, records, stock, links, compareHref }: ArticleParts): string {
   const { car } = records;
+  const { note } = LAYOUT_CARS[car.id]!;
   return `<p class="lead">${article.lead()}</p>
     <h3>${t('Як це влаштовано')}</h3>
     <p>${article.how()}</p>
@@ -76,10 +77,13 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
     </div>
     <h3>${esc(car.name)}</h3>
     <p>${article.car()}</p>
+    ${note ? `<p class="note">${note()}</p>` : ''}
     ${facts(records, stock)}
     <p class="verify">${article.verify()}</p>
     <h3>${t('Подивитися частинами')}</h3>
     <ul class="dlp-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}${compareHref ? `<li><a href="${esc(compareHref)}">${t('Хто рушить першим: те саме авто з іншим приводом')}</a></li>` : ''}</ul>
+    ${article.timeline ? `<h3>${article.timeline.title()}</h3>\n    <dl class="dlp-timeline">${article.timeline.steps.map(({ year, text }) => `<div><dt>${year}</dt><dd>${text()}</dd></div>`).join('')}</dl>
+    <p>${article.timeline.note()}</p>` : ''}
     <h3>${t('Де ще трапляється')}</h3>
     <ul>${list(article.others)}</ul>
     <h3>${t('Як ще буває')}</h3>

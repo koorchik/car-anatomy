@@ -5,7 +5,7 @@
 import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
-import { focusForRoute, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
+import { DIFFERENTIAL_PAGE_CAR, focusForRoute, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
@@ -34,6 +34,7 @@ const TAB_LABELS: Record<string, () => string> = {
   'gearboxes/drive': () => t('В авто'),
   'drivetrains/compare': () => t('Порівняти'),
   'drivetrains/catalogue': () => t('Компоновки'),
+  'drivetrains/designer': () => t('Свій привід'),
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Своя підвіска'),
   'car/overview': () => t('Огляд'),
@@ -146,7 +147,7 @@ export function backLabel(route: Pick<Route, 'query'>): string {
 
 /**
  * 'On the car' (the whole-car plan, navigation): a page about a part of a car the overview shows (its engine's
- * variant, its suspension's page for it, its gearbox's page when no other car of the overview shares it) links to
+ * variant, its suspension's page for it, its layout's page, its gearbox's page when no other car of the overview shares it) links to
  * that car, in focus on the system the page is about. Null when the visitor came from a car (backToCar leads there)
  * or the page belongs to no car of the overview.
  */
@@ -156,7 +157,11 @@ export function onCar(route: Route): { href: string; name: string } | null {
   const cars = OVERVIEW_CARS.map((id) => carById(id)!).filter((car) => {
     if (route.section === 'engines') return route.page === 'catalogue' && path === car.engine;
     if (route.section === 'drivetrains') return route.page === 'catalogue' && LAYOUT_PAGE_OF_CAR[car.id] === route.path[0];
-    if (route.section === 'gearboxes') return route.page === 'catalogue' && !!car.gearbox && path === car.gearbox;
+    if (route.section === 'gearboxes') {
+      if (route.page !== 'catalogue') return false;
+      // The differential page has no gearbox: it shows one car's rear axle.
+      return path === 'differential' ? car.id === DIFFERENTIAL_PAGE_CAR : !!car.gearbox && path === car.gearbox;
+    }
     if (route.section === 'suspensions') return route.path[1] === car.id;
     return false;
   });

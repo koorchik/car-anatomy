@@ -62,6 +62,8 @@ export const DICTIONARIES = {
   drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
   /** The layouts' own pages (src/ui/drivetrains/layout/): their scenes, panels and the frame of the article. */
   'drivetrains-pages': { module: 'src/i18n/en/drivetrains-pages.ts', load: () => import('./en/drivetrains-pages.ts').then((m) => m.DRIVETRAINS_PAGES_EN) },
+  /** The drivetrain designer's page (src/ui/drivetrains/designer/): its parameters, figures, findings and runs. */
+  'drivetrains-designer': { module: 'src/i18n/en/drivetrains-designer.ts', load: () => import('./en/drivetrains-designer.ts').then((m) => m.DRIVETRAINS_DESIGNER_EN) },
   /** A page's own article, one dictionary a page (src/data/drive-layouts/<page>.ts). */
   'drivetrains-fwd': { module: 'src/i18n/en/drivetrains-fwd.ts', load: () => import('./en/drivetrains-fwd.ts').then((m) => m.DRIVETRAINS_FWD_EN) },
   'drivetrains-fr': { module: 'src/i18n/en/drivetrains-fr.ts', load: () => import('./en/drivetrains-fr.ts').then((m) => m.DRIVETRAINS_FR_EN) },
@@ -70,6 +72,7 @@ export const DICTIONARIES = {
   'drivetrains-full-time': { module: 'src/i18n/en/drivetrains-full-time.ts', load: () => import('./en/drivetrains-full-time.ts').then((m) => m.DRIVETRAINS_FULL_TIME_EN) },
   'drivetrains-centre-lsd': { module: 'src/i18n/en/drivetrains-centre-lsd.ts', load: () => import('./en/drivetrains-centre-lsd.ts').then((m) => m.DRIVETRAINS_CENTRE_LSD_EN) },
   'drivetrains-hang-on': { module: 'src/i18n/en/drivetrains-hang-on.ts', load: () => import('./en/drivetrains-hang-on.ts').then((m) => m.DRIVETRAINS_HANG_ON_EN) },
+  'drivetrains-hang-on-rear': { module: 'src/i18n/en/drivetrains-hang-on-rear.ts', load: () => import('./en/drivetrains-hang-on-rear.ts').then((m) => m.DRIVETRAINS_HANG_ON_REAR_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },

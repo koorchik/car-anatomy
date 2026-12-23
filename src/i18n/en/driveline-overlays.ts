@@ -5,6 +5,7 @@ import type { Dictionary } from '../english.ts';
 
 export const DRIVELINE_OVERLAYS_EN: Dictionary = {
   '1 кН = 40 мм': '1 kN = 40 mm',
+  '1 кН = {mm} мм': '1 kN = {mm} mm',
   'Сили шин': 'Tire forces',
   'поздовжня сила F_x: тяга вперед, гальмування назад': 'longitudinal force F_x: traction points forward, braking backward',
   'бічна сила F_y': 'lateral force F_y',
@@ -27,5 +28,6 @@ export const DRIVELINE_OVERLAYS_EN: Dictionary = {
   'забрано проти спокою': 'lost from rest',
   'Момент рискання': 'Yaw moment',
   '1 кН·м = 500 мм дуги': '1 kN·m = 500 mm of arc',
+  '1 кН·м = {mm} мм дуги': '1 kN·m = {mm} mm of arc',
   'момент M_z від різниці поздовжніх сил ліворуч і праворуч': 'the moment M_z from unequal longitudinal forces on the left and the right',
 };

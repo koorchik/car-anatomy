@@ -17,7 +17,7 @@ const mean = (a: ArrayLike<number>, axle: number): number => (a[2 * axle]! + a[2
 
 export interface PoseCar {
   car: CarRecord;
-  driveline: Pick<Driveline, 'front' | 'rear'>;
+  driveline: Pick<Driveline, 'front' | 'rear'> & Partial<Pick<Driveline, 'transfer'>>;
   tyre: MfSet;
   /** The road's friction as a share of the dry one's, and what is drawn under the wheels. */
   surfaceMu: number;
@@ -85,6 +85,10 @@ export class LaunchPose {
       }
     }
     angles.centreCase = driven ? prop / driven : 0;
+    // A launch is in the high range: its gear turns with the centre, the low one idles at its own ratio.
+    const { transfer } = car.driveline;
+    angles.rangeHigh = angles.centreCase;
+    angles.rangeLow = transfer ? (angles.centreCase * transfer.high) / transfer.low : 0;
     const glow = out.glowWheels as number[];
     for (let k = 0; k < WHEELS; k++) {
       angles.wheels[k] = m.angle[k]!;

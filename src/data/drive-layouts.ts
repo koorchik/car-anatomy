@@ -38,6 +38,10 @@ export interface LayoutCar {
   /** Its K2 runs stand on typical suspension (k2-chassis.ts, k2-electric.ts), which a page with such a run says. The table
    *  that knows is too heavy for a page: tests/drive-layout-launch-scene.test.ts holds the two together. */
   readonly standInChassis?: true;
+  /** Its ramp travel index as made, by k2RampIndex (k2-car.ts): how far up a 20° ramp a front wheel gets before a wheel
+   *  lifts, thousandths of the wheelbase. The run takes half a second, so the figure stands here and
+   *  tests/drive-layout-ramp.test.ts holds it to the model. */
+  readonly rti?: number;
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
@@ -47,14 +51,14 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'porsche-911-carrera-t-992': { powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: true },
   // NHTSA never rated a Land Cruiser 100 or a Lexus LX 470. 0.72 m gives it a factor of 1.12, among the ones NHTSA gives
   // Toyota's other body-on-frame cars: 4Runner 1.12-1.17, FJ Cruiser 1.10, Sequoia 1.20 (DOT HS 812 444, appendix).
-  'toyota-land-cruiser-100': { powerHp: 205, cgHeight: { m: 0.72, method: 'class' }, compared: true, standInChassis: true },
+  'toyota-land-cruiser-100': { powerHp: 205, cgHeight: { m: 0.72, method: 'class' }, compared: true, standInChassis: true, rti: 508 },
   // This generation's STI has no rating of its own; the 2020 WRX of the same body has a rollover risk of 10.1 %, which is
   // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
-  'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true },
+  'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true, rti: 300 },
   // The LuAZ's height was not published. 0.65 m is the class's (short off-roaders on independent suspension): a factor of
   // 1.02 on its narrow track, under the wider Land Cruiser's, and the low flat-floored body keeps it under that car's height.
   'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false },
-  'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false },
+  'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false, standInChassis: true, rti: 293 },
   'porsche-911-carrera-4-992': {
     powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: false,
     note: () =>
@@ -93,6 +97,8 @@ export interface LayoutArticle {
   readonly verify: () => string;
   readonly pros: ReadonlyArray<() => string>;
   readonly cons: ReadonlyArray<() => string>;
+  /** How the device came to what it is, a line a generation. */
+  readonly timeline?: { readonly title: () => string; readonly steps: ReadonlyArray<{ readonly year: number; readonly text: () => string }>; readonly note: () => string };
   /** Other cars of the kind, a line each, without a model. */
   readonly others: ReadonlyArray<() => string>;
   /** Neighbouring layouts, for the article's last section. */
@@ -142,16 +148,18 @@ const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
 
 /** The scenes (`?s=`) in the order a page lists them; the first one a page shows is what it opens on. */
 export const DRIVE_SCENES: readonly DriveScene[] = [
-  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
-  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr'] },
-  { id: 'corner', pages: EVERY_PAGE, shown: [] },
+  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear'] },
+  // Not on the pages of a coupling, neither this nor the turn: the race holds the car's own split, and a coupling has
+  // none (factorySplitOf gives it one axle alone); the turn has not been judged behind a coupling yet.
+  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd'] },
+  { id: 'corner', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd'] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
-  { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: [] },
-  { id: 'split', pages: ['centre-lsd'], shown: [] },
+  { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['full-time', 'centre-lsd', 'hang-on'] },
+  { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'] },
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: [] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['full-time'] },
-  { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: [] },
+  { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear'] },
   { id: 'vector', pages: ['mr', 'vectoring'], shown: [] },
 ];
 

@@ -33,6 +33,7 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'engines', page: 'sump', prefix: ['sump'] },
   { section: 'gearboxes', page: 'designer', prefix: ['gearboxes', 'designer'] },
   { section: 'gearboxes', page: 'catalogue', prefix: ['gearboxes'] },
+  { section: 'drivetrains', page: 'designer', prefix: ['drivetrains', 'designer'] },
   { section: 'drivetrains', page: 'compare', prefix: ['drivetrains'], bare: true },
   { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
@@ -73,7 +74,6 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   // #/sump/design/<code> is a design, #/sump/<engine> an engine.
   engines: ['design'],
   gearboxes: ['designer'],
-  // The drivetrains' designer is still to come (stage V9b); no layout may take its word.
   drivetrains: ['designer'],
   suspensions: ['designer'],
   car: ['designer'],

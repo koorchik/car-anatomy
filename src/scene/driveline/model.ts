@@ -148,11 +148,11 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   }
 
   /**
-   * Leans the body from its rest: `pitch` with the nose down, rad, about `cg` of the car's frame, and `heaveM` up. The
+   * Leans the body from its rest: `pitch` with the nose down and `roll` with the left side up, rad, about `cg` of the car's frame, and `heaveM` up. The
    * driveline stays where it is: its angles are small here, and the drawn shafts have no joints to follow the engine.
    */
-  setBodyPose(heaveM: number, pitch: number, cg: Vec3): void {
-    leanBody(this.sprung, this.at(cg), heaveM, pitch);
+  setBodyPose(heaveM: number, pitch: number, cg: Vec3, roll = 0): void {
+    leanBody(this.sprung, this.at(cg), heaveM, pitch, roll);
   }
 
   /** What the plan had to estimate, for the page's note. */

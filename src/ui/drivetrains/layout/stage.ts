@@ -7,14 +7,16 @@ import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
 import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { engineById } from '../../../data/engines.ts';
-import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
+import { hungAxle, type CentreBody, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
+import type { BodyLean } from '../../../drive-layout/ramp-pose.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
 import { t } from '../../../i18n/t.ts';
 import { toScene } from '../../../scene/car/car-frame.ts';
 import { drawCalls } from '../../../scene/car/detail.ts';
+import { leanBody } from '../../../scene/driveline/car-body.ts';
 import { DrivelineModel } from '../../../scene/driveline/model.ts';
-import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
+import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayGain, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import { hasEngine, type CarPlan } from '../../../scene/driveline/plan.ts';
 import type { PartDictionary } from '../../../scene/parts-registry.ts';
 import type { Stage } from '../../../scene/stage.ts';
@@ -97,6 +99,8 @@ export interface LayoutStageOptions {
   stiffness: { half: number; prop: number };
   /** The driven axle's inner joints in place of the record's, for a scene that tries other halfshafts. */
   innerJoints?: readonly [Vec3, Vec3];
+  /** Units between the axles a scene of the page draws in place of the car's own. */
+  centres?: readonly CentreBody[];
 }
 
 /**
@@ -141,12 +145,15 @@ export class LayoutStage {
   private extra: { on: StageExtra; tag: HTMLElement } | null = null;
   private readonly labels: HTMLElement;
 
-  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints }: LayoutStageOptions) {
+  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints, centres }: LayoutStageOptions) {
     const { car, driveline } = records;
     const engine = buildEngine(engineById(car.engine)!);
     this.phone = phone;
     this.labels = labels;
-    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high' }), { parts });
+    // The page of a coupling to the front axle offers a viscous one in its place (edit-awd.ts): the model carries both.
+    const viscous = driveline.link?.kind === 'coupling' && hungAxle(driveline.link) === 'front' ? (['viscous'] as const) : [];
+    const bodies = [...(centres ?? []), ...viscous];
+    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high', centres: bodies }), { parts });
     const { plan } = this.model;
     const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine));
     this.weightN = drivingMassKg(car) * G;
@@ -192,6 +199,11 @@ export class LayoutStage {
     this.extraCalls = calls ?? 0;
     this.model.showRoads(calls === null);
     this.fit();
+  }
+
+  /** Leans the whole car, its overlays with it, about `cg` of the car's frame: a road that is not flat; null: upright again. */
+  lean(pose: BodyLean | null, cg: Vec3 = [0, 0, 0]): void {
+    leanBody(this.model.group, this.model.at(cg), pose?.heaveM ?? 0, pose?.pitch ?? 0, pose?.roll ?? 0);
   }
 
   /** The same model as another scene looks at it. */
@@ -256,6 +268,11 @@ export class LayoutStage {
   /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */
   setBrakeScale(fullW: number | null): void {
     this.car.brakeFullW = fullW ?? BRAKE_FULL_W;
+  }
+
+  /** Draws the tyres' forces and the yaw arc larger than the other scenes have them; null: as they do. */
+  setGain(gain: OverlayGain | null): void {
+    this.overlays.setGain(gain);
   }
 
   setView(view: ViewMode): void {
