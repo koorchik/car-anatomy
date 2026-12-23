@@ -483,8 +483,7 @@ export class SuspensionDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.shown) return;
-      this.ctx.router.replace(chassisDesignerRoute(this.ev.design));
-      this.intoCar.keep();
+      this.intoCar.write(chassisDesignerRoute(this.ev.design));
     }, URL_DELAY_MS);
   }
 

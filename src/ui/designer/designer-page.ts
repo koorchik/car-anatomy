@@ -401,8 +401,7 @@ export class DesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.active) return;
-      router.replace(designerAddress(this.design, router.current));
-      this.intoCar.keep();
+      this.intoCar.write(designerAddress(this.design, router.current));
     }, 300);
   }
 

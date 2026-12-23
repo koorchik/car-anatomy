@@ -376,8 +376,7 @@ export class GearboxDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.active) return;
-      router.replace(gearboxDesignerRoute(this.design));
-      this.intoCar.keep();
+      this.intoCar.write(gearboxDesignerRoute(this.design));
     }, URL_DELAY_MS);
   }
 

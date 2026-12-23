@@ -5,12 +5,12 @@
 //   - "← To the car builder" with changes nobody put in asks first, in a status card: put them in, or go back without.
 //
 // A designer makes one of these, calls enter() once an address's design is shown, edited() after every change and
-// keep() where it writes the address, leaves with leave(), and spreads title() into what it says to the TitleBlock.
+// write() with its address a moment later, leaves with leave(), and spreads title() into what it says to the TitleBlock.
 
 import { BACK_TO_BUILD, cameFromCar, putInCar, type CarUnit } from '../../car-designer/store.ts';
 import { keepOwnDesign, keepUnitForCar, ownDesign, unitForCar, type UnitKind } from '../../car-designer/unit-store.ts';
 import { t } from '../../i18n/t.ts';
-import { router } from '../../shell/router.ts';
+import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { StatusCard } from '../../shell/section.ts';
 import type { PageAction, TitleState } from '../../shell/title-block.ts';
@@ -71,6 +71,13 @@ export class IntoCar {
     const code = this.page.code();
     if (this.forCar) keepUnitForCar(this.page.kind, { opened: unitForCar(this.page.kind)?.opened ?? code, now: code });
     else keepOwnDesign(this.page.kind, code);
+  }
+
+  /** The page's delayed write: its address, and the design kept. A page being left keeps the design alone: the address is another's. */
+  write(address: RouteTarget): void {
+    const now = router.current;
+    if (now.section === address.section && now.page === address.page) router.replace(address);
+    this.keep();
   }
 
   /** The page goes. A change made right before it, which the page's delayed write has not kept yet, is kept now. */

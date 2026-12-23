@@ -128,6 +128,20 @@ describe('a part opened from the car builder', () => {
     expect(ownDesign('engine')).toBe('b');
   });
 
+  it('does not write its address over the one the visitor went to while that section loads', () => {
+    const { into, state } = page('engine', 'a');
+    into.enter(NATURAL);
+    const own = { section: 'engines', page: 'designer', path: ['b'], query: {} } as const;
+    state.code = 'b';
+    win.location.hash = '#/car/designer';
+    into.write({ ...own, path: ['b'] });
+    expect(win.location.hash).toBe('#/car/designer');
+    expect(ownDesign('engine')).toBe('b');
+    win.location.hash = '#/designer/a';
+    into.write({ ...own, path: ['b'] });
+    expect(win.location.hash).toBe('#/designer/b');
+  });
+
   it('that no car of the builder takes cannot be put in, and the question says so', () => {
     const { into, state } = page('driveline', 'a', () => null);
     into.enter(FROM_CAR);

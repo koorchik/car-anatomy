@@ -408,8 +408,7 @@ export class DrivetrainDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.present) return;
-      this.ctx.router.replace(driveDesignerRoute(this.design));
-      this.intoCar.keep();
+      this.intoCar.write(driveDesignerRoute(this.design));
     }, URL_MS);
   }
 
