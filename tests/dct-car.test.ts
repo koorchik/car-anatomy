@@ -38,9 +38,9 @@ const drive = driveOf(factoryBuild(ID));
 const cd = buildCarDrive(ID);
 
 /** The car on the straight with its engine running, standing in neutral. */
-function onRoad() {
+function onRoad(spec = drive.spec) {
   const sim = new EngineSim(synthConfig(drive.engine).sim);
-  const load = new VehicleLoad(drive.spec);
+  const load = new VehicleLoad(spec);
   sim.attach(new LoadedCrank(drive.map, load));
   sim.startImmediately();
   return { sim, load, dct: load.dct! };
@@ -152,6 +152,29 @@ describe('the car on the crank with its PDK', () => {
     expect(worstAx).toBeGreaterThan(1);
     // 0–100 km/h by the straight's stopwatch: the builder's figure, which shifts with no pause either.
     expect(Math.abs(load.clock!.to100 / evaluateBuild(factoryBuild(ID)).zeroTo100S! - 1)).toBeLessThan(0.05);
+  });
+
+  it('keeps the next gear up waiting while the driver in the load is flat out and the visitor\'s own pedal rests', () => {
+    const spec = structuredClone(drive.spec);
+    spec.launch!.stopKmh = 200;
+    const { sim, load, dct } = onRoad(spec);
+    for (let t = 0; t < 0.5; t += DT) sim.step(DT);
+    load.command({ kind: 'vehicle', action: 'launch', on: true });
+    const swapS: number[] = [];
+    let swapping = false;
+    for (let t = 0; t < 16 && load.launch!.phase !== 'brake'; t += DT) {
+      sim.step(DT);
+      if (dct.active && !swapping) {
+        expect(dct.tcu.waiting, `the gear for the swap out of ${dct.tcu.from + 1}`).toBe(dct.tcu.target);
+        swapS.push(0);
+      }
+      swapping = dct.active;
+      if (swapping) swapS[swapS.length - 1]! += DT;
+    }
+    // Through second and third to fourth: with the gear waiting no swap is longer than the unit's own phases
+    // (0.05 + 0.1 + 0.2 + 0.08 s); a sleeve that had to go in first held the engine on its limiter for half a second.
+    expect(swapS.length).toBe(3);
+    for (const s of swapS) expect(s).toBeLessThan(0.5);
   });
 
   it('a manual box, by comparison, breaks the drive for its shift', () => {

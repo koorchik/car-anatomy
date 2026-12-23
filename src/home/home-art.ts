@@ -418,6 +418,23 @@ function gearboxDesignerArt(): string {
   return svg('0 0 240 140', `${boardGrid()}<path class="a-line" d="M26 112 H130" />${bars}${sliders(148)}`, 'art-designer');
 }
 
+/** A car's drive from above: the engine ahead, the shaft to a clutch before the rear axle, and one wheel that pulls. */
+function drivetrainDesignerArt(): string {
+  const wheel = (x: number, y: number, hot = false): string => `<rect class="${hot ? 'a-hot a-hot-soft' : 'a-strong a-fill-dark'}" x="${x - 13}" y="${y - 6}" width="26" height="12" rx="3" />`;
+  return svg(
+    '0 0 240 140',
+    `${boardGrid()}
+    <path class="a-line" d="M108 30 V110 M36 30 V110" />
+    <path class="a-hot" d="M96 70 H62" stroke-width="3" />
+    <rect class="a-strong a-fill-dark" x="94" y="56" width="26" height="28" rx="3" />
+    <rect class="a-hot a-hot-soft" x="50" y="62" width="12" height="16" rx="2" />
+    <circle class="a-strong a-fill-dark" cx="36" cy="70" r="9" />
+    ${wheel(108, 28)}${wheel(108, 112)}${wheel(36, 28)}${wheel(36, 112, true)}
+    ${sliders(148)}`,
+    'art-designer',
+  );
+}
+
 function suspensionDesignerArt(): string {
   return svg(
     '0 0 240 140',
@@ -461,6 +478,7 @@ const ARTS: Record<ArtId, () => string> = {
   oil: oilArt,
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,
+  'drivetrain-designer': drivetrainDesignerArt,
   'suspension-designer': suspensionDesignerArt,
   'car-designer': carDesignerArt,
 };

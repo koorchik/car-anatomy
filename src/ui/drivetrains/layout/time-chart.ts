@@ -15,7 +15,7 @@ const NEGLIGIBLE = 0.02;
 export interface ChartLine {
   name: string;
   colour: string;
-  /** A number a sample; NaN where the line has ended. */
+  /** A number a sample; NaN where the line has ended, as a shorter run to compare with. */
   values: Float64Array;
   width?: number;
   dashed?: boolean;
@@ -31,18 +31,21 @@ export interface ChartModel {
   mark: { t: number; text: string } | null;
 }
 
+/** A run longer than this has another step of its time axis, s. */
+const LONG_S = 5;
+
+/** The last number of a line. */
+function lastOf(values: Float64Array): number {
+  let i = values.length - 1;
+  while (i > 0 && Number.isNaN(values[i]!)) i--;
+  return values[i] ?? 0;
+}
+
 /** A step of the axis that is easy to read, for about `lines` lines over `span`. */
 export function axisStep(span: number, lines: number): number {
   const raw = span / lines;
   const power = 10 ** Math.floor(Math.log10(raw));
   return power * ([1, 2, 5].find((k) => k * power >= raw) ?? 10);
-}
-
-/** Where a line ends. */
-function lastOf(values: Float64Array): number {
-  let i = values.length - 1;
-  while (i > 0 && Number.isNaN(values[i])) i--;
-  return values[i]!;
 }
 
 export class TimeChart {
@@ -127,9 +130,11 @@ export class TimeChart {
       line(left, at, right, at, zero ? dim : rule);
       text(num(v, this.step < 1 ? 1 : 0), left - 5, at + 4, 'right');
     }
-    // A label every half a second, or every second where they would touch.
-    const every = x(0.5) - x(0) < TICK_PX ? 1 : 0.5;
-    for (let s = 0; s < end - 0.2; s += every) text(num(s, 1), x(s), this.height - 3, s === 0 && this.low < 0 ? 'left' : 'center');
+    // Half a second apart on a short run, or a second where the labels would touch; a long one takes a rounder step, and
+    // the last figure leaves room for the unit.
+    const long = end > LONG_S;
+    const tick = long ? axisStep(end, Math.min(8, (right - left) / TICK_PX)) : x(0.5) - x(0) < TICK_PX ? 1 : 0.5;
+    for (let s = 0; s < end - (long ? tick / 2 : 0.2); s += tick) text(num(s, tick < 1 ? 1 : 0), x(s), this.height - 3, s === 0 && this.low < 0 ? 'left' : 'center');
     text(model.endName, right, this.height - 3, 'right');
     if (model.mark) {
       const at = x(model.mark.t);

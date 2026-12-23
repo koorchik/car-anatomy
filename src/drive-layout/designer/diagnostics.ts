@@ -10,7 +10,7 @@ import type { DrivelinePerformance } from './evaluate.ts';
 export type Severity = 'fatal' | 'warning' | 'note';
 
 export type FindingCode =
-  /** The driver's dog or a permanently shut clutch ties the axles on asphalt; `nm` at the wheels. */
+  /** The driver's dog or a permanently shut clutch ties the axles on asphalt; `nm` at the wheels, `lock` 1 where the dog is a centre differential's lock. */
   | 'windup-dog' | 'windup-clutch'
   /** An axle device that multiplies a wheel's torque has nothing to multiply once the wheel hangs in the air. */
   | 'lifted-wheel'
@@ -70,7 +70,7 @@ export function diagnoseDriveline(p: DrivelinePerformance): Finding[] {
 
   // The tight turn: a dog the driver may open is a warning about its use; one shut from the start, about the car.
   if (p.windup.by === 'dog') {
-    add('windup-dog', hasDog(d) && d.dogEngaged ? 'warning' : 'note', { nm: p.windup.wheelNm, gap: p.windup.speedGap, radius: TIGHT_TURN_RUN.radiusM });
+    add('windup-dog', hasDog(d) && d.dogEngaged ? 'warning' : 'note', { lock: d.cls === 'permanent' ? 1 : 0, nm: p.windup.wheelNm, gap: p.windup.speedGap, radius: TIGHT_TURN_RUN.radiusM });
   } else if (p.windup.by === 'clutch') add('windup-clutch', 'note', { nm: p.windup.wheelNm, gap: p.windup.speedGap, radius: TIGHT_TURN_RUN.radiusM });
 
   // A wheel off the road carries nothing, and TBR times nothing is nothing.
