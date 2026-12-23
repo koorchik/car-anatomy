@@ -210,3 +210,15 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as 
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
+
+/**
+ * The forces on a drum brake's shoes (src/scene/brakes/drum-brake.ts): the drum's pressure along the lining, the push
+ * of the cylinder or the cable and of the link between floating shoes, and the drum's drag, by whether it pulls the
+ * shoe further on or throws it off.
+ */
+export const SHOE_FORCE = {
+  pressure: '#4fd2c2',
+  push: '#a5e06a',
+  dragOn: '#ff7a3a',
+  dragOff: '#6fa8ff',
+} as const;

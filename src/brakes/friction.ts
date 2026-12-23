@@ -1,5 +1,5 @@
 // From pressure to torque: the disc, the drum and the parking brake. The friction coefficient comes in as a number;
-// how it follows the pad's temperature and speed joins with the heat model.
+// padMu gives it by the pad's temperature and how fast it slides.
 //
 // C*, the brake factor, is the friction force at the working radius over the force that presses one pad or shoe on, so
 // that T = C*·F·r. A disc has 2μ and nothing more: its two pads neither help nor hinder themselves.
@@ -19,8 +19,8 @@
 //
 // No DOM, no t(). The functions called per step take what shoeTerms worked out once and allocate nothing.
 
-import type { Calliper, DiscBrake, PadCompound, ParkingBrake, Shoes, WheelBrake } from './spec.ts';
-import type { M, M2, N, Nm, Pa, Rad } from './units.ts';
+import type { Calliper, DiscBrake, DiscFace, PadCompound, ParkingBrake, Shoes, WheelBrake } from './spec.ts';
+import type { Celsius, M, M2, Ms, N, Nm, Pa, Rad } from './units.ts';
 
 /**
  * Friction of cold pads and linings on the disc or drum. Street: an estimate, the middle of what makers print for
@@ -28,6 +28,37 @@ import type { M, M2, N, Nm, Pa, Rad } from './units.ts';
  * lining: an estimate, the middle of the drum table of docs/research/brakes.md.
  */
 export const COLD_MU: Readonly<Record<PadCompound, number>> = { street: 0.4, 'track-day': 0.41, race: 0.4, lining: 0.35 };
+
+/**
+ * Friction by the temperature of the rubbed face, 0, 100, 200 … 800 °C, straight between them.
+ * - street: an estimate of an organic pad: level until some 350 °C, then the fade.
+ * - track-day: Ferodo's mean of the DS2500, 0.41, over the 0–500 °C the maker gives it for; the fall past them is an estimate.
+ * - race: Pagid's chart of the RST 3, read at each hundred from 100 to 700 °C; outside them an estimate.
+ * - lining: an estimate of a drum's shoe, which fades sooner.
+ */
+const MU_CURVE: Readonly<Record<PadCompound, readonly number[]>> = {
+  street: [0.4, 0.4, 0.41, 0.41, 0.38, 0.31, 0.25, 0.21, 0.19],
+  'track-day': [0.41, 0.41, 0.41, 0.41, 0.41, 0.41, 0.38, 0.33, 0.28],
+  race: [0.4, 0.4, 0.42, 0.425, 0.45, 0.48, 0.45, 0.42, 0.38],
+  lining: [0.35, 0.35, 0.36, 0.33, 0.27, 0.21, 0.17, 0.15, 0.14],
+};
+/** What the friction loses with each m/s that the pad slides faster than SLIDE_REF, where the curves hold [estimates]. */
+const MU_PER_SLIDE: Readonly<Record<PadCompound, number>> = { street: 0.004, 'track-day': 0.002, race: 0.001, lining: 0.005 };
+const SLIDE_REF = 8;
+const SLIDE_MAX = 30;
+/** Share of the fade that the edges of a worked face save, for they scrape off the film a hot pad lays under itself [estimates]. */
+const WIPING: Readonly<Record<DiscFace, number>> = { plain: 0, dimpled: 0.15, drilled: 0.2, grooved: 0.25 };
+
+/** Friction of a pad or lining whose rubbed face stands at a temperature, sliding at a speed (the wheel's turning times the effective radius). */
+export function padMu(pad: PadCompound, face: Celsius, slide: Ms, worked: DiscFace = 'plain'): number {
+  const curve = MU_CURVE[pad];
+  const at = Math.min(curve.length - 1, Math.max(0, face / 100));
+  const i = Math.min(curve.length - 2, Math.floor(at));
+  let mu = curve[i]! + (curve[i + 1]! - curve[i]!) * (at - i);
+  const lost = curve[0]! - mu;
+  if (lost > 0) mu += WIPING[worked] * lost;
+  return mu * (1 - MU_PER_SLIDE[pad] * (Math.min(SLIDE_MAX, Math.abs(slide)) - SLIDE_REF));
+}
 
 /** The brake factor at which a shoe that locks itself is held [our bound: ten times a good duo-servo]. */
 export const C_STAR_MAX = 60;
@@ -101,8 +132,8 @@ export function shoeCStar(lining: LiningTerms, mu: number, leading: boolean): nu
   return Math.min(factor, C_STAR_MAX);
 }
 
-/** Force of the link between the shoes of a duo-servo over the cylinder's. */
-const linkShare = (shoes: Shoes, first: number): number => (shoes.armM - shoes.pivotM + first * shoes.radiusM) / shoes.pivotM;
+/** Force of the link between the shoes of a duo-servo over the cylinder's, from the C* of the first shoe. */
+export const linkShare = (shoes: Shoes, first: number): number => (shoes.armM - shoes.pivotM + first * shoes.radiusM) / shoes.pivotM;
 
 /**
  * C* of one of the two shoes, over the cylinder's force. Shoe 0 is the one the drum turns into from its cylinder when
