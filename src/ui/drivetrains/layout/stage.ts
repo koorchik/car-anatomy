@@ -88,6 +88,8 @@ export class LayoutStage {
   /** Where each label's shaft is on the screen this frame. */
   private readonly screen: readonly THREE.Vector3[];
   private apart = false;
+  /** Draw calls a scene adds beside the model, for the phone's budget. */
+  private extraCalls = 0;
   private view: ViewMode = 'xray';
   /** Turned off as a whole by the page's switch. */
   private on = true;
@@ -126,6 +128,22 @@ export class LayoutStage {
     this.fit();
   }
 
+  /** A scene with a road of its own under the whole car, which draws `calls` more; null: the pads under the wheels again. */
+  setRoad(calls: number | null): void {
+    this.extraCalls = calls ?? 0;
+    this.model.showRoads(calls === null);
+    this.fit();
+  }
+
+  /** The draw calls a phone has left beside the model as it is drawn now, without the overlays. */
+  room(): number {
+    const { group } = this.overlays;
+    this.model.group.remove(group);
+    const calls = drawCalls(this.model.group);
+    this.model.group.add(group);
+    return overlayRoom(calls);
+  }
+
   /** The share of the weight on the front axle, which the ticks at rest stand at. */
   setFrontShare(share: number): void {
     this.restN[0] = this.weightN * share;
@@ -161,7 +179,7 @@ export class LayoutStage {
     this.model.group.remove(group);
     const calls = drawCalls(this.model.group);
     this.model.group.add(group);
-    this.overlays.fit(overlayRoom(calls));
+    this.overlays.fit(overlayRoom(calls + this.extraCalls));
   }
 
   draw(frame: DrivelineFrame): void {

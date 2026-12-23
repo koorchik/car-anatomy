@@ -118,4 +118,56 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Штовхає': 'Pushes',
   'Потік потужності: двигун {engine} кВт, у коробку {gearbox} кВт, у диференціал {axle} кВт, до коліс {wheels} кВт, авто штовхають {push} кВт':
     'Power flow: engine {engine} kW, into the transmission {gearbox} kW, into the differential {axle} kW, to the wheels {wheels} kW, pushing the car {push} kW',
+  'з переднім приводом': 'with front-wheel drive',
+  'із заднім приводом': 'with rear-wheel drive',
+  'Із замком': 'Locked center',
+  'із заблокованим міжосьовим': 'with a locked center',
+  'з повним приводом': 'with all-wheel drive',
+  '{who} не доходить': '{who} not reached',
+  '{who} так само': '{who} the same',
+  '{who} на {s} с довше': '{who} {s} s longer',
+  '{who} на {s} с швидше': '{who} {s} s quicker',
+  'На такій дорозі потужності вистачає, щоб зривати шини свого приводу до найвищої швидкості авто: повний веде весь час.':
+    'On such a road the car has the power to spin the tires of its own drive all the way to its top speed: all-wheel drive leads throughout.',
+  'Це авто вже повнопривідне: від {own} км/год його тягу обмежує потужність, а не шини, і заблокований міжосьовий нічого не додає.':
+    'This car already drives all its wheels: from {own} km/h power limits it, not the tires, and a locked center adds nothing.',
+  'Повний веде, доки тягу обмежують шини. Сам він упирається в потужність від {awd} км/год, а свій привід — від {own} км/год. Там перевага закінчується: далі обидва прискорюються однаково, лише вже набраний відрив лишається.':
+    'All-wheel drive leads for as long as the tires limit the thrust. It runs into the power itself from {awd} km/h, the car’s own drive from {own} km/h. There the lead ends: past it both accelerate alike, and only the gap already gained remains.',
+  'Розгін переносить вагу назад: за секунду після старту на передній осі {n} % ваги, а в спокої {rest} %.':
+    'Accelerating moves weight to the rear: a second after the start the front axle carries {n}% of it, at rest {rest}%.',
+  'Рахую заїзд повної моделі…': 'Working out the full model’s run…',
+  'Старт на сухому': 'Launch on a dry road',
+  'Розгін до сотні проти свого приводу: {gaps}.': 'To 100 km/h against its own drive: {gaps}.',
+  'Той самий старт на снігу': 'The same launch on snow',
+  'Шини тримають до {own} g зі своїм приводом і {awd} g з повним.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with all-wheel drive.',
+  'До якої швидкості веде повний': 'Up to what speed all-wheel drive leads',
+  'Авто власника: 718 Cayman GT4 з PDK': 'The owner’s car: the 718 Cayman GT4 with PDK',
+  'Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього: {gaps}. Справжній повний був би важчий і виграв би менше.':
+    'A model: Porsche never made such a GT4. The mass, engine and PDK are the same, to 100 km/h against rear-wheel drive: {gaps}. A real all-wheel one would be heavier and gain less.',
+  'Без звуку: сповільнений запис мав би чужий тон.': 'No sound: a slowed recording would have the wrong pitch.',
+  'Перші 100 м': 'The first 100 m',
+  'Прискорення, тонкі лінії — межа': 'Acceleration, thin lines are the limit',
+  'Прискорення кожного приводу в заїзді залежно від швидкості, тонкими лініями межа шин і потужності':
+    'Acceleration of each drive in the run against speed, with thin lines for the limit of tires and power',
+  '100 м': '100 m',
+  'Пристрій між ведучими колесами тут нічого не міняє: на прямій обидва колеса осі навантажені однаково.':
+    'The device between the driven wheels changes nothing here: on a straight both wheels of an axle carry the same load.',
+  'Заїзд не порахувався': 'The run could not be worked out',
+  'Змініть дорогу або авто, і розрахунок почнеться знову.': 'Change the road or the car, and the calculation starts again.',
+  'Рахую заїзд: {n} з {of}': 'Working out the run: {n} of {of}',
+  'Повна модель: коробка, зчеплення, підвіска, ковзання шин.': 'The full model: transmission, clutch, suspension, tire slip.',
+  'Ваше авто на 100 м': 'Your car is at 100 m',
+  'Тягу тримають шини': 'The tires limit the thrust',
+  'Тягу дає двигун: шини мають запас': 'The engine limits the thrust: the tires have grip to spare',
+  '{d} м': '{d} m',
+  '{drive}, свій': '{drive}, its own',
+  'Час свого приводу той самий, що в розділі коробок.': 'The time of the car’s own drive is the one of the transmissions section.',
+  'Час свого приводу дає повний заїзд моделі з коробкою.': 'The time of the car’s own drive comes from the model’s full run with the transmission.',
+  'Інші приводи — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. Повний тут із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням.':
+    'The other drives are a model: the same car with another drive, without the weight of the extra axle and shafts. All-wheel here has a locked center: on a straight the split follows the load by itself.',
+  '{n} % ваги, у спокої {rest} %': '{n}% of the weight, at rest {rest}%',
+  'Кузов стоїть рівно.': 'The body sits level.',
+  'Ніс піднявся на {n}°, хвіст присів.': 'The nose has risen by {n}°, the tail has squatted.',
+  'Ніс опустився на {n}°: між передачами тяги немає.': 'The nose has dropped by {n}°: there is no thrust between gears.',
+  'Старт: який привід рушить першим': 'Launch: which drive gets away first',
 };

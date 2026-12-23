@@ -76,6 +76,8 @@ const SCREENS: Screen[] = [
   { id: 'drv-fr', hash: '#/drivetrains/fr', kind: 'catalogue' },
   { id: 'drv-rr', hash: '#/drivetrains/rr', kind: 'catalogue' },
   { id: 'drv-mr', hash: '#/drivetrains/mr', kind: 'catalogue' },
+  { id: 'drv-mr-launch', hash: '#/drivetrains/mr?s=launch', kind: 'catalogue' },
+  { id: 'drv-mr-launch-steps', hash: '#/drivetrains/mr?s=launch&demo=launch', kind: 'catalogue' },
   { id: 'drv-compare-then-mr', after: '#/drivetrains', hash: '#/drivetrains/mr?s=flow', kind: 'catalogue', own: { h1: 'Двигун у базі, привід назад', article: 'між кабіною й задньою віссю' } },
   { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
   { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },

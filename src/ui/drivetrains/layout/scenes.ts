@@ -4,6 +4,7 @@
 import type { SceneId } from '../../../data/drive-layouts.ts';
 import { t } from '../../../i18n/t.ts';
 import { FlowScene } from './flow-scene.ts';
+import { LaunchScene } from './launch-scene.ts';
 import type { LayoutScene } from './scene.ts';
 
 export interface SceneModule {
@@ -12,4 +13,7 @@ export interface SceneModule {
   make(): LayoutScene;
 }
 
-export const SCENE_MODULES: readonly SceneModule[] = [{ id: 'flow', label: () => t('Потік потужності'), make: () => new FlowScene() }];
+export const SCENE_MODULES: readonly SceneModule[] = [
+  { id: 'flow', label: () => t('Потік потужності'), make: () => new FlowScene() },
+  { id: 'launch', label: () => t('Старт'), make: () => new LaunchScene() },
+];
