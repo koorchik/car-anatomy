@@ -79,6 +79,20 @@ describe('the car’s modes', () => {
     }
   });
 
+  it('keeps the system in focus when the drive moves to its other road', () => {
+    const win = {
+      location: { hash: '#/car/subaru-wrx-sti-va?m=drive&road=lap&focus=final-drive', origin: '', pathname: '/', search: '', replace: () => undefined },
+      history: { replaceState: () => undefined },
+    };
+    const router = new Router(() => win);
+    router.push({ section: 'car', page: 'overview', path: ['subaru-wrx-sti-va'], query: focusQuery({ m: 'drive', road: null }, router.current.query.focus ?? null) });
+    expect(router.current.query).toEqual({ m: 'drive', focus: 'final-drive' });
+    // The road it is on already: the same address, so the click opens nothing anew.
+    const there = win.location.hash;
+    router.push({ section: 'car', page: 'overview', path: ['subaru-wrx-sti-va'], query: focusQuery({ m: 'drive', road: null }, 'final-drive') });
+    expect(win.location.hash).toBe(there);
+  });
+
   it('finds the car on every mode’s address, and ← → keep the mode, past a car without it', () => {
     for (const mode of CAR_MODES) {
       const route = parseRoute(carModeHref('porsche-718-cayman-gt4', mode));

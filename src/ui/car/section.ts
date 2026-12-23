@@ -369,9 +369,20 @@ export class CarSection implements Section {
       // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
       // A ready car is the overview's own model; a build is drawn as the car builder draws it (driveAssembly).
       this.showCar(built.perf.donor.id, choice.kind === 'car' ? undefined : m.driveAssembly(built.perf));
+      this.focusFromAddress();
       drive.enter(this.model!, built, choice, fell, this.driveRoad);
       this.afterLift();
     })();
+  }
+
+  /**
+   * The system the address names, in focus on the car now shown. A build's own car comes on the stage only once its link
+   * is read, without the focus enter() gave the car before it: Back from a system's section would come to the whole car.
+   */
+  private focusFromAddress(): void {
+    const asked = this.ctx.router.current.query.focus;
+    const system = isCarSystem(asked) && this.model!.has(asked) ? asked : null;
+    if (system !== this.focused || asked !== (system ?? undefined)) this.setFocus(system, 0);
   }
 
   /** Into the car's lap, or another car or place in it: the mode's chunk first, then the camera behind the car. */

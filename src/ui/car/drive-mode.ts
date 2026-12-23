@@ -64,6 +64,7 @@ import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { DriveOil } from './drive-oil.ts';
+import { focusQuery } from './modes.ts';
 import '../engines/engines.css';
 
 /** The brake pedal and its key ease toward floored, and how fast, 1/s. */
@@ -349,7 +350,11 @@ export class DriveMode {
     this.$('drive-dct-auto').addEventListener('click', () => this.setBoxShifts(!this.boxShifts));
     this.caption.querySelector('.drive-roads')!.addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-road]');
-      if (button && this.choice) this.ctx.router.push(driveTarget(this.choice, button.dataset.road === 'lap' ? 'lap' : 'straight'));
+      if (!button || !this.choice) return;
+      const target = driveTarget(this.choice, button.dataset.road === 'lap' ? 'lap' : 'straight');
+      // The other road is the same car in the same mode: a system in focus stays so.
+      const { focus } = this.ctx.router.current.query;
+      this.ctx.router.push({ ...target, query: focusQuery(target.query ?? {}, focus ?? null) });
     });
     this.$<HTMLInputElement>('drive-pace').addEventListener('input', (event) => {
       this.pace = Number((event.target as HTMLInputElement).value) / 100;
