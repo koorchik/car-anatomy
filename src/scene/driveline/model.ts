@@ -401,8 +401,8 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     this.units.get(unit)?.group.traverseVisible((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh || !keys.has(String(mesh.userData.part))) return;
-      // The car's right is +X of the scene.
-      if (side && box.setFromObject(mesh).getCenter(new THREE.Vector3()).x > 0 !== (side === 'right')) return;
+      // The car's right is +X of its own frame: the car may stand beside another one.
+      if (side && this.group.worldToLocal(box.setFromObject(mesh).getCenter(new THREE.Vector3())).x > 0 !== (side === 'right')) return;
       found.push(mesh);
     });
     return found;
