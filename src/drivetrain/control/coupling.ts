@@ -25,10 +25,12 @@
 // less half the dog's slip.
 // `letGo` (stage W3): the same thresholds on an axle with whole halfshafts. The coupling holds nothing while nobody needs the
 // axle, and clamps as its control has it the moment somebody does; the shafts behind it turn with the wheels all along.
-// No DOM: the worklet may run it.
+// A drive mode (stage W10, drive-mode.ts) may keep the plates pre-clamped, close them harder for the throttle and call the
+// axle needed sooner; `mode` is null on a car without modes. No DOM: the worklet may run it.
 
 import { memberIndex, elementIndex } from '../core.ts';
 import { DECOUPLED_DRAG_NM } from '../final-drive.ts';
+import type { CouplingMode } from './drive-mode.ts';
 import type { DrivetrainSolver } from '../solver.ts';
 import type { DecoupleRule, LetGoRule, SpeedTaper } from '../spec.ts';
 
@@ -79,6 +81,8 @@ export class CouplingControl {
   readonly def: CouplingDef;
   /** The capacity the plates hold now, N·m. */
   capacity = 0;
+  /** The drive mode's changes, set by whoever steps the control; they travel as the mode does (VehicleLoad). */
+  mode: CouplingMode | null = null;
   /** What the control asked for at the last step, N·m: the capacity is on its way there. */
   aim = 0;
   private readonly element: number;
@@ -130,8 +134,10 @@ export class CouplingControl {
   /** What the control asks for at this slip (rad/s) and throttle (0–1), N·m. */
   target(slip: number, throttle: number): number {
     const fromSlip = this.def.maxNm * Math.min(1, Math.abs(slip) / COUPLING_FULL_SLIP);
-    const ahead = this.def.control === 'predictive' ? this.def.maxNm * Math.min(1, Math.max(0, throttle)) : 0;
-    return Math.max(fromSlip, ahead);
+    const { mode } = this;
+    const asked = mode ? mode.gain * throttle : throttle;
+    const ahead = this.def.control === 'predictive' ? this.def.maxNm * Math.min(1, Math.max(0, asked)) : 0;
+    return Math.max(fromSlip, ahead, mode ? Math.min(mode.preloadNm, this.def.maxNm) : 0);
   }
 
   /**
@@ -176,7 +182,10 @@ export class CouplingControl {
 
   /** Whether the pedal or the slip, against the driven shaft's speed, asks for the axle behind the coupling. */
   private wanted(rule: LetGoRule, slip: number, driven: number, throttle: number): boolean {
-    return throttle > rule.throttle || Math.abs(slip) > Math.max(COUPLING_FULL_SLIP, rule.slip * Math.abs(driven));
+    const { mode } = this;
+    if (mode && mode.preloadNm > 0) return true;
+    const wake = mode ? mode.wake : 1;
+    return throttle > wake * rule.throttle || Math.abs(slip) > wake * Math.max(COUPLING_FULL_SLIP, rule.slip * Math.abs(driven));
   }
 
   /**

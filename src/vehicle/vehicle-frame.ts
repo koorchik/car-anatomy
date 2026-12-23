@@ -61,6 +61,11 @@ export interface VehicleFrame {
    * a car of either kind whose brakes work for the driveline. With one driven axle only `brake` says anything.
    */
   driveline?: DrivelineFrame;
+  /**
+   * The drive mode (VehicleLoadSpec.modes) by its id, and the engine speeds at which the gearbox leaves its gear at this
+   * pedal, rpm: up, and down to the gear below, NaN for a gear it does not leave that way.
+   */
+  mode?: { id: string; upRpm: number; downRpm: number };
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
   launch?: LaunchPhase;
   /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
@@ -188,6 +193,12 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     // Each clutch's clamp share, K1 (odd) and K2 (even): what the 3D lights and the dash shows.
     d.clutch[0] = s.command[dct.clutches[0]]!;
     d.clutch[1] = s.command[dct.clutches[1]]!;
+  }
+  const { mode } = load;
+  if (mode) {
+    const m = (f.mode ??= { id: mode.id, upRpm: Number.NaN, downRpm: Number.NaN });
+    m.id = mode.id;
+    dct?.shiftRpm(control, load.pedalNow, m);
   }
   if (load.driveline) f.driveline = load.driveline.frame(s, f.driveline);
   const clock = load.clock;
