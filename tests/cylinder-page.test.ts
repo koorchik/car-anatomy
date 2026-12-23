@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { chamberOf, pistonTravel, RAY_COUNT, volumeAt, wallDistances } from '../src/combustion/chamber.ts';
-import type { CycleRecord } from '../src/combustion/cycle.ts';
 import { flameOf, newFlame, raySolidAngle } from '../src/combustion/flame.ts';
 import { burntGas } from '../src/combustion/gas.ts';
 import { engineById } from '../src/data/engines.ts';
@@ -26,7 +25,8 @@ vi.stubGlobal('window', { devicePixelRatio: 1 });
 const { arrowLength, CylinderModel } = await import('../src/scene/cylinder/cylinder-model.ts');
 const { enclosedVolume, FlameShape, flameTriangles } = await import('../src/scene/cylinder/flame-shape.ts');
 const { CRANKCASE, momentAt, newMoment, signedAngle, wrapCycle } = await import('../src/scene/cylinder/moment.ts');
-const { CylinderRun } = await import('../src/ui/cylinder/run.ts');
+const { CylinderRun, finish } = await import('../src/ui/cylinder/run.ts');
+const { ringAt } = await import('../src/scene/cylinder/knock-ring.ts');
 const { CYLINDER_WALK, cylinderChoice, cylinderWalk, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
 const { cylinderTime, READABLE_CYCLE_S } = await import('../src/ui/cylinder/cylinder-page.ts');
 const { axisStep, CycleChart, pressureTop } = await import('../src/ui/cylinder/charts.ts');
@@ -34,9 +34,10 @@ const { axisStep, CycleChart, pressureTop } = await import('../src/ui/cylinder/c
 const S14 = 'i4/bmw-m3-e30-s14';
 const ready = (id: string) => {
   const run = new CylinderRun(buildEngine(engineById(id)!));
-  for (const _ of run.prepare());
+  finish(run.prepare());
   return run;
 };
+const setSpark = (run: InstanceType<typeof CylinderRun>, spark: number, fresh = true) => finish(run.change({ ...run.setup, spark: spark as CrankDegrees }, fresh));
 /** The page's own engine, and four more: tall and shallow chambers, two valves and a plug aside, boost. */
 const RUNS = new Map([S14, 'i8', 'v8-cross', 'i5', 'b6'].map((id) => [id, ready(id)]));
 const s14 = RUNS.get(S14)!;
@@ -57,7 +58,7 @@ function arrowOnStage(model: InstanceType<typeof CylinderModel>): { length: numb
 
 describe('the cylinder page', () => {
   it('reads the record between its samples, and exactly at them', () => {
-    const r = s14.shown!;
+    const r = s14.shown!.record;
     const m = newMoment();
     for (const a of [0, 10, 20.5, 359.5, 540, 719.5]) {
       const i = Math.round(a / r.step);
@@ -74,7 +75,7 @@ describe('the cylinder page', () => {
   });
 
   it('draws the arrow of the force the dot\'s pressure makes over the bore', () => {
-    const r = s14.shown!;
+    const r = s14.shown!.record;
     const model = new CylinderModel(r.cylinder, 'iron');
     const m = newMoment();
     const area = Math.PI * (r.cylinder.bore / 2) ** 2;
@@ -99,7 +100,7 @@ describe('the cylinder page', () => {
   });
 
   it('stands the dots of both charts at the pressure the arrow is drawn for, against the charts\' own axes', () => {
-    const r = s14.shown!;
+    const r = s14.shown!.record;
     const model = new CylinderModel(r.cylinder, 'iron');
     const m = newMoment();
     const area = Math.PI * (r.cylinder.bore / 2) ** 2;
@@ -109,7 +110,7 @@ describe('the cylinder page', () => {
       const chart = new CycleChart(kind);
       drawn.texts.clear();
       chart.resize(480, 240);
-      chart.set({ shown: r, before: null });
+      chart.set({ shown: s14.shown!, before: null });
       // Both axes read back from two of their own labels.
       const label = (text: string) => drawn.texts.get(text)!;
       const perBar = (label('20').y - label('60').y) / 40;
@@ -130,10 +131,10 @@ describe('the cylinder page', () => {
   });
 
   it('lets the burnt gas change its look without a jump, through the exhaust\'s opening', () => {
-    for (const spark of [s14.best!.spark, 5 as CrankDegrees]) {
-      const run = spark === s14.best!.spark ? s14 : ready(S14);
-      if (run !== s14) run.setSpark(spark, true);
-      const model = new CylinderModel(run.cylinder, 'iron');
+    for (const spark of [s14.spark, 5]) {
+      const run = spark === s14.spark ? s14 : ready(S14);
+      if (run !== s14) setSpark(run, spark);
+      const model = new CylinderModel(run.own, 'iron');
       const gas: Array<THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>> = [];
       model.group.traverse((o) => {
         if (o.userData.part === 'cyl.gas') gas.push(o as (typeof gas)[number]);
@@ -142,7 +143,7 @@ describe('the cylinder page', () => {
       let before = NaN;
       let checked = 0;
       for (const a of degrees(0, 200, 0.5)) {
-        model.update({ moment: momentAt(run.shown!, a, m), spark: run.spark });
+        model.update({ moment: momentAt(run.shown!.record, a, m), spark: run.spark });
         // While the flame burns out it hands the picture over to the gas.
         if (m.burnt < 1) continue;
         const now = gas[0]!.material.uniforms.density!.value as number;
@@ -157,7 +158,7 @@ describe('the cylinder page', () => {
 
   it('draws the flame with the volume of the record\'s burnt gas, within 2 %, and inside the walls', () => {
     for (const [id, run] of RUNS) {
-      const r = run.shown!;
+      const r = run.shown!.record;
       const model = new CylinderModel(r.cylinder, 'aluminium');
       const ch = chamberOf(r.cylinder);
       const m = newMoment();
@@ -191,7 +192,7 @@ describe('the cylinder page', () => {
   });
 
   it('is the ball between the walls, counted point by point as well', () => {
-    const r = s14.shown!;
+    const r = s14.shown!.record;
     const ch = chamberOf(r.cylinder);
     const shape = new FlameShape();
     const m = newMoment();
@@ -222,7 +223,7 @@ describe('the cylinder page', () => {
 
   it('stands the piston where the volume says, with the rod between it and the crank', () => {
     for (const [id, run] of RUNS) {
-      const r = run.shown!;
+      const r = run.shown!.record;
       const ch = chamberOf(r.cylinder);
       const model = new CylinderModel(r.cylinder, 'iron');
       const body = model.piston.children[0] as THREE.Mesh;
@@ -248,7 +249,7 @@ describe('the cylinder page', () => {
 
   it('keeps the valves inside the bore, off each other and off the piston', () => {
     for (const [id, run] of RUNS) {
-      const { cylinder, shown } = run;
+      const { own: cylinder, shown } = run;
       const ch = chamberOf(cylinder);
       const model = new CylinderModel(cylinder, 'aluminium');
       const m = newMoment();
@@ -259,7 +260,7 @@ describe('the cylinder page', () => {
         return mesh.geometry.boundingBox!.max.x;
       });
       for (const a of degrees(-360, 350, 5)) {
-        momentAt(shown!, a, m);
+        momentAt(shown!.record, a, m);
         model.update({ moment: m, spark: run.spark });
         const crown = model.deckY - (ch.gap + pistonTravel(ch, a)) * 10;
         // The rim of every head as it stands: points on it, and its plane.
@@ -291,8 +292,8 @@ describe('the cylinder page', () => {
   });
 
   it('stays within the budget of draw calls and triangles', () => {
-    const model = new CylinderModel(s14.cylinder, 'iron');
-    model.update({ moment: momentAt(s14.shown!, 10, newMoment()), spark: s14.spark });
+    const model = new CylinderModel(s14.own, 'iron');
+    model.update({ moment: momentAt(s14.shown!.record, 10, newMoment()), spark: s14.spark });
     let calls = 0;
     let triangles = 0;
     model.group.traverse((o) => {
@@ -309,8 +310,8 @@ describe('the cylinder page', () => {
 
   it('makes nothing in a frame of the flame', () => {
     const shape = new FlameShape();
-    const ch = chamberOf(s14.cylinder);
-    const m = momentAt(s14.shown!, 5, newMoment());
+    const ch = chamberOf(s14.own);
+    const m = momentAt(s14.shown!.record, 5, newMoment());
     const { points, free } = shape;
     shape.set(ch, pistonTravel(ch, 5 as CrankDegrees), m.flameRadius, m.volume);
     expect(shape.points).toBe(points);
@@ -322,48 +323,60 @@ describe('the cylinder page', () => {
 
 describe('the cylinder\'s run', () => {
   it('turns slower in every slow motion than in the readable mode, as the page says', () => {
-    for (const run of RUNS.values()) for (const k of cylinderTime(run.rpm).slowdown!) expect(run.rpm * 6 * k).toBeLessThan(720 / READABLE_CYCLE_S);
+    for (const run of RUNS.values()) for (const k of cylinderTime(run.setup.rpm).slowdown!) expect(run.setup.rpm * 6 * k).toBeLessThan(720 / READABLE_CYCLE_S);
   });
 
-  it('opens on the best spark, whose work no other whole degree beats', () => {
+  it('opens as the engine left the factory, on the spark of the most work it stands without knock', () => {
+    let held = 0;
     for (const [id, run] of RUNS) {
-      expect(run.spark, id).toBe(run.best!.spark);
-      expect(run.workShare, id).toBeCloseTo(1, 6);
+      expect(run.spark, id).toBe(run.sparks!.best);
+      expect(run.shown!.knock, id).toBeNull();
+      expect(run.share(run.shown), id).toBe(1);
       expect(run.before, id).toBeNull();
+      expect(run.isFactory, id).toBe(true);
+      const { best, most, limit } = run.sparks!;
+      expect(best, id).toBe(Math.max(most, limit ?? most));
+      const work = (spark: number) => {
+        setSpark(run, spark);
+        return run.share(run.shown)!;
+      };
+      if (best > most) {
+        held++;
+        // Knock holds it back: a degree earlier would give more and knock.
+        expect(work(best - 1), id).toBeGreaterThan(1);
+        expect(run.shown!.knock, id).not.toBeNull();
+      } else for (const by of [-6, 6]) expect(work(best + by), `${id} ${by}`).toBeLessThan(1.0005);
+      finish(run.compare(run.factory, null));
     }
-    const run = ready(S14);
-    for (const by of [-6, 6]) {
-      run.setSpark((run.best!.spark + by) as CrankDegrees, true);
-      expect(run.workShare!, `${by}`).toBeLessThan(1.0005);
-    }
+    expect(held).toBeGreaterThan(0);
   });
 
   it('keeps the cycle from before a move of the slider, however many runs the move takes', () => {
     const run = ready(S14);
-    const best = Float64Array.from(run.shown!.pressure);
-    run.setSpark(-20 as CrankDegrees, true);
-    run.setSpark(-10 as CrankDegrees, false);
-    run.setSpark(0 as CrankDegrees, false);
-    const same = (r: CycleRecord, p: Float64Array) => expect(Array.from(r.pressure)).toEqual(Array.from(p));
-    same(run.before!, best);
-    expect(run.shown!.operating.spark).toBe(0);
-    const late = Float64Array.from(run.shown!.pressure);
-    run.setSpark(-50 as CrankDegrees, true);
-    same(run.before!, late);
-    expect(run.shown!.operating.spark).toBe(-50);
-    expect(run.shown).not.toBe(run.before);
+    const best = run.shown!;
+    const at = best.record.pressure.slice();
+    setSpark(run, -20);
+    setSpark(run, -10, false);
+    setSpark(run, 0, false);
+    expect(run.before).toBe(best);
+    expect(best.record.pressure).toEqual(at);
+    expect(run.spark).toBe(0);
+    const late = run.shown!;
+    setSpark(run, -50);
+    expect(run.before).toBe(late);
+    expect(run.spark).toBe(-50);
   });
 
   it('presses harder and sooner with an early spark, leaves the exhaust hotter with a late one', () => {
     const run = ready(S14);
-    run.setSpark(-50 as CrankDegrees, true);
-    const early = { ...run.shown!.sums };
-    run.setSpark(-5 as CrankDegrees, true);
-    const late = { ...run.shown!.sums };
+    setSpark(run, -50);
+    const early = run.shown!.record.sums;
+    setSpark(run, -5);
+    const late = run.shown!.record.sums;
     expect(early.peakPressure).toBeGreaterThan(1.4 * late.peakPressure);
     expect(early.peakAngle).toBeLessThan(late.peakAngle);
     expect(late.exhaustTemperature).toBeGreaterThan(early.exhaustTemperature + 50);
-    expect(run.workShare!).toBeLessThan(0.95);
+    expect(run.share(run.shown)!).toBeLessThan(0.95);
   });
 
   it('opens the engine its address names, and the M3’s where the model has no cylinder for it', () => {
@@ -394,10 +407,13 @@ describe('the cylinder\'s run', () => {
     expect(cylinderWalk(DEFAULT_CYLINDER)).toEqual(cylinderWalk('i4'));
   });
 
-  it('keeps both cycles inside the charts', () => {
-    const { shown, before } = s14;
-    const top = pressureTop({ shown: shown!, before });
-    for (const r of [shown, before]) if (r) expect(top * 1e5).toBeGreaterThan(r.sums.peakPressure);
+  it('keeps both cycles inside the charts, with the swing of a knock on them', () => {
+    const run = ready(S14);
+    setSpark(run, -55);
+    const { shown, before } = run;
+    expect(shown!.knock).not.toBeNull();
+    const top = pressureTop({ shown: shown!, before }) * 1e5;
+    for (const { record, knock } of [shown!, before!]) for (let a = -180; a < 180; a += 0.5) expect(momentAt(record, a, newMoment()).pressure + ringAt(knock, a)).toBeLessThan(top);
     expect(axisStep(600)).toBe(200);
     expect(axisStep(1350)).toBe(500);
   });

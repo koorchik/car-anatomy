@@ -69,6 +69,9 @@ export const GAS_HEAT: ReadonlyArray<readonly [kelvin: number, color: string]> =
   [2600, '#ffd070'],
 ];
 
+/** The rest of the charge lighting by itself: whiter and colder than the flame, so that the two are told apart. */
+export const KNOCK_FLASH = '#f3f6ff';
+
 /** The force of the gas on the piston (the cylinder page). */
 export const GAS_FORCE = '#ffffff';
 

@@ -7,6 +7,7 @@
 
 import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
+import type { CylinderModel } from '../../scene/cylinder/cylinder-model.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { StatusCard, TimeCapabilities, TimeMode, TitleState } from '../../shell/section.ts';
 import type { CylinderPage } from '../cylinder/cylinder-page.ts';
@@ -40,8 +41,20 @@ export class CylinderMode {
   /** The tab 'Setup' and the dash, made on the first visit: the other pages of the engines carry nothing of this one. */
   private places: { settings: HTMLElement; dash: HTMLElement } | null = null;
 
+  /** Taken off the stage for one of another compression, and how many frames ago. */
+  private readonly replaced: Array<{ model: CylinderModel; frames: number }> = [];
+
   constructor(section: EnginesSection) {
     this.section = section;
+  }
+
+  /**
+   * A model's shaders go with the last model that uses them, and to compile them again takes a third of a second. So the
+   * cylinder replaced goes only after the frame that has drawn the new one with the same shaders.
+   */
+  private disposeReplaced(now: boolean): void {
+    while (this.replaced.length && (now || this.replaced[0]!.frames > 0)) this.replaced.shift()!.model.dispose();
+    for (const old of this.replaced) old.frames++;
   }
 
   private makePlaces(): { settings: HTMLElement; dash: HTMLElement } {
@@ -111,6 +124,8 @@ export class CylinderMode {
   /** In and out of the page. */
   set(on: boolean): void {
     const s = this.section;
+    // Its card closes first, while the page is still there to be put back.
+    if (!on) s.ctx.demos.offer([]);
     const { stage, time, panels } = s.ctx;
     const { balance, dyno } = s.features;
     this.on = on;
@@ -157,6 +172,7 @@ export class CylinderMode {
   leave(): void {
     const { stage, view } = this.section.ctx;
     this.page?.leave();
+    this.disposeReplaced(true);
     if (this.page?.model) stage.release(this.page.model);
     view.set(this.viewBefore);
   }
@@ -178,6 +194,7 @@ export class CylinderMode {
     // The engine's labels have nothing to point at.
     this.section.features.valves?.withhold(true);
     if (!this.page?.model) return;
+    this.disposeReplaced(false);
     this.page.frame(dt, frozen);
     if (frozen && frozen !== this.homedFor) this.section.ctx.stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
     this.homedFor = frozen;
@@ -202,14 +219,15 @@ export class CylinderMode {
           {
             idle: ctx.idle,
             time: ctx.time,
-            show: (model, before) => {
+            level: ctx.audio.level,
+            show: (model, before, same) => {
               // The one before may wait off the stage, where the stage would never dispose it.
               if (before) {
                 ctx.stage.release(before);
-                before.dispose();
+                this.replaced.push({ model: before, frames: 0 });
               }
               model.setView(ctx.view.mode);
-              ctx.stage.setModel(model, { home: HOME, fitScale: FIT });
+              ctx.stage.setModel(model, { home: HOME, fitScale: FIT, keepCamera: same, keepScale: same });
             },
             heading: (title, sub, walk) => {
               this.heading = { title, sub: esc(sub), walk };
@@ -244,6 +262,8 @@ export class CylinderMode {
       if (shown === this.page.model) this.place();
       ctx.time.refresh();
       ctx.panels.relayout();
+      // Last: an address with ?demo= opens its card at once, on a page that is all there.
+      ctx.demos.offer(this.page.demos());
     });
   }
 }
