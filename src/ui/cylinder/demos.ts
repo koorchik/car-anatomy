@@ -1,6 +1,6 @@
 // The page's demonstrations: each step sets the page up, plays a stretch of the cycle and says in words what to look at. The
 // figures under the step are the model's for the engine on the page, so they are read from the run, never written here; the
-// words claim only what tests/cylinder-demos.test.ts holds for every engine of the page's list. Pure.
+// words claim only what tests/cylinder-setup.test.ts holds for every engine of the page's list. Pure.
 
 import { t } from '../../i18n/t.ts';
 import type { Degrees } from '../../shared/units.ts';
@@ -134,9 +134,17 @@ const spark: CylinderDemo = {
   ],
 };
 
-/** Enough compression to make the poorest petrol knock: a boosted engine has it already. */
-const knocking = (run: CylinderRun): Partial<CylinderSetup> => ({ compression: run.boosted ? run.factory.compression : Math.max(12.5, run.factory.compression), fuel: 'ai92' });
 const LESS = 3;
+/**
+ * Enough compression to make the poorest petrol knock and still find it a quiet spark, with room under it for the last
+ * step: a boosted engine has it already, and one made for 7:1 needs no 12.5.
+ */
+const knocking = (run: CylinderRun): Partial<CylinderSetup> => {
+  const own = run.factory.compression;
+  return { compression: run.boosted ? Math.max(COMPRESSION.from + 1.5, own) : Math.max(own, Math.min(12.5, own + LESS)), fuel: 'ai92' };
+};
+/** What a cure did, or that at this compression no spark is late enough. */
+const cured = (a: CylinderCycle, text: string): string => (a.knock ? t('Стукає навіть з іскрою {angle}: для цього палива стиснення завелике.', { angle: sparkOf(a) }) : text);
 
 const knock: CylinderDemo = {
   id: 'knock',
@@ -179,14 +187,15 @@ const knock: CylinderDemo = {
   ],
 };
 
-/** Of the three steps; a boosted engine meets knock lower. */
-export const squeezes = (run: CylinderRun): readonly [number, number, number] => (run.boosted ? [7, 9, 11] : [8, 11, 14]);
+/** Of the three steps; a boosted engine meets knock lower, and so does one made for little compression. */
+export const squeezes = (run: CylinderRun): readonly [number, number, number] => (run.boosted || run.factory.compression < 8 ? [7, 9, 11] : [8, 11, 14]);
 const squeezed = (run: CylinderRun, i: 0 | 1 | 2, choice: 'most' | 'best' = 'most'): Partial<CylinderSetup> => ({ compression: squeezes(run)[i], fuel: 'ai95', spark: choice });
 const squeezeFound = (run: CylinderRun, a: CylinderCycle, b: CylinderCycle | null): string => {
   const figures = b
     ? t('Стиснення {c}: ККД {e} замість {f}, {w}, {t}.', { c: fmt(a.setup.compression), w: workChange(a, b), e: efficiencyOf(a), f: efficiencyOf(b), t: exhaustChange(a, b) })
     : t('Стиснення {c}, А-95: ККД {e}, вихлоп {t}.', { c: fmt(a.setup.compression), e: efficiencyOf(a), t: exhaustOf(a) });
-  return a.knock && run.boosted ? `${figures} ${t('Під наддувом стукає вже тут.')}` : figures;
+  if (!a.knock) return figures;
+  return `${figures} ${run.boosted ? t('Під наддувом стукає вже тут.') : t('Цей двигун стукає вже тут.')}`;
 };
 
 const compression: CylinderDemo = {
@@ -224,7 +233,7 @@ const compression: CylinderDemo = {
       setup: (run) => squeezed(run, 2, 'best'),
       against: (run) => squeezed(run, 2),
       stretch: fire,
-      found: (_, a, b) => t('Іскра {angle} замість {before}: {w}, {t}.', { angle: sparkOf(a), before: sparkOf(b!), w: workChange(a, b!), t: exhaustChange(a, b!) }),
+      found: (_, a, b) => cured(a, t('Іскра {angle} замість {before}: {w}, {t}.', { angle: sparkOf(a), before: sparkOf(b!), w: workChange(a, b!), t: exhaustChange(a, b!) })),
     },
   ],
 };

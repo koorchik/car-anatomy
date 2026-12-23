@@ -17,7 +17,7 @@ const { CYLINDER_DEMOS } = await import('../src/ui/cylinder/demos.ts');
 const { figuresOf, resultLine } = await import('../src/ui/cylinder/figures.ts');
 const { clampSetup, PETROLS, SPARK_FROM, SPARK_TO } = await import('../src/ui/cylinder/setup.ts');
 const { CYLINDER_WALK } = await import('../src/ui/cylinder/choice.ts');
-const { flashAt, KNOCK_SHOWN_DEG, ringAt } = await import('../src/scene/cylinder/knock-ring.ts');
+const { flashAt, KNOCK_SHOWN_DEG, ringAt, ringingPressure } = await import('../src/scene/cylinder/knock-ring.ts');
 const { KnockFlash } = await import('../src/scene/cylinder/knock-flash.ts');
 const { pingSamples } = await import('../src/ui/cylinder/knock-sound.ts');
 
@@ -91,6 +91,26 @@ describe('the controls of the cylinder', () => {
     expect(run.spark).toBe(run.sparks!.best);
   });
 
+  it('marks as loud just the sparks that knock, with the quiet ones far too early left out', () => {
+    // A charge lit 60° before TDC can be burnt out before the piston squeezes its rest; boosted, none is quiet so early.
+    for (const [id, change] of [[S14, {}], [S14, { compression: 14, fuel: 'ai92' }], ['i4/civic-type-r-k20c1', {}]] as const) {
+      const run = ready(id);
+      set(run, change);
+      const { loud, limit } = run.sparks!;
+      const knocks = (spark: number): boolean => {
+        set(run, { ...change, spark: spark as Degrees });
+        return run.shown!.knock !== null;
+      };
+      expect(loud, id).toBeLessThan(limit!);
+      expect(knocks(limit!), `${id} at the limit`).toBe(false);
+      for (const at of [loud! + 1, (loud! + limit!) / 2, limit! - 2]) expect(knocks(at), `${id} ${at}`).toBe(true);
+      if (loud! > SPARK_FROM) expect(knocks(loud! - 2), `${id} before the band`).toBe(false);
+    }
+    const quiet = ready(S14);
+    set(quiet, { fuel: 'methanol', compression: 8 });
+    expect(quiet.sparks).toMatchObject({ limit: null, loud: null });
+  }, 60_000);
+
   it('shows no knock of a spark that is not the setup\'s own while it still looks for it', () => {
     const run = ready(S14);
     const work = run.change({ ...run.setup, compression: 15, fuel: 'ai92' }, true);
@@ -111,8 +131,9 @@ describe('the demonstrations of the cylinder', () => {
     for (const { steps } of CYLINDER_DEMOS) expect(steps.length).toBeLessThanOrEqual(4);
   });
 
-  it('claim only what the model gives, on every engine the page walks through', () => {
-    for (const id of [S14, ...CYLINDER_WALK.map((w) => w.id)]) {
+  it('claim only what the model gives, on every engine the page walks through and the hardest it can be linked to', () => {
+    // 7:1 with boost and without, the widest bore, and a V8 that no late spark saves at 14:1.
+    for (const id of [S14, ...CYLINDER_WALK.map((w) => w.id), 'i5/audi-quattro-wr', 'b2/tatra-11', 'v2/ducati-1299-panigale', 'v8-cross/camaro-ss-lt1']) {
       const run = ready(id);
       /** Each step as the page sets it: the cycle on show, the pale one, the sentence. */
       const played = Object.fromEntries(
@@ -123,12 +144,12 @@ describe('the demonstrations of the cylinder', () => {
             finish(run.compare({ ...run.factory, ...step.setup(run) }, against ? { ...run.factory, ...against } : null));
             const text = step.found(run, run.shown!, run.before);
             expect(text, `${id} ${demo.id}`).not.toMatch(/NaN|undefined|null|\{/);
-            return { now: run.shown!, was: run.before, sums: run.shown!.record.sums, old: run.before?.record.sums, sparks: run.sparks! };
+            return { text, now: run.shown!, was: run.before, sums: run.shown!.record.sums, old: run.before?.record.sums, sparks: run.sparks! };
           }),
         ]),
       );
       const [early, right, late] = played.spark!;
-      expect(early!.sums.netWork, `${id} early`).toBeLessThan(right!.sums.netWork);
+      expect(early!.sums.netWork, `${id} early`).toBeLessThan(0.99 * right!.sums.netWork);
       expect(early!.sums.peakPressure, `${id} early`).toBeGreaterThan(right!.sums.peakPressure);
       expect(right!.sums.peakAngle, `${id} right`).toBeGreaterThan(3);
       expect(right!.sums.peakAngle, `${id} right`).toBeLessThan(30);
@@ -143,6 +164,7 @@ describe('the demonstrations of the cylinder', () => {
       expect(later!.sums.exhaustTemperature, `${id} later`).toBeGreaterThan(later!.old!.exhaustTemperature);
       expect(ethanol!.now.record.operating.spark, `${id} E85`).toBeLessThan(later!.now.record.operating.spark);
       expect(ethanol!.sums.netWork, `${id} E85`).toBeGreaterThan(later!.sums.netWork);
+      expect(less!.now.setup.compression, `${id} less`).toBeLessThan(later!.now.setup.compression - 1);
       expect(less!.now.record.operating.spark, `${id} less`).toBeLessThan(later!.now.record.operating.spark);
 
       const [low, more, most, quiet] = played.compression!;
@@ -151,7 +173,10 @@ describe('the demonstrations of the cylinder', () => {
         expect(b!.sums.exhaustTemperature, `${id} squeezed`).toBeLessThan(a!.sums.exhaustTemperature);
       }
       expect(most!.now.knock!.share, `${id} squeezed`).toBeGreaterThan(Math.max(0.2, more!.now.knock?.share ?? 0));
-      expect(quiet!.now.knock, `${id} quiet`).toBeNull();
+      // A knock at a step that is not about it is said, and so is one that no spark is late enough for.
+      for (const step of [low, more]) expect(step!.text.includes('стукає вже тут'), `${id} squeezed`).toBe(step!.now.knock !== null);
+      expect(quiet!.text.includes('Стукає навіть з іскрою'), `${id} quiet`).toBe(quiet!.now.knock !== null);
+      expect(quiet!.now.knock !== null, `${id} quiet`).toBe(quiet!.sparks.hopeless);
       expect(quiet!.sums.netWork, `${id} quiet`).toBeLessThan(most!.sums.netWork);
 
       const [even, rich, lean] = played.mixture!;
@@ -180,6 +205,13 @@ describe('a knock as it is shown', () => {
     expect(Math.abs(ringAt(knock, 12 + KNOCK_SHOWN_DEG))).toBeLessThan(0.01 * knock.amplitude);
     // Before TDC as well, where the angle is the end of the cycle.
     expect(flashAt({ ...knock, angle: -5 as Degrees }, 718)).toBeGreaterThan(0.9);
+  });
+
+  it('never draws the gas below a vacuum, however large the bound', () => {
+    const whole = { ...knock, share: 1, amplitude: 90e5 as Pascals };
+    for (let a = 0; a < 200; a++) expect(ringingPressure(10e5, whole, a)).toBeGreaterThan(0);
+    expect(ringingPressure(60e5, knock, 24)).toBe(60e5 + ringAt(knock, 24));
+    expect(ringingPressure(60e5, null, 24)).toBe(60e5);
   });
 
   it('flashes at the edge of the bore, away from the plug, and only then', () => {

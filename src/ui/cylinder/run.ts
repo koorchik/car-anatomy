@@ -36,6 +36,11 @@ export interface Sparks {
   most: Degrees;
   /** The earliest without knock; null when none knocks. */
   limit: Degrees | null;
+  /**
+   * The earliest that knocks, for the red band before the limit. Mostly the earliest there is, but a charge lit far too
+   * early may burn out before the piston squeezes its rest.
+   */
+  loud: Degrees | null;
   /** Every spark the page has knocks: `limit` is only the latest of them. */
   hopeless: boolean;
   /** Of the most work without knock: the later of the two. */
@@ -187,18 +192,36 @@ export class CylinderRun {
     const most = clampSpark(best.spark);
     const bound = yield* knockSearch(cylinder, { ...point, spark: most }, best.record.sums.next, SPARK_FROM as Degrees);
     let limit: Degrees | null = null;
+    let loud: Degrees | null = null;
     let hopeless = false;
     if (bound !== null) {
       // Whole degrees on the quiet side, and quiet with the step of the cycle on show, not only with the search's.
       limit = Math.min(SPARK_TO, Math.ceil(bound)) as Degrees;
+      const knocks = (spark: number): boolean => this.cycle(setup, point, spark as Degrees).knock !== null;
       for (;;) {
-        hopeless = this.cycle(setup, point, limit).knock !== null;
+        hopeless = knocks(limit);
         yield;
+        // Once more from the charge that very spark leaves: near the limit a kelvin decides.
+        if (!hopeless) {
+          hopeless = knocks(limit);
+          yield;
+        }
         if (!hopeless || limit === SPARK_TO) break;
         limit = (limit + 1) as Degrees;
       }
+      loud = SPARK_FROM as Degrees;
+      if (!hopeless && limit - 2 > SPARK_FROM && !knocks(SPARK_FROM)) {
+        let quiet = SPARK_FROM;
+        loud = (limit - 2) as Degrees;
+        while (loud - quiet > 1) {
+          yield;
+          const middle = Math.floor((quiet + loud) / 2) as Degrees;
+          if (knocks(middle)) loud = middle;
+          else quiet = middle;
+        }
+      }
     }
-    const sparks: Sparks = { most, limit, hopeless, best: Math.max(most, limit ?? most) as Degrees };
+    const sparks: Sparks = { most, limit, loud, hopeless, best: Math.max(most, limit ?? most) as Degrees };
     this.found.unshift({ setup, sparks });
     this.found.length = Math.min(this.found.length, 24);
     return sparks;

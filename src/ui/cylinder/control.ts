@@ -71,10 +71,14 @@ export class Control {
       this.mark.title = spec.key === 'spark' ? t('Найкраща без стуку') : t('Як із заводу');
     }
     if (spec.key !== 'spark' || !this.loud || !this.best) return;
-    // Every spark earlier than the limit knocks: that end of the track is red.
-    const limit = sparks?.limit ?? null;
-    this.loud.hidden = limit === null;
-    if (limit !== null) this.loud.style.width = along(share(limit));
+    // The sparks before the limit knock: that part of the track is red.
+    const { limit = null, loud = null } = sparks ?? {};
+    this.loud.hidden = limit === null || loud === null;
+    if (limit !== null && loud !== null) {
+      const left = loud === from ? '0px' : along(share(loud));
+      this.loud.style.left = left;
+      this.loud.style.width = `calc(${along(share(limit))} - ${left})`;
+    }
     this.best.disabled = sparks === null || sparks.hopeless || run.setup.spark === 'best';
     this.best.textContent = sparks === null ? t('Шукаю найкращу…') : sparks.hopeless ? t('Без стуку не вийде') : t('Найкраща без стуку: {angle}', { angle: angleText(sparks.best) });
   }

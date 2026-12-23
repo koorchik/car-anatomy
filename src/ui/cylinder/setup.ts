@@ -23,8 +23,11 @@ export interface CylinderSetup {
   spark: SparkChoice;
 }
 
-/** The sliders. The spark's is in whole degrees from firing TDC: boost and a poor fuel hold it back well past TDC. */
-export const SPARK_FROM = -60;
+/**
+ * The sliders. The spark's is in whole degrees from firing TDC: boost and a poor fuel hold it back well past TDC, and the
+ * widest bores of the catalogue have their best one 60° before it, with room for a spark that is too early still.
+ */
+export const SPARK_FROM = -80;
 export const SPARK_TO = 30;
 export const COMPRESSION = { from: 7, to: 16, step: 0.1 } as const;
 export const LAMBDA = { from: 0.7, to: 1.4, step: 0.01 } as const;
