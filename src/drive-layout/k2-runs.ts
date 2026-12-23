@@ -32,7 +32,6 @@ import { EngineSim, type SimParams } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
-import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { rampPaths } from '../suspension/road.ts';
 import { newBodyPose, type RoadChassis, type RoadSpec } from '../vehicle/road-chassis.ts';
@@ -327,9 +326,9 @@ export class K2Run {
     this.done = this.t >= p.maxS || (v * 3.6 >= p.toKmh && x >= p.toM);
   }
 
-  /** Past this the small-angle body no longer holds, as in roll (chassis-sim.ts), and a few steps on it is NaN. */
+  /** Over on its side or its tail, by the lean from the plane of the road (ChassisSim.rolledOver): a steep ramp is neither. */
   private overturns(): boolean {
-    if (Math.abs(this.chassis.pose(this.body).pitch) <= ROLLOVER_RAD && !this.chassis.car.sim.rolledOver) return false;
+    if (!this.chassis.car.sim.rolledOver) return false;
     this.done = this.overturned = true;
     return true;
   }
