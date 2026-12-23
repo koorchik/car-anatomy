@@ -3,15 +3,20 @@
 // way.
 
 import { surfaceGrip, treadTemperature } from '../tyres/grip.ts';
+import { fitTyre, sizeFactors } from '../tyres/size.ts';
 import { REFERENCE, TYRE_TYPES } from '../tyres/types.ts';
-import { Celsius, FrictionCoefficient, G, kmhToMps, type KmPerH, type Metres } from '../shared/units.ts';
+import { dryShare, spinUpSpeed } from '../tyres/water.ts';
+import { BarGauge, Celsius, FrictionCoefficient, G, kmhToMps, KmPerH, Millimetres, mpsToKmh, type Metres, type MetresPerS } from '../shared/units.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
+import type { TyreDims } from '../vehicle/tyre-rating.ts';
+import { parseTyreSize } from '../vehicle/tyre-size.ts';
+import { lateralPeakN, longitudinalPeakN, tyreAt } from '../vehicle/tyre.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import type { ChangedFigure, Span, TyreTest } from './tyre-tests.ts';
+import type { Change, ChangedFigure, Span, TyreTest } from './tyre-tests.ts';
 
 export interface TyreCheck {
-  /** What the two numbers are: friction itself, friction over another type's or another condition's, or per cent of a lap. */
-  readonly as: 'friction' | 'ratio' | 'lap';
+  /** What the two numbers are: friction itself, a figure over another type's or another condition's, per cent of a lap, or km/h. */
+  readonly as: 'friction' | 'ratio' | 'lap' | 'speed';
   readonly measured: number;
   readonly model: number;
   /** Half-width of the band around the model's figure, in the figure's own numbers. */
@@ -19,8 +24,8 @@ export interface TyreCheck {
   readonly inside: boolean;
 }
 
-/** The later stage of the core that will answer a row: its size and water, its heat and wear, or its laps. */
-export type LaterStage = 'T1b' | 'T1c' | 'T1d';
+/** The later stage of the core that will answer a row: its heat and wear, or its laps. */
+export type LaterStage = 'T1c' | 'T1d';
 
 /** A lap of one car on a type, s: only whoever asks for the laps pays for them. */
 export type LapTime = (type: TyreId) => number;
@@ -33,6 +38,58 @@ const COLD_TO_HOT: Span<Celsius> = [Celsius(50), Celsius(90)];
 
 /** Mean friction of a stop: v²/(2·g·d), the whole car with its anti-lock. */
 export const stopFriction = (fromKmh: KmPerH, metres: Metres): FrictionCoefficient => FrictionCoefficient(kmhToMps(fromKmh) ** 2 / (2 * G * metres));
+
+// What the tests of size and water leave out, so that every row meets the model in the same conditions [estimate].
+/** Water where the source names none: the depth the tests that name one take. */
+const DEEP_WATER = Millimetres(8);
+/** The film of a wet stop. */
+const WET_FILM = Millimetres(1);
+const WET_STOP_FROM = kmhToMps(KmPerH(80));
+const USUAL_SIZE: TyreDims = { widthMm: 225, aspect: 40, rimIn: 18 };
+const USUAL_BAR = BarGauge(2.3);
+const WHEEL_LOAD_N = 4000;
+/** How far brands of one size stand from each other in the speed they float at: 80–86 km/h over the TCS's tyres, rounded up. */
+const FLOATING_BAND = 0.05;
+/** One tyre in two sizes has no brands to differ by: what the law may miss the change of that speed by, in points. */
+const FLOATING_CHANGE_BAND = 0.02;
+
+/** A size and a pressure. */
+type Shod = readonly [TyreDims, BarGauge];
+
+/** The tyre before and after a change of size or pressure; null for any other change. */
+function sizeChange(by: Change): readonly [Shod, Shod] | null {
+  if ('widthMm' in by) return [[{ ...USUAL_SIZE, widthMm: by.widthMm[0] }, USUAL_BAR], [{ ...USUAL_SIZE, widthMm: by.widthMm[1] }, USUAL_BAR]];
+  if ('bar' in by) return [[USUAL_SIZE, by.bar[0]], [USUAL_SIZE, by.bar[1]]];
+  if ('pressureShare' in by) return [[USUAL_SIZE, USUAL_BAR], [USUAL_SIZE, BarGauge(USUAL_BAR * by.pressureShare)]];
+  return null;
+}
+
+/** The speed a type floats up at; a new tread where the test names none. */
+const floatsAt = (type: TyreId, [size, pressure]: Shod, water: Millimetres, tread: Millimetres = TYRE_TYPES[type].tread.value): MetresPerS =>
+  spinUpSpeed({ width: Millimetres(size.widthMm), pressure, tread, grooves: TYRE_TYPES[type].grooves.value }, water);
+
+/** Mean friction of a stop from `v` on a film, over what the tyre would hold if none of its patch were lifted: the
+ *  distance is the integral of v·dv over the dry share. */
+function filmShare(v: MetresPerS, spinUp: MetresPerS): number {
+  const dry = dryShare(v, spinUp);
+  return (1 - dry) / -Math.log(dry);
+}
+
+/** What a change of size or pressure does to a figure of the tyre, as a ratio; null where the model has no such figure. */
+function changedBySize(type: TyreId, of: ChangedFigure, [before, after]: readonly [Shod, Shod]): number | null {
+  const factors = sizeFactors(after[0], before[0], after[1], before[1]);
+  const tyre = tyreAt(type, WHEEL_LOAD_N);
+  const peak = (peakN: typeof lateralPeakN): number => peakN(fitTyre(tyre, factors).set, WHEEL_LOAD_N) / peakN(tyre.set, WHEEL_LOAD_N);
+  const water = (what: (shod: Shod) => number): number => what(after) / what(before);
+  switch (of) {
+    case 'peak': return peak(lateralPeakN);
+    case 'cornering-stiffness': return factors.corneringStiffness;
+    case 'aquaplaning-speed': return water((shod) => floatsAt(type, shod, DEEP_WATER));
+    // The stop is as much shorter as the friction is greater.
+    case 'stop': return 1 / (peak(longitudinalPeakN) * water((shod) => filmShare(WET_STOP_FROM, floatsAt(type, shod, WET_FILM))));
+    case 'traction': return null;
+  }
+}
 
 const mean = ([a, b]: readonly [number, number]): number => (a + b) / 2;
 /** The middle of a test's tyres, taken in friction and not in metres. */
@@ -48,10 +105,10 @@ function modelGrip(type: TyreId, surface: SurfaceId, road: TyreTest['road']): nu
 export function laterStage({ figure, surface, tread }: TyreTest): LaterStage | null {
   if (figure.kind === 'warmUp') return 'T1d';
   if (surface === 'gravel' || figure.kind === 'life') return 'T1c';
-  if (figure.kind === 'aquaplaning') return 'T1b';
+  if (figure.kind === 'aquaplaning') return null;
   if (tread !== undefined) return 'T1c';
   if (figure.kind !== 'change') return null;
-  if ('pressureShare' in figure.by || 'bar' in figure.by || 'widthMm' in figure.by) return 'T1b';
+  if (sizeChange(figure.by)) return null;
   return peakAt(figure.of, figure.by) ? null : 'T1c';
 }
 
@@ -95,7 +152,17 @@ export function checkTest(test: TyreTest, lapTime?: LapTime): TyreCheck | null {
     }
     case 'stillAt':
       return made('ratio', 1 - (figure.kmh / figure.fromKmh) ** 2, over(figure.when));
+    case 'aquaplaning': {
+      const size = test.size ? parseTyreSize(test.size) : USUAL_SIZE;
+      const model = mpsToKmh(floatsAt(type, [size, USUAL_BAR], test.water ?? DEEP_WATER, test.tread));
+      return made('speed', mean(figure.kmh), model, FLOATING_BAND * model);
+    }
     case 'change': {
+      const shod = sizeChange(figure.by);
+      if (shod) {
+        const ratio = changedBySize(type, figure.of, shod);
+        return ratio === null ? null : made('ratio', 1 + mean(figure.percent) / 100, ratio, figure.of === 'aquaplaning-speed' ? FLOATING_CHANGE_BAND : spread * ratio);
+      }
       const [cold, hot] = peakAt(figure.of, figure.by)!;
       return made('ratio', 1 + mean(figure.percent) / 100, surfaceGrip(type, surface, hot) / surfaceGrip(type, surface, cold));
     }
@@ -104,7 +171,6 @@ export function checkTest(test: TyreTest, lapTime?: LapTime): TyreCheck | null {
       return made('lap', mean(figure.percent), 100 * (1 - lapTime(type) / lapTime(figure.than)), 100 * LAP_PER_GRIP * spread);
     }
     // laterStage has already turned these away.
-    case 'aquaplaning':
     case 'life':
     case 'warmUp':
       return null;
