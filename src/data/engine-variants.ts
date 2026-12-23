@@ -1515,7 +1515,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 350,
       torqueRpm: 1500,
       voiceEvidence: 'default',
-      unverified: ['engineCode', 'powerRpm', 'redline', 'idle', 'rodLength', 'boostBar', 'turboSizeHp', 'switchRpm', 'lowCam', 'headerLength', 'exhaust', 'oilL', 'flywheelKg', 'years'],
+      unverified: ['engineCode', 'powerRpm', 'redline', 'idle', 'rodLength', 'boostBar', 'turboSizeHp', 'switchRpm', 'lowCam', 'headerLength', 'exhaust', 'flywheelKg', 'years'],
       sources: [
         'https://www.audiblog.nl/2008/07/q5-in-detail',
         'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_436_2.0L_TFSI.pdf',
@@ -1633,7 +1633,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 400,
       torqueRpm: 1800,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'fuel', 'idle', 'rodLength', 'blockMaterial', 'boostBar', 'turboSizeHp', 'phaseRange', 'switchRpm', 'lowCam', 'headerLength', 'exhaust', 'oilL', 'flywheelKg', 'years'],
+      unverified: ['firingOrder', 'fuel', 'idle', 'rodLength', 'blockMaterial', 'boostBar', 'turboSizeHp', 'phaseRange', 'switchRpm', 'lowCam', 'headerLength', 'exhaust', 'flywheelKg', 'years'],
       sources: [
         'https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf',
         'https://newsroom.porsche.com/dam/jcr:ad3f096e-4983-4ade-8298-51a9e739327b/PAG_Macan_EN.pdf',
