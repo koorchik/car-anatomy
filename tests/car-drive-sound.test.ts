@@ -136,6 +136,17 @@ describe('the WRX STI on the road with its sound', () => {
       expect(sound.snapshot().rpm).toBeGreaterThan(rpm - 200);
     }
 
+    // A level and a gear asked for between the audio thread's last report and the mute are not lost with the thread.
+    const top = centreCommand(centreLevelsOf(STI)!, 5);
+    send({ action: 'centreClutch', level: top.clutch });
+    send({ action: 'gear', gear: '4' });
+    sound.pause(true);
+    expect(run(1).driveline!.clutchLevel).toBe(top.clutch);
+    sound.pause(false);
+    const kept = run(0.5);
+    expect(sound.readingsSource).toBe('worklet');
+    expect([kept.driveline!.clutchLevel, kept.gear]).toEqual([top.clutch, '4']);
+
     sound.setPedal(0);
     send({ action: 'brake', value: 0.8 });
     expect(Math.abs(run(6).speed)).toBeLessThan(0.1);
