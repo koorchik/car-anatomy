@@ -9,7 +9,7 @@ import { DRIVE_OVERLAY, POWER } from '../../../scene/palette.ts';
 import { kw, type StripSize, type StripWheel } from './strip.ts';
 
 export interface FourStripLoss {
-  id: 'clutch' | 'gears' | 'centre' | 'axles' | 'tyres';
+  id: 'clutch' | 'gears' | 'centre' | 'lock' | 'axles' | 'tyres';
   w: number;
 }
 
@@ -26,14 +26,15 @@ export interface FourStrip {
 
 const sum = (a: ArrayLike<number>): number => Array.from(a).reduce((s, v) => s + v, 0);
 
-export function fourStrip(flow: Readonly<FourPowerFlow>): FourStrip {
+/** `ownLock`: a self-locking differential stands between the axles, and not a clutch. */
+export function fourStrip(flow: Readonly<FourPowerFlow>, ownLock = false): FourStrip {
   const gearboxIn = flow.engineW - flow.clutchW;
   const centreIn = gearboxIn - flow.gearboxW - flow.finalDriveW;
   return {
     trunk: [
       { id: 'engine', w: flow.engineW, loss: { id: 'clutch', w: flow.clutchW } },
       { id: 'gearbox', w: gearboxIn, loss: { id: 'gears', w: flow.gearboxW + flow.finalDriveW } },
-      { id: 'centre', w: centreIn, loss: { id: 'centre', w: flow.centreW } },
+      { id: 'centre', w: centreIn, loss: { id: ownLock ? 'lock' : 'centre', w: flow.centreW } },
     ],
     axles: [flow.axleW[0]! - flow.axleFinalW[0]!, flow.axleW[1]! - flow.axleFinalW[1]!],
     axleLoss: { id: 'axles', w: flow.deviceW + sum(flow.brakeW) },
@@ -54,12 +55,15 @@ const LOSS_NAMES: Record<FourStripLoss['id'], () => string> = {
   clutch: () => t('зчеплення'),
   gears: () => t('шестерні'),
   centre: () => t('муфта'),
+  lock: () => t('самоблок'),
   axles: () => t('у мостах'),
   tyres: () => t('ковзання'),
 };
 
 const HEAD = 38;
 const FOOT = 18;
+const FOOT_STACKED = 32;
+const ONE_LINE = 100;
 const BAND = 0.72;
 const SPLIT = 6;
 const LEAST_PX = 1.5;
@@ -70,7 +74,9 @@ const f1 = (v: number): string => v.toFixed(1);
 /** The strip as SVG for a place of this size; `wheelNames` are the four wheels' short names, FL, FR, RL, RR. */
 export function fourStripSvg(s: FourStrip, fullW: number, { width, height }: StripSize, wheelNames: readonly string[]): string {
   const span = width / 5.75;
-  const foot = height - FOOT;
+  // Beside the switch of an axle the nodes stand too close for a loss and its name on one line.
+  const stacked = span < ONE_LINE;
+  const foot = height - (stacked ? FOOT_STACKED : FOOT);
   const tall = (foot - HEAD) * BAND;
   // While the car turns the engine the power runs back: the band is pale and its arrow stands at the engine.
   const back = s.trunk[0]!.w < -NOTHING_W;
@@ -84,12 +90,17 @@ export function fourStripSvg(s: FourStrip, fullW: number, { width, height }: Str
     text(i * span + 1, 13, NODE_NAMES[id](), 'dlp-strip-name');
     text(i * span + 1, 30, t('{n} кВт', { n: kw(w) }), 'dlp-strip-kw');
   };
+  const named = (x: number, loss: FourStripLoss): void => {
+    const watts = `<tspan class="dlp-strip-loss">${loss.w > 50 ? '−' : ''}${kw(loss.w)}</tspan>`;
+    if (stacked) text(x, height - 18, watts, 'dlp-strip-lost');
+    text(x, height - 4, stacked ? LOSS_NAMES[loss.id]() : `${watts} ${LOSS_NAMES[loss.id]()}`, 'dlp-strip-lost');
+  };
   /** What leaves the band past node `i`, as wide as its power, and its name on the foot. */
   const lost = (i: number, loss: FourStripLoss, under: number): void => {
     const turn = (i + 0.62) * span;
     const w = loss.w > NOTHING_W ? px(loss.w) : 0;
     if (w > 0) band(`M${f1(turn - w)} ${f1(under)}H${f1(turn)}V${f1(foot - 6)}L${f1(turn - w / 2)} ${f1(foot)}L${f1(turn - w)} ${f1(foot - 6)}Z`, DRIVE_OVERLAY.heat);
-    text(i * span + 4, height - 4, `<tspan class="dlp-strip-loss">${loss.w > 50 ? '−' : ''}${kw(loss.w)}</tspan> ${LOSS_NAMES[loss.id]()}`, 'dlp-strip-lost');
+    named(i * span + 4, loss);
   };
 
   const axlePx = s.axles.map(along) as [number, number];
@@ -141,7 +152,7 @@ export function fourStripSvg(s: FourStrip, fullW: number, { width, height }: Str
   });
   lost(3, s.axleLoss, foot - 12);
   node(3, 'axles', s.axles[0] + s.axles[1]);
-  text(wheelX + 4, height - 4, `<tspan class="dlp-strip-loss">${s.tyreLoss.w > 50 ? '−' : ''}${kw(s.tyreLoss.w)}</tspan> ${LOSS_NAMES.tyres()}`, 'dlp-strip-lost');
+  named(wheelX + 4, s.tyreLoss);
   node(4, 'wheels', sum(s.wheels.map((w) => w.w)));
   text(5 * span + 1, 13, t('Штовхає'), 'dlp-strip-name');
   text(5 * span + 1, 30, t('{n} кВт', { n: kw(s.pushW) }), 'dlp-strip-kw');

@@ -171,6 +171,8 @@ describe('the power flow', () => {
     for (let i = 0; i < 60 * s; i++) flow.advance(1 / 60);
   };
 
+  const heard = (flow: TwoAxleFlow): { power: number[] } => ({ power: Object.values(flow.flow).flatMap((v) => (typeof v === 'number' ? [v] : [...v])) });
+
   it.each(VARIANTS)('$car pulls away, and the picture has the state of its own link', ({ car }) => {
     const flow = flowOf(car, 0.5);
     run(flow, 2);
@@ -179,6 +181,15 @@ describe('the power flow', () => {
     flow.frame(pose);
     expect(pose.mode).toBe(car === Q5_8R ? 'self-locking' : 'coupling');
     expect(pose.decoupled ?? false).toBe(false);
+    // Their clutches are parts of the gearbox, and the meter still tells them from what stands between the axles.
+    const { power } = heard(flow);
+    for (const w of power) expect(w).not.toBeNaN();
+    const f = flow.flow;
+    const out = f.clutchW + f.gearboxW + f.finalDriveW + f.centreW + f.deviceW + f.wheelW.reduce((s, w) => s + w, 0) + f.storedW;
+    expect(Math.abs(f.engineW - out)).toBeLessThan(1);
+    expect(Math.abs(f.centreW)).toBeLessThan(0.05 * f.engineW);
+    expect(Math.abs(f.storedW)).toBeLessThan(0.1 * f.engineW);
+    expect(flow.readings().clutchSlips).toBe(false);
     if (car === Q5_8R) expect(nominalSplit(flow.setup.four!)).toBe(0.4);
   });
 

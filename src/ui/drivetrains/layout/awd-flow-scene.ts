@@ -90,7 +90,7 @@ export class FourFlowScene implements LayoutScene {
     return `${fourFiguresHtml(P)}
     <h3>${t('Потужність, кВт')}</h3>
     <dl class="dl-speeds dlp-power">
-      ${POWERS.map(([id, label]) => row(`${P}-p-${id}`, id === 'device' ? `<span id="${P}-p-device-name">${label()}</span>` : label())).join('')}
+      ${POWERS.map(([id, label]) => row(`${P}-p-${id}`, id === 'device' || id === 'centre' ? `<span id="${P}-p-${id}-name">${label()}</span>` : label())).join('')}
     </dl>`;
   }
 
@@ -223,6 +223,7 @@ export class FourFlowScene implements LayoutScene {
       button.setAttribute('aria-pressed', String(preset.grounds.every((g, k) => g === setup.grounds[k])));
     }
     this.writeAxle();
+    host.put(`${P}-p-centre-name`, setup.four!.centre === 'self-locking' ? t('гріє самоблок між осями') : t('гріє муфта між осями'));
     host.put(`${P}-p-device-name`, setup.four!.car.twinClutch ? t('гріють муфти задніх коліс') : t('гріють самоблоки мостів'));
     this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
     this.action.setStatus(this.state());
@@ -318,7 +319,7 @@ export class FourFlowScene implements LayoutScene {
     for (const [id] of POWERS) put(`${P}-p-${id}`, kw(watts[id]));
     put(`${P}-speed`, t('{v} км/год', { v: num(KMH * r.v, 1) }));
     if (this.strip.width > 0) {
-      const figures = fourStrip(flow);
+      const figures = fourStrip(flow, rig.rig.mode === 'self-locking');
       const svg = host.el(`${P}-strip`);
       svg.setAttribute('viewBox', `0 0 ${this.strip.width} ${this.strip.height}`);
       svg.innerHTML = fourStripSvg(figures, rig.fullW, this.strip, WHEEL_SHORT.map((name) => name()));

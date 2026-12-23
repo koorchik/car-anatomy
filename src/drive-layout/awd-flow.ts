@@ -100,7 +100,7 @@ export class TwoAxleFlow implements FlowRig {
   private carryS = 0;
   private readonly peak: PeakSlip;
   private readonly now: AwdReadings;
-  private ix!: { solver: object; crank: number; clutch: number; lock: number; centre: number[]; fluid: number; outputs: [number, number]; axles: [number[], number[]]; finals: [number, number]; shafts: [number, number]; pinions: [number, number] };
+  private ix!: { solver: object; crank: number; clutches: number[]; lock: number; centre: number[]; fluid: number; outputs: [number, number]; axles: [number[], number[]]; finals: [number, number]; shafts: [number, number]; pinions: [number, number] };
 
   /** `stock`: the height of the car's centre of mass and the levels of its centre lock, which its records do not hold. */
   constructor(records: DrivelineRecords, stock: { cgHeightM: number; levels: CentreLevels | null }) {
@@ -207,11 +207,13 @@ export class TwoAxleFlow implements FlowRig {
     const finalOf = (prefix: string): number => core.losses.findIndex((l) => core.members[l.member]!.startsWith(prefix));
     const friction = (which: (id: string) => boolean): number[] => core.elements.ids.flatMap((id, e) => (core.elements.kind[e] === FRICTION && which(id) ? [e] : []));
     const axle = (id: string, prefix: string): boolean => id.startsWith(prefix);
-    const own = (id: string): boolean => id === CLUTCH || axle(id, FRONT) || axle(id, REAR);
+    // The engine's clutch, or both of a dual-clutch box, which are parts of the box.
+    const launch = new Set([CLUTCH, ...this.rig.ad.gears.map((g) => g.clutch)]);
+    const own = (id: string): boolean => launch.has(id) || axle(id, FRONT) || axle(id, REAR);
     this.ix = {
       solver,
       crank: memberIndex(core, CRANK),
-      clutch: core.elements.ids.indexOf(CLUTCH),
+      clutches: friction((id) => launch.has(id)),
       lock: core.elements.ids.indexOf(CENTRE_LOCK),
       centre: friction((id) => !own(id)),
       fluid: core.springs.ids.indexOf(CENTRE_VISCOUS),
@@ -244,17 +246,18 @@ export class TwoAxleFlow implements FlowRig {
     const ix = this.indices();
     const { solver, bus } = rig.veh;
     const h = AWD_RIG_STEP;
-    let clutch = -solver.energy[ix.clutch]!;
+    let clutch = 0;
     let centre = 0;
     let front = 0;
     let rear = 0;
+    for (const e of ix.clutches) clutch -= solver.energy[e]!;
     for (const e of ix.centre) centre -= solver.energy[e]!;
     for (const e of ix.axles[0]) front -= solver.energy[e]!;
     for (const e of ix.axles[1]) rear -= solver.energy[e]!;
     const lost = solver.lossEnergy;
     const spin = wheelEnergy(bus, rig.veh.wheelInertia);
     rig.step();
-    clutch += solver.energy[ix.clutch]!;
+    for (const e of ix.clutches) clutch += solver.energy[e]!;
     for (const e of ix.centre) centre += solver.energy[e]!;
     if (ix.fluid >= 0) centre += h * solver.springApplied[ix.fluid]! * (solver.memberSpeed(ix.outputs[0]) - solver.memberSpeed(ix.outputs[1]));
     for (const e of ix.axles[0]) front += solver.energy[e]!;
@@ -314,9 +317,10 @@ export class TwoAxleFlow implements FlowRig {
     res.rearN = Math.max(0, loads.rear);
     res.restFrontN = weight * s.frontShare;
     res.restRearN = weight * (1 - s.frontShare);
-    res.clutchSlips = rig.isGoing && solver.state[ix.clutch] === SLIP;
     const passes = (e: number): number => Math.abs(solver.torque[e]!);
     const works = (e: number): boolean => solver.state[e] === SLIP && passes(e) > 1;
+    // Of a dual-clutch box the one the car pulls away on: the other stands open.
+    res.clutchSlips = rig.isGoing && solver.state[ix.clutches[0]!] === SLIP;
     res.locked = d.locked;
     res.couplingNm = d.couplingNm;
     res.centreNm = (ix.lock >= 0 ? passes(ix.lock) : 0) + ix.centre.reduce((sum, e) => sum + passes(e), 0);

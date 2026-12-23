@@ -88,6 +88,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'гріє зчеплення': 'heats the clutch',
   'втрачають шестерні': 'lost in the gears',
   'гріє самоблок': 'heats the limited slip',
+  'гріє самоблок між осями': 'heats the lock between the axles',
   'розкручує вали й колеса': 'spins up shafts and wheels',
   'гріє шини ковзання': 'heats the slipping tires',
   'штовхає авто': 'pushes the car',
