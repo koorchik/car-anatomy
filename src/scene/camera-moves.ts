@@ -23,6 +23,12 @@ export interface MoveOptions {
   durationS?: number;
 }
 
+/** A move to a part of the model or back to the whole of it. */
+export interface FocusOptions extends MoveOptions {
+  /** From the target toward the camera, of any length. Left out, the camera keeps the direction it looks from. */
+  direction?: readonly [number, number, number];
+}
+
 /** What a camera move takes when the caller says nothing. */
 export const DEFAULT_MOVE_S = 0.8;
 

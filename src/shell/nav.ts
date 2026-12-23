@@ -74,7 +74,7 @@ export function navBindings(actions: NavKeyActions): KeyBinding[] {
 export function navLabels(catalogue: SectionCatalogue | null, walks: boolean, state: TitleState | null): Record<'step' | 'table' | 'mode' | 'demos', string | null> {
   const words = catalogue?.words;
   return {
-    step: words && walks ? words.either() : null,
+    step: words && walks ? (state?.walk?.words?.either ?? words.either()) : null,
     table: words ? words.all() : null,
     mode: (state?.modes?.length ?? 0) > 1 ? t('Попередній або наступний режим') : null,
     demos: state?.actions?.some((a) => a.key === 'demos') ? t('Демонстрації') : null,
@@ -103,20 +103,20 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
   const kind = entry.kind(route);
   const at = kind === 'catalogue' ? neighbours(catalogue, route) : null;
   const walk = pageWalk(entry, catalogue, route, own);
+  const said = walk?.words;
+  const text = { prev: said?.prev ?? words.prev(), next: said?.next ?? words.next() };
   const step = (side: 'prev' | 'next') => {
-    const next = walk![side];
-    return {
-      href: link(next.href),
-      text: side === 'prev' ? words.prev() : words.next(),
-      label: `${side === 'prev' ? words.prevItem() : words.nextItem()}: ${next.title}`,
-    };
+    const next = walk?.[side];
+    if (!next) return undefined;
+    const item = side === 'prev' ? (said?.prevItem ?? words.prevItem()) : (said?.nextItem ?? words.nextItem());
+    return { href: link(next.href), text: text[side], label: `${item}: ${next.title}` };
   };
   const designer = catalogue.designerHref?.(route) ?? null;
   const nav = {
     kind,
-    label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: words.prev().toLocaleLowerCase(), next: words.next().toLocaleLowerCase() }),
-    prev: walk ? step('prev') : undefined,
-    next: walk ? step('next') : undefined,
+    label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: text.prev.toLocaleLowerCase(), next: text.next.toLocaleLowerCase() }),
+    prev: step('prev'),
+    next: step('next'),
     all: { text: allLabel(words, catalogue.count()) },
     designer: designer ? { href: link(designer) } : undefined,
   };
@@ -246,7 +246,7 @@ export class ShellNav {
     const [step, table, mode, demos] = this.keys;
     const steps = this.extras.stepLabel();
     step!.label = steps ?? labels.step;
-    step!.hint = steps ? undefined : catalogue?.words.other();
+    step!.hint = steps ? undefined : (state?.walk?.words?.other ?? catalogue?.words.other());
     table!.label = labels.table;
     mode!.label = labels.mode;
     demos!.label = labels.demos;
@@ -260,8 +260,9 @@ export class ShellNav {
     const catalogue = this.catalogue;
     if (!entry || !route || !catalogue) return false;
     const walk = pageWalk(entry, catalogue, route, this.states.get(entry.id)?.walk);
-    if (!walk) return false;
-    this.router.push(parseRoute(direction < 0 ? walk.prev.href : walk.next.href));
+    const to = direction < 0 ? walk?.prev : walk?.next;
+    if (!to) return false;
+    this.router.push(parseRoute(to.href));
     return true;
   }
 

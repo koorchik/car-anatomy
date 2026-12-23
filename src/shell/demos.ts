@@ -70,15 +70,38 @@ export function demoMenuHtml(list: readonly Pick<DemoEntry, 'id' | 'title' | 'st
     .join('');
 }
 
-/** The card for step `at` of a demonstration: the head with its name and counter, the step, the buttons. */
+/** What a card of a step shows: a demonstration's, or a page whose steps are the page itself («How a car works»). */
+export interface StepCard {
+  /** Over the step: the demonstration's name, the route's. */
+  name: string;
+  /** The step's place, from 0, of `count`. */
+  at: number;
+  count: number;
+  /** '2 of 6'; a page may say 'Step 2 of 6'. */
+  counter: string;
+  title: string;
+  text: string;
+  /** The buttons besides Back and Next: Close in the head, Again between them. A page's own steps have neither. */
+  close?: boolean;
+  again?: boolean;
+}
+
+/** The card of a step, one look for every kind: the head with its name and counter, the step, the buttons. */
+export function stepCardHtml(card: StepCard): string {
+  const { at, count } = card;
+  const button = (move: DemoMove, label: string, off = false): string => `<button class="btn" type="button" data-demo-move="${move}"${off ? ' disabled' : ''}>${esc(label)}</button>`;
+  return `<header class="demo-card-head"><span class="demo-card-name">${esc(card.name)}<span class="demo-card-of"> · <span class="demo-card-count">${esc(card.counter)}</span></span></span>${card.close ? button('close', t('Закрити')) : ''}</header>
+      <h3 class="demo-card-title">${esc(card.title)}</h3>
+      <p class="demo-card-text">${esc(card.text)}</p>
+      <div class="demo-card-extra"></div>
+      <footer class="demo-card-foot">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${button('next', t('Далі'), at === count - 1)}</footer>`;
+}
+
+/** The card for step `at` of a demonstration. */
 export function demoCardHtml(entry: Pick<DemoEntry, 'title' | 'steps'>, at: number): string {
   const step = entry.steps[at]!;
   const count = entry.steps.length;
-  return `<header class="demo-card-head"><span class="demo-card-name">${esc(entry.title)}<span class="demo-card-of"> · <span class="demo-card-count">${esc(demoCountLabel(at, count))}</span></span></span><button class="btn" type="button" data-demo-move="close">${esc(t('Закрити'))}</button></header>
-      <h3 class="demo-card-title">${esc(step.title)}</h3>
-      <p class="demo-card-text">${esc(step.text)}</p>
-      <div class="demo-card-extra"></div>
-      <footer class="demo-card-foot"><button class="btn" type="button" data-demo-move="prev"${at === 0 ? ' disabled' : ''}>${esc(t('Назад'))}</button><button class="btn" type="button" data-demo-move="again">${esc(t('Ще раз'))}</button><button class="btn" type="button" data-demo-move="next"${at === count - 1 ? ' disabled' : ''}>${esc(t('Далі'))}</button></footer>`;
+  return stepCardHtml({ name: entry.title, at, count, counter: demoCountLabel(at, count), title: step.title, text: step.text, close: true, again: true });
 }
 
 export interface DemoElements {
