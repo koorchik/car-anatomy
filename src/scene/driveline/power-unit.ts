@@ -16,7 +16,7 @@ import {
 import type { Engine } from '../../engine/kinematics.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import { blockBackZMm, gearboxToCar } from '../../vehicle/gearbox-place.ts';
-import { lathe } from '../gearbox/scene-base.ts';
+import { lathe, ring } from '../gearbox/scene-base.ts';
 import { blockSection, extrude, hullShape, merge, MM, roundedRect, zCylinder } from '../geometry.ts';
 import type { DrivelinePlan } from './plan.ts';
 import { finalDriveInBox } from './plan.ts';
@@ -26,6 +26,10 @@ import type { TrainKit } from './train.ts';
 const CASE_WALL = 12;
 /** Radius of a longitudinal gearbox's tail, mm. */
 const TAIL_R = 72;
+
+/** A box's output shaft with another shaft inside, mm, and the window along it, rad from the engine's X [illustration]. */
+const TUBE = { rIn: 13, rOut: 18 } as const;
+const WINDOW = [-Math.PI / 9, (10 * Math.PI) / 9] as const;
 
 /** The castings' edges, mm; an extruded body grows by as much all round. */
 const BEVEL = 4;
@@ -138,8 +142,10 @@ export function gearboxCase(spec: GearboxSpec, engine: Engine, tailMm: number): 
 /**
  * The gearbox's shafts with their gears as plain discs, in the engine's frame. Without teeth they look the same at any
  * angle, so they need no angles of their own: which gear is in, and how the box meshes, is the gearbox page's to show.
+ * The shaft on the axis of `output` goes on to the case's back wall, to the unit behind it; hollow, it is a tube cut open
+ * along its top, because another shaft runs inside.
  */
-export function gearboxGears(spec: GearboxSpec, engine: Engine, tailMm: number): THREE.BufferGeometry {
+export function gearboxGears(spec: GearboxSpec, engine: Engine, tailMm: number, output: { axis: string | null; hollow: boolean } | null = null): THREE.BufferGeometry {
   const inBox = finalDriveInBox(spec);
   const frame = inBox ? (spec.kind === 'dct' ? dctFrame(spec) : transaxleFrame(spec)) : null;
   // A longitudinal box's gears start behind its bellhousing.
@@ -154,14 +160,35 @@ export function gearboxGears(spec: GearboxSpec, engine: Engine, tailMm: number):
     const zs = gears.flatMap((g) => [g.z - g.faceWidth / 2, g.z + g.faceWidth / 2]);
     const first = axis.x === 0 && axis.y === 0 ? -face + 20 : Math.min(...zs) - 14;
     const last = !inBox && axis.x === 0 && axis.y === 0 ? tailMm - face : Math.max(...zs) + 14;
-    parts.push(zCylinder(14 * MM, (last - first) * MM, 18, axis.x * MM, axis.y * MM, at((first + last) / 2) * MM));
+    const out = axis.id === output?.axis;
+    const open = out && output!.hollow;
+    const end = out ? frame!.back + 4 : last;
+    const shaft = open ? extrude(cutTube(TUBE.rIn, TUBE.rOut), (end - first) * MM) : zCylinder(14 * MM, (end - first) * MM, 18);
+    parts.push(shaft.translate(axis.x * MM, axis.y * MM, at((first + end) / 2) * MM));
     for (const g of gears) {
       const r = (g.module * g.teeth) / 2 / Math.cos((g.helix * Math.PI) / 180);
-      parts.push(zCylinder(r * MM, g.faceWidth * MM, 40, axis.x * MM, axis.y * MM, at(g.z) * MM));
+      if (open) parts.push(ring(TUBE.rIn, r, g.faceWidth, 0, 40).translate(axis.x * MM, axis.y * MM, at(g.z) * MM));
+      else parts.push(zCylinder(r * MM, g.faceWidth * MM, 40, axis.x * MM, axis.y * MM, at(g.z) * MM));
     }
   }
   return merge(parts);
 }
+
+/** The section of a tube cut open from above, scene units: what runs inside shows from the side as well. */
+function cutTube(rIn: number, rOut: number): THREE.Shape {
+  const [from, to] = [WINDOW[1], WINDOW[0] + 2 * Math.PI];
+  const shape = new THREE.Shape();
+  shape.absarc(0, 0, rOut * MM, from, to, false);
+  shape.absarc(0, 0, rIn * MM, to, from, true);
+  shape.closePath();
+  return shape;
+}
+
+/** The axis of the shaft whose front end carries the final drive's pinion. */
+const pinionAxis = (spec: GearboxSpec): string | null => {
+  const pinion = spec.gears.find((g) => g.id === spec.finalDrive?.pinion);
+  return spec.members.find((m) => m.id === pinion?.member)?.axis ?? null;
+};
 
 /** The engine and the gearbox's case on `on`, in the car's scene. */
 export class PowerUnit {
@@ -192,7 +219,7 @@ export class PowerUnit {
     const reach = start ? backM - start[0] - (plan.centre ? (plan.centre.transfer ? 0.2 : 0.12) : 0.03) : 0.6;
     const tail = Math.max(0.3, reach) * 1000;
     kit.shell(this.group, gearboxCase(gearbox, engine, tail), 'gearbox', 240);
-    this.group.add(kit.mesh(gearboxGears(gearbox, engine, tail), kit.gearSteel, 'gears'));
+    this.group.add(kit.mesh(gearboxGears(gearbox, engine, tail, plan.centre?.forward ? { axis: pinionAxis(gearbox), hollow: plan.centre.forward.kind === 'inside' } : null), kit.gearSteel, 'gears'));
   }
 
   /** The crankshaft's angle, clockwise from the engine's front, rad. */
