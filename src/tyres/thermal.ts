@@ -23,15 +23,15 @@
 import {
   absoluteToGauge, barToPa, BarAbsolute, celsiusToKelvin, gaugeToAbsolute, JoulesPerKelvin, JoulesPerKgK, KilogramsPerM3, Millimetres, mmToM,
   SquareMetres, WattsPerM2K, WattsPerMK,
-  type BarGauge, type Celsius, type Joules, type Metres, type MetresPerS, type Newtons, type Seconds, type Watts,
+  type BarGauge, type Celsius, type Metres, type MetresPerS, type Newtons, type Seconds, type Watts,
 } from '../shared/units.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
-import type { TyreId } from '../vehicle/vehicle.ts';
-import { ROLLING_RESISTANCE, TYRE_TYPES } from './types.ts';
+import type { Rubber } from './rubber.ts';
 
 /** What the heat of a tyre depends on besides its work. */
 export interface HeatedTyre {
-  readonly type: TyreId;
+  /** Of its type: rubberOf (rubber.ts). */
+  readonly rubber: Rubber;
   readonly width: Millimetres;
   /** Outer radius of the free tyre. */
   readonly radius: Metres;
@@ -60,7 +60,7 @@ const BELT = Millimetres(6);
 
 /** From the inside of the tread to the air in the tyre and the rim [estimate], and what they hold: some 0.1 kg of air and the thin barrel of the rim [estimate]. */
 const TO_GAS = WattsPerM2K(45);
-const GAS_AND_RIM = JoulesPerKelvin(4000);
+export const GAS_AND_RIM = JoulesPerKelvin(4000);
 /** The rim's outside in the wind [estimate]. */
 const RIM_AREA = SquareMetres(0.2);
 
@@ -88,17 +88,14 @@ export class TyreHeat {
   readonly surface: Float64Array;
   readonly bulk: Float64Array;
   readonly gas: Float64Array;
-  /** Where the heat went since this object was made, J a wheel: the slip's whole work and the rolling's, what the road took
-   *  (its own share of the slip in it) and the air. An account for tests and figures, not state: no snapshot has it. */
-  readonly slipJ: Float64Array;
-  readonly rollingJ: Float64Array;
-  readonly roadJ: Float64Array;
-  readonly airJ: Float64Array;
+  /** Told what each step moved, J: the slip's whole work, the rolling's, what the road took (its own share of the slip in
+   *  it) and the air (heat-account.ts). For tests and tables, not state: no snapshot has it. */
+  account: ((wheel: number, slip: number, rolling: number, road: number, air: number) => void) | null = null;
   /** The whole tread's area of each wheel, m². */
   readonly area: Float64Array;
   /** Heat capacities of the skin and of the bulk, J/K, and what passes between them, W/K. */
-  private readonly skinJPerK: Float64Array;
-  private readonly bulkJPerK: Float64Array;
+  readonly skinJPerK: Float64Array;
+  readonly bulkJPerK: Float64Array;
   private readonly insideWPerK: Float64Array;
   private readonly rolling: Float64Array;
 
@@ -107,25 +104,16 @@ export class TyreHeat {
     this.tyres = tyres;
     this.air = air;
     this.road = road;
-    const n = tyres.length;
     const each = (of: (tyre: HeatedTyre) => number): Float64Array => Float64Array.from(tyres, of);
-    const none = (): Float64Array => new Float64Array(n);
     [this.surface, this.bulk, this.gas] = [each(() => air), each(() => air), each(() => air)];
-    [this.slipJ, this.rollingJ, this.roadJ, this.airJ] = [none(), none(), none(), none()];
-    const treadOf = (tyre: HeatedTyre): Millimetres => tyre.tread ?? TYRE_TYPES[tyre.type].tread.value;
+    const treadOf = (tyre: HeatedTyre): Millimetres => tyre.tread ?? tyre.rubber.tread;
     /** Rubber under the skin; a bald tyre has the belt alone. */
     const under = (tyre: HeatedTyre): Metres => mmToM((Math.max(0, treadOf(tyre) - SKIN) + BELT) as Millimetres);
     this.area = each((tyre) => 2 * Math.PI * tyre.radius * mmToM(tyre.width));
     this.skinJPerK = this.area.map((area) => DENSITY * SPECIFIC_HEAT * mmToM(SKIN) * area);
     this.bulkJPerK = this.area.map((area, i) => DENSITY * SPECIFIC_HEAT * under(tyres[i]!) * area);
     this.insideWPerK = this.area.map((area, i) => (CONDUCTIVITY * area) / ((under(tyres[i]!) + mmToM(SKIN)) / 2));
-    this.rolling = each((tyre) => ROLLING_RESISTANCE[TYRE_TYPES[tyre.type].rolling.value]);
-  }
-
-  /** Heat in the nodes of a wheel over that at the air's temperature, J. */
-  storedJ(wheel: number): Joules {
-    const { air } = this;
-    return (this.skinJPerK[wheel]! * (this.surface[wheel]! - air) + this.bulkJPerK[wheel]! * (this.bulk[wheel]! - air) + GAS_AND_RIM * (this.gas[wheel]! - air)) as Joules;
+    this.rolling = each((tyre) => tyre.rubber.rolling);
   }
 
   /** The temperature friction goes by: the mean of the skin, which adheres, and the bulk, which gives. */
@@ -161,10 +149,7 @@ export class TyreHeat {
     this.surface[wheel] = skin + (dt * (taken - toRoad - skinToAir - inward)) / this.skinJPerK[wheel]!;
     this.bulk[wheel] = bulk + (dt * (flex + inward - toGas)) / this.bulkJPerK[wheel]!;
     this.gas[wheel] = gas + (dt * (toGas - rimToAir)) / GAS_AND_RIM;
-    this.slipJ[wheel]! += dt * slip;
-    this.rollingJ[wheel]! += dt * flex;
-    this.roadJ[wheel]! += dt * (slip - taken + toRoad);
-    this.airJ[wheel]! += dt * (skinToAir + rimToAir);
+    this.account?.(wheel, dt * slip, dt * flex, dt * (slip - taken + toRoad), dt * (skinToAir + rimToAir));
   }
 
   snapshotSize(): number {

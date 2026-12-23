@@ -6,7 +6,8 @@ import { checkTest, laterStage } from '../src/data/tyre-check.ts';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
 import { TYRE_NAMES } from '../src/data/vehicle-names.ts';
 import { Celsius } from '../src/shared/units.ts';
-import { GRIP_FLOOR, surfaceGrip, surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
+import { GRIP_FLOOR } from '../src/tyres/friction.ts';
+import { surfaceGrip, surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
 import { TYRE_TYPES, type Figure } from '../src/tyres/types.ts';
 import { SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
 import { BRUSH_SLIP_STIFFNESS, STREET_SHARE, TYRE_MU, TYRE_SETS } from '../src/vehicle/tyre-data.ts';
@@ -170,7 +171,7 @@ describe('the published tests', () => {
 describe('src/tyres', () => {
   it('reaches no records, no Three.js and no text, so any thread may run it', () => {
     const files = filesUnder('src/tyres');
-    for (const file of ['car-heat', 'grip', 'size', 'slip-power', 'thermal', 'types', 'water', 'wear']) expect(files).toContain(`src/tyres/${file}.ts`);
+    for (const file of ['car-heat', 'friction', 'grip', 'heat-account', 'rubber', 'size', 'slip-power', 'thermal', 'types', 'water', 'wear']) expect(files).toContain(`src/tyres/${file}.ts`);
     for (const file of files) {
       const all = [file, ...reachable(file).keys()];
       expect(all.filter((f) => !/^src\/(tyres|vehicle|shared)\//.test(f)), file).toEqual([]);

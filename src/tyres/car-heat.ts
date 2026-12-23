@@ -18,10 +18,9 @@ import { newTyreSlip, tyreSlip, type TyreSlip } from '../vehicle/tyre-slip.ts';
 import type { Tyre } from '../vehicle/tyre.ts';
 import type { AxleTyres } from '../vehicle/car-tyre.ts';
 import { WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
-import { relativeToReference } from './grip.ts';
+import { relativeToReference } from './friction.ts';
 import { pressureStiffness, stiffenInto } from './size.ts';
 import { TyreHeat, type HeatedTyre } from './thermal.ts';
-import { TYRE_TYPES } from './types.ts';
 import { dryShare, spinUpSpeed, type WetTyre } from './water.ts';
 import { treadLost, treadWorn, wornDryPeak, wornOnSnow, wornStiffness } from './wear.ts';
 
@@ -68,8 +67,8 @@ export class CarHeat {
     this.heat = new TyreHeat(this.wheel, spec.air, spec.road);
     this.surface = spec.surface ? [...spec.surface] : ['dry', 'dry', 'dry', 'dry'];
     this.water = spec.water ?? (0 as Millimetres);
-    this.tread = Float64Array.from(this.wheel, (tyre) => tyre.tread ?? TYRE_TYPES[tyre.type].tread.value);
-    this.wet = this.wheel.map(({ type, width, pressure }, i) => ({ width, pressure, tread: this.tread[i]! as Millimetres, grooves: TYRE_TYPES[type].grooves.value }));
+    this.tread = Float64Array.from(this.wheel, (tyre) => tyre.tread ?? tyre.rubber.tread);
+    this.wet = this.wheel.map(({ rubber, width, pressure }, i) => ({ width, pressure, tread: this.tread[i]! as Millimetres, grooves: rubber.grooves }));
     this.made = tyres;
     this.tyres = tyres && this.wheel.map((_, i) => ({ ...tyres[i < 2 ? 0 : 1], set: { ...tyres[i < 2 ? 0 : 1].set } }));
     for (let i = 0; i < WHEELS; i++) {
@@ -100,7 +99,7 @@ export class CarHeat {
       const work = this.work[i]!;
       this.speed[i] = speed;
       this.heat.step(elapsed as Seconds, i, (work / elapsed) as Watts, bus.fz[i]! as Newtons, speed as MetresPerS, Math.abs(bus.omega[i]! * bus.rEff[i]!) as MetresPerS, this.surface[i]!);
-      this.tread[i] = Math.max(0, this.tread[i]! - treadWorn(this.wheel[i]!.type, work as Joules, this.heat.area[i]! as SquareMetres));
+      this.tread[i] = Math.max(0, this.tread[i]! - treadWorn(this.wheel[i]!.rubber, work as Joules, this.heat.area[i]! as SquareMetres));
       this.work[i] = 0;
       this.share[i] = this.shareOf(i);
       this.refit(i);
@@ -110,11 +109,11 @@ export class CarHeat {
 
   /** What the temperature, the tread and the water leave of the friction the surface gives this type at its reference. */
   private shareOf(i: number): number {
-    const { type } = this.wheel[i]!;
+    const { rubber } = this.wheel[i]!;
     const on = this.surface[i]!;
     const tread = this.tread[i]! as Millimetres;
-    const lost = treadLost(type, tread);
-    const warm = relativeToReference(type, on, this.heat.gripTemperature(i));
+    const lost = treadLost(rubber, tread);
+    const warm = relativeToReference(rubber, on, this.heat.gripTemperature(i));
     if (on === 'dry') return warm * wornDryPeak(lost);
     if (on === 'snow') return warm * wornOnSnow(lost);
     if (on !== 'wet' || this.water === 0) return warm;
@@ -126,8 +125,8 @@ export class CarHeat {
 
   private refit(i: number): void {
     if (!this.tyres) return;
-    const { type, pressure } = this.wheel[i]!;
-    stiffenInto(this.tyres[i]!, this.made![i < 2 ? 0 : 1], pressureStiffness(this.heat.pressure(i) / pressure) * wornStiffness(treadLost(type, this.tread[i]! as Millimetres)));
+    const { rubber, pressure } = this.wheel[i]!;
+    stiffenInto(this.tyres[i]!, this.made![i < 2 ? 0 : 1], pressureStiffness(this.heat.pressure(i) / pressure) * wornStiffness(treadLost(rubber, this.tread[i]! as Millimetres)));
   }
 
   snapshotSize(): number {

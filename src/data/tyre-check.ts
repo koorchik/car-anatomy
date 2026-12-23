@@ -6,6 +6,7 @@ import { surfaceGrip, treadTemperature, warmStiffness } from '../tyres/grip.ts';
 import { fitTyre, sizeFactors } from '../tyres/size.ts';
 import { REFERENCE, TYRE_TYPES } from '../tyres/types.ts';
 import { dryShare, spinUpSpeed } from '../tyres/water.ts';
+import { rubberOf } from '../tyres/rubber.ts';
 import { treadLost, wornDryPeak, wornOnSnow, wornStiffness } from '../tyres/wear.ts';
 import { BarGauge, Celsius, FrictionCoefficient, G, kmhToMps, KmPerH, Millimetres, mpsToKmh, type Metres, type MetresPerS } from '../shared/units.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
@@ -116,7 +117,7 @@ export function laterStage({ figure }: TyreTest): LaterStage | null {
 
 /** What a tread worn to this share of a new one's leaves of a figure; null where the model has no such figure. */
 function changedByWear(type: TyreId, surface: SurfaceId, of: ChangedFigure, tread: Millimetres): number | null {
-  const lost = treadLost(type, tread);
+  const lost = treadLost(rubberOf(type), tread);
   switch (of) {
     case 'peak': return surface === 'snow' ? wornOnSnow(lost) : surface === 'dry' ? wornDryPeak(lost) : 1;
     case 'cornering-stiffness': return wornStiffness(lost);
@@ -128,7 +129,7 @@ function changedByWear(type: TyreId, surface: SurfaceId, of: ChangedFigure, trea
 
 /** Mean friction of a stop on a worn tread over that on a new one. */
 function wornStop(type: TyreId, surface: SurfaceId, tread: Millimetres, from: MetresPerS): number {
-  const lost = treadLost(type, tread);
+  const lost = treadLost(rubberOf(type), tread);
   if (surface === 'dry') return wornDryPeak(lost);
   if (surface === 'snow') return wornOnSnow(lost);
   if (surface !== 'wet') return 1;

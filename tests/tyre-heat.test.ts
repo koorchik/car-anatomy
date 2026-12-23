@@ -1,6 +1,7 @@
 // The heat, the pressure and the wear of a tyre (src/tyres/thermal.ts, wear.ts, car-heat.ts): no joule is lost, the step
 // does not matter, the gas keeps its law, a car whose tyres have no heat runs as it did, and the audio thread can pay.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
@@ -17,6 +18,8 @@ import { newWheelGrip } from '../src/suspension/lap-wheels.ts';
 import { gripChassisFor } from '../src/suspension/lap.ts';
 import { CarHeat, HEAT_STEP_S, type CarHeatSpec } from '../src/tyres/car-heat.ts';
 import { surfaceShare } from '../src/tyres/grip.ts';
+import { openAccount, storedJ, type HeatAccount } from '../src/tyres/heat-account.ts';
+import { rubberOf } from '../src/tyres/rubber.ts';
 import { pressureStiffness } from '../src/tyres/size.ts';
 import { slipAtUsage, slipPower } from '../src/tyres/slip-power.ts';
 import { hotPressure, TyreHeat, type HeatedTyre } from '../src/tyres/thermal.ts';
@@ -30,7 +33,7 @@ import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 import { newWheelBus, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 
 const AIR = Celsius(20);
-const tyre = (type: TyreId, widthMm = 245, radius = 0.33): HeatedTyre => ({ type, width: Millimetres(widthMm), radius: Metres(radius), pressure: BarGauge(2.3) });
+const tyre = (type: TyreId, widthMm = 245, radius = 0.33): HeatedTyre => ({ rubber: rubberOf(type), width: Millimetres(widthMm), radius: Metres(radius), pressure: BarGauge(2.3) });
 const GT4_FRONT = tyre('semi', 245, 0.34);
 const GT4_REAR = tyre('semi', 295, 0.342);
 const specOf = (type: TyreId, change: Partial<CarHeatSpec> = {}): CarHeatSpec => ({ front: tyre(type), rear: tyre(type), air: AIR, road: Celsius(30), ...change });
@@ -49,24 +52,26 @@ const lap = (() => {
 })();
 
 /** The four tyres over laps of it, in steps of at most `stepS`; `each` sees them at the end of every sample. */
-function heatOver(laps: number, stepS: number, each: (heat: TyreHeat, sample: number) => void = () => undefined): TyreHeat {
+function heatOver(laps: number, stepS: number, each: (heat: TyreHeat, sample: number) => void = () => undefined): TyreHeat & { made: HeatAccount } {
   const heat = new TyreHeat([GT4_FRONT, GT4_FRONT, GT4_REAR, GT4_REAR], AIR, Celsius(30));
+  const made = openAccount(heat);
   for (let n = 0; n < laps; n++)
     lap.forEach(({ dt, v, power, fz }, i) => {
       const steps = Math.max(1, Math.ceil(dt / stepS));
       for (let k = 0; k < steps; k++) for (let w = 0; w < WHEELS; w++) heat.step(Seconds(dt / steps), w, Watts(power[w]!), Newtons(fz[w]!), v, v, 'dry');
       each(heat, i);
     });
-  return heat;
+  return Object.assign(heat, { made });
 }
 
 describe('the heat of a tyre', () => {
   it('goes to the road, to the air and into the tyre, and not a thousandth of it elsewhere', () => {
     const heat = heatOver(2, 0.01);
     for (let w = 0; w < WHEELS; w++) {
-      const made = heat.slipJ[w]! + heat.rollingJ[w]!;
+      const { slipJ, rollingJ, roadJ, airJ } = heat.made;
+      const made = slipJ[w]! + rollingJ[w]!;
       expect(made).toBeGreaterThan(5e5);
-      expect(Math.abs((heat.roadJ[w]! + heat.airJ[w]! + heat.storedJ(w)) / made - 1)).toBeLessThan(1e-3);
+      expect(Math.abs((roadJ[w]! + airJ[w]! + storedJ(heat, w)) / made - 1)).toBeLessThan(1e-3);
     }
   });
 
@@ -136,24 +141,24 @@ describe('the slip where only the force is known', () => {
 
 describe('the wear', () => {
   it('gives the Flat-Trac’s worn tyre and half the grip on snow at 4 mm, and nothing on a new one', () => {
-    const lost = treadLost('street', Millimetres(0.4 * 8));
+    const lost = treadLost(rubberOf('street'), Millimetres(0.4 * 8));
     expect(lost).toBeCloseTo(0.6, 12);
     expect(wornStiffness(lost)).toBeCloseTo(1.3, 12);
     expect(wornDryPeak(lost)).toBeCloseTo(1.1, 12);
-    expect(wornOnSnow(treadLost('winter', Millimetres(4)))).toBeCloseTo(0.5, 12);
+    expect(wornOnSnow(treadLost(rubberOf('winter'), Millimetres(4)))).toBeCloseTo(0.5, 12);
     for (const id of Object.keys(TYRES) as TyreId[]) {
-      const none = treadLost(id, TYRE_TYPES[id].tread.value);
+      const none = treadLost(rubberOf(id), TYRE_TYPES[id].tread.value);
       expect([wornStiffness(none), wornDryPeak(none), wornOnSnow(none)]).toEqual([1, 1, 1]);
     }
   });
 
   it('takes the tread by the work on its area, a semi-slick some hundredths of a millimetre a lap', () => {
-    const one = treadWorn('semi', Joules(1e6), SquareMetres(0.6));
-    expect(treadWorn('semi', Joules(2e6), SquareMetres(0.6))).toBeCloseTo(2 * one, 12);
-    expect(treadWorn('semi', Joules(1e6), SquareMetres(1.2))).toBeCloseTo(one / 2, 12);
+    const one = treadWorn(rubberOf('semi'), Joules(1e6), SquareMetres(0.6));
+    expect(treadWorn(rubberOf('semi'), Joules(2e6), SquareMetres(0.6))).toBeCloseTo(2 * one, 12);
+    expect(treadWorn(rubberOf('semi'), Joules(1e6), SquareMetres(1.2))).toBeCloseTo(one / 2, 12);
     const heat = heatOver(1, 0.02);
     for (let w = 0; w < WHEELS; w++) {
-      const worn = treadWorn('semi', Joules(heat.slipJ[w]!), SquareMetres(heat.area[w]!));
+      const worn = treadWorn(rubberOf('semi'), Joules(heat.made.slipJ[w]!), SquareMetres(heat.area[w]!));
       expect(worn).toBeGreaterThan(0.01);
       expect(worn).toBeLessThan(0.1);
     }
@@ -218,6 +223,7 @@ describe('a car with it', () => {
 
   it('writes each wheel’s share by its own temperature, and its tyre by its own pressure', () => {
     const car = carWith(specOf('semi', { air: Celsius(5), road: Celsius(5) }));
+    const { slipJ } = openAccount(car.heat!.heat);
     car.place(0, 0, 0, 30, 0);
     const heat = car.heat!;
     expect(heat.share[0]).toBe(surfaceShare('semi', 'dry', Celsius(5)));
@@ -227,23 +233,23 @@ describe('a car with it', () => {
     }
     for (let w = 0; w < WHEELS; w++) {
       expect(heat.heat.surface[w]).toBeGreaterThan(5);
-      expect(heat.share[w]).toBeCloseTo(surfaceShare('semi', 'dry', heat.heat.gripTemperature(w)) * wornDryPeak(treadLost('semi', Millimetres(heat.tread[w]!))), 12);
-      const stiffer = pressureStiffness(heat.heat.pressure(w) / 2.3) * wornStiffness(treadLost('semi', Millimetres(heat.tread[w]!)));
+      expect(heat.share[w]).toBeCloseTo(surfaceShare('semi', 'dry', heat.heat.gripTemperature(w)) * wornDryPeak(treadLost(rubberOf('semi'), Millimetres(heat.tread[w]!))), 12);
+      const stiffer = pressureStiffness(heat.heat.pressure(w) / 2.3) * wornStiffness(treadLost(rubberOf('semi'), Millimetres(heat.tread[w]!)));
       expect(heat.tyre(w).set.PKY1 / car.tyres[w < RL ? 0 : 1].set.PKY1).toBeCloseTo(stiffer, 12);
     }
     // The bend loads the outer front wheel, the one that slides away the most.
-    expect(heat.heat.slipJ[1]).toBeGreaterThan(heat.heat.slipJ[0]!);
+    expect(slipJ[1]).toBeGreaterThan(slipJ[0]!);
     expect(Math.min(...heat.share)).not.toBe(Math.max(...heat.share));
   });
 
   it('heats a locked wheel’s tyre by all of its way, once', () => {
     const car = carWith(specOf('street'));
+    const { slipJ, rollingJ } = openAccount(car.heat!.heat);
     car.place(0, 0, 0, 30, 0);
     for (let i = 0; i < 2000; i++) {
       car.setDrive(-30);
       car.step(0.001);
     }
-    const { slipJ, rollingJ } = car.heat!.heat;
     const lostJ = (car.chassis.massKg / 2) * (30 ** 2 - car.u ** 2);
     // The tyres have what the body lost, less the air's and the rolling's part and the little the brakes took first.
     const share = slipJ.reduce((sum, J) => sum + J, 0) / lostJ;
@@ -275,5 +281,15 @@ describe('a car with it', () => {
     };
     once(5000);
     expect(Math.min(...Array.from({ length: 5 }, () => once(2000)))).toBeLessThan(0.01 * blockUs);
+  });
+});
+
+describe('what the audio thread carries of it', () => {
+  it('is the rubber of the car, not the table of every type', () => {
+    for (const file of ['car-heat', 'thermal', 'wear', 'friction', 'water', 'size']) {
+      const source = readFileSync(new URL(`../src/tyres/${file}.ts`, import.meta.url), 'utf8');
+      const taken = [...source.matchAll(/^import (?!type )[^;]*?from '([^']+)'/gm)].map((m) => m[1]);
+      for (const table of ['./types.ts', './rubber.ts', './grip.ts']) expect(taken, file).not.toContain(table);
+    }
   });
 });

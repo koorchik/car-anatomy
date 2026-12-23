@@ -12,6 +12,8 @@ import { lapSlipPower } from '../src/suspension/lap-slip.ts';
 import { newWheelGrip } from '../src/suspension/lap-wheels.ts';
 import { gripChassisFor } from '../src/suspension/lap.ts';
 import { surfaceShare } from '../src/tyres/grip.ts';
+import { openAccount } from '../src/tyres/heat-account.ts';
+import { rubberOf } from '../src/tyres/rubber.ts';
 import { TyreHeat, type HeatedTyre } from '../src/tyres/thermal.ts';
 import { sampleDt } from '../src/vehicle/lap.ts';
 import { outerDiameterM, parseTyreSize } from '../src/vehicle/tyre-size.ts';
@@ -33,10 +35,11 @@ for (const type of TYPES) {
   const bar = BarGauge(tyreVertical(type).nominalBar);
   const tyre = (size: string): HeatedTyre => {
     const s = parseTyreSize(size);
-    return { type, width: Millimetres(s.widthMm), radius: Metres(outerDiameterM(s) / 2), pressure: bar };
+    return { rubber: rubberOf(type), width: Millimetres(s.widthMm), radius: Metres(outerDiameterM(s) / 2), pressure: bar };
   };
   const [front, rear] = [tyre(car.tyre.size), tyre(car.tyre.sizeRear ?? car.tyre.size)];
   const heat = new TyreHeat([front, front, rear, rear], Celsius(+air), Celsius(+road));
+  const { slipJ } = openAccount(heat);
   const power = new Float64Array(WHEELS);
   const grip = newWheelGrip();
   const cells: string[] = [];
@@ -51,6 +54,6 @@ for (const type of TYPES) {
     const hotter = (l: number): number => (heat.bulk[l]! > heat.bulk[l + 1]! ? l : l + 1);
     cells.push(`lap ${lap}: front ${at(hotter(0))}  rear ${at(hotter(RL))}`);
   }
-  const kw = (w: number): string => (heat.slipJ[w]! / (+laps * trace.lapTime) / 1000).toFixed(1);
+  const kw = (w: number): string => (slipJ[w]! / (+laps * trace.lapTime) / 1000).toFixed(1);
   console.log(`${type.padEnd(9)} ${trace.lapTime.toFixed(1)} s  slip ${[0, 1, 2, 3].map(kw).join(' ')} kW\n    ${cells.join('\n    ')}`);
 }
