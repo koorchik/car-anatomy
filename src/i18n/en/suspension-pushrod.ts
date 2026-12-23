@@ -6,6 +6,10 @@ export const SUSPENSION_PUSHROD_EN: Record<string, string> = {
     'The minimum allowed mass is 798 kg with the driver, on dry-weather tires and without fuel.',
   'З 2022 року колеса 18-дюймові замість 13-дюймових, а діаметр шини збільшили з 670 до 720 мм. Боковина стала нижчою, тож шина менше прогинається, і геометрія підвіски важить більше.':
     'Since 2022 the wheels are 18-inch instead of 13-inch, and the tire diameter grew from 670 to 720 mm. The sidewall got lower, so the tire flexes less and the suspension geometry matters more.',
+  'За правилами FIA передня шина має бути завширшки 345–375 мм, задня 440–470 мм, а діаметр не більший за 725 мм. База не довша за 3600 мм, і дизайн бере саме її. Передня шина в ньому 355 мм; задня така сама, бо ширшої конструктор не має.':
+    'By the FIA’s rules the front tire must be 345–375 mm wide and the rear one 440–470 mm, with a diameter of at most 725 mm. The wheelbase may be at most 3600 mm, and the design takes exactly that. Its front tire is 355 mm; the rear one is the same, because the designer has none wider.',
+  'Для кваліфікації правила задають і розподіл маси: спереду має бути щонайменше 44,5 % найменшої дозволеної маси, ззаду щонайменше 54 %.':
+    'For qualifying the rules also set the mass distribution: at least 44.5 % of the minimum mass in front and at least 54 % at the rear.',
   'Точки кріплення важелів до кулака мають бути в межах висоти маточини. Раніше верхній важіль ставили на високий виступ кулака, щоб звільнити шлях повітрю, і це заборонили.':
     'The arms’ pick-ups on the upright must be within the height of the hub. The upper arm used to sit on a tall extension of the upright to clear the airflow, and that was banned.',
   'На 12° повороту керма висота авто на його осі може змінитися щонайбільше на 2 мм. Так заборонили опускати ніс у повільних поворотах, що з 2018 року робила Ferrari: шарнір на кулаці тепер стоїть не далі як за 25 мм від маточини.':
