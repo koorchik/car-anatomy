@@ -58,7 +58,8 @@ describe('the record', () => {
     for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
     for (const path of line.unverified) expect(at(line, path), path).not.toBeUndefined();
     expect(car.unverified).toEqual(expect.arrayContaining(['motorCodes', 'published.zeroTo100S']));
-    expect(line.unverified).toContain('power.motors');
+    // The manual lists motors by code and does not say which pair this car has.
+    expect(line.unverified).toEqual(expect.arrayContaining(['power.motors.front.maxKw', 'power.motors.rear.maxKw']));
     for (const url of linksIn([...car.sources, ...line.sources])) expect(url).toMatch(/^https:/);
   });
 

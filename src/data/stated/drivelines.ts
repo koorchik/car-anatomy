@@ -56,9 +56,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://web.archive.org/web/20220704141342/https://media.ford.com/content/dam/fordmedia/Europe/de/Produkte/PKW/Focus%20RS/Preisliste_Ford_Focus_RS_neu.pdf',
       'https://www.drive.gr/sites/default/files/node-files/attachments/news/2015/03/ford_focus_rs_awd.pdf',
     ],
-    secondary: [
-      'https://autorevue.at/autowelt/ford-focus-rs-allradantrieb-technik',
-    ],
+    secondary: [],
     unverified: [
       'front.finalDrive.kind',
       'front.finalDrive.teeth',
@@ -67,6 +65,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'rear.device.lagS',
       'brake.edl',
       'clutch',
+      'rear.device.overspeed',
       'front.shaft',
       'front.halfshaft',
       'rear.halfshaft',

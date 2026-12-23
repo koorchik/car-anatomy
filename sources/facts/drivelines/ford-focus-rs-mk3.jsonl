@@ -21,3 +21,4 @@
 {"field":"rear.device.lagS","basis":"estimate","note":"Ford’s 0.06 s is the best case of the whole switch between the two rear wheels. The model takes it for the time constant of a clutch, which is slower."}
 {"field":"brake.edl","basis":"estimate","note":"Ford names the brakes’ part in turning only, no lock of the front differential by them."}
 {"field":"clutch","basis":"estimate","note":"The class’s usual size; no document of this car names a diameter."}
+{"field":"rear.device.overspeed","basis":"unverified","note":"Print disagrees: autorevue has 1.8 % in its author’s own sentence, Motor-Fan nearly 3 % for this car, and neither Ford nor GKN prints a figure."}
