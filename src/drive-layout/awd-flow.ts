@@ -10,7 +10,7 @@
 // No DOM, no text.
 
 import { AWD_RIG_RPM, AWD_RIG_STEP, AwdRig, type AwdReadings } from '../drivetrain/awd-rig.ts';
-import { CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, CENTRE_VISCOUS, COUPLING, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
+import { CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, CENTRE_VISCOUS, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
 import type { AxleName, CentreDef } from '../drivetrain/awd-car.ts';
 import { CLUTCH, CRANK, FRICTION, memberIndex } from '../drivetrain/core.ts';
 import { twoAxleDrive, type DrivelineRecords, type TwoAxleDrive } from '../drivetrain/driveline.ts';
@@ -24,7 +24,7 @@ import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm } from '../drivetr
 import { wheelEnergy } from '../vehicle/wheel.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { buildOf, fourStock, type FourWheelSetup } from './edit-awd.ts';
-import type { DrivelineFrame, DrivelineGround } from './driveline-frame.ts';
+import type { DrivelineFrame } from './driveline-frame.ts';
 import { isStock, stockSetup, type DrivelineSetup } from './edit-driveline.ts';
 import type { FlowReadings, FlowRig, PowerFlow } from './flow-rig.ts';
 import { driveYawNm, PeakSlip, twistEnergyJ, wheelsFromBus, type OverlayFrame } from './overlay-frame.ts';
@@ -375,22 +375,12 @@ const shareOf = (w: number, full: number): number => Math.min(1, Math.abs(w) / f
 
 /** The angles, the grounds and the state of the centre of an AwdRig, for DrivelineModel; the glow and the axles' devices are the caller's. */
 export function awdPose(rig: AwdRig, out: DrivelineFrame): void {
-  const { solver } = rig.veh;
-  rig.angles(out.angles as Parameters<AwdRig['angles']>[0]);
-  // The crankshaft's own angle: the engine is held at its speed, clutch open or not.
-  out.angles.engine = solver.memberAngle(memberIndex(solver.core, CRANK));
-  const grounds = out.grounds as DrivelineGround[];
-  for (let k = 0; k < WHEELS; k++) grounds[k] = rig.ground(k);
-  out.mode = rig.mode;
+  rig.frame(out);
   // Only a page of a car whose axle hangs on a coupling puts a viscous one in its place, and builds its body for that.
   if (rig.mode === 'viscous') out.centre = 'viscous';
   else delete out.centre;
-  out.range = rig.range;
-  out.locked = rig.mode === 'locked';
-  const { device } = rig.ad.centre;
   const { hump } = rig;
   if (hump) out.coupling = hump.capacity / hump.hump.maxNm;
-  else out.coupling = device.kind === 'coupling' && rig.mode === 'coupling' ? Math.min(1, solver.command[solver.core.elements.ids.indexOf(COUPLING)]! / device.maxNm) : 0;
 }
 
 /** Forces, slips, loads and the shafts' torques of an AwdRig for DrivelineOverlays: the halfshafts front and rear, then the shafts to `props`. */
