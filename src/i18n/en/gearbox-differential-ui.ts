@@ -179,10 +179,10 @@ export const GEARBOX_DIFFERENTIAL_UI_EN: Record<string, string> = {
     '<a href="#/drivetrains/fr">Front engine, rear-wheel drive</a>: this very axle and driveshaft, all the way from the transmission to the wheels',
   '<a href="#/drivetrains/mr">Двигун у базі</a> чи <a href="#/drivetrains/rr">за задньою віссю</a>: диференціал знову в картері коробки, але ззаду':
     '<a href="#/drivetrains/mr">A mid engine</a> or <a href="#/drivetrains/rr">one behind the rear axle</a>: the differential is in the transmission case again, but at the rear',
-  '<a href="#/drivetrains/full-time">Постійний повний привід</a>: третій диференціал, вільний, стоїть між осями':
-    '<a href="#/drivetrains/full-time">Full-time four-wheel drive</a>: a third differential, an open one, sits between the axles',
-  '<a href="#/drivetrains/centre-lsd">Самоблокувальний міжосьовий</a>: той самий третій диференціал, але з блокуванням':
-    '<a href="#/drivetrains/centre-lsd">A limited-slip center</a>: the same third differential, but one that locks',
+  '<a href="#/drivetrains/full-time">Постійний повний привід</a>: між осями стоїть третій диференціал, вільний, а заблокувати його може водій':
+    '<a href="#/drivetrains/full-time">Full-time all-wheel drive</a>: a third differential, an open one, sits between the axles, and the driver can lock it',
+  '<a href="#/drivetrains/centre-lsd">Самоблокувальний міжосьовий</a>: той самий третій диференціал, але різницю швидкостей осей він стримує сам':
+    '<a href="#/drivetrains/centre-lsd">A limited-slip center</a>: the same third differential, but it holds back the speed difference between the axles by itself',
   '<a href="#/drivetrains/hang-on">Муфта до задньої осі</a>: замість міжосьового диференціала керована муфта':
     '<a href="#/drivetrains/hang-on">A coupling to the rear axle</a>: a controlled clutch in place of the center differential',
 };
