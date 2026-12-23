@@ -119,8 +119,8 @@ export const meanLevelDb = (hear: Hear, trim: number, fs: number): number => {
 
 /**
  * Finds the trim that brings an engine to the target level (`wanted`), and the one it gets (`trim`): less if the clip
- * would be heard. The exhaust steepens its waves less at a lower trim, so neither can be had from one measurement: both
- * are measured again at the trim they gave until it stays. Yields after each held note.
+ * would be heard. The trim turns only the exhaust, not the intake or the block beside it, so neither can be had from one
+ * measurement: both are measured again at the trim they gave until it stays. Yields after each held note.
  */
 export function* fitTrim(hear: Hear, fs: number, targetDb = LOUDNESS_TARGET_DB): Generator<void, { wanted: number; trim: number }> {
   let trim = 0.45;
