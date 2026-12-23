@@ -94,6 +94,7 @@ export const sumpCarFor = (engineId: string): SumpCar | undefined => SUMP_CARS.f
 /**
  * A visitor's engine goes into a generic front-engined, rear-driven car whose mass follows its power, with the drag,
  * rolling resistance and tyres of GENERIC_CAR (estimates).
+ * @source lubrication/generic-car
  */
 export function genericCar(name: string, powerHp: number): VehicleSpec {
   const massKg = Math.min(2200, Math.max(700, 1150 + 0.75 * powerHp));

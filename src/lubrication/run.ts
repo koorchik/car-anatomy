@@ -111,12 +111,14 @@ const newLiveOil = (): LiveOil => ({
   levelOut: SceneUnits(0), levelBox: SceneUnits(0), slopeX: 0, slopeZ: 0, immersion: Millimetres(0), reserve: Seconds(0), wearRate: 0,
 });
 
+/** @source lubrication/laps-band */
 export const bandOf = (wearPerLap: number): RiskBand => {
   if (wearPerLap <= 1e-6) return 'none';
   const laps = 1 / wearPerLap;
   return laps >= 100 ? 'hundreds' : laps >= 10 ? 'tens' : laps >= 1 ? 'few' : 'lap';
 };
 
+/** @source lubrication/numerics */
 export class LubeRunner {
   readonly setup: LubeSetup;
   /** The lap worked out ahead; null for a runner that only steps live (stepLive). */
@@ -254,7 +256,7 @@ export class LubeRunner {
     }
   }
 
-  /** Oil of the settled surface that stands inside the counterweights' orbit. */
+  /** Oil of the settled surface that stands inside the counterweights' orbit. @source lubrication/crank-catch */
   private inOrbit(h: SceneUnits, sx: number, sz: number): Litres {
     const r = this.setup.grid.all;
     let v = 0;
@@ -275,6 +277,7 @@ export class LubeRunner {
    * corner it lands by the outer wall rather than in a track pan's box. The rest runs down the side walls and reaches
    * the pan at its edges, gathering on the outer wall under side load: inside a factory well that spans the pan, outside
    * a track pan's box, which only its doors can refill.
+   * @source lubrication/well-rain
    */
   private returnShare(sx: number): number {
     const box = this.setup.shape.box;
@@ -319,7 +322,7 @@ export class LubeRunner {
     this.stepOnce(sample, -1);
   }
 
-  /** One step from `smp`, kept as sample `record` of the run (−1: not kept). */
+  /** One step from `smp`, kept as sample `record` of the run (−1: not kept). @source lubrication/oil-balance, lubrication/scavenge, lubrication/lifters, lubrication/accumulator-flow */
   private stepOnce(smp: OilSample, record: number): void {
     const s = this.setup;
     const shape = s.shape;

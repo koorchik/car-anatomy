@@ -7,28 +7,32 @@ import { hasPetrolRail, hasPortInjectors, isDieselSystem, type SystemsSpec } fro
 import { interpolate } from '../engine/valve-control.ts';
 import { airParams, airStep, newAirState } from './air.ts';
 
-/** Injector dead time, s: it opens late by about this much (port injection). */
+/** Injector dead time, s: it opens late by about this much (port injection). @source lubrication/port-injection */
 const DEAD_TIME = 0.0006;
-/** Port injectors are sized for 80 % of the cycle at the limiter, direct ones for 160 crank degrees. */
+/** Port injectors are sized for 80 % of the cycle at the limiter, direct ones for 160 crank degrees. @source lubrication/port-injection */
 const PORT_DUTY = 0.8;
+/** @source lubrication/direct-injection */
 const DIRECT_SPAN = 160;
-/** Port injection ends this far before the intake valve opens. */
+/** Port injection ends this far before the intake valve opens. @source lubrication/port-injection */
 const PORT_END_BEFORE_IVO = 20;
-/** Direct injection starts this share of a stroke into the intake: 60 degrees after the gas-exchange TDC of a piston engine. */
+/** Direct injection starts this share of a stroke into the intake: 60 degrees after the gas-exchange TDC of a piston engine. @source lubrication/direct-injection */
 const DIRECT_AFTER_TDC = 1 / 12;
-/** Rail pressure of a petrol direct injection at full load where no source gives its own, bar: the first generations'. */
+/** Rail pressure of a petrol direct injection at full load where no source gives its own, bar: the first generations'. @source lubrication/petrol-rail */
 export const RAIL_MAX_BAR = 200;
+/** @source lubrication/petrol-rail */
 const RAIL_IDLE_BAR = 50;
 /**
  * Degrees a bar of boost takes off the typical map, and how many of them are the denser charge burning faster (estimate:
  * the slope the map has for load at speed). The rest is that map's guess at knock, which gives way where the model
  * has computed the knock of this very engine.
+ * @source lubrication/spark-map
  */
 const BOOST_RETARD = 12;
+/** @source lubrication/spark-map */
 const BOOST_BURN = 5;
-/** Load below which the charge is too thin to knock at the speeds the full-throttle retard was computed for (estimate). */
+/** Load below which the charge is too thin to knock at the speeds the full-throttle retard was computed for (estimate). @source lubrication/spark-map */
 const KNOCK_FREE_LOAD = 0.5;
-/** The trailing plug of a rotary fires this much after the leading one (13B-REW: 10-15). */
+/** The trailing plug of a rotary fires this much after the leading one (13B-REW: 10-15). @source lubrication/rotary-plugs */
 export const TRAILING_LAG = 12;
 
 export interface FuelState {
@@ -84,15 +88,16 @@ export interface FuelInput {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Spark advance at a speed, load and boost: about 12 at idle, 36 cruising at 4000, 31 at full throttle, less with boost. */
+/** Spark advance at a speed, load and boost: about 12 at idle, 36 cruising at 4000, 31 at full throttle, less with boost. @source lubrication/spark-map */
 export function sparkAdvance(rpm: number, idleRpm: number, load: number, pressureRatio: number, offset: number, perBar = BOOST_RETARD): number {
   const r = clamp((rpm - idleRpm) / Math.max(4000 - idleRpm, 1), 0, 1);
   return clamp(12 + 24 * r - 10 * load * (1 - 0.5 * r) - perBar * (pressureRatio - 1) + offset, -5, 45);
 }
 
-/** Main diesel injection, degrees before TDC: from about TDC with no load to 6-15 before it at full load (Autospeed). */
+/** Main diesel injection, degrees before TDC: from about TDC with no load to 6-15 before it at full load (Autospeed). @source lubrication/diesel-injection */
 export const dieselStart = (load: number, rpm: number, redline: number): number => -1 + 12 * load * (0.7 + 0.3 * rpm / redline);
 
+/** @source lubrication/petrol-pump-lobes */
 export class FuelModel {
   readonly engine: Engine;
   readonly systems: SystemsSpec;
@@ -140,7 +145,7 @@ export class FuelModel {
     return fuelGs / cycles;
   }
 
-  /** Works out the windows for this moment, then which events the crank passed. Allocates nothing. */
+  /** Works out the windows for this moment, then which events the crank passed. Allocates nothing. @source lubrication/continuous-injection, lubrication/port-injection, lubrication/direct-injection, lubrication/dual-injection, lubrication/cold-second-shot, lubrication/petrol-rail, lubrication/diesel-injection, lubrication/glow-plugs, lubrication/rotary-plugs */
   step(input: FuelInput): FuelState {
     const e = this.engine;
     const s = this.systems;
@@ -238,13 +243,13 @@ export class FuelModel {
   private theta = 0;
   private turned = 0;
 
-  /** The crank passed this angle since the last frame. */
+  /** The crank passed this angle since the last frame. @source lubrication/events */
   private crossed(angle: number): boolean {
     const cycle = this.engine.cycle;
     return this.turned >= cycle || (this.turned > 0 && mod(this.theta - angle, cycle) < this.turned);
   }
 
-  /** A window [start, end] overlaps the stretch the crank turned through, or holds the crank now. */
+  /** A window [start, end] overlaps the stretch the crank turned through, or holds the crank now. @source lubrication/events */
   private overlaps(start: number, end: number): boolean {
     const cycle = this.engine.cycle;
     const length = mod(end - start, cycle);
@@ -253,6 +258,7 @@ export class FuelModel {
     return this.turned >= cycle || since <= length || (this.turned > 0 && since < this.turned);
   }
 
+  /** @source lubrication/wasted-spark, lubrication/rotary-plugs */
   private events(input: FuelInput, fuelling: boolean, diesel: boolean): void {
     const e = this.engine;
     const st = this.state;

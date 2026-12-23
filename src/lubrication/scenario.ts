@@ -25,7 +25,7 @@ import { LubeRunner, runLubrication, type LubeRun } from './run.ts';
 import { lubeSetup, type LubeSetup } from './setup.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
 
-/** Driveline efficiency, gear count and spread of the stand-in gearbox (estimates for six-speed boxes). */
+/** Driveline efficiency, gear count and spread of the stand-in gearbox (estimates for six-speed boxes). @source lubrication/stand-in-gearbox */
 export const DRIVELINE = { efficiency: 0.85, gears: 6, spread: 4.3 };
 
 let track: Track | null = null;
@@ -39,6 +39,7 @@ const laps = new Map<string, LapTrace>();
  * gearbox (stage K7, lap level L1); every
  * other car on the stand-in box. `perf` saves a caller that already ran the model the second run: only its points are
  * read, and they do not depend on the factory calibration.
+ * @source lubrication/stand-in-gearbox
  */
 export function lapPowertrain(design: Design, published: PublishedFigures | null, car: VehicleSpec, perf: Pick<Performance, 'points'> = evaluate({ ...design, factory: null })): Powertrain {
   const torque = lapTorqueCurve(perf.points, published);
@@ -66,6 +67,7 @@ export function lapPowertrain(design: Design, published: PublishedFigures | null
  */
 export const lapLevelOf = (car: VehicleSpec): LapLevel => (car.carId && CARS[car.carId] ? CANONICAL_LAP_LEVEL : 'L1');
 
+/** @source lubrication/numerics */
 function cachedLap(level: LapLevel, design: Design, published: PublishedFigures | null, car: VehicleSpec, tyre: TyreId): LapTrace {
   const figures = published && [published.powerHp, published.powerRpm, published.torqueNm, published.torqueRpm];
   const key = JSON.stringify([level, design, figures, car, tyre]);
@@ -111,7 +113,7 @@ export interface LapGearbox {
   published: { vmaxKmh: number; vmaxChecked: boolean; zeroTo100S: number | null } | null;
 }
 
-/** Top speed of this powertrain in this car on the level: where its best drive meets the road load, m/s. */
+/** Top speed of this powertrain in this car on the level: where its best drive meets the road load, m/s. @source lubrication/top-speed */
 export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear: number } {
   const out: DriveSample = { forceN: 0, rpm: 0, gear: 1 };
   const surplus = (v: number): number => {
