@@ -71,7 +71,7 @@ import type { TyreId, VehicleSpec } from '../vehicle/vehicle.ts';
 import { donorById, FRONT_SHARE, type CarBuild, type IdealGearbox } from './build.ts';
 import { factoryDesign as ownDriveline } from '../drive-layout/designer/constraints.ts';
 import { designAddedMass } from '../drive-layout/designer/evaluate.ts';
-import { buildLine, drivenFrontShare, onAxles } from './driveline.ts';
+import { axleBringsDiff, buildLine, drivenFrontShare, onAxles } from './driveline.ts';
 import { buildLap, buildLapPowertrain, type LapBox } from './lap.ts';
 import { donorGearboxType, drivenTyreSize, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
 
@@ -324,8 +324,7 @@ function rebaseGearbox(g: GearboxDesign, donor: CarRecord, car: CarRecord, rl: R
     crr: rl.a / (m * G),
   };
   if (build.finalDrive !== null) Object.assign(patch, { finalDrive: build.finalDrive, finalPair: null });
-  // A drive of the drivetrain designer has the differential the visitor chose there, whatever box stands ahead of it.
-  if (line && (!(build.gearbox && 'design' in build.gearbox) || (build.driveline && 'design' in build.driveline))) {
+  if (line && axleBringsDiff(build)) {
     const { device } = line.driveline[mainAxle(line.driveline)]!;
     if (device.kind !== 'twin-clutch' && device.kind !== 'superposition') Object.assign(patch, designDiff(device));
   }

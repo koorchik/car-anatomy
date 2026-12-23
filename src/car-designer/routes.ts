@@ -19,10 +19,13 @@ import { decodeBuildRaw, encodeBuild } from './codec.ts';
 import type { CarPerformance } from './evaluate.ts';
 import { encodeDriveline } from '../drive-layout/designer/codec.ts';
 import { runnable } from '../gearbox-designer/design.ts';
+import type { SystemTarget } from '../vehicle/car-systems.ts';
 import { drivable } from '../vehicle/drivable.ts';
-import { designable, drivelineDesignOf } from './driveline.ts';
+import { resolveDriveline } from '../drive-layout/designer/constraints.ts';
+import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
+import { axleBringsDiff, designable, drivelineDesignOf } from './driveline.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
-import { keptBuild, RETURN_KEY, RETURN_TO_CAR } from './store.ts';
+import { keptBuild, RETURN_KEY, RETURN_TO_CAR, withDiffOf } from './store.ts';
 
 /** The builder's address for a build: its code; the router drops nothing of the visitor's context. */
 export const carDesignerRoute = (b: CarBuild): RouteTarget => ({ section: 'car', page: 'designer', path: [encodeBuild(b)], query: {} });
@@ -87,11 +90,20 @@ export function gearboxJump(p: CarPerformance): RouteTarget {
   return { section: 'gearboxes', page: 'designer', path: [encodeGearboxDesign(design)], query: jumpQuery(p) };
 }
 
-/** "Change the drive in the designer": the build's drive on its donor; null for a donor the drivetrain designer does not take. */
-export function drivelineJump(p: Pick<CarPerformance, 'build' | 'donor'>): RouteTarget | null {
-  if (!designable(p.donor.id)) return null;
-  return { section: 'drivetrains', page: 'designer', path: [encodeDriveline(drivelineDesignOf(p.build))], query: jumpQuery(p) };
+/** The build's drive as the drivetrain designer opens it, with the differential the builder or its gearbox design gave it. */
+function openedDrive({ build, gearboxDesign }: Pick<CarPerformance, 'build' | 'gearboxDesign'>): DrivelineDesign {
+  const own = drivelineDesignOf(build);
+  return build.differential === null && axleBringsDiff(build) ? own : resolveDriveline(withDiffOf(own, gearboxDesign));
 }
+
+/** "Change the drive in the designer": the build's drive on its donor; null for a donor the drivetrain designer does not take. */
+export function drivelineJump(p: Pick<CarPerformance, 'build' | 'donor' | 'gearboxDesign'>): RouteTarget | null {
+  if (!designable(p.donor.id)) return null;
+  return { section: 'drivetrains', page: 'designer', path: [encodeDriveline(openedDrive(p))], query: jumpQuery(p) };
+}
+
+/** Where the 3D's own cards of a designed drive lead: that design in its designer, with the way back to the car. */
+export const drivelineDrill = (p: Pick<CarPerformance, 'build' | 'gearboxDesign'>): SystemTarget => ({ section: 'drivetrains', page: 'designer', path: [encodeDriveline(openedDrive(p))], query: { car: p.build.donor } });
 
 /** "Change the suspension in the designer": the chassis under this car's mass; null when the donor has none to start from. */
 export function suspensionJump(p: CarPerformance): RouteTarget | null {

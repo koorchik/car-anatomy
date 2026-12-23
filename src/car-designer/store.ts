@@ -115,6 +115,32 @@ export function takePut(): CarUnitKind | null {
   return kind;
 }
 
+/** The suffix of the axle a gearbox design's differential fields are about: mainAxle in line-car.ts, of a drive's design. */
+const mainEnd = (d: DrivelineDesign): 'F' | 'R' => ((d.driven !== 'both' ? d.driven : d.cls === 'permanent' ? 'rear' : d.primary) === 'front' ? 'F' : 'R');
+type DiffFields = Pick<GearboxDesign, 'diff' | 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr'>;
+
+/**
+ * A drive with the differential of a gearbox design in it. Each designer opened with the build's own one, so what comes
+ * back is the visitor's last word. A gearbox design has no clutches for each wheel and no name for an open differential's
+ * lock or a Torsen, so those stay what they are.
+ */
+export function withDiffOf(d: DrivelineDesign, g: DiffFields): DrivelineDesign {
+  const end = mainEnd(d);
+  const own = d[`device${end}`];
+  if (own === 'twin-clutch' || own === 'superposition') return d;
+  const same = g.diff === (own === 'dog' ? 'open' : own === 'torsen' ? 'helical' : own);
+  return { ...d, [`device${end}`]: same ? own : g.diff, [`lockDrive${end}`]: g.lockDrive, [`lockCoast${end}`]: g.lockCoast, [`preload${end}`]: g.preloadNm, [`tbr${end}`]: g.tbr };
+}
+
+/** The other way: a gearbox design with a drive's differential, for a build whose drive is the donor's again. */
+function withDiffFrom(g: GearboxDesign, d: DrivelineDesign): GearboxDesign {
+  const end = mainEnd(d);
+  const own = d[`device${end}`];
+  if (own === 'twin-clutch' || own === 'superposition') return g;
+  const diff = own === 'dog' ? 'open' : own === 'torsen' ? 'helical' : own;
+  return { ...g, diff, lockDrive: d[`lockDrive${end}`], lockCoast: d[`lockCoast${end}`], preloadNm: d[`preload${end}`], tbr: d[`tbr${end}`] };
+}
+
 /**
  * "Put in the car": the kept build with this unit in place of its own, kept again. Without a kept build the unit goes
  * into an empty one, which resolveBuild turns into the default donor with it. The builder resolves what it opens. A drive
@@ -126,12 +152,19 @@ export function putInCar(unit: CarUnit): void {
   if ('driveline' in unit) {
     const { donor } = unit.driveline;
     const here = base.donor === donor;
-    keepBuild(here ? patchBuild(base, { driveline: { design: unit.driveline } }) : ({ donor, driveline: { design: unit.driveline } } as CarBuild));
+    const box = here && base.gearbox && typeof base.gearbox === 'object' && 'design' in base.gearbox ? base.gearbox.design : null;
+    const patch: Partial<CarBuild> = { driveline: { design: unit.driveline }, differential: null };
+    // Another differential alone leaves the gearbox its final drive (patchBuild takes it for another gearbox).
+    if (box && typeof box === 'object') Object.assign(patch, { gearbox: { design: withDiffFrom(box, unit.driveline) }, finalDrive: base.finalDrive ?? null });
+    keepBuild(here ? patchBuild(base, patch) : ({ donor, driveline: { design: unit.driveline } } as CarBuild));
     lastPut = here || base.donor === undefined ? 'driveline' : 'driveline-car';
     return;
   }
   const patch: Partial<CarBuild> =
     'engine' in unit ? { engine: { design: unit.engine } } : 'gearbox' in unit ? { gearbox: { design: unit.gearbox } } : { suspension: { design: unit.suspension } };
+  // What a kept build holds is not trusted: only an object can be a drive's design.
+  const drive = base.driveline && typeof base.driveline === 'object' && 'design' in base.driveline ? base.driveline.design : null;
+  if ('gearbox' in unit && drive && typeof drive === 'object') patch.driveline = { design: withDiffOf(drive, unit.gearbox) };
   keepBuild(patchBuild(base, patch));
   lastPut = 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension';
 }

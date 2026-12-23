@@ -36,15 +36,25 @@ export const onAxles = (donor: CarRecord, choice: DrivelineChoice | null): CarRe
 
 /**
  * The front axle's share of the drive while nothing between the axles locks or slips, which is what the chassis reads
- * (`driveFront`): the centre gears', or all of it to the axle a dog or a coupling hangs the other one on. Null for one
- * driven axle.
+ * (`driveFront`): the centre gears', or all of it to the axle an open dog or a coupling hangs the other one on. Null
+ * where the chassis keeps its own figure: one driven axle, a closed dog, which leaves the split to the tyres, and a
+ * design that joins the axles as the donor does.
  */
 export function drivenFrontShare(choice: DrivelineChoice): number | null {
   if (!('design' in choice)) return choice.driven === 'both' ? choice.frontShare : null;
-  const { driven, cls, centreSplit, primary } = choice.design;
-  if (driven !== 'both') return null;
+  const { donor, driven, cls, centreSplit, primary, dogEngaged } = choice.design;
+  if (driven !== 'both' || (cls === 'part-time' && dogEngaged)) return null;
+  const own = factoryDesign(donor);
+  if (own.driven === driven && own.cls === cls && own.centreSplit === centreSplit && own.primary === primary && own.dogEngaged === dogEngaged) return null;
   return cls === 'permanent' ? centreSplit : primary === 'front' ? 1 : 0;
 }
+
+/**
+ * Whether the build's differential is its driveline's and not its gearbox design's: a gearbox design brings its own,
+ * except into a drive of the drivetrain designer, which has the one the visitor chose last (putInCar in store.ts).
+ */
+export const axleBringsDiff = ({ gearbox, driveline }: Pick<CarBuild, 'gearbox' | 'driveline'>): boolean =>
+  !(gearbox && 'design' in gearbox) || (driveline !== null && 'design' in driveline);
 
 /** Whether the drivetrain designer takes this donor. */
 export const designable = (donorId: string): boolean => DONOR_IDS.includes(donorId);

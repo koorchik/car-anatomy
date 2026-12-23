@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { factoryBuild } from '../src/car-designer/build.ts';
+import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { drivelineJump } from '../src/car-designer/routes.ts';
 import { cameFromCar } from '../src/car-designer/store.ts';
 import { encodeDriveline } from '../src/drive-layout/designer/codec.ts';
@@ -242,7 +243,7 @@ describe('the drivetrain designer and the way back (stage V9c)', () => {
   });
 
   it.each(OVERVIEW_CARS)('%s: opened from the car builder it goes back to the build', (carId) => {
-    const target = drivelineJump({ donor: carById(carId)!, build: factoryBuild(carId) })!;
+    const target = drivelineJump(evaluateBuild(factoryBuild(carId)))!;
     const route = parseRoute(formatRoute(target as Route));
     expect(route).toMatchObject({ section: 'drivetrains', page: 'designer', query: { car: carId, ret: 'car' } });
     expect(designFromPath(route.path)).toEqual(factoryDesign(carId));

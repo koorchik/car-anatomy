@@ -24,10 +24,10 @@ import { designDiff } from '../gearbox-designer/vehicle.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../gearbox-designer/design.ts';
 import { mainAxle } from '../gearbox-designer/line-car.ts';
 import { designFromRecord } from '../gearbox-designer/presets.ts';
-import { donorById, FINAL_DRIVE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
+import { donorById, FINAL_DRIVE, FRONT_SHARE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
 import { rangeOf, resolveDriveline } from '../drive-layout/designer/constraints.ts';
 import { hasCentreGears } from '../drive-layout/designer/design.ts';
-import { buildDriveline, designable, drivelineDesignOf, onAxles, plainDesign } from './driveline.ts';
+import { axleBringsDiff, buildDriveline, designable, drivelineDesignOf, onAxles, plainDesign } from './driveline.ts';
 import { drivelineName } from './driveline-words.ts';
 import { drivenTyreSize, engineDesignOf, gearboxChoices, resolveBuild } from './resolve.ts';
 import { patchBuild } from './store.ts';
@@ -100,7 +100,7 @@ const lineOf = (b: CarBuild): Driveline | null => buildDriveline(donorById(b.don
 /** The differential the build drives with, by the designer's names. */
 function diffOf(b: CarBuild): DiffChoice {
   if (b.differential) return b.differential;
-  const line = b.gearbox && 'design' in b.gearbox ? null : lineOf(b);
+  const line = axleBringsDiff(b) ? lineOf(b) : null;
   const device = line && line[mainAxle(line)]!.device;
   return device && device.kind !== 'twin-clutch' && device.kind !== 'superposition' ? designDiff(device).diff : gearboxBase(b).diff;
 }
@@ -127,6 +127,8 @@ const drivelineOption = (b: CarBuild): string => {
   const { design } = b.driveline;
   return plainDrives(b).find((driven) => sameDrive(design, plainDesign(b.donor, driven, design.centreSplit))) ?? 'design';
 };
+/** The split of a simple change of axles (an old link's), which has a wider range than a design's and stays one. */
+const simpleSplit = ({ driveline }: CarBuild): number | null => (driveline && !('design' in driveline) && driveline.driven === 'both' ? driveline.frontShare : null);
 const DRIVEN_NAMES: Record<Plain, string> = { front: t('Передні колеса'), rear: t('Задні колеса'), both: t('Усі колеса, вільний міжосьовий') };
 
 const isIdeal = (b: CarBuild): boolean => !!b.gearbox && 'ideal' in b.gearbox;
@@ -219,11 +221,11 @@ export function buildControls(b: CarBuild): BuildControl[] {
       set: (x, v) => (v === 'design' ? x : editBuild(x, { driveline: v === 'donor' ? null : { design: plainDesign(x.donor, v as Plain) } })),
     },
     {
-      kind: 'number', id: 'frontSplit', group: 'driveline', label: t('Частка моменту на передню вісь'), step: 0.01, applies: (x) => !!x.driveline && hasCentreGears(drivelineDesignOf(x)),
-      range: (x) => rangeOf(drivelineDesignOf(x), 'centreSplit'),
-      get: (x) => drivelineDesignOf(x).centreSplit,
+      kind: 'number', id: 'frontSplit', group: 'driveline', label: t('Частка моменту на передню вісь'), step: 0.01, applies: (x) => designable(x.donor) && hasCentreGears(drivelineDesignOf(x)),
+      range: (x) => (simpleSplit(x) === null ? rangeOf(drivelineDesignOf(x), 'centreSplit') : FRONT_SHARE),
+      get: (x) => simpleSplit(x) ?? drivelineDesignOf(x).centreSplit,
       // The split alone: the differential the visitor chose here stays.
-      set: (x, v) => editBuild(x, { driveline: { design: resolveDriveline({ ...drivelineDesignOf(x), centreSplit: v }) }, differential: x.differential }),
+      set: (x, v) => editBuild(x, { driveline: simpleSplit(x) === null ? { design: resolveDriveline({ ...drivelineDesignOf(x), centreSplit: v }) } : { driven: 'both', frontShare: v }, differential: x.differential }),
     },
     {
       kind: 'choice', id: 'suspension', group: 'suspension', label: t('Підвіска'),
