@@ -306,6 +306,8 @@ function lowRangeStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGr
   };
 }
 
+/** Below this at either wheel in the air, N·m, the brakes have let go: the car has caught up with the engine, and the line says no more of them. */
+const BRAKES_HOLD_NM = 10;
 /** The traction control alone: the scenes have no turn to vector in. */
 export const EDL = { edl: true, vectoring: false } as const;
 
@@ -355,7 +357,7 @@ function edlStep(title: string, text: string, scene: Omit<AwdDemoScene, 'grounds
       if (!rig) return '';
       pulled(rig);
       const { lines, now } = run(rig, controls, view);
-      const held = brakes && now && rig.time >= AWD_CLUTCH_CLOSE_S && sum(brakes.torque) > 1 ? t('Гальма тримають колеса в повітрі моментом {a} і {b} Н·м.', { a: num(brakes.torque[0]!), b: num(brakes.torque[3]!) }) : '';
+      const held = brakes && now && rig.time >= AWD_CLUTCH_CLOSE_S && Math.min(brakes.torque[0]!, brakes.torque[3]!) >= BRAKES_HOLD_NM ? t('Гальма тримають колеса в повітрі моментом {a} і {b} Н·м.', { a: num(brakes.torque[0]!), b: num(brakes.torque[3]!) }) : '';
       return finish(lines, now, held, holding(rig, false));
     },
   };
@@ -376,10 +378,16 @@ export interface LandCruiserFacts {
 }
 export const landCruiserFacts = (lc: AwdDrive): LandCruiserFacts => ({ limits: { open: iceLimitGrade(lc, 'open')!, locked: iceLimitGrade(lc, 'locked')! } });
 
+/**
+ * How long after the brakes on a hill let go the most of a reading counts, s: the shafts they held wound up spring back
+ * first and ring for a few tenths of a second, a peak that belongs to the brakes and that a frame catches by chance.
+ */
+const UNWOUND_S = 0.5;
+
 /** Two centres one after the other on the same road; `line` says what each found. */
 function centreStep(title: string, text: string, scene: AwdDemoScene, modes: CentreMode[], names: Partial<Record<CentreMode, () => string>>, line: (r: AwdReadings, rearMost: { n: number; nm: number }) => string, phaseS: number): AwdDemoStep {
   const hill = scene.grade > 0;
-  const fromS = hill ? AWD_HILL_HOLD_S : 0;
+  const fromS = hill ? AWD_HILL_HOLD_S + UNWOUND_S : 0;
   const [most, mostNm] = [mostOf(rear, fromS), mostOf((r) => r.rearShaftNm, fromS)];
   const run = phased<CentreMode>(
     modes,
