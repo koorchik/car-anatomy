@@ -46,6 +46,12 @@ export const CAR_EN: Record<string, string> = {
     'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and moves the center of mass least as it empties. Its shape here is schematic.',
   // The fuel line (stage C8d).
   'Паливна магістраль': 'Fuel line',
+  'Диск зчеплення': 'Clutch disc',
+  'Сидить на валу коробки, між маховиком і натискним диском. Коли його притиснуто, він крутиться разом із двигуном; поки ковзає, гріється. Розмір тут типовий, а проміжок біля натиснутої педалі намальовано в багато разів ширшим за справжній.':
+    'It sits on the gearbox’s shaft, between the flywheel and the pressure plate. Pressed, it turns with the engine; while it slips, it heats up. The size here is typical, and the gap with the pedal down is drawn many times wider than the real one.',
+  'Натискний диск': 'Pressure plate',
+  'Крутиться разом із маховиком і сильною пружиною притискає до нього диск зчеплення. Педаль відтягує його назад. Справжній диск суцільний, а тут у ньому прорізи, щоб було видно диск зчеплення за ним.':
+    'It turns with the flywheel, and a strong spring makes it press the clutch disc against it. The pedal pulls it back. The real plate is a full ring; here it has gaps, so that the clutch disc behind it can be seen.',
   'Трубка, якою насос у баку жене паливо під днищем до двигуна. Тут вона закінчується там, де на сторінці двигуна шар палива бере паливо: біля насоса високого тиску або паливної рампи. Коли у фокусі двигун або паливо, трубку позначено штрихами кольору шару палива. Шлях трубки тут типовий.':
     'The line through which the pump in the tank sends fuel under the floor to the engine. Here it ends where the engine page’s fuel layer takes its fuel: at the high-pressure fuel pump or the fuel rail. With the engine or the fuel in focus, the line carries dashes in the fuel layer’s color. The line’s path here is typical.',
   'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.':
