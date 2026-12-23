@@ -1,7 +1,7 @@
 // What the self-servo scene tells beside its picture: the left panel, the names of the two shoes and what the drum does
 // to each. Every number comes from the result of the setup (servo-setup.ts); only the words are written here.
 
-import { clampArea } from '../../brakes/friction.ts';
+import { C_STAR_MAX, clampArea } from '../../brakes/friction.ts';
 import { SERVO_KINDS, type ServoKind } from '../../brakes/servo.ts';
 import type { SlopeOutcome } from '../../brakes/slope.ts';
 import { t } from '../../i18n/t.ts';
@@ -126,12 +126,14 @@ export function servoStory(host: Pick<SceneHost, 'put' | 'el'>, rig: ServoRig, s
 }
 
 /** C* as the page writes it: a shoe that holds itself has none. */
-export const cStarText = (cStar: number, locks: boolean): string => (locks ? t('клин') : Number.isFinite(cStar) ? num(cStar, 2) : t('понад {n}', { n: 60 }));
+export const cStarText = (cStar: number, locks: boolean): string => (locks ? t('клин') : Number.isFinite(cStar) ? num(cStar, 2) : t('понад {n}', { n: C_STAR_MAX }));
 
-/** How much the brake gains from the better grip, in percent, or that a shoe locks. */
+/** How much the brake gains from the better grip, in percent, or that a shoe locks; past the model's bound, at least how much. */
 export function growthText({ brakes }: ServoResult, { mu, back }: ServoSetup, kind: ServoKind): string {
-  const after = brakes.at(kind, mu * (1 + GRAB), !back);
-  if (after.locks) return t('клин');
-  const by = brakes.growth(kind, mu, !back, GRAB);
-  return Number.isFinite(by) ? t('+{n} %', { n: num(100 * (by - 1)) }) : t('понад {n}', { n: 60 });
+  const { cStar, locks } = brakes.at(kind, mu * (1 + GRAB), !back);
+  if (locks) return t('клин');
+  const before = brakes.at(kind, mu, !back).cStar;
+  if (!Number.isFinite(before)) return '—';
+  if (!Number.isFinite(cStar)) return t('понад {n} %', { n: num(Math.floor(100 * (C_STAR_MAX / before - 1))) });
+  return t('+{n} %', { n: num(100 * (brakes.growth(kind, mu, !back, GRAB) - 1)) });
 }

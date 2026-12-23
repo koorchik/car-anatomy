@@ -39,7 +39,7 @@ export interface ServoFrame {
  * over the drum's or the disc's; its thickness and its head, scene units.
  */
 const WAY = { from: -1.05, to: -0.15, radius: { drum: 1.36, disc: 1.14 }, width: 0.022, head: 0.085 } as const;
-/** How brightly a shoe is lit by what the drum does to it, for a leading shoe at full size; a shoe that holds itself glows. */
+/** How brightly the harder working shoe is lit, from a leading shoe's drag at full size on; a shoe that holds itself glows. */
 const MARK = { most: 0.55, held: 1.1 } as const;
 const COLD = Celsius(20);
 const STILL: BrakeFrame['temperatures'] = { surface: COLD, bulk: COLD, hub: COLD, pad: COLD, fluid: COLD };
@@ -145,16 +145,21 @@ export class ServoModel implements SceneModel<ServoFrame> {
     }
   }
 
-  /** Each shoe in the colour of what the drum does to it, the brighter the more it works. */
+  /**
+   * Each shoe in the colour of what the drum does to it, the harder working one the brighter and the other by its share
+   * of it: both shoes of a duo-servo are pulled on, and one of them does three times the work.
+   */
   private mark(frame: ServoFrame): void {
     const drum = this.drum!;
+    const shown = this.overlays && frame.travel >= 1 && !frame.locked[0] && !frame.locked[1];
+    const most = Math.max(drum.drags[0].forceN, drum.drags[1].forceN);
+    const level = shown && most > 0 ? MARK.most * Math.min(1, (most * this.forceScale) / this.fullDrag) : 0;
     for (const shoe of [0, 1] as const) {
       if (frame.locked[shoe]) {
         drum.setShoeMark(shoe, DAMAGE, MARK.held);
         continue;
       }
-      const drag = this.overlays && frame.travel >= 1 && !frame.locked[0] && !frame.locked[1] ? drum.drags[shoe].forceN * this.forceScale : 0;
-      drum.setShoeMark(shoe, drum.layout.drawnIn(shoe, frame.forward) ? SHOE_FORCE.dragOn : SHOE_FORCE.dragOff, MARK.most * Math.min(1, drag / this.fullDrag));
+      drum.setShoeMark(shoe, drum.layout.drawnIn(shoe, frame.forward) ? SHOE_FORCE.dragOn : SHOE_FORCE.dragOff, level > 0 ? (level * drum.drags[shoe].forceN) / most : 0);
     }
   }
 

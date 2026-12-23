@@ -87,7 +87,6 @@ export class ServoChart {
   private readonly svg: SVGSVGElement;
   private readonly lines: SVGElement;
   private readonly points: SVGElement;
-  private drawn = '';
 
   /** Works the markup of servoChartHtml inside `root`; `pick` takes the friction the visitor points at. */
   constructor(root: ParentNode, pick: (mu: number) => void) {
@@ -132,9 +131,6 @@ export class ServoChart {
 
   /** The point on the shown brake's line, and with the better grip also where it came from, here and on the disc. */
   move(brakes: ServoBrakes, forward: boolean, shown: ServoKind, mu: number, grab: boolean): void {
-    const key = [forward, shown, mu, grab, brakes.lockMu(shown, forward)].join();
-    if (key === this.drawn) return;
-    this.drawn = key;
     const dot = (kind: ServoKind, at: number, style: string): string => {
       const { cStar, locks } = brakes.at(kind, at, forward);
       const over = locks || cStar > SERVO_CHART.top;

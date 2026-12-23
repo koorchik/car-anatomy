@@ -16,7 +16,7 @@ import { t } from '../../i18n/t.ts';
 import { pressAt, type DrumSetup } from '../../scene/brakes/drum-layout.ts';
 import { ServoModel, type ServoFrame } from '../../scene/brakes/servo-model.ts';
 import { SHOE_FORCE } from '../../scene/palette.ts';
-import type { StatusCard, TimeCapabilities } from '../../shell/section.ts';
+import type { StatusCard, StatusCardContent, TimeCapabilities } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
@@ -25,7 +25,7 @@ import type { BrakeScene, SceneHost } from './scene.ts';
 import { ServoChart, servoChartHtml } from './servo-chart.ts';
 import { cStarText, growthText, pullOf, servoFiguresHtml, servoLimits, servoName, servoStory, shoeNames } from './servo-notes.ts';
 import {
-  discPressure, GRAB_PCT, muOf, pushOf, SERVO_RANGES, servoFactory, servoFromQuery, servoQuery, servoResult, servoRig, shoesOf, SHOWN_BAR, type ServoBy, type ServoNumber,
+  arrowForce, discPressure, GRAB_PCT, muOf, SERVO_RANGES, servoFactory, servoFromQuery, servoQuery, servoResult, servoRig, shoesOf, type ServoBy, type ServoNumber,
   type ServoResult, type ServoRig, type ServoSetup,
 } from './servo-setup.ts';
 import { drawSlope, servoSlopeHtml } from './servo-slope.ts';
@@ -77,6 +77,10 @@ export class ServoScene implements BrakeScene {
   private factory!: ServoSetup;
   private setup!: ServoSetup;
   private result!: ServoResult;
+  /** What the card over the stage says once the brake is on, or null when nothing went wrong. */
+  private notice: StatusCardContent | null = null;
+  /** The jump of the better grip in short, for the line under the button of a phone, whose figures wait out of sight. */
+  private jump = '';
   private latched = false;
   private key = false;
   /** How far the brake is on, 0 to 1: the shoes travel first, then the force grows. */
@@ -211,6 +215,7 @@ export class ServoScene implements BrakeScene {
     this.chart.move(brakes, !setup.back, setup.kind, setup.mu, setup.grab);
     this.writePanel();
     this.writeNow();
+    this.notice = this.noticeOf();
     servoStory(host, rig, setup, this.result);
     this.nameAction();
   }
@@ -224,8 +229,7 @@ export class ServoScene implements BrakeScene {
     if (key === this.built) return;
     const before = this.built;
     this.built = key;
-    // The arrows have their full size at the force the scene opens with, by the pedal and by the lever each its own.
-    const fullForceN = pushOf(rig, { ...this.factory, by, bar: SHOWN_BAR });
+    const fullForceN = arrowForce(rig, setup, this.factory);
     const drum: DrumSetup = { shoes: { ...shoesOf(rig.drum, pivotMm), layout: disc ? rig.drum.layout : kind }, cylinderM: rig.drum.cylinderM, lever: true, disc: null, fullForceN };
     this.model = new ServoModel(disc ? 'disc' : 'drum', drum, rig.disc, host.phone);
     this.model.update(this.fill());
@@ -255,7 +259,9 @@ export class ServoScene implements BrakeScene {
     this.speed += (way * target - this.speed) * (1 - Math.exp(-dt / LOCK_LAG_S));
     this.angle += this.speed * dt;
     model.update(this.fill());
-    this.writeCard(on && travel >= 1);
+    const told = on && travel >= 1 ? this.notice : null;
+    if (told) this.card.set(told);
+    this.card.show(told !== null);
     this.writeStatus(on);
   }
 
@@ -328,12 +334,14 @@ export class ServoScene implements BrakeScene {
       host.el(`brk-s-bar-${i}`).style.width = `${(100 * share).toFixed(1)}%`;
       host.el(`brk-s-shoe-${i}`).dataset.pull = pullOf(setup.kind, forward, i);
     }
+    const [kind, drum, disc] = [servoName(setup.kind), growthText(result, setup, setup.kind), growthText(result, setup, 'disc')];
+    this.jump = !setup.grab || !host.phone ? '' : setup.kind === 'disc' ? `${kind} ${disc}` : t('{kind} {drum}, диск {disc}', { kind, drum, disc });
     host.el('brk-s-jump').classList.toggle('on', setup.grab);
     put(
       'brk-s-jump',
       setup.kind === 'disc'
         ? t('Тертя +{n} % — і сила рівно на стільки ж', { n: GRAB_PCT })
-        : t('Тертя +{n} %: {kind} {drum}, диск {disc}', { n: GRAB_PCT, kind: servoName(setup.kind).toLocaleLowerCase(), drum: growthText(result, setup, setup.kind), disc: growthText(result, setup, 'disc') }),
+        : t('Тертя +{n} %: {kind} {drum}, диск {disc}', { n: GRAB_PCT, kind: kind.toLocaleLowerCase(), drum, disc }),
     );
     const hand = setup.by === 'hand';
     host.el('brk-s-slope-col').hidden = !hand;
@@ -343,28 +351,20 @@ export class ServoScene implements BrakeScene {
     }
   }
 
-  private writeCard(on: boolean): void {
-    const { setup, result, card } = this;
+  private noticeOf(): StatusCardContent | null {
+    const { setup, result } = this;
     const { now, hold } = result;
-    if (on && now.locks) {
-      card.set({
+    if (now.locks) {
+      return {
         tone: 'bad',
         title: t('Колодка самоклинить'),
         text: t('За тертя від {n} барабан затягує її сам: колесо стає, хоч би як слабко тиснули. Формула дає тут нескінченну силу, тому стрілок немає.', { n: num(result.lockMu, 2) }),
-      });
-      card.show(true);
-      return;
+      };
     }
-    if (on && setup.by === 'hand' && hold.outcome !== 'holds') {
-      card.set(
-        hold.outcome === 'rolls'
-          ? { tone: 'bad', title: t('Ручник не втримав'), text: t('Авто котиться: треба {need} Н·м на колесо, а гальмо дає {have} Н·м.', { need: num(hold.needNm), have: num(hold.brakeNm) }) }
-          : { tone: 'warn', title: t('Колеса стоять, а шини ковзають'), text: t('Гальма вистачає, але на задні колеса припадає замало ваги. Сильніше тягнути важіль марно.') },
-      );
-      card.show(true);
-      return;
-    }
-    card.show(false);
+    if (setup.by !== 'hand' || hold.outcome === 'holds') return null;
+    return hold.outcome === 'rolls'
+      ? { tone: 'bad', title: t('Ручник не втримав'), text: t('Авто котиться: треба {need} Н·м на колесо, а гальмо дає {have} Н·м.', { need: num(hold.needNm), have: num(hold.brakeNm) }) }
+      : { tone: 'warn', title: t('Колеса стоять, а шини ковзають'), text: t('Гальма вистачає, але на задні колеса припадає замало ваги. Сильніше тягнути важіль марно.') };
   }
 
   private writeStatus(on: boolean): void {
@@ -373,6 +373,7 @@ export class ServoScene implements BrakeScene {
       !on
         ? this.host.phone ? t('Натисніть кнопку') : t('Натисніть кнопку або тримайте пробіл')
         : this.locked[0] || this.locked[1] ? t('Колесо стоїть')
+        : this.jump ? this.jump
         : model!.capped ? t('Найдовші стрілки вкорочено')
         : setup.by === 'hand' ? servoLimits(result.hold.outcome) : t('Довші стрілки — більша сила'),
     );

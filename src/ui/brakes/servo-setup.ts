@@ -2,7 +2,7 @@
 // wheel turns, the friction of the linings, what presses them, and the slope the parking brake holds. Pure: the address
 // carries it as the field `servo` of the key `b` (setup.ts), and the tests move every control of it.
 
-import { clampArea, COLD_MU, discTorque, shoesTorque, shoeTerms } from '../../brakes/friction.ts';
+import { clampArea, COLD_MU, discTorque, shoeCStar, shoesTorque, shoeTerms } from '../../brakes/friction.ts';
 import { SERVO_KINDS, ServoBrakes, type ServoKind, type ServoPoint } from '../../brakes/servo.ts';
 import { slopeHold, type SlopeHold } from '../../brakes/slope.ts';
 import type { BrakeCar } from '../../brakes/balance.ts';
@@ -115,6 +115,17 @@ export const muOf = ({ mu, grab }: ServoSetup): number => (grab ? mu * (1 + GRAB
 export function pushOf({ drum, parking }: ServoRig, { by, bar, handN }: ServoSetup): N {
   if (by === 'hand') return N(handN * parking.pull.ratio);
   return N((bar * PA_PER_BAR * Math.PI * drum.cylinderM ** 2) / 4);
+}
+
+/**
+ * The force at which the model draws its arrows full size: the one the scene opens with, by the pedal and by the lever
+ * each its own. The model sizes them by a leading shoe on the pivot it is built with, so a shoe that a nearer pivot
+ * makes stronger is asked for less force: one newton then has one length wherever the pivot stands, and it can be seen
+ * to gain by it.
+ */
+export function arrowForce(rig: ServoRig, { by, pivotMm }: ServoSetup, factory: ServoSetup): N {
+  const leading = (mm: number): number => shoeCStar(shoeTerms(shoesOf(rig.drum, mm)).pivot, factory.mu, true);
+  return N((pushOf(rig, { ...factory, by }) * leading(factory.pivotMm)) / leading(pivotMm));
 }
 
 /** The pressure at which the disc's own pistons press a pad with that force. */

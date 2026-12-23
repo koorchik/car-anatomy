@@ -17,10 +17,10 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { ServoModel, type ServoFrame } from '../src/scene/brakes/servo-model.ts';
 import { DAMAGE, SHOE_FORCE } from '../src/scene/palette.ts';
-import { servoChartHtml, servoLines, SERVO_CHART } from '../src/ui/brakes/servo-chart.ts';
-import { pullOf, servoFiguresHtml, servoStory } from '../src/ui/brakes/servo-notes.ts';
+import { ServoChart, servoChartHtml, servoLines, SERVO_CHART } from '../src/ui/brakes/servo-chart.ts';
+import { growthText, pullOf, servoFiguresHtml, servoStory } from '../src/ui/brakes/servo-notes.ts';
 import {
-  clampServo, discPressure, GRAB, muOf, pushOf, SERVO_RANGES, servoFactory, servoFromQuery, servoQuery, servoResult, servoRig, servoTorque, shoesOf, SHOWN_BAR,
+  arrowForce, clampServo, discPressure, GRAB, GRAB_PCT, muOf, pushOf, SERVO_RANGES, servoFactory, servoFromQuery, servoQuery, servoResult, servoRig, servoTorque, shoesOf, SHOWN_BAR,
   type ServoNumber, type ServoResult, type ServoSetup,
 } from '../src/ui/brakes/servo-setup.ts';
 import { factorySetup, readChanges, setupFromQuery, setupQuery, writeChanges } from '../src/ui/brakes/setup.ts';
@@ -84,6 +84,21 @@ describe('the chart of the self-servo scene', () => {
     }
     expect(near.lockMu('duplex', false)).toBe(Infinity);
     expect(near.lockMu('simplex', true)).toBeLessThan(SERVO_CHART.to);
+  });
+
+  it('moves its point with every control, the pivot of a shoe that never locks included', () => {
+    const drawn: Record<string, { innerHTML: string }> = {};
+    const svg = { addEventListener: () => undefined, setAttribute: () => undefined };
+    const chart = new ServoChart({ querySelector: (id: string) => (id === '#brk-servo-chart' ? svg : (drawn[id] ??= { innerHTML: '' })) } as unknown as ParentNode, () => undefined);
+    for (const kind of ['simplex', 'duplex', 'duo-servo'] as const) for (const forward of WAYS) {
+      const at = [95, 60].map((pivotMm) => {
+        const own = new ServoBrakes(shoesOf(rig.drum, pivotMm));
+        chart.draw(own, forward, kind);
+        chart.move(own, forward, kind, 0.3, false);
+        return drawn['#brk-servo-points']!.innerHTML;
+      });
+      expect(at[0], `${kind} ${forward}`).not.toBe(at[1]);
+    }
   });
 
   it('jumps with the better grip by more than the friction does, but for the disc and for shoes thrown off', () => {
@@ -238,6 +253,17 @@ describe('the words of the scene', () => {
     }
   });
 
+  it('tell how much a brake gains in percent, and at least how much past the bound', () => {
+    const gain = (kind: ServoKind, mu: number, pivotMm = 95): string => {
+      const setup = { ...factory, mu, pivotMm };
+      return growthText(resultOf(setup), setup, kind);
+    };
+    expect(gain('disc', 0.35)).toBe(`+${GRAB_PCT} %`);
+    expect(gain('duo-servo', 0.5)).toBe(`понад ${Math.floor(100 * (C_STAR_MAX / core('duo-servo', 0.5, true) - 1))} %`);
+    expect(gain('simplex', 0.45, 60)).toBe('клин');
+    expect(gain('duplex', 0.45, 60)).toBe('клин');
+  });
+
   it('call the geometry typical and not the LuAZ’s own', () => {
     expect(servoFiguresHtml()).toContain('Барабан типовий');
     expect(servoFiguresHtml()).toContain('розмірів гальм самого ЛуАЗ ми не знайшли');
@@ -291,6 +317,39 @@ describe('the model of the scene', () => {
     expect(rear2).toEqual(front);
     expect(front2).toEqual(rear);
     model.dispose();
+  });
+
+  it('lights the shoe of a duo-servo that does most of the work brighter, though the drum pulls on both', () => {
+    const model = modelOf('duo-servo');
+    for (const back of [false, true]) {
+      model.update(frame({ ...factory, kind: 'duo-servo', back }));
+      const [front, rear] = marks(model);
+      const [first, second] = back ? [rear!, front!] : [front!, rear!];
+      expect(first.color).toBe(SHOE_FORCE.dragOn);
+      expect(second.strength).toBeGreaterThan(2 * first.strength);
+      expect(first.strength).toBeGreaterThan(0);
+    }
+    model.dispose();
+  });
+
+  it('keeps the length of a newton as the pivot moves, so that a stronger shoe has longer arrows', () => {
+    const at = (pivotMm: number, by: ServoSetup['by']): { scale: number; pressure: number; drag: number } => {
+      const setup: ServoSetup = { ...factory, by, pivotMm };
+      const shoes = shoesOf(rig.drum, pivotMm);
+      const model = new ServoModel('drum', { shoes, cylinderM: rig.drum.cylinderM, lever: true, disc: null, fullForceN: arrowForce(rig, setup, factory) }, rig.disc, true);
+      model.update(frame(setup));
+      const drum = model.drum!;
+      const out = { scale: drum.forceScale, pressure: drum.pressureScale, drag: drum.drags[0].forceN * drum.forceScale };
+      model.dispose();
+      return out;
+    };
+    for (const by of ['pedal', 'hand'] as const) {
+      const [far, near] = [at(95, by), at(60, by)];
+      expect(near.scale / far.scale).toBeCloseTo(1, 9);
+      expect(near.pressure / far.pressure).toBeCloseTo(1, 9);
+      expect(near.drag).toBeGreaterThan(2 * far.drag);
+    }
+    expect(arrowForce(rig, factory, factory)).toBeCloseTo(pushOf(rig, factory), 9);
   });
 
   it('names a shoe pulled on where the model draws it so', () => {
