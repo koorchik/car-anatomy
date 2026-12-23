@@ -38,24 +38,6 @@
   margin: 14px 0 4px;
 }
 
-/* Why the car builder's car does not take this box, in place of "Put in the car". */
-.gbd-refused {
-  display: block;
-  margin-top: 2px;
-  color: var(--warn);
-}
-
-/* A phone has no room for the line under the name, but the reason must show there too. */
-@media (max-width: 860px) {
-  .engine-name .title-sub:has(> .gbd-refused) {
-    display: block;
-  }
-
-  .title-sub > .gbd-summary {
-    display: none;
-  }
-}
-
 .gbd-panel .param-slider {
   width: 100%;
 }
@@ -248,16 +230,8 @@ body.gbd-on .dash > #gbd-gears .gear-gate {
     min-width: 150px;
   }
 
-  /* Three positions a row, so the start, the pedal and the lever fit a phone's width; four past seven speeds. */
+  /* Three positions a row, so the start, the pedal and the lever fit a phone's width. */
   body.gbd-on .dash > #gbd-gears .gear-gate {
-    grid-template-columns: repeat(3, 40px);
-  }
-
-  body.gbd-on .dash > #gbd-gears .gear-gate:has(> .gear-pos:nth-child(10)) {
-    grid-template-columns: repeat(4, 40px);
-  }
-
-  body.gbd-on .dash > #gbd-gears {
-    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -13,6 +13,7 @@ import { STATED as STATED_ARTICLES } from '../../data/stated/brake-articles.ts';
 import { STATED as STATED_BLENDS } from '../../data/stated/brake-blend.ts';
 import { STATED as STATED_CARS } from '../../data/stated/brakes.ts';
 import { sourceLinks } from '../source-links.ts';
+import { factoryModelHtml, siteFigureRows } from '../widgets/factory-model.ts';
 import { carPages } from './article-links.ts';
 import { brakeRows, estimatesOf } from './record-facts.ts';
 import { esc, num, pct } from './words.ts';
@@ -65,6 +66,7 @@ export function brakeArticleHtml(page: BrakePage, article: BrakeArticle, car: Ca
     <p>${article.why()}</p>
     <p>${article.car()}</p>
     ${facts(record, car)}
+    ${factoryModelHtml(siteFigureRows(car, ['stop']))}
     ${links.length ? `<ul class="brk-links" aria-label="${t('Де ще на сайті')}">${links.map((l) => `<li><a href="${esc(l.href)}">${l.label}</a></li>`).join('')}</ul>` : ''}
     ${article.more.map((m) => `<h3>${m.title()}</h3>
     <p>${m.text()}</p>`).join('\n    ')}

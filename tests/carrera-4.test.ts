@@ -18,7 +18,7 @@ import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { SLIP } from '../src/drivetrain/solver.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { linksIn } from './source-links-in.ts';

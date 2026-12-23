@@ -26,7 +26,7 @@ import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { dctFrame } from '../src/drivetrain/layouts/dct.ts';
 import { createLoad } from '../src/engine/loads.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { drivingMassKg, tyreRadiiM } from '../src/vehicle/car.ts';
 import type { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';

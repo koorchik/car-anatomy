@@ -22,7 +22,7 @@ import { layoutChips } from '../src/ui/drivetrains/layout-cars.ts';
 import { OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { DRIVER_GRIP, HAND_SHIFT_S, makerTimeText } from '../src/ui/drivetrains/maker-time.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { brokenOff, closedFormNote, deltaText, num, ownShortText, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';

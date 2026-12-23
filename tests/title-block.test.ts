@@ -54,8 +54,11 @@ describe('the title block', () => {
     expect(order).toEqual(['item-prev', 'item-all', 'item-next', 'item-designer']);
     const items = catalogue.items();
     const at = items.findIndex((i) => i.id === 'v8-cross');
-    expect(nav).toContain(`aria-label="Попередній двигун: ${items[at - 1]!.title()}"`);
-    expect(nav).toContain(`aria-label="Наступний двигун: ${items[at + 1]!.title()}"`);
+    expect(nav).toContain(`aria-label="Попередній двигун: ${items[at - 1]!.title()} (I8)"`);
+    expect(nav).toContain(`aria-label="Наступний двигун: ${items[at + 1]!.title()} (V8 плоский)"`);
+    // The buttons say where they lead in a word, and the line over them where this type stands among all.
+    expect([...nav.matchAll(/<span class="item-short">([^<]*)</g)].map((m) => m[1])).toEqual(['I8', 'V8 плоский']);
+    expect(nav).toContain(`<span class="item-types">Тип ${at + 1} з ${items.length} · усього двигунів ${catalogue.count()}</span>`);
     expect(nav).toMatch(/>Усі двигуни: \d+</);
     expect(html).toMatch(/<nav class="item-nav" data-region="item-nav" aria-label="Двигуни: попередній і наступний">/);
     // The neighbours are links, so a key, a click and a new tab all work.
@@ -66,6 +69,13 @@ describe('the title block', () => {
     const html = titleBlockHtml(full());
     expect([...html.matchAll(/<a class="chip" href="([^"]*)" aria-current="true">/g)].map((m) => m[1])).toEqual(['#/engines/b6/porsche-cayman-981-3-4']);
     expect(html).toMatch(/<a href="#\/engines\/b6" aria-current="page">Огляд<\/a>/);
+  });
+
+  it('says what the chips are, and has a button for those that do not fit', () => {
+    const row = titleBlockHtml(full()).match(/<nav class="variant-chips"[^>]*>(.*?)<\/nav>/)!;
+    expect(row[0]).toContain('aria-label="Реальні приклади: Опозитний шестициліндровий"');
+    expect(row[1]).toMatch(/^<span class="chip-label" aria-hidden="true">Реальні приклади:<\/span><a class="chip"/);
+    expect(row[1]).toMatch(/<button class="chip chip-more"[^>]* aria-expanded="false" hidden><\/button>$/);
   });
 
   it('turns more than six modes into one list behind a button', () => {
@@ -113,5 +123,14 @@ describe('the title block', () => {
     const actions = html.match(/<div class="page-actions" data-region="actions">(.*)<\/div><\/div>$/)![1]!;
     expect(actions).toMatch(/^<button class="btn" type="button" data-action="demos">/);
     expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button></div>');
+  });
+
+  it('folds a row of chips behind one button that names the chip pressed', () => {
+    const run = (): void => undefined;
+    const row = (pressed: boolean): string =>
+      titleBlockHtml({ title: 'x', actions: [{ key: 'system:engine', label: 'Двигун', run, pressed, chips: 'Системи авто', fold: 'Системи' }, { key: 'system:body', label: 'Кузов', run, pressed: false, chips: 'Системи авто', fold: 'Системи' }] });
+    expect(row(false)).toContain('<button class="btn chips-open" type="button" aria-expanded="false" aria-label="Системи авто">Системи ▾</button>');
+    expect(row(true)).toContain('aria-label="Системи авто: Двигун">Системи: Двигун ▾</button>');
+    expect(row(false)).toContain('<div class="action-chips" role="group" aria-label="Системи авто" hidden>');
   });
 });
