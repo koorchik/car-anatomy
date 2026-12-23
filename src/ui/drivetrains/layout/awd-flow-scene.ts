@@ -238,14 +238,21 @@ export class FourFlowScene implements LayoutScene {
     const rule = link?.kind === 'coupling' ? link.coupling.decouple : undefined;
     host.el(`${P}-axle`).hidden = apart === null;
     if (apart === null) return;
-    for (const button of host.el(`${P}-axle`).querySelectorAll<HTMLElement>('button[data-hold]')) button.setAttribute('aria-pressed', String((button.dataset.hold === 'apart') === apart));
+    // Released on the panel, the plates are not the control's to close, and the dog stays as it was.
+    const released = rig.rig.mode !== 'coupling';
+    for (const button of host.el(`${P}-axle`).querySelectorAll<HTMLButtonElement>('button[data-hold]')) {
+      button.setAttribute('aria-pressed', String((button.dataset.hold === 'apart') === apart));
+      button.disabled = released;
+    }
     host.put(
       `${P}-axle-note`,
-      held === null
-        ? apart
-          ? t('Так вирішило керування: газу мало, ніщо не буксує. Кардан стоїть.')
-          : t('Так вирішило керування. Дайте менше моменту, ніж {n} %, і воно від’єднає вісь.', { n: pct(rule?.throttle ?? 0) })
-        : t('Тримаєте ви. Натисніть ще раз, щоб віддати керуванню.'),
+      released
+        ? t('Муфту розімкнено на вкладці «Налаштувати»: осі за нею моменту не дістається.')
+        : held === null
+          ? apart
+            ? t('Так вирішило керування: газу мало, ніщо не буксує. Кардан стоїть.')
+            : t('Так вирішило керування. Дайте менше моменту, ніж {n} %, і воно від’єднає вісь.', { n: pct(rule?.throttle ?? 0) })
+          : t('Тримаєте ви. Натисніть ще раз, щоб віддати керуванню.'),
     );
   }
 
