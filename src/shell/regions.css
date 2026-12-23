@@ -527,3 +527,37 @@ a.cat-card-link:hover {
     font-size: 26px;
   }
 }
+
+/* The edges of a dash that scrolls sideways (dash-edges.ts): the one with more behind it fades out under an arrow. Only
+ * the arrow takes the finger, so what stands under the fade still works. */
+.dash-edge {
+  position: absolute;
+  z-index: 7;
+  bottom: 0;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  color: var(--bone);
+  pointer-events: none;
+}
+
+.dash-edge-right {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to right, transparent, var(--petrol-deep) 70%);
+}
+
+.dash-edge-left {
+  left: 0;
+  background: linear-gradient(to left, transparent, var(--petrol-deep) 70%);
+}
+
+.dash-edge span {
+  padding: var(--s-3) var(--s-1);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}

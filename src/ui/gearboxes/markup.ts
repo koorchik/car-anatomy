@@ -2,6 +2,7 @@
 // (#ignition, #pedal), which every page's dash has and which the widgets look up inside their own column.
 
 import { t } from '../../i18n/t.ts';
+import { keyMark } from '../../shell/key-words.ts';
 import { ignitionHtml } from '../widgets/ignition.ts';
 import { pedalHtml } from '../widgets/pedal.ts';
 import { showNoteHtml } from './table-show.ts';
@@ -65,11 +66,11 @@ export const dashHtml = (): string => `<section class="control-col gbx-control" 
     <section class="pedal-col gbx-pedal" id="gbx-pedal-col">${pedalHtml()}
       <div class="pedal gbx-clutch" id="gbx-clutch" role="slider" tabindex="0" aria-label="${t('Педаль зчеплення')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
         <div class="pedal-fill" id="gbx-clutch-fill"></div>
-        <div class="pedal-text">${t('Зчеплення')}<small id="gbx-clutch-key">C</small></div>
+        <div class="pedal-text">${t('Зчеплення')}<small id="gbx-clutch-key">${keyMark('KeyC')}</small></div>
       </div>
       <div class="pedal gbx-brake" id="gbx-brake" role="slider" tabindex="0" aria-label="${t('Педаль гальма')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
         <div class="pedal-fill" id="gbx-brake-fill"></div>
-        <div class="pedal-text">${t('Гальма')}<small>B</small></div>
+        <div class="pedal-text">${t('Гальма')}<small>${keyMark('KeyB')}</small></div>
       </div>
     </section>
     <section class="gbx-gears-col">

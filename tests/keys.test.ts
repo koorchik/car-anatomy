@@ -483,6 +483,10 @@ describe('keys of the site', () => {
     // A suspension page has no start: its hint does not offer one.
     expect(hint([...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS])).not.toContain('<kbd>S</kbd>');
     expect(keyHintHtml(null)).toBe('');
+    // A touch screen has no keys and no pointer to hover with.
+    const touch = keyHintHtml([...ENGINE_KEY_CONTEXTS.catalogue, SHELL_KEYS], (context) => keys.of(context), true);
+    expect(touch).toContain('Торкнись');
+    expect(touch).not.toMatch(/<kbd>|клацни/);
   });
 
   it('shifts the automatic in the car on E and Q, as the sequential, and never on + or −', () => {

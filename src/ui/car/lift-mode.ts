@@ -25,6 +25,7 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { LiftRig } from '../../scene/car/lift-model.ts';
+import { dashKeys, keyMark } from '../../shell/key-words.ts';
 import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
@@ -63,6 +64,9 @@ const PHONE_DRAWS = 250;
 const PHONE_SLACK = 17;
 /** A stall's or a refused start's caption stays this long, s. */
 const NOTE_S = 6;
+
+/** The keys the sentences name; none on a touch screen. */
+const KEYS = dashKeys();
 
 // Built once: the dash writes its figures every frame, and toLocaleString with options builds a formatter per call.
 const FORMATS = [0, 1, 2, 3].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
@@ -345,7 +349,7 @@ export class LiftMode {
 
   private drawAutoClutch(): void {
     this.$('lift-auto-clutch').setAttribute('aria-pressed', String(this.autoClutch));
-    this.$('lift-clutch-key').textContent = this.autoClutch ? t('авто') : 'C';
+    this.$('lift-clutch-key').textContent = this.autoClutch ? t('авто') : keyMark('KeyC');
   }
 
   /** The driver's foot on the clutch, by the key or the pointer: the auto clutch lets go of it. */
@@ -404,7 +408,7 @@ export class LiftMode {
     // With the driver's clutch the engine starts only in neutral or with the clutch down, as the car's interlock has it.
     const lever = drive.snapshot().vehicle?.lever ?? 'N';
     if (!this.autoClutch && lever !== 'N' && this.clutchPedal < CLUTCH_DOWN) {
-      this.say(t('Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).'));
+      this.say(t('Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.', KEYS));
       return;
     }
     this.stopAsked = false;
@@ -461,7 +465,7 @@ export class LiftMode {
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
     if (running !== this.carDash.engineOn && !this.starting) this.carDash.engine(running);
     if (this.wasRunning && !running && !this.stopAsked && !this.starting) {
-      this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).'));
+      this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення{clutch} або поставте нейтраль{neutral} і заведіть знову{start}.', KEYS));
     }
     this.wasRunning = running;
     // The auto clutch's pedal: how far it has opened the clutch, so its work shows.
@@ -516,12 +520,12 @@ export class LiftMode {
     const auto = this.autoClutch;
     switch (r.stage) {
       case 'off':
-        return t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).');
+        return t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун{start}.', KEYS);
       case 'neutral': {
         const gears = `1–${this.spec ? this.spec.control.gears.filter((g) => g.name !== 'R').length : 1}`;
         return auto
           ? t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу ({gears}) і додайте газу: автозчеплення рушить само.', { gears })
-          : t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення (C), увімкніть передачу ({gears}) і плавно відпустіть.', { gears });
+          : t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення{clutch}, увімкніть передачу ({gears}) і плавно відпустіть.', { ...KEYS, gears });
       }
       case 'coasting':
         return t('Нейтраль: двигун від коліс відключено, і вони крутяться самі, поки їх не зупинить тертя в маточинах.');
@@ -535,11 +539,11 @@ export class LiftMode {
         if (auto) return t('Гальмо: колеса зупиняються. Автозчеплення при цьому розмикається, і двигун не глухне. Вимкніть автозчеплення, і без педалі зчеплення двигун заглухне, як у житті.');
         return this.clutchPedal >= CLUTCH_DOWN
           ? t('Гальмо: колеса зупиняються, а вичавлене зчеплення відокремлює від них двигун, тож він не глухне.')
-          : t('Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його (C), інакше двигун заглухне, як у житті.');
+          : t('Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його{clutch}, інакше двигун заглухне, як у житті.', KEYS);
       case 'declutched':
         return auto
-          ? t('Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу (пробіл або педаль), і воно плавно замкнеться.', { gear: r.gear })
-          : t('Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення (C), і колеса рушать.', { gear: r.gear });
+          ? t('Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу{gas}, і воно плавно замкнеться.', { ...KEYS, gear: r.gear })
+          : t('Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення{clutch}, і колеса рушать.', { ...KEYS, gear: r.gear });
       case 'wheel-braked':
         return this.wheelBrakedText(r);
       case 'uneven':
@@ -633,7 +637,7 @@ export class LiftMode {
       if (on) parent.append(el);
       else el.remove();
     }
-    if (on) this.card.set({ title: t('На підйомнику'), text: t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).') });
+    if (on) this.card.set({ title: t('На підйомнику'), text: t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун{start}.', KEYS) });
     this.card.show(on);
     document.body.classList.toggle('car-lift', on);
   }

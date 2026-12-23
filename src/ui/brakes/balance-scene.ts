@@ -17,6 +17,7 @@ import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import { t } from '../../i18n/t.ts';
 import { BalanceModel } from '../../scene/brakes/balance-model.ts';
+import { touchScreen } from '../../shell/key-words.ts';
 import type { StatusCard, TimeCapabilities } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
@@ -399,7 +400,7 @@ export class BalanceScene implements BrakeScene {
       host.el(`brk-u-${end}`).classList.toggle('locked', locked);
       put(`brk-ut-${end}`, locked ? t('блок') : t('{n} %', { n: num(100 * use) }));
     }
-    this.action.setStatus(!braking ? host.phone ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
+    this.action.setStatus(!braking ? host.phone || touchScreen() ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
     this.writeCard();
   }
 

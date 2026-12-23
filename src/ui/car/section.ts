@@ -46,6 +46,7 @@ import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
 import { buildNoteHtml, carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
 import { withDesignedDrive } from './designed-cards.ts';
+import { DriveArticle } from './drive-article.ts';
 import { overviewFrameScale } from './frame.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
@@ -138,6 +139,8 @@ export class CarSection implements Section {
   private driveRoad: 'straight' | 'lap' = 'straight';
   /** The mode the address asks for and the car has: the ModeTabs' tab shown. */
   private mode: CarMode = 'overview';
+  /** Whether the article stands open beside the drive. */
+  private article!: DriveArticle;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -147,6 +150,11 @@ export class CarSection implements Section {
     ctx.slots.panel.add(panelHtml());
     ctx.slots.status.add(focusCardHtml());
     this.focusCard = this.$('car-focus');
+    this.article = new DriveArticle(ctx.panels);
+    // The shell's own listeners, on the buttons themselves, have moved the panel already.
+    ctx.slots.root.addEventListener('click', (event) => {
+      if (this.shown && (event.target as Element).closest?.('#panel-close, #panel-toggle-closed')) this.article.pressed();
+    });
     this.listen();
     ctx.view.onChange((mode) => {
       if (!this.shown) return;
@@ -299,6 +307,7 @@ export class CarSection implements Section {
     this.mode = lap ? 'lap' : drive ? 'drive' : lift ? 'lift' : 'overview';
     const first = !this.shown;
     if (first) this.show();
+    this.article.set(this.mode === 'drive', !this.small);
     // The drive of a link keeps the car it shows: the build's own (perhaps with another engine) once it is on the road.
     const placed = linked !== null && this.model ? false : this.showCar(carId);
     const asked = route.query.focus;
@@ -478,6 +487,8 @@ export class CarSection implements Section {
       disabled: mode === this.mode || has(mode) ? undefined : modeMissing(mode),
     }));
     const chips = t('Системи авто');
+    // Over the road and the lift the car needs the stage: its systems wait behind one button.
+    const fold = this.mode === 'overview' ? undefined : t('Системи');
     const actions =
       this.mode === 'lap'
         ? []
@@ -485,6 +496,7 @@ export class CarSection implements Section {
             key: `system:${s}`,
             label: this.cards![s].name,
             chips,
+            fold,
             pressed: s === this.focused,
             run: () => this.setFocus(s === this.focused ? null : s),
           }));
@@ -608,7 +620,12 @@ export class CarSection implements Section {
     if ((system ?? undefined) !== query.focus) this.ctx.router.replace({ query: focusQuery(query, system) });
     // On a wide screen the card lives in the right panel, which a focus opens if the visitor had closed it. The page is
     // laid out before the camera moves: a relayout frames the stage again (Stage.resize), which would stop the move.
-    if (system && !this.small && !this.ctx.panels.isOpen('right')) this.ctx.panels.setOpen('right', true);
+    if (system && !this.small && !this.ctx.panels.isOpen('right')) {
+      this.ctx.panels.setOpen('right', true);
+      this.article.card(true);
+    } else if (!system) {
+      this.article.card(false);
+    }
     this.relaying = true;
     this.ctx.panels.relayout();
     this.relaying = false;
@@ -660,6 +677,8 @@ export class CarSection implements Section {
     const target = designed ?? drillTarget(this.car, system, shown);
     const open = this.$<HTMLAnchorElement>('car-focus-open');
     open.hidden = !target;
+    // Over the drive and the lift the orange action is the dash's (one a screen).
+    open.classList.toggle('primary', this.mode === 'overview');
     if (target) open.href = drillHref(target);
     const where = this.$('car-focus-where');
     where.textContent = target ? whereText(target) : '';
@@ -675,6 +694,7 @@ export class CarSection implements Section {
 
   leave(_to: Route): void {
     if (!this.shown) return;
+    this.article.set(false, !this.small);
     this.lap?.leave();
     this.lapViewFor = null;
     this.shown = false;
