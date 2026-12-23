@@ -14,7 +14,7 @@ import { lapsRun } from '../brakes/runs/laps.ts';
 import { stopsRun } from '../brakes/runs/ten-stops.ts';
 import type { BrakeSpec, Shoes, WheelBrake } from '../brakes/spec.ts';
 import { heatBody } from '../brakes/thermal.ts';
-import { S, type Celsius, type Kg, type M, type N, type Pa } from '../brakes/units.ts';
+import { S, type Celsius, type Kg, type M, type Ms, type N, type Pa } from '../brakes/units.ts';
 import type { LapTrace } from '../vehicle/lap.ts';
 import { RL } from '../vehicle/wheel-bus.ts';
 import type { BrakeDesign } from './design.ts';
@@ -46,8 +46,8 @@ export interface PedalFigures {
 }
 
 export interface BrakePerformance {
-  /** From here the stops are, m/s, and the hardest the tyres slow the car, g. */
-  readonly fromMs: number;
+  /** The speed the stops are from, and the hardest the tyres slow the car, g. */
+  readonly fromMs: Ms;
   readonly tyreG: number;
   readonly first: StopResult;
   readonly tenth: StopResult;

@@ -7,10 +7,9 @@
 
 import type { BrakeCar } from '../brakes/balance.ts';
 import { onSurface, type HeatCar } from '../brakes/runs/quasi.ts';
-import { TEN_STOPS_RUN } from '../brakes/runs/ten-stops.ts';
-import { Ms, type M } from '../brakes/units.ts';
+import type { M, Ms } from '../brakes/units.ts';
 import { brakeCarOf } from '../data/brake-cars.ts';
-import { heatCarOf } from '../data/brake-heat.ts';
+import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import { carBodyById } from '../data/car-bodies.ts';
 import { steadyLimits } from '../suspension/lap.ts';
 import { carTyres } from '../vehicle/car-tyre.ts';
@@ -30,9 +29,6 @@ export interface BrakeDonor {
   readonly from: Ms;
 }
 
-/** A car stops from the whole tens under this share of its top speed. */
-const EASY_SHARE = 0.95;
-
 const donors = new Map<string, BrakeDonor>();
 
 /** A donor on these tyres and this road; its own tyres and a dry road by default. The same object for the same asking. */
@@ -46,13 +42,12 @@ export function donorOf(car: string, tyre?: TyreId, surface: SurfaceId = 'dry'):
     const own = heatCarOf(car, id);
     const sizes = [parseTyreSize(record.tyre.size), parseTyreSize(record.tyre.sizeRear ?? record.tyre.size)] as const;
     const heat = { ...own, grip: onSurface({ ...own.grip, tyres: carTyres(id, sizes, (own.grip.massKg * G) / 4) }, SURFACE_MU[surface]) };
-    const easy = Math.floor((EASY_SHARE * record.published.vmaxKmh) / 10) * 10;
     made = {
       heat,
       body: brakeCarOf(record),
       radii: { front: own.radius[0], rear: own.radius[1] },
       tyreG: steadyLimits(heat.grip).braking / G,
-      from: easy < 100 ? Ms(easy / 3.6) : TEN_STOPS_RUN.from,
+      from: stopsFrom(car),
     };
     donors.set(key, made);
   }

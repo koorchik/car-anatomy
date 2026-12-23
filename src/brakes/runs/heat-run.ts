@@ -205,15 +205,14 @@ export class HeatRun {
     if (braking.missing > watch.missing) watch.missing = braking.missing;
     for (let k = 0; k < 2; k++) {
       const brake = system.heat[k * RL]!;
-      const { surface, bulk } = brake;
+      const { surface, bulk, fluid } = brake;
       if (surface > watch.face[k]!) watch.face[k] = surface;
       if (bulk < watch.coldest[k]!) watch.coldest[k] = bulk;
       if (bulk > watch.hottest[k]!) watch.hottest[k] = bulk;
-    }
-    const { fluid } = system.heat[0]!;
-    if (fluid > result.fluidMax) {
-      result.fluidMax = fluid;
-      result.fluidAt = this.t;
+      if (fluid > result.fluidMax) {
+        result.fluidMax = fluid;
+        result.fluidAt = this.t;
+      }
     }
   }
 

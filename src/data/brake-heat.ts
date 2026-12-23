@@ -124,7 +124,7 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
 }
 
 /** From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease. */
-function stopsFrom(id: string): Ms {
+export function stopsFrom(id: string): Ms {
   const top = carBodyById(id)!.published.vmaxKmh * 0.95;
   return top > 100 ? TEN_STOPS_RUN.from : Ms((Math.floor(top / 10) * 10) / 3.6);
 }
