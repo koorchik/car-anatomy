@@ -181,6 +181,23 @@ describe('what the scene tells', () => {
     expect(value({ broken: 'second' }, 'lineBooster')).toBe(value({}, 'lineBooster'));
   });
 
+  it('a booster keeps its gain in words with the foot off the pedal', () => {
+    for (const [id, spot, gain] of [['fixed', 'booster', '×5'], ['floating', 'booster', '×4,5'], ['drum', 'lineBooster', '×2,5']] as const) {
+      const p = pressed(of(id), {}, 0);
+      expect(chainLabels({ ...p, footN: 0, radii: of(id).car.radii }).find((l) => l.spot === spot)!.lines[0]!.how, id).toContain(gain);
+    }
+  });
+
+  it('air in one circuit with the other broken puts the pedal on the floor, and no area makes that pressure of the force', () => {
+    for (const id of ['fixed', 'floating', 'drum'] as const) {
+      const p = pressed(of(id), { airCm3: 12, broken: 'second' }, 500);
+      expect(p.state.line.floored, id).toBe(true);
+      expect(p.state.askedG, id).toBeLessThan(0.05);
+      const master = chainLabels({ ...p, footN: 500, radii: of(id).car.radii }).find((l) => l.spot === 'master')!.lines[0]!;
+      expect(master.how, id).toBe('обидва поршні на упорі');
+    }
+  });
+
   it('the pump of a by-wire pedal feels no air, and a failed one leaves the foot alone', () => {
     const page = of('blended');
     expect(page.factory.pedal).toBe('wire');

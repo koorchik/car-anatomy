@@ -88,7 +88,7 @@ export class PressScene implements SceneBody {
   private factory!: PressSetup;
   private setup!: PressSetup;
   private ranges!: PressRanges;
-  /** Tyres and road of the page, as its other scenes set them. */
+  /** The tyres of the page, as its other scenes set them, on the standard's dry road. */
   private onRoad = '';
 
   private spec!: BrakeSpec;
@@ -233,10 +233,11 @@ export class PressScene implements SceneBody {
   open(query: Readonly<Record<string, string>>): void {
     const { balance } = this.host.page;
     if (balance) {
-      // The tyres and the road are the page's: another scene may have set them.
-      const { tyre, surface } = setupFromQuery(query, factorySetup(this.car, balance));
-      this.car = { ...this.car, mu: tyreGrip(this.host.car, tyre, surface).mu };
-      this.onRoad = t('Шини: {tyre}; {road}, μ {n}.', { tyre: TYRE_NAMES[tyre], road: surfaceName(surface).toLowerCase(), n: num(this.car.mu, 2) });
+      // The tyres are the page's: another scene may have set them. The road is not: the standard stops on a dry one, and
+      // ice left by another scene would call sound brakes too weak.
+      const { tyre } = setupFromQuery(query, factorySetup(this.car, balance));
+      this.car = { ...this.car, mu: tyreGrip(this.host.car, tyre, 'dry').mu };
+      this.onRoad = t('Шини: {tyre}; {road}, μ {n}.', { tyre: TYRE_NAMES[tyre], road: surfaceName('dry').toLowerCase(), n: num(this.car.mu, 2) });
     }
     this.setup = pressFromQuery(query, this.factory, this.own);
     this.apply(true);
@@ -449,11 +450,11 @@ export class PressScene implements SceneBody {
       case 'by-wire':
         return t('Клапани відкривають прямий шлях: нога тисне на колеса сама.');
       case 'electromechanical':
-        return t('Мотор із редуктором додає ×{n} до сили ноги.', { n: brief(booster.gain) });
+        return t('Мотор із редуктором множить силу ноги на {n}, доки не дасть усе, що може.', { n: brief(booster.gain) });
       case 'line-vacuum':
-        return t('У цього авто він лише в передньому контурі й додає ×{n}.', { n: brief(booster.gain) });
+        return t('У цього авто він лише в передньому контурі й множить тиск на {n}.', { n: brief(booster.gain) });
       case 'vacuum':
-        return t('Вакуум двигуна тягне мембрану й додає ×{n} до сили ноги.', { n: brief(booster.gain) });
+        return t('Вакуум двигуна тягне мембрану й множить силу ноги на {n}, доки не дасть усе, що може.', { n: brief(booster.gain) });
       case 'none':
         return t('Підсилювача в цього авто немає.');
     }
@@ -563,14 +564,25 @@ export class PressScene implements SceneBody {
     const { setup, spec } = this;
     const wire = spec.booster.kind === 'by-wire';
     const lost = setup.broken === 'none' ? null : setup.broken === 'first' ? 0 : 1;
-    this.card.show(setup.boosterFailed || lost !== null);
-    // The card comes and goes under the labels of a phone.
+    const { line } = this.chain.solve(this.fullStop, this.faults, this.judged);
+    // Air alone takes the stroke of its piston, unless a pump moves the fluid.
+    const aired = setup.airCm3 > 0 && lost !== 0 && (!wire || setup.boosterFailed) && line.stroke[0]! >= spec.master.strokeM;
+    this.card.show(setup.boosterFailed || lost !== null || aired);
+    // The card comes and goes, over the model or under the labels of a phone.
     this.measured = false;
+    if (line.floored) {
+      this.card.set({ tone: 'bad', title: t('Педаль на підлозі'), text: t('Обидва поршні головного циліндра дійшли до упору: скільки не тисни, тиску майже немає.') });
+      return;
+    }
     if (lost !== null) {
       const words = [t('Гальмують лише {wheels}.', { wheels: circuitWheels(spec, lost === 0 ? 1 : 0) })];
       // With a pump the foot stands on its spring, and the pedal does not sink.
       if (!wire || setup.boosterFailed) words.push(t('Поршень пройшов порожній контур до упору, тож педаль провалилася.'));
       this.card.set({ tone: 'bad', title: t('Обрив: без тиску {wheels}', { wheels: circuitWheels(spec, lost) }), text: words.join(' ') });
+      return;
+    }
+    if (aired) {
+      this.card.set({ tone: 'bad', title: t('Повітря забрало хід поршня'), text: t('Поршень цього контуру дійшов до упору: тиск там більше не росте, а педаль провалилася.') });
       return;
     }
     // What a by-wire pedal does without its pump the labels say themselves.

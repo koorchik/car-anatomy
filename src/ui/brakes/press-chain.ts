@@ -73,8 +73,9 @@ export function chainLabels(input: ChainInput): ChainLabel[] {
   const { line } = state;
   const one = (spot: PressSpot, value: string, how: string): ChainLabel => ({ spot, name: null, lines: [{ value, how }], scale: null });
   const out = [one('foot', force(footN), t('нога')), one('rod', force(line.pushrodN), t('шток, важіль ×{n}', { n: brief(pedalRatio) }))];
-  const by = line.pushrodN > 0 ? line.masterN / line.pushrodN : 1;
   if (booster.kind === 'vacuum' || booster.kind === 'electromechanical') {
+    // With the foot off the booster still has its gain.
+    const by = line.pushrodN > 0 ? line.masterN / line.pushrodN : booster.gain;
     out.push(one('booster', force(line.masterN), setup.boosterFailed ? t('підсилювач мовчить, ×1') : t('підсилювач, ×{n}', { n: brief(by) })));
   }
   const bore = brief(master.boreM * 1000);
@@ -89,11 +90,12 @@ export function chainLabels(input: ChainInput): ChainLabel[] {
     const lost = setup.broken === 'none' ? null : setup.broken === 'first' ? 0 : 1;
     const direct =
       booster.kind !== 'line-vacuum' ? Math.max(line.circuit[0]!, line.circuit[1]!) : lost === 1 - booster.circuit ? before : line.circuit[1 - booster.circuit]!;
-    out.push(one('master', bar(direct), t('головний циліндр Ø{d}, ÷ {n} см²', { d: bore, n: area })));
+    // Pistons that stand at the ends of their strokes keep what their volume gives, and the area no longer says it.
+    out.push(one('master', bar(direct), line.floored ? t('обидва поршні на упорі') : t('головний циліндр Ø{d}, ÷ {n} см²', { d: bore, n: area })));
     if (booster.kind === 'by-wire') out.push(one('pump', t('насос мовчить'), t('нога тисне на колеса напряму')));
     if (booster.kind === 'line-vacuum') {
       const c: CircuitIndex = booster.circuit;
-      const gain = before > 0 ? line.circuit[c]! / before : 1;
+      const gain = before > 0 ? line.circuit[c]! / before : booster.gain;
       out.push(
         one(
           'lineBooster',
