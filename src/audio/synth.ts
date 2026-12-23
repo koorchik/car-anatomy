@@ -1,6 +1,6 @@
 // Physically informed engine sound. No samples: every noise is derived from the crank angle.
 //
-//   cylinder blowdown pulses -> primary pipes -> collectors -> mid pipes -> mufflers -> tailpipe
+//   cylinder blowdown pulses -> primary pipes -> collectors -> mid pipes -> mufflers (tone, then diffusion) -> tailpipe
 //   intake suction pulses    -> runners -> plenum
 //   ignition events          -> block structure resonances
 //
@@ -12,7 +12,7 @@ import { EngineSim, type SimParams } from '../engine/sim.ts';
 import type { ValveTiming } from '../engine/spec.ts';
 import { interpolate, liveTiming } from '../engine/valve-control.ts';
 import { LOUDNESS_TRIM } from './loudness-trim.ts';
-import { Biquad, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
+import { AllPass, Biquad, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
 import { GearVoice } from './gear-voice.ts';
 import { TyreVoice, TYRES_AT } from './tyre-voice.ts';
 
@@ -84,6 +84,28 @@ export interface SynthValves {
   rodRatio: number;
 }
 
+/**
+ * How much longer (+) or shorter (-) each cylinder's primary pipe is than the collector's average, metres, by cylinder
+ * number. The collector sits amidships of the cylinders it serves, so the end ones reach further along the crank. The
+ * path difference grows into a phase difference with frequency, which is one source of a real engine's orders between
+ * the firing ones (SAE 2003-01-1657 for Y-pipe branches; compared with recordings in docs/engine-sound-model.md).
+ */
+export function runnerOffsets(engine: Engine): Map<number, number> {
+  const offsets = new Map<number, number>();
+  for (const group of engine.spec.exhaust.groups) {
+    const served = engine.cylinders.filter((c) => group.includes(c.n));
+    const zs = served.map((c) => c.z);
+    const middle = (Math.min(...zs) + Math.max(...zs)) / 2;
+    const reach = zs.map((z) => Math.abs(z - middle));
+    const mean = reach.reduce((a, b) => a + b, 0) / Math.max(1, reach.length);
+    served.forEach((c, i) => offsets.set(c.n, (reach[i]! - mean) / 1000));
+  }
+  return offsets;
+}
+
+/** Shortest primary pipe the offsets may leave, metres. */
+const MIN_RUNNER_M = 0.1;
+
 export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig {
   const spec = engine.spec;
   const header = spec.exhaust.headerM;
@@ -91,6 +113,7 @@ export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig 
   const groupOf = new Map<number, number>();
   groups.forEach((g, i) => g.forEach((n) => groupOf.set(n, i)));
   const pans = spec.exhaust.pans ?? groups.map(() => 0);
+  const offsets = runnerOffsets(engine);
   const isRotary = engine.isRotary;
   const turbos = { na: 0, turbo: 1, 'twin-turbo': 2, 'quad-turbo': 4, supercharged: 0 }[spec.aspiration];
   const tuning = spec.tuning;
@@ -116,7 +139,8 @@ export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig 
       evo: mod(c.fire + (isRotary ? 0.22 * engine.cycle : engine.timing.exhaustOpen), engine.cycle),
       ivo: mod(c.fire + (isRotary ? 0.48 * engine.cycle : engine.timing.intakeOpen), engine.cycle),
       group: groupOf.get(c.n) ?? 0,
-      headerM: typeof header === 'number' ? header : (header[c.n - 1] ?? 0.6),
+      // Lengths given pipe by pipe already hold their differences.
+      headerM: typeof header === 'number' ? Math.max(MIN_RUNNER_M, header + (offsets.get(c.n) ?? 0)) : (header[c.n - 1] ?? 0.6),
     })),
     groupPans: pans,
     pipeM: spec.exhaust.pipeM,
@@ -203,7 +227,16 @@ class CylinderVoice {
  */
 const TURBINE_SMOOTHING_HZ = 300;
 
+/**
+ * Chambers and perforated pipes of a silencer pass the pulse along paths of different length: its energy stays, its
+ * arrival spreads out. Modelled as all-pass sections, so no order changes its level here. Chamber lengths in metres
+ * [typical]; the strength is fitted globally to recordings (docs/engine-sound-model.md). An open pipe has no chambers.
+ */
+const CHAMBERS_M = [0.21, 0.34, 0.47, 0.62];
+const SILENCER_DIFFUSION = 0.8;
+
 class GroupVoice {
+  readonly chambers: AllPass[];
   readonly pipe: Pipe;
   readonly shell: Pipe;
   readonly chamberA = new Biquad();
@@ -227,6 +260,8 @@ class GroupVoice {
     // A pipe end radiates the time derivative of its volume flow. Below this corner the far field
     // rises 6 dB per octave, which is why a tailpipe has little real energy under the firing tone.
     this.radiate.setCutoff(70, fs);
+    const spread = SILENCER_DIFFUSION * (1 - open);
+    this.chambers = spread > 0 ? CHAMBERS_M.map((m) => new AllPass((2 * m) / HOT_SOUND_SPEED, spread, fs)) : [];
     this.rumbleCut.setCutoff(24, fs);
     this.flowEnv.setCutoff(70, fs);
     this.flowBand.bandpass(2400 + open * 2400, 0.6, fs);
@@ -577,7 +612,8 @@ export class EngineSynth {
         v = g.pipe.process(v);
         if (turboShare) v = g.turbine.process(v) * damping + v * (1 - damping) * 0.75;
         const open = this.cfg.open;
-        const muffled = g.muffler.process(g.chamberB.process(g.chamberA.process(v)));
+        let muffled = g.muffler.process(g.chamberB.process(g.chamberA.process(v)));
+        for (let c = 0; c < g.chambers.length; c++) muffled = g.chambers[c]!.process(muffled);
         const shelled = g.shell.process(muffled);
         // Keep some of the bottom: the listener is close to the car, not in the far field.
         const radiated = g.radiate.process(shelled) * 1.15 + g.rumbleCut.process(shelled) * 0.5;
