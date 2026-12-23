@@ -5,20 +5,20 @@
 // 0.69 m², the integrated dry sump, spring struts with anti-roll bars on both axles, the 30 mm lower ride height and
 // the 37.5 ft turning circle. That sheet is the manual car's: its 3199 lb curb weight and its 188 mph top track speed.
 // Porsche's US release on the PDK (July 2020, primary) gives 3.7 s to 60 mph, 317 lb-ft and the shorter seventh gear
-// (0.71) but no mass and no top speed; its international release (September 2020, primary) gives 0-100 km/h in 3.9 s. The PDK car's 1450 kg is the manual's DIN 1420 kg plus the 30 kg that CarAdvice's
-// test of the PDK car gives (secondary, and auto-data lists the same 1450 kg), so it stays unverified; so does the top
-// speed, which is the manual's 302 km/h. With the top speed unverified the drag comes from Porsche's own Cd·A (the
-// brochure rule of docs/vehicle-model.md): 0.69 m² over Cd 0.34 is 2.03 m² of frontal area.
+// (0.71) but no mass and no top speed; its international release (September 2020, primary) gives 0-100 km/h in 3.9 s.
+// The PDK car's 1450 kg DIN is Porsche's (primary): its release of the GT4 RS (November 2021) has that car at 1415 kg,
+// "35 kg less than a PDK-equipped 718 GT4", and its data of the 718 Spyder with PDK, the GT4's twin, print 1450 kg. The
+// top speed is the manual's 302 km/h, so it stays unverified and the drag comes from Porsche's own Cd·A (the brochure
+// rule of docs/vehicle-model.md): 0.69 m² over Cd 0.34 is 2.03 m² of frontal area.
 // The gearbox is the PDK variant of the dual-clutch page (stage K13), driven through the car's DriveCar
-// (src/data/drive-cars/porsche-718-cayman-gt4.ts). Porsche's technical data of the 718 Spyder with PDK, the GT4's twin
-// with the same engine and box, gives 1450 kg DIN and Porsche's GT4 RS press kit has that car 35 kg lighter than the
-// GT4 at 1415 kg: both agree with the 1450 kg here, though neither is a sheet of the GT4 with PDK itself.
+// (src/data/drive-cars/porsche-718-cayman-gt4.ts).
 // Porsche publishes no weight split: AUTO BILD has 57 % on the rear axle of a PDK car with the Clubsport package (March
-// 2022, whole per cent, secondary), the manual's 44 : 56 with the PDK's 30 kg behind. It publishes no overhangs, ground
-// clearance, side profile or positions of parts either, so those are estimates. The engine sits between the cabin and the rear axle with its timing end forward and the PDK behind it:
-// placed so that the PDK's crown wheel axis (its layout on the dual-clutch page, dctFrame) lies on the rear axle's
-// line, where the 718's differential sits, the box itself hanging behind the axle. The two tailpipes leave in the middle of the tail and the
-// radiators sit behind the front corners of the nose, the 718's layout as its photographs show it.
+// 2022, whole per cent, secondary), which fits the manual's 44 : 56 with the PDK's 30 kg behind. Overhangs, ground
+// clearance, side profile and positions of parts it does not publish either, so those are estimates. The engine sits
+// between the cabin and the rear axle with its timing end forward and the PDK behind it: placed so that the PDK's crown
+// wheel axis (its layout on the dual-clutch page, dctFrame) lies on the rear axle's line, where the 718's differential
+// sits, the box itself hanging behind the axle. The two tailpipes leave in the middle of the tail and the radiators sit
+// behind the front corners of the nose, the 718's layout as its photographs show it.
 
 import type { CarRecord } from '../../vehicle/car.ts';
 
@@ -62,13 +62,13 @@ export const CAR: CarRecord = {
     'https://newsroom.porsche.com/pdf/cee4a944-8383-4aad-91ae-292679f36277',
     'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html',
     'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
-    'https://www.caradvice.com.au/948108/2021-porsche-718-cayman-gt4-pdk-review/',
+    'https://newsroom.porsche.com/en/2021/products/porsche-718-cayman-gt4-rs-la-auto-show-26459.html',
     'https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf',
     'https://newsroom.porsche.com/dam/jcr:025790c8-dd18-4c32-a87f-eeaaa9c09113/PAG-718-cayman-gt4-rs-EN.pdf',
+    'https://www.autobild.de/artikel/porsche-718-cayman-gt4-porsche-911-gt3-vergleich-21256469.html',
   ],
   unverified: [
     'years',
-    'massKg',
     'body.frontShare',
     'body.cgHeightM',
     'dimensions.widthM',

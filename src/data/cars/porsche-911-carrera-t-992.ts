@@ -7,7 +7,8 @@
 // (October 2022), which gives it with the same 283 kW and the same 291 km/h; the US sheet gives 0-60 mph only. The
 // release names the manual as the standard gearbox and the PDK as an option but does not say which of them the 4.5 s
 // is for, so the figure stays unverified.
-// Porsche publishes no weight split, overhangs, ground clearance or positions of parts, so those are estimates; that
+// Porsche publishes no weight split; 38 : 62 is AUTO BILD's measurement of this car with the manual (1518 kg on its
+// scales). Overhangs, ground clearance and positions of parts are not published either, so those are estimates; that
 // the charge-air coolers sit over the engine under the rear lid is Porsche's (the 2019 powertrain article). The
 // engine's place along the car follows from the transaxle bolted to it: its crown wheel's axis sits on the rear
 // axle's line (stage K6a-3d moved crankFront 0.15 m back from A1c's first estimate for that).
@@ -55,10 +56,10 @@ export const CAR: CarRecord = {
     'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
     'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html',
     'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
+    'https://www.autobild.de/artikel/porsche-911-carrera-t-28462099.html',
   ],
   unverified: [
     'years',
-    'body.frontShare',
     'body.cgHeightM',
     'dimensions.frontOverhangM',
     'dimensions.rearOverhangM',
