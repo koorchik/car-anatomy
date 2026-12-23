@@ -29,6 +29,8 @@ export const KMH = 3.6;
 
 export const WHEEL_NAMES = [() => t('Переднє ліве'), () => t('Переднє праве'), () => t('Заднє ліве'), () => t('Заднє праве')] as const;
 export const WHEEL_SHORT = [() => t('ПЛ'), () => t('ПП'), () => t('ЗЛ'), () => t('ЗП')] as const;
+/** What the short names stand for, under a table that uses them: a finger has no hover to ask with. */
+export const wheelLegend = (): string => `<p class="dl-note dlp-wheel-legend">${WHEEL_SHORT.map((name, k) => `${name()}: ${WHEEL_NAMES[k]!().toLowerCase()}`).join(' · ')}</p>`;
 export const groundName = (g: WheelGround): string => (g === 'air' ? t('У повітрі') : surfaceName(g));
 
 /** What the buttons over the wheels set; `slot` is the left driven wheel. */
