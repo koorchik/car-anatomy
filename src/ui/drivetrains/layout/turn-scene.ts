@@ -26,7 +26,7 @@ import type { TimeCapabilities } from '../../../shell/section.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
-import { K2Runner } from '../k2-runner.ts';
+import { k2Singles } from '../k2-runner.ts';
 import { num, signed } from '../words.ts';
 import { FIGURES_EVERY, KMH, READABLE, row } from './flow-scene.ts';
 import { centreName } from './awd-panel.ts';
@@ -60,7 +60,6 @@ export class TurnScene implements LayoutScene {
   private action!: ActionColumn;
   private windupChart!: TimeChart;
   private speedChart!: TimeChart;
-  private readonly runner = new K2Runner();
   private present = false;
   private car!: TurnCar;
   private turn!: TightTurnCase;
@@ -292,7 +291,7 @@ export class TurnScene implements LayoutScene {
     this.run = this.other = null;
     this.write();
     try {
-      const [run, other] = (await Promise.all([this.runner.get(this.request(tied)), this.runner.get(this.request(!tied))])).map((record, i) => turnRunOf(record, this.car.drive, surface, i ? !tied : tied));
+      const [run, other] = (await Promise.all([k2Singles.get(this.request(tied)), k2Singles.get(this.request(!tied))])).map((record, i) => turnRunOf(record, this.car.drive, surface, i ? !tied : tied));
       if (ticket !== this.ticket || !this.present) return;
       this.run = run!;
       this.other = other!;
