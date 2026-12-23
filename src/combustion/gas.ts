@@ -20,12 +20,13 @@ export function freshMixture(fuelPerAir: number): Gas {
 
 /**
  * Exhaust gas behind the flame. Leaner than stoichiometric it is part air; richer it holds more and lighter molecules, and
- * two-atom CO and H2 in place of CO2 and water, which take up less heat.
+ * two-atom CO and H2 in place of CO2 and water, which take up less heat. The line follows gas of a fixed make-up (NIST-JANAF,
+ * within 1 % of its enthalpy from 1500 to 2800 K): what dissociation takes on top is dissociation.ts, not a steeper γ.
  */
 export function burntGas(lambda: number): Gas {
   const lean = Math.max(0, 1 - 1 / lambda);
   const rich = Math.max(0, 1 / lambda - 1);
-  return { a: 1.35 + 0.045 * lean + 0.04 * rich, b: 5.5e-5, r: 286 * (1 + 0.3 * rich) };
+  return { a: 1.347 + 0.045 * lean + 0.04 * rich, b: 4.55e-5, r: 286 * (1 + 0.2 * rich) };
 }
 
 export const gamma = (gas: Gas, t: number): number => gas.a - gas.b * t;

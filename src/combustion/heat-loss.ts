@@ -12,8 +12,6 @@ export const SWIRL_CLOSED = 2.28;
 export const COMBUSTION_SPEED = 3.24e-3;
 /** Exponent of the pressure the cylinder would have without fire [estimate]. */
 export const MOTORED_EXPONENT = 1.33;
-/** Head and piston crown over the bore's area: neither is flat [estimate]. */
-export const CROWN_AREA = 1.1;
 
 /** W/(m²·K); bore in m, pressure in Pa, temperature in K. */
 export const woschni = (bore: number, p: number, t: number, w: MetresPerS): number => 3.26 * bore ** -0.2 * (p / 1000) ** 0.8 * t ** -0.55 * w ** 0.8;

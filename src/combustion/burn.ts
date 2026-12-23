@@ -3,14 +3,14 @@
 //   dm_e/dt = ρ_u·A_f·(u' + S_L)        dm_b/dt = ρ_u·A_f·S_L + (m_e − m_b)/τ
 // Three fitted constants, the same for every petrol engine: TURBULENCE, KERNEL_GROWTH_M and EDDY_M.
 
-import type { KgPerS, MetresPerS, Seconds } from '../shared/units.ts';
+import type { MetresPerS, Seconds } from '../shared/units.ts';
 
 /** u' at inlet closing over the mean piston speed, times the cube root of the compression [fitted]. */
-export const TURBULENCE = 0.9;
+export const TURBULENCE = 1;
 /** The young flame feels only the eddies smaller than itself: u' grows as 1 − exp(−r/this) [fitted]. */
-export const KERNEL_GROWTH_M = 4e-3;
+export const KERNEL_GROWTH_M = 8e-3;
 /** The eddy the flame burns out, in τ = EDDY_M/S_L·√(2/u')·√(6/ρ_u) [fitted]. */
-export const EDDY_M = 0.15e-3;
+export const EDDY_M = 0.2e-3;
 /** Radius of the kernel the spark leaves [estimate]. */
 export const KERNEL_M = 1.5e-3;
 /** Share of the released heat that reaches the gas: crevices and blow-by take the rest [estimate]. */
@@ -37,15 +37,12 @@ export function laminarSpeed(lambda: number, t: number, p: number, residual: num
 export const turbulence = (pistonSpeed: MetresPerS, compression: number, squeeze: number): MetresPerS =>
   (TURBULENCE * pistonSpeed * Math.cbrt(squeeze / compression)) as MetresPerS;
 
-/** The part of it a flame of this radius (m) feels. */
+/** The part of it a flame of this radius (m) feels, and that drives its front. The burn-out takes the whole of it. */
 export const feltTurbulence = (u: MetresPerS, radius: number): MetresPerS => (u * (1 - Math.exp(-radius / KERNEL_GROWTH_M))) as MetresPerS;
 
 /** Time for what the front has swallowed to burn out. density in kg/m³. */
 export const burnOutTime = (laminar: MetresPerS, u: MetresPerS, density: number): Seconds =>
   ((EDDY_M / laminar) * Math.sqrt((2 / Math.max(u, 0.5)) * (6 / density))) as Seconds;
-
-/** dm_e/dt */
-export const entrainment = (density: number, front: number, u: MetresPerS, laminar: MetresPerS): KgPerS => (density * front * (u + laminar)) as KgPerS;
 
 /**
  * Share of the fuel's heat the fire can release: 1 with air enough. A rich mixture lacks the air to burn all its fuel and

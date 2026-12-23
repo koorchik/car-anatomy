@@ -11,13 +11,13 @@ import {
   RAD_PER_DEG,
   type CrankRpm, type CubicMetres, type Degrees, type Joules, type Kelvin, type Kilograms, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Pascals,
 } from '../shared/units.ts';
-import { burnOutTime, COMBUSTION_EFFICIENCY, entrainment, feltTurbulence, KERNEL_M, laminarSpeed, releasedShare, turbulence } from './burn.ts';
-import { chamberOf, pistonTravel, RAY_COUNT, volumeAt, wallDistances, type Chamber } from './chamber.ts';
+import { burnOutTime, COMBUSTION_EFFICIENCY, feltTurbulence, KERNEL_M, laminarSpeed, releasedShare, turbulence } from './burn.ts';
+import { chamberOf, farthestWall, pistonTravel, RAY_COUNT, volumeAt, wallDistances, type Chamber } from './chamber.ts';
 import type { ChargeState, Cylinder, Operating } from './cylinder.ts';
 import { burntMakeup, newTiedHeat, tiedHeat, type BurntMakeup } from './dissociation.ts';
 import { flameHolding, newFlame, raySolidAngle } from './flame.ts';
 import { burntGas, enthalpy, freshMixture, gamma, heatCapacity, internalEnergy, type Gas } from './gas.ts';
-import { COMBUSTION_SPEED, CROWN_AREA, MOTORED_EXPONENT, SWIRL_CLOSED, SWIRL_OPEN, WALL_K, woschni } from './heat-loss.ts';
+import { COMBUSTION_SPEED, MOTORED_EXPONENT, SWIRL_CLOSED, SWIRL_OPEN, WALL_K, woschni } from './heat-loss.ts';
 import { liftShare, openArea, orificeFlow } from './valve-flow.ts';
 
 /** Mean pressures are work over the swept volume. */
@@ -81,7 +81,7 @@ export interface CycleRecord {
   /** Mass in the cylinder, kg, and the share of it that is fresh, unburnt charge. */
   readonly mass: Float64Array;
   readonly fresh: Float64Array;
-  /** m; 0 without a flame. */
+  /** m; 0 without a flame, and out to the farthest corner of the cylinder once all has burnt. */
   readonly flameRadius: Float64Array;
   /** m */
   readonly intakeLift: Float64Array;
@@ -217,6 +217,66 @@ function zoneRates(s: Setup, f: number, p: number, tu: number, tb: number, mu: n
   rate.burnt = mb > 0 ? (push * dp + heat) / (mb * cpb) : 0;
 }
 
+/** What a step of the shut part does not change: masses in kg, SI units. */
+interface ShutShape {
+  mass: number;
+  residual: number;
+  /** Gas constant of the fresh zone. */
+  ru: number;
+  /** Volume and pressure at inlet closing, and Woschni's V_d·T/(p·V) there. */
+  v0: number;
+  p0: number;
+  reference: number;
+}
+
+/** What the flame and the walls do in a step: masses the front swallows and that burn, heat into each zone, J. */
+const drive = { entrains: 0, burns: 0, freshHeat: 0, burntHeat: 0, radius: 0 };
+
+/**
+ * Fills drive with a whole step's worth, at the rates of the state given: the step's start or its middle. waiting is what
+ * the front had swallowed and not burnt at the step's start, burning the seconds of the step after the spark.
+ */
+function driveStep(
+  s: Setup, shape: ShutShape, travel: Metres, v: number, p: number, tu: number, tb: number, mu: number, mb: number,
+  entrained: number, waiting: number, near: number, burning: number, dt: number,
+): void {
+  const { chamber } = s;
+  const { mass, residual, ru, v0, p0 } = shape;
+  const burntVolume = (mb * s.burnt.r * tb) / p;
+  drive.entrains = 0;
+  drive.burns = 0;
+  drive.radius = near;
+  if (burning > 0) {
+    const density = p / (ru * tu);
+    const laminar = laminarSpeed(s.operating.lambda, tu, p, residual);
+    const u = turbulence(s.speed, s.cylinder.compression, (density * v0) / mass);
+    wallDistances(chamber, travel, walls);
+    const holds = Math.min(burntVolume + (entrained - mb) / density, v) as CubicMetres;
+    flameHolding(walls, raySolidAngle(walls, v as CubicMetres), holds, near as Metres, flame);
+    drive.radius = flame.radius;
+    const left = Math.max(0, mass - entrained);
+    const behind = Math.min(density * flame.front * laminar * burning, left);
+    const swallowed = Math.min(density * flame.front * feltTurbulence(u, flame.radius) * burning, left - behind);
+    // The swallowed gas burns out as d(waiting)/dt = inflow − waiting/τ, solved exactly for a steady inflow.
+    const x = burning / burnOutTime(laminar, u, density);
+    const gone = -Math.expm1(-x);
+    drive.entrains = behind + swallowed;
+    drive.burns = Math.min(behind + waiting * gone + swallowed * (1 - gone / x), mu);
+  }
+
+  // Heat to the walls, split between the zones by the wall each touches and how much hotter than it each is.
+  const mean = (mu * tu + mb * tb) / mass;
+  const motored = p0 * (v0 / v) ** MOTORED_EXPONENT;
+  const swirl = SWIRL_CLOSED * s.speed + (mb > 0 ? COMBUSTION_SPEED * shape.reference * Math.max(0, p - motored) : 0);
+  const area = chamber.crown + (Math.PI * s.cylinder.bore * v) / chamber.area;
+  const q = -woschni(s.cylinder.bore, p, mean, swirl as MetresPerS) * area * (mean - WALL_K) * dt;
+  const wet = mb > 0 ? Math.min(1, burntVolume / v) ** (2 / 3) : 0;
+  const hotB = wet * Math.max(0, tb - WALL_K);
+  const hotU = (1 - wet) * Math.max(1, tu - WALL_K);
+  drive.burntHeat = mb > 0 ? (q * hotB) / (hotB + hotU) : 0;
+  drive.freshHeat = q - drive.burntHeat;
+}
+
 /** Temperature of gas burnt at a constant pressure, its dissociation included: what the kernel starts with. */
 function flameTemperature(s: Setup, f: number, p: number, tu: number): number {
   const target = (1 - f) * (enthalpy(s.fresh, tu) + s.mixtureHeat) + f * enthalpy(s.burnt, tu);
@@ -232,10 +292,9 @@ function flameTemperature(s: Setup, f: number, p: number, tu: number): number {
 
 /** From inlet closing to exhaust opening: compression, flame and expansion. Writes the record and leaves the gas in g. */
 function shutPart(s: Setup, g: GasState): void {
-  const { chamber, operating: o, record: r } = s;
+  const { chamber, record: r } = s;
   const { samples: n, step, sums } = r;
   const dt = step * s.perDegree;
-  const bore = s.cylinder.bore;
   const mass = g.fresh + g.burnt;
   const f = g.burnt / mass;
   const rb = s.burnt.r;
@@ -270,59 +329,51 @@ function shutPart(s: Setup, g: GasState): void {
     r.burnt[i] = mb / mass;
     r.mass[i] = mass;
     r.fresh[i] = ((1 - f) * mu) / mass;
-    r.flameRadius[i] = radius;
+    r.flameRadius[i] = lit && mu === 0 ? farthestWall(chamber, s.travel[i]! as Metres) : radius;
     r.intakeFlow[i] = 0;
     r.exhaustFlow[i] = 0;
   };
   write(s.shut);
 
+  const shape: ShutShape = { mass, residual: f, ru, v0, p0, reference: (chamber.swept * t0) / (p0 * v0) };
+
   for (let k = s.shut; k < s.opens; k++) {
     const phi = k * step;
     const v = r.volume[at(k)]!;
     const v2 = r.volume[at(k + 1)]!;
-    let dm = 0;
     // Where the spark falls inside a step only the rest of the step burns, so work is smooth in the spark.
     const part = Math.min(1, (phi + step - s.spark) / step);
-    if (s.fire && part > 0 && mu > GONE * mass) {
-      const density = p / (ru * tu);
-      if (!lit) {
-        lit = true;
-        entrained = Math.min(density * (4 / 3) * Math.PI * KERNEL_M ** 3, mass);
-        mb = entrained / 2;
-        mu = mass - mb;
-        tb = flameTemperature(s, f, p, tu);
-        radius = KERNEL_M;
-        released += mb * (1 - f) * s.mixtureHeat;
-        p = (mu * ru * tu + mb * rb * tb) / v;
-      }
-      const laminar = laminarSpeed(o.lambda, tu, p, f);
-      const u = turbulence(s.speed, s.cylinder.compression, (density * v0) / mass);
-      wallDistances(chamber, s.travel[at(k)]! as Metres, walls);
-      const holds = Math.min((mb * rb * tb) / p + (entrained - mb) / density, v) as CubicMetres;
-      flameHolding(walls, raySolidAngle(walls, v as CubicMetres), holds, radius as Metres, flame);
-      radius = flame.radius;
-      const burning = dt * part;
-      entrained = Math.min(entrained + entrainment(density, flame.front, feltTurbulence(u, radius), laminar) * burning, mass);
-      const waiting = entrained - mb;
-      dm = Math.min(waiting * (1 - Math.exp(-burning / burnOutTime(laminar, u, density))) + density * flame.front * laminar * burning, waiting, mu);
+    const burning = s.fire && part > 0 && mu > GONE * mass ? dt * part : 0;
+    if (burning > 0 && !lit) {
+      lit = true;
+      entrained = Math.min((p / (ru * tu)) * (4 / 3) * Math.PI * KERNEL_M ** 3, mass);
+      mb = entrained / 2;
+      mu = mass - mb;
+      tb = flameTemperature(s, f, p, tu);
+      radius = KERNEL_M;
+      released += mb * (1 - f) * s.mixtureHeat;
+      p = (mu * ru * tu + mb * rb * tb) / v;
     }
 
-    // Heat to the walls, split between the zones by the wall each touches and how much hotter than it each is.
-    const mean = (mu * tu + mb * tb) / mass;
-    const motored = p0 * (v0 / v) ** MOTORED_EXPONENT;
-    const swirl = SWIRL_CLOSED * s.speed + (lit ? COMBUSTION_SPEED * ((chamber.swept * t0) / (p0 * v0)) * Math.max(0, p - motored) : 0);
-    const area = 2 * CROWN_AREA * chamber.area + (Math.PI * bore * v) / chamber.area;
-    const q = -woschni(bore, p, mean, swirl as MetresPerS) * area * (mean - WALL_K) * dt;
-    const wet = mb > 0 ? Math.min(1, (mb * rb * tb) / (p * v)) ** (2 / 3) : 0;
-    const hotB = wet * Math.max(0, tb - WALL_K);
-    const hotU = (1 - wet) * Math.max(1, tu - WALL_K);
-    const qb = mb > 0 ? (q * hotB) / (hotB + hotU) : 0;
-    const qu = q - qb;
-
-    // Midpoint rule: half a step to find the slopes in its middle, then the whole step with them.
+    // Midpoint rule: half a step to find the slopes in its middle, the flame's among them, then the whole step with them.
     const dV = v2 - v;
-    zoneRates(s, f, p, tu, tb, mu, mb, dV, dm, qu, qb);
-    zoneRates(s, f, p + rate.p / 2, tu + rate.fresh / 2, tb + rate.burnt / 2, mu > 0 ? mu - dm / 2 : 0, mb > 0 ? mb + dm / 2 : 0, dV, dm, qu, qb);
+    const waiting = entrained - mb;
+    driveStep(s, shape, s.travel[at(k)]! as Metres, v, p, tu, tb, mu, mb, entrained, waiting, radius, burning, dt);
+    if (burning > 0) {
+      radius = Math.max(radius, drive.radius);
+      r.flameRadius[at(k)] = radius;
+    }
+    zoneRates(s, f, p, tu, tb, mu, mb, dV, drive.burns, drive.freshHeat, drive.burntHeat);
+    const middle = (phi + step / 2) as Degrees;
+    const p1 = p + rate.p / 2;
+    const tu1 = tu + rate.fresh / 2;
+    const tb1 = tb + rate.burnt / 2;
+    const mu1 = mu > 0 ? mu - drive.burns / 2 : 0;
+    const mb1 = mb > 0 ? mb + drive.burns / 2 : 0;
+    driveStep(s, shape, pistonTravel(chamber, middle), volumeAt(chamber, middle), p1, tu1, tb1, mu1, mb1, entrained + drive.entrains / 2, waiting, drive.radius, burning, dt);
+    const dm = Math.min(drive.burns, mu);
+    zoneRates(s, f, p1, tu1, tb1, mu1, mb1, dV, dm, drive.freshHeat, drive.burntHeat);
+    entrained = Math.min(entrained + drive.entrains, mass);
     tu += rate.fresh;
     tb += rate.burnt;
     const x0 = mb / mass;
@@ -337,7 +388,7 @@ function shutPart(s: Setup, g: GasState): void {
     work += w;
     if (phi >= -180 && phi < 180) gross += w;
     p = p2;
-    lost -= q;
+    lost -= drive.freshHeat + drive.burntHeat;
     released += dm * (1 - f) * s.mixtureHeat;
     const x1 = mb / mass;
     if (x0 < 0.1 && x1 >= 0.1) sums.ca10 = interpolate(0.1, x0, x1, phi, step) as Degrees;
@@ -471,7 +522,7 @@ function openPart(s: Setup, g: GasState): void {
           dBurnt += dm;
         }
       }
-      const area = 2 * CROWN_AREA * chamber.area + (Math.PI * bore * v) / chamber.area;
+      const area = chamber.crown + (Math.PI * bore * v) / chamber.area;
       heat -= woschni(bore, p, t, swirl) * area * (t - WALL_K) * dt;
       mf = Math.max(0, mf + dFresh);
       mb = Math.max(0, mb + dBurnt);

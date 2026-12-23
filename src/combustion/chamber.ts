@@ -34,6 +34,8 @@ const ROOF_MEAN = 1 - 4 / (3 * Math.PI);
 export interface Chamber {
   readonly radius: Metres;
   readonly area: SquareMetres;
+  /** Of the roof and the piston's crown together: what the gas touches besides the liner. */
+  readonly crown: SquareMetres;
   readonly swept: CubicMetres;
   readonly clearance: CubicMetres;
   /** The roof as built: Cylinder.roof or flatter. */
@@ -77,6 +79,7 @@ export function chamberOf(c: Cylinder): Chamber {
   return {
     radius: radius as Metres,
     area: area as SquareMetres,
+    crown: (area * (1 + Math.sqrt(1 + slope * slope))) as SquareMetres,
     swept: swept as CubicMetres,
     clearance: clearance as CubicMetres,
     roof: (Math.atan(slope) / RAD_PER_DEG) as Degrees,
@@ -98,6 +101,10 @@ export function pistonTravel(ch: Chamber, angle: Degrees): Metres {
 }
 
 export const volumeAt = (ch: Chamber, angle: Degrees): CubicMetres => (ch.clearance + ch.area * pistonTravel(ch, angle)) as CubicMetres;
+
+/** From the plug to the farthest corner: the edge of the piston, across the bore if the plug stands aside. */
+export const farthestWall = (ch: Chamber, travel: Metres): Metres =>
+  Math.hypot(ch.radius + Math.abs(ch.plugOffset), ch.plugHeight + ch.gap + travel) as Metres;
 
 /** Each ray's distance from the plug to the wall, m, with the piston this far below its TDC. */
 export function wallDistances(ch: Chamber, travel: Metres, out: Float64Array): Float64Array {

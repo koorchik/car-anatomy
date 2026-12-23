@@ -25,9 +25,10 @@ const COLD_K = 1200;
 /**
  * The apparent equilibrium constant over that of CO2 alone. It stands for water, OH, H and NO, which fall apart too, and
  * for what the reaction does not regain in time as the gas cools. The one constant fitted here: with it the mixture of
- * best torque lies at λ 0.95 at 3000 rpm and 0.94 at 6000 instead of 1.
+ * best torque lies at λ 0.95 at 3000 rpm and 0.94 at 6000 instead of 1. It ties up about twice the heat of the full
+ * equilibrium (2600 K, 40 bar), so it also stands for what else favours a rich mixture and is not modelled.
  */
-export const DISSOCIATION = 6;
+export const DISSOCIATION = 8;
 const LN_K = LN_K0 + Math.log(DISSOCIATION);
 
 /** What the burnt gas of one mixture is made of, for the equilibrium. mol/kg, and M in kg/mol. */

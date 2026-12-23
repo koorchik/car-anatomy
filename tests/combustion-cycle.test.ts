@@ -29,6 +29,16 @@ const work = (o: Operating): number => runCycle(SQUARE_HALF_LITRE, o).sums.netWo
 const squeezed = (compression: number): Cylinder => ({ ...SQUARE_HALF_LITRE, compression });
 
 describe('the gas', () => {
+  it('holds the heat NIST-JANAF gives burnt petrol of a fixed make-up: CO2, water and nitrogen at λ = 1', () => {
+    // H(T) − H(298 K), kJ/mol, at 1500, 2000 and 2500 K. CH1.87 burns to CO2 + 0.935 H2O and leaves 5.537 N2.
+    const table = { 1500: [61.705, 48.151, 38.405], 2000: [91.439, 72.79, 56.137], 2500: [121.917, 99.108, 74.296] };
+    const kg = 0.04401 + 0.935 * 0.018015 + 5.537 * 0.02816;
+    for (const [t, [co2, h2o, n2]] of Object.entries(table) as [string, [number, number, number]][]) {
+      const real = (1000 * (co2 + 0.935 * h2o + 5.537 * n2)) / kg;
+      expect(Math.abs(enthalpy(burntGas(1), Number(t)) / real - 1), `${t} K`).toBeLessThan(0.015);
+    }
+  });
+
   it('has the enthalpy its heat capacity adds up to', () => {
     for (const gas of [freshMixture(1 / 14.6), burntGas(1), burntGas(0.8), burntGas(1.4)]) {
       let sum = 0;
@@ -85,6 +95,39 @@ describe('the flame in its chamber', () => {
         // Never more than a free sphere would add.
         expect(v - last).toBeLessThan(1.02 * share * RAY_COUNT * r * r * step);
         last = v;
+      }
+    }
+  });
+
+  it.each(chambers)('holds what a sphere cut by the walls of %s holds, at every radius', (_, cylinder) => {
+    // The same volume counted another way: columns of the chamber cut into cells, without the rays and their share.
+    const ch = chamberOf(cylinder);
+    const f = newFlame();
+    const cells = 48;
+    for (const angle of [0, 20]) {
+      const travel = pistonTravel(ch, Degrees(angle));
+      const volume = volumeAt(ch, Degrees(angle));
+      wallDistances(ch, travel, walls);
+      const share = raySolidAngle(walls, volume);
+      const far = Math.max(...walls);
+      for (const part of [0.2, 0.4, 0.6, 0.8]) {
+        let held = 0;
+        let all = 0;
+        for (let i = 0; i < cells; i++) {
+          for (let j = 0; j < cells; j++) {
+            const x = ch.radius * ((2 * i + 1) / cells - 1);
+            const y = ch.radius * ((2 * j + 1) / cells - 1);
+            if (x * x + y * y > ch.radius ** 2) continue;
+            const height = ch.ridge * (1 - Math.abs(y) / ch.radius) + ch.gap + travel;
+            for (let k = 0; k < cells; k++) {
+              const z = ((k + 0.5) / cells) * height - ch.gap - travel;
+              all += height;
+              if (Math.hypot(x - ch.plugOffset, y, z - ch.plugHeight) < part * far) held += height;
+            }
+          }
+        }
+        const rays = flameOf(walls, share, Metres(part * far), f).volume / volume;
+        expect(Math.abs(rays - held / all), `${angle}°, ${part} of the way`).toBeLessThan(0.02);
       }
     }
   });
@@ -148,11 +191,17 @@ describe('the first law', () => {
     expect(Math.abs(runCycle(AJ133, { ...AJ133_FIRED, step: Degrees(step) }).sums.energyError)).toBeLessThan(share);
   });
 
-  it('does not depend on the step', () => {
-    const of = (step: number): CycleRecord => runCycle(SQUARE_HALF_LITRE, at(3000, { step: Degrees(step) }));
+  it.each([[1000, -12], [3000, -28], [6000, -38]])('does not depend on the step at %s rpm, nor does the flame', (speed, spark) => {
+    const of = (step: number): CycleRecord => runCycle(SQUARE_HALF_LITRE, at(speed, { spark: Degrees(spark), step: Degrees(step) }));
     const fine = of(0.1).sums;
-    expect(of(1).sums.netWork / fine.netWork).toBeCloseTo(1, 2);
-    expect(of(0.5).sums.peakPressure / fine.peakPressure).toBeCloseTo(1, 2);
+    for (const step of [1, 0.5]) {
+      const { sums } = of(step);
+      expect(sums.netWork / fine.netWork).toBeCloseTo(1, 3);
+      expect(Math.abs(sums.peakPressure / fine.peakPressure - 1)).toBeLessThan(0.01);
+      // The search for the best spark runs at 1°: a flame that lags by the step would find it too early.
+      expect(Math.abs(sums.ca50! - fine.ca50!)).toBeLessThan(0.25);
+      expect(Math.abs(sums.ca90! - fine.ca90!)).toBeLessThan(0.25);
+    }
   });
 });
 
@@ -217,17 +266,27 @@ describe('the spark', () => {
     expect(record.sums.peakAngle).toBeGreaterThan(12);
     expect(record.sums.peakAngle).toBeLessThan(18);
     // And it is the best one.
-    for (const off of [-3, 3]) expect(work(at(speed, { spark: Degrees(spark + off) }))).toBeLessThan(record.sums.netWork * 1.0001);
+    for (const off of [-3, 3]) expect(work(at(speed, { spark: Degrees(spark + off) }))).toBeLessThan(record.sums.netWork);
   });
 
-  it('6° late loses 0.5 to 2 % of the work, 16° late 6 to 11 % at 1500 rpm (MIT-9: about 1 and 9 %)', () => {
-    const { spark, record } = findMbt(SQUARE_HALF_LITRE, at(1500));
-    const loss = (late: number): number => 1 - work(at(1500, { spark: Degrees(spark + late) })) / record.sums.netWork;
-    expect(loss(6)).toBeGreaterThan(0.005);
-    expect(loss(6)).toBeLessThan(0.02);
-    expect(loss(16)).toBeGreaterThan(0.06);
-    expect(loss(16)).toBeLessThan(0.11);
+  /** Share of the work lost by a spark this much later than the best one. */
+  const loss = (speed: number, late: number): number => {
+    const { spark, record } = findMbt(SQUARE_HALF_LITRE, at(speed));
+    return 1 - work(at(speed, { spark: Degrees(spark + late) })) / record.sums.netWork;
+  };
+
+  it.each([1000, 1500, 2000, 3000, 4500])('6° late loses 0.5 to 2 %% of the work at %s rpm (MIT-9: about 1 %%)', (speed) => {
+    expect(loss(speed, 6)).toBeGreaterThan(0.005);
+    expect(loss(speed, 6)).toBeLessThan(0.02);
   });
+
+  const sixteenLate = (speed: number): void => {
+    expect(loss(speed, 16)).toBeGreaterThan(0.06);
+    expect(loss(speed, 16)).toBeLessThan(0.11);
+  };
+  it.each([1000, 1500, 2000])('16° late loses 6 to 11 %% of the work at %s rpm (MIT-9: about 9 %%)', sixteenLate);
+  // Known gap (docs/in-cylinder-model.md): a late spark costs too little at speed. Once this passes, make it a plain test.
+  it.fails.each([3000, 6000])('16° late loses 6 to 11 %% of the work at %s rpm too', sixteenLate);
 
   it('cools the exhaust when it comes early and heats it when it comes late', () => {
     const heat = [-46, -34, -22, -10].map((spark) => runCycle(SQUARE_HALF_LITRE, at(3000, { spark: Degrees(spark) })).sums.exhaustTemperature);
@@ -236,7 +295,8 @@ describe('the spark', () => {
 
   it('moves the work smoothly, wherever it falls inside a step', () => {
     const w = Array.from({ length: 21 }, (_, i) => work(at(3000, { spark: Degrees(-24 + i / 10), step: Degrees(1) })));
-    for (let i = 1; i < w.length; i++) expect(Math.abs(w[i]! / w[i - 1]! - 1)).toBeLessThan(6e-4);
+    // How far each lies off the line between its neighbours: a spark that only counted by whole steps would jump by 1e-3.
+    for (let i = 1; i < w.length - 1; i++) expect(Math.abs((w[i - 1]! + w[i + 1]!) / 2 / w[i]! - 1)).toBeLessThan(4e-4);
   });
 
   it('is searched a cycle at a time, with the same answer', () => {
@@ -255,15 +315,18 @@ describe('the spark', () => {
 });
 
 describe('the mixture', () => {
-  const lambdas = [0.8, 0.85, 0.9, 0.92, 0.94, 0.95, 0.96, 0.98, 1, 1.05, 1.1, 1.2];
+  const lambdas = [0.8, 0.85, 0.9, 0.92, 0.93, 0.94, 0.95, 0.96, 0.97, 0.98, 1, 1.05, 1.1, 1.2];
   const best = (speed: number): CycleRecord[] => lambdas.map((lambda) => findMbt(SQUARE_HALF_LITRE, at(speed, { lambda })).record);
 
-  it.each([3000, 6000])('makes the most torque at λ 0.85 to 0.95 at %s rpm: dissociation costs the most at λ = 1', (speed) => {
+  const richest = (speed: number): void => {
     const w: number[] = best(speed).map((r) => r.sums.netWork);
     const top = lambdas[w.indexOf(Math.max(...w))]!;
     expect(top).toBeGreaterThanOrEqual(0.85);
     expect(top).toBeLessThanOrEqual(0.95);
-  });
+  };
+  it.each([3000, 6000])('makes the most torque at λ 0.85 to 0.95 at %s rpm: dissociation costs the most at λ = 1', richest);
+  // Known gap (docs/in-cylinder-model.md): 0.96 to 0.98 at low speed. Once this passes, make it a plain test.
+  it.fails.each([1000, 2000])('makes the most torque at λ 0.85 to 0.95 at %s rpm too', richest);
 
   it('leaves the hottest exhaust within λ 0.95 to 1.05', () => {
     const t: number[] = best(3000).map((r) => r.sums.exhaustTemperature);
@@ -294,6 +357,29 @@ describe('the record', () => {
     for (const a of [r.pressure, r.volume, r.freshTemperature, r.burntTemperature, r.burnt, r.mass, r.fresh, r.flameRadius, r.intakeFlow, r.exhaustFlow]) {
       expect(a.every(Number.isFinite)).toBe(true);
     }
+  });
+
+  it('gives a flame radius that holds the burnt gas, and the whole cylinder once all has burnt', () => {
+    const r = runCycle(SQUARE_HALF_LITRE, at(3000));
+    const ch = chamberOf(SQUARE_HALF_LITRE);
+    const walls = new Float64Array(RAY_COUNT);
+    const flame = newFlame();
+    const gas = (1 - r.sums.residual) * freshMixture(1 / PETROL.airPerFuel).r + r.sums.residual * burntGas(1).r;
+    let last = 0;
+    for (let k = -40; k < 200; k++) {
+      const i = (k + r.samples) % r.samples;
+      if (r.burnt[i] === 0) continue;
+      const angle = Degrees(i * r.step);
+      wallDistances(ch, pistonTravel(ch, angle), walls);
+      const holds = flameOf(walls, raySolidAngle(walls, CubicMetres(r.volume[i]!)), Metres(r.flameRadius[i]!), flame).volume / r.volume[i]!;
+      const fresh = (1 - r.burnt[i]!) * r.mass[i]! * gas * r.freshTemperature[i]! / (r.pressure[i]! * r.volume[i]!);
+      // The flame also holds what its front has swallowed and not burnt yet.
+      expect(holds, `${angle}°`).toBeGreaterThan(1 - fresh - 1e-3);
+      if (r.burnt[i] === 1) expect(holds).toBeCloseTo(1, 6);
+      expect(r.flameRadius[i]!).toBeGreaterThanOrEqual(last);
+      last = r.flameRadius[i]!;
+    }
+    expect(r.burnt[200]).toBe(1);
   });
 
   it('sums up its own arrays, and its torque is its work', () => {
