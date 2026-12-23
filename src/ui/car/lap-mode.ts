@@ -707,11 +707,4 @@ export class CarLapMode {
     fit('car-lap-map', this.map);
     fit('car-lap-tyres', this.circles);
   }
-
-  dispose(): void {
-    this.runner.dispose();
-    this.road?.group.removeFromParent();
-    this.road?.dispose();
-    this.road = null;
-  }
 }

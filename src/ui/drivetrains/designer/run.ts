@@ -21,7 +21,7 @@ import { t } from '../../../i18n/t.ts';
 import type { TimeCapabilities, TimeControl } from '../../../shell/section.ts';
 import { SURFACE_MU, type SurfaceId } from '../../../vehicle/surface.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
-import { K2Runner } from '../k2-runner.ts';
+import { k2Singles } from '../k2-runner.ts';
 import { TimeChart } from '../layout/time-chart.ts';
 import { num, pct, signed, signedGap, surfaceName, TIE_S } from '../words.ts';
 import type { DesignStage } from './stage.ts';
@@ -109,7 +109,6 @@ export class RunDeck {
   private readonly host: RunHost;
   private action!: ActionColumn;
   private chart!: TimeChart;
-  private readonly runner = new K2Runner();
   private design!: DrivelineDesign;
   private kind: DesignRunKind = 'launch';
   private surface: RunSurface = 'dry';
@@ -240,9 +239,9 @@ export class RunDeck {
     const factory = factoryDesign(design.donor);
     const compared = !isFactory(design) && runProblem(factory, kind, donorOf(design.donor).kind === 'motors') === null;
     try {
-      const own = this.runner.get(runRequest(design, kind, surface));
+      const own = k2Singles.get(runRequest(design, kind, surface));
       // The donor's own run is only a line to compare with: without it the design still drives.
-      const made = compared ? this.runner.get(runRequest(factory, kind, surface)).catch(() => null) : null;
+      const made = compared ? k2Singles.get(runRequest(factory, kind, surface)).catch(() => null) : null;
       const [record, other] = [await own, await made];
       if (ticket !== this.ticket) return;
       this.record = record;
