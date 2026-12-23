@@ -2,9 +2,9 @@
 // Per car: the gears' whine 25 dB under the engine by the exhaust on a full-throttle pull in second.
 export const GEAR_TRIM: Record<string, number> = {
   'bmw-m3-e30': 0.343,
-  'bmw-m3-e46': 0.184,
-  'civic-type-r-fk8': 0.321,
+  'bmw-m3-e46': 0.195,
+  'civic-type-r-fk8': 0.322,
   'porsche-718-cayman-gt4': 0.221,
-  'porsche-911-carrera-t-992': 0.353,
-  'subaru-wrx-sti-va': 0.305,
+  'porsche-911-carrera-t-992': 0.361,
+  'subaru-wrx-sti-va': 0.290,
 };
