@@ -83,11 +83,12 @@ export function fourStripSvg(s: FourStrip, fullW: number, { width, height }: Str
   const px = (w: number): number => (w < NOTHING_W ? 0 : Math.min(tall, Math.max(LEAST_PX, (tall * w) / fullW)));
   const along = (w: number): number => px(back ? -w : w);
   const parts: string[] = [];
+  const name = stacked ? 'dlp-strip-name tight' : 'dlp-strip-name';
   const text = (x: number, y: number, words: string, cls: string): void => void parts.push(`<text x="${f1(x)}" y="${f1(y)}" class="${cls}">${words}</text>`);
   const band = (d: string, color: string): void => void parts.push(`<path d="${d}" fill="${color}"${back && color === POWER ? ' class="dlp-strip-back"' : ''}/>`);
   const node = (i: number, id: keyof typeof NODE_NAMES, w: number): void => {
     parts.push(`<rect x="${f1(i * span)}" y="${HEAD - 3}" width="2" height="${f1(tall + 6)}" class="dlp-strip-node"/>`);
-    text(i * span + 1, 13, NODE_NAMES[id](), 'dlp-strip-name');
+    text(i * span + 1, 13, NODE_NAMES[id](), name);
     text(i * span + 1, 30, t('{n} кВт', { n: kw(w) }), 'dlp-strip-kw');
   };
   const named = (x: number, loss: FourStripLoss): void => {
@@ -154,7 +155,7 @@ export function fourStripSvg(s: FourStrip, fullW: number, { width, height }: Str
   node(3, 'axles', s.axles[0] + s.axles[1]);
   named(wheelX + 4, s.tyreLoss);
   node(4, 'wheels', sum(s.wheels.map((w) => w.w)));
-  text(5 * span + 1, 13, t('Штовхає'), 'dlp-strip-name');
+  text(5 * span + 1, 13, t('Штовхає'), name);
   text(5 * span + 1, 30, t('{n} кВт', { n: kw(s.pushW) }), 'dlp-strip-kw');
   return parts.join('');
 }

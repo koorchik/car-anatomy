@@ -1154,7 +1154,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Від’єднана': 'Disconnected',
   'Під’єднана': 'Connected',
   'Так вирішило керування: газу мало, ніщо не буксує. Кардан стоїть.':
-    'The control has decided so: there is little throttle and nothing spins. The propshaft stands still.',
+    'The control did it: little throttle and no wheelspin. The propshaft stands still.',
   'Так вирішило керування. Дайте менше моменту, ніж {n} %, і воно від’єднає вісь.':
     'The control has decided so. Give less than {n}% of the torque, and it will disconnect the axle.',
   'Тримаєте ви. Натисніть ще раз, щоб віддати керуванню.':
