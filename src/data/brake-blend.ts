@@ -2,7 +2,7 @@
 // chassis. A request is plain data that crosses to the worker (brake-blend-worker.ts). Worker, scripts and tests.
 // What the cars' batteries are is in brake-regen.ts, which a page can read without the runs.
 
-import type { BlendMode, BlendScheme, Stopping } from '../brakes/blend.ts';
+import { DEFAULT_BATTERY_C, DEFAULT_SOC, type BlendMode, type BlendScheme, type Stopping } from '../brakes/blend.ts';
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
@@ -14,9 +14,7 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeSpecOf } from './brake-heat.ts';
 import { brakeChassis } from './brake-stops.ts';
 import { electricDriveById } from './k2-electric.ts';
-import { DEFAULT_BATTERY_C, DEFAULT_SOC, REGEN } from './brake-regen.ts';
-
-export { DEFAULT_BATTERY_C, DEFAULT_SOC } from './brake-regen.ts';
+import { REGEN } from './brake-regen.ts';
 
 /** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. @source brakes/blend-defaults */
 const SIMULATOR_N_PER_M = 5000;

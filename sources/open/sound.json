@@ -10,7 +10,7 @@
   "src/audio/loudness-trim.ts": 1,
   "src/audio/page-sound.ts": 2,
   "src/audio/page-voice.ts": 15,
-  "src/audio/synth.ts": 59,
+  "src/audio/synth.ts": 60,
   "src/audio/tyre-voice.ts": 13,
   "src/audio/worklet.ts": 1,
   "src/designer/loudness.ts": 16,
