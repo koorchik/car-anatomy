@@ -176,6 +176,7 @@ export class LayoutPages implements PanelHost {
     const closeUp = this.scene.closeUp?.();
     // A new size frames the whole model anew.
     if (closeUp) this.stage.look(this.ctx.stage, closeUp);
+    this.scene.laidOut?.();
     if (this.figuresShown !== this.wantsFigures()) this.showTitle();
   }
 
