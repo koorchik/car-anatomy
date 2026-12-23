@@ -2,7 +2,7 @@
 // brakes. Everything comes from where the other sections take it, so no figure of a car stands here twice: the engine,
 // the air and the axles are the heat runs' own (src/data/brake-heat.ts), and the tyre is the one whole cars brake on
 // (src/vehicle/car-tyre.ts), each axle's by its size. That is the tyre of the stop on the free car (src/brakes/runs/stop.ts),
-// so the designer and «Гальмівний шлях» stop one car alike; the laps' tyre, which the heat runs take by default, holds a
+// so the designer and the page of the stop stop one car alike; the laps' tyre, which the heat runs take by default, holds a
 // little less along the road (BRAKING_OVER_CORNERING in tyre-data.ts). No t().
 
 import type { BrakeCar } from '../brakes/balance.ts';
