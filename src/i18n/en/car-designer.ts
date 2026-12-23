@@ -18,6 +18,19 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Розмір задніх шин': 'Rear tire size',
   'Розмір шин усіх коліс': 'Tire size on all wheels',
   'Задній диференціал': 'Rear differential',
+  'Передній диференціал': 'Front differential',
+  'Ведучі колеса': 'Driven wheels',
+  'Власний привід авто': "The car's own",
+  'Усі колеса, вільний міжосьовий': 'All wheels, open center differential',
+  'Свій: {name}': 'Designed: {name}',
+  'Частка моменту на передню вісь': 'Share of the torque to the front axle',
+
+  // driveline-words.ts
+  'передній привід': 'front-wheel drive',
+  'задній привід': 'rear-wheel drive',
+  'повний привід {split}': 'all-wheel drive {split}',
+  'повний привід, який підключає водій': 'all-wheel drive the driver engages',
+  'повний привід через муфту': 'all-wheel drive through a clutch',
 
   // diagnostics.ts: what resolveBuild changed
   'Такого авто немає': 'No such car',
@@ -43,6 +56,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Розмір шин у посиланні не прочитався, тож стоять шини авто.': "The tire size in the link could not be read, so the car keeps its own tires.",
   'Привід не прочитано': 'Driveline not read',
   'Привід із посилання не прочитався, тож авто їде зі своїм.': 'The driveline in the link could not be read, so the car keeps its own.',
+  'Привід не став': 'Driveline not fitted',
+  'Привід із посилання зроблено для іншого авто, тож це їде зі своїм.': 'The driveline in the link was made for another car, so this one keeps its own.',
   'Картер не змінюється': 'Sump unchanged',
   'Модель картера охоплює лише поршневі двигуни, тож роторний лишається зі своїм мащенням.':
     'The sump model covers piston engines only, so a rotary keeps its own lubrication.',
@@ -169,6 +184,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Дивні збірки': 'Odd builds',
   'Змінити двигун у конструкторі': 'Change the engine in the designer',
   'Змінити коробку в конструкторі': 'Change the transmission in the designer',
+  'Змінити привід у конструкторі': 'Change the driveline in the designer',
   'Змінити підвіску в конструкторі': 'Change the suspension in the designer',
   'Показники майже не змінилися': 'The figures barely moved',
   'Що це змінює ({label}):': 'What this changes ({label}):',
@@ -198,6 +214,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Охолодження й впуск на нову потужність не перевіряються.': 'Cooling and intake are not checked against the new power.',
   'Кермо не перераховується під нову масу.': 'The steering is not worked out again for the new mass.',
   'Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.': "Acceleration is quasi-static: a careful driver keeps the tires at 98% of their grip and shifts in 0.25 s, with no launch control, so it can be slower than the maker's figure. The lap has no shift time and no downforce.",
+  'Зчеплення на колі взято з випробувань цілих авто, тож заводський розмір шин у ньому вже є. Інший розмір модель рахує як різницю з заводським, і величина цієї різниці — оцінка.': "The grip on the lap comes from tests of whole cars, so the factory tire size is already in it. The model works out another size as a difference from the factory one, and how large that difference is remains an estimate.",
   'Габарит коробки не перевіряється, лише двигуна.': "Only the engine's envelope is checked, not the transmission's.",
   'Електронне обмеження швидкості донора не переноситься.': "The donor's electronic speed limit is not carried over.",
   'Тяга на колесах': 'Tractive force at the wheels',
@@ -229,6 +246,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'В авто стоїть двигун із конструктора.': 'The car now has the engine from the designer.',
   'В авто стоїть коробка з конструктора.': 'The car now has the transmission from the designer.',
   'В авто стоїть підвіска з конструктора.': 'The car now has the suspension from the designer.',
+  'В авто стоїть привід із конструктора.': 'The car now has the driveline from the designer.',
+  'Цей привід зроблено для іншого авто, тож збірка почалася з нього.': 'This driveline was made for another car, so the build starts from that one.',
   // "Drive" (stage C6a): why the build cannot go on the straight.
   'Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.': 'Only a car the overview shows can drive: this donor has no 3D model yet.',
   'Поїхати не можна: для шасі цього донора ще немає моделі підвіски.': 'It cannot drive: this donor\'s chassis has no suspension model yet.',

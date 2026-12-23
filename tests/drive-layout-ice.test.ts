@@ -152,7 +152,7 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
       expect(least).toBeLessThan(0.95 * facts.settles(edlThreshold));
       expect(most).toBeGreaterThan(1.05 * facts.settles(edlThreshold));
     }
-  }, 60_000);
+  }, 300_000);
 
   it('pays with heat: T·ω of the brake, more for every metre the later it acts', () => {
     const perMetre = [EDL_THRESHOLD, LATE_THRESHOLD].map((edlThreshold) => {

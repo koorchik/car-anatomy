@@ -91,7 +91,8 @@ export const tyreVertical = (choice: TyreChoice): TyreVertical => TYRE_FILES[TYR
  */
 export const PRESSURE_KT_SLOPE = 0.8;
 
-/** Vertical stiffness at a cold gauge pressure, N/m. Pressure changes nothing else (suspensions plan, the tyre). */
+/** Vertical stiffness at a cold gauge pressure, N/m. What pressure does to the cornering stiffness, to the length of the
+ *  patch and in water is in src/tyres/ (size.ts, water.ts). */
 export function verticalStiffness(tyre: TyreVertical, pressureBar: number): number {
   return tyre.ktNm * (1 + PRESSURE_KT_SLOPE * (pressureBar - tyre.nominalBar) / tyre.nominalBar);
 }

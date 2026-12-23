@@ -1,0 +1,216 @@
+/* Two cars side by side (src/ui/drivetrains/pair/). Only tokens here: tests/ui-tokens.test.ts allows this file no literal
+ * colour or radius. */
+
+/* The captions of the marks, over the stage and under everything else of the page. */
+.dlx-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body:not(.section-drive-pair) .dlx-labels {
+  display: none;
+}
+
+.dlx-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--bone);
+  background: var(--status-glass);
+  border-radius: var(--r-1);
+}
+
+.dlx-label[data-kind='name'] {
+  z-index: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* What stands over the tool row: the scale bar. */
+body.section-drive-pair {
+  --tools-h: calc(var(--tool-row-h, 62px) + 12px);
+}
+
+.dlx-tools {
+  display: flex;
+  gap: var(--s-3);
+}
+
+.dlx-tools input,
+.dlx-lever input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ignition);
+}
+
+.dash > .dlx-sliders {
+  flex: 0 1 260px;
+}
+
+.dlx-sliders input {
+  display: block;
+  width: 100%;
+}
+
+.dash > .dlx-road {
+  flex: 0 1 230px;
+}
+
+.dlx-roads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+}
+
+.dlx-roads .chip {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
+.dlx-lever {
+  font-size: 13px;
+}
+
+.dash > .dlx-way {
+  flex: 1 1 250px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: var(--s-4);
+}
+
+.dash > .dlx-way > :not(.dlx-caption) {
+  grid-column: 1;
+}
+
+.dlx-caption {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.dlx-caption p {
+  margin: var(--s-1) 0 0;
+}
+
+.dlx-lead {
+  margin-top: 0;
+  font-weight: 600;
+}
+
+.dlx-way-keys {
+  display: flex;
+  gap: var(--s-1);
+}
+
+.dlx-key {
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+.dlx-key li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.dlx-swatch {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 16px;
+  height: 6px;
+  background: var(--c);
+}
+
+.dlx-table {
+  table-layout: fixed;
+}
+
+.dlx-table :is(th, td) {
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlx-table tbody th {
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.dlx-table .dlx-values td {
+  padding-top: 0;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.dlx-links {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* A laptop: the tool row on one line leaves the cars their height. */
+@media (min-width: 861px) and (max-width: 1599px) {
+  body.section-drive-pair .view-tools {
+    gap: var(--s-2) var(--s-3);
+  }
+
+  body.section-drive-pair .view-tools .segmented button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+
+  body.section-drive-pair .dlx-tools {
+    gap: var(--s-2);
+  }
+
+  body.section-drive-pair .tool-explode-shared input {
+    width: 64px;
+  }
+}
+
+@media (max-width: 860px) {
+  /* The caption is a card over the tools here: the dash scrolls sideways. */
+  .dlx-caption {
+    display: none;
+  }
+
+  body.section-drive-pair .status-strip {
+    height: auto;
+    white-space: normal;
+  }
+
+  .dash > .dlx-sliders {
+    flex: 0 0 220px;
+  }
+
+  .dash > .dlx-road {
+    flex: 0 0 210px;
+  }
+
+  .dash > .dlx-way {
+    flex: 0 0 250px;
+  }
+
+  .dlx-label {
+    padding: 0 4px;
+    font-size: 11.5px;
+  }
+
+  .dlx-label[data-kind='name'] {
+    font-size: 12.5px;
+  }
+}

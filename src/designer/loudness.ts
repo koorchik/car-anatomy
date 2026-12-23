@@ -38,8 +38,21 @@ const levelDb = (spec: EngineSpec, trim: number, share: number, pedal: number): 
 
 /** Output trim that brings this engine to the same level as the catalogue. */
 export function measureTrim(spec: EngineSpec): number {
+  const steps = trimSteps(spec);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** The same in pieces, one measuring point each, for a page that must not stall on it. */
+export function* trimSteps(spec: EngineSpec): Generator<void, number, void> {
   let trim = 0.45;
-  const levels = POINTS.map(([share, pedal]) => levelDb(spec, trim, share, pedal));
+  const levels: number[] = [];
+  for (const [share, pedal] of POINTS) {
+    yield;
+    levels.push(levelDb(spec, trim, share, pedal));
+  }
   const level = levels.reduce((a, b) => a + b, 0) / levels.length;
   trim *= 10 ** ((TARGET_DB - level) / 20);
   return Math.min(2.5, Math.max(0.05, trim));

@@ -34,6 +34,7 @@ import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CouplingControl } from './control/coupling.ts';
 import { ViscousHumpControl } from './control/viscous-hump.ts';
+import { directSpin, VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
 import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { RigMass, WheelGround } from './diff-rig.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
@@ -75,6 +76,9 @@ export const AWD_HILL_HOLD_S = 3;
 export const TORSEN_TBR = 4;
 /** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. */
 export const DEMO_COUPLING = { maxNm: 1200, lagS: 0.15, control: 'slip' } as const;
+/** The time of the engine's mean torque (AwdRig.meanDrive), s [illustration]. */
+const ENGINE_MEAN_S = 1;
+const KEEP_ENGINE = Math.exp(-AWD_RIG_STEP / ENGINE_MEAN_S);
 const HOLD_NM = 4000;
 const RAD = Math.PI / 30;
 const SLOTS = [FL, FR, RL, RR] as const;
@@ -89,13 +93,15 @@ export const gearNamed = (ad: AwdDrive, name: string): CarGear | undefined => ad
 
 /** The centre devices a car offers: a coupling car its coupling and the coupling held open; a car with gears all four. */
 export function centreModes(ad: AwdDrive): CentreMode[] {
+  // One shaft to both axles (THROUGH_SHAFT): the clutches of the rear wheels take the place of any centre.
+  if (ad.awd.centre.device.kind === 'locked') return ['locked'];
   if (ad.awd.centre.device.kind === 'coupling') return ['coupling', 'open'];
   return ad.awd.centre.lock ? ['open', 'locked', 'torsen', 'coupling'] : ['open', 'torsen', 'coupling'];
 }
 
 /** The car's own centre device, as the page names it first; a part-time car starts with its dog as the record has it. */
 export function ownCentreMode(ad: AwdDrive): CentreMode {
-  if (ad.awd.centre.partTime?.engaged) return 'locked';
+  if (ad.awd.centre.partTime?.engaged || ad.awd.centre.device.kind === 'locked') return 'locked';
   return ad.awd.centre.device.kind === 'coupling' ? 'coupling' : 'open';
 }
 
@@ -109,7 +115,7 @@ export const DEMO_VISCOUS = { kind: 'viscous', nmPerRadS: 5, hump: { maxNm: 700,
 /** The build options of a centre mode on this car. */
 export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef> | undefined {
   const own = ad.awd.centre;
-  if (own.device.kind === 'coupling') return undefined;
+  if (own.device.kind === 'coupling' || own.device.kind === 'locked') return undefined;
   // The comparison takes the place of whatever the car has between its outputs: its lock's own values, its overspeed, its dog.
   const bare = { lockToFront: undefined, lockToRear: undefined, overspeed: undefined };
   switch (mode) {
@@ -226,10 +232,21 @@ export class AwdRig {
   rpm = AWD_RIG_RPM;
   /** The hill hold lets go as soon as the tyres pull more than the grade, not after AWD_HILL_HOLD_S. */
   holdToPull = false;
+  /**
+   * The control of the clutches for each wheel is told the engine's torque as a mean over ENGINE_MEAN_S, not the shafts'
+   * at each step: at a held engine speed a closed clutch carries whatever the driveline twists back with, and with a
+   * light foot clamping by that swings the car to and fro for ever.
+   */
+  meanDrive = false;
+  private engineNm = 0;
   private coupling: CouplingControl | null = null;
   /** The heat and the touching plates of a viscous coupling between the axles; null without one that has a hump. */
   hump: ViscousHumpControl | null = null;
   private pedal: RigPedal | null = null;
+  /** The control of a rear axle with a clutch for each wheel, going straight; null without one. */
+  vectoring: VectoringControl | null = null;
+  /** What it reads: the shafts' torque at the wheels is the last step's. */
+  private readonly turn: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0, spin: 0, throttle: 0 };
   /** A driveline of the caller's in place of a centre mode's, the torque let in, the masses, the centre clutch's level. */
   private custom: AwdDriveOptions | null = null;
   private inputNm: number | null = null;
@@ -427,12 +444,30 @@ export class AwdRig {
       else s.command[this.ix.coupling] = 0;
     }
     this.hump?.step(s, AWD_RIG_STEP);
+    if (this.vectoring) {
+      this.turn.v = this.chassis.v;
+      this.turn.ax = this.chassis.ax;
+      this.turn.throttle = this.going ? this.throttle : 0;
+      if (this.meanDrive) this.turn.driveNm = this.meanEngineNm() * overallRatio(this.ad, this.gear);
+      this.vectoring.step(s, AWD_RIG_STEP, this.turn);
+    }
     const b = veh.bus;
     for (let k = 0; k < 4; k++) this.roads[k]! += AWD_RIG_STEP * b.vx[SLOTS[k]!]!;
     // Whoever holds the car on the hill has a foot on the pedal: the control waits until it is off.
     this.brakes?.step(b, AWD_RIG_STEP, this.chassis.v, 0, rear > 0 ? 1 : 0);
     veh.step(AWD_RIG_STEP);
     this.brakes?.afterStep(b, AWD_RIG_STEP);
+    if (!this.vectoring) return;
+    if (!this.meanDrive) this.turn.driveNm = s.springApplied[this.ix.frontShaft]! * this.ad.front.ratio + s.springApplied[this.ix.rearShaft]! * this.ad.rear.ratio;
+    this.turn.spin = directSpin(b, FL);
+  }
+
+  /** The engine's torque through its clutch, N·m: its mean once the clutch is closed. */
+  private meanEngineNm(): number {
+    const s = this.veh.solver;
+    const nm = this.going ? Math.abs(s.torque[this.ix.clutch]!) : 0;
+    this.engineNm = s.state[this.ix.clutch] === LOCKED ? nm + (this.engineNm - nm) * KEEP_ENGINE : nm;
+    return this.engineNm;
   }
 
   readings(out?: AwdReadings): AwdReadings {
@@ -599,6 +634,9 @@ export class AwdRig {
     const hump = humpOf(this.ad.centre);
     this.hump = hump && new ViscousHumpControl(s, hump, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
     this.pedal = null;
+    const unit = this.ad.rear.vectoring;
+    this.vectoring = unit ? new VectoringControl(s, unit, vectoringBodyOf(this.ad.car, 'rear'), REAR) : null;
+    this.turn.driveNm = this.turn.spin = this.engineNm = 0;
     if (this.rangeValue === 'low' && !this.hasLowRange) this.rangeValue = 'high';
     setRange(s, this.rangeValue);
     this.applyCommands();
@@ -622,6 +660,8 @@ export class AwdRig {
   private applyMass(): void {
     const own = longitudinalSpec(this.ad.car);
     Object.assign(this.chassis.spec, { frontShare: this.mass.frontShare ?? own.frontShare, cgHeightM: this.mass.cgHeightM ?? own.cgHeightM });
+    // The control shares the drive by the weight the axle carries.
+    if (this.vectoring) Object.assign(this.vectoring.body, { weightShare: 1 - this.chassis.spec.frontShare, cgHeightM: this.chassis.spec.cgHeightM });
   }
 
   private applyRoad(): void {

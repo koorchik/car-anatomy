@@ -14,7 +14,6 @@ import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts
 import { bumpStopForce, coilCompression, gasSpringFor, swayBarTorsionRate, G, type DamperCoeffs, type GasSpring } from './forces.ts';
 import { thirdSpringRatio } from './rocker.ts';
 import { sizedVertical } from '../vehicle/tyre-rating.ts';
-import { CG_HEIGHT_ESTIMATE_M } from '../vehicle/car.ts';
 import { bodyInertia, type BodyInertia } from '../vehicle/body-estimate.ts';
 
 /** Corner order everywhere in the chassis: front left, front right, rear left, rear right. */
@@ -111,7 +110,7 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
   }
   const a = L * (1 - fs);
   const b = L * fs;
-  const h = body.cgHeightM ?? CG_HEIGHT_ESTIMATE_M;
+  const h = body.cgHeightM;
   const axleSpecs = [spec.front, spec.rear] as const;
   const makeAxle = options.axle ?? ((axle, bar) => new ChassisAxle(axle, bar, { windowM: options.windowM }));
   const axles = [makeAxle(spec.front.axle, spec.front.swayBar), makeAxle(spec.rear.axle, spec.rear.swayBar)] as const;

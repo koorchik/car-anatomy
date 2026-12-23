@@ -231,7 +231,7 @@ export class BalanceScene implements BrakeScene {
   private edit(change: Partial<BrakeSetup>): void {
     this.setup = { ...this.setup, ...change };
     this.apply();
-    this.host.record(setupQuery(this.setup, this.factory));
+    this.host.record(setupQuery(this.setup, this.factory, this.host.ctx.router.current.query.b));
   }
 
   /** Works out what follows from the setup alone, and writes it. */

@@ -31,6 +31,7 @@ const TAB_LABELS: Record<string, () => string> = {
   'engines/catalogue': () => t('Каталог'),
   'engines/designer': () => t('Свій двигун'),
   'engines/sump': () => t('Олива на треку'),
+  'engines/cylinder': () => t('Усередині циліндра'),
   'gearboxes/catalogue': () => t('Каталог'),
   'gearboxes/designer': () => t('Своя коробка'),
   // Not a tab: the car mode's keys in the help «?» (src/ui/gearboxes/keys.ts).
@@ -55,8 +56,14 @@ const TAB_LABELS: Record<string, () => string> = {
  * The help takes every heading from here (keyContextLabel), so it never shows a context's id.
  */
 const KEY_CONTEXT_LABELS: Record<string, () => string> = {
+  // The route's steps with keys (src/ui/how/how-keys.ts), all under the route's name.
+  'car/how/crank': () => t('Як працює авто'),
+  'car/how/clutch': () => t('Як працює авто'),
+  'car/how/gears': () => t('Як працює авто'),
+  'car/how/differential': () => t('Як працює авто'),
   'car/how/road': () => t('Як працює авто'),
   'car/centre': () => t('Міжосьовий диференціал'),
+  'drivetrains/pair': () => t('Дві схеми поруч'),
   'gearboxes/automatic': () => t('Гідромеханічний автомат'),
   'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
   'gearboxes/cvt': () => t('Варіатор'),

@@ -28,11 +28,11 @@ import { roadLoadN } from '../../vehicle/road-load.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import type { BrakeSystem } from '../system.ts';
-import type { M, Ms, Ms2, N, RadS, S, W } from '../units.ts';
+import type { Kg, M, Ms, Ms2, N, RadS, S, W } from '../units.ts';
 import { heldGear, type Overrun } from './overrun.ts';
+import { PEDAL_MAX } from './protocols.ts';
 
-/** The most a test's driver presses (FMVSS 135: 65–500 N). */
-export const PEDAL_MAX = 500 as N;
+export { PEDAL_MAX };
 
 /** The car of a heat run, besides its brakes. */
 export interface HeatCar {
@@ -44,6 +44,16 @@ export interface HeatCar {
   overrun: Overrun | null;
   /** The most its drive pulls with at a speed, N, whatever the tyres say. */
   pull(v: Ms): N;
+}
+
+/**
+ * The car with a load over its rear axle, as withRearLoad of balance.ts has it: at the height of its own centre of mass,
+ * so what grows is the mass, the rear share and with the mass what goes over to the outer wheels. Its tyres stay.
+ */
+export function withLoad(car: HeatCar, load: Kg): HeatCar {
+  const { grip } = car;
+  const more = (grip.massKg + load) / grip.massKg;
+  return { ...car, grip: { ...grip, massKg: grip.massKg + load, frontShare: grip.frontShare / more, transferPerAy: [grip.transferPerAy[0] * more, grip.transferPerAy[1] * more] } };
 }
 
 /** What a step asks: the state the car is in and what the driver wants of it. */

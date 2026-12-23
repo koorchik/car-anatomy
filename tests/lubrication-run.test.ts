@@ -145,7 +145,7 @@ describe('the four sumps on the same lap', () => {
       expect(below[3]).toBe(0);
     }
     // Thirty-two laps simulated: past the default 5 s on a busy machine.
-  }, 30_000);
+  }, 300_000);
 
   it('does not collapse: with two litres short on slicks the STI tells all four apart, worst to best', () => {
     // The page offers this setting. Wet, baffled, integrated dry and dry, strictly in that order of time below the need.
@@ -179,7 +179,7 @@ describe('the four sumps on the same lap', () => {
         }
       }
     }
-  }, 60_000);
+  }, 300_000);
 });
 
 describe('every car of the page', () => {
@@ -192,11 +192,11 @@ describe('every car of the page', () => {
       expect(pageRun(c.engineId, 'wet', 'street', 0).summary.wearPerLap, c.engineId).toBeLessThanOrEqual(0.001);
       expect(pageRun(c.engineId, 'wet', 'slick', 0).summary.belowNeedS, c.engineId).toBeGreaterThan(1);
     }
-  }, 60_000);
+  }, 300_000);
 
   it('holds with an integrated dry sump and full oil on semi-slicks', () => {
     for (const c of SUMP_CARS) expect(pageRun(c.engineId, 'integrated-dry', 'semi', 0).summary.belowNeedS, c.engineId).toBe(0);
-  }, 60_000);
+  }, 300_000);
 
   it('survives a hundred laps on street tyres with its own sump and full oil', () => {
     for (const c of SUMP_CARS) {

@@ -55,9 +55,10 @@ export const airPerCylinder = (engine: Engine, fillRatio: number): Kilograms =>
 /**
  * The operating point with the inlet pressure that traps this mass of air, within 0.2 %. The one given is where the search
  * starts. A few cycles at a step of 1°. A much later or earlier spark afterwards moves the charge by up to 1 %, through the
- * heat of what is left in the cylinder.
+ * heat of what is left in the cylinder. A generator that yields after every try, as mbtSearch does, so that a page can
+ * stop between them.
  */
-export function chargedWith(cylinder: Cylinder, operating: Operating, air: Kilograms): Operating {
+export function* chargeSearch(cylinder: Cylinder, operating: Operating, air: Kilograms): Generator<void, Operating, void> {
   let from: ChargeState | null = null;
   const trial: Operating = { ...operating, step: 1 as CrankDegrees };
   const scratch = newRecord(cylinder, trial);
@@ -69,13 +70,24 @@ export function chargedWith(cylinder: Cylinder, operating: Operating, air: Kilog
   // Air grows almost in a straight line with the inlet pressure, so the secant lands in two or three tries.
   let p0: number = operating.intakePressure;
   let a0 = trapped(p0);
+  yield;
   let p1 = (p0 * air) / a0;
   for (let i = 0; i < 6 && Math.abs(a0 / air - 1) > 2e-3; i++) {
     const a1 = trapped(p1);
+    yield;
     const slope = (a1 - a0) / (p1 - p0);
     p0 = p1;
     a0 = a1;
     if (slope > 0) p1 = Math.max(1e3, p1 + (air - a1) / slope);
   }
   return { ...operating, intakePressure: p0 as Pascals };
+}
+
+/** chargeSearch run to its end. */
+export function chargedWith(cylinder: Cylinder, operating: Operating, air: Kilograms): Operating {
+  const search = chargeSearch(cylinder, operating, air);
+  for (;;) {
+    const next = search.next();
+    if (next.done) return next.value;
+  }
 }

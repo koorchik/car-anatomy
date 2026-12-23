@@ -103,11 +103,12 @@ describe('the plans of the cars drawn before', () => {
     createHash('sha256').update(JSON.stringify(JSON.parse(drivelineKey(inputs)), (_, v) => (typeof v === 'number' ? Number(v.toPrecision(9)) : v))).digest('hex').slice(0, 12);
 
   // Taken before stage W4. A car whose record changes on purpose takes its new value here: the audit's
-  // stage P7 gave engines another oil fill, and a pan reaches as low as its oil asks.
+  // stage P7 gave engines another oil fill, and a pan reaches as low as its oil asks; then its
+  // sheets gave the M3 E30 the tyres of 205/55 R15 and the 718 a front track of 1538 mm.
   it.each(Object.entries({
     'civic-type-r-fk8': 'f5839f57172a',
-    'bmw-m3-e30': '4fa31fc63437',
-    'porsche-718-cayman-gt4': '566e0adbb06d',
+    'bmw-m3-e30': '53f7bae53bc0',
+    'porsche-718-cayman-gt4': '0a801cad80d9',
     'porsche-911-carrera-t-992': 'c19425d7ac06',
     'subaru-wrx-sti-va': 'c2dda365f093',
     'toyota-gr-yaris': 'edb772c6308f',

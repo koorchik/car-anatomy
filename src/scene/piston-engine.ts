@@ -1120,6 +1120,7 @@ export class PistonEngineModel implements EngineModel {
   update(state: FrameState): void {
     const e = this.engine;
     const { theta, fuelCut, running } = state;
+    const charge = state.charge ?? 1;
     const rPos = e.r * MM;
 
     this.crank.rotation.z = -theta * DEG;
@@ -1148,6 +1149,11 @@ export class PistonEngineModel implements EngineModel {
         const look = gasAppearance(phase, firing);
         c.gasMaterial.color.copy(look.color);
         c.gasMaterial.opacity = look.opacity;
+        // A smaller charge gives a duller and thinner flame, not a smaller one: it fills the cylinder all the same.
+        if (charge < 1 && firing && phase < 0.5) {
+          c.gasMaterial.color.lerp(GAS.smoke, (1 - charge) * 0.7);
+          c.gasMaterial.opacity *= charge;
+        }
         // A resting cylinder squeezes trapped exhaust with its valves shut, or pumps fresh air with only its fuel cut.
         if (rests) {
           c.gasMaterial.color.copy(fuelOnly ? GAS.intake : GAS.exhaust);
@@ -1303,7 +1309,7 @@ export class PistonEngineModel implements EngineModel {
       const c = item.c;
       const pos = new THREE.Vector3(0, this.deck - this.bore * 0.2, 0).applyMatrix4(c.frame.matrix);
       light.position.copy(pos);
-      light.intensity = glow * (1.6 + state.load * 6);
+      light.intensity = glow * (1.6 + state.load * 6) * (state.charge ?? 1);
     });
   }
 

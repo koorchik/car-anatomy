@@ -14,6 +14,7 @@ export const UI_EN: Record<string, string> = {
   'Порівняти': 'Compare',
   'Компоновки': 'Layouts',
   'Свій привід': 'Design your own',
+  'Дві схеми поруч': 'Two layouts side by side',
   'Підвіски': 'Suspensions',
   'Шини': 'Tires',
   'П’ять шин': 'Five tires',
@@ -201,6 +202,7 @@ export const UI_EN: Record<string, string> = {
 
   // The menu (src/shell/skeleton.ts)
   'Олива на треку': 'Oil on track',
+  'Усередині циліндра': 'Inside the cylinder',
   // Part cards of the dyno and the valve gear (src/scene/parts-info.ts)
   'Гальмо стенда': 'Dyno absorber',
   'Ротор, який крутить двигун, гальмують вихрові струми або вода. Корпус гальма підвішено на опорах, тому момент, з яким ротор тягне його за собою, і є моментом двигуна. Уся потужність двигуна стає тут теплом в охолодній воді.':
@@ -248,7 +250,11 @@ export const UI_EN: Record<string, string> = {
   'Ще раз': 'Again',
   'Далі': 'Next',
   'Попередній або наступний крок': 'Previous or next step',
-  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts)
+  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts, pedal.ts)
+  'Газ': 'Gas',
+  'Педаль газу': 'Gas pedal',
+  'тисни і тримай': 'press and hold',
+  'Утримувати': 'Hold',
   'Вимкнути звук': 'Mute',
   'Увімкнути звук': 'Unmute',
   'Гучність': 'Volume',

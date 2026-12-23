@@ -199,6 +199,29 @@ function oilArt(): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Inside the cylinder: the flame from the plug over the piston, and the loop of the pressure with its dot.
+
+function cylinderArt(): string {
+  return svg(
+    '0 0 240 140',
+    `
+    <path class="a-fill-dim" d="M28 24 H98 V62 H28 Z" />
+    <g clip-path="url(#art-cylinder-clip)"><circle class="a-hot-soft" cx="63" cy="22" r="33" /><circle class="a-hot" cx="63" cy="22" r="33" /></g>
+    <defs><clipPath id="art-cylinder-clip"><path d="M28 24 H98 V62 H28 Z" /></clipPath></defs>
+    <path class="a-strong" d="M28 134 V24 H98 V134" />
+    <path class="a-line" d="M63 4 V28 M58 28 H68" />
+    <path class="a-strong" d="M31 62 H95 V96 H31 Z" />
+    <path class="a-line" d="M31 70 H95 M31 77 H95" />
+    <path class="a-cool" d="M63 86 L72 134" stroke-width="3" />
+    <path class="a-line" d="M126 14 V122 H228" />
+    <path class="a-fill-body" d="M138 104 C140 40 142 24 148 24 C160 26 172 90 216 104 C190 112 160 116 138 104 Z" />
+    <path class="a-hot" d="M138 104 C140 40 142 24 148 24 C160 26 172 90 216 104 C190 112 160 116 138 104 Z" stroke-width="2.5" />
+    <circle class="a-strong" cx="156" cy="42" r="5" />`,
+    'art-cylinder',
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Cars from the side, facing right: the outline of the body, where the engine sits and which wheels it drives.
 
 interface Body {
@@ -559,6 +582,7 @@ const ARTS: Record<ArtId, () => string> = {
   tyre: tyreArt,
   brake: brakeArt,
   oil: oilArt,
+  cylinder: cylinderArt,
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,
   'drivetrain-designer': drivetrainDesignerArt,

@@ -6,6 +6,7 @@
 
 import type { CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance } from '../../car-designer/evaluate.ts';
+import { drivelineName } from '../../car-designer/driveline-words.ts';
 import { driveProblem, driveRoute } from '../../car-designer/routes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -19,7 +20,7 @@ const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale
 export type TitlePerformance = Pick<CarPerformance, 'donor' | 'engine' | 'gearboxKind' | 'zeroTo100S' | 'vmaxKmh' | 'lapTimeS' | 'massKg'>;
 
 /** And what 'Drive' needs: whether the straight can take the build, and the build itself. */
-export type DrivePerformance = TitlePerformance & Pick<CarPerformance, 'build' | 'chassisDesign' | 'gearboxDesign'>;
+export type DrivePerformance = TitlePerformance & Pick<CarPerformance, 'build' | 'chassisDesign' | 'gearboxDesign' | 'line'>;
 
 /** A lap time as m:ss.ss. */
 export function lapText(s: number): string {
@@ -59,7 +60,7 @@ export interface CarDesignerTitleInput {
 /** The page's TitleState: the name, the line with the figures, and 'Drive' when the build can go. */
 export function carDesignerTitle(input: CarDesignerTitleInput): TitleState {
   const p = input.perf;
-  const sub = p ? `<span class="cd-summary">${esc(summaryOf(p))}</span><span class="cd-headline">${headlineHtml(p, input.diagnoses)}</span>` : undefined;
+  const sub = p ? `<span class="cd-summary">${esc(summaryOf(p))}${p.build.driveline ? ` · ${esc(drivelineName(p.build.driveline))}` : ''}</span><span class="cd-headline">${headlineHtml(p, input.diagnoses)}</span>` : undefined;
   const actions: PageAction[] = p && !driveProblem(p) ? [{ key: 'drive', label: t('Поїхати'), primary: true, run: () => input.drive(driveRoute(p.build)) }] : [];
   return { title: t('Зібрати авто'), sub, actions };
 }
