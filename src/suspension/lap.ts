@@ -232,6 +232,14 @@ function refitted(car: CarBody, tyre: TyreSpec, made: CarBody): GripChassis {
   return { ...gripChassisFor(car, tyre), tyres: [at(0), at(1)] };
 }
 
+const slippery = (tyre: Tyre, share: number): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * share, LMUY: tyre.set.LMUY * share } });
+
+/** The same tyres on a road with a share of their dry friction (SURFACE_MU, or surfaceShare of a type), as every peak of the shared model takes it. */
+export const onSurface = (grip: GripChassis, share: number): GripChassis => ({
+  ...grip,
+  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], share)],
+});
+
 /** A chassis of the suspension section: its own roll model splits the transfer, its own drag height and road load. */
 export function gripChassisOf(chassis: Chassis, tyre: TyreSpec = TYRES[chassis.spec.tyre]): GripChassis {
   const roll = rollModel(chassis);

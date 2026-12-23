@@ -46,14 +46,6 @@ export interface HeatCar {
   pull(v: Ms): N;
 }
 
-const slippery = (tyre: Tyre, share: number): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * share, LMUY: tyre.set.LMUY * share } });
-
-/** The same tyres on a road with a share of dry friction (SURFACE_MU), as every peak of the shared model takes it. */
-export const onSurface = (grip: GripChassis, share: number): GripChassis => ({
-  ...grip,
-  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], share)],
-});
-
 /** What a step asks: the state the car is in and what the driver wants of it. */
 export interface BrakingAsk {
   v: Ms;
