@@ -7,14 +7,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openTab, sleep, type Browser } from './cdp.ts';
 
-/** A page of each kind each section has: its catalogue, its designer and its tools, by the ids of ux-walk.ts. */
+/** A page of each kind each section has: its catalogue, its designer and its tools, by the ids of ux-walk.ts. And
+ * the lift, under another car than the overview's: a mode with a dash, left for a car without one. */
 export const PAIR_SCREENS = [
   'eng', 'eng-designer', 'sump',
   'gbx-manual-rwd', 'gbx-automatic', 'gbx-designer',
   'drv-compare', 'drv-mr', 'drv-designer',
   'susp-macpherson', 'susp-designer',
   'brk-fixed',
-  'car', 'car-lap', 'car-designer', 'how',
+  'car', 'car-lift', 'car-lap', 'car-designer', 'how',
 ];
 
 export interface PairScreen {

@@ -296,6 +296,7 @@ export class CarSection implements Section {
     const first = !this.shown;
     if (first) this.show();
     // The drive of a link keeps the car it shows: the build's own (perhaps with another engine) once it is on the road.
+    const lifted = this.lift?.on ?? false;
     const placed = linked !== null && this.model ? false : this.showCar(carId);
     const asked = route.query.focus;
     const model = this.model!;
@@ -312,6 +313,8 @@ export class CarSection implements Section {
     // So does the drive, before the lift takes the engine's load and sound, and the lift before the drive does.
     if (!drive) this.setDrive(null);
     this.setLift(lift);
+    // Another car left the lift while it was put in place (showCar): the page still stands as for the lift's dash.
+    if (lifted && placed && !lift) this.afterLift();
     this.driveRoad = route.query.road === 'lap' ? 'lap' : 'straight';
     if (drive) this.setDrive(drive);
     if (drive && this.drive?.on) this.drive.setRoad(this.driveRoad);
