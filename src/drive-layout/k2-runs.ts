@@ -12,7 +12,7 @@
 //
 // One run goes straight, up a ramp under the front left wheel (stage V8b, ramp-driver.ts): at a walking pace until the car
 // is well past the point where a wheel left the ground, or has stood for a while because its drive holds it no further.
-// The handbrake may come lightly once it stands.
+// The handbrake may come once it stands, no harder than it takes.
 //
 // The run is worked out ahead and recorded at a fixed sample step (k2-record.ts), in portions: advance() takes a number
 // of steps, and any split of them gives the same numbers, bit for bit. k2-runs-worker.ts runs it off the page's thread;
@@ -39,7 +39,7 @@ import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { CRANK_SLOT, VehicleLoad, type VehicleLoadSpec, type VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { carChannel, K2_STRIDE, wheelChannel, type K2Record } from './k2-record.ts';
-import { RampDriver } from './ramp-driver.ts';
+import { LEVER_NM_S, RampDriver } from './ramp-driver.ts';
 import { CIRCLE_DRIVER, TIGHT_DRIVER, TurnDriver } from './turn-driver.ts';
 import { windupEnergy, windupTorque } from './windup.ts';
 
@@ -106,10 +106,10 @@ export interface RampRun {
   footM: number;
   heightM: number;
   speedKmh: number;
-  /** Once the car has stood for `afterS` the driver pulls the handbrake to this torque at each rear wheel; null: never. */
+  /** Once the car has stood for `afterS` the driver pulls the handbrake until the car goes, to `nm` at each rear wheel at the most; null: never. */
   brake: { afterS: number; nm: number } | null;
   /** The run ends this far, m, past the point where a wheel left the ground, or after the car has stood this long, s; with
-   *  a handbrake, this long since that came. */
+   *  a handbrake, this long since that was pulled all the way. */
   pastM: number;
   standsS: number;
   maxS: number;
@@ -383,7 +383,7 @@ export class K2Run {
     this.sample();
     const { bus } = this.load.vehicle;
     if (Number.isNaN(this.liftedX) && bus.fz.some((n) => n <= 0)) this.liftedX = this.chassis.x;
-    const stands = driver.stoodS >= p.standsS && (!p.brake || this.t >= this.brakedAt + p.standsS);
+    const stands = driver.stoodS >= p.standsS && (!p.brake || this.t >= this.brakedAt + p.brake.nm / LEVER_NM_S + p.standsS);
     this.done = this.t >= p.maxS - 1e-9 || stands || this.chassis.x >= this.liftedX + p.pastM;
   }
 

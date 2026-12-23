@@ -8,8 +8,9 @@
 // less. If the car starts to roll back, the front brakes hold it, as a hill holder does, and let go as soon as the drive
 // would push it on by itself (as awd-rig.ts has it): a car whose drive is too weak stands there with its wheel turning.
 //
-// The handbrake, if the run has one, comes lightly once the car has stood a while. It works on both rear wheels, for a
-// lever knows no single wheel.
+// The handbrake, if the run has one, comes once the car has stood a while. He pulls it bit by bit and no further than it
+// takes for the car to go: a stronger pull would have a Torsen send the front axle more than its lighter wheel can hold,
+// and that one would spin as well. It works on both rear wheels, for a lever knows no single wheel.
 //
 // No DOM, nothing allocated per step.
 
@@ -35,6 +36,9 @@ const STANDS_M = 0.01;
 /** The front brakes hold a car that has begun to roll back at this speed, m/s, at this share of their full torque. */
 const HOLD_BACK_MS = 0.02;
 const HOLD_SHARE = 0.6;
+/** How fast the handbrake is pulled, N·m at each rear wheel a second, and the speed at which the car goes and the hand stops, m/s [our choice]. */
+export const LEVER_NM_S = 80;
+const GOES_MS = 0.02;
 
 export class RampDriver {
   readonly speedMs: number;
@@ -55,6 +59,9 @@ export class RampDriver {
   private pace = 0;
   private clutch = 0;
   private furthest = -Infinity;
+  /** The handbrake now and the most the driver pulls it to, N·m at each rear wheel. */
+  private lever = 0;
+  private leverMost = 0;
 
   constructor(load: VehicleLoad, map: EngineTorqueMap, speedMs: number) {
     const launch = load.spec.launch!;
@@ -74,10 +81,16 @@ export class RampDriver {
     return this.load.chassis as RoadChassis;
   }
 
-  /** The handbrake, N·m at each rear wheel. */
-  handbrake(nm: number): void {
+  /** From now on he pulls the handbrake until the car goes, to `most` N·m at each rear wheel. */
+  handbrake(most: number): void {
+    this.leverMost = most;
+  }
+
+  private pull(dt: number): void {
+    if (this.lever >= this.leverMost || this.road.car.u > GOES_MS) return;
+    this.lever = Math.min(this.leverMost, this.lever + LEVER_NM_S * dt);
     const { brakeNm } = this.load.control.spec;
-    for (const wheel of [RL, RR]) this.load.command({ kind: 'vehicle', action: 'wheelBrake', wheel, value: nm / brakeNm[wheel]! });
+    for (const wheel of [RL, RR]) this.load.command({ kind: 'vehicle', action: 'wheelBrake', wheel, value: this.lever / brakeNm[wheel]! });
   }
 
   private hold(on: boolean): void {
@@ -116,6 +129,7 @@ export class RampDriver {
       this.furthest = car.x;
       this.stoodS = 0;
     } else if (this.aim >= this.speedMs) this.stoodS += dt;
+    this.pull(dt);
     if (this.spinning) {
       if (this.clutch > 0) {
         this.clutch = Math.max(0, this.clutch - dt / CLUTCH_UP_S);

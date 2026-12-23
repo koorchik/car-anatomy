@@ -13,9 +13,9 @@ import { k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { k2ChassisDesign } from '../src/data/k2-chassis.ts';
 import { FOUR_CLUTCHES } from '../src/drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
-import type { K2Record } from '../src/drive-layout/k2-record.ts';
+import type { K2Moment, K2Record } from '../src/drive-layout/k2-record.ts';
 import { newOverlayFrame } from '../src/drive-layout/overlay-frame.ts';
-import { onCoupling, RAMP_FOOT_M, RAMP_HANDBRAKE_NM, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
+import { onCoupling, RAMP_FOOT_M, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
 import { RampPose } from '../src/drive-layout/ramp-pose.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { TORSEN_TBR } from '../src/drivetrain/awd-rig.ts';
@@ -78,7 +78,7 @@ describe('the words of the steps', () => {
         const { title, text } = rampCaption(step, { coupled: onCoupling(awdCarById(id)!.centre), slipLimited: id !== LC });
         expect(`${title} ${text}`, `${id} ${step}`).not.toMatch(/NaN|undefined|\{/);
         const said = (text.match(/\d+/g) ?? []).map(Number);
-        for (const n of said) expect([TORSEN_TBR, 0, RAMP_HANDBRAKE_NM], `${id} ${step}: ${text}`).toContain(n);
+        for (const n of said) expect([TORSEN_TBR, 0], `${id} ${step}: ${text}`).toContain(n);
       }
   });
 
@@ -107,12 +107,13 @@ describe('the words of the steps', () => {
 
   it('end with the car standing on the first two and going on the last two', () => {
     const past = (step: RampStep): number => run(STI, step).endX - run(STI, 'open').endX;
-    const outcome = (step: RampStep): string => rampOutcome(run(STI, step).stands, step, past(step));
+    const end = (step: RampStep): K2Moment => run(STI, step).read(run(STI, step).endS);
+    const outcome = (step: RampStep): string => rampOutcome(run(STI, step).stands, step, past(step), end(step).brakeNm[RL]!);
     expect(RAMP_STEPS.map((step) => run(STI, step).stands)).toEqual([true, true, false, false]);
     expect(outcome('open')).toContain('Стоїть.');
     expect(outcome('torsen')).toContain(`на ${num(100 * past('torsen'))} см далі`);
-    expect(outcome('brake')).toContain('Рушило');
-    expect(outcome('lock')).toContain('Рушило');
+    expect(outcome('brake')).toContain(`Рушило: вистачило ${num(end('brake').brakeNm[RL]!)} Н·м`);
+    expect(outcome('lock')).toContain('Їде далі');
     const pose = run(STI, 'lock');
     pose.read(pose.endS);
     expect(rampResult(pose.moment, pose.push({ slopeN: 0, pullN: 0 }), rim(pose), RAMP_FOOT_M, 1)).toContain('авто їде далі');

@@ -8,6 +8,7 @@ import { cgHeightOf, LAYOUT_CARS } from '../src/data/drive-layouts.ts';
 import { k2RampIndex, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { k2Duration, newK2Moment, sampleK2, type K2Moment, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { RAMP_HANDBRAKE_NM, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
+import { TORSEN_TBR } from '../src/drivetrain/awd-rig.ts';
 
 const CARS = ['toyota-land-cruiser-100', 'subaru-wrx-sti-va', 'toyota-gr-yaris'] as const;
 const DRY: K2Request['surfaceMu'] = [1, 1, 1, 1];
@@ -94,8 +95,17 @@ describe('the ramp under the front left wheel', () => {
       expect(stood.omega[RL]!, car).toBeGreaterThan(10);
       expect(stood.x, car).toBeCloseTo(end(record(car, 'torsen')).x, 2);
       const last = end(r);
-      expect(last.brakeNm[RL]!, car).toBeCloseTo(RAMP_HANDBRAKE_NM, 6);
-      expect(last.brakeNm[3]!, car).toBeCloseTo(RAMP_HANDBRAKE_NM, 6);
+      // Pulled on both sides alike, and no further than the car needed.
+      expect(last.brakeNm[RL]!, car).toBeLessThan(RAMP_HANDBRAKE_NM);
+      expect(last.brakeNm[3]!, car).toBeCloseTo(last.brakeNm[RL]!, 6);
+      // The wheel in the air turns on against the brake alone, so its axle takes both wheels' brake, and the Torsen gives
+      // the front shaft its bias times the rear one. The front axle holds that: no wheel of its own spins.
+      const rear = last.driveNm[RL]! + last.driveNm[3]!;
+      expect(rear / (2 * last.brakeNm[RL]!), car).toBeGreaterThan(0.95);
+      expect(rear / (2 * last.brakeNm[RL]!), car).toBeLessThan(1.05);
+      expect(last.shaftFrontNm / last.shaftRearNm, car).toBeCloseTo(TORSEN_TBR, 1);
+      expect(last.omega[RL]!, car).toBeGreaterThan(10);
+      expect(last.kappa[1]!, car).toBeLessThan(0.2);
       expect(last.x - stood.x, car).toBeGreaterThan(0.1);
       expect(last.v, car).toBeGreaterThan(0.1);
     }

@@ -10,7 +10,7 @@
 import { cgHeightOf, LAYOUT_CARS } from '../../../data/drive-layouts.ts';
 import type { K2Request } from '../../../data/k2-car.ts';
 import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
-import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
+import { newDrivelineFrame, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { K2Record } from '../../../drive-layout/k2-record.ts';
 import { onCoupling, RAMP_FOOT_M, RAMP_STEPS, rampSetting, type RampStep } from '../../../drive-layout/ramp.ts';
 import { RampPose, type RampPush } from '../../../drive-layout/ramp-pose.ts';
@@ -45,6 +45,9 @@ const BAR_FULL = 2.6;
 
 /** A shaft with less torque than this carries only what it drags with, N·m. */
 const DRAG_NM = 2;
+
+/** Every step has open axles (ramp.ts). */
+const OPEN_AXLES: DrivelineFrame['devices'] = ['open', 'open'];
 
 /** What stands between the axles as the picture and the figures name it. */
 const modeOf = (step: RampStep, coupled: boolean): CentreMode => (step === 'open' ? 'open' : step === 'lock' ? (coupled ? 'coupling' : 'locked') : 'torsen');
@@ -304,7 +307,7 @@ export class RampScene implements LayoutScene {
     pose.mode = mode;
     pose.locked = mode === 'locked';
     pose.coupling = mode === 'coupling' ? 1 : 0;
-    pose.devices = ['open', 'open'];
+    pose.devices = OPEN_AXLES;
     stage.lean(run.body(), this.cg);
     this.road!.setDistance(m.x);
     for (let k = 0; k < WHEELS; k++) {
@@ -371,7 +374,7 @@ export class RampScene implements LayoutScene {
     host.put('dlr-speed', t('{v} км/год', { v: num(KMH * m.v, 1) }));
     host.put('dlr-result', rampResult(m, run.push(this.push), this.rims[RL]!, RAMP_FOOT_M, run.rest.fz[RL]!));
     const open = this.poses.get('open');
-    host.put('dlr-outcome', this.over ? rampOutcome(run.stands, step, open ? run.endX - open.endX : null) : '');
+    host.put('dlr-outcome', this.over ? rampOutcome(run.stands, step, open ? run.endX - open.endX : null, m.brakeNm[RL]!) : '');
     this.action.setStatus(m.brakeNm[RL]! > 0 ? t('Ручне: {nm} Н·м на колесо', { nm: num(m.brakeNm[RL]!) }) : m.brakeNm[0]! > 0 ? t('Передні гальма не дають сповзти') : '');
   }
 

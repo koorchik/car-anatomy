@@ -53,6 +53,7 @@ export class RampPose {
   private readonly car: RampPoseCar;
   private readonly launch: LaunchPose;
   private readonly scratch = newK2Moment();
+  private readonly lean: BodyLean = { heaveM: 0, roll: 0, pitch: 0 };
   private at = 0;
   private past = 0;
 
@@ -95,9 +96,13 @@ export class RampPose {
     return out;
   }
 
+  /** One object, written anew at every call. */
   body(): BodyLean {
-    const { moment: m, rest } = this;
-    return { heaveM: m.heave - rest.heave, roll: m.roll - rest.roll, pitch: m.pitch - rest.pitch };
+    const { moment: m, rest, lean } = this;
+    lean.heaveM = m.heave - rest.heave;
+    lean.roll = m.roll - rest.roll;
+    lean.pitch = m.pitch - rest.pitch;
+    return lean;
   }
 
   frame(out: DrivelineFrame): void {

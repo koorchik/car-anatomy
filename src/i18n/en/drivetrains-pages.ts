@@ -507,15 +507,15 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Якби міжосьовий був вільний': 'If it had an open center differential',
   'Вільний міжосьовий': 'Open center differential',
   'Своїх шестерень між осями це авто не має: тут вони стоять замість муфти.': 'This car has no gears of its own between the axles: here they stand in place of the coupling.',
-  'Заднє ліве колесо висить, і дорога його майже не тримає. Вільні шестерні дають решті коліс стільки, скільки взяло воно, тобто майже нічого: колесо крутиться, авто стоїть.':
-    'The rear left wheel hangs, and the road hardly holds it. Open gears give the other wheels as much as this one takes, which is almost nothing: the wheel spins and the car stands still.',
+  'Заднє ліве колесо майже висить, і дорога його ледь тримає. Вільні шестерні дають кожному з решти коліс не більше, ніж взяло воно: колесо крутиться, авто стоїть.':
+    'The rear left wheel all but hangs, and the road barely holds it. Open gears give each of the other wheels no more than this one takes: the wheel spins and the car stands still.',
   'Диференціали осей тут теж вільні, хоч у самого авто вони самоблокувальні.': 'The axle differentials are open here too, although the car itself has limited-slip ones.',
   'Torsen між осями': 'Torsen between the axles',
   'Torsen дає одній осі до {k} разів більше, ніж бере інша. Він допомагає, доки колесо хоч трохи тисне на дорогу. Коли воно в повітрі, задня вісь не бере нічого, а {k} × 0 = 0: авто знову стоїть.':
     'A Torsen gives one axle up to {k} times what the other one takes. It helps as long as the wheel presses on the road at least a little. Once it is in the air, the rear axle takes nothing, and {k} × 0 = 0: the car stands still again.',
   'Torsen і легке гальмо': 'Torsen and a light brake',
-  'Той самий Torsen. Коли авто стало, водій трохи підтягує ручне: {nm} Н·м на кожному задньому колесі. Тепер задня вісь має на що спертися, Torsen множить цей момент для передньої, і авто рушає.':
-    'The same Torsen. Once the car has stopped, the driver pulls the handbrake a little: {nm} N·m on each rear wheel. Now the rear axle has something to push against, the Torsen multiplies this torque for the front one, and the car moves off.',
+  'Той самий Torsen. Коли авто стало, водій потроху підтягує ручне. Тепер задня вісь має на що спертися, Torsen дає передній до {k} разів більше, і авто рушає.':
+    'The same Torsen. Once the car has stopped, the driver gradually pulls the handbrake. Now the rear axle has something to push against, the Torsen gives the front one up to {k} times more, and the car moves off.',
   'Своя муфта, стиснута': 'Its own coupling, clamped',
   'Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.':
     'The coupling clamps its plates, and both shafts turn together. The wheel in the air can no longer run away, and the front axle, with both wheels on the road, does the pulling.',
@@ -529,7 +529,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Заднє ліве зірвалося в буксування: {push}.': 'The rear left has broken into a spin: {push}.',
   'Колесо крутиться, авто стоїть: {push}.': 'The wheel spins, the car stands still: {push}.',
   'Заднє ліве в повітрі, а авто їде далі: {push}.': 'The rear left is in the air, and the car drives on: {push}.',
-  'Рушило: колесо відірвалося, а авто заїхало далі.': 'It moves: the wheel has lifted, and the car has driven on.',
+  'Рушило: вистачило {nm} Н·м ручного на кожному задньому колесі.': 'It moves: {nm} N·m of handbrake on each rear wheel was enough.',
+  'Їде далі: заднє ліве відірвалося, а авто не спинилося.': 'It drives on: the rear left has lifted, and the car has not stopped.',
   'Стоїть. Далі це авто з таким приводом не заїде.': 'It stands still. With this drive the car gets no further.',
   'Стоїть, лише на {cm} см далі, ніж із вільним міжосьовим.': 'It stands still, only {cm} cm further than with an open center differential.',
 

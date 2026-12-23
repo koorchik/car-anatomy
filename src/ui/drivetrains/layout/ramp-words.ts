@@ -3,7 +3,7 @@
 
 import type { K2Moment } from '../../../drive-layout/k2-record.ts';
 import type { RampPush } from '../../../drive-layout/ramp-pose.ts';
-import { RAMP_HANDBRAKE_NM, type RampStep } from '../../../drive-layout/ramp.ts';
+import type { RampStep } from '../../../drive-layout/ramp.ts';
 import { TORSEN_TBR } from '../../../drivetrain/awd-rig.ts';
 import { t } from '../../../i18n/t.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
@@ -29,7 +29,7 @@ export function rampCaption(step: RampStep, car: RampWordsCar): RampCaption {
         title: car.coupled ? t('Якби міжосьовий був вільний') : t('Вільний міжосьовий'),
         text: [
           car.coupled ? t('Своїх шестерень між осями це авто не має: тут вони стоять замість муфти.') : '',
-          t('Заднє ліве колесо висить, і дорога його майже не тримає. Вільні шестерні дають решті коліс стільки, скільки взяло воно, тобто майже нічого: колесо крутиться, авто стоїть.'),
+          t('Заднє ліве колесо майже висить, і дорога його ледь тримає. Вільні шестерні дають кожному з решти коліс не більше, ніж взяло воно: колесо крутиться, авто стоїть.'),
           car.slipLimited ? t('Диференціали осей тут теж вільні, хоч у самого авто вони самоблокувальні.') : '',
         ]
           .filter(Boolean)
@@ -43,7 +43,7 @@ export function rampCaption(step: RampStep, car: RampWordsCar): RampCaption {
     case 'brake':
       return {
         title: t('Torsen і легке гальмо'),
-        text: t('Той самий Torsen. Коли авто стало, водій трохи підтягує ручне: {nm} Н·м на кожному задньому колесі. Тепер задня вісь має на що спертися, Torsen множить цей момент для передньої, і авто рушає.', { nm: num(RAMP_HANDBRAKE_NM) }),
+        text: t('Той самий Torsen. Коли авто стало, водій потроху підтягує ручне. Тепер задня вісь має на що спертися, Torsen дає передній до {k} разів більше, і авто рушає.', { k: num(TORSEN_TBR) }),
       };
     case 'lock':
       return car.coupled
@@ -87,9 +87,12 @@ export function rampResult(m: K2Moment, { slopeN, pullN }: RampPush, rim: number
   }
 }
 
-/** How the run ended, when it is over; `past` is how much further than with a free centre the car got, m, null without that run. */
-export function rampOutcome(stands: boolean, step: RampStep, past: number | null): string {
-  if (!stands) return t('Рушило: колесо відірвалося, а авто заїхало далі.');
+/**
+ * How the run ended, when it is over; `past` is how much further than with a free centre the car got, m, null without that
+ * run, and `leverNm` the handbrake it took at each rear wheel.
+ */
+export function rampOutcome(stands: boolean, step: RampStep, past: number | null, leverNm: number): string {
+  if (!stands) return leverNm > 0 ? t('Рушило: вистачило {nm} Н·м ручного на кожному задньому колесі.', { nm: num(leverNm) }) : t('Їде далі: заднє ліве відірвалося, а авто не спинилося.');
   if (step === 'open' || past === null || past < 0.005) return t('Стоїть. Далі це авто з таким приводом не заїде.');
   return t('Стоїть, лише на {cm} см далі, ніж із вільним міжосьовим.', { cm: num(100 * past) });
 }
