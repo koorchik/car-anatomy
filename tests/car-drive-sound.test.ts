@@ -153,4 +153,36 @@ describe('the WRX STI on the road with its sound', () => {
     // The auto clutch keeps the engine alive.
     expect(sound.snapshot().state).toBe('running');
   }, 120_000);
+
+  it('silenced for another page and put on the crank again, is a new car: at rest, in neutral, its engine off', () => {
+    send({ action: 'brake', value: 0 });
+    send({ action: 'gear', gear: '1' });
+    run(0.6);
+    sound.setPedal(0.5);
+    expect(run(2).speed).toBeGreaterThan(1);
+    // As ShellAudio.suspend does it, and then the next page as it resumes the sound and brings its own car.
+    sound.setLoad(null);
+    sound.setPedal(0);
+    sound.stop();
+    sound.halt();
+    sound.pause(true);
+    sound.pause(false);
+    sound.setLoad(drive.spec);
+    // The browser wakes the audio some frames after it is asked to.
+    thread.state = 'suspended';
+    run(0.1);
+    thread.state = 'running';
+    const seen = { fastest: 0, gears: new Set<string>(), rpm: 0 };
+    run(0.5, (v) => {
+      if (!v) return;
+      seen.fastest = Math.max(seen.fastest, Math.abs(v.speed));
+      seen.gears.add(v.gear);
+      seen.rpm = Math.max(seen.rpm, sound.snapshot().rpm);
+    });
+    expect(sound.readingsSource).toBe('worklet');
+    expect(seen.fastest).toBeLessThan(0.01);
+    expect([...seen.gears]).toEqual(['N']);
+    expect(seen.rpm).toBe(0);
+    expect(sound.snapshot().state).toBe('off');
+  }, 120_000);
 });

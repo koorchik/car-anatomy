@@ -26,6 +26,8 @@ import { DRIVE_KEY_CONTEXT, driveKeys } from '../src/ui/car/drive-keys.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from '../src/ui/car/lap-keys.ts';
 import { ROAD_KEY_CONTEXT, roadKeys } from '../src/ui/how/road-controls.ts';
 import { gearSelectorKeys } from '../src/ui/widgets/gear-selector.ts';
+import { howKeyContext, howKeys } from '../src/ui/how/how-keys.ts';
+import type { HowStepId } from '../src/ui/how/steps.ts';
 
 const noop = (): void => undefined;
 
@@ -69,6 +71,8 @@ function siteKeys(): ShellKeys {
   keys.bind(LAP_KEY_CONTEXT, lapKeys(() => true));
   keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
   keys.bind(ROAD_KEY_CONTEXT, roadKeys(noop));
+  const done = (): boolean => true;
+  for (const [step, bindings] of Object.entries(howKeys({ gas: done, ignition: done, mute: done, clutch: done, shift: done }))) keys.bind(howKeyContext(step as HowStepId), bindings);
   return keys;
 }
 
@@ -90,11 +94,15 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [...BRAKE_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
+  [howKeyContext('crank'), SHELL_KEYS],
+  [howKeyContext('clutch'), SHELL_KEYS],
+  [howKeyContext('gears'), SHELL_KEYS],
+  [howKeyContext('differential'), SHELL_KEYS],
   [DRIVE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [DRIVE_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LAP_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
-  [ROAD_KEY_CONTEXT, 'car/how', SHELL_KEYS],
+  [ROAD_KEY_CONTEXT, SHELL_KEYS],
   [SHELL_KEYS],
 ];
 
@@ -160,6 +168,22 @@ describe('keys of the site', () => {
     const keys = siteKeys();
     for (const { binding } of keys.bindings()) for (const code of binding.codes) expect(knownKey(code), code).toBe(true);
     expect(['KeyS', 'Digit4', 'ArrowLeft', 'Escape', 'Slash'].map(keyCap)).toEqual(['S', '4', '←', 'Esc', '?']);
+  });
+
+  it('hears the route’s own keys while a slider of its card has the focus, and leaves the arrows to the slider', () => {
+    const slider = Object.assign(new EventTarget(), { tagName: 'INPUT', type: 'range' });
+    const keys = new ShellKeys(slider, () => false);
+    const heard: string[] = [];
+    const note = (name: string) => (): boolean => heard.push(name) > 0;
+    for (const [step, bindings] of Object.entries(howKeys({ gas: note('gas'), ignition: note('start'), mute: note('mute'), clutch: note('clutch'), shift: note('shift') }))) {
+      keys.bind(howKeyContext(step as HowStepId), bindings);
+    }
+    const press = (code: string): void => void slider.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code, key: code }));
+    keys.use([howKeyContext('clutch')]);
+    for (const code of ['KeyC', 'KeyM', 'ArrowUp']) press(code);
+    keys.use([howKeyContext('crank')]);
+    for (const code of ['KeyS', 'KeyM', 'Space', 'ArrowUp']) press(code);
+    expect(heard).toEqual(['clutch', 'mute', 'start', 'mute', 'gas']);
   });
 
   it('lets a key held back by a page hide what the contexts under it would do', () => {

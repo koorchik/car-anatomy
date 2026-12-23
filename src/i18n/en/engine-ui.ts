@@ -48,7 +48,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   '{count} спалахи за секунду': '{count} firing events per second',
   '{count} спалахів за секунду': '{count} firing events per second',
   'основний тон {hz} Гц': 'fundamental {hz} Hz',
-  'Газ': 'Gas',
   // The catalogue (src/ui/engines/catalogue-page.ts)
   '{title}. Анатомія авто': '{title}. Car Anatomy',
   // The designer in the page (src/ui/engines/designer-host.ts)
@@ -59,9 +58,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   // The start button (src/ui/widgets/ignition.ts)
   'Заглушити': 'Shut off',
   // The pedal (src/ui/widgets/pedal.ts)
-  'Педаль газу': 'Gas pedal',
-  'тисни і тримай': 'press and hold',
-  'Утримувати': 'Hold',
   // The tachometer (src/ui/widgets/tacho.ts)
   'Тахометр': 'Tachometer',
   'об/хв': 'rpm',
