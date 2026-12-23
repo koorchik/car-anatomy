@@ -491,8 +491,8 @@ export class SteerScene implements LayoutScene {
   private state(): string {
     if (this.failed) return t('Старт порахувати не вдалося');
     if (!this.run || this.waiting) return t('Рахуємо старт…');
-    if (this.playing) return t('Зчеплення ковзає, авто рушає');
-    return this.atPeak ? t('Мить піку: старт зупинено') : this.at >= this.end ? t('Момент сталий, піввісі вже закручені') : t('Старт зупинено');
+    if (this.playing) return t('Зчеплення ковзає');
+    return this.atPeak ? t('Пауза на піку') : this.at >= this.end ? t('Момент сталий') : t('Старт зупинено');
   }
 
   /** The controls as the setup has them, and the verdict. */
