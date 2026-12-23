@@ -76,7 +76,7 @@ describe('«Передня вісь / Задня вісь»', () => {
 
   it('go between the two pages of a car whose axles are of two types', () => {
     const civic = 'civic-type-r-fk8';
-    expect(press(['macpherson', civic], {}, 'roll', 'axle-rear')).toBe(`#/suspensions/multilink/${civic}?s=roll`);
+    expect(press(['macpherson', civic], {}, 'springs', 'axle-rear')).toBe(`#/suspensions/multilink/${civic}?s=springs`);
     expect(press(['multilink', civic], {}, 'bump', 'axle-front')).toBe(`#/suspensions/macpherson/${civic}`);
   });
 
@@ -84,7 +84,7 @@ describe('«Передня вісь / Задня вісь»', () => {
     const none = (path: string[], scene: (typeof SCENES)[number]) => axleActions(choiceOf(path).car, scene, () => undefined);
     expect(none(['macpherson'], 'bump')).toEqual([]);
     expect(none(['double-wishbone', 'mazda-mx5-nd'], 'bump')).toEqual([]);
-    for (const scene of ['lap', 'steering', 'tyre', 'handling', 'pitch'] as const) expect(none(['macpherson', CAYMAN], scene), scene).toEqual([]);
+    for (const scene of ['lap', 'steering', 'tyre', 'handling', 'pitch', 'roll'] as const) expect(none(['macpherson', CAYMAN], scene), scene).toEqual([]);
   });
 
   it('lead every such car to an address that shows the axle named, in a scene its page has', () => {
