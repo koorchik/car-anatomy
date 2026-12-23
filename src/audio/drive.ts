@@ -241,7 +241,12 @@ export class Drive {
       if (this.loadSpec) this.post({ type: 'load', spec: this.loadSpec });
       if (this.keptCommand) this.post({ type: 'loadCommand', command: this.keptCommand });
       // The hand-over (loadRestore) follows on the first frame with the context running (tick).
+      // Before the visitor's first gesture the browser holds the context back (a demonstration opened by its address asks
+      // for the engine at once): any press then wakes it, whatever it was for.
+      const woken = new AbortController();
+      for (const press of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(press, () => void ctx.resume(), { capture: true, signal: woken.signal });
       await ctx.resume();
+      woken.abort();
       // Silenced while the sound was still on its way: that pause had no thread to suspend yet.
       if (this.paused) void ctx.suspend();
       return true;

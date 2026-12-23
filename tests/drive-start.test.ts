@@ -16,6 +16,15 @@ const node = (): Record<string, unknown> => {
 
 /** The download of the audio thread's code comes to its end. */
 let arrive: () => void;
+/** The visitor has touched the page: before that a browser keeps the context waiting, however it is asked. */
+let touched = true;
+const held: Array<() => void> = [];
+const listeners = new Map<string, Set<() => void>>();
+/** Any press, on the pedal or beside it. */
+const touch = (): void => {
+  touched = true;
+  for (const heard of [...(listeners.get('keydown') ?? [])]) heard();
+};
 
 class SlowContext {
   state = 'suspended';
@@ -23,8 +32,13 @@ class SlowContext {
   destination = node();
   audioWorklet = { addModule: () => new Promise<void>((done) => (arrive = done)) };
   resume(): Promise<void> {
-    this.state = 'running';
-    return Promise.resolve();
+    return new Promise((done) => {
+      held.push(() => {
+        this.state = 'running';
+        done();
+      });
+      if (touched) for (const go of held.splice(0)) go();
+    });
   }
   suspend(): Promise<void> {
     this.state = 'suspended';
@@ -37,7 +51,14 @@ class SlowContext {
   createBuffer = (_channels: number, length: number) => ({ getChannelData: () => new Float32Array(length) });
 }
 
-vi.stubGlobal('document', { hidden: false, addEventListener: () => {} });
+vi.stubGlobal('document', {
+  hidden: false,
+  addEventListener: (type: string, hear: () => void, options?: { signal?: AbortSignal }) => {
+    const all = listeners.get(type) ?? new Set();
+    listeners.set(type, all.add(hear));
+    options?.signal?.addEventListener('abort', () => all.delete(hear));
+  },
+});
 vi.stubGlobal('AudioContext', SlowContext);
 vi.stubGlobal('AudioWorkletNode', function () {
   return node();
@@ -54,6 +75,9 @@ const wait = (): void => {
 };
 
 beforeEach(() => {
+  touched = true;
+  held.length = 0;
+  listeners.clear();
   audio = new ShellAudio();
 });
 
@@ -97,6 +121,21 @@ describe('a start that waits for the sound', () => {
     expect(await Promise.all([first, second, joined])).toEqual([false, true, true]);
     expect(asked).toHaveBeenCalledOnce();
     expect(drive().wantsRunning).toBe(true);
+  });
+
+  // A demonstration opened by its address asks for the engine before any press: the pedal finds a start already waiting.
+  it('comes with the first press, whatever it is for, when the page asked before any', async () => {
+    touched = false;
+    const started = drive().startWhenReady();
+    arrive();
+    await new Promise((done) => setTimeout(done));
+    expect(drive().startPending).toBe(true);
+    expect(drive().wantsRunning).toBe(false);
+    touch();
+    expect(await started).toBe(true);
+    expect(drive().wantsRunning).toBe(true);
+    // Nothing listens on once the sound is there.
+    expect(listeners.get('keydown')!.size).toBe(0);
   });
 
   it('is refused by its page when the engine cannot turn by then', async () => {
