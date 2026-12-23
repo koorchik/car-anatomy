@@ -1,5 +1,6 @@
-// Part cards of the four-wheel-drive driveline (stage K16b), keyed `gbx-awd-…`. The awd page registers this
-// dictionary (parts-registry.ts) when it mounts; its English is in src/i18n/en/gearbox-awd-ui.ts.
+// Part cards of the four-wheel-drive driveline (stage K16b), keyed `gbx-awd-…`: the cards of the model's own parts for
+// the model viewer (dev/models/). The car overview, which draws the model too, answers a click with its systems' cards.
+// English: src/i18n/en/gearbox-awd-parts.ts.
 
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
@@ -7,7 +8,7 @@ import type { PartInfo } from '../parts-info.ts';
 export const AWD_PARTS: Record<string, PartInfo> = {
   'gbx-awd-gearbox': {
     name: t('Коробка передач'),
-    text: t('Механічна коробка авто. Її вихід крутить роздавальну коробку або міжосьовий диференціал; на цій сторінці двигун тримає сталі оберти на першій передачі.'),
+    text: t('Механічна коробка авто. Її вихід крутить роздавальну коробку або міжосьовий диференціал.'),
   },
   'gbx-awd-transfer': {
     name: t('Роздавальна коробка'),

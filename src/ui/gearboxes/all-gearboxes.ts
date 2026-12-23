@@ -1,13 +1,12 @@
 // The table "All transmissions", as the engines have "All engines": every gearbox page a visitor can open
-// (GEARBOX_PAGES_SHOWN) with every real gearbox of it, the differential page and each car of the four-wheel-drive page,
+// (GEARBOX_PAGES_SHOWN) with every real gearbox of it, the differential page,
 // one row each, with its type, speeds, ratio spread, rated torque and cars; the shell's table (CatalogueTable) shows a
 // card a page with its rows as links. Drawn from the records, so a new page or variant joins the table by itself.
 // Without the DOM: the test reads the rows and the cards.
 
-import { AWD_CARS } from '../../data/awd-cars.ts';
 import { BIKES } from '../../data/bikes.ts';
 import { CAR_LIST, carById } from '../../data/cars.ts';
-import { GEARBOX_PAGES, gearboxById } from '../../data/gearboxes.ts';
+import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import { AUTOMATIC_CAR } from '../../data/gearboxes/automatic.ts';
 import { CVT_PAGE_CAR } from '../../data/gearboxes/cvt.ts';
 import { DCT_CARS } from '../../data/gearboxes/dct.ts';
@@ -15,14 +14,15 @@ import type { GearboxLayout, GearboxRecord } from '../../drivetrain/catalogue.ts
 import type { CatalogueCardData, CatalogueTableData } from '../../shell/catalogue.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
+import { formatRoute } from '../../shell/routes.ts';
+import { DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** One row of the table: what a click opens and what the row says. */
 export interface GearboxRow {
-  /** The address's path after `#/gearboxes/`: 'manual-rwd', 'dct/vw-dq250-golf-gtd', 'awd/toyota-gr-yaris'. */
+  /** The address's path after `#/gearboxes/`: 'manual-rwd', 'dct/vw-dq250-golf-gtd'. */
   path: string;
   name: string;
   type: string;
@@ -77,12 +77,12 @@ function carsOf(record: GearboxRecord): string[] {
   return [];
 }
 
-function recordRow(path: string, record: GearboxRecord, type = typeOf(record)): GearboxRow {
+function recordRow(path: string, record: GearboxRecord): GearboxRow {
   const stepless = STEPLESS.includes(record.layout.kind);
   return {
     path,
     name: record.name,
-    type,
+    type: typeOf(record),
     speeds: stepless ? null : record.published.ratios.length,
     spread: spreadOf(record),
     ratedTorqueNm: record.published.ratedTorqueNm,
@@ -93,14 +93,6 @@ function recordRow(path: string, record: GearboxRecord, type = typeOf(record)): 
 /** Every row, in the order of the section's pages; a page's own gearbox before its variants. */
 export function gearboxRows(): GearboxRow[] {
   return GEARBOX_PAGES_SHOWN.flatMap((id): GearboxRow[] => {
-    if (id === 'awd') {
-      return AWD_CARS.map((awd) => {
-        const record = gearboxById(awd.gearbox)!;
-        const centre = awd.centre.device.kind === 'coupling' ? t('Повний привід із муфтою') : t('Повний привід із міжосьовим диференціалом');
-        const row = recordRow(`awd/${awd.car}`, record, centre);
-        return { ...row, cars: [carById(awd.car)?.name ?? awd.car] };
-      });
-    }
     if (id === 'differential') {
       const car = carById(DIFFERENTIAL_PAGE_CAR);
       return [{ path: id, name: t('Диференціал і кардан'), type: t('Задній міст'), speeds: null, spread: null, ratedTorqueNm: null, cars: car ? [car.name] : [] }];
@@ -135,6 +127,15 @@ function pageCard(id: string, title: string, rows: readonly GearboxRow[]): Catal
   };
 }
 
+/** Where the four-wheel drives went: they were a page of this section until the drivetrains had one of their own. */
+const drivetrainsCard = (): CatalogueCardData => ({
+  id: 'drivetrains',
+  href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [LAYOUT_PAGE_OF_CAR['subaru-wrx-sti-va']!], query: {} }),
+  title: t('Повний привід → розділ «Приводи»'),
+  sub: t('Міжосьові диференціали, муфти й роздавальна коробка на трьох авто'),
+  links: Object.entries(LAYOUT_PAGE_OF_CAR).filter(([car]) => carById(car)!.drive === 'awd').map(([car, page]) => ({ href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [page], query: {} }), title: carById(car)!.name })),
+});
+
 /** The table: a card for every page shown, each with every gearbox of it. `titleOf` names a page as its item does. */
 export function allGearboxesTable(titleOf: (page: string) => string): CatalogueTableData {
   const rows = gearboxRows();
@@ -145,7 +146,7 @@ export function allGearboxesTable(titleOf: (page: string) => string): CatalogueT
       title: t('Сконструюй свою коробку'),
       text: t('Обери тип, число передач і зубці шестерень, а тоді подивись, як вона працює в авто.'),
     },
-    cards: GEARBOX_PAGES_SHOWN.map((id) => pageCard(id, titleOf(id), rows.filter((r) => r.path === id || r.path.startsWith(`${id}/`)))),
+    cards: [...GEARBOX_PAGES_SHOWN.map((id) => pageCard(id, titleOf(id), rows.filter((r) => r.path === id || r.path.startsWith(`${id}/`)))), drivetrainsCard()],
     note: t('Момент — той, на який виробник розраховує вхідний вал; прочерк, де він його не публікує. У варіатора й гібрида немає сталих передач.'),
   };
 }

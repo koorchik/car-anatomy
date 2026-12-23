@@ -5,6 +5,7 @@
 import { t } from '../../../i18n/t.ts';
 import { OVERLAY_LEGEND, type LegendItem } from '../../../scene/driveline/overlay-legend.ts';
 import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
+import { fourPanelHtml } from './awd-panel.ts';
 import { SCENE_ATTR, type LayoutScene } from './scene.ts';
 import { setupPanelHtml } from './setup-panel.ts';
 
@@ -13,7 +14,7 @@ export const labelsHtml = (): string => '<div class="dlp-shafts" id="dlp-shafts"
 /** Turns the overlays off and on as a whole; the legend has a switch for each. */
 export const toolsHtml = (): string => `<label class="tool dlp-overlays" title="${t('Сили й навантаження')}"><span class="tool-label">${t('Сили')}</span><input type="checkbox" id="dlp-overlays" checked /></label>`;
 
-export const panelHtml = (): string => `<div class="panel-scroll" id="dlp-setup" data-panel-tab="settings" tabindex="0">${setupPanelHtml()}
+export const panelHtml = (): string => `<div class="panel-scroll" id="dlp-setup" data-panel-tab="settings" tabindex="0">${fourPanelHtml()}<div id="dlp-setup-own">${setupPanelHtml()}</div>
   </div>
   <div class="panel-scroll" id="dlp-about" data-panel-tab="about" tabindex="0"></div>`;
 
@@ -35,7 +36,8 @@ const legendHtml = (): string => `<h3>${t('Що намальовано')}</h3>
     ).join('')}
     <p class="dl-note">${t('Помаранчеві вали передають потужність: що більша вона, то яскравіше.')}</p>`;
 
-export const resultsHtml = (scenes: readonly LayoutScene[]): string => `<div class="panel-scroll dlp-results" id="dlp-results" tabindex="0">
-    ${scenes.map((s) => `<div ${SCENE_ATTR}="${s.id}">${s.figures()}</div>`).join('')}
+/** Each scene's part under the key of its module (scenes.ts), which says whose part it is. */
+export const resultsHtml = (scenes: ReadonlyMap<string, LayoutScene>): string => `<div class="panel-scroll dlp-results" id="dlp-results" tabindex="0">
+    ${[...scenes].map(([key, s]) => `<div ${SCENE_ATTR}="${key}">${s.figures()}</div>`).join('')}
     <div id="dlp-legend">${legendHtml()}</div>
   </div>`;

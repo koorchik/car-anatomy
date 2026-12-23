@@ -11,7 +11,6 @@ import { withDictionaries } from '../i18n/dictionaries.ts';
 import { DEFAULT_ENGINE } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
-import { awdCarById } from '../data/awd-cars.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
@@ -19,6 +18,7 @@ import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
+import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { Section } from './section.ts';
@@ -145,9 +145,9 @@ export function pageShown(section: SectionId, page: string): boolean {
 
 /**
  * Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts),
- * the awd page the cars of its AWD records (stage C8b).
+ * the page of a layout the car it stands on (stage V7a).
  */
 export function pageHasCar(section: SectionId, page: string, car: string): boolean {
-  if (section === 'gearboxes' && page === 'awd') return awdCarById(car) !== undefined;
+  if (section === 'drivetrains') return LAYOUT_PAGE_OF_CAR[car] === page;
   return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
 }

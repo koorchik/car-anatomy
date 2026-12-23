@@ -5,9 +5,10 @@
 
 import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
 import { drivelineRecords } from '../../../data/driveline-drive.ts';
-import { editDriveline, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import { fourShaftScales, fourStockOf } from '../../../drive-layout/awd-flow.ts';
+import { editDriveline, type DrivelineChange, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { shaftScales, stockOf } from '../../../drive-layout/flow-rig.ts';
-import { oneAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
+import { oneAxleDrive, twoAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
@@ -17,19 +18,21 @@ import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
-import { compareHref, layoutShown } from '../catalogue.ts';
+import { compareHref, layoutCompared, layoutShown } from '../catalogue.ts';
 import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
 import { FIRST_LAYOUT, type OpenLayoutId } from '../open-layouts.ts';
 import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../pages.ts';
 import { esc, j1952Name } from '../words.ts';
 import { layoutArticleHtml } from './article.ts';
+import { FourPanel } from './awd-panel.ts';
 import { linkedParts, pageLinks } from './links.ts';
 import { labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import { SCENE_ATTR, type LayoutScene, type SceneHost } from './scene.ts';
-import { SCENE_MODULES } from './scenes.ts';
+import { SCENE_MODULES, sceneModule } from './scenes.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { LayoutStage } from './stage.ts';
 import './layout.css';
+import './awd.css';
 
 const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
@@ -46,9 +49,11 @@ export class LayoutPages implements SceneHost {
   setup!: DrivelineSetup;
   stock!: DrivelineSetup;
   stage!: LayoutStage;
-  private readonly scenes = new Map<SceneId, LayoutScene>(SCENE_MODULES.map((m) => [m.id, m.make()]));
+  /** By the key of its module: one scene may have a module for each group of pages. */
+  private readonly scenes = new Map<string, LayoutScene>(SCENE_MODULES.map((m) => [m.key, m.make()]));
   private scene!: LayoutScene;
   private panel!: SetupPanel;
+  private fourPanel!: FourPanel;
   private present = false;
   private readonly borrowed: Array<() => void> = [];
   private readonly shown = new Map<string, string>();
@@ -63,20 +68,21 @@ export class LayoutPages implements SceneHost {
     const { slots } = ctx;
     registerParts(DRIVELINE_PARTS);
     registerParts(BODY_PARTS);
-    const scenes = [...this.scenes.values()];
+    const { scenes } = this;
     slots.status.add(labelsHtml());
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml(scenes));
-    for (const scene of scenes) {
+    for (const [key, scene] of scenes) {
       const dash = document.createElement('template');
       dash.innerHTML = scene.dash();
       for (const col of Array.from(dash.content.children)) {
-        col.setAttribute(SCENE_ATTR, scene.id);
+        col.setAttribute(SCENE_ATTR, key);
         slots.dash.add(col);
       }
     }
     this.panel = new SetupPanel(this);
-    for (const scene of scenes) scene.mount(this);
+    this.fourPanel = new FourPanel(this);
+    for (const scene of scenes.values()) scene.mount(this);
     this.el('dlp-legend').addEventListener('change', (event) => {
       const box = event.target as HTMLInputElement;
       if (box.dataset.layer) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
@@ -102,14 +108,14 @@ export class LayoutPages implements SceneHost {
     if (another) this.setCar(id, car);
     if (arriving) this.takePlaces();
     if (another || arriving) this.buildModel();
-    const scenes = scenesOf(id);
+    const scenes = this.scenesHere();
     const asked = route.query.s as SceneId | undefined;
-    this.showScene(asked !== undefined && scenes.includes(asked) && this.scenes.has(asked) ? asked : scenes[0]!, another || arriving);
+    this.showScene(asked !== undefined && scenes.includes(asked) ? asked : scenes[0]!, another || arriving);
     this.showTitle();
     if (arriving) {
       this.ctx.time.refresh();
-      // The scenes last a second or two: they open slowed down, and the visitor's own choice waits for the next section.
-      this.ctx.time.open('readable');
+      // Most scenes last a second or two: they open slowed down, and the visitor's own choice waits for the next section.
+      this.ctx.time.open(this.scene.opens ?? 'readable');
     }
   }
 
@@ -157,11 +163,11 @@ export class LayoutPages implements SceneHost {
 
   // ---- For the scenes ----
 
-  edit(change: Partial<DrivelineSetup>): void {
+  edit(change: DrivelineChange): void {
     const was = this.setup;
     this.setup = editDriveline(was, change, this.stock);
     this.stage.setFrontShare(this.setup.frontShare);
-    this.panel.write();
+    this.writePanel();
     this.scene.edited(was);
   }
 
@@ -185,9 +191,10 @@ export class LayoutPages implements SceneHost {
   private setCar(id: OpenLayoutId, car: string): void {
     this.page = layoutPage(id)!;
     this.records = drivelineRecords(car);
-    this.stock = stockOf(this.records, cgHeightOf(this.records.car).m);
+    const cg = cgHeightOf(this.records.car).m;
+    this.stock = this.records.driveline.driven === 'both' ? fourStockOf(this.records, cg) : stockOf(this.records, cg);
     this.setup = editDriveline(this.stock, OPENING, this.stock);
-    this.panel.write();
+    this.writePanel();
     const about = this.el('dlp-about');
     about.textContent = '';
     LAYOUT_ROWS[id]
@@ -196,7 +203,7 @@ export class LayoutPages implements SceneHost {
         (article) => {
           // The visitor may have gone on to another car while the article came.
           if (this.page.id !== id || this.records.car.id !== car) return;
-          about.innerHTML = layoutArticleHtml({ article, records: this.records, stock: this.stock, links: pageLinks(this.records), compareHref: compareHref(car) });
+          about.innerHTML = layoutArticleHtml({ article, records: this.records, stock: this.stock, links: pageLinks(this.records), compareHref: layoutCompared(car) ? compareHref(car) : null });
           about.scrollTop = 0;
         },
         (error: unknown) => console.error(error),
@@ -207,7 +214,7 @@ export class LayoutPages implements SceneHost {
     const { records } = this;
     this.stage?.dispose();
     const phone = window.innerWidth <= PHONE;
-    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...shaftScales(oneAxleDrive(records)) });
+    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...(records.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(records)) : shaftScales(oneAxleDrive(records))) });
     this.stage.show(this.ctx.stage);
     this.stage.setFrontShare(this.setup.frontShare);
     for (const box of this.el('dlp-legend').querySelectorAll<HTMLInputElement>('[data-layer]')) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
@@ -218,13 +225,38 @@ export class LayoutPages implements SceneHost {
   }
 
   private showScene(id: SceneId, anew: boolean): void {
-    if (this.scene?.id === id && !anew) return;
-    if (this.scene && this.scene.id !== id) this.scene.leave();
-    this.scene = this.scenes.get(id)!;
-    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
+    const { key } = sceneModule(id, this.page.id)!;
+    const next = this.scenes.get(key)!;
+    if (this.scene === next && !anew) return;
+    const before = this.scene as LayoutScene | undefined;
+    if (before && before !== next) before.leave();
+    this.scene = next;
+    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== key;
+    this.writePanel();
     this.scene.enter();
     this.scene.frame(0);
     this.ctx.time.refresh();
+    // A scene with a pace of its own opens at it, and the next one at its own again.
+    if (before && before !== next && before.opens !== next.opens) this.ctx.time.open(next.opens ?? 'readable');
+  }
+
+  /** The scenes of this page that have what plays them, in the registry's order. */
+  private scenesHere(): SceneId[] {
+    const { id } = this.page;
+    return scenesOf(id).filter((scene) => sceneModule(scene, id) !== undefined);
+  }
+
+  /** The panel's controls, or a line in their place while the scene sets the car itself. */
+  private writePanel(): void {
+    this.panel.write();
+    this.fourPanel.write();
+    const bySteps = this.scene?.bySteps === true;
+    const note = this.el('dla-by-step');
+    note.hidden = !bySteps;
+    this.el('dlp-setup-own').hidden = bySteps;
+    if (!bySteps) return;
+    this.el('dla-panel').hidden = true;
+    note.innerHTML = t('Тут авто, дорогу й пристрої задає крок. Свої налаштування пробуйте в сцені {link}.', { link: `<a href="${esc(layoutHref(this.page.id))}">${t('«Потік потужності»')}</a>` });
   }
 
   // ---- What the page says ----
@@ -233,7 +265,7 @@ export class LayoutPages implements SceneHost {
     const { page, records, scene } = this;
     const { car } = records;
     this.figuresShown = this.wantsFigures();
-    const scenes = scenesOf(page.id).filter((id) => this.scenes.has(id));
+    const scenes = this.scenesHere();
     const { router } = this.ctx;
     const sceneHref = (id: SceneId): string => {
       const { s: _s, ...query } = router.current.query;
@@ -244,7 +276,7 @@ export class LayoutPages implements SceneHost {
       sub: `${esc(car.name)}, ${esc(car.years.replace('-', '–'))}${page.j1952 ? ` · ${j1952Name(page.j1952)}` : ''}`,
       // One scene needs no choice.
       ...(scenes.length > 1
-        ? { modes: scenes.map((id) => ({ key: id, label: SCENE_MODULES.find((m) => m.id === id)!.label(), href: sceneHref(id), current: id === scene.id })), modeLabel: t('Сцена') }
+        ? { modes: scenes.map((id) => ({ key: id, label: sceneModule(id, page.id)!.label(), href: sceneHref(id), current: id === scene.id })), modeLabel: t('Сцена') }
         : {}),
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),

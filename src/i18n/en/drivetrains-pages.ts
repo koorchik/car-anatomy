@@ -118,4 +118,172 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Штовхає': 'Pushes',
   'Потік потужності: двигун {engine} кВт, у коробку {gearbox} кВт, у диференціал {axle} кВт, до коліс {wheels} кВт, авто штовхають {push} кВт':
     'Power flow: engine {engine} kW, into the transmission {gearbox} kW, into the differential {axle} kW, to the wheels {wheels} kW, pushing the car {push} kW',
+
+  // The two-axle rows of the article (article.ts)
+  'Між осями': 'Between the axles',
+  '{device}, {split}': '{device}, {split}',
+  'Головні передачі': 'Final drives',
+  '{n} в обох мостах': '{n} in both axles',
+  'У мостах': 'In the axles',
+
+  // The figures of a car with both axles driven (awd-figures.ts)
+  'Момент між осями': 'Torque between the axles',
+  'До передньої': 'To the front',
+  'До задньої': 'To the rear',
+  'Чотири колеса': 'Four wheels',
+  'Момент, Н·м': 'Torque, N·m',
+  'Від межі, %': 'Of the limit, %',
+  'Вали майже без моменту.': 'The shafts carry almost no torque.',
+  'Осі закручують вали одна проти одної: одна тягне, другу тягнуть.':
+    'The axles wind the shafts against each other: one pulls, the other is dragged.',
+  '{f} : {r}': '{f} : {r}',
+  'Поділ {share}. Вали розійшлися на {n} об/хв.': 'The split is {share}. The shafts turn {n} rpm apart.',
+  'Поділ {share}. Вали крутяться разом, тож поділ вирішують шини.': 'The split is {share}. The shafts turn together, so the tires decide the split.',
+  'Поділ {share}. Вали крутяться однаково.': 'The split is {share}. The shafts turn at the same speed.',
+
+  // The scene 'Power flow' of a car with both axles driven (awd-flow-scene.ts, awd-strip.ts)
+  'Перед на льоду': 'Front on ice',
+  'Зад на льоду': 'Rear on ice',
+  'Діагональ у повітрі': 'Diagonal in the air',
+  'гріє муфта між осями': 'heats the coupling between the axles',
+  'гріють самоблоки мостів': 'heats the axles’ limited slips',
+  'гріє гальма': 'heats the brakes',
+  'Буксують усі чотири колеса': 'All four wheels are spinning',
+  'Передня вісь буксує': 'The front axle is spinning',
+  'Задня вісь буксує': 'The rear axle is spinning',
+  'Момент тікає в колеса, що висять: авто стоїть': 'The torque escapes into the wheels in the air: the car stands still',
+  'Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.':
+    'The gears between the axles split the torque {split}, whatever is under the wheels. Drive off, and then put the front axle on ice.',
+  'Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.':
+    'Both shafts turn as one, so the axle that grips does the pulling. Drive off, and then put the front axle on ice.',
+  'Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.':
+    'The front axle always pulls, and the rear one gets only what the coupling lets through. Drive off, and then put the front axle on ice.',
+  'Осі': 'Axles',
+  'муфта': 'coupling',
+  'гальма, самоблоки': 'brakes, diffs',
+  'Потік потужності: двигун {engine} кВт, у коробку {gearbox} кВт, на передню вісь {front} кВт, на задню {rear} кВт, авто штовхають {push} кВт':
+    'Power flow: engine {engine} kW, into the transmission {gearbox} kW, to the front axle {front} kW, to the rear {rear} kW, pushing the car {push} kW',
+
+  // The panel of a car with both axles driven (awd-panel.ts)
+  'Муфта до задньої осі': 'Coupling to the rear axle',
+  'Муфту розімкнено': 'Coupling released',
+  'Планетарний диференціал із муфтою DCCD': 'Planetary differential with the DCCD clutch',
+  'Диференціал заблоковано': 'Differential locked',
+  'Torsen 50:50, для порівняння': 'Torsen 50:50, for comparison',
+  'Муфта замість диференціала, для порівняння': 'A coupling in place of the differential, for comparison',
+  'Передня вісь зв’язана з коробкою напряму, а задня отримує момент через пакет дисків.':
+    'The front axle is tied to the transmission directly, and the rear one gets its torque through a pack of plates.',
+  'Задню вісь від’єднано: авто передньопривідне.': 'The rear axle is disconnected: the car is front-wheel drive.',
+  'Шестерні ділять момент у сталій пропорції, а муфта поруч із ними стримує різницю швидкостей осей.':
+    'The gears split the torque in a fixed proportion, and the clutch beside them holds back the difference of the axle speeds.',
+  'Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.':
+    'The gears split the torque in a fixed proportion: an axle on ice leaves the other one without drive too.',
+  'Обидва вали крутяться як один: тягне та вісь, що тримає.': 'Both shafts turn as one: the axle that grips does the pulling.',
+  'Вісь, що тримає, отримує до {n} раз більший момент. На цьому авто такого немає.':
+    'The axle that grips gets up to {n} times the torque. This car does not have one.',
+  'Передня вісь тягне завжди, задня через муфту. На цьому авто такої немає.':
+    'The front axle always pulls, the rear one through the coupling. This car does not have one.',
+  'Поділ моменту шестернями': 'Torque split by the gears',
+  'Рівень DCCD': 'DCCD level',
+  'Найбільший момент муфти': 'The coupling’s greatest torque',
+  'Запізнення муфти': 'Coupling lag',
+  'Коли муфта стискається': 'When the coupling closes',
+  'Одразу, від газу': 'At once, by the throttle',
+  'Після ковзання передньої осі': 'After the front axle slips',
+  'пряма {high}, знижена {low}': 'high {high}, low {low}',
+  'Пряма': 'High',
+  'Знижена': 'Low',
+  'У передньому мосту': 'In the front axle',
+  'У задньому мосту': 'In the rear axle',
+  'Гальма стримують колесо, що буксує (EDL)': 'The brakes hold back a spinning wheel (EDL)',
+  'Диференціал тоді віддає момент другому колесу моста. Закон цього регулятора ілюстративний.':
+    'The differential then gives torque to the axle’s other wheel. The law of this controller is an illustration.',
+  'перед : зад, як у цього авто': 'front : rear, as in this car',
+  'у цього авто {split}': 'this car has {split}',
+  'муфту відпущено: лишилися самі шестерні': 'the clutch is released: only the gears are left',
+  'повне блокування: осі крутяться разом': 'fully locked: the axles turn together',
+  'муфта тримає до {nm} Н·м. Subaru цієї цифри не публікує: це ілюстрація':
+    'the clutch holds up to {nm} N·m. Subaru does not publish this figure: it is an illustration',
+  'Виробник цієї цифри не публікує: типове значення — оцінка': 'The maker does not publish this figure: the default is an estimate',
+  'за цей час муфта проходить 63 % шляху. Типове значення — оцінка': 'in this time the coupling covers 63% of the way. The default is an estimate',
+  'Знижена передача {low}: сила на колесах у стільки ж разів більша, швидкість менша. Авто рушає знову з місця.':
+    'Low range {low}: the force at the wheels is as many times greater, the speed lower. The car starts again from rest.',
+  'Тут авто, дорогу й пристрої задає крок. Свої налаштування пробуйте в сцені {link}.':
+    'Here the step sets the car, the road and the devices. Try your own settings in the scene {link}.',
+  '«Потік потужності»': '“Power flow”',
+
+  // The scenes by steps, 'On ice' and 'Low range' (awd-steps-scene.ts, awd-steps.ts)
+  'На льоду': 'On ice',
+  'Знижена передача': 'Low range',
+  'Кроки': 'Steps',
+  'Ухил {n} %': 'Grade {n}%',
+  'Рівна дорога': 'Level road',
+  '{device}: колеса на землі тягнули до {n} Н, {kmh} км/год': '{device}: the wheels on the ground pulled up to {n} N, {kmh} km/h',
+  'з EDL': 'with EDL',
+  'без EDL': 'without EDL',
+  'у гальма пішло {kj} кДж тепла': '{kj} kJ of heat went into the brakes',
+  'Гальма тримають колеса в повітрі моментом {a} і {b} Н·м.': 'The brakes hold the wheels in the air with {a} and {b} N·m.',
+  'Та сама діагональ, але з гальмами': 'The same diagonal, but with the brakes',
+  'Ті самі два колеса в повітрі, усі диференціали вільні. Тепер працює електронне блокування гальмами (EDL): гальмо тримає колесо, що крутиться в повітрі, і диференціал віддає такий самий момент другому колесу цього моста. VW у програмі самонавчання 333 пише, що з двома такими колесами по діагоналі теоретично не рушити, а EDL на чотирьох колесах повертає рух. Платять гальма: вони гріються. Закон EDL тут ілюстративний, свій Subaru не публікує.':
+    'The same two wheels in the air, every differential open. Now the electronic differential lock (EDL) works through the brakes: a brake holds the wheel that spins in the air, and the differential gives the same torque to the axle’s other wheel. VW’s self-study program 333 says that with two such wheels on a diagonal the car cannot, in theory, pull away, and that EDL on all four wheels brings the drive back. The brakes pay for it: they heat up. The EDL law here is an illustration; Subaru does not publish its own.',
+  'Одна вісь на льоду': 'One axle on ice',
+  'Land Cruiser 100 на рівній дорозі, обидва передні колеса на льоду. Конічні шестерні міжосьового ділять момент порівну, тож задня вісь на сухому отримує стільки ж, скільки тримає лід спереду. Потім водій блокує міжосьовий: обидва вали крутяться як один, і задня вісь тягне всім, що дає двигун.':
+    'The Land Cruiser 100 on a level road, both front wheels on ice. The bevel gears of the center differential split the torque equally, so the rear axle on dry pavement gets only as much as the ice holds at the front. Then the driver locks the center: both shafts turn as one, and the rear axle pulls with all the engine gives.',
+  'за {s} с {kmh} км/год, передня вісь тягне {front} Н, задня {rear} Н': 'after {s} s {kmh} km/h, the front axle pulls {front} N, the rear {rear} N',
+  'Те саме на підйомі': 'The same on a hill',
+  'Сцена рахує ухил, вище якого Land Cruiser із вільним міжосьовим і передньою віссю на льоду вже не їде: {limit} %. Ставимо {grade} %. Із заблокованим межа зовсім інша, {locked} %, бо її задають задні шини на сухому.':
+    'The scene works out the grade above which the Land Cruiser with an open center and its front axle on ice no longer climbs: {limit}%. We set {grade}%. With the center locked the limit is quite another, {locked}%, because the rear tires on dry pavement set it.',
+  '{state}, {kmh} км/год, задні колеса тягнули до {rear} Н': '{state}, {kmh} km/h, the rear wheels pulled up to {rear} N',
+  'Муфта передає назад': 'The coupling sends torque back',
+  'GR Yaris на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад. Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, Toyota числа не публікує).':
+    'The GR Yaris on a {grade}% grade, both front wheels on ice. First the coupling is released, and the car is front-wheel drive: the ice holds it only up to a {limit}% grade. Then the coupling works: it closes with the throttle, the front shaft turns faster than the rear one, and torque goes back. The rear tires decide how much, not the coupling: it can pass up to {max} N·m (an estimate, Toyota does not publish the figure).',
+  'муфта розімкнена': 'coupling released',
+  'муфта працює': 'coupling at work',
+  '{state}, {kmh} км/год, задній вал до {nm} Н·м, задні колеса тягнули до {rear} Н':
+    '{state}, {kmh} km/h, rear shaft up to {nm} N·m, the rear wheels pulled up to {rear} N',
+  'Діагональ без гальм і з гальмами': 'The diagonal without the brakes and with them',
+  'Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у базового GR Yaris. Муфта замкнена, та це не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. VW описує саме такий випадок для своїх 4Motion з муфтою Haldex. Закон гальм тут ілюстративний.':
+    'The front left and rear right wheels are in the air, and the axle differentials are open, as in the base GR Yaris. The coupling is closed, but that does not help: each axle gives both wheels the torque of the one spinning in the air. Then we switch EDL on: the brakes hold both wheels in the air, and the car pulls away. VW describes this very case for its 4Motion cars with a Haldex coupling. The law of the brakes here is an illustration.',
+  'Задні гальма тримають авто, доки зчеплення замикається…': 'The rear brakes hold the car while the clutch engages…',
+  'Зчеплення замикається…': 'The clutch is engaging…',
+  'стоїть': 'stands still',
+  'їде вгору': 'climbs',
+  'сповзає назад': 'slides back',
+  'Передня вісь на льоду': 'Front axle on ice',
+  'WRX STI на рівній дорозі, обидва передні колеса на льоду. Міжосьовий вільний: лише його планетарні шестерні {shares}, без блокування. Шестерні дають задній осі {k} від моменту передньої, а передня тримає лише те, що тримає лід. Авто їде, але повільно.':
+    'The WRX STI on a level road, both front wheels on ice. The center differential is open: only its planetary gears, {shares}, with no lock. The gears give the rear axle {k} times the front’s torque, and the front holds only what the ice holds. The car moves, but slowly.',
+  'Прискорення {a} м/с²; за формулою ({front} · (1 + {k}) − {roll}) / {m} = {calc} м/с². Передні колеса тягнуть {front} Н, задні {rear} Н.':
+    'Acceleration {a} m/s²; by the formula ({front} · (1 + {k}) − {roll}) / {m} = {calc} m/s². The front wheels pull {front} N, the rear ones {rear} N.',
+  'Той самий лід на підйомі': 'The same ice on a hill',
+  'Сцена рахує для STI ухил, на якому лід спереду разом із часткою задньої осі вже не тягнуть авто вгору: {limit} %. Ставимо на 2 п. п. більше, {grade} %. З вільним міжосьовим авто не їде, хоча задні колеса стоять на сухому.':
+    'The scene works out the grade at which the ice at the front and the rear axle’s share no longer pull the STI up: {limit}%. We set 2 points more, {grade}%. With an open center differential the car does not climb, though its rear wheels stand on dry pavement.',
+  'Авто {state}: {kmh} км/год. Передні колеса буксують на {rpm} об/хв, задні тягнуть лише {rear} Н.':
+    'The car {state}: {kmh} km/h. The front wheels spin at {rpm} rpm, the rear ones pull only {rear} N.',
+  'блокування (верхній рівень DCCD)': 'lock (the DCCD’s top level)',
+  'Torsen 50:50, TBR {tbr}': 'Torsen 50:50, TBR {tbr}',
+  'муфта підключення': 'coupling',
+  '{device}: {state}, {kmh} км/год, задній вал {nm} Н·м': '{device}: {state}, {kmh} km/h, rear shaft {nm} N·m',
+  'муфта стиснулася до половини за {s} с після того, як передня вісь почала буксувати':
+    'the coupling reached half its clamp {s} s after the front axle began to spin',
+  'Зараз: {device}.': 'Now: {device}.',
+  'Блокування на тому самому підйомі': 'A lock on the same hill',
+  'Той самий ухил {grade} %. Заблокований міжосьовий з’єднує вали, і задня вісь тягне всім, що тримають її шини: межа {locked} %. Torsen 50:50 ділить до 80 % на одну вісь (TBR {tbr}, для порівняння): межа {torsen} %. Муфта Haldex-типу (для порівняння) спершу дає пробуксувати передній осі, а потім із затримкою стискається й підключає задню. Пристрої йдуть по черзі.':
+    'The same {grade}% grade. The locked center differential joins the shafts, and the rear axle pulls with all its tires hold: the limit is {locked}%. A 50:50 Torsen sends up to 80% to one axle (TBR {tbr}, for comparison): the limit is {torsen}%. A Haldex-type coupling (for comparison) first lets the front axle spin, then clamps with a delay and brings in the rear. The devices take turns.',
+  'міжосьовий вільний': 'center open',
+  'міжосьовий заблокований': 'center locked',
+  '{device}: колеса на землі тягнуть {n} Н, {kmh} км/год': '{device}: the wheels on the ground pull {n} N, {kmh} km/h',
+  'Діагональне вивішування': 'Diagonal lift',
+  'Переднє ліве й заднє праве колеса в повітрі, мостові диференціали вільні, дорога рівна. Кожен мостовий віддає обом своїм колесам момент того, що в повітрі, тобто нуль. Блокування міжосьового не допомагає: обидва мости й далі дають TBR × 0 = 0. Заводські гвинтовий і Torsen STI без попереднього стиснення поводяться так само.':
+    'The front left and rear right wheels in the air, open axle differentials, a level road. Each axle differential gives both its wheels the torque of the one in the air, which is nothing. Locking the center does not help: both axles still give TBR × 0 = 0. The STI’s own helical and Torsen differentials, without preload, do the same.',
+  'Вільний міст дає обом колесам момент слабшого.': 'An open axle gives both its wheels the torque of the weaker one.',
+  'Як працює сам диференціал': 'How the differential itself works',
+  'Диски стиснуто на {nm} Н·м.': 'The plates are clamped for {nm} N·m.',
+  'прямий діапазон': 'high range',
+  'знижений діапазон': 'low range',
+  '{range}: {kmh} км/год': '{range}: {kmh} km/h',
+  'Зараз: {range}.': 'Now: {range}.',
+  'Знижена передача на тому самому підйомі': 'Low range on the same hill',
+  'Land Cruiser 100 на тому самому ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.':
+    'The Land Cruiser 100 on the same {grade}% grade, front axle on ice, center locked. The engine holds {rpm} rpm in first. The transfer case’s low range of {low} (Toyota’s figure) multiplies the force at the wheels: at full throttle at this speed {high} N in high range and {lowN} N in low, {k} times as much, and the speed as many times lower.',
+  'Швидкість у {k} раза менша на тих самих обертах.': 'The speed is {k} times lower at the same engine speed.',
 };

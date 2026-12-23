@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
-import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
+import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { engineById } from '../../../data/engines.ts';
 import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
@@ -51,7 +51,10 @@ export function shaftsOf(plan: CarPlan, fullNm: { half: number; prop: number }, 
   return shafts;
 }
 
-/** The clutch between the engine and the gearbox and the device between the wheels, in FLOW_CLUTCHES' order. */
+/**
+ * The clutch between the engine and the gearbox and the device between the wheels, in FLOW_CLUTCHES' order; with both
+ * axles driven, what stands between them and then each axle's device, as FOUR_CLUTCHES has them.
+ */
 export function clutchesOf(plan: CarPlan, engine: Engine): OverlayClutch[] {
   if (!hasEngine(plan)) throw new Error('a car with motors has no clutch before a gearbox');
   const toCar = gearboxToCar(plan.placed, engine, 0);
@@ -59,6 +62,12 @@ export function clutchesOf(plan: CarPlan, engine: Engine): OverlayClutch[] {
   const ahead = toCar([0, 0, 1000]);
   const length = Math.hypot(...face.map((v, i) => v - ahead[i]!));
   const clutch: OverlayClutch = { id: 'clutch', at: face, axis: face.map((v, i) => (v - ahead[i]!) / length) as unknown as Vec3, radiusM: 0.125, lengthM: 0.07, fullW: CLUTCH_FULL_W };
+  const { centre } = plan;
+  const device = (id: string, at: Vec3): OverlayClutch => ({ id, at, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W });
+  if (centre && plan.front.drive && plan.rear.drive) {
+    const between: OverlayClutch = { id: 'centre', at: centre.coupling ?? centre.at, axis: [1, 0, 0], radiusM: 0.085, lengthM: 0.1, fullW: DEVICE_FULL_W };
+    return [clutch, between, device('front-device', plan.front.drive.centre), device('rear-device', plan.rear.drive.centre)];
+  }
   const drive = (plan.rear.drive ?? plan.front.drive)!;
   return [clutch, { id: 'device', at: drive.centre, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W }];
 }
@@ -130,6 +139,11 @@ export class LayoutStage {
   setFrontShare(share: number): void {
     this.restN[0] = this.weightN * share;
     this.restN[1] = this.weightN * (1 - share);
+  }
+
+  /** The axles whose shaft from the centre is drawn, in the order of the overlays' shafts after the halfshafts. */
+  get props(): AxleName[] {
+    return this.model.plan.shafts.map((s) => s.axle);
   }
 
   setView(view: ViewMode): void {

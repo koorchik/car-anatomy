@@ -1,5 +1,6 @@
-// The four-wheel-drive page (stage K16b): demonstration 14 reproduces its five steps with the model's own numbers.
-// Each step's scene runs on the rig the page steps, its result line is read every 1/30 s as the page does, and the
+// The scenes 'On ice' and 'Low range' of the pages of a car with both axles driven (stage V7a). Demonstration 14 came to
+// them from the gearboxes' page of the four-wheel drives (stage K16b), and its figures are the ones it had there: they
+// were taken on `next` before the move and are pinned here. Each step's scene runs on the rig the page steps, its result line is read every 1/30 s as the page does, and the
 // physics behind the line is checked: the crawl with the front axle on ice against the formula of the caption, the
 // limit grade the core's test holds, the lock, the Torsen and the coupling climbing that hill, nothing pulling on the
 // diagonal lift, and the Land Cruiser's low range slowing the car by its own ratio on the same hill. The 3D draws the
@@ -13,8 +14,8 @@ import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
 import { AwdRig, centreModes, DEMO_COUPLING, iceLimitGrade, newAwdAngles, rangeForces, type AwdReadings } from '../src/drivetrain/awd-rig.ts';
 import { AwdModel } from '../src/scene/gearbox/awd-model.ts';
 import {
-  applyAwdScene, awdDemo, awdDemoFacts, demoGrade, HILL_PHASE_S, LAND_CRUISER, LEVEL_PHASE_S, STI, type AwdDemoControls,
-} from '../src/ui/gearboxes/awd/demo.ts';
+  applyAwdScene, awdDemo, awdDemoFacts, demoGrade, EDL, GR_YARIS, HILL_PHASE_S, ICE_READ_S, LAND_CRUISER, LEVEL_PHASE_S, STI, stepsOf, type AwdDemoControls, type AwdDemoStep,
+} from '../src/ui/drivetrains/layout/awd-steps.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -27,8 +28,8 @@ const facts = awdDemoFacts(buildAwdDrive(STI), buildAwdDrive(LAND_CRUISER));
 const numbers = (line: string) => (line.match(/-?\d[\d\s]*(?:,\d+)?/g) ?? []).length;
 
 /** Runs step `index` on a rig of its car for `seconds`, calling the result each 1/30 s; `each` sees every frame. */
-function run(index: number, seconds: number, each?: (r: AwdReadings, line: string) => void): { rig: AwdRig; line: string } {
-  const step = awdDemo(facts)[index]!;
+function run(which: number | AwdDemoStep, seconds: number, each?: (r: AwdReadings, line: string, rig: AwdRig) => void): { rig: AwdRig; line: string } {
+  const step = typeof which === 'number' ? awdDemo(facts)[which]! : which;
   const rig = rigOf(step.scene.car);
   const controls: AwdDemoControls = {
     setMode: (mode, openAxles) => {
@@ -41,14 +42,20 @@ function run(index: number, seconds: number, each?: (r: AwdReadings, line: strin
       rig.setRange(range);
       rig.go(true);
     },
+    setEdl: (on) => {
+      rig.restart();
+      rig.setBrakeControl(on ? EDL : null);
+      rig.go(true);
+    },
   };
   applyAwdScene(rig, step.scene);
   let line = '';
-  for (let t = 0; t < seconds; t += 1 / 30) {
+  for (let k = 0; k < Math.round(seconds * 30); k++) {
     rig.advance(1 / 30);
     const r = rig.readings();
-    line = step.result({ rig: r, car: step.scene.car }, controls);
-    each?.(r, line);
+    const { brakes } = rig;
+    line = step.result({ rig: r, car: step.scene.car, ...(brakes ? { brakes: { torque: brakes.torque, heatJ: brakes.heatJ } } : {}) }, controls);
+    each?.(r, line, rig);
   }
   return { rig, line };
 }
@@ -165,6 +172,117 @@ describe('demonstration 14', () => {
     const { line } = run(4, 2 * (HILL_PHASE_S + 2) + 0.2);
     const k = Number(/(\d+,\d+) раза менша/.exec(line)![1]!.replace(',', '.'));
     expect(Math.abs(k / 2.488 - 1)).toBeLessThan(0.02);
+  });
+});
+
+describe('demonstration 14 after the move', () => {
+  const near = (a: number, b: number): void => expect(Math.abs(a - b)).toBeLessThan(1e-9 * Math.max(1, Math.abs(b)));
+
+  it('has the limits, the forces and the masses it had', () => {
+    near(facts.frontShare, 0.41);
+    near(facts.limits.open, 0.1259085013276075);
+    near(facts.limits.locked, 0.5532987552339996);
+    near(facts.limits.torsen, 0.2601527484657838);
+    near(facts.rollN, 182.4);
+    near(facts.meqKg, 1672.1933815639804);
+    const forces = rangeForces(buildAwdDrive(LAND_CRUISER));
+    near(forces.high, 16283.844144117584);
+    near(forces.low!, 40514.204230564545);
+    const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
+    [0.04873941020724976, 0.5610238702787391, 0.2620755465021704].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
+    [0.08053789006027828, 0.44635434494526055, 0.20360306979537704].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));
+  });
+
+  // The seconds each step ran on `next`, where the car stood then and the line the page said.
+  it.each<[number, number, string, (r: AwdReadings) => Array<[number, number]>]>([
+    [0, 5, 'Прискорення 0,63 м/с²; за формулою (522 · (1 + 1,44) − 182) / 1 672 = 0,65 м/с². Передні колеса тягнуть 522 Н, задні 708 Н.',
+      (r) => [[r.v, 3.947579989835103], [r.ax, 0.6324121591325671], [r.force[0], 260.90463657574026], [r.force[2], 354.09634924993884]]],
+    [1, 10, 'Авто стоїть: 0,00 км/год. Передні колеса буксують на 344 об/хв, задні тягнуть лише 1 315 Н.',
+      (r) => [[r.v, 0], [r.omega[0], 36.01992827747742], [r.force[0], 438.60335415357133], [r.force[2], 657.459296111625]]],
+    [2, 17.9, 'блокування (верхній рівень DCCD): їде вгору, 16,6 км/год, задній вал 183 Н·м; Torsen 50:50, TBR 4: їде вгору, 6,9 км/год, задній вал 197 Н·м. Зараз: муфта підключення.',
+      (r) => [[r.v, 4.587269584479568], [r.couplingNm, 108.8553559978088], [r.rearShaftNm, 116.38376996754604]]],
+    [3, 7.9, 'міжосьовий вільний: колеса на землі тягнуть 0 Н, 0,0 км/год. Зараз: міжосьовий заблокований.', (r) => [[r.v, 0], [r.omega[0], 29.536347232480107]]],
+    [4, 15.9, 'прямий діапазон: 17,9 км/год. Зараз: знижений діапазон.', (r) => [[r.v, 1.995280636880427], [r.rearShaftNm, 295.2377030581982]]],
+  ])('step %i runs as it did', (index, seconds, said, figures) => {
+    const { rig, line } = run(index, seconds);
+    for (const [now, before] of figures(rig.readings())) near(now, before);
+    expect(line.replace(/[\u00a0\u202f]/g, ' ')).toBe(said);
+  });
+});
+
+describe('the steps of the pages', () => {
+  const build = (id: string) => buildAwdDrive(id);
+  const n = (text: string): number => Number(text.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'));
+
+  it('are the demonstration’s on the STI and in low range, and the section’s own after them', () => {
+    expect(stepsOf('centre-lsd', 'ice', build).slice(0, 4).map((s) => s.title)).toEqual(awdDemo(facts).slice(0, 4).map((s) => s.title));
+    expect(stepsOf('centre-lsd', 'ice', build)).toHaveLength(5);
+    expect(stepsOf('full-time', 'low', build).map((s) => s.text)).toEqual([awdDemo(facts)[4]!.text]);
+    expect(stepsOf('full-time', 'ice', build).every((s) => s.scene.car === LAND_CRUISER)).toBe(true);
+    expect(stepsOf('hang-on', 'ice', build).every((s) => s.scene.car === GR_YARIS)).toBe(true);
+    expect(stepsOf('fwd', 'ice', build)).toEqual([]);
+  });
+
+  it('on the STI’s diagonal the brakes bring the drive back: the same wheels in the air as the step before, and the car moves', () => {
+    const [, , , lifted, held] = stepsOf('centre-lsd', 'ice', build);
+    expect(held!.scene.grounds).toEqual(lifted!.scene.grounds);
+    const without = run(lifted!, 5).rig.readings();
+    let last!: AwdReadings;
+    let read = 0;
+    const { rig } = run(held!, 5, (r, said, { brakes }) => {
+      last = r;
+      // The line reads the brakes of the model while they hold the two wheels in the air, in the order of the wheels.
+      const found = /моментом ([\d\s\u00a0\u202f]+) і ([\d\s\u00a0\u202f]+) Н·м/.exec(said);
+      if (!found) return;
+      read++;
+      expect([n(found[1]!), n(found[2]!)]).toEqual([Math.round(brakes!.torque[0]!), Math.round(brakes!.torque[3]!)]);
+    });
+    expect(Math.abs(without.v)).toBeLessThan(0.05);
+    expect(last.v).toBeGreaterThan(1);
+    expect(read).toBeGreaterThan(20);
+    expect(rig.brakes!.heatJ[0]! + rig.brakes!.heatJ[3]!).toBeGreaterThan(10_000);
+  });
+
+  it('the Land Cruiser with its front axle on ice pulls from the rear axle once the centre is locked, and climbs only then', () => {
+    const [level, hill] = stepsOf('full-time', 'ice', build);
+    const limits = { open: iceLimitGrade(build(LAND_CRUISER), 'open')!, locked: iceLimitGrade(build(LAND_CRUISER), 'locked')! };
+    expect(hill!.scene.grade).toBeCloseTo(limits.open + 0.02, 12);
+    expect(hill!.text).toContain(`${(100 * limits.open).toFixed(1).replace('.', ',')} %`);
+    expect(hill!.text).toContain(`${(100 * limits.locked).toFixed(1).replace('.', ',')} %`);
+    const { line } = run(level!, 2 * ICE_READ_S + 0.3);
+    const rears = [...line.matchAll(/задня ([\d\s\u00a0\u202f]+) Н/g)].map((m) => n(m[1]!));
+    const fronts = [...line.matchAll(/передня вісь тягне ([\d\s\u00a0\u202f]+) Н/g)].map((m) => n(m[1]!));
+    expect(rears).toHaveLength(2);
+    // The bevel gears give both axles the same torque; the lock lets the rear one take what it holds.
+    expect(Math.abs(rears[0]! / fronts[0]! - 1)).toBeLessThan(0.1);
+    expect(rears[1]!).toBeGreaterThan(2.5 * rears[0]!);
+    const climbed = run(hill!, 2 * HILL_PHASE_S + 0.3).line;
+    expect(climbed).toMatch(/міжосьовий вільний: (стоїть|сповзає назад).*міжосьовий заблокований: їде вгору/);
+  });
+
+  it('the GR Yaris climbs past the front axle’s limit only with its coupling, through which the torque goes back', () => {
+    const [back, diagonal] = stepsOf('hang-on', 'ice', build);
+    const limit = iceLimitGrade(build(GR_YARIS), 'open')!;
+    expect(back!.scene.grade).toBeCloseTo(limit + 0.02, 12);
+    expect(back!.text).toContain(`${(100 * limit).toFixed(1).replace('.', ',')} %`);
+    let most = 0;
+    const { line } = run(back!, 2 * HILL_PHASE_S + 0.3, (r) => {
+      // The coupling passes torque only from the faster shaft to the slower one.
+      if (r.couplingNm > 100 && r.frontOmega - r.rearOmega > 0.5) most = Math.max(most, r.rearShaftNm);
+    });
+    expect(line).toMatch(/муфта розімкнена: (стоїть|сповзає назад).*муфта працює: їде вгору/);
+    expect(most).toBeGreaterThan(100);
+    const lines = run(diagonal!, 2 * LEVEL_PHASE_S + 0.3).line;
+    const speeds = [...lines.matchAll(/([\d,]+) км\/год/g)].map((m) => n(m[1]!));
+    expect(speeds[0]).toBeLessThan(0.2);
+    expect(speeds[1]).toBeGreaterThan(3);
+    expect(lines).toMatch(/у гальма пішло [\d,]+ кДж/);
+  });
+
+  it('say something at every moment and never a broken number', () => {
+    for (const [page, scene] of [['centre-lsd', 'ice'], ['full-time', 'ice'], ['full-time', 'low'], ['hang-on', 'ice']] as const) {
+      for (const step of stepsOf(page, scene, build)) run(step, 3, (_r, line) => expect(line, step.title).not.toMatch(/^$|NaN|undefined|Infinity/));
+    }
   });
 });
 

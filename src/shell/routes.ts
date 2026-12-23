@@ -2,6 +2,8 @@
 // A pure module without the DOM, so it is tested in Node. The table follows the address scheme of the whole-car plan
 // (docs/superpowers/plans/2026-11-12-whole-car.md).
 
+import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
+
 export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions';
 
 export interface Route {
@@ -134,6 +136,20 @@ function parseQuery(text: string): Record<string, string> {
   return query;
 }
 
+/** The cars that page had, the one it opened on first. */
+const AWD_PAGE_CARS = ['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100'] as const;
+
+/**
+ * The gearboxes' page of the four-wheel drives moved to the drivetrains (stage V7a): `#/gearboxes/awd[/<car>]` opens the
+ * page of that car's layout, the WRX STI's, which it showed first, without a car or with one it never had. Its
+ * demonstration on ice became the scene of that name; the mode it had, the table's, is gone. The visitor's way back stays.
+ */
+function movedAwd(path: readonly string[], { m: _mode, demo, ...query }: Record<string, string>): Route {
+  const car = AWD_PAGE_CARS.find((id) => id === path[1]) ?? AWD_PAGE_CARS[0]!;
+  const page = LAYOUT_PAGE_OF_CAR[car]!;
+  return { section: 'drivetrains', page: 'catalogue', path: [page], query: demo === 'ice' ? { s: 'ice', ...query } : query };
+}
+
 /**
  * Reads `location.hash`, with or without its `#`. An address nobody knows gives section 'not-found'. `home` is what the
  * empty address opens; tests pass the other one.
@@ -147,6 +163,7 @@ export function parseRoute(hash: string, home: Home = HOME): Route {
     .map(decodeWord);
   const query = parseQuery(at < 0 ? '' : text.slice(at + 1));
   if (!words.length) return { section: home.section, page: home.page, path: [], query };
+  if (words[0] === 'gearboxes' && words[1] === 'awd') return movedAwd(words.slice(1), query);
   for (const pattern of PATTERNS) {
     if (pattern.bare && words.length > pattern.prefix.length) continue;
     if (pattern.prefix.every((word, i) => words[i] === word)) return { section: pattern.section, page: pattern.page, path: words.slice(pattern.prefix.length), query };

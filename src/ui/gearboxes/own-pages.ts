@@ -1,9 +1,8 @@
 // The pages with a section of their own (the automatic, the CVT, the dual-clutch, the hybrid, the dog box, the
-// differential, four-wheel drive), each declared once: its address, the section whose catalogue walks it, its name in
-// that catalogue and the chunk that shows it. The gearbox section's list of pages (load.ts), its catalogue
-// (catalogue.ts) and the host that mounts the pages (pages.ts) are read from here, so a page moves to another section
-// (four-wheel drive and the differential to the planned 'Drive layouts') by its `section` alone. Light: the loader
-// carries it, so a page's chunk and dictionaries come only through `load`.
+// differential), each declared once: its address, the section whose catalogue walks it, its name in that catalogue and
+// the chunk that shows it. The gearbox section's list of pages (load.ts), its catalogue (catalogue.ts) and the host that
+// mounts the pages (pages.ts) are read from here. Light: the loader carries it, so a page's chunk and dictionaries come
+// only through `load`. The four-wheel drives had a page here once; their pages are the drivetrains' (stage V7a).
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
@@ -77,15 +76,6 @@ export const OWN_PAGES: readonly OwnPage[] = [
     load: async () => {
       const { DifferentialSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'presets', 'gearbox-differential'], () => import('./differential/section.ts'));
       return new DifferentialSection();
-    },
-  },
-  {
-    id: 'awd',
-    section: 'gearboxes',
-    title: () => t('Повний привід'),
-    load: async () => {
-      const { AwdSection } = await withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'presets', 'gearbox-awd'], () => import('./awd/section.ts'));
-      return new AwdSection();
     },
   },
 ];

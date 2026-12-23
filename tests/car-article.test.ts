@@ -147,10 +147,10 @@ describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
     expect(cards.air.text).toContain('повітрозабірником');
   });
 
-  it('leads from the article to the awd page with this car, after the engine and the oil', () => {
-    const pages = pageIndex({ engines: () => true, sump: () => true, gearboxes: (target) => target.split('/')[0] === 'awd', suspensions: () => true });
+  it('leads from the article to the page of its layout, after the engine and the oil', () => {
+    const pages = pageIndex({ engines: () => true, sump: () => true, gearboxes: () => false, drivetrains: () => true, suspensions: () => true });
     const links = sectionLinks(car, pages);
-    const awd = links.findIndex((l) => l.includes(`#/gearboxes/awd/${car.id}`));
+    const awd = links.findIndex((l) => l.includes('#/drivetrains/centre-lsd'));
     expect(awd).toBeGreaterThan(0);
     expect(links.slice(0, awd).every((l) => l.includes('#/engines/') || l.includes('#/sump/'))).toBe(true);
   });

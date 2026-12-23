@@ -1,9 +1,16 @@
-// Demonstration 14 of the gearbox plan, all-wheel drive on ice, on the awd page: steps 1–4 on the WRX STI, step 5
-// (the low range on the same hill) on the Land Cruiser 100 (build order, A1). Each step sets the scene (the car, the
-// centre device, the four grounds, the grade, the range) and reads its result from the running model; the figures in
-// the captions come from the scene's own functions (iceLimitGrade, rangeForces), the ones in the result line from the
-// rig every frame.
+// The steps of the scenes 'On ice' (`?s=ice`) and 'Low range' (`?s=low`) of the pages of a car with both axles driven.
+// Demonstration 14 of the gearbox plan came here whole from the gearboxes' page of the four-wheel drives (stage V7a):
+// its steps 1–4 on the WRX STI open the ice of `centre-lsd`, its step 5, the low range on the same hill with the Land
+// Cruiser 100, is the scene 'low' of `full-time`. Their figures are what they were (tests/drive-layout-awd-steps.test.ts).
+// The rest is this section's own: the diagonal with the brakes' traction control, the Land Cruiser with one axle on ice
+// behind the open and the locked centre, the GR Yaris whose coupling passes the torque back.
+//
+// Each step sets the scene (the car, the centre device, the four grounds, the grade, the range, the brakes) and reads
+// its result from the running model; the figures in the captions come from the scene's own functions (iceLimitGrade,
+// rangeForces), the ones in the result line from the rig every frame. The cars here carry their mass as the core has it
+// and the clutch closes for good, whatever the page's panel says: iceFrontLimitGrade is worked out for that car.
 
+import type { DriveLayoutId, SceneId } from '../../../data/drive-layouts.ts';
 import type { AwdDrive, Range } from '../../../drivetrain/awd.ts';
 import {
   AWD_CLUTCH_CLOSE_S, AWD_HILL_HOLD_S, AWD_RIG_RPM, DEMO_COUPLING, iceLimitGrade, rangeForces, TORSEN_TBR, type AwdGround, type AwdReadings, type AwdRig, type CentreMode,
@@ -21,6 +28,7 @@ const RPM = 30 / Math.PI;
 
 export const STI = 'subaru-wrx-sti-va';
 export const LAND_CRUISER = 'toyota-land-cruiser-100';
+export const GR_YARIS = 'toyota-gr-yaris';
 /** How long each phase of a step with phases runs, s of the scene: the hold on a hill and three seconds of climbing. */
 export const HILL_PHASE_S = AWD_HILL_HOLD_S + 3;
 export const LEVEL_PHASE_S = 4;
@@ -41,12 +49,16 @@ export interface AwdDemoScene {
   grounds: [AwdGround, AwdGround, AwdGround, AwdGround];
   grade: number;
   range?: Range;
+  /** The brakes' traction control on both axles. */
+  edl?: boolean;
 }
 
 export interface AwdDemoView {
   /** The running scene's readings and the car it runs. */
   rig: AwdReadings | null;
   car: string;
+  /** What the brakes hold each wheel with for the driveline, N·m, and their heat since the start, J; absent without them. */
+  brakes?: { torque: ArrayLike<number>; heatJ: ArrayLike<number> };
 }
 
 export interface AwdDemoControls {
@@ -54,6 +66,8 @@ export interface AwdDemoControls {
   setMode(mode: CentreMode, openAxles?: boolean): void;
   /** The other range on the same road; the car starts again from rest. */
   setRange(range: Range): void;
+  /** The brakes' traction control on or off on the same road; the car starts again from rest. */
+  setEdl(on: boolean): void;
 }
 
 export interface AwdDemoStep {
@@ -108,18 +122,18 @@ const motion = (r: AwdReadings): string => (r.v > 0.02 ? t('їде вгору') 
  * Runs phases of a step one after another, each `phaseS` of the scene from its own start, and lists what each found.
  * A step shown again starts from the first phase.
  */
-function phased<P>(phases: P[], phaseS: number, start: (p: P, c: AwdDemoControls) => void, found: (p: P, r: AwdReadings) => string, now: (p: P) => string) {
+function phased<P>(phases: P[], phaseS: number, start: (p: P, c: AwdDemoControls) => void, found: (p: P, r: AwdReadings, v: AwdDemoView) => string, now: (p: P) => string) {
   let at = 0;
   let startedAt: number | null = null;
   const lines: string[] = [];
-  return (rig: AwdReadings, controls: AwdDemoControls): { lines: string[]; now: string; done: boolean } => {
+  return (rig: AwdReadings, controls: AwdDemoControls, view: AwdDemoView = { rig, car: '' }): { lines: string[]; now: string; done: boolean } => {
     if (startedAt === null || rig.time < startedAt) {
       at = 0;
       lines.length = 0;
       startedAt = rig.time;
     }
     if (at < phases.length && rig.time - startedAt >= phaseS) {
-      lines.push(found(phases[at]!, rig));
+      lines.push(found(phases[at]!, rig, view));
       at++;
       if (at < phases.length) {
         start(phases[at]!, controls);
@@ -286,6 +300,179 @@ function lowRangeStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGr
   };
 }
 
+/** The traction control alone: the scenes have no turn to vector in. */
+export const EDL = { edl: true, vectoring: false } as const;
+
+/** The two wheels of the diagonal that stand on the road, front right and rear left, and the two in the air. */
+const DIAGONAL: AwdDemoScene['grounds'] = ['air', 'dry', 'dry', 'air'];
+const onGround = (r: AwdReadings): number => Math.abs(r.force[1]) + Math.abs(r.force[2]);
+const sum = (a: ArrayLike<number>): number => Array.from(a).reduce((s, v) => s + v, 0);
+const finish = (lines: string[], ...rest: string[]): string => [lines.length ? `${lines.join('; ')}.` : '', ...rest].filter(Boolean).join(' ');
+
+/**
+ * The most of a reading since the car last started from rest, from `fromS` on, when the brakes on a hill have let go: at the
+ * end of a phase the car only rolls at the engine's speed, and what it took to get there is over.
+ */
+function mostOf(read: (r: AwdReadings) => number, fromS = 0): (r: AwdReadings) => number {
+  let most = 0;
+  let before = Number.POSITIVE_INFINITY;
+  return (r) => {
+    if (r.time < before) most = 0;
+    before = r.time;
+    if (r.time > fromS) most = Math.max(most, read(r));
+    return most;
+  };
+}
+
+/** What the diagonal does without the brakes' control and with it, one after the other, on the car as `scene` has it. */
+function edlStep(title: string, text: string, scene: Omit<AwdDemoScene, 'grounds' | 'grade'>, phases: boolean[]): AwdDemoStep {
+  const names = (on: boolean): string => (on ? t('з EDL') : t('без EDL'));
+  const pulled = mostOf(onGround);
+  const run = phased<boolean>(
+    phases,
+    LEVEL_PHASE_S,
+    (on, c) => c.setEdl(on),
+    (on, r, { brakes }) => {
+      const base = t('{device}: колеса на землі тягнули до {n} Н, {kmh} км/год', { device: names(on), n: num(pulled(r)), kmh: num(r.v * 3.6, 1) });
+      return on && brakes ? `${base}, ${t('у гальма пішло {kj} кДж тепла', { kj: num(sum(brakes.heatJ) / 1000, 1) })}` : base;
+    },
+    (on) => t('Зараз: {device}.', { device: names(on) }),
+  );
+  return {
+    title,
+    text,
+    scene: { ...scene, grounds: DIAGONAL, grade: 0, edl: phases[0]! },
+    result: (view, controls) => {
+      const { rig, brakes } = view;
+      if (!rig) return '';
+      pulled(rig);
+      const { lines, now } = run(rig, controls, view);
+      const held = brakes && now && rig.time >= AWD_CLUTCH_CLOSE_S && sum(brakes.torque) > 1 ? t('Гальма тримають колеса в повітрі моментом {a} і {b} Н·м.', { a: num(brakes.torque[0]!), b: num(brakes.torque[3]!) }) : '';
+      return finish(lines, now, held, holding(rig, false));
+    },
+  };
+}
+
+/** The step after the diagonal lift on the STI: the same two wheels in the air, and the brakes make up the torque. */
+export const diagonalWithBrakes = (): AwdDemoStep =>
+  edlStep(
+    t('Та сама діагональ, але з гальмами'),
+    t('Ті самі два колеса в повітрі, усі диференціали вільні. Тепер працює електронне блокування гальмами (EDL): гальмо тримає колесо, що крутиться в повітрі, і диференціал віддає такий самий момент другому колесу цього моста. VW у програмі самонавчання 333 пише, що з двома такими колесами по діагоналі теоретично не рушити, а EDL на чотирьох колесах повертає рух. Платять гальма: вони гріються. Закон EDL тут ілюстративний, свій Subaru не публікує.'),
+    { car: STI, mode: 'open', openAxles: true },
+    [true],
+  );
+
+/** What the Land Cruiser's captions need: the limits of its own hill, with the front axle on ice. */
+export interface LandCruiserFacts {
+  limits: { open: number; locked: number };
+}
+export const landCruiserFacts = (lc: AwdDrive): LandCruiserFacts => ({ limits: { open: iceLimitGrade(lc, 'open')!, locked: iceLimitGrade(lc, 'locked')! } });
+
+/** Two centres one after the other on the same road; `line` says what each found. */
+function centreStep(title: string, text: string, scene: AwdDemoScene, modes: CentreMode[], names: Partial<Record<CentreMode, () => string>>, line: (r: AwdReadings, rearMost: { n: number; nm: number }) => string, phaseS: number): AwdDemoStep {
+  const hill = scene.grade > 0;
+  const fromS = hill ? AWD_HILL_HOLD_S : 0;
+  const [most, mostNm] = [mostOf(rear, fromS), mostOf((r) => r.rearShaftNm, fromS)];
+  const run = phased<CentreMode>(
+    modes,
+    phaseS,
+    (mode, c) => c.setMode(mode),
+    (mode, r) => `${names[mode]!()}: ${line(r, { n: most(r), nm: mostNm(r) })}`,
+    (mode) => t('Зараз: {device}.', { device: names[mode]!() }),
+  );
+  return {
+    title,
+    text,
+    scene,
+    result: ({ rig }, controls) => {
+      if (!rig) return '';
+      most(rig);
+      mostNm(rig);
+      const { lines, now } = run(rig, controls);
+      return finish(lines, now, holding(rig, hill));
+    },
+  };
+}
+
+const ICE_FRONT: AwdDemoScene['grounds'] = ['ice', 'ice', 'dry', 'dry'];
+/** Past the limit the open centre has by this much, as on demonstration 14's hill. */
+const PAST_LIMIT = 0.02;
+
+/** 'On ice' of the page `full-time`: the Land Cruiser 100 with its front axle on ice, the centre open and then locked. */
+export function landCruiserSteps(f: LandCruiserFacts): AwdDemoStep[] {
+  const names = { open: () => t('міжосьовий вільний'), locked: () => t('міжосьовий заблокований') };
+  const grade = f.limits.open + PAST_LIMIT;
+  return [
+    centreStep(
+      t('Одна вісь на льоду'),
+      t('Land Cruiser 100 на рівній дорозі, обидва передні колеса на льоду. Конічні шестерні міжосьового ділять момент порівну, тож задня вісь на сухому отримує стільки ж, скільки тримає лід спереду. Потім водій блокує міжосьовий: обидва вали крутяться як один, і задня вісь тягне всім, що дає двигун.'),
+      { car: LAND_CRUISER, mode: 'open', grounds: ICE_FRONT, grade: 0 },
+      ['open', 'locked'],
+      names,
+      (r) => t('за {s} с {kmh} км/год, передня вісь тягне {front} Н, задня {rear} Н', { s: num(r.time, 1), kmh: num(r.v * 3.6, 1), front: num(front(r)), rear: num(rear(r)) }),
+      ICE_READ_S,
+    ),
+    centreStep(
+      t('Те саме на підйомі'),
+      t('Сцена рахує ухил, вище якого Land Cruiser із вільним міжосьовим і передньою віссю на льоду вже не їде: {limit} %. Ставимо {grade} %. Із заблокованим межа зовсім інша, {locked} %, бо її задають задні шини на сухому.', { limit: pct(f.limits.open), grade: pct(grade), locked: pct(f.limits.locked) }),
+      { car: LAND_CRUISER, mode: 'open', grounds: ICE_FRONT, grade },
+      ['open', 'locked'],
+      names,
+      (r, { n }) => t('{state}, {kmh} км/год, задні колеса тягнули до {rear} Н', { state: motion(r), kmh: num(Math.abs(r.v) * 3.6, 1), rear: num(n) }),
+      HILL_PHASE_S,
+    ),
+  ];
+}
+/** The level step is read while the car still gathers speed: the open centre's tyres spin, the locked one's pull. */
+export const ICE_READ_S = 2.5;
+
+export interface GrYarisFacts {
+  /** The grade the front axle alone climbs on ice. */
+  limit: number;
+  maxNm: number;
+  lagS: number;
+}
+export function grYarisFacts(gr: AwdDrive): GrYarisFacts {
+  const { device } = gr.centre;
+  if (device.kind !== 'coupling') throw new Error(`${gr.car.id} has no coupling`);
+  return { limit: iceLimitGrade(gr, 'open')!, maxNm: device.maxNm, lagS: device.lagS };
+}
+
+/** 'On ice' of the page `hang-on`: the GR Yaris, whose rear axle hangs on a coupling. */
+export function grYarisSteps(f: GrYarisFacts): AwdDemoStep[] {
+  const grade = f.limit + PAST_LIMIT;
+  return [
+    centreStep(
+      t('Муфта передає назад'),
+      t('GR Yaris на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад. Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, Toyota числа не публікує).', { grade: pct(grade), limit: pct(f.limit), max: num(f.maxNm) }),
+      { car: GR_YARIS, mode: 'open', grounds: ICE_FRONT, grade },
+      ['open', 'coupling'],
+      { open: () => t('муфта розімкнена'), coupling: () => t('муфта працює') },
+      (r, { n, nm }) => t('{state}, {kmh} км/год, задній вал до {nm} Н·м, задні колеса тягнули до {rear} Н', { state: motion(r), kmh: num(Math.abs(r.v) * 3.6, 1), nm: num(nm), rear: num(n) }),
+      HILL_PHASE_S,
+    ),
+    edlStep(
+      t('Діагональ без гальм і з гальмами'),
+      t('Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у базового GR Yaris. Муфта замкнена, та це не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. VW описує саме такий випадок для своїх 4Motion з муфтою Haldex. Закон гальм тут ілюстративний.'),
+      { car: GR_YARIS, mode: 'coupling' },
+      [false, true],
+    ),
+  ];
+}
+
+/** Builds a car's drive as made, by its id. */
+type Build = (car: string) => AwdDrive;
+
+/** The steps of a page's scene; empty for a page or a scene that has none. */
+export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build): AwdDemoStep[] {
+  const demo = (): AwdDemoStep[] => awdDemo(awdDemoFacts(build(STI), build(LAND_CRUISER)));
+  if (page === 'centre-lsd' && scene === 'ice') return [...demo().slice(0, 4), diagonalWithBrakes()];
+  if (page === 'full-time' && scene === 'low') return demo().slice(4);
+  if (page === 'full-time' && scene === 'ice') return landCruiserSteps(landCruiserFacts(build(LAND_CRUISER)));
+  if (page === 'hang-on' && scene === 'ice') return grYarisSteps(grYarisFacts(build(GR_YARIS)));
+  return [];
+}
+
 /** Puts a step's scene on the rig and lets the car go from rest. */
 export function applyAwdScene(rig: AwdRig, scene: AwdDemoScene): void {
   rig.setMode(scene.mode, scene.openAxles ?? false);
@@ -293,5 +480,6 @@ export function applyAwdScene(rig: AwdRig, scene: AwdDemoScene): void {
   rig.setGrade(scene.grade);
   rig.restart();
   if (rig.hasLowRange) rig.setRange(scene.range ?? 'high');
+  rig.setBrakeControl(scene.edl ? EDL : null);
   rig.go(true);
 }
