@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import type { DrivelineFrame } from '../../drive-layout/driveline-frame.ts';
-import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import type { AxleName, Driveline } from '../../drivetrain/driveline-record.ts';
 import type { CarRecord, Vec3 } from '../../vehicle/car.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { acquireBevelGeometry, type BevelMeshSpec } from '../gearbox/bevel-mesh.ts';
@@ -25,16 +25,30 @@ const BEVEL_FACE = 26;
 const CASE_R = 62;
 const CASE_HALF = 58;
 const RIM_WIDTH = 190;
+/** The propshaft of a line whose record has none, mm. */
+const FAR_TUBE_MM = 63.5;
 
 export interface LightTrainOptions {
   /** Of the part keys: the dictionary whose cards explain the parts. */
   prefix: string;
   quality?: MeshQuality;
   /** In a car: the centre unit and the propshaft's points, from the centre unit to the rear pinion's flange. */
-  inCar?: { points: readonly Vec3[] };
+  inCar?: { points: readonly Vec3[]; line?: FarLine };
+}
+
+/** What stands beyond the gearbox's case of a car whose drive is not its maker's (stage V9c, car/designed-line.ts). */
+export interface FarLine {
+  /** The driven axle away from the gearbox, at the end of the points. */
+  far: AxleName;
+  /** The unit at the first point; null where one shaft goes on to the far axle. */
+  centre: 'gears' | 'coupling' | null;
+  /** The shaft leaves a gearbox that lies across the car: a bevel box turns the drive back to it. */
+  takeOff: boolean;
 }
 
 export class LightTrain extends DrivelineTrain {
+  /** Of a bevel final drive as drawn: the crown wheel's teeth over the pinion's. */
+  readonly farRatio = CROWN_TEETH / PINION_TEETH;
   private readonly frontX: number;
   private readonly rearX: number;
   private readonly tyreR: [number, number];
@@ -46,13 +60,20 @@ export class LightTrain extends DrivelineTrain {
   constructor(car: CarRecord, d: Driveline, options: LightTrainOptions) {
     const { front, rear } = d.driveline.diffOutputs;
     const points = options.inCar?.points ?? d.driveline.propshaft?.points;
-    if (!front || !rear || !points || points.length < 2 || !d.front || !d.rear?.shaft || !d.link) throw new Error(`${car.id}: the light train draws two driven axles and a propshaft`);
-    super((front[0] + rear[0]) / 2, options.prefix, options.quality ?? 'high');
-    this.frontX = front[0];
-    this.rearX = rear[0];
+    const line = options.inCar?.line;
+    if (!points || points.length < 2 || !(line ? d.driveline.diffOutputs[line.far] : front && rear && d.front && d.rear?.shaft && d.link)) throw new Error(`${car.id}: the light train draws two driven axles and a propshaft`);
+    super(front && rear && !line ? (front[0] + rear[0]) / 2 : -car.body.wheelbaseM / 2, options.prefix, options.quality ?? 'high');
+    this.frontX = front?.[0] ?? 0;
+    this.rearX = rear?.[0] ?? -car.body.wheelbaseM;
     const radii = tyreRadiiM(car);
     this.tyreR = [radii.front, radii.rear];
     this.tracks = [car.body.trackFrontM, car.body.trackRearM];
+    if (line) {
+      this.buildFar(points, line, d);
+      this.setView('xray');
+      return;
+    }
+    if (!front || !rear || !d.front || !d.rear?.shaft || !d.link) return;
     const coupled = d.link.kind === 'coupling';
     const transfer = d.transfer !== null;
     const centre = points[0]!;
@@ -73,6 +94,23 @@ export class LightTrain extends DrivelineTrain {
       this.buildWheels(car);
     }
     this.setView('xray');
+  }
+
+  /** The unit behind the gearbox's case, the shaft and the far axle, of a line no maker built. */
+  private buildFar(points: readonly Vec3[], { far, centre, takeOff }: FarLine, d: Driveline): void {
+    const at = points[0]!;
+    const end = points.at(-1)!;
+    const out = d.driveline.diffOutputs[far]!;
+    const ahead = far === 'front' ? 1 : -1;
+    const coupled = centre === 'coupling';
+    if (centre) {
+      const lock = d.link?.kind === 'dog' || (d.link?.kind === 'centre' && d.link.centre.lock);
+      this.buildCentre({ at, kind: centre, transfer: false, lock, coupling: coupled ? [end[0] - ahead * 0.05, end[1], end[2]] : null, stub: !coupled, toFront: far === 'front' });
+    }
+    if (takeOff && !coupled) this.buildTakeOff(at);
+    const tubeMm = (d[far]!.shaft?.tubeOuterMm ?? FAR_TUBE_MM) / 2;
+    this.shaftAlong([...points, [out[0] - ahead * 0.17, 0, out[2]]], tubeMm, far, false);
+    this.buildAxle(far === 'front' ? 0 : 1, out, false);
   }
 
   // ---- Gearbox ----

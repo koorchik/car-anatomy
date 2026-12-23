@@ -10,6 +10,8 @@
 //
 // It is a page of the drivetrains section (host.ts): it borrows the shared places for as long as it is shown.
 
+import { donorById } from '../../../car-designer/build.ts';
+import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../../car-designer/store.ts';
 import { encodeDriveline } from '../../../drive-layout/designer/codec.ts';
 import { DESIGN_KEYS, factoryDesign, isFactory, resolveDriveline } from '../../../drive-layout/designer/constraints.ts';
 import type { DesignValue } from '../../../drive-layout/designer/controls.ts';
@@ -79,6 +81,8 @@ export class DrivetrainDesignerPage {
   private overlaysOn = true;
   private explode = 0;
   private figuresShown = false;
+  /** The visitor came from the car builder. */
+  private inCar = false;
   private homedFor: FreezeOptions | null = null;
 
   mount(ctx: SectionContext): void {
@@ -146,6 +150,7 @@ export class DrivetrainDesignerPage {
   enter(route: Route): void {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
+    this.inCar = cameFromCar(route);
     const wanted = designFromPath(route.path);
     if (wanted) {
       // The page's own address coming back changes nothing.
@@ -365,9 +370,20 @@ export class DrivetrainDesignerPage {
         site: this.site,
         worst: worstOf(diagnoseDriveline(this.perf)),
         actions: this.figuresShown ? [{ key: 'dld-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [],
+        ...(this.inCar ? { putInCar: donorById(this.design.donor) ? () => this.putInCar() : null } : {}),
       }),
     );
     document.title = t('Свій привід. Анатомія авто');
+  }
+
+  /** Back into the car builder's build with this drive (stage V9c). */
+  private putInCar(): void {
+    // The address goes in now, so Back brings the drive as left; later it would land over the builder's.
+    window.clearTimeout(this.urlTimer);
+    this.ctx.router.replace(driveDesignerRoute(this.design));
+    saveDesign(this.design);
+    putInCar({ driveline: this.design });
+    this.ctx.router.push(BACK_TO_BUILD);
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
@@ -429,7 +445,7 @@ export class DrivetrainDesignerPage {
       this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another page's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`),
+      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(212, small)}px`),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.

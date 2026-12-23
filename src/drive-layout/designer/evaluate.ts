@@ -37,7 +37,7 @@ import { donorOf, type Donor } from './donors.ts';
 import { gain, linkLawOf, linkPartsOf, type LinkParts, type LinkState } from './drive-law.ts';
 import { GAS_S, gasStep, type GasStep } from './gas-step.ts';
 import { frontForceN, mostThrustN, ONE_AXLE, type LinkLaw } from './link-law.ts';
-import { drivelineMass } from './mass.ts';
+import { drivelineMass, type DrivelineMass } from './mass.ts';
 import { powerOf } from './power.ts';
 import { gearedForceN, quasiLaunch, tyreTable, type GearedPower, type MotorPower, type QuasiLaunch, type TyreTable } from './quasi-launch.ts';
 import { tightTurn } from './tight-turn.ts';
@@ -144,8 +144,7 @@ export function designCar(d: DrivelineDesign): DesignCar {
   const driveline = designToDriveline(d);
   const { car } = donor;
   const kerb = drivingMassKg(car);
-  const [was, now] = [drivelineMass(donor.own, boxAxle(donor, donor.own)), drivelineMass(driveline, boxAxle(donor, driveline))];
-  const [front, middle, rear] = [now.frontKg - was.frontKg, now.middleKg - was.middleKg, now.rearKg - was.rearKg];
+  const { frontKg: front, middleKg: middle, rearKg: rear } = addedMass(donor, driveline);
   const addedKg = driveline === donor.own ? 0 : front + middle + rear;
   const massKg = kerb + addedKg;
   const own = roadLoadCoeffs(car);
@@ -162,6 +161,15 @@ export function designCar(d: DrivelineDesign): DesignCar {
     table: tyreTable(tyre, (kerb * G) / 4),
   };
 }
+
+/** What a driveline of the donor weighs over the donor's own, at each end and between them, kg. */
+function addedMass(donor: Donor, driveline: Driveline): DrivelineMass {
+  const [was, now] = [drivelineMass(donor.own, boxAxle(donor, donor.own)), drivelineMass(driveline, boxAxle(donor, driveline))];
+  return { frontKg: now.frontKg - was.frontKg, middleKg: now.middleKg - was.middleKg, rearKg: now.rearKg - was.rearKg };
+}
+
+/** The same of a design, for the car builder, which puts it into a car with other units moved too. */
+export const designAddedMass = (d: DrivelineDesign): DrivelineMass => addedMass(donorOf(d.donor), designToDriveline(d));
 
 /** The axle whose final drive stands in the gearbox's case. */
 function boxAxle(donor: Donor, d: Driveline): AxleName | null {

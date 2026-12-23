@@ -301,6 +301,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'кВт': 'kW',
   'передній привід': 'front-wheel drive',
   'задній привід': 'rear-wheel drive',
+  '{car} у конструкторі авто поки немає, тож його привід там не поставити.': 'The car builder has no {car} yet, so its driveline cannot go in there.',
   'кг': 'kg',
   'Увага': 'Warning',
   'Примітка': 'Note',

@@ -12,6 +12,9 @@ import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { carDesignerRoute, driveProblem, driveRoute } from '../src/car-designer/routes.ts';
 import { forgetHeldBuild, keepBuild, keptBuild, resetBuildStore } from '../src/car-designer/store.ts';
+import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
+import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
+import { presetById } from '../src/drive-layout/designer/presets.ts';
 import { overallRatio, primaryRadius } from '../src/drivetrain/awd.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
@@ -42,6 +45,9 @@ const BUILDS = {
   }),
   'the WRX STI on its rear axle': resolveBuild({ donor: 'subaru-wrx-sti-va', driveline: { driven: 'rear' } }),
   'the Civic with both axles driven': resolveBuild({ donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.4 } }),
+  // Drives of the drivetrain designer (stage V9c).
+  'the Civic with a designed all-wheel drive': resolveBuild({ donor: 'civic-type-r-fk8', driveline: { design: presetById('civic-awd-30-70')!.design() } }),
+  'the GT4 designed to pull with its front wheels': resolveBuild({ donor: 'porsche-718-cayman-gt4', driveline: { design: presetById('gt4-fwd')!.design() } }),
 };
 
 describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, build) => {
@@ -90,6 +96,8 @@ describe('the axles a build drives on the road', () => {
     expect(drivenOf('the WRX STI as made')).toBe('both 0.41');
     expect(drivenOf('the WRX STI on its rear axle')).toBe('rear');
     expect(drivenOf('the Civic with both axles driven')).toBe('both 0.4');
+    expect(drivenOf('the Civic with a designed all-wheel drive')).toBe('both 0.3');
+    expect(drivenOf('the GT4 designed to pull with its front wheels')).toBe('front');
   });
 
   it('carry the control of the centre in the load only where both turn', () => {
@@ -98,29 +106,52 @@ describe('the axles a build drives on the road', () => {
   });
 });
 
-describe('a dual-clutch donor on both axles, whose shafts turn at wheel speed', () => {
-  // The audio thread steps the car by whole samples, whatever the shafts ask: at 44.1 kHz 16 of them are 0.36 ms.
-  const FS = 44100;
-  const GT4 = 'porsche-718-cayman-gt4';
+// The audio thread steps the car by whole samples, whatever the shafts ask: at 44.1 kHz 16 of them are 0.36 ms.
+const FS = 44100;
 
-  /** The launch's 0–100 km/h as the audio thread steps it, s. */
-  function liveTo100(raw: unknown): { live: number; panel: number; maxStepS: number } {
-    const drive = driveOf(resolveBuild(raw));
-    const sim = new EngineSim(synthConfig(drive.engine).sim);
-    const load = new VehicleLoad(structuredClone(drive.spec));
-    sim.attach(new LoadedCrank(drive.map, load));
-    sim.startImmediately();
-    const synth = { stepSamples: 16, lightGears: false };
-    applyRung(synth, 0, load.maxStepS(), FS);
-    const dt = synth.stepSamples / FS;
-    const run = (s: number): void => {
-      for (let t = 0; t < s; t += dt) sim.step(dt);
-    };
-    run(1);
-    load.command({ kind: 'vehicle', action: 'launch', on: true });
-    for (let t = 0; t < 25 && load.frame().launch !== 'off'; t += 0.25) run(0.25);
-    return { live: load.frame().straight!.to100!, panel: drive.perf.zeroTo100S!, maxStepS: load.maxStepS() };
-  }
+/** The launch's 0–100 km/h as the audio thread steps it, s. */
+function liveTo100(raw: unknown): { live: number; panel: number; maxStepS: number } {
+  const drive = driveOf(resolveBuild(raw));
+  const sim = new EngineSim(synthConfig(drive.engine).sim);
+  const load = new VehicleLoad(structuredClone(drive.spec));
+  sim.attach(new LoadedCrank(drive.map, load));
+  sim.startImmediately();
+  const synth = { stepSamples: 16, lightGears: false };
+  applyRung(synth, 0, load.maxStepS(), FS);
+  const dt = synth.stepSamples / FS;
+  const run = (s: number): void => {
+    for (let t = 0; t < s; t += dt) sim.step(dt);
+  };
+  run(1);
+  load.command({ kind: 'vehicle', action: 'launch', on: true });
+  for (let t = 0; t < 25 && load.frame().launch !== 'off'; t += 0.25) run(0.25);
+  return { live: load.frame().straight!.to100!, panel: drive.perf.zeroTo100S!, maxStepS: load.maxStepS() };
+}
+
+describe('a designed drive on the road (stage V9c)', () => {
+  const design = (donor: string, patch: Partial<DrivelineDesign>) => ({ donor, driveline: { design: resolveDriveline({ ...factoryDesign(donor), ...patch }) } });
+
+  it.each([
+    ['the Civic with a designed all-wheel drive', BUILDS['the Civic with a designed all-wheel drive']],
+    ['the GT4 designed to pull with its front wheels', BUILDS['the GT4 designed to pull with its front wheels']],
+    // A clutch that needs time, one too small for the tyres, a viscous one, and one the driver engages.
+    ['a clutch to the Civic\'s rear axle that needs slip', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'slip', couplingNm: 300 })],
+    ['a viscous coupling to the Civic\'s rear axle', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'viscous' })],
+    ['a part-time drive in the 911', design('porsche-911-carrera-t-992', { driven: 'both', cls: 'part-time', dogEngaged: true })],
+  ])('%s: 0–100 km/h is the panel\'s', (_name, raw) => {
+    const { live, panel } = liveTo100(raw);
+    expect(Math.abs(live / panel - 1)).toBeLessThan(0.06);
+  });
+
+  it('does not take off with a clutch for each wheel, whose control the load has not got, and says so', () => {
+    const p = evaluateBuild(resolveBuild(design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', deviceR: 'twin-clutch' })));
+    expect(driveProblem(p)).toBe('driveline');
+    expect(p.zeroTo100S!).toBeGreaterThan(3);
+  });
+});
+
+describe('a dual-clutch donor on both axles, whose shafts turn at wheel speed', () => {
+  const GT4 = 'porsche-718-cayman-gt4';
 
   it.each([0.35, 0.9])('drives without the solver diverging, on a front share of %f', (frontShare) => {
     const { live, panel } = liveTo100({ donor: GT4, driveline: { driven: 'both', frontShare } });

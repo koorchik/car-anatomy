@@ -3,8 +3,8 @@
 // another box, a final drive or an ideal box shows its own teeth), and the chassis the donor's under the build's mass,
 // weight split and tyres. An engine with a shallower pan (a dry sump) sits as much lower as the figures put it
 // (EngineFit.crankDropMm), its gearbox and halfshaft joints with it. A suspension from the suspension designer or another
-// car is not drawn yet: the figures take it, the 3D keeps the donor's axles and the page says so. Neither are other driven
-// axles than the donor's (CarBuild.driveline).
+// car is not drawn yet: the figures take it, the 3D keeps the donor's axles and the page says so. A drive other than the
+// donor's (CarBuild.driveline, stage V9c) is drawn where designed-drive.ts puts it; a car it cannot go into keeps its own.
 //
 // assemblyKey says what the 3D draws of a build, so the page rebuilds it only when that changed.
 
@@ -13,10 +13,15 @@ import { gearboxById } from '../data/gearboxes.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import { buildGearbox } from '../drivetrain/topology.ts';
 import { designBuild, geometryKey as gearboxGeometryKey } from '../gearbox-designer/to-spec.ts';
-import { carInputs, drivelineOf, finalDriveInBox, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
+import { awdCentrePoint, carInputs, drivelineOf, finalDriveInBox, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
 import { carChassis } from '../suspension/car-chassis.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { transaxleSwapJoint } from '../vehicle/gearbox-place.ts';
+import { designedDrive, drawsDrive } from './designed-drive.ts';
+import { drawnDesignOf } from './driveline.ts';
+import { drivelineName } from './driveline-words.ts';
+import { drivelineDrill } from './routes.ts';
+import type { SystemTarget } from '../vehicle/car-systems.ts';
 import type { CarPerformance } from './evaluate.ts';
 
 /** Why a build has no 3D, or null when it has one. */
@@ -49,16 +54,22 @@ export function assemblyInputs(p: CarPerformance): CarInputs | null {
   const design = ownBox(p) ? null : designBuild(p.gearboxDesign);
   const gearbox = design ? design.box : buildGearbox(gearboxSpec(record));
   const layout = design ? design.layout : record.layout;
-  const own = drivelineOf(donor)!.diffOutputs;
+  // A drive the 3D has no place for leaves the donor's own axles: the page says so.
+  const designed = p.build.driveline !== null && drawsDrive(p.build, donor, finalDriveInBox(gearbox.spec));
+  const recorded = drivelineOf(donor)!.diffOutputs;
   // The axle whose differential sits in the gearbox: of a car that drives both, the front one, and the rear one stays put.
-  const axle = own.front ? 'front' : 'rear';
+  const axle = recorded.front ? 'front' : 'rear';
   // The halfshafts start where this gearbox behind this engine puts its differential's stubs: another engine or box
   // moves them, as a real swap would. The donor's own engine and box keep its record's joints, and so does a box
   // without a final drive (the E30's): its rear axle stays put and the propshaft reaches the moved gearbox.
   const asMade = p.engine.catalogueId === donor.engine && !p.build.lubrication && ownBox(p);
-  // The donor's own driven axles are drawn, whatever the build drives: the page says so.
-  const car = { ...lowered(p), drive: donor.drive };
-  const joint = asMade || !finalDriveInBox(gearbox.spec) ? own[axle]! : transaxleSwapJoint(car, p.engine.engine, gearbox.spec);
+  const at = { ...lowered(p), drive: donor.drive };
+  // The donor whose own gearbox drives both axles (the WRX STI) has its unit right behind the case.
+  const unit = donor.drive === 'awd' ? awdCentrePoint(at, p.engine.engine, gearbox.spec) : null;
+  const put = designed ? designedDrive(drawnDesignOf(p.build), at, unit) : null;
+  const car = put ? { ...at, drive: put.drive } : at;
+  const own = put?.joints ?? recorded;
+  const joint = asMade || !finalDriveInBox(gearbox.spec) ? recorded[axle]! : transaxleSwapJoint(car, p.engine.engine, gearbox.spec);
   return {
     car,
     engine: p.engine.engine,
@@ -66,13 +77,27 @@ export function assemblyInputs(p: CarPerformance): CarInputs | null {
     ...(layout.kind === 'dct' ? { dct: layout.desc } : {}),
     chassis: carChassis(car, CHASSIS_CARS[donor.id]!, { ...own, [axle]: joint }),
     joint,
+    ...(put && finalDriveInBox(gearbox.spec) ? { line: put.line } : {}),
   };
 }
+
+/** What the 3D draws of the build's drive: where it stands and what it is, not how strong its clutches are. */
+function driveKey(p: CarPerformance): unknown {
+  if (!p.build.driveline) return null;
+  const { drive, joints, line } = designedDrive(drawnDesignOf(p.build), p.donor, null);
+  if (!line) return [drive, joints];
+  const { driveline, ...drawn } = line;
+  return [drive, joints, drawn, driveline[line.far]!.shaft?.tubeOuterMm, driveline.link?.kind === 'centre' && driveline.link.centre.lock];
+}
+
+/** Whether the 3D shows the drive the build has: a rotary engine leaves the donor as made, and see drawsDrive. */
+export const drawsBuildDrive = (p: CarPerformance): boolean =>
+  !p.build.driveline || (!p.engine.engine.isRotary && drawsDrive(p.build, p.donor, finalDriveInBox(ownBox(p) ? gearboxSpec(gearboxById(p.donor.gearbox!)!) : designBuild(p.gearboxDesign).box.spec)));
 
 /** What the 3D draws of a build: the donor, the engine's spec, the gearbox's teeth, and where the mass and tyres put the
  *  body on its wheels. */
 export function assemblyKey(p: CarPerformance): string {
-  return JSON.stringify([p.donor.id, p.engine.spec, ownBox(p) ? 'own' : gearboxGeometryKey(p.gearboxDesign), p.car.tyre, p.car.body, p.car.massKg]);
+  return JSON.stringify([p.donor.id, p.engine.spec, ownBox(p) ? 'own' : gearboxGeometryKey(p.gearboxDesign), p.car.tyre, p.car.body, p.car.massKg, driveKey(p)]);
 }
 
 /**
@@ -80,7 +105,17 @@ export function assemblyKey(p: CarPerformance): string {
  * gearbox and the halfshafts' inner joints there too, keyed by assemblyKey. A rotary engine is not drawn in a car yet:
  * the donor stands there as made, and the drive's caption says so.
  */
-export function driveAssembly(p: CarPerformance): { key: string; inputs: () => CarInputs } {
-  if (p.engine.engine.isRotary) return { key: `${p.donor.id}|as-made`, inputs: () => carInputs(p.donor.id) };
-  return { key: assemblyKey(p), inputs: () => assemblyInputs(p)! };
+export function driveAssembly(p: CarPerformance): DriveAssembly {
+  if (p.engine.engine.isRotary) return { key: `${p.donor.id}|as-made`, inputs: () => carInputs(p.donor.id), driveline: null };
+  const { driveline } = p.build;
+  return { key: assemblyKey(p), inputs: () => assemblyInputs(p)!, driveline: driveline && drawsBuildDrive(p) ? { name: drivelineName(driveline), target: drivelineDrill(p) } : null };
+}
+
+/** What the drive mode puts on the stage for a build. */
+export interface DriveAssembly {
+  key: string;
+  inputs: () => CarInputs;
+  /** A drive the 3D shows and the donor never had, for the cards of its parts: its name, and where they lead. The key
+   *  does not tell two such drives apart that look alike, so the target belongs to the showing and not to the model. */
+  driveline: { name: string; target: SystemTarget } | null;
 }
