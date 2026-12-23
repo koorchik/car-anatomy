@@ -1,0 +1,7 @@
+{"searched":["design.fuel"],"read":"2026-12-23","note":"91 AKI is about RON 95-96; the site has 98 for the European car.","near":["honda/honda-civic-hatchback-2019-owners-manual"]}
+{"searched":["firing.order","design.switchRpm","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["design.lowLift","design.lowDuration"],"read":"2026-12-23","note":"The mechanism on the exhaust side is confirmed, the profile is not given.","near":["honda/2017-honda-civic-type-r-powertrain"]}
+{"field":["design.bore","design.stroke"],"found":[86,85.9],"unit":"mm","doc":"honda/2017-honda-civic-type-r-powertrain","quote":"86 x 85.9","verdict":"confirms","was":[86,85.9],"read":"2026-12-23"}
+{"field":["powerHp","powerRpm"],"found":[320,6500],"unit":"PS, rpm","doc":"honda/honda-civic-type-r-fk8-specifications-japan-2020","at":"p. 1","quote":"： 235kW［320PS］/6,500rpm","verdict":"confirms","was":[320,6500],"read":"2026-12-23"}
+{"field":"design.compression","found":9.8,"unit":":1","doc":"honda/2017-honda-civic-type-r-powertrain","quote":"9.8:1 compression ratio","verdict":"confirms","was":9.8,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":7000,"unit":"rpm","doc":"honda/2017-honda-civic-type-r-powertrain","quote":"Engine redline – 7,000 rpm,","verdict":"confirms","was":7000,"read":"2026-12-23"}

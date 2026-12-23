@@ -1,0 +1,8 @@
+{"searched":["powerHp"],"read":"2026-12-23","note":"60 is gross; the site has 50, the DIN rating, for which no first-hand source was opened.","near":["press/if-its-individuality-you-want-the-panhard-pl17-tigre-merits-careful-2014"]}
+{"field":"powerRpm","found":5800,"unit":"rpm","doc":"press/if-its-individuality-you-want-the-panhard-pl17-tigre-merits-careful-2014","at":"p. 36","quote":"60 (gross) b.h.p. at 5,800 r.p.m. in Tigre form","verdict":"confirms","was":5800,"read":"2026-12-23"}
+{"searched":["design.compression","years","design.fuelSystem","design.valvetrain","design.cooling","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["design.rpmLimit"],"read":"2026-12-23","note":"A tester's remark that supports 6500; not a stated limit.","near":["press/if-its-individuality-you-want-the-panhard-pl17-tigre-merits-careful-2014"]}
+{"searched":["design.fuel"],"read":"2026-12-23","note":"Suggests a higher grade than the ai92 of the site; no octane number.","near":["press/if-its-individuality-you-want-the-panhard-pl17-tigre-merits-careful-2014"]}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}
+{"field":["design.bore","design.stroke"],"found":[84.85,75],"unit":"mm","doc":"catalogues/cd-panhard-retro","quote":"Alésage x course (mm): 84,85 x 75","verdict":"weak","was":[84.85,75],"read":"2026-12-23"}
+{"field":"powerHp","found":50,"unit":"PS","doc":"catalogues/cd-panhard-retro","quote":"SAE au programme (soit environ 50 ch DIN).","verdict":"weak","was":50,"read":"2026-12-23"}

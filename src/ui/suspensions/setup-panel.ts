@@ -22,7 +22,7 @@ const presetLabel = (p: DamperPreset): string =>
   ({ worn: t('Зношений'), comfort: t('Комфорт'), sport: t('Спорт'), track: t('Трек') })[p];
 
 /** A slider row: its name, the value as the page prints it, and the input. */
-const slider = (id: string, label: string, min: number, max: number, step: number): string => `<label class="susp-ctl">
+const slider = (id: string, label: string, min: number, max: number, step: number): string => `<label class="susp-ctl" for="${id}">
       <span class="susp-ctl-head"><span>${label}</span><output id="${id}-value" for="${id}"></output></span>
       <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" />
     </label>`;

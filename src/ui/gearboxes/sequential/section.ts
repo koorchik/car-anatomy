@@ -101,6 +101,8 @@ export class SequentialSection implements Section {
   private brakeKey = false;
   /** The scripted rider: full throttle from a standstill, a tap up at shiftRpm. */
   private auto = false;
+  /** Whether the visitor has asked anything of the bike yet: with reduced motion it stands, engine and all, until then. */
+  private stirred = false;
   private demo = false;
   private shiftRpm = 0;
   private explode = 0;
@@ -157,7 +159,7 @@ export class SequentialSection implements Section {
     this.tacho = new Tacho();
     this.el('gbq-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbq-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbq-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     this.lever = new GearSelector(this.el('gbq-lever'), { select: () => this.neutral(), shift: (direction) => this.tap(direction) });
     this.pedal = new Pedal(this.el('gbq-pedal-col'), { setThrottle: (value) => (this.throttle = value), press: () => void this.pressThrottle() });
@@ -228,6 +230,8 @@ export class SequentialSection implements Section {
     this.engineOn = false;
     this.ignition.show(false);
     this.pedal.reset();
+    // A brake held as the visitor leaves comes up on another page: it must not be down on coming back.
+    this.brakeKey = false;
     this.ctx.keys.use([]);
     this.ctx.time.clock(null);
     this.ctx.slots.partCard.hidden = true;
@@ -452,9 +456,7 @@ export class SequentialSection implements Section {
     this.engineOn = true;
     this.ignition.show(true);
     drive.lock(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm));
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
-    drive.start();
+    await drive.startWhenReady();
   }
 
   // ---- Frame ----
@@ -467,7 +469,9 @@ export class SequentialSection implements Section {
     const wall = this.last ? Math.min(MAX_FRAME_S, (now - this.last) / 1000) : Math.min(dt, MAX_FRAME_S);
     this.last = now;
     const factor = time.mode === 'slowdown' ? time.factor : 1;
-    if (!frozen) this.ride(wall * factor);
+    const c = this.rig.load.control;
+    this.stirred ||= !time.calm || this.auto || this.engineOn || this.brakeKey || this.throttle > 0 || c.busy;
+    if (!frozen && this.stirred) this.ride(wall * factor);
     this.draw();
     time.clock(this.rig.load.time);
     if (!frozen) this.homedFor = null;

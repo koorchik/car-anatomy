@@ -90,6 +90,8 @@ export class CvtSection implements Section {
   /** Time shown, s from the start (negative on the brake). */
   private at = -HOLD_S;
   private endWait = 0;
+  /** With reduced motion the run stands at its start until the visitor plays it. */
+  private waiting = false;
   private demo = false;
   private explode = 0;
   private glow = true;
@@ -138,7 +140,7 @@ export class CvtSection implements Section {
     this.tacho = new Tacho();
     this.el('gbc-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbc-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbc-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     // The gas asks for the standing start again, a silent engine starting first; S and M as on every page with sound.
     ctx.keys.bind(
@@ -158,6 +160,7 @@ export class CvtSection implements Section {
     // and the scale bar stand above it through --tools-h, as on the other gearbox pages.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     this.startRun();
+    this.waiting = ctx.time.calm;
     this.showPage();
     this.present();
   }
@@ -318,6 +321,7 @@ export class CvtSection implements Section {
     this.run = new CvtRun(this.cd, { mode: this.mode, ...(this.mode === 'eco' ? { pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH } : {}), seconds: RUN_S, holdS: HOLD_S, every: SAMPLE_S });
     this.at = -HOLD_S;
     this.endWait = 0;
+    this.waiting = false;
     this.chartAt = Number.NaN;
     this.chartCount = 0;
     this.schedule();
@@ -354,6 +358,7 @@ export class CvtSection implements Section {
   private again(): void {
     this.at = -HOLD_S;
     this.endWait = 0;
+    this.waiting = false;
     this.chartAt = Number.NaN;
   }
 
@@ -408,9 +413,7 @@ export class CvtSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
-    drive.start();
+    await drive.startWhenReady();
   }
 
   // ---- Frame ----
@@ -422,11 +425,11 @@ export class CvtSection implements Section {
     if (!run.done) this.compute();
     const samples = run.samples;
     if (!samples.length) return;
-    const play = frozen ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1);
+    const play = frozen || this.waiting ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1);
     const last = samples[samples.length - 1]!;
     if (run.done && this.at >= last.t) {
       this.endWait += dt;
-      if (this.endWait > END_PAUSE_S) this.again();
+      if (this.endWait > END_PAUSE_S && !time.calm) this.again();
     } else {
       this.at = Math.min(this.at + play, last.t);
     }

@@ -85,7 +85,7 @@ export interface K2Record {
   to100MS: number | null;
   /** The front wheels lifted and the car went over backwards (a high, light, tail-heavy one): the record ends there. */
   overturned: boolean;
-  /** The car turned sideways to its way on the circle (SPUN_RAD): the record ends there. */
+  /** The car turned sideways to its way on the circle, or off the straight of a launch (SPUN_RAD): the record ends there. */
   spun: boolean;
   /** The circle's car held the speed asked for on its radius when the record began; false: its tyres or its engine did
    *  not let it, and the record shows what it did instead. True for every other run. */

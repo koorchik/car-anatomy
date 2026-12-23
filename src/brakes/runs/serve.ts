@@ -14,7 +14,7 @@ export type RunMessage<Q> = { id: number; request: Q } | { drop: number };
 /** `part` comes at most once, before the record it is the beginning of. */
 export type RunAnswer<R> = { id: number; record: R } | { id: number; part: R } | { id: number; error: string };
 
-/** The longest a worker works without hearing its messages, ms. */
+/** The longest a worker works without hearing its messages, ms. @source brakes/numerics */
 export const PORTION_MS = 40;
 
 /** Makes this worker's thread answer requests with the records of their runs. */

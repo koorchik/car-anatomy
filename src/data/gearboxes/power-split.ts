@@ -51,11 +51,12 @@ export const TOYOTA_P410: GearboxRecord = {
     'Модуль, кут нахилу й ширина зубців, зміщення профілю сонячної шестерні (30 + 2·23 = 76, а не 78, тож без зміщення сонячна, сателіти й коронна не стали б на одне водило), точні місця рядів і моторів уздовж осі — наша оцінка; порядок (MG1 між дзвоном картера й рядами, MG2 за ними) і розміри пластин обох моторів дає те саме розбирання ORNL. ' +
     'Керування (коли запускати двигун, на яких обертах його тримати, скільки брати з батареї) Toyota не публікує. Ми написали своє за тим, що каже Toyota: рушання й рух до 70 км/год на електриці, двигун на сильній педалі, обмеження 180 км/год.',
   sources: [
+    'https://citelec.vub.ac.be/EVS24/files/proceedings/EVS-24-740055.pdf',
     'https://info.ornl.gov/sites/publications/Files/Pub26762.pdf',
     'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf',
     'https://web.archive.org/web/20101226001731/http://pressroom.toyota.com/pr/tms/toyota/document/10_Prius_Product_Info_final.pdf',
   ],
-  unverified: ['name', 'module', 'helix', 'faceWidth', 'shift', 'z', 'counterDirection', 'diffDirection', 'mg1.maxNm', 'mg1.maxRpm', 'rotorInertia'],
+  unverified: ['module', 'helix', 'faceWidth', 'shift', 'z', 'counterDirection', 'diffDirection', 'mg1.maxNm', 'mg1.maxRpm', 'rotorInertia'],
 };
 
 // The article (stage K15b). Research §12: the Willis relation 30·ω_MG1 + 78·ω_ring = 108·ω_engine, the 72/28 split of

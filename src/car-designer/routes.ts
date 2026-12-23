@@ -11,11 +11,13 @@
 import { encodeDesign } from '../designer/codec.ts';
 import { DESIGN_ENGINE } from '../gearbox-designer/engine-source.ts';
 import { encodeGearboxDesign } from '../gearbox-designer/codec.ts';
+import { withGearboxType } from '../gearbox-designer/presets.ts';
 import type { RouteTarget } from '../shell/router.ts';
 import type { Route } from '../shell/routes.ts';
 import { encodeChassis } from '../suspension-designer/codec.ts';
 import { DEFAULT_DONOR, donorById, factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { decodeBuildRaw, encodeBuild } from './codec.ts';
+import { donorGearboxType } from './donor-gearbox.ts';
 import type { CarPerformance } from './evaluate.ts';
 import { encodeDriveline } from '../drive-layout/designer/codec.ts';
 import { runnable } from '../gearbox-designer/design.ts';
@@ -81,10 +83,18 @@ export function engineJump(p: CarPerformance): RouteTarget {
   return { section: 'engines', page: 'designer', path, query: jumpQuery(p) };
 }
 
-/** "Change the gearbox in the designer": the box as it runs in this car, with this car's engine. */
+/** The build's engine as the gearbox designer names one. */
+export const gearboxEngine = (p: Pick<CarPerformance, 'engine'>): string => p.engine.catalogueId ?? `${DESIGN_ENGINE}${encodeDesign(p.engine.design)}`;
+
+/**
+ * "Change the gearbox in the designer": the box as it runs in this car, with this car's engine. An ideal box behind a
+ * dual-clutch donor's engine runs on a stand-in of another kind (evaluate.ts idealDesign), which the car would refuse
+ * back: the designer opens the nearest box of the car's own kind.
+ */
 export function gearboxJump(p: CarPerformance): RouteTarget {
-  const engine = p.engine.catalogueId ?? `${DESIGN_ENGINE}${encodeDesign(p.engine.design)}`;
-  const design = { ...p.gearboxDesign, engine };
+  const type = donorGearboxType(p.donor);
+  const box = p.gearboxDesign.type === type ? p.gearboxDesign : { ...withGearboxType(p.gearboxDesign, type), tyreSize: p.gearboxDesign.tyreSize };
+  const design = { ...box, engine: gearboxEngine(p) };
   return { section: 'gearboxes', page: 'designer', path: [encodeGearboxDesign(design)], query: jumpQuery(p) };
 }
 

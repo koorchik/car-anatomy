@@ -108,9 +108,11 @@ export class StepsScene implements LayoutScene {
       setGear: (gear) => again(() => this.rig.setGear(gear)),
       setRearLock: (on) => again(() => this.rig.setRearLock(on)),
     };
-    this.steps = stepsOf(page.id, this.id, (id) => buildTwoAxleDrive(id));
+    this.steps = stepsOf(page.id, this.id, (id) => buildTwoAxleDrive(id), car.id);
     this.host.el(`${this.p}-steps`).innerHTML = this.steps.map((s, i) => `<button type="button" class="chip" data-step="${i}" aria-pressed="false">${i + 1}. ${s.title}</button>`).join('');
     this.play(0);
+    // With less motion asked for, the car waits on its brakes for 'Go'.
+    if (this.host.ctx.time.calm) this.rig.go(false);
   }
 
   leave(): void {
@@ -134,7 +136,7 @@ export class StepsScene implements LayoutScene {
 
   private play(step: number): void {
     this.at = step;
-    this.steps = stepsOf(this.host.page.id, this.id, (id) => buildTwoAxleDrive(id));
+    this.steps = stepsOf(this.host.page.id, this.id, (id) => buildTwoAxleDrive(id), this.host.records.car.id);
     applyAwdScene(this.rig, this.steps[step]!.scene);
     this.since = Number.POSITIVE_INFINITY;
     this.write();

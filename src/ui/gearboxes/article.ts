@@ -6,6 +6,7 @@ import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
+import { numberedSources } from '../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 /** A figure to as many places as it was published with, two to three. */
@@ -73,7 +74,12 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
     rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}${f.engine.own ? t(', двигун — модель конструктора') : ''}`]);
   }
   if (f.car && f.rollingRadiusMm !== null) rows.push([t('Шини'), t('{size}, радіус кочення {mm} мм', { size: escapeHtml(f.tyre), mm: num(f.rollingRadiusMm) })]);
-  const published = p.ratios.length ? `<p class="note">${t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.', { ratios: figs(p.ratios) })}</p>` : '';
+  // Most makers publish no teeth; some boxes' are in a homologation form or a workshop manual.
+  const published = !p.ratios.length ? '' : `<p class="note">${
+    record.unverified.includes('teeth')
+      ? t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.', { ratios: figs(p.ratios) })
+      : t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, теж опублікованих.', { ratios: figs(p.ratios) })
+  }</p>`;
   // The teeth of a box drawn with one output shaft give these speeds over the first final drive, so the two rows differ.
   const second = p.secondFinalDrive;
   const twoFinals = second && p.finalDrive
@@ -86,7 +92,7 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
     : '';
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
   const sources = record.sources.length
-    ? `<p class="note small">${t('Джерела: {links}', { links: record.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`
+    ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(record.sources) })}</p>`
     : '';
   const general = a
     ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>

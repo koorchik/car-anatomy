@@ -11,6 +11,7 @@ import { carArticleHtml, sectionLinks } from '../src/ui/car/article.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { summaryLine } from '../src/ui/car/markup.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { linksIn } from './source-links-in.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -48,6 +49,17 @@ describe('the way to the drivetrains (stage V11a)', () => {
   });
 });
 
+describe('the way to the brakes (stage B7c)', () => {
+  const pages = pageIndex({ engines: () => true, brakes: (target) => pageShown('brakes', target) });
+
+  it('is a link last in the list, on the cars a page of the brakes stands on alone', () => {
+    const last = (id: string): string => sectionLinks(carById(id)!, pages).at(-1)!;
+    expect(last('porsche-718-cayman-gt4')).toBe('<a class="sibling" href="#/brakes/fixed">Гальма: нерухома скоба</a>');
+    expect(last('bmw-m3-e30')).toBe('<a class="sibling" href="#/brakes/floating">Гальма: плаваюча скоба</a>');
+    for (const id of OVERVIEW_CARS) expect(sectionLinks(carById(id)!, pages).some((l) => l.includes('#/brakes/')), id).toBe(['porsche-718-cayman-gt4', 'bmw-m3-e30'].includes(id));
+  });
+});
+
 describe('the article beside the overview', () => {
   it('has at least two layouts to compare: the brief puts a row of «Як ще буває» in every car’s article', () => {
     expect(new Set(OVERVIEW_CARS.map((id) => summaryLine(carById(id)!))).size).toBeGreaterThanOrEqual(2);
@@ -76,7 +88,7 @@ describe('the article beside the overview', () => {
     const car = carById(id)!;
     const line = carArticleHtml(car, NO_PAGES).split('Джерела: ')[1] ?? '';
     const names = [...line.matchAll(/rel="noopener">([^<]*)<\/a>/g)].map((m) => m[1]);
-    expect(names.length, id).toBe(car.sources.length);
+    expect(names.length, id).toBe(linksIn(car.sources).length);
     expect(new Set(names).size, id).toBe(names.length);
   });
 });
@@ -191,7 +203,7 @@ describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
     expect(final.kind).toBe('три диференціали');
     const rows = Object.fromEntries(final.rows);
     expect(rows['Розподіл моменту між осями']).toBe('41 : 59');
-    expect(rows['Головна передача']).toBe('3,90 спереду й ззаду');
+    expect(rows['Головна передача']).toBe('3,90 спереду, 1,103 × 3,545 ззаду');
     expect(rows['Передній диференціал']).toBe('гвинтовий самоблок');
     expect(rows['Міжосьовий диференціал']).toBe('планетарний, з блокуванням');
     expect(rows['Задній диференціал']).toBe('самоблок Torsen');

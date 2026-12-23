@@ -417,6 +417,11 @@ export class HydraulicsModel implements SceneModel<HydraulicsFrame> {
     this.place();
   }
 
+  /** The drops of a leak alone, over a system in which nothing else has moved since update(). */
+  drip(f: HydraulicsFrame): void {
+    this.drawDrops(f);
+  }
+
   private drawPedal(travel: number): void {
     const { pedal, rodEnd, placement } = this.layout;
     const y = pedal.pivot[0];

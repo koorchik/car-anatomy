@@ -20,7 +20,7 @@ describe('menu', () => {
     const items = menuItems(SECTIONS, parseRoute('#/engines/i4'));
     // Written against the registry, so a section that registers its page later does not have to edit this test.
     const ready = (id: string): boolean => (SECTIONS.find((s) => s.id === id)?.pages?.length ?? 0) > 0;
-    const expected = (['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'] as const).filter((id) => id !== 'car' || ready(id)).map((id) => [id, ready(id), id === 'engines']);
+    const expected = (['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'] as const).filter((id) => id !== 'car' || ready(id)).map((id) => [id, ready(id), id === 'engines']);
     expect(items.map((item) => [item.id, item.href !== null, item.current])).toEqual(expected);
     expect(items.find((item) => item.id === 'engines')!.href).not.toBeNull();
   });
@@ -30,7 +30,7 @@ describe('menu', () => {
     expect(hidden.find((item) => item.id === 'suspensions')).toMatchObject({ href: null, current: false });
     // The first entry of a section wins, so the stand-ins go before the registry's own, which may have no page yet.
     const shown = menuItems([fake('gearboxes', [{ key: 'catalogue', href: '#/gearboxes/manual-rwd' }]), fake('car', [{ key: 'overview', href: '#/car' }]), ...SECTIONS], parseRoute('#/gearboxes/manual-rwd'));
-    expect(shown.map((item) => item.id)).toEqual(['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes']);
+    expect(shown.map((item) => item.id)).toEqual(['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes']);
     expect(shown.find((item) => item.id === 'gearboxes')).toMatchObject({ href: '#/gearboxes/manual-rwd', current: true });
     expect(shown.find((item) => item.id === 'engines')!.current).toBe(false);
   });
@@ -43,7 +43,7 @@ describe('menu', () => {
     expect(tabs('#/designer/from/i4').map((tab) => tab.current)).toEqual([false, true, false, false]);
     expect(tabs('#/sump/i4?k=dry').map((tab) => tab.current)).toEqual([false, false, true, false]);
     expect(tabs('#/cylinder/i4').map((tab) => tab.current)).toEqual([false, false, false, true]);
-    expect(tabs('#/engines/i4').map((tab) => tab.label)).toEqual(['Каталог', 'Свій двигун', 'Олива на треку', 'Усередині циліндра']);
+    expect(tabs('#/engines/i4').map((tab) => tab.label)).toEqual(['Каталог', 'Конструктор двигуна', 'Олива на треку', 'Усередині циліндра']);
   });
 
   it('leads «Авто» to the overview of the first car, which is not the home page', () => {

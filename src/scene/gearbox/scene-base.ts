@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { MM } from '../geometry.ts';
 import { glassMaterial } from '../materials.ts';
-import type { ViewMode } from '../model-types.ts';
+import { freeInstances, type ViewMode } from '../model-types.ts';
 import { DAMAGE as DAMAGE_COLOR, HIGHLIGHT as HIGHLIGHT_COLORS, POWER } from '../palette.ts';
 import { releaseGeometry } from './geometry-cache.ts';
 
@@ -155,6 +155,7 @@ export abstract class GearboxSceneBase {
     for (const geometry of this.acquired) releaseGeometry(geometry);
     this.acquired.length = 0;
     this.group.traverse((o) => {
+      freeInstances(o);
       const geometry = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
       if (!geometry || seen.has(geometry)) return;
       seen.add(geometry);

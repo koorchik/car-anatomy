@@ -19,8 +19,8 @@ export const GEARBOX_POWER_SPLIT_UI_EN: Record<string, string> = {
   'Вимкнути систему': 'Switch system off',
   'Увімкнути систему': 'Switch system on',
   '{kw} кВт · заряд {soc} %': '{kw} kW · charge {soc} %',
-  'Увімкніть систему: двигун не запуститься, доки керування його не попросить. Тисніть газ, B — гальмо.':
-    'Switch the system on: the engine will not start until the control asks for it. Press the gas; B is the brake.',
+  'Увімкніть систему: двигун не запуститься, доки керування його не попросить. Далі тисніть газ{gas} і гальмо{brake}.':
+    'Switch the system on: the engine will not start until the control asks for it. Then press the gas{gas} and the brake{brake}.',
   'MG1 розкручує двигун: стартера немає': 'MG1 is spinning the engine up: there is no starter',
   'Двигун стоїть: тягне лише MG2. Сильніша педаль або понад {kmh} км/год — і MG1 запустить двигун.':
     'The engine stands: only MG2 pulls. A harder pedal or more than {kmh} km/h, and MG1 will start the engine.',

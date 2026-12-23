@@ -54,6 +54,8 @@ export interface TurboAnchor {
   sign: number;
   /** 0 for the first turbo of a collector, more for those stacked under it. */
   stack: number;
+  /** One turbo for both banks of a V, sitting between them at the flywheel end. Its lines run through the valley. */
+  inValley: boolean;
   /** Unit-local fittings. */
   oilIn: THREE.Vector3;
   oilOut: THREE.Vector3;

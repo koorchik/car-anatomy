@@ -8,7 +8,7 @@ import type { DiscBrake } from '../brakes/spec.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from './brake-links.ts';
+import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, LINKED_SCENE_PAGES, type BrakePageId } from './brake-links.ts';
 import { brakeCarOf, ownForceShare } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
@@ -73,7 +73,7 @@ const BRAKE_PAGE_WORDS: Readonly<Record<BrakePageId, Pick<BrakePage, 'title' | '
   floating: {
     title: () => t('Плаваюча скоба'),
     about: () => t('Поршень з одного боку, скоба їде по пальцях і притискає другу колодку'),
-    balance: byRecord('floating', () => t('розрахунок за поршнями з каталогу Brembo, {front} мм спереду й {rear} мм ззаду. Радіуси, на яких тиснуть колодки, взято однаковими', { front: boreMm('floating', 'front'), rear: boreMm('floating', 'rear') })),
+    balance: byRecord('floating', () => t('розрахунок за поршнями з омологаційної форми FISA, {front} мм спереду й {rear} мм ззаду. Радіуси, на яких тиснуть колодки, взято однаковими', { front: boreMm('floating', 'front'), rear: boreMm('floating', 'rear') })),
   },
   drum: {
     title: () => t('Барабанні гальма'),
@@ -99,12 +99,12 @@ export interface BrakeSceneRow {
 }
 
 export const BRAKE_SCENES = [
-  { id: 'balance', pages: ['fixed', 'floating', 'drum', 'blended'], first: ['fixed'] },
+  { id: 'balance', pages: LINKED_SCENE_PAGES.balance, first: ['fixed'] },
   { id: 'press', pages: ['fixed', 'floating', 'drum', 'blended'], first: ['floating', 'blended'] },
   { id: 'servo', pages: ['drum'], first: ['drum'] },
   { id: 'heat', pages: ['fixed', 'floating', 'drum', 'blended'], first: [] },
   { id: 'abs', pages: ['fixed', 'floating', 'blended'], first: [] },
-  { id: 'mu-split', pages: ['fixed', 'floating'], first: [] },
+  { id: 'mu-split', pages: LINKED_SCENE_PAGES['mu-split'], first: [] },
   { id: 'regen', pages: ['blended'], first: [] },
   { id: 'esp', pages: ['fixed', 'blended'], first: [] },
 ] as const satisfies readonly BrakeSceneRow[];
@@ -119,7 +119,7 @@ export function scenesOfPage(id: BrakePageId): BrakeSceneId[] {
 /**
  * The article of a page, its text alone: src/data/brake-articles/<page>.ts, fetched with its own English (`brakes-<page>`).
  * The car's figures are not in it: the page writes them from the records (src/ui/brakes/record-facts.ts), and a number a
- * sentence needs is taken from the record as well.
+ * sentence needs is taken from the record as well. What its words stand on is in sources/facts/articles/brake-articles/ (docs/sources.md).
  */
 export interface BrakeArticle {
   /** The type in two sentences. */
@@ -139,7 +139,4 @@ export interface BrakeArticle {
   readonly others: ReadonlyArray<() => string>;
   /** Pages of the site that show what the article names, besides the car's own. */
   readonly seeAlso: ReadonlyArray<{ readonly href: string; readonly label: () => string }>;
-  /** What the article read beside the record's sources: the makers' and lawmakers' own, and the rest. */
-  readonly sources: readonly string[];
-  readonly secondary: readonly string[];
 }

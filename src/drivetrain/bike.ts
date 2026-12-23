@@ -17,6 +17,7 @@ import { stableStep } from './modes.ts';
 import { dogId, primaryRatio, type SequentialDesc } from './layouts/sequential.ts';
 import type { FrictionDef } from './spec.ts';
 import type { Gearbox } from './topology.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** A motorcycle as the gearbox pages drive it. */
 export interface BikeRecord {
@@ -50,7 +51,7 @@ export interface BikeRecord {
   primaryNmPerRad: number;
   basketInertia: number;
   published: { vmaxKmh: number | null; powerHp: number | null };
-  sources: string[];
+  sources: readonly Source[];
   /** Field names not confirmed against a source. */
   unverified: string[];
 }

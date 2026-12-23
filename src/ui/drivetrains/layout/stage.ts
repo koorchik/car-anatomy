@@ -382,9 +382,10 @@ export class LayoutStage {
     tag.style.transform = `translate(${(box.left + ((at.x + 1) / 2) * box.width).toFixed(1)}px, ${(box.top + ((1 - at.y) / 2) * box.height).toFixed(1)}px) translate(-50%, -150%)`;
   }
 
-  /** Takes the model off the stage: another page or section needs it. */
+  /** Takes the model off the stage, and the floor back under everyone's feet: another page or section needs them. */
   hide(stage: Stage): void {
     stage.release(this.model);
+    stage.setGround({ y: 0 });
     this.dispose();
     this.model.dispose();
   }

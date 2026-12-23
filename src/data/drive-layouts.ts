@@ -12,6 +12,7 @@ import type { LaunchSetup } from '../drive-layout/launch-car.ts';
 import { drivingMassKg, type CarBody, type CarDimensions } from '../vehicle/car.ts';
 import type { CgKnown } from '../vehicle/cg-height.ts';
 import { drivelineById } from './drivelines.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** A height of the centre of mass with how it is known. */
 export type CgHeight = { readonly m: number } & CgKnown;
@@ -33,6 +34,8 @@ export interface LayoutCar {
    *  lifts, thousandths of the wheelbase. The run takes half a second, so the figure stands here and
    *  tests/drive-layout-ramp.test.ts holds it to the model. */
   readonly rti?: number;
+  /** The magazine that put the car on scales, where its share on the front axle is that and neither the maker's nor an estimate. */
+  readonly weighedBy?: string;
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
@@ -42,8 +45,8 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'porsche-911-carrera-t-992': { powerHp: 385, compared: true },
   'toyota-land-cruiser-100': { powerHp: 205, compared: true, standInChassis: true, rti: 481 },
   'subaru-wrx-sti-va': { powerHp: 309, compared: true, rti: 300 },
-  'luaz-969m': { powerHp: 40, compared: false, standInChassis: true, rti: 345 },
-  'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 294 },
+  'luaz-969m': { powerHp: 40, compared: false, standInChassis: true, rti: 340 },
+  'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 295 },
   'porsche-911-carrera-4-992': {
     powerHp: 385, compared: false,
     note: () =>
@@ -52,9 +55,9 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'ford-focus-rs-mk3': { powerHp: 350, compared: false, standInChassis: true },
   // 137 + 180 kW.
   'tesla-model-3-lr-awd': { powerHp: 431, compared: false, standInChassis: true },
-  'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true },
-  'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true },
-  'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true },
+  'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 319 },
+  'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true, rti: 297 },
+  'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true, weighedBy: 'auto motor und sport' },
 };
 
 export type DriveLayoutId =
@@ -70,18 +73,22 @@ export interface J1952 {
   readonly kind?: 'fixed' | 'variable' | 'active' | 'independent';
 }
 
+/** What an article says of one car: what it does with the layout, by the maker's own words, and what nobody published. */
+export interface LayoutCarText {
+  readonly car: () => string;
+  readonly verify: () => string;
+  readonly sources: readonly Source[];
+}
+
 /** A page's own article, written by the stage that makes the page: src/data/drive-layouts/<page>.ts, with its English in
  *  src/i18n/en/drivetrains-<page>.ts. The page fetches it (src/ui/drivetrains/pages.ts), so the section's other pages
  *  do not carry it. */
-export interface LayoutArticle {
+export interface LayoutArticle extends LayoutCarText {
   /** The layout in two sentences. */
   readonly lead: () => string;
   /** How it is built, and why so. */
   readonly how: () => string;
   readonly why: () => string;
-  /** What this very car does with it, by the maker's own words, and what nobody published. */
-  readonly car: () => string;
-  readonly verify: () => string;
   readonly pros: ReadonlyArray<() => string>;
   readonly cons: ReadonlyArray<() => string>;
   /** How the device came to what it is, a line a generation. */
@@ -90,7 +97,8 @@ export interface LayoutArticle {
   readonly others: ReadonlyArray<() => string>;
   /** Neighbouring layouts, for the article's last section. */
   readonly seeAlso: readonly DriveLayoutId[];
-  readonly sources: readonly string[];
+  /** What each of the page's other cars says of itself, by its id; the text of the layout stays the one above. */
+  readonly variants?: Readonly<Record<string, LayoutCarText>>;
 }
 
 export interface DriveLayoutPage {
@@ -114,9 +122,9 @@ export const LAYOUT_PAGES: readonly DriveLayoutPage[] = [
   { id: 'rr', group: 'one-axle', j1952: null, car: 'porsche-911-carrera-t-992', variants: [] },
   { id: 'part-time', group: 'awd', j1952: { cls: 'part-time' }, car: 'luaz-969m', variants: [] },
   { id: 'full-time', group: 'awd', j1952: { cls: 'full-time', kind: 'fixed' }, car: 'toyota-land-cruiser-100', variants: [] },
-  { id: 'centre-lsd', group: 'awd', j1952: { cls: 'full-time', kind: 'variable' }, car: 'subaru-wrx-sti-va', variants: [] },
-  { id: 'hang-on', group: 'awd', j1952: { cls: 'on-demand' }, car: 'toyota-gr-yaris', variants: [] },
-  { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: [] },
+  { id: 'centre-lsd', group: 'awd', j1952: { cls: 'full-time', kind: 'variable' }, car: 'subaru-wrx-sti-va', variants: ['audi-q5-8r'] },
+  { id: 'hang-on', group: 'awd', j1952: { cls: 'on-demand' }, car: 'toyota-gr-yaris', variants: ['audi-q5-fy'] },
+  { id: 'hang-on-rear', group: 'awd', j1952: { cls: 'on-demand' }, car: 'porsche-911-carrera-4-992', variants: ['porsche-macan-95b'] },
   { id: 'vectoring', group: 'awd', j1952: { cls: 'on-demand', kind: 'active' }, car: 'ford-focus-rs-mk3', variants: [] },
   { id: 'electric', group: 'awd', j1952: { cls: 'on-demand', kind: 'independent' }, car: 'tesla-model-3-lr-awd', variants: [] },
 ];
@@ -129,6 +137,8 @@ export interface DriveScene {
   readonly pages: readonly DriveLayoutId[];
   /** Those of them that show it already: a stage that makes a scene, or a page, adds what it turned on. */
   readonly shown: readonly DriveLayoutId[];
+  /** The variants of those pages it has nothing to show with, by the car, and why: the page keeps the scene's tab inactive. */
+  readonly off?: Readonly<Record<string, () => string>>;
 }
 
 const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
@@ -143,7 +153,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
   { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['part-time', 'full-time', 'centre-lsd', 'hang-on'] },
-  { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'] },
+  { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'], off: { 'audi-q5-8r': () => t('Ця сцена про шестерні 41:59 і муфту DCCD, а їх має лише WRX STI. Свій самоблок Q5 показує в «Потоці потужності».') } },
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear', 'electric'] },
@@ -152,6 +162,24 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
 
 /** The scenes a page shows now. */
 export const scenesOf = (page: DriveLayoutId): readonly SceneId[] => DRIVE_SCENES.filter((s) => s.shown.includes(page)).map((s) => s.id);
+
+/** Why a scene of a page is inactive on one of its cars; null where it plays. */
+export const sceneOff = (scene: SceneId, car: string): string | null => DRIVE_SCENES.find((s) => s.id === scene)?.off?.[car]?.() ?? null;
+
+/** The cars another generation of which stands in another layout of the section. */
+export const OTHER_GENERATION: Readonly<Record<string, string>> = { 'audi-q5-8r': 'audi-q5-fy', 'audi-q5-fy': 'audi-q5-8r' };
+
+/** The cars a two-axle car is set against on the page of two (`#/drivetrains/pair`), the nearest first: those that differ from it by one thing. */
+const SET_AGAINST: Readonly<Record<string, readonly string[]>> = {
+  'audi-q5-8r': ['audi-q5-fy', 'subaru-wrx-sti-va'],
+  'audi-q5-fy': ['porsche-macan-95b', 'audi-q5-8r', 'toyota-gr-yaris'],
+  'porsche-macan-95b': ['audi-q5-fy', 'porsche-911-carrera-4-992'],
+  'subaru-wrx-sti-va': ['audi-q5-8r'],
+  'toyota-gr-yaris': ['audi-q5-fy'],
+  'porsche-911-carrera-4-992': ['porsche-macan-95b'],
+};
+/** A car without a row stands beside the second Q5: only its rear axle comes and goes, which every other two-axle car can be read against. */
+export const setAgainst = (car: string): readonly string[] => SET_AGAINST[car] ?? ['audi-q5-fy'];
 
 export const layoutPage = (id: string): DriveLayoutPage | undefined => LAYOUT_PAGES.find((p) => p.id === id);
 /** The page that shows a car, as its own or as a variant. */

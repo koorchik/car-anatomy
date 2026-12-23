@@ -31,6 +31,7 @@ import { nullSpace, type Matrix } from './linalg.ts';
 import { stableStep } from './modes.ts';
 import type { DifferentialDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
+import type { Source } from '../shared/stated.ts';
 
 
 /** What the drivetrain needs to know about a car with an automatic, on top of its shared record. */
@@ -44,7 +45,7 @@ export interface AutomaticCar {
   driveline: DrivelineGeometry;
   /** The driveline's dynamics without a clutch: the converter comes from the gearbox record. */
   dynamics: Omit<DrivelineDynamics, 'clutch'>;
-  sources: string[];
+  sources: readonly Source[];
   /** Field paths not confirmed against a source. */
   unverified: string[];
 }

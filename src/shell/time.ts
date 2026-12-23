@@ -1,7 +1,8 @@
 // The time controls (TimeControl in section.ts): always the same four buttons in the same order, 'Slow · Visual ·
 // Real · Slow motion ×k' (the plan of one layout, TimeControl). A mode the page lacks, or cannot take now, stays in
-// its place inactive, with the reason in its hint; a page without motion in time shows the whole group inactive with
-// 'The model stands still here'. The slow-down ×k has its factors beside it and a clock of the simulated time, which the page sets.
+// its place inactive, with the reason in its hint; a page without motion in time has the one line 'The model stands
+// still here' instead of them. Under the buttons stands what the mode shown does, in one short sentence, which is also
+// each button's hint. The slow-down ×k has its factors beside it and a clock of the simulated time, which the page sets.
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
@@ -34,8 +35,28 @@ export interface TimeButtonState {
   reason?: string;
 }
 
-/** What a page without motion in time says beside its inactive group. */
+/** What a page without motion in time says instead of its speeds. */
 export const STILL_REASON = (): string => t('Тут модель стоїть');
+
+/**
+ * What `mode` does on a page: the slow mode turns the engine itself at a crawl, the visual one slows only the picture,
+ * the slow-down plays the whole computed run slower. A page that has the slow-down plays such a run, and there the
+ * visual mode is a fixed slow-down of everything, figures included. The page's own words (TimeCapabilities.words) win.
+ */
+export function modeWords(mode: TimeMode, offered?: TimeCapabilities): string {
+  const own = offered?.words?.[mode];
+  if (own !== undefined) return own;
+  if (mode === 'readable' && offered?.modes.includes('slowdown')) return t('Усе сповільнено настільки, щоб устежити оком');
+  return {
+    slow: t('Двигун ледь крутиться, і звук такий самий повільний'),
+    readable: t('Сповільнено лише картинку, щоб устежити оком'),
+    real: t('Справжня швидкість, нічого не сповільнено'),
+    slowdown: t('Уся модель, як на сповільненому відео'),
+  }[mode];
+}
+
+/** The words of a page whose model turns gently for show until its engine is started: no mode of it is the true speed yet. */
+export const beforeStartWords = (): TimeCapabilities['words'] => ({ real: t('Після запуску двигуна швидкість буде справжня') });
 
 /** A factor of the slow-down as the control prints it: ×¼, ×½ or ×0,1. */
 export function factorLabel(factor: number): string {
@@ -54,8 +75,12 @@ export interface TimeExtras {
   factor?: HTMLSelectElement | null;
   /** The simulated time, shown while the slow-down is on and the page sets it. */
   clock?: HTMLElement | null;
-  /** 'The model stands still here', shown while the page has no motion in time. */
+  /** 'The model stands still here', shown while the page has no motion in time, and why a mode clicked cannot be chosen. */
   note?: HTMLElement | null;
+  /** What the mode shown does (modeWords), under the buttons. */
+  what?: HTMLElement | null;
+  /** The speed's whole group in the tool row, marked `still` while the page has no motion in time. */
+  box?: HTMLElement | null;
 }
 
 /** Whether the page offers `mode` and it can be chosen now. */
@@ -74,7 +99,8 @@ function lackReason(): string {
 /**
  * The four buttons for a page's capabilities and the mode shown: every mode, in TIME_MODES order. One that cannot be
  * chosen carries the page's reason (TimeCapabilities.unavailable), else a plain one; with no mode at all, every button
- * says the model stands still. Pure, for the tests and the tool row's markup.
+ * says the model stands still, and the control hides them behind that one line. Pure, for the tests and the tool row's
+ * markup.
  */
 export function timeButtons(offered: TimeCapabilities, mode: TimeMode): TimeButtonState[] {
   const still = offered.modes.length === 0;
@@ -92,7 +118,7 @@ export function timeButtons(offered: TimeCapabilities, mode: TimeMode): TimeButt
 export function timeButtonsHtml(buttons: readonly TimeButtonState[]): string {
   const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   return buttons
-    .map((b) => `<button type="button" data-v="${b.mode}" aria-pressed="${b.pressed}"${b.reason === undefined ? '' : ` aria-disabled="true" title="${esc(b.reason)}"`}>${esc(b.label)}</button>`)
+    .map((b) => `<button type="button" data-v="${b.mode}" aria-pressed="${b.pressed}"${b.reason === undefined ? '' : ' aria-disabled="true"'} title="${esc(b.reason ?? modeWords(b.mode))}">${esc(b.label)}</button>`)
     .join('');
 }
 
@@ -100,6 +126,7 @@ export class ShellTime implements TimeControl {
   mode: TimeMode = 'readable';
   factor = 1;
   frozen: FreezeOptions | null = null;
+  private readonly motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   /** The mode last chosen by the visitor or a page's set(), which open() and a fallback in refresh() do not replace. */
   private chosen: { mode: TimeMode; factor: number } = { mode: 'readable', factor: 1 };
   private readonly group: HTMLElement;
@@ -137,11 +164,25 @@ export class ShellTime implements TimeControl {
     const still = offered.modes.length === 0;
     const reason = mode === null ? undefined : timeButtons(offered, this.mode).find((b) => b.mode === mode)?.reason;
     const why = reason !== undefined && !still;
+    this.showWords(offered);
     const text = reason ?? (still ? STILL_REASON() : '');
     if (note.textContent !== text) note.textContent = text;
     note.hidden = text === '';
     note.classList.toggle('why', why);
     if (why) this.whyTimer = setTimeout(() => this.explain(null), WHY_MS);
+  }
+
+  /** What the mode shown does, under the buttons; nothing where the page has none of them to choose. */
+  private showWords(offered: TimeCapabilities): void {
+    const what = this.extras.what;
+    if (!what) return;
+    const text = choosable(offered, this.mode) ? modeWords(this.mode, offered) : '';
+    if (what.textContent !== text) what.textContent = text;
+    what.hidden = text === '';
+  }
+
+  get calm(): boolean {
+    return this.motion?.matches ?? false;
   }
 
   set(mode: TimeMode, factor?: number): boolean {
@@ -178,6 +219,10 @@ export class ShellTime implements TimeControl {
   refresh(): void {
     const offered = this.capabilities();
     const states = timeButtons(offered, this.mode);
+    // Nothing moves here: one line says so, instead of four buttons that could never be pressed.
+    const still = offered.modes.length === 0;
+    this.group.hidden = still;
+    this.extras.box?.classList.toggle('still', still);
     for (const button of this.group.querySelectorAll<HTMLButtonElement>('button[data-v]')) {
       const state = states.find((s) => s.mode === button.dataset.v);
       if (!state) continue;
@@ -185,7 +230,7 @@ export class ShellTime implements TimeControl {
       button.hidden = false;
       if (state.reason === undefined) button.removeAttribute('aria-disabled');
       else button.setAttribute('aria-disabled', 'true');
-      button.title = state.reason ?? '';
+      button.title = state.reason ?? modeWords(state.mode, offered);
       if (button.textContent !== state.label) button.textContent = state.label;
     }
     this.explain(null);

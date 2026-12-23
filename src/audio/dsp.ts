@@ -115,25 +115,53 @@ export class Biquad {
   }
 }
 
-/** One-dimensional pipe: everything entering comes out after `delay`, and bounces back with reflection `r`. */
+/**
+ * One-dimensional pipe: everything entering comes out after `delay`, and bounces back with reflection `r`. An open end
+ * throws the bass back harder than the top: `rLow` is added to the reflection under `lowHz`.
+ */
 export class Pipe {
   private readonly line: Delay;
   private readonly damp = new OnePoleLP();
   private delay: number;
   private readonly r: number;
+  private readonly rLow: number;
+  private readonly low = new OnePoleLP();
 
-  constructor(lengthM: number, soundSpeed: number, r: number, dampHz: number, fs: number) {
+  constructor(lengthM: number, soundSpeed: number, r: number, dampHz: number, fs: number, rLow = 0, lowHz = 0) {
     this.delay = (lengthM / soundSpeed) * fs;
     this.line = new Delay(Math.ceil(this.delay * 2) + 4);
     this.r = r;
+    this.rLow = rLow;
     this.damp.setCutoff(dampHz, fs);
+    if (rLow !== 0) this.low.setCutoff(lowHz, fs);
   }
 
   process(x: number): number {
     const back = this.damp.process(this.line.read(this.delay * 2));
-    const v = x + this.r * back;
+    let v = x + this.r * back;
+    if (this.rLow !== 0) v += this.rLow * this.low.process(back);
     this.line.write(v);
     return this.line.read(this.delay);
+  }
+}
+
+/** Schroeder all-pass: every frequency keeps its level, but the energy of a click spreads over several echoes. */
+export class AllPass {
+  private readonly buf: Float32Array;
+  private readonly g: number;
+  private i = 0;
+
+  constructor(delayS: number, g: number, fs: number) {
+    this.buf = new Float32Array(Math.max(1, Math.round(delayS * fs)));
+    this.g = g;
+  }
+
+  process(x: number): number {
+    const old = this.buf[this.i]!;
+    const v = x + this.g * old;
+    this.buf[this.i] = v;
+    if (++this.i === this.buf.length) this.i = 0;
+    return old - this.g * v;
   }
 }
 
@@ -167,4 +195,11 @@ export const softClip = (x: number): number => {
   if (a < 0.5) return x;
   const s = x > 0 ? 1 : -1;
   return s * (0.5 + 0.5 * Math.tanh((a - 0.5) / 0.5));
+};
+
+/** What went into softClip to give this, for measuring how much it bent. */
+export const softUnclip = (y: number): number => {
+  const a = Math.abs(y);
+  if (a < 0.5) return y;
+  return Math.sign(y) * (0.5 + 0.5 * Math.atanh(Math.min(a * 2 - 1, 0.999999)));
 };

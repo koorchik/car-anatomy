@@ -376,7 +376,8 @@ const PANELS: Array<[number, number]> = [
   [6, 7], // floor
 ];
 
-function shellGeometry(shape: BodyShape): THREE.BufferGeometry {
+/** The whole skin of a body as one geometry, front-axle frame. */
+export function shellGeometry(shape: BodyShape): THREE.BufferGeometry {
   const sections = shape.stations.map((x) => ({ x, half: shape.section(x) }));
   const parts: THREE.BufferGeometry[] = [];
   for (const side of [1, -1]) {

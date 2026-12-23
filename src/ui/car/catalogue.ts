@@ -14,7 +14,10 @@ import { allCarsTable } from './all-cars.ts';
 import { CAR_MODES, carHasMode } from './modes.ts';
 import { OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 
-const ITEMS: readonly CatalogueItem[] = OVERVIEW_CARS.map((id) => ({ id, href: `#/car/${id}`, title: () => carById(id)?.name ?? id, variants: [] }));
+/** A car on the neighbours' buttons: without its maker and its generation, 'Civic Type R'. */
+const shortName = (name: string): string => name.replace(/\s*\(.*\)$/, '').replace(/^\S+\s+/, '');
+
+const ITEMS: readonly CatalogueItem[] = OVERVIEW_CARS.map((id) => ({ id, href: `#/car/${id}`, title: () => carById(id)?.name ?? id, short: () => shortName(carById(id)?.name ?? id), variants: [] }));
 
 function locate(route: Route): { item: string } | null {
   if (route.section !== 'car' || route.page !== 'overview') return null;
@@ -35,6 +38,8 @@ export const CAR_CATALOGUE: SectionCatalogue = {
   items: () => ITEMS,
   locate,
   count: () => CAR_LIST.length,
+  // The rest of the cars have a page of a part of theirs, not of the whole car.
+  types: ({ n, of }) => t('Ціле авто {n} з {of} · усього авто {all}', { n, of, all: CAR_LIST.length }),
   keep: ['m'],
   // ← → in a mode pass over a car without it, as the drive's own list of cars once did.
   walks: (item, route) => {

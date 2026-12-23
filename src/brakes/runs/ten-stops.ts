@@ -21,7 +21,8 @@ export const stopsRun = (car: HeatCar, spec: BrakeSpec, change: Partial<StopsPro
   return new HeatRun(car, spec, options, (run) => stops(run, protocol));
 };
 
-function* stops(run: HeatRun, { stops: count, from, decel, gear }: StopsProtocol): Generator<void, void> {
+/** The script itself, for a run that goes on after its last stop (hot-stop.ts). */
+export function* stops(run: HeatRun, { stops: count, from, decel, gear }: StopsProtocol): Generator<void, void> {
   const { massKg, roadLoad } = run.car.grip;
   const most = steadyLimits(run.car.grip).braking;
   const { ramp, brake } = run.steps;

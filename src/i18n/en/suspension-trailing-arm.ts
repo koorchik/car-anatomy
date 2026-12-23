@@ -6,6 +6,8 @@ export const SUSPENSION_TRAILING_ARM_EN: Record<string, string> = {
     'Trailing arms at the rear, and in front arms that reach forward from their pivot. All four swing on large bearings in tubes across the frame.',
   'Пружини переднього й заднього колеса одного боку сидять в одному горизонтальному циліндрі, і тяги з’єднують їх із важелями. Коли переднє колесо наїжджає на горб, циліндр зсувається вперед і притискає заднє колесо того самого боку донизу, тож кузов менше кивається.':
     'The springs of the front and rear wheel of one side sit in one horizontal cylinder, and rods tie them to the arms. When the front wheel climbs a bump, the cylinder shifts forward and presses the rear wheel of the same side down, so the body pitches less.',
+  'Стабілізаторів поперечної стійкості немає: у формі омологації FIA 1965 року Citroën вписав у ці рядки лише інерційні гасителі коливань біля кожного колеса.':
+    'There are no anti-roll bars: in the FIA homologation form of 1965 Citroën entered only the inertia dampers at each wheel in those rows.',
   'У конструкторі сайту немає важелів, що тягнуться вперед, тому спереду в цьому дизайні стоїть типова стійка, а сторінка показує задню вісь.':
     'The site’s designer has no arms that reach forward, so the front of this design is the typical strut, and the page shows the rear axle.',
   'Про поздовжні важелі':

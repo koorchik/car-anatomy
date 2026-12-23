@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { ENGINES } from '../src/data/engines.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
+import { engineById, ENGINES } from '../src/data/engines.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
 import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
 import { axisAngle, balancedOrder, crankForPreset, firingFromCrank } from '../src/designer/crank.ts';
 import { DEFAULT_DESIGN, displacementL, type Design, type DesignLayout } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
-import { designFromSpec, ODD_PRESETS, randomDesign } from '../src/designer/presets.ts';
+import { onePipeLength, pipeTables } from '../src/designer/pipes.ts';
+import { designFromSpec, editDesign, ODD_PRESETS, randomDesign, withLayout } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { balance, buildEngine, cyclePhase, mod, pistonPin } from '../src/engine/kinematics.ts';
+import { PARAM_GROUPS } from '../src/ui/designer/params.ts';
 
 const seeded = (seed: number): (() => number) => {
   let s = seed;
@@ -63,6 +66,14 @@ describe('any design resolves to something buildable', () => {
       const twice = resolveDesign(once);
       expect(twice).toEqual(once);
     }
+  });
+
+  it('settles the collectors before the pans that follow their number', () => {
+    // An inline engine has no banks to give a collector each, whatever a link says.
+    const once = resolveDesign({ ...DEFAULT_DESIGN, layout: 'inline', collector: 'bybank', pans: [-0.5, 0.5] });
+    expect(once.collector).toBe('single');
+    expect(once.pans).toBeNull();
+    expect(resolveDesign(once)).toEqual(once);
   });
 
   it('every random design is geometrically valid in every respect', () => {
@@ -277,6 +288,29 @@ describe('crank table', () => {
     for (const gap of firingFromCrank(off, off.throws).intervals) expect(gap).toBeCloseTo(45, 6);
   });
 
+  // The search keeps its answers, so each of these is asked in a fresh copy of the module, as after a reload.
+  it('a link opens with the crank its author saw, whatever sliders were moved on the way to it', async () => {
+    const fresh = async () => {
+      vi.resetModules();
+      const { resolveDesign: resolve } = await import('../src/designer/constraints.ts');
+      return (over: Partial<Design>): Design => resolve({ ...DEFAULT_DESIGN, throws: [], crankPreset: 'even', layout: 'vee', ...over });
+    };
+    for (const cylinders of [6, 10, 12]) {
+      const paths: Array<Array<Partial<Design>>> = [
+        [{ veeAngle: 88 }, { veeAngle: 90 }, { veeAngle: 92 }],
+        [{ veeAngle: 58 }, { veeAngle: 62 }],
+        [{ veeAngle: 90 }, { veeAngle: 90, stroke: 98 }],
+        [{ veeAngle: 60, bore: 70 }, { veeAngle: 60, rodLength: 190, stroke: 70 }],
+      ];
+      for (const path of paths) {
+        const session = await fresh();
+        const seen = path.map((over) => session({ cylinders, ...over })).at(-1)!;
+        const link = (await fresh())({ cylinders, ...path.at(-1)! });
+        expect(link.throws, `V${cylinders} ${JSON.stringify(path)}`).toEqual(seen.throws);
+      }
+    }
+  });
+
   it('up to eight cylinders no firing order shakes less than the preset, even where a climb by swaps gets stuck', () => {
     // A V8 at 120 degrees: the climb stopped at twice this couple.
     const b = balance(toEngine(base({ layout: 'vee', cylinders: 8, veeAngle: 120 })));
@@ -317,6 +351,42 @@ describe('crank table', () => {
     const order = balancedOrder({ ...d, wAngle: 91 });
     expect(performance.now() - start).toBeLessThan(400);
     expect(balancedOrder({ ...d, wAngle: 91 })).toEqual(order);
+  });
+});
+
+describe('pipes and covers the panel starts from', () => {
+  const spec = (d: Design) => designToSpec(d, evaluate(d));
+
+  it('setting each pipe by hand starts from the pipes the engine has', () => {
+    const boxer = withLayout(base({ cylinders: 4 }), 'boxer');
+    expect(boxer.headerSpread, 'the unequal pipes of a boxer four').toBeGreaterThan(0);
+    const catalogue = ENGINES.map((e) => designFromSpec(e)).filter((d) => d.layout !== 'rotary');
+    for (const d of [boxer, base({ cylinders: 6 }), withLayout(boxer, 'vr'), withLayout(boxer, 'w'), ...catalogue]) {
+      const before = spec(d).exhaust;
+      const after = spec(editDesign(d, pipeTables(d))).exhaust;
+      expect(after.groups, d.name).toEqual(before.groups);
+      const lengths = Array.isArray(before.headerM) ? before.headerM : Array(d.cylinders).fill(before.headerM as number);
+      // To the millimetre the panel shows.
+      (after.headerM as number[]).forEach((m, i) => expect(Math.abs(m - lengths[i]!), `${d.name}, pipe ${i + 1}`).toBeLessThan(0.000501));
+    }
+  });
+
+  it('ticking separate pipes and unticking them again gives back the one length and its pipes, however often', () => {
+    for (const layout of ['boxer', 'vr', 'w'] as const) {
+      const d = withLayout(base({ cylinders: 4 }), layout);
+      let back = d;
+      for (let i = 0; i < 5; i++) back = editDesign(editDesign(back, pipeTables(back)), onePipeLength(editDesign(back, pipeTables(back))));
+      expect(back.headerLengths, layout).toBeNull();
+      expect(Math.abs(back.headerLength - d.headerLength), layout).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('the colour control shows the covers the 3D draws', () => {
+    const covers = PARAM_GROUPS.flatMap((g) => g.params).find((p) => p.kind === 'color')!;
+    for (const layout of LAYOUTS) {
+      const d = base({ layout });
+      expect(covers.kind === 'color' && covers.shown(d), layout).toBe(spec(d).coverColor);
+    }
   });
 });
 
@@ -383,7 +453,7 @@ describe('links', () => {
     expect(d!.fuel).toBe(DEFAULT_DESIGN.fuel);
     expect(d!.muffler).toBe(DEFAULT_DESIGN.muffler);
     expect(d!.layout).toBe(DEFAULT_DESIGN.layout);
-    expect(d!.name.length).toBeLessThanOrEqual(60);
+    expect(d!.name.length).toBeLessThanOrEqual(80);
     expect(() => evaluate(d!)).not.toThrow();
     expect(Number.isFinite(evaluate(d!).peakPower.powerKw)).toBe(true);
   });
@@ -416,5 +486,30 @@ describe('links', () => {
 
   it('a default design makes a short link', () => {
     expect(encodeDesign(base()).length).toBeLessThan(40);
+  });
+});
+
+describe('the name of a changed engine', () => {
+  const real = Object.entries(ENGINE_VARIANTS).flatMap(([page, { variants }]) => variants.map((v) => engineById(`${page}/${v.id}`)!));
+  it.each([...ENGINES, ...real].map((e) => [e.id, designFromSpec(e)] as const))('%s: a changed engine says so, whichever change came first', (_id, made) => {
+    const changed = `Мій ${made.name}, змінений`;
+    expect(editDesign(made, { ignitionOffset: made.ignitionOffset - 2 }).name).toBe(changed);
+    expect(editDesign(made, { layout: made.layout === 'inline' ? 'vee' : 'inline' }).name).toBe(changed);
+  });
+
+  it('is written once, and never over the visitor\'s own', () => {
+    const made = designFromSpec(ENGINES[0]!);
+    const once = editDesign(made, { boostBar: 0.4 });
+    expect(editDesign(once, { boostBar: 0.6 }).name).toBe(once.name);
+    const mine = editDesign(made, { name: 'Блискавка' });
+    expect(mine.factory).toEqual(made.factory);
+    expect(editDesign(mine, { boostBar: 0.6 }).name).toBe('Блискавка');
+    expect(editDesign(mine, { layout: 'boxer' }).name).toBe('Блискавка');
+  });
+
+  it('a colour or the oil\'s fill leaves the engine the car\'s own', () => {
+    const made = designFromSpec(ENGINES[0]!);
+    expect(editDesign(made, { coverColor: '#112233' }).name).toBe(made.name);
+    expect(editDesign(made, { oilL: 5 }).name).toBe(made.name);
   });
 });

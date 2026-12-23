@@ -613,6 +613,108 @@ body.section-how .engine-name::after {
   }
 }
 
+/* The last step (whole.ts): which car stands there, a sentence about it, and the doors into the catalogues. */
+.how-whole .segmented {
+  flex: 1 1 100%;
+  background: transparent;
+  border-color: var(--petrol-deep);
+}
+
+.how-whole .segmented button {
+  flex: 1 1 0;
+  min-height: 44px;
+  border-color: var(--petrol-deep);
+  font-size: 15px;
+}
+
+.how-whole .segmented button:hover:not(:disabled) {
+  background: var(--bone-dim);
+}
+
+.how-whole .segmented button[aria-pressed='true'] {
+  background: var(--petrol-deep);
+  color: var(--bone);
+}
+
+/* Room for two lines is kept, and in English for the three it takes here: the doors under it stay in place from car to car. */
+.how-stands {
+  flex: 1 1 100%;
+  min-height: 2.7em;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.how-stands:lang(en) {
+  min-height: 4.05em;
+}
+
+.how-doors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0 0 var(--s-2);
+}
+
+.how-card .how-doors .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: var(--s-1) var(--s-2);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--petrol-deep) 45%, transparent);
+  color: var(--petrol-deep);
+  font-size: 14.5px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.how-card .how-doors .btn:hover {
+  background: var(--bone-dim);
+}
+
+@media (max-width: 860px), (max-height: 800px) {
+  .how-stands,
+  .how-stands:lang(en) {
+    min-height: 2.6em;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .how-card:has(.how-doors) .how-try {
+    font-size: 14.5px;
+  }
+
+  .how-doors {
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: var(--s-1);
+  }
+
+  .how-card .how-doors .btn {
+    padding: 2px var(--s-1);
+    font-size: 13px;
+    line-height: 1.15;
+  }
+}
+
+/* Lower still, the line that asks to try repeats the names on the buttons under it. */
+@media (max-height: 700px) {
+  .how-card:has(.how-doors) .how-try {
+    display: none;
+  }
+
+  .how-card .how-doors .btn {
+    min-height: 34px;
+  }
+}
+
+/* The car stands where the first visit's hint would lie. */
+@media (max-width: 860px) {
+  body.section-how:has(.how-whole) .parts-callout {
+    display: none;
+  }
+}
+
 /* Steps 7 to 9 (road-controls.ts): the step's action, its switches and what the run answers with. */
 .how-road {
   display: flex;

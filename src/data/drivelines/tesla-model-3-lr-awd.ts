@@ -11,8 +11,9 @@
 // are taken as open, with the brakes for a lock. The reduction's teeth are not given either; two helical stages is the core's
 // assumption for every motor (electric.ts). Halfshafts and the wheels' inertia are estimates.
 //
-// The pole pairs only tune the motors' sound (motor-sound.ts). The manual has none: three at the rear is what secondary
-// accounts of teardowns say (6 poles, 54 slots), two in front is an estimate, the usual number for an induction motor.
+// The pole pairs only tune the motors' sound (motor-sound.ts). The manual has none: three at the rear is what a
+// paper in IEEE Transactions on Transportation Electrification takes for its reference, the Model 3's 54-slot, 6-pole
+// permanent-magnet motor (White Rose eprint 237117), two in front is an estimate, the usual number for an induction motor.
 
 import type { DrivenAxle, Driveline } from '../../drivetrain/driveline-record.ts';
 
@@ -41,13 +42,15 @@ export const TESLA_MODEL_3_LR_AWD: Driveline = {
   clutch: null,
   wheelInertia: 1.3,
   driveline: { diffOutputs: {}, propshaft: null },
-  sources: ['https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html'],
+  sources: [
+    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html',
+    'https://eprints.whiterose.ac.uk/id/eprint/237117/2/Novel%20Hybrid%20Magnet%20Asymmetric%20Rotors%20for%20Electric%20Vehicles%20_%20Author_accepted_version.pdf',
+  ],
   unverified: [
     'power.motors',
     'power.motors.front.maxRpm',
     'power.motors.rear.maxRpm',
     'power.motors.front.polePairs',
-    'power.motors.rear.polePairs',
     'front.device',
     'rear.device',
     'front.halfshaft',

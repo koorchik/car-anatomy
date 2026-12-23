@@ -15,6 +15,7 @@ import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
 import type { AutomaticLoadSpec } from '../../../vehicle/automatic-load.ts';
+import { footPedalKeys } from '../../widgets/foot-pedal.ts';
 import type { PageLookup } from '../page-scope.ts';
 
 const num = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 0 });
@@ -92,6 +93,7 @@ export class AutomaticCarMode {
     };
     pedal.addEventListener('pointerup', release);
     pedal.addEventListener('pointercancel', release);
+    footPedalKeys(pedal, { value: () => this.brakePointer, set: (value) => (this.brakePointer = value), hold: (on) => this.holdBrakeKey(on) });
     window.addEventListener('blur', () => {
       this.brakePointer = 0;
       this.brakeKey = false;
