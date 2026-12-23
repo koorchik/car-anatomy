@@ -147,7 +147,11 @@ describe('car records', () => {
 
     it('names a source and lists only real fields as unverified', () => {
       expect(car.sources.length).toBeGreaterThan(0);
-      for (const url of linksIn(car.sources)) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(car.sources)) {
+        expect(url).toMatch(/^https:\/\//);
+        // An address cut at a bracket of its own leads nowhere: «…/Porsche-911-(Typ-992».
+        expect(url.split('(').length, url).toBe(url.split(')').length);
+      }
       expect(new Set(car.unverified).size).toBe(car.unverified.length);
       for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
       // Only this very car's own measurement of the centre of mass is verified: a factor or a class is an estimate.
