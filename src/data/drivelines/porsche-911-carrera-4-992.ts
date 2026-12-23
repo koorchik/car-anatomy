@@ -17,8 +17,8 @@
 // wear moves, and Porsche gives none, so `overspeed` adds an estimated 0.5 % to the final drives: 0.8 % (couplingLead).
 //
 // Porsche publishes neither the capacity nor the lag of this clutch. 450 N·m lies between what it has said of others: 400
-// N·m for the 997 Turbo's and up to 500 N·m to the front for the 992 Turbo S's; 0.1 s is the longest response it gave for the
-// 997 Turbo's (docs/research/drivetrains.md §6.6). The clutch closes ahead of the slip, from the throttle ('predictive'), as
+// N·m for the 997 Turbo's and up to 500 N·m to the front for the 992 Turbo S's; the lag is PTM_LAG_S, from
+// the longest response it gave for the 997 Turbo's (docs/research/drivetrains.md §6.6). The clutch closes ahead of the slip, from the throttle ('predictive'), as
 // a map-controlled one does.
 //
 // Both axles are open: Porsche lists the electronically controlled rear lock with torque vectoring as an option on the
@@ -30,13 +30,14 @@
 // outer diameter at the rear. `rear.shaft` is the pinion shaft inside the gearbox.
 
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { PTM_LAG_S } from '../../drivetrain/ptm.ts';
 
 export const PORSCHE_911_CARRERA_4_992: Driveline = {
   car: 'porsche-911-carrera-4-992',
   power: { gearbox: 'manual-transaxle/porsche-911-carrera-t-992' },
   driven: 'both',
   transfer: null,
-  link: { kind: 'coupling', primary: 'rear', coupling: { maxNm: 450, lagS: 0.1, control: 'predictive' }, overspeed: 0.005 },
+  link: { kind: 'coupling', primary: 'rear', coupling: { maxNm: 450, lagS: PTM_LAG_S, control: 'predictive' }, overspeed: 0.005 },
   front: {
     finalDrive: { ratio: 3.33, teeth: null, kind: 'hypoid' },
     device: { kind: 'open' },

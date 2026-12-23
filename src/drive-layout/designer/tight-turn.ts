@@ -2,7 +2,7 @@
 // of the same name (TIGHT_TURN_RUN in k2-runs.ts: the middle of the rear axle on 6 m at 8 km/h), out of a balance of
 // forces instead of a car settling on its circle for nine seconds.
 //
-// The four wheels' ways are the geometry's. Both axles turn at the one speed that the balance along the car sets, the
+// The four wheels' ways are the geometry's. Both axles turn at the one speed, or as far apart as a slipping clutch lets them, that the balance along the car sets, the
 // front tyres' drag taken at the front axle's longer way (their power, not their force, is what the rear ones make up):
 //   F_rear + a·F_front = rolling resistance + the front tyres' sideways slip · their force,   a = √(1 + (L/R)²).
 // An open axle gives both its wheels the same force; one that locks leaves them apart by what its lock holds. The front
@@ -33,10 +33,12 @@ export interface TightTurnCar {
   rear: TightTurnAxle;
 }
 
-/** The forces of the two axles at their tyres along the wheels, N: the front one drags, the rear one pushes. */
+/** The forces of the two axles at their tyres along the wheels, N: the front one drags, the rear one pushes; and the steering. */
 export interface TightTurn {
   frontN: number;
   rearN: number;
+  /** The angle the front wheels are held at, rad. */
+  steerRad: number;
 }
 
 /** One wheel on its way: its speed along its heading, its load, and what of the tyre does not change with its slip. */
@@ -97,8 +99,11 @@ function root(f: (x: number) => number, from: number, to: number, tolerance: num
   return (a + b) / 2;
 }
 
-/** The steady tight turn of a car whose axles turn as one, on a surface of `mu` of dry friction. */
-export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedMs: number): TightTurn {
+/**
+ * The steady tight turn on a surface of `mu` of dry friction, of a car whose front wheels run `frontWay` times the way of the
+ * rear ones: with the shafts turning alike what the gears and the tyres make of it, and more where a clutch between them slips.
+ */
+export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedMs: number, frontWay = 1): TightTurn {
   const { tyre, wheelbaseM: L } = car;
   const weight = car.massKg * G;
   const ay = (speedMs * speedMs) / radiusM;
@@ -135,7 +140,7 @@ export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedM
   for (let pass = 0; pass < 8; pass++) {
     for (const w of front) w.alpha = steer - w.heading;
     root((u) => {
-      frontN = axleForce(front, car.front, (u * car.front.radiusM) / car.rear.radiusM);
+      frontN = axleForce(front, car.front, u * frontWay);
       rearN = axleForce(rear, car.rear, u);
       const scrub = front.reduce((s, w) => s + w.fy * Math.sin(w.alpha) * (w.v / speedMs), 0);
       return rearN + a * frontN - car.rollingN - scrub;
@@ -150,5 +155,5 @@ export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedM
     steer = Math.min(1.2, Math.max(0, next));
     if (settled) break;
   }
-  return { frontN, rearN };
+  return { frontN, rearN, steerRad: steer };
 }
