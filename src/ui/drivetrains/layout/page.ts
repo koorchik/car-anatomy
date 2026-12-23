@@ -261,19 +261,25 @@ export class LayoutPages implements PanelHost {
     this.stock = hasMotors(made) ? electricStockOf(made, cg) : made.driveline.driven === 'both' ? fourStockOf(made, cg, centreLevelsOf(made.car.id)) : stockOf(made, cg);
     this.setup = editDriveline(this.stock, road, this.stock);
     this.writePanel();
+    this.el('dlp-about').textContent = '';
+    this.loadArticle(id, car);
+  }
+
+  private loadArticle(id: OpenLayoutId, car: string): void {
     const about = this.el('dlp-about');
-    about.textContent = '';
-    LAYOUT_ROWS[id]
-      .article()
-      .then(
-        (article) => {
-          // The visitor may have gone on to another car while the article came.
-          if (this.page.id !== id || this.car.id !== car) return;
-          about.innerHTML = layoutArticleHtml({ article, records: made, stock: this.stock, links: pageLinks(made), compareHref: layoutCompared(car) ? compareHref(car) : null });
-          about.scrollTop = 0;
-        },
-        (error: unknown) => console.error(error),
-      );
+    const { made } = this;
+    const code = LAYOUT_ROWS[id].article();
+    this.ctx.loading.part(code, () => this.loadArticle(id, car));
+    code.then(
+      (article) => {
+        // The visitor may have gone on to another car while the article came.
+        if (this.page.id !== id || this.car.id !== car) return;
+        about.innerHTML = layoutArticleHtml({ article, records: made, stock: this.stock, links: pageLinks(made), compareHref: layoutCompared(car) ? compareHref(car) : null });
+        about.scrollTop = 0;
+      },
+      // The shell has said so, and asks for it again (ctx.loading).
+      () => undefined,
+    );
   }
 
   private buildModel(keep = false): void {

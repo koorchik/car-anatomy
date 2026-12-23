@@ -197,17 +197,24 @@ export class BrakePages implements SceneHost {
   private setPage(id: BrakePageId): void {
     this.page = brakePage(id) ?? BRAKE_PAGES[0]!;
     this.car = carBodyById(this.page.car)!;
+    this.el('brk-about').textContent = '';
+    this.loadArticle(id);
+  }
+
+  private loadArticle(id: BrakePageId): void {
     const about = this.el('brk-about');
-    about.textContent = '';
     const { page, car } = this;
-    ARTICLES[id]().then(
+    const code = ARTICLES[id]();
+    this.ctx.loading.part(code, () => this.loadArticle(id));
+    code.then(
       (article) => {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
         about.scrollTop = 0;
       },
-      (error: unknown) => console.error(error),
+      // The shell has said so, and asks for it again (ctx.loading).
+      () => undefined,
     );
   }
 
