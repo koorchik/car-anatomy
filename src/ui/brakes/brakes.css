@@ -387,6 +387,22 @@ body.section-brakes {
   text-align: right;
 }
 
+/* A laptop: a lower tool row leaves the car its height, as on the drivetrains' pages. */
+@media (min-width: 861px) and (max-width: 1599px) {
+  body.section-brakes .view-tools {
+    gap: var(--s-2) var(--s-3);
+  }
+
+  body.section-brakes .view-tools .segmented button {
+    padding-inline: 6px;
+    font-size: 13.5px;
+  }
+
+  body.section-brakes .tool-explode-shared input {
+    width: 84px;
+  }
+}
+
 /* A phone keeps the action and the chart in sight; the pedal and the figures are a swipe away. */
 @media (max-width: 860px) {
   .dash > #brk-action {
