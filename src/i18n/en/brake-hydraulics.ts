@@ -43,7 +43,7 @@ export const BRAKE_HYDRAULICS_EN: Dictionary = {
   'Його штовхає педаль. Рідина перед ним іде в перший контур і водночас штовхає другий поршень. Поршні намальовано на справжньому ході: кожен витісняє рівно той об’єм, який бере його контур.':
     'The pedal pushes it. The fluid ahead of it goes into the first circuit and pushes the second piston at the same time. The pistons are drawn at their true travel: each displaces exactly the volume its circuit takes.',
   'Другий поршень': 'Second piston',
-  'Плаває між двома камерами. Якщо перший контур обірвався, перший поршень доходить до другого й штовхає його просто: педаль провалюється глибше, але другий контур гальмує.':
+  'Плаває між двома камерами. Якщо перший контур обірвався, перший поршень доходить до другого й штовхає його прямо: педаль провалюється глибше, але другий контур гальмує.':
     'It floats between the two chambers. If the first circuit has broken, the first piston reaches the second and pushes it directly: the pedal sinks deeper, but the second circuit brakes.',
   'Рідина контуру': 'Circuit fluid',
   'Кожен контур має свій колір. Що яскравіша рідина, то вищий тиск у ній.': 'Each circuit has its own color. The brighter the fluid, the higher its pressure.',
