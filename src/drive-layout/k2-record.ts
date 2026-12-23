@@ -29,6 +29,9 @@ export const K2_CAR = [
   /** The torque the two axles hold against each other through a tied centre, N·m in the shaft to the rear axle on top of
    *  its share of the drive (windup.ts), and the energy it keeps in the two shafts, J. 0 with one driven axle. */
   'windupNm', 'windupJ',
+  /** Up a ramp (stage V8b): what it pushes the car back with, and what the drive would push it on with were the front
+   *  brakes off, N; 0 on every other run. */
+  'slopeN', 'pullN',
 ] as const;
 
 /** What is recorded of every wheel, FL, FR, RL, RR. */
@@ -40,6 +43,8 @@ export const K2_WHEEL = [
   'driveNm', 'omega', 'angle', 'travel',
   /** Speed of the wheel over the road along its own heading, m/s, and its slip angle, rad (stage V2c2). */
   'vx', 'alpha',
+  /** What the wheel's brake is set to, N·m, and the height of the road under it, m (stage V8b). */
+  'brakeNm', 'road',
 ] as const;
 
 export type K2CarChannel = (typeof K2_CAR)[number];
