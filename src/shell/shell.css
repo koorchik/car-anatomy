@@ -333,14 +333,16 @@ button.chip {
   border-radius: 3px;
   padding: 1px 8px;
   background: rgba(14, 42, 51, 0.72);
-  /* The way back gives up its room before a tab of the section is cut: in fewer words first (menu.ts), then its end. */
+  /* The way back gives up its room before a tab of the section is cut: it takes fewer words (menu.ts), and holds its
+   * width only at its shortest. */
   flex: 0 1000 auto;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.back-to-car[data-cut] {
-  min-width: 100px;
+.back-to-car[data-shortest] {
+  flex-shrink: 0;
+  max-width: 60%;
 }
 
 .back-to-car:hover {

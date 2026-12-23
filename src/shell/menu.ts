@@ -22,6 +22,17 @@ export function tabsHtml(item: Pick<MenuItem, 'tabs'>): string {
   return item.tabs.map((tab) => `<a href="${esc(tab.href)}"${tab.current ? ' class="current" aria-current="page"' : ''} data-menu>${esc(tab.label)}</a>`).join('');
 }
 
+/** A row that scrolls sideways (the section's tabs, a phone's chips or modes) brings the one shown to its start, unless it is in sight. */
+export function showCurrent(row: Element): void {
+  const current = row.querySelector('[aria-current]');
+  if (!current) return;
+  if (row.scrollWidth <= row.clientWidth) return;
+  const at = current.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  if (at.left >= box.left && at.right <= box.right) return;
+  row.scrollLeft = Math.max(0, row.scrollLeft + at.left - box.left - 8);
+}
+
 export class ShellMenu {
   private readonly el: MenuElements;
   private readonly sections: readonly SectionEntry[];
@@ -84,30 +95,29 @@ export class ShellMenu {
 
   /**
    * Keeps the tabs of the section whole: where the row has no room for them and the way back, the way back takes fewer
-   * words, with all of them in its tooltip. Between two panels too narrow for the tabs alone it keeps some of its words,
-   * cut at the end (shell.css), and the tabs scroll. Again when the row's width changes.
+   * words, with all of them in its tooltip. Between two panels too narrow for the tabs alone it is at its shortest and
+   * the tabs scroll, with the current one in sight. Again when the row's width changes.
    */
   fit(): void {
     const { back, tabs } = this.el;
-    if (back.hidden) return;
-    const whole = this.back[0]!;
-    const say = (words: string): void => {
-      back.textContent = words;
-      if (words === whole) {
+    const fits = (el: HTMLElement): boolean => el.scrollWidth <= el.clientWidth + 1;
+    if (!back.hidden) {
+      const whole = this.back[0]!;
+      back.removeAttribute('data-shortest');
+      for (const words of this.back) {
+        back.textContent = words;
+        if (fits(tabs) && fits(back)) break;
+        back.toggleAttribute('data-shortest', words === this.back.at(-1));
+      }
+      if (back.textContent === whole) {
         back.removeAttribute('title');
         back.removeAttribute('aria-label');
       } else {
         back.title = whole;
         back.setAttribute('aria-label', whole);
       }
-    };
-    back.removeAttribute('data-cut');
-    for (const words of this.back) {
-      say(words);
-      if (tabs.scrollWidth <= tabs.clientWidth + 1 && back.scrollWidth <= back.clientWidth + 1) return;
     }
-    say(this.back.at(-2) ?? whole);
-    back.dataset.cut = '';
+    showCurrent(tabs);
   }
 
   /** Opens or closes the sheet of sections. Focus goes into it, and back to its button when it closes. */

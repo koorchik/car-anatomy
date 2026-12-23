@@ -13,7 +13,8 @@
 // road-controls.ts, and road.ts plays them recorded runs. Whether the engine is heard is one wish for both (HowLive.muted).
 //
 // Under the step's words the card has the row «Other ways» (others.ts): the ways deeper into the site, each with the way
-// back to this step. The last step's buttons end with the ways on from the route (onward.ts). The page stays mounted while the visitor is there, so the step waits as it was left.
+// back to this step. The last step's buttons end with the ways on from the route (onward.ts). The page stays mounted
+// while the visitor is there, so the step waits as it was left.
 //
 // The card is as tall as its tallest step, so its buttons stay under the finger, and the page is laid out once: a new
 // layout frames the whole car again (Stage.resize), which between two steps would be a jump.

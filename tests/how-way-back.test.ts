@@ -145,7 +145,7 @@ describe('the way back', () => {
 
   it('says less where the tabs need its room, and still which step', () => {
     expect(backForms(parseRoute('#/car/bmw-m3-e30?ret=how-whole'))).toEqual(['← Крок 10: Одне авто з багатьох', '← Крок 10', '← 10']);
-    expect(backForms(parseRoute('#/engines/i4?car=bmw-m3-e30&ret=car'))).toEqual(['← До конструктора авто', '←']);
+    expect(backForms(parseRoute('#/engines/i4?car=bmw-m3-e30&ret=car'))).toEqual(['← До конструктора авто', '← Авто', '←']);
   });
 
   it('is in the table of query keys for every section', () => {

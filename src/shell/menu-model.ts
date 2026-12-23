@@ -166,7 +166,7 @@ export function backLabel(route: Pick<Route, 'query'>): string {
 /** The way back from the whole label to the shortest, for a row without room for it beside the tabs (menu.ts). */
 export function backForms(route: Pick<Route, 'query'>): string[] {
   const step = stepOfReturn(route.query.ret);
-  return [backLabel(route), ...(step ? howBackShort(step) : ['←'])];
+  return [backLabel(route), ...(step ? howBackShort(step) : [t('← Авто'), '←'])];
 }
 
 /**

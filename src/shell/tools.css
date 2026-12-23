@@ -288,6 +288,13 @@ body.demo-open .parts-callout {
   flex-basis: 60%;
 }
 
+/* A lying phone's sheet has the width for all of them on one line, and no height for a second. */
+@media (min-width: 600px) and (max-width: 860px) {
+  .demo-card-foot.onward a.primary {
+    flex-basis: auto;
+  }
+}
+
 .demo-card-title {
   margin: var(--s-1) 0 2px;
   font-family: var(--display);

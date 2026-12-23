@@ -8,7 +8,7 @@ import { t } from '../i18n/t.ts';
 import type { PageKind } from './catalogue.ts';
 import { chipFoldHtml, foldRow, toggleFold } from './chip-fold.ts';
 import type { MenuTab } from './menu-model.ts';
-import { tabsHtml } from './menu.ts';
+import { showCurrent, tabsHtml } from './menu.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -235,17 +235,6 @@ export function regionsHtml(model: TitleBlockModel): Record<Region, string> {
 export function titleBlockHtml(model: TitleBlockModel): string {
   const rows = regionsHtml(model);
   return `<div class="title-block" data-region="title-block">${REGIONS.map((r) => rows[r]).join('')}</div>`;
-}
-
-/** A phone's row of chips or modes, which scrolls sideways, brings the one shown to its start, unless it is in sight. */
-function showCurrent(row: Element): void {
-  const current = row.querySelector('[aria-current]');
-  if (!current) return;
-  if (row.scrollWidth <= row.clientWidth) return;
-  const at = current.getBoundingClientRect();
-  const box = row.getBoundingClientRect();
-  if (at.left >= box.left && at.right <= box.right) return;
-  row.scrollLeft = Math.max(0, row.scrollLeft + at.left - box.left - 8);
 }
 
 /** Sizes a line may step down by to stay on one line (regions.css, [data-fit]). */
