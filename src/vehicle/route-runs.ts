@@ -56,12 +56,15 @@ export function humpRun(dampers: boolean): RoadRun {
 export const BRAKE_SPEED = KmPerH(50);
 export const BRAKE_START = KmPerH(50.3);
 
+/** Long enough for locked wheels on ice, the longest stop there is: about 22 s. A pedal barely touched may run out of it. */
+export const BRAKE_MAX_S = Seconds(30);
+
 /** From BRAKE_SPEED to a stop, out of gear, with the pedal where the visitor puts it, 0…1, and no ABS. */
 export const brakeRun = (pedal: number, surface: SurfaceId): RoadRun => ({
   startMs: kmhToMps(BRAKE_START),
   surfaceMu: everywhere(surface),
   script: [{ when: { downToMs: kmhToMps(BRAKE_SPEED) }, brake: pedal }],
-  maxS: Seconds(20),
+  maxS: BRAKE_MAX_S,
   afterStopS: Seconds(1),
 });
 

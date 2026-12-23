@@ -41,6 +41,10 @@ const damped = record(humpRun(true));
 const undamped = record(humpRun(false));
 const stopDry = record(brakeRun(1, 'dry'));
 const stopSnow = record(brakeRun(1, 'snow'));
+const stopIce = record(brakeRun(1, 'ice'));
+/** Stops whose wheels keep rolling, and one with the pedal between. */
+const rolling = [record(brakeRun(0.2, 'dry')), record(brakeRun(0.3, 'dry')), record(brakeRun(0.1, 'snow'))];
+const half = record(brakeRun(0.5, 'dry'));
 
 describe('the recorder', () => {
   it('gives the run of one pass, bit for bit, in whatever portions, with another run worked out between them', () => {
@@ -214,6 +218,11 @@ describe('step 8, the spring and the damper', () => {
     const heave = swing(damped, ...over, (m) => m.heave);
     for (const w of [FL, FR, RL, RR]) expect(swing(damped, ...over, (m) => m.travel[w]!) / heave).toBeGreaterThan(4);
     expect(heave).toBeLessThan(0.02);
+    // The body pitches too: right above a wheel it moves about twice what its centre of mass does, still far less than the wheel.
+    for (const [axle, w] of [[0, FL], [1, RL]] as const) {
+      const above = swing(damped, ...over, (m) => m.heave - m.pitch * (chassis.axleX[axle] - chassis.sprung.cgX));
+      expect(swing(damped, ...over, (m) => m.travel[w]!) / above).toBeGreaterThan(2.5);
+    }
   });
 
   it('three seconds later the body still swings without its dampers, and with them it stands', () => {
@@ -248,6 +257,12 @@ describe('step 9, the brake', () => {
     }
   });
 
+  it('stops on ice too before the record runs out, in about ten times the dry way less what the road load helps', () => {
+    const ratio = stoppingDistance(stopIce)! / stoppingDistance(stopDry)!;
+    expect(ratio).toBeGreaterThan(8);
+    expect(ratio).toBeLessThan(SURFACE_MU.dry / SURFACE_MU.ice);
+  });
+
   it('begins at 50 km/h, ends a second after the stop with the car standing', () => {
     const m = newRoadMoment(stopDry);
     let t = 0;
@@ -280,7 +295,7 @@ describe('step 9, the brake', () => {
   }
 
   it('turns the motion into heat: the brakes and the road load take what the car had, within 3 %, while the wheels roll', () => {
-    for (const r of [record(brakeRun(0.2, 'dry')), record(brakeRun(0.3, 'dry')), record(brakeRun(0.1, 'snow'))]) {
+    for (const r of rolling) {
       const b = balance(r);
       expect(Math.abs(b.brakes + b.roadLoad - 1)).toBeLessThan(0.03);
       expect(b.brakes).toBeGreaterThan(0.85);
@@ -288,7 +303,7 @@ describe('step 9, the brake', () => {
   });
 
   it('with the wheels locked the same energy goes into the sliding tyres, and nothing is lost', () => {
-    for (const r of [stopDry, stopSnow, record(brakeRun(0.5, 'dry'))]) {
+    for (const r of [stopDry, stopSnow, stopIce, half]) {
       const b = balance(r);
       expect(b.brakes + b.roadLoad + b.slide).toBeCloseTo(1, 2);
     }
