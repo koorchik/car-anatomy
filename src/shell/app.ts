@@ -9,6 +9,7 @@ import './tools.css';
 import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
+import { CodeOnTheWay } from './code-on-the-way.ts';
 import { ShellAudio } from './audio-host.ts';
 import { ShellDemos } from './demos.ts';
 import type { FreezeOptions } from './freeze.ts';
@@ -99,6 +100,13 @@ export class Shell {
   private readonly frameHidden = new Set<HTMLElement>();
   /** The timer that shows a section's loading, and the address it is loading for. */
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Opens the address again: what a page that did not load asks for. */
+  private readonly reopen = (): void => this.go(router.current);
+  /** The code of the section shown that is still on its way at this address (LoadingControl). */
+  private readonly onTheWay = new CodeOnTheWay((state) => {
+    const entry = this.sections.find((s) => s.id === this.shown?.id);
+    if (entry) this.showLoading(state && { entry, ...state, retry: () => this.onTheWay.retry() });
+  }, LOADING_DELAY_MS);
   private readonly lost: NotFound;
   private readonly mounted = new Set<Section>();
   /** The sections made so far, by id (window.__app.sections). */
@@ -209,7 +217,7 @@ export class Shell {
       },
     );
     keys.onUse(() => this.refreshHint());
-    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos, loading: { page: (code) => this.follow(code, false), part: (code, retry) => this.follow(code, true, retry) } };
+    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos, loading: { page: (code) => this.onTheWay.follow(code, false, this.reopen), part: (code, retry) => this.onTheWay.follow(code, true, retry ?? this.reopen) } };
 
     const shellKeys = shellBindings({
       // Esc closes what is on top: the help, the sheet, the table, then the part's card.
@@ -457,35 +465,10 @@ export class Shell {
     el.sectionLoading.querySelector('#section-retry')?.addEventListener('click', state.retry);
   }
 
-  /**
-   * Follows code of the section shown (LoadingControl) while the visitor stays at this address: after a moment that it
-   * loads, then nothing, or that it did not come.
-   */
-  private follow(code: Promise<unknown>, part: boolean, retry: () => void = () => this.go(router.current)): void {
-    const entry = this.sections.find((s) => s.id === this.shown?.id);
-    if (!entry) return;
-    const ticket = this.navigation;
-    const say = (state: Parameters<Shell['showLoading']>[0]): void => {
-      if (ticket === this.navigation) this.showLoading(state);
-    };
-    const again = (): void => {
-      this.showLoading(null);
-      retry();
-    };
-    if (this.loadingTimer !== null) clearTimeout(this.loadingTimer);
-    this.loadingTimer = setTimeout(() => say({ entry, part, failed: false, retry: again }), LOADING_DELAY_MS);
-    code.then(
-      () => say(null),
-      (error: unknown) => {
-        console.error(error);
-        say({ entry, part, failed: true, retry: again });
-      },
-    );
-  }
-
   /** Another address. A section not shown yet loads first; the page stays as it is until then. */
   private go(route: Route): void {
     const ticket = ++this.navigation;
+    this.onTheWay.forget();
     if (route.section === 'home') {
       this.goHome(route);
       return;
@@ -577,6 +560,8 @@ export class Shell {
         this.homeView = null;
         console.error(error);
         if (ticket !== this.navigation || !this.away) return;
+        // The empty address hides the shell under the home page (base.css); without one its card and menu are the page.
+        delete document.body.dataset.section;
         this.root.inert = false;
         this.lost.showFailed(route, this.menu.items, () => this.go(router.current));
       },

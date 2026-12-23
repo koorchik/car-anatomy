@@ -156,6 +156,11 @@
   margin: 0 0 var(--s-2);
 }
 
+/* A phone hides the title's other lines: not what became of the page. */
+.engine-name .section-loading p {
+  display: block;
+}
+
 /* A part of the page that did not come: under the title and over the model, so on a backing of its own. */
 .section-loading.of-part {
   width: fit-content;
