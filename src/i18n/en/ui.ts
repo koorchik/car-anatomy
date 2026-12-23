@@ -16,6 +16,8 @@ export const UI_EN: Record<string, string> = {
   'Свій привід': 'Design your own',
   'Дві схеми поруч': 'Two layouts side by side',
   'Підвіски': 'Suspensions',
+  'Шини': 'Tires',
+  'П’ять шин': 'Five tires',
   'Гальма': 'Brakes',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
@@ -281,4 +283,17 @@ export const UI_EN: Record<string, string> = {
   'Моторний щит': 'Firewall',
   'Перегородка між моторним відсіком і салоном. Тримає жар, шум і запахи двигуна подалі від людей.':
     'The wall between the engine bay and the cabin. It keeps the engine’s heat, noise and fumes away from the people inside.',
+  // The types of tyre (src/data/tyre-names.ts), which the tyres, the brakes, the laps and the designers name
+  'Класичні': 'Classic',
+  'Дорожні': 'Street',
+  'Напівсліки': 'Semi-slicks',
+  'Сліки': 'Slicks',
+  'Літні звичайні': 'Touring',
+  'Дорожні 200TW': '200TW street',
+  'Всесезонні': 'All-season',
+  'Зимові': 'Winter',
+  'Фрикційні': 'Studless ice',
+  'Шиповані': 'Studded',
+  'Позашляхові': 'All-terrain',
+  'Гоночні дощові': 'Race rain',
 };
