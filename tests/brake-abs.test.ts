@@ -4,21 +4,22 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ABS_MIN_MS, AntiLockControl, AxleSplitControl, electronicsOf } from '../src/brakes/abs.ts';
 import {
   askAtLeast, askAtMost, BrakeUnit, Modulator, newBrakeDemand, newSensorReadings, OUTLET_PA_S, VALVE, type BrakeController, type BrakeDemand,
 } from '../src/brakes/control.ts';
-import { Hydraulics } from '../src/brakes/hydraulics.ts';
+import { Hydraulics, newHydraulicState } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { brakeShare, newStopMoment, sampleStop, stopDuration, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { Kmh, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
+import type { StopWorkerAnswer, StopWorkerRequest } from '../src/brakes/runs/stop-worker.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
-import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf, ROOT } from './import-graph.ts';
 
@@ -70,6 +71,40 @@ describe('the anti-lock', () => {
     }
   }
 
+  // The ideal anti-lock is a yardstick and no limit; what the tyres have at each moment's load is one.
+  it('uses more than 90 % of what the tyres have on dry and wet roads, and never more than all of it', () => {
+    for (const [, of] of CARS) {
+      for (const surface of ['dry', 'wet'] as const) {
+        let used = 0;
+        let had = 0;
+        for (const m of moments(of(surface))) {
+          if (m.u < 3 || m.pedalN < 500) continue;
+          for (let w = 0; w < WHEELS; w++) {
+            expect(m.use[w]!).toBeLessThan(1.02);
+            if (m.use[w]! < 0.01) continue;
+            used += Math.abs(m.fx[w]!);
+            had += Math.abs(m.fx[w]!) / m.use[w]!;
+          }
+        }
+        expect(used / had).toBeGreaterThan(0.9);
+      }
+    }
+  });
+
+  // From a town's speed the tyre's relaxation length and the error of the estimated speed weigh the most: an anti-lock
+  // that lets go before the tyre has taken up its slip, or believes a wheel that springs forward, all but coasts there.
+  for (const car of [E30, GT4, TESLA]) {
+    it(`${car}: from 30 and 50 km/h too it needs no longer way than locked wheels on any road`, () => {
+      const tyre = car === GT4 ? 'semi' : 'street';
+      for (const surface of SURFACE_IDS) {
+        for (const fromKmh of [30, 50]) {
+          const abs = stop({ car, tyre, surface, fromKmh }).result.brakingM;
+          expect(abs, `${surface} from ${fromKmh}`).toBeLessThan(stop({ car, tyre, surface, fromKmh, electronics: false }).result.brakingM);
+        }
+      }
+    });
+  }
+
   it('puts the heat in the discs, and locked wheels put it in the tyres', () => {
     expect(brakeShare(e30('dry').result)).toBeGreaterThan(0.85);
     expect(brakeShare(stop({ car: TESLA, tyre: 'street', fromKmh: 100 }).result)).toBeGreaterThan(0.85);
@@ -89,10 +124,19 @@ describe('the anti-lock', () => {
     }
   });
 
-  it('works from a speed it only estimates, and is not far off', () => {
-    for (const surface of ROADS) {
-      for (const m of moments(e30(surface))) if (m.u > 5 && m.sensedSpeed > 0) expect(Math.abs(m.sensedSpeed - m.u)).toBeLessThan(0.6);
+  it('works from a speed it only estimates: not far off, and hardly ever above the true one', () => {
+    for (const record of [...ROADS.map((s) => e30(s)), stop({ car: TESLA, tyre: 'street', surface: 'ice', fromKmh: 50 })]) {
+      for (const m of moments(record)) {
+        if (m.u < 5) continue;
+        expect(m.sensedSpeed - m.u).toBeGreaterThan(-0.6);
+        // Too high a speed is a slip on wheels that roll, and keeps the brakes off them.
+        expect(m.sensedSpeed - m.u).toBeLessThan(0.1);
+      }
     }
+  });
+
+  it('records no speed of a unit where there is none', () => {
+    for (const m of moments(e30('dry', false))) expect(m.sensedSpeed).toBe(0);
   });
 });
 
@@ -213,7 +257,7 @@ describe('the frame', () => {
     const run = new StopRun(setup({ electronics: () => [] }));
     const car = new FreeCar(chassis);
     car.place(0, 0, 0, fromMs, 0);
-    const foot = { pressure: new Float64Array(WHEELS), circuit: new Float64Array(2), stroke: new Float64Array(2) } as unknown as Parameters<Hydraulics['solve']>[1];
+    const foot = newHydraulicState();
     run.finish();
     for (let k = 0; Math.hypot(car.u, car.v) >= 0.05; k++) {
       hydraulics.solve(N((500 * Math.min(1, (k * STOP_STEP_S) / 0.2))), foot);
@@ -249,7 +293,7 @@ describe('the frame', () => {
       this.wheel = wheel;
     }
     step(_sense: unknown, demand: BrakeDemand): void {
-      askAtLeast(demand, this.wheel, 150 * PA_PER_BAR);
+      askAtLeast(demand, this.wheel, Pa(150 * PA_PER_BAR));
     }
     reset(): void {}
     snapshotSize(): number {
@@ -293,10 +337,10 @@ describe('the frame', () => {
 
   it('a cap beats a raise, and controllers never undo one another', () => {
     const demand = newBrakeDemand();
-    askAtLeast(demand, FL, 5e6);
-    askAtLeast(demand, FL, 2e6);
-    askAtMost(demand, FL, 3e6);
-    askAtMost(demand, FL, 4e6);
+    askAtLeast(demand, FL, Pa(5e6));
+    askAtLeast(demand, FL, Pa(2e6));
+    askAtMost(demand, FL, Pa(3e6));
+    askAtMost(demand, FL, Pa(4e6));
     expect([demand.raise[FL], demand.cap[FL]]).toEqual([5e6, 3e6]);
     const m = new Modulator();
     for (let k = 0; k < 3000; k++) m.step([0, 0, 0, 0], demand, S(1e-3));
@@ -311,7 +355,7 @@ describe('the frame', () => {
     const dt = S(1e-3);
     m.step(foot, demand, dt);
     expect([m.pressure[FL], m.valve[FL]]).toEqual([1e7, VALVE.open]);
-    askAtMost(demand, FL, 0);
+    askAtMost(demand, FL, Pa(0));
     m.step(foot, demand, dt);
     expect(1e7 - m.pressure[FL]!).toBeLessThanOrEqual(OUTLET_PA_S * dt * (1 + 1e-9));
     expect(m.valve[FL]).toBe(VALVE.dump);
@@ -325,7 +369,7 @@ describe('the frame', () => {
     expect(m.pressure[FL]!).toBeLessThan(1e6);
     for (let k = 0; k < 500; k++) m.step(foot, demand, dt);
     expect([m.pressure[FL], m.valve[FL]]).toEqual([1e7, VALVE.open]);
-    askAtMost(demand, FL, 5e6);
+    askAtMost(demand, FL, Pa(5e6));
     for (let k = 0; k < 500; k++) m.step(foot, demand, dt);
     m.step(new Array<number>(WHEELS).fill(1e6), demand, dt);
     expect(m.pressure[FL]!).toBe(1e6);
@@ -366,6 +410,39 @@ describe('the frame', () => {
       expect([...pb]).toEqual([...pa]);
       brakes.torques(pa, a.car.bus.omega, a.car.bus.brakeNm);
       a.car.step(STOP_STEP_S);
+    }
+  });
+});
+
+describe('the worker', () => {
+  it('answers a stop with the record the run gives, drops one no longer wanted, and tells of one it cannot do', async () => {
+    const answers: StopWorkerAnswer[] = [];
+    let last = (): void => {};
+    const finished = new Promise<void>((done) => (last = done));
+    const scope = {
+      onmessage: null as ((e: { data: StopWorkerRequest }) => void) | null,
+      postMessage(answer: StopWorkerAnswer): void {
+        answers.push(answer);
+        if (answer.id === 4) last();
+      },
+    };
+    vi.stubGlobal('self', scope);
+    try {
+      await import('../src/brakes/runs/stop-worker.ts');
+      const request: StopRequest = { car: E30, tyre: 'street', fromKmh: Kmh(40) };
+      const send = (data: StopWorkerRequest): void => scope.onmessage!({ data });
+      send({ id: 1, request });
+      send({ id: 2, request });
+      send({ id: 3, request: { ...request, car: 'no-such-car' } });
+      send({ id: 4, request });
+      send({ drop: 2 });
+      await finished;
+      expect(answers.map((a) => a.id)).toEqual([1, 3, 4]);
+      expect(answers[1]).toHaveProperty('error');
+      const whole = stopRunOf(request).finish();
+      for (const a of [answers[0]!, answers[2]!]) expect('record' in a && a.record).toEqual(whole);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

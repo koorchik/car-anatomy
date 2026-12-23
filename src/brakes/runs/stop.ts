@@ -155,6 +155,7 @@ export class StopRun {
     if (this.steps < this.brakeStep) {
       // The driver still holds the speed: as much drive as the air and the rolling take.
       car.setDrive(roadLoadN(load, car.u, 0) / car.chassis.massKg);
+      this.unit.step(this.foot.pressure, readSensors(car, this.sensors), dt as S);
       car.step(dt);
       this.steps++;
       if (this.steps === this.brakeStep) this.touch();
@@ -221,7 +222,7 @@ export class StopRun {
     const o = car.sim.out;
     const own: Record<(typeof STOP_CAR)[number], number> = {
       u: car.u, v: car.v, x: car.x, y: car.y, yaw: car.yaw, yawRate: car.r, ax: car.ax, ay: car.ay,
-      heave: o.z, roll: o.roll, pitch: o.pitch, steer: car.steer, sensedSpeed: unit.sense.speed, pedalN: this.pedal,
+      heave: o.z, roll: o.roll, pitch: o.pitch, steer: car.steer, sensedSpeed: unit.controllers.length > 0 ? unit.sense.speed : 0, pedalN: this.pedal,
     };
     STOP_CAR.forEach((c, k) => (this.data[at + k] = own[c]));
     for (let w = 0; w < WHEELS; w++) {
@@ -279,7 +280,8 @@ export class StopRun {
 
 /**
  * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and works without
- * valves: what no real unit can beat by much. brakingDistance on any surface.
+ * valves: brakingDistance on any surface. A yardstick and no lower bound: it steers the torque smoothly, and the E30's
+ * rear axle hops under it on a dry road, so a real unit stops that car shorter.
  */
 export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M {
   const car = new FreeCar(setup.chassis, { tyre: setup.tyre });

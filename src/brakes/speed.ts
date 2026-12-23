@@ -3,14 +3,17 @@
 //   a wheel that nothing pushes cannot run faster than the car, so the car is at least as fast as it;
 //   a wheel that nothing holds cannot run slower, so the car is at most as fast as it.
 // A braked wheel gives only the first bound, a driven one only the second, a free one both, which is why the speed is
-// exact until the brakes go on. A wheel just let go is still catching up with the road, so it counts as held for
-// CATCH_UP_S more. While all four are braked, only the fastest wheel holds the estimate up; between its recoveries the
-// accelerometer carries it. That sensor leans with the body: with the nose down by θ it reads g·θ more deceleration
-// than there is, so the estimate runs a little low, and slips read a little small.
+// exact until the brakes go on.
 //
-// The bounds pull the estimate no faster than the accelerometer may be wrong, by the body's lean and the road's slope: a
-// wheel let go from a hard brake springs forward on its tyre's carcass and runs faster than the car for some hundredths
-// of a second, and a unit that believed it would think every wheel slips from then on.
+// Only a settled wheel is a witness, one that has kept to the car's own acceleration for SETTLES_S or, for the bound
+// from above, ROLLS_S. A wheel let go from a hard brake first runs behind the road, then springs forward on its tyre's
+// carcass and is faster than the car for some hundredths of a second. A unit that believed that wheel would read too
+// high a speed from then on, see a slip on wheels that roll freely, and keep the brakes off them: on ice the car would
+// all but coast. While no wheel is settled the accelerometer carries the estimate alone. That sensor leans with the
+// body: with the nose down by θ it reads g·θ more deceleration than there is, so the estimate runs a little low, and
+// slips read a little small.
+//
+// The bounds pull the estimate no faster than the accelerometer may be wrong, by the body's lean and the road's slope.
 //
 // Each wheel's speed is brought to the centre of mass by the yaw rate and the steer. No DOM; allocates nothing.
 
@@ -23,8 +26,13 @@ import type { Ms, S } from './units.ts';
 const HOLDS_PA = 2e4;
 /** More than this on a hub pushes or drags the wheel, N·m. */
 const PUSHES_NM = 5;
-/** How long a wheel let go may take to roll with the road again, s [ours: a locked wheel on ice needs about a second]. */
-const CATCH_UP_S = 1;
+/** A wheel keeps to the car while their accelerations differ by less than this, m/s²: half of 1 g, where a wheel let go gains speed at 2 g and more even on ice [ours]. */
+const KEEPS_MS2 = 0.5 * G;
+/** For how long it has to, s, before the car is taken to be no slower than it, and no faster [ours: 10–30 and 30–50 ms, and 0.3–1 g above, change no stop by 1 %]. */
+const SETTLES_S = 0.02;
+const ROLLS_S = 0.05;
+/** Time constant of the filter on each wheel's acceleration, s [ours]. */
+const ACCEL_FILTER_S = 0.005;
 /** The most the accelerometer is taken to be wrong by, m/s²: a nose 3° down, or a slope of 5 % [ours]. */
 const SENSOR_ERROR = 0.05 * G;
 
@@ -33,8 +41,10 @@ export class SpeedEstimator {
   /** Each wheel's own speed, ω·r, and the road's under it along its heading by the estimate, m/s. */
   readonly wheel = new Float64Array(WHEELS);
   readonly ground = new Float64Array(WHEELS);
-  /** Since each wheel was last held, s. */
-  private readonly free = new Float64Array(WHEELS).fill(CATCH_UP_S);
+  /** Each wheel's own acceleration, filtered, m/s². */
+  readonly accel = new Float64Array(WHEELS);
+  /** For how long each wheel has kept to the car, s, up to ROLLS_S. */
+  private readonly settled = new Float64Array(WHEELS).fill(ROLLS_S);
   private readonly car: UnitCar;
 
   constructor(car: UnitCar) {
@@ -46,7 +56,8 @@ export class SpeedEstimator {
     let sum = 0;
     for (let w = 0; w < WHEELS; w++) sum += this.atCentre(s, w);
     this.speed = Math.max(0, sum / WHEELS) as Ms;
-    this.free.fill(CATCH_UP_S);
+    this.accel.fill(0);
+    this.settled.fill(ROLLS_S);
     this.underWheels(s);
   }
 
@@ -69,12 +80,15 @@ export class SpeedEstimator {
   step(s: Readonly<SensorReadings>, pressure: ArrayLike<number>, dt: S): void {
     let least = 0;
     let most = Infinity;
+    const smooth = 1 - Math.exp(-dt / ACCEL_FILTER_S);
     for (let w = 0; w < WHEELS; w++) {
+      const was = this.wheel[w]!;
       const v = this.atCentre(s, w);
+      this.accel[w]! += smooth * ((this.wheel[w]! - was) / dt - this.accel[w]!);
       const drive = s.driveNm[w]!;
-      this.free[w] = pressure[w]! > HOLDS_PA || drive < -PUSHES_NM ? 0 : Math.min(CATCH_UP_S, this.free[w]! + dt);
-      if (drive <= PUSHES_NM && v > least) least = v;
-      if (this.free[w]! >= CATCH_UP_S && v < most) most = v;
+      const settled = (this.settled[w] = Math.abs(this.accel[w]! - s.ax) > KEEPS_MS2 ? 0 : Math.min(ROLLS_S, this.settled[w]! + dt));
+      if (settled >= SETTLES_S && drive <= PUSHES_NM && v > least) least = v;
+      if (settled >= ROLLS_S && drive >= -PUSHES_NM && pressure[w]! <= HOLDS_PA && v < most) most = v;
     }
     const carried = this.speed + dt * s.ax;
     const pull = dt * SENSOR_ERROR;
@@ -85,16 +99,18 @@ export class SpeedEstimator {
   }
 
   snapshotSize(): number {
-    return 1 + WHEELS;
+    return 1 + 3 * WHEELS;
   }
 
   snapshot(out: Float64Array, offset: number): void {
     out[offset] = this.speed;
-    out.set(this.free, offset + 1);
+    out.set(this.wheel, offset + 1);
+    out.set(this.accel, offset + 1 + WHEELS);
+    out.set(this.settled, offset + 1 + 2 * WHEELS);
   }
 
   restore(from: Float64Array, offset: number): void {
     this.speed = from[offset]! as Ms;
-    this.free.set(from.subarray(offset + 1, offset + 1 + WHEELS));
+    [this.wheel, this.accel, this.settled].forEach((a, k) => a.set(from.subarray(offset + 1 + k * WHEELS, offset + 1 + (k + 1) * WHEELS)));
   }
 }

@@ -22,12 +22,11 @@ const CARS: ReadonlyArray<readonly [string, TyreId]> = [
 function knowingSpeed(run: StopRun): StopRun {
   const { car, unit } = run;
   const { estimator } = unit;
-  estimator.step = () => {
+  const own = estimator.step.bind(estimator);
+  estimator.step = (...senses) => {
+    own(...senses);
     estimator.speed = Ms(Math.max(0, car.u));
-    for (let w = 0; w < WHEELS; w++) {
-      estimator.wheel[w] = car.bus.omega[w]! * unit.car.radius[w]!;
-      estimator.ground[w] = estimator.speed;
-    }
+    estimator.ground.fill(estimator.speed);
   };
   return run;
 }
@@ -74,4 +73,5 @@ function surfaces(fromKmh: Kmh): void {
 export function stopTables(): void {
   measured();
   surfaces(Kmh(100));
+  surfaces(Kmh(30));
 }

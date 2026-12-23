@@ -25,7 +25,7 @@
 
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { SpeedEstimator } from './speed.ts';
-import { PA_PER_BAR, type M, type Ms, type Ms2, type Nm, type Rad, type RadS, type S } from './units.ts';
+import { PA_PER_BAR, type M, type Ms, type Ms2, type Nm, type Pa, type Rad, type RadS, type S } from './units.ts';
 
 /** What the unit knows of the car it is built for: plain geometry and the slip its tyres were tuned at. */
 export interface UnitCar {
@@ -35,6 +35,8 @@ export interface UnitCar {
   y: Float64Array;
   /** Slip of the peak of the braking force of each wheel's tyre on a dry road at its static load (peakSlip). */
   peakSlip: Float64Array;
+  /** The way each wheel's tyre rolls while it takes up a new slip, m: its relaxation length at that load. */
+  relaxM: Float64Array;
   wheelbaseM: M;
 }
 
@@ -60,6 +62,8 @@ export const newSensorReadings = (): SensorReadings => ({
 export interface BrakeSense {
   /** Speed of each wheel's tread, m/s: ω·r. */
   wheel: Float64Array;
+  /** Its filtered acceleration, m/s². */
+  accel: Float64Array;
   /** Speed of the road under each wheel along its heading, m/s, by the estimated speed, the yaw rate and the steer. */
   ground: Float64Array;
   steer: Rad;
@@ -103,12 +107,12 @@ export interface BrakeController {
 }
 
 /** Asks a wheel for at least a pressure. */
-export function askAtLeast(demand: BrakeDemand, wheel: number, pressure: number): void {
+export function askAtLeast(demand: BrakeDemand, wheel: number, pressure: Pa): void {
   if (pressure > demand.raise[wheel]!) demand.raise[wheel] = pressure;
 }
 
 /** Bounds a wheel's pressure from above. */
-export function askAtMost(demand: BrakeDemand, wheel: number, pressure: number): void {
+export function askAtMost(demand: BrakeDemand, wheel: number, pressure: Pa): void {
   if (pressure < demand.cap[wheel]!) demand.cap[wheel] = Math.max(0, pressure);
 }
 
@@ -224,7 +228,7 @@ export class BrakeUnit {
     this.controllers = PLACES.flatMap((place) => controllers.filter((c) => c.place === place));
     this.estimator = new SpeedEstimator(car);
     this.sense = {
-      wheel: this.estimator.wheel, ground: this.estimator.ground, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2,
+      wheel: this.estimator.wheel, accel: this.estimator.accel, ground: this.estimator.ground, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2,
       driver: new Float64Array(WHEELS), pressure: this.modulator.pressure, speed: 0 as Ms,
     };
   }
