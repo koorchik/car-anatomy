@@ -232,6 +232,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     return this.pedal;
   }
 
+  /** How hard the car pulls sideways, m/s²; 0 on a chassis that only goes straight. */
+  get sideways(): number {
+    return this.chassis instanceof RoadChassis ? this.chassis.car.ay : 0;
+  }
+
   /** A driver in the load works the lever (the straight's run, the lap's driver): the box's own map waits. */
   get leverHeld(): boolean {
     return !!this.launch?.on || !!this.lap?.ownGears;
@@ -292,7 +297,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     // The pedals of whoever drives: the straight's run and the lap's driver ask for their own throttle.
     const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
     const foot = run?.throttle ?? this.throttleOf(input.pedal);
-    const sideways = this.chassis instanceof RoadChassis ? this.chassis.car.ay : 0;
+    const { sideways } = this;
     if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, this.leverHeld, foot, sideways);
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);

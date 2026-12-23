@@ -15,7 +15,7 @@
 //   - the throttle: half a pedal asks for 59 % in Sport and 66 % in Sport Plus;
 //   - the upshift line moves 30 and 60 % of the way to the full-pedal shift, the downshift line sits 13 and 10 % of speed
 //     under it in place of 15;
-//   - the gear is held through a corner from 0.3 and 0.2 g;
+//   - the gear is held through a corner from 0.3 and 0.2 g, up to the full-pedal shift;
 //   - the swap takes 0.9 and 0.8 of its time;
 //   - the clutch to the second axle closes 1.25 and 1.5 times as far for the throttle, wakes at 0.6 and 0.4 of the pedal
 //     and slip, and in Sport Plus keeps 60 N·m for good;
@@ -44,7 +44,6 @@ const SPORT = { pedalPower: 0.75, shift: { later: 0.3, hysteresis: 0.13, topGear
 const SPORT_PLUS = { pedalPower: 0.6, shift: { later: 0.6, hysteresis: 0.1, topGear: null, cornerMs2: 0.2 * G, time: 0.8 }, coupling: { preloadNm: 60, gain: 1.5, wake: 0.4 } };
 const IDLE_RPM = 150;
 
-const PDK_RELEASE_US = 'https://newsroom.porsche.com/pdf/cee4a944-8383-4aad-91ae-292679f36277';
 const PDK_RELEASE = 'https://newsroom.porsche.com/pdf/ff58c04d-0f94-4c82-a778-be44a0d82653';
 
 const PORSCHE: readonly DriveMode[] = [

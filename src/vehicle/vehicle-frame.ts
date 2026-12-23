@@ -199,7 +199,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     const m = (f.mode ??= { id: mode.id, upRpm: Number.NaN, downRpm: Number.NaN });
     m.id = mode.id;
     m.upRpm = m.downRpm = Number.NaN;
-    if (!load.leverHeld) dct?.shiftRpm(control, load.pedalNow, m);
+    if (!load.leverHeld) dct?.shiftRpm(control, load.pedalNow, load.sideways, m);
   }
   if (load.driveline) f.driveline = load.driveline.frame(s, f.driveline);
   const clock = load.clock;

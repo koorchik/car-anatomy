@@ -117,13 +117,22 @@ export class DctDrive {
     return this.mode?.map ?? this.spec.map;
   }
 
-  /** The engine speeds at which the automatic mode leaves the gear in at this pedal, rpm, up and down; NaN for none. */
-  shiftRpm(m: ManualControl, pedal: number, out: { upRpm: number; downRpm: number }): void {
+  /**
+   * The pedal the upshift goes by. A mode that holds the gear in a corner holds it as far as the floored pedal's shift:
+   * past it the engine would hang on its limiter.
+   */
+  private upPedal(pedal: number, ay: number): number {
+    const corner = this.mode?.shift.cornerMs2 ?? null;
+    return corner !== null && Math.abs(ay) > corner ? 1 : pedal;
+  }
+
+  /** The engine speeds at which the automatic mode leaves the gear in at this pedal and side pull, rpm, up and down; NaN for none. */
+  shiftRpm(m: ManualControl, pedal: number, ay: number, out: { upRpm: number; downRpm: number }): void {
     const g = this.boxGear(m.sleeve);
     const on = this.auto && g >= 0 && g < this.forward;
     const { map } = this;
     const rpm = on ? this.spec.gears[g]!.ratio / this.spec.radiusM / RAD : 0;
-    out.upRpm = on && g < this.top ? mapAt(map, map.up[g]!, pedal) * rpm : Number.NaN;
+    out.upRpm = on && g < this.top ? mapAt(map, map.up[g]!, this.upPedal(pedal, ay)) * rpm : Number.NaN;
     out.downRpm = on && g > 0 ? mapAt(map, map.down[g - 1]!, pedal) * rpm : Number.NaN;
   }
 
@@ -220,7 +229,9 @@ export class DctDrive {
     // The gear expected next waits on the free side: down with the foot off or on the brake, up under power.
     if (foot >= FOOT_ON && m.brake === 0) this.down = false;
     else if (foot <= FOOT_OFF) this.down = true;
-    const want = this.down ? (now > 0 ? now - 1 : now + 1) : now < G - 1 ? now + 1 : now - 1;
+    // Never one the mode's automatic control leaves out: the paddles may still ask for it.
+    const last = this.auto ? this.top : G - 1;
+    const want = this.down ? (now > 0 ? now - 1 : now + 1) : now < last ? now + 1 : now - 1;
     tcu.want = want >= 0 && want < G ? want : -1;
     tcu.step(s, input.engineNm, dt);
   }
@@ -231,11 +242,11 @@ export class DctDrive {
     let want = g;
     if (this.auto) {
       const { map, top } = this;
-      const corner = this.mode?.shift.cornerMs2 ?? null;
       const pedal = input.pedal;
       // Down by the road's speed, but never into a gear that would turn the engine past its own full-pedal upshift.
       while (want > 0 && v < mapAt(map, map.down[want - 1]!, pedal) && omegaOut * sp.gears[want - 1]!.ratio < map.fullRpm[want - 1]! * RAD) want--;
-      if (want === g && !(corner !== null && Math.abs(ay) > corner)) while (want < top && v >= mapAt(map, map.up[want]!, pedal)) want++;
+      const upAt = this.upPedal(pedal, ay);
+      if (want === g) while (want < top && v >= mapAt(map, map.up[want]!, upAt)) want++;
       // Out of a gear the mode leaves out, once the one below can take the speed.
       if (want === g && g > top && omegaOut * sp.gears[top]!.ratio < map.fullRpm[top]! * RAD) want = top;
     } else if (g > 0 && input.omega < LUG_SHARE * sp.idleRpm * RAD) {

@@ -27,6 +27,7 @@ export class Tacho {
   private breakArc: SVGPathElement | null = null;
   /** Drawn once a car asks for them: every other tachometer stays as it is. */
   private shiftMarks: { up: SVGPathElement; down: SVGPathElement } | null = null;
+  private readonly shiftAt = { up: Number.NaN, down: Number.NaN };
   private shown = -100;
   private shownText = '';
 
@@ -121,6 +122,9 @@ export class Tacho {
   setShift(up: number, down: number): void {
     // No scale yet, no marks on it.
     if (!this.needle || (!this.shiftMarks && Number.isNaN(up) && Number.isNaN(down))) return;
+    if (this.shiftMarks && Object.is(up, this.shiftAt.up) && Object.is(down, this.shiftAt.down)) return;
+    this.shiftAt.up = up;
+    this.shiftAt.down = down;
     const marks = (this.shiftMarks ??= { down: this.shiftMark('down', 4, 12), up: this.shiftMark('up', 7, 17) });
     for (const [mark, rpm] of [[marks.up, up], [marks.down, down]] as const) {
       mark.setAttribute('visibility', Number.isNaN(rpm) ? 'hidden' : 'visible');

@@ -34,14 +34,14 @@ export interface ShiftMode {
   hysteresis: number | null;
   /** The highest gear the box takes by itself, counted from 1; null: the top one. */
   topGear: number | null;
-  /** No upshift while the car pulls sideways harder than this, m/s²; null: it shifts in a corner as elsewhere. */
+  /** While the car pulls sideways harder than this, m/s², no upshift before the full-pedal one; null: it shifts in a corner as elsewhere. */
   cornerMs2: number | null;
   /** The swap's torque and inertia phases, times the car's own. */
   time: number;
 }
 
 export interface DriveModeDef {
-  /** The mode's own name in lower case, unique among the car's: a command and the page's address name it. */
+  /** The mode's own name in lower case, unique among the car's: a command names it. */
   id: string;
   /** The throttle is the pedal's travel to this power: under 1 the first half of the pedal asks for more. */
   pedalPower: number;

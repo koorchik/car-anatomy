@@ -247,7 +247,9 @@ describe('a car without modes, and one in its own', () => {
           sim.step(1 / 3000);
           top = Math.max(top, load.dct!.tcu.gear);
         }
-        return { from, top, up: load.frame().mode!.upRpm, id: load.frame().mode!.id };
+        if (sideways) car.ay = sideways;
+        const { upRpm, id } = load.frame().mode!;
+        return { from, top, up: upRpm, id };
       };
       const normal = go('normal', 0);
       const sport = go('pdk-sport', 0);
@@ -258,6 +260,44 @@ describe('a car without modes, and one in its own', () => {
       const corner = go('pdk-sport', 0.5 * G);
       expect(corner.top).toBe(corner.from);
       expect(go('normal', 0.5 * G).top).toBe(normal.top);
+      // The mark goes where the corner holds the gear to.
+      expect(corner.up).toBeGreaterThan(sport.up + 500);
+    }, 60_000);
+
+    it('shifts on a floored pedal in a corner as on the straight: holding on would leave the engine on its limiter', () => {
+      const gears = (sideways: number): number[] => {
+        const { load, sim } = steps(drive.spec, engine, drive.map);
+        load.command({ kind: 'vehicle', action: 'driveMode', mode: 'pdk-sport' });
+        sim.pedal = 1;
+        const { car } = load.chassis as RoadChassis;
+        const seen: number[] = [];
+        for (let i = 0; i < 24000; i++) {
+          if (sideways) car.ay = sideways;
+          sim.step(1 / 3000);
+          if (load.dct!.tcu.gear !== seen[seen.length - 1]) seen.push(load.dct!.tcu.gear);
+        }
+        return seen;
+      };
+      const corner = gears(0.5 * G);
+      expect(corner.length).toBeGreaterThan(2);
+      expect(corner).toEqual(gears(0));
+    }, 60_000);
+
+    it('keeps no seventh waiting in sixth in PDK Sport, which never takes it by itself; the paddles still may', () => {
+      const { load, sim } = steps(drive.spec, engine, drive.map);
+      load.command({ kind: 'vehicle', action: 'driveMode', mode: 'pdk-sport' });
+      sim.pedal = 1;
+      const waits = (seconds: number): Set<number> => {
+        const seen = new Set<number>();
+        for (let i = 0; i < seconds * 3000; i++) {
+          sim.step(1 / 3000);
+          if (load.dct!.tcu.gear === 5 && load.dct!.tcu.waiting >= 0) seen.add(load.dct!.tcu.waiting);
+        }
+        return seen;
+      };
+      expect([...waits(45)]).toEqual([4]);
+      load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
+      expect(waits(2)).toContain(6);
     }, 60_000);
   });
 });
