@@ -1,5 +1,5 @@
 // The heat runs of a car by its id: finds its brakes, tyres, engine and gears, and hands them to the runs of
-// src/brakes/runs/, which know no catalogue. The worker (brake-heat-worker.ts), the script and the tests ask here.
+// src/brakes/runs/, which know no catalogue. The worker (src/brakes/runs/heat-worker.ts), the script and the tests ask here.
 
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
 import type { HeatRun, HeatRunOptions } from '../brakes/runs/heat-run.ts';
@@ -9,6 +9,8 @@ import { onSurface, type HeatCar } from '../brakes/runs/quasi.ts';
 import { stopsRun, TEN_STOPS_RUN, type StopsProtocol } from '../brakes/runs/ten-stops.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import { M, Ms, N } from '../brakes/units.ts';
+import { decodeDesign } from '../designer/codec.ts';
+import type { Design } from '../designer/design.ts';
 import { designFromSpec } from '../designer/presets.ts';
 import { overallRatio, primaryRadius } from '../drivetrain/awd.ts';
 import { primaryAxle } from '../drivetrain/awd-car.ts';
@@ -22,10 +24,10 @@ import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
 import { buildCarDrive } from './car-drive.ts';
-import { carEngineSpec } from './car-engine.ts';
 import { carById } from './cars.ts';
+import { DESIGN_ENGINE_PREFIX } from './design-engines.ts';
 import { fourWheelDrive } from './driveline-drive.ts';
-import { engineFacts } from './engines.ts';
+import { engineById, engineFacts } from './engines.ts';
 
 /** Which run of which car. Plain data: it goes to the worker as it is. A lap is always dry. */
 export interface HeatRequest {
@@ -106,12 +108,19 @@ export function heatCarOf(id: string, tyre?: TyreId, surface: SurfaceId = 'dry')
   return made;
 }
 
+/** The design of a car's engine: the catalogue's, or the one its id carries (design-engines.ts). */
+function engineDesign(id: string): Design | null {
+  if (id.startsWith(DESIGN_ENGINE_PREFIX)) return decodeDesign(id.slice(DESIGN_ENGINE_PREFIX.length));
+  const spec = engineById(id);
+  return spec ? designFromSpec(spec) : null;
+}
+
 /** The canonical lap of a car on these tyres, the one every page of the site drives. */
 export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
   const car = carById(id);
-  const engine = car && carEngineSpec(car.engine);
-  if (!car || !engine) throw new Error(`${id} has no lap: the site drives it round with an engine`);
-  return lapFor(designFromSpec(engine), engineFacts(car.engine)?.powerHp ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
+  const design = car && engineDesign(car.engine);
+  if (!car || !design) throw new Error(`${id} has no lap: the site drives it round with an engine`);
+  return lapFor(design, engineFacts(car.engine)?.powerHp ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
 }
 
 /** From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease. */

@@ -324,6 +324,12 @@ describe('laps', () => {
     for (const { energy: e } of [full!, slow!]) expect(Math.abs((e.brakes + e.tyres + e.drag + e.engine) / e.kinetic - 1)).toBeLessThan(0.005);
   });
 
+  it('of a car with an engine of the designer and no anti-lock: the split costs it what an ideal one has', () => {
+    const lap = (pace: number): number => run({ car: LUAZ, run: { kind: 'laps', laps: 1, pace } }).result.laps[0]!.missing;
+    expect(lap(1)).toBeGreaterThan(0.2);
+    expect(lap(0.8)).toBe(0);
+  });
+
   it('has bounds, and no lap for a car without an engine', () => {
     expect(() => run({ car: E30, run: { kind: 'laps', laps: LAPS_MAX + 1 } })).toThrow(/laps/);
     expect(() => run({ car: E30, run: { kind: 'laps', pace: 0.5 } })).toThrow(/pace/);

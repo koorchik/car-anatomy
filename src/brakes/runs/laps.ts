@@ -1,6 +1,7 @@
 // Lap after lap of the site's canonical lap: its speeds and accelerations, and the brakes that must make them. The lap
-// is given, its trace is not planned again: a brake that cannot give what a corner asks is recorded as `missing`, which
-// on the road is braking earlier and a slower lap, and the car keeps the speeds of the trace.
+// is given, its trace is not planned again: what the brakes cannot give of what a corner asks is recorded as `missing`,
+// which on the road is braking earlier and a slower lap, and the car keeps the speeds of the trace. The leg may be what
+// ends it, or an axle that locks first: the lap counts on an ideal split, and a car without an anti-lock has none.
 // No DOM, no t().
 
 import type { LapTrace } from '../../vehicle/lap.ts';
@@ -9,6 +10,7 @@ import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { BrakeSpec } from '../spec.ts';
 import type { M, Ms, Ms2, S } from '../units.ts';
 import { HeatRun, type HeatRunOptions } from './heat-run.ts';
+import { gearNear } from './overrun.ts';
 import type { BrakingAsk, HeatCar } from './quasi.ts';
 
 export interface LapsProtocol {
@@ -16,13 +18,16 @@ export interface LapsProtocol {
   laps: number;
   /** Share of the tyres' limit the driver uses, in PACE. */
   pace: number;
-  /** Whether the engine helps in the gear of the lap; false: the clutch is open at every braking. */
+  /** Whether the engine helps, in the gear that has it as fast as on the lap; false: the clutch is open at every braking. */
   engine: boolean;
 }
 
 export const LAPS_MAX = 15;
 export const PACE = { min: 0.6, max: 1 } as const;
 export const LAPS_RUN: LapsProtocol = { laps: 8, pace: 1, engine: true };
+
+/** A lap that falls short by less than this, m/s², is its trace's own rounding between two samples. */
+const SHORT = 0.05;
 
 /** `trace` is the canonical lap of this car on these tyres (lapFor). */
 export const lapsRun = (car: HeatCar, spec: BrakeSpec, trace: LapTrace, change: Partial<LapsProtocol> = {}, options: HeatRunOptions = {}): HeatRun => {
@@ -36,7 +41,9 @@ function* laps(run: HeatRun, trace: LapTrace, { laps: count, pace, engine }: Lap
   // Accelerations go with the square of the speed on the same line: a share of the limit is its root in speed.
   const slower = Math.sqrt(pace);
   const n = trace.t.length;
-  const { massKg, roadLoad } = run.car.grip;
+  const { grip: { massKg, roadLoad }, overrun } = run.car;
+  // By the engine's speed and not by the number: a car whose real box the lap does not know drives it on a stand-in one.
+  const gears = Array.from(trace.v, (v, i) => (engine && overrun ? gearNear(overrun, trace.rpm[i]!, v as Ms) : null));
   const ask: BrakingAsk = { v: 0 as Ms, decel: 0 as Ms2, ay: 0 as Ms2, normal: G as Ms2, slope: 0, gear: null };
   run.phase = 'lap';
   run.v = (trace.v[0]! * slower) as Ms;
@@ -54,8 +61,10 @@ function* laps(run: HeatRun, trace: LapTrace, { laps: count, pace, engine }: Lap
         ask.decel = decel;
         ask.ay = (trace.ay[i]! * pace) as Ms2;
         ask.normal = (G + trace.av[i]! * pace) as Ms2;
-        ask.gear = engine ? trace.gear[i]! - 1 : null;
+        ask.gear = gears[i]!;
         run.braking.balance(ask);
+        const short = (decel - run.braking.decel) as Ms2;
+        if (short > SHORT) run.braking.missing = short;
         run.held(ask, next, dt);
       } else {
         run.braking.release();

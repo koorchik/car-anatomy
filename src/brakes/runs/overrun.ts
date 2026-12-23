@@ -64,6 +64,15 @@ export function overrunOf({ map, gears, spin, radius, shares }: OverrunParts): O
   };
 }
 
+/** The gear that turns the engine nearest to a speed of it, rpm, at a road speed. */
+export function gearNear(overrun: Overrun, rpm: number, v: Ms): number {
+  let best = 0;
+  for (let k = 1; k < overrun.gears.length; k++) {
+    if (Math.abs(overrun.rpm(k, v) - rpm) < Math.abs(overrun.rpm(best, v) - rpm)) best = k;
+  }
+  return best;
+}
+
 /** The lowest gear, from the asked one up, that does not turn the engine past its limit at a speed. */
 export function heldGear(overrun: Overrun, asked: number, v: Ms): number {
   let gear = asked;
