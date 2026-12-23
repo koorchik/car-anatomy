@@ -323,7 +323,13 @@
   }
 }
 
-/* The chamber close by stands behind the keys' hint: bright stems would swallow its thin letters. */
-.cylinder-mode .hint {
+/* The chamber close by stands behind the keys' hint and the end of the page's subtitle, which the fuel and the mixture
+   have made long: bright stems and the cut metal would swallow their thin letters. */
+.cylinder-mode .hint,
+.cylinder-mode .title-sub {
   text-shadow: 0 0 3px var(--petrol-deep), 0 0 3px var(--petrol-deep), 0 0 6px var(--petrol-deep);
+}
+
+.cylinder-mode .title-sub {
+  color: var(--bone);
 }
