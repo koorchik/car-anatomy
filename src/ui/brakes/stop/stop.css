@@ -281,7 +281,7 @@ body.brakes-stop .hint {
 }
 
 .dash > .brs-now {
-  flex: 0 0 330px;
+  flex: 0 0 440px;
 }
 
 .brs-now-table {
@@ -293,7 +293,7 @@ body.brakes-stop .hint {
 }
 
 .brs-now-table th {
-  max-width: 150px;
+  max-width: 260px;
   overflow: hidden;
   font-weight: 400;
   text-align: left;
@@ -332,6 +332,16 @@ body.brakes-stop .hint {
   .brs-road {
     top: calc(var(--title-bottom, 200px) + var(--s-1));
     bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-3) + var(--s-2));
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1200px) {
+  .dash > .brs-now {
+    flex-basis: 360px;
+  }
+
+  .brs-now-table th {
+    max-width: 180px;
   }
 }
 
