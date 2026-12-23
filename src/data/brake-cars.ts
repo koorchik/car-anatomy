@@ -5,7 +5,7 @@
 
 import { Kg, M } from '../brakes/units.ts';
 import type { BrakeCar } from '../brakes/balance.ts';
-import { forceShare } from '../brakes/split.ts';
+import { forceShare } from '../brakes/force-share.ts';
 import { drivingMassKg, tyreRadiiM, type CarBody } from '../vehicle/car.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
