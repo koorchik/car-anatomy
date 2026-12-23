@@ -76,7 +76,7 @@ function filmShare(v: MetresPerS, spinUp: MetresPerS): number {
 }
 
 /** What a change of size or pressure does to a figure of the tyre, as a ratio; null where the model has no such figure. */
-function changedBySize(type: TyreId, of: ChangedFigure, [before, after]: readonly [Shod, Shod]): number | null {
+function changedBySize(type: TyreId, surface: SurfaceId, of: ChangedFigure, [before, after]: readonly [Shod, Shod]): number | null {
   const factors = sizeFactors(after[0], before[0], after[1], before[1]);
   const tyre = tyreAt(type, WHEEL_LOAD_N);
   const peak = (peakN: typeof lateralPeakN): number => peakN(fitTyre(tyre, factors).set, WHEEL_LOAD_N) / peakN(tyre.set, WHEEL_LOAD_N);
@@ -86,7 +86,7 @@ function changedBySize(type: TyreId, of: ChangedFigure, [before, after]: readonl
     case 'cornering-stiffness': return factors.corneringStiffness;
     case 'aquaplaning-speed': return water((shod) => floatsAt(type, shod, DEEP_WATER));
     // The stop is as much shorter as the friction is greater.
-    case 'stop': return 1 / (peak(longitudinalPeakN) * water((shod) => filmShare(WET_STOP_FROM, floatsAt(type, shod, WET_FILM))));
+    case 'stop': return 1 / (peak(longitudinalPeakN) * (surface === 'wet' ? water((shod) => filmShare(WET_STOP_FROM, floatsAt(type, shod, WET_FILM))) : 1));
     case 'traction': return null;
   }
 }
@@ -160,7 +160,7 @@ export function checkTest(test: TyreTest, lapTime?: LapTime): TyreCheck | null {
     case 'change': {
       const shod = sizeChange(figure.by);
       if (shod) {
-        const ratio = changedBySize(type, figure.of, shod);
+        const ratio = changedBySize(type, surface, figure.of, shod);
         return ratio === null ? null : made('ratio', 1 + mean(figure.percent) / 100, ratio, figure.of === 'aquaplaning-speed' ? FLOATING_CHANGE_BAND : spread * ratio);
       }
       const [cold, hot] = peakAt(figure.of, figure.by)!;

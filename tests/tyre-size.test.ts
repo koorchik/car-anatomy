@@ -309,9 +309,8 @@ describe('another size or pressure next to the factory tyre', () => {
     expect(other.set.RBY1 * saturationKappa(other.set)).toBeCloseTo(tyre.set.RBY1 * saturationKappa(tyre.set), 9);
   });
 
-  it('is springy as the two measured tyres are to each other', () => {
-    // Each within 8 % of its file by the value (above), and here by the ratio the factor is: the 245/40 R18 for the
-    // 185/80 R14, each at the pressure of its file.
+  it('is springy as Rhyne has it, which puts the two measured tyres within 8 % of their files', () => {
+    // The factor is the sizes' ratio at one pressure: the pressure is verticalStiffness's.
     const [wide, narrow] = [FILE_SIZE['sedan-pac02'], FILE_SIZE['mf-185-80r14']];
     expect(Math.abs(rhyneStiffnessNm(wide, 2.3) / 280835 - 1)).toBeLessThan(0.08);
     expect(Math.abs(rhyneStiffnessNm(narrow, 1.9) / 175000 - 1)).toBeLessThan(0.08);
