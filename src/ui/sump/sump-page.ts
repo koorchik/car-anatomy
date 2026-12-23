@@ -6,6 +6,7 @@
 // page's own lap), and the sound follows it with the engine under load (src/vehicle/lap-trace-load.ts), boost and all.
 
 import { engineById, engineFacts } from '../../data/engines.ts';
+import { oilMark } from '../../data/stated-systems.ts';
 import { DEFAULT_SUMP_CAR, genericCar, SUMP_CARS, sumpCarFor, type SumpCar } from '../../data/sump-cars.ts';
 import { sectorName, TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
@@ -255,6 +256,8 @@ export class SumpPage {
   private readonly rpmText: HTMLElement;
   /** Which gearbox the lap drives and the car's top speed and 0–100 (stage K7). */
   private readonly gearboxNote: HTMLElement;
+  /** How much oil the engine takes, where that figure comes from, and where the well was put. */
+  private readonly oilNote: HTMLElement;
   /** The same place of the lap in the suspensions' lap scene, for a car the suspension pages show. */
   private readonly lapLink: HTMLAnchorElement;
   /** The same place of the lap on the car's own lap (stage C3b), for a car the overview shows. */
@@ -277,6 +280,7 @@ export class SumpPage {
     this.carSelect.addEventListener('change', () => this.pickCar(this.carSelect.value));
     carField.append(this.carSelect);
     this.gearboxNote = el('p', 'note small sump-gearbox');
+    this.oilNote = el('p', 'note small sump-oil-note');
     this.lapLink = el('a', 'btn sump-to-lap', t('Що тут із підвіскою'));
     this.lapLink.title = t('Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах');
     this.lapLink.hidden = true;
@@ -296,7 +300,7 @@ export class SumpPage {
     this.momentsList = el('div', 'sump-moments');
     const article = el('div', 'sump-article');
     article.innerHTML = sumpArticleHtml();
-    this.settings.append(carField, this.gearboxNote, this.lapLink, this.carLapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList);
+    this.settings.append(carField, this.oilNote, this.gearboxNote, this.lapLink, this.carLapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList);
     this.about.append(article);
 
     // Dash: the shared action column ('Go', the speed of playback and the restart, the sound, the revs, the bearings),
@@ -533,9 +537,24 @@ export class SumpPage {
     this.host.heading(title, s.kind === 'car' && s.car.car ? t('{car} · {sump} · {mass} кг з водієм', parts) : t('{car} · {sump} · {mass} кг', parts), sumpWalk(s.kind === 'car' ? s.car.engineId : null));
     this.trace = lapFor(this.designOf(s), this.publishedHp(s), this.car, this.tyre);
     if (newEngine) this.renderGearbox();
+    if (newEngine) this.renderOil(systemsOf(spec).oilL);
     this.time = Math.min(this.time, this.trace.lapTime);
     this.gg.clear();
     this.startRun();
+  }
+
+  /** The full engine's oil and what of it, and of its pan, is not from a source. */
+  private renderOil(litres: number): void {
+    const s = this.source;
+    const text = { litres: fmt(litres, Number.isInteger(Math.round(litres * 100) / 10) ? 1 : 2) };
+    const mark = s.kind === 'car' ? oilMark(s.car.engineId) : 'sourced';
+    const oil = mark === 'estimate'
+      ? t('Оливи з фільтром {litres} л: оцінка за об’ємом двигуна.', text)
+      : mark === 'unverified'
+        ? t('Оливи з фільтром {litres} л: цифру не звірено з документом виробника.', text)
+        : t('Оливи з фільтром {litres} л.', text);
+    const well = s.kind === 'car' && (s.car.unverified.includes('well') || !sumpCarFor(s.car.engineId));
+    this.oilNote.textContent = well ? `${oil} ${t('Де в заводському піддоні стоїть колодязь, не звірено.')}` : oil;
   }
 
   /** The engine's torque map for the lap's sound: the catalogue's, brought to its published figures, or the design's. */
