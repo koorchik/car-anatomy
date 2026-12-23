@@ -36,7 +36,7 @@ import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { primaryAxle, type AwdAxle, type AwdCar, type AxleName, type CentreDef } from './awd-car.ts';
 import type { CarGear } from './car-model.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
-import { CLUTCH, buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
+import { CLUTCH, buildCore, elementIndex, engineLaunch, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
   axleDraft, axleRatio, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
@@ -348,7 +348,7 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   if (!awd.clutch) throw new Error(`${awd.car}: a dual-clutch box in front of two driven axles goes through twoAxleDrive (driveline.ts)`);
   const clutch = dryClutch(peakTorque(map).nm, awd.clutch.outerMm, awd.clutch.innerMm);
   if (awd.clutch.clampN !== null) clutch.clampN = awd.clutch.clampN;
-  const launch: LaunchParts = { engineInertia: map.inertia, damper: DISC_DAMPER, clutch };
+  const launch = engineLaunch(map.inertia, DISC_DAMPER, clutch);
   const centre: CentreDef = { ...awd.centre, ...o.centre };
   checkAxles(car.id, awd, centre);
   const front = axleParts(awd.front, 'front', centre, o.frontDifferential, awd.wheelInertia, [FL, FR]);

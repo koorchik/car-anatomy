@@ -12,7 +12,7 @@ import { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
 import { DCT_SLEEVE_N, type DctControlSpec, type DctGear } from './control/dct.ts';
-import { buildCore, CLUTCH, CRANK, DAMPER, DISC_HUB_MEMBER, elementIndex, gearboxDraft, memberIndex, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
+import { buildCore, CLUTCH, CRANK, DAMPER, DISC_HUB_MEMBER, elementIndex, engineLaunch, gearboxDraft, memberIndex, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import type { DriveCar } from './drive-car.ts';
 import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
@@ -155,7 +155,7 @@ export function carDriveOf(records: CarDriveRecords, o: CarDriveOptions = {}): C
     clutch = dryClutch(peakTorque(map).nm, dyn.clutch.outerMm, dyn.clutch.innerMm);
     if (dyn.clutch.clampN !== null) clutch.clampN = dyn.clutch.clampN;
   }
-  const launch: LaunchParts = { engineInertia: map.inertia, damper: o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch };
+  const launch = engineLaunch(map.inertia, o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch);
 
   const prop = dyn.propshaft;
   const points = drive.driveline.propshaft?.points ?? [];

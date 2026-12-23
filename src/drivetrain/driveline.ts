@@ -24,7 +24,7 @@ import {
 import type { AwdAxle, CentreDef } from './awd-car.ts';
 import { gearParts, isDualClutch, type CarDrive, type CarDriveOptions, type CarGear } from './car-model.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
-import { buildCore, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type LaunchParts } from './core.ts';
+import { buildCore, engineLaunch, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type LaunchParts } from './core.ts';
 import { awdCarOf, driveCarOf, type DrivenAxles, type Driveline } from './driveline-record.ts';
 import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
@@ -129,7 +129,7 @@ function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, damper?: 
     clutch = dryClutch(peakTorque(map).nm, d.clutch.outerMm, d.clutch.innerMm);
     if (d.clutch.clampN !== null) clutch.clampN = d.clutch.clampN;
   }
-  return { engineInertia: map.inertia, damper: damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch };
+  return engineLaunch(map.inertia, damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch);
 }
 
 /**

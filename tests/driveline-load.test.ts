@@ -381,7 +381,7 @@ describe('snapshot and restore across threads', () => {
       () => {
         const r = rig(sti, onWholeChassis(sti));
         command(r, { action: 'road', gradeRad: 0, surfaceMu: [ICE, 0.2, 1, 0.9] });
-        command(r, { action: 'centreClutch', level: 0.3 });
+        command(r, { action: 'centreClutch', level: 0.2 });
         pullAway(r, 0.5, 2);
         expect(elementState(r, CENTRE_CLUTCH)).toBe(SLIP);
         return r;
