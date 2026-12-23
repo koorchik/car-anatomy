@@ -61,4 +61,9 @@ export class KnockFlash {
     for (let i = 0; i < SPOTS; i++) c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = this.bright[i]! * flashAt(knock, angle, this.late[i]!);
     color.needsUpdate = true;
   }
+
+  dispose(): void {
+    this.points.geometry.dispose();
+    this.points.material.dispose();
+  }
 }

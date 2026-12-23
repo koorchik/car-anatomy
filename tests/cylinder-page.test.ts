@@ -262,6 +262,8 @@ describe('the cylinder page', () => {
         mesh.geometry.computeBoundingBox();
         return mesh.geometry.boundingBox!.max.x;
       });
+      // One look at all of it: an expect for each of half a million points would take the test's time.
+      const wrong: string[] = [];
       for (const a of degrees(-360, 350, 5)) {
         momentAt(shown!.record, a, m);
         model.update({ moment: m, spark: run.spark });
@@ -275,9 +277,9 @@ describe('the cylinder page', () => {
         }));
         for (const head of heads) {
           for (const p of head.rim) {
-            expect(Math.hypot(p.x, p.z), `${id} ${a}`).toBeLessThan(cylinder.bore * 5 + 1e-6);
+            if (!(Math.hypot(p.x, p.z) < cylinder.bore * 5 + 1e-6)) wrong.push(`${a}: past the bore`);
             // The core's crown is flat, without the pockets a real one has.
-            expect(p.y, `${id} ${a}`).toBeGreaterThan(crown);
+            if (!(p.y > crown)) wrong.push(`${a}: in the piston`);
           }
           for (const other of heads) {
             if (other === head) continue;
@@ -285,11 +287,12 @@ describe('the cylinder page', () => {
             const seen = head.rim.map((p) => p.clone().applyMatrix4(other.back));
             seen.forEach((p, j) => {
               const q = seen[(j + 1) % seen.length]!;
-              if (p.y * q.y < 0) expect(Math.hypot((p.x + q.x) / 2, (p.z + q.z) / 2), `${id} ${a}`).toBeGreaterThan(other.radius);
+              if (p.y * q.y < 0 && !(Math.hypot((p.x + q.x) / 2, (p.z + q.z) / 2) > other.radius)) wrong.push(`${a}: in the other valve`);
             });
           }
         }
       }
+      expect(wrong, id).toEqual([]);
       model.dispose();
     }
   });
