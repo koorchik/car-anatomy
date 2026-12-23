@@ -27,12 +27,12 @@ import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
+import { PEDAL_MAX } from '../pedal.ts';
 import type { BrakeSystem } from '../system.ts';
 import type { M, Ms, Ms2, N, RadS, S, W } from '../units.ts';
 import { heldGear, type Overrun } from './overrun.ts';
 
-/** The most a test's driver presses (FMVSS 135: 65–500 N). */
-export const PEDAL_MAX = 500 as N;
+export { PEDAL_MAX };
 
 /** The car of a heat run, besides its brakes. */
 export interface HeatCar {

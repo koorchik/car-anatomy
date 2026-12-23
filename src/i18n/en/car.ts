@@ -611,4 +611,28 @@ export const CAR_EN: Record<string, string> = {
   'Лишити звук': 'Keep the sound',
   'Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.':
     'The wheels are locked and sliding: the model has no ABS, though the real car does. Ease off the brake and they will roll again.',
+  // The brakes of the drive, which heat (stage B7a).
+  '{t} °C': '{t} °C',
+  'переднє ліве': 'front left',
+  'переднє праве': 'front right',
+  'заднє ліве': 'rear left',
+  'заднє праве': 'rear right',
+  'Температура гальмівних дисків: {wheels}': 'Temperature of the brake rotors: {wheels}',
+  'Педаль {n} Н': 'Pedal {n} N',
+  'Педаль {n} Н, ABS': 'Pedal {n} N, ABS',
+  'Гальмівна рідина {t} °C': 'Brake fluid {t} °C',
+  'Холодні назавжди': 'Cold forever',
+  'Диски й колодки лишаються такими, як на старті, скільки б ви не гальмували: порівняйте з гарячими':
+    'The rotors and the pads stay as they were at the start, however much you brake: compare with the hot ones',
+  'Гальма слабшають': 'The brakes are fading',
+  'Розібрати нагрів на сцені': 'Take the heat apart in its scene',
+  'Рідина в супорті закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.':
+    'The fluid in the caliper has boiled: vapor compresses instead of passing the pressure on, and the pedal goes to the floor.',
+  'Колодки перегрілися й тримають {pct} % того, що холодні за того самого тиску. Педаль тверда, але тиснути на неї треба сильніше.':
+    'The pads are overheated and hold {pct}% of what cold ones do at the same pressure. The pedal is firm, but it has to be pressed harder.',
+  'Водієві вже бракує сповільнення: він розраховує на {pct} % від плану й гальмує раніше.':
+    'The driver is already short of deceleration: he counts on {pct}% of the plan and brakes earlier.',
+  'Зараз: ліворуч {l} °C, праворуч {r} °C, а на самій поверхні {fl} і {fr} °C.': 'Now: {l} °C on the left, {r} °C on the right, and {fl} and {fr} °C on the rubbed face itself.',
+  'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): нога тисне на всю, а водій тримає кожне колесо трохи нижче межі шини. Рух авто стає теплом: дивіться на диски в показнику «Гальма».':
+    'Braking from 105 km/h (or from the build\'s top speed if that is lower): the foot presses all the way, and the driver holds each wheel a little under the tire\'s limit. The motion of the car turns into heat: watch the rotors in the «Brakes» gauge.',
 };

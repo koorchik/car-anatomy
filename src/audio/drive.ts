@@ -507,6 +507,7 @@ export class Drive {
     shown.auto = at.auto;
     shown.dct = at.dct;
     shown.driveline = at.driveline;
+    shown.brakes = at.brakes;
     shown.body = at.body;
     shown.launch = at.launch;
     shown.straight = at.straight;

@@ -6,6 +6,7 @@
 //   2. the controls set the clutch, the sleeves and the brakes (control/manual.ts, or control/amt.ts during an
 //      automated manual's shift, or control/dct-car.ts, a dual-clutch box's unit over the manual control), and on a car
 //      with both axles driven what sits between them (control/driveline.ts: the coupling, the range, the locks);
+//      The car's own brakes (src/brakes/live.ts), where the spec has them, turn the pedal into torque by their heat;
 //   3. VehicleStep steps the chassis, the tyres, the drivetrain and the wheels against that angle and speed;
 //   4. the torque the damper passed to the crank goes back, with its slope c + k·dt for the semi-implicit crank.
 // active() is always true: the pedal asks the engine for torque, as an electronic throttle does, so in neutral a
@@ -27,6 +28,8 @@ import { AmtControl } from '../drivetrain/control/amt.ts';
 import { DctDrive } from '../drivetrain/control/dct-car.ts';
 import { DrivelineControl, type DrivelineControlSpec } from '../drivetrain/control/driveline.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
+import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
+import type { MetresPerS, Seconds } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
@@ -76,6 +79,8 @@ export interface VehicleLoadSpec {
   launch?: LaunchSpec;
   /** The lap's driver (lap-driver.ts, stage C6b), on a road with a track; absent: the visitor drives alone. */
   lap?: LapDriverSpec;
+  /** The car's own brakes, which heat and fade (src/brakes/live.ts); absent: the pedal holds ManualSpec.brakeNm, always the same. */
+  brakes?: LiveBrakesSpec;
 }
 
 export type VehicleCommand =
@@ -110,6 +115,8 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'axleDog'; engaged: boolean }
   /** The brakes that work for the driveline (control/brakes.ts): the EDL and the vectoring, each on or off. Ignored on a car without them. */
   | { kind: 'vehicle'; action: 'brakeControl'; edl: boolean; vectoring: boolean }
+  /** The car's own brakes keep the temperature they started with (on), or heat from there (off). Ignored on a car without them. */
+  | { kind: 'vehicle'; action: 'brakesCold'; on: boolean }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -187,6 +194,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly clock: StraightClock | null;
   /** The lap's driver, on a car on the test circuit (lap-driver.ts). */
   readonly lap: LapDriver | null;
+  /** The car's own brakes, when the spec has them (src/brakes/live.ts). */
+  readonly brakes: LiveBrakes | null;
 
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
@@ -209,7 +218,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.rattle = spec.rattle ? new GearRattle(spec.rattle) : null;
     if (spec.lap && !(this.chassis instanceof RoadChassis)) throw new Error('vehicle: the lap driver needs the whole chassis on a track');
     this.slip = c.kind === 'road' ? newTyreSlip() : null;
-    this.lap = spec.lap ? new LapDriver(spec.lap, this.chassis as RoadChassis) : null;
+    this.brakes = spec.brakes ? new LiveBrakes(spec.brakes, this.chassis instanceof RoadChassis ? this.chassis.car : null) : null;
+    this.lap = spec.lap ? new LapDriver(spec.lap, this.chassis as RoadChassis, this.brakes) : null;
     // The lap's driver downshifts on the move: the rev matching blips for it.
     if (this.lap) this.control.revMatch = true;
   }
@@ -251,6 +261,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
+    // In place of the pedal's torque that the control has just written.
+    this.brakes?.step(this.control.brake, bus, dt as Seconds);
     const floored = this.control.spec.brakeNm;
     for (let i = 0; i < WHEELS; i++) {
       const own = this.wheelBrake[i]! * floored[i]!;
@@ -265,6 +277,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     }
     veh.step(dt);
     this.driveline?.afterStep(bus, dt);
+    this.brakes?.afterStep(bus, this.chassis.v as MetresPerS, dt as Seconds);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
     this.lap?.afterStep(this.control, bus, this.drivenTyre, this.amt?.active);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
@@ -406,6 +419,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       case 'brakeControl':
         this.driveline?.setBrakes(cmd.edl, cmd.vectoring);
         break;
+      case 'brakesCold':
+        if (this.brakes) this.brakes.coldOnly = cmd.on;
+        break;
       case 'road':
         // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.
         this.chassis.gradeRad = cmd.gradeRad;
@@ -470,7 +486,12 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.dct?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0) + (this.driveline?.snapshotSize() ?? 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.dct?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0) + (this.brakes?.snapshotSize() ?? 0) + (this.driveline?.snapshotSize() ?? 0);
+  }
+
+  /** Where the brakes stand in the snapshot: last but for the driveline. */
+  private brakesAt(): number {
+    return this.size() - (this.driveline?.snapshotSize() ?? 0) - (this.brakes?.snapshotSize() ?? 0);
   }
 
   snapshot(): VehicleSnapshot {
@@ -490,6 +511,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.clock?.snapshot(values, run + LaunchDriver.SNAPSHOT);
     this.lap?.snapshot(values, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
     if (this.driveline) this.driveline.snapshot(values, values.length - this.driveline.snapshotSize());
+    this.brakes?.snapshot(values, this.brakesAt());
     return { kind: 'vehicle', values };
   }
 
@@ -510,6 +532,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.clock?.restore(v, run + LaunchDriver.SNAPSHOT);
     this.lap?.restore(v, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
     if (this.driveline) this.driveline.restore(v, v.length - this.driveline.snapshotSize());
+    this.brakes?.restore(v, this.brakesAt());
     if (this.amt) {
       this.amt.restore(v, o + WHEELS);
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);
