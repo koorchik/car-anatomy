@@ -325,6 +325,16 @@ describe('the setup of the four-wheel drives', () => {
     expect(isStock(editDriveline(coupling, { four: { centre: 'open' } }, stock), stock)).toBe(true);
   });
 
+  it('keeps the lead of the hung axle when another coupling goes in: it is in the final drive, not in the coupling', () => {
+    const stock = stockOf('hang-on-rear');
+    const tuned = editDriveline(stock, { four: { overspeed: 0.03, couplingNm: 200 } }, stock);
+    const viscous = editDriveline(tuned, { four: { centre: 'viscous' } }, stock);
+    expect(viscous.four).toMatchObject({ overspeed: 0.03, couplingNm: stock.four!.couplingNm });
+    const flow = flowOf('hang-on-rear');
+    flow.apply(viscous);
+    expect(flow.rig.ad.centre).toMatchObject({ device: { kind: 'viscous' }, overspeed: 0.03 });
+  });
+
   it('says the gears’ split holds whatever is under the wheels only where it does: the rear’s share on ice in front', () => {
     const cases: Array<[Page, Partial<FourWheelSetup>, ReturnType<typeof centreHold>]> = [
       ['full-time', {}, 'none'], ['full-time', { centre: 'torsen' }, 'some'], ['full-time', { centre: 'locked' }, 'whole'],
