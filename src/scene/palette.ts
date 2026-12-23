@@ -54,6 +54,24 @@ export const GAS_COLORS = {
   flame: '#ff8a3a',
 } as const;
 
+/**
+ * The gas inside a cylinder by its temperature, kelvin: blue while it is cold, as the intake stroke's, violet once
+ * compression has warmed it, red as the exhaust, orange to pale yellow as it burns. The violet keeps the charge ahead
+ * of a flame apart from the flame. The cylinder page's 3D and its legend.
+ */
+export const GAS_HEAT: ReadonlyArray<readonly [kelvin: number, color: string]> = [
+  [300, '#3d8fd6'],
+  [600, '#5a78dc'],
+  [900, '#8b5fd0'],
+  [1200, '#c2455c'],
+  [1600, '#ea5a1a'],
+  [2100, '#ff962c'],
+  [2600, '#ffd070'],
+];
+
+/** The force of the gas on the piston (the cylinder page). */
+export const GAS_FORCE = '#ffffff';
+
 /** A part that failed (markDamaged), and a part past its limit (a bump stop squeezed hard, a joint over its angle). */
 export const DAMAGE = '#ff2a10';
 

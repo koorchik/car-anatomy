@@ -1,0 +1,252 @@
+/* Inside the cylinder (#/cylinder): the page's dash with its two charts, and its panel. The page's chunk loads it. Only
+ * tokens here: tests/ui-tokens.test.ts allows this file no literal colour or radius. */
+
+.cyl-dash {
+  display: flex;
+  height: 100%;
+}
+
+.cyl-dash > .action-col,
+.cyl-col {
+  padding: var(--s-3);
+  min-width: 0;
+}
+
+.cyl-dash > .action-col {
+  flex: 0 0 236px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  border-right: 1px solid var(--rule);
+}
+
+.cyl-now {
+  margin: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+
+.cyl-now dt {
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--bone-dim);
+}
+
+.cyl-now dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.cyl-plots {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.cyl-charts {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: var(--s-5);
+}
+
+.cyl-chart {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cyl-chart-angle {
+  flex-grow: 1.35;
+}
+
+.cyl-chart canvas {
+  display: block;
+}
+
+.cyl-chart-angle canvas {
+  cursor: ew-resize;
+}
+
+.cyl-result {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+/* The phone's own: the second spark control and the switch between the charts. */
+.cyl-tabs,
+.cyl-spark-col {
+  display: none;
+}
+
+.cyl-panel h3 {
+  margin: var(--s-5) 0 var(--s-2);
+  font-size: 15px;
+}
+
+.cyl-panel ul {
+  margin: 0 0 var(--s-3);
+  padding-left: 18px;
+}
+
+.cyl-hint {
+  margin: var(--s-3) 0;
+  font-size: 13.5px;
+  color: var(--bone-dim);
+}
+
+.cyl-spark-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 16px;
+}
+
+.cyl-spark-head output {
+  font-weight: 500;
+}
+
+.cyl-spark-track {
+  position: relative;
+  padding-top: var(--s-2);
+}
+
+.cyl-spark-track input {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--ignition);
+}
+
+/* The best spark: a tick over the track that points at it. */
+.cyl-spark-mark {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top: 8px solid var(--intake);
+  border-bottom: 0;
+  pointer-events: none;
+}
+
+.cyl-spark-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+.cyl-spark-best {
+  margin: var(--s-2) 0 var(--s-3);
+}
+
+.cyl-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.cyl-table th,
+.cyl-table td {
+  padding: var(--s-1) 0 var(--s-1) var(--s-2);
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  font-weight: 400;
+}
+
+.cyl-table td {
+  white-space: nowrap;
+}
+
+.cyl-table tbody th,
+.cyl-table thead td {
+  padding-left: 0;
+  text-align: left;
+  color: var(--bone-dim);
+}
+
+.cyl-table thead th {
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+.cyl-table td:last-child {
+  color: var(--bone);
+}
+
+.cyl-legend i {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-1);
+}
+
+.cyl-legend-marks {
+  position: relative;
+  height: 20px;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+.cyl-legend-marks span {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.cyl-legend-marks span:last-child {
+  transform: translateX(-80%);
+}
+
+@media (max-width: 860px) {
+  .cyl-dash {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .cyl-dash > .action-col {
+    order: 0;
+    flex: 0 0 148px;
+    padding: var(--s-2);
+    gap: var(--s-2);
+  }
+
+  /* The angle and the pressure are what one looks for beside the picture; the rest is in the panel. */
+  .cyl-now > div:nth-child(n + 3) {
+    display: none;
+  }
+
+  .cyl-now dd {
+    font-size: 14px;
+  }
+
+  .cyl-col {
+    padding: var(--s-2);
+  }
+
+  .cyl-spark-col {
+    display: block;
+    flex: 0 0 210px;
+    border-right: 1px solid var(--rule);
+  }
+
+  .cyl-plots {
+    flex: 0 0 330px;
+  }
+
+  .cyl-tabs {
+    display: flex;
+    align-self: flex-start;
+  }
+
+  .cyl-result {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+}
