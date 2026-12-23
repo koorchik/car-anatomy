@@ -25,6 +25,7 @@ import { DCT_CARS } from '../data/gearboxes/dct.ts';
 import { drivenSize, resolveGearboxDesign, typeStart } from './constraints.ts';
 import { hasDesignCopy } from './copyable.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, GEAR_COUNTS, ladder, type GearboxDesign, type GearboxType, type PairSetting } from './design.ts';
+import { clampToHold, clutchHoldNm } from './vehicle.ts';
 
 /** Porsche's US specifications give the 911 Carrera T's manual a 9.0 in (229 mm) clutch; the others take the core's 228 mm. */
 const PUBLISHED_CLUTCH_MM: Readonly<Record<string, number>> = { 'porsche-911-carrera-t-992': 229 };
@@ -230,7 +231,7 @@ export function withGearboxType(d: GearboxDesign, type: GearboxType): GearboxDes
   const n = Math.min(counts.max, Math.max(counts.min, d.gears));
   const start = typeStart(type, drive);
   const mainModule: Record<GearboxType, number> = { layshaft: 2, transaxle: drive === 'rwd' ? 6.5 : 2.5, dct: drive === 'rwd' ? 3.5 : 2.5, dog: d.mainModule };
-  return resolveGearboxDesign({
+  const moved = resolveGearboxDesign({
     ...d,
     // A catalogue copy's name ("box · car") names the box of the old type.
     name: d.factory || d.name.includes(' · ') ? '' : d.name,
@@ -252,6 +253,9 @@ export function withGearboxType(d: GearboxDesign, type: GearboxType): GearboxDes
     tyreSize: drivenSize(d.car, drive),
     factory: null,
   });
+  // The clamp of a wet pack's eight faces would let a dry disc's two slip: the new clutch is sized for the same torque.
+  if ((type === 'dct') === (d.type === 'dct')) return moved;
+  return resolveGearboxDesign({ ...moved, clampN: Math.round(clampToHold(moved, clutchHoldNm(d)) / 100) * 100 });
 }
 
 /**

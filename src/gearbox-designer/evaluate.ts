@@ -17,7 +17,9 @@
 // - the synchroniser: the clutch stays open for the driver's RUN.shiftS or until the synchroniser of the new gear has
 //   matched the speeds (synchro-math.ts, with the design's cones, lining, cone angle and the driver's force), whichever
 //   is longer, as the whole model's driver waits for the sleeve to lock;
-// - the clutch: at the launch it passes no more than its kinetic capacity.
+// - the clutch: it holds the engine's torque up to its static capacity; past it it slips and passes the kinetic one, at
+//   the launch and in every gear after it, until the pedal opens it for the next shift. The top speed, the pull in every
+//   gear and the shift points go by the same rule. A catalogue car's clutch never slips in gear.
 // On a catalogue car both agree with the whole model within 3 % (tests/drivetrain-vehicle 7).
 //
 // The shift by type (gearbox plan, the designer's model; stage K10b):
@@ -28,7 +30,7 @@
 //   is the pre-selection's, which the run never waits for;
 // - dog box: a flat shift with the ignition cut, DOG_SHIFT_S without drive and no foot to lift (dog-layout.ts).
 
-import { DISC_HUB } from '../drivetrain/elements.ts';
+import { staticCapacity } from '../drivetrain/elements.ts';
 import { dctSpeedRatio } from '../drivetrain/layouts/dct.ts';
 import { speedRatio } from '../drivetrain/layouts/transaxle.ts';
 import { RUN } from '../drivetrain/runs.ts';
@@ -43,11 +45,12 @@ import { axleOutside, type GearboxDesign } from './design.ts';
 import { DOG_SHIFT_S, dogFigures, type DogFigures } from './dog-layout.ts';
 import { gearboxMass, type MassFigures } from './mass.ts';
 import { gearTones, type GearTones } from './mesh-sound.ts';
+import { reconstructedPairs } from './reconstructed.ts';
 import { gearboxStrength, type GearStrength } from './strength.ts';
 import { shiftTime, synchroFigures, type SynchroFigures } from './synchro.ts';
 import { designBuild, type DesignLayout, type DesignTeeth } from './to-spec.ts';
 import type { PickedPair } from './teeth.ts';
-import { clutchKineticNm, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
+import { clutchKineticNm, designClutches, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
@@ -69,7 +72,7 @@ export interface GearFigures {
   efficiency: number;
   kmhPer1000: number;
   kmhAtLimit: number;
-  /** Force at the wheels at the engine's peak torque, N. */
+  /** Force at the wheels at the engine's peak torque, or at what a weaker clutch passes of it, N. */
   peakForceN: number;
   /** Null: the direct gear. */
   pair: PickedPair | null;
@@ -98,6 +101,9 @@ export interface TractionCurves {
   roadLoadN: number[];
 }
 
+/** What stops a start on a steeper grade: the slipping clutch, the driven tyres, or the engine's torque through first. */
+export type StartGradeLimit = 'clutch' | 'grip' | 'ratio';
+
 export interface GearboxPerformance {
   gears: GearFigures[];
   /** Null: a dog box has no reverse. */
@@ -114,8 +120,9 @@ export interface GearboxPerformance {
   vmaxAtLimiter: boolean;
   topRpmAt100: number;
   topRpmAt120: number;
-  /** Steepest grade, per cent, on which first gear pulls the car away. */
+  /** Steepest grade, per cent, on which first gear pulls the car away, and what stops it on a steeper one. */
   startGradePct: number;
+  startGradeLimit: StartGradeLimit;
   zeroTo100S: number | null;
   zeroTo400mS: number | null;
   at400mKmh: number | null;
@@ -125,10 +132,12 @@ export interface GearboxPerformance {
   /** Inertia that changes speed with the input shaft while the clutch is open, kg·m². */
   inputInertia: number;
   traction: TractionCurves;
-  /** The engine's peak torque at the input, N·m: what the teeth are judged at. */
+  /** The engine's peak torque at the input, N·m: what the teeth are judged at unless the tyres or the clutch let go first. */
   peakTorqueNm: number;
   /** Per forward gear. */
   strength: GearStrength[];
+  /** Per forward gear: its teeth are the site's reconstruction of a real box, not cut from anything measured (reconstructed.ts). */
+  reconstructed: boolean[];
   synchro: SynchroFigures;
   clutch: ClutchFigures;
   tones: GearTones[];
@@ -146,6 +155,9 @@ interface GearModel {
   /** Equivalent masses at the driven tyres: everything locked, and with the engine side standing (clutch open). */
   mLocked: number;
   mDown: number;
+  /** The capacity of the clutch this gear drives through, N·m: locked, and slipping. */
+  holdNm: number;
+  slipNm: number;
 }
 
 // ---- The tyre's steady slip (as runs.ts, by Newton instead of bisection) ----
@@ -235,9 +247,16 @@ const fullLoadTorque = (map: EngineTorqueMap, omega: number): number => mapValue
 
 const spin = (v: DesignVehicle, omegaIn: number): number => v.spinLoss.a * Math.sign(omegaIn) + v.spinLoss.b * omegaIn;
 
+/** What the clutch passes of the engine's torque T in gear g, N·m: all of it up to its static capacity, then it slips. */
+const throughClutch = (g: GearModel, torque: number): number => (torque <= g.holdNm ? torque : g.slipNm);
+
 /** Steady force at the driven tyres from torque T at the input, N (runs.ts forceFromInput). */
 const forceFrom = (m: Pick<Model, 'v'>, g: GearModel, torque: number, omegaIn: number): number =>
   (g.overall * m.v.axleEfficiency * (g.efficiency * torque - spin(m.v, omegaIn))) / m.v.radius;
+
+/** The torque at the input that gives force F at the driven tyres, N·m: forceFrom turned over. */
+const torqueFor = (m: Pick<Model, 'v'>, g: GearModel, force: number, omegaIn: number): number =>
+  ((force * m.v.radius) / (g.overall * m.v.axleEfficiency) + spin(m.v, omegaIn)) / g.efficiency;
 
 /**
  * Engine speed at which the driver leaves gear `from` for `to` (gearbox plan, the designer's model): the lowest speed
@@ -251,7 +270,7 @@ function upshiftOmega(v: DesignVehicle, from: GearModel, to: GearModel): number 
   const limit = map.limitRpm / RPM;
   const k = to.overall / from.overall;
   const pulls = (omega: number): boolean =>
-    forceFrom({ v }, to, fullLoadTorque(map, omega * k), omega * k) >= forceFrom({ v }, from, fullLoadTorque(map, omega), omega);
+    forceFrom({ v }, to, throughClutch(to, fullLoadTorque(map, omega * k)), omega * k) >= forceFrom({ v }, from, throughClutch(from, fullLoadTorque(map, omega)), omega);
   const step = 25 / RPM;
   let lo = Math.max(map.idleRpm / RPM, map.idleRpm / RPM / k);
   if (lo >= limit) return limit;
@@ -291,6 +310,20 @@ export function drivenGripN(v: DesignVehicle, resistN: number): number {
   return f;
 }
 
+/**
+ * How far above the tyres' own grip a full-throttle start loads the teeth: the wheels that break loose also have to be
+ * spun up, and the drive takes the clutch with a jerk [estimate].
+ */
+const GRIP_SHOCK = 1.2;
+
+/**
+ * Input torque the teeth of gear g see at full load, N·m: the engine's peak, unless the clutch slips or the driven tyres
+ * spin at less. In a low gear of a strong car the tyres decide: they take a half of what the engine gives in first.
+ */
+function toothTorque({ v }: Model, g: GearModel, peakNm: number): number {
+  return Math.min(peakNm, g.holdNm, GRIP_SHOCK * torqueFor({ v }, g, drivenGripN(v, 0), 0));
+}
+
 function buildModel(d: GearboxDesign, own?: DesignEngine): Model {
   const { box, teeth, layout } = designBuild(d);
   const v = designVehicle(d, own);
@@ -299,23 +332,28 @@ function buildModel(d: GearboxDesign, own?: DesignEngine): Model {
   const inertia = box.inertia;
   const r = v.radius;
   const mBody = v.massKg + (2 * v.wheelInertia) / v.otherRadius ** 2;
-  const engineSide = map.inertia + v.damper.inertia;
-  const gears = states.map((s): GearModel => {
+  const engineSide = map.inertia + v.flywheelInertia;
+  const clutches = designClutches(d);
+  const gears = states.map((s, i): GearModel => {
     const overall = Math.abs(s.ratio!) * v.axleRatio;
     let box2 = 0;
-    s.speeds!.forEach((w, i) => (box2 += inertia[i]! * w * w));
-    // Per unit wheel speed: the box and the disc hub at the input's speed, the axle beyond it, the driven wheels.
-    const down = (box2 + DISC_HUB) * overall * overall + v.axleInertia + 2 * v.wheelInertia;
+    s.speeds!.forEach((w, j) => (box2 += inertia[j]! * w * w));
+    // A dual-clutch box drives its even gears through its second clutch.
+    const clutch = clutches[i % clutches.length]!;
+    // Per unit wheel speed: the box and the clutch disc at the input's speed, the axle beyond it, the driven wheels.
+    const down = (box2 + v.discInertia) * overall * overall + v.axleInertia + 2 * v.wheelInertia;
     return {
       overall,
       efficiency: s.efficiency ?? 1,
       mLocked: (down + engineSide * overall * overall) / (r * r) + mBody,
       mDown: down / (r * r) + mBody,
+      holdNm: staticCapacity(clutch),
+      slipNm: clutchKineticNm(clutch),
     };
   });
   // The input side with the clutch open and the output held: the input coordinate's column of P.
   const col = box.basis.indexOf(box.spec.input);
-  let inputInertia = DISC_HUB;
+  let inputInertia = v.discInertia;
   box.P.forEach((row, i) => (inputInertia += inertia[i]! * row[col]! ** 2));
   const omegaLimit = map.limitRpm / RPM;
   const omegaLaunch = Math.min(peakTorque(map).rpm, RUN.launchShare * map.limitRpm) / RPM;
@@ -370,9 +408,16 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
   let vel = 0;
   let x = 0;
   let aPrev = 0;
+  // The clutch gave way in this gear: it slips until the engine and the input meet again or the pedal opens it for the
+  // next shift. Freed of the car the engine races away, and the driver, who shifts by its revs, shifts at once.
+  let slipping = false;
+  let omegaE = 0;
+  const engineInertia = map.inertia + v.flywheelInertia;
+
+  const rampAt = (tt: number): number => (m.rampS > 0 ? Math.min(1, (tt - backT) / m.rampS) : 1);
 
   /** Slip, input speed and acceleration at (t, vel) with the weight transfer and slip of acceleration `aw`. */
-  const state = (tt: number, vv: number, aw: number): { a: number; omegaIn: number } => {
+  const state = (tt: number, vv: number, aw: number): { a: number; omegaIn: number; slips: boolean } => {
     const fz = drivenAxleN(v, aw) / 2;
     const grip = 2 * RUN.gripTarget * longitudinalPeakN(set, fz);
     const resist = vv > 0 ? roadLoadN(rl, vv, 0) : 0;
@@ -380,6 +425,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
     const kappa = vv > SLIP_SPEED ? steadySlip(set, (m.mBody * aw + resist) / 2, fz) : 0;
     const omegaIn = ((vv * (1 + kappa)) / r) * gear.overall;
     let a: number;
+    let gives = false;
     if (phase === 'launch') {
       const engine = forceFrom(m, gear, launchNm * Math.min(1, tt / RUN.launchRampS), omegaIn);
       a = Math.max(0, Math.min((engine - resist) / gear.mDown, (grip - resist) / m.mBody));
@@ -387,13 +433,17 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
       a = -resist / gears[g + 1]!.mDown;
     } else {
       const ramp =
-        phase === 'lift' ? (m.liftS > 0 ? Math.max(0, 1 - (tt - liftT) / m.liftS) : 0) : m.rampS > 0 ? Math.min(1, (tt - backT) / m.rampS) : 1;
-      const engine = forceFrom(m, gear, ramp * fullLoadTorque(map, omegaIn), omegaIn);
-      a = Math.min((engine - resist) / gear.mLocked, (ramp * grip - resist) / m.mBody);
+        phase === 'lift' ? (m.liftS > 0 ? Math.max(0, 1 - (tt - liftT) / m.liftS) : 0) : rampAt(tt);
+      const asked = ramp * fullLoadTorque(map, omegaIn);
+      const free = (ramp * grip - resist) / m.mBody;
+      a = Math.min((forceFrom(m, gear, asked, omegaIn) - resist) / gear.mLocked, free);
+      // What the locked clutch would carry: the car's pull and the spin-up of everything behind it.
+      gives = slipping || (asked > gear.holdNm && torqueFor(m, gear, resist + gear.mDown * a, omegaIn) > gear.holdNm);
+      if (gives) a = Math.min((forceFrom(m, gear, Math.min(asked, gear.slipNm), omegaIn) - resist) / gear.mDown, free);
       // The limiter cuts the fuel as often as it takes to hold the speed it allows; past the drag the car slows on its own.
       if (phase === 'limit' && vv >= hold) a = Math.min(a, 0);
     }
-    return { a, omegaIn };
+    return { a, omegaIn, slips: gives };
   };
 
   /** Road speed at which the input reaches omega in the present gear with this slip. */
@@ -405,11 +455,12 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
     const gWas = g;
     // Phase changes, checked at the start of each step as runs.ts does.
     if (phase === 'launch' && now.omegaIn >= m.omegaLaunch * (1 - 1e-9)) phase = 'drive';
-    if (phase === 'drive' && now.omegaIn >= (m.shiftOmegas[g] ?? m.omegaLimit) * (1 - 1e-9)) {
+    const revs = slipping ? omegaE : now.omegaIn;
+    if (phase === 'drive' && revs >= (m.shiftOmegas[g] ?? m.omegaLimit) * (1 - 1e-9)) {
       if (g < gears.length - 1) {
         phase = 'lift';
         liftT = t;
-      } else phase = 'limit';
+      } else if (!slipping) phase = 'limit';
     }
     if (phase === 'lift' && t - liftT >= m.liftS - 1e-12) {
       phase = 'shift';
@@ -417,10 +468,15 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
     }
     if (phase === 'shift' && t - shiftT >= m.pauses[g]! - 1e-12) {
       g++;
+      slipping = false;
       phase = 'drive';
       backT = t;
     }
     const k1 = phase === was && g === gWas ? now : state(t, vel, aPrev);
+    if (phase === 'drive' && !slipping && k1.slips) {
+      slipping = true;
+      omegaE = k1.omegaIn;
+    }
     // The step: short in the ramps, else sized so that the speed changes by about 0.3 m/s; landing on the next event.
     let dt: number;
     if (phase === 'lift') dt = Math.min(0.015, liftT + m.liftS - t);
@@ -433,6 +489,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
       const target = phase === 'launch' ? m.omegaLaunch : phase === 'drive' ? (m.shiftOmegas[g] ?? m.omegaLimit) : Infinity;
       const reach = speedAt(target, k1.omegaIn);
       if (k1.a > 0 && Number.isFinite(reach)) dt = Math.min(dt, Math.max(1e-4, ((reach - vel) / k1.a) * 1.0005));
+      if (slipping && phase === 'drive' && g < gears.length - 1) dt = Math.min(dt, 0.015);
       if (phase === 'limit' && k1.a > 0 && vel < hold) dt = Math.min(dt, Math.max(1e-4, ((hold - vel) / k1.a) * 1.0005));
     }
     dt = Math.max(dt, 1e-5);
@@ -445,6 +502,10 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
       const s = (400 - x) / (x1 - x);
       z400 = t + s * dt;
       at400 = (vel + s * (v1 - vel)) * KMH;
+    }
+    if (slipping && phase === 'drive') {
+      omegaE = Math.min(m.omegaLimit, omegaE + ((rampAt(t) * fullLoadTorque(map, omegaE) - gears[g]!.slipNm) / engineInertia) * dt);
+      if (omegaE < k1.omegaIn) slipping = false;
     }
     aPrev = half.a;
     t += dt;
@@ -465,7 +526,7 @@ function wheelForce(m: Model, g: GearModel, vel: number, slipStiffness: number):
   let force = 0;
   for (let i = 0; i < 4; i++) {
     const omegaIn = Math.min(omegaMax, ((vel * (1 + kappa)) / m.v.radius) * g.overall);
-    force = forceFrom(m, g, fullLoadTorque(m.v.map, omegaIn), omegaIn);
+    force = forceFrom(m, g, throughClutch(g, fullLoadTorque(m.v.map, omegaIn)), omegaIn);
     kappa = force / slipStiffness;
   }
   return force;
@@ -479,6 +540,7 @@ function wheelForce(m: Model, g: GearModel, vel: number, slipStiffness: number):
 function topSpeed(m: Model): { v: number; gear: number; atLimiter: boolean } {
   const stiffness = slipStiffness(m);
   const rl = m.v.roadLoad;
+  const peakNm = peakTorque(m.v.map).nm;
   let best = { v: 0, gear: m.gears.length, atLimiter: false };
   m.gears.forEach((g, i) => {
     const limit = limiterSpeed(m, g, stiffness);
@@ -487,6 +549,13 @@ function topSpeed(m: Model): { v: number; gear: number; atLimiter: boolean } {
     if (!(surplus(limit) > 0)) {
       let lo = 0;
       let hi = limit;
+      // A clutch that lets go somewhere below the limit drops the pull at once: the car stops gaining at the first speed
+      // where nothing is left over, so the bisection starts from there.
+      if (peakNm > g.holdNm) {
+        const step = limit / 200;
+        for (hi = step; hi < limit && surplus(hi) > 0; hi += step) lo = hi;
+        hi = Math.min(hi, limit);
+      }
       for (let k = 0; k < 40; k++) {
         const mid = (lo + hi) / 2;
         if (surplus(mid) > 0) lo = mid;
@@ -499,18 +568,21 @@ function topSpeed(m: Model): { v: number; gear: number; atLimiter: boolean } {
   return best;
 }
 
-/** Steepest grade first gear pulls away on: the engine's peak torque through the slipping clutch, or the grip. */
-function startGrade(m: Model): number {
+/** Steepest grade first gear pulls away on: the engine's peak torque through the slipping clutch, or the grip; and which stops it. */
+function startGrade(m: Model): { pct: number; limit: StartGradeLimit } {
   const v = m.v;
   const first = m.gears[0]!;
-  const torque = Math.min(peakTorque(v.map).nm, clutchKineticNm(v.clutch));
+  const peakNm = peakTorque(v.map).nm;
+  const torque = Math.min(peakNm, first.slipNm);
   const engine = forceFrom(m, first, torque, 0);
+  const gripAt = (theta: number): number => 2 * longitudinalPeakN(v.tyre.set, drivenAxleN(v, 0, theta) / 2);
+  const limitAt = (theta: number): StartGradeLimit => (gripAt(theta) < engine ? 'grip' : first.slipNm < peakNm ? 'clutch' : 'ratio');
   const pulls = (theta: number): boolean => {
-    const grip = 2 * longitudinalPeakN(v.tyre.set, drivenAxleN(v, 0, theta) / 2);
+    const grip = gripAt(theta);
     // Rolling resistance presses with the weight's share normal to the road.
     return Math.min(engine, grip) >= v.massKg * G * Math.sin(theta) + v.roadLoad.a * Math.cos(theta);
   };
-  if (!pulls(0)) return 0;
+  if (!pulls(0)) return { pct: 0, limit: limitAt(0) };
   let lo = 0;
   let hi = Math.PI / 3;
   for (let i = 0; i < 40; i++) {
@@ -518,7 +590,7 @@ function startGrade(m: Model): number {
     if (pulls(mid)) lo = mid;
     else hi = mid;
   }
-  return 100 * Math.tan(lo);
+  return { pct: 100 * Math.tan(lo), limit: limitAt(lo) };
 }
 
 function powerBand(m: Model): [number, number] {
@@ -542,7 +614,7 @@ function traction(m: Model, vTop: number): TractionCurves {
     kmh.map((k) => {
       const omegaIn = ((k / KMH) / m.v.radius) * g.overall;
       const rpm = omegaIn * RPM;
-      return rpm < map.idleRpm || rpm > map.limitRpm ? null : forceFrom(m, g, fullLoadTorque(map, omegaIn), omegaIn);
+      return rpm < map.idleRpm || rpm > map.limitRpm ? null : forceFrom(m, g, throughClutch(g, fullLoadTorque(map, omegaIn)), omegaIn);
     }),
   );
   return { kmh, gears, roadLoadN: kmh.map((k) => roadLoadN(m.v.roadLoad, k / KMH, 0)) };
@@ -571,7 +643,7 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): Gearbo
       efficiency: g.efficiency * v.axleEfficiency,
       kmhPer1000: kmhAt(1000, g.overall),
       kmhAtLimit: kmhAt(map.limitRpm, g.overall),
-      peakForceN: forceFrom(m, g, peakNm, 0),
+      peakForceN: forceFrom(m, g, throughClutch(g, peakNm), 0),
       pair: teeth.speeds[i] ?? null,
     };
   });
@@ -579,6 +651,7 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): Gearbo
   const top = topSpeed(m);
   const topGear = m.gears[m.gears.length - 1]!;
   const band = powerBand(m);
+  const grade = startGrade(m);
   const shifts = m.syncs.map((syncS, k): ShiftFigures => {
     const rpmBefore = m.shiftOmegas[k]! * RPM;
     const rpmAfter = (rpmBefore * m.gears[k + 1]!.overall) / m.gears[k]!.overall;
@@ -595,14 +668,16 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): Gearbo
     vmaxAtLimiter: top.atLimiter,
     topRpmAt100: ((100 / KMH / v.radius) * topGear.overall) * RPM,
     topRpmAt120: ((120 / KMH / v.radius) * topGear.overall) * RPM,
-    startGradePct: startGrade(m),
+    startGradePct: grade.pct,
+    startGradeLimit: grade.limit,
     ...standingStart(m),
     shifts,
     powerBand: band,
     inputInertia: m.inputInertia,
     traction: traction(m, top.v),
     peakTorqueNm: peakNm,
-    strength: gearboxStrength(box, d.gears, peakNm),
+    strength: gearboxStrength(box, d.gears, m.gears.map((g) => toothTorque(m, g, peakNm))),
+    reconstructed: reconstructedPairs(d),
     synchro: synchroFigures(d, box, m.gears.map((g) => g.overall), m.shiftOmegas, m.omegaLimit, m.inputInertia, v),
     clutch: clutchFigures(d, v, m.gears[0]!, m.inputInertia, v.firingPerRev),
     tones: gearTones(box, d.gears),

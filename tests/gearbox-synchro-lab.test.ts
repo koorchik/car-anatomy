@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
+import { DISC_HUB, DISC_RING } from '../src/drivetrain/elements.ts';
 import { blockingMargin, syncTime, coneTorque } from '../src/drivetrain/synchro-math.ts';
-import { LAB_SYNCHRO, labFrame, runSynchroLab, SYNCHRO_PHASES, type SynchroPhase } from '../src/drivetrain/synchro.ts';
+import { inputSideInertia, LAB_SYNCHRO, labFrame, runSynchroLab, SYNCHRO_PHASES, type SynchroPhase } from '../src/drivetrain/synchro.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { SynchroModel } from '../src/scene/gearbox/synchro-model.ts';
 
@@ -31,6 +32,8 @@ describe('the lab\'s engagement', () => {
     expect(up.inputOmega / i2!).toBeCloseTo(up.outputOmega, 9);
     expect(up.inputInertia).toBeGreaterThan(0.003);
     expect(up.inputInertia).toBeLessThan(0.05);
+    // With the clutch open the whole disc hangs on the input shaft, facings and all: 0.003 kg·m² of hub, 0.003 of ring.
+    expect(up.inputInertia - inputSideInertia(e30, 0)).toBeCloseTo(DISC_HUB + DISC_RING, 9);
     // The defaults block with a margin; a 100° roof does not.
     expect(blockingMargin(up.def)).toBeGreaterThan(1.3);
     expect(blockingMargin(labCase(e30, { ...LAB_DEFAULTS, roof: 100 })!.def)).toBeLessThan(1);

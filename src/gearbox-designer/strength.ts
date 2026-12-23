@@ -1,23 +1,25 @@
 // Tooth strength of a gearbox (gearbox plan, the designer's model: strength; stage K9b): root bending and flank
-// contact of every loaded cylindrical mesh in every forward gear, at the engine's peak torque at the input.
+// contact of every loaded cylindrical mesh in every forward gear, at the torque the caller gives that gear: in the
+// designer the engine's peak, or less where the driven tyres or the clutch let go first (evaluate.ts toothTorque).
 //
 // - The tangential force comes from the core's power path (topology.ts: F_t = 2λ/m_t per N·m at the input), so it is
 //   the force the solver puts through that mesh. On a layshaft box it grows with the constant-mesh ratio and the pair's
 //   own ratio and falls with the centre distance, as the plan's F_t = T_in·i_main·(1 + u)/a says.
-// - Bending: σ_F = F_t/(b·m_n)·Y_FS(z_n)·Y_β with Y_FS ≈ 3.47 + 13.2/z_n [estimate, to check with ISO 6336-3],
-//   z_n = z/cos³β and Y_β = max(0.75, 1 − ε_β·β/120°), on both gears of the mesh; the weaker counts. Y_FS is the
-//   unshifted tooth's: a positive profile shift thickens the root of a small pinion (the 911's 11/43 first pair runs
-//   x = +0.4), which this does not credit, so a shifted pinion's bending comes out on the safe side.
+// - Bending: σ_F = F_t/(b·m_n)·Y_FS·Y_β with Y_FS = Y_Fa·Y_Sa of ISO 6336-3 for the load at the tip (tooth-form.ts:
+//   the pressure angle and the profile shift count), z_n = z/cos³β and Y_β = 1 − ε_β·β/120° with ε_β counted up to 1
+//   and β up to 30°, on both gears of the mesh; the weaker counts.
 // - Contact: σ_H = Z_E·Z_H·Z_ε·Z_β·√(F_t/(d₁·b)·(u + 1)/u) on the smaller gear's reference circle, Z_E = 189.8 √MPa
-//   (steel on steel), Z_H, Z_ε and Z_β = √cos β as in ISO 6336-2 [textbook].
+//   (steel on steel), Z_H and Z_ε as in ISO 6336-2 [textbook] and Z_β = 1/√cos β: Corrigendum 1 of 2008 turned the
+//   factor over (√cos β is the older form, DIN 3990's) [secondary, the standard's text not seen].
 // - One bending constant: the first pair 19/43 of the Tremec TR-6060 MZ6 (the only real tooth counts of a passenger
-//   car manual we have, src/data/gearboxes/tr6060-mz6.ts) loads 1.0 at its 580 N·m rating. The formula gives about
-//   1170 MPa there (research §2.5): the finite-life limit of case-hardened steel, not a fudge to 1. Its life factor
-//   over σ_FE = 2σ_Flim ≈ 1000 MPa [textbook, unverified] carries over to the contact limit σ_Hlim ≈ 1500 MPa
+//   car manual we have, src/data/gearboxes/tr6060-mz6.ts) loads 1.0 at its 580 N·m rating. The formulas give about
+//   1300 MPa there (research §2.5 has 1170 with its rougher factors): the finite-life range of case-hardened steel, not
+//   a fudge to 1. Its life factor over σ_FE = 2σ_Flim ≈ 1000 MPa [textbook, unverified] carries over to the contact limit σ_Hlim ≈ 1500 MPa
 //   [unverified], so the MZ6 pair's contact load at its rating only checks the order (scripts/gearbox-table.ts).
-// - Past 1.0 a gear lasts N = N₁·load^−8.7 full-throttle starts [exponent: estimate, gearbox plan; it is the slope of
+// - Above the endurance load σ_FE/σ_limit a gear lasts N = N₁·load^−8.7 full-throttle starts [exponent: estimate, gearbox plan; it is the slope of
 //   ISO 6336-3's life factor for case-hardened steel, 2.5 at 10³ cycles to 1 at 3·10⁶, to check], N₁ from TTAC's
 //   estimate that the MZ6's first gear lasts about 12 000 starts behind 450 lb-ft (secondary, the author's estimate).
+//   Below it the teeth do not tire. The curve runs through 1.0 without a step.
 //
 // A transaxle's or a dual-clutch box's final drive is left out: a crown wheel is judged by other rules (ISO 10300), and in the low gears the
 // tyres, not the engine, cap its torque (the Civic's helical pair would load 2 at the engine's peak through first,
@@ -28,6 +30,7 @@ import { TR6060_MZ6 } from '../data/gearboxes/tr6060-mz6.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import type { PairGeometry } from '../drivetrain/gear-geometry.ts';
 import { buildGearbox, type Gearbox, type MeshInfo } from '../drivetrain/topology.ts';
+import { toothFormFactor } from './tooth-form.ts';
 
 /** Elasticity factor of steel on steel, √MPa. */
 const Z_E = 189.8;
@@ -59,6 +62,8 @@ export interface MeshStrength {
 /** The forward gear's worst mesh by bending and by contact. */
 export interface GearStrength {
   gear: number;
+  /** Input torque the gear is judged at, N·m. */
+  torqueNm: number;
   meshes: MeshStrength[];
   bending: number;
   contact: number;
@@ -66,15 +71,15 @@ export interface GearStrength {
   weakest: MeshStrength | null;
 }
 
-const yFS = (zn: number): number => 3.47 + 13.2 / zn;
-
 /** Root stress of the weaker gear of a pair under tangential force F, MPa (no calibration). */
 export function bendingStress(g: PairGeometry, forceN: number): number {
   const beta = Math.abs(g.a.beta);
   const b = Math.min(g.a.faceWidth, g.b.faceWidth);
-  const yBeta = Math.max(0.75, 1 - (g.epsBeta * beta) / ((120 * Math.PI) / 180));
+  const yBeta = 1 - (Math.min(1, g.epsBeta) * Math.min(Math.PI / 6, beta)) / ((120 * Math.PI) / 180);
   const cos3 = Math.cos(beta) ** 3;
-  const y = Math.max(yFS(g.a.teeth / cos3), yFS(g.b.teeth / cos3));
+  // A ring gear's inner teeth have a thick root of their own shape: only the pinion inside it is judged.
+  const form = (x: PairGeometry['a']): number => x.internal ? 0 : toothFormFactor(x.teeth / cos3, x.alphaN, x.shift, g.tipShortening);
+  const y = Math.max(form(g.a), form(g.b));
   return (forceN / (b * g.a.module)) * y * yBeta;
 }
 
@@ -87,7 +92,7 @@ export function contactStress(g: PairGeometry, forceN: number): number {
   const ea = g.epsAlpha;
   const eb = g.epsBeta;
   const zEps = eb >= 1 ? Math.sqrt(1 / ea) : Math.sqrt(((4 - ea) / 3) * (1 - eb) + eb / ea);
-  const zBeta = Math.sqrt(Math.cos(beta));
+  const zBeta = 1 / Math.sqrt(Math.cos(beta));
   const small = g.a.teeth <= g.b.teeth ? g.a : g.b;
   const big = small === g.a ? g.b : g.a;
   const u = big.teeth / small.teeth;
@@ -117,7 +122,7 @@ function calibrationStresses(): { bending: number; contact: number } {
 }
 
 const CAL = calibrationStresses();
-/** The one bending constant: the stress at which a tooth loads 1.0, MPa (about 1170, research §2.5). */
+/** The one bending constant: the stress at which a tooth loads 1.0, MPa. */
 export const BENDING_LIMIT_MPA = CAL.bending;
 /** The same life factor over the contact limit of case-hardened steel, MPa. */
 export const CONTACT_LIMIT_MPA = REFERENCE_CONTACT_MPA * (BENDING_LIMIT_MPA / REFERENCE_BENDING_MPA);
@@ -130,9 +135,12 @@ export const CALIBRATION_CONTACT_LOAD = CAL.contact / CONTACT_LIMIT_MPA;
  */
 export const FLANK_LIMIT_MPA = Math.max(CONTACT_LIMIT_MPA, CAL.contact);
 
-/** Full-throttle starts a gear lasts at this bending load; Infinity at 1 or below. */
+/** Bending load up to which a tooth does not tire: the endurance stress of its steel over the calibrated limit. */
+export const ENDURANCE_LOAD = REFERENCE_BENDING_MPA / BENDING_LIMIT_MPA;
+
+/** Full-throttle starts a gear lasts at this bending load; Infinity up to the endurance load. */
 export function startsAt(load: number): number {
-  if (!(load > 1)) return Infinity;
+  if (!(load > ENDURANCE_LOAD)) return Infinity;
   const anchor = LIFE_ANCHOR.torqueNm / CALIBRATION_TORQUE_NM;
   return LIFE_ANCHOR.starts * (load / anchor) ** -LIFE_EXPONENT;
 }
@@ -157,11 +165,12 @@ export function stateStrength(box: Gearbox, name: string, torqueNm: number): Mes
   return out;
 }
 
-/** Every forward gear's strength at input torque T (state names '1'…'n'). */
-export function gearboxStrength(box: Gearbox, gears: number, torqueNm: number): GearStrength[] {
+/** Every forward gear's strength at input torque T (state names '1'…'n'): one torque for all of them or one per gear. */
+export function gearboxStrength(box: Gearbox, gears: number, torque: number | readonly number[]): GearStrength[] {
   return Array.from({ length: gears }, (_, i) => {
+    const torqueNm = typeof torque === 'number' ? torque : torque[i]!;
     const meshes = stateStrength(box, String(i + 1), torqueNm);
     const weakest = meshes.reduce<MeshStrength | null>((w, m) => (!w || m.bending > w.bending ? m : w), null);
-    return { gear: i + 1, meshes, bending: weakest?.bending ?? 0, contact: Math.max(0, ...meshes.map((m) => m.contact)), weakest };
+    return { gear: i + 1, torqueNm, meshes, bending: weakest?.bending ?? 0, contact: Math.max(0, ...meshes.map((m) => m.contact)), weakest };
   });
 }
