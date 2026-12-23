@@ -21,6 +21,7 @@ vi.stubGlobal('matchMedia', () => ({ matches: true }));
 const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS, ROAD_Y } = await import('../src/scene/car/road-look.ts');
 const { ShellIdle } = await import('../src/shell/idle.ts');
+const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/ui/how/places.ts');
 const { HowRoad } = await import('../src/ui/how/road.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
@@ -39,7 +40,7 @@ const engineDrive = {
   pause: (on: boolean) => void heard.push(on ? 'pause' : 'go on'),
   startWhenReady: (before: () => boolean) => void (before() && ((engineDrive.wantsRunning = true), heard.push('start'))),
 };
-const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {} };
+const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {}, level: new SoundLevel() };
 const scene = new HowScene({ stage, view, idle, time, audio } as unknown as ConstructorParameters<typeof HowScene>[0]);
 world.add(scene.model.group);
 scene.enter(false);
@@ -270,6 +271,16 @@ describe('the engine heard', () => {
 
     scene.show(HOW_STEPS[0]!, 0);
     expect(heard.slice(-2)).toEqual(['no load', 'off']);
+    road.setSound(false);
+  }, 60_000);
+
+  it('is off, and says so, while another page has the site muted; switched on, it is heard', () => {
+    road.setSound(true);
+    audio.level.setMuted(true);
+    expect(road.soundOn).toBe(false);
+    road.setSound(true);
+    expect(audio.level.muted).toBe(false);
+    expect(road.soundOn).toBe(true);
     road.setSound(false);
   }, 60_000);
 });

@@ -107,8 +107,6 @@ export class AutomaticSection implements Section {
   private slowRpm = SLOW_RPM_DEFAULT;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private homedFor: FreezeOptions | null = null;
   private demo: { steps: MatrixStep[]; at: number } | null = null;
   private lab: ConverterLabUi | null = null;
@@ -171,18 +169,8 @@ export class AutomaticSection implements Section {
     this.el('gba-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
     this.pedal = new Pedal(this.el('gba-pedal-col'), { setThrottle: (value) => this.drive.setPedal(value), press: () => void this.pressThrottle() });
-    this.ignition = new EngineColumn(this.el('gba-action'), {
-      primary: () => void this.toggleIgnition(),
-      mute: (muted) => {
-        this.muted = muted;
-        this.syncSound();
-      },
-      volume: (value) => {
-        this.volume = value;
-        this.muted = value === 0;
-        this.syncSound();
-      },
-    });
+    this.ignition = new EngineColumn(this.el('gba-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition.follow(ctx.audio.level);
     this.gears = new GearSelector(this.el('gba-gears'), { select: (gear) => this.select(gear) });
     this.lever = new GearSelector(this.el('gba-selector'), {
       select: (selector) => this.car?.select(selector as 'P' | 'R' | 'N' | 'D'),
@@ -194,10 +182,7 @@ export class AutomaticSection implements Section {
     const keys = gearboxKeys({
       gas: (on) => this.pedal.holdKey(on),
       ignition: () => void this.toggleIgnition(),
-      mute: () => {
-        this.muted = !this.muted;
-        this.syncSound();
-      },
+      mute: () => this.ignition.toggleMute(),
       gear: (name) => this.select(name),
       brake: () => {},
       // An automatic has no clutch pedal; its keys come only with the car mode.
@@ -531,11 +516,6 @@ export class AutomaticSection implements Section {
       }
       this.ctx.demos.open(button.dataset.demo === LAB_ID ? LAB_ID : button.dataset.demo === SHIFT_ID ? SHIFT_ID : DEMO_ID);
     });
-  }
-
-  private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
-    this.ignition.setMuted(this.muted);
   }
 
   private async toggleIgnition(): Promise<void> {

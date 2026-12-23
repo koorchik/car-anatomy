@@ -105,8 +105,6 @@ export class SequentialSection implements Section {
   private shiftRpm = 0;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private engineOn = false;
   private homedFor: FreezeOptions | null = null;
   private last = 0;
@@ -159,18 +157,8 @@ export class SequentialSection implements Section {
     this.tacho = new Tacho();
     this.el('gbq-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbq-action'), {
-      primary: () => void this.toggleIgnition(),
-      mute: (muted) => {
-        this.muted = muted;
-        this.syncSound();
-      },
-      volume: (value) => {
-        this.volume = value;
-        this.muted = value === 0;
-        this.syncSound();
-      },
-    });
+    this.ignition = new EngineColumn(this.el('gbq-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition.follow(ctx.audio.level);
     this.lever = new GearSelector(this.el('gbq-lever'), { select: () => this.neutral(), shift: (direction) => this.tap(direction) });
     this.pedal = new Pedal(this.el('gbq-pedal-col'), { setThrottle: (value) => (this.throttle = value), press: () => void this.pressThrottle() });
     this.el('gbq-shift-rpm').textContent = num(this.shiftRpm);
@@ -444,11 +432,6 @@ export class SequentialSection implements Section {
       this.auto = false;
       this.throttle = 0;
     }
-  }
-
-  private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
-    this.ignition.setMuted(this.muted);
   }
 
   private async pressThrottle(): Promise<void> {
