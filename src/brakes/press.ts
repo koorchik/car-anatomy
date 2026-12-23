@@ -116,13 +116,14 @@ export class PedalChain {
     return sum;
   }
 
-  /** Torque of a wheel's brake over the force on each of its pads or shoes, m: 2·μ·r of a disc. */
-  torquePerPadN(wheel: number): number {
-    return this.arms[wheel]!;
+  /** Torque of a wheel's brake over the force on each of its pads or shoes: 2·μ·r of a disc. */
+  torquePerPadN(wheel: number): M {
+    return this.arms[wheel]! as M;
   }
 
-  private footWhere(faults: Readonly<HydraulicFaults>, enough: (s: PedalState) => boolean): N {
-    const at = (foot: number): boolean => enough(this.solve(foot as N, faults, this.scratch));
+  /** The foot at which the brakes ask for a deceleration, whatever the tyres make of it; Infinity where no foot does. */
+  footAsking(g: number, faults: Readonly<HydraulicFaults> = HEALTHY): N {
+    const at = (foot: number): boolean => this.solve(foot as N, faults, this.scratch).askedG >= g;
     if (!at(PEDAL_MAX)) return Infinity as N;
     let lo = 0;
     let hi = PEDAL_MAX;
@@ -132,15 +133,5 @@ export class PedalChain {
       else lo = foot;
     }
     return hi as N;
-  }
-
-  /** The foot at which the brakes ask for a deceleration, whatever the tyres make of it; Infinity where no foot does. */
-  footAsking(g: number, faults: Readonly<HydraulicFaults> = HEALTHY): N {
-    return this.footWhere(faults, (s) => s.askedG >= g);
-  }
-
-  /** The foot at which the car slows so; Infinity where its brakes or its tyres cannot. */
-  footSlowing(g: number, faults: Readonly<HydraulicFaults> = HEALTHY): N {
-    return this.footWhere(faults, (s) => s.slowsG >= g);
   }
 }

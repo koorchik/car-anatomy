@@ -149,24 +149,24 @@ export class PressModel implements SceneModel<PressFrame> {
     this.spots.foot!.z += pedal.pivot[1] - pedal.arm * Math.sin(lean) - 0.3;
   }
 
+  /** Notes a number of the frame, and says whether the picture has another one there. */
+  private note(i: number, value: number): boolean {
+    if (this.drawn[i] === value) return false;
+    this.drawn[i] = value;
+    return true;
+  }
+
   /** Notes the frame, and says whether it shows anything the picture does not. */
   private moved({ state, footN, faults }: PressFrame): boolean {
-    const { drawn } = this;
     const { stroke, pressure } = state.line;
-    let changed = false;
-    const note = (i: number, value: number): void => {
-      if (drawn[i] === value) return;
-      drawn[i] = value;
-      changed = true;
-    };
-    note(0, footN);
-    note(1, faults.boosterFailed ? 1 : 0);
-    note(2, (faults.broken[0] ? 1 : 0) + (faults.broken[1] ? 2 : 0));
-    note(3, stroke[0]!);
-    note(4, stroke[1]!);
-    note(5, faults.airM3[0]);
-    note(6, faults.airM3[1]);
-    for (let w = 0; w < WHEELS; w++) note(7 + w, pressure[w]!);
+    let changed = this.note(0, footN);
+    changed = this.note(1, faults.boosterFailed ? 1 : 0) || changed;
+    changed = this.note(2, (faults.broken[0] ? 1 : 0) + (faults.broken[1] ? 2 : 0)) || changed;
+    changed = this.note(3, stroke[0]!) || changed;
+    changed = this.note(4, stroke[1]!) || changed;
+    changed = this.note(5, faults.airM3[0]) || changed;
+    changed = this.note(6, faults.airM3[1]) || changed;
+    for (let w = 0; w < WHEELS; w++) changed = this.note(7 + w, pressure[w]!) || changed;
     return changed;
   }
 
