@@ -28,6 +28,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "b4/subaru-fb25": [],
   "b6": [],
   "b6/porsche-718-gt4-4-0": [],
+  "b6/porsche-718-gt4-4-0-pdk": [],
   "b6/porsche-992-carrera-3-0": [
     "warning:knock-limited",
   ],
@@ -95,9 +96,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "i5/ford-focus-rs-mk2": [
     "warning:knock-limited",
   ],
-  "i5/mercedes-300d-om617": [
-    "warning:smoke",
-  ],
+  "i5/mercedes-300d-om617": [],
   "i5/volvo-850-t5": [],
   "i6": [],
   "i6/bmw-m3-e46-s54": [],
@@ -127,9 +126,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
     "warning:turbo-small",
     "warning:exhaust-choke",
   ],
-  "i6d/toyota-1hd-fte": [
-    "warning:smoke",
-  ],
+  "i6d/toyota-1hd-fte": [],
   "i8": [
     "warning:egt",
   ],
@@ -244,12 +241,10 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "w16/chiron": [
     "warning:knock-limited",
     "warning:egt",
-    "warning:turbo-small",
     "warning:exhaust-choke",
   ],
   "w16/chiron-super-sport": [
     "warning:knock-limited",
-    "warning:turbo-small",
     "warning:exhaust-choke",
   ],
   "w16/veyron-super-sport": [

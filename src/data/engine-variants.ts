@@ -2457,7 +2457,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         runnerDia: 33,
         charger: 'turbo',
         boostBar: 0.85,
-        turboSizeHp: 245,
+        turboSizeHp: 272,
         intercooler: 0.7,
         lambda: 0.9,
         headerLength: 500,
