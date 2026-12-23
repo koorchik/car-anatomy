@@ -113,13 +113,6 @@ body.section-car #hint {
   opacity: 0.6;
 }
 
-/* A touch screen has no Esc key to point at. */
-@media (hover: none) and (pointer: coarse) {
-  .car-focus kbd {
-    display: none;
-  }
-}
-
 /* The article "About this car". */
 .car-panel {
   padding: 14px 16px 24px;
@@ -507,9 +500,27 @@ body.section-car .dash > .car-dash-extra {
     flex-basis: 124px;
   }
 
+  .dash > .action-col #ignition:not(.primary) {
+    padding-inline: 2px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* The gas, which the hand holds longest, is the widest; its hold button takes the whole foot of the column. */
   body.section-car .dash > .car-dash-pedals {
-    flex: 0 0 176px;
-    padding: 6px var(--s-2);
+    flex: 0 0 min(29vw, 176px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: var(--s-1) 3px;
+    padding: 6px var(--s-1);
+  }
+
+  .car-dash-pedals .latch,
+  .car-dash-pedals:has(> .car-clutch[hidden]) .latch {
+    grid-column: 1 / -1;
+  }
+
+  body.section-car .dash > .gear-col .gear-gate {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   body.section-car .dash > .car-dash-extra {
@@ -554,12 +565,8 @@ body.section-car .dash > .car-dash-extra {
   }
 }
 
-/* «The drive» (stage C6a): the run's button pressed while it runs, and the drive's status card (U9b): the roads, «My
+/* «The drive» (stage C6a): the drive's status card (U9b): the roads, «My
  * build», the pace, the driver's words, the lap's split and the build's note. */
-
-.drive-launch kbd {
-  margin-left: 4px;
-}
 
 .drive-card {
   margin-top: var(--s-1);

@@ -335,8 +335,8 @@ export const CAR_EN: Record<string, string> = {
   '{gear}, чекає {next}': '{gear}, {next} waiting',
   'Перемикання без розриву тяги: наступна передача вже ввімкнена на другому валу, одне зчеплення стискається, друге відпускає, газ не знято.':
     'A shift with no break in the pull: the next gear is already engaged on the other shaft, one clutch clamps as the other lets go, the throttle stays open.',
-  'Газ (пробіл) і гальмо (B): передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).':
-    'Gas (space) and brake (B): the box picks the gears (D), with the next one waiting on the other shaft. Switch off “Gears: the box” to shift yourself (1–{n}).',
+  'Газ{gas} і гальмо{brake}: передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).':
+    'Gas{gas} and brake{brake}: the box picks the gears (D), with the next one waiting on the other shaft. Switch off “Gears: the box” to shift yourself (1–{n}).',
   'Передачі ваші (1–{n}), як пелюстками: коробка тримає передачу до відсічки, сама понижує лише перед зупинкою й відмовляє, якщо двигун вийшов би за межу обертів.':
     'The gears are yours (1–{n}), as with paddles: the box holds a gear up to the limiter, shifts down by itself only before a stop, and refuses a downshift that would take the engine past its limit.',
   'Зчеплення': 'Clutch',
@@ -346,15 +346,15 @@ export const CAR_EN: Record<string, string> = {
   'Ліве колесо': 'Left wheel',
   'Праве колесо': 'Right wheel',
   'Корпус диференціала': 'Differential case',
-  'Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).': 'The car stands on the lift\'s arms with its wheels hanging. Start the engine (S).',
+  'Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун{start}.': 'The car stands on the lift\'s arms with its wheels hanging. Start the engine{start}.',
   'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу ({gears}) і додайте газу: автозчеплення рушить само.':
     'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Select a gear ({gears}) and give it some gas: the auto clutch pulls away by itself.',
-  'Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу (пробіл або педаль), і воно плавно замкнеться.':
-    'Gear {gear} is in, and the auto clutch is open: at idle it does not pull away, so that the engine does not stall. Give it some gas (Space or the pedal), and it closes smoothly.',
-  'Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення (C), і колеса рушать.':
-    'Gear {gear} is in, and the clutch is open, so the engine turns on its own and the wheels stand still. Let the clutch up gently (C), and the wheels start turning.',
-  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення (C), увімкніть передачу ({gears}) і плавно відпустіть.':
-    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Press the clutch (C), select a gear ({gears}) and let the clutch up gently.',
+  'Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу{gas}, і воно плавно замкнеться.':
+    'Gear {gear} is in, and the auto clutch is open: at idle it does not pull away, so that the engine does not stall. Give it some gas{gas}, and it closes smoothly.',
+  'Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення{clutch}, і колеса рушать.':
+    'Gear {gear} is in, and the clutch is open, so the engine turns on its own and the wheels stand still. Let the clutch up gently{clutch}, and the wheels start turning.',
+  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення{clutch}, увімкніть передачу ({gears}) і плавно відпустіть.':
+    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Press the clutch{clutch}, select a gear ({gears}) and let the clutch up gently.',
   'Нейтраль: двигун від коліс відключено, і вони крутяться самі, поки їх не зупинить тертя в маточинах.':
     'Neutral: the engine is cut off from the wheels, and they spin on by themselves until the friction in the hubs stops them.',
   'Автозчеплення розмикається, синхронізатор вирівнює оберти, і муфта вмикає передачу {gear}.':
@@ -367,11 +367,11 @@ export const CAR_EN: Record<string, string> = {
     'Brake: the wheels stop. The auto clutch opens as they do, so the engine does not stall. Turn the auto clutch off, and without the clutch pedal the engine stalls, as in a real car.',
   'Гальмо: колеса зупиняються, а вичавлене зчеплення відокремлює від них двигун, тож він не глухне.':
     'Brake: the wheels stop, and the pressed clutch keeps the engine apart from them, so it does not stall.',
-  'Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його (C), інакше двигун заглухне, як у житті.':
-    'Brake: the wheels stop, and the clutch is engaged. Press it (C), or the engine stalls, as in a real car.',
-  'Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).':
-    'The engine stalled: the clutch stayed engaged, and the wheels stopped the crankshaft. Press the clutch (C) or select neutral (N) and start again (S).',
-  'Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).': 'To start the engine, press the clutch (C) or select neutral (N).',
+  'Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його{clutch}, інакше двигун заглухне, як у житті.':
+    'Brake: the wheels stop, and the clutch is engaged. Press it{clutch}, or the engine stalls, as in a real car.',
+  'Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення{clutch} або поставте нейтраль{neutral} і заведіть знову{start}.':
+    'The engine stalled: the clutch stayed engaged, and the wheels stopped the crankshaft. Press the clutch{clutch} or select neutral{neutral} and start again{start}.',
+  'Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.': 'To start the engine, press the clutch{clutch} or select neutral{neutral}.',
   'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Вільний диференціал ділить момент навпіл, а праве колесо висить без опору, тож і лівому дістається лише тертя маточини. Так само буксує колесо в повітрі чи на льоду.':
     'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. An open differential splits the torque in half, and the right wheel hangs with nothing to push against, so the left one gets only the hub\'s friction too. A wheel in the air or on ice spins the same way.',
   'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Самоблок множить момент вільного колеса на TBR, а воно висить без опору (TBR × 0 = 0), тож пригальмованому колесу дістається лише попереднє стиснення, {preload} Н·м.':
@@ -471,6 +471,10 @@ export const CAR_EN: Record<string, string> = {
   'Моя збірка': 'My build',
   'Цю збірку поки не можна повести, тому їде {car}.': 'This build cannot be driven yet, so the {car} drives instead.',
   'Розгін 0–100–0': 'Launch 0–100–0',
+  'водій проїде сам': 'it drives itself',
+  'Перервати': 'Stop the run',
+  'двигун стоїть': 'engine off',
+  'Системи': 'Systems',
   '{s} с, {m} м': '{s} s, {m} m',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
@@ -480,7 +484,7 @@ export const CAR_EN: Record<string, string> = {
   'Привід збірки передній.': 'This build drives the front axle.',
   'Привід збірки задній.': 'This build drives the rear axle.',
   'На моделі привід донора: іншого приводу 3D поки не малює.': "The model shows the donor's driveline: the 3D cannot draw another one yet.",
-  'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
+  'Розгін починається з місця: зупиніть авто{brake}.': 'The launch starts from a standstill: stop the car{brake}.',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
     'Launch: the throttle floored, but the engine gives no more torque than the tires take, and the clutch slips to hold the revs until the input shaft catches up.',
   'Повний газ: момент обмежує зчеплення шин із дорогою, а на нижчих передачах ще й те, що треба розкрутити двигун, вали й колеса.':
@@ -489,12 +493,12 @@ export const CAR_EN: Record<string, string> = {
     'A shift at the rev limit: the throttle off, the clutch open, the synchronizer matches the speeds, and after {pause} s the pull comes back.',
   'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.':
     'Braking from 105 km/h (or from the build\'s top speed, if lower): the brakes hold each wheel at the limit of its tire\'s grip, as an ideal ABS would. The model has no real ABS.',
-  'Авто стоїть на старті прямої. Заведіть двигун (S), увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
-    'The car stands at the start of the straight. Start the engine (S), select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
-  'Газ (пробіл), гальмо (B), зчеплення (C), передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.':
-    'Gas (space), brake (B), clutch (C), gears (1–{n}). 0–100 counts from a standstill, 100–0 with the brake on from 100 km/h to a stop.',
-  'Авто стоїть на прямій. Увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
-    'The car stands on the straight. Select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
+  'Авто стоїть на старті прямої. Натисніть «Розгін 0–100–0»{launch}, і водій проїде сам. Або ведіть самі: заведіть двигун{start}, увімкніть першу (1) і тисніть газ{gas}.':
+    'The car stands at the start of the straight. Press “Launch 0–100–0”{launch}, and the driver does it all. Or drive it yourself: start the engine{start}, select first (1) and press the gas{gas}.',
+  'Газ{gas}, гальмо{brake}, зчеплення{clutch}, передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.':
+    'Gas{gas}, brake{brake}, clutch{clutch}, gears (1–{n}). 0–100 counts from a standstill, 100–0 with the brake on from 100 km/h to a stop.',
+  'Авто стоїть на прямій. Натисніть «Розгін 0–100–0»{launch}, і водій проїде сам. Або ведіть самі: увімкніть першу (1) і тисніть газ{gas}.':
+    'The car stands on the straight. Press “Launch 0–100–0”{launch}, and the driver does it all. Or drive it yourself: select first (1) and press the gas{gas}.',
   // Stage C8b: the WRX STI's four-wheel drive, its double-wishbone rear and its top-mounted intercooler.
   'максимальна швидкість': 'top speed',
   'чи обмежено максимальну швидкість': 'whether the top speed is limited',
@@ -549,12 +553,12 @@ export const CAR_EN: Record<string, string> = {
   'Коло {n}': 'Lap {n}',
   'Розрахункове коло {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.':
     'The calculated lap {l2}; at a pace of {pace}%, {pred}; the driver\'s plan with the car\'s limit in the corners: {plan}.',
-  'Авто стоїть на старті кола. Заведіть двигун (S), і водій-автомат поїде сам.':
-    'The car stands on the start line. Start the engine (S) and the automatic driver will drive off.',
+  'Авто стоїть на старті кола. Заведіть двигун{start}, і водій-автомат поїде сам.':
+    'The car stands on the start line. Start the engine{start} and the automatic driver will drive off.',
   'Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.':
     'The pedals are yours while you hold them: the driver keeps steering and takes the gas and the brake back once you let go.',
-  'Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ (пробіл) і гальмо (B) ваші, поки тиснете; передача (1–{n}) забирає важіль.':
-    'The automatic driver steers and keeps a pace of the canonical lap, and in the corners no faster than the car holds on the skidpad. The gas (space) and the brake (B) are yours while you press them; a gear (1–{n}) takes the lever.',
+  'Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ{gas} і гальмо{brake} ваші, поки тиснете; передача (1–{n}) забирає важіль.':
+    'The automatic driver steers and keeps a pace of the canonical lap, and in the corners no faster than the car holds on the skidpad. The gas{gas} and the brake{brake} are yours while you press them; a gear (1–{n}) takes the lever.',
   'Олива наживо': 'Oil, live',
   'Олива в піддоні: переріз поперек авто й уздовж': 'Oil in the oil pan: a section across the car and along it',
   'поперек': 'across',

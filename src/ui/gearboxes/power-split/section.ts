@@ -29,6 +29,7 @@ import { PowerSplitModel } from '../../../scene/gearbox/power-split-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { dashKeys } from '../../../shell/key-words.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../../vehicle/car.ts';
 import type { HybridLoadSpec, HybridReadings } from '../../../vehicle/hybrid-load.ts';
@@ -696,7 +697,7 @@ export class PowerSplitSection implements Section {
       const mode = !this.ready ? '' : r ? this.modeName(r.mode) : '';
       this.put('gbp-mode', mode);
       note = !this.ready
-        ? t('Увімкніть систему: двигун не запуститься, доки керування його не попросить. Тисніть газ, B — гальмо.')
+        ? t('Увімкніть систему: двигун не запуститься, доки керування його не попросить. Далі тисніть газ{gas} і гальмо{brake}.', dashKeys())
         : r?.mode === 'starting'
           ? t('MG1 розкручує двигун: стартера немає')
           : r?.mode === 'ev' || r?.mode === 'standby'

@@ -417,7 +417,7 @@ body.section-brakes {
   }
 }
 
-/* A phone keeps the action and the chart in sight; the pedal and the figures are a swipe away. */
+/* A phone keeps the action, the pedal and the most of the chart in sight; the figures are a swipe away. */
 @media (max-width: 860px) {
   .dash > #brk-action {
     flex-basis: 124px;
@@ -439,12 +439,8 @@ body.section-brakes {
     font-size: 17px;
   }
 
-  .dash > .brk-pedal-col {
-    order: 2;
-  }
-
   .dash > .brk-now {
-    order: 3;
+    order: 2;
     flex: 0 0 auto;
     padding-block: 4px;
   }

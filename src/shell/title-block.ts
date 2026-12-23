@@ -41,6 +41,11 @@ export interface PageAction {
    * for a screen reader ('Car systems'). Left out, the action is a button.
    */
   chips?: string;
+  /**
+   * On a page whose stage has no room for the row (the car's drive): the word on the button the row of chips waits
+   * behind, 'Systems ▾', with the chip pressed named on it. Every chip of the row carries it.
+   */
+  fold?: string;
 }
 
 /** A neighbour on a page's own list (TitleState.walk). */
@@ -168,7 +173,12 @@ export function actionsHtml(actions: readonly PageAction[]): string {
     }
     let j = i;
     while (j < actions.length && actions[j]!.chips === row) j++;
-    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}">${actions.slice(i, j).map(button).join('')}</div>`);
+    const { fold } = actions[i]!;
+    if (fold !== undefined) {
+      const pressed = actions.slice(i, j).find((a) => a.pressed);
+      parts.push(`<button class="btn chips-open" type="button" aria-expanded="false" aria-label="${esc(pressed ? `${row}: ${pressed.label}` : row)}">${esc(pressed ? `${fold}: ${pressed.label}` : fold)} ▾</button>`);
+    }
+    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}"${fold === undefined ? '' : ' hidden'}>${actions.slice(i, j).map(button).join('')}</div>`);
     i = j;
   }
   return `<div class="page-actions" data-region="actions">${parts.join('')}</div>`;
@@ -207,6 +217,12 @@ function showCurrent(row: Element): void {
   row.scrollLeft = Math.max(0, row.scrollLeft + current.getBoundingClientRect().left - row.getBoundingClientRect().left - 8);
 }
 
+/** Brings a folded row of chips out under its button, or puts it back; written anew (a chip chosen), it is folded. */
+function openChips(button: HTMLElement, open: boolean): void {
+  button.setAttribute('aria-expanded', String(open));
+  (button.nextElementSibling as HTMLElement).hidden = !open;
+}
+
 /**
  * The block on the page: the rows after the Crumbs (which the menu keeps, menu.ts) in a container of the skeleton. Only
  * a row whose markup changed is written again, so a link under the pointer or in focus stays put when another row
@@ -228,6 +244,11 @@ export class TitleBlock {
         this.actions.find((a) => a.key === action.dataset.action)?.run();
         return;
       }
+      const fold = target.closest<HTMLButtonElement>('.chips-open');
+      if (fold) {
+        openChips(fold, fold.getAttribute('aria-expanded') !== 'true');
+        return;
+      }
       // An inactive mode says why under the tabs: its hint shows only under a mouse, never on a phone.
       const off = target.closest<HTMLElement>('.mode-tabs a[aria-disabled="true"]');
       if (off) {
@@ -247,6 +268,14 @@ export class TitleBlock {
         event.preventDefault();
         event.stopPropagation();
         this.explainMode(off);
+        return;
+      }
+      const row = (event.target as HTMLElement).closest?.('.action-chips');
+      const fold = row?.previousElementSibling as HTMLButtonElement | null | undefined;
+      if (event.key === 'Escape' && fold?.classList.contains('chips-open')) {
+        event.preventDefault();
+        openChips(fold, false);
+        fold.focus();
         return;
       }
       const list = this.el.querySelector<HTMLElement>('.mode-menu-list');
@@ -297,7 +326,12 @@ export class TitleBlock {
           if (after) after.after(node);
           else this.el.prepend(node);
           if (region === 'variants' || region === 'modes') showCurrent(node);
-          if (focused !== undefined) [...node.querySelectorAll<HTMLElement>('[data-action]')].find((b) => b.dataset.action === focused)?.focus();
+          if (focused !== undefined) {
+            const button = [...node.querySelectorAll<HTMLElement>('[data-action]')].find((b) => b.dataset.action === focused);
+            // A chip chosen from a folded row: the row is folded again, and its button has the focus.
+            const row = button?.closest<HTMLElement>('.action-chips');
+            (row?.hidden ? (row.previousElementSibling as HTMLElement) : button)?.focus();
+          }
         }
       }
       this.drawn.set(region, { html, node });

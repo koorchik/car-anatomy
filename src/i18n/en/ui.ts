@@ -28,6 +28,9 @@ export const UI_EN: Record<string, string> = {
   'Наочно': 'Visual',
   'Реально': 'Real',
   'Перетягни модель, щоб покрутити': 'Drag the model to rotate it',
+  // The arrows at the edges of a dash that scrolls sideways (src/shell/dash-edges.ts)
+  'Далі на панелі приладів': 'More of the dashboard',
+  'Назад на панелі приладів': 'Back along the dashboard',
   'Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше': 'Hover over a part to see its name, click to learn more',
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',

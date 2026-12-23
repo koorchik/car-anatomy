@@ -2132,7 +2132,7 @@ body.dyno-mode {
   }
 
   .dyno-mode .dash {
-    grid-template-columns: 1fr 138px 86px;
+    grid-template-columns: minmax(0, 1fr) 84px 150px;
     grid-template-rows: 164px minmax(0, 1fr);
   }
 

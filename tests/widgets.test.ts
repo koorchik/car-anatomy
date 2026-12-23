@@ -99,6 +99,16 @@ describe('the action column', () => {
     expect(actionColumnHtml({ id: 'bump', label: 'Наїхати' })).not.toContain('id="ignition"');
   });
 
+  it('says under the words of its button what it does, with the plain button after it', () => {
+    const html = actionColumnHtml({ id: 'drive-control', label: 'Розгін 0–100–0', note: 'водій проїде сам', primaryId: 'drive-launch', more: [{ id: 'ignition', label: 'Запустити двигун' }], sound: true, now: true });
+    expect(html).toContain('<span class="action-label">Розгін 0–100–0</span><small class="action-note">водій проїде сам</small></button>');
+    // One orange action: the start stands under it as a plain button.
+    expect(html.match(/btn primary/g)).toHaveLength(1);
+    expect(html.indexOf('drive-launch')).toBeLessThan(html.indexOf('id="ignition"'));
+    expect(html).toContain('<span class="action-now" aria-hidden="true"></span>');
+    expect(actionColumnHtml({ id: 'x', label: 'Поїхали', sound: true })).not.toMatch(/action-(now|note|label)/);
+  });
+
   it('mutes on M, as on every page with sound', () => {
     let muted = 0;
     const [m] = actionColumnKeys({ toggleMute: () => muted++ });
