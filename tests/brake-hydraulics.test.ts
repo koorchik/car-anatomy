@@ -3,7 +3,7 @@
 // and the calculation of docs/research/brakes.md, 1.
 import { describe, expect, it } from 'vitest';
 import { clampArea, COLD_MU, discCStar, discTorque, padForce, WheelFriction } from '../src/brakes/friction.ts';
-import { boosterKnee, Hydraulics, limitRear, newHydraulicState, noFaults, pistonTravel, type HydraulicFaults } from '../src/brakes/hydraulics.ts';
+import { boosterKnee, Hydraulics, limitRear, newHydraulicState, noFaults, pistonTravel, wheelVolume, type HydraulicFaults } from '../src/brakes/hydraulics.ts';
 import { isUnverified, sourcesOf, specFields } from '../src/brakes/record.ts';
 import { circuitOf, specProblems, type BrakeSpec, type DiscBrake } from '../src/brakes/spec.ts';
 import { M, M3, N, Nm, Pa, PA_PER_BAR } from '../src/brakes/units.ts';
@@ -121,6 +121,9 @@ describe('the booster', () => {
     expect(press(wire, 500).bar[FL]).toBeCloseTo(180, 9);
     // The foot does not feel air in the lines: it stands on the simulator.
     expect(press(wire, 100, { airM3: [M3(5e-6), M3(0)] }).pedalTravelM).toBe(press(wire, 100).pedalTravelM);
+    // Whatever moves the pedal, its travel is the two strokes times the lever.
+    const { stroke, pedalTravelM } = press(wire, 100);
+    expect((stroke[0]! + stroke[1]!) * wire.pedalRatio).toBeCloseTo(pedalTravelM, 12);
     const failed = press(wire, 100, { boosterFailed: true });
     expect(failed.bar).toEqual(press({ ...TESLA, booster: { kind: 'none' } }, 100).bar);
     expect(failed.bar[FL]).toBeGreaterThan(0);
@@ -204,6 +207,27 @@ describe('the volume of the fluid', () => {
     const extra = (spongy.pedalTravelM - sound.pedalTravelM) / E30.pedalRatio;
     const p = sound.pressure[FL]!;
     expect(extra * ((Math.PI * E30.master.boreM ** 2) / 4)).toBeCloseTo((2e-6 * p) / (101_325 + p), 12);
+  });
+
+  it('is less behind a rear limiter, and the stroke still ends where the volume does', () => {
+    const limited: BrakeSpec = { ...E30, rearLimiter: { kneePa: Pa(30e5), slope: 0.3 } };
+    const area = (Math.PI * E30.master.boreM ** 2) / 4;
+    // Below the knee the valve is open: the same pedal. Above it the rear callipers stretch less.
+    expect(press(limited, 40).pedalTravelM).toBe(press(E30, 40).pedalTravelM);
+    const saved = press(E30, 200).pedalTravelM - press(limited, 200).pedalTravelM;
+    const perPa = 2 * wheelVolume(E30.rear).perPa;
+    const kept = press(E30, 200).pressure[RL]! - press(limited, 200).pressure[RL]!;
+    expect((saved / E30.pedalRatio) * area).toBeCloseTo(perPa * kept, 12);
+    // On the floor the circuit holds exactly the cylinder's volume, whichever side of the knee it ends on.
+    const hydraulics = new Hydraulics(limited);
+    const sides = new Set<boolean>();
+    for (const cm3 of [0, 2, 4.2, 6]) {
+      const air = M3(cm3 * 1e-6);
+      const most = hydraulics.strokePressure(1, air);
+      sides.add(most > 30e5);
+      expect(hydraulics.volumeAt(1, most, air) / (area * E30.master.strokeM)).toBeCloseTo(1, 9);
+    }
+    expect(sides.size).toBe(2);
   });
 
   it('puts the foot on the floor when the air is more than the stroke', () => {

@@ -14,6 +14,8 @@
 // pressure its volume gives, the rest of the force goes past it, and the other circuit gets p = B/A as before. A
 // broken circuit is the same with no pressure at all. So the pedal's travel is the sum of both pistons' strokes.
 //
+// Behind a rear limiter the rear brakes stand under its pressure, so they take the volume of that and no more.
+//
 // The gap closes by the volume at once, so below the first contact the pressure reads a little high; the return
 // springs and the seals' friction (a few bar) are left out.
 //
@@ -87,7 +89,7 @@ export interface HydraulicState {
   pressure: Float64Array;
   /** Pressure in each circuit, Pa, ahead of the rear limiter. */
   circuit: Float64Array;
-  /** Stroke of each piston of the master cylinder, m. */
+  /** Stroke of each piston of the master cylinder, m. By wire, where the pump moves the fluid, half the simulator's each. */
   stroke: Float64Array;
   pushrodN: N;
   /** On the master cylinder's piston, behind a booster on the pushrod. */
@@ -111,6 +113,12 @@ export const newHydraulicState = (): HydraulicState => ({
   saturated: false,
 });
 
+/** The pressure at which k·p + air·p/(p₀ + p) is a volume. */
+function pressureOf(volume: number, k: number, air: number): Pa {
+  const b = k * ATMOSPHERE + air - volume;
+  return ((-b + Math.sqrt(b * b + 4 * k * volume * ATMOSPHERE)) / (2 * k)) as Pa;
+}
+
 const HEALTHY: Readonly<HydraulicFaults> = noFaults();
 
 export class Hydraulics {
@@ -119,6 +127,8 @@ export class Hydraulics {
   /** Of each circuit: its volume to close the gaps, m³, and m³ more per pascal. */
   private readonly gap = new Float64Array(2);
   private readonly perPa = new Float64Array(2);
+  /** The share of `perPa` that the rear limiter keeps back above its knee, m³/Pa. */
+  private readonly limited = new Float64Array(2);
   private readonly circuitOfWheel: readonly CircuitIndex[];
 
   constructor(spec: BrakeSpec) {
@@ -130,22 +140,28 @@ export class Hydraulics {
       const v = wheelVolume(axleBrake(spec, w));
       this.gap[c]! += v.gapM3;
       this.perPa[c]! += v.perPa;
+      if (w >= RL && spec.rearLimiter) this.limited[c]! += v.perPa * (1 - spec.rearLimiter.slope);
     }
   }
 
   /** Volume a sound circuit takes at a pressure, with gas in it. */
   volumeAt(circuit: CircuitIndex, pressure: Pa, air: M3): M3 {
     if (!(pressure > 0)) return 0 as M3;
-    return (this.gap[circuit]! + this.perPa[circuit]! * pressure + (air * pressure) / (ATMOSPHERE + pressure)) as M3;
+    const { rearLimiter } = this.spec;
+    const above = rearLimiter ? Math.max(0, pressure - rearLimiter.kneePa) : 0;
+    return (this.gap[circuit]! + this.perPa[circuit]! * pressure - this.limited[circuit]! * above + (air * pressure) / (ATMOSPHERE + pressure)) as M3;
   }
 
   /** The most a circuit reaches when its piston is at the end of its stroke: V(p) = A·s solved for p. */
   strokePressure(circuit: CircuitIndex, air: M3): Pa {
     const left = this.masterArea * this.spec.master.strokeM - this.gap[circuit]!;
     if (left <= 0) return 0 as Pa;
-    const k = this.perPa[circuit]!;
-    const b = k * ATMOSPHERE + air - left;
-    return ((-b + Math.sqrt(b * b + 4 * k * left * ATMOSPHERE)) / (2 * k)) as Pa;
+    const { rearLimiter } = this.spec;
+    const p = pressureOf(left, this.perPa[circuit]!, air);
+    if (!rearLimiter || p <= rearLimiter.kneePa) return p;
+    // Past the limiter's knee the volume follows another straight line, k·p less limited·(p − knee).
+    const limited = this.limited[circuit]!;
+    return pressureOf(left - limited * rearLimiter.kneePa, this.perPa[circuit]! - limited, air);
   }
 
   /** The pressures a foot makes. */
@@ -192,7 +208,8 @@ export class Hydraulics {
     }
     // A by-wire car that has lost one circuit still has its foot on the spring.
     out.floored = floored && !byWire;
-    out.pedalTravelM = (byWire ? foot / byWire.simulatorNPerM : (out.stroke[0]! + out.stroke[1]!) * pedalRatio) as M;
+    if (byWire) out.stroke.fill(foot / byWire.simulatorNPerM / pedalRatio / 2);
+    out.pedalTravelM = ((out.stroke[0]! + out.stroke[1]!) * pedalRatio) as M;
     for (let w = 0; w < WHEELS; w++) {
       const p = out.circuit[this.circuitOfWheel[w]!]! as Pa;
       out.pressure[w] = w < RL ? p : limitRear(p, rearLimiter);

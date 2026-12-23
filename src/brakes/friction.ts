@@ -171,8 +171,9 @@ export class WheelFriction {
     return (this.cStar(mu, forward) * Math.max(0, pressure) * this.area * this.radius) as Nm;
   }
 
-  /** The pressure that gives a torque; 0 friction gives none, whatever the pressure. */
+  /** The pressure that gives a torque; Infinity where there is no friction to give it. */
   pressureFor(torque: Nm, mu: number, forward: boolean): Pa {
+    if (!(torque > 0)) return 0 as Pa;
     return (torque / (this.cStar(mu, forward) * this.area * this.radius)) as Pa;
   }
 }
