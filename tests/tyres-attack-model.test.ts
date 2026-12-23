@@ -245,6 +245,15 @@ describe('the marks', () => {
     expect(nearest).toBeLessThan(5);
   });
 
+  it('do not begin before the page has shown a frame', () => {
+    const model = build();
+    // The first moment shown is 20 m into the lap, the car already sliding: where it came from nobody saw.
+    drive(model, 20, 20, [1, 1, 1, 1]);
+    expect(marksOf(model).visible).toBe(false);
+    drive(model, 21, 21, [1, 1, 1, 1]);
+    expect(marksOf(model).visible).toBe(true);
+  });
+
   it('do not depend on how many frames the drive took, bridge no jump and go with a step back', () => {
     const [smooth, rough] = [build(), build()];
     drive(smooth, 900, 930, [1, 1, 1, 1], 0.3);

@@ -165,6 +165,8 @@ export class AttackModel implements SceneModel<AttackFrame> {
     this.setGhosts(options.ghosts ?? []);
     this.setView('solid');
     this.update(newAttackFrame());
+    // That was a pose for the framing, not a place on the lap: the page's first frame draws no mark from the start line.
+    this.step = -1;
   }
 
   private wheel(size: TyreSize, tyre: THREE.BufferGeometry, disc: THREE.BufferGeometry, forward: number, left: number): Wheel {
